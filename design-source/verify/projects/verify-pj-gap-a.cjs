@@ -28,6 +28,8 @@ const toMs = (v) => { const n = Number(v); return n > 1e12 ? n : n * 1000 }
 const dayMonthOf = (v) => { const d = new Date(typeof v === 'string' && /T/.test(v) ? v : toMs(v)); return `${d.getDate()} ${MON3[d.getMonth()]}` }   // "5 Oct"
 const dayLabelOf = (v) => { const d = new Date(typeof v === 'string' && /T/.test(v) ? v : toMs(v)); return `${WD3[d.getDay()]} ${d.getDate()} ${MON3[d.getMonth()]}` }   // "Mon 19 Oct"
 const displayDateOf = (v) => { const d = new Date(typeof v === 'string' && /T/.test(v) ? v : toMs(v)); return `${dayMonthOf(v)} ’${String(d.getFullYear()).slice(2)}` }   // "16 Nov ’26" (lib/format.ts displayDate)
+/* (the calm lead Overview 2026-11-21, a deliberate change) an Activity sentence's day without this year's year — "16 Nov", another year's "16 Nov ’25" (lib/format.ts displayDateNear) */
+const nearDateOf = (v) => { const d = new Date(typeof v === 'string' && /T/.test(v) ? v : toMs(v)); return d.getFullYear() === new Date().getFullYear() ? dayMonthOf(v) : displayDateOf(v) }
 const reOf = (s) => new RegExp(s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
 
 ;(async () => {
@@ -134,7 +136,7 @@ const reOf = (s) => new RegExp(s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
     await shot('hold-change-1440')
     await dialog().getByRole('button', { name: 'Cancel' }).click(); await p.waitForTimeout(400)
     await go(`/projects/${aisha}/activity`)
-    ok(reOf(`put the project on hold — “Aisha is away until mid-November — the works pause”; it resumes ${displayDateOf(HOLD_WHEN)}`).test(await p.locator('main, body').first().innerText()), `Activity: “put the project on hold — … ; it resumes ${displayDateOf(HOLD_WHEN)}”`)
+    ok(reOf(`put the project on hold — “Aisha is away until mid-November — the works pause”; it resumes ${nearDateOf(HOLD_WHEN)}`).test(await p.locator('main, body').first().innerText()), `Activity: “put the project on hold — … ; it resumes ${nearDateOf(HOLD_WHEN)}” (the calm lead Overview 2026-11-21, a deliberate change)`)
 
     // ── Put Ryan on hold from the menu: the reason is asked; the resume presets; attention rests; Resume is next ───────────────────────────
     console.log('Put on hold')

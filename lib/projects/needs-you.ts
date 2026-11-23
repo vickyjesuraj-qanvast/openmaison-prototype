@@ -167,7 +167,7 @@ export const NEED_PRODUCERS: NeedProducer[] = [
   })),
   (f) => f.moreTime.map((x): NeedRow => ({
     key: `approve-more-time:${x.id}`, kind: 'approve-more-time', group: 'ok', tab: 'schedule', tone: 'approve', ref: x.id,
-    /* (the calm UI build 2026-10-27, 1-08 · W-048) the person and the ask first: "Michelle asks for 1 week more on Carpentry fabrication" */
+    /* (the calm UI build 2026-10-27, 1-08 · W-048) the person and the ask first: "Michelle asks for 7 days more on Carpentry fabrication" (round 6 2026-11-22: days, as the bell's row) */
     title: x.toEnd >= x.fromEnd ? `${x.by} asks for ${extensionWords(x).replace(/ later$/, ' more')} on ${x.title}` : `${x.by} asks to finish ${x.title} ${extensionWords(x)}`,
     meta: `To end it ${dayLabel(x.toEnd)}`,
     action: { label: 'Review', href: tab(f, 'schedule', `open=${enc(x.milestoneId)}`) }, secondary: { label: 'Decline', href: tab(f, 'schedule', `open=${enc(x.milestoneId)}`) }, inline: 'approve-more-time',

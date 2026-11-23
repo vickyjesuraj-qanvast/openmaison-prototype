@@ -133,7 +133,7 @@ export function draftTimeline(input: AiInput, start: number, skip: readonly stri
   if (byStage.has('masonry')) notes.push({ tone: 'tip', text: 'Waterproofing must cure fully — 48 to 72 hours — before any tiling.' })
   if (byStage.has('services')) notes.push({ tone: 'tip', text: 'Have the electrical work checked before wiring is closed into walls or ceilings.' })
   if (byStage.has('carpentry')) notes.push({ tone: 'tip', text: `Confirm the carpentry drawings and materials with ${input.client ?? 'the client'} before fabrication starts.` })
-  if (byStage.has('masonry') || byStage.has('carpentry')) notes.push({ tone: 'tip', text: 'Order tiles and laminates two weeks early — supply delays are common.' })
+  if (byStage.has('masonry') || byStage.has('carpentry')) notes.push({ tone: 'tip', text: 'Order tiles and laminates 14 days early — supply delays are common.' })   // (Urban Home's sheet 2026-11-21) days, never weeks
   if (byStage.has('masonry') && (byStage.has('carpentry') || byStage.has('painting'))) notes.push({ tone: 'risk', text: 'Wet works finish and cure before carpentry is installed and the walls are painted.' })
 
   const trades = new Set(input.lines.map((l) => stageOfLine(l)).filter(Boolean)).size

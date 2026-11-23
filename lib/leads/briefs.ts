@@ -17,7 +17,7 @@
  * 2 weeks", "within 48h" — stays).
  * Pure data: no clock, no randomness — the list order is stable across renders and reloads.
  */
-import { dayWords, displayDate, moneyCompact } from '@/lib/format'
+import { dayWords, displayDate, displayDateNear, moneyCompact } from '@/lib/format'
 import { milestoneOf } from './journey'   // (lead stages 2026-11-04)
 import { NO_FIGURES, type BriefFigures } from './brief-figures'   // (the pending pass 2026-11-03, PL item 1)
 import { wordsFor } from '@/lib/menu/model'
@@ -61,6 +61,9 @@ export type BriefLead = {
       your studio's sweet spot", "2.2× more often"; (every stage) Contacted's, Met's, Quote Sent's and On Hold's — each worked out from its
       decided leads (lib/leads/brief-figures.ts), or left out when they are too few to say it. Absent = nothing on record: no figure is quoted. */
   figures?: BriefFigures | null
+  /** (the calm lead Overview 2026-11-21) the page's clock — a day the brief names says this year's without its year ("Met in person on 16 Nov");
+      absent (the Dashboard, the ghost seed), the house date as before */
+  now?: number
 }
 
 /** (fix-A, A-26) The Won brief once the project exists: where the work is now, and the way there. Invented copy, in the briefs' voice. */
@@ -105,7 +108,7 @@ export function briefsFor(stage: string, lead: BriefLead): Brief[] {
   const metAlready = (met: NonNullable<BriefLead['met']>): Brief => ({
     tag: 'Met already · log the meeting',
     text: [
-      { t: `Met ${met.where === 'Video call' ? 'on a video call ' : met.where ? 'in person ' : ''}on ${displayDate(met.at)} — ${facts(propertyType, budgetFact, keys)}. ` },   // (the restore 2026-10-31 — R-53) the facts again · (row 436) only those on record
+      { t: `Met ${met.where === 'Video call' ? 'on a video call ' : met.where ? 'in person ' : ''}on ${lead.now !== undefined ? displayDateNear(met.at, lead.now) : displayDate(met.at)} — ${facts(propertyType, budgetFact, keys)}. ` },   // (the restore 2026-10-31 — R-53) the facts again · (row 436) only those on record
       { t: met.step ? `Move the lead to ${met.step}:` : 'Log what was said:', bold: true },
       { t: met.step === 'Contacted' ? ' the meeting becomes its first contact, and Met follows.' : ' the meeting becomes its Met log, and the stage card catches up.' },
     ],

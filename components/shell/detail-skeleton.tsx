@@ -1,13 +1,16 @@
 'use client'
 
+import { Fragment } from 'react'
 import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the place in the studio's word
 import { Bone, GhostSheet } from './skeleton'
 import { GhostTable, GhostTabs, GhostToolbar, Line, Slot, Words, cycle } from './ghost-kit'
 import { leadTabs } from '@/lib/leads/stage-policy'
 import { useJourney } from '@/components/leads/journey-context'   // (lead stages 2026-11-04)
 import { tabGhost } from '@/components/leads/detail/tab-ghosts'
-import { TabGhostFor, useLeadShape, type LeadGhostShape } from '@/components/leads/detail/tab-ghost-for'
+import { TabGhostFor, useLeadShape, type EmptyCards, type LeadGhostShape, type TodoShape } from '@/components/leads/detail/tab-ghost-for'
+import { useFlagPref } from '@/lib/prefs'   // (the calm lists 2026-11-21) the Open to-dos card's Later fold, as the card remembers it
 import { AiBriefGhost } from '@/components/leads/detail/ai-brief'
+import { CardRule } from '@/components/leads/detail/card'
 import { quickLinkCount } from '@/components/leads/detail/quick-links'   // (S44O — C6)
 import { useViewerShape } from '@/lib/ghost-shape'
 import { MARKETING, opensPath } from '@/lib/settings/roles'
@@ -62,7 +65,7 @@ export function DetailSkeleton({ wide = false, tab, tabs, shape }: { wide?: bool
                 { basis: 120, head: 40, cell: { slot: 'avatar' } },
               ]} />
             </>
-          ) : <OverviewGhost onProject={s.onProject} quotes={!desk} />)}
+          ) : <OverviewGhost onProject={s.onProject} quotes={!desk} empty={s.empty} briefMore={s.briefMore ?? true} todos={s.todos} />)}
         </div>
         <QuickLinksGhost count={quickLinkCount(desk ? 'desk' : 'lead')} />
       </div>
@@ -70,8 +73,9 @@ export function DetailSkeleton({ wide = false, tab, tabs, shape }: { wide?: bool
   )
 }
 
-/** The L2 header on its own classes: back · the crumb over the name and its four chips · Stage ▾, the locked Convert (≥1025, while Won is out of
-    reach) and the one filled primary · ⋮ — on a phone the name and ⋮ share the first line and the pill and the primary fill the second (REG-359). */
+/** The L2 header on its own classes: back · the crumb over the name and its four chips · Stage ▾ and the one filled primary · ⋮ — on a phone the
+    name and ⋮ share the first line and the pill and the primary fill the second (REG-359). (the calm lead Overview 2026-11-21) The locked Convert
+    waits in the ⋮ now. */
 function LeadHeadGhost({ shape }: { shape: LeadGhostShape }) {   // (the restore 2026-10-31, R-41…R-43) the header's chips on every tab and the locked Convert, as the page draws them again
   return (
     <div className={`${hdr.header} ${styles.head}`}>
@@ -85,8 +89,8 @@ function LeadHeadGhost({ shape }: { shape: LeadGhostShape }) {   // (the restore
       </div>
       <div className={hdr.actions}>
         <span className={`${ov.anchor} ${ov.stageAction}`}><Slot kind="btn" w={134} /></span>
-        {/* (UX audit 2026-09-30, L6) Convert to Project outlined with its lock — up to 1024 the row is the pill and the primary (overview.module.css) */}
-        {shape.locked && !shape.onProject ? <span className={`${ov.anchor} ${ov.convertLocked}`}><Slot kind="btn" w={178} /></span> : null}
+        {/* (UX audit 2026-09-30, L6) Convert to Project outlined with its lock stood here — (the calm lead Overview 2026-11-21) it waits in the page ⋮
+            now while Won is out of reach, so the header draws the pill and the primary alone */}
         {/* the one filled primary — "Move to Met" … Convert to Project, or a Won lead's Open project; it fills the phone's second line */}
         {shape.noPrimary ? null : <span className={`${ov.anchor} ${ov.convertAction}`}><Slot kind="btn" w={shape.onProject ? 124 : 140} fill /></span>}   {/* (S44O — C6) Marketing's lead past Met has none */}
       </div>
@@ -170,14 +174,15 @@ export function QuickLinksGhost({ count = 8 }: { count?: number }) {
 
 /** An Overview card's head on the card's own classes: the title in its own words, a meta line, a head link, the ↗. */
 /** The RECENT ACTIVITY card's ghost (858:24970): (activity by date 2026-10-24) each row led by its type glyph, as the card draws it — the
-    date, the event. `rows`: the lead's four; a project's Overview shows three. */
+    date, the event. `rows`: the lead's four; a project's Overview shows three. (the calm lead Overview 2026-11-21) The date's words are "Fri 13 Nov"
+    on both now. */
 export function RecentActivityGhost({ rows = 4 }: { rows?: number }) {
   return (
     <section className={card.card}>
       <CardHead title="Recent activity" />
       <div className={ac.body}>
         {[164, 120, 184, 140].slice(0, rows).map((w, i) => (
-          <div key={i} className={ac.row}><span className={`${tl.glyph} ${ac.glyph}`}><Bone w={24} h={24} r="var(--om-radius-full)" /></span><span className={ac.main}><span className={ac.date}><Line w={96} lh={20} h={12} /></span><span className={ac.text}><Line w={w} lh={20} h={12} /></span></span></div>
+          <div key={i} className={ac.row}><span className={`${tl.glyph} ${ac.glyph}`}><Bone w={24} h={24} r="var(--om-radius-full)" /></span><span className={ac.main}><span className={ac.date}><Line w={72} lh={20} h={12} /></span><span className={ac.text}><Line w={w} lh={20} h={12} /></span></span></div>
         ))}
       </div>
     </section>
@@ -198,49 +203,105 @@ function CardHead({ title, meta, metaRight, link }: { title: string; meta?: numb
   )
 }
 
-/** A LEAD STAGES row: its glyph, its name, its meta, the chevron. */
+/** A LEAD STAGES row: its glyph, its name, its meta, the chevron — (the calm lead Overview 2026-11-21) which waits for the pointer at a desk, as the
+    card's own (`sc.chevron`'s rule), so its bone does too. */
 const StageRow = ({ name, meta }: { name: number; meta: number }) => (
   <span className={sc.row} data-static="">
     <Bone w={20} h={20} r="50%" />
     <span className={sc.label}><span className={sc.nameGroup}><Line w={name} lh={20} h={12} /></span><span className={sc.meta}><Line w={meta} lh={16} h={10} /></span></span>
-    <Bone w={20} h={20} r={4} />
+    <span className={sc.chevron}><Bone w={20} h={20} r={4} /></span>
   </span>
 )
+
+/** (the calm lead Overview 2026-11-21) An Overview card's one empty line on the card's own classes: its words, then its buttons' boxes (a 36 button,
+    or a text link's line), wrapping under the words as the card's do. */
+export function EmptyLine({ words, buttons }: { words: string; buttons: { w: number; link?: boolean }[] }) {   // (R2-8) the project's Open to-dos too
+  return (
+    <div className={card.empty}>
+      <Words as="p" className={card.emptyWords}>{words}</Words>
+      {buttons.length ? <div className={card.emptyActions}>{buttons.map((b, i) => (b.link ? <Line key={i} w={b.w} lh={20} h={12} /> : <Slot key={i} kind="btn" w={b.w} />))}</div> : null}
+    </div>
+  )
+}
 
 /** The Overview: the brief, then the two stacks of cards — each on its own stylesheet, its title in its own words (P-07); a lead on its project
     keeps QUOTES · LEAD STAGES · RECENT ACTIVITY (P-04). ≤1024 one column; on a phone the stacks dissolve into the canvas' card order
     (overview.module.css, REG-377), as the page's do. */
+/** (the calm lead Overview 2026-11-21) The empty lines' buttons as the cards draw them at a desk: Add a to-do · From scratch · From template · Upload
+    files · Create folder · Set up questions. */
+export const EMPTY_BTN = { addTodo: 126, scratch: 121, template: 129, upload: 136, folder: 125, setUp: 112 }
 /* (lead stages 2026-11-04 — REG-5006) LEAD STAGES' rows as the card lists them: the seven's name widths, a studio stage's from its name */
 const STAGE_NAME_W: Record<string, number> = { New: 36, Contacted: 72, Met: 32, 'Quote Sent': 76, Won: 36 }
 const stageNameW = (s: string) => STAGE_NAME_W[s] ?? Math.min(200, Math.round(s.length * 7.5))
-function OverviewGhost({ onProject, quotes = true }: { onProject: boolean; /** (S44O — C6) the QUOTES card — never Marketing's */ quotes?: boolean }) {
-  const { stages } = useJourney()
+/** (the calm lists 2026-11-21 — F2's question 8) The Open to-dos card's groups as the card draws them (my-work-card.tsx): Overdue in red, Today, Next
+    7 days, then Later — folded to its one label row unless the member opened it (the card's own remembered choice); a rule between groups. Each
+    label's words ("Next 7 days · 2") at its width. */
+const TODO_LABEL_W: Record<keyof TodoShape, number> = { overdue: 80, today: 60, week: 100, later: 56 }
+const TODO_ROW_W = [176, 132, 204, 152, 188]
+export function TodoGroupsGhost({ todos }: { todos: TodoShape }) {   // (the bug-hunt 2026-11-21, R2-8) the project's Overview draws it too
+  const [laterOpen] = useFlagPref('om.detail.myWork.upcoming', false)
+  const groups = (['overdue', 'today', 'week', 'later'] as const).filter((g) => todos[g] > 0)
+  let row = 0
   return (
     <>
-      <AiBriefGhost />
+      {groups.map((g, i) => {
+        const last = i === groups.length - 1
+        if (g === 'later' && !laterOpen) {
+          return (
+            <div key={g} className={`${mw.groupLabel} ${mw.collapsed}`}>
+              <span className={mw.groupText}><Line w={TODO_LABEL_W[g]} lh={20} h={12} /></span>
+              <Bone w={20} h={20} r={4} />
+            </div>
+          )
+        }
+        return (
+          <Fragment key={g}>
+            <div className={mw.groupLabel} data-tone={g === 'overdue' ? 'red' : undefined}><Line w={TODO_LABEL_W[g]} lh={20} h={12} /></div>
+            <div className={mw.list} data-ruled={!last || undefined}>
+              {Array.from({ length: todos[g] }, (_, k) => {
+                const n = row++
+                /* (the to-do consistency round 2026-11-20, REG-5600) the card's line: the ring 24, the title over its due, the faces (no chevron) */
+                return (
+                  <div key={k} className={mw.row}>
+                    <Bone w={24} h={24} r="50%" />
+                    <span className={mw.text}><Line w={cycle(TODO_ROW_W, n)} lh={20} h={12} /><Line w={cycle([96, 120, 84], n)} lh={16} h={10} /></span>
+                    <span className={mw.ghostFaces}><Bone w={24} h={24} r={4} />{n % 3 === 1 ? null : <Bone w={24} h={24} r={4} />}</span>
+                  </div>
+                )
+              })}
+            </div>
+            {last ? null : <CardRule />}
+          </Fragment>
+        )
+      })}
+    </>
+  )
+}
+
+function OverviewGhost({ onProject, quotes = true, empty, briefMore = true, todos }: { onProject: boolean; /** (S44O — C6) the QUOTES card — never Marketing's */ quotes?: boolean
+  /** (the calm lead Overview 2026-11-21) the cards drawn as their one empty line */ empty?: EmptyCards
+  /** (the calm lists 2026-11-21 — F2's question 8) the brief's Show more, and the Open to-dos card's rows by group — as the page drew them on this
+      lead last, else as the server knows them now (tab-ghost-for.tsx `useLeadShape`) */
+  briefMore?: boolean; todos?: TodoShape }) {
+  const { stages } = useJourney()
+  const runs = useViewerShape('role.runs')   // the empty QUESTIONNAIRE card's Set up questions — an Owner's or an Admin's
+  return (
+    <>
+      <AiBriefGhost tagWords tagW={160} more={briefMore} />   {/* (the calm lead Overview 2026-11-21) the tag in words, as the card's — a lead's runs longer than a project's (“Met already · log the meeting”) — (the calm lists 2026-11-21) its Show more only when the brief has more */}
       <div className={ov.grid}>
         <div className={ov.column}>
           {onProject ? null : (
             <div data-card="my-work">
               <section className={card.card}>
                 <CardHead title={`Open ${wordsFor('todo').many}`} meta={78} />
-                <div className={mw.groupLabel} data-tone="red"><Line w={72} lh={20} h={12} /></div>
-                <div className={mw.list}>
-                  {[176, 132, 204].map((w, i) => (
-                    <div key={i} className={mw.row}>
-                      <Bone w={20} h={20} r="50%" />
-                      <span className={mw.text}><Line w={w} lh={20} h={12} /><Line w={cycle([96, 120, 84], i)} lh={16} h={10} /></span>
-                      <Bone w={20} h={20} r={4} />
-                    </div>
-                  ))}
-                </div>
+                {empty?.myWork ? <EmptyLine words={`No ${wordsFor('todo').many} yet`} buttons={[{ w: EMPTY_BTN.addTodo }]} /> : <TodoGroupsGhost todos={todos ?? { overdue: 3, today: 0, week: 0, later: 0 }} />}
               </section>
             </div>
           )}
           {quotes ? <div data-card="quotes">
             <section className={card.card}>
               <CardHead title={wordsFor('quotes').place} />
-              <div className={qc.body}>
+              {empty?.quotes ? <EmptyLine words="No quote yet" buttons={[{ w: EMPTY_BTN.scratch }, { w: EMPTY_BTN.template }]} /> : <div className={qc.body}>
                 <div className={qc.group}>
                   <div className={qc.amountRow}>
                     <span className={qc.amountText}><Line w={120} lh={32} h={22} /><Line w={132} lh={20} h={12} /></span>
@@ -249,20 +310,20 @@ function OverviewGhost({ onProject, quotes = true }: { onProject: boolean; /** (
                   <div className={qc.track} />
                   <div className={qc.labels}>{[28, 60, 52, 64, 36].map((w, i) => <Line key={i} w={w} lh={16} h={10} />)}</div>
                 </div>
-              </div>
+              </div>}
             </section>
           </div> : null}
           {onProject ? null : (
             <div data-card="questionnaire">
               <section className={card.card}>
-                <CardHead title="Questionnaire" link={64} />   {/* (the calm UI build 2026-10-27, 3-41 — B2's request) the cards' sentence-case heads */}
-                <div className={qn.body}>
+                <CardHead title="Questionnaire" link={empty?.questionnaire ? undefined : 64} />   {/* (the calm UI build 2026-10-27, 3-41 — B2's request) the cards' sentence-case heads; (the calm lead Overview) no "Ask" link while there are no questions */}
+                {empty?.questionnaire ? <EmptyLine words="No questions yet" buttons={runs ? [{ w: EMPTY_BTN.setUp, link: true }] : []} /> : <div className={qn.body}>
                   <div className={qn.group}>
                     <div className={qn.row}><span className={qn.label}><Line w={172} lh={20} h={12} /></span><Line w={36} lh={20} h={12} /></div>
                     <div className={qn.track} />
                     <div className={qn.legend}><Line w={104} lh={16} h={10} /><Line w={108} lh={16} h={10} /></div>
                   </div>
-                </div>
+                </div>}
               </section>
             </div>
           )}
@@ -281,12 +342,12 @@ function OverviewGhost({ onProject, quotes = true }: { onProject: boolean; /** (
           {onProject ? null : (
             <div data-card="files">
               <section className={card.card}>
-                <CardHead title="Files" meta={20} />
-                <div className={fc.body}>
+                <CardHead title="Files" meta={empty?.files ? undefined : 20} />
+                {empty?.files ? <EmptyLine words="No files yet" buttons={[{ w: EMPTY_BTN.upload }, { w: EMPTY_BTN.folder }]} /> : <div className={fc.body}>
                   <div className={fc.tiles}>
                     {[0, 1, 2, 3].map((i) => <span key={i} className={fc.tile}><span className={fc.thumbBox} /><span className={fc.caption}><Line w="72%" lh={12} h={8} /></span></span>)}
                   </div>
-                </div>
+                </div>}
               </section>
             </div>
           )}

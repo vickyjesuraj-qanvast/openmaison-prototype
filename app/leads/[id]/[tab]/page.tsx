@@ -24,10 +24,14 @@ import { fetchLeadActivity } from '@/lib/leads/activity'
 import { LeadActivity } from '@/components/leads/activity/lead-activity'
 import { fetchLeadMeetings } from '@/lib/meetings/queries'   // (pending modules S23)
 import { LeadMeetings } from '@/components/meetings/lead-meetings'
-import { fetchViewer, refusesPath } from '@/lib/leads/visibility'   // (parity map, PR-022) the Leads pipeline is never Accounting's
+import { canOpenLead, fetchViewer, refusesPath } from '@/lib/leads/visibility'   // (parity map, PR-022) the Leads pipeline is never Accounting's
 import { loadMenu } from '@/lib/menu/queries'   // (the menu's tabs, REG-5470)
 import { menuOpens } from '@/lib/menu/model'
+import { todoPlaceHref, viaTodoPlace } from '@/lib/menu/todo-door'   // (the to-do doors, REG-6102)
 import { AccessGate } from '@/components/shell/access-gate'
+
+/** A query value, once (`?open=a&open=b` reads a). */
+const one = (v: string | string[] | undefined): string | null => (Array.isArray(v) ? v[0] : v) ?? null
 
 export const dynamic = 'force-dynamic'
 
@@ -78,7 +82,15 @@ export default async function LeadTabPage({ params, searchParams }: { params: Pr
   const onProject = live && carriesLeadTab(tab) ? projectTabHref(live, tab) : null
   if (onProject) redirect(withQuery(onProject, sp))
   /* (the menu's tabs, REG-5470) a tab the studio's menu closes for this role never ends in a refusal: the lead opens where the role's lead does */
-  { await loadMenu(); const viewer = await fetchViewer(); if (!menuOpens(viewer.role, `/leads/${id}/${tab}`)) { const to = leadOpenSlug(viewer.role, !!live); redirect(withQuery(to ? `/leads/${id}/${to}` : `/leads/${id}`, { from: sp.from })) } }
+  /* (the to-do doors, 2026-11-23 — REG-6102) …but its To-dos, while the role opens the To-dos place, open there: the to-do asked for, else the
+     lead's to-dos, the add row open when it was asked for */
+  {
+    await loadMenu(); const viewer = await fetchViewer()
+    if (!menuOpens(viewer.role, `/leads/${id}/${tab}`)) {
+      if (tab === 'tasks' && viaTodoPlace(viewer.role, 'lead') && await canOpenLead(viewer, id)) redirect(todoPlaceHref({ open: one(sp.open), panel: one(sp.panel), leadId: id, add: one(sp.new) === '1' || one(sp.add) === '1' }))
+      const to = leadOpenSlug(viewer.role, !!live); redirect(withQuery(to ? `/leads/${id}/${to}` : `/leads/${id}`, { from: sp.from }))
+    }
+  }
   if (await refusesPath(`/leads/${id}/${tab}`)) return <AccessGate section="Leads" />   // (S44O — C6) and a lead's Quotes, Contracts and Meetings are never Marketing's   // (parity map, PR-022) the project's own tabs (above) keep their Money and Files
   const origin = readFrom(sp.from)   // (REG-465) where the lead was opened from, kept across the tabs
   if (tab === 'tasks') {

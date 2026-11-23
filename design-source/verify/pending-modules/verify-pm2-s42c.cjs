@@ -401,7 +401,9 @@ async function held(b, opts, url, fn, arg) {
       await go(d, `/projects/${BEN_P}/money`, 1800)
       const html = await d.content()
       ok(new RegExp(`lead\\.${BEN_P}\\.money\\\\?"\\s*:\\s*true`).test(html), 'C-18: a fresh browser’s Money ghost is told the band is there (a live project)')
-      ok(new RegExp(`lead\\.${SHALINI_P}\\.money\\\\?"\\s*:\\s*false`).test(html), '…and not there on a completed one')
+      /* (the bug-hunt 2026-11-21, a deliberate change) a project's seed comes with its own page (app/projects/[id]/layout.tsx), never with another's */
+      await go(d, `/projects/${SHALINI_P}/money`, 1800)
+      ok(new RegExp(`lead\\.${SHALINI_P}\\.money\\\\?"\\s*:\\s*false`).test(await d.content()), '…and not there on a completed one')
       /* C-19: the meetings table's first column at the page's width */
       for (const url of ['/meetings', `/leads/${KEVIN}/meetings`]) {
         const w = await held(b, opts(), url, `
@@ -473,10 +475,10 @@ async function held(b, opts, url, fn, arg) {
       const current = await d.locator('nav [aria-current="page"], [class*="app-rail"] [aria-current="page"]').allInnerTexts().catch(() => [])
       /* (S46C — H2, a deliberate change of this rule) while Leads wears its count of unseen new leads it lands on `/leads?scope=unseen` */
       const leadsOn = await d.locator('[class*="app-rail-module__"] a[href^="/leads"][aria-current="page"]').count()
-      const toolsOn = await d.locator('[class*="app-rail-module__"] button[aria-label^="Tools"][aria-current="page"]').count()
+      const toolsOn = await d.locator('[class*="app-rail-module__"] button[aria-label^="Apps"][aria-current="page"]').count()   // (the menu default 2026-11-23, a deliberate change) REG-6112: the panel is called Apps
       ok(leadsOn === 1 && toolsOn === 0, 'C-24: a meeting opened from its lead lights Leads, not Tools', JSON.stringify(current))
       await go(d, `/meetings/${KM}?from=${encodeURIComponent('/meetings')}`, 1800)
-      ok(await d.locator('[class*="app-rail-module__"] button[aria-label^="Tools"][aria-current="page"]').count() === 1, '…opened from Tools › Meeting Copilot it stays a Tools page')
+      ok(await d.locator('[class*="app-rail-module__"] button[aria-label^="Apps"][aria-current="page"]').count() === 1, '…opened from Tools › Meeting Copilot it stays a Tools page')   // (the menu default 2026-11-23, a deliberate change) REG-6112: the panel is called Apps
       await C.close()
     }
 

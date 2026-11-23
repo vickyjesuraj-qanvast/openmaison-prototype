@@ -238,7 +238,7 @@ const SIZE = {
     console.log('C · /tasks’ to-do chips on a phone')
     for (const size of ['320', '390']) {
       const c = await ctx(size); const p = await page(c)
-      await go(p, '/tasks', 1800)
+      await go(p, '/tasks?group=none', 1800)   // (To-dos round 2 2026-11-20, a deliberate change) D6: the chips stand while not grouped by due date
       const pill = p.locator('[class*="tasks-toolbar-module"][class*="scopeWrap"] [class*="scope-pill-module"][class*="__pill"]').first()
       const chips = p.getByTestId('task-todos').locator('button')
       const n = await chips.count()
@@ -282,9 +282,11 @@ const SIZE = {
         const content = reveal.querySelector(':scope > [data-ready]'), ghost = [...reveal.children].find((e) => [...e.classList].some((c) => /__ghost$/.test(c)))
         if (!ghost || !content) return null
         const at = (root, sel) => { const el = root.querySelector(sel); if (!el) return null; const r = el.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top)] }
-        return { g: at(ghost, '[class*="tasks-toolbar-module__"][class*="__todos"]'), q: at(content, '[class*="tasks-toolbar-module__"][class*="__todos"]') }
+        /* (To-dos round 2 2026-11-20, a deliberate change) D3 · D14: grouped by due date (a browser that remembers nothing) the line under the pill is "Grouped by …" — the chips
+           step aside — and the ghost draws that line where the page does */
+        return { g: at(ghost, '[class*="tasks-toolbar-module__"][class*="__groupLine"]'), q: at(content, '[class*="tasks-toolbar-module__"][class*="__groupLine"]') }
       })
-      ok(m && m.g && m.q && Math.abs(m.g[0] - m.q[0]) <= 4 && Math.abs(m.g[1] - m.q[1]) <= 4, '390: the ghost draws the chips’ line where the page does', m ? JSON.stringify(m) : 'no held reveal')
+      ok(m && m.g && m.q && Math.abs(m.g[0] - m.q[0]) <= 4 && Math.abs(m.g[1] - m.q[1]) <= 4, '390: the ghost draws the group line where the page does', m ? JSON.stringify(m) : 'no held reveal')
       await c.close()
     }
 

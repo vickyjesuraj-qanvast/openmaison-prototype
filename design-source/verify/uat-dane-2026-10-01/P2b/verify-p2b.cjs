@@ -197,13 +197,15 @@ const PNG_1PX = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUl
   })
   await step('g-ownrole', async () => {
     await page.goto(`${BASE}/company/members`); await ready(page)
-    await page.locator('[data-member-id="dane"] [data-testid="member-role"] > span').hover(); await page.waitForTimeout(800)
+    await page.locator('[data-testid="member-row"][data-member-id="dane"] [role="cell"][data-col="role"]').click(); await page.locator('[data-testid="member-panel"][data-panel-member="dane"]').waitFor({ timeout: 6000 }); await page.waitForTimeout(450)   // (Members calm 2026-11-22, a deliberate change) the Role box is in the member's panel
+    await page.locator('[data-testid="member-panel"] [data-testid="member-role"] > span').hover(); await page.waitForTimeout(800)
     const tip = await page.locator('[role="tooltip"]').innerText().catch(() => '')
     ok('g-ownrole an Owner’s own row says how ownership passes', tip === 'You’re the studio’s Owner — make another member an Owner, then they can change your role.', tip)
     await shot(page, 'g-ownrole-tip-1440', { clip: { x: 60, y: 80, width: 1380, height: 320 } })
     viewAs('huimin')
     await page.goto(`${BASE}/company/members`); await ready(page)
-    await page.locator('[data-member-id="huimin"] [data-testid="member-role"] > span').hover(); await page.waitForTimeout(800)
+    await page.locator('[data-testid="member-row"][data-member-id="huimin"] [role="cell"][data-col="role"]').click(); await page.locator('[data-testid="member-panel"][data-panel-member="huimin"]').waitFor({ timeout: 6000 }); await page.waitForTimeout(450)   // (Members calm 2026-11-22, a deliberate change)
+    await page.locator('[data-testid="member-panel"] [data-testid="member-role"] > span').hover(); await page.waitForTimeout(800)
     ok('g-ownrole an Admin’s own row keeps the rule’s words', (await page.locator('[role="tooltip"]').innerText().catch(() => '')) === 'Nobody changes their own role')
     viewAs('dane')
   })

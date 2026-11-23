@@ -12,14 +12,13 @@
   color: var(--om-color-on-surface-default);
   text-align: left;
 }
-/* 858:24989 vs 858:24505: the Overdue label sits 8 below the head (28 tall); Due today / Upcoming labels sit 12 below whatever precedes them (32 tall) — the padding follows the group, not its position. */
+/* 858:24989 vs 858:24505: the Overdue label sits 8 below the head (28 tall); Today / Next 7 days / Later labels sit 12 below whatever precedes them (32 tall) — the padding follows the group, not its position. (the to-do consistency round 2026-11-20, K1) Today's amber went — the standard has no amber. */
 .groupLabel[data-tone='red'] { padding-top: var(--om-spacing-2); }
 .groupLabel[data-tone='red'] { color: var(--om-color-tertiary-red-default); }          /* #db382a */
-.groupLabel[data-tone='yellow'] { color: var(--om-color-on-tertiary-yellow-variant); }  /* #c17e22 */
 .groupText { flex: 1; min-width: 0; display: inline-flex; align-items: center; gap: var(--om-spacing-1); }
-/* The Upcoming label is a toggle button: same geometry, bare. */
+/* The Later label is a toggle button: same geometry, bare. */
 button.groupLabel { border: 0; background: none; cursor: pointer; font: var(--om-type-subheading-m); }
-/* Collapsed Upcoming (858:24989): 52px row, 12/20/20/20, chevron on the right. */
+/* Collapsed Later (858:24989's Upcoming): 52px row, 12/20/20/20, chevron on the right. */
 .collapsed { padding: var(--om-spacing-3) var(--om-spacing-5) var(--om-spacing-5); }
 .toggleIcon { display: inline-flex; color: var(--om-color-on-surface-secondary); border-radius: var(--om-radius-1); transition: background-color var(--motion-hover); }
 button.groupLabel:hover .toggleIcon { background: var(--om-color-hover-08p); }   /* "Link icon 20px" hover (interaction-states.md) */
@@ -28,73 +27,23 @@ button.groupLabel:hover .toggleIcon { background: var(--om-color-hover-08p); }  
 .list { display: flex; flex-direction: column; padding: 0 var(--om-spacing-3) var(--om-spacing-3); }
 .list[data-ruled] { padding-bottom: 11px; }
 
-/* Task row: 56 tall, H g8 p8, r4; rows touch. The 56 is a floor, not a fixed height — a long title wraps and the
-   row grows with it (user 2026-08-30). The radio and chevron stay centred on the text group, which keeps the mock's
-   y+18 while the title is one line (858:24989). */
+/* Task row: 56 tall, H g8 p8, r4. (the to-do consistency round 2026-11-20 — REG-5600) The card's rows are the To-dos list's line now
+   (components/leads/tasks/todo-line.module.css — the ring, the title over its caption, the faces; the whole line opens). `.row` and `.text`
+   stay for the Overview's ghost (components/shell/detail-skeleton.tsx draws its rows on them). */
 .row {
   display: flex; align-items: center; gap: var(--om-spacing-2);
   min-height: 56px; padding: var(--om-spacing-2);
   border-radius: var(--om-radius-1);
 }
-.radio {
-  border: 0; background: none; padding: 0; cursor: pointer;
-  display: inline-flex; flex-shrink: 0;
-  color: var(--om-color-on-surface-secondary);
-  transition: color var(--motion-hover);
-}
-.radio:hover { color: var(--om-color-primary-default); }   /* as the tasks popover's radio */
 .text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--om-spacing-1); }
-/* The title wraps rather than truncating — this is the detail page, so the whole task should be readable (user 2026-08-30). */
-.title {
-  font: var(--om-type-subtitle-m); color: var(--om-color-on-surface-default);
-  overflow-wrap: anywhere;
-}
-/* Meta: kind · due — subtitle-s (12/500/16) secondary; the dot is body-s (12/400). */
-.meta {
-  display: inline-flex; align-items: center; gap: var(--om-spacing-1);
-  font: var(--om-type-subtitle-s); color: var(--om-color-on-surface-secondary);
-  white-space: nowrap; overflow: hidden;
-}
-.dot { font: var(--om-type-body-s); }
-/* (pending modules S22) the Dashboard's tasks name their lead or project after the kind — the one part of the line that gives way, cut, so the
-   due day always shows */
-.where { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.meta [data-tone='red'] { color: var(--om-color-tertiary-red-default); }           /* #db382a */
-.meta [data-tone='yellow'] { color: var(--om-color-on-tertiary-yellow-variant); }  /* #c17e22 */
-.chev {
-  border: 0; background: none; padding: 0; cursor: pointer;
-  display: inline-flex; flex-shrink: 0;
-  color: var(--om-color-on-surface-secondary);
-  border-radius: var(--om-radius-1);
-  transition: background-color var(--motion-hover);
-}
-.chev:hover { background: var(--om-color-hover-08p); }   /* "Link icon 20px" hover (interaction-states.md) */
+/* the ghosts' faces (the line's stack: 24 each, the list's 8 between) */
+.ghostFaces { display: inline-flex; align-items: center; gap: var(--om-spacing-2); flex-shrink: 0; }
+/* The caption — the line's own (todo-line .meta); this class rides on it so the card's older selectors still find its lines */
+.meta { min-width: 0; }
 
-/* ── Responsive (REG-269) ──────────────────────────────────────────────────────────────────────────────────
-   Tablet and down, a task row keeps its shape — radio · text · chevron, both controls `flex-shrink: 0`, so the
-   chevron never leaves the row — but the meta line ("Follow-up · Mon, 25 Aug · (3d overdue)") was `nowrap`
-   under `overflow: hidden`, i.e. cut mid-word with no ellipsis to admit it. At a ~248px row it wraps between
-   its own tokens instead: every token stays whole, the row grows the way a wrapped title already does. */
-/* (responsive audit 2026-10-23, W2-02) …and on a desk narrower than the mock's 1440: at 1280 the Overview's card is 254 wide and "Call ·
-   Thu, 22 Oct ’26 · 10:00 AM (2d overdue)" was cut at "(2d overdu" with no ellipsis. A line that fits draws as before; 1440 is untouched. */
-@media (max-width: 1439px) {
-  .meta { flex-wrap: wrap; overflow: visible; row-gap: 0; }
-}
 /* ── Touch ergonomics (REG-273) ────────────────────────────────────────────────────────────────────────────
-   A task row carries two bare 20px controls — the radio that completes the task and the chevron that opens
-   it — one at each end of a 56px row. Both marks stay 20px in their mocked places; the invisible ::after
-   around each grows to a full 44×44, which the 56px row swallows whole (the 12px overhang lands on the row's own
-   8px padding plus the list's 12px side padding on the outside and on the 8px gap to the text on the inside —
-   the text between them is not a control, so nothing is stolen).
-   The expanded "Upcoming" label is also a button and only 32 tall at rest — it takes a 44px box.
-   (REG-307) Also on a touch pointer up to 1024, so an iPad gets the same boxes. */
+   The expanded "Later" label is a button and only 32 tall at rest — it takes a 44px box. (The line's ring takes its 44 from the list's
+   glyph; the whole line is the tap that opens the to-do.) (REG-307) Also on a touch pointer up to 1024, so an iPad gets the same boxes. */
 @media (max-width: 767px), (hover: none) and (max-width: 1024px) {
-  .radio, .chev { position: relative; }
-  .radio::after, .chev::after { content: ''; position: absolute; inset: -12px; }
   button.groupLabel { min-height: 44px; align-items: center; }
-}
-
-/* (REG-273) Touch: the box takes the 44px target; the glyph / type keeps its mocked size and the extra is given back as margin, so the drawn row is unchanged. the MY WORK card's task radio draws at 20px. */
-@media (hover: none) {
-  .radio { width: 44px; height: 44px; margin: -12px; display: inline-flex; align-items: center; justify-content: center; }
 }

@@ -92,7 +92,7 @@ export function ProjectCompliance({ data, grouped = false }: { data: ComplianceD
       <div className={styles.tab} data-testid="project-compliance">
         {grouped ? <div className={styles.bar}><ProjectViews slug="compliance" /></div> : null}
         <EmptyState icon="verified_user" title="No checklist for this property" tone="plain" testId="compliance-empty"
-                    help={`Singapore’s renovation checklists cover HDB flats, condos and landed homes. ${data.propertyType === 'Others' ? 'This project’s property type is Others' : `A ${data.propertyType.toLowerCase()} isn’t one of them`} — the Compliance Navigator in Tools has the studio’s own steps.`}
+                    help={`Singapore’s renovation checklists cover HDB flats, condos and landed homes. ${data.propertyType === 'Others' ? 'This project’s property type is Others' : `A ${data.propertyType.toLowerCase()} isn’t one of them`} — the Compliance Navigator in Apps has the studio’s own steps.`}
                     secondary={{ label: 'Open the Compliance Navigator', icon: 'verified_user', onPress: () => router.push(withFrom('/compliance', pathname)) }} />
       </div>
     )

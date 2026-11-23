@@ -52,14 +52,14 @@ const toDone = async (p) => { await p.waitForSelector('[data-testid="fp3d-render
 
     console.log('1 · the door')
     await go(d, '/leads')
-    await d.locator('nav[aria-label="Workspace"] button[aria-label^="Tools"]').first().click(); await settle(d, 500)
+    await d.locator('nav[aria-label="Workspace"] button[aria-label^="Apps"]').first().click(); await settle(d, 500)   // (the menu default 2026-11-23, a deliberate change) REG-6112: the panel is called Apps
     const tile = d.getByRole('menuitem', { name: 'Floorplan to 3D Isometric, beta', exact: true })
     ok(await tile.count() === 1 && await tile.getAttribute('data-soon') === null, 'the tile is live and says it is beta')
     ok((await tile.getByTestId('tool-beta').innerText()) === 'Beta', 'it wears 1.0’s Beta in the Soon tag’s place')
     await shot(d, '01-tools-1440')
     await tile.click(); await d.waitForURL(/\/floorplan-3d$/, { timeout: 15000 }).catch(() => {}); await settle(d, 1500)
     ok(new URL(d.url()).pathname === '/floorplan-3d', 'it opens Floorplan to 3D Isometric — its own page, not the 3D Space Planner', d.url())
-    ok(await d.locator('nav[aria-label="Workspace"] button[aria-label^="Tools"]').first().getAttribute('data-active') !== null, 'the rail lights Tools')
+    ok(await d.locator('nav[aria-label="Workspace"] button[aria-label^="Apps"]').first().getAttribute('data-active') !== null, 'the rail lights Tools')   // (the menu default 2026-11-23, a deliberate change) REG-6112: the panel is called Apps
     ok((await d.locator('h1').first().innerText()) === 'Floorplan to 3D Isometric' && /beta/i.test(await d.getByTestId('fp3d-beta').innerText()), 'the header: its name and Beta')
     for (const [from, to] of [['/tools/floorplan-3d-isometric', '/floorplan-3d'], ['/tools/floorplan-3d-sandbox', '/floorplan-3d']]) {
       const r = await d.request.get(BASE + from, { maxRedirects: 0 })

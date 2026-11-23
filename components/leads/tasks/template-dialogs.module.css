@@ -32,8 +32,41 @@
 .tplRow[data-selected] { border-color: var(--om-color-primary-default); color: var(--om-color-primary-default); }
 .tplText { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--om-spacing-1); }
 .tplName { font: var(--om-type-subheading-m); color: var(--om-color-on-surface-default); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tplCount { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
+.tplCount { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* (the to-do consistency round 2026-11-20 — #3) the name, then its count as the house group count (tasks-table.module.css .groupCount, composed —
+   body-s, secondary); the caption under them is up to three of its titles, one line */
+.tplHead { display: flex; align-items: baseline; gap: var(--om-spacing-2); min-width: 0; }
+.tplHead > .tplName { flex: 0 1 auto; min-width: 0; }
+.tplNum { composes: groupCount from './tasks-table.module.css'; flex-shrink: 0; }
 .noMatch { font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); }
+/* (To-dos round 2, 2026-11-20 — D12) Your usual to-dos on a row: the row and its mark side by side in one box — the mark sits over the row's
+   right end, 8 before the radio (16 padding + 24 glyph), so the row stays one radio and the mark its own button (a button never holds a
+   button). The row's text keeps the room the mark takes at every state, so nothing moves when it shows. At rest the mark is the "Your usual"
+   chip on the one marked; "Make it my usual" waits for the pointer or the focus — always there under a finger (Calm screens rule 2). */
+.tplItem { position: relative; display: flex; flex-direction: column; }
+.tplItem:hover .tplRow { background: var(--om-color-hover-04p); }   /* the row keeps its hover while the pointer is on its mark */
+.tplRow[data-usual-space] .tplText { padding-right: 128px; }
+.tplUsual {
+  position: absolute; top: 50%; right: calc(var(--om-spacing-4) + 24px + var(--om-spacing-2)); transform: translateY(-50%);
+  display: inline-flex; align-items: center;
+}
+.tplUsual[data-mine] { pointer-events: none; }   /* the chip is a state: a press on it picks the row beneath */
+.tplUsual:not([data-mine]) { opacity: 0; pointer-events: none; transition: opacity var(--motion-hover); }   /* never pressed unseen */
+/* (the bug-hunt 2026-11-21, REG-5892) on the row's hover and KEYBOARD focus — `:has(:focus-visible …)` where it was `:focus-within`, the
+   To-dos list's rule (REG-5727): a row picked with the mouse no longer keeps its mark once the pointer goes; arrows and Tab still show it */
+.tplItem:hover .tplUsual, .tplItem:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible]) .tplUsual { opacity: 1; pointer-events: auto; }
+@media (hover: none) {
+  .tplUsual:not([data-mine]) { opacity: 1; pointer-events: auto; }
+  .tplUsualBtn.tplUsualBtn { min-height: 44px; }   /* a finger's 44 — the DS button grows by its height (the lint rule icon-button-overlay) */
+}
+/* ≤767 the sheet's rows are too narrow to give the mark the right end: it takes a line of its own under the row's words, which keep their
+   whole width (a count that wrapped would have spilled out of the 66 row); the row grows by that line. */
+@media (max-width: 767px) {
+  .tplRow[data-usual-space] { height: auto; min-height: 66px; padding-bottom: calc(var(--om-spacing-2) + 44px); }
+  .tplRow[data-usual-space] .tplText { padding-right: 0; }
+  .tplUsual { top: auto; right: auto; bottom: var(--om-spacing-2); left: calc(var(--om-border-1) + var(--om-spacing-4)); transform: none; height: 44px; }
+  .tplUsual:not([data-mine]) { margin-left: -4px; }   /* the text button's own 4 inside: its word starts under the row's words */
+}
 
 /* Save as Template */
 /* radio row H g24 (the DS RadioGroup stacks by default) */
@@ -55,6 +88,8 @@
 .keep { display: flex; flex-direction: column; gap: var(--om-spacing-3); }
 .keepRow { display: flex; align-items: center; justify-content: space-between; height: 24px; }
 .keepLabel { font: var(--om-type-body-m); color: var(--om-color-on-surface-default); }
+/* (To-dos round 2, 2026-11-20 — D12) "Make it my usual to-dos" — the DS checkbox on its own line under the switches, after a rule */
+.usualTick { display: flex; align-items: center; min-height: 24px; }
 
 /* Responsive (REG-269, added under REG-273): both panels kept their mocked widths at every size, so Choose
    Template (600) and Save as Template (400) opened wider than a 390 screen. The modal rule for s / m

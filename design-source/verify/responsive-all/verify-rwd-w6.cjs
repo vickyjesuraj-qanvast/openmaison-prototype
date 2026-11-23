@@ -216,6 +216,13 @@ const LAYOUT = sql(`select id from space_layouts where deleted_at is null and co
     }
     for (const [url, mod, cls] of [['/quotes', 'quotes-table', 'clientLink'], ['/quotes', 'quotes-table', 'title'], ['/contracts', 'contracts-table', 'leadLink'], ['/contracts', 'contracts-table', 'title']]) {
       const { c, p } = await page(768, url)
+      /* (the calm lists 2026-11-21, a deliberate change) the client heads each row on Tools › Quotes and Tools › Contracts, and their Client column rests in
+         Column settings: switched on (the tablet's saved layout), its link is read as before */
+      if (/Link$/.test(cls)) {
+        const key = url === '/quotes' ? 'studio-quotes' : 'studio-contracts', col = url === '/quotes' ? 'client' : 'lead'
+        await p.evaluate(([k, col]) => localStorage.setItem(`om.columns.${k}.tablet`, JSON.stringify([{ key: 'title', visible: true, pinned: true }, { key: col, visible: true, pinned: false }])), [key, col])
+        await go(p, url)
+      }
       const m = await reach(await exact(p, mod, cls))
       ok(m.up && m.down, `768 · W5-37 ${url} ${cls}: 21 above and below are its own`, JSON.stringify(m))
       await c.close()
@@ -368,7 +375,7 @@ const LAYOUT = sql(`select id from space_layouts where deleted_at is null and co
       /* (the calm UI build 2026-10-27, a deliberate change) B2 2-16: the queue's way in is also the scope pill's "Needs your attention › To review · n"
          row (`leads-review-open`), in the bottom sheet a phone held sideways takes — (Vicky 2026-10-29: brought back) kept as the second way in; the
          same rule read there: the queue's door rests off the home indicator */
-      await tap(p, await seen(p, 'button[aria-haspopup]', /All leads/))
+      await tap(p, await seen(p, 'button[aria-haspopup]', /(Open|All) leads/))   // (the calm Leads follow-ups 2026-11-21, a deliberate change) the listing opens on Open leads
       await p.locator('[data-testid="leads-review-open"]').first().scrollIntoViewIfNeeded().catch(() => {}); await settle(p, 300)
       rs = await unsafe(p, '[data-testid="leads-review-open"]')
       ok(rs.length > 0 && rs.every((x) => x.b >= 20), `the scope pill's To review row rests off the home indicator (${JSON.stringify(rs)})`)

@@ -39,6 +39,8 @@ import { cashAnswer, compareLeadAnswer, remindClientAnswer } from './answers/doc
 import { ABOUT_WORDS, isDockCard } from '@/lib/dashboard/dock'
 import type { MoveStep } from '@/lib/leads/move-link'
 import { countOf, wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos
+import { doorOf } from '@/lib/menu/todo-door'   // (the to-do doors, REG-6105)
+import { loadMenu } from '@/lib/menu/queries'
 
 /*
  * (parity map 2026-10-10 — TD-107 · SC-060 · FB-118 · PR-059) Maison AI's **Ask** box, answered from the studio's records by rule (the intents
@@ -118,7 +120,10 @@ async function milestoneAnswer(c: Ctx, milestoneId: string): Promise<MaisonAnswe
   /* its tasks */
   const tasks = await db.select({ id: leadTasks.id, title: leadTasks.title, done: leadTasks.done, dueAt: leadTasks.dueAt }).from(leadTasks).where(and(eq(leadTasks.leadId, x.p.leadId), eq(leadTasks.milestoneId, m.id)))
   const open = tasks.filter((t) => !t.done).sort((a, b) => (a.dueAt?.getTime() ?? Infinity) - (b.dueAt?.getTime() ?? Infinity))
-  for (const t of open.slice(0, 5)) rows.push(row(c, `task:${t.id}`, `${wordsFor('todo').One}: ${t.title}`, t.dueAt ? `${dayOf(t.dueAt) < c.today ? 'Overdue · was due' : 'Due'} ${dayLabel(dayOf(t.dueAt))}` : 'No due date', `${base}/tasks?open=${encodeURIComponent(t.id)}`))
+  /* (the to-do doors, 2026-11-23 — REG-6105) each opens where the member reaches it: the project's To-dos tab, else the To-dos place */
+  await loadMenu()
+  const todoHref = (id: string) => { const h = `${base}/tasks?open=${encodeURIComponent(id)}`; return doorOf(c.viewer.role, h) ?? h }
+  for (const t of open.slice(0, 5)) rows.push(row(c, `task:${t.id}`, `${wordsFor('todo').One}: ${t.title}`, t.dueAt ? `${dayOf(t.dueAt) < c.today ? 'Overdue · was due' : 'Due'} ${dayLabel(dayOf(t.dueAt))}` : 'No due date', todoHref(t.id)))
   const taskLine = tasks.length ? ` ${tasks.length - open.length} of ${countOf(tasks.length, 'todo')} done.` : ` No ${wordsFor('todo').many} inside it yet.`
   return { title: m.title, text: `${when}.${taskLine}${rows.length ? '' : ' Nothing waits on it.'}`, rows,
     link: { label: 'Open it on the Schedule', href: go(c, `${base}/schedule?open=${encodeURIComponent(m.id)}`) } }

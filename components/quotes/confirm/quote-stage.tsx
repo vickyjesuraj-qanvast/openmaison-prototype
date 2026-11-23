@@ -58,7 +58,13 @@ export function QuoteStage({ design, brand, data, view, totalMinor, show, printe
   /* (UAT round 2026-11-01 — row 518, Urban Home: "Can we also make this clickable (click to view larger image)?") A line's photo opens larger in
      the house photo viewer — on the paper at a desk or a tablet held sideways, on a card on a phone — and walks through the quote's photos in
      the print's order. Over a layer of its own (the signing page's quote) it stacks above it. The "As printed" viewer keeps its pinch. */
-  const photos = useMemo<ViewerPhoto[]>(() => (reading ? [...reading.sections.flatMap((s) => s.lines), ...reading.optional, ...reading.after.flatMap((s) => s.lines)].flatMap((l) => (l.photo ? [{ id: l.id, src: l.photo, name: l.name }] : [])) : []), [reading])
+  /* (Urban Home's sheet 2026-11-21 — UHD-154) …a section's picture first, then its lines' photos, in the print's order */
+  const photos = useMemo<ViewerPhoto[]>(() => {
+    if (!reading) return []
+    const linePhotos = (ls: typeof reading.optional) => ls.flatMap((l) => (l.photo ? [{ id: l.id, src: l.photo, name: l.name }] : []))
+    const ofSection = (s: (typeof reading.sections)[number]) => [...(s.picture ? [{ id: s.id, src: s.picture, name: s.label }] : []), ...linePhotos(s.lines)]
+    return [...reading.sections.flatMap(ofSection), ...linePhotos(reading.optional), ...reading.after.flatMap(ofSection)]
+  }, [reading])
   const [photo, setPhoto] = useState<{ list: ViewerPhoto[]; index: number; nested: boolean; open: boolean } | null>(null)
   const onPhoto = useCallback((p: PhotoPick) => {
     const at = photos.findIndex((x) => x.id === p.id)

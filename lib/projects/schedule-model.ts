@@ -56,11 +56,12 @@ export function rangeLabel(a: number, b: number): string {
 }
 /** "10 days", "1 day". */
 export const daysWord = (n: number): string => `${n} ${Math.abs(n) === 1 ? 'day' : 'days'}`
-/** A shift in the canvas's words: 7 → "1 week", 14 → "2 weeks", 3 → "3 days". */
-export const spanWord = (n: number): string => { const a = Math.abs(n); return a >= 7 && a % 7 === 0 ? `${a / 7} ${a === 7 ? 'week' : 'weeks'}` : daysWord(a) }
-/** The summary's: 7 → "one week", 14 → "two weeks". */
+/** A shift in days: 7 → "7 days", 1 → "1 day". (Urban Home's sheet 2026-11-21 — Vicky: "go with your recommendations") calendar days, never weeks
+    — the Lead ↔ Project parity rule (lib/format.ts `dayWords`); the canvas's "1 week" / "2 weeks" went with it. */
+export const spanWord = (n: number): string => daysWord(Math.abs(n))
+/** The summary's, in words up to ten: 7 → "seven days", 1 → "one day", 21 → "21 days" (never weeks, as `spanWord`). */
 const NUM = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
-const spanWords = (n: number): string => { const a = Math.abs(n); if (a >= 7 && a % 7 === 0 && a / 7 <= 10) return `${NUM[a / 7]} ${a === 7 ? 'week' : 'weeks'}`; return a <= 10 ? `${NUM[a]} ${a === 1 ? 'day' : 'days'}` : daysWord(a) }
+const spanWords = (n: number): string => { const a = Math.abs(n); return a <= 10 ? `${NUM[a]} ${a === 1 ? 'day' : 'days'}` : daysWord(a) }
 
 /* ── A milestone ────────────────────────────────────────────────────────────────────────────────────────────────────────────── */
 

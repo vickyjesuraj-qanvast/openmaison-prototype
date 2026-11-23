@@ -5,7 +5,7 @@ import { Icon } from '@/components/om/icon'
 import { Button } from '@/components/ds'
 import { PHONE_SIDEWAYS } from '@/lib/breakpoint'
 import { useFlagPref } from '@/lib/prefs'
-import { STATUS_LABEL, colorOf, dayMonth, isLate, mondayOf, paymentDay, payShareWord, rangeLabel, rowLine, type ClientLayer, type Milestone, type PaymentOption } from '@/lib/projects/schedule-model'
+import { STATUS_LABEL, colorOf, dayMonth, isLate, mondayOf, rangeLabel, rowLine, type ClientLayer, type Milestone } from '@/lib/projects/schedule-model'
 import styles from './schedule.module.css'
 
 const STATUS_ICON = { done: 'check_circle', in_progress: 'radio_button_checked', blocked: 'pending', not_started: 'radio_button_unchecked' } as const
@@ -56,7 +56,7 @@ export function scheduleSpan(list: Pick<Milestone, 'start' | 'end'>[], today: nu
  * (Projects on the move 2026-11-02, P-12 — Urban Home's rows 627 · P-1: "simplify the Gantt for the phone") **Rows on one scale:**
  * - every row is two lines and a bar — the glyph, the name (16), the line (14, wrapping, never cut), › — and the bar on its own line under
  *   them, across the row's whole content width, the same track on every row (it was narrower on a row carrying Mark done: today's line 86px
- *   apart on one day — PM-14); bars 8 tall, the payment's diamond on its milestone's bar;
+ *   apart on one day — PM-14); bars 8 tall (the calm project 2026-11-21, P3: the payment's diamond and its words left the Schedule — Payments says them);
  * - a **ruler** pinned at the card's top under the tab strip: the months in words, the weeks as ticks (with their day once every week has the
  *   room — a tablet held sideways), and **Today** over today's line, which is drawn once through the whole card, not a tick per row (PM-15);
  * - **Mark done** is the row's text verb on the name's line (the house Row grammar, REG-3065 — it was five outlined boxes, PM-16); "Done
@@ -64,7 +64,7 @@ export function scheduleSpan(list: Pick<Milestone, 'start' | 'end'>[], today: nu
  * - the done milestones **fold** into one row at the top, "Done · n" with their dates, opened in place and remembered per browser; late,
  *   running and next stay open.
  */
-export function SchedulePhone({ list, today, was, payments, waitingWho, client, onOpen, moreTo, onDone, crewLine }: {
+export function SchedulePhone({ list, today, was, waitingWho, client, onOpen, moreTo, onDone, crewLine }: {
   /** (S45B · H-UHD-2) a milestone's crew words for its line, or its gap */
   crewLine?: (milestoneId: string) => { text: string; warn: boolean } | null
   list: Milestone[]
@@ -72,7 +72,6 @@ export function SchedulePhone({ list, today, was, payments, waitingWho, client, 
   client?: (m: Milestone) => ClientLayer | null
   today: number
   was: Map<string, { start: number; end: number }>
-  payments: PaymentOption[] | null
   waitingWho: (m: Milestone) => string | null
   onOpen: (m: Milestone) => void
   /** (gaps build, package C — 5) the last day more time is asked for, for its line */
@@ -81,22 +80,9 @@ export function SchedulePhone({ list, today, was, payments, waitingWho, client, 
   onDone?: (m: Milestone) => void
 }) {
   const span = scheduleSpan(list, today)
-  const { lo, hi, n } = span
+  const { lo, n } = span
   const frac = (d: number) => Math.max(0, Math.min(1, (d - lo) / n))
   const pct = (d: number) => `${frac(d) * 100}%`
-  const payBy = new Map((payments ?? []).map((p) => [p.ref, p]))
-
-  /* the ruler's words need the track's width in px — measured, never guessed */
-  const laneRef = useRef<HTMLDivElement>(null)
-  const [laneW, setLaneW] = useState(0)
-  useLayoutEffect(() => {
-    const el = laneRef.current
-    if (!el) return
-    const ro = new ResizeObserver(() => setLaneW((w) => (w === el.clientWidth ? w : el.clientWidth)))
-    ro.observe(el)
-    setLaneW(el.clientWidth)
-    return () => ro.disconnect()
-  }, [])
 
   /* (P-12 (4)) the done ones fold while anything is still to do; a schedule all done shows them all */
   const done = list.filter((m) => m.status === 'done')
@@ -106,29 +92,12 @@ export function SchedulePhone({ list, today, was, payments, waitingWho, client, 
   const doneLo = done.length ? Math.min(...done.map((m) => m.start)) : 0
   const doneHi = done.length ? Math.max(...done.map((m) => m.end)) : 0
 
-  /* the ruler: the months in words (a word never crowds the one before it), the Mondays as ticks, a week's day where every week has room,
-     Today over today's line */
-  const xOf = (d: number) => frac(d) * laneW
-  const todayX = span.today ? xOf(today) : null
-  const months: { at: number; label: string }[] = []
-  for (let d = firstOfMonth(lo); d <= hi; d = nextMonth(d)) {
-    const at = Math.max(d, lo)
-    const x = xOf(at)
-    const last = months[months.length - 1]
-    if (last && x - xOf(last.at) < MONTH_PX) { if (d > lo) months[months.length - 1] = { at, label: MON[utc(d).getUTCMonth()]! }; continue }   // the month that starts here wins over the sliver before it
-    if (laneW && x > laneW - MONTH_PX / 2) continue
-    months.push({ at, label: MON[utc(d).getUTCMonth()]! })
-  }
-  const weeks: number[] = []
-  for (let d = mondayOf(lo) + (mondayOf(lo) < lo ? 7 : 0); d <= hi; d += 7) weeks.push(d)
-  const weekLabels = laneW > 0 && (7 / n) * laneW >= WEEK_LABEL_PX
-  const vars = { '--track-l': `${TRACK_L}px`, '--track-r': `${TRACK_R}px`, ...(todayX !== null ? { '--today': frac(today) } : {}) } as CSSProperties
+  const vars = { '--track-l': `${TRACK_L}px`, '--track-r': `${TRACK_R}px`, ...(span.today ? { '--today': frac(today) } : {}) } as CSSProperties
 
   const row = (m: Milestone) => {
     const late = isLate(m, today)
     const line = rowLine(m, today, { was: was.get(m.id) ?? null, waitingWho: waitingWho(m), client: client?.(m), moreTo: moreTo?.(m) ?? null, crew: crewLine?.(m.id) ?? null })
     const col = colorOf(m.color)   // (gaps build, package C — 12)
-    const pay = m.paymentRef ? payBy.get(m.paymentRef) : undefined
     const verb = onDone && m.status !== 'done'
     return (
       <div key={m.id} className={styles.phoneItem} data-moved={was.has(m.id) || undefined} data-verb={verb || undefined} data-testid="phone-milestone" data-status={m.status}>
@@ -136,11 +105,10 @@ export function SchedulePhone({ list, today, was, payments, waitingWho, client, 
           <span className={styles.glyph} data-s={m.status} data-late={late || undefined}><Icon name={late ? 'warning' : STATUS_ICON[m.status]} size={24} weight={300} fill={m.status === 'done'} /><span className="visually-hidden">{late ? 'Late' : STATUS_LABEL[m.status]}</span></span>
           <span className={styles.name}>{m.title}</span>
           <Icon name="keyboard_arrow_right" size={20} className={styles.chev} />
-          <span className={styles.line} data-alert={line.alert || undefined} data-warn={line.warn || undefined}>{line.text}{pay && !line.alert ? ` · ${payShareWord(pay)} due ${dayMonth(paymentDay(m))}` : ''}</span>
+          <span className={styles.line} data-alert={line.alert || undefined} data-warn={line.warn || undefined}>{line.text}</span>
           <span className={styles.mini} aria-hidden data-testid="phone-track">
             <span className={styles.miniBar} data-s={m.status} data-color={col?.key} data-testid="phone-bar"
                   style={{ left: pct(m.start), width: `${Math.max(1, ((m.end - m.start + 1) / n) * 100)}%`, ...(col ? { '--bar-c': col.hex } : {}) } as CSSProperties} />
-            {pay ? <span className={styles.miniPay} style={{ left: pct(paymentDay(m) + 0.5) }} data-testid="phone-payment" /> : null}
           </span>
         </button>
         {/* (simplify S-25 (4)) a phone row marks its milestone done in two presses — Mark done, then the sheet's Mark done; a Done waiting for
@@ -156,21 +124,9 @@ export function SchedulePhone({ list, today, was, payments, waitingWho, client, 
   return (
     <section className={styles.phoneList} aria-label="Milestones" data-kb-list="milestone" data-testid="schedule-phone" style={vars} data-ruled="">
       {/* (P-12 (2)) the ruler, pinned under the tab strip while the rows scroll under it */}
-      <div className={styles.ruler} aria-hidden data-testid="schedule-ruler">
-        <div ref={laneRef} className={styles.rulerLane}>
-          <div className={styles.rulerMonths}>{laneW ? months.map((mo) => <span key={mo.at} className={styles.rulerMonth} style={{ left: pct(mo.at) }}>{mo.label}</span>) : null}</div>
-          <div className={styles.rulerWeeks}>
-            {weeks.map((w) => {
-              /* a week's day starts at its tick and runs right: it steps back where it would run under the Today flag */
-              const near = todayX !== null && xOf(w) > todayX - FLAG_PX / 2 - WEEK_LABEL_PX && xOf(w) < todayX + FLAG_PX / 2
-              return <span key={w} className={styles.rulerWeek} style={{ left: pct(w) }} data-labelled={weekLabels && !near ? '' : undefined}>{weekLabels && !near ? dayMonth(w) : null}</span>
-            })}
-            {todayX !== null ? <span className={styles.rulerToday} style={{ left: pct(today) }} data-edge={todayX < FLAG_PX / 2 ? 'start' : laneW - todayX < FLAG_PX / 2 ? 'end' : undefined} data-testid="schedule-today-flag">Today</span> : null}
-          </div>
-        </div>
-      </div>
+      <PhoneRuler span={span} today={today} />
       {/* today's line, once through the whole card — under the rows' words and bars, over their tints */}
-      {todayX !== null ? <span className={styles.todayLine} aria-hidden data-testid="schedule-today-line" /> : null}
+      {span.today ? <span className={styles.todayLine} aria-hidden data-testid="schedule-today-line" /> : null}
       {folds ? (
         <div className={styles.phoneItem} data-fold="">
           <button type="button" className={styles.phoneRow} aria-expanded={doneOpen} onClick={() => setDoneOpen(!doneOpen)} data-testid="phone-done-fold">
@@ -186,5 +142,56 @@ export function SchedulePhone({ list, today, was, payments, waitingWho, client, 
       ) : null}
       {shown.map(row)}
     </section>
+  )
+}
+
+/**
+ * (P-12 (2) — lifted out of SchedulePhone on round 6 2026-11-22, as it was, for Projects › Timeline's rows) The rows' ruler: the months in words (a
+ * word never crowds the one before it), the Mondays as ticks, a week's day where every week has room, Today over today's line. `span` = the days
+ * the rows are drawn across (`scheduleSpan`); `className` places it (the Schedule pins it under the tab strip).
+ */
+export function PhoneRuler({ span, today, className }: { span: { lo: number; hi: number; n: number; today: boolean }; today: number; className?: string }) {
+  const { lo, hi, n } = span
+  const frac = (d: number) => Math.max(0, Math.min(1, (d - lo) / n))
+  const pct = (d: number) => `${frac(d) * 100}%`
+  /* the ruler's words need the track's width in px — measured, never guessed */
+  const laneRef = useRef<HTMLDivElement>(null)
+  const [laneW, setLaneW] = useState(0)
+  useLayoutEffect(() => {
+    const el = laneRef.current
+    if (!el) return
+    const ro = new ResizeObserver(() => setLaneW((w) => (w === el.clientWidth ? w : el.clientWidth)))
+    ro.observe(el)
+    setLaneW(el.clientWidth)
+    return () => ro.disconnect()
+  }, [])
+  const xOf = (d: number) => frac(d) * laneW
+  const todayX = span.today ? xOf(today) : null
+  const months: { at: number; label: string }[] = []
+  for (let d = firstOfMonth(lo); d <= hi; d = nextMonth(d)) {
+    const at = Math.max(d, lo)
+    const x = xOf(at)
+    const last = months[months.length - 1]
+    if (last && x - xOf(last.at) < MONTH_PX) { if (d > lo) months[months.length - 1] = { at, label: MON[utc(d).getUTCMonth()]! }; continue }   // the month that starts here wins over the sliver before it
+    if (laneW && x > laneW - MONTH_PX / 2) continue
+    months.push({ at, label: MON[utc(d).getUTCMonth()]! })
+  }
+  const weeks: number[] = []
+  for (let d = mondayOf(lo) + (mondayOf(lo) < lo ? 7 : 0); d <= hi; d += 7) weeks.push(d)
+  const weekLabels = laneW > 0 && (7 / n) * laneW >= WEEK_LABEL_PX
+  return (
+    <div className={className ? `${styles.ruler} ${className}` : styles.ruler} aria-hidden data-testid="schedule-ruler">
+      <div ref={laneRef} className={styles.rulerLane}>
+        <div className={styles.rulerMonths}>{laneW ? months.map((mo) => <span key={mo.at} className={styles.rulerMonth} style={{ left: pct(mo.at) }}>{mo.label}</span>) : null}</div>
+        <div className={styles.rulerWeeks}>
+          {weeks.map((w) => {
+            /* a week's day starts at its tick and runs right: it steps back where it would run under the Today flag */
+            const near = todayX !== null && xOf(w) > todayX - FLAG_PX / 2 - WEEK_LABEL_PX && xOf(w) < todayX + FLAG_PX / 2
+            return <span key={w} className={styles.rulerWeek} style={{ left: pct(w) }} data-labelled={weekLabels && !near ? '' : undefined}>{weekLabels && !near ? dayMonth(w) : null}</span>
+          })}
+          {todayX !== null ? <span className={styles.rulerToday} style={{ left: pct(today) }} data-edge={todayX < FLAG_PX / 2 ? 'start' : laneW - todayX < FLAG_PX / 2 ? 'end' : undefined} data-testid="schedule-today-flag">Today</span> : null}
+        </div>
+      </div>
+    </div>
   )
 }

@@ -130,7 +130,7 @@ const PARTS_LINE = 'probe-qe-floor', PART_IDS = ['probe-qe-tile', 'probe-qe-raw'
       await srow.hover(); await srow.getByRole('button', { name: /^More options for/ }).click(); await desk.waitForTimeout(400)
       const smenu = desk.locator('[data-om-menu]').last()
       const stop = (await smenu.locator('[role^="menuitem"]').allInnerTexts()).map((t) => t.split('\n')[0].trim())
-      ok(stop.length === 11, `a section's ⋮ shows 11 rows (${stop.length}: ${stop.join(' | ')})`)
+      ok(stop.length === 12 && stop.includes('Add a picture…'), `a section's ⋮ shows 12 rows — Add a picture… joined (${stop.length}: ${stop.join(' | ')})`)   // (the calm round 5 landing 2026-11-21, a deliberate change) Urban Home's sheet: a section's picture
       await smenu.getByRole('menuitem', { name: /^Print as/ }).click(); await desk.waitForTimeout(250)
       const pr = await smenu.innerText()
       ok(/Print as one line|Print every line/.test(pr) && /Label the sub-total|Sub-total label/.test(pr) && /Price (after|with) the contract/.test(pr), 'Print as › gains the section\'s print rows under its words', pr.replace(/\n/g, ' | ').slice(0, 300))

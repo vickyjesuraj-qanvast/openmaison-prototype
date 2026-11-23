@@ -42,7 +42,8 @@ const SIZE = {
   1280: { viewport: { width: 1280, height: 800 } },
   1440: { viewport: { width: 1440, height: 1024 } },
 }
-const DAY_WORDS = /^(Today|Yesterday|(Sun|Mon|Tue|Wed|Thu|Fri|Sat), \d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) ’\d{2})$/
+/* (the calm lead Overview 2026-11-21, a deliberate change) this year's day without its year ("Fri 2 Oct"), another year's with it */
+const DAY_WORDS = /^(Today|Yesterday|(Sun|Mon|Tue|Wed|Thu|Fri|Sat) \d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)( ’\d{2})?)$/
 const TIME = /^\d{1,2}:\d{2} [AP]M$/
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 /** a day's words → its midnight (Today / Yesterday from the browser's clock) */
@@ -50,8 +51,9 @@ const dayOf = (label, now) => {
   const d0 = new Date(now); d0.setHours(0, 0, 0, 0)
   if (label === 'Today') return d0.getTime()
   if (label === 'Yesterday') return d0.getTime() - 86_400_000
-  const m = /, (\d{1,2}) (\w{3}) ’(\d{2})$/.exec(label)
-  return m ? new Date(2000 + +m[3], MONTHS.indexOf(m[2]), +m[1]).getTime() : NaN
+  /* (the calm lead Overview 2026-11-21, a deliberate change) "Fri 2 Oct" is this year's day, "Fri 2 Oct ’25" another year's */
+  const m = /^\w{3},? (\d{1,2}) (\w{3})(?: ’(\d{2}))?$/.exec(label)
+  return m ? new Date(m[3] ? 2000 + +m[3] : new Date(now).getFullYear(), MONTHS.indexOf(m[2]), +m[1]).getTime() : NaN
 }
 const minutes = (t) => { const m = TIME.exec(t) ? /^(\d{1,2}):(\d{2}) ([AP])M$/.exec(t) : null; return m ? ((+m[1] % 12) + (m[3] === 'P' ? 12 : 0)) * 60 + +m[2] : NaN }
 
@@ -113,7 +115,7 @@ const minutes = (t) => { const m = TIME.exec(t) ? /^(\d{1,2}):(\d{2}) ([AP])M$/.
   const timelineRules = (rows, label, now, tone) => {
     const days = rows.filter((r) => r.day !== null).map((r) => r.day)
     ok(rows.length > 0 && rows[0].day !== null, `${label}: the feed opens with its day (${rows[0]?.day})`)
-    ok(days.length >= 2 && days.every((d) => DAY_WORDS.test(d)), `${label}: each day in the house words — Today · Yesterday · "Fri, 2 Oct ’26" (${days.slice(0, 4).join(' · ')})`)
+    ok(days.length >= 2 && days.every((d) => DAY_WORDS.test(d)), `${label}: each day in the house words — Today · Yesterday · "Fri 2 Oct" (the calm lead Overview 2026-11-21, a deliberate change) (${days.slice(0, 4).join(' · ')})`)
     const ds = days.map((d) => dayOf(d, now))
     ok(ds.every((d, i) => !Number.isNaN(d) && (i === 0 || d < ds[i - 1])), `${label}: the days newest first, each named once (${days.length} days)`)
     ok(rows.every((r) => TIME.test(r.time)), `${label}: every row says its time only — the day says the rest`, rows.find((r) => !TIME.test(r.time))?.time)
@@ -193,7 +195,8 @@ const minutes = (t) => { const m = TIME.exec(t) ? /^(\d{1,2}):(\d{2}) ([AP])M$/.
     const { ctx, p } = await page(1440, `/leads/${id}`)
     const rows = await p.evaluate(() => [...document.querySelectorAll('[data-card="recent-activity"] [data-glyph]')].map((g) => { const row = g.parentElement; const r = row.getBoundingClientRect(); const icon = g.querySelector('.msr'); return { glyph: g.getAttribute('data-glyph'), text: row.textContent.trim(), h: r.height, iconW: icon.getBoundingClientRect().width, lines: Math.round(row.lastElementChild.lastElementChild.getBoundingClientRect().height / 20) } }))
     const all = await p.locator('[data-card="recent-activity"] [class*="__row"]').count()
-    const want = (t) => (/^(Moved to|Put on hold|Marked as lost|Updated contact log|Project )/.test(t.replace(/^(Today|.*?’\d{2})/, '').trim()) ? 'swap_horiz' : /Lead created/.test(t) ? 'person' : /Quote created/.test(t) ? 'docs' : /Lead returned/.test(t) ? 'undo' : null)
+    /* (the calm lead Overview 2026-11-21, a deliberate change) the card's day reads "Fri 13 Nov" on a lead now — the line's words follow it */
+    const want = (t) => (/^(Moved to|Put on hold|Marked as lost|Updated contact log|Project )/.test(t.replace(/^.*?(Today|’\d{2}|(Sun|Mon|Tue|Wed|Thu|Fri|Sat),? \d{1,2} [A-Z][a-z]{2}( ’\d{2})?)/, '').trim()) ? 'swap_horiz' : /Lead created/.test(t) ? 'person' : /Quote created/.test(t) ? 'docs' : /Lead returned/.test(t) ? 'undo' : null)
     ok(rows.length > 0 && rows.length === all, `every row is led by its glyph (${rows.length})`)
     ok(rows.every((r) => want(r.text) === r.glyph), `each glyph is the feed’s for that line (${rows.map((r) => r.glyph).join(' · ')})`)
     ok(rows.every((r) => r.lines > 1 || Math.round(r.h) === 36) && rows.every((r) => Math.abs(r.iconW - 16) < 0.6), 'the 36 row is kept, the icon drawn')

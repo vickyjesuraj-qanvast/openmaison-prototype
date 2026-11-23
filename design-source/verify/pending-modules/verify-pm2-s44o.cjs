@@ -200,7 +200,7 @@ const FEE_SPLIT = '{"template":null,"rows":[{"name":"Design fee","pct":0,"fixedM
     const nurul = p.locator('[data-member-id="nurul"]')
     /* (the calm UI build 2026-10-27, a deliberate change) 5-03: the row's role line ("Looks after the leads") went — the Role says it, and what the
        role may do is one press away, "What can each role do?" under the list → Settings › Roles & access (read next: the Marketing column) */
-    ok(/Nurul Huda/.test(await nurul.innerText()) && /Marketing/.test(await nurul.getByTestId('member-role').innerText()) && await p.getByTestId('members-roles-link').count() === 1,
+    ok(/Nurul Huda/.test(await nurul.innerText()) && /Marketing/.test(await nurul.locator('[role="cell"][data-col="role"]').innerText()) && await p.getByTestId('members-roles-link').count() === 1,   // (Members calm 2026-11-22, a deliberate change) the list's Role column
       'Company › Members: Nurul Huda in Marketing — her Role says it, and what it may do is the list’s "What can each role do?"')
     await go(p, '/settings?section=studio')
     await openRoles(p)   // (the calm UI build 2026-10-27, a deliberate change)

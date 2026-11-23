@@ -445,7 +445,12 @@ const minorOf = (s) => { const neg = /^[−-]/.test(String(s).trim()); const n =
       /* each card's own ⋮ (the card frame's, one place for the five) › Hide this card — Needs you has none */
       const heads = await p.locator('[data-testid="dashboard"] [data-testid^="menu-"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid').replace('menu-', '')))
       /* (the restore 2026-10-31, a deliberate change — R-01) back to the calm pass's rule: at a desk every card but Needs your attention carries ⋮ (Hide this card) */
-      ok(heads.length >= 4 && !heads.includes('needs') && heads.every((k) => ['day', 'pipeline', 'projects', 'team', 'site'].includes(k)), `every card but Needs your attention carries ⋮ in its head (${heads.join(' · ')})`)
+      /* (the calm Dashboard 2026-11-21, a deliberate change) Needs your attention's ⋮ is at a desk too now — it holds the card's moves (Move down ·
+         Move to the other column), never Hide this card */
+      ok(heads.length >= 5 && heads.includes('needs') && heads.every((k) => ['needs', 'day', 'pipeline', 'projects', 'team', 'site'].includes(k)), `every card carries ⋮ in its head (${heads.join(' · ')})`)
+      await p.getByTestId('menu-needs').click(); await settle(p, 300)
+      ok(await p.getByTestId('hide-needs').count() === 0 && await p.getByTestId('move-down-needs').count() === 1, 'Needs your attention’s ⋮: its moves, never Hide this card (the calm Dashboard 2026-11-21, a deliberate change)')
+      await p.keyboard.press('Escape'); await settle(p, 300)
       /* (the calm pass 2026-10-26) the card's ✦ Ask and ⋮ show on hover or focus at a desk (his correction 4, lane C3's head): the mouse rests on it first */
       await p.locator('[data-card="team"]').first().hover(); await settle(p, 400)
       /* (the restore 2026-10-31, a deliberate change — R-01) the ✦ Ask is back in the head, before the ⋮ */
@@ -490,7 +495,7 @@ const minorOf = (s) => { const neg = /^[−-]/.test(String(s).trim()); const n =
         ok(bsum === Number(leadsVal), `nurul: its breakdown by source adds up to it (${bsum} = ${leadsVal})`)
         await p.mouse.move(700, 900); await settle(p, 500)
         await p.getByTestId('tile-leads').click(); await p.waitForURL(/\/leads\?/, { timeout: 10000 }).catch(() => {})
-        ok(/\/leads\?date=7d/.test(p.url()), 'nurul: Leads this week opens the listing on Last 7 days', p.url())
+        ok(/\/leads\?scope=all&date=7d/.test(p.url()), 'nurul: Leads this week opens the listing on Last 7 days — on All leads, the figure counts every lead added', p.url())   // (the calm Leads follow-ups 2026-11-21, a deliberate change) the listing opens on Open leads; this door keeps All leads
         await go(p, '/dashboard', 1200)
       }
       if (who === 'priya') {

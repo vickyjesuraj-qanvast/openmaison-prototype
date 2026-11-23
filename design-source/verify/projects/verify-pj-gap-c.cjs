@@ -212,13 +212,15 @@ const TODAY = dayNum(Date.now())
       /* (simplify S-20, a deliberate change of this rule) the ask is a Needs your OK row — approve in the row; its words open the milestone */
       /* (simplify round 2) Needs you shows six rows, the others under "Show n more" — unfold it before reading a row that may sit past the sixth */
       { const more = p.locator('[data-testid="needs-more"]'); if (await more.count() && /Show \d+ more/.test(await more.innerText())) { await more.click(); await p.waitForTimeout(300) } }
-      ok(/(asks for 1 week more on|More time on) Carpentry fabrication/.test(await p.locator('[data-testid="need-approve-more-time"]').innerText().catch(() => ''))   /* (the calm UI build 2026-10-27, a deliberate change) the person and the ask first (1-08 · W-048) */ && await p.locator('[data-testid="need-approve-more-time"]').getByRole('button', { name: 'Approve' }).count() === 1, 'Needs your OK: "More time on Carpentry fabrication" · Approve')
+      ok(/(asks for 7 days more on|More time on) Carpentry fabrication/.test(await p.locator('[data-testid="need-approve-more-time"]').innerText().catch(() => ''))   /* (the calm UI build 2026-10-27, a deliberate change) the person and the ask first (1-08 · W-048) */ && await p.locator('[data-testid="need-approve-more-time"]').getByRole('button', { name: 'Approve' }).count() === 1, 'Needs your OK: "More time on Carpentry fabrication" · Approve')
       await p.locator('[data-testid="need-approve-more-time"] a').first().click().catch(() => {}); await p.waitForTimeout(1500)
       ok(p.url().includes(`/projects/${ryan}/schedule?open=${carp}`), 'the row opens the Schedule at that milestone')   // (parity P-05 · A-18) it pressed nowhere
       await go('/projects')
       await p.locator('[data-notifications-tile]').click(); await p.waitForTimeout(1200)
-      const bellRow = p.locator('[data-testid="notification-row"]').filter({ hasText: 'Michelle asks for 1 week more on Carpentry fabrication' }).first()
-      ok(await bellRow.count() === 1, 'the bell: "Michelle asks for 1 week more on Carpentry fabrication"')
+      /* (round 6 2026-11-22, a deliberate change) days, never weeks: R80's stored bell row (and the emails sent from it) says "7 days more", as the live
+         ask's words do — a base restored before the repair ran still holds "1 week" (the landing's repair + baseline rewrite it) */
+      const bellRow = p.locator('[data-testid="notification-row"]').filter({ hasText: 'Michelle asks for 7 days more on Carpentry fabrication' }).first()
+      ok(await bellRow.count() === 1, 'the bell: "Michelle asks for 7 days more on Carpentry fabrication"')
       /* (simplify round 2, a deliberate change of this rule — P2 §6.7) the ask answers in the bell's row too: Approve · Decline under its words; the
          words still open the record (the row's first button)
          (the calm UI build 2026-10-27) 1-03 · 1-20: the row's words open the Dashboard's Review pane on the ask — (Vicky 2026-10-29: brought back) its Approve · Decline act in
@@ -227,14 +229,14 @@ const TODAY = dayNum(Date.now())
       await bellRow.locator('button').first().click(); await p.waitForTimeout(2200)
       /* (the calm UI build 2026-10-27, a deliberate change — 1-03 · 1-20) the row goes to `/dashboard?review=<record>`; the inbox reads it once and lets
          the address go (needs-inbox.tsx — a reload doesn't open it again), so the rule is read on the page: the Dashboard, its Review pane open on this ask */
-      ok(/\/dashboard(\?|$)/.test(p.url()) && await p.locator('[data-testid="review-pane"]').first().isVisible().catch(() => false) && /Michelle asks for 1 week more on Carpentry fabrication/.test(await p.locator('[data-testid="review-pane"]').first().innerText().catch(() => '')), 'its row opens the Dashboard’s Review pane on the ask')
+      ok(/\/dashboard(\?|$)/.test(p.url()) && await p.locator('[data-testid="review-pane"]').first().isVisible().catch(() => false) && /Michelle asks for 7 days more on Carpentry fabrication/.test(await p.locator('[data-testid="review-pane"]').first().innerText().catch(() => ''))   /* (Urban Home's sheet 2026-11-21, a deliberate change) the ask's words are worked out live, in days — (round 6 2026-11-22) and the stored bell row says the same */, 'its row opens the Dashboard’s Review pane on the ask')
       await go(`/projects/${ryan}/schedule?open=${carp}`)
       ok(await panel().locator('[data-testid="panel-more-ask"]').isVisible(), '…and the milestone’s own panel holds the ask')
       await shot('more-ask-panel-1440')
       const end0 = endOf(ryan, 'Carpentry fabrication'), paint0 = sql(`select start_date from project_milestones where id='${paint}'`)
       await panel().locator('[data-testid="approve-more"]').click(); await p.waitForTimeout(400)
       await dialog().locator('[data-testid="approve-more-dialog-go"]').click(); await p.waitForTimeout(2000)
-      ok(/Carpentry (moved 1 week later|now ends .*, 1 week later)\./.test(await snack().innerText()) && /A draft update waits in Updates/.test(await snack().innerText()), 'Approve: the one sentence, the draft update said')
+      ok(/Carpentry (moved 7 days later|now ends .*, 7 days later)\./.test(await snack().innerText())   /* (Urban Home's sheet 2026-11-21, a deliberate change) days, never weeks */ && /A draft update waits in Updates/.test(await snack().innerText()), 'Approve: the one sentence, the draft update said')
       ok(endOf(ryan, 'Carpentry fabrication') === end0 + 7 && sql(`select start_date from project_milestones where id='${paint}'`) !== paint0 && sql(`select status from project_milestone_extensions where milestone_id='${carp}'`) === 'approved', 'the last day moves a week, what follows moves with it, the ask is approved')
       ok(sql(`select count(*) from project_updates where project_id='${ryan}' and status='draft' and title='New finish date for Carpentry fabrication' and deleted_at is null`) === '1', 'a draft progress update for the client waits in Updates')
       await undo()
@@ -252,7 +254,9 @@ const TODAY = dayNum(Date.now())
          dialog opens on the Overview, with the tab's sentence and Undo */
       await go(`/projects/${ryan}`)
       { const more = p.locator('[data-testid="needs-more"]'); if (await more.count() && /Show \d+ more/.test(await more.innerText())) { await more.click(); await p.waitForTimeout(300) } }
-      await p.locator('[data-testid="need-approve-more-time"] [data-testid="need-send-back"]').click(); await p.waitForTimeout(500)   /* (the restore 2026-10-31, a deliberate change) R-110: Decline is a text button beside Approve again */
+      /* (the calm project 2026-11-21, a deliberate change) P6: a Needs row keeps one verb — Decline waits in the row's ⋮ (its handle kept on the menu row) */
+      await p.locator('[data-testid="need-approve-more-time"] [data-testid="need-more"]').click(); await p.waitForTimeout(400)
+      await p.locator('[data-testid="need-send-back"] [role="menuitem"]').click(); await p.waitForTimeout(500)
       ok(await dialog().locator('[data-testid="decline-more-dialog"]').isVisible() && !p.url().includes('/schedule'), 'the row’s Decline opens the Schedule’s own dialog on the Overview')
       await dialog().getByLabel('A note (optional)').fill('Not this week')
       await dialog().locator('[data-testid="decline-more-dialog-go"]').click(); await p.waitForTimeout(1800)
@@ -278,7 +282,7 @@ const TODAY = dayNum(Date.now())
       await go(`/projects/${ryan}/schedule`)
       await openMs('Electrical')
       const elecEnd0 = sql(`select end_date from project_milestones where id='${M(ryan, 'Electrical & plumbing')}'`)
-      await panel().getByRole('button', { name: '1 week' }).click()
+      await panel().getByRole('button', { name: '7 days' }).click()   // (Urban Home's sheet 2026-11-21, a deliberate change) the push buttons say days
       await p.locator('[data-testid="panel-save"]').click(); await p.waitForTimeout(900)
       ok(await p.locator('[data-testid="more-dialog"]').isVisible() && sql(`select end_date from project_milestones where id='${M(ryan, 'Electrical & plumbing')}'`) === elecEnd0, 'Q-18: a Designer’s later end opens Ask for more time — the date stays')
       await dialog().getByRole('button', { name: 'Cancel' }).click(); await p.waitForTimeout(400)
@@ -397,15 +401,23 @@ const TODAY = dayNum(Date.now())
     await section('Tasks in the panel, outside people', async () => {
       const quartz = sql(`select id from lead_tasks where lead_id='${benLead}' and title='Install the quartz countertop'`)
       await go(`/projects/${ben}/schedule?open=${M(ben, 'Carpentry fabrication')}`)
+      /* (the to-do consistency round 2026-11-20, a deliberate change) — #5: the inline form went; a milestone's to-do opens its OWN panel in place (TaskPanelAnywhere), over the milestone's — its
+         outside person, Send on WhatsApp, its notes and its members are that panel's (REG-5602 · REG-5651) */
       const t = panel().locator('[data-testid="panel-task"]').filter({ hasText: 'Install the quartz countertop' }).first()
-      await t.locator('[data-testid="panel-task-open"]').click(); await p.waitForTimeout(500)
-      { const sent = sql(`select external_sent_at from lead_tasks where id='${quartz}'`)   // (S45C) the day it was sent, from its record
-        ok(reOf(`Ah Seng Stone Works · outside the studio · sent ${dayMonthOf(sent)}`).test(await t.innerText()) && await t.locator('[data-testid="panel-task-send"]').count() === 1, `a task opens in place: its outside person, sent ${dayMonthOf(sent)}, Send on WhatsApp`) }
-      await t.getByLabel('Description').fill('Bring the template for the sink cut-out'); await p.keyboard.press('Tab'); await p.waitForTimeout(1500)
+      await t.locator('[data-testid="panel-task-open"]').click(); await p.waitForTimeout(1800)
+      const tp = p.locator('aside[role="dialog"]').filter({ has: p.locator('[data-testid="panel-notes"]') }).last()
+      { const out = tp.locator('section[aria-label="Outside the studio"]')
+        ok(/Ah Seng Stone Works/.test(await out.innerText().catch(() => '')) && /^Sent on WhatsApp/.test(await out.getByTestId('outside-sent').innerText().catch(() => '')) && await out.getByTestId('outside-send').count() === 1, 'a task opens in its own panel, in place: its outside person, sent, Send on WhatsApp') }
+      await tp.getByTestId('panel-notes').fill('Bring the template for the sink cut-out'); await p.keyboard.press('Tab'); await p.waitForTimeout(1500)
       ok(sql(`select description from lead_tasks where id='${quartz}'`) === 'Bring the template for the sink cut-out', 'its description saves as it is left')
-      await t.getByRole('button', { name: 'Sarah', exact: true }).click(); await p.waitForTimeout(1500)
+      { const sarah = sql(`select name from members where id='sarah'`)
+        await tp.getByRole('button', { name: 'Assign members' }).click(); await p.waitForTimeout(600)
+        const pop = p.locator('[role="dialog"][aria-label="Assign members"]')
+        await pop.locator('label').filter({ has: p.locator(`input[aria-label="Assign ${sarah}"]`) }).first().click(); await p.waitForTimeout(200)
+        await pop.getByRole('button', { name: 'Assign', exact: true }).click(); await p.waitForTimeout(1500) }
       ok(sql(`select count(*) from task_assignees where task_id='${quartz}' and member_id='sarah'`) === '1', 'a member put on it from the panel')
       await shot('panel-task-1440')
+      await p.keyboard.press('Escape'); await p.waitForTimeout(500)   // the to-do's panel first, then the milestone's
       await closePanel()
       /* the Tasks tab: the badges, the panel's section, Send on WhatsApp */
       await go(`/projects/${ben}/tasks`)
@@ -499,27 +511,23 @@ const TODAY = dayNum(Date.now())
       ok(days > 3 && days <= 20 ? !bell0.includes(`Ends in ${days} days: Painting`) && bell1.includes(`Ends in ${days} days: Painting`) : true, `the bell rings for Painting ${days} days ahead only once the lead time reaches it`)
       as('dane')
       sql(`delete from settings where key='project_schedule_rules'`)
-      /* (16) the Tasks page */
-      await go('/tasks')
-      /* (the restore 2026-10-31, a deliberate change — R-89) whose tasks is the segment beside the pill again at a desk (`task-source`, its radios
-         All · Leads · Projects), as before the calm UI build (which had folded it into the pill's menu) */
-      const pickSource = async (name) => { await p.locator('[data-testid="task-source"]').getByRole('radio', { name: name === 'Leads and projects' ? 'All' : name, exact: true }).click(); await p.waitForTimeout(800) }
-      await pickSource('Projects')
+      /* (16) the Tasks page — (To-dos round 2 2026-11-20, a deliberate change) D6 · D3 · D7: whose to-dos is Filters' "Lead or project" (the address's ?source= still lands); grouping is
+         Grouped by ▾ (?group=), where Client puts every project and every lead in its own group (the ⋮'s Group by project retired); the For
+         column says the client first, the project's number and home under it, and rests while grouped by client (the heads say it) */
+      await go('/tasks?source=projects&group=client')
       const groups = p.locator('[data-testid="task-group"]')
-      ok(await groups.count() >= 2 && /P-2026-002 · HDB 5-Room — Benjamin Han/.test(await groups.allInnerTexts().then((a) => a.join('\n'))) && await p.locator('[data-testid="task-group-link"]').count() === await groups.count(), 'Projects: the tasks grouped by project, each with Go to project')
-      /* (parity P-27 · Q-10, a deliberate change of this rule) a project's task names the project in the For column — its name, the number under it */
+      ok(await groups.count() >= 2 && /Benjamin Han[\s\S]*P-2026-002 · HDB 5-Room/.test(await groups.allInnerTexts().then((a) => a.join('\n'))) && await p.locator('[data-testid="task-group-link"]').count() === await groups.count(), 'Projects: the to-dos grouped by client, each project its own group with Go to project')
+      await go('/tasks?source=projects&group=none')
       { const rowsN = await p.locator('[data-kb-list="task"] [data-kb-row]').count()
-        ok(rowsN > 0 && await p.locator('[data-kb-list="task"] [data-kb-row] [data-testid="task-for-project"]').count() === rowsN && (await p.locator('[data-testid="task-for-project"]').allInnerTexts()).every((t) => /\n\s*P-20\d\d-\d{3}\s*$/.test(t)), 'only project tasks are listed — each names its project, the number under it') }
+        ok(rowsN > 0 && await p.locator('[data-kb-list="task"] [data-kb-row] [data-testid="task-for-project"]').count() === rowsN && (await p.locator('[data-testid="task-for-project"]').allInnerTexts()).every((t) => /\n\s*P-20\d\d-\d{3} · /.test(t)), 'only projects’ to-dos — each names its client, the project’s number and home under it') }
       ok(/^For$/i.test((await p.locator('[role="columnheader"][data-col="lead"]').innerText().catch(() => '')).trim()), 'the column head reads “For”')
       await shot('tasks-by-project-1440')
-      await pickSource('Leads')
-      ok(await p.locator('[data-kb-list="task"] [data-kb-row]').count() > 0 && await p.locator('[data-kb-list="task"] [data-kb-row] [data-testid="task-for-project"]').count() === 0 && await groups.count() === 0, 'Leads: the pipeline’s tasks only, not grouped')   // (parity P-27)
-      await pickSource('Leads and projects')
-      await p.getByRole('button', { name: 'More options' }).first().click(); await p.waitForTimeout(300)
-      await p.getByRole('menuitemcheckbox', { name: /Group by project/ }).click(); await p.waitForTimeout(800)
-      ok(/Leads/.test(await groups.allInnerTexts().then((a) => a.join('\n'))) && await groups.count() >= 3, 'Group by project on All: each project, then the leads’ tasks')
+      await go('/tasks?source=leads&group=none')
+      ok(await p.locator('[data-kb-list="task"] [data-kb-row]').count() > 0 && await p.locator('[data-kb-list="task"] [data-kb-row] [data-testid="task-for-project"]').count() === 0 && await groups.count() === 0, 'Leads: the pipeline’s to-dos only, not grouped')
+      await go('/tasks?source=all&group=client')
+      ok(/Lead · /.test(await groups.allInnerTexts().then((a) => a.join('\n'))) && await groups.count() >= 3, 'Grouped by client on All: each project and each lead its own group')
       await p.locator('[data-kb-list="task"] [data-testid="task-group-link"]').first().click(); await p.waitForTimeout(1500)
-      ok(/\/projects\/[^/]+\/tasks/.test(p.url()), 'Go to project opens its Tasks')
+      ok(/\/(projects|leads)\/[^/]+\/tasks/.test(p.url()), 'Go to project / Go to lead opens its To-dos')
     })
 
     // ── The phone (390, touch) ─────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -542,8 +550,8 @@ const TODAY = dayNum(Date.now())
       ok(await m.locator('[data-testid="outside-badge"]').count() >= 2, '390: the outside people on the task cards')
       await shot('phone-tasks-390', true, m)
       await go('/tasks', m)
-      await m.locator('button').filter({ hasText: /All to-dos/i }).first().click(); await m.waitForTimeout(600)   // (the calm UI build 2026-10-27, a deliberate change) T-13: "All tasks"
-      ok(/Leads and projects/.test(await m.locator('body').innerText()), '390: whose tasks rides in the scope’s sheet (the toolbar stays one row)')
+      await m.getByRole('button', { name: 'Filters' }).first().click(); await m.waitForTimeout(600)   // (To-dos round 2 2026-11-20, a deliberate change) D6: whose to-dos is a Filters pane
+      ok(await m.getByRole('tab', { name: 'Lead or project' }).count() === 1, '390: whose to-dos rides in Filters (the toolbar stays one row)')
       await shot('phone-tasks-scope-390', false, m)
       await mc.close()
     })

@@ -27,8 +27,13 @@ import styles from './ai-brief.module.css'
  * and Back, Not now or a done proposal return to the brief. Words with nothing behind them still reach `onAction` (the house "Coming soon").
  * `briefs` hands the card a record's own briefs (a project's, P-02) in place of the lead's `briefsFor(stage, lead)`.
  */
-function BriefCard({ brief, onAction, view, onBack, onRow, onDone, ask, single = false }: {
+function BriefCard({ brief, onAction, view, onBack, onRow, onDone, ask, single = false, hide, tagWords = false }: {
   brief: Brief; onAction: (label: string) => void
+  /** (the calm project 2026-11-21, P5) a button whose step the page already offers elsewhere (a project's Needs your attention row) is not drawn */
+  hide?: (label: string) => boolean
+  /** (P5) the tag as plain secondary words ("This week") — a project's brief; (the calm lead Overview 2026-11-21) the lead's too ("Met already · log
+      the meeting"); the Dashboard's keeps the DS Tag */
+  tagWords?: boolean
   /** (the calm UI build 2026-10-27 — audit 2-01) the lead's one card: no tag (the stages card says where the lead is), one action — the
    *  other is the Maison AI sheet's, as are the other briefs' */
   single?: boolean
@@ -49,7 +54,7 @@ function BriefCard({ brief, onAction, view, onBack, onRow, onDone, ask, single =
         {/* (T-06) a brief's tag is not a status: grey sentence-case words, never the CAPS yellow tag — and none on the lead's one card */}
         {/* (the restore 2026-10-31 — R-51 · R-117, RS3's request) the DS Tag filled yellow again, the mock's ("FRESH LEAD · RESPOND FAST", 858:24867), on
             the lead's card and a project's alike; (the calm UI build — B3's 3-30) an empty tag draws nothing */}
-        {single || !brief.tag ? null : <Tag appearance="filled" color="yellow" className={styles.tag}>{brief.tag}</Tag>}
+        {single || !brief.tag ? null : tagWords ? <span className={styles.tagWords} data-testid="brief-tag">{brief.tag}</span> : <Tag appearance="filled" color="yellow" className={styles.tag}>{brief.tag}</Tag>}
       </div>
       {view ? (
         <div className={styles.answer} data-testid="brief-answer">
@@ -61,11 +66,17 @@ function BriefCard({ brief, onAction, view, onBack, onRow, onDone, ask, single =
             {brief.text.map((run, i) => (run.bold ? <strong key={i} className={styles.bold}>{run.t}</strong> : <span key={i}>{run.t}</span>))}
           </p>
           {ask ? <div className={styles.ask}>{ask}</div> : null}
-          <div className={styles.actions}>
-            {(single ? [brief.actions.find((a) => a !== OPEN_PROJECT) ?? brief.actions[0]] : brief.actions).map((label) => (
-              <Button key={label} variant="primary" appearance="outlined" onPress={() => onAction(label)}>{label}</Button>
-            ))}
-          </div>
+          {(() => {
+            /* (the calm project 2026-11-21, P5) a step the page already offers is said once — its own row's; a card left with none draws no row */
+            const labels = (single ? [brief.actions.find((a) => a !== OPEN_PROJECT) ?? brief.actions[0]] : brief.actions).filter((label) => !hide?.(label))
+            return labels.length ? (
+              <div className={styles.actions}>
+                {labels.map((label) => (
+                  <Button key={label} variant="primary" appearance="outlined" onPress={() => onAction(label)}>{label}</Button>
+                ))}
+              </div>
+            ) : null
+          })()}
         </div>
       )}
     </div>
@@ -80,7 +91,13 @@ export function AiBrief({
   briefs: given,
   ask,
   single = false,
+  hide,
+  tagWords = false,
 }: {
+  /** (the calm project 2026-11-21, P5) a button whose step the page already offers elsewhere is not drawn (a project's Needs your attention rows) */
+  hide?: (label: string) => boolean
+  /** (P5) the tag in plain secondary words — a project's brief */
+  tagWords?: boolean
   /** (the calm UI build 2026-10-27 — audit 2-01) the lead's Overview: ONE card with one action and no Show more — the other briefs' actions
    *  are the Maison AI sheet's (the page registers them). A record's own `briefs` (a project's) keep their stack. */
   single?: boolean
@@ -136,7 +153,7 @@ export function AiBrief({
   const first = briefs[0]
   const rest = single ? [] : briefs.slice(1)
   if (!first) return null
-  const card = (b: Brief) => <BriefCard key={b.tag} brief={b} single={single} onAction={(label) => press(b.tag, label)} view={viewOf(b.tag)} onBack={back} onRow={row} onDone={back} ask={b === first ? ask : undefined} />
+  const card = (b: Brief) => <BriefCard key={b.tag} brief={b} single={single} onAction={(label) => press(b.tag, label)} view={viewOf(b.tag)} onBack={back} onRow={row} onDone={back} ask={b === first ? ask : undefined} hide={hide} tagWords={tagWords} />
 
   return (
     <section className={styles.block} aria-label="Maison AI brief" data-expanded={open || undefined}>
@@ -175,7 +192,11 @@ export function AiBrief({
  * box, two lines of the brief, the two buttons — then the Show more row. The lead Overview's ghost draws it; a record with the brief (a project's
  * Overview, P-02) draws the same one.
  */
-export function AiBriefGhost({ more = true, ask = false, single = false }: { more?: boolean; /** (pending modules S22) the Dashboard's Ask box under the brief */ ask?: boolean
+export function AiBriefGhost({ more = true, ask = false, single = false, actions, tagWords = false, tagW = 64 }: { more?: boolean; /** (pending modules S22) the Dashboard's Ask box under the brief */ ask?: boolean
+  /** (the calm lead Overview 2026-11-21) the tag's words' width — a project's "This week" 64 (the default), a lead's longer */ tagW?: number
+  /** (the calm project 2026-11-21, P5) how many buttons the card draws — the page's count (a project's brief drops the ones a Needs row offers);
+      none given: one for `single`, else two */ actions?: number
+  /** (P5) the tag as words, a project's brief */ tagWords?: boolean
   /** (the calm UI build 2026-10-27) one card — no tag, one button. (the restore 2026-10-31 — R-49 · R-50) the lead's Overview draws the stack
    *  and its Show more again, the defaults */ single?: boolean }) {
   return (
@@ -186,12 +207,12 @@ export function AiBriefGhost({ more = true, ask = false, single = false }: { mor
             <Bone w={17} h={17} r="50%" />
             <Words className={styles.eyebrowText}>Maison AI</Words>
           </div>
-          {single ? null : <Slot kind="chip" w={156} className={styles.tag} />}
+          {single ? null : tagWords ? <span className={styles.tagWords}><Line w={tagW} lh={16} h={10} /></span> : <Slot kind="chip" w={156} className={styles.tag} />}
         </div>
         <div className={styles.body}>
           <div className={styles.ghostText}><Line w="94%" lh={20} h={12} /><Line w="62%" lh={20} h={12} /></div>
           {ask ? <div className={styles.ask}><GhostField say="Answers from your records" /></div> : null}
-          <div className={styles.actions}><Slot kind="btn" w={168} />{single ? null : <Slot kind="btn" w={196} />}</div>
+          {(() => { const n = actions ?? (single ? 1 : 2); return n > 0 ? <div className={styles.actions}><Slot kind="btn" w={168} />{n > 1 ? <Slot kind="btn" w={196} /> : null}</div> : null })()}
         </div>
       </div>
       {more ? <div className={styles.toggleRow}><Line w={92} lh={20} h={12} /></div> : null}

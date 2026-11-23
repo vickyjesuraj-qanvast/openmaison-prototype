@@ -230,9 +230,43 @@
    press reaches 12 above and below, paid back as margin, so the row and its lines don't move (on a phone the whole card is the press). */
 @media (hover: none) and (min-width: 768px) and (max-width: 1024px) {
   .title, .leadLink { padding-block: 12px; margin-block: -12px; }
+  /* (the calm lists 2026-11-21 — a bug fix the regression found) on Tools › Contracts a line sits under the client's name now: the name's press is drawn
+     above the line it reaches over, so that half of its 44 is its own too (the Quotes twin's rule) */
+  .title { position: relative; }
 }
 
 /* (the calm UI build 2026-10-27, 4-26) "for OM-10009" beside the title — the quote it signs, secondary words that never cut (the title gives
    way first); on a phone the card's signs line says it */
 .forQuote { flex-shrink: 0; font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); white-space: nowrap; }
 @media (max-width: 767px) { .forQuote.forQuote { display: none; } }
+
+/* ── The calm lists (2026-11-21 — Vicky: "go with your recommendations and build them") ──────────────────────────────────────────────────────
+   The calm Quotes list's rules on its twin (components/leads/quotes/quotes-table.module.css, "The calm Quotes list"), on Tools › Contracts AND a
+   lead's Contracts tab — the same table. With a mouse a row at rest shows the contract, its client, where it stands and its dates; its tools wait:
+   the status's chevron shows on the row under the pointer, the row holding KEYBOARD focus (react-aria's `data-focus-visible` for the design
+   system's pieces, `:focus-visible` for the rest) and while the status menu or the ⋮ is open (`data-picking`); a head's sort arrow on the head's
+   hover (the sorted column keeps its own). The client's link is ink, underlined on the row's hover — the same press opens the lead — and so is the
+   Signed copy's file name. Opacity only,
+   so nothing moves when they come; Tab still reaches each. This table has no tick boxes at a desk (REG-177). `hover: none` never reaches this
+   block: under a finger everything stays at rest, as before (REG-273). */
+.sortGlyph.sortGlyph { transition: opacity var(--motion-hover); }
+.chev.chev { transition: transform var(--motion-toggle), opacity var(--motion-hover); }
+@media (hover: hover) and (min-width: 768px) {
+  .row:not(:hover):not(:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible])):not([data-picking]) .chev,
+  .head:not(:hover) .hSort:not([data-sorted]):not(:focus-visible) .sortGlyph { opacity: 0; }
+  .leadLink.leadLink { color: var(--om-color-on-surface-default); }
+  .row:hover .leadLink.leadLink, .leadLink.leadLink:hover { color: var(--om-color-on-surface-default); text-decoration: underline; }
+  /* (the calm lists 2026-11-21 — lane C's question 7) the Signed copy's file name the same: ink at rest, underlined in ink on the row's hover and its
+     own — the same press opens the signed copy; under a finger it keeps the house text link's purple */
+  .copyLink.copyLink { color: var(--om-color-on-surface-default); }
+  .row:hover .copyLink.copyLink, .copyLink.copyLink:hover { color: var(--om-color-on-surface-default); text-decoration: underline; }
+}
+/* Tools › Contracts names each row by its client: the client's name heads the title cell (the same press — it opens the contract) and the line under
+   it is the title with the quote it signs ("Interior Design Service Agreement for OM-10008"), the title giving way first in a narrow cell. Two lines
+   inside the 68 row: the cell takes the table core's 12 above and below. A phone's card keeps its own lines (its signs line says them). */
+.rowSub { display: flex; align-items: baseline; gap: var(--om-spacing-1); min-width: 0; max-width: 100%; font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); white-space: nowrap; overflow: hidden; }
+.rowSubTitle { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (min-width: 768px) {
+  .cell.colTitle[data-two] { flex-direction: column; align-items: flex-start; justify-content: center; gap: var(--om-spacing-1); padding-top: var(--om-spacing-3); padding-bottom: var(--om-spacing-3); }
+}
+@media (max-width: 767px) { .rowSub.rowSub { display: none; } }

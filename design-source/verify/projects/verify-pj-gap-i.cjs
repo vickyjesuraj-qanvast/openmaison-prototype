@@ -222,7 +222,7 @@ const P = (n) => sql(`select id from projects where number='${n}'`)
 
     // ── 5 · The Compliance Navigator ─────────────────────────────────────────────────────────────────────────────────────────────────
     console.log('5 · The Compliance Navigator')
-    await go(d, '/projects'); await d.getByRole('button', { name: 'Tools', exact: true }).first().click(); await settle(d, 500)
+    await go(d, '/projects'); await d.getByRole('button', { name: 'Apps', exact: true }).first().click(); await settle(d, 500)   // (the menu default 2026-11-23, a deliberate change) REG-6112: the panel is called Apps
     await d.getByRole('menuitem', { name: 'Compliance Navigator', exact: true }).click(); await settle(d, 1800)
     ok(new URL(d.url()).pathname === '/compliance' && await d.locator('[data-testid="navigator-action"]').count() === 5, 'the Tools tile is live: the Navigator, the studio’s five steps')
     const drc = d.locator('[data-testid="navigator-action"]').first()

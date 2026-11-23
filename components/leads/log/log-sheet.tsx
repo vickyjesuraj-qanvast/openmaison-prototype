@@ -7,7 +7,7 @@ import { Dialog } from '@/components/om/dialog'
 import { Sheet } from '@/components/om/sheet'
 import { useSnackbar } from '@/components/om/snackbar'
 import { AutoFillNote, LinkButton } from '@/components/leads/move-stage/fields'
-import { AutoFillDialog } from '@/components/leads/move-stage/dialogs'
+import { AutoFillDialog, SUGGESTED_TODO, SuggestedTasksDialog } from '@/components/leads/move-stage/dialogs'
 import { AttachFilesModal } from '@/components/leads/tasks/attach-files-modal'
 import { uploadPicked } from '@/components/leads/files/upload-picture'
 import { couldnt, refusalOf } from '@/components/leads/tasks/use-run'
@@ -20,7 +20,8 @@ import { aheadOfNow } from '@/lib/leads/stage-data'
 import { pastedPicture } from '@/lib/pictures/read'
 import type { LeadFile } from '@/lib/db/schema'
 import { ChannelChips, LogLine, LogNotes, LogPhotos, NextStep, OutcomeChips, OwnerRow, WhenRow, WhereChips, type LogFile } from './log-fields'
-import { chipOfChannel, contactChannelOf, dayWhen, firstName, logPlan, logTitle, nextLabel, savedWords, type SheetChannel } from './log-plan'
+import { chipOfChannel, contactChannelOf, dayWhen, firstName, followUpTitle, logPlan, logTitle, nextLabel, savedWords, type SheetChannel } from './log-plan'
+import { wordsFor } from '@/lib/menu/model'
 import { useOnTheMove } from './use-move-layout'
 import styles from './log.module.css'
 
@@ -89,6 +90,11 @@ function LogSheetBody({ open, initial, ctx, onClose, onSaved }: {
   const [touched, setTouched] = useState<{ channel: boolean; when: boolean }>({ channel: false, when: false })
   const [checkedAt, setCheckedAt] = useState(() => openedAt)   // (UAT 2026-11-02, rows 390 · 433) the clock a When is checked against — the press's
   const [reading, setReading] = useState<string | null>(null)   // (row 369) the picture being read
+  /* (Urban Home's sheet 2026-11-21 — UHD-060: "No task suggestions appeared anymore") a log that moves the lead offers the Move stage window's own
+     Suggested to-dos step before it saves — its Save adds the ticked ones with the move, Move without to-dos moves the lead without them, ✕ goes
+     back to the log with nothing saved. Suggestions start unticked (REG-553); the call-back the log asks for is the row added for you. */
+  const [suggestOpen, setSuggestOpen] = useState(false)
+  const [picked, setPicked] = useState<Set<string>>(() => new Set())
   const patch = (p: Partial<Draft>) => { setD((x) => ({ ...x, ...p })); setRefusal(null); setCheckedAt(new Date().getTime()) }
 
   const owner = assignTo ? ctx.team.find((m) => m.id === assignTo) ?? null : null
@@ -169,12 +175,21 @@ function LogSheetBody({ open, initial, ctx, onClose, onSaved }: {
     setCheckedAt(new Date().getTime())
     if (invalid || aheadOfNow(d.when, new Date())) { setShowErrors(true); return }
     if (uploading > 0 || reading) { setRefusal(reading ? 'A picture is still being read — wait for it to finish' : 'A file is still uploading — wait for it to land'); return }
+    if (plan.moveTo) { setRefusal(null); setSuggestOpen(true); return }   // (UHD-060) the move's Suggested to-dos first, as the desk's window
+    await commit([])
+  }
+  /* (UHD-060) the call-back the log raises, as the step's added row: its words and its moment (the server raises it with the move) */
+  const callBackDue = kind === 'contact' && d.outcome && d.nextStepWhen ? parseInputDateTime(d.nextStepWhen) : null
+  const callBack = callBackDue ? { title: followUpTitle(d.outcome, d.nextStepMode, lead.name), due: callBackDue } : null
+  const commit = async (tasks: string[]) => {
+    setSuggestOpen(false)
     setSaving(true); setRefusal(null)
     const r = await logLeadContact({
       leadId: lead.id, kind, channel: contactChannelOf(channel), when: d.when, outcome: kind === 'contact' ? d.outcome : '',
       nextStepWhen: kind === 'contact' ? d.nextStepWhen : '', nextStepMode: kind === 'contact' ? d.nextStepMode : '',
       where: kind === 'meeting' ? d.where : '', notes: d.notes, fileIds: files.map((f) => f.id),
       moveTo: plan.moveTo, assignTo: plan.moveTo === 'Contacted' && plan.ownerRow ? assignTo : null,
+      ...(plan.moveTo && tasks.length ? { tasks } : {}),
     }).catch((e: unknown) => ({ error: refusalOf(e) ?? '' }))
     setSaving(false)
     if ('error' in r) { setRefusal(couldnt('save the log', r.error || null)); return }   // the sheet stays; nothing typed is lost
@@ -227,6 +242,14 @@ function LogSheetBody({ open, initial, ctx, onClose, onSaved }: {
           (components/om/surface.ts: a surface above is one that follows) */}
       {typeof document === 'undefined' ? null : createPortal(<>
       <AutoFillDialog open={autoFill} onClose={() => setAutoFill(false)} onUpload={autoFilled} kind={kind === 'meeting' ? 'meeting' : 'contact'} layered />
+      {/* (Urban Home's sheet 2026-11-21 — UHD-060) the Move stage window's own step, nested over the sheet: Save adds the ticked ones with the move,
+          "Move without to-dos" moves without them, ✕ / Esc go back to the log */}
+      <SuggestedTasksDialog open={suggestOpen} onClose={() => setSuggestOpen(false)}
+                            onSkip={() => { void commit([]) }} skipLabel={`Move without ${wordsFor('todo').many}`}
+                            onSave={() => { void commit([...picked]) }}
+                            autoAdded={callBack?.title ?? ''} autoAddedDue={callBack?.due ?? null}
+                            suggestions={[SUGGESTED_TODO]} picked={picked}
+                            onToggle={(t) => setPicked((p) => { const n = new Set(p); if (n.has(t)) n.delete(t); else n.add(t); return n })} />
       <AttachFilesModal open={!!library} files={library ?? []} attached={files.map((f) => f.id)} layered
                         onClose={() => setLibrary(null)}
                         onAttach={(ids) => {

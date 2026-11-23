@@ -5,11 +5,14 @@
  * a document fills it with its page, top first. 36 in a table's 60 row; a host that needs another size says only its width and height
  * (the Items table 48, the phone's item cards and the Price book dialog 40). Hosts compose it — never a copy of these lines.
  */
-.thumb {
+/* (To-dos round 2's landing 2026-11-20 — a bug fix) the defaults weigh nothing (`:where`), so a host's own size, corner, fill or position always
+   wins, whatever order the build loads the stylesheets in: the Items table's 48 had read 36 when a new stylesheet re-split the chunks (the
+   whole-app audit's load-order rule; every host composing this square at another size — thirty — was exposed the same way) */
+.thumb { display: inline-flex; align-items: center; justify-content: center; overflow: hidden; }   /* full weight: the global img/svg reset (display: block) must not reach a host that is an <img> */
+:where(.thumb) {
   position: relative; flex-shrink: 0;
   width: 36px; height: 36px;
-  display: inline-flex; align-items: center; justify-content: center;
-  border-radius: var(--om-radius-1); overflow: hidden;
+  border-radius: var(--om-radius-1);
   background: var(--om-color-surface-bg); color: var(--om-color-on-surface-secondary);
 }
 .thumb::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 var(--om-border-1) var(--om-color-surface-variant); pointer-events: none; }

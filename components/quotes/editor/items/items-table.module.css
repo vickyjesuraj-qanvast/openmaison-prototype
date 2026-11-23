@@ -162,6 +162,11 @@
 .noteMark:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
 /* above the card press's 44 overlay (REG-344's `button[class*='open']::after`), so a finger's tap on the mark reaches it */
 .noteMarkHold { position: relative; z-index: 1; display: inline-flex; flex-shrink: 0; align-self: center; cursor: default; }
+/* (Urban Home's sheet 2026-11-21 — UHD-154) a section's picture beside its name: a 24 square of the picture itself, the house thumbnail's corner;
+   its tooltip says whether it prints. A section without one keeps the name's room. */
+.sectionPicture { display: inline-flex; flex-shrink: 0; align-self: center; width: 24px; height: 24px; border-radius: var(--om-radius-1); overflow: hidden; background: var(--om-color-surface-variant); cursor: default; }
+.sectionPicture img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sectionPicture:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
 /* (REG-2526, the team's sections prototype) The fold leads a section's row: a 28 box (the guide's level sits under its middle), 8 to the
    name, the glyph turned −90° while folded. */
 .fold { border: 0; background: none; padding: 0; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 28px; height: 28px; margin-right: calc(-1 * var(--om-spacing-1)); color: var(--om-color-on-surface-default); border-radius: var(--om-radius-1); }
@@ -260,11 +265,13 @@
 .kebab { position: absolute; right: var(--om-spacing-6); top: 50%; transform: translateY(-50%); opacity: .45; transition: opacity var(--motion-hover); }
 .float { display: inline-flex; border-radius: var(--om-radius-1); background: none; box-shadow: none; transition: background-color var(--motion-hover), box-shadow var(--motion-hover); }
 .kebab .float button { border-color: transparent; }
-.row:hover .kebab, .kebab[data-open], .kebab:focus-within { opacity: 1; }
-.row:hover .float, .kebab[data-open] .float, .kebab:focus-within .float { background: var(--om-color-surface-default); box-shadow: var(--om-elevation-level-1); }
-.row:hover .kebab .float button, .kebab[data-open] .float button, .kebab:focus-within .float button { border-color: var(--om-color-primary-default); }
+/* (the bug-hunt 2026-11-21 — r5-C's question 5) "on focus" is KEYBOARD focus only, the table core's and the Leads / To-dos lists' rule (REG-5727):
+   a ⋮ pressed with the mouse, its menu closed again, keeps the focus but goes back to rest once the pointer leaves (it was `:focus-within`) */
+.row:hover .kebab, .kebab[data-open], .kebab:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible]) { opacity: 1; }
+.row:hover .float, .kebab[data-open] .float, .kebab:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible]) .float { background: var(--om-color-surface-default); box-shadow: var(--om-elevation-level-1); }
+.row:hover .kebab .float button, .kebab[data-open] .float button, .kebab:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible]) .float button { border-color: var(--om-color-primary-default); }
 /* (RBI1 — Yash's bucket kebab, REG-5140) A trade's bucket in View by: Trade wears the same ⋮ on its frozen Total: faint at rest, the pill while the
-   bucket is hovered (the line rows' own rule above — `.kebab[data-open]` and `:focus-within` already cover a bucket's) */
+   bucket is hovered (the line rows' own rule above — `.kebab[data-open]` and keyboard focus already cover a bucket's) */
 .bucket:hover .kebab { opacity: 1; }
 .bucket:hover .float { background: var(--om-color-surface-default); box-shadow: var(--om-elevation-level-1); }
 .bucket:hover .kebab .float button { border-color: var(--om-color-primary-default); }
@@ -505,6 +512,7 @@
   /* (Yash's designs 2026-11-05, REG-5220 — the regression's rwd-w5) …and the section note's mark steps aside with them: its 20 left the name 55 wide
      ("Bathro…"); the note stays one press away in ⋮ › Section note…, and the mark shows wherever the cell has room */
   .row[data-group] .noteMarkHold, .row[data-group] .noteMark { display: none; }
+  .row[data-group] .sectionPicture { display: none; }   /* (UHD-154) the picture's mark too — ⋮ › Change picture… keeps it one press away */
 }
 /* (wave E, tablet-12) Up to 1024 the Expand button rides INSIDE the description box as its end button instead of hanging under it: the
    hanging one sat on the next row's name (a 44px finger box made it worse). The box keeps 26px clear at its end for it. */

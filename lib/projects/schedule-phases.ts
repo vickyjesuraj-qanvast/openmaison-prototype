@@ -156,5 +156,6 @@ export function draftsFromQuote(q: { trades: (string | null)[]; sections: string
   return phases.some((p) => !p.always) || !q.sections.length ? draftsFromPhases(phases, start) : draftsFromSections(q.sections, start)
 }
 
-/** "Handover around Fri 13 Nov, 12 weeks after works start." — the weeks, rounded. */
+/** The weeks between two days, rounded. (Urban Home's sheet 2026-11-21) No line prints it any more — "Handover around Fri 13 Nov, 85 days after
+    works start." says days (start-schedule.tsx · ai-draft.tsx); kept for whoever reads a span in weeks. */
 export const weeksBetween = (start: number, end: number) => Math.max(1, Math.round((end - start + 1) / 7))

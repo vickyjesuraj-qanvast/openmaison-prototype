@@ -26,7 +26,12 @@ const MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', '
 const long = (d) => `${DAYS[d.getDay()]}, ${d.getDate()} ${MON[d.getMonth()]} ’${String(d.getFullYear()).slice(2)}`
 const time = (d) => { let h = d.getHours(); const am = h < 12 ? 'AM' : 'PM'; h = h % 12 || 12; return `${h}:${String(d.getMinutes()).padStart(2, '0')} ${am}` }
 const due = (d) => (d.getHours() || d.getMinutes() ? `${long(d)} · ${time(d)}` : long(d))
-const WD = /^(Sun|Mon|Tue|Wed|Thu|Fri|Sat), \d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) ’\d\d( · \d{1,2}:\d\d (AM|PM))?$/
+/* (To-dos round 2 2026-11-20, a deliberate change) D7: a to-do table's Due says the day in the words people say — "Today · 10:00 AM", "Tomorrow", "Wed 25 Nov · 2:00 PM",
+   "Sun 4 Oct · 6:00 PM · late" — the year only when it isn't this one; the full date (`due`) is its hover. `short` computes it as task-card-words' dueChip */
+const WD = /^((Sun|Mon|Tue|Wed|Thu|Fri|Sat) \d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)( ’\d\d)?|Today|Tomorrow)( · \d{1,2}:\d\d (AM|PM))?( · late)?$/
+const short = (d) => { const t0 = new Date(); t0.setHours(0, 0, 0, 0); const d0 = new Date(d); d0.setHours(0, 0, 0, 0); const days = Math.round((d0 - t0) / 864e5)
+  const tm = d.getHours() || d.getMinutes() ? ` · ${time(d)}` : ''; const yr = d.getFullYear() !== t0.getFullYear() ? ` ’${String(d.getFullYear()).slice(2)}` : ''
+  return days === 0 ? `Today${tm}` : days === 1 ? `Tomorrow${tm}` : `${DAYS[d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]}${yr}${tm}${days < 0 ? ' · late' : ''}` }
 const at = (base, days, h = 10, m = 0) => { const d = new Date(base); d.setDate(d.getDate() + days); d.setHours(h, m, 0, 0); return d }
 const dueOf = (title, leadId) => Number(sql(`select due_at from lead_tasks where title = '${title}'${leadId ? ` and lead_id = '${leadId}'` : ''} order by created_at desc limit 1`)) * 1000
 
@@ -84,7 +89,9 @@ const dueCells = (page) => page.evaluate(() => [...document.querySelectorAll('[r
     ok('b-time Set a follow-up saved the day at 10:00 AM', await until(() => dueOf(FU, CHERYL) === D1.getTime()), new Date(dueOf(FU, CHERYL)).toString())
     await page.waitForTimeout(800)
     const line = (await page.getByTestId('next-follow-up').innerText()).replace(/\s+/g, ' ')
-    ok('b-time · g-weekday LEAD STAGES shows the day and the time', line.includes(due(D1)), line)
+    /* (the calm lead Overview 2026-11-21, a deliberate change) the Overview's Lead stages says the day as the to-do lists do — "Mon 23 Nov · 10:00 AM", the year only when it isn't this one */
+    const nearDue = (d) => `${DAYS[d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]}${d.getFullYear() === new Date().getFullYear() ? '' : ` ’${String(d.getFullYear()).slice(2)}`}${d.getHours() || d.getMinutes() ? ` · ${time(d)}` : ''}`
+    ok('b-time · g-weekday LEAD STAGES shows the day and the time (the calm lead Overview 2026-11-21, a deliberate change)', line.includes(nearDue(D1)), line)
     const meta = await page.getByTestId('next-follow-up').evaluate((el) => { const m = el.querySelector('[class*="__meta"]'); return m ? m.scrollWidth <= m.clientWidth + 1 : false })
     ok('b-time the line’s date is not cut', meta)
     await page.locator('[data-card="lead-stages"]:visible').first().scrollIntoViewIfNeeded()
@@ -93,15 +100,15 @@ const dueCells = (page) => page.evaluate(() => [...document.querySelectorAll('[r
   await step('b-time panel keeps the time', async () => {
     await page.goto(`${BASE}/leads/${CHERYL}/tasks`); await ready(page)
     const cells = await dueCells(page)
-    ok('b-time · g-weekday the Tasks tab shows the day and the time, uncut', cells.some((c) => c.text === due(D1)) && cells.every((c) => !c.cut), JSON.stringify(cells))
+    ok('b-time · g-weekday the Tasks tab shows the day and the time, uncut', cells.some((c) => c.text === short(D1)) && cells.every((c) => !c.cut), JSON.stringify(cells))
     await page.getByRole('button', { name: `Open ${FU}` }).click()
-    const field = page.getByRole('dialog', { name: 'To-do' }).getByRole('button', { name: 'Due date', exact: true })
+    const field = page.getByRole('dialog', { name: 'To-do' }).locator('[data-testid="panel-due"]')   // (To-dos round 2 2026-11-20, a deliberate change) D11: the read-first panel's Due row
     await field.waitFor()
     /* (the restore 2026-10-31, a deliberate change — R-99) the due's second format is back under the field ("Thu, 10 Sep ’26 · 10:00 AM"), as before
        the calm UI build (whose 1-24 had put the day in the field instead); the field says the date and the time in the house field's words */
     ok('b-time the panel’s Due is a date and a time', / · 10:00 AM$/.test(await field.innerText()), await field.innerText())
-    const helper = await page.getByRole('dialog', { name: 'To-do' }).getByText(due(D1), { exact: true }).count()
-    ok('g-weekday the panel says the due with its day under the field', helper === 1)   // (the restore 2026-10-31, a deliberate change)
+    /* (To-dos round 2 2026-11-20, a deliberate change) D11: the row says the short words; the full date with its day is the row's name and its hover (R-99's helper line went with the form) */
+    ok('g-weekday the panel says the due with its day', (await field.innerText()).trim().split('\n').pop().trim() === short(D1) && ((await field.getAttribute('aria-label')) ?? '').includes(due(D1)), `${await field.innerText()} · ${await field.getAttribute('aria-label')}`)
     await shot(page, 'b-time-panel-before')
     await field.click()
     ok('b-time the panel’s picker has the time row', await page.locator('#om-date-picker').getByRole('group', { name: 'Time' }).count() === 1)
@@ -112,7 +119,7 @@ const dueCells = (page) => page.evaluate(() => [...document.querySelectorAll('[r
     ok('b-time the panel changes the time', await until(() => dueOf(FU, CHERYL) === D2pm.getTime()), new Date(dueOf(FU, CHERYL)).toString())
     await page.locator('#om-date-picker').getByRole('button', { name: 'Done' }).click()
     await page.waitForTimeout(600)
-    ok('b-time the panel shows the moved due', await page.getByRole('dialog', { name: 'To-do' }).getByText(due(D2pm), { exact: true }).count() === 1)   // (the restore 2026-10-31, a deliberate change) R-99: the helper under the field says it
+    ok('b-time the panel shows the moved due', await until(async () => (await field.innerText()).trim().split('\n').pop().trim() === short(D2pm)), await field.innerText())   // (To-dos round 2 2026-11-20, a deliberate change) D11: the Due row's short words
     await shot(page, 'b-time-panel-after')
     const ev = sql(`select detail from lead_events where lead_id = '${CHERYL}' and kind = 'task_edited' order by at desc limit 1`)
     const lines = sql(`select count(*) from lead_events where lead_id = '${CHERYL}' and kind = 'task_edited'`)
@@ -122,16 +129,16 @@ const dueCells = (page) => page.evaluate(() => [...document.querySelectorAll('[r
   await step('b-time table keeps the time', async () => {
     const D2pm = at(TODAY, 4, 14), D3pm = at(TODAY, 5, 14)
     const row = page.locator('[data-kb-row]', { hasText: FU })
-    await until(async () => (await row.locator('[data-col="due"]').innerText()).trim() === due(D2pm))
-    ok('b-time the row shows the moved due', (await row.locator('[data-col="due"]').innerText()).trim() === due(D2pm))
+    await until(async () => (await row.locator('[data-col="due"]').innerText()).trim() === short(D2pm))   // (To-dos round 2 2026-11-20, a deliberate change) D7
+    ok('b-time the row shows the moved due', (await row.locator('[data-col="due"]').innerText()).trim() === short(D2pm))
     await row.locator('[data-col="due"] button').click()
     ok('b-time the table’s due picker has the time row', await page.locator('#om-date-picker').getByRole('group', { name: 'Time' }).count() === 1)
     await shot(page, 'b-time-table-picker')
     await pickDay(page, D3)
     ok('b-time changing only the day in the table keeps 2:00 PM', await until(() => dueOf(FU, CHERYL) === D3pm.getTime()), new Date(dueOf(FU, CHERYL)).toString())
     await page.locator('#om-date-picker').getByRole('button', { name: 'Done' }).click()
-    await until(async () => (await row.locator('[data-col="due"]').innerText()).trim() === due(D3pm))
-    ok('b-time the row shows the day and the kept time', (await row.locator('[data-col="due"]').innerText()).trim() === due(D3pm), await row.locator('[data-col="due"]').innerText())
+    await until(async () => (await row.locator('[data-col="due"]').innerText()).trim() === short(D3pm))   // (To-dos round 2 2026-11-20, a deliberate change) D7
+    ok('b-time the row shows the day and the kept time', (await row.locator('[data-col="due"]').innerText()).trim() === short(D3pm), await row.locator('[data-col="due"]').innerText())
     await shot(page, 'b-time-table-after')
   })
 
@@ -210,7 +217,7 @@ const dueCells = (page) => page.evaluate(() => [...document.querySelectorAll('[r
   /* ── g-leadsearch (UAT 11.03): Tasks › Filters › Lead has the house search box ── */
   await step('g-leadsearch', async () => {
     await page.getByRole('button', { name: 'Filters' }).first().click()
-    await page.getByRole('tab', { name: 'Lead' }).click()
+    await page.getByRole('tab', { name: 'Lead', exact: true }).click()   // (To-dos round 2 2026-11-20, a deliberate change) D6: Filters gained "Lead or project"
     const box = page.getByRole('searchbox', { name: 'Search leads' }).or(page.getByLabel('Search leads'))
     await box.first().fill('oli'); await page.waitForTimeout(300)
     const names = await page.locator('[role="tabpanel"] [role="button"]').allInnerTexts()
@@ -220,7 +227,7 @@ const dueCells = (page) => page.evaluate(() => [...document.querySelectorAll('[r
     ok('g-leadsearch nothing found says so', (await page.getByText('No leads match “zzzz”.').count()) === 1)
     await shot(page, 'g-leadsearch-none')
     await box.first().fill('')
-    await page.getByRole('button', { name: 'Done' }).click()
+    await page.getByRole('button', { name: 'Done' }).last().click()   // (To-dos round 2 2026-11-20, a deliberate change) the Filters dialog's Done (the page's own Done sits under it)
   })
 
   /* ── g-weekday elsewhere: My tasks · the tasks popover · On hold till · Quotes Due + Valid until (the lead tab and Tools › Quotes) ── */
@@ -228,7 +235,7 @@ const dueCells = (page) => page.evaluate(() => [...document.querySelectorAll('[r
     await page.goto(`${BASE}/leads/${SERENA}`); await ready(page)
     const card = page.locator('[data-card="my-work"]:visible').first()
     const text = (await card.innerText()).replace(/\s+/g, ' ')
-    const want = due(new Date(dueOf('Revise quote per feedback', SERENA)))
+    const want = short(new Date(dueOf('Revise quote per feedback', SERENA)))   // (the to-do consistency round 2026-11-20, a deliberate change) K1: the card says the To-dos list's words
     ok('g-weekday My tasks’ overdue line wears its day and time', text.includes(want), want)
     const clipped = await card.evaluate((el) => [...el.querySelectorAll('[class*="__meta"]')].some((m) => m.scrollWidth > m.clientWidth + 1))
     ok('g-weekday My tasks’ due lines are not cut at 1440', !clipped)
@@ -243,14 +250,14 @@ const dueCells = (page) => page.evaluate(() => [...document.querySelectorAll('[r
     ok('b-time an overdue Next follow-up keeps its name and task readable at 1440', !fits.overlap && !fits.stub && fits.inside, JSON.stringify(fits))
     await page.locator('[data-card="lead-stages"]:visible').first().screenshot({ path: path.join(OUT, 'b-time-lead-stages-overdue.png') })
     await page.goto(`${BASE}/leads/${FARAH}`); await ready(page)
-    const up = page.locator('[data-card="my-work"]:visible').first().getByRole('button', { name: /Upcoming/ })
+    const up = page.locator('[data-card="my-work"]:visible').first().getByRole('button', { name: /Later/ })   // (the to-do consistency round 2026-11-20, a deliberate change) the fold is Later (Upcoming split: Next 7 days · Later)
     if ((await up.getAttribute('aria-expanded')) === 'false') await up.click()
     const t2 = (await page.locator('[data-card="my-work"]:visible').first().innerText()).replace(/\s+/g, ' ')
-    const want2 = due(new Date(dueOf('Follow up on WhatsApp', FARAH)))
+    const want2 = short(new Date(dueOf('Follow up on WhatsApp', FARAH)))   // (the to-do consistency round 2026-11-20, a deliberate change) K1
     ok('g-weekday My tasks’ upcoming line wears its day and time', t2.includes(want2), want2)
   })
   await step('g-weekday listing', async () => {
-    await page.goto(`${BASE}/leads?view=table`); await ready(page)
+    await page.goto(`${BASE}/leads?view=table&scope=all`); await ready(page)   // (the calm Leads follow-ups 2026-11-21, a deliberate change) the listing opens on Open leads — Arjun Mehta is On Hold, so All leads
     const arjun = (await page.locator('[data-kb-row]', { hasText: 'Arjun Mehta' }).first().innerText()).replace(/\s+/g, ' ')
     /* (pending modules, a deliberate change of this rule) S05 settled REG-891's open call: the day sits on its own line under the phone,
        "Till Sat, 24 Oct ’26" ("On hold" said to a screen reader, the Stage cell beside it says it) — so it reads whole at the column's floor */
@@ -263,7 +270,7 @@ const dueCells = (page) => page.evaluate(() => [...document.querySelectorAll('[r
     await page.locator('[data-kb-row]', { hasText: 'Farah Ahmad' }).first().locator('button[class*="__taskBox"]').click()
     await page.getByText('Open to-dos').waitFor()
     const pop = (await page.getByText('Open to-dos').locator('xpath=ancestor::*[3]').innerText()).replace(/\s+/g, ' ')
-    const want = due(new Date(dueOf('Follow up on WhatsApp', FARAH)))
+    const want = short(new Date(dueOf('Follow up on WhatsApp', FARAH)))   // (the to-do consistency round 2026-11-20, a deliberate change) K1: the popover says the To-dos list's words
     ok('g-weekday the tasks popover’s due wears its day and time', pop.includes(want), want)
     await page.waitForTimeout(600)
     await shot(page, 'g-weekday-tasks-popover')
@@ -286,7 +293,9 @@ const dueCells = (page) => page.evaluate(() => [...document.querySelectorAll('[r
       const row = page.locator('[data-kb-row]', { hasText: 'OM-10007' }).first()
       const cell = async (k) => row.locator(`[data-col="${k}"]`).evaluate((c) => ({ text: c.innerText.trim(), cut: [...c.querySelectorAll('*')].concat(c).some((e) => e.scrollWidth > e.clientWidth + 1) }))
       const d = await cell('due'), v = await cell('valid')
-      ok(`g-weekday ${where}: Due and Valid until wear their day, uncut`, d.text === long(QD) && v.text === long(valid) && !d.cut && !v.cut, `${d.text} · ${v.text}`)
+      /* (the calm round 5 landing 2026-11-21, a deliberate change) the calm Quotes list: the day without its comma, this year's year dropped ("Tue 24 Nov") — the day still worn */
+      const calm = (x) => { const y = x.getFullYear() === new Date().getFullYear() ? '' : ` ’${String(x.getFullYear()).slice(2)}`; return `${DAYS[x.getDay()]} ${x.getDate()} ${MON[x.getMonth()]}${y}` }
+      ok(`g-weekday ${where}: Due and Valid until wear their day, uncut`, d.text === calm(QD) && v.text === calm(valid) && !d.cut && !v.cut, `${d.text} · ${v.text}`)
       if (where === 'the lead’s Quotes tab') {
         await page.getByRole('searchbox').first().fill(long(QD)); await page.waitForTimeout(500)
         ok('g-weekday searching a quote’s shown Due finds it (REG-274)', (await page.locator('[data-kb-row]', { hasText: 'OM-10007' }).count()) === 1)
@@ -321,10 +330,12 @@ const dueCells = (page) => page.evaluate(() => [...document.querySelectorAll('[r
     const row = page.locator('[data-kb-row]', { hasText: 'Farah Ahmad' }).first()
     const cells = await row.locator('[role="cell"]').evaluateAll((cs, [a, b]) => [cs[a], cs[b]].map((c) => ({ text: c?.innerText.trim() ?? '', lines: [...(c?.querySelectorAll('span[class*="__plain"], span[class*="__sub"]') ?? [])].map((s) => ({ t: s.textContent.trim(), cut: s.scrollWidth > s.clientWidth + 1 })) })), [ti, ni])
     const [tasks, next] = cells
-    const want = due(new Date(Number(sql(`select min(due_at) from lead_tasks where lead_id = '${FARAH}' and done = 0 and due_at is not null`)) * 1000))
+    /* (the calm Leads listing 2026-11-21, a deliberate change) REG-5668: at a desk Next follow-up's day is the To-dos list's due words (`short`, dueChip's) —
+       "Mon 23 Nov · 10:00 AM" — where it read "Mon, 23 Nov ’26 · 10:00 AM" (`due`, now its hover); how far off stays under it except under Today / Tomorrow */
+    const want = short(new Date(Number(sql(`select min(due_at) from lead_tasks where lead_id = '${FARAH}' and done = 0 and due_at is not null`)) * 1000))
     ok('g-columns both columns are on', ti >= 0 && ni >= 0, `${ti} · ${ni}`)
     ok('g-columns Next follow-up line 1 is the day and time', next.lines[0]?.t === want, `${next.lines[0]?.t} vs ${want}`)
-    ok('g-columns line 2 says how far off', /^(today|tomorrow|in \d+ days|\d+ days? late)$/.test(next.lines[1]?.t ?? ''), next.lines[1]?.t)
+    ok('g-columns line 2 says how far off', /^(Today|Tomorrow)/.test(next.lines[0]?.t ?? '') ? next.lines.length === 1 : /^(in \d+ days|\d+ days? late)$/.test(next.lines[1]?.t ?? ''), next.lines[1]?.t)   // (the calm Leads listing 2026-11-21, a deliberate change) REG-5668: said once under Today / Tomorrow
     ok('g-columns the two columns no longer say the same thing', !next.text.includes(tasks.lines[0]?.t ?? tasks.text.split('\n')[0]) && tasks.text !== next.text, `${tasks.text.split('\n')[0]} | ${next.text.replace(/\n/g, ' / ')}`)
     const all = await page.locator('[data-kb-row]').evaluateAll((rs, i) => rs.map((r) => r.querySelectorAll('[role="cell"]')[i]).filter(Boolean).flatMap((c) => [...c.querySelectorAll('span[class*="__plain"], span[class*="__sub"]')]).map((s) => ({ t: s.textContent.trim(), cut: s.scrollWidth > s.clientWidth + 1 })), ni)
     ok('g-columns no Next follow-up date is cut at 1440', all.length > 0 && all.every((s) => !s.cut), JSON.stringify(all.filter((s) => s.cut).slice(0, 3)))
@@ -344,7 +355,7 @@ const dueCells = (page) => page.evaluate(() => [...document.querySelectorAll('[r
     const lateRows = await page.locator('[data-testid="notifications-due"] [data-late]').count()
     ok('g-bell with a late Due row, Due comes first', lateRows > 0 && groups[0] === 'notifications-due' && groups.includes('notifications-notices') && await page.getByTestId('notifications-due-fold').count() === 0, `${groups.join(' · ')} (late ${lateRows})`)
     const lines = await page.locator('[data-testid="notifications-due"] [data-testid="notification-row"] [data-late]').allInnerTexts()
-    ok('g-weekday the bell’s late rows wear their day', lines.length > 0 && lines.every((l) => /^Due (today|(Sun|Mon|Tue|Wed|Thu|Fri|Sat), \d{1,2} \w{3} ’\d\d)/.test(l)), lines.slice(0, 3).join(' | '))
+    ok('g-weekday the bell’s late rows wear their day', lines.length > 0 && lines.every((l) => /^Due (today|(Sun|Mon|Tue|Wed|Thu|Fri|Sat),? \d{1,2} \w{3}( ’\d\d)?)/.test(l))   /* (the to-do consistency round 2026-11-20, a deliberate change) K1: "Due Thu 19 Nov · 10:00 AM · late" — the comma and year go, as the list says it */, lines.slice(0, 3).join(' | '))
     await shot(page, 'g-bell-due-first')
     await page.keyboard.press('Escape')
   })

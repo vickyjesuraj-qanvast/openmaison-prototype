@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { Card, CardRule } from '@/components/leads/detail/card'
-import { displayDate, moneyCard } from '@/lib/format'
+import { displayDateNear, moneyCard } from '@/lib/format'   // (the calm project 2026-11-21, P7) this year's dates without their year
 import { INVOICE_STATE_LABEL, linesWord } from '@/lib/projects/money'
 import { PROFIT_EARLY, PROFIT_NO_COSTS, marginCell, profitGrade } from '@/lib/finance/profit'   // (gaps build F2 · simplify S-09, contract E: one rule for "--")
 import type { ProjectDetail } from '@/lib/projects/queries'
@@ -68,7 +68,7 @@ export function MoneyCard({ d, onOpenMoney, stageHref, onChangeValue }: { d: Pro
                     {ms.stages.map((s) => (
                       <Row key={s.ref} icon="payments" state={s.invoice?.state === 'overdue' ? 'alert' : undefined} name={s.name}
                            href={stageHref(s.invoice?.id ?? null)}   /* (fix-A, A-39) a stage opens its invoice */
-                           caption={s.invoice ? `${INVOICE_STATE_LABEL[s.invoice.state]}${s.invoice.number && s.invoice.dueAt ? ` · due ${displayDate(new Date(s.invoice.dueAt))}` : ''}` : s.due ?? undefined}
+                           caption={s.invoice ? `${INVOICE_STATE_LABEL[s.invoice.state]}${s.invoice.number && s.invoice.dueAt ? ` · due ${displayDateNear(new Date(s.invoice.dueAt), d.now)}` : ''}` : s.due ?? undefined}
                            meta={<><span>{`${Number.isInteger(s.pct) ? s.pct : s.pct.toFixed(1)}%`}</span><span>·</span><span>{moneyCard(s.invoice?.amountMinor ?? s.nominalMinor)}</span></>} />
                     ))}
                   </div>

@@ -23,7 +23,7 @@
 .caption[data-new] { color: var(--om-color-primary-default); }
 .count { flex-shrink: 0; min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--om-radius-full); background: var(--om-color-surface-variant); color: var(--om-color-on-surface-secondary); font: var(--om-type-caption-s); display: inline-flex; align-items: center; justify-content: center; }
 .rowTools { display: inline-flex; flex-shrink: 0; }
-@media (hover: hover) { .row .rowTools[data-hover] { opacity: 0; transition: opacity var(--motion-hover); } .row:hover .rowTools[data-hover], .row:focus-within .rowTools[data-hover] { opacity: 1; } }
+@media (hover: hover) { .row .rowTools[data-hover] { opacity: 0; transition: opacity var(--motion-hover); } .row:hover .rowTools[data-hover], .row:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible]) .rowTools[data-hover] { opacity: 1; } }   /* (the bug-hunt 2026-11-21) keyboard focus only, as every list's row tools */
 /* Swatches: four up, the colour or the photo, the name under it. */
 .swWrap { position: relative; min-width: 0; display: flex; }
 .scopeChips { flex-wrap: wrap; gap: var(--om-spacing-2); }
@@ -45,7 +45,7 @@
 .swRemove { position: absolute; top: 2px; left: 2px; opacity: 0; transition: opacity var(--motion-hover); }
 .swRemove > * { background: var(--om-color-surface-default); border-radius: var(--om-radius-1); }
 @media (hover: hover) { .swWrap:hover .swRemove { opacity: 1; } }
-.swWrap:focus-within .swRemove { opacity: 1; }
+.swWrap:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible]) .swRemove { opacity: 1; }   /* (the bug-hunt 2026-11-21) a key reaches it; a swatch picked with the mouse doesn't hold it up */
 @media (hover: none) { .swRemove { opacity: 1; } }
 .upload .chip { display: flex; align-items: center; justify-content: center; background: var(--om-color-surface-default); box-shadow: inset 0 0 0 1px var(--om-color-on-surface-border); color: var(--om-color-on-surface-secondary); border: 1px dashed var(--om-color-on-surface-border); }
 .keep { display: flex; align-items: center; gap: var(--om-spacing-3); padding: var(--om-spacing-3); border: var(--om-border-1) solid var(--om-color-surface-variant); border-radius: var(--om-radius-2); background: var(--om-color-surface-default); cursor: pointer; text-align: left; transition: border-color var(--motion-hover), background-color var(--motion-hover); }

@@ -2,6 +2,7 @@
 
 import { usePlanLock } from '@/components/credits/credits-client'
 import { useRememberShape } from '@/lib/ghost-shape'
+import { gradeFigures } from '@/lib/quotes/grade-figures'   // (the bug-hunt 2026-11-21 — FX2's question 4) a quote offering two grades
 import { copyText } from '@/lib/clipboard'
 import { leadTabShape } from '@/components/leads/detail/tab-ghost-for'
 import { useCallback, useMemo, useRef, useState } from 'react'
@@ -86,11 +87,15 @@ export function LeadQuotes({ leadId, leadName, data, approval, canApprove = true
   useRememberShape(`${leadTabShape(leadId, 'quotes')}.waiting`, todoCounts.waiting > 0)
   useRememberShape(`${leadTabShape(leadId, 'quotes')}.expiring`, todoCounts.expiring > 0)
   useRememberShape(`${leadTabShape(leadId, 'quotes')}.countersign`, todoCounts.countersign > 0)   // (UAT round 2026-11-01, rows 621 · 623)
+  /* (the bug-hunt 2026-11-21 — FX2's question 4) a quote offering two grades widens the Total column — for the whole tab, so a filter never moves it;
+     its ghost draws the same width next time */
+  const graded = useMemo(() => quotes.some((q) => !!gradeFigures(q)), [quotes])
+  useRememberShape(`${leadTabShape(leadId, 'quotes')}.grades`, graded)
   if (quick && todoCounts[quick] === 0) setQuick('')
   /* (pending modules S04) the heads' own order — one sort with Filters' (a head's sort sets Filters' back to Newest first; Filters' takes the head's off) */
   const [headSort, setHeadSort] = useState<QuoteHeadSort>(null)
   const onSort = (key: QuoteSortKey) => { setHeadSort((h) => nextQuoteHeadSort(h, key)); setFilters((f) => (f.sort === 'newest' ? f : { ...f, sort: 'newest' })) }
-  const visible = useMemo(() => sortQuotesByHead(searchQuotes(applyQuoteFilters(quotes.filter((q) => quickMatch(q, quick, now, approvalViewer)), filters, now), query), headSort), [quotes, filters, query, now, quick, headSort, approvalViewer])
+  const visible = useMemo(() => sortQuotesByHead(searchQuotes(applyQuoteFilters(quotes.filter((q) => quickMatch(q, quick, now, approvalViewer)), filters, now), query, now), headSort), [quotes, filters, query, now, quick, headSort, approvalViewer])
   // Search / filters that match nothing → the listing's "No results found" card (T6); the bare head never shows.
   const nothingMatches = quotes.length > 0 && visible.length === 0 && (query.trim() !== '' || filterCount > 0 || quick !== '')
   // Selection follows the visible set (render-phase adjust).
@@ -194,11 +199,11 @@ export function LeadQuotes({ leadId, leadName, data, approval, canApprove = true
         <TabSearchEmpty noun="quotes" searching={query.trim() !== ''} onClearAll={() => { setQuery(''); setFilters(EMPTY_QUOTE_FILTERS); setQuick('') }} />
       ) : (
         <QuotesTable columns={columnPrefs.columns} onReorder={columnPrefs.reorder}
-          quotes={visible} now={now} approval={approval} canApprove={canApprove} meId={viewer?.id ?? null} canDelete={mayDelete}
+          quotes={visible} graded={graded} now={now} approval={approval} canApprove={canApprove} meId={viewer?.id ?? null} canDelete={mayDelete}
           sort={headSort} onSort={onSort}
           selected={selected} onSelect={setSelected}
           onStatus={onStatus}
-          onDue={openDue}
+          onDue={openDue} openDueId={dueFor?.quoteId ?? null}   /* (the calm Quotes list 2026-11-21) the follow-up add stays while its picker is open */
           onView={openQuote}
           onRowMenu={rowMenu}
         />

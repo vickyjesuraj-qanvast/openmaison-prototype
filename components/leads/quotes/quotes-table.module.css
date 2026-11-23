@@ -289,6 +289,72 @@
 .figures { display: inline-flex; flex-direction: column; align-items: flex-end; min-width: 0; max-width: 100%; }
 .figure { display: inline-flex; align-items: baseline; gap: var(--om-spacing-1); white-space: nowrap; max-width: 100%; }
 .figName { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); overflow: hidden; text-overflow: ellipsis; max-width: 5em; }
+/* (the bug-hunt 2026-11-21 — R2's found-on-the-way) the 120 track's 80 held "E1 S$68,176" but cut "E0 S$70,863" to "E." (8–12 of its 18): the two
+   lines may take up to 12 of the cell's own right padding (24 at a desk, 12 under a finger), so a short name reads whole and both figures still
+   end on one edge; a longer name ellipsises there, as before */
+.figures.figures { flex-shrink: 0; max-width: calc(100% + var(--om-spacing-3)); }
 @media (max-width: 767px) {
   .figures.figures { font: var(--om-type-subheading-m); }
 }
+
+/* ── The calm Quotes list (2026-11-21 — the Calm screens rules, Vicky's "Go for dashboard and quotes"; drawn in the Urban Home report's tab
+   "6 · Quotes") ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+   The Leads listing's rules (components/leads/table.module.css, "The calm Leads listing"), on Tools › Quotes and a lead's Quotes tab — the same
+   table. With a mouse a row at rest shows the quote, its client, where it stands, who made it, what it's worth and its dates; its tools wait:
+   the tick box, the status's chevron and the follow-up add show on the row under the pointer, the row holding KEYBOARD focus (react-aria's
+   `data-focus-visible` for the design system's pieces — they take focus by script on a mouse press —, `:focus-visible` for the rest) and while
+   one of the row's pickers is open (`data-picking`, quotes-table.tsx: the status menu, the ⋮, the follow-up date picker); a head's sort arrow
+   on the head's hover. Opacity only — never display — so each keeps its room and its place and nothing moves when it comes; Tab still reaches
+   it and a screen reader still reads it. View and ⋮ keep the table core's hover (unchanged). `hover: none` never reaches this block: under a
+   finger (a touch tablet's table) everything stays at rest, as before (REG-273); a phone draws its cards (≤767, not this block). */
+.cell.colSel > *, .head .colSel > *, .sortGlyph.sortGlyph { transition: opacity var(--motion-hover); }
+.chev.chev { transition: transform var(--motion-toggle), opacity var(--motion-hover); }
+.dueAdd.dueAdd { transition: opacity var(--motion-hover), background-color var(--motion-hover), border-color var(--motion-hover), color var(--motion-hover); }   /* the house IconButton's own fades kept */
+@media (hover: hover) and (min-width: 768px) {
+  /* (1) the tick boxes — on the row's hover, its keyboard focus, a selected row and every row while anything is selected (`data-selecting`); the
+     head's on the head's own hover or keyboard focus, or while anything is selected. Reverses REG-614's "never hides" for this table at a desk,
+     as the Leads listing did. The title keeps its 52 in. */
+  .card:not([data-selecting]) .row:not(:hover):not(:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible])):not([data-picking]):not([data-selected]) .cell.colSel > *,
+  .card:not([data-selecting]) .head:not(:hover):not(:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible])) .colSel > *,
+  /* (3) the status's chevron — the word stays, and a press on it still opens the status menu */
+  .row:not(:hover):not(:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible])):not([data-picking]) .chev,
+  /* (4) the follow-up add on a quote with none (partly reverses R-197 at a desk); a set follow-up's date stays at rest */
+  .row:not(:hover):not(:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible])):not([data-picking]) .dueAdd,
+  /* (5) a head's sort arrow: always on the sorted column; the others on the head's hover or their button's keyboard focus — the words still sort */
+  .head:not(:hover) .hSort:not([data-sorted]):not(:focus-visible) .sortGlyph { opacity: 0; }
+  /* (2) the client in ink, underlined on the row's hover — not purple (it was: REG-422's primary link); the same press opens the lead */
+  .clientLink.clientLink { color: var(--om-color-on-surface-default); }
+  .row:hover .clientLink.clientLink, .clientLink.clientLink:hover { color: var(--om-color-on-surface-default); text-decoration: underline; }
+  /* the ghost (components/leads/detail/tab-ghosts.tsx QuotesTabGhost): what waits for the pointer at a desk is not drawn; its room is kept */
+  .ghostRest.ghostRest { visibility: hidden; }
+}
+
+/* ── The calm lists (2026-11-21 — Vicky: "go with your recommendations and build them") ──────────────────────────────────────────────────────
+   Tools › Quotes names each row by its client: the title cell's heading is the client's name (the same press — it opens the quote) and the line
+   under it starts with the quote's title ("Whole-home renovation · OM-10009 · Shared · Expired 24 Oct"). The title gives way first in a narrow
+   cell (its ellipsis), so the number, Shared / Private and the Expired mark always read whole. A phone's card keeps its own lines (the client
+   leads, "OM-10009 · Whole-home renovation" under it), so the leading title steps out there. */
+.subLeadTitle.subLeadTitle { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sub > span:not(.subLeadTitle) { flex-shrink: 0; }
+/* (the bug-hunt 2026-11-21, R2-5) …and gives way whole where it can't be read: on a touch tablet held upright (768 · 820) a row carrying a mark
+   (Expired · Link closed · To countersign) left the title 2–6 px — no word, no ellipsis, a stray "·" — so there the title and its dot step out
+   and the line reads "OM-10008 · Private · Expired 24 Oct" under the client. A row with no mark keeps its title; 1024 held sideways and a desk
+   read it whole, as before. */
+@media (hover: none) and (min-width: 768px) and (max-width: 1024px) {
+  .titleData.titleData { container: quote-title / inline-size; }
+}
+@container quote-title (max-width: 319px) {
+  .sub:has(.expired, .closedMark) .subLead.subLead { display: none; }
+}
+/* (round 6 2026-11-22 — FX2's question 3, Vicky: "go with your recommendations") …and held upright (768 · 820) — or on a phone held sideways, whose
+   table is the tablet's — the mark leaves the line under the title for the Status cell (quotes-table.tsx `MARK_UNDER_STATUS`, `data-marked`): a lead's
+   tab's line reads "OM-10008 · Private" whole (it cut "· Expired 25 Oct" at the title's 146 floor) and Tools › Quotes keeps its title, so the rule
+   above no longer fires there; it stays the guard for a tablet held sideways with more columns switched on. The cell stacks the status over its
+   mark, the status's 44 press hands 12 above and below back as margin, so the word (20) · 4 · the mark (16) stand in the row's 44 and the row keeps
+   its 64 (a passed Valid until on a closed link says both, a line each, and the row grows by that line). The press reaches over the mark's top, as
+   the title's reaches over its number line. */
+.cell.colStatus[data-marked] { flex-direction: column; align-items: flex-start; justify-content: center; gap: var(--om-spacing-1); }
+.cell.colStatus[data-marked] .statusBtn.statusBtn { margin-block: -12px; }
+.statusMarks { display: flex; flex-direction: column; min-width: 0; max-width: 100%; font: var(--om-type-body-s); white-space: nowrap; }
+.statusMarks .expired, .statusMarks .closedMark { overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+@media (max-width: 767px) { .subLead.subLead { display: none; } }

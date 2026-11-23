@@ -39,12 +39,21 @@
 .headName { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .headCount { flex: none; font: var(--om-type-subheading-xl); color: var(--om-color-on-surface-secondary); font-variant-numeric: tabular-nums; }
 .tools { flex: none; display: inline-flex; align-items: center; gap: var(--om-spacing-1); margin-left: auto; opacity: 0; transition: opacity var(--motion-hover); }
-.card:hover .tools, .head:focus-within .tools, .tools:has([aria-expanded='true']) { opacity: 1; }
+/* (the bug-hunt 2026-11-21 — r5-C's question 5) the head's keyboard focus, not a mouse press on ✦ Ask or ⋮ that leaves the focus there (was :focus-within) */
+.card:hover .tools, .head:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible]) .tools, .tools:has([aria-expanded='true']) { opacity: 1; }
 .tools[data-touch] { opacity: 1; }
 .headRight + .tools { margin-left: 0; }
 .cardMenu { display: inline-flex; }
 .menuRow { display: contents; }
 .menuGlyph { display: inline-flex; align-items: center; gap: var(--om-spacing-2); }
+/* (the calm Dashboard 2026-11-21 — Arrange cards) the card's grip while the page is arranged (components/dashboard/frame/arrange.tsx): ≤1024 the
+   head's first thing, before the title; at a desk out in the 24 gutter just left of the card, centred on the head (the drawing ds-arr-calm.png:
+   the left column's in the page's margin, the right column's in the gap between the columns) — the head moves nothing to hold it there */
+.head[data-arranging] { position: relative; }
+.grip { display: inline-flex; flex: none; align-items: center; justify-content: center; }
+@media (min-width: 1025px) {
+  .grip { position: absolute; top: 50%; left: calc(-1 * var(--om-spacing-6)); width: var(--om-spacing-6); transform: translateY(-50%); }
+}
 .headRight { flex: 0 1 auto; margin-left: auto; display: flex; align-items: center; justify-content: flex-end; min-width: 0; }
 .headFact { min-width: 0; font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .headLink { min-width: 0; font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-decoration: none; border-radius: var(--om-radius-1); }
@@ -92,6 +101,14 @@
 .when { font: var(--om-type-body-m); color: var(--om-color-on-surface-default); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .when[data-late], .whenInline[data-late] { color: var(--om-color-tertiary-red-default); }
 .whenInline { display: none; }
+/* (the to-do consistency round 2026-11-20, K1) a late to-do's "Sun 15 Nov · late" in the column's 88: its day beside the title, "late" beside
+   the caption in the caption's type and gap — the row keeps its height (the dot between them unseen); a ticked one's day or hour quiet, as the
+   To-dos list's done row */
+.whenPart { display: block; }
+.whenPart + .whenPart { font: var(--om-type-body-s); margin-top: 2px; }
+.whenSep { display: none; }
+.agendaRow[data-done] .when { color: var(--om-color-on-surface-secondary); }
+.keep { white-space: nowrap; }   /* (K3) "P-2026-002" whole when a narrow card wraps the caption */
 .mark { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; }
 .tick { color: var(--om-color-on-surface-secondary); }
 .tick:hover { color: var(--om-color-primary-default); }
@@ -102,12 +119,16 @@
 .title { font: var(--om-type-subtitle-m); color: var(--om-color-on-surface-default); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .caption { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .agendaRow[data-done] .title { color: var(--om-color-on-surface-secondary); text-decoration: line-through; }
+/* (To-dos round 2, D8 — his word 2026-11-20) a to-do ticked here this visit: the check pops in, as on the To-dos list (none with reduced motion) */
+.agendaRow[data-ticked] .tick { color: var(--om-color-tertiary-green-default); animation: tickPop var(--motion-modal) both; }
+@keyframes tickPop { 0% { transform: scale(0.6); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .agendaRow[data-ticked] .tick { animation: none; } }
 .agendaRow[data-ended] .when, .agendaRow[data-ended] .title { color: var(--om-color-on-surface-secondary); }
 .act { display: inline-flex; align-items: center; justify-content: flex-end; min-width: 0; }
 .actSlot { display: flex; }   /* (dash-d1) the ghost's desk Call bone: a box, not a line (a phone hides it — the kit's doubled .desk) */
 /* the row's ⋮ — at a desk only while the row is under the pointer or holds the keyboard (or its menu is open) */
 .rowMore { display: inline-flex; align-items: center; justify-content: center; opacity: 0; transition: opacity var(--motion-hover); }
-.agendaRow:hover .rowMore, .agendaRow:focus-within .rowMore, .rowMore[data-open] { opacity: 1; }
+.agendaRow:hover .rowMore, .agendaRow:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible]) .rowMore, .rowMore[data-open] { opacity: 1; }   /* (the bug-hunt 2026-11-21) the keyboard, not a mouse press */
 .wa { display: block; }
 .quiet { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--om-spacing-3); }
 .quietLine { margin: 0; font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); }
@@ -260,6 +281,7 @@
   .title, .projectName, .teamName { font: var(--om-type-subtitle-l); }
   .caption, .projectLine, .teamCaption, .photoCaption, .photoWords, .dayName, .when, .loadFigure, .projectState { font: var(--om-type-body-m); }
   .teamRow[data-full] .loadFigure, .teamRow[data-over] .loadFigure { font: var(--om-type-subheading-m); }
+  .whenPart + .whenPart { font: var(--om-type-body-m); }   /* (K1) "late" in the caption's type here too */
   .stageName { font: var(--om-type-body-l); }
   .stageCount { font: var(--om-type-subheading-l); }
   .crewLabel { font: var(--om-type-subtitle-l); }

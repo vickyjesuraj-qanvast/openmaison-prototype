@@ -165,8 +165,9 @@ const HELP = 'What each role may do, as the app checks it. Tick a box to change 
     /* Company › Members: give Germaine the role */
     const M = await page(O, 'members')
     await go(M, '/company/members', 1200)
-    const gRow = M.locator('[data-testid="member-row"][data-member-id="germaine"]')
-    await gRow.scrollIntoViewIfNeeded()
+    /* (Members calm 2026-11-22, a deliberate change) the Role box is in the member's panel: a press on her row opens it */
+    await M.locator('[data-testid="member-row"][data-member-id="germaine"] [role="cell"][data-col="role"]').click(); await settle(M, 700)
+    const gRow = M.getByRole('dialog', { name: 'Germaine — member' })
     await gRow.getByTestId('member-role').locator('button').first().click(); await settle(M, 400)
     await M.getByRole('option', { name: 'Site lead' }).click(); await settle(M, 1800)
     ok(one(`select role || '|' || coalesce(custom_role_id, '') from members where id = 'germaine'`) === `Designer|${SITE}`, 'Company › Members gives Germaine “Site lead” — her role stays the Designer it stands on')
@@ -184,23 +185,22 @@ const HELP = 'What each role may do, as the app checks it. Tick a box to change 
     // ── p1-b1 · one member's exceptions ─────────────────────────────────────────────────────────────────────────────────────────────────
     console.log('p1-b1 · one member’s exceptions')
     await go(M, '/company/members', 1200)
-    const mRow = M.locator('[data-testid="member-row"][data-member-id="michelle"]')
-    await mRow.scrollIntoViewIfNeeded()
+    await M.locator('[data-testid="member-row"][data-member-id="michelle"] [role="cell"][data-col="role"]').click(); await settle(M, 700)   // (Members calm 2026-11-22, a deliberate change)
+    const mRow = M.getByRole('dialog', { name: 'Michelle — member' })
     await mRow.getByTestId('member-role').locator('button').first().click(); await settle(M, 400)
     await M.getByTestId('member-exceptions').click(); await settle(M, 700)
     const dlg = M.getByTestId('member-exceptions-dialog')
-    ok(await dlg.isVisible() && /Michelle’s exceptions/.test(await text(M.locator('[role="dialog"]'))), '“Exceptions…” in the same Role menu opens Michelle’s exceptions')
+    ok(await dlg.isVisible() && /Michelle’s exceptions/.test(await text(M.locator('[role="dialog"]').filter({ has: dlg }))), '“Exceptions…” in the same Role menu opens Michelle’s exceptions')   // (Members calm 2026-11-22, a deliberate change) (her panel is a dialog too)
     await dlg.getByRole('button', { name: /Quotes and contracts/ }).click(); await settle(M, 300)
     await M.getByTestId('exception-approve').locator('label').first().click(); await settle(M, 1200)
     ok(one(`select allowed from member_permission_exceptions where member_id = 'michelle' and perm_key = 'approve'`) === '1', 'her tick is kept for her alone (member_permission_exceptions)')
     ok(/Beyond a Designer/.test(await text(M.getByTestId('exception-approve'))), '…and the box says it differs: “Beyond a Designer”')
     await shot(M, 'p1b1-exceptions-1440')
     await M.getByTestId('member-exceptions-done').click(); await settle(M, 1800)
-    await mRow.scrollIntoViewIfNeeded()
     ok(/Designer · 1 exception/.test(await text(mRow.getByTestId('member-role'))), 'her Role box reads “Designer · 1 exception”')
     await mRow.getByTestId('member-exception-words').hover(); await settle(M, 900)
     ok(/Also approves quotes — beyond a Designer/.test(await text(M.locator('[role="tooltip"]'))), '…and says it: “Also approves quotes — beyond a Designer”', await text(M.locator('[role="tooltip"]')))
-    await shot(M, 'p1b1-members-exception-1440', { clip: { x: 0, y: Math.max(0, (await mRow.boundingBox()).y - 80), width: 1440, height: 260 } })
+    await shot(M, 'p1b1-members-exception-1440')   // (Members calm 2026-11-22, a deliberate change) the panel, whole
     const Mi = await signIn(MICHELLE)
     { const r = await call('app/leads/actions.ts', 'fetchQuoteSendRule', '/leads', [], Mi.cookie); ok(/"approver":true/.test(r.value), 'the server reads Michelle as an approver now', r.value) }
     { const r = await call('app/leads/actions.ts', 'fetchQuoteSendRule', '/leads', [], S.cookie); ok(/"approver":false/.test(r.value), '…and Sarah, a Designer, still not') }
@@ -239,7 +239,10 @@ const HELP = 'What each role may do, as the app checks it. Tick a box to change 
     await ph.getByTestId('studio-roles').scrollIntoViewIfNeeded(); await shot(ph, 'p1b1-roles-390')
     await go(ph, '/company/members', 1200)
     ok(await sideways(ph) <= 1, 'Company › Members at 390: no sideways scroll')
-    const pRow = ph.locator('[data-testid="member-row"][data-member-id="michelle"]'); await pRow.scrollIntoViewIfNeeded(); await settle(ph, 300)
+    const pCard = ph.locator('[data-testid="member-row"][data-member-id="michelle"]'); await pCard.scrollIntoViewIfNeeded(); await settle(ph, 300)
+    ok(/Designer · 1 exception/.test(await text(pCard)), 'the card says it on a phone too')   // (Members calm 2026-11-22, a deliberate change) the card's role line is the Role box's words
+    await pCard.getByTestId('member-open').tap(); await settle(ph, 900)
+    const pRow = ph.getByRole('dialog', { name: 'Michelle — member' })
     ok(/Designer · 1 exception/.test(await text(pRow.getByTestId('member-role'))), 'the Role box says it on a phone too')
     await shot(ph, 'p1b1-members-390')
     /* a touch tablet held upright: every role's column — its name, its count and its pencil — inside the table */

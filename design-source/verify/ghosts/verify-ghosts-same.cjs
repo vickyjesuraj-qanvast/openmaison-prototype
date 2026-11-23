@@ -28,6 +28,7 @@ const ROUTES = [
   ['hangouts', '/qanvast-ops/hangouts'], ...['plan', 'meetings'].map((v) => [`hangout-${v}`, `/qanvast-ops/hangouts/hge-qh-2026-marina?view=${v}`]), ['hangout-results', '/qanvast-ops/hangouts/hge-qh-2026-suntec?view=results'],
   ['hangout-open', '/qanvast-ops/hangouts/hge-qh-2026-onenorth'], ['hangout-page', '/hangout/ETk9nlpkLinRS1JDm-_J9SK8'], ['hangout-own', '/hangout/ETk9nlpkLinRS1JDm-_J9SK8/CmIkVpC6P0ozfYuMPPm-hga4'], ['public-profile', '/company/members/germaine/profile'],
   ['dashboard', '/dashboard'],   /* (pending modules S22) the Dashboard — its loader and its reveal draw the viewer's one ghost */
+  ['projects-timeline', '/projects?view=timeline'],   /* (round 6 2026-11-22, U-37) Projects › Timeline — its loader and its reveal draw the timeline's ghost */
   ['tickets', '/tickets'], ['meetings', '/meetings'],   /* (pending modules S46B) Projects › Tickets' New ticket, Meeting Copilot's Insights */
   /* (pending modules S41b-5) Qanvast Ops › Lead credits (Overview · Transactions · Contracts) and Reviews (Reviews · Ranking · Feedback) */
   ['qo-credits', '/qanvast-ops/credits'], ['qo-credits-tx', '/qanvast-ops/credits/transactions'], ['qo-credits-contracts', '/qanvast-ops/credits/contracts'],

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Button, Checkbox } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
 import { Dialog } from '@/components/om/dialog'
@@ -8,16 +8,17 @@ import { Sheet } from '@/components/om/sheet'
 import { useOnTheMove } from '@/components/leads/log/use-move-layout'
 import logStyles from '@/components/leads/log/log.module.css'
 import { MSG } from '@/lib/forms'
-import { displayDate, inputDate, parseInputDate, startOfDay } from '@/lib/format'
+import { displayDate, inputDate, parseInputDate, parseInputDateTime, startOfDay } from '@/lib/format'
 import { DEFAULT_HOLD_DURATION, HOLD_DURATIONS, holdDurationLabel, holdFollowUpAt } from '@/lib/leads/enums'
 import { DEFAULT_HOLD_REASONS, DEFAULT_LOST_REASONS, LOST_COMPETITOR, LOST_POSTPONED, type LeadReason } from '@/lib/settings/types'
-import { ChoiceChips, DateField, Divider, Dropzone, TextField } from './fields'
+import { ChoiceChips, DateField, Dropzone, TextField } from './fields'
 import styles from './wizard.module.css'
 import { Chips } from '@/components/om/chips'
 import { fetchCompetitorNames } from '@/app/settings/meetings-actions'   // (pending modules S23) the studio's competitors, for Lost
 import { CONTACT_ACCEPT, type ContactKind } from '@/lib/leads/contact-fill'   // (S43B · F1-01)
 import { pastedPicture } from '@/lib/pictures/read'   // (UAT 2026-11-02, row 369)
 import { wordsFor } from '@/lib/menu/model'
+import { dueChip } from '@/components/leads/tasks/task-card-words'   // (the to-do consistency round 2026-11-20 — K1) a due in the To-dos list's words
 
 // The dialog shell and the destructive button are generic primitives (components/om/dialog); re-exported here so the
 // screens that reached for them through this module keep working (audit 2026-08-30).
@@ -85,22 +86,33 @@ export function AutoFillDialog({
 /**
  * Suggested tasks — F5 build resolution applied (REG-24): trailing checkboxes and
  * "Cancel" (mock had leading boxes + "Close"); flagged in the plan.
- * Notes › Add tasks (931:45360, spec 02) is the `notes` variant of the same dialog: the 64px modal header, body V g24 p24,
- * "Auto added" / "Suggestions" 14/Semi Bold ink, rows 552×46 (p12/16 g8, stroke #e5e5e5; the auto row filled #eee5ff),
- * the boxes LEADING as that mock draws them (REG-24's trailing resolution was the Move stage window's), a rule between
- * the groups. The auto-added row is not a control in either variant — its check_box 24/Light #5500ff is a Material glyph,
- * so it is an `Icon`, not a disabled DS Checkbox (which would grey the glyph); the window draws it trailing (REG-24) with
- * the same surface-variant stroke as the Notes mock (audit 2026-08-30: one auto-row look for both variants). The label →
- * row gap is not written in the spec; 12 is what the mock's 385 total leaves (64 + 24 + [20+12+46] + 24 + 1 + 24 + [20+12+46] + 24 + 68).
+ * Notes › Add tasks (931:45360, spec 02) is the `notes` variant of the same dialog: the 64px modal header, body V g24 p24, the boxes LEADING as
+ * that mock draws them (REG-24's trailing resolution was the Move stage window's).
+ * (the to-do consistency round 2026-11-20 — #6, his word "please make sure all the task related are absolutely consistent across the prototype")
+ * ONE LOOK for proposed to-dos, here and in a milestone's Suggest to-dos / Suggest to-dos from the quote (components/projects/schedule/
+ * suggest-tasks-dialog.tsx; the rows' one stylesheet is suggest-tasks.module.css, composed by wizard.module.css): a list of choices — the DS
+ * Checkbox at the LEFT in both variants (a square = choose; REG-24's trailing box in the window reversed, back to the mock's leading box), the
+ * title as its label, a caption under it at the title's edge. The auto-added reminder is the first row, ticked and LOCKED (read-only — the same
+ * box, never the disabled grey; Save always adds it), its caption "Auto added · <its due in the To-dos list's words>" ("Tomorrow · 7:00 PM") —
+ * the filled check_box glyph, the #eee5ff fill and the "Auto added" / "Suggestions" group labels went (the word "Auto added" is the caption's
+ * first; the unticked rows are the suggestions, as the title says). Each variant keeps its dialog (the window's 400 compact, nested; Notes' 600
+ * modal), its title and its foot.
  */
+/** The Move stage window's suggestion after a contact log (REG-553: it starts unticked) — (Urban Home's sheet 2026-11-21 — UHD-060) the phone's log
+    sheet offers the same one when its log moves the lead, so the two never drift. */
+export const SUGGESTED_TODO = 'Prepare sample designs and floor plan illustrations for the client'
+
 export function SuggestedTasksDialog({
-  open, onClose, onSave, autoAdded, suggestions, picked, onToggle, title = `Suggested ${wordsFor('todo').many}`, width = 400, variant = 'wizard', onSkip, skipLabel = 'Cancel',
+  open, onClose, onSave, autoAdded, autoAddedDue, suggestions, picked, onToggle, title = `Suggested ${wordsFor('todo').many}`, width = 400, variant = 'wizard', onSkip, skipLabel = 'Cancel',
 }: {
+  /** (UHD-060) The auto-added row's due when its words don't carry it — the log sheet's call-back ("Call Kelvin back") is dated apart from its title.
+      Unset = read from the title, as the window's reminder writes it. */
+  autoAddedDue?: Date | null
   open: boolean; onClose: () => void; onSave: () => void
   /** (UX audit 2026-09-30, L10) The footer's secondary button when it does more than close: the Move stage window's "Move without
       tasks" completes the move, while ✕ / Esc (`onClose`) go back to the log. Without it the button is Cancel and closes. */
   onSkip?: () => void; skipLabel?: string
-  /** (REG-319) Empty when nothing was scheduled — the Auto added group is then left out. */
+  /** (REG-319) Empty when nothing was scheduled — the auto-added row is then left out. Its due is read from its own words (`reminderDueOf`). */
   autoAdded: string; suggestions: string[]
   picked: Set<string>; onToggle: (s: string) => void
   /** Notes › Add tasks (931:45360) reuses this shell as "Add tasks" at 600; the wizard keeps the 400 defaults. */
@@ -111,48 +123,38 @@ export function SuggestedTasksDialog({
   /* (Leads on the move, B-23) the feet's buttons take the 48 target on a finger — the label and the desk untouched (wizard.module.css .touchBtn) */
   const footer = <><Button variant="secondary" appearance="outlined" onPress={onSkip ?? onClose} className={styles.touchBtn}>{skipLabel}</Button>
                    <Button onPress={onSave} className={styles.touchBtn}>Save</Button></>
-  if (notes) {
-    return (
-      <Dialog open={open} onClose={onClose} title={title} width={width} size="modal" footer={footer}>
-        {autoAdded ? (<>
-        <div className={styles.taskGroup}>
-          <span className={styles.groupLabel} data-variant="notes">Auto added</span>
-          <div className={styles.taskRow} data-auto="true" data-variant="notes">
-            <Icon name="check_box" size={24} weight={300} className={styles.taskCheck} />
-            <span className={styles.taskText}>{autoAdded}</span>
-          </div>
-        </div>
-        <Divider />
-        </>) : null}
-        <div className={styles.taskGroup}>
-          <span className={styles.groupLabel} data-variant="notes">Suggestions</span>
-          {suggestions.map((s) => (
-            <button key={s} type="button" className={styles.taskRow} data-variant="notes" onClick={() => onToggle(s)}>
-              <Checkbox isSelected={picked.has(s)} onChange={() => onToggle(s)} aria-label={s} />
-              <span className={styles.taskText}>{s}</span>
-            </button>
-          ))}
-        </div>
-      </Dialog>
-    )
-  }
+  const list = <ProposedTodos label={title} autoAdded={autoAdded} autoAddedDue={autoAddedDue} suggestions={suggestions} picked={picked} onToggle={onToggle} />
+  if (notes) return <Dialog open={open} onClose={onClose} title={title} width={width} size="modal" footer={footer}>{list}</Dialog>
+  return <Dialog open={open} onClose={onClose} title={title} width={width} footer={footer} nested>{list}</Dialog>
+}
+
+/** (REG-608 · REG-319) The reminder's moment, from its own words: `reminderTaskTitle` (lib/leads/enums.ts) ends "… on <when>" with the log's
+ *  call-back as the date field holds it (d/m/yyyy, h:mm AM) — the very string the host saves as the to-do's due (`parseInputDateTime`). */
+const reminderDueOf = (title: string): Date | null => { const m = / on (\d{1,2}\/\d{1,2}\/\d{4},? \d{1,2}:\d{2}\s*[AaPp][Mm])$/.exec(title); return m ? parseInputDateTime(m[1]!) : null }
+
+/** The rows — mounted with each opening (the house Dialog renders its body only while open), so its clock is this opening's. */
+function ProposedTodos({ label, autoAdded, autoAddedDue, suggestions, picked, onToggle }: {
+  label: string; autoAdded: string; autoAddedDue?: Date | null; suggestions: string[]; picked: Set<string>; onToggle: (s: string) => void
+}) {
+  const [now] = useState(() => Date.now())
+  const captionId = useId()
+  const chip = autoAdded ? dueChip(autoAddedDue !== undefined ? autoAddedDue : reminderDueOf(autoAdded), false, now) : null
   return (
-    <Dialog open={open} onClose={onClose} title={title} width={width} footer={footer} nested>
-      {autoAdded ? (<>
-      <span className={styles.groupLabel}>Auto added</span>
-      <div className={styles.taskRow} data-auto="true" aria-label={`Auto added ${wordsFor('todo').one}: ${autoAdded}`}>
-        <span className={styles.taskText}>{autoAdded}</span>
-        <Icon name="check_box" size={24} weight={300} className={styles.taskCheck} />
-      </div>
-      </>) : null}
-      <span className={styles.groupLabel}>Suggestions</span>
+    <ul className={styles.taskList} aria-label={label}>
+      {autoAdded ? (
+        <li className={styles.taskRow} data-auto="true" data-testid="suggested-row">
+          <Checkbox isSelected isReadOnly className={styles.taskLocked} aria-describedby={captionId}>{autoAdded}</Checkbox>
+          <span id={captionId} className={styles.taskCaption} data-testid="suggested-caption">
+            Auto added{chip ? <> · <span data-tone={chip.tone === 'late' ? 'late' : undefined}>{chip.text}</span></> : null}
+          </span>
+        </li>
+      ) : null}
       {suggestions.map((s) => (
-        <button key={s} type="button" className={styles.taskRow} onClick={() => onToggle(s)}>
-          <span className={styles.taskText}>{s}</span>
-          <Checkbox isSelected={picked.has(s)} onChange={() => onToggle(s)} aria-label={s} />
-        </button>
+        <li key={s} className={styles.taskRow} data-testid="suggested-row">
+          <Checkbox isSelected={picked.has(s)} onChange={() => onToggle(s)} className={styles.taskChoice}>{s}</Checkbox>
+        </li>
       ))}
-    </Dialog>
+    </ul>
   )
 }
 

@@ -207,8 +207,9 @@ export const EVENTS: EventDef[] = [
   { key: 'meeting_answered', label: 'A client answers a meeting invitation', help: 'They’re coming, or the time doesn’t suit — on the invitation’s link.', who: 'The meeting’s people', icon: 'event' },
   /* (pending modules S26 — his "build all of them" 2026-10-11; card studio:team-chats) 1.0's chats between members (invented copy) */
   { key: 'member_message', label: 'A teammate messages you', help: 'In Messages — to you, a group you’re in or everyone at the studio; once in 15 minutes per conversation while it waits unread.', who: 'The people in the conversation', icon: 'comment' },
-  /* (pending modules S27 — 1.0's hangout.homeowner_registered · hangout.meeting_assigned) (invented copy) */
-  { key: 'hangout_registered', label: 'Someone books a chat at a Hangout', help: 'On your Hangout page or at your table — they arrive as a lead, source Hangout.', who: 'The designer who meets them, Owners and Admins', icon: 'group' },
+  /* (pending modules S27 — 1.0's hangout.homeowner_registered · hangout.meeting_assigned) (invented copy) — (the bug-hunt 2026-11-21, REG-5893)
+     "source Hangout" went: a booked number already on a lead keeps that lead and its own source (bookChat) */
+  { key: 'hangout_registered', label: 'Someone books a chat at a Hangout', help: 'On your Hangout page or at your table — they arrive as a lead.', who: 'The designer who meets them, Owners and Admins', icon: 'group' },
   { key: 'hangout_meeting_assigned', label: 'A Hangout chat is given to you', help: 'An Owner or an Admin gives you a homeowner’s chat at the tables.', who: 'The designer', icon: 'group' },
   /* (pending modules S37 — 1.0's /verify promised "You'll be notified via email and in-app notification" and sent neither) (invented copy) */
   { key: 'listing_answered', label: 'Qanvast answers your listing application', help: 'Your studio is listed, or Qanvast asks for changes — on Company › Profile.', who: 'Owners and Admins', icon: 'verified' },
@@ -227,7 +228,17 @@ export type NotificationRules = {
   /** No follow-ups once a lead is Lost or On Hold, or Won with no open project — a project's tasks keep their reminders until it is
       completed (Q-29, lib/notifications/queries.ts `derivedDue`). */
   stopWhenClosed: boolean
+  /** (round 6 2026-11-22 — Urban Home U-40 · U-41, question 6) What reaches email and WhatsApp, as the studio chose it on Settings › Studio
+      notifications — kept with the rules (an additive field in the stored JSON, no migration). Absent: read from the switches (`reachOf`). */
+  reach?: NotificationReach
 }
+/** (round 6 2026-11-22) The three answers to "What reaches email and WhatsApp": the reminders alone · the house's quieter defaults
+    (`DEFAULT_RULES`) · each event switched by hand. In app is never touched by the choice. */
+export type NotificationReach = 'reminders' | 'suggested' | 'own'
+export const REACHES: readonly NotificationReach[] = ['reminders', 'suggested', 'own']
+export const isReach = (v: unknown): v is NotificationReach => v === 'reminders' || v === 'suggested' || v === 'own'
+/** (round 6) The settings key the studio's rules are kept under — one name for the queries and for a new studio's first records. */
+export const NOTIFICATION_RULES_KEY = 'notification_rules'
 export const UNTOUCHED_OPTIONS: { minutes: number; label: string }[] = [{ minutes: 15, label: '15 minutes' }, { minutes: 30, label: '30 minutes' }, { minutes: 60, label: '1 hour' }, { minutes: 240, label: '4 hours' }, { minutes: 1440, label: '1 day' }]
 const on = (in_app: boolean, email: boolean, whatsapp: boolean): Record<Channel, boolean> => ({ in_app, email, whatsapp })
 /*
@@ -248,6 +259,8 @@ const on = (in_app: boolean, email: boolean, whatsapp: boolean): Record<Channel,
  * email and in-app on for all nine categories); its own fix of 2026-10-01 (b95feffa9) narrowed assignments to the assignee. Row 336: a lead
  * or project assigned to you rides WhatsApp too (a follow-up's reminder already did). A studio's saved rules (Settings › Notifications) and a
  * member's own mute or daily summary (Your profile) are untouched — these are only what a studio that never chose starts with.
+ * (round 6 2026-11-22) They are the choice "What OpenMaison suggests" on Settings › Studio notifications now, and what a studio with no rules
+ * stored reads (the demo); a studio made since starts on Reminders only (`REMINDERS_ONLY_RULES`, below).
  */
 export const DEFAULT_RULES: NotificationRules = {
   channels: { new_lead: on(true, false, true), assigned: on(true, true, true), untouched: on(true, false, true), quote_approval: on(true, true, false), quote_approved: on(true, false, false), quote_changes: on(true, true, false), quote_confirmed: on(true, false, true), contract_sent: on(true, false, false), quote_signed: on(true, false, true), task_due: on(true, false, false), stage_changed: on(true, false, false), task_assigned: on(true, false, false), task_due_soon: on(true, false, true), hold_due: on(true, false, false), question_answered: on(true, false, false), price_book_proposed: on(true, true, false), price_book_answered: on(true, false, false), render_feedback: on(true, false, true), credits_low: on(true, false, false), credits_out: on(true, true, true), credit_request: on(true, true, false), credit_request_answered: on(true, false, false), credit_amount_reached: on(true, false, false), credits_renewed: on(true, false, false), payment_failed: on(true, true, true), credit_receipt: on(true, true, false),
@@ -303,16 +316,72 @@ export function changesFromDefaults(channels: NotificationRules['channels']): nu
 }
 /** (PL item 2) The rule a refused press says. *(invented copy)* */
 export const NOTIFICATIONS_RULE = 'Only Owners and Admins change the studio’s notifications'
+
+/*
+ * (round 6 2026-11-22 — Urban Home U-40 · U-41 and question 6: "Too many email notifications, owner overwhelmed, IDs overwhelmed" (UAT row
+ * 606); Jerrold: "No WhatsApp or email for every action; asked at the previous meeting, still happening". Vicky: "go with your
+ * recommendations") **What reaches email and WhatsApp** — one choice over the events table:
+ *   · Reminders only — email and WhatsApp carry the reminders alone: a to-do coming due (`task_due_soon` — a follow-up, an appointment, any
+ *     to-do with a time, a running project's to-do the lead time before its day) or overdue (`task_due` — a to-do due today whose time has
+ *     gone rides it too), and an On Hold date come round, a lead's (`hold_due`) or a project's (`project_hold_due`). Every other event's email
+ *     and WhatsApp off; In app untouched. New studios start here (lib/studios/create.ts).
+ *   · What OpenMaison suggests — the house's quieter defaults' email and WhatsApp (`DEFAULT_RULES`, REG-4211).
+ *   · Your own choice — the switches as they are; any hand switch on an email or WhatsApp lands here.
+ * The choice is kept with the rules (`reach`); with none kept it is read from the switches (`reachOf`).
+ */
+export const REMINDER_EVENTS: ReadonlySet<EventKey> = new Set<EventKey>(['task_due_soon', 'task_due', 'hold_due', 'project_hold_due'])
+/** The two channels the choice decides — In app is never its. */
+export const OUTSIDE_CHANNELS = ['email', 'whatsapp'] as const
+type Channels = NotificationRules['channels']
+/** A preset's email or WhatsApp for one event (never for a notice that stays in the app). */
+const presetOf = (reach: 'reminders' | 'suggested', key: EventKey, ch: 'email' | 'whatsapp'): boolean =>
+  IN_APP_ONLY.has(key) ? false : reach === 'reminders' ? REMINDER_EVENTS.has(key) : DEFAULT_RULES.channels[key][ch]
+/** The channels a preset sets: its email and WhatsApp for every event, each event's In app as it was. */
+export function reachChannels(reach: 'reminders' | 'suggested', channels: Channels): Channels {
+  const out = {} as Channels
+  for (const e of EVENTS) out[e.key] = { in_app: channels[e.key]?.in_app ?? DEFAULT_RULES.channels[e.key].in_app, email: presetOf(reach, e.key, 'email'), whatsapp: presetOf(reach, e.key, 'whatsapp') }
+  return out
+}
+/** In how many places two sets of channels differ on email and WhatsApp (a notice that stays in the app has none to differ by). */
+export function outsideChanges(a: Channels, b: Channels): number {
+  let n = 0
+  for (const e of EVENTS) {
+    if (IN_APP_ONLY.has(e.key)) continue
+    for (const ch of OUTSIDE_CHANNELS) if (!!a[e.key]?.[ch] !== !!b[e.key]?.[ch]) n++
+  }
+  return n
+}
+/** Whether the switches are a preset's, email and WhatsApp alike. */
+const matches = (reach: 'reminders' | 'suggested', channels: Channels): boolean => outsideChanges(channels, reachChannels(reach, channels)) === 0
+/** The choice as it stands: the studio's kept one while the switches still are that preset (Your own choice always holds), else read from the
+    switches — the reminders' → Reminders only, the defaults' → What OpenMaison suggests, anything else → Your own choice. */
+export function reachOf(rules: Pick<NotificationRules, 'channels' | 'reach'>): NotificationReach {
+  const kept = rules.reach
+  if (kept === 'own') return 'own'
+  if (kept && matches(kept, rules.channels)) return kept
+  if (matches('reminders', rules.channels)) return 'reminders'
+  if (matches('suggested', rules.channels)) return 'suggested'
+  return 'own'
+}
+/** How many events What OpenMaison suggests sends on WhatsApp — its caption's number (13 today), counted, never typed. */
+export const SUGGESTED_WHATSAPP = EVENTS.filter((e) => !IN_APP_ONLY.has(e.key) && DEFAULT_RULES.channels[e.key].whatsapp).length
+/** What a new studio starts with (lib/studios/create.ts): Reminders only, the rest of the house rules. */
+export const REMINDERS_ONLY_RULES: NotificationRules = { ...DEFAULT_RULES, channels: reachChannels('reminders', DEFAULT_RULES.channels), reach: 'reminders' }
+
 export function parseRules(v: unknown): NotificationRules {
-  const r = (v ?? {}) as Partial<{ channels: Record<string, Partial<Record<Channel, unknown>>>; untouchedMinutes: unknown; stopWhenClosed: unknown }>
+  const r = (v ?? {}) as Partial<{ channels: Record<string, Partial<Record<Channel, unknown>>>; untouchedMinutes: unknown; stopWhenClosed: unknown; reach: unknown }>
+  const reach = isReach(r.reach) ? r.reach : undefined
+  /* (round 6) an event the stored rules don't name yet (one added since) starts as the studio's choice has it: on Reminders only, quiet unless
+     it is a reminder; otherwise the house defaults */
+  const missing = (key: EventKey, ch: Channel): boolean => (reach === 'reminders' && ch !== 'in_app' ? presetOf('reminders', key, ch) : DEFAULT_RULES.channels[key][ch])
   const channels = {} as NotificationRules['channels']
   for (const e of EVENTS) {
     const c = r.channels?.[e.key] ?? {}
-    channels[e.key] = { in_app: c.in_app === undefined ? DEFAULT_RULES.channels[e.key].in_app : !!c.in_app, email: c.email === undefined ? DEFAULT_RULES.channels[e.key].email : !!c.email, whatsapp: c.whatsapp === undefined ? DEFAULT_RULES.channels[e.key].whatsapp : !!c.whatsapp }
+    channels[e.key] = { in_app: c.in_app === undefined ? missing(e.key, 'in_app') : !!c.in_app, email: c.email === undefined ? missing(e.key, 'email') : !!c.email, whatsapp: c.whatsapp === undefined ? missing(e.key, 'whatsapp') : !!c.whatsapp }
     if (IN_APP_ONLY.has(e.key)) channels[e.key] = { ...channels[e.key], email: false, whatsapp: false }   // (pending modules S41b-4)
   }
   const minutes = typeof r.untouchedMinutes === 'number' && UNTOUCHED_OPTIONS.some((o) => o.minutes === r.untouchedMinutes) ? r.untouchedMinutes : DEFAULT_RULES.untouchedMinutes
-  return { channels, untouchedMinutes: minutes, stopWhenClosed: r.stopWhenClosed === undefined ? true : !!r.stopWhenClosed }
+  return { channels, untouchedMinutes: minutes, stopWhenClosed: r.stopWhenClosed === undefined ? true : !!r.stopWhenClosed, ...(reach ? { reach } : {}) }
 }
 
 /* ── messages ── */

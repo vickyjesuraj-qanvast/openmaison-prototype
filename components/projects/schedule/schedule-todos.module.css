@@ -1,0 +1,15 @@
+/*
+ * (the calm project 2026-11-21, P1) The Schedule's To-dos column (schedule-todos.tsx). The card, its head, the group heads and the lines are the
+ * Overview's Open to-dos card's (components/leads/detail/card.module.css · my-work-card.module.css · the to-do line), composed in the component;
+ * only the column's own pieces live here: the add row's place under the head, the quiet "n more in <group>" door, the empty line.
+ */
+.column { min-width: 0; }
+/* "+ New to-do" under the head, on the card's 20 inset; the add row (the list's TitleField) takes the same place once pressed */
+.add { display: flex; flex-direction: column; padding: 0 var(--om-spacing-5) var(--om-spacing-1); }
+.addLink { align-self: flex-start; display: inline-flex; }
+/* the door to the rest: a quiet line under the group it cuts short (secondary ink; the primary only under the pointer) — 8 in, as a line's words */
+.more { composes: link from '../../om/text-link.module.css'; align-self: flex-start; margin: var(--om-spacing-1) var(--om-spacing-2) 0; font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); }
+.more.more:hover { color: var(--om-color-primary-default); }
+.empty { margin: 0; padding: 0 var(--om-spacing-5) var(--om-spacing-5); font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); }
+/* under a finger the door is a 44 line (REG-273) */
+@media (hover: none) and (max-width: 1024px) { .more { display: inline-flex; align-items: center; min-height: 44px; margin-block: 0; } }

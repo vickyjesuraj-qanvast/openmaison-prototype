@@ -23,8 +23,12 @@ export const ENTITY_GST_WORDS = { label: 'GST-registered', help: '· off: quotes
 export const ENTITY_QR_HELP = { set: 'Prints beside the bank details where the block shows the QR.', none: 'Upload the PayNow QR your bank gives you; it prints beside the bank details.' } as const
 
 /* Company › Members */
-/** (the restore 2026-10-31, R-255) the roles paragraph over the list again — (the calm build) Settings › Roles & access by its name */
-export const MEMBERS_HELP: Linked = { lead: 'Owners and Admins run the studio and assign any lead; only an Owner makes another Owner, and nobody changes their own role. A Manager assigns within their team — the Designers who report to them. A Designer keeps the leads assigned to them. Accounting keeps the books — Finance and each project’s money, never a lead. Who sees which leads is set under ', link: 'Settings › Roles & access', end: '.' }
+/** (the restore 2026-10-31, R-255) the roles paragraph over the list again — (the calm build) Settings › Roles & access by its name.
+    (Members calm 2026-11-22, Vicky: "soo overwhelming … fix this as well") its two halves: the rules, word for word, are the ⓘ beside the page's
+    title (`MEMBERS_RULES`); who sees which leads, with its link, is the list's foot line (`MEMBERS_VISIBILITY`) beside What can each role do? */
+export const MEMBERS_RULES = 'Owners and Admins run the studio and assign any lead; only an Owner makes another Owner, and nobody changes their own role. A Manager assigns within their team — the Designers who report to them. A Designer keeps the leads assigned to them. Accounting keeps the books — Finance and each project’s money, never a lead.'
+export const MEMBERS_VISIBILITY: Linked = { lead: 'Who sees which leads is set under ', link: 'Settings › Roles & access', end: '.' }
+export const MEMBERS_HELP: Linked = { lead: `${MEMBERS_RULES} ${MEMBERS_VISIBILITY.lead}`, link: MEMBERS_VISIBILITY.link, end: MEMBERS_VISIBILITY.end }
 /** (the calm UI build 2026-10-27 — 5-02) the door under the list to what each role can do — Settings › Roles & access's table (kept: a second door
     beside the paragraph, which links Who sees leads) */
 export const MEMBERS_LINKS = { roles: 'What can each role do?', rolesHref: '/settings?section=studio#studio-roles' } as const
@@ -37,4 +41,38 @@ export const MEMBER_WORDS = {
   noManager: 'No manager',
   closed: 'Not taking new leads',
   team: (names: string[]) => (names.length ? `Team: ${names.join(', ')}` : 'No designers report to them yet'),
+} as const
+
+/** (Members calm 2026-11-22) The list and the member's panel — the house listing table and side panel. Invented copy, except the words the row
+    already said (kept as they were: "Not taking new leads", "No preferences set", "Signature: not set", "On the About page", "Public profile",
+    "Add PayNow", "Change", "Preferences", "Deactivate", "Reactivate", "Invite again", the role lines). */
+export const MEMBER_LIST = {
+  /** (the restore 2026-10-31, R-254) the list's title, the house list toolbar's */
+  title: 'People and roles',
+  /** the ⓘ beside the title: what it is called for a screen reader */
+  rulesLabel: 'How roles work',
+  /** the columns (Column settings names them the same) */
+  columns: { member: 'Member', role: 'Role', reportsTo: 'Reports to', leads: 'Leads', projects: 'Projects', newLeads: 'New leads', signature: 'Signature', portal: 'About page' },
+  open: 'Open', notTaking: 'Not taking', set: 'Set', notSet: 'Not set', shown: 'Shown',
+  projects: (count: number, capacity: number) => `${count} of ${capacity}`,
+  /** the scope pill's three lists and what each says when it is empty */
+  scopes: { active: 'Active', invited: 'Invited', deactivated: 'Deactivated' },
+  scopeTitle: 'Show',
+  emptyInvited: 'No one is waiting to come in.',
+  emptyDeactivated: 'No one is deactivated.',
+  /** the chip beside a name that hasn't come in, for each state the invitation is in */
+  invited: 'Invited', expired: 'Invitation expired', notInvited: 'Not invited yet',
+  /** the row's ⋮ */
+  menu: { open: 'Open', copyEmail: 'Copy email', publicProfile: 'Public profile', deactivate: 'Deactivate…', sendAgain: 'Send again', send: 'Send invitation', copyLink: 'Copy link', cancel: 'Cancel invitation', reactivate: 'Reactivate', inviteAgain: 'Invite again' },
+  emailCopied: 'Email copied',
+} as const
+export const MEMBER_PANEL = {
+  label: (name: string) => `${name} — member`,
+  sections: { role: 'Role & team', leads: 'New leads', pay: 'Payments', portal: 'Client portal' },
+  preferences: 'Lead preferences',
+  payNow: 'PayNow', noPayNow: 'Not added',
+  notShown: 'Not on the About page',
+  leads: (n: number) => `${n} ${n === 1 ? 'lead' : 'leads'}`,
+  projects: (count: number, capacity: number) => `${count} of ${capacity} ${capacity === 1 ? 'project' : 'projects'}`,
+  deactivatedOn: (day: string) => `Deactivated ${day}`, cancelledOn: (day: string) => `Invitation cancelled ${day}`,
 } as const

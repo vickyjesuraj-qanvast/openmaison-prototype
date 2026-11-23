@@ -342,7 +342,7 @@ const INPLACE = 'ffffd46d-0000-4000-8000-000000000002'   // one put straight int
       const plans = p.getByRole('dialog', { name: 'Plans' })
       ok(made().length === 1 && await plans.isVisible().catch(() => false), `the studio is made and its first page opens Plans (${pathOf(p)})`)
       /* (the menu 2026-11-19, a deliberate change) REG-5460 · 5462: a new studio has no project yet — the Dashboard comes in with the first one, so its Owner's front door is Leads */
-      ok(!/plan=/.test(p.url()) && new URL(p.url()).pathname === '/leads', `…at the front door, the address tidied (${pathOf(p)})`)
+      ok(!/plan=/.test(p.url()) && new URL(p.url()).pathname === '/dashboard', `…at the front door, the address tidied (${pathOf(p)})`)   // (the menu default 2026-11-23, a deliberate change) REG-6113 · 6114: a new studio starts on OpenMaison's old menu — the Dashboard from the first day, its Owner's front door
       ok(await plans.getByTestId('plan-price').innerText() === sgd(ROW.pro_studio.monthlyPrice) && (await plans.getByRole('radio', { name: 'Studio' }).getAttribute('aria-checked').catch(() => null)) !== 'false', `Plans opens on Pro — Studio, monthly (${await plans.getByTestId('plan-price').innerText()})`)
       ok(await p.getByRole('dialog').filter({ hasText: /^Welcome,/ }).count() === 0, 'the first-visit welcome waits while Plans is open')
       await shot(p, 'pm2-s46d-plans-on-arrival-1440')

@@ -42,7 +42,7 @@ export function AccessGate({ section, role }: { section: string
 const SECTIONS: Record<string, string> = {
   leads: 'Leads', projects: 'Projects', chat: 'Chat', get tasks() { return wordsFor('todo').place }, get quotes() { return wordsFor('quotes').place }, get tickets() { return wordsFor('issues').place }, contracts: 'Contracts',   // (Call it…, REG-5469) 'quote-x-ray': 'Quote X-Ray',
   visualizer: 'AI Visualizer', planner: '3D Space Planner', compliance: 'Compliance', 'qanvast-ops': 'Qanvast Ops', templates: 'Templates', settings: 'Settings',
-  marketplace: 'Marketplace', 'market-insights': 'Market Insights', meetings: 'Meetings', dashboard: 'Dashboard', tools: 'Tools',   // (S42 audit C-07 · E-09) Tools › Meeting Copilot, a meeting's page, the Marketplace, Market Insights — the gate names the section, never "This page"
+  marketplace: 'Marketplace', 'market-insights': 'Market Insights', meetings: 'Meetings', dashboard: 'Dashboard', tools: 'Apps',   // (S42 audit C-07 · E-09) Tools › Meeting Copilot, a meeting's page, the Marketplace, Market Insights — the gate names the section, never "This page"
 }
 const UNNAMED = 'This page'
 export function sectionOfPath(pathname: string): string {

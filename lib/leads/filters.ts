@@ -25,6 +25,21 @@ export const UNTOUCHED_DAYS = 90
 export type AttentionScope = Exclude<QuickFilter, 'untouched'> | 'mine' | 'today'   // (row 458) the backlog filter is the Filters modal's, not the pill's
 export const ATTENTION_LABEL: Record<AttentionScope, string> = { mine: 'Mine', overdue: 'Overdue follow-ups', unassigned: 'Unassigned', unseen: 'Not opened yet', today: 'To call today' }
 
+/**
+ * (the calm Leads follow-ups 2026-11-21 — Vicky: "go with your recommendations and land them", lane L's question 9) The pill's two whole-list
+ * rows: **Open leads** — every lead still being worked: on the studio's journey before Won (New → Quote Sent and the studio's own stages in
+ * between — lib/leads/journey.ts, never `STAGES`), so not Won, not On Hold, not Lost (a deleted lead is never in the rows) — and **All leads**.
+ * Open leads is the List view's and the phone cards' default for every role; the Kanban keeps All leads (its columns are the stages). The
+ * address spells them `?scope=open` · `?scope=all` (lib/leads/listing-url.ts); an address with neither lands on the view's default.
+ * *(invented copy: "Open leads", after Projects' "Open projects")*
+ */
+export type WholeScope = 'open' | 'all'
+export const WHOLE_LABEL: Record<WholeScope, string> = { open: 'Open leads', all: 'All leads' }
+export const isOpenLead = (r: Pick<LeadRow, 'stage'>, journey: readonly string[]): boolean => {
+  const at = journey.indexOf(r.stage)
+  return at >= 0 && at < journey.indexOf('Won')
+}
+
 /** (UX audit L3) ONE rule for an overdue lead — the pill's count, its list and the Filters modal's quick filter: an open task due before
  *  today (the red Overdue tag's own rule, `isOverdue`) on a lead still being worked. Parked (On Hold) and Lost leads are left out.
  *  (the Dashboard redesigned, 2026-10-26 — P-13 "one fact, one number", his Build mark) …and so is a lead that has handed over to its project

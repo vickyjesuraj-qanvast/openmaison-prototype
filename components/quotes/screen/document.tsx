@@ -6,6 +6,7 @@ import { Icon } from '@/components/om/icon'
 import { money2 } from '@/lib/quotes/math'
 import type { ReadingLine, ReadingSection, readingSections } from '@/components/templates/render/slices'
 import { ReadingCards, lineFigure, optionalWords, priceLineShown } from '@/components/quotes/confirm/reading-cards'
+import { PhotoViewer } from '@/components/portal/project/photo-viewer'   // (Urban Home's sheet 2026-11-21 — UHD-154) a section's picture larger
 import styles from './document.module.css'
 
 export type Reading = NonNullable<ReturnType<typeof readingSections>>
@@ -27,6 +28,11 @@ export function QuoteDocument({ reading, totalMinor, lineCount, onAsPrinted, tot
   /* (Cut 3 follow-ups 2026-11-03 — question qp4, card c34) a S$0 line as the client's cards read it: the template's zero words, no "× S$0.00" */
   const lineAmount = (l: ReadingLine) => (l.word ? l.word : l.noPrice ? '—' : l.noMoney ? '' : both(l.totalMinor, l.total2Minor, (m) => lineFigure(m, l.zero)))
   const amounts = reading?.amounts ?? 'lines'
+  /* (Urban Home's sheet 2026-11-21 — UHD-154, Vicky: "go with your recommendations") a section's picture at its head, as the phone's Items card has
+     it — the line photos' 40 square in a 44 press beside the fold; a press opens it larger in the house photo viewer, which walks the quote's
+     section pictures in order. A section without one keeps its head as it was. */
+  const pictures = (reading ? [...reading.sections, ...reading.after] : []).flatMap((x) => (x.picture ? [{ id: x.id, src: x.picture, name: x.label || 'Items' }] : []))
+  const [viewer, setViewer] = useState<{ index: number; open: boolean } | null>(null)
   const card = (l: ReadingLine) => (
     <li key={l.id} className={styles.card} data-testid="reading-card">
       <span className={styles.text}>
@@ -38,17 +44,28 @@ export function QuoteDocument({ reading, totalMinor, lineCount, onAsPrinted, tot
       {amounts === 'lines' ? <span className={styles.amount} data-grades={g && typeof l.total2Minor === 'number' && !l.word && !l.noPrice && !l.noMoney ? '' : undefined}>{lineAmount(l)}</span> : null}
     </li>
   )
+  const head = (s: ReadingSection, on: boolean, n: number) => (
+    <button type="button" className={styles.head} aria-expanded={on} onClick={() => toggle(s.id)} data-testid="document-section">
+      <span className={styles.headName}>{s.label || 'Items'}</span>
+      <span className={styles.headCount}>{n} {n === 1 ? 'item' : 'items'}</span>
+      {amounts !== 'total' ? <span className={styles.headAmount} data-grades={g && typeof s.total2Minor === 'number' ? '' : undefined}>{both(s.totalMinor, s.total2Minor)}</span> : null}
+      <span className={styles.chev} aria-hidden><Icon name="expand_more" size={24} /></span>
+    </button>
+  )
   const section = (s: ReadingSection) => {
     const on = open.has(s.id)
     const n = s.lines.length
     return (
       <section key={s.id} className={styles.section} aria-label={s.label || 'Items'} data-open={on || undefined}>
-        <button type="button" className={styles.head} aria-expanded={on} onClick={() => toggle(s.id)} data-testid="document-section">
-          <span className={styles.headName}>{s.label || 'Items'}</span>
-          <span className={styles.headCount}>{n} {n === 1 ? 'item' : 'items'}</span>
-          {amounts !== 'total' ? <span className={styles.headAmount} data-grades={g && typeof s.total2Minor === 'number' ? '' : undefined}>{both(s.totalMinor, s.total2Minor)}</span> : null}
-          <span className={styles.chev} aria-hidden><Icon name="expand_more" size={24} /></span>
-        </button>
+        {s.picture ? (
+          <div className={styles.headRow}>
+            <button type="button" className={styles.picBtn} onClick={() => setViewer({ index: Math.max(0, pictures.findIndex((x) => x.id === s.id)), open: true })} aria-label={`See the picture of ${s.label || 'this section'} larger`} data-testid="document-section-picture">   {/* (invented copy) */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <span className={styles.pic}><img src={s.picture} alt="" /></span>
+            </button>
+            {head(s, on, n)}
+          </div>
+        ) : head(s, on, n)}
         {on ? <ul className={styles.cards}>{s.lines.map(card)}</ul> : null}
       </section>
     )
@@ -70,6 +87,7 @@ export function QuoteDocument({ reading, totalMinor, lineCount, onAsPrinted, tot
       ) : (
         <p className={styles.none}>This template prints no item list — open See it as printed to read the quote as the client gets it.</p>
       )}
+      {viewer && pictures.length ? <PhotoViewer open={viewer.open} title={pictures[viewer.index]?.name || 'Photo'} photos={pictures} index={viewer.index} onIndex={(i) => setViewer((v) => (v ? { ...v, index: i } : v))} onClose={() => setViewer((v) => (v ? { ...v, open: false } : v))} /> : null}   {/* (UHD-154) */}
     </div>
   )
 }

@@ -5,7 +5,7 @@ import { Avatar } from '@/components/om/avatar'
 import { Icon } from '@/components/om/icon'
 import { MetaChip } from '@/components/om/meta-chip'
 import type { LeadReturn, Member } from '@/lib/db/schema'
-import { displayDate, displayDue, money } from '@/lib/format'
+import { displayDateNear, displayDueNear, money } from '@/lib/format'   // (the calm lead Overview 2026-11-21) this year's days without their year
 import { appealUntil, appealWindowPassed } from '@/lib/leads/return-model'   // (S42 B-10)
 import { returnTags } from '@/lib/leads/return-tags'
 import { Card } from './card'
@@ -25,7 +25,7 @@ export function LeadReturnedCard({ ret, returnedBy, onView, onAppeal, onOpenTab,
   onOpenTab: () => void
 }) {
   const showAppeal = ret.status === 'rejected' && !!ret.appealDays
-  const repliedOn = ret.repliedAt ? displayDue(ret.repliedAt) : null   // (the calm UI build — 2-24) the house date and clock, "Thu, 10 Sep ’26 · 4:30 PM"
+  const repliedOn = ret.repliedAt ? displayDueNear(ret.repliedAt, now) : null   // (the calm UI build — 2-24) the house date and clock, "Thu, 10 Sep ’26 · 4:30 PM"
 
   // Qanvast's reply identity (858:24095): 20×20 r4 logo + "Qanvast - Business Team".
   const repliedBy = (
@@ -74,7 +74,7 @@ export function LeadReturnedCard({ ret, returnedBy, onView, onAppeal, onOpenTab,
           <span className={styles.name}>{returnedBy.name}</span>
         </>
       ) : null },
-      { key: 'Returned on', value: displayDue(ret.returnedAt) },
+      { key: 'Returned on', value: displayDueNear(ret.returnedAt, now) },
       { key: 'Reason', value: ret.reason },
       ...(ret.appealOf ? [{ key: 'Appeal of', value: 'The return Qanvast rejected' }] : []),   // (pending modules S05) an appeal says so
     ]
@@ -87,7 +87,7 @@ export function LeadReturnedCard({ ret, returnedBy, onView, onAppeal, onOpenTab,
           <button type="button" className={styles.banner} onClick={onAppeal}>
             <span className={styles.bannerText}>
               {appealWindowPassed(ret, now)
-                ? <>Qanvast’s {ret.appealDays} days ran to <b>{displayDate(appealUntil(ret)!)}</b> — it may still look at an appeal with more supporting documents/information here.</>
+                ? <>Qanvast’s {ret.appealDays} days ran to <b>{displayDateNear(appealUntil(ret)!, now)}</b> — it may still look at an appeal with more supporting documents/information here.</>
                 : <>Submit an appeal within <b>{`${ret.appealDays} days`}</b> with more supporting documents/information here.</>}
             </span>
             <span className={styles.bannerIcon}><Icon name="chevron_right" size={24} /></span>

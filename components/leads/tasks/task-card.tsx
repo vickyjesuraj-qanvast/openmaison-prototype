@@ -24,12 +24,14 @@ import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-d
  * some and — on the rail's page — whose task it is. A tap on the card opens the task; a hold selects it (the Quotes card's way, no checkbox
  * to aim at, C-03) and, once something is selected, a tap toggles. The desk's columns (Creator, Status, Tags) live in the task itself.
  */
-export function TaskCard({ task, now, unseen, fresh, selected, selectMode, descriptionMatch, studio, milestone, menuOpen, onMenuToggle, onMenuClose,
+export function TaskCard({ task, now, unseen, fresh, kept = false, selected, selectMode, descriptionMatch, studio, milestone, menuOpen, onMenuToggle, onMenuClose,
   onToggleSelect, onOpen, onOpenComments, onToggleDone, onAssign, onRowMenu }: {
   task: TaskRow
   now: number
   unseen: boolean
   fresh: boolean
+  /** (To-dos round 2, D8) Ticked during this visit: it keeps its place, the ring pops filled and the name is struck through. */
+  kept?: boolean
   selected: boolean
   /** Something is selected: a tap toggles this card instead of opening it. */
   selectMode: boolean
@@ -65,7 +67,7 @@ export function TaskCard({ task, now, unseen, fresh, selected, selectMode, descr
   const others = Math.max(0, task.assignees.length - 1)
   return (
     <div className={styles.card} role="listitem" data-kb-row data-kb-id={task.id} data-testid="task-card"
-         data-unseen={unseen ? '' : undefined} data-selected={selected ? '' : undefined} data-fresh={fresh || undefined} data-done={task.done || undefined}
+         data-unseen={unseen ? '' : undefined} data-selected={selected ? '' : undefined} data-fresh={fresh || undefined} data-done={task.done || undefined} data-kept={kept || undefined}
          onClickCapture={swallow} onClick={press} onContextMenu={(e) => e.preventDefault()} {...hold.handlers}>
       <button type="button" className={styles.ring} data-done={task.done || undefined} aria-pressed={task.done}
               aria-label={task.done ? `Reopen ${task.title}` : `Mark ${task.title} as completed`} onClick={() => onToggleDone(task)} data-testid="task-card-ring">
@@ -79,7 +81,8 @@ export function TaskCard({ task, now, unseen, fresh, selected, selectMode, descr
           <span className={styles.for} data-testid="task-card-for">
             {task.lead ? (
               <NextLink href={withFrom(task.lead.project ? `/projects/${task.lead.project.id}/tasks` : `/leads/${task.lead.id}/tasks`, '/tasks')} className={styles.forLink}>
-                {task.lead.project ? `${task.lead.project.name} · ${task.lead.project.number}` : task.lead.name}
+                {/* (To-dos round 2, D13) the client's name first, as the list's For column: "Benjamin Han · P-2026-002" */}
+                {task.lead.project ? `${task.lead.name} · ${task.lead.project.number}` : task.lead.name}
               </NextLink>
             ) : <span className={styles.studio}><Icon name="domain" size={16} weight={300} />General</span>}   {/* (the calm UI build 2026-10-27, 1-16) */}
           </span>

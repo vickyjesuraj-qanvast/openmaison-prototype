@@ -110,6 +110,9 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
   const waitSnack = async (p, re, ms = 8000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (re.test(await snackText(p))) return true; await settle(p, 200) } return false }
   const sheet = (p) => p.getByTestId('log-sheet')
   const radio = (p, group, name) => p.getByTestId(group).getByRole('radio', { name, exact: true })
+  /* (Urban Home's sheet 2026-11-21, a deliberate change — UHD-060) a log that moves the lead offers the Move stage window's own Suggested to-dos
+     step before it saves: its Save moves the lead with the ticked ones (none ticked here — the call-back is the row added for you) */
+  const passSuggested = async (p) => { const d = p.getByRole('dialog', { name: 'Suggested to-dos' }); await d.waitFor({ timeout: 8000 }); await tapEl(p, d.getByRole('button', { name: 'Save', exact: true })) }
   /* (2026-10-23, his call: the lead's page stays the page with its tab strip — the Lead screen was reverted) the log sheet is reached as on the
      page: Notes › New › Contact Log, the channel then set in the sheet; the move is the header's one filled button; a stage, the LEAD STAGES card */
   const CHANNEL = { call: 'Call', whatsapp: 'WhatsApp', visit: 'Visit', note: 'Note' }   // (the calm UI build 2026-10-27, a deliberate change — 2-08: one word for the visit, the chip's)
@@ -148,7 +151,7 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
     await tapEl(m, m.getByTestId('log-next').getByRole('radio', { name: /^Tomorrow/ })); await settle(m, 400)
     ok(await m.getByTestId('log-next-mode').isVisible() && await m.getByTestId('log-next-mode').getByRole('radio', { name: 'Call', exact: true }).getAttribute('aria-checked') === 'true', 'a day picked → How, the call’s own way set')
     await shot(m, '02-m390-callback')
-    await tapEl(m, save)
+    await tapEl(m, save); await passSuggested(m)   // (Urban Home's sheet 2026-11-21, a deliberate change) the Suggested to-dos step first
     ok(await waitSnack(m, /Call logged — Kelvin is in Contacted\. Call back tomorrow · 10:00 AM is in To-dos\./) /* (the menu 2026-11-19, a deliberate change) REG-5478 */, `Save: "${await snackText(m)}"`)
     ok(stageOf(L.kelvin) === 'Contacted', 'the lead moved to Contacted — through the move’s own path')
     const kLog = lastLog(L.kelvin, 'Contacted')
@@ -177,7 +180,7 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
     await tapEl(m, save); await settle(m, 600)
     ok(await m.getByTestId('log-refusal').isVisible() && /Choose how it went/.test(await m.getByTestId('log-refusal').innerText()) && await sheet(m).isVisible(), 'Save without an outcome: the foot says so, the sheet stays')
     await tapEl(m, radio(m, 'log-outcome', 'Connected')); await settle(m, 300)
-    await tapEl(m, save)
+    await tapEl(m, save); await passSuggested(m)   // (Urban Home's sheet 2026-11-21, a deliberate change) the Suggested to-dos step first
     ok(await waitSnack(m, /Call logged — Olivia is in Contacted\./), `Save: "${await snackText(m)}"`)
     const memberId = sql(`select id from members where name = '${chosen.replace(/'/g, "''")}' limit 1`)
     ok(stageOf(L.olivia) === 'Contacted' && Number(sql(`select count(*) from lead_assignees where lead_id = '${L.olivia}' and member_id = '${memberId}'`)) === 1, `${chosen} is on Olivia and she is in Contacted`)
@@ -193,7 +196,7 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
     const fileRows = await sheet(m).locator('[aria-label="Kept with this log"] li').count()
     ok(fileRows === 1, `the photo is kept with the log (${fileRows} row)`)
     await shot(m, '05-m390-visit')
-    await tapEl(m, save)
+    await tapEl(m, save); await passSuggested(m)   // (Urban Home's sheet 2026-11-21, a deliberate change) the Suggested to-dos step first
     ok(await waitSnack(m, /Visit logged — Farah is in Met\./), `Save: "${await snackText(m)}"`)
     const fMet = lastLog(L.farah, 'Met')
     ok(stageOf(L.farah) === 'Met' && fMet?.meetings?.length === 1 && fMet.meetings[0].where === 'In person' && fMet.meetings[0].fileIds?.length === 1, 'Farah is in Met; the Met step’s meeting log holds the visit and its photo')
@@ -209,7 +212,7 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
     await openLog(m, L.rahul, 'call')
     await tapEl(m, radio(m, 'log-outcome', 'No response')); await m.getByTestId('log-sheet').locator('textarea').fill('Rang twice'); await settle(m, 200)
     sql(`update leads set stage = 'Contacted' where id = '${L.rahul}'`)
-    await tapEl(m, save); await settle(m, 2500)
+    await tapEl(m, save); await passSuggested(m); await settle(m, 2500)   // (Urban Home's sheet 2026-11-21, a deliberate change) the Suggested to-dos step first — the server's refusal comes after it
     const refused = await said(m.getByTestId('log-refusal'))
     ok(/Rahul Menon is in Contacted now — close this and log it again/.test(refused) && await sheet(m).isVisible(), `the server's refusal stays in the foot: "${refused}"`)
     ok(await m.getByTestId('log-sheet').locator('textarea').inputValue() === 'Rang twice' && await radio(m, 'log-outcome', 'No response').getAttribute('aria-checked') === 'true', '…and nothing typed is lost')
@@ -231,7 +234,7 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
     await m.keyboard.press('Escape'); await settle(m, 600)
     ok(await m.getByRole('dialog', { name: 'Attach files' }).count() === 0 && await sheet(m).isVisible(), 'Esc closes the files, the log sheet stays (the nested surfaces follow the sheet)')
     await tapEl(m, radio(m, 'log-outcome', 'Connected')); await settle(m, 200)
-    await tapEl(m, save)
+    await tapEl(m, save); await passSuggested(m)   // (Urban Home's sheet 2026-11-21, a deliberate change) the Suggested to-dos step first
     ok(await waitSnack(m, /Call logged — Chloe is in Contacted\./) && stageOf(L.chloe) === 'Contacted', 'its save on a New lead moves Chloe to Contacted')
 
     // ── 5 · the window one step per screen ───────────────────────────────────────────────────────────────────────────────────────
@@ -252,11 +255,11 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
     // a server refusal: nobody owns the lead any more by the time it saves
     const jasmineMembers = json(`select * from lead_assignees where lead_id = '${L.jasmine}'`)
     sql(`delete from lead_assignees where lead_id = '${L.jasmine}'`)
-    await tapEl(m, prim); await settle(m, 2500)
+    await tapEl(m, prim); await passSuggested(m); await settle(m, 2500)   // (Urban Home's sheet 2026-11-21, a deliberate change) the Met step offers Suggested to-dos first, as Contacted does — the server's refusal comes after it
     const sref = await said(m.getByTestId('move-step-refusal'))
     ok(/assign a member first/i.test(sref) && await step(m).isVisible() && await radio(m, 'log-where', 'Showroom').getAttribute('aria-checked') === 'true', `the server's refusal stays in the foot, the step as typed ("${sref}")`)
     for (const r of jasmineMembers) sql(`insert into lead_assignees (${Object.keys(r).join(',')}) values (${Object.values(r).map(lit).join(',')})`)
-    await tapEl(m, prim)
+    await tapEl(m, prim); await passSuggested(m)   // (Urban Home's sheet 2026-11-21, a deliberate change) the Met step's Suggested to-dos first
     ok(await waitSnack(m, /Moved to Met/) && stageOf(L.jasmine) === 'Met', 'Save & move once the rule is met: Jasmine is in Met')
     // Q-02: Contacted moves with no screenshot
     await go(m, `/leads/${L.wei}`)

@@ -31,6 +31,14 @@
   color: var(--om-color-on-surface-secondary);
 }
 .ring[data-done] { color: var(--om-color-tertiary-green-default); }
+/* (To-dos round 2, D8) ticked during this visit: the check pops in, the name is struck through, the card stays where it was until the list is
+   next opened (none of the motion with reduced motion) */
+.card[data-kept] .name { text-decoration: line-through; }
+.card[data-kept] .ring[data-done] { animation: tickPop var(--motion-modal) both; }
+.card[data-kept] { animation: keptTint 1.2s ease-out; }
+@keyframes keptTint { 0%, 40% { background: color-mix(in srgb, var(--om-color-tertiary-green-default) 14%, var(--om-color-surface-default)); } 100% { background: var(--om-color-surface-default); } }
+@keyframes tickPop { 0% { transform: scale(0.6); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .card[data-kept], .card[data-kept] .ring[data-done] { animation: none; } }
 .ring:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: -4px; }
 
 .body { min-width: 0; display: flex; flex-direction: column; gap: var(--om-spacing-1); padding-top: 10px; }

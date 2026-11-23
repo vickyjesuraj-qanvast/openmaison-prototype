@@ -11,11 +11,12 @@ import { isMarketing } from '@/lib/settings/roles'   // (S44O — C6)
 import { withoutQuoteMoney } from '@/lib/leads/lead-money'
 import { refusesPath } from '@/lib/leads/visibility'   // (parity map, PR-022) the Leads pipeline is never Accounting's
 import { AccessGate } from '@/components/shell/access-gate'
+import { hangoutLeadIds } from '@/lib/hangouts/queries'   // (the bug-hunt 2026-11-21, R2-2) a Hangout's How it went door
 
 export const metadata: Metadata = { title: 'Leads' }
 export const dynamic = 'force-dynamic'
 
-export default async function LeadsPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
+export default async function LeadsPage({ searchParams }: { searchParams: Promise<{ view?: string; hangout?: string }> }) {
   if (await refusesPath('/leads')) return <AccessGate section="Leads" />   // (parity map, PR-022) before a lead is read
   // `now` is stamped inside the loader: client render must not read Date.now() (purity rule).
   const [{ rows: allRows, team, now }, deleted, review, params, stageMovement, sourceList, viewer, reasonList, customFields, memberStats] = await Promise.all([fetchLeadRows(), fetchDeletedLeads(), fetchReviewRows(), searchParams, fetchStageMovement(), fetchLeadSources(), fetchViewer(), fetchLeadReasons(), fetchCustomFields(true), fetchMemberStats()])   /* (REG-612) */
@@ -27,5 +28,9 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
   /* (REG-599) The pickers offer the live sources; a retired source still on a lead stays filterable. */
   const live = liveSourceNames(sourceList.sources)
   const sources = [...live, ...[...new Set(rows.map((r) => r.source))].filter((s) => !live.includes(s))]
-  return <LeadsWorkspace rows={rows} team={team} now={now} deleted={deleted} review={review} urlView={parseView(params.view)} stageMovement={stageMovement} sources={sources} liveSources={live} importSources={sourceList.sources.map((s) => s.name)} viewer={viewer} leadReasons={reasonList.reasons} customFields={customFields} memberStats={memberStats} />
+  /* (the bug-hunt 2026-11-21, R2-2) `?hangout=<event>` — that Hangout's leads as its How it went counts them, among the rows this member sees */
+  const hangoutId = typeof params.hangout === 'string' ? params.hangout.trim() : ''
+  const eventLeads = hangoutId ? await hangoutLeadIds(hangoutId) : null
+  const hangout = eventLeads ? { id: hangoutId, leadIds: rows.filter((r) => eventLeads.has(r.id)).map((r) => r.id) } : null
+  return <LeadsWorkspace hangout={hangout} rows={rows} team={team} now={now} deleted={deleted} review={review} urlView={parseView(params.view)} stageMovement={stageMovement} sources={sources} liveSources={live} importSources={sourceList.sources.map((s) => s.name)} viewer={viewer} leadReasons={reasonList.reasons} customFields={customFields} memberStats={memberStats} />
 }

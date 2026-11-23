@@ -40,6 +40,9 @@ export type TaskFilters = {
   milestones?: string[]
   /** (fix-A, A-20) the rail's Tasks page: the projects the tasks belong to — project ids */
   projects?: string[]
+  /** (To-dos round 2, D6) the To-dos place's whose work — every to-do, the leads', the projects' — Filters › "Lead or project" (it was the
+      All · Leads · Projects segment beside the scope pill; `?source=` still lands on it). Absent = all. */
+  source?: TaskSource
 }
 
 export const EMPTY_TASK_FILTERS: TaskFilters = {
@@ -47,7 +50,7 @@ export const EMPTY_TASK_FILTERS: TaskFilters = {
 }
 
 /** Which groups carry a selection — drives the rail dots and the toolbar badge (mirrors lib/leads/filters activeGroups). */
-export function activeTaskGroups(f: TaskFilters): { sort: boolean; assignees: boolean; creators: boolean; status: boolean; tags: boolean; date: boolean; leads: boolean; stages: boolean; milestones: boolean; projects: boolean } {
+export function activeTaskGroups(f: TaskFilters): { sort: boolean; assignees: boolean; creators: boolean; status: boolean; tags: boolean; date: boolean; leads: boolean; stages: boolean; milestones: boolean; projects: boolean; source: boolean } {
   return {
     sort: f.sort !== 'due',
     assignees: f.assignees.length > 0,
@@ -59,6 +62,7 @@ export function activeTaskGroups(f: TaskFilters): { sort: boolean; assignees: bo
     stages: f.stages.length > 0,
     milestones: (f.milestones?.length ?? 0) > 0,   // (Projects round 2)
     projects: (f.projects?.length ?? 0) > 0,   // (fix-A, A-20)
+    source: !!f.source && f.source !== 'all',   // (To-dos round 2, D6) the Filters badge counts it
   }
 }
 export const activeTaskFilterCount = (f: TaskFilters) => Object.values(activeTaskGroups(f)).filter(Boolean).length
@@ -82,6 +86,7 @@ export function applyTaskFilters(tasks: TaskRow[], f: TaskFilters, _now: number)
   if (f.stages.length) out = out.filter((t) => !!t.lead && f.stages.includes(t.lead.stage))
   if (f.milestones?.length) out = out.filter((t) => f.milestones!.includes(t.milestoneId ?? 'none'))   // (Projects round 2)
   if (f.projects?.length) out = out.filter((t) => !!t.lead?.project && f.projects!.includes(t.lead.project.id))   // (fix-A, A-20)
+  if (f.source && f.source !== 'all') out = out.filter((t) => sourceOf(t) === f.source)   // (To-dos round 2, D6) whose work
   const a = parseInputDate(f.from), b = parseInputDate(f.to)
   if (a || b) {
     const day = 86_400_000

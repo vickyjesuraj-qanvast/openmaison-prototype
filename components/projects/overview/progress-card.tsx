@@ -1,7 +1,7 @@
 'use client'
 
 import { Card, CardRule } from '@/components/leads/detail/card'
-import { calendarDaysBetween, dayWords, displayDate } from '@/lib/format'
+import { calendarDaysBetween, dayWords, displayDateNear } from '@/lib/format'   // (the calm project 2026-11-21, P7) this year's dates without their year
 import { STAGE_LABEL, PROJECT_STAGES, type ProjectStage } from '@/lib/projects/model'
 import type { ProjectDetail } from '@/lib/projects/queries'
 import type { SetupAction } from '@/lib/projects/getting-started'
@@ -55,7 +55,7 @@ export function ProgressCard({ d, onStep, onSetup, onOpenSchedule }: {
           <div className={styles.fold} data-phone-fold={settingUp ? undefined : ''}>
           <div className={styles.group}>
             {PROJECT_STAGES.map((s, i) => {
-              if (done && s === 'completed') { const st = stepOf(s, 'done'); return <Row key={s} icon="check_circle" iconFill state="done" name={STAGE_LABEL[s]} meta={displayDate(p.completedAt!)} onPress={st ? () => onStep!(st) : undefined} testId={`stage-${s}`} /> }
+              if (done && s === 'completed') { const st = stepOf(s, 'done'); return <Row key={s} icon="check_circle" iconFill state="done" name={STAGE_LABEL[s]} meta={displayDateNear(p.completedAt!, d.now)} onPress={st ? () => onStep!(st) : undefined} testId={`stage-${s}`} /> }
               const state = i < stageIdx ? 'done' : i === stageIdx ? 'current' : 'future'
               const step = stepOf(s, state)
               const at = since(s)
@@ -93,10 +93,10 @@ export function ProgressCard({ d, onStep, onSetup, onOpenSchedule }: {
             <>
               <CardRule inset={0} />
               <div className={styles.group}>
-                <Row icon="event" name="Start date" meta={p.startDate ? displayDate(p.startDate) : '--'} onPress={d.mayChange && p.stage !== 'completed' ? () => onSetup('dates:start') : undefined} testId="status-start" />
+                <Row icon="event" name="Start date" meta={p.startDate ? displayDateNear(p.startDate, d.now) : '--'} onPress={d.mayChange && p.stage !== 'completed' ? () => onSetup('dates:start') : undefined} testId="status-start" />
                 <Row icon="flag" name="Target end" state={left !== null && left < 0 && p.stage !== 'completed' ? 'alert' : undefined}
                      caption={left !== null && p.stage !== 'completed' ? (left < 0 ? `${days(-left)} late` : left === 0 ? 'today' : `${days(left)} left`) : undefined}
-                     meta={p.targetEndDate ? displayDate(p.targetEndDate) : '--'} onPress={d.mayChange && p.stage !== 'completed' ? () => onSetup('dates:end') : undefined} testId="status-end" />
+                     meta={p.targetEndDate ? displayDateNear(p.targetEndDate, d.now) : '--'} onPress={d.mayChange && p.stage !== 'completed' ? () => onSetup('dates:end') : undefined} testId="status-end" />
               </div>
             </>
           )}

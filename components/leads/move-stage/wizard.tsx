@@ -34,7 +34,7 @@ import { fetchHeldMeetingForMet } from '@/app/meetings/actions'   // (S42G)
 import type { LeadFile, Member } from '@/lib/db/schema'
 import type { StageMovement } from '@/lib/settings/types'
 import { NewPanel, ContactedPanel, MetPanel, QuoteSentPanel, WonPanel, StudioStepPanel, approvedQuoteRows, signedContractRows, signedQuoteRows, wonQuoteRows, type MoveStep, type SendRule } from './panels'
-import { AutoFillDialog, SuggestedTasksDialog } from './dialogs'
+import { AutoFillDialog, SUGGESTED_TODO, SuggestedTasksDialog } from './dialogs'
 import { LinkButton, ReadPictureBox } from './fields'
 import { LeaveGuard } from '@/components/company/leave-guard'
 import { pastedPicture } from '@/lib/pictures/read'
@@ -48,7 +48,7 @@ import { ReadOnlyScope } from '@/components/om/read-only'
 import { ConnectionWords } from '@/components/om/connection-words'
 import { wordsFor } from '@/lib/menu/model'
 
-const SUGGESTED = 'Prepare sample designs and floor plan illustrations for the client'
+const SUGGESTED = SUGGESTED_TODO   // (Urban Home's sheet 2026-11-21 — UHD-060) one suggestion for the window and the phone's log sheet
 
 type RailState = 'done' | 'active' | 'todo' | 'locked'
 
@@ -508,12 +508,15 @@ export function MoveStageWizard({
     if (pending) return
     const kept = withoutBlankLogs(data)   // (REG-5005) a blank log beside a written one is no log
     if (editing) { commit(() => onUpdate({ stage: active, data: kept })); return }
-    if (active === 'Contacted') {
+    if (active === 'Contacted' || active === 'Met') {
       // Journey (user 2026-08-29): fields (manual or Auto Fill) → Save → Suggested tasks → Save there completes the stage.
       // Logs append oldest → newest (Add Log), so the operative commitment is the last one with a next step —
       // the first match dated the task from a superseded log.
       // (REG-319) The reminder the helper promises: from the last log that scheduled something — none scheduled, no auto-added task.
-      const last = [...data.logs].reverse().find((l) => l.nextStepWhen)
+      /* (Urban Home's sheet 2026-11-21 — UHD-060, Vicky: "go with your recommendations") …and after a Met (visit) log the same step, as the phone's
+         log sheet offers it — one journey at every width: the suggestion alone (a meeting log schedules no call-back), Save moves with the ticked
+         one, "Move without to-dos" without it, ✕ back to the log */
+      const last = active === 'Contacted' ? [...data.logs].reverse().find((l) => l.nextStepWhen) : undefined
       const reminder = last ? reminderTaskTitle(last.nextStepWhen, last.nextStepMode) : ''
       /* (UX audit 2026-09-30, L2) A log brought over from the Notes tab may already have raised its reminder there — never twice. */
       setAutoAddedTask(reminder && !lead.tasks.some((t) => t.title === reminder) ? reminder : '')

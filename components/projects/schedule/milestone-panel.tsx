@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import NextLink from 'next/link'
 import { Button, Checkbox, Link, SegmentedButton, SegmentedButtonItem, Switch, TextArea } from '@/components/ds'
 import { Drawer, DrawerRule } from '@/components/om/drawer'
-import { DateField, DateTimeField } from '@/components/om/date-field'
+import { DateField } from '@/components/om/date-field'
 import { TextField } from '@/components/om/text-field'
 import { Chips } from '@/components/om/chips'
 import { Dialog, FootStart } from '@/components/om/dialog'
@@ -16,16 +16,17 @@ import { IconButton } from '@/components/om/icon-button'
 import { Tooltip } from '@/components/om/tooltip'
 import { PortalMenu } from '@/components/om/portal-menu'
 import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
-import { OutsideBadge } from '@/components/leads/tasks/outside-person'
+import { TodoAddLine, TodoLine, type TodoFace } from '@/components/leads/tasks/todo-line'   // (the to-do consistency round 2026-11-20) the list's line
+import { TaskPanelAnywhere } from '@/components/leads/tasks/task-panel-anywhere'
+import { MILESTONE_TODOS_ASK as TODOS_ASK } from './mark-done-sheet'   // (#14) the sheet's count, pressed over this panel
 import { MOBILE, useMediaQuery } from '@/lib/breakpoint'
 import { MSG, type FieldErrors } from '@/lib/forms'
 import { money2 } from '@/lib/quotes/math'
-import { displayDue, formatInputDateTime, inputDate, parseInputDate, parseInputDateTime } from '@/lib/format'
+import { inputDate, parseInputDate } from '@/lib/format'
 import { shareWaitLine } from '@/lib/projects/choices-model'   // (simplify S-21, K-C's words)
-import { isOutsideKind, type Outside } from '@/lib/leads/outside'
+import { isOutsideKind } from '@/lib/leads/outside'
 import { withFrom } from '@/lib/nav'
 import { askMaisonAi } from '@/lib/maison-ai'   // (parity map, SC-060) P-H's
-import { BLANK_TASK_TITLE, taskTitleOf } from '@/lib/leads/task-title'   // (Cut 3 follow-ups 2026-11-03 — question ld6, card v1-blank-task)
 import {
   CLIENT_NOTE_MAX, DESCRIPTION_MAX, MILESTONE_COLORS, MILESTONE_STATUSES, RESOLVE_MAX, STATUS_LABEL, TITLE_MAX, dateOfDay, dayLabel, dayMonth, dayOf, daysWord, extensionWords, isLate,
   isResolved, midTitle, rangeLabel, spanWord, startedWords, wouldCycle,
@@ -34,6 +35,7 @@ import {
 import type { MilestonePatch } from '@/app/projects/schedule-actions'
 import type { MilestoneInvoice, ScheduleTask } from '@/lib/projects/schedule'
 import styles from './schedule.module.css'
+import ms from './milestone-panel.module.css'   // (the to-do consistency round 2026-11-20) the to-dos' list, fold and add links
 import { countOf, wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos
 
 const NOTHING = 'Nothing. It keeps its own dates'
@@ -75,16 +77,27 @@ export type PanelTaskEdits = {
  * started; its words, its bar's colour; the further milestones it waits on; its tasks edited in place; its invoices on Money; its last shares;
  * the client's "not right" marked resolved with a note to them; what the client reads about a pause.
  */
-export function MilestonePanel({ milestone, readOnlyWhy = null, ...rest }: { milestone: Milestone | null; /** (fix-E, E-17) why every control reads only — said once, at the top */ readOnlyWhy?: string | null } & Omit<FormProps, 'm'>) {
+export function MilestonePanel({ milestone, readOnlyWhy = null, ...rest }: { milestone: Milestone | null; /** (fix-E, E-17) why every control reads only — said once, at the top */ readOnlyWhy?: string | null } & Omit<FormProps, 'm' | 'onOpenTask'>) {
   const phone = useMediaQuery(MOBILE)
+  /* (the to-do consistency round 2026-11-20 — K5, REG-5604) a to-do pressed in the panel opens its OWN panel here, over this one — the To-dos
+     tab's panel with every action (`TaskPanelAnywhere`): it stacks at the right edge (a sheet over the sheet on a phone), Esc / ✕ come back to
+     the milestone; it closes with the milestone. Its writes re-read the schedule (every to-do action revalidates the page), so the list below
+     follows them. */
+  const [todo, setTodo] = useState<string | null>(null)
+  const [todoOf, setTodoOf] = useState(milestone?.id ?? null)
+  if ((milestone?.id ?? null) !== todoOf) { setTodoOf(milestone?.id ?? null); setTodo(null) }   // another milestone, or none (render-phase adjust)
   /* (B-35) × · Escape · Cancel go through the page's guard (`onClose`), which asks before unsaved edits are dropped */
   return (
-    <Drawer open={!!milestone} title={milestone?.title ?? ''} width="widest" onClose={rest.onClose} label={milestone ? `Milestone ${milestone.title}` : 'Milestone'}
-            actions={milestone && phone && rest.mayChange && rest.onPlace ? <PlaceMenu m={milestone} list={rest.list} onPlace={rest.onPlace} /> : undefined}
-            footer={milestone ? <PanelFoot mayChange={rest.mayChange} onDelete={() => rest.onDelete(milestone)} onCancel={rest.onClose} formId={`ms-${milestone.id}`} /> : undefined}>
-      {milestone && readOnlyWhy && !rest.mayChange ? <ReadOnlyNote text={readOnlyWhy} /> : null}
-      {milestone ? <PanelForm key={milestone.id} m={milestone} {...rest} /> : null}
-    </Drawer>
+    <>
+      <Drawer open={!!milestone} title={milestone?.title ?? ''} width="widest" onClose={rest.onClose} label={milestone ? `Milestone ${milestone.title}` : 'Milestone'}
+              actions={milestone && phone && rest.mayChange && rest.onPlace ? <PlaceMenu m={milestone} list={rest.list} onPlace={rest.onPlace} /> : undefined}
+              footer={milestone ? <PanelFoot mayChange={rest.mayChange} onDelete={() => rest.onDelete(milestone)} onCancel={rest.onClose} formId={`ms-${milestone.id}`} /> : undefined}>
+        {milestone && readOnlyWhy && !rest.mayChange ? <ReadOnlyNote text={readOnlyWhy} /> : null}
+        {milestone ? <PanelForm key={milestone.id} m={milestone} {...rest} onOpenTask={setTodo} /> : null}
+      </Drawer>
+      <TaskPanelAnywhere taskId={milestone ? todo : null} from={rest.projectId && milestone ? `/projects/${rest.projectId}/schedule?open=${encodeURIComponent(milestone.id)}` : '/projects'}
+                         onClose={() => setTodo(null)} />
+    </>
   )
 }
 
@@ -157,7 +170,11 @@ type FormProps = {
   pending?: boolean
   onShareOne?: (m: Milestone) => void
   asks?: PanelAsks
+  /** (gaps build, package C — 11) The inline form's edits. (the to-do consistency round 2026-11-20 — REG-5604) Unread now: a to-do opens in its
+      own panel (`onOpenTask`), where each of these lives — kept so the page's hand-off stays as it is. */
   taskEdits?: PanelTaskEdits
+  /** (the to-do consistency round 2026-11-20 — K5) A to-do pressed in the list: its own panel, over this one (MilestonePanel's). */
+  onOpenTask: (taskId: string) => void
   /** (gaps build, package C — 10) The Started prompt's Add tasks: the panel opens on its Add a task field. */
   startAdding?: boolean
   /** (simplify S-18 · S-25 (4)) Status → Done opens the Mark done sheet (over the panel) — the date, bringing what follows forward, the ticks */
@@ -171,7 +188,7 @@ type FormProps = {
 }
 
 function PanelForm({ m, list, payments, tasks, team, client, decider, mayChange, today, onSave, onAddTask, onToggleTask, shared = null, onAskAgain, dirtyRef,
-  projectId, answers = false, viewerId, extension = null, invoices = [], history = [], pending = false, onShareOne, asks, taskEdits, startAdding = false, onMarkDone, shareWait = null, onSuggest, crew }: FormProps) {
+  projectId, answers = false, viewerId, extension = null, invoices = [], history = [], pending = false, onShareOne, asks, startAdding = false, onMarkDone, shareWait = null, onSuggest, crew, onOpenTask }: FormProps) {
   const phone = useMediaQuery(MOBILE)
   const T = wordsFor('todo')
   const [title, setTitle] = useState(m.title)
@@ -204,14 +221,33 @@ function PanelForm({ m, list, payments, tasks, team, client, decider, mayChange,
   const [payDue, setPayDue] = useState<'start' | 'end'>(m.paymentDue)
   const [ask, setAsk] = useState(m.confirm.askedAt !== null)
   const [stopAsking, setStopAsking] = useState(false)
-  const [newTask, setNewTask] = useState<string | null>(startAdding ? '' : null)
-  const addingTask = useRef(false)   // (ld6) one add at a time — an empty Enter now adds, so a held or double Enter must not add twice
+  /* (gaps build, package C — 10) the Started prompt's Add tasks opens the panel on its add row */
+  const [adding, setAdding] = useState(startAdding)
+  /* (To-dos round 2, D8 — the to-do consistency round 2026-11-20) a to-do ticked in this panel keeps its place until the panel is next opened:
+     the check pops in, the title is struck through; a second press opens it again */
+  const [kept, setKept] = useState<ReadonlySet<string>>(() => new Set())
+  const [doneOpen, setDoneOpen] = useState(false)
+  const todosRef = useRef<HTMLElement>(null)
+  /* (#14, REG-5606) the Mark done sheet's count, pressed while this panel is open under it: its to-dos come into view */
+  useEffect(() => {
+    const on = (ev: Event) => {
+      if ((ev as CustomEvent<{ id: string }>).detail?.id !== m.id) return
+      ev.preventDefault()
+      requestAnimationFrame(() => {
+        const el = todosRef.current
+        if (!el) return
+        el.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+        el.focus({ preventScroll: true })
+      })
+    }
+    window.addEventListener(TODOS_ASK, on)
+    return () => window.removeEventListener(TODOS_ASK, on)
+  }, [m.id])
   const [tried, setTried] = useState(false)
   const [busy, setBusy] = useState(false)
   const [asking, setAsking] = useState(false)
   /* (gaps build, package C) the small dialogs the asks open */
   const [dialog, setDialog] = useState<null | 'more' | 'approve-more' | 'decline-more' | 'send-back' | 'resolve'>(null)
-  const [openTask, setOpenTask] = useState<string | null>(null)
   const formRef = useRef<HTMLFormElement>(null)
   const todayDate = useMemo(() => dateOfDay(today), [today])
 
@@ -224,6 +260,11 @@ function PanelForm({ m, list, payments, tasks, team, client, decider, mayChange,
   const leadM = follows ? list.find((x) => x.id === follows) ?? null : null
   const alsoOptions = others.filter((x) => x.id !== follows)
   const mine = tasks.filter((t) => t.milestoneId === m.id)
+  /* (K1 · #5) the To-dos list's order: soonest first, a to-do with no day after; a to-do ticked here stays among the open ones (D8) */
+  const byDue = (a: ScheduleTask, b: ScheduleTask) => (a.dueAt != null && b.dueAt != null ? a.dueAt - b.dueAt : a.dueAt != null ? -1 : b.dueAt != null ? 1 : 0)
+  const openRows = mine.filter((t) => !t.done || kept.has(t.id)).sort(byDue)
+  const doneRows = mine.filter((t) => t.done && !kept.has(t.id)).sort(byDue)
+  const [now] = useState(() => Date.now())   // the panel's clock for the due words — one lazy read at open (never Date.now() in render)
   const taken = new Map(list.filter((x) => x.id !== m.id && x.paymentRef).map((x) => [x.paymentRef!, x.title]))
   /* (B-23) the deposit is paid on signing: never offered (one tied before stays shown) */
   const payOptions = (payments ?? []).filter((p) => !taken.has(p.ref) && (!p.onSigning || p.ref === m.paymentRef))
@@ -400,24 +441,43 @@ function PanelForm({ m, list, payments, tasks, team, client, decider, mayChange,
       </section>
 
       <DrawerRule />
-      <section className={styles.section} aria-label={T.Many}>
+      {/* (the to-do consistency round 2026-11-20 — #5, K1 · K2 · K4 · K5, REG-5604 · 5605) the milestone's to-dos as the To-dos list's lines: the ring,
+          the title, the due in short words, the faces with the outside person's badge — open ones first (soonest first), the done ones folded
+          into "Done n" at the end; a press on a line opens the to-do's own panel over this one (the inline form went — its due, members, notes,
+          outside person and Open in To-dos all live there). The add row is the list's: "+ New to-do", Enter adds, blank = "Follow up". */}
+      <section ref={todosRef} tabIndex={-1} className={`${styles.section} ${ms.todos}`} aria-label={T.Many} data-testid="panel-todos">
         <div className={styles.sectionHead}><h3 className={styles.sectionTitle}>{T.Many}</h3><span className={styles.sectionMeta}>{mine.length ? `${mine.filter((t) => t.done).length} of ${mine.length} done` : 'None yet'}</span></div>
-        {mine.length ? (
-          <div className={styles.tasks}>
-            {mine.map((t) => (
-              <TaskRow key={t.id} t={t} team={team} today={todayDate} open={openTask === t.id} mayChange={mayChange} projectId={projectId}
-                       onOpen={() => setOpenTask((o) => (o === t.id ? null : t.id))} onToggle={() => onToggleTask(t)} edits={taskEdits} />
-            ))}
+        {openRows.length ? (
+          <div className={ms.lines}>
+            {openRows.map((t) => <PanelTodo key={t.id} t={t} team={team} now={now} kept={kept.has(t.id) && t.done} onOpen={onOpenTask}
+                                            onTick={() => { if (!t.done) setKept((k) => new Set(k).add(t.id)); onToggleTask(t) }} />)}
           </div>
         ) : null}
-        {mayChange ? (newTask === null
-          /* (parity map, SC-056 · TD-023) beside Add a task, Suggest tasks: the quote's lines for this stage and what it usually needs, ticked in a list */
-          ? <span className={styles.taskLinks}><Link variant="primary" onPress={() => setNewTask('')} data-testid="panel-add-task">Add {T.a}</Link>{onSuggest ? <Link variant="primary" onPress={() => onSuggest(m)} data-testid="panel-suggest-tasks">Suggest {T.many}</Link> : null}</span>
-          /* (Cut 3 follow-ups 2026-11-03 — his "As recommended" on question ld6, card v1-blank-task) as every task add: Enter with nothing typed adds
+        {doneRows.length ? (
+          <>
+            {/* the house fold (the To-dos list's group head): the chevron, Done, its count — a folded group still says it */}
+            <button type="button" className={ms.fold} aria-expanded={doneOpen} onClick={() => setDoneOpen((o) => !o)} data-testid="panel-done-fold"
+                    aria-label={`${doneRows.length} done — ${doneOpen ? 'hide' : 'show'} them`}>
+              <Icon name={doneOpen ? 'keyboard_arrow_down' : 'keyboard_arrow_right'} size={20} />
+              <span className={ms.foldLabel}>Done</span>
+              <span className={ms.foldCount}>{doneRows.length}</span>
+            </button>
+            {doneOpen ? (
+              <div className={ms.lines}>
+                {doneRows.map((t) => <PanelTodo key={t.id} t={t} team={team} now={now} kept={false} onOpen={onOpenTask} onTick={() => onToggleTask(t)} />)}
+              </div>
+            ) : null}
+          </>
+        ) : null}
+        {mayChange ? (adding
+          /* (Cut 3 follow-ups 2026-11-03 — his "As recommended" on question ld6, card v1-blank-task) as every to-do add: Enter with nothing typed adds
              a "Follow up" (the grey placeholder says so); Esc still adds nothing */
-          : <TextField label={`New ${T.one}`} value={newTask} autoFocus onChange={setNewTask} placeholder={BLANK_TASK_TITLE}
-                       onKeyDown={(ev) => { if (ev.key === 'Enter') { ev.preventDefault(); if (ev.repeat || addingTask.current) return; addingTask.current = true; void onAddTask(m, taskTitleOf(newTask)).then((ok) => { if (ok) setNewTask('') }).finally(() => { addingTask.current = false }) } if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); setNewTask(null) } }}
-                       helper="Enter adds it — due on the milestone’s last day, with the project’s team on it." />) : null}
+          ? <TodoAddLine onAdd={(title) => onAddTask(m, title)} onClose={() => setAdding(false)} helper="Enter adds it — due on the milestone’s last day, with the project’s team on it." />
+          /* (parity map, SC-056 · TD-023) beside the add, Suggest to-dos: the quote's lines for this stage and what it usually needs, ticked in a list */
+          : <span className={ms.foot}>
+              <Link variant="primary" iconStart={<Icon name="add" size={20} />} onPress={() => setAdding(true)} data-testid="panel-add-task">{`New ${T.one}`}</Link>
+              {onSuggest ? <Link variant="primary" onPress={() => onSuggest(m)} data-testid="panel-suggest-tasks">Suggest {T.many}</Link> : null}
+            </span>) : null}
       </section>
       {crew ? crew(m.id) : null}
 
@@ -556,55 +616,23 @@ function PanelForm({ m, list, payments, tasks, team, client, decider, mayChange,
 
 const listOf = (xs: string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`)
 
-/** (gaps build, package C — 11) One of the milestone's tasks: ticked from the row, edited in place when opened — its due (a date and a time),
-    its members (the studio's, as chips), its description, the outside person and *Send on WhatsApp*; each saves as it changes. */
-function TaskRow({ t, team, today, open, mayChange, projectId, onOpen, onToggle, edits }: {
-  t: ScheduleTask; team: { id: string; name: string }[]; today: Date; open: boolean; mayChange: boolean; projectId?: string
-  onOpen: () => void; onToggle: () => void; edits?: PanelTaskEdits
+/** (gaps build, package C — 11) One of the milestone's to-dos. (the to-do consistency round 2026-11-20 — #5, REG-5604) The To-dos list's line
+    (`TodoLine`): the ring ticks it (the schedule's own bookkeeping, `onToggleTask`), the line opens its own panel; its due in short words,
+    its members as faces with the outside person's badge — the inline form it opened (a due box, member chips, a description, the outside
+    person and Send on WhatsApp, Open in To-dos) went: all of it is in the to-do's own panel. (the bug-hunt 2026-11-21, R1-7 — FX1's question 1)
+    The to-do's own rule governs its ring, as on the project's To-dos tab and Overview card (Who sees leads, `setTasksDone`): a schedule that reads
+    only — a completed project, a member who may not change it — keeps its own fields read-only, never the to-do's tick (the ring was disabled
+    while the line opened a live to-do panel). */
+function PanelTodo({ t, team, now, kept, onOpen, onTick }: {
+  t: ScheduleTask; team: { id: string; name: string; color?: string }[]; now: number; kept: boolean
+  onOpen: (taskId: string) => void; onTick: () => void
 }) {
-  const T = wordsFor('todo')
-  const [desc, setDesc] = useState(t.description ?? '')
-  const [seen, setSeen] = useState(t.description ?? '')
-  if ((t.description ?? '') !== seen) { setSeen(t.description ?? ''); setDesc(t.description ?? '') }
-  const due = t.dueAt != null ? new Date(t.dueAt) : null
-  const names = (t.assignees ?? []).map((id) => team.find((x) => x.id === id)?.name.split(' ')[0]).filter(Boolean)
-  const outside: Outside | null = t.external ? { name: t.external.name, phone: t.external.phone, kind: isOutsideKind(t.external.kind) ? t.external.kind : 'subcontractor', sentAt: t.external.sentAt } : null
-  const meta = [due ? displayDue(due) : null, names.length ? names.join(', ') : null, outside ? outside.name : null].filter(Boolean).join(' · ')
+  const members: TodoFace[] = (t.assignees ?? []).flatMap((id) => { const x = team.find((m) => m.id === id); return x ? [{ id: x.id, name: x.name, color: x.color ?? 'var(--om-color-on-surface-secondary)' }] : [] })
+  const outside = t.external ? { name: t.external.name, phone: t.external.phone, kind: isOutsideKind(t.external.kind) ? t.external.kind : 'subcontractor' as const } : null
   return (
-    <div className={styles.taskBox} data-open={open || undefined} data-testid="panel-task">
-      <div className={styles.task} data-done={t.done || undefined}>
-        <Checkbox isSelected={t.done} isDisabled={!mayChange} onChange={onToggle} aria-label={t.done ? `Reopen ${t.title}` : `Mark ${t.title} as completed`} />
-        <button type="button" className={styles.taskBtn} onClick={onOpen} aria-expanded={open} data-testid="panel-task-open">
-          <span className={styles.taskTitle}>{t.title}</span>
-          {meta ? <span className={styles.note}>{meta}</span> : null}
-        </button>
-        {outside ? <OutsideBadge o={outside} /> : null}
-        <Icon name={open ? 'keyboard_arrow_up' : 'keyboard_arrow_down'} size={20} className={styles.chev} />
-      </div>
-      {open && edits ? (
-        <div className={styles.taskEdit}>
-          <DateTimeField label="Due" value={due ? formatInputDateTime(due) : ''} today={today} disabled={!mayChange}
-                         onChange={(v) => { const d = parseInputDateTime(v); if (d) void edits.due(t, d) }} />
-          <div className={styles.also}>
-            <span className={styles.caption}>Members</span>
-            <Chips multiple label="Members" disabled={!mayChange} value={t.assignees ?? []} options={team.map((x) => ({ value: x.id, label: x.name }))} onChange={(ids) => { void edits.members(t, ids) }} />
-          </div>
-          <TextArea label="Description" value={desc} onChange={setDesc} isDisabled={!mayChange} onBlur={() => { if (desc !== (t.description ?? '')) void edits.description(t, desc) }} />
-          <div className={styles.taskOutside}>
-            {outside ? (
-              <>
-                <span className={styles.note}>{`${outside.name} · outside the studio${outside.sentAt ? ` · sent ${dayMonth(dayOf(new Date(outside.sentAt)))}` : ''}`}</span>
-                <span className={styles.askActions}>
-                  {outside.phone ? <Button size="sm" variant="secondary" appearance="outlined" iconStart={<Icon name="chat" size={20} />} onPress={() => edits.send(t)} isDisabled={!mayChange} data-testid="panel-task-send">Send on WhatsApp</Button> : null}
-                  {mayChange ? <Button size="sm" appearance="text" onPress={() => edits.outside(t)}>Change</Button> : null}
-                </span>
-              </>
-            ) : mayChange ? <span><Link variant="primary" onPress={() => edits.outside(t)} data-testid="panel-task-outside">Add a subcontractor or supplier</Link></span> : null}
-          </div>
-          {projectId ? <span><NextLink href={withFrom(`/projects/${projectId}/tasks?open=${encodeURIComponent(t.id)}`, `/projects/${projectId}/schedule`)} className={styles.textLink}>Open in {T.place}</NextLink></span> : null}
-        </div>
-      ) : null}
-    </div>
+    <TodoLine title={t.title} done={t.done} kept={kept} due={t.dueAt != null ? new Date(t.dueAt) : null} now={now} members={members} outside={outside}
+              onTick={onTick} onOpen={() => onOpen(t.id)}
+              testId="panel-task" tickTestId="panel-task-tick" openTestId="panel-task-open" />
   )
 }
 

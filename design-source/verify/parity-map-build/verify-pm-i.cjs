@@ -88,7 +88,7 @@ const reachOf = async (p, key) => { await openRoles(p); return p.getByTestId(`ma
     const rail = await railNames(s)
     // (pending modules S22, a deliberate change of this rule) the Dashboard is built and Accounting's is the books — it joins their rail
     ok(['Dashboard', 'Tasks', 'Company', 'Notifications', 'Settings'].every((l) => rail.some((r) => r.startsWith(l))), `the rail keeps Dashboard · Tasks · Company · Notifications · Settings (${rail.join(' | ')})`)
-    ok(!rail.some((r) => /^(Leads|Projects|Tools|Messages|Qanvast Ops|Marketplace|Upgrade)/.test(r)), 'no Leads, Projects, Tools, Messages, Qanvast Ops, dead ends or Upgrade')
+    ok(!rail.some((r) => /^(Leads|Projects|Tools|Apps|Messages|Qanvast Ops|Marketplace|Upgrade)/.test(r)), 'no Leads, Projects, Tools, Messages, Qanvast Ops, dead ends or Upgrade')   // (the menu default 2026-11-23, a deliberate change) REG-6112: Tools is called Apps
     await s.locator('nav[aria-label="Workspace"]').getByRole('button', { name: /^Company/ }).click(); await settle(s, 400)
     const sections = await s.getByRole('menu', { name: 'Company' }).getByRole('menuitem').allInnerTexts()
     ok(sections.length === 2 && /\bFinance\b/.test(sections[0] ?? '') && /\bReports\b/.test(sections[1] ?? ''), `the Company panel lists Finance and Reports alone (${sections.length} sections)`)   // a row's text starts with its glyph's name
@@ -197,7 +197,7 @@ const reachOf = async (p, key) => { await openRoles(p); return p.getByTestId(`ma
     as('dane')
     await go(s, '/company/finance/todo')
     const drail = await railNames(s)
-    ok(['Leads', 'Projects', 'Tools', 'Messages'].every((l) => drail.some((r) => r.startsWith(l))), 'Dane’s rail is as it was')
+    ok(['Leads', 'Projects', 'Apps', 'Messages'].every((l) => drail.some((r) => r.startsWith(l))), 'Dane’s rail is as it was')   // (the menu default 2026-11-23, a deliberate change) REG-6112: the panel is called Apps
     ok((await tabsOf(s)).join(' · ').startsWith('Needs your attention · Client payments · Costs · Vendors · Commission · Xero') /* (the calm UI build 2026-10-27, a deliberate change) T-01 · §2 */, 'Dane’s Finance tabs are as they were')
     ok(await s.getByTestId('todo-approve').count() === 1 && await s.getByTestId('todo-waiting').count() === 0, 'Dane’s To do keeps To approve and has no Waiting for approval')
     await go(s, '/settings?section=studio')

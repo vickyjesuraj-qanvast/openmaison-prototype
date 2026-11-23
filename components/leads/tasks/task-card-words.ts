@@ -20,6 +20,23 @@ export function shortDay(d: Date, now?: number): string {
   return `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}${year}`
 }
 
+/** (the calm Leads listing 2026-11-21, L7) A moment already past, as people say it: "Today · 11:30 AM", "Yesterday · 4:15 PM", "Mon 16 Nov · 11:30 AM"
+ *  — `shortDay`'s words with the time always kept (a contact always has one). (the calm Leads follow-ups 2026-11-21, lane L's question 4) From
+ *  another year it drops the weekday and carries the year instead — "30 Dec ’25 · 6:00 PM" — so it stands whole in the listing's column every
+ *  January. The desk listing's Last contact. A moment later than today (a clock that drifted) reads as its day, never as "Today". */
+export function pastWhen(d: Date, now: number): string {
+  const days = Math.round((startOfDay(new Date(now)) - startOfDay(d)) / DAY)
+  const day = days === 0 ? 'Today' : days === 1 ? 'Yesterday' : pastDay(d, now)
+  return `${day} · ${displayTime(d)}`
+}
+
+/** (the calm Leads follow-ups 2026-11-21, lane L's questions 3 · 4) A day already past, as the listing prints it: this year "Mon 16 Nov"
+ *  (`shortDay`); another year without its weekday, with its year — "30 Dec ’25" — so it stands whole in a narrow column. The desk listing's
+ *  Created, and `pastWhen`'s day. */
+export function pastDay(d: Date, now: number): string {
+  return d.getFullYear() !== new Date(now).getFullYear() ? `${d.getDate()} ${MONTHS[d.getMonth()]} ’${String(d.getFullYear()).slice(2)}` : shortDay(d)
+}
+
 /** The due chip on a phone card and in a tablet's Due cell: what a designer on site reads in a glance — the day first, its time after,
  *  late in red with its hour kept ("Mon 19 Oct · 10:00 AM · late" — Dane UAT 5.13's day and time), a completed task's day quiet. No date:
  *  null (the card says nothing; the panel's When sets it). */

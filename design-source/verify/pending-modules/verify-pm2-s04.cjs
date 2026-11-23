@@ -144,7 +144,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFklEQVR
     ok(views(Q1).startsWith('0|') && /Not ready yet/.test(await p.locator('body').innerText()), 'a Draft’s link ("Not ready yet") stamps nothing')
     await go(p, '/quotes')
     const viewed = p.locator('[data-kb-row]', { hasText: 'OM-10007' }).first().locator('[data-testid="quote-viewed"]')
-    ok(/^Viewed \d+ \w+ ’\d\d$/.test((await viewed.innerText().catch(() => '')).trim()), `Tools › Quotes: the Sent to client cell says "Viewed {date}" (${await viewed.innerText().catch(() => '—')})`)
+    ok(/^Viewed \d+ \w+( ’\d\d)?$/.test((await viewed.innerText().catch(() => '')).trim()), `Tools › Quotes: the Sent to client cell says "Viewed {date}" (${await viewed.innerText().catch(() => '—')})`)   // (the calm Quotes list 2026-11-21, a deliberate change) at a desk this year's day without its year ("Viewed 21 Nov")
     await shot(p, 'pm2-s04-quotes-viewed-1440')
     await go(p, `/quotes/${Q7}`); await settle(p, 1200)
     ok(/opened just now \(2 times\)|opened \d+ \w+ ago \(2 times\)/.test(await p.locator('[data-testid="quote-opened"]').innerText().catch(() => '')), 'the editor’s banner: "…, opened just now (2 times)"')

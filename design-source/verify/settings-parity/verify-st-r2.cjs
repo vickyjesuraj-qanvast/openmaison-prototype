@@ -13,6 +13,10 @@ async function snack(page, text) { await page.getByText(text, { exact: false }).
 const as = (id) => sql(`update members set is_you = case id when '${id}' then 1 else 0 end`)
 const MICHELLE0 = sql(`select coalesce(manager_id, 'none') || '|' || accepting_leads from members where id='michelle'`)
 const row = (page, name) => page.getByTestId('member-row').filter({ has: page.locator('span[class*="__name"]').filter({ hasText: new RegExp(`^${name}`) }) })
+/* (Members calm 2026-11-22, a deliberate change) Company › Members is the house list and edit panel: a row is one quiet line and a press on it opens the member's panel, where every
+   control the row carried now sits (its rule, save and Undo unchanged); the deactivated are the scope pill's Deactivated list (`?scope=deactivated`) */
+const panelOf = async (page, name) => { await row(page, name).locator('[role="cell"][data-col="role"]').click(); const d = page.getByRole('dialog', { name: `${name} — member` }); await d.waitFor(); await page.waitForTimeout(400); return d }
+const closePanel = async (page) => { await page.getByRole('dialog').filter({ has: page.getByTestId('member-panel') }).getByRole('button', { name: 'Close' }).first().click().catch(() => {}); await page.waitForTimeout(400) }
 // (the restore 2026-10-31, a deliberate change) R-241…R-253 · R-290: a member row's presses are on the row again (no ⋮), and Who may do what is on Roles & access again (no drawer)
 
 ;(async () => {
@@ -26,15 +30,25 @@ const row = (page, name) => page.getByTestId('member-row').filter({ has: page.lo
   await step('the Members rows carry their facts and presses again', async () => {
     await page.goto(`${BASE}/company/members`); await page.getByTestId('members').waitFor(); await ready(page)
     const card = page.locator('section[aria-labelledby="members-title"]')
-    ok('the card is titled People and roles, with the roles paragraph', /People and roles/.test(await card.innerText()) && /A Manager assigns within their team/.test(await card.innerText()) && await page.getByTestId('members-visibility-link').count() === 1)
-    ok('no ⋮ and no member drawer', await page.getByTestId('member-more').count() === 0 && await page.getByTestId('member-open').count() === 0)
-    const sarah = row(page, 'Sarah'), james = row(page, 'James'), dane = row(page, 'Dane')
-    ok('a Designer’s row: Reports to, Open to new leads, Max projects, Preferences, Public profile, Deactivate', await sarah.locator('[data-reports-to] [role="combobox"]').count() === 1 && await sarah.getByRole('switch', { name: 'Sarah open to new leads' }).count() === 1
-      && await sarah.getByTestId('member-capacity').count() === 1 && await sarah.getByRole('button', { name: 'Preferences' }).count() === 1 && await sarah.getByTestId('member-about').count() === 1 && await sarah.getByRole('button', { name: 'Deactivate' }).count() === 1)
+    /* (Members calm 2026-11-22, a deliberate change) the list keeps its title; the roles paragraph is the ⓘ beside the page's title (its words, on a hover or a tap), its last sentence and
+       link the list's foot; a row's ⋮ and the member's panel are back (REG-3259's, now the house list's) */
+    await page.getByTestId('members-rules').hover(); await page.waitForTimeout(700)
+    ok('the card is titled People and roles, with the roles paragraph', /People and roles/.test(await card.innerText()) && /A Manager assigns within their team/.test(await page.locator('[role="tooltip"]').first().innerText().catch(() => '')) && await page.getByTestId('members-visibility-link').count() === 1)
+    await page.mouse.move(700, 980)
+    ok('a ⋮ on every row; the name opens the member', await page.getByTestId('member-more').count() === await page.getByTestId('member-row').count() && await page.getByTestId('member-open').count() === await page.getByTestId('member-row').count())
+    const james = row(page, 'James')
     ok('a Manager’s row names their team', /Team: |No designers report to them yet/.test(await james.innerText()))
-    ok('the pencils: your own and another’s', await dane.getByTestId('member-your-profile').count() === 1 && await sarah.getByTestId('member-edit').count() === 1)
-    ok('an Owner’s row: Runs the studio', /Runs the studio/.test(await dane.innerText()))
-    ok('PayNow on the row, with Add or Change', await sarah.getByTestId('member-paynow-edit').count() === 1)
+    let sarah = await panelOf(page, 'Sarah')
+    ok('a Designer’s panel: Reports to, Open to new leads, Max projects, Preferences, Public profile, Deactivate', await sarah.locator('[data-reports-to] [role="combobox"]').count() === 1 && await sarah.getByRole('switch', { name: 'Sarah open to new leads' }).count() === 1
+      && await sarah.getByTestId('member-capacity').count() === 1 && await sarah.getByRole('button', { name: 'Preferences' }).count() === 1 && await sarah.getByTestId('member-about').count() === 1 && await sarah.getByRole('button', { name: 'Deactivate' }).count() === 1)
+    ok('the pencils: another’s', await sarah.getByTestId('member-edit').count() === 1)
+    ok('PayNow in the panel, with Add or Change', await sarah.getByTestId('member-paynow-edit').count() === 1)
+    await closePanel(page)
+    const dane = await panelOf(page, 'Dane')
+    ok('the pencils: your own', await dane.getByTestId('member-your-profile').count() === 1)
+    ok('an Owner’s panel: Runs the studio', /Runs the studio/.test(await dane.innerText()))
+    await closePanel(page)
+    sarah = await panelOf(page, 'Sarah')
     // R-256…R-258: the Lead preferences dialog says what Must match and Nice to have do, each row on Any says it won't count, and the count shows
     await sarah.getByRole('button', { name: 'Preferences' }).click(); await page.waitForTimeout(500)
     const pd = page.getByRole('dialog').filter({ has: page.getByTestId('pref-count') })
@@ -71,7 +85,7 @@ const row = (page, name) => page.getByTestId('member-row').filter({ has: page.lo
 
   await step('deactivate names the open work, and Undo brings the member back', async () => {
     await page.goto(`${BASE}/company/members`); await ready(page)
-    await row(page, 'Michelle').getByRole('button', { name: 'Deactivate' }).click()
+    await (await panelOf(page, 'Michelle')).getByRole('button', { name: 'Deactivate' }).click()   // (Members calm 2026-11-22, a deliberate change) the panel's foot
     const dlg = page.getByRole('dialog', { name: 'Deactivate Michelle?' })
     ok('the confirm names her open leads', /open lead/.test(await dlg.innerText()), (await dlg.innerText()).slice(0, 160))
     await shot('02-deactivate-confirm')
@@ -85,9 +99,9 @@ const row = (page, name) => page.getByTestId('member-row').filter({ has: page.lo
     const lead = sql(`select l.id from leads l where l.deleted_at is null and l.stage not in ('Won','Lost') and exists (select 1 from lead_assignees a where a.lead_id=l.id and a.member_id='sarah') limit 1`)
     const other = sql(`select l.id from leads l where l.deleted_at is null and not exists (select 1 from lead_assignees a where a.lead_id=l.id) limit 1`)
     await page.goto(`${BASE}/company/members`); await ready(page)
-    await row(page, 'Sarah').getByRole('button', { name: 'Deactivate' }).click()
+    await (await panelOf(page, 'Sarah')).getByRole('button', { name: 'Deactivate' }).click()   // (Members calm 2026-11-22, a deliberate change) the panel's foot
     await page.getByRole('dialog', { name: 'Deactivate Sarah?' }).getByRole('button', { name: 'Deactivate' }).click(); await snack(page, 'Sarah deactivated')
-    await page.reload(); await ready(page)
+    await page.goto(`${BASE}/company/members?scope=deactivated`); await ready(page)   // (Members calm 2026-11-22, a deliberate change) the scope pill's Deactivated list
     ok('Sarah listed under Deactivated with Reactivate', /Sarah/.test(await page.getByTestId('members-inactive').innerText()) && (await page.getByTestId('members-inactive').getByRole('button', { name: 'Reactivate' }).count()) === 1)
     ok('her own settings stay for Reactivate', sql(`select coalesce(manager_id, 'none') || '|' || accepting_leads from members where id='sarah'`) === 'james|1')
     await shot('03-deactivated')
@@ -103,17 +117,20 @@ const row = (page, name) => page.getByTestId('member-row').filter({ has: page.lo
     // columns count only the active team.
     const designers = sql(`select count(*) from members where role='Designer' and is_active=1`)
     ok('Settings › Studio counts her nowhere', new RegExp(`Designer · ${designers}`, 'i').test(await page.getByRole('table', { name: 'Who may do what' }).getByRole('row').first().innerText()) && (await page.getByTestId('studio-team').count()) === 0, `${designers} active Designers`)
-    await page.goto(`${BASE}/company/members`); await ready(page)
-    await page.getByTestId('members-inactive').getByRole('button', { name: 'Reactivate' }).click(); await snack(page, 'Sarah reactivated')
+    await page.goto(`${BASE}/company/members?scope=deactivated`); await ready(page)   // (Members calm 2026-11-22, a deliberate change)
+    await page.getByTestId('members-inactive').getByTestId('member-inactive').first().hover(); await page.getByTestId('members-inactive').getByRole('button', { name: 'Reactivate' }).click(); await snack(page, 'Sarah reactivated')
     ok('reactivated', sql(`select is_active from members where id='sarah'`) === '1')
   })
 
   await step('the Owner rules, as an Admin', async () => {
     sql(`update members set role='Admin' where id='germaine'`); as('germaine')
     await page.goto(`${BASE}/company/members`); await ready(page)
-    ok('an Admin cannot change the Owner’s role', await row(page, 'Dane').getByTestId('member-role').locator('button, input').first().isDisabled())
-    ok('nor their own', await row(page, 'Germaine').getByTestId('member-role').locator('button, input').first().isDisabled())
-    ok('nor deactivate the Owner', await row(page, 'Dane').getByRole('button', { name: 'Deactivate' }).isDisabled())
+    const ownerP = await panelOf(page, 'Dane')   // (Members calm 2026-11-22, a deliberate change) each control in the member's panel
+    ok('an Admin cannot change the Owner’s role', await ownerP.getByTestId('member-role').locator('button, input').first().isDisabled())
+    ok('nor deactivate the Owner', await ownerP.getByRole('button', { name: 'Deactivate' }).isDisabled())
+    await closePanel(page)
+    ok('nor their own', await (await panelOf(page, 'Germaine')).getByTestId('member-role').locator('button, input').first().isDisabled())
+    await closePanel(page)
     await page.getByRole('button', { name: 'Add member' }).click()
     const dlg = page.getByRole('dialog', { name: 'Add member' })
     await dlg.getByRole('combobox', { name: 'Role' }).click(); await page.waitForTimeout(300)
@@ -123,8 +140,10 @@ const row = (page, name) => page.getByTestId('member-row').filter({ has: page.lo
     await shot('04-admin-owner-rules')
     as('dane')
     await page.goto(`${BASE}/company/members`); await ready(page)
-    ok('the Owner cannot change their own role', await row(page, 'Dane').getByTestId('member-role').locator('button, input').first().isDisabled())
-    ok('and is never offered Deactivate on themself', (await row(page, 'Dane').getByRole('button', { name: 'Deactivate' }).count()) === 0)
+    const own = await panelOf(page, 'Dane')   // (Members calm 2026-11-22, a deliberate change)
+    ok('the Owner cannot change their own role', await own.getByTestId('member-role').locator('button, input').first().isDisabled())
+    ok('and is never offered Deactivate on themself', (await own.getByRole('button', { name: 'Deactivate' }).count()) === 0)
+    await closePanel(page)
     await page.goto(`${BASE}/settings?section=studio`); await ready(page)
     ok('Who may do what: only an Owner makes an Owner', JSON.stringify(await page.getByTestId('may-owner').locator('[data-reach]').evaluateAll((els) => els.map((e) => e.getAttribute('data-reach')))) === '["yes","no","no","no","no","no"]') /* (S44O — call C6, a deliberate change of this rule: a sixth column, Marketing) */ /* (parity map, FB-114 — a deliberate change of this rule: a fifth column, Accounting) */
     sql(`update members set role='Designer' where id='germaine'`)

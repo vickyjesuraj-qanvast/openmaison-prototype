@@ -2,7 +2,7 @@ import 'server-only'
 import { and, eq, gte, inArray, isNull } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { hangoutDesigners, leadAssignees, leadFiles, leadTasks, leads, projectUpdateFiles, projects, taskAssignees, type LeadTask } from '@/lib/db/schema'
-import { calendarDaysBetween, displayTime, isOverdue, startOfDay, titleCaseName } from '@/lib/format'
+import { calendarDaysBetween, displayTime, isOverdue, startOfDay, titleCaseName, displayDue } from '@/lib/format'
 import { dateOfDay, dayLabel, dayMonth, dayOf, listWords, plural, weekdayOf } from '@/lib/projects/schedule-model'
 import { projectHref } from '@/lib/projects/tabs'
 import { DEFAULT_CAPACITY, capacityOf, workloadOf } from '@/lib/projects/workload'
@@ -15,6 +15,8 @@ import { resumeLine } from '@/lib/projects/hold'
 /** A date written with this year's ’yy, without it (the house: the year only when it isn't this year). */
 const thisYear = (line: string, now: number) => line.replace(/ ’(\d\d)\b/g, (m, yy: string) => (yy === String(new Date(now).getFullYear()).slice(2) ? '' : m))
 import { waHref } from '@/components/leads/lead-card-words'
+import { shortDay } from '@/components/leads/tasks/task-card-words'   // (the to-do consistency round 2026-11-20, K1) a to-do's day as the To-dos list says it
+import { clientOfTask } from '@/lib/leads/task-groups'   // (K3) the client first, the record after it — the To-dos list's own words
 import { fetchMemberStats } from '@/lib/company/members'
 import { fetchHangouts } from '@/lib/hangouts/queries'
 import { aimLabel, idsOf } from '@/lib/meetings/model'
@@ -35,7 +37,7 @@ import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the stud
 import type { DashCtx } from './context'
 import { HEALTH_WORD, aheadWords, byHealth, healthOf, pastWords } from './health'
 import {
-  SITE_DAYS, SITE_MAX, agendaOrder, contractorsWords, lateWords, lengthWords, pipelineOf, progressWords,
+  SITE_DAYS, SITE_MAX, agendaOrder, contractorsWords, lengthWords, pipelineOf, progressWords,
   type AgendaItem, type DayData, type PipelineData, type ProjectLine, type ProjectsData, type SiteData, type SitePhoto, type TeamData,
 } from './cards'
 
@@ -64,19 +66,26 @@ async function doneToday(viewerId: string, seen: Set<string> | null, now: number
   return rows.map((r) => r.t).filter((t) => (!t.leadId || !seen || seen.has(t.leadId)) && !!t.dueAt)
 }
 
-/** Where each task is: its project's name once the lead is won into one, else the lead's; the studio's own say so (S22's rule) — and the
-    lead's number, for a call. */
+/** Who each task is for: the client first, the record after it — "Benjamin Han · P-2026-002" once the lead is won into a project, "Cheryl Lim ·
+    Lead · Contacted" while it is a lead (the To-dos list's For, `clientOfTask`, its project's number only); the studio's own say so (S22's rule) —
+    and the lead's number, for a call. (the to-do consistency round 2026-11-20, K3 — the caption was the record first, "HDB 5-Room — Benjamin Han") */
 async function placesOf(tasks: LeadTask[]): Promise<Map<string, { where: string; phone: string | null; name: string | null }>> {
   const ids = [...new Set(tasks.map((t) => t.leadId).filter((x): x is string => !!x))]
   const [ls, ps] = ids.length ? await Promise.all([
-    db.select({ id: leads.id, name: leads.name, phone: leads.phone }).from(leads).where(inArray(leads.id, ids)),
-    db.select({ leadId: projects.leadId, name: projects.name }).from(projects).where(and(inArray(projects.leadId, ids), isNull(projects.deletedAt))),
+    db.select({ id: leads.id, name: leads.name, phone: leads.phone, stage: leads.stage }).from(leads).where(inArray(leads.id, ids)),
+    db.select({ id: projects.id, leadId: projects.leadId, number: projects.number, name: projects.name }).from(projects).where(and(inArray(projects.leadId, ids), isNull(projects.deletedAt))),
   ]) : [[], []]
-  const lead = new Map(ls.map((l) => [l.id, l])), project = new Map(ps.map((p) => [p.leadId, p.name]))
+  const lead = new Map(ls.map((l) => [l.id, l])), project = new Map(ps.map((p) => [p.leadId, p]))
   return new Map(tasks.map((t) => {
     const l = t.leadId ? lead.get(t.leadId) : undefined
-    return [t.id, { where: t.leadId ? project.get(t.leadId) ?? (l ? titleCaseName(l.name) : '') : `Studio ${wordsFor('todo').one}`, phone: l?.phone ?? null, name: l ? titleCaseName(l.name) : null }]
+    const where = l ? forWords(titleCaseName(l.name), l.id, l.stage, project.get(l.id) ?? null) : t.leadId ? '' : `Studio ${wordsFor('todo').one}`
+    return [t.id, { where, phone: l?.phone ?? null, name: l ? titleCaseName(l.name) : null }]
   }))
+}
+/** (K3) "Benjamin Han · P-2026-002" · "Cheryl Lim · Lead · Contacted" — the To-dos list's For (`clientOfTask`) on one line, a project by its number. */
+function forWords(name: string, id: string, stage: string, project: { id: string; number: string; name: string } | null): string {
+  const c = clientOfTask({ lead: { id, name, stage, project } })
+  return `${c.label} · ${c.kind === 'project' && project ? project.number : c.sub}`
 }
 
 /** Your day: the next seven days' meetings, calls and tasks, the projects' milestones and outside people, the Hangouts — Accounting's money due. */
@@ -99,12 +108,16 @@ export async function fetchDay(ctx: DashCtx): Promise<DayData | null> {
     const p = places.get(t.id)
     const call = CALL_KINDS.has(t.kind) && !!p?.phone
     const timed = t.dueAt.getHours() !== 0 || t.dueAt.getMinutes() !== 0
-    /* (the calm pass) the time column says when: "5 days late" (red), "by 4:30 PM" for a task due at its hour; the caption is where */
-    const when = late ? lateWords(t.dueAt.getTime(), now) : timed && !done ? `by ${displayTime(t.dueAt)}` : undefined
+    /* (the calm pass) the time column says when; the caption is who it is for. (the to-do consistency round 2026-11-20, K1 — was "5 days late" ·
+       "by 4:30 PM") the To-dos list's own words (`dueChip`) less the day the week strip already names: a late one its day and "late" ("Sun 15 Nov
+       · late", red — the card shows it on today), one due at its hour that hour ("4:30 PM", the `time` below), a ticked one its day or hour,
+       quiet; the full date and hour wait in its panel, one press away */
+    const away = dayOf(t.dueAt) !== day
+    const when = late ? `${shortDay(t.dueAt, now)} · late` : done ? (away ? shortDay(t.dueAt, now) : timed ? displayTime(t.dueAt) : undefined) : undefined
     return {
-      /* a timed task keeps its hour for the day's order */
+      /* a timed task keeps its hour for the day's order — and the time column says it */
       key: `task:${t.id}`, kind: call ? 'call' : 'task', day, title: t.title, ...(timed && !late && !done ? { time: displayTime(t.dueAt) } : {}),
-      ...(when ? { when } : {}), caption: p?.where || undefined,
+      ...(when ? { when } : {}), ...(late ? { whenFull: displayDue(t.dueAt) } : {}), caption: p?.where || undefined,   /* (K1 — P4's held question 1) a late one's full day and hour, its tooltip */
       icon: call ? 'call' : 'task_alt', href: ctx.from(`/tasks?open=${encodeURIComponent(t.id)}`), taskId: t.id, late, done,
       ...(call && !done ? { tel: telHref(p!.phone) ?? undefined, wa: waHref(p!.phone) ?? undefined, leadId: t.leadId ?? undefined, who: p!.name ? first(p!.name) : undefined } : {}),
     }
@@ -143,7 +156,10 @@ export async function fetchDay(ctx: DashCtx): Promise<DayData | null> {
     if (ctx.scope === 'mine' && !ctx.isMine(d.team.map((m) => m.id))) continue
     for (const x of d.comingAll ?? d.comingUp) {
       if (x.day === null || x.day < today || x.day > end) continue
-      put({ key: x.key, kind: 'milestone', day: x.day, title: x.title, caption: [d.project.name, x.caption].filter(Boolean).join(' · '), icon: x.icon, href: ctx.from(x.href) })
+      /* (the to-do consistency round 2026-11-20, K3) an outside person's to-do (`task:<id>`) says who it is for as every to-do does — the client
+         first, the project's number after it; the milestones and meetings keep the project's name */
+      const todo = x.key.startsWith('task:')
+      put({ key: x.key, kind: 'milestone', day: x.day, title: x.title, caption: todo ? [`${titleCaseName(d.lead.name)} · ${d.project.number}`, x.caption].filter(Boolean).join(' · ') : [d.project.name, x.caption].filter(Boolean).join(' · '), icon: x.icon, href: ctx.from(x.href) })
     }
   }
 

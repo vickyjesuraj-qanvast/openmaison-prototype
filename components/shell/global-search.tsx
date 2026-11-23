@@ -299,7 +299,7 @@ export function GlobalSearch({ member = false, accounting = false, marketing = f
     const h = item.hit
     return (
       <div key={key} {...common} onClick={(e) => choose(item, e.metaKey || e.ctrlKey)} data-kind={h.kind}>
-        <span className={styles.glyph}>{h.person?.color ? <Avatar name={h.person.name} color={h.person.color} size={36} tooltip={false} /> : <Icon name={h.icon} size={20} weight={300} />}</span>
+        <span className={styles.glyph}>{h.person?.color ? <Avatar name={h.person.name} color={h.person.color} size={36} tooltip={false} /> : <Icon name={h.icon} size={20} weight={300} fill={h.icon === 'check_circle'} />}</span>   {/* (the to-do consistency round 2026-11-20, K4 — P4's held question 3) a done to-do's check filled, as the list draws it */}
         <span className={styles.text}>
           <span className={styles.title}><Marked text={h.title} q={q} /></span>
           {h.sub ? <span className={styles.sub}><Marked text={h.sub} q={q} /></span> : null}

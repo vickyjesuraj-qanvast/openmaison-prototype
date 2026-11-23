@@ -77,7 +77,10 @@
 .taskBox:hover { background: var(--om-color-hover-04p); }
 .taskBox { position: relative; }
 .taskBox::after { content: ''; position: absolute; inset: -3px; }   /* 38 drawn, 44 tappable (REG-273 / REG-306) */
-.taskText { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--om-type-body-m); }
+.taskText { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--om-type-body-m); }
+/* (the calm Leads follow-ups 2026-11-21) "· late" right after the title, in the table's red words (table.module.css .late); "+n" at the box's end */
+.late { flex-shrink: 0; white-space: nowrap; font: var(--om-type-body-m); color: var(--om-color-tertiary-red-default); }
+.taskMore { flex-shrink: 0; margin-left: auto; display: inline-flex; }
 
 /* "Add Task" / "Assign" — the DS Link text (513:45306): glyph 20 + subheading/m, primary. */
 .link {

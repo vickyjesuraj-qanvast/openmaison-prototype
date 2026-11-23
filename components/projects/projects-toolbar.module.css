@@ -5,7 +5,6 @@
 .title { composes: title from '../leads/toolbar.module.css'; }
 .filterWrap { composes: filterWrap from '../leads/toolbar.module.css'; }
 .filterBadge { composes: filterBadge from '../leads/toolbar.module.css'; }
-.viewAll { composes: viewAll from '../leads/toolbar.module.css'; }
 .pillWrap { position: relative; display: inline-flex; min-width: 0; }
 
 /* (parity Q-08) The search is the Leads listing's slot: the house box, kept at 280 from 768 up, its glyph only on a phone. */
@@ -18,3 +17,10 @@
 
 /* (gaps build I, I-Q1) List · Workload — the Leads listing's toggle; unlike the kanban, the workload reads on a phone too, so it stays in the row */
 .viewWrap { display: inline-flex; flex-shrink: 0; }
+/* (round 6 2026-11-22, U-37 — a bug fix) On a phone the pill keeps its words whole (its short label never shrinks): when the row can't hold the pill,
+   the search glyph, Filters and the view switch (three segments now: Table · Timeline · Workload), the switch takes the next line at the right —
+   at 320 the pill ran under the search glyph. Where they fit (390) the row is as before. */
+@media (max-width: 767px) {
+  .left.left { min-width: min-content; }
+  .viewWrap.viewWrap { margin-left: auto; }
+}

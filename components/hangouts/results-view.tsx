@@ -13,7 +13,8 @@ import styles from './hangouts.module.css'
 /**
  * (pending modules S27) How a Hangout went — 1.0's owner Dashboard (OwnerDashboardTab): the number tiles (chats held of those promised,
  * converted and its rate, follow-ups, dropped) and each designer's chats as the card table (1.0's ID Performance). Everyone who booked is a
- * lead — the line under the tiles opens them in Leads (the words: results-words.ts).
+ * lead — the line under the tiles opens them in Leads (the words: results-words.ts): this Hangout's, by the listing's `?hangout=` (the bug-hunt
+ * 2026-11-21, R2-2 — `source=Hangout` listed every Hangout's, and missed a number already on a lead of another source).
  */
 export function ResultsView({ data }: { data: HangoutView }) {
   const here = useHere(`/qanvast-ops/hangouts/${data.event.id}`)
@@ -23,7 +24,7 @@ export function ResultsView({ data }: { data: HangoutView }) {
       <StatTiles testId="hangout-tiles">
         {resultTiles(r).map((t) => <StatTile key={t.key} label={t.label} value={t.value} help={t.help} testId={`tile-${t.key}`} />)}
       </StatTiles>
-      <p className={styles.help} data-testid="hangout-leads-line">{leadsLine(r)}<Link className={styles.whoLink} href={withFrom('/leads?source=Hangout', here)}>{LEADS_LINK}</Link></p>
+      <p className={styles.help} data-testid="hangout-leads-line">{leadsLine(r)}<Link className={styles.whoLink} href={withFrom(`/leads?scope=all&hangout=${encodeURIComponent(data.event.id)}`, here)}>{LEADS_LINK}</Link></p>
       {/* (the calm UI build 2026-10-27, 2-14 · W-491) the studio's people are Members — the card's and the head's word */}
       <Card title="By member" testId="hangout-by-designer">
         <div className={styles.cardBody}>

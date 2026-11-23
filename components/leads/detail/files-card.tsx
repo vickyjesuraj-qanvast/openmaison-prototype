@@ -81,14 +81,10 @@ export function FilesCard({ files, onOpenTab, onOpenFile, onCreateFolder, onUplo
     >
       {files.length === 0 ? (
         <CardEmpty
-          illustration="/figma-assets/empty-files.svg"
-          width={140}
-          height={120}
           /* (the calm UI build 2026-10-27 — 2-04 · 2-23 · W-159) plain words, and no filled button inside a record page (its header holds the
-             screen's one): Upload files leads, outlined; Create folder stays one press away as the card's text button */
+             screen's one): Upload files leads, outlined; Create folder stays one press away as the card's text button — (the calm lead Overview
+             2026-11-21) one line: the art and "Upload photos, plans or documents." went (the Files tab's empty card keeps them) */
           title="No files yet"
-          body="Upload photos, plans or documents."
-          gap={16}
           actions={
             <>
               <Button variant="primary" appearance="outlined" iconStart={<Icon name="upload" size={20} />} onPress={onUpload}>

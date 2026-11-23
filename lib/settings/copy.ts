@@ -37,7 +37,11 @@ export const ROLES_TITLE = 'What each role can do'
 export const menuModuleHelp = (studio: string) => `What each role sees on ${studio}’s menu, in what order, and where each role lands. Hiding a place closes its page for that role — never the records in it.`
 export const MENU_CARDS = {
   home: { title: 'Home page', help: 'Where each role lands when they open OpenMaison, and where the logo takes them. A role lands only on a page it sees.' },
-  dashboard: { label: 'Bring in the Dashboard with the first project', help: 'Until then there’s nothing to show on it, and Owners and Admins land on Leads.' },
+  dashboard: { label: 'Bring in the Dashboard with the first project', help: 'Until then there’s nothing to show on it, and Owners and Admins land on Leads.',
+    /* (the menu default, 2026-11-23 — REG-6113) OpenMaison's menu: the Dashboard on for the studio, from its first day *(invented copy)* */
+    onLine: 'The Dashboard is on from the first day.', inLine: 'The studio has a project, so the Dashboard is in.',
+    /* (REG-6120) what the switch says as it changes *(invented copy: the off one — it read "The Dashboard waits until you turn it on")* */
+    autoOn: 'The Dashboard comes in with the first project', autoOff: 'The Dashboard is on from the first day' },
   menu: { title: 'The menu', help: 'Drag a place or a line to move it. Tick who sees each place. Owners always see everything that’s on; Notifications and Settings are always there.' },
   fixedRoles: 'Marketing and Accounting see the places their work needs, as OpenMaison sets them. A place hidden for everyone is hidden for them too.',
   preview: { title: 'See it as', help: 'The menu as each role sees it, with every change you make.' },
@@ -45,6 +49,20 @@ export const MENU_CARDS = {
   tabsFixed: 'Owners see every tab. Marketing and Accounting see the tabs their work needs, as OpenMaison sets them.',
   reports: { title: 'Reports and the Workload view', help: 'Kept here from Roles & access. Tick who sees each — the Owner always does.', readHelp: 'Kept here from Roles & access. Only the Owner changes these.' },
 } as const
+/** (the menu default, 2026-11-23 — REG-6111) a place that sits in Apps when it's off the menu (Quotes): its row's line and press, its ⋮ and what the
+    change says *(invented copy)* */
+export const IN_APPS_WORDS = {
+  note: 'In Apps',
+  turnOn: 'Put on the menu',
+  toApps: 'Move into Apps',
+  toMenu: 'Put on the menu',
+  onMenu: (label: string) => `${label} is on the menu`,
+  inApps: (label: string) => `${label} moved into Apps, off the menu`,
+} as const
+/** (the menu default, 2026-11-23 — REG-6113) the line after the Dashboard's switch, page and ghost alike: on for the studio from the first day
+    (OpenMaison's menu), in with the studio's project, or waiting for it */
+export const dashboardSwitchLine = (on: boolean | undefined, hasProject: boolean): string =>
+  on === true ? MENU_CARDS.dashboard.onLine : hasProject ? MENU_CARDS.dashboard.inLine : MENU_CARDS.dashboard.help
 /* Roles & access' door to it */
 export const MENU_DOOR = { lead: 'Which places each role sees on the menu, and where each lands: ', link: 'Settings › Menu', end: '.' } as const
 
@@ -143,16 +161,34 @@ export const FEE_FIRST_WORDS = { label: 'May open with a fixed fee', help: '· �
 
 /* Notifications */
 export const EVENTS_CARD = { title: 'Events and channels', help: 'Who receives each event is fixed by the event; the channels are yours to switch.' } as const
-/** (the pending pass 2026-11-03, PL item 2 — LC's held question 5) The events card's way back to the quieter defaults, shown to Owners and Admins
-    while the studio's rules differ from them: its line, its button, its snackbars. *(invented copy: every line but the button's — the
-    recommendation's own words)* */
+/** (round 6 2026-11-22 — Urban Home U-40 · U-41, question 6; the Analysis tab's screen 8) **What reaches email and WhatsApp** — the events
+    card's one choice over its table: its label, each answer's title and one-line caption, the snackbars. The page and its ghost read these.
+    The drawing's "(follow-ups and appointments)" is gone: the reminder comes for every to-do with a time, and for an overdue one.
+    *(invented copy: the captions as written here, the snackbars)* */
+export const REACH_WORDS = {
+  title: 'What reaches email and WhatsApp',
+  reminders: { title: 'Reminders only', help: () => `${wordsFor('todo').A} coming due or overdue, and an On Hold date. Everything else stays in the bell.` },
+  suggested: { title: 'What OpenMaison suggests', help: (whatsapp: number) => `Things addressed to one person by email, and the ${whatsapp} events below on WhatsApp.` },
+  /** the old "Your rules differ from the quieter defaults in n places" moved here — said while the studio's own switches differ from them */
+  own: { title: 'Your own choice', help: 'Switch each event below', differ: (n: number) => ` · differs from what OpenMaison suggests in ${n} ${n === 1 ? 'place' : 'places'}` },
+  done: (title: string, n: number) => (n ? `${title} — ${n} ${n === 1 ? 'switch' : 'switches'} changed` : `${title} — the switches already match`),
+  ownDone: 'Your own choice — switch each event below',
+  /** a hand switch that leaves Reminders only or What OpenMaison suggests says where the choice went */
+  nowOwn: ' · now Your own choice',
+  choose: (title: string) => `choose ${title}`,
+} as const
+/** The ghost's and the page's captions, in the choice's order (the page adds Your own choice's count while it differs). */
+export const reachOptions = (whatsapp: number) => [
+  { key: 'reminders' as const, title: REACH_WORDS.reminders.title, help: REACH_WORDS.reminders.help() },
+  { key: 'suggested' as const, title: REACH_WORDS.suggested.title, help: REACH_WORDS.suggested.help(whatsapp) },
+  { key: 'own' as const, title: REACH_WORDS.own.title, help: `${REACH_WORDS.own.help}.` },
+]
+/** (the pending pass 2026-11-03, PL item 2 — LC's held question 5) The events card's way back to the quieter defaults: its line, its button, its
+    snackbars. (round 6 2026-11-22) The line and the button became REACH_WORDS — What OpenMaison suggests is that press, its count is Your own
+    choice's — and the Undo's words stay the choice's. *(invented copy)* */
 export const QUIETER_WORDS = {
-  line: (n: number) => `Your rules differ from the quieter defaults in ${n} ${n === 1 ? 'place' : 'places'}. The defaults keep every notice in the app and email only what is yours to act on — a lead given to you, an approval, something sent back, the urgent few.`,
-  button: 'Use the quieter defaults',
-  done: (n: number) => `Quieter defaults in use — ${n} ${n === 1 ? 'switch' : 'switches'} changed`,
   undone: 'Your notification rules are back as they were',
   undo: 'put your rules back',
-  use: 'use the quieter defaults',
 } as const
 /** (the calm UI build 2026-10-27, 5-05 · W-259) Each event's messages, behind its row's *Edit wording* (the drawer): the old card's title and help,
     the row's verb for whoever sets them and for whoever only reads them, the module head's door to what was sent. *(invented copy: edit · see)* */

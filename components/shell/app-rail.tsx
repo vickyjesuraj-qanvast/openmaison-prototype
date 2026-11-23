@@ -36,7 +36,9 @@ import styles from './app-rail.module.css'
 /* (the menu, 2026-11-19 — REG-5460…) The rail draws the studio's menu (lib/menu/model.ts): the work first (Leads · Quotes · Projects · To-do), a line,
    keeping an eye on it (Dashboard · Contractors · Issues — those on and seen), a line, running the studio (Company › · Marketplace · Qanvast Ops),
    and the foot (AI credits · Tools › · Messages · Notifications · Settings). It replaced the fixed lists — Dashboard · Tasks · Issues · Projects ·
-   Leads · Marketplace · Company · Qanvast Ops over Tools · Messages · Notifications · Settings (REG-466 · REG-2524 · REG-919 · S22 · S24 · REG-484). */
+   Leads · Marketplace · Company · Qanvast Ops over Tools · Messages · Notifications · Settings (REG-466 · REG-2524 · REG-919 · S22 · S24 · REG-484).
+   (the menu default, 2026-11-23 — REG-6110…) those fixed lists are OpenMaison's own menu again, from the model, Tools named Apps; B2's order is a
+   studio's own (the demo's). */
 export type NavDef = { key?: string; icon: string; label: string; href?: string; panel?: string }
 export const navOf = (p: Place): NavDef => ({ key: p.key, icon: p.icon, label: p.label, href: p.href, panel: p.panel === '/company' ? '/company' : undefined })
 /** `badges`: a count drawn on an item's glyph — today the Tasks item's overdue tasks (REG-466), keyed by href.
@@ -142,7 +144,9 @@ export function AppRail({ badges, team = [], credits = null, studio = DEMO_CHROM
 
   // Collapsed rail: every control gets the shared tooltip (789:83369) to its right.
   // Items with an href are real destinations (Leads, Settings) and light up for their route; the rest answer "coming soon".
-  const badgeKeyOf = (it: NavDef): string | undefined => it.key ? PLACES[it.key as keyof typeof PLACES]?.badge : it.href ?? it.panel
+  /* (the menu default, 2026-11-23 — REG-6116) Apps wears the approvals waiting on you while Quotes isn't on your menu — its dot, as the rail's Tools
+     did before the menu round (the count already rode its name and its panel's Quotes tile; the dot had been left out) */
+  const badgeKeyOf = (it: NavDef): string | undefined => it.key === 'tools' ? 'tools' : it.key ? PLACES[it.key as keyof typeof PLACES]?.badge : it.href ?? it.panel
   const navItem = (it: NavDef, extra?: string) => {
     /* (REG-715) G then … — the key shows in the item's tooltip, collapsed or wide, and the ? panel lights it */
     const shortcut = it.href ? GO_BY_HREF[it.href] : it.label === 'Notifications' ? 'go.notifications' : undefined
@@ -152,7 +156,7 @@ export function AppRail({ badges, team = [], credits = null, studio = DEMO_CHROM
       : it.key === 'projects' && onContractors && contractorsShown ? false
       : home ? it.href === home : (!!hrefPath && (pathname === hrefPath || pathname.startsWith(`${hrefPath}/`))) || (!!it.panel && pathname.startsWith(it.panel)) || (it.key === 'tools' && onToolsPage(pathname) && !(quotesShown && (pathname === '/quotes')))
     /* (UX audit V6) a coming-soon item says so in its tooltip and its name */
-    const soon = !it.href && !it.panel && it.label !== 'Tools' && it.label !== 'Notifications' && it.icon !== 'diamond'
+    const soon = !it.href && !it.panel && it.key !== 'tools' && it.label !== 'Notifications' && it.icon !== 'diamond'   // (the menu default, 2026-11-23) Apps by its key — its name is "Apps" now
     const className = extra ? `${styles.item} ${extra}` : styles.item
     const inner = (
       <>
@@ -183,10 +187,10 @@ export function AppRail({ badges, team = [], credits = null, studio = DEMO_CHROM
         </Tooltip>
       )
     }
-    if (it.label === 'Tools') {
+    if (it.key === 'tools') {
       return (
         <Tooltip key={it.label} label={it.label} side="right" disabled={expanded || toolsOpen}>
-          <button ref={toolsRef} type="button" className={className} aria-label={countOf('tools', 'tools') ? `${it.label} (${countOf('tools', 'tools')} ${countOf('tools', 'tools') === 1 ? `${wordsFor('quotes').one} is` : `${wordsFor('quotes').many} are`} waiting for your approval)` : it.label} data-active={toolsOpen || active || undefined}
+          <button ref={toolsRef} type="button" className={className} data-place="tools" aria-label={countOf('tools', 'tools') ? `${it.label} (${countOf('tools', 'tools')} ${countOf('tools', 'tools') === 1 ? `${wordsFor('quotes').one} is` : `${wordsFor('quotes').many} are`} waiting for your approval)` : it.label} data-active={toolsOpen || active || undefined}
                   aria-haspopup="menu" aria-expanded={toolsOpen} aria-current={active ? 'page' : undefined} onClick={() => setToolsOpen((o) => !o)}>
             {inner}
           </button>

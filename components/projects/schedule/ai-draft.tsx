@@ -4,7 +4,6 @@ import { Checkbox } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
 import { MetaChip } from '@/components/om/meta-chip'
 import { dayLabel, plural, rangeLabel } from '@/lib/projects/schedule-model'
-import { weeksBetween } from '@/lib/projects/schedule-phases'
 import { draftTimeline, type AiInput } from '@/lib/projects/schedule-ai'
 import styles from './ai-draft.module.css'
 
@@ -62,7 +61,7 @@ export function AiDraftReview({ input, start, skip, onSkip, marks, disabled = fa
           )
         })}
       </ol>
-      {handover !== null && !marks ? <div className={styles.total} data-testid="ai-draft-total">{`Handover around ${dayLabel(handover)}, ${plural(weeksBetween(start, handover), 'week')} after works start.`}</div> : null}
+      {handover !== null && !marks ? <div className={styles.total} data-testid="ai-draft-total">{`Handover around ${dayLabel(handover)}, ${plural(handover - start + 1, 'day')} after works start.`}</div> : null}
       {all.notes.length ? (
         <div className={styles.notes} data-testid="ai-draft-notes">
           <span className={styles.notesLabel}>Worth knowing</span>

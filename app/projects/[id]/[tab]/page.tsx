@@ -17,7 +17,7 @@ import { fetchLeadQuestions } from '@/lib/leads/questions'
 import { LeadQuestionnaire } from '@/components/leads/questionnaire/lead-questionnaire'
 import { fetchLeadActivity } from '@/lib/leads/activity'
 import { LeadActivity } from '@/components/leads/activity/lead-activity'
-import { fetchProjectUpdates } from '@/lib/projects/updates'
+import { fetchMilestonePhotos, fetchProjectUpdates } from '@/lib/projects/updates'
 import { ProjectUpdates } from '@/components/projects/updates/project-updates'
 import { fetchScheduleData } from '@/lib/projects/schedule'
 import { fetchCrewBoard } from '@/lib/projects/contractors'   // (S45B · H-UHD-2)
@@ -42,11 +42,15 @@ import { ProjectDesigns } from '@/components/projects/designs/project-designs'
 import { ProjectViews } from '@/components/projects/project-views'
 import { fetchLeadMeetings } from '@/lib/meetings/queries'   // (pending modules S23)
 import { LeadMeetings } from '@/components/meetings/lead-meetings'
-import { fetchViewer, refusesPath, refusesWorkspace } from '@/lib/leads/visibility'
+import { canOpenLead, fetchViewer, refusesPath, refusesWorkspace } from '@/lib/leads/visibility'
 import { loadMenu } from '@/lib/menu/queries'   // (the menu's tabs, REG-5470)
 import { menuOpens } from '@/lib/menu/model'
+import { todoPlaceHref, viaTodoPlace } from '@/lib/menu/todo-door'   // (the to-do doors, REG-6102)
 import { opensProjectView } from '@/lib/settings/roles'
 import { AccessGate, ProjectViewGate } from '@/components/shell/access-gate'
+
+/** A query value, once (`?open=a&open=b` reads a). */
+const one = (v: string | string[] | undefined): string | null => (Array.isArray(v) ? v[0] : v) ?? null
 
 export const dynamic = 'force-dynamic'
 
@@ -70,8 +74,19 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 export default async function ProjectTabPage({ params, searchParams }: { params: Promise<{ id: string; tab: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const [{ id, tab }, sp] = await Promise.all([params, searchParams])
   if (!isProjectTab(tab)) notFound()
-  /* (the menu's tabs, REG-5470) a tab the studio's menu closes for this role never ends in a refusal: the project opens where the role's does */
-  { await loadMenu(); const viewer = await fetchViewer(); if (!menuOpens(viewer.role, `/projects/${id}/${tab}`)) { const to = projectOpenSlug(viewer.role); redirect(withFrom(to ? `/projects/${id}/${to}` : `/projects/${id}`, readFrom(sp.from) ?? '')) } }
+  /* (the menu's tabs, REG-5470) a tab the studio's menu closes for this role never ends in a refusal: the project opens where the role's does —
+     (the to-do doors, 2026-11-23 — REG-6102) but its To-dos, while the role opens the To-dos place, open there: the to-do asked for (`open`),
+     else the project's to-dos (its lead's), the add row open when it was asked for (`new` · `add`) */
+  {
+    await loadMenu(); const viewer = await fetchViewer()
+    if (!menuOpens(viewer.role, `/projects/${id}/${tab}`)) {
+      if (tab === 'tasks' && viaTodoPlace(viewer.role, 'project')) {
+        const lead = await projectLeadId(id)
+        if (lead && await canOpenLead(viewer, lead)) redirect(todoPlaceHref({ open: one(sp.open), panel: one(sp.panel), leadId: lead, add: one(sp.new) === '1' || one(sp.add) === '1' }))
+      }
+      const to = projectOpenSlug(viewer.role); redirect(withFrom(to ? `/projects/${id}/${to}` : `/projects/${id}`, readFrom(sp.from) ?? ''))
+    }
+  }
   if (await refusesPath(`/projects/${id}/${tab}`)) return <AccessGate section="Projects" />   // (S44O — call C6) a project is never Marketing's — before a record is read
   const origin = readFrom(sp.from)
   const leadId = await projectLeadId(id)
@@ -131,9 +146,14 @@ export default async function ProjectTabPage({ params, searchParams }: { params:
     return <ProjectFrame d={d} tab={tab} origin={origin} body={<ProjectDesigns data={data} views={<ProjectViews slug="designs" />} />} />
   }
   if (tab === 'schedule') {   // (Projects round 2) the list that is also the timeline
-    const [d, data, crew] = await Promise.all([fetchProjectDetail(id), fetchScheduleData(id), fetchCrewBoard()])   // (S45B) the project's contractors
+    /* (the calm project 2026-11-21, P1 · P2) beside the timeline, the project's open to-dos as its To-dos tab reads them (`fetchLeadTasks`), and
+       on each milestone's row the photos its published updates carried — read with the rest, handed on only once the record says the viewer
+       may open the project (`d` · `data`), and the to-dos only while the studio's menu opens the To-dos view for the role (REG-5470) */
+    const [d, data, crew, todos, photos] = await Promise.all([fetchProjectDetail(id), fetchScheduleData(id), fetchCrewBoard(), fetchLeadTasks(leadId).catch(() => null), fetchMilestonePhotos(id)])   // (S45B) the project's contractors
     if (!d || !data) notFound()
-    return <ProjectFrame d={d} tab={tab} origin={origin} body={<ProjectSchedule data={data} crew={crew.viewer.sees ? crew : null} />} />
+    /* (the to-do doors, 2026-11-23 — REG-6103) …or while the To-dos place opens them instead (Urban Home's ask U-39: "the right third is just the
+       to-do list") — each still opens and ticks in place */
+    return <ProjectFrame d={d} tab={tab} origin={origin} body={<ProjectSchedule data={data} crew={crew.viewer.sees ? crew : null} todos={opensProjectView(d.viewer.role, 'tasks') || viaTodoPlace(d.viewer.role, 'project') ? todos : null} photos={photos} />} />
   }
   if (tab === 'tasks') {
     const [d, data] = await Promise.all([fetchProjectDetail(id), fetchLeadTasks(leadId)])

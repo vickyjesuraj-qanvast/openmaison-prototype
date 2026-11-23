@@ -53,7 +53,7 @@ export default async function ConfirmQuotePage({ params }: { params: Promise<{ t
     const [look, ask] = await Promise.all([fetchPortalLook(), codeAskOf(data.quote.id)])
     if (ask) return <QuoteCodeStep token={token} via="confirm" look={look} number={ask.number} phone={ask.phone} />
   }
-  const client = clientQuoteOf(data)
+  const client = await clientQuoteOf(data)   // (the bug-hunt 2026-11-21, R3-5) its pictures at addresses the client opens
   const shows = extras.open || data.quote.status === 'Confirmed' || data.quote.status === 'Signed' || !!data.quote.confirmedAt
   /* (S04) not sent yet: nothing of the draft reaches the browser — the stage stays empty and the card says so (sweep S1's rule, now on the wire too) */
   const safe = shows ? client : { ...client, data: withoutContent(client.data) }   // (S44F — NB-03) its sums too

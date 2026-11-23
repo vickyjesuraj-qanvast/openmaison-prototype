@@ -84,7 +84,10 @@ const VIVIEN = 'bb054aa5-7284-492e-b232-607bd4cfb0f6'   // Quote Sent · Won rea
     ok(await p.locator('[data-testid="project-tiles"]').isVisible(), 'the tiles stand on Completed too (R-103, as before the calm build)')   // (the restore 2026-10-31, a deliberate change)
     { const doneN = Number(sql(`select count(*) from projects where stage='completed' and deleted_at is null`))   // (consistency walk) a rule, not round 1's count — round 7 seeds a completed project
       ok(doneN ? await rows().count() === doneN : await p.locator('[data-testid="search-empty"]').isVisible(), 'Completed — its projects, or "No results found" when none, never a first run') }
-    await p.locator('[data-testid="view-open-projects"]').click(); await p.waitForTimeout(400)
+    /* (the View all removal 2026-11-21, a deliberate change) REG-5658: no View all after the pill — its menu's first row, Open projects, is the way back */
+    ok(await p.locator('[data-testid="view-open-projects"]').count() === 0, 'no View all beside the scoped pill — the menu is the way back (REG-5658)')
+    await p.getByRole('button', { name: /^Completed · / }).click(); await p.waitForTimeout(300)
+    await p.getByRole('menuitemradio', { name: /^Open projects/ }).click(); await p.waitForTimeout(400)
     await p.locator('input[aria-label="Search projects"]').fill('marcus'); await p.waitForTimeout(500)
     ok(await rows().count() === 1 && p.url().includes('q=marcus'), 'search finds the client, and the address keeps it')
     await p.locator('input[aria-label="Search projects"]').fill('9773'); await p.waitForTimeout(500)
@@ -155,7 +158,7 @@ const VIVIEN = 'bb054aa5-7284-492e-b232-607bd4cfb0f6'   // Quote Sent · Won rea
 
     // ── A direct lead stays out of Leads ─────────────────────────────────────────────────────────────────────────────────
     console.log('Direct leads')
-    await go('/leads')
+    await go('/leads?scope=all')   // (the calm Leads follow-ups 2026-11-21, a deliberate change) the listing opens on Open leads — every lead, so the check still means "never listed"
     ok(!(await p.locator('body').innerText()).includes('Marcus Teo') && !(await p.locator('body').innerText()).includes('Siti Rahim'), 'the Leads listing never lists a direct project\'s client')
     await go(`/leads/${marcusLead}`)
     ok(p.url().includes(`/projects/${marcus}`), '/leads/<id> of a direct lead opens its project')
@@ -216,7 +219,9 @@ const VIVIEN = 'bb054aa5-7284-492e-b232-607bd4cfb0f6'   // Quote Sent · Won rea
       const brief = p.locator('[class*="ai-brief"][class*="card"]').first()
       const primaryWords = (await p.locator('[data-testid="project-primary"] button').innerText().catch(() => '')).trim()
       ok(/This week/i.test(await brief.innerText().catch(() => '')), 'the brief wears its "This week" tag (R-117)')   // (the restore 2026-10-31) the yellow filled Tag draws its words in capitals, as before the calm build
-      ok(!primaryWords || await brief.getByRole('button', { name: primaryWords, exact: true }).count() === 1, `the brief's first button is the header's step at a desk too — "${primaryWords}" (R-116)`)
+      /* (the calm project 2026-11-21, a deliberate change) P5: the brief draws no step a Needs your attention row already offers — the header's step is
+         the top row's, said there (and in the header); the brief keeps its sentence */
+      ok(!primaryWords || await brief.getByRole('button', { name: primaryWords, exact: true }).count() === 0, `the brief no longer repeats the header's step — "${primaryWords}" is the top Needs row's (the calm project 2026-11-21, a deliberate change)`)
       /* R-119: a completed project's brief says how long it took, Won to handover */
       const done = sql(`select id from projects where stage='completed' and deleted_at is null order by completed_at limit 1`)
       if (done) { await go(`/projects/${done}`); ok(/Completed · took \d+ days?/i.test(await p.locator('[class*="ai-brief"][class*="card"]').first().innerText().catch(() => '')), 'a completed project\'s brief: "Completed · took n days" (R-119)') ; await go(`/projects/${marcus}`) } }

@@ -177,10 +177,11 @@ async function pick(page, combo, option) { await combo.click(); await page.getBy
     await row.waitFor(); await page.waitForTimeout(500)
     ok('S6 the new row is brought into view and pulses', (await inView(row)) && (await row.getAttribute('data-fresh')) !== null)
     await shot('s6-02-new-row-pulse')
-    await s.getByRole('button', { name: 'Set who they report to' }).click(); await page.waitForTimeout(400)   // (the restore 2026-10-31, a deliberate change) R-243: Reports to is on the member's row again
+    await s.getByRole('button', { name: 'Set who they report to' }).click(); await page.waitForTimeout(400)   // (Members calm 2026-11-22, a deliberate change) it opens their panel and its Reports to's list
     await page.getByRole('option', { name: 'James', exact: true }).first().click()
     await snack(page, 'Priya Nair now reports to James')
     ok('S6 …and Reports to is one press away', sql(`select manager_id from members where id='${id}'`) === 'james')
+    await page.getByRole('dialog', { name: /— member$/ }).getByRole('button', { name: 'Close' }).click(); await page.waitForTimeout(500)   // (Members calm 2026-11-22, a deliberate change) their panel closes first — it lies over the header's Add member
     await page.getByRole('button', { name: 'Add member' }).click()
     const dlg2 = page.getByRole('dialog', { name: 'Add member' })
     await dlg2.getByLabel('Name').fill('Ravi Kumar'); await pick(page, dlg2.getByRole('combobox', { name: 'Reports to' }), 'James')
@@ -194,9 +195,11 @@ async function pick(page, combo, option) { await combo.click(); await page.getBy
     sql(`update members set signature_kind = null, signature_name = null where id = 'dane'`)
     await page.goto(`${BASE}/company/members`); await page.getByTestId('members').waitFor(); await ready(page)
     const rowOf = (name) => page.getByTestId('member-row').filter({ has: page.locator('span[class*="__name"]').filter({ hasText: new RegExp(`^${name}`) }) })
-    ok('S11 a member without a signature says so', /Signature: not set/.test(await rowOf('James').innerText()))   // (the restore 2026-10-31, a deliberate change) R-248: on their row again
+    /* (Members calm 2026-11-22, a deliberate change) the signature's state is in the member's panel (Payments) — a press on their row opens it */
+    const panelOf = async (name) => { await rowOf(name).locator('[role="cell"][data-col="role"]').click(); await page.waitForTimeout(800); return page.getByTestId('member-panel') }
+    ok('S11 a member without a signature says so', /Signature: not set/.test(await (await panelOf('James')).innerText()))
     /* (the calm UI build 2026-10-27, a deliberate change) your own row offers Add your signature (W-374) */
-    const mine = rowOf('Dane').getByTestId('member-signature')
+    const mine = (await panelOf('Dane')).getByTestId('member-signature')
     ok('S11 your own row offers the way to set it', await mine.getByRole('button', { name: 'Add your signature' }).count() === 1)
     await mine.scrollIntoViewIfNeeded(); await shot('s11-01-signature-not-set')
     await mine.getByRole('button', { name: 'Add your signature' }).click()
@@ -204,7 +207,7 @@ async function pick(page, combo, option) { await combo.click(); await page.getBy
     await sig.getByRole('button', { name: 'Save' }).click(); await snack(page, 'Signature saved')
     ok('S11 set here, as in a quote', sql(`select signature_kind from members where id='dane'`) === 'type')
     await page.waitForTimeout(1200)
-    ok('S11 …and the line goes', await rowOf('Dane').getByTestId('member-signature').count() === 0)
+    ok('S11 …and the line goes', await page.getByTestId('member-panel').getByTestId('member-signature').count() === 0)   // (Members calm 2026-11-22, a deliberate change)
   })
 
   /* ── S7 · a price-list import can be undone and found; the default Kind ── */

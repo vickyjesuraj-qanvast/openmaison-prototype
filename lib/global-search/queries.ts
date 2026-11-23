@@ -1,4 +1,5 @@
 import { menuOpens, wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) · (the menu's tabs, REG-5470)
+import { doorOf } from '@/lib/menu/todo-door'   // (the to-do doors, REG-6105)
 import { loadMenu } from '@/lib/menu/queries'   // (the menu's tabs, REG-5470)
 import 'server-only'   // (REG-286) libSQL never reaches the browser bundle
 import { and, eq, inArray, isNull, like, or, type SQL } from 'drizzle-orm'
@@ -17,6 +18,8 @@ import { contractStatusLabel } from '@/lib/contracts/status-words'
 import { awaitsCountersign } from '@/lib/contracts/countersign'   // (UAT round 2026-11-01, rows 621 · 623) a paper waiting for the studio's countersign says so, and opens on it
 import { ACCOUNTING_KINDS, MARKETING_KINDS, ALL_LIMIT, KIND_LABEL, KIND_ORDER, SCOPE_LIMIT, SCOPES, rankOf, termsOf, type SearchGroup, type SearchHit, type SearchKind, type SearchResult, type SearchScope } from './model'
 import { figureWords } from '@/lib/quotes/grade-figures'   // (UAT round 2026-11-01, wave C — item 1) both grades until the pick
+import { dueChip } from '@/components/leads/tasks/task-card-words'   // (the to-do consistency round 2026-11-20, K1) a to-do's due as the To-dos list says it
+import { clientOfTask } from '@/lib/leads/task-groups'   // (K3) the client first, the record after it
 
 /**
  * (REG-709) The global search on the server: every kind the scope holds, each read once with the query's longest word as a LIKE on the text
@@ -151,12 +154,25 @@ export async function searchStudio(query: string, scope: SearchScope): Promise<S
       .where(or(anyLike(leadTasks.title, leadTasks.description), byLead(leadTasks.leadId)))
     /* (parity map, FB-114) Accounting: their own tasks, opened on their Tasks page */
     const mine = acct ? new Set((await db.select({ id: taskAssignees.taskId }).from(taskAssignees).where(eq(taskAssignees.memberId, viewer.id))).map((t) => t.id)) : null
+    /* (the to-do consistency round 2026-11-20 — K1 · K3 · K4) a to-do reads as the To-dos list says it: the client first and its record after it
+       ("Benjamin Han · P-2026-002", "Cheryl Lim · Lead · Contacted" — `clientOfTask`, a project by its number), then its due in the list's
+       words ("Wed 28 Oct · 5:00 PM", "Sun 15 Nov · 10:00 AM · late"); a done one's chip says what the list's Status says (COMPLETED); the glyph
+       is the ring. (Was "Benjamin Han · due Wed, 28 Oct ’26 · 5:00 PM", DONE, task_alt.) The old words still find it: the full date and the
+       project's name ride along for the rank. */
+    const taskLeads = [...new Set(rows.map((r) => r.leadId).filter((x): x is string => !!x && leadById.has(x)))]
+    const projectOfLead = new Map((taskLeads.length ? await db.select({ id: projects.id, leadId: projects.leadId, number: projects.number, name: projects.name }).from(projects)
+      .where(and(inArray(projects.leadId, taskLeads), isNull(projects.deletedAt))) : []).map((p) => [p.leadId, { id: p.id, number: p.number, name: p.name }]))
+    const now = Date.now()
     for (const r of rows) {
       if (mine && !mine.has(r.id)) continue
       const lead = r.leadId ? leadById.get(r.leadId) : null
       if (r.leadId && !lead) continue
-      push({ kind: 'task', id: r.id, title: r.title, sub: [lead?.name ?? 'Studio', r.dueAt ? `due ${displayDue(r.dueAt)}` : null].filter(Boolean).join(' · '), chip: r.done ? 'Done' : null,
-        href: lead && !acct ? `/leads/${lead.id}/tasks?open=${r.id}` : `/tasks?open=${r.id}`, icon: 'task_alt' }, [r.description])
+      const project = lead ? projectOfLead.get(lead.id) ?? null : null
+      const c = lead ? clientOfTask({ lead: { id: lead.id, name: lead.name, stage: lead.stage, project } }) : null
+      const forWords = c ? `${c.label} · ${c.kind === 'project' && project ? project.number : c.sub}` : 'Studio'
+      push({ kind: 'task', id: r.id, title: r.title, sub: [forWords, dueChip(r.dueAt, r.done, now)?.text].filter(Boolean).join(' · '), chip: r.done ? 'Completed' : null,
+        href: lead && !acct ? `/leads/${lead.id}/tasks?open=${r.id}` : `/tasks?open=${r.id}`, icon: r.done ? 'check_circle' : 'radio_button_unchecked' },
+        [r.description, r.dueAt ? `due ${displayDue(r.dueAt)}` : null, project?.name])
     }
   })())
 
@@ -340,6 +356,9 @@ export async function searchStudio(query: string, scope: SearchScope): Promise<S
   /* (S44O — call C6) a result Marketing's role doesn't open — a Won lead's task or file, now its project's — is not offered: never a door to the gate */
   /* (the menu's tabs, REG-5470) …and a result that opens a tab the studio's menu closes for this role, for every role: a closed tab's ⌘K rows close too */
   await loadMenu()
+  /* (the to-do doors, 2026-11-23 — REG-6105) …but a to-do on a To-dos tab the menu closes opens on the To-dos place while the role opens it
+     (lib/menu/todo-door.ts `doorOf`) — its result stays */
+  for (const h of hits) if (h.kind === 'task') { const to = doorOf(viewer.role, h.href); if (to && to !== h.href) h.href = to }
   const opens = (h: SearchHit) => (!desk || opensPath(viewer.role, h.href)) && menuOpens(viewer.role, h.href)
   const groups: SearchGroup[] = KIND_ORDER.flatMap((kind) => {
     const own = hits.filter((h) => h.kind === kind && opens(h)).sort((a, b) => b.rank - a.rank || a.title.localeCompare(b.title))

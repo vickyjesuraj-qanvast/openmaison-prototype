@@ -80,6 +80,9 @@ import { LockLine, lockAsk, useQuoteLock } from './lock-context'   // (card c06)
 import { figureBlock, totalForProfit, totalPatch, unitPriceForTotal } from '@/lib/quotes/typed-figures'   // (Cut 9 2026-11-07)
 import { rowInternal } from '@/lib/quotes/internal-figures'
 import { SectionNotesContext } from './section-note'   // (SN — Yash's INV-115)
+import { SectionPicturesContext } from './section-picture'   // (Urban Home's sheet 2026-11-21 — UHD-154)
+import { NOT_A_PICTURE, PICTURE_UNDO_STALE, pictureRemovedWords, pictureSavedWords } from '@/lib/quotes/section-picture'
+import type { PicturePlace } from '@/lib/templates/item-sections'
 import { NOTE_UNDO_STALE, noteClearedWords, noteSavedWords, type NotePlace } from '@/lib/quotes/section-note'
 import { roundTotalMinor } from '@/lib/quotes/math'   // (card p1-c13)
 import { RETRY_MS, useWriteTrack } from '@/components/om/write-track'   // (Yash's designs 2026-11-05, B1) "Saving…" · "Not saved — retrying"
@@ -211,7 +214,10 @@ export type ItemsSeed = {
  * Ordering (REG-417): a structural write settles every queued cell write first, so the reload never shows a stored row
  * that the edit has yet to reach; undo / redo drop the queue instead — the snapshot already carries the intended state.
  */
-export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, onTotal, onLines, onPricing, clientColumns, forceView, addTick = 0, bookTick = 0, exportTick = 0, propertyType = null, commentCounts = {}, onOpenComments, changes, printsBy = null, notePlaces, onChangeTemplate, onPreview, command = null, onGrades, exportHold = null }: {
+/** (UHD-154) no places known yet: every section's picture reads as printing */
+const NO_PICTURE_PLACES: Readonly<Record<string, PicturePlace>> = {}
+
+export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, onTotal, onLines, onPricing, clientColumns, forceView, addTick = 0, bookTick = 0, exportTick = 0, propertyType = null, commentCounts = {}, onOpenComments, changes, printsBy = null, notePlaces, picturePlaces, onChangeTemplate, onPreview, command = null, onGrades, exportHold = null }: {
   /** (the pending calls build 2026-11-03, card c26) the card's own Export waits for approval as the ⋮'s does — its words */
   exportHold?: string | null
   /** (UAT round 2026-11-01, wave C — item 1) the quote's offer of two grades changed (on · off · renamed) */
@@ -222,6 +228,9 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
   /** (SN — Yash's INV-115) Where each section's own note stands on the paper the quote prints through (`sectionNotePlaces`) — the mark's tooltip
    *  and the Section note's snackbars say it */
   notePlaces?: Readonly<Record<string, NotePlace>>
+  /** (Urban Home's sheet 2026-11-21 — UHD-154) Where each top section's picture stands on that paper (`sectionPicturePlaces`) — its mark and its
+   *  snackbars say it */
+  picturePlaces?: Readonly<Record<string, PicturePlace>>
   /** The note's Change template: the editor's template picker. */
   onChangeTemplate?: () => void
   /** (Dane UAT 6.15) Preview from the expanded card (and P there); Expand comes back with the way back. */
@@ -618,6 +627,24 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
     } })
   }
   const saveRef = useRef(saveSectionNote); useEffect(() => { saveRef.current = saveSectionNote })
+  /* (Urban Home's sheet 2026-11-21 — UHD-154, Urban Home's row 518; Vicky: "go with your recommendations and build them") A top section's one picture
+     — its row's `thumb`, no new column — added, changed or removed from its ⋮: through the row's own patch (autosave, ⌘Z), then the snackbar says
+     where it stands ("Picture added to “Kitchen” — it prints beside its lines", or why it doesn't print on this template) and offers Undo, which
+     puts the picture back while it still reads as this change left it (the house NB-05 rule). */
+  const picturePlacesRef = useRef(picturePlaces); useEffect(() => { picturePlacesRef.current = picturePlaces })
+  const setSectionPicture = (item: QuoteItem, thumb: string | null) => {
+    if (refusedByLock()) return
+    const cur = itemsRef.current.find((i) => i.id === item.id) ?? item
+    const was = cur.thumb ?? null
+    if (was === thumb) return
+    patchItem(item.id, { thumb, thumbCount: thumb ? 1 : 0 })
+    const place = picturePlacesRef.current?.[item.id] ?? 'prints'
+    snackbar({ key: 'section-picture', message: thumb ? pictureSavedWords(place, cur.name, !!was) : pictureRemovedWords(cur.name), actionLabel: 'Undo', onAction: () => {
+      const now = itemsRef.current.find((i) => i.id === item.id)
+      if (!now || (now.thumb ?? null) !== thumb) { snackbar({ key: 'section-picture', message: PICTURE_UNDO_STALE }); return }
+      patchItem(item.id, { thumb: was, thumbCount: was ? 1 : 0 })
+    } })
+  }
   const notesCtx = useMemo(() => ({ places: notePlaces ?? {}, tradeNotesRaw: seed.tradeNotesRaw ?? {}, save: (item: QuoteItem, patch: ItemPatch, how: 'save' | 'clear') => saveRef.current(item, patch, how) }), [notePlaces, seed.tradeNotesRaw])
 
   /* ── structural edits: settle the queue, write, then reload the lines as stored ── */
@@ -1310,6 +1337,8 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
       /* (S44T — call C1) a top section's work priced after the contract: out of the total and the split, gathered at the end of the table */
       case 'pricedAfter': { const on = !item.pricedAfter; void structural(on ? 'price the section after the contract' : 'price the section with the contract', async () => { const r = await setSectionPricedAfter(item.id, on); if ('error' in r) throw new Error(r.error); onSaved(r.updatedAt, r.amountMinor) }, on ? `${item.name} is priced after the contract — out of the total, printed after the items` : `${item.name} is priced with the contract again`).then((r) => { if (r.ok) attention([item.id]) }); break }
       case 'description': break   /* the row opens its own dialog (item-row.tsx) */
+      case 'picture': setImageFor(item); break   /* (Urban Home's sheet 2026-11-21 — UHD-154) the line photo's own picker, for the section */
+      case 'removePicture': setSectionPicture(item, null); break
       case 'comment': onOpenComments?.(item.id); break   /* (REG-627) */
       case 'duplicate': void structural('duplicate the item', () => duplicateQuoteItem(item.id), 'Item duplicated').then((r) => { if (r.ok) attention([r.value.id]) }); break
       case 'copyName': void copyText(item.name).then(() => snackbar({ message: 'Name copied' }), () => fail('copy the name')); break
@@ -2317,6 +2346,7 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
     <SelectedContext.Provider value={selected}>   {/* (S44I, B8) the row menu's Section with n items reads the ticked rows */}
     <WritingBookContext.Provider value={priceBook}>   {/* (pending modules S29) the Description dialog's writing help reads My Items' words */}
     <SectionNotesContext.Provider value={notesCtx}>   {/* (SN — Yash's INV-115) where each section's note prints, the trades' notes, the note's save */}
+    <SectionPicturesContext.Provider value={picturePlaces ?? NO_PICTURE_PLACES}>   {/* (UHD-154) where each section's picture prints */}
     <TradeBucketContext.Provider value={bucketCtx}>   {/* (RBI1 — Yash's bucket kebab) a trade's ⋮ and a line's lump sum row */}
     <LineSourceContext.Provider value={lineSourceCtx}>   {/* (RBI2 — Yash's INV-112 · INV-119) the drawer's Price book block, the rows' source words */}
     <TierContext.Provider value={tierFacts}>   {/* (Cut 8 — Yash's INV-111) a line's volume tier: its mark, its sheet's words, Use the tier price */}
@@ -2417,10 +2447,10 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
       {/* (pending modules S04 — card held:quotes, "a photo upload still stamps a canned thumbnail (REG-415)") a picked picture goes up with its bytes to the
           lead's Files (the Files tab's own upload, as the quote's Files section does) and is ticked in the modal; Add puts it on the line */}
       <AttachFilesModal open={!!imageFor} mode="image" chrome="quote" files={seed.files} attached={[]} onClose={() => setImageFor(null)}
-                        onAttach={(fileIds) => { const f = [...uploadedPictures.current, ...seed.files].find((x) => x.id === fileIds[0]); if (imageFor && f) patchItem(imageFor.id, { thumb: f.thumb ?? null, thumbCount: f.thumb ? 1 : 0, icon: null }); setImageFor(null) }}
+                        onAttach={(fileIds) => { const f = [...uploadedPictures.current, ...seed.files].find((x) => x.id === fileIds[0]); if (imageFor && f) { if (imageFor.kind === 'group') setSectionPicture(imageFor, f.thumb ?? null); else patchItem(imageFor.id, { thumb: f.thumb ?? null, thumbCount: f.thumb ? 1 : 0, icon: null }) } setImageFor(null) }}   /* (UHD-154) a section's picture says where it prints, with Undo */
                         onUploadPicked={(file) => {
                           if (!file || !seed.leadId) return Promise.resolve({ error: 'This picture didn’t read — pick it again' })
-                          if (!file.type.startsWith('image/')) return Promise.resolve({ error: 'Choose a picture — a line shows a photo' })
+                          if (!file.type.startsWith('image/')) return Promise.resolve({ error: imageFor?.kind === 'group' ? NOT_A_PICTURE : 'Choose a picture — a line shows a photo' })
                           return uploadPicked(seed.leadId, file).then((r) => { if (r && !('error' in r)) uploadedPictures.current = [r, ...uploadedPictures.current]; else fail(`upload ${file.name}`, r && 'error' in r ? r.error : undefined); return r }, (e: unknown) => { fail(`upload ${file.name}`); throw e })
                         }} />
       <PasteItemsDialog open={!!pasting} text={pasting?.text ?? ''} anchor={pasteAnchor ? { id: pasteAnchor.id, name: pasteAnchor.name } : null} onClose={() => setPasting(null)} onAdd={addPasted} costs={costs}
@@ -2447,6 +2477,7 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
     </TierContext.Provider>
     </LineSourceContext.Provider>
     </TradeBucketContext.Provider>
+    </SectionPicturesContext.Provider>
     </SectionNotesContext.Provider>
     </WritingBookContext.Provider>
     </SelectedContext.Provider>

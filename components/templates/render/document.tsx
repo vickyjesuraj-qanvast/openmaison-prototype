@@ -33,7 +33,9 @@ export type DocumentProps = {
 }
 
 /** `contFor` (UAT round 2026-11-01 — row 540): the section whose heading this page reprints at its top — its table and its group key. */
-type PagePlan = { cover: boolean; slices: number[]; fillers: number; fillTable: string | null; pageTotalMinor: number; pageTotalTable: string | null; headFor: string | null; contFor?: { table: string; group: string } | null }
+type PagePlan = { cover: boolean; slices: number[]; fillers: number; fillTable: string | null; pageTotalMinor: number; pageTotalTable: string | null; headFor: string | null; contFor?: { table: string; group: string } | null
+  /** (Urban Home's sheet 2026-11-21 — UHD-154) room left after a slice (by its index) so the row after a section picture's rows starts below it */
+  gaps?: Record<number, number> }
 
 const NO_SPLIT: ReadonlySet<string> = new Set()
 const hash = (s: string) => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36) }
@@ -50,8 +52,36 @@ function plan(slices: Slice[], heights: Record<string, number>, tables: Record<s
   const h = (k: string) => heights[k] ?? 0
   const avail = () => opts.bodyH(bodyIndex)
   const reserve = () => { const t = cur.slices.map((i) => slices[i]!.tableId).find((x) => x && tables[x]?.pageTotals); return t ? h(`pagetotal:${t}`) : 0 }
-  const newPage = () => { pages.push(cur); bodyIndex += 1; cur = { cover: false, slices: [], fillers: 0, fillTable: null, pageTotalMinor: 0, pageTotalTable: null, headFor: null }; used = 0 }
-  const groupHeight = (from: number) => { const g = slices[from]!.groupKey; let sum = 0; for (let j = from; j < slices.length && slices[j]!.groupKey === g; j++) sum += h(slices[j]!.key); return sum }
+  /* (UHD-154) A section's picture hangs down beside its section's rows from the row that holds it (`pictureH`): while its rows (`picRun`) last the
+     page counts them as always; when they end before the picture does, the room it still takes is left after the last of them — so the sum row,
+     the next section or the page's total starts below it. A page that ends inside the run ends the picture there (it was placed only where it
+     fits whole). Without a picture nothing here runs. */
+  let run: { id: string; left: number } | null = null
+  const closeRun = () => {
+    if (run && run.left > 0 && cur.slices.length) {
+      const last = cur.slices[cur.slices.length - 1]!
+      const gap = Math.min(run.left, Math.max(0, avail() - reserve() - used))
+      if (gap > 0) {
+        cur.gaps = { ...cur.gaps, [last]: (cur.gaps?.[last] ?? 0) + gap }; used += gap
+        if (cur.fillTable) { const fh = h(`filler:${cur.fillTable}`); cur.fillers = fh > 0 ? Math.max(0, Math.floor((avail() - reserve() - used) / fh)) : 0 }
+      }
+    }
+    run = null
+  }
+  const newPage = () => { closeRun(); pages.push(cur); bodyIndex += 1; cur = { cover: false, slices: [], fillers: 0, fillTable: null, pageTotalMinor: 0, pageTotalTable: null, headFor: null }; used = 0 }
+  /* a slice's height as the page must find room for it: (UHD-154) a picture's row takes the picture's height when that is taller */
+  const tall = (j: number) => Math.max(h(slices[j]!.key), slices[j]!.pictureH ?? 0)
+  const groupHeight = (from: number) => {
+    const g = slices[from]!.groupKey
+    let sum = 0, left = 0, runId: string | null = null
+    for (let j = from; j < slices.length && slices[j]!.groupKey === g; j++) {
+      const x = slices[j]!, hx = h(x.key)
+      if (runId && x.picRun !== runId) { sum += Math.max(0, left); runId = null; left = 0 }   // (UHD-154) the rows after a picture start below it
+      sum += hx
+      if (x.pictureH) { runId = x.picRun ?? x.key; left = x.pictureH - hx } else if (runId) left -= hx
+    }
+    return sum + (runId ? Math.max(0, left) : 0)
+  }
   /* (UAT round 2026-11-01 — row 540) A section already begun on an earlier page reprints its heading at the top of the next one — never a page
      that opens on lines with no heading over them. `begun` = the sections a page has started, by table and group. */
   const begun = new Set<string>()
@@ -60,22 +90,27 @@ function plan(slices: Slice[], heights: Record<string, number>, tables: Record<s
   for (let i = 0; i < slices.length; i++) {
     const s = slices[i]!
     const sh = h(s.key)
+    if (run && s.picRun !== run.id) closeRun()   // (UHD-154) this row isn't beside the picture: it starts below it
     if (s.breakBefore && cur.slices.length) newPage()
     const headExtra = s.tableId && !s.isHead && cur.slices.length === 0 ? h(`head:${s.tableId}`) + contH(contOf(s)) : 0
     const tableReserve = s.tableId && tables[s.tableId]?.pageTotals ? h(`pagetotal:${s.tableId}`) : reserve()
     const fits = (extra: number) => used + headExtra + extra <= avail() - tableReserve
     if (s.groupStart && s.tableId && tables[s.tableId]?.keepGroups && cur.slices.length) { const gh = groupHeight(i); if (!fits(gh) && gh <= avail() - tableReserve) newPage() }
     if (!fits(sh) && cur.slices.length) newPage()
-    if (s.keepWithNext && i + 1 < slices.length && cur.slices.length && !fits(sh + h(slices[i + 1]!.key))) newPage()
+    if (s.pictureH && cur.slices.length && !fits(Math.max(sh, s.pictureH)) && s.pictureH <= avail() - tableReserve) newPage()   // (UHD-154) the picture whole on its page
+    if (s.keepWithNext && i + 1 < slices.length && cur.slices.length && !fits(sh + tall(i + 1))) newPage()
     if (cur.slices.length === 0 && s.tableId && !s.isHead) { cur.headFor = s.tableId; cur.contFor = contOf(s) }
     cur.slices.push(i)
     used += sh + (cur.slices.length === 1 && s.tableId && !s.isHead ? h(`head:${s.tableId}`) + contH(cur.contFor ?? null) : 0)
     if (s.tableId && s.groupKey) begun.add(`${s.tableId}|${s.groupKey}`)
+    if (s.pictureH) run = { id: s.picRun ?? s.key, left: s.pictureH - sh }   // (UHD-154) the picture's height still to come below this row
+    else if (run) run.left -= sh
     if (s.amountMinor) cur.pageTotalMinor += s.amountMinor
     if (s.tableId && tables[s.tableId]?.pageTotals) cur.pageTotalTable = s.tableId
     if (s.tableId && tables[s.tableId]?.fillPage) { cur.fillTable = s.tableId; const fh = h(`filler:${s.tableId}`); cur.fillers = fh > 0 ? Math.max(0, Math.floor((avail() - tableReserve - used) / fh)) : 0 }
     else { cur.fillTable = null; cur.fillers = 0 }
   }
+  closeRun()
   if (cur.slices.length || pages.length === 0) pages.push(cur)
   return pages
 }
@@ -175,7 +210,11 @@ export function TemplateDocument({ design, brand: studioBrand, data, view, zoom 
     const add = (blockId: string, node: ReactNode) => { const last = out[out.length - 1]; if (last && last.blockId === blockId) last.nodes.push(node); else out.push({ blockId, nodes: [node] }) }
     if (p.headFor && built.tables[p.headFor]) add(p.headFor, <div key="head" className={styles.slice}>{built.tables[p.headFor]!.head}</div>)
     if (p.contFor) { const c = built.tables[p.contFor.table]?.cont?.[p.contFor.group]; if (c !== undefined) add(p.contFor.table, <div key="cont" className={styles.slice} data-cont>{c}</div>) }   // (UAT row 540)
-    for (const si of p.slices) { const s = built.slices[si]!; add(s.blockId, sliceEl(s, pc)) }
+    for (const si of p.slices) {
+      const s = built.slices[si]!; add(s.blockId, sliceEl(s, pc))
+      const gap = p.gaps?.[si]
+      if (gap) add(s.blockId, <div key={`${s.key}:gap`} className={styles.slice} style={{ height: gap }} data-picture-gap aria-hidden />)   // (UHD-154) the room a section's picture still takes
+    }
     if (p.fillTable && p.fillers > 0) for (let k = 0; k < p.fillers; k++) add(p.fillTable, <div key={`f${k}`} className={styles.slice} aria-hidden>{built.tables[p.fillTable]!.filler}</div>)
     if (p.pageTotalTable && built.tables[p.pageTotalTable]?.pageTotals) add(p.pageTotalTable, <div key="pt" className={styles.slice}>{built.tables[p.pageTotalTable]!.pageTotal(pc)}</div>)
     return out.map((g, i) => {

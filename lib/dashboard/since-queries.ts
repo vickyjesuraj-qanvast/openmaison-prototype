@@ -62,10 +62,13 @@ export async function fetchSince(ctx: DashCtx): Promise<SinceData | null> {
       const words: SinceChip['words'] = rows.length === 1
         ? [{ t: 'New lead ' }, { t: newest.name, bold: true }, ...(newest.source ? [{ t: ` · ${newest.source}` }] : [])]
         : [{ t: `${rows.length} new leads`, bold: true }, ...(topN === rows.length ? [{ t: ` · all from ${topSource}` }] : topN >= 2 ? [{ t: ` · ${topN} from ${topSource}` }] : [])]
+      /* (the calm Leads follow-ups 2026-11-21) on All leads — the listing now opens on Open leads, and these are every lead added since (one fact, one
+         number); (the bug-hunt 2026-11-21, R2-3) under Just me, this member's own — the count's own rule, the listing's Members filter */
+      const listing = `/leads?scope=all&date=custom&start=${encodeURIComponent(inputDate(from))}${mine ? `&member=${encodeURIComponent(viewer.id)}` : ''}`
       chips.push({
         key: `leads:${newest.id}`, kind: 'leads', icon: 'person_add', words, aria: '', at: newest.createdAt.getTime(), fresh: unseen > 0, count: rows.length,
-        href: rows.length === 1 ? items[0]!.href : `/leads?date=custom&start=${encodeURIComponent(inputDate(from))}`,
-        ...(rows.length > 1 ? { items: items.slice(0, SINCE_LIST), all: { label: `Open the ${rows.length} in Leads`, href: `/leads?date=custom&start=${encodeURIComponent(inputDate(from))}` } } : {}),
+        href: rows.length === 1 ? items[0]!.href : listing,
+        ...(rows.length > 1 ? { items: items.slice(0, SINCE_LIST), all: { label: `Open the ${rows.length} in Leads`, href: listing } } : {}),
       })
       fresh += rows.length
     }

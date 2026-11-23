@@ -53,13 +53,13 @@ export function Sel<T extends string>({ label, value, options, onChange, wide = 
   )
 }
 
-export function Num({ label, value, onChange, min = 0, max = 400, unit, wide, step = 1 }: { label: string; value: number; onChange: (v: number) => void; min?: number; max?: number; unit?: string; wide?: boolean; step?: number }) {
+export function Num({ label, value, onChange, min = 0, max = 400, unit, wide, step = 1, helper }: { label: string; value: number; onChange: (v: number) => void; min?: number; max?: number; unit?: string; wide?: boolean; step?: number; /** (round 6 2026-11-22) a line under the box saying what the number does — the house field's helper, as Sel's */ helper?: string }) {
   const [text, setText] = useState<string | null>(null)
   const shown = text ?? String(Math.round(value * 100) / 100)
   const commit = (raw: string) => { const n = Number(raw); setText(null); if (raw.trim() !== '' && Number.isFinite(n)) onChange(Math.min(max, Math.max(min, Math.round(n / step) * step))) }
   return (
     <Field wide={wide}>
-      <TextField label={unit ? `${label} (${unit})` : label} value={shown} numeric="amount" maxLength={7}
+      <TextField label={unit ? `${label} (${unit})` : label} value={shown} numeric="amount" maxLength={7} helper={helper}
                  onChange={(v) => { setText(v); const n = Number(v); if (v.trim() !== '' && Number.isFinite(n) && n >= min && n <= max) onChange(Math.round(n / step) * step) }}
                  onBlur={() => commit(shown)} onKeyDown={(e) => { if (e.key === 'Enter') commit(shown) }} />
     </Field>

@@ -25,6 +25,7 @@ import { duplicateProject, readDuplicateProject, undoDuplicateProject, type Dupl
 import { Chips } from '@/components/om/chips'
 import { PhoneField } from '@/components/leads/lead-form'   // (REG-456 · REG-927) the house phone box
 import { withFrom } from '@/lib/nav'
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos
 import { SourcePicker, sourceOf, type SourceState } from './schedule/source-picker'
 import { StartPreview, aiContextOf, preselectWords, previewWords, startSourceOf } from './schedule/start-schedule'
 import styles from './project-dialogs.module.css'
@@ -469,7 +470,7 @@ export function DuplicateProjectDialog({ open, projectId, onClose }: { open: boo
               ) : null}
             </section>
           ) : null}
-          <p className={m.line}>It starts Setting up, with the same project type, rooms, members and payment split. Its tasks, files, updates and the money recorded stay with {data.number}.</p>
+          <p className={m.line}>{`It starts Setting up, with the same project type, rooms, members and payment split. Its ${wordsFor('todo').many}, files, updates and the money recorded stay with ${data.number}.`}</p>   {/* (the to-do consistency round 2026-11-20 — #16) the studio's word for its to-dos (Call it…) */}
         </div>
       )}
     </Dialog>

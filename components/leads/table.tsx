@@ -1,5 +1,6 @@
 'use client'
 
+import { parked } from '@/components/leads/lead-card-words'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
 import { PortalMenu } from '@/components/om/portal-menu'
@@ -11,7 +12,8 @@ import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
 import { Tooltip } from '@/components/om/tooltip'
 import { Avatar } from '@/components/om/avatar'
-import { displayDate, displayDateLong, displayDateTimeDot, displayDue, displayTime, dueDistance, isOverdue, money, phoneLocal } from '@/lib/format'
+import { displayDate, displayDateLong, displayDue, displayTime, dueDistance, isOverdue, money, phoneLocal } from '@/lib/format'
+import { dueChip, pastDay, pastWhen } from '@/components/leads/tasks/task-card-words'   // (the calm Leads listing 2026-11-21, L7) the dates as people say them
 import type { LeadRow } from '@/lib/leads/queries'
 import { BLANK, daysInStage, stageAge, stageSinceText } from '@/lib/leads/row-text'
 import { canReturnLead, projectHoldsDelete } from '@/lib/leads/stage-policy'
@@ -71,10 +73,15 @@ export const TABLET_COLUMNS: ColumnConfig[] = [
 /* (the simplify pass 2026-11-02 — REG-4580) Last contact 200 → 192: the desk's six (1197) and the actions band (116) are 1313 — inside the 1314 the
    table has at 1440 with the rail folded, so nothing scrolls sideways. 152 inside still holds the widest day and time whole ("30 May ’30・10:40 AM"
    is 151); the channel · outcome line under it cuts with its ellipsis as before ("WhatsApp · Callback requ…" was cut at 160 already). */
+/* (the calm Leads listing 2026-11-21, L7) Last contact 192 → 200, To-dos 321 → 313: the day and time now read as people say them, and this year's widest
+   ("Wed 30 May · 10:45 AM", 157.4 at 14px) needs 158 inside — 152 cut "Mon 28 Sep · 10:45 AM" (154). The eight come from To-dos, whose box rests
+   borderless now (table.module.css .taskBox, its floor 281 → 273), so the six still end inside 1313 and nothing scrolls sideways at 1440. A moment
+   from another year ("Wed 30 May ’26 · 10:45 AM", 182) still cuts at 1440; its full words come up on hover (the house Tooltip's `whenCut`).
+   (the calm Leads follow-ups 2026-11-21, lane L's question 4) …it drops its weekday now ("30 May ’26 · 10:45 AM", `pastWhen`), so it stands whole. */
 const WIDTHS: Record<ColumnKey, number> = {
-  name: 240, stage: 146, inStage: 180, tasks: 321, assignees: 160,
-  source: 132, budget: 138, propertyType: 158, created: 115, address: 240, lastContact: 192, district: 120, nextFollowUp: 240,   /* (Dane UAT 5.13) the widest "Wed, 28 May ’26 · 10:00 PM" uncut — was 200 */
-}
+  name: 240, stage: 146, inStage: 180, tasks: 313, assignees: 160,
+  source: 132, budget: 138, propertyType: 158, created: 124, address: 240, lastContact: 200, district: 120, nextFollowUp: 240,   /* (Dane UAT 5.13) the widest "Wed, 28 May ’26 · 10:00 PM" uncut — was 200 */
+}   /* (the calm Leads follow-ups 2026-11-21) Created 115 → 124: its widest day at a desk, "Wed 30 May" (83.3), stands whole — "30 May ’26" took 70 */
 /* (REG-468, sort audit 2026-09-16: "Remove the 17") A glyph only where ordering answers a question: names, stage, budget, dates.
    Members (several per cell), Source and Property Type (categories the filter serves) lost theirs. */
 const SORTABLE: Record<ColumnKey, boolean> = {
@@ -88,6 +95,8 @@ export type LeadSort = Sort
 /** (parity P-18) Does this head sort? — what the address's `col` is read against. */
 export const isSortableColumn = (k: string): k is ColumnKey => Object.prototype.hasOwnProperty.call(SORTABLE, k) && SORTABLE[k as ColumnKey]
 const EMPTY_SELECTION = new Set<string>()
+/** (the calm Leads listing 2026-11-21, L6) A finger has no hover: under one the person-plus keeps its purple at rest, as before (the To-dos list's rule). */
+const NO_HOVER = '(hover: none)'
 
 /** Fluid columns (user request 2026-08-27): mock width is the floor; spare container width is shared pro rata — unless the
     user dragged the column (REG-427), which fixes it at that width. */
@@ -107,9 +116,12 @@ const ACTIONS_BAND = 116
 /*  (the simplify pass's regression 2026-11-03 — REG-4586, a bug fix) Last contact 162 → 168, Next follow-up 178 → 172: the widest day and time a
  *  contact can show ("30 May ’26・10:40 AM", 151 at 14px) had 147 inside and a demo day with "20 Aug ’26・10:45 AM" (149) cut it — the K-12 rule
  *  above says it reads whole. The six come from Next follow-up, the column that takes the rest; the five still end beside the band. */
+/*  (the calm lists 2026-11-21 — F1's question 6) Last contact 168 → 174, Lead name 173 → 167: the tablet says a contact as the desk does now ("Wed 30 May ·
+ *  10:45 AM", 157.4 at 14, needs 158 inside), and the six come from Lead name, whose widest line — "Till 30 May ’26" (97.5) from 40 in — keeps 21 to
+ *  spare since Cut 8 dropped the hold line's weekday on a tablet. The five still end beside the band at 1024 held sideways. */
 const TABLET_WIDTHS: Record<ColumnKey, number> = {
-  name: 173, stage: 114, inStage: 150, tasks: 260, assignees: 136,
-  source: 120, budget: 120, propertyType: 140, created: 108, address: 200, lastContact: 168, district: 112, nextFollowUp: 172,
+  name: 167, stage: 114, inStage: 150, tasks: 260, assignees: 136,
+  source: 120, budget: 120, propertyType: 140, created: 108, address: 200, lastContact: 174, district: 112, nextFollowUp: 172,
 }
 const colStyle = (key: ColumnKey, dragged: number | undefined, widths: Record<ColumnKey, number> = WIDTHS) => (dragged ? { flex: `0 0 ${dragged}px` } : { flex: `${widths[key]} 0 ${widths[key]}px` })
 
@@ -166,6 +178,7 @@ function sortValue(row: LeadRow, key: ColumnKey): string | number {
 export function LeadsTable({
   openStageId = null,
   openTaskId = null,
+  openAssignId = null,
   rows,
   columns,
   unseenIds,
@@ -198,6 +211,8 @@ export function LeadsTable({
   openStageId?: string | null
   /** (the simplify pass 2026-11-02 — REG-4581) Row whose tasks popover is open: its "+ Add task" stays in sight while the popover hangs from it. */
   openTaskId?: string | null
+  /** (the calm Leads listing 2026-11-21, L6) Row whose Assign card is open: its person-plus stays in sight while the card hangs from it. */
+  openAssignId?: string | null
   rows: LeadRow[]
   columns: ColumnConfig[]
   /** A head dragged to a new place (REG-462): the visible keys in their new order. */
@@ -259,6 +274,7 @@ export function LeadsTable({
      table total") With a mouse the row ends on a band as wide as the hover pair needs (Edit + kebab, 16 in, 12 clear of the data), so
      at rest and scrolled to the end the pair floats over that band, never over the last column's value; nothing moves on hover. */
   const band = useMediaQuery(TOUCH_TABLET) ? 134 : ACTIONS_BAND   /* (the restore 2026-10-31 — R-30) a finger's frozen Edit + ⋮ again, 134 */
+  const touch = useMediaQuery(NO_HOVER)   /* (the calm Leads listing 2026-11-21, L6) the person-plus's ink: grey with a mouse, purple under a finger */
   // Pinned columns stack from the left; only the LAST one carries the 2px divider + shadow (user rule 2026-08-27).
   const pinOffset: Partial<Record<ColumnKey, number>> = {}
   let pinAcc = 0
@@ -395,29 +411,40 @@ export function LeadsTable({
         )
       case 'tasks': {
         const first = row.tasks[0]
-        const overdue = row.tasks.some((t) => isOverdue(t.dueAt, now))
+        const overdue = !parked(row) && row.tasks.some((t) => isOverdue(t.dueAt, now))   // (REG-5740) a parked lead's follow-ups wait — no "· late", as the phone card (A-28)
         const extra = row.tasks.length - 1
         return (
           <div key={col.key} {...cellProps(col, styles.cell)}>
             {first ? (
-              <button type="button" className={styles.taskBox} onClick={(e) => onTaskClick(row, e.currentTarget)}>
+              /* (the calm Leads listing 2026-11-21, L4) With a mouse the box (the mock's) draws no border or fill at rest — the title reads as a line —
+                 and shows on the row under the pointer, the row holding focus and while its popover is open (table.module.css .taskBox). The red
+                 "Overdue" tag became the To-dos list's word, "· late" in red words right after the title (the to-do consistency round's K1); the
+                 grey "+n" stays at the box's end. */
+              <button type="button" className={styles.taskBox} data-open={row.id === openTaskId || undefined} onClick={(e) => onTaskClick(row, e.currentTarget)}>
                 <span className={styles.taskText}>{hit(first.title)}</span>
-                {overdue ? <Tag color="red" appearance="outlined">Overdue</Tag> : null}
-                {extra > 0 ? <Tag appearance="outlined">{`+${extra}`}</Tag> : null}
+                {overdue ? <span className={styles.late} data-testid="lead-task-late">· late</span> : null}
+                {extra > 0 ? <span className={styles.taskMore}><Tag appearance="outlined">{`+${extra}`}</Tag></span> : null}
               </button>
             ) : (
               /* No mocked affordance for a task-less lead — a visible link in the
                  Assign-link pattern opens the same popover (REG-44 → REG-90). (the restore 2026-10-31 — R-31) at rest again, as before the calm
                  build's "No task" — (the simplify pass 2026-11-02 — REG-4581, partly reverses R-31 at a desk) with a mouse it shows on the row
                  under the pointer, the row holding focus and while its popover is open; out of sight at rest (opacity only: still in the page,
-                 still pressed by Tab and read by a screen reader). A finger keeps it on every row (table.module.css .addTask). */
-              <button type="button" className={`${styles.assignLink} ${styles.addTask}`}
-                      aria-label={`Add ${wordsFor('todo').a} for ${row.name}`}
-                      aria-haspopup="dialog" aria-expanded={row.id === openTaskId} data-open={row.id === openTaskId || undefined}
-                      onClick={(e) => onTaskClick(row, e.currentTarget)}>
-                <Icon name="add" size={20} />
-                {`Add ${wordsFor('todo').a}`}
-              </button>
+                 still pressed by Tab and read by a screen reader). A finger keeps it on every row (table.module.css .addTask).
+                 (the calm Leads listing 2026-11-21, L5 — partly reverses REG-5478 at a desk) with a mouse the cell rests on the listing's blank
+                 ("—", as Budget's) and "+ Add a to-do" takes its place on the row under the pointer, the row holding focus (a Tab onto it shows it)
+                 and while its popover is open — so the cell never reads empty (his REG-5478 rule) and the same purple link no longer runs down the
+                 list. The two share one place (table.module.css .addSlot), so nothing moves; a finger keeps the button on every row. */
+              <span className={styles.addSlot}>
+                <span className={styles.restBlank} aria-hidden data-testid="lead-task-blank">{BLANK}</span>
+                <button type="button" className={`${styles.assignLink} ${styles.addTask}`}
+                        aria-label={`Add ${wordsFor('todo').a} for ${row.name}`}
+                        aria-haspopup="dialog" aria-expanded={row.id === openTaskId} data-open={row.id === openTaskId || undefined}
+                        onClick={(e) => onTaskClick(row, e.currentTarget)}>
+                  <Icon name="add" size={20} />
+                  {`Add ${wordsFor('todo').a}`}
+                </button>
+              </span>
             )}
           </div>
         )
@@ -426,11 +453,15 @@ export function LeadsTable({
         return (
           <div key={col.key} {...cellProps(col, styles.cell)} data-kb="assign">
             {/* (the calm UI build 2026-10-27 — audit 2-06) One look for "assign": the grey person-plus, at rest on a lead with no member (its
-                only content) — (the restore 2026-10-31 — R-32) and at rest beside a lead's avatars, as before */}
+                only content) — (the restore 2026-10-31 — R-32) and at rest beside a lead's avatars, as before.
+                (the calm Leads listing 2026-11-21, L6) With a mouse the person-plus is the To-dos list's grey box (the house IconButton's own
+                secondary look — purple is the page's one action); beside a lead's avatars it shows on the row under the pointer, the row holding
+                focus and while the Assign card is open; on a lead with no member it rests in sight — nobody owns it, that is the lead's state.
+                Under a finger both keep their purple and stay at rest, as before. */}
             {row.assignees.length === 0 ? (
               <Tooltip label="Assign members">
-                <IconButton icon="person_add" variant="primary" label={`Assign members to ${row.name}`} size={24}
-                            onClick={(e) => onAssignClick(row, e.currentTarget)} />
+                <IconButton icon="person_add" variant={touch ? 'primary' : 'secondary'} label={`Assign members to ${row.name}`} size={24}
+                            onClick={(e) => onAssignClick(row, e.currentTarget)} data-testid="lead-row-assign" />
               </Tooltip>
             ) : (
               <span className={styles.memberStack}>
@@ -440,8 +471,8 @@ export function LeadsTable({
                 {row.assignees.length > 2 ? <span className={styles.plusBox}>+{row.assignees.length - 2}</span> : null}
                 <Tooltip label="Assign members">
                   <IconButton
-                    icon="person_add" variant="primary" label={`Assign members to ${row.name}`}
-                    size={24}
+                    icon="person_add" variant={touch ? 'primary' : 'secondary'} label={`Assign members to ${row.name}`}
+                    size={24} className={styles.addMember} data-testid="lead-row-assign-more"
                     onClick={(e) => onAssignClick(row, e.currentTarget)}
                   />
                 </Tooltip>
@@ -458,7 +489,12 @@ export function LeadsTable({
         return <div key={col.key} {...cellProps(col, styles.cell)}><span className={styles.plain}>{hit(row.propertyType)}</span></div>
       case 'created':
         // The DISPLAYED date, through the column's own formatter — exactly the string search matches (REG-274).
-        return <div key={col.key} {...cellProps(col, styles.cell)}><span className={styles.plain}>{hit(displayDate(row.createdAt))}</span></div>
+        /* (the calm Leads follow-ups 2026-11-21, lane L's question 3) at a desk as the other dates read — "Mon 16 Nov", the year only when it isn't
+           this one, then without its weekday ("30 Dec ’25", `pastDay`); the listing's search matches these words and still the old "16 Nov ’26" (workspace.tsx). A touch
+           tablet keeps its form, as its Last contact does. */
+        /* (the calm lists 2026-11-21 — F1's question 6, Vicky: "go with your recommendations and build them") …and on a touch tablet too: one way to
+           say a day at every width that draws the table */
+        return <div key={col.key} {...cellProps(col, styles.cell)}><span className={styles.plain} data-testid="lead-created-when">{hit(pastDay(row.createdAt, now))}</span></div>
       case 'address':
         return <div key={col.key} {...cellProps(col, styles.cell)}><span className={styles.plain}>{row.propertyAddress ? hit(row.propertyAddress) : BLANK}</span></div>
       case 'district':   /* (REG-607) */
@@ -466,12 +502,24 @@ export function LeadsTable({
       case 'nextFollowUp': {   /* (REG-608) the earliest dated open task — (Dane UAT 4.22) its WHEN: the day and time, then how far off; the Tasks column already names it */
         const t = nextDue(row)
         const late = !!t?.dueAt && isOverdue(t.dueAt, now)
+        /* (the calm Leads listing 2026-11-21, L7) At a desk the day in the To-dos list's words (`dueChip`: "Today · 10:00 AM", "Tomorrow · 5:00 PM",
+           "Wed 25 Nov · 5:00 PM", "Sun 15 Nov · 10:00 AM · late"), the full day and year one hover away; how far off stays under it — except where
+           the first line already says it (Today · Tomorrow). A touch tablet keeps its own short day (`tabletWhen`) and both lines. */
+        const chip = t?.dueAt && !touchTablet ? dueChip(t.dueAt, false, now) : null
+        const distance = t?.dueAt ? dueDistance(t.dueAt, now) : ''
+        const saysIt = !!chip && (distance === 'today' || distance === 'tomorrow')
         return (
           <div key={col.key} {...cellProps(col, styles.cell)}>
             {t?.dueAt ? (
               <span className={styles.twoLine}>
-                <span className={styles.plain} style={late ? { color: 'var(--om-color-tertiary-red-default)' } : undefined}>{hit(touchTablet ? tabletWhen(t.dueAt, now) : displayDue(t.dueAt))}</span>
-                <span className={styles.sub} style={late ? { color: 'var(--om-color-tertiary-red-default)' } : undefined}>{dueDistance(t.dueAt, now)}</span>
+                {chip ? (
+                  <Tooltip label={displayDue(t.dueAt)}>
+                    <span className={styles.plain} style={late ? { color: 'var(--om-color-tertiary-red-default)' } : undefined} data-testid="lead-next-when">{hit(chip.text)}</span>
+                  </Tooltip>
+                ) : (
+                  <span className={styles.plain} style={late ? { color: 'var(--om-color-tertiary-red-default)' } : undefined}>{hit(touchTablet ? tabletWhen(t.dueAt, now) : displayDue(t.dueAt))}</span>
+                )}
+                {saysIt ? null : <span className={styles.sub} style={late ? { color: 'var(--om-color-tertiary-red-default)' } : undefined}>{distance}</span>}
               </span>
             ) : <span className={styles.plain}>{BLANK}</span>}
           </div>
@@ -491,7 +539,12 @@ export function LeadsTable({
           <div key={col.key} {...cellProps(col, styles.cell)}>
             {row.lastContact ? (
               <span className={styles.twoLine}>
-                <span className={styles.plain}>{hit(displayDateTimeDot(row.lastContact.at))}</span>
+                {/* (the calm Leads listing 2026-11-21, L7) at a desk as people say it — "Today · 11:30 AM", "Yesterday · 4:15 PM", "Mon 16 Nov · 11:30 AM",
+                    the year only when it isn't this one (`pastWhen`). (the calm lists 2026-11-21 — F1's question 6) a touch tablet says it the same
+                    way now (it kept "16 Nov ’26・11:30 AM"); its column holds the widest whole (TABLET_WIDTHS) */}
+                <Tooltip label={pastWhen(row.lastContact.at, now)} whenCut>
+                  <span className={styles.plain} data-testid="lead-last-when">{hit(pastWhen(row.lastContact.at, now))}</span>
+                </Tooltip>
                 <span className={styles.sub}>{[channelLabel(row.lastContact.channel), row.lastContact.outcome].filter(Boolean).join(' · ') || BLANK}</span>
               </span>
             ) : <span className={styles.muted}>No contact yet</span>}
@@ -525,7 +578,7 @@ export function LeadsTable({
                 {SORTABLE[col.key] ? (
                   <button type="button" className={styles.hSort} data-sorted={sort?.key === col.key || undefined} onClick={() => cycle(col.key)}>
                     <span className={styles.hLabel}>{col.label}</span>
-                    <Icon name={sortIcon(col.key)} size={16} />
+                    <Icon name={sortIcon(col.key)} size={16} className={styles.sortGlyph} />
                   </button>
                 ) : (
                   <span className={styles.hLabel}>{col.label}</span>
@@ -542,6 +595,9 @@ export function LeadsTable({
               data-kb-row data-kb-id={row.id} data-kb-href={`/leads/${row.id}`}
               data-highlight={unseenIds?.has(row.id) || undefined}
               data-selected={selected.has(row.id) || undefined}
+              /* (the calm Leads listing 2026-11-21) one of the row's pickers or its menu is open — the stage menu, the to-do popover, the Assign card,
+                 the ⋮ — so its tools stay in sight while the pointer is away in that picker (table.module.css, the To-dos list's `data-picking`) */
+              data-picking={row.id === openStageId || row.id === openTaskId || row.id === openAssignId || menuRow === row.id || undefined}
               onPointerDownCapture={unseenIds?.has(row.id) ? () => onRowSeen?.(row) : undefined}
             >
               {visible.map((col) => (

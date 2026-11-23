@@ -10,6 +10,7 @@ import { projects } from '@/lib/db/schema'
 import { moneySummaryOf } from '@/lib/projects/money-queries'
 import { isApprovedVariation } from '@/lib/projects/money'
 import { fetchQuoteRules } from '@/lib/settings/queries'
+import { fileSharePath } from '@/lib/leads/file-share'   // (the bug-hunt 2026-11-21, R3-5 · FX3's question 3)
 
 /** A quote status the confirmation link answers to: the studio has sent it (or approved it for the client). */
 export const CONFIRMABLE = ['Approved', 'Sent to Client'] as const
@@ -23,7 +24,8 @@ export type ConfirmExtras = {
   /** (S44Q — row 357) Settings › Quotes & pricing: the client may tick them (on, as always) — off, the page lists them read-only and the client
       asks the designer to add one */
   picks: boolean
-  /** (REG-626, parity §8.2 · E-91) The files the studio shares with the quote while its Files section's "Show in client view" is on. */
+  /** (REG-626, parity §8.2 · E-91) The files the studio shares with the quote while its Files section's "Show in client view" is on — `thumb` is
+      the address its name links to (the file itself, at its share address), null for a file with no picture (its name alone, as before). */
   files: { id: string; name: string; kind: string; thumb: string | null }[]
   /** (UX audit Q6) Who "Ask for a change" writes to on WhatsApp: whoever prepared the quote, on their own number — else the studio's. */
   designer: { name: string; phone: string }
@@ -64,7 +66,7 @@ export async function fetchConfirmExtras(quoteId: string): Promise<ConfirmExtras
   if (!q) return null
   const [items, files, team, brand, rules] = await Promise.all([
     offeredOptionalLines(quoteId),
-    q.filesVisible ? db.select({ id: leadFiles.id, name: leadFiles.name, kind: leadFiles.kind, thumb: leadFiles.thumb }).from(quoteFiles).innerJoin(leadFiles, eq(leadFiles.id, quoteFiles.fileId))
+    q.filesVisible ? db.select({ id: leadFiles.id, name: leadFiles.name, kind: leadFiles.kind, thumb: leadFiles.thumb, leadId: leadFiles.leadId }).from(quoteFiles).innerJoin(leadFiles, eq(leadFiles.id, quoteFiles.fileId))
       .where(and(eq(quoteFiles.quoteId, quoteId), isNull(leadFiles.deletedAt), ne(leadFiles.kind, 'folder'))) : Promise.resolve([]),
     db.select({ id: members.id, name: members.name, phone: members.phone }).from(members),
     fetchBrand(),
@@ -83,7 +85,9 @@ export async function fetchConfirmExtras(quoteId: string): Promise<ConfirmExtras
     open: isConfirmable(q.status),
     picks: rules.clientPicksOptional,
     optional: items.map((i) => ({ id: i.id, name: i.name, description: i.description, minor: Math.round(lineTotalMinor(i) * (1 + (q.gstEnabled && i.printAs !== 'behalf' ? i.gstPct / 100 : 0))), choice: i.clientChoice === 'want' || i.clientChoice === 'skip' ? i.clientChoice : null })),
-    files,
+    /* (the bug-hunt 2026-11-21, R3-5) a file of the quote's own lead opens for a client who isn't signed in — at its share address, as the portal's.
+       (the bug-hunt 2026-11-21 — FX3's question 3) the file itself, as uploaded — a drawing's PDF opens as the PDF, never its first-page picture */
+    files: files.map(({ leadId, ...f }) => ({ ...f, thumb: f.thumb ? (leadId === q.leadId ? fileSharePath(f.id) : null) ?? f.thumb : null })),   // a file with no picture stays a name, as before
     designer: { name: prepared?.name ?? brand.details.name, phone: (prepared?.phone ?? '').trim() || brand.details.phone },
   }
 }

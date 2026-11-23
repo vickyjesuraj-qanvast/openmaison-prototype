@@ -288,7 +288,7 @@ async function measure(b, opts, url, blocks) {
       /* Upcoming — 1.0's Due › Upcoming: open, due after today; My Tasks', where Unassigned isn't */
       const t = new Date(); t.setHours(0, 0, 0, 0); const tomorrow = Math.floor(t.getTime() / 1000) + DAY_S
       const mine = num(`select count(distinct t.id) from lead_tasks t join task_assignees a on a.task_id = t.id where a.member_id = 'dane' and t.done = 0 and t.due_at >= ${tomorrow}`)
-      await go(p, '/tasks?scope=mine', 1800)
+      await go(p, '/tasks?scope=mine&group=none', 1800)   // (the due-date landing 2026-11-21, a deliberate change) the chips stand when the list isn't grouped by due date (To-dos round 2, D6)
       const chip = p.getByTestId('task-todos').getByRole('button', { name: /^Upcoming · / })
       ok(await chip.count() === 1 && (await chip.getAttribute('aria-pressed')) === 'false', 'My Tasks: an Upcoming chip beside Overdue · Due today')
       const label = (await chip.innerText()).replace(/\s+/g, ' ').trim()
@@ -297,16 +297,16 @@ async function measure(b, opts, url, blocks) {
       const listed = await p.locator('[data-kb-row]').count()
       ok((await chip.getAttribute('aria-pressed')) === 'true' && listed === mine, `a press narrows the list to them (${listed} rows)`)
       await p.getByTestId('task-todos').screenshot({ path: path.join(dir, '08-upcoming-chip-1440.png') })
-      await go(p, '/tasks', 1500)
+      await go(p, '/tasks?group=none', 1500)   // (the due-date landing 2026-11-21, a deliberate change)
       const chipsAll = (await p.getByTestId('task-todos').innerText().catch(() => '')).replace(/\s+/g, ' ')
       ok(!/Upcoming/.test(chipsAll) && /Unassigned/.test(chipsAll), 'All Tasks keeps Overdue · Due today · Unassigned — never four in one row', chipsAll)
-      await go(p, '/tasks?due=upcoming', 1800)
+      await go(p, '/tasks?due=upcoming&group=none', 1800)   // (the due-date landing 2026-11-21, a deliberate change) REG-5659: grouped by due date a landing narrows nothing
       ok(/My to-dos/.test(await p.getByRole('button', { name: /^My to-dos/ }).first().innerText().catch(() => '')) /* (the menu 2026-11-19, a deliberate change) REG-5473 */ && (await p.getByTestId('task-todos').getByRole('button', { name: /^Upcoming · / }).getAttribute('aria-pressed')) === 'true', '?due=upcoming lands on My to-dos with Upcoming on')
       /* the row never overflows: four words don't fit beside an open rail — the chips say their glyph and count, as on a tablet */
       await ctx.close()
       const c2 = await b.newContext(opts()); await c2.addInitScript(() => { try { localStorage.setItem('om.rail.expanded', '1') } catch {} })
       const q = await page(c2, 'h4-rail-open')
-      await go(q, '/tasks', 1800)
+      await go(q, '/tasks?group=none', 1800)   // (the due-date landing 2026-11-21, a deliberate change)
       const fits = await q.evaluate(() => { const bar = document.querySelector('[data-testid="task-todos"]')?.parentElement; return bar ? bar.scrollWidth - bar.clientWidth : -1 })
       const compact = await q.getByTestId('task-todos').locator('button[data-compact]').count()
       /* (the restore 2026-10-31, a deliberate change — R-89) the Leads · Projects switch stands beside the pill again (the calm UI build had moved it
@@ -321,7 +321,7 @@ async function measure(b, opts, url, blocks) {
       ok(await m.locator(`a[href="tel:+65${phone}"]`).count() >= 1 && await m.locator(`a[href="mailto:${email}"]`).count() >= 1, '390 touch: the number dials (REG-746), the email writes')
       ok(await sideways(m) <= 0, '390: the lead’s identity block fits', `${await sideways(m)}px`)
       await shot(m, '09-lead-contact-390')
-      await go(m, '/tasks?scope=mine', 1800)
+      await go(m, '/tasks?scope=mine&group=none', 1800)   // (the due-date landing 2026-11-21, a deliberate change)
       ok(await m.getByTestId('task-todos').getByRole('button', { name: /^Upcoming · / }).count() === 1 && await sideways(m) <= 0, '390: My Tasks’ chips with Upcoming, no sideways scroll')
       await shot(m, '10-tasks-upcoming-390')
       await ph.close()

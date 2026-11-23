@@ -9,7 +9,8 @@
 //           soon or late, parked and heard from or not) makes Contacted's, Met's, Quote Sent's and On Hold's figures appear, in their sentences.
 //  2  B-S1  Settings › Notifications: "Use the quieter defaults" shows only while the saved rules differ from them (an Owner or an Admin), says in
 //           how many places, sets them with the snackbar's Undo, which puts the studio's rules back; a Designer reads no button and the server
-//           refuses them.
+//           refuses them. (round 6 2026-11-22, a deliberate change) the press is What reaches email and WhatsApp's "What OpenMaison suggests"
+//           card, always on the page (checked on the defaults); "in n places" is Your own choice's caption; a Designer reads the choice read only.
 //  3  B-P2  a registration's certificate: Company › Profile's row — Add certificate (a PDF), its name opens it, ⋮ View · Replace (a photo) ·
 //           Remove, each with Undo; the Navigator's record shows it; who may change it = who may change the registration (a Designer reads it,
 //           the server refuses their add); the file is served behind the studio's pages only (Marketing: not found); never anything but a PDF
@@ -208,36 +209,39 @@ const PROBE = 'probe-up-pl-'   // every synthetic lead's id starts so
     await step('2 · B-S1 — Settings › Notifications: Use the quieter defaults', async () => {
       putRules(null)
       await go(d, '/settings?section=notifications')
-      ok(await d.locator('[data-testid="notifications-quieter"]').count() === 0, 'a studio that never chose reads the defaults → no button')
+      /* (round 6 2026-11-22, a deliberate change) the press is What reaches email and WhatsApp's "What OpenMaison suggests" card now (its handle kept) — always on the page, checked
+         while the switches are the defaults; the "n places" count is Your own choice's caption */
+      const picked = () => d.locator('[data-testid="notifications-quieter"]').getAttribute('aria-checked').catch(() => null)
+      ok(await d.locator('[data-testid="notifications-quieter"]').count() === 1 && await picked() === 'true', 'a studio that never chose reads the defaults → What OpenMaison suggests is its choice')
       /* the studio saved a louder rule: new leads by email */
       await d.locator('label').filter({ has: d.locator('input[aria-label="A new lead arrives — Email"]') }).first().click({ force: true }).catch(() => {})
       await until(() => Promise.resolve(one(`select value from settings where key = 'notification_rules'`)), (v) => !!v && parse(v)?.channels?.new_lead?.email === true)
       await settle(d, 400)
       const btn = d.locator('[data-testid="notifications-quieter"]')
-      ok(await btn.count() === 1, 'one switch away from the defaults → “Use the quieter defaults” beside the events card’s head')
-      ok(/differ from the quieter defaults in 1 place/.test(await d.locator('[data-testid="notifications-differ"]').innerText().catch(() => '')), '…its line says in how many places')
+      ok(await btn.count() === 1 && await picked() === 'false', 'one switch away from the defaults → no longer What OpenMaison suggests (Your own choice) (round 6 2026-11-22, a deliberate change)')
+      ok(/differs from what OpenMaison suggests in 1 place/.test(await d.locator('[data-testid="notifications-differ"]').innerText().catch(() => '')), '…Your own choice’s caption says in how many places (round 6 2026-11-22, a deliberate change)')
       await shot(d, '2-quieter-shown-1440', { clip: { x: 0, y: 0, width: 1440, height: 1024 } })
       await btn.click()
-      const s1 = await until(() => snack(d), (t) => /Quieter defaults in use/.test(t))
-      ok(/Quieter defaults in use — 1 switch changed/.test(s1) && /Undo/.test(s1), 'pressed: “Quieter defaults in use — 1 switch changed”, with Undo', s1)
+      const s1 = await until(() => snack(d), (t) => /What OpenMaison suggests — /.test(t))
+      ok(/What OpenMaison suggests — 1 switch changed/.test(s1) && /Undo/.test(s1), 'pressed: “What OpenMaison suggests — 1 switch changed”, with Undo (round 6 2026-11-22, a deliberate change)', s1)
       ok(parse(one(`select value from settings where key = 'notification_rules'`))?.channels?.new_lead?.email === false, '…the studio’s rules are the defaults again (new leads: no email)')
       await settle(d, 300)
-      ok(await d.locator('[data-testid="notifications-quieter"]').count() === 0, '…and the button leaves (nothing differs)')
+      ok(await picked() === 'true' && await d.locator('[data-testid="notifications-differ"]').count() === 0, '…checked, and the count leaves (nothing differs) (round 6 2026-11-22, a deliberate change)')
       await d.getByRole('button', { name: 'Undo' }).last().click()
       const s2 = await until(() => snack(d), (t) => /back as they were/.test(t))
       ok(/Your notification rules are back as they were/.test(s2), 'Undo: “Your notification rules are back as they were”', s2)
       ok(parse(one(`select value from settings where key = 'notification_rules'`))?.channels?.new_lead?.email === true, '…the studio’s own rule is back (new leads by email)')
       ok(!one(`select key from settings where key = 'notification_rules_undo'`), '…and the kept copy is spent')
       await settle(d, 300)
-      ok(await d.locator('[data-testid="notifications-quieter"]').count() === 1, '…the button with it')
+      ok(await picked() === 'false' && await d.locator('[data-testid="notifications-differ"]').count() === 1, '…Your own choice and its count with it (round 6 2026-11-22, a deliberate change)')
       await go(p, '/settings?section=notifications')
-      ok(await p.locator('[data-testid="notifications-quieter"]').count() === 1 && await sideways(p) <= 1, 'at 390: the button under the head, no sideways scroll')
+      ok(await p.locator('[data-testid="notifications-quieter"]').count() === 1 && await sideways(p) <= 1, 'at 390: the choice under the head, no sideways scroll (round 6 2026-11-22, a deliberate change)')
       await p.locator('[data-testid="notifications-quieter"]').scrollIntoViewIfNeeded().catch(() => {})
       await shot(p, '2-quieter-390')
       /* a Designer reads the rules — no button, and the server refuses */
       as('sarah')
       await go(d, '/settings?section=notifications')
-      ok(await d.locator('[data-testid="notifications-quieter"]').count() === 0, 'a Designer reads the page — no button')
+      ok(await d.locator('[data-testid="notifications-quieter"]').evaluate((e) => e.matches(':disabled')).catch(() => false), 'a Designer reads the choice — read only (round 6 2026-11-22, a deliberate change)')
       const r = await call('app/notifications/actions.ts', 'applyQuieterDefaults', '/settings', [])
       ok(!r.missing && /Only Owners and Admins change the studio’s notifications/.test(r.value), 'the server refuses a Designer’s press with the rule', r.value.slice(0, 160))
       ok(parse(one(`select value from settings where key = 'notification_rules'`))?.channels?.new_lead?.email === true, '…and the rules stay as the studio saved them')

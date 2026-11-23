@@ -113,7 +113,7 @@ export function MeetingsView({ data }: { data: HangoutView }) {
     <div className={styles.section} data-testid="hangout-chats">
       {data.meetings.length === 0 ? (
         <EmptyState icon="group" title={data.event.phase === 'ended' ? 'No chats at this Hangout' : 'No chats booked yet'} testId="hangout-chats-empty"
-                    help={data.event.phase === 'ended' ? 'Nobody booked a chat with the studio at this Hangout.' : 'Share your booking page — everyone who books a chat arrives as a lead, source Hangout. On the day, add walk-ins here.'}
+                    help={data.event.phase === 'ended' ? 'Nobody booked a chat with the studio at this Hangout.' : 'Share your booking page — everyone who books a chat arrives as a lead. On the day, add walk-ins here.'}
                     primary={data.event.phase !== 'ended' && data.participation?.pagePath ? { label: 'Copy the booking link', icon: 'link', onPress: () => { void copyPage() } } : null}
                     secondary={mayWalkIn ? { label: 'Add a walk-in', icon: 'person_add', onPress: () => setWalkIn(true) } : null} kb={false} />
       ) : (
@@ -323,7 +323,7 @@ function WalkInDialog({ open, data, onClose, onDone }: { open: boolean; data: Ha
   }
   const P = (patch: Partial<HomeownerPrefs>) => setF({ ...f, prefs: { ...f.prefs, ...patch } })
   return (
-    <Dialog open={open} onClose={onClose} title="Add a walk-in" subtitle="They arrive as a lead, source Hangout — their own link goes to them." size="form" width={600} closeOnScrim={false}
+    <Dialog open={open} onClose={onClose} title="Add a walk-in" subtitle="They arrive as a lead — their own link goes to them." size="form" width={600} closeOnScrim={false}
             footer={<><Button variant="secondary" appearance="outlined" onPress={onClose} isDisabled={busy}>Cancel</Button><Button onPress={() => { void submit() }} isDisabled={busy} data-testid="walkin-save">{busy ? 'Booking…' : 'Book the chat'}</Button></>}>
       <div className={own.form}>
         <TextField label="Name" required value={f.name} maxLength={80} autoFocus onChange={(v) => setF({ ...f, name: v })} error={tried ? errors.name : undefined} />

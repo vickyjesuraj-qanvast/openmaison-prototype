@@ -54,13 +54,20 @@ const taskId = (title, lead) => one(`select id from lead_tasks where title = '${
   await railLink.click(); await p.waitForURL(/\/tasks\?scope=mine&due=overdue/); await p.waitForTimeout(900)
   await p.getByRole('button', { name: /^My to-dos/ }).first().waitFor({ timeout: 8000 }).catch(() => {})   // a loaded machine paints the pill after the list
   ok((await p.locator('[data-kb-list="task"]').count()) === 1 && (await p.getByRole('button', { name: /^My to-dos/ }).count()) === 1, 'landing: the scope pill reads My tasks')   // (the calm UI build 2026-10-27, a deliberate change)
+  /* (the due-date landing 2026-11-21, a deliberate change) REG-5659: grouped by due date (the default) the landing narrows nothing and shows no chip — the Overdue group comes first and
+     carries the count the dot showed; not grouped, the landing still narrows with its chip on */
+  { const head = p.locator('[data-testid="task-group"]').first()
+    ok(await p.locator('[data-testid="task-todos"]').count() === 0, 'landing grouped by due date: no Overdue chip — the group says it')
+    ok((await head.getAttribute('data-group')) === 'overdue' && Number(await head.getByTestId('task-group-count').innerText()) === mineOverdue, `…its first group is Overdue, counting the dot's ${mineOverdue}`)
+    await shot('t5-landing-grouped') }
+  await go('/tasks?scope=mine&due=overdue&group=none')
   const overdueChip = p.locator('[data-testid="task-todos"] button', { hasText: 'Overdue' })
-  ok((await overdueChip.getAttribute('aria-pressed')) === 'true', 'landing: the Overdue to-do chip is on')
+  ok((await overdueChip.getAttribute('aria-pressed')) === 'true', 'landing not grouped: the Overdue to-do chip is on')
   ok((await rowsShown()) === mineOverdue, `landing: the list is exactly the viewer's overdue tasks (${mineOverdue})`)
   await shot('t5-landing-my-overdue')
   await overdueChip.click(); await p.waitForTimeout(300)
   ok((await rowsShown()) > mineOverdue, 'a second press on the chip lets go — every My Task shows')
-  await go('/tasks')
+  await go('/tasks?group=none')   // (To-dos round 2 2026-11-20, a deliberate change) D6: grouped by due date (the default) the chips step aside — their counts are the heads; not grouped they're back
   const chips = (await p.locator('[data-testid="task-todos"] button').allInnerTexts()).map((c) => c.trim().split('\n').pop())   // the icon's ligature is the first line
   ok(chips.some((c) => /^Overdue · \d+$/.test(c.trim())), 'All Tasks: an "Overdue · n" to-do chip')
   ok(chips.some((c) => /^Today · \d+$/.test(c.trim())), 'All Tasks: a "Today · n" to-do chip')   // (the calm UI build 2026-10-27, a deliberate change)
@@ -354,9 +361,9 @@ const taskId = (title, lead) => one(`select id from lead_tasks where title = '${
     const { c, g } = await ghostOf('/tasks')
     const bones = (await g.locator('[class*="todoGhost"]').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.x), Math.round(r.width)] }))).filter(([, w]) => w > 0)   // the painted ghost (the streamed page also carries PageReveal's, unpainted)
     await g.screenshot({ path: path.join(dir, 'ghost-tasks-loader.png') }); await c.close()
-    await go('/tasks')
+    await go('/tasks?group=due')   // (To-dos round 2 2026-11-20, a deliberate change) D6 · D14: a browser that remembers nothing opens grouped by due date — the chips step aside on the page and in its loader alike
     const real = await p.locator('[data-testid="task-todos"] button').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.x), Math.round(r.width)] }))
-    ok(bones.length === 3 && real.length === 3, `the /tasks loader draws the three to-do chips (${bones.length})`)
+    ok(bones.length === 0 && real.length === 0, `grouped by due date, the /tasks loader draws no to-do chips, as the page (${bones.length} · ${real.length})`)
     ok(bones.every((bx, i) => real[i] && Math.abs(bx[0] - real[i][0]) <= 4 && Math.abs(bx[1] - real[i][1]) <= 4), `…where the page draws them (ghost ${JSON.stringify(bones)} · page ${JSON.stringify(real)})`)
   }
   {
@@ -374,7 +381,7 @@ const taskId = (title, lead) => one(`select id from lead_tasks where title = '${
   console.log('Phone — /tasks at 390')
   const m = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
   const mp = await m.newPage()
-  await mp.goto(BASE + '/tasks', { waitUntil: 'networkidle' }); await mp.waitForTimeout(900)
+  await mp.goto(BASE + '/tasks?group=none', { waitUntil: 'networkidle' }); await mp.waitForTimeout(900)   // (To-dos round 2 2026-11-20, a deliberate change) D6: the chips stand while not grouped by due date
   const short = (await mp.locator('[data-testid="task-todos"] button').allInnerTexts()).map((s) => s.trim().split('\n').pop())
   /* (Dane's Tasks review, merged 2026-10-28 — change 4, and the calm UI build's 1-27) a finger can't hover for a tooltip: a phone's chips say their
      words and their count, on a row of their own that swipes sideways (was: their count alone) */

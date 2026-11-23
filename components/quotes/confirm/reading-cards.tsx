@@ -59,6 +59,13 @@ export function ReadingCards({ sections, optional, amounts, totalMinor, optional
     const square = <span className={styles.photo}><img src={l.photo} alt="" /></span>
     return onPhoto ? <button type="button" className={styles.photoBtn} onClick={() => onPhoto({ id: l.id, src: l.photo!, name: l.name })} aria-label={`See the photo of ${l.name || 'this line'} larger`} data-testid="reading-photo">{square}</button> : square   // (invented copy)
   }
+  /* (Urban Home's sheet 2026-11-21 — UHD-154) a section's picture at its card's head, before its name — the line photos' square, a tap opens it larger */
+  const sectionPicture = (s: ReadingSection) => {
+    if (!s.picture) return null
+    // eslint-disable-next-line @next/next/no-img-element
+    const square = <span className={styles.photo}><img src={s.picture} alt="" /></span>
+    return onPhoto ? <button type="button" className={styles.photoBtn} onClick={() => onPhoto({ id: s.id, src: s.picture!, name: s.label })} aria-label={`See the picture of ${s.label || 'this section'} larger`} data-testid="reading-section-picture">{square}</button> : <span data-testid="reading-section-picture">{square}</span>   // (invented copy)
+  }
   /* (UAT round 2026-11-01 — item 4, REG-3922; the proposal's phone drawing) a sub-line reads inside its line's card — its name, its amount, an
      optional one says so — under a rule, never a card of its own */
   const subRow = (l: ReadingLine) => (
@@ -103,7 +110,8 @@ export function ReadingCards({ sections, optional, amounts, totalMinor, optional
       {sections.map((s) => (
         <section key={s.id} className={styles.section} aria-label={s.label || 'Items'}>
           {s.label ? (
-            <div className={styles.caption}>
+            <div className={styles.caption} data-picture={s.picture ? '' : undefined}>
+              {sectionPicture(s)}
               <span className={styles.captionName}>{s.label}</span>
               {amounts !== 'total' ? <span className={styles.captionAmount}>{sectionAmount(s)}</span> : null}
             </div>
@@ -126,7 +134,7 @@ export function ReadingCards({ sections, optional, amounts, totalMinor, optional
           <div className={styles.caption}><span className={styles.captionName}>{afterTitle}</span><span className={styles.captionHint}>estimates · not in the total</span></div>
           {after.map((s) => (
             <div key={s.id} className={styles.section}>
-              {s.label ? <div className={styles.caption}><span className={styles.captionName}>{s.label}</span>{amounts !== 'total' ? <span className={styles.captionAmount}>{sectionAmount(s)}</span> : null}</div> : null}
+              {s.label ? <div className={styles.caption} data-picture={s.picture ? '' : undefined}>{sectionPicture(s)}<span className={styles.captionName}>{s.label}</span>{amounts !== 'total' ? <span className={styles.captionAmount}>{sectionAmount(s)}</span> : null}</div> : null}
               <ul className={styles.cards}>{cards(s.lines)}</ul>
             </div>
           ))}

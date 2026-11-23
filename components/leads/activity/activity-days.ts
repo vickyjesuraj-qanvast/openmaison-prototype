@@ -1,4 +1,4 @@
-import { displayDateLong, displayTime, startOfDay } from '@/lib/format'
+import { displayDayNear, displayTime, startOfDay } from '@/lib/format'
 import type { ActivityEvent } from '@/lib/leads/activity'
 
 /*
@@ -6,18 +6,20 @@ import type { ActivityEvent } from '@/lib/leads/activity'
  * "Yesterday", "Fri, 23 Oct ’26") with the time on each row, and — on a phone or a tablet — a run of the same thing folded into one line: ten
  * "James uploaded the file “Q-101”." in a row read "James uploaded 10 files." and open on a tap. Every word comes from the feed's own sentences.
  * (activity by date 2026-10-24 — his "group the activities by date …") The desk reads by day too, through this same grouping (`fold: false`:
- * every line its own row, as REG-245's timeline had them), and the day is the house long date at every width.
+ * every line its own row, as REG-245's timeline had them), and the day reads the same at every width.
  */
 
 const DAY = 86_400_000
 
-/** The day's header: Today · Yesterday · the house long date "Fri, 23 Oct ’26" (lib/format `displayDateLong` — the one the rows printed
-    before the days took the date off them; it always names the year). (activity by date 2026-10-24) ≤1024's "Fri 23 Oct" follows it. */
+/** The day's header: Today · Yesterday · the day as people say it, "Fri 23 Oct" — (the calm lead Overview 2026-11-21) this year's without its
+    year, another year's with it ("Fri 23 Oct ’25"), the Overview's Recent activity card's words (`displayDayNear`). It was the house long date
+    "Fri, 23 Oct ’26" (`displayDateLong`), which always named the year. The lead's and the project's Activity, the quote's trail and Maison AI's
+    work answers read it. */
 export function dayLabel(d: Date, now: number): string {
   const days = Math.round((startOfDay(new Date(now)) - startOfDay(d)) / DAY)
   if (days === 0) return 'Today'
   if (days === 1) return 'Yesterday'
-  return displayDateLong(d)
+  return displayDayNear(d, now)
 }
 
 /** What makes two lines "the same thing": the sentence with its quoted names taken out, and who did it. */

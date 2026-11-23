@@ -44,7 +44,7 @@ import { htmlToPlain } from '@/lib/quotes/items-model'
 import { firstName } from '@/lib/contracts/model'
 import { docDataFromRecords, quoteGstRate, type DocData } from '@/lib/templates/data'
 import { clientColumnsOf, viewForTemplate } from '@/lib/templates/picker'
-import { sectionNotePlaces } from '@/lib/templates/item-sections'   // (SN — Yash's INV-115)
+import { sectionNotePlaces, sectionPicturePlaces } from '@/lib/templates/item-sections'   // (SN — Yash's INV-115) · (Urban Home's sheet 2026-11-21 — UHD-154)
 import { updateItemsPrefs } from '@/app/quotes/items-actions'
 import { MOBILE, TABLET_DOWN, useMediaQuery } from '@/lib/breakpoint'
 import type { ItemsView } from '@/lib/quotes/items-model'
@@ -727,6 +727,8 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
   /* (SN — Yash's INV-115, REG-5084) where each section's own note stands on the paper the quote prints through — the print's own sections(), so
      the Items table's mark and the Section note's snackbars never say a note prints when it doesn't */
   const notePlaces = useMemo(() => sectionNotePlaces(clientPaneDesign, clientData, clientPaneView), [clientPaneDesign, clientData, clientPaneView])
+  /* (Urban Home's sheet 2026-11-21 — UHD-154) …and each top section's picture, the same way */
+  const picturePlaces = useMemo(() => sectionPicturePlaces(clientPaneDesign, clientData, clientPaneView), [clientPaneDesign, clientData, clientPaneView])
   /* (Dane UAT 6.11, g-sections-trade) The template the quote prints through (its own, else the studio default — Preview's chain) and how it
      files the lines: a label view means the quote's own sections never print, and the Items card says so. */
   const printView = viewForTemplate(clientPaneDesign)
@@ -1171,7 +1173,7 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
                        onSaved={(t, _amount) => stamp(t)} onOpenAi={() => setAiOpen(true)} onCount={setItemCount} command={itemsCommand}
                        onTotal={setAmountMinor} onLines={setLines} onPricing={(p) => { setGstOn(p.gstEnabled); setLivePricing(p) }} clientColumns={clientColumns} forceView={forceView} bookTick={bookTick} propertyType={general.propertyType || null}
                        commentCounts={commentCounts} onOpenComments={(itemId) => setCommentsView({ open: true, focus: itemId })} changes={lineChangeMap}
-                       printsBy={printsBy} notePlaces={notePlaces} onChangeTemplate={keepsItsTemplate(status) || reviewOnly ? undefined : openPicker} onPreview={() => onMenu('preview')}
+                       printsBy={printsBy} notePlaces={notePlaces} picturePlaces={picturePlaces} onChangeTemplate={keepsItsTemplate(status) || reviewOnly ? undefined : openPicker} onPreview={() => onMenu('preview')}
                        onGrades={(g) => setGradesLive(g ? gradesJsonOf(g) : null)} />
             </BlankQtyContext.Provider></VariationContext.Provider>
             </HomeAreasContext.Provider>

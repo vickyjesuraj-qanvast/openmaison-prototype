@@ -31,5 +31,5 @@ export default async function SignQuotePage({ params }: { params: Promise<{ id: 
   }
   const quoteId = data.state === 'open' || data.state === 'signed' ? data.contract.fromQuoteId : null
   const preview = quoteId ? await fetchQuotePreview(quoteId) : null
-  return <SignQuoteView token={id} issuer={data.letterhead.name} logo={data.letterhead.logo ?? data.brand.logo} data={preview ? clientQuoteOf(preview) : null} state={data.state} phone={data.studio.phone} closed={data.closed} />   // (UAT round 2026-11-01, rows 514 · 515)
+  return <SignQuoteView token={id} issuer={data.letterhead.name} logo={data.letterhead.logo ?? data.brand.logo} data={preview ? await clientQuoteOf(preview) : null} state={data.state} phone={data.studio.phone} closed={data.closed} />   // (UAT round 2026-11-01, rows 514 · 515)
 }

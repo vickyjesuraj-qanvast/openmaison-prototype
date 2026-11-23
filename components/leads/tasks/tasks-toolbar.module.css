@@ -40,19 +40,36 @@
 /* (UX audit 2026-09-30, T5 · T4) The to-do chips beside the scope pill, 8 apart — the galleries' to-do pills (REG-666). They say only their count
    where the bar is narrow (ScopePill `short`), and a phone's row lets them scroll sideways rather than push the tools off the screen. */
 .todos { display: inline-flex; align-items: center; gap: var(--om-spacing-2); margin-left: var(--om-spacing-2); min-width: 0; }
+/* (To-dos round 2, D3) "Grouped by …" and the chips after it: one line, 8 after the scope pill (or first in a tab's left) */
+.groupLine { display: inline-flex; align-items: center; gap: var(--om-spacing-2); margin-left: var(--om-spacing-2); min-width: 0; }
+.groupLine > .todos { margin-left: 0; }
+.groupWrap { position: relative; display: inline-flex; flex: none; }   /* the group menu's anchor */
+/* A tab's left: the project's views and / or the group pill; it fills, as the title did, so the tools keep the right end */
+.tabLeft { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--om-spacing-2); }
+.tabLeft > .groupLine { margin-left: 0; }
 /* (responsive audit 2026-10-23, W2-04) ≤767 the chips take a line of their own under the pill and the tools — as the Quotes tab's to-do pills
    (quotes-toolbar.module.css .todos) and the listing's "to call today" (toolbar.module.css .todo) sit: squeezed beside the pill into a sideways
-   scroller they showed one chip and a sliver at 390 and only a 14px sliver at 320. The scope box steps aside (its pill and its chips become
-   the row's own items), the tools keep the row's right end, and the chips step aside while the search has the row (REG-375). */
+   scroller they showed one chip and a sliver at 390 and only a 14px sliver at 320. The scope box steps aside (its pill and its line become
+   the row's own items), the tools keep the row's right end, and the line steps aside while the search has the row (REG-375).
+   (To-dos round 2, D3) The line is "Grouped by …" and then the chips when they stand — on a phone it always has a line of its own; on a tab
+   the heading keeps the first line, as before. */
 @media (max-width: 767px) {
-  .scopeWrap:has(> .todos) { display: contents; }
-  .scopeWrap:has(> .todos) ~ * { margin-left: auto; }
-  .todos { order: 3; flex: 1 0 100%; flex-wrap: wrap; margin-left: 0; }
-  /* (Dane's Tasks review, 2026-10-27) spelled out, they keep one row and swipe sideways (`data-spelled`, tasks-toolbar.tsx) */
-  .todos[data-spelled] { flex-wrap: nowrap; margin-inline: calc(-1 * var(--om-spacing-4)); padding-inline: var(--om-spacing-4); }   /* run to the screen's edges (past the page's 16), the first chip still on the content's line */
-  .bar:has([data-om-search-open]) .todos { display: none; }
-  /* (Dane's Tasks review, 2026-10-27) the scope box steps aside here, so the row's 16 gap stacked on View all's 8: back to the 8, as on Leads */
-  .scopeWrap:has(> .todos) > .viewAll { margin-left: calc(var(--om-spacing-2) - var(--om-spacing-4)); }
+  .scopeWrap:has(> .groupLine) { display: contents; }
+  .scopeWrap:has(> .groupLine) ~ * { margin-left: auto; }
+  .bar[data-grouped] .tabLeft { display: contents; }
+  .bar[data-grouped] .tabLeft ~ * { margin-left: auto; }
+  .groupLine { order: 3; flex: 1 0 100%; margin-left: 0; min-width: 0; }
+  .groupLine > .todos { flex: 1 1 auto; flex-wrap: wrap; }
+  /* (Dane's Tasks review, 2026-10-27) spelled out, they keep one row and swipe sideways (`data-spelled`, tasks-toolbar.tsx) — to the screen's
+     right edge (past the page's 16), the group pill holding the line's start */
+  .groupLine > .todos[data-spelled] { flex-wrap: nowrap; margin-right: calc(-1 * var(--om-spacing-4)); padding-right: var(--om-spacing-4); }
+  .groupLine:not(:has(> .groupWrap)) > .todos[data-spelled] { margin-left: calc(-1 * var(--om-spacing-4)); padding-left: var(--om-spacing-4); }
+  /* (To-dos round 2's landing 2026-11-20 — a bug fix) with the group pill on the line, the chips (not grouped by due date) take a line of their
+     own under it, edge to edge — Dane's Tasks review's row (2026-10-27): squeezed after the pill they began at 166 and the last ran off the
+     screen */
+  .groupLine:has(> .groupWrap):has(> .todos) { flex-wrap: wrap; row-gap: var(--om-spacing-3); }
+  .groupLine:has(> .groupWrap) > .todos[data-spelled] { flex: none; width: calc(100% + 2 * var(--om-spacing-4)); margin-left: calc(-1 * var(--om-spacing-4)); padding-left: var(--om-spacing-4); }
+  .bar:has([data-om-search-open]) .groupLine { display: none; }
   /* (Dane's Tasks review, 2026-10-27) the Leads listing's way (REG-375): the open box has the row, the scope pill steps aside while it is open */
   .bar:has([data-om-search-open]) .scopeWrap { display: none; }
   .bar:has(> .scopeWrap):has([data-om-search-open]) .actions { flex: 1; margin-left: 0; justify-content: space-between; }   /* the box from the left edge, Filters at the right, as on Leads */
@@ -68,29 +85,27 @@
 .todos[data-spelled]::-webkit-scrollbar { display: none; }
 .todos[data-spelled] > * { flex: none; }
 /* …and on a touch tablet they take a line of their own under the pill and the tools, as a phone's do — squeezed into the end of the row,
-   a 768 showed part of one chip. */
+   a 768 showed part of one chip. (To-dos round 2, D3) "Grouped by …" stays in the first row, beside the scope pill. */
 @media (hover: none) and (min-width: 768px) and (max-width: 1024px) {
   .bar:has(.todos[data-spelled]) { flex-wrap: wrap; height: auto; row-gap: var(--om-spacing-3); }
-  .scopeWrap:has(> .todos[data-spelled]) { display: contents; }
-  .scopeWrap:has(> .todos[data-spelled]) ~ * { margin-left: auto; }
-  .todos[data-spelled] { order: 3; flex: 1 0 100%; margin-inline: calc(-1 * var(--om-spacing-6)); padding-inline: var(--om-spacing-6); }   /* to the sheet's edges, as a phone's */
-  /* (Dane's Tasks review, 2026-10-27) …and the row's 16 gap stacked on the 8 after the pill: View all, the rule and the switch 8 apart, as at the desk */
-  .scopeWrap:has(> .todos[data-spelled]) > :is(.viewAll, .viewAllRule, .source) { margin-left: calc(var(--om-spacing-2) - var(--om-spacing-4)); }
+  .scopeWrap:has(.todos[data-spelled]), .scopeWrap .groupLine:has(> .todos[data-spelled]) { display: contents; }
+  .scopeWrap:has(.todos[data-spelled]) ~ * { margin-left: auto; }
+  .groupLine > .todos[data-spelled] { order: 3; flex: 1 0 100%; margin-inline: calc(-1 * var(--om-spacing-6)); padding-inline: var(--om-spacing-6); }   /* to the sheet's edges, as a phone's */
+  /* (Dane's Tasks review, 2026-10-27) …and the row's 16 gap stacked on the 8 after the pill: the group pill 8 after it, as at the desk */
+  .scopeWrap:has(.todos[data-spelled]) .groupWrap { margin-left: calc(var(--om-spacing-2) - var(--om-spacing-4)); }
 }
 /* The ghost's to-do chips (components/leads/detail/tab-ghosts.tsx): each chip's own width at a desk, on a phone (the calm UI build 2026-10-27,
    1-27: a phone's chips keep their words) and on a touch tablet (Dane's Tasks review, merged 2026-10-28 — change 4: a finger's chips say their
    words), its count-only width on a tablet with a mouse, where a full row folds them to their counts. */
 @media (min-width: 768px) and (max-width: 1024px) and (hover: hover) { .todoGhost { --slot-w: 66px !important; } }   /* a count alone: 64–71 as its digits run */
 
-/* (Dane's Tasks review, 2026-10-27) "View all" after the scope pill — the Leads listing's own (toolbar.module.css .viewAll: 8 after the pill,
-   folded out of the row where it has no room) */
-.viewAll { composes: viewAll from '../toolbar.module.css'; }
 .pillWrap { position: relative; display: inline-flex; align-items: center; flex: 0 1 auto; min-width: 0; max-width: 100%; }   /* the scope menu's anchor at every width */
-/* (gaps build, package C — 16) the Leads · Projects switch beside the scope pill — (the restore 2026-10-31, R-89) back at a desk and a tablet */
-/* (Dane's Tasks review, 2026-10-27 — change 1) 8 from the scope pill, as the to-do chips sit after it */
-.source { display: inline-flex; flex: none; margin-left: var(--om-spacing-2); }
-.sourceGhost { margin-left: var(--om-spacing-2); }
-/* (Dane's Tasks review, 2026-10-27 — change 11) the rule between "View all" and the All · Leads · Projects switch: the bulk bar's 1×24 (detail-bulk-bar
-   .rule), 8 from each; it leaves with View all when that folds */
-.viewAllRule { composes: rule from './detail-bulk-bar.module.css'; margin-left: var(--om-spacing-2); }
-.viewAllRule[data-folded] { display: none; }
+/* On a tab the pill stands where "All to-dos" stood — the heading stays for a screen reader; on a phone, where the pill has a line of its own,
+   the heading keeps the first line as before */
+@media (min-width: 768px) {
+  .title[data-quiet] { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+}
+/* (To-dos round 2, D2) List · Kanban — the Leads listing's toggle (toolbar.module.css .viewWrap) */
+.viewWrap { display: inline-flex; }
+/* (To-dos round 2, D14) the ghost's "Grouped by …" pill: the pill's own box, 8 after the scope pill or first in a tab's left */
+.groupGhost { flex: none; }

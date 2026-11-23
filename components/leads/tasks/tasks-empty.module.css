@@ -10,3 +10,11 @@
 .title { composes: title from '../../om/empty-card.module.css'; }   /* 20/24/600 = subheading-xl, no longer heading-h3 re-typed by hand */
 .body { composes: body from '../../om/empty-card.module.css'; }
 .buttons { composes: buttons from '../../om/empty-card.module.css'; }
+/* (To-dos round 2, 2026-11-20 — D12) With your usual to-dos the card carries three buttons: on a phone they stack full width, 12 apart — the
+   house rule for an empty card's three ways in (the Quotes and Contracts tabs' cards, REG-377; its ghost stacks them too). Two buttons keep
+   today's row. */
+@media (max-width: 767px) {
+  .buttons.buttons[data-usual] { flex-direction: column; align-items: stretch; width: 100%; gap: var(--om-spacing-3); box-sizing: border-box; padding: 0 var(--om-spacing-6); }   /* 24 in from the card's sides, as the Quotes card's and the ghost's */
+  .buttons[data-usual] > * { width: 100%; }
+  .buttons[data-usual] button { width: 100%; }
+}

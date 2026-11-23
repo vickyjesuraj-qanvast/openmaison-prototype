@@ -9,9 +9,9 @@ import ic from '@/components/leads/detail/info-column.module.css'   // (Projects
 import lead from '@/components/shell/detail-skeleton.module.css'
 import { InfoColumnGhost, QuickLinksGhost } from '@/components/shell/detail-skeleton'   // (parity P-07) one ghost family with the lead's
 import { tabGhost } from '@/components/leads/detail/tab-ghosts'
-import { useFirstRunShape, useViewerShape } from '@/lib/ghost-shape'
+import { useFirstRunShape, useSeedCount, useSeedFlags, useViewerShape } from '@/lib/ghost-shape'
 import { opensProjectView } from '@/lib/settings/roles'
-import { setFlagPref, useFlagPref } from '@/lib/prefs'
+import { setCountPref, setFlagPref, useCountPref, useFlagPref } from '@/lib/prefs'
 import { PROJECT_TAB_GROUPS, groupOf } from '@/lib/projects/tabs'
 import { ProjectViewsGhost } from './project-views-ghost'   // (simplify S-03) a grouped view's title line
 import { DesignsGhost } from './designs/designs-ghost'   // (simplify S-03) Design › Designs
@@ -24,6 +24,7 @@ import { MessagesGhost, TicketsGhost } from './tickets/thread-ghosts'   // (gaps
 import { ComplianceGhost } from './compliance/compliance-ghost'   // (gaps build I)
 import frame from './project-frame.module.css'
 import { OverviewGhost } from './overview/overview-ghost'   // (simplify S-01) the Overview body's ghost
+import type { TodoShape } from '@/components/leads/detail/tab-ghost-for'   // (the bug-hunt 2026-11-21, R2-8)
 
 /** (parity P-01 · P-07) The project's info column sections for the lead's column ghost — Collaborators (Owner · Members), Project info (number,
     stage, project type, scope, start, target end), Property info, Other info, and Custom fields when the studio has them; widths as K-B1's. */
@@ -42,20 +43,36 @@ const STRIP_LINKS = 7
     (parity P-07) …and the brief's Show more, and the info column's Custom fields. */
 export type ProjectShape = { setup: boolean; schedule: boolean; money: boolean; typeChip: boolean; /** (gaps build, package A) a completed project's Closing summary */ closing?: boolean
   /** (parity P-02) the brief has more than its first card */ briefMore?: boolean; /** (parity P-01) the studio has custom fields */ customFields?: boolean
-  /** (Contracts on the move, C4 — P-11 · C-23) the Overview's Documents card (≤1024) */ documents?: boolean }
-const SHAPE_KEYS = ['setup', 'schedule', 'money', 'typeChip', 'closing', 'briefMore', 'customFields', 'documents'] as const
+  /** (Contracts on the move, C4 — P-11 · C-23) the Overview's Documents card (≤1024) */ documents?: boolean
+  /** (the calm project 2026-11-21, P5) the brief's buttons the page draws */ briefActions?: number
+  /** (the bug-hunt 2026-11-21, R2-8) the Overview's Open to-dos card, and its rows by the card's due groups */ myWork?: boolean; todos?: TodoShape }
+const SHAPE_KEYS = ['setup', 'schedule', 'money', 'typeChip', 'closing', 'briefMore', 'customFields', 'documents', 'myWork'] as const
+const TODO_GROUPS = ['overdue', 'today', 'week', 'later'] as const satisfies readonly (keyof TodoShape)[]
+/** A project never seen here: the old ghost's card — one overdue group, three rows. */
+const COMMON_TODOS: TodoShape = { overdue: 3, today: 0, week: 0, later: 0 }
 /** A project never seen here draws a running project's page — the common shape (simplify S-01: Needs you · My tasks · With {client} · Coming up |
     Progress · Money · Recent activity). */
 const RUNNING: ProjectShape = { setup: false, schedule: true, money: true, typeChip: true }
-const shapeKeyOf = (projectId: string, k: keyof ProjectShape) => `om.shape.project.${projectId}.${k}`
+const shapeKeyOf = (projectId: string, k: keyof ProjectShape | `todo-${keyof TodoShape}`) => `om.shape.project.${projectId}.${k}`
+/** (the bug-hunt 2026-11-21 — FX2's question 6) the project's own layout's seed of its Open to-dos by group (`project.<id>.todo-<group>`) */
+const todoSeedOf = (projectId: string, g: keyof TodoShape) => `project.${projectId || '_'}.todo-${g}`
 
 /** The page, once it has drawn: its shape remembered for the loader's next time (per browser). */
 export function useRememberProjectShape(projectId: string, s: ProjectShape) {
-  const { setup, schedule, money, typeChip, closing = false, briefMore = true, customFields = false, documents = true } = s
+  const { setup, schedule, money, typeChip, closing = false, briefMore = true, customFields = false, documents = true, briefActions = 1, myWork = true } = s
+  const t = s.todos
+  const [overdue, today, week, later] = [t?.overdue ?? -1, t?.today ?? -1, t?.week ?? -1, t?.later ?? -1]
   useEffect(() => {
-    const v: ProjectShape = { setup, schedule, money, typeChip, closing, briefMore, customFields, documents }
+    const v: ProjectShape = { setup, schedule, money, typeChip, closing, briefMore, customFields, documents, myWork }
     for (const k of SHAPE_KEYS) setFlagPref(shapeKeyOf(projectId, k), !!v[k])
-  }, [projectId, setup, schedule, money, typeChip, closing, briefMore, customFields, documents])
+    setCountPref(shapeKeyOf(projectId, 'briefActions'), briefActions)   // (the calm project 2026-11-21, P5) a count, not a flag
+  }, [projectId, setup, schedule, money, typeChip, closing, briefMore, customFields, documents, briefActions, myWork])
+  /* (the bug-hunt 2026-11-21, R2-8) the Open to-dos card's rows by group — counts; a page that said nothing of them leaves what was remembered */
+  useEffect(() => {
+    if (overdue < 0) return
+    const n = { overdue, today, week, later }
+    for (const g of TODO_GROUPS) setCountPref(shapeKeyOf(projectId, `todo-${g}`), n[g])
+  }, [projectId, overdue, today, week, later])
 }
 function useRememberedShape(projectId: string): ProjectShape {
   const [setup] = useFlagPref(shapeKeyOf(projectId || '_', 'setup'), RUNNING.setup)
@@ -66,7 +83,19 @@ function useRememberedShape(projectId: string): ProjectShape {
   const [briefMore] = useFlagPref(shapeKeyOf(projectId || '_', 'briefMore'), true)   // (parity P-07)
   const [customFields] = useFlagPref(shapeKeyOf(projectId || '_', 'customFields'), false)
   const [documents] = useFlagPref(shapeKeyOf(projectId || '_', 'documents'), true)   // (Contracts on the move, C4 — C-23) a running project has its documents
-  return { setup, schedule, money, typeChip, closing, briefMore, customFields, documents }
+  const briefActions = useCountPref(shapeKeyOf(projectId || '_', 'briefActions'), 1)   // (the calm project 2026-11-21, P5) never seen here: one — a running project's top step is its Needs row's
+  /* (the bug-hunt 2026-11-21, R2-8 — FX2's question 6) never seen here: what the server knows now (the project's own layout's seed,
+     lib/ghost-shapes.server.ts `fetchProjectGhostSeed` — a group it has no key for holds none), else the card with three overdue, as before */
+  const seededWork = useSeedFlags()[`project.${projectId || '_'}.my-work`]   // undefined: the layout seeded nothing for this project
+  const [myWork] = useFlagPref(shapeKeyOf(projectId || '_', 'myWork'), seededWork ?? true)
+  const seeded: TodoShape = { overdue: useSeedCount(todoSeedOf(projectId, 'overdue'), 0), today: useSeedCount(todoSeedOf(projectId, 'today'), 0), week: useSeedCount(todoSeedOf(projectId, 'week'), 0), later: useSeedCount(todoSeedOf(projectId, 'later'), 0) }
+  const known = seededWork !== undefined
+  const fallbackOf = (g: keyof TodoShape) => (known ? seeded[g] : COMMON_TODOS[g])
+  const todos: TodoShape = {
+    overdue: useCountPref(shapeKeyOf(projectId || '_', 'todo-overdue'), fallbackOf('overdue')), today: useCountPref(shapeKeyOf(projectId || '_', 'todo-today'), fallbackOf('today')),
+    week: useCountPref(shapeKeyOf(projectId || '_', 'todo-week'), fallbackOf('week')), later: useCountPref(shapeKeyOf(projectId || '_', 'todo-later'), fallbackOf('later')),
+  }
+  return { setup, schedule, money, typeChip, closing, briefMore, customFields, documents, briefActions, myWork, todos }
 }
 
 /**

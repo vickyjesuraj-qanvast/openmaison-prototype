@@ -1,7 +1,7 @@
 'use client'
 
-import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode } from 'react'
-import { Button, Checkbox, Link, Tag } from '@/components/ds'
+import { Fragment, useEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react'
+import { Checkbox, Link, Tag } from '@/components/ds'
 import { DropdownItem, DropdownLabel, MENU_WIDTH } from '@/components/leads/dropdown'
 import { PortalMenu } from '@/components/om/portal-menu'
 import { SelectTrigger } from '@/components/om/select-trigger'
@@ -21,7 +21,7 @@ import { withFrom } from '@/lib/nav'
 import type { TaskLead } from '@/lib/leads/tasks'
 import { IconButton } from '@/components/om/icon-button'
 import { Tooltip } from '@/components/om/tooltip'
-import { displayDue, isOverdue } from '@/lib/format'
+import { displayDue } from '@/lib/format'
 import type { TaskRow } from '@/lib/leads/tasks'
 import { isTaskSortKey, taskHeadWords, type TaskHeadSort, type TaskSortKey } from '@/lib/leads/task-filters'
 import type { Member } from '@/lib/db/schema'
@@ -30,6 +30,7 @@ import { outsideOf } from '@/lib/leads/outside'
 import styles from './tasks-table.module.css'
 import { BLANK_TASK_TITLE } from '@/lib/leads/task-title'   // (the pending calls build 2026-11-03 — card v1-blank-task)
 import { countOf, wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
+import { clientOfTask, type TaskGroup } from '@/lib/leads/task-groups'   // (To-dos round 2) the one grouping rule, and a to-do's client
 
 const NO_HOVER = '(hover: none)'
 export type TaskRowAction = 'complete' | 'rename' | 'template' | 'duplicate' | 'delete' | 'send-outside'   // (gaps build, package C — M-03)
@@ -41,7 +42,17 @@ export type TasksTableProps = {
   leadPicker?: LeadPicker
   /** A head dropped in a new place — the visible keys in their new order (useTableColumns.reorder). */
   onReorder: (keys: string[]) => void
-  tasks: TaskRow[]
+  /** (To-dos round 2, D4) The list's groups in reading order, each with its to-dos as the list orders them and whether it is folded; one group
+      keyed 'all' draws no head (the list isn't grouped). */
+  groups: readonly TaskListGroup[]
+  /** A group head's chevron: fold it or open it (for the visit). */
+  onFold: (key: string) => void
+  /** A group head's "+ Add a to-do" (on its hover / focus at a desk, always under a finger) — for the groups that take an add. */
+  onAddToGroup?: (group: TaskGroup) => void
+  /** Ticked during this visit: drawn in place, the ring filled green, the title struck through (D8). */
+  kept: ReadonlySet<string>
+  /** The row whose picker (Members · Due · Tags) is open — its tools stay shown while it is (D7). */
+  picking?: string | null
   /** Clock captured by the caller (purity rule) — overdue = open + due before today. */
   now: number
   selected: Set<string>
@@ -53,8 +64,12 @@ export type TasksTableProps = {
    * chip for them so the hit is explainable (the description is not in the row). Empty while the box is empty.
    */
   descriptionMatches?: Set<string>
-  /** Inline add row (frame 194) at the top of the table. */
+  /** Inline add row (frame 194) at the top of the table — or (D4) under the head of the group it adds to. */
   adding: boolean
+  /** (D4) The group the add row sits under (its key) — null: the table's top. */
+  addAt?: string | null
+  /** (D4) What the new to-do starts with from its group: its day, its milestone — said in the add row's cells. */
+  addPreset?: { due?: Date | null; milestone?: string | null } | null
   onAddSubmit: (title: string) => void
   /** Changes per inline save: remounts the add row empty + focused so entry chains (REG-257). */
   addKey?: number
@@ -83,8 +98,6 @@ export type TasksTableProps = {
   pulse?: { id: string; n: number } | null
   /** (Projects round 2) A project's milestones: the Milestone cell names the one a task sits in and picks another. */
   milestonePicker?: MilestonePicker
-  /** (gaps build, package C — 16) The rail's Tasks page grouped by project: each task's group; a header row opens each run of them. */
-  groupOf?: (t: TaskRow) => TaskGroup
   /** (pending modules S05) The head's own order (Due date · Status), held by the orchestrator — one sort with Filters'. */
   sort?: TaskHeadSort
   onSort?: (key: TaskSortKey) => void
@@ -93,30 +106,34 @@ export type TasksTableProps = {
   composer?: ReactNode
   /** The rail's Tasks page: a phone card names whose task it is. */
   studio?: boolean
+  /** (D4) Grouped by client: the heads name the client, so a phone card's client line steps aside (the table's For column is the caller's). */
+  showFor?: boolean
 }
-export type TaskGroup = { key: string; label: string; href?: string | null }
+/** (To-dos round 2, D4) One group of the list as the table draws it. */
+export type TaskListGroup = { group: TaskGroup; tasks: TaskRow[]; folded: boolean }
 export type MilestonePicker = { options: { id: string; title: string }[]; onPick: (task: TaskRow, milestoneId: string | null) => void }
 
 /* Column order + head copy — sentence case, exactly as the mock types it (spec 01). Tags has no sort icon. */
 /** The table's columns (902:26387): Title locked first; the user's order, visibility and pins come from Column settings (REG-454).
-    `track` is the mock's px — the floor the rows never squeeze under (REG-430); the flex bases live in the CSS. */
+    `track` is the mock's px — the floor the rows never squeeze under (REG-430); the flex bases live in the CSS.
+    (To-dos round 2, D7 — his word 2026-11-20) Creator and Status rest in Column settings on every to-do table (`hidden`): the panel says who
+    created it, the ring says done; Column settings brings either back, and Status keeps its sort there. A member's saved columns win. */
 export const TASK_COLUMN_DEFS: readonly TableColumnDef[] = [
   { key: 'title', label: 'Title', track: '320', locked: true },   /* floor 320 (was the mock's 420, owner 2026-09-17: Tags must show below 1440) */
   { key: 'assignees', label: 'Members', track: '160' },   /* REG-290 */
   /* (Leads on the move, L4 — P-10 · C-07) `tabletHidden`: a touch tablet opens with Title · Members · Due date · Status and the ⋮ frozen at the
      right (the Quotes / Contracts tables' way); Creator and Tags wait in Column settings, remembered per breakpoint */
-  { key: 'creator', label: 'Creator', track: '160', tabletHidden: true },
+  { key: 'creator', label: 'Creator', track: '160', hidden: true, tabletHidden: true },   /* (To-dos round 2, D7) off at rest — the restore's R-90 / R-91 reversed */
   { key: 'due', label: 'Due date', track: '240' },   /* (Dane UAT 5.13 · 5.05) the mock's 137 held "17 Jul ’26"; the widest "Wed, 28 May ’26 · 10:00 PM" needs 234 — the table grows, never cuts (REG-430) */
-  /* (the restore 2026-10-31, R-90) Status on by default again, as the mock's table (902:26387) — the calm UI build (1-07 · 2-19 · W-295) had
-     rested it in Column settings; Column settings still hides it */
-  { key: 'status', label: 'Status', track: '118' },
+  /* (the restore 2026-10-31, R-90) Status on by default again, as the mock's table (902:26387) — (To-dos round 2, D7) off at rest once more,
+     the ring says it; Column settings › Status brings it back with its sort */
+  { key: 'status', label: 'Status', track: '118', hidden: true },
   { key: 'tags', label: 'Tags', track: '191', tabletHidden: true },
 ]
 /** The rail's Tasks page (REG-466): the same columns with the task's Lead after Title — free, not pinned (owner's call).
     (parity P-27, Q-10) The head reads "For": the column holds leads, projects and the studio's own (the key stays `lead`, saved settings).
-    (the restore 2026-10-31, R-90 · R-91 · R-92) At a desk it opens with every column again — Creator, Status and Tags (the calm UI build, 1-07,
-    had rested them in Column settings); a tablet's rail page keeps Title · For · Members · Due date (L4, C-07) — the ring says done. */
-export const STUDIO_TASK_COLUMN_DEFS: readonly TableColumnDef[] = [TASK_COLUMN_DEFS[0]!, { key: 'lead', label: 'For', track: '200' }, ...TASK_COLUMN_DEFS.slice(1).map((d) => (d.key === 'status' ? { ...d, tabletHidden: true } : d))]   /* (L4, C-07) a tablet's rail page: Title · For · Members · Due date — the ring says done */
+    (To-dos round 2, D7) For says the client first, the record under it; Creator and Status rest in Column settings, as on every to-do table. */
+export const STUDIO_TASK_COLUMN_DEFS: readonly TableColumnDef[] = [TASK_COLUMN_DEFS[0]!, { key: 'lead', label: 'For', track: '200' }, ...TASK_COLUMN_DEFS.slice(1)]
 /** (Projects round 2) A project's tasks (a lead that has one): the milestone each sits in, after Title. */
 export const PROJECT_TASK_COLUMN_DEFS: readonly TableColumnDef[] = [TASK_COLUMN_DEFS[0]!, { key: 'milestone', label: 'Milestone', track: '200' }, ...TASK_COLUMN_DEFS.slice(1)]
 /** (Leads on the move, L4 — C-07) A touch tablet's floors: Title from 200, the due day in its short words ("Mon 26 Oct · 10:00 AM"), the names
@@ -132,19 +149,25 @@ const SORTABLE: Record<string, boolean> = { title: false, lead: false, milestone
  * The Creator column is not in the mock (REG-239, user 2026-09-01): the panel's Creator row as a column,
  * so who asked for a task is visible without opening it; Members keeps the avatars + person_add only.
  * Every icon-only control carries a Tooltip; Due date and Status sort (pending modules S05); menus toggle on their own trigger.
+ * (To-dos round 2 — his word 2026-11-20, the Calm screens rules) The calm row (D7): at rest it says what decides the next step — the ring, the
+ * title, who it's for, the faces, when; the row's tools (the selection box, the person_add beside the faces, an undated row's calendar, an
+ * untagged row's "+ Add tags", the ⋮) come under the pointer, on focus or while their picker is open; under a finger every one stays. A press
+ * anywhere on the row opens the to-do (the Edit pill went). The groups (D4) with their heads, the kept tick (D8).
  */
 export function TasksTable({
-  tasks, now, selected, onSelect, unseen, descriptionMatches,
-  adding, onAddSubmit, addKey, onAddCancel, addMembers, onAddAssign,
+  groups, onFold, onAddToGroup, kept, picking = null, now, selected, onSelect, unseen, descriptionMatches,
+  adding, addAt = null, addPreset = null, onAddSubmit, addKey, onAddCancel, addMembers, onAddAssign,
   renaming, onRenameInPanel, onRenameSubmit, onRenameCancel,
-  onOpen, onOpenComments, onToggleDone, onAssign, onDue, onAddTags, onRowMenu, onEdit, onAddClick, columns, onReorder, leadPicker, pulse = null, milestonePicker, groupOf, sort = null, onSort,
-  composer, studio = false,
+  onOpen, onOpenComments, onToggleDone, onAssign, onDue, onAddTags, onRowMenu, onEdit, onAddClick, columns, onReorder, leadPicker, pulse = null, milestonePicker, sort = null, onSort,
+  composer, studio = false, showFor = true,
 }: TasksTableProps) {
   const [menuRow, setMenuRow] = useState<string | null>(null)
   /* (Leads on the move, L4 — P-10 · C-03 · C-05 · C-07) ≤767 the tasks are cards (task-card.tsx: whole names, the due chip, a hold selects);
      a touch tablet keeps the table with its tablet set, the due day's short words and the ⋮ frozen at the right. The server renders the desk. */
   const phone = useSheetLayout()
   const touchTablet = useMediaQuery(TOUCH_TABLET) && !phone
+  /** The rows on screen, in order — a folded group's are not (select all, a Shift range and the pulse read this). */
+  const tasks = groups.flatMap((g) => (g.folded ? [] : g.tasks))
 
   /* (Dane UAT 11.02) The quote editor's attention after an add (REG-573, items-section.tsx `attention`): once the new row exists — a frame or
      two after the save's refresh — it is centred when it sits off the screen or under the docked Add Task bar, and pulses once
@@ -172,6 +195,8 @@ export function TasksTable({
      it only ever ADDS, so shift-clicking across a partly-ticked list fills the gaps instead of flipping them. The
      anchor is the last row clicked, with or without shift. */
   const lastTouched = useRef<number | null>(null)
+  /** (D7) Something is ticked: every row's box shows, and the head's. */
+  const selectMode = selected.size > 0
 
   /* The Add Task bar is docked whenever the card's end sits below the fold; the 1px sentinel after it says so. (Vicky 2026-10-29: back —
      the calm build had taken it; the quick way to add under the list stays beside the toolbar's New task ▾) */
@@ -197,6 +222,7 @@ export function TasksTable({
     lastTouched.current = index
     onSelect(next)
   }
+  const indexOf = (id: string) => tasks.findIndex((t) => t.id === id)
 
   const colWidths = useColumnWidths('lead-tasks')
   const colVars = flexVars(colWidths)   // REG-427: `--cw-<key>` per dragged column, read by tasks-table.module.css
@@ -208,25 +234,28 @@ export function TasksTable({
   const D = useColumnDrag(columns, onReorder)   /* drag a head to reorder (REG-462) */
   const L = { ...L0, style: (key: string) => ({ ...L0.style(key), ...D.style(key) }) }   /* (REG-614) every cell rides the drag's transform, so the whole column travels — the Items grid's rule (REG-572) */
   const [frame, overflowing] = useOverflowX()
+  const addRow = (at: string | null) => (adding && !composer && addAt === at
+    ? <AddRow key={`new-${addKey ?? 0}`} onSubmit={onAddSubmit} onCancel={onAddCancel} L={L} leadPicker={leadPicker} members={addMembers} onAssign={onAddAssign} milestones={!!milestonePicker} preset={addPreset} now={now} />
+    : null)
   if (phone) {
-    /* (L4 — P-10) the phone's cards: one list, the group headers of the rail page between them, the quick add at the foot */
-    const selectMode = selected.size > 0
+    /* (L4 — P-10) the phone's cards: one list, (To-dos round 2, D13) the same group heads between them — their counts and their fold — and the
+       quick add at the foot */
     const milestoneOf = (t: TaskRow) => (milestonePicker && t.milestoneId ? milestonePicker.options.find((m) => m.id === t.milestoneId)?.title ?? null : null)
     return (
       <div className={styles.phoneList} ref={tableEl} data-kb-list="task" data-testid="task-cards" data-select-mode={selectMode || undefined}>
         <div className={cardStyles.list} role="list" aria-label={wordsFor('todo').Many}>
-          {tasks.map((task, idx) => {
-            const head = groupOf && (idx === 0 || groupOf(tasks[idx - 1]!).key !== groupOf(task).key) ? { ...groupOf(task), n: tasks.filter((t) => groupOf(t).key === groupOf(task).key).length } : null
-            return (
-              <TaskRowFrag key={task.id} head={head}>
-                <TaskCard task={task} now={now} unseen={unseen.has(task.id)} fresh={flash === task.id} selected={selected.has(task.id)} selectMode={selectMode}
-                  descriptionMatch={descriptionMatches?.has(task.id) ?? false} studio={studio} milestone={milestoneOf(task)}
+          {groups.map((g) => (
+            <Fragment key={g.group.key}>
+              {g.group.key === 'all' ? null : <GroupHead group={g.group} n={g.tasks.length} folded={g.folded} onFold={onFold} onAdd={onAddToGroup} studio={studio} />}
+              {g.folded ? null : g.tasks.map((task) => (
+                <TaskCard key={task.id} task={task} now={now} unseen={unseen.has(task.id)} fresh={flash === task.id} kept={kept.has(task.id)} selected={selected.has(task.id)} selectMode={selectMode}
+                  descriptionMatch={descriptionMatches?.has(task.id) ?? false} studio={studio && showFor} milestone={milestoneOf(task)}
                   menuOpen={menuRow === task.id} onMenuToggle={() => setMenuRow((m) => (m === task.id ? null : task.id))} onMenuClose={() => setMenuRow(null)}
-                  onToggleSelect={() => toggleOne(task.id, idx, false)} onOpen={(t) => onOpen(t, tableEl.current ?? document.body)} onOpenComments={onOpenComments}
+                  onToggleSelect={() => toggleOne(task.id, indexOf(task.id), false)} onOpen={(t) => onOpen(t, tableEl.current ?? document.body)} onOpenComments={onOpenComments}
                   onToggleDone={onToggleDone} onAssign={onAssign} onRowMenu={onRowMenu} />
-              </TaskRowFrag>
-            )
-          })}
+              ))}
+            </Fragment>
+          ))}
         </div>
         {composer ?? (
           <div className={styles.foot}>
@@ -237,14 +266,17 @@ export function TasksTable({
     )
   }
   return (
-    <div className={styles.card} role="table" data-drag-root="" aria-label={wordsFor('todo').Many} data-kb-list="task" data-cols="lead-tasks" data-touch-tablet={touchTablet || undefined} style={{ ...(colVars ?? {}), '--table-min': `${floor}px` } as React.CSSProperties}>
+    <div className={styles.card} role="table" data-drag-root="" aria-label={wordsFor('todo').Many} data-kb-list="task" data-cols="lead-tasks" data-touch-tablet={touchTablet || undefined} data-select-mode={selectMode || undefined} style={{ ...(colVars ?? {}), '--table-min': `${floor}px` } as React.CSSProperties}>
     <div ref={frame} className={styles.scroller} data-overflow={overflowing || undefined}
          onScroll={(e) => { const el = e.currentTarget; el.toggleAttribute('data-scrolled', el.scrollLeft > 0); el.toggleAttribute('data-at-end', el.scrollLeft + el.clientWidth >= el.scrollWidth - 1) }}>
     <div className={styles.table} ref={tableEl}>
-      {/* Head row — selection head = a real select-all checkbox (check_box_outline_blank 24/Light in the mock). */}
+      {/* Head row — selection head = a real select-all checkbox (check_box_outline_blank 24/Light in the mock); (D7) shown on the head's hover
+          and once something is ticked */}
       <div ref={headRow} className={styles.head} role="row">
         <div className={`${styles.hCell} ${styles.colSel} ${styles.pin}`} role="columnheader" data-col="sel" data-kb-select-all data-pin-edge={L.edge('sel') || undefined} style={L.style('sel')}>
-          <Checkbox isSelected={allSelected} isIndeterminate={!allSelected && tasks.some((t) => selected.has(t.id))} isDisabled={tasks.length === 0} onChange={toggleAll} aria-label={`Select all ${wordsFor('todo').many}`} />
+          <span className={styles.selBox}>
+            <Checkbox isSelected={allSelected} isIndeterminate={!allSelected && tasks.some((t) => selected.has(t.id))} isDisabled={tasks.length === 0} onChange={toggleAll} aria-label={`Select all ${wordsFor('todo').many}`} />
+          </span>
         </div>
         {columns.map((c) => {
           const sorted = sort?.key === c.key ? sort : null
@@ -269,32 +301,36 @@ export function TasksTable({
         {touchTablet ? <div className={`${styles.hCell} ${styles.hActions}`} role="columnheader" aria-label="Actions" data-col="actions" data-testid="tasks-actions-head" /> : null}
       </div>
 
-      {adding && !composer ? (
-        <AddRow key={`new-${addKey ?? 0}`} onSubmit={onAddSubmit} onCancel={onAddCancel} L={L} leadPicker={leadPicker} members={addMembers} onAssign={onAddAssign} milestones={!!milestonePicker} />
-      ) : null}
+      {addRow(null)}
 
-      {tasks.map((task, idx) => (
-        <TaskRowFrag key={task.id} head={groupOf && (idx === 0 || groupOf(tasks[idx - 1]!).key !== groupOf(task).key) ? { ...groupOf(task), n: tasks.filter((t) => groupOf(t).key === groupOf(task).key).length } : null}>
-        <TaskRowView L={L}
-          onRenameInPanel={onRenameInPanel}
-          key={task.id}
-          task={task}
-          now={now}
-          unseen={unseen.has(task.id)}
-          fresh={flash === task.id}
-          descriptionMatch={descriptionMatches?.has(task.id) ?? false}
-          selected={selected.has(task.id)}
-          onToggleSelect={(range) => toggleOne(task.id, idx, range)}
-          renaming={renaming === task.id}
-          onRenameSubmit={(title) => onRenameSubmit(task.id, title)}
-          onRenameCancel={onRenameCancel}
-          menuOpen={menuRow === task.id}
-          onMenuToggle={() => setMenuRow((m) => (m === task.id ? null : task.id))}
-          onMenuClose={() => setMenuRow(null)}
-          onOpen={onOpen} onOpenComments={onOpenComments} onToggleDone={onToggleDone} onAssign={onAssign} onDue={onDue} onAddTags={onAddTags}
-          onRowMenu={onRowMenu} onEdit={onEdit} milestonePicker={milestonePicker}
-        />
-        </TaskRowFrag>
+      {groups.map((g) => (
+        <Fragment key={g.group.key}>
+          {g.group.key === 'all' ? null : <GroupHead group={g.group} n={g.tasks.length} folded={g.folded} onFold={onFold} onAdd={onAddToGroup} studio={studio} />}
+          {addRow(g.group.key)}
+          {g.folded ? null : g.tasks.map((task) => (
+            <TaskRowView L={L}
+              onRenameInPanel={onRenameInPanel}
+              key={task.id}
+              task={task}
+              now={now}
+              unseen={unseen.has(task.id)}
+              fresh={flash === task.id}
+              kept={kept.has(task.id)}
+              picking={picking === task.id}
+              descriptionMatch={descriptionMatches?.has(task.id) ?? false}
+              selected={selected.has(task.id)}
+              onToggleSelect={(range) => toggleOne(task.id, indexOf(task.id), range)}
+              renaming={renaming === task.id}
+              onRenameSubmit={(title) => onRenameSubmit(task.id, title)}
+              onRenameCancel={onRenameCancel}
+              menuOpen={menuRow === task.id}
+              onMenuToggle={() => setMenuRow((m) => (m === task.id ? null : task.id))}
+              onMenuClose={() => setMenuRow(null)}
+              onOpen={onOpen} onOpenComments={onOpenComments} onToggleDone={onToggleDone} onAssign={onAssign} onDue={onDue} onAddTags={onAddTags}
+              onRowMenu={onRowMenu} onEdit={onEdit} milestonePicker={milestonePicker}
+            />
+          ))}
+        </Fragment>
       ))}
     </div>
     </div>
@@ -316,27 +352,37 @@ export function TasksTable({
 
 /* ---------------------------------------------------------------------------------------------- */
 
-/** (gaps build, package C — 16) A group's header before its first task: the project (its number and name) and how many tasks are listed, with
-    Go to project — or Leads · Studio for the tasks with no project. Its words stay at the card's left edge while the table scrolls sideways. */
-function TaskRowFrag({ head, children }: { head: (TaskGroup & { n: number }) | null; children: React.ReactNode }) {
+/** (To-dos round 2, D4 — his word 2026-11-20) A group's head, in the house group row (gaps build C-16's): the fold chevron and the group's name
+    (Overdue in red words), its count as a number — a folded group still says it — a client's record after its name and "n overdue" in red,
+    Go to project / Go to lead, and "+ Add a to-do" for a group that takes one (on the head's hover or focus at a desk, always under a finger).
+    Its words stay at the card's left edge while the rows scroll sideways. */
+function GroupHead({ group: g, n, folded, onFold, onAdd, studio }: { group: TaskGroup; n: number; folded: boolean; onFold: (key: string) => void; onAdd?: (group: TaskGroup) => void; studio: boolean }) {
+  const T = wordsFor('todo')
+  const client = g.sub !== undefined
   return (
-    <>
-      {head ? (
-        <div className={styles.groupRow} role="row" data-testid="task-group">
-          <span className={styles.groupInner} role="cell">
-            <span className={styles.groupLabel}>{head.label}</span>
-            <span className={styles.groupCount}>{countOf(head.n, 'todo')}</span>
-            {head.href ? <NextLink href={head.href} className={styles.groupLink} data-testid="task-group-link">Go to project</NextLink> : null}
-          </span>
-        </div>
-      ) : null}
-      {children}
-    </>
+    <div className={styles.groupRow} role="row" data-testid="task-group" data-group={g.key} data-folded={folded || undefined}>
+      <span className={styles.groupInner} role="cell">
+        <button type="button" className={styles.groupFold} aria-expanded={!folded} onClick={() => onFold(g.key)} data-testid="task-group-fold">
+          <Icon name={folded ? 'keyboard_arrow_right' : 'keyboard_arrow_down'} size={20} />
+          <span className={styles.groupLabel} data-tone={g.tone}>{g.label}</span>
+        </button>
+        {client && g.sub ? <span className={styles.groupSub}>{g.sub}</span> : null}
+        <span className={styles.groupCount} aria-label={countOf(n, 'todo')} data-testid="task-group-count">{n}</span>
+        {client && g.late > 0 ? <span className={styles.groupLate}>{`${g.late} overdue`}</span> : null}
+        {g.href && g.hrefLabel ? <NextLink href={studio ? withFrom(g.href, '/tasks') : g.href} className={styles.groupLink} data-testid="task-group-link">{g.hrefLabel}</NextLink> : null}
+        {g.add && onAdd ? (
+          <button type="button" className={styles.groupAdd} onClick={() => onAdd(g)} data-testid="task-group-add" aria-label={`Add a ${T.one} to ${g.label}`}>
+            <Icon name="add" size={20} />{`Add a ${T.one}`}
+          </button>
+        ) : null}
+      </span>
+    </div>
   )
 }
 
-/** The title cell as the active field (frame 194): bare input + ✕ (secondary outlined 24) + ✓ (primary filled 24) — (REG-729) the house IconButton. */
-function TitleField({ initial, onSubmit, onCancel, closeOnBlur = false, blankAs }: { initial: string; onSubmit: (title: string) => void; onCancel: () => void; closeOnBlur?: boolean
+/** The title cell as the active field (frame 194): bare input + ✕ (secondary outlined 24) + ✓ (primary filled 24) — (REG-729) the house IconButton.
+    (the to-do consistency round 2026-11-20) exported — the to-do template editor's add row is this one. */
+export function TitleField({ initial, onSubmit, onCancel, closeOnBlur = false, blankAs }: { initial: string; onSubmit: (title: string) => void; onCancel: () => void; closeOnBlur?: boolean
   /** (the pending calls build 2026-11-03 — card v1-blank-task) the add row's: an explicit Enter or ✓ with nothing typed saves this name ("Follow up"),
       shown in grey in the empty field; a blur, an Esc or a click away still adds nothing. A rename has none — a blank rename is refused. */
   blankAs?: string }) {
@@ -413,9 +459,10 @@ function TitleField({ initial, onSubmit, onCancel, closeOnBlur = false, blankAs 
 /** "Link text Primary leading icon add" — the empty Tags cell's "+ Add tags" on every untagged row, at every width (902:26387, REG-170).
     (the restore 2026-10-31, R-93 · R-98) Back at rest — the calm UI build (1-07 · W-071) had left the cell blank with a hover hint; the row's ⋮
     keeps its Add tags too. `inert` — the add row's placeholder. Words in sentence case (the calm build's). */
-function AddTagsLink({ inert = false }: { inert?: boolean }) {
+/* (the to-do consistency round 2026-11-20) exported — the to-do template editor's rows say it the list's way */
+export function AddTagsLink({ inert = false, rest = false }: { inert?: boolean; /** (To-dos round 2, D7) shown under the pointer / on focus at a desk, at rest under a finger */ rest?: boolean }) {
   return (
-    <span className={styles.link} data-inert={inert || undefined}>
+    <span className={rest ? `${styles.link} ${styles.rest}` : styles.link} data-inert={inert || undefined}>
       <Icon name="add" size={20} />
       Add tags
     </span>
@@ -457,9 +504,12 @@ export function LeadPickerCell({ picker, size = 's' }: { picker: LeadPicker
   )
 }
 
-function AddRow({ onSubmit, onCancel, L, leadPicker, members, onAssign, milestones = false }: { onSubmit: (title: string) => void; onCancel: () => void; L: ReturnType<typeof useColumnLayout>; leadPicker?: LeadPicker
+function AddRow({ onSubmit, onCancel, L, leadPicker, members, onAssign, milestones = false, preset = null, now }: { onSubmit: (title: string) => void; onCancel: () => void; L: ReturnType<typeof useColumnLayout>; leadPicker?: LeadPicker
   /** (Projects round 2) a project's table: the Milestone cell, unset until the task exists */
   milestones?: boolean
+  /** (To-dos round 2, D4) added from a group: the day and the milestone it starts with, said in their cells */
+  preset?: { due?: Date | null; milestone?: string | null } | null
+  now: number
   /** (UX audit 2026-09-30, T4) the new task's members (the lead's, removable) and their person_add */
   members?: Member[]; onAssign?: (anchor: HTMLElement) => void }) {
   return (
@@ -471,15 +521,18 @@ function AddRow({ onSubmit, onCancel, L, leadPicker, members, onAssign, mileston
       </div>
       <div className={`${styles.cell} ${styles.colTitle} ${L.pinned('title') ? styles.pin : ''}`} role="cell" data-col="title" data-pin-edge={L.edge('title') || undefined} style={L.style('title')} data-editing="">
         <TitleField initial="" onSubmit={onSubmit} onCancel={onCancel} closeOnBlur blankAs={BLANK_TASK_TITLE} />
+        {/* (To-dos round 2, D4) grouped by client the For column rests (the heads name the client): the add row's lead picker rides in the
+            title cell, so a new to-do can still be for any lead */}
+        {leadPicker && L.hidden('lead') ? <span className={styles.addLeadInTitle}><LeadPickerCell picker={leadPicker} /></span> : null}
       </div>
-      {leadPicker ? (
+      {leadPicker && !L.hidden('lead') ? (
         <div className={`${styles.cell} ${styles.colLead} ${L.pinned('lead') ? styles.pin : ''}`} role="cell" data-col="lead" data-pin-edge={L.edge('lead') || undefined} style={L.style('lead')}>
           <LeadPickerCell picker={leadPicker} />
         </div>
       ) : null}
       {milestones && !L.hidden('milestone') ? (
         <div className={`${styles.cell} ${styles.colMilestone} ${L.pinned('milestone') ? styles.pin : ''}`} role="cell" data-col="milestone" data-pin-edge={L.edge('milestone') || undefined} style={L.style('milestone')}>
-          <span className={styles.creatorName}>—</span>
+          <span className={styles.creatorName}>{preset?.milestone ?? '—'}</span>
         </div>
       ) : null}
       {/* (UX audit 2026-09-30, T4) A new task starts with its lead's members — the log reminder's rule (REG-608) — shown as the row will show
@@ -511,7 +564,9 @@ function AddRow({ onSubmit, onCancel, L, leadPicker, members, onAssign, mileston
       {/* (the restore 2026-10-31, R-98) the add row's inert placeholders back, as frame 194 draws them — the calendar, "OPEN" and "+ Add tags"
           (the calm UI build 2026-10-27, 1-07, had left these cells empty); the calendar in the row's own grey */}
       <div className={`${styles.cell} ${styles.colDue} ${L.pinned('due') ? styles.pin : ''}`} role="cell" data-col="due" data-pin-edge={L.edge('due') || undefined} style={L.style('due')}>
-        <IconButton icon="calendar_add_on" label="Set due date" size={24} className={styles.inert} tabIndex={-1} aria-disabled />
+        {/* (To-dos round 2, D4) a group's day, in the row's short words, until the to-do exists */}
+        {preset?.due ? <span className={styles.addDue} data-testid="add-row-due">{dueChip(preset.due, false, now)?.text}</span>
+          : <IconButton icon="calendar_add_on" label="Set due date" size={24} className={styles.inert} tabIndex={-1} aria-disabled />}
       </div>
       <div className={`${styles.cell} ${styles.colStatus} ${L.pinned('status') ? styles.pin : ''}`} role="cell" data-col="status" data-pin-edge={L.edge('status') || undefined} style={L.style('status')}>
         <Tag appearance="outlined" color="blue">OPEN</Tag>
@@ -524,7 +579,7 @@ function AddRow({ onSubmit, onCancel, L, leadPicker, members, onAssign, mileston
 }
 
 function TaskRowView({
-  task, now, unseen, fresh = false, descriptionMatch, selected, onToggleSelect,
+  task, now, unseen, fresh = false, kept = false, picking = false, descriptionMatch, selected, onToggleSelect,
   renaming, onRenameInPanel, onRenameSubmit, onRenameCancel,
   menuOpen, onMenuToggle, onMenuClose,
   onOpen, onOpenComments, onToggleDone, onAssign, onDue, onAddTags, onRowMenu, onEdit, L, milestonePicker,
@@ -537,6 +592,10 @@ function TaskRowView({
   unseen: boolean
   /** (Dane UAT 11.02) The task the add row just created: one pulse. */
   fresh?: boolean
+  /** (To-dos round 2, D8) Ticked during this visit: it keeps its place, the ring pops filled, the title is struck through, the row tints a moment. */
+  kept?: boolean
+  /** (To-dos round 2, D7) One of its pickers is open: its tools stay shown. */
+  picking?: boolean
   /** (REG-275) The live search found this row by its description alone — the title cell says so. */
   descriptionMatch: boolean
   selected: boolean
@@ -556,7 +615,8 @@ function TaskRowView({
   onRowMenu: (task: TaskRow, action: TaskRowAction) => void
   onEdit: (task: TaskRow) => void
 }) {
-  const overdue = !task.done && isOverdue(task.dueAt, now)
+  const chip = dueChip(task.dueAt, task.done, now)
+  const overdue = chip?.tone === 'late'
   const outside = outsideOf(task)   // (gaps build, package C — M-03)
   const shiftHeld = useRef(false)
   const touch = useMediaQuery(NO_HOVER)   /* a double-click is a mouse's gesture: on touch the tap alone opens the panel */
@@ -566,17 +626,29 @@ function TaskRowView({
      sideways scroller was clipped, and the side it opened on had to be measured (REG-286) — the portal flips on the viewport itself. */
   const kebab = useRef<HTMLSpanElement>(null)
   const tagsCell = useRef<HTMLButtonElement>(null)   // (the calm UI build 2026-10-27) the ⋮'s Add tags anchors the picker on the row's own cell
+  const client = clientOfTask(task)
+  /* (To-dos round 2, D7 — the Edit pill went) A press anywhere on the row opens the to-do; the ring, the checkbox, the faces and their person_add,
+     the Due and Tags buttons, the For link, the chips and the ⋮ keep their own presses (and a press inside a portalled menu or picker is theirs). */
+  const press = (e: ReactMouseEvent<HTMLDivElement>) => {
+    if (renaming) return
+    const t = e.target as HTMLElement
+    if (!e.currentTarget.contains(t)) return
+    if (t.closest('button, a, input, label, [role="menu"], [role="dialog"], [data-no-open]')) return
+    onOpen(task, e.currentTarget)
+  }
 
   return (
-    <div className={styles.row} role="row" data-kb-row data-kb-id={task.id} data-unseen={unseen ? '' : undefined} data-selected={selected ? '' : undefined} data-fresh={fresh || undefined}>
+    <div className={styles.row} role="row" data-kb-row data-kb-id={task.id} data-unseen={unseen ? '' : undefined} data-selected={selected ? '' : undefined} data-fresh={fresh || undefined}
+         data-kept={kept || undefined} data-done={task.done || undefined} data-picking={picking || menuOpen || undefined} onClick={press} data-testid="task-row">
       {/* Selection cell: checkbox 24/Light secondary → check_box 24 primary when selected.
           The DS Checkbox reports the next checked state, not the event, so Shift is read off the click on its way
-          down (capture runs before the input's own change) and handed to the range selector. */}
+          down (capture runs before the input's own change) and handed to the range selector. (To-dos round 2, D7) The box shows under the pointer,
+          on focus and once anything is ticked (`data-select-mode` on the table) — the column keeps its room; a press beside the box is its own. */}
       <div className={`${styles.cell} ${styles.colSel} ${styles.pin}`} role="cell" data-col="sel" data-pin-edge={L.edge('sel') || undefined} style={L.style('sel')}
-           data-kb-select
+           data-kb-select data-no-open=""
            onClickCapture={(e) => { shiftHeld.current = e.shiftKey }}
            onKeyDownCapture={(e) => { shiftHeld.current = e.shiftKey }}>
-        <Checkbox isSelected={selected} onChange={() => onToggleSelect(shiftHeld.current)} aria-label={`Select ${task.title}`} />
+        <span className={styles.selBox}><Checkbox isSelected={selected} onChange={() => onToggleSelect(shiftHeld.current)} aria-label={`Select ${task.title}`} /></span>
       </div>
 
       {/* Title cell — status glyph · title (bold when unseen) · count chips; the rest of the cell opens the task. */}
@@ -592,16 +664,18 @@ function TaskRowView({
               aria-label={task.done ? `Reopen ${task.title}` : `Mark ${task.title} as completed`}
               aria-pressed={task.done}
               onClick={() => onToggleDone(task)}
+              data-testid="task-ring"
             >
-              {/* Completed = the FILLED check_circle, as the mock draws it; open = the outlined ring (user 2026-08-30). */}
+              {/* Completed = the FILLED check_circle, as the mock draws it; open = the outlined ring (user 2026-08-30). (To-dos round 2, D8) A tick
+                  during this visit pops the check in (none with reduced motion). */}
               <Icon name={task.done ? 'check_circle' : 'radio_button_unchecked'} size={24} weight={300} fill={task.done} />
             </button>
           </Tooltip>
           {/* Nested buttons aren't allowed, so the glyph sits beside this button; the anchor handed up is the cell itself. */}
           {/* (UX audit 2026-09-30, T6 — supersedes REG-472's click-to-rename) A click on the title opens the task's panel, as the rest of the
-              cell, the Edit pill and the comment chip do: a designer who wanted the details landed in a text field. A double-click opens the
-              panel with its Task name selected — rename there; the row menu's Rename still edits in place. */}
-          <button type="button" className={styles.titleBtn} onClick={(e) => onOpen(task, e.currentTarget.parentElement as HTMLElement)}
+              row and the comment chip do. A double-click opens the panel with its Task name selected — rename there; the row menu's Rename still
+              edits in place. (To-dos round 2, D7) `data-kb-open` — Enter on the row — is the row's open now (the Edit pill went). */}
+          <button type="button" className={styles.titleBtn} onClick={(e) => onOpen(task, e.currentTarget.closest('[role="row"]') as HTMLElement)} data-kb-open
                   onDoubleClick={touch || !onRenameInPanel ? undefined : () => onRenameInPanel(task)} aria-label={`Open ${task.title}`}>
             {/* (Dane UAT 8.16) A cut title says itself in full on hover — REG-820's `whenCut`, as the libraries' names do. */}
             <Tooltip label={task.title} whenCut><span className={styles.title} data-unseen={unseen ? '' : undefined}>{task.title}</span></Tooltip>
@@ -639,29 +713,24 @@ function TaskRowView({
               ) : null}
             </span>
           ) : null}
-          {/* (T6) The rest of the cell opens the panel too — one gesture for the whole title cell. */}
+          {/* (T6) The rest of the cell opens the panel too — one gesture for the whole row now (D7); this filler keeps a touch's 44 line. */}
           <button type="button" className={styles.titleRest} tabIndex={-1} aria-hidden
-                  onClick={(e) => onOpen(task, e.currentTarget.parentElement as HTMLElement)}
+                  onClick={(e) => onOpen(task, e.currentTarget.closest('[role="row"]') as HTMLElement)}
                   onDoubleClick={touch || !onRenameInPanel ? undefined : () => onRenameInPanel(task)} />
         </div>
       )}
 
-      {/* Member cell: up to two Avatars 24 + person_add 24 primary outlined; unassigned = the leads listing's
-          "Assign" link, no placeholder avatar (REG-240 — one vocabulary for "nobody yet" everywhere). */}
       {L.hidden('lead') ? null : (
       <div className={`${styles.cell} ${styles.colLead} ${L.pinned('lead') ? styles.pin : ''}`} role="cell" data-col="lead" data-pin-edge={L.edge('lead') || undefined} style={L.style('lead')}>
-        {/* (REG-466) The rail's Tasks page: the lead as the listing names it — bold, primary on hover, no stage (owner 2026-09-16) — opening its Tasks tab and coming back here. */}
-        {/* (fix-A, A-20) a task of a project opens the project's Tasks, the project's number beside the client */}
-        {task.lead ? (
-          <NextLink href={withFrom(task.lead.project ? `/projects/${task.lead.project.id}/tasks` : `/leads/${task.lead.id}/tasks`, '/tasks')} className={styles.leadLink}>
-            {/* (parity P-27, B-18) a project's task names the project as the Projects listing and the group header do — its name, the
-                number under it — where it read "{client} · P-20…", cut on the number */}
-            {task.lead.project ? (
-              <span className={styles.leadTwo} data-testid="task-for-project">
-                <span className={styles.leadName}>{task.lead.project.name}</span>
-                <span className={styles.leadSub}>{task.lead.project.number}</span>
-              </span>
-            ) : <span className={styles.leadName}>{task.lead.name}</span>}
+        {/* (REG-466) The rail's Tasks page: whose to-do it is, opening its Tasks tab and coming back here. (To-dos round 2, D7 — his word
+            2026-11-20) The client's name first, bold, the record under it — "P-2026-002 · HDB 5-Room", "Lead · New" — so a project's client
+            is never cut off behind its flat's name (parity P-27's name-over-number, reversed for the client's name). */}
+        {client.href ? (
+          <NextLink href={withFrom(client.href, '/tasks')} className={styles.leadLink}>
+            <span className={styles.leadTwo} data-testid={client.kind === 'project' ? 'task-for-project' : 'task-for-lead'}>
+              <span className={styles.leadName}>{client.label}</span>
+              <span className={styles.leadSub}>{client.sub}</span>
+            </span>
           </NextLink>
         ) : (
           /* (the calm UI build 2026-10-27, 1-16) a task on no lead and no project is a general task — the scope pill's word; "Studio" also
@@ -675,13 +744,13 @@ function TaskRowView({
           <MilestoneCell task={task} picker={milestonePicker} />
         </div>
       ) : null}
-      {/* (the calm UI build 2026-10-27, 1-07 · 2-19 · T-02) Nobody on it: the members' own grey person_add — one quiet glyph where a purple
-          "Assign" link stood on every unassigned row. Someone on it: their faces and the person_add beside them, at rest at every width (the
-          restore 2026-10-31, R-94 — the calm build had shown it on a mouse only while the row was pointed at). */}
+      {/* (the calm UI build 2026-10-27, 1-07 · 2-19 · T-02) Nobody on it: the members' own grey person_add — a state, at rest. Someone on it: their
+          faces, and (To-dos round 2, D7) the person_add beside them under the pointer, on focus or while the Assign card is open; under a finger
+          it stays at rest (the restore 2026-10-31, R-94, there). */}
       <div className={`${styles.cell} ${styles.colMember} ${L.pinned('assignees') ? styles.pin : ''}`} role="cell" data-col="assignees" data-pin-edge={L.edge('assignees') || undefined} style={L.style('assignees')} data-inert={inert}>
         {task.assignees.length === 0 && !outside ? (
           <Tooltip label="Assign members">
-            <IconButton icon="person_add" variant="primary" label={`Assign members to ${task.title}`} size={24} onClick={(e) => onAssign(task, e.currentTarget)} data-testid="task-row-assign" />
+            <IconButton icon="person_add" variant={touch ? 'primary' : 'secondary'} label={`Assign members to ${task.title}`} size={24} onClick={(e) => onAssign(task, e.currentTarget)} data-testid="task-row-assign" />
           </Tooltip>
         ) : (
           <>
@@ -692,14 +761,15 @@ function TaskRowView({
               {task.assignees.length > (outside ? 1 : 2) ? <span className={styles.plusBox}>+{task.assignees.length - (outside ? 1 : 2)}</span> : null}
             </span>
             <Tooltip label="Assign members">
-              <IconButton icon="person_add" variant="primary" label={`Assign members to ${task.title}`} size={24}
-                          onClick={(e) => onAssign(task, e.currentTarget)} />
+              <IconButton icon="person_add" variant="primary" label={`Assign members to ${task.title}`} size={24} className={styles.rest}
+                          onClick={(e) => onAssign(task, e.currentTarget)} data-testid="task-row-assign-more" />
             </Tooltip>
           </>
         )}
       </div>
 
-      {/* Creator cell (REG-239, not in the mock): the panel's Creator row as a column — Avatar 24 + name, — when absent. */}
+      {/* Creator cell (REG-239, not in the mock): the panel's Creator row as a column — Avatar 24 + name, — when absent. (To-dos round 2, D7)
+          Off at rest; Column settings › Creator brings it back. */}
       <div className={`${styles.cell} ${styles.colCreator} ${L.pinned('creator') ? styles.pin : ''}`} role="cell" data-col="creator" data-pin-edge={L.edge('creator') || undefined} style={L.style('creator')}>
         {task.creator ? (
           <>
@@ -711,27 +781,28 @@ function TaskRowView({
         )}
       </div>
 
-      {/* Due cell: the date (red when overdue) — (Dane UAT 5.13 · 5.05) with its day and, when the task has one, its time: "Sat, 3 Oct ’26 ·
-          10:00 AM". (the calm UI build 2026-10-27, 1-07 · 2-19) Plain text, no underline at rest. An undated task's calendar_add_on (902) at rest
-          at every width (the restore 2026-10-31, R-95 — the calm build had shown it on a mouse only while the row was pointed at). */}
+      {/* Due cell — (To-dos round 2, D7 — his word 2026-11-20) the day as people say it, the phone card's short words ("Today · 10:00 AM",
+          "Tomorrow · 5:00 PM", "Wed 25 Nov · 5:00 PM", "Sun 15 Nov · 10:00 AM · late" in red); the full day and year (Dane UAT 5.13 · 5.05,
+          `displayDue`) on hover through the house Tooltip, and in the button's name. An undated row's calendar_add_on under the pointer / on focus
+          at a desk, at rest under a finger (the restore 2026-10-31, R-95, there). */}
       <div className={`${styles.cell} ${styles.colDue} ${L.pinned('due') ? styles.pin : ''}`} role="cell" data-col="due" data-pin-edge={L.edge('due') || undefined} style={L.style('due')} data-inert={inert}>
         {task.dueAt ? (
-          <button type="button" className={styles.dueBtn} data-overdue={overdue || undefined}
-                  aria-label={`Due ${displayDue(task.dueAt)}${overdue ? ', overdue' : ''} — change due date`}
-                  onClick={(e) => onDue(task, e.currentTarget)}>
-            {/* (L4, C-07) a touch tablet's Due cell says the day in its short words ("Mon 26 Oct · 10:00 AM", "Today · 10:00 AM") — the desk's as it was */}
-            <span className={styles.dueLong}>{displayDue(task.dueAt)}</span>
-            <span className={styles.dueShort}>{dueChip(task.dueAt, task.done, now)?.text}</span>
-          </button>
+          <Tooltip label={displayDue(task.dueAt)}>
+            <button type="button" className={styles.dueBtn} data-overdue={overdue || undefined}
+                    aria-label={`Due ${displayDue(task.dueAt)}${overdue ? ', overdue' : ''} — change due date`}
+                    onClick={(e) => onDue(task, e.currentTarget)} data-testid="task-row-due">
+              {chip?.text}
+            </button>
+          </Tooltip>
         ) : (
           <Tooltip label="Set due date">
-            <IconButton icon="calendar_add_on" label={`Set due date for ${task.title}`} size={24}
+            <IconButton icon="calendar_add_on" label={`Set due date for ${task.title}`} size={24} className={styles.rest}
                         onClick={(e) => onDue(task, e.currentTarget)} />
           </Tooltip>
         )}
       </div>
 
-      {/* Status cell: Tag Outlined Blue "OPEN" · Green "COMPLETED". */}
+      {/* Status cell: Tag Outlined Blue "OPEN" · Green "COMPLETED". (To-dos round 2, D7) Off at rest — the ring says it; Column settings › Status. */}
       <div className={`${styles.cell} ${styles.colStatus} ${L.pinned('status') ? styles.pin : ''}`} role="cell" data-col="status" data-pin-edge={L.edge('status') || undefined} style={L.style('status')}>
         {task.done
           ? <Tag appearance="outlined" color="green">COMPLETED</Tag>
@@ -739,13 +810,13 @@ function TaskRowView({
       </div>
 
       {/* Tags cell: the whole cell opens the picker. (the calm UI build 2026-10-27, 1-07 · 2-19 · T-06) The tags in the words the studio typed —
-          secondary text, "Generic, Focus +2", not capital chips (capitals are for a status); none = "+ Add tags" (AddTagsLink — the restore
-          2026-10-31, R-93). */}
+          secondary text, "Generic, Focus +2", not capital chips (capitals are for a status); none = "+ Add tags" — (To-dos round 2, D7) under the
+          pointer / on focus at a desk, at rest under a finger (the restore 2026-10-31, R-93, there). */}
       <div className={`${styles.cell} ${styles.colTags} ${L.pinned('tags') ? styles.pin : ''}`} role="cell" data-col="tags" data-pin-edge={L.edge('tags') || undefined} style={L.style('tags')} data-inert={inert}>
         <button ref={tagsCell} type="button" className={styles.tagsBtn} aria-label={`Tags for ${task.title}`}
                 onClick={(e) => onAddTags(task, e.currentTarget)}>
           {task.tags.length === 0 ? (
-            <AddTagsLink />
+            <AddTagsLink rest />
           ) : (
             <span className={styles.tagWords}>
               <span className={styles.tagName}>{task.tags.slice(0, 2).map((g) => g.name).join(', ')}</span>
@@ -755,21 +826,17 @@ function TaskRowView({
         </button>
       </div>
 
-      {/* Row hover actions (frame 195 / 606:75167, REG-163): Edit + kebab, level-1 shadow, right 24. (the restore 2026-10-31, R-96) The floating
-          Edit pill is back (the calm UI build 2026-10-27, 1-07 · T-02, had folded it into the ⋮, whose Edit row stays a second way in); the ⋮ is
-          the grey house glyph. */}
+      {/* Row hover actions (frame 195 / 606:75167, REG-163): (To-dos round 2, D7 — his word 2026-11-20) the ⋮ alone, under the pointer / on focus /
+          while its menu is open — the Edit pill went (REG-163 · REG-472 · the restore's R-96 reversed): a press anywhere on the row opens the
+          to-do, and the ⋮'s Edit row stays a second way in. */}
       {renaming ? null : (
         <span className={styles.actions} data-open={menuOpen || undefined}>
           <span className={styles.actionsInner}>
-          <span className={styles.float}>
-            {/* `data-kb-open` — Enter on the row — presses it, as before the calm build; a touch screen's row has no Edit (the title opens) */}
-            <Button variant="primary" appearance="outlined" onPress={() => onEdit(task)} data-kb-open>Edit</Button>
-          </span>
           <span className={styles.menuWrap} ref={kebab}>
             <span className={styles.float}>
               <Tooltip label="More actions" disabled={menuOpen}>
                 <IconButton icon="more_vert" variant="primary" label={`More actions for ${task.title}`} className={styles.rowKebab}
-                            aria-haspopup="menu" aria-expanded={menuOpen} onClick={onMenuToggle} />
+                            aria-haspopup="menu" aria-expanded={menuOpen} onClick={onMenuToggle} data-testid="task-row-menu" />
               </Tooltip>
             </span>
             <PortalMenu open={menuOpen} anchor={kebab} onClose={onMenuClose} align="right" width={MENU_WIDTH.standard} role="menu" sheetTitle={task.title}>
@@ -807,7 +874,7 @@ function MilestoneCell({ task, picker }: { task: TaskRow; picker: MilestonePicke
       </button>
       <PortalMenu open={open} anchor={anchor} onClose={() => setOpen(false)} align="left" width={MENU_WIDTH.wide} role="menu" sheetTitle="Milestone">
         {picker.options.map((m) => <DropdownItem key={m.id} role="menuitemradio" checked={task.milestoneId === m.id} onSelect={() => { setOpen(false); picker.onPick(task, m.id) }}>{m.title}</DropdownItem>)}
-        <DropdownItem role="menuitemradio" checked={!current} onSelect={() => { setOpen(false); picker.onPick(task, null) }}>In no milestone</DropdownItem>
+        <DropdownItem role="menuitemradio" checked={!current} onSelect={() => { setOpen(false); picker.onPick(task, null) }}>Not in a milestone</DropdownItem>   {/* (To-dos round 2's landing — C-6) the group head's and the panel's words */}
       </PortalMenu>
     </span>
   )

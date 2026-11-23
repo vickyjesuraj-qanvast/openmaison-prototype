@@ -39,7 +39,7 @@ export type LiveStage = {
 }
 
 /** (fix-F, F-26) `wasRange` — the dates it had, struck before its dates on the row (one statement of the move); `summary` — the side card's
-    word for it ("1 week later", "New"), never the dates a third time. */
+    word for it ("7 days later", "New"), never the dates a third time. */
 export type StageMark = { kind: 'new' | 'changed'; was?: string; now: string; wasRange?: string; summary?: string }
 export type PortalStage = {
   id: string
@@ -196,7 +196,7 @@ export function railOf(stages: readonly PortalStage[], events: readonly Schedule
 /** A payment point's words: "Mid-project payment · S$20,784.94 · Paid" (30% when it is a share). */
 export const paymentState: Record<StagePayment['state'], string> = { paid: 'Paid', due: 'Due', to_confirm: 'Paid · being confirmed', planned: 'Not invoiced yet' }
 
-/** (fix-F, F-26) A moved stage: the range it had, and the move in a few words — "1 week later" · "Starts 3 days earlier" · "New". */
+/** (fix-F, F-26) A moved stage: the range it had, and the move in a few words — "7 days later" · "Starts 3 days earlier" · "New". */
 function moveOf(c: { was: ClientRow | null; now: ClientRow | null }): Pick<StageMark, 'wasRange' | 'summary'> {
   if (!c.now) return {}
   if (!c.was) return { summary: 'New' }

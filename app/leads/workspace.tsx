@@ -45,7 +45,8 @@ import { StageDropdown, type NextMove } from '@/components/leads/stage-dropdown'
 import { StageFilterDropdown } from '@/components/leads/stage-filter-dropdown'
 import { FiltersModal } from '@/components/leads/filters-modal'
 import { SearchEmpty } from '@/components/leads/search-empty'
-import { ATTENTION_LABEL, EMPTY_FILTERS, activeFilterCount, applyFilters, inAttention, type AttentionScope, type LeadFilters } from '@/lib/leads/filters'
+import { ATTENTION_LABEL, EMPTY_FILTERS, WHOLE_LABEL, activeFilterCount, applyFilters, inAttention, isOpenLead, type AttentionScope, type LeadFilters, type WholeScope } from '@/lib/leads/filters'
+import { useJourney } from '@/components/leads/journey-context'   // (the calm Leads follow-ups 2026-11-21) Open leads = the studio's journey before Won
 import { KanbanBoard, type PendingDrop } from '@/components/leads/kanban/board'
 import { DeleteLeadDialog } from '@/components/leads/delete-dialog'
 import { LeadFormModal, type LeadFormOpen } from '@/components/leads/lead-form'
@@ -62,7 +63,7 @@ import { displayDate, displayDateLong, displayDue, isSgPhone, money, phoneDispla
 import { filterByQuery, phoneNeedles } from '@/lib/search'
 import { type Stage } from '@/lib/leads/enums'
 import { deletesLeads, isMarketing, readsLeadReports } from '@/lib/settings/roles'   // (S44O — call C6) · (p1-b1) the keyed rules
-import { blockedReason, detailHref, isActiveStage, isCompletedFor, journeyIdx, nextStageOf, resumeStageOf, stageIntent } from '@/lib/leads/stage-policy'
+import { blockedReason, isActiveStage, isCompletedFor, journeyIdx, nextStageOf, resumeStageOf, stageIntent } from '@/lib/leads/stage-policy'
 import { NO_SKIP, PARK_VERB, noneLine, parkSubtitle, parkedLine, undoneLine, type ParkSkipped, type ParkStage } from '@/lib/leads/bulk-park'   // (UAT round 2026-11-02 — row 458)
 import { useRefreshOnReturn } from '@/components/om/use-refresh-on-return'   // (UAT round 2026-11-02 — rows 631 · 365)
 import { liveReasonNames, type LeadReasons, type StageMovement } from '@/lib/settings/types'
@@ -74,6 +75,8 @@ import type { KeptLead } from '@/lib/leads/purge'   // (fix-E, E-09)
 import type { LeadFile, Member } from '@/lib/db/schema'
 import styles from './leads.module.css'
 import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
+import { pastDay } from '@/components/leads/tasks/task-card-words'   // (the calm Leads follow-ups 2026-11-21) Created's desk words, for the search
+import { TaskPanelAnywhere } from '@/components/leads/tasks/task-panel-anywhere'   // (the to-do consistency round 2026-11-20, K5)
 
 type Anchored = { id: string; el: HTMLElement; top: number; left: number } | null
 
@@ -96,7 +99,9 @@ const BULK = '__bulk__'
 const tasksPos = (el: HTMLElement) => clampPos(el, 400, 532)   /* (REG-725) the popover's head is the house 64: a full list with the composer stands 532 */
 const offscreen = (el: HTMLElement) => { const r = el.getBoundingClientRect(); return r.bottom < 0 || r.top > usableViewportHeight() }
 
-function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stageMovement, sources, liveSources, importSources, viewer, leadReasons, customFields, memberStats }: { /** (REG-612) the studio's active custom fields · what the suggestion scores members on */ customFields: CustomFieldDef[]; memberStats: MemberStats; rows: LeadRow[]; team: Member[]; now: number; deleted: DeletedLead[]; review: ReviewRow[]; urlView: ListingView | null; stageMovement: StageMovement; /** (REG-599) every source to filter by · the live ones the form offers */ sources: string[]; liveSources: string[]; /** (UX audit L4) every name on the studio's source list, retired ones too — what the import reads a Lead Source cell against */ importSources: string[]; /** (REG-601) who is looking, for the assignment rules */ viewer: Viewer; /** (REG-607) the studio's Lost and On Hold reasons for the two dialogs */ leadReasons: LeadReasons }) {
+function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stageMovement, sources, liveSources, importSources, viewer, leadReasons, customFields, memberStats, hangout = null }: { /** (REG-612) the studio's active custom fields · what the suggestion scores members on */ customFields: CustomFieldDef[]; memberStats: MemberStats
+  /** (the bug-hunt 2026-11-21, R2-2) `?hangout=<event>`: that Hangout's leads, as its How it went counts them (lib/hangouts/queries.ts `hangoutLeadIds`) */
+  hangout?: { id: string; leadIds: string[] } | null; rows: LeadRow[]; team: Member[]; now: number; deleted: DeletedLead[]; review: ReviewRow[]; urlView: ListingView | null; stageMovement: StageMovement; /** (REG-599) every source to filter by · the live ones the form offers */ sources: string[]; liveSources: string[]; /** (UX audit L4) every name on the studio's source list, retired ones too — what the import reads a Lead Source cell against */ importSources: string[]; /** (REG-601) who is looking, for the assignment rules */ viewer: Viewer; /** (REG-607) the studio's Lost and On Hold reasons for the two dialogs */ leadReasons: LeadReasons }) {
   const assignable = assignableIds(viewer, team)   /* (REG-601) */
   const studioTypes = usePropertyTypes()   // (row 655) a landing's property type, read against the studio's own list
   const assignHintText = assignHint(viewer)
@@ -128,6 +133,13 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
   const [stageScope, setStageScope] = useState<Stage | null>(landed.stage)
   /* (UX audit L3) The pill's other kind of scope — Mine or one of the to-dos; a stage and these exclude each other. */
   const [attention, setAttention] = useState<AttentionScope | null>(landed.attention)
+  /* (the calm Leads follow-ups 2026-11-21) …or one of the pill's whole-list rows, Open leads · All leads, when it was picked away from the view's
+     default (or landed on, `?scope=open` · `?scope=all`); null = the view's default (`wholeDefault` below). A stage or a to-do scope wins over it. */
+  const [whole, setWhole] = useState<WholeScope | null>(landed.whole ?? null)
+  /* (the bug-hunt 2026-11-21, R2-2) …narrowed to one Hangout's leads by its How it went door (`?hangout=<event>`, by address only): the pill's dot
+     says the list is narrowed, and any pick from the pill or Clear all lets it go */
+  const [hangoutScope, setHangoutScope] = useState<string | null>(landed.hangout && hangout?.id === landed.hangout ? landed.hangout : null)
+  const hangoutIds = useMemo(() => (hangoutScope && hangout?.id === hangoutScope ? new Set(hangout.leadIds) : null), [hangoutScope, hangout])
   const [stageMenuOpen, setStageMenuOpen] = useState(false)
   const [filters, setFiltersState] = useState<LeadFilters>(landed.filters)
   /* (parity P-18) The head sort, held here so the address keeps it; a Filters sort change owns it, as the table's own rule did ("the two never
@@ -137,7 +149,7 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
     if (next.sort !== filters.sort) setSort(next.sort === 'oldest' ? { key: 'created', dir: 'asc' } : null)
     setFiltersState(next)
   }
-  const listing = useMemo(() => ({ stage: stageScope, attention, query, filters, sort }), [stageScope, attention, query, filters, sort])
+  const listing = useMemo(() => ({ stage: stageScope, attention, whole, hangout: hangoutScope, query, filters, sort }), [stageScope, attention, whole, hangoutScope, query, filters, sort])
   /* Written back a beat after the last change, beside whatever else the address holds (`?view=`); `null` as the entry's state so the router
      takes the new address in (useSearchParams, a later refresh) — Next's own docs. The beat keeps a fast typist under a browser's budget. */
   useEffect(() => {
@@ -150,6 +162,7 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
   }, [listing])
   /** (parity P-18) This listing's address as it stands — what every way out carries as `?from=` (from the view itself, so a press inside the
       write's beat still carries it). Read in a handler, never in render. */
+  const [panelTask, setPanelTask] = useState<{ id: string; from: string } | null>(null)   // (the to-do consistency round 2026-11-20, K5)
   const here = () => { const q = writeListing(listing, window.location.search); return `${window.location.pathname}${q ? `?${q}` : ''}` }
   const [filtersOpen, setFiltersOpen] = useState(false)
   // View persists across refresh: ?view= in the URL wins, then the stored preference, then table.
@@ -315,16 +328,30 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
   // Pipeline: stage scope (pill) → Filters modal → live search.
   /* (UX audit L3) …or the pill's attention scope: Mine, Overdue follow-ups (parked and Lost leads left out), Unassigned, Unseen (the band's own rule). */
   const scopeCtx = useMemo(() => ({ now: nowTick, viewerId: viewer.id, unseen: (r: LeadRow) => unseenIds.has(r.id) }), [nowTick, viewer.id, unseenIds])
+  /* (the calm Leads follow-ups 2026-11-21 — Vicky: "go with your recommendations and land them") The List view and a phone's cards open on Open
+     leads — every lead not Won, On Hold or Lost, by the studio's journey — for every role; the Kanban keeps All leads (its columns are the
+     stages). A search typed on Open leads looks across every lead, so a Won or Lost lead is still found (its Stage says where it is); on any
+     other scope a search narrows within it, as before. The pill's dot shows off the view's default. */
+  const { stages: journey } = useJourney()
+  /* (the bug-hunt 2026-11-21, R2-6) …unless no lead is open — a studio whose leads are all Won, On Hold or Lost opens on All leads, never on an
+     empty Open leads that reads as a filter nobody picked */
+  const openCount = useMemo(() => effectiveRows.filter((r) => isOpenLead(r, journey)).length, [effectiveRows, journey])
+  const wholeDefault: WholeScope = (mobile || view === 'table') && openCount > 0 ? 'open' : 'all'
+  const scopeWhole: WholeScope = whole ?? wholeDefault
+  const searching = query.trim() !== ''
   const scoped = useMemo(() => (stageScope ? effectiveRows.filter((r) => r.stage === stageScope)
     : attention ? effectiveRows.filter((r) => inAttention(r, attention, scopeCtx))
-    : effectiveRows), [effectiveRows, stageScope, attention, scopeCtx])
+    : scopeWhole === 'open' && !searching ? effectiveRows.filter((r) => isOpenLead(r, journey))
+    : effectiveRows), [effectiveRows, stageScope, attention, scopeCtx, scopeWhole, searching, journey])
+  const pickWhole = (k: WholeScope) => { setStageScope(null); setAttention(null); setHangoutScope(null); setWhole(k === wholeDefault ? null : k) }
   const attentionCounts = useMemo(() => {
     const c: Record<AttentionScope, number> = { mine: 0, overdue: 0, unassigned: 0, unseen: 0, today: 0 }
     for (const r of effectiveRows) for (const k of Object.keys(c) as AttentionScope[]) if (inAttention(r, k, scopeCtx)) c[k]++
     return c
   }, [effectiveRows, scopeCtx])
   const filtered = useMemo(() => {
-    const base = applyFilters(scoped, filters, nowTick)
+    const filteredBase = applyFilters(scoped, filters, nowTick)
+    const base = hangoutIds ? filteredBase.filter((r) => hangoutIds.has(r.id)) : filteredBase   // (the bug-hunt 2026-11-21, R2-2) one Hangout's leads
     /* Search stays the LAST step of the pipeline, and now matches everything a row SHOWS (REG-274, user
        2026-09-01: "in the lead listing search i should be able to search by mobile number as well").
        Matched fields: lead name · stage label · task titles · assignee NAMES · source · budget (the column's
@@ -341,13 +368,14 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
         r.name, r.stage, r.source, r.propertyType, r.email, r.propertyAddress,
         r.area,   /* (pending modules S46C · H4 — 1.0's "Search name, area, phone, email") the District, as the District column (REG-607) prints it */
         r.budgetMinor > 0 ? money(r.budgetMinor) : null, displayDate(r.createdAt),   /* (UX audit L8) an unknown budget shows "--", so "0" finds nothing */
+        pastDay(r.createdAt, nowTick),   /* (the calm Leads follow-ups 2026-11-21) Created as the desk prints it now ("Mon 16 Nov"); the old "16 Nov ’26" above still finds it */
         r.onHoldFollowUp ? displayDateLong(new Date(r.onHoldFollowUp)) : null,   /* (Dane UAT 5.13) as the row prints it, with its day */
         ...r.tasks.map((t) => t.title),
         ...r.assignees.map((m) => m.name),
       ],
       phones: [r.phone],
     }))
-  }, [scoped, filters, query, nowTick])
+  }, [scoped, filters, query, nowTick, hangoutIds])
   /* (REG-610, parity Q-31) Row selection on the listing's table — the Deleted sheet's pattern; the bulk bar offers Assign (adds
      members) and Delete. A selection survives a filter change only for the rows still shown. */
   const [selected, setSelected] = useState<Set<string>>(new Set())
@@ -432,8 +460,9 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
     for (const r of effectiveRows) c[r.stage] = (c[r.stage] ?? 0) + 1
     return c
   }, [effectiveRows])
-  const clearAll = () => { setQuery(''); setStageScope(null); setAttention(null); setFilters(EMPTY_FILTERS) }
-  const nothingMatches = rows.length > 0 && filtered.length === 0 && (query.trim() !== '' || activeFilterCount(filters) > 0 || stageScope !== null || attention !== null)
+  /* (the calm Leads follow-ups) Clear all lands on the view's default — on All leads when the default, Open leads, would still show nothing */
+  const clearAll = () => { setQuery(''); setStageScope(null); setAttention(null); setHangoutScope(null); setWhole(null); setFilters(EMPTY_FILTERS) }   // (the bug-hunt 2026-11-21, R2-6) the default is All leads already when none is open
+  const nothingMatches = rows.length > 0 && filtered.length === 0 && (query.trim() !== '' || activeFilterCount(filters) > 0 || stageScope !== null || attention !== null || scopeWhole === 'open' || hangoutScope !== null)
   /* (UX audit L11) A search that is a Singapore number ("+65 9123 4599", caller ID's way) and finds nobody offers to add the lead with it. */
   const phoneQuery = (() => { if (/[a-z@]/i.test(query)) return null; const local = phoneNeedles(query).at(-1) ?? ''; return isSgPhone(local) ? local : null })()
 
@@ -604,22 +633,22 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
           />
           <div className={styles.content}>
             <LeadsToolbar bare={rows.length === 0}
-              chipLabel={rows.length === 0 ? 'All leads' : `${attention ? ATTENTION_LABEL[attention] : stageScope ?? 'All leads'} · ${filtered.length}`}   /* (UX audit L3) the pill names the scope it holds · (the calm UI build — W-479, T-07) "Label · n" */
+              chipLabel={rows.length === 0 ? 'All leads' : `${attention ? ATTENTION_LABEL[attention] : stageScope ?? WHOLE_LABEL[scopeWhole]} · ${filtered.length}`}   /* (UX audit L3) the pill names the scope it holds · (the calm UI build — W-479, T-07) "Label · n" · (the calm Leads follow-ups) Open leads by default */
               onChipClick={() => { setNowTick(Date.now()); setStageMenuOpen((o) => !o) }}   /* the counts' clock: Overdue is "before today" */
               chipOpen={stageMenuOpen}
-              chipScoped={stageScope !== null || attention !== null}   // (REG-295) a stage scope is a filter — say so; (UX audit L3) so is an attention scope
-              onViewAll={() => { setStageScope(null); setAttention(null) }}   /* (Dane's UAT 1.05) back to All Leads in one press — search and Filters stay */
+              chipScoped={stageScope !== null || attention !== null || scopeWhole !== wholeDefault || hangoutScope !== null}   // (REG-295) a stage scope is a filter — say so; (UX audit L3) so is an attention scope; (the calm Leads follow-ups) the dot shows off the view's default (Open leads · the Kanban's All leads)
               /* (Leads on the move, L3 — P-05) a phone's "n to call today": the follow-ups due today or late, one press from the list */
               todo={mobile && rows.length > 0 && (attentionCounts.today > 0 || attention === 'today') ? {
                 label: `${attentionCounts.today} to call today`, selected: attention === 'today',
-                onClick: () => { setNowTick(Date.now()); if (attention === 'today') setAttention(null); else { setAttention('today'); setStageScope(null) } },
+                onClick: () => { setNowTick(Date.now()); setHangoutScope(null); if (attention === 'today') setAttention(null); else { setAttention('today'); setStageScope(null) } },
               } : null}
               chipMenu={
                 <StageFilterDropdown open={stageMenuOpen} onClose={() => setStageMenuOpen(false)}
                                      counts={stageCounts} value={stageScope}
-                                     onSelect={(s) => { setStageScope(s); setAttention(null) }} onManage={() => router.push(`${withFrom('/settings?section=leads', here())}#lead-stages`)}   /* (pending modules S05) Manage Stages › Settings › Lead management › Lead stages */
+                                     onSelect={(s) => { setStageScope(s); setAttention(null); setHangoutScope(null) }} onManage={() => router.push(`${withFrom('/settings?section=leads', here())}#lead-stages`)}   /* (pending modules S05) Manage Stages › Settings › Lead management › Lead stages */
                                      phone={mobile}   /* (leads on the move, P-05) To call today leads the phone's To do group */
-                                     attention={{ counts: attentionCounts, value: attention, onSelect: (k) => { setAttention(k); setStageScope(null) } }}
+                                     attention={{ counts: attentionCounts, value: attention, onSelect: (k) => { setAttention(k); setStageScope(null); setHangoutScope(null) } }}
+                                     whole={{ value: scopeWhole, open: openCount, onSelect: pickWhole }}   /* (the calm Leads follow-ups) Open leads · All leads, the first two rows */
                                      review={review.length ? { count: review.length, onOpen: () => { setNowTick(Date.now()); setReviewOpen(true) } } : undefined}   /* (the calm UI build — 2-16) the import queue — (Vicky 2026-10-29) a second way in beside the docked bar, which is back */ />
               }
               query={query}
@@ -659,7 +688,7 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
                 unseenIds={unseenIds}
                 onClearSearch={clearAll}
                 stageScope={stageScope}
-                filtering={activeFilterCount(filters) > 0 || attention !== null || (stageScope !== null && filtered.length === 0)}
+                filtering={activeFilterCount(filters) > 0 || attention !== null || hangoutScope !== null || (scopeWhole === 'open' && !searching) || (stageScope !== null && filtered.length === 0)}
                 onKebabDelete={(lead) => { openDelete([lead.id]) }}
                 onOpenProject={desk ? undefined : (lead) => { if (lead.project) router.push(withFrom(`/projects/${lead.project.id}`, here())) }}   /* (fix-E, A-09) */
                 onKebabReturn={(lead) => { void openReturn(lead) }}
@@ -694,6 +723,7 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
                 onNameClick={openLead}   /* (parity P-18) */
                 openStageId={stageMenu?.id ?? null}
                 openTaskId={tasksFor?.id ?? null}   /* (the simplify pass 2026-11-02 — REG-4581) "+ Add task" stays in sight while its popover is open */
+                openAssignId={assign?.id ?? null}   /* (the calm Leads listing 2026-11-21, L6) the person-plus stays in sight while its Assign card is open */
                 onStageClick={(row, anchor) => setStageMenu((m) => (m?.id === row.id ? null : { id: row.id, el: anchor, ...stagePos(anchor) }))}   /* toggles on its own cell (REG-153 / REG-332) */
                 onTaskClick={openTasks}
                 now={nowTick}
@@ -954,8 +984,12 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
           try { await setTaskDue(task.id, due); return true }
           catch { snackbar({ message: 'Couldn’t set the due date — please try again' }); return false }
         }}
-        onOpenTask={(task) => { if (task.leadId) router.push(withFrom(`${detailHref(task.leadId, 'tasks')}?open=${task.id}`, here())) }}   // the task panel on Lead Details › Tasks, as the Overview's popover (REG-173) — (parity P-18) Back to this listing as it was
+        /* (the to-do consistency round 2026-11-20, K5 — P3's held question 2, built as recommended) a to-do pressed here opens its own panel HERE, as on
+           the Overviews and the Dashboard; its head's Open in To-dos still goes to Lead Details › To-dos with it open, and Back comes to this listing
+           as it was (parity P-18). It used to leave for the tab (REG-173). */
+        onOpenTask={(task) => { setTasksFor(null); setPanelTask({ id: task.id, from: here() }) }}
       />
+      <TaskPanelAnywhere taskId={panelTask?.id ?? null} from={panelTask?.from ?? '/leads'} onClose={() => setPanelTask(null)} />
       <LeadFormModal
         sources={liveSources}
         assignable={assignHintText ? [viewer.id] : assignable}
@@ -1116,6 +1150,6 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
   )
 }
 
-export function LeadsWorkspace(props: { rows: LeadRow[]; team: Member[]; now: number; deleted: DeletedLead[]; review: ReviewRow[]; urlView: ListingView | null; stageMovement: StageMovement; sources: string[]; liveSources: string[]; importSources: string[]; viewer: Viewer; leadReasons: LeadReasons; customFields: CustomFieldDef[]; memberStats: MemberStats }) {
+export function LeadsWorkspace(props: { rows: LeadRow[]; team: Member[]; now: number; deleted: DeletedLead[]; review: ReviewRow[]; urlView: ListingView | null; stageMovement: StageMovement; sources: string[]; liveSources: string[]; importSources: string[]; viewer: Viewer; leadReasons: LeadReasons; customFields: CustomFieldDef[]; memberStats: MemberStats; hangout?: { id: string; leadIds: string[] } | null }) {
   return <Workspace {...props} />
 }

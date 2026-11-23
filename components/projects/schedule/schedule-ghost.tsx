@@ -7,9 +7,51 @@ import { useMediaQuery, MOBILE, PHONE_SIDEWAYS } from '@/lib/breakpoint'
 import { useFlagPref } from '@/lib/prefs'
 import { CRITICAL_KEY, SCHEDULE_ROWS, SCHEDULE_SWITCH, SCHEDULE_UPRIGHT, VIEW_KEY } from './schedule-phone'
 import styles from './schedule.module.css'
+import card from '@/components/leads/detail/card.module.css'
+import { CardRule } from '@/components/leads/detail/card'
+import mw from '@/components/leads/detail/my-work-card.module.css'
+import todoStyles from './schedule-todos.module.css'
+import { wordsFor } from '@/lib/menu/model'
 
 /** (simplify S-24) Whether the last schedule this browser opened showed its Share N changes button — the ghost draws its slot (REG-708). */
 export const SHARE_SHAPE_KEY = 'om.shape.schedule.share'
+/** (the calm project 2026-11-21, P1) Whether the last schedule this browser opened drew its To-dos column — the ghost draws it (REG-708). */
+export const TODOS_SHAPE_KEY = 'om.shape.schedule.todos'
+/** (the calm project 2026-11-21, P1) …and its toolbar's Contractors — with the column beside it the toolbar wraps, so the ghost draws the button too. */
+export const CREW_SHAPE_KEY = 'om.shape.schedule.crew'
+/** (round 6 2026-11-22, Q10) …and its toolbar's See every project — the door shows for whoever the Projects listing opens to. */
+export const EVERY_SHAPE_KEY = 'om.shape.schedule.every'
+
+/** (round 6 2026-11-22, Q10) See every project's width as the toolbar draws it (the glyph, its gap and the words). */
+const EVERY_W = 155
+
+/** (the calm project 2026-11-21, P1) The To-dos column's ghost — the Open to-dos card's own (overview-ghost's `MyWorkGhost`): the head in its words,
+    "+ New to-do", a group's label, the lines (the ring 24, the title over its due, the faces). */
+function TodosGhost({ phone }: { phone: boolean }) {
+  return (
+    <section className={card.card}>
+      <div className={card.head}><div className={card.headText}><Words className={card.title}>{wordsFor('todo').Many}</Words><Line w={48} lh={20} h={10} /></div></div>
+      <div className={todoStyles.add}><Line w={112} lh={24} h={12} /></div>
+      {/* the due groups as a running project has them — the first eight lines across them, then "n more in Later" */}
+      {[[176, 132], [204], [150, 188], [120, 172, 140]].map((g, gi, all) => (
+        <div key={gi}>
+          <div className={mw.groupLabel} data-tone={gi === 0 ? 'red' : undefined}><Line w={[72, 56, 92, 52][gi]!} lh={20} h={12} /></div>
+          <div className={mw.list} data-ruled={gi < all.length - 1 || undefined}>
+            {g.map((w, i) => (
+              <div key={i} className={mw.row}>
+                <Bone w={24} h={24} r="50%" />
+                <span className={mw.text}><Line w={phone ? Math.min(w, 150) : w} lh={20} h={12} /><Line w={[96, 120, 84][i % 3]!} lh={16} h={10} /></span>
+                <span className={mw.ghostFaces}><Bone w={24} h={24} r={4} />{i === 1 ? null : <Bone w={24} h={24} r={4} />}</span>
+              </div>
+            ))}
+            {gi === all.length - 1 ? <span className={todoStyles.more}><Line w={96} lh={20} h={12} /></span> : null}
+          </div>
+          {gi < all.length - 1 ? <CardRule /> : null}
+        </div>
+      ))}
+    </section>
+  )
+}
 
 /**
  * (REG-708, Projects round 2) The Schedule tab's ghost — its own layout on its own classes: the summary card (a sentence, a line, the three
@@ -31,6 +73,9 @@ export function ScheduleGhost({ first = false }: { first?: boolean }) {
   const factsLine = phone || sideways
   const [share] = useFlagPref(SHARE_SHAPE_KEY, false)   // (simplify S-24) the toolbar's Share N changes
   const [critical] = useFlagPref(CRITICAL_KEY, false)   // (p1-d7) the critical path's line under the legend
+  const [todos] = useFlagPref(TODOS_SHAPE_KEY, true)   // (the calm project 2026-11-21, P1) the To-dos column
+  const [crew] = useFlagPref(CREW_SHAPE_KEY, false)   // …and the toolbar's Contractors
+  const [every] = useFlagPref(EVERY_SHAPE_KEY, true)   // (round 6 2026-11-22, Q10) …and its See every project (most roles open Projects)
   const bars = [[2, 10], [12, 26], [22, 36], [34, 56], [58, 70], [71, 76], [77, 81]] as const
   /* (P-12) the rows: the ruler, the done ones folded into one row, then each row's words and its bar on the one track */
   const phoneRows = (
@@ -74,6 +119,9 @@ export function ScheduleGhost({ first = false }: { first?: boolean }) {
   const viewSlot = switchable ? <Slot kind="btn" w={176} /> : null
   return (
     <div className={styles.tab} aria-hidden>
+      {/* (the calm project 2026-11-21, P1) the schedule and its To-dos column, as the page lays them */}
+      <div className={styles.withTodos} data-todos={todos ? '' : undefined}>
+      <div className={styles.main}>
       <section className={styles.summary}>
         {factsLine ? (
           /* (P-12 (5)) a phone's one line of facts and its Details; a phone held sideways keeps who sees it under the line */
@@ -85,8 +133,9 @@ export function ScheduleGhost({ first = false }: { first?: boolean }) {
           <div className={styles.summaryInner}>
             {/* (the calm UI build 2026-10-27, 3-23) the headline with its paragraph folded in; on a desk the line of who sees it under it */}
             <div className={styles.summaryText}><Line w={300} lh={28} h={16} /><Line w={280} lh={20} h={12} /><Line w={260} lh={28} h={10} /></div>
+            {/* (the calm project 2026-11-21, P3) two figures — Next payment left the Schedule */}
             <dl className={styles.stats}>
-              {['Done', 'To handover', 'Next payment'].map((l, i) => <div key={l} className={styles.stat}><Words>{l}</Words><Line w={cycle([44, 56, 92], i)} lh={24} h={14} /></div>)}
+              {['Done', 'To handover'].map((l, i) => <div key={l} className={styles.stat}><Words>{l}</Words><Line w={cycle([44, 56], i)} lh={24} h={14} /></div>)}
             </dl>
           </div>
         )}
@@ -95,8 +144,6 @@ export function ScheduleGhost({ first = false }: { first?: boolean }) {
         <>
           <div className={styles.phoneBar}><Line w={share ? 150 : 240} lh={28} h={10} /><span className={styles.toolActs}>{share ? <Slot kind="btn" w={124} /> : null}<Slot kind="icon" /></span></div>
           {phoneRows}
-          {/* (B-46) the phone's Add milestone dock */}
-          <div className={styles.dock}><Slot kind="btn" w="100%" /></div>
         </>
       ) : (
         <>
@@ -104,7 +151,7 @@ export function ScheduleGhost({ first = false }: { first?: boolean }) {
             {/* (the restore 2026-10-31, R-127) Weeks · Months, Today, full screen — no "?" (the legend is under the chart again) */}
             {/* (the pending calls build 2026-11-03, card p1-d7) the Critical path chip after Today */}
             {asRows ? (viewSlot ? <div className={styles.toolStart}>{viewSlot}</div> : null) : <div className={styles.toolStart}>{viewSlot}<Slot kind="btn" w={168} /><Slot kind="btn" w={64} /><Slot kind="chip" w={104} /><Slot kind="icon" /></div>}
-            <div className={styles.toolEnd}>{share ? <Slot kind="btn" w={140} /> : null}<span className={styles.toolActs}><Slot kind="btn" w={140} /><Slot kind="icon" /></span></div>
+            <div className={styles.toolEnd}>{every ? <Slot kind="btn" w={EVERY_W} /> : null}{crew ? <Slot kind="btn" w={132} /> : null}{share ? <Slot kind="btn" w={140} /> : null}<span className={styles.toolActs}><Slot kind="btn" w={140} /><Slot kind="icon" /></span></div>
           </div>
           {asRows ? phoneRows : (
           <section className={styles.frame}>
@@ -118,7 +165,7 @@ export function ScheduleGhost({ first = false }: { first?: boolean }) {
                 <div key={i} className={styles.row}>
                   <div className={styles.nameCell}><Bone w={24} h={24} r="50%" /><span className={styles.nameBtn}><Line w={cycle([170, 130, 150, 180, 90, 140, 190], i)} lh={20} h={12} /><Line w={cycle([120, 140, 130, 170], i)} lh={16} h={10} /></span></div>
                   <div className={styles.track}><span className={styles.ghostBar} style={{ left: `${a}%`, width: `${b - a}%` }} /></div>
-                  <div className={styles.actCell}><Slot kind="icon" /></div>
+                  <div className={styles.actCell}><span className={styles.rowKebab}><Slot kind="icon" /></span></div>   {/* (P4) the ⋮ waits for the pointer at a desk */}
                 </div>
               ))}
             </div>
@@ -127,6 +174,11 @@ export function ScheduleGhost({ first = false }: { first?: boolean }) {
           {asRows ? null : <div className={styles.legend}><Line w="72%" lh={20} h={10} />{critical ? <Line w="64%" lh={20} h={10} /> : null}</div>}   {/* (the restore 2026-10-31, R-127) the legend under the chart */}
         </>
       )}
+      </div>
+      {todos ? <TodosGhost phone={phone} /> : null}
+      </div>
+      {/* (B-46) the phone's Add milestone dock */}
+      {phone ? <div className={styles.dock}><Slot kind="btn" w="100%" /></div> : null}
     </div>
   )
 }

@@ -91,8 +91,8 @@ export async function fetchPulse(ctx: DashCtx): Promise<PulseData | null> {
         key: 'leads', label: PULSE_LABEL.leads, openLabel: 'Open them in Leads', value: String(cur.length), delta,
         caption: [{ t: sources.length ? sources.slice(0, 2).map(([s, n]) => `${n} from ${s}`).join(' · ') : 'None added this week' }],
         trend: weeks((w) => base.filter((r) => inWeek(at(r), w)).length), trendWords: 'leads added each week, the last 8 weeks',
-        href: `/leads?${mineQ}date=7d`, aria: `Leads this week: ${cur.length}${delta ? `, ${delta.text}` : ''} — open them in Leads`,
-        breakdownTitle: 'By source · this week', breakdown: sources.map(([s, n]) => ({ label: s, value: String(n), href: `/leads?${mineQ}date=7d&source=${encodeURIComponent(s)}` })),
+        href: `/leads?${mineQ || 'scope=all&'}date=7d`, aria: `Leads this week: ${cur.length}${delta ? `, ${delta.text}` : ''} — open them in Leads`,
+        breakdownTitle: 'By source · this week', breakdown: sources.map(([s, n]) => ({ label: s, value: String(n), href: `/leads?${mineQ || 'scope=all&'}date=7d&source=${encodeURIComponent(s)}` })),   /* (the calm Leads follow-ups 2026-11-21) on All leads: the figure counts every lead added this week, the listing opens on Open leads */
       })
     }
   }
@@ -151,7 +151,7 @@ export async function fetchPulse(ctx: DashCtx): Promise<PulseData | null> {
       trendWords: 'the median each week, the last 8 weeks', target: RESPONSE_TARGET_MS,
       href: opens ? ctx.from(`/company/reports/leads?range=${rangeParam(DEFAULT_RANGE)}`) : '',
       aria: `First response: ${value} median${g ? `, ${GRADE_WORDS[g].toLowerCase()}` : ''}, the target ${target}${delta ? `, ${delta.text}` : ''} — ${opens ? 'open the Response time report' : 'see it by member'}`,
-      breakdownTitle: 'By member · median', breakdown: rep.members.filter((m) => m.outreachMedian !== null).sort((a, b) => (a.outreachMedian ?? 0) - (b.outreachMedian ?? 0)).slice(0, 6).map((m) => ({ label: m.name, value: durationWords(m.outreachMedian), href: `/leads?member=${encodeURIComponent(m.id)}` })),
+      breakdownTitle: 'By member · median', breakdown: rep.members.filter((m) => m.outreachMedian !== null).sort((a, b) => (a.outreachMedian ?? 0) - (b.outreachMedian ?? 0)).slice(0, 6).map((m) => ({ label: m.name, value: durationWords(m.outreachMedian), href: `/leads?scope=all&member=${encodeURIComponent(m.id)}` }))   /* (the bug-hunt 2026-11-21, R2-4) on All leads: the median counts their Won and Lost leads too (REG-5722's rule) */,
     })
   }
 

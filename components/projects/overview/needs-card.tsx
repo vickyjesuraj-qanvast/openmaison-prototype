@@ -7,8 +7,6 @@ import { moneyCard } from '@/lib/format'
 import { NEEDS_SHOWN, NEEDS_SHOWN_PHONE, holdSplit, type NeedAction, type NeedRow } from '@/lib/projects/needs-you'
 import type { Hold } from '@/lib/projects/hold'
 import { Row, RowMore, type PhoneFold, type RowButton } from './row'
-import { useMediaQuery } from '@/lib/breakpoint'
-import { UPRIGHT } from './upright'
 import { backLabelOf } from './use-need-actions'
 import { needIcon } from '@/lib/projects/need-icon'
 import styles from '../project-overview.module.css'
@@ -35,7 +33,6 @@ const recordOf = (href: string) => href.replace(/&(?:do=[^&#]*|send=1)/g, '')
     first, then the row's second step: (simplify round 2) an approval's Send back / Decline, answered here (`h.sendBack`); else the row's own
     (Change · Remind · Open). */
 export function NeedRowView({ r, h, red = r.tone === 'late' }: { r: NeedRow; h: NeedHandlers; /** (3-07) the card's one red row — the worst late one */ red?: boolean }) {
-  const upright = useMediaQuery(UPRIGHT)   // (Projects on the move 2026-11-02, P-10) a tablet held upright reads the row as a phone does
   const buttons: RowButton[] = []
   /* (the calm UI build 2026-10-27, 1-09 · 5-13) an approval's verb is "Approve" — one that also sends opens its send, which says so */
   if (r.inline) {
@@ -58,8 +55,11 @@ export function NeedRowView({ r, h, red = r.tone === 'late' }: { r: NeedRow; h: 
      the house Row's fold (PK1's `phoneFold`); held upright (P-08 gives it the width) the row folds the same way here. Each folded verb keeps its
      handle on its menu row and presses as it did. The layout — the words across, the amount at the title's end, the verb on a line of its own —
      is project-overview.module.css's. */
+  /* (the calm project 2026-11-21, P6 — the Dashboard's rule, REG-3065, now at every width) a row keeps ONE verb, its own step, first; the others wait
+     in its ⋮ — at a desk the ⋮ shows under the row's pointer or focus (project-overview.module.css), at rest under a finger. Was: the second verb
+     beside the first at a desk (the restore 2026-10-31, R-110…R-112), folded only on a phone and held upright. */
   const fold: PhoneFold = { primary: 0, title: r.title, testId: 'need-more' }
-  const folded = upright && buttons.length >= 2
+  const folded = buttons.length >= 2
   const menu = folded ? (
     <RowMore items={buttons.slice(1).map((b) => ({ label: b.label, onPress: () => b.onPress(document.body), testId: b.testId, disabled: b.busy }))} label="More actions" title={r.title} testId="need-more" />
   ) : undefined

@@ -261,7 +261,7 @@ const projectOf = (name) => sql(`select p.id from projects p join leads l on l.i
     await demoPlan(d, /^Free/)
     ok(sql(`select plan_id from subscriptions where cancelled_at is null`) === 'free', 'View as › Studio plan › Free')
     /* Tools: the X-Ray tile wears Pro and still opens its page */
-    await d.locator('[data-rail-item="tools"], [aria-label="Tools"]').first().click(); await settle(d, 600)
+    await d.locator('[data-rail-item="tools"], [aria-label="Apps"]').first().click(); await settle(d, 600)   // (the menu default 2026-11-23, a deliberate change) REG-6112: the panel is called Apps
     const tile = d.getByRole('menuitem', { name: /Quote X-Ray, Pro feature/ })
     ok(await tile.count() === 1, 'the Tools tile reads “Quote X-Ray, Pro feature” and wears the Pro tag')
     await shot(d, '04-free-tools-1440')

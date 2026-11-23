@@ -4,7 +4,7 @@ import { Icon } from '@/components/om/icon'
 import { Dropdown, DropdownDivider, DropdownItem, DropdownLabel, MENU_WIDTH } from '@/components/leads/dropdown'
 import { INACTIVE_STAGES, type Stage } from '@/lib/leads/enums'
 import { useJourney } from '@/components/leads/journey-context'   // (lead stages 2026-11-04 — REG-5007) the studio's journey
-import { ATTENTION_LABEL, type AttentionScope } from '@/lib/leads/filters'
+import { ATTENTION_LABEL, WHOLE_LABEL, type AttentionScope, type WholeScope } from '@/lib/leads/filters'
 import styles from './menus.module.css'
 
 /** (UX audit L3) The to-do group, in the morning's order — (parity P-20, Q-07) "To do" on both listings now. */
@@ -23,8 +23,12 @@ const TO_DO_PHONE: AttentionScope[] = ['today', 'overdue', 'unassigned', 'unseen
  *  name for the group, "To do" (the Projects menu's; its item keeps "Needs attention"); the phone sheet names the dimension, "Lead status"
  *  ("Project status" there). The pill counts the rows the list shows (workspace.tsx). */
 export function StageFilterDropdown({
-  open, onClose, counts, value, onSelect, onManage, attention, phone = false, review,
+  open, onClose, counts, value, onSelect, onManage, attention, whole, phone = false, review,
 }: {
+  /** (the calm Leads follow-ups 2026-11-21) the whole-list rows: "Open leads · n" first — the List view's and the phone's default — then
+   *  "All leads · n"; `value` is the one the list holds when no stage and no to-do scope is picked (the view's default when none was). Without
+   *  it the menu opens on All leads alone, as before. */
+  whole?: { value: WholeScope; open: number; onSelect: (key: WholeScope) => void }
   /** (the calm UI build 2026-10-27 — audit 2-16, W-600) the import queue, as a row of the group that needs the member; it opens the review
    *  sheet (not a scope). (Vicky 2026-10-29: brought back) the docked "Review imported leads · n" bar is back too — this row is the second way in */
   review?: { count: number; onOpen: () => void }
@@ -53,9 +57,16 @@ export function StageFilterDropdown({
       {ATTENTION_LABEL[key]}
     </DropdownItem>
   ) : null
+  /* (the calm Leads follow-ups) Open leads · All leads — checked while no stage and no to-do scope is picked, the one the list holds */
+  const wholeItem = (key: WholeScope) => whole ? (
+    <DropdownItem key={key} role="menuitemradio" checked={value === null && !attention?.value && whole.value === key} meta={String(key === 'open' ? whole.open : counts.all)}
+                  onSelect={() => { whole.onSelect(key); onClose() }}>
+      {WHOLE_LABEL[key]}
+    </DropdownItem>
+  ) : null
   return (
     <Dropdown open={open} onClose={onClose} align="left" width={attention ? MENU_WIDTH.wide : MENU_WIDTH.standard} sheetTitle="Lead status">
-      {item('All leads', counts.all, null)}
+      {whole ? <>{wholeItem('open')}{wholeItem('all')}</> : item('All leads', counts.all, null)}
       {scopeItem('mine')}
       {attention ? (
         <>

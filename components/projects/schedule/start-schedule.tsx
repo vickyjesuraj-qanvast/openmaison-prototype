@@ -5,7 +5,6 @@ import { Button } from '@/components/ds'
 import { DateField } from '@/components/om/date-field'
 import { inputDate, parseInputDate } from '@/lib/format'
 import { dateOfDay, dayLabel, dayOf, payShareWord, plural, rangeLabel } from '@/lib/projects/schedule-model'
-import { weeksBetween } from '@/lib/projects/schedule-phases'
 import type { ScheduleData } from '@/lib/projects/schedule'
 import type { ScheduleSource } from '@/app/projects/schedule-actions'
 import { SourcePicker, aiInputOf, draftsOfSource, sourceOf, type SourceState } from './source-picker'
@@ -95,7 +94,7 @@ export function StartPreview({ data, src, onSkip, startDay, can, blankWords }: {
           </li>
         ))}
       </ol>
-      {handover !== null && startDay !== null ? <div className={styles.getTotal}>Handover around {dayLabel(handover)}, {plural(weeksBetween(startDay, handover), 'week')} after works start.</div> : null}
+      {handover !== null && startDay !== null ? <div className={styles.getTotal}>Handover around {dayLabel(handover)}, {plural(handover - startDay + 1, 'day')} after works start.</div> : null}
       {pastLine ? <div className={styles.startHelp} data-testid="start-past">{pastLine}</div> : null}
       {payLine ? <div className={styles.startHelp}>{payLine}</div> : null}
     </>

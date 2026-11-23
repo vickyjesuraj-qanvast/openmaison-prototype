@@ -151,3 +151,10 @@
   .ghostVerb.ghostVerb { display: flex; flex: 1 1 100%; align-items: center; min-height: 44px; padding-left: calc(20px + var(--om-spacing-2)); }
 }
 .ghostVerb { display: none; }
+
+/* (the calm project 2026-11-21, P6 — the Dashboard inbox's rule, REG-3065) a Needs your attention row keeps one verb; its second step waits in the
+   row's ⋮, which at a desk shows under the row's pointer or focus — and stays while its menu is open; under a finger it rests on the row */
+@media (hover: hover) {
+  .grid [data-card='needs'] .row.row .rowMore { opacity: 0; transition: opacity var(--motion-hover); }
+  .grid [data-card='needs'] .row.row:hover .rowMore, .grid [data-card='needs'] .row.row:focus-within .rowMore, .grid [data-card='needs'] .rowMore.rowMore:has([aria-expanded='true']) { opacity: 1; }
+}

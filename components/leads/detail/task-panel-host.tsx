@@ -17,6 +17,12 @@ import {
   setTaskAssignees, setTaskTags, setTasksDone, undoTasksDone, updateTask,
 } from '@/app/leads/tasks-actions'
 import type { LeadTasksData } from '@/lib/leads/tasks'
+import { setTaskMilestone } from '@/app/projects/schedule-actions'
+import { recordTaskSentOutside, setTaskOutside, undoTaskOutside } from '@/app/leads/tasks-actions'
+import { OutsideDialog, recentOutside } from '@/components/leads/tasks/outside-person'
+import { outsideMessage, outsideOf } from '@/lib/leads/outside'
+import { waLink } from '@/lib/portal/model'
+import type { TaskRow } from '@/lib/leads/tasks'
 import { useSheetLayout } from '@/components/om/sheet'
 import { TOUCH_TABLET, useMediaQuery } from '@/lib/breakpoint'
 import styles from './task-panel-host.module.css'
@@ -35,16 +41,23 @@ const assignPos = (el: HTMLElement) => { const r = el.getBoundingClientRect(); r
  * Open in Tasks (the head's arrow) goes to the full tab with the task open. Nothing here is drawn anew — the panel, its popovers and its
  * dialogs are the tab's; only where they are mounted changed. The data is the tab's loader (`fetchLeadTasks`), read by the Overview's page.
  */
-export function OverviewTaskPanel({ leadId, data, openId, onClose, onOpenInTasks }: {
-  leadId: string
+export function OverviewTaskPanel({ leadId, data, openId, onClose, onOpenInTasks, onChanged }: {
+  /** (the to-do consistency round 2026-11-20) null — a studio to-do (no lead), opened from the Dashboard: no lead's Files to upload into */
+  leadId: string | null
   data: LeadTasksData
   openId: string | null
   onClose: () => void
   onOpenInTasks: (taskId: string) => void
+  /** (the to-do consistency round 2026-11-20) After every write that landed — a host that read `data` itself (`TaskPanelAnywhere`) reads it again;
+      a page whose own loader holds `data` refreshes with the write and passes nothing. */
+  onChanged?: () => void
 }) {
   const { tasks, tags, files, templates, team, now } = data
   const snackbar = useSnackbar()
-  const { run, fail } = useRun()
+  const { run: runOnce, fail } = useRun()
+  const run = (...a: Parameters<typeof runOnce>) => runOnce(...a).then((ok) => { if (ok) onChanged?.(); return ok })
+  /* (the to-do consistency round 2026-11-20) a project's to-do keeps its Milestone row here too, as on its To-dos tab (fix-A, A-17) */
+  const milestones = data.milestones ?? []
   const me = team.find((m) => m.isYou) ?? team[0]
   const task = openId ? tasks.find((t) => t.id === openId) ?? null : null
   /* (Leads on the move, L4 — C-24) a finger's panel opens on the task (name, When with its presets, Who), as the Tasks tab's does */
@@ -62,6 +75,30 @@ export function OverviewTaskPanel({ leadId, data, openId, onClose, onOpenInTasks
   const [attaching, setAttaching] = useState(false)
   const [savingTemplate, setSavingTemplate] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  /* (the to-do consistency round 2026-11-20) Outside the studio, as the To-dos tab's panel has it (gaps build, package C — M-03): add or change
+     the person, send the to-do on WhatsApp, take them off with Undo — the tab's own dialog and actions (lead-tasks.tsx), so a to-do opened here
+     (the lead's Overview, the project's, a milestone, the Dashboard) keeps every part of its panel */
+  const [outsideOpen, setOutsideOpen] = useState(false)
+  const recent = recentOutside(tasks)
+  const sendOutside = (t: TaskRow) => {
+    const o = outsideOf(t)
+    if (!o?.phone || !me) return
+    const text = outsideMessage({ person: o.name, studio: data.studio ?? 'the studio', sender: me.name, client: t.lead?.name ?? null, address: t.lead?.address ?? null, title: t.title, due: t.dueAt, description: t.description })
+    window.open(waLink(o.phone, text), '_blank', 'noopener')
+    void run('record the send', () => recordTaskSentOutside(t.id), `Sent to ${o.name} on WhatsApp`)
+  }
+  const saveOutside = async (t: TaskRow, v: { name: string; phone: string; kind: string } | null): Promise<string | null> => {
+    try {
+      const r = await setTaskOutside(t.id, v)
+      if ('error' in r) { if (v) return r.error; snackbar({ message: `Couldn’t take them off — ${r.error.replace(/^./, (c) => c.toLowerCase())}` }); return null }
+      setOutsideOpen(false)
+      onChanged?.()
+      const was = r.undo.was
+      const words = !v ? `${was?.name ?? 'They'} taken off the ${T.one}` : was ? `${v.name} saved on the ${T.one}` : `${v.name} added to the ${T.one}`
+      if (r.undo.eventId || !v) snackbar({ message: words, actionLabel: 'Undo', onAction: () => { void run('undo the change', () => undoTaskOutside(r.undo), 'Undone') } })
+      return null
+    } catch { return 'Couldn’t save — please try again' }
+  }
 
   /* The unseen band clears on the first open, as the tab's row press does. */
   const unseenId = task && task.seenAt === null ? task.id : null
@@ -88,7 +125,7 @@ export function OverviewTaskPanel({ leadId, data, openId, onClose, onOpenInTasks
     snackbar({ message: words(done), actionLabel: 'Undo', onAction: () => { void run(done ? `reopen the ${T.one}` : `complete the ${T.one}`, () => undoTasksDone({ taskIds: back.changed, done, eventIds: back.eventIds, stamps: back.stamps }), words(!done)) } })
   }
   const createAndTag = (name: string) =>
-    run('add the tag', async () => { const id = await createTag(name); if (task) await setTaskTags(task.id, [...task.tags.map((g) => g.id), id]) }, undefined, REFRESH)
+    run('add the tag', async () => { const id = await createTag(name); if (typeof id !== 'string') return id; return task ? setTaskTags(task.id, [...task.tags.map((g) => g.id), id]) : undefined }, undefined, REFRESH)   // (the bug-hunt 2026-11-21, R1-12 · R1-13) a refusal says its rule
 
   return (
     <>
@@ -107,6 +144,8 @@ export function OverviewTaskPanel({ leadId, data, openId, onClose, onOpenInTasks
           onManageTags={() => setManageTags(true)}
           onToggleDone={() => { void toggleDone() }}
           onDetach={(fileId) => { void run('remove the file', () => detachFile(task.id, fileId), 'File removed') }}
+          outside={{ onAdd: () => setOutsideOpen(true), onEdit: () => setOutsideOpen(true), onSend: () => sendOutside(task), onRemove: () => { void saveOutside(task, null) } }}
+          milestones={milestones.length ? { options: milestones, onPick: (id) => { void run(id ? `put the ${T.one} in the milestone` : `take the ${T.one} out of its milestone`, () => setTaskMilestone(task.id, id), id ? `Moved into ${milestones.find((m) => m.id === id)?.title ?? 'the milestone'}` : 'Taken out of its milestone', REFRESH) } } : undefined}
         />
       ) : null}
       {task && view === 'comments' && me ? (
@@ -152,7 +191,7 @@ export function OverviewTaskPanel({ leadId, data, openId, onClose, onOpenInTasks
       />
       <AttachFilesModal
         open={attaching && !!task}
-        files={files}
+        files={files.filter((f) => !!task?.leadId && f.leadId === task.leadId)}   /* (the bug-hunt 2026-11-21, R1-11) the to-do's own lead's library, as the To-dos list's (REG-466) — a studio to-do has none */
         attached={task?.attachments.map((f) => f.id) ?? []}
         onClose={() => setAttaching(false)}
         onAttach={(fileIds) => { const t = task; setAttaching(false); if (t) void run('attach the files', () => attachFiles(t.id, fileIds), `${fileIds.length === 1 ? '1 file' : `${fileIds.length} files`} attached`) }}
@@ -163,6 +202,9 @@ export function OverviewTaskPanel({ leadId, data, openId, onClose, onOpenInTasks
         onSave={(input) => { const t = task; setSavingTemplate(false); if (t) void run('save the template', () => saveTemplate({ taskIds: [t.id], ...input }), 'Template saved', REFRESH) }}
         onClose={() => setSavingTemplate(false)}
       />
+      <OutsideDialog open={outsideOpen && !!task} value={task ? outsideOf(task) : null} recent={recent} nested
+                     onClose={() => setOutsideOpen(false)} onSave={(v) => (task ? saveOutside(task, v) : Promise.resolve(null))}
+                     onRemove={task && outsideOf(task) ? () => { void saveOutside(task, null) } : undefined} />
       <DeleteTasksDialog
         open={deleting && !!task} all={false} count={1}
         onNo={() => setDeleting(false)}

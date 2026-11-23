@@ -6,7 +6,11 @@
  */
 .root { composes: root from '../../meetings/client/meeting-link-page.module.css'; }
 .body { composes: body from '../../meetings/client/meeting-link-page.module.css'; }
-.column { composes: column from '../../meetings/client/meeting-link-page.module.css'; max-width: 720px; }
+.column { composes: column from '../../meetings/client/meeting-link-page.module.css'; }
+/* (round 6 2026-11-22 — pm2-s27's 1440 red) the 720 made order-proof with a doubled class: one rule's weight against the meeting link's 560 it composes,
+   so whichever stylesheet the build loaded last won — a build that loaded the meeting's last drew this page at 560, wrapped a designer's line
+   about them onto a second line and its ghost (one line, at 720) landed 20 short */
+.column.column { max-width: 720px; }
 .card { composes: card from '../../meetings/client/meeting-link-page.module.css'; }
 .column > .card { width: auto; position: static; top: auto; min-width: 0; }
 .facts { composes: facts from '../../meetings/client/meeting-link-page.module.css'; }

@@ -48,6 +48,9 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAFklEQVR
   const page = async (ctx, tag) => { const p = await ctx.newPage(); p.on('pageerror', (e) => errors.push(`${tag}: ${String(e).slice(0, 200)}`)); return p }
   const sideways = (p) => p.evaluate(() => document.documentElement.scrollWidth - screen.width)
   const field = (p, label) => p.locator('[data-testid="member-details"]').getByLabel(label, { exact: false }).first()
+  /* (Members calm 2026-11-22, a deliberate change) Company › Members is the house list and edit panel: the pencil (Edit details · Your profile) and Public profile are in the member's
+     panel — a press on their row opens it, a tap on a phone card's name */
+  const openMember = async (p, id, phone = false) => { const r = p.locator(`[data-testid="member-row"][data-member-id="${id}"]`); if (phone) await r.getByTestId('member-open').tap(); else await r.locator('[role="cell"][data-col="role"]').click(); await p.locator(`[data-testid="member-panel"][data-panel-member="${id}"]`).waitFor({ timeout: 6000 }); await p.waitForTimeout(450) }
   const undoPress = (p) => snack(p).getByRole('button', { name: 'Undo' }).click()
   /* (the restore 2026-10-31, a deliberate change) R-241 · R-242 · R-251: a Members row's pencil and Public profile are on the row again (no ⋮) */
 
@@ -172,14 +175,14 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAFklEQVR
     // ── 6 · Company › Members: the pencil — yours opens Your profile, anyone else's Edit details ──────────────────────────────
     console.log('6 · Company › Members')
     await go(d, '/company/members')
-    await d.locator('[data-member-id="dane"] [data-testid="member-your-profile"]').click()
+    await openMember(d, 'dane'); await d.getByTestId('member-your-profile').click()   // (Members calm 2026-11-22, a deliberate change)
     await d.waitForURL(/\/profile\?from=/, { timeout: 10000 }).catch(() => {}); await settle(d, 1200)
     const back = d.locator('a[data-kb="back"]')
     ok(await back.count() === 1 && /Back to Members/.test(await back.getAttribute('aria-label')), 'your own pencil opens Your profile, Back to Members')
     await shot(d, 's01-05-profile-from-members-1440')
     await back.click(); await d.waitForURL(/\/company\/members/, { timeout: 10000 }).catch(() => {}); await settle(d, 1000)
     ok(new URL(d.url()).pathname === '/company/members', 'Back returns to Members')
-    await d.locator('[data-member-id="sarah"] [data-testid="member-edit"]').click(); await settle(d, 600)
+    await openMember(d, 'sarah'); await d.getByTestId('member-edit').click(); await settle(d, 600)   // (Members calm 2026-11-22, a deliberate change)
     const ed = d.getByTestId('member-edit-dialog')
     ok(await d.getByRole('dialog', { name: 'Edit Sarah’s details' }).count() === 1, 'Sarah’s pencil opens Edit Sarah’s details')
     const germainePhone = sql(`select phone from members where id='germaine'`)
@@ -199,13 +202,13 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAFklEQVR
 
     // ── 7 · one photo: the About portrait; a client's page never carries the studio's picture address ─────────────────────────
     console.log('7 · One photo, and the client’s pages')
-    await d.locator('[data-member-id="germaine"] [data-testid="member-edit"]').click(); await settle(d, 600)
+    await openMember(d, 'germaine'); await d.getByTestId('member-edit').click(); await settle(d, 600)   // (Members calm 2026-11-22, a deliberate change)
     await d.getByTestId('member-edit-dialog').getByTestId('member-photo-input').setInputFiles({ name: 'germaine.png', mimeType: 'image/png', buffer: PNG }); await settle(d, 700)
     await d.getByTestId('member-edit-save').click(); await settle(d, 1800)
     const gPic = sql(`select portal_photo_id from members where id='germaine'`)
     ok(!!gPic && sql(`select color from members where id='germaine'`).startsWith(`photo:${gPic}|`), 'Germaine’s photo is her avatar and her About portrait')
     /* (pending modules S27, a deliberate change of this rule) the About page dialog became the member's Public profile — a page, opened from the row */
-    await d.locator('[data-member-id="germaine"] [data-testid="member-about"]').click(); await d.waitForURL(/\/company\/members\/germaine\/profile/, { timeout: 10000 }).catch(() => {}); await settle(d, 1500)
+    await d.locator('[data-testid="member-panel"][data-panel-member="germaine"] [data-testid="member-about"]').click(); await d.waitForURL(/\/company\/members\/germaine\/profile/, { timeout: 10000 }).catch(() => {}); await settle(d, 1500)
     ok(await d.locator('[data-testid="public-profile"] img[src="/company/picture/' + gPic + '"]').count() >= 1, 'Members › Public profile shows the same photo')
     await go(d, '/company/members')
     const C = await desk(); const c = await page(C, 'portal')
@@ -230,17 +233,22 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAFklEQVR
     console.log('8 · Hui Min (Admin), Germaine (Designer), Priya (Accounting)')
     as('huimin')
     await go(d, '/company/members')
-    const owner = d.locator('[data-member-id="dane"] [data-testid="member-edit"]')
+    await openMember(d, 'dane')   // (Members calm 2026-11-22, a deliberate change)
+    const owner = d.getByTestId('member-edit')
     ok(await owner.getAttribute('aria-disabled') === 'true' && /Only an Owner changes an Owner’s details/.test(await owner.getAttribute('aria-label')), 'an Admin: the Owner’s pencil says why — only an Owner changes an Owner’s details')
     await owner.click({ force: true }); await settle(d, 400)
     ok(await d.getByTestId('member-edit-dialog').count() === 0, '…and opens nothing')
-    ok(await d.locator('[data-member-id="sarah"] [data-testid="member-edit"]').getAttribute('aria-disabled') === null, '…while a Designer’s opens')
+    await openMember(d, 'sarah')   // (Members calm 2026-11-22, a deliberate change)
+    ok(await d.getByTestId('member-edit').getAttribute('aria-disabled') === null, '…while a Designer’s opens')
+    await openMember(d, 'dane')
     /* (pending modules S27, a deliberate change of this rule) the About page dialog is the member's Public profile page now */
-    await d.locator('[data-member-id="dane"] [data-testid="member-about"]').click(); await d.waitForURL(/\/company\/members\/dane\/profile/, { timeout: 10000 }).catch(() => {}); await settle(d, 1500)
+    await d.locator('[data-testid="member-panel"][data-panel-member="dane"] [data-testid="member-about"]').click(); await d.waitForURL(/\/company\/members\/dane\/profile/, { timeout: 10000 }).catch(() => {}); await settle(d, 1500)
     ok(/Only an Owner changes an Owner’s details/.test(await d.getByTestId('member-photo-locked').innerText().catch(() => '')) && await d.locator('[data-testid="public-profile"] [data-testid="card-photo"]').count() === 0, '…and the Public profile keeps the Owner’s photo the same way (it is his avatar too)')
     as('germaine')
     await go(d, '/company/members')
-    ok(await d.locator('[data-testid="member-edit"]').count() === 0 && await d.locator('[data-member-id="germaine"] [data-testid="member-your-profile"]').count() === 1, 'a Designer: no pencil on anyone else’s row, their own opens Your profile')
+    await openMember(d, 'sarah'); const noPencil = await d.locator('[data-testid="member-edit"]').count() === 0   // (Members calm 2026-11-22, a deliberate change)
+    await openMember(d, 'germaine')
+    ok(noPencil && await d.locator('[data-testid="member-panel"][data-panel-member="germaine"]').count() === 1 && await d.getByTestId('member-your-profile').count() === 1, 'a Designer: no pencil on anyone else’s row, their own opens Your profile')
     ok(/change another member’s details/.test(await d.locator('main').innerText()), 'the read-only note names the details')
     await go(d, '/profile')
     ok(/Germaine/.test(await field(d, 'Name').inputValue()) && /a Designer at Demo Studio/.test(await d.getByTestId('profile-role').innerText()), 'Germaine’s Your profile is hers — a Designer at Demo Studio')   // (the restore 2026-10-31, a deliberate change — R-23)
@@ -306,7 +314,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAFklEQVR
       if (w === 390) await shot(m, 's01-11-profile-390', true)
       await go(m, '/company/members')
       ok(await sideways(m) <= 0, `${w}: Members has no sideways scroll`)
-      await m.locator('[data-member-id="sarah"] [data-testid="member-edit"]').click(); await settle(m, 800)
+      await openMember(m, 'sarah', true); await m.getByTestId('member-edit').click(); await settle(m, 800)   // (Members calm 2026-11-22, a deliberate change)
       ok(await m.getByTestId('member-edit-dialog').isVisible() && await sideways(m) <= 0, `${w}: Edit details opens with no sideways scroll`)
       if (w === 390) await shot(m, 's01-12-edit-390')
       await M.close()

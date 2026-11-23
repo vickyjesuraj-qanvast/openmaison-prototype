@@ -167,7 +167,7 @@ const HOLD_GHOST = () => { const o = performance.getEntriesByType.bind(performan
         ok(await p.getByTestId('schedule-details-body').count() === 0, `${tag}: …the sentence and the figures folded behind Details`)
         await p.getByTestId('schedule-details').tap(); await settle(p, 400)
         const body = await p.getByTestId('schedule-details-body').innerText()
-        ok(await p.getByTestId('schedule-details').getAttribute('aria-expanded') === 'true' && /Done/.test(body) && /To handover|To the finish|Handed over|Finished/.test(body) && /Next payment/.test(body), `${tag}: Details opens the sentence and the three figures in place`)
+        ok(await p.getByTestId('schedule-details').getAttribute('aria-expanded') === 'true' && /Done/.test(body) && /To handover|To the finish|Handed over|Finished/.test(body) && !/Next payment/.test(body), `${tag}: Details opens the sentence and the two figures in place — Next payment left the Schedule (the calm project 2026-11-21, a deliberate change)`)
         ok(await p.getByTestId('client-sees').isVisible() && await p.getByTestId('schedule-kebab').isVisible(), `${tag}: who sees the schedule and its ⋮ stay`)
         /* the ask said once: the band steps back where the header carries the same ask */
         const primary = (await p.getByTestId('project-primary').innerText().catch(() => '')).trim()
@@ -177,7 +177,7 @@ const HOLD_GHOST = () => { const o = performance.getEntriesByType.bind(performan
         if (tag === '390') await shot(p, '01-390-details')
       }
       if (tag === '768 upright') {
-        ok(await p.getByTestId('schedule-facts').count() === 0 && await p.getByTestId('next-payment').isVisible(), '768 upright: the desk\'s summary — the sentence and the three figures (a phone\'s line is the phone\'s)')
+        ok(await p.getByTestId('schedule-facts').count() === 0 && await p.getByTestId('schedule-summary').locator('dl').isVisible() && await p.getByTestId('next-payment').count() === 0, '768 upright: the desk\'s summary — the sentence and its figures, Next payment gone (a phone\'s line is the phone\'s) (the calm project 2026-11-21, a deliberate change)')
         ok(await p.getByTestId('schedule-asks').count() === 1, '768 upright: the ask band stays above the rows (the header and the band — the desk\'s rule)')
         await shot(p, '01-768-rows')
       }

@@ -273,6 +273,7 @@ async function viewBy(page, label) {
     const png = await sigPage.locator('#s').screenshot({ type: 'png' })
     await sigPage.close()
     await page.goto(`${BASE}/company/members`); await ready(page)
+    await page.locator('[data-testid="member-row"][data-member-id="dane"] [role="cell"][data-col="role"]').click(); await page.locator('[data-testid="member-panel"][data-panel-member="dane"]').waitFor({ timeout: 6000 }); await page.waitForTimeout(450)   // (Members calm 2026-11-22, a deliberate change) your own panel's Payments says it
     ok('g-signature Members says “Signature: not set” while it isn’t', await page.getByTestId('member-signature').filter({ hasText: 'Add your signature' }).count() === 1)   // (the calm UI build 2026-10-27, a deliberate change) 5-01: your row's second line is the way to add it, "Add your signature" (the drawer says "Your signature isn’t set yet")
     await page.goto(`${EDITOR}/preview`); await ready(page)
     ok('g-signature Preview’s readiness asks for it (the template prints your signature)', /Your signature isn’t set up/.test(await page.locator('body').innerText()))
@@ -316,6 +317,7 @@ async function viewBy(page, label) {
     const snap = execSync(`npx tsx -e "import { studioSignatureFor } from './lib/contracts/snapshot'; const s = studioSignatureFor('dane', [{ id: 'dane', name: 'Dane', signatureKind: 'image', signatureName: 'Dane', signatureData: 'data:image/png;base64,iVBORw0KGgo=', signatureConsent: 'yes' }], 'dane'); console.log(s ? s.kind : 'none')"`, { cwd: path.resolve(__dirname, '../../../..') }).toString().trim()
     ok('g-signature the signed copy keeps an uploaded signature (snapshot)', snap === 'image', snap)   // (pending modules S03, a deliberate change of this rule) the member said yes to it on their documents
     await page.goto(`${BASE}/company/members`); await ready(page)
+    await page.locator('[data-testid="member-row"][data-member-id="dane"] [role="cell"][data-col="role"]').click(); await page.locator('[data-testid="member-panel"][data-panel-member="dane"]').waitFor({ timeout: 6000 }); await page.waitForTimeout(450)   // (Members calm 2026-11-22, a deliberate change)
     ok('g-signature Members no longer says “not set” for you', !(await page.locator('[data-testid="member-signature"]').filter({ hasText: 'Add your signature' }).count()))   // (the calm UI build 2026-10-27, a deliberate change) 5-01: the row's "Add your signature" (was Set it up)
   })
 

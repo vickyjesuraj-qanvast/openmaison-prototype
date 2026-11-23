@@ -44,13 +44,18 @@ export async function notify(kind: EventKey, memberIds: string[], o: { title: st
  * Admins who open it, and Accounting too when it is a project's payments. Members who open it keep it as before. With OpenMaison's menu every
  * member opens every page, so nothing changes.
  */
+/* (the to-do doors, 2026-11-23 — REG-6101) …and a member who reaches a to-do another way keeps its notice: a to-do's door is its record's To-dos
+   tab, else the To-dos place, which opens the same to-do (lib/menu/todo-door-server.ts `doorsOf` — a Won lead's to-do judged on its project's
+   tab, where it lands); only a member with neither hands it on. */
 async function reachable(ids: string[], href: string | null, actor: string | null): Promise<string[]> {
   if (!href || !ids.length) return ids
-  const [{ loadMenu }, { menuOpens, tabOfPath }, { members }] = await Promise.all([import('@/lib/menu/queries'), import('@/lib/menu/model'), import('@/lib/db/schema')])
+  const [{ loadMenu }, { menuOpens, tabOfPath }, { doorsOf }, { members }] = await Promise.all([import('@/lib/menu/queries'), import('@/lib/menu/model'), import('@/lib/menu/todo-door-server'), import('@/lib/db/schema')])
   await loadMenu()
   const { inArray, eq } = await import('drizzle-orm')
   const roles = new Map((await db.select({ id: members.id, role: members.role }).from(members).where(inArray(members.id, ids))).map((m) => [m.id, m.role]))
-  const keep = ids.filter((id) => menuOpens(roles.get(id) ?? null, href))
+  const doors = new Map<string, boolean>()
+  for (const role of new Set(ids.map((id) => roles.get(id) ?? null))) doors.set(role ?? '', (await doorsOf(role, [href])).get(href) != null)
+  const keep = ids.filter((id) => doors.get(roles.get(id) ?? '') ?? false)
   if (keep.length === ids.length) return ids
   const money = tabOfPath(href)?.key === 'money'
   const team = await db.select({ id: members.id, role: members.role }).from(members).where(eq(members.isActive, true))

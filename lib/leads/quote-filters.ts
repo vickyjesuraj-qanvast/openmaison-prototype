@@ -1,5 +1,5 @@
 import type { Quote } from '@/lib/db/schema'
-import { displayDate, displayDateLong, money, parseInputDate, startOfDay } from '@/lib/format'
+import { displayDate, displayDateLong, displayDayNear, money, parseInputDate, startOfDay } from '@/lib/format'
 import { awaitsCountersign } from '@/lib/contracts/countersign'   // (UAT round 2026-11-01, rows 621 · 623)
 import { filterByQuery } from '@/lib/search'
 import type { QuoteApproval } from '@/lib/settings/types'   // types only — safe to import from a client component
@@ -179,7 +179,7 @@ export function applyQuoteFilters<T extends QuoteListRow>(quotes: T[], f: QuoteF
  * by its approval date always lands in a table that prints the column.
  * Title + number were the only two fields before, so a quote could not be found by its status or any of its dates.
  */
-export function searchQuotes<T extends QuoteListRow>(quotes: T[], query: string): T[] {
+export function searchQuotes<T extends QuoteListRow>(quotes: T[], query: string, now?: number): T[] {
   return filterByQuery(quotes, query, (q) => ({
     fields: [
       q.title,
@@ -193,6 +193,11 @@ export function searchQuotes<T extends QuoteListRow>(quotes: T[], query: string)
       q.validUntil ? displayDateLong(q.validUntil) : null,   // (Q5) the Valid until column
       displayDate(q.updatedAt ?? q.createdAt),
       q.approvedAt ? displayDate(q.approvedAt) : null,
+      /* (the calm Quotes list 2026-11-21) the follow-up and Valid until as a desk prints them now — "Wed 28 May", this year's without its year
+         (`displayDayNear`); the forms above still find them, as the Leads listing's Created. The other days' new words ("5 Oct") already sit
+         inside their old ones ("5 Oct ’26"). */
+      q.dueAt && now !== undefined ? displayDayNear(q.dueAt, now) : null,
+      q.validUntil && now !== undefined ? displayDayNear(q.validUntil, now) : null,
     ],
   }))
 }

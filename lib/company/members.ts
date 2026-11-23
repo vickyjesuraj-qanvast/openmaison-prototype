@@ -1,13 +1,14 @@
 import 'server-only'
 import { and, asc, eq, inArray, isNull, notInArray, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { leadAssignees, leads, members, quotes, stageLogs, type Member } from '@/lib/db/schema'
+import { leadAssignees, leads, members, projects, quotes, stageLogs, type Member } from '@/lib/db/schema'
 import { withYou } from '@/lib/db/session'   // (pending modules S43A) "you" = this browser's member
 import type { MemberStats } from '@/lib/leads/suggest'
-import { fetchViewer } from '@/lib/leads/visibility'
+import { fetchViewer, visibleLeadIds } from '@/lib/leads/visibility'
 import { fetchQuoteRules } from '@/lib/settings/queries'
 import { runsStudio, type Viewer } from '@/lib/leads/assign-policy'
 import { fetchDefaultCapacity } from '@/lib/projects/workload-queries'   // (one-home N-17)
+import { seesWorkload } from '@/lib/projects/workload'   // (Members calm 2026-11-22) the Projects column, the Workload's own reach
 import { fetchInvitationViews } from './invitations-server'   // (pending modules S09)
 import type { InviteView } from './invitations'
 
@@ -15,7 +16,11 @@ import type { InviteView } from './invitations'
    can carry at once (`members.project_capacity`, the Workload view's number; null = the studio's default). */
 
 /** (REG-646) `openLeads` · `openQuotes`: the work a Deactivate names before it is confirmed — leads not yet Won or Lost they are on, quotes they prepared that are not yet signed. */
-export type MemberRow = Member & { leadCount: number; reportsTo: string | null; openLeads: number; openQuotes: number }
+export type MemberRow = Member & { leadCount: number; reportsTo: string | null; openLeads: number; openQuotes: number
+  /** (Members calm 2026-11-22) The running projects they are on, as Projects › Workload counts them ("2 of 4" against their capacity) — the projects the
+      viewer sees, not completed, not deleted. Only for whoever the Workload view lists for the viewer (Owners and Admins: everyone; a Manager: themself
+      and their team); null where it isn't theirs to read (a Designer never sees the view, I-Q1). */
+  projectCount: number | null }
 export type MembersData = { members: MemberRow[]; viewer: Viewer; now: number; /** (sweep S4 #6) the Deactivate confirm names the seat it frees */ backupApproverId: string | null
   /** (the pending calls build 2026-11-03, card p1-c2) every backup approver — the Deactivate confirm's line for any of them (SX's request) */ backupApproverIds: string[]
   /** (one-home N-17) the studio's default project capacity (Settings › Projects › Workload) — what a member with no number of their own runs */
@@ -33,6 +38,7 @@ export async function fetchMembersData(): Promise<MembersData> {
     fetchQuoteRules(),
     fetchDefaultCapacity(),
   ])
+  const projectCounts = await fetchProjectCounts(viewer)   // (Members calm 2026-11-22)
   const n = new Map(counts.map((c) => [c.memberId, Number(c.n)]))
   const openN = new Map(open.map((c) => [c.memberId, Number(c.n)]))
   const draftN = new Map(drafts.map((c) => [c.memberId, Number(c.n)]))
@@ -41,10 +47,26 @@ export async function fetchMembersData(): Promise<MembersData> {
   const rank: Record<string, number> = { Owner: 0, Admin: 1, Manager: 2, Designer: 3 }
   /* (simplify round 2 · F1 §6.9.3) a member's PayNow reaches whoever may change it — Owners and Admins, and the member themself — never a colleague */
   const seesPayNow = (id: string) => runsStudio(viewer.role) || id === viewer.id
-  const rows = team.map((m) => ({ ...m, paynow: seesPayNow(m.id) ? m.paynow : null, leadCount: n.get(m.id) ?? 0, reportsTo: m.managerId ? byId.get(m.managerId)?.name ?? null : null, openLeads: openN.get(m.id) ?? 0, openQuotes: draftN.get(m.id) ?? 0 }))
+  const rows = team.map((m) => ({ ...m, paynow: seesPayNow(m.id) ? m.paynow : null, leadCount: n.get(m.id) ?? 0, reportsTo: m.managerId ? byId.get(m.managerId)?.name ?? null : null, openLeads: openN.get(m.id) ?? 0, openQuotes: draftN.get(m.id) ?? 0, projectCount: projectCounts ? (projectCounts.listed(m.id) ? projectCounts.n.get(m.id) ?? 0 : null) : null }))
     .sort((a, b) => (rank[a.role] ?? 9) - (rank[b.role] ?? 9) || Number(b.isYou) - Number(a.isYou) || a.name.localeCompare(b.name))
   const invites = Object.fromEntries(await fetchInvitationViews(team.map((m) => m.id), runsStudio(viewer.role)))   // (pending modules S09)
   return { members: rows, viewer, now: Date.now(), backupApproverId: rules.backupApproverId ?? null, backupApproverIds: rules.backupApproverIds, defaultCapacity, invites }
+}
+
+/** (Members calm 2026-11-22) The Projects column's numbers — the Workload view's (lib/projects/workload.ts `workloadOf`): the projects the viewer's
+    listing shows (Who sees leads), less completed ones, counted for each member on the team; who is listed — Owners and Admins everyone, a
+    Manager themself and the Designers who report to them. Null for a viewer who doesn't see the view. */
+async function fetchProjectCounts(viewer: Viewer): Promise<{ n: Map<string, number>; listed: (id: string) => boolean } | null> {
+  if (!seesWorkload(viewer.role)) return null
+  const [rows, visible] = await Promise.all([
+    db.select({ leadId: projects.leadId, memberId: leadAssignees.memberId }).from(projects).innerJoin(leads, eq(leads.id, projects.leadId)).innerJoin(leadAssignees, eq(leadAssignees.leadId, projects.leadId))
+      .where(and(isNull(projects.deletedAt), isNull(leads.deletedAt), sql`${projects.stage} <> 'completed'`)),
+    visibleLeadIds(viewer),
+  ])
+  const n = new Map<string, number>()
+  for (const r of rows) if (!visible || visible.has(r.leadId)) n.set(r.memberId, (n.get(r.memberId) ?? 0) + 1)
+  const listed = viewer.role === 'Manager' ? (id: string) => id === viewer.id || viewer.teamIds.includes(id) : () => true
+  return { n, listed }
 }
 
 /** (REG-612, parity Q-27 · B-35) Per member, what the suggestion's Performance leg reads — 1.0's close rate · projects in the last 12 months ·

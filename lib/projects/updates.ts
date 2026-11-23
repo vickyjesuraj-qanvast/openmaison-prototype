@@ -148,6 +148,31 @@ export async function fetchProjectUpdates(projectId: string): Promise<ProjectUpd
   }
 }
 
+/** (the calm project 2026-11-21, P2) A photo on a milestone's Schedule row: the file the viewer opens and the picture the Files tab shows for it. */
+export type MilestonePhoto = { fileId: string; name: string; thumb: string }
+/**
+ * (the calm project 2026-11-21, P2 — Urban Home's screen 6) The photos the site's updates carried, by the milestone they were posted to: published
+ * updates only, the newest update first and each update's photos in their own order; live files only (a file trashed since drops out, as the feed's
+ * do). `total` is every such photo; `photos` the first `limit` (the row shows two, then "+n"). The caller has already read the project for this
+ * viewer (the Schedule's page) — nothing here is shown to anyone the project isn't.
+ */
+export async function fetchMilestonePhotos(projectId: string, limit = 2): Promise<Record<string, { photos: MilestonePhoto[]; total: number }>> {
+  const rows = await db.select({ milestoneId: projectUpdates.milestoneId, f: leadFiles })
+    .from(projectUpdates).innerJoin(projectUpdateFiles, eq(projectUpdateFiles.updateId, projectUpdates.id)).innerJoin(leadFiles, eq(leadFiles.id, projectUpdateFiles.fileId))
+    .where(and(eq(projectUpdates.projectId, projectId), eq(projectUpdates.status, 'published'), isNull(projectUpdates.deletedAt), isNotNull(projectUpdates.milestoneId), isNull(leadFiles.deletedAt)))
+    .orderBy(desc(sql`coalesce(${projectUpdates.publishedAt}, ${projectUpdates.createdAt})`), asc(projectUpdateFiles.position), asc(projectUpdateFiles.createdAt))
+  const out: Record<string, { photos: MilestonePhoto[]; total: number }> = {}
+  for (const r of rows) {
+    if (!r.milestoneId) continue
+    const m = mediaOf(projectId, r.f, false)
+    if (m.kind !== 'photo' || !m.thumb) continue
+    const at = out[r.milestoneId] ?? (out[r.milestoneId] = { photos: [], total: 0 })
+    at.total += 1
+    if (at.photos.length < limit) at.photos.push({ fileId: m.fileId, name: m.name, thumb: m.thumb })
+  }
+  return out
+}
+
 const pendingWaitsRow = (u: ProjectUpdate) => { const p = parsePending(u.pending); return !!p && !p.note }
 
 /** The Overview's Latest updates card: the three newest live updates (any state — the team works on them). */

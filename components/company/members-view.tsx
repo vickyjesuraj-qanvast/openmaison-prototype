@@ -1,11 +1,21 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { GHOST_MIN_MS } from '@/components/shell/page-reveal'
 import { readInviteParams } from '@/lib/leads/task-links'   // (parity map, TD-019)
 import { Avatar } from '@/components/om/avatar'
 import { MetaChip } from '@/components/om/meta-chip'
+import { InfoTip } from '@/components/om/info-tip'
+import { ScopePill } from '@/components/om/scope-pill'
+import { PortalMenu } from '@/components/om/portal-menu'
+import { FootStart } from '@/components/om/surface-parts'
+import { ColumnSettingsDrawer } from '@/components/om/column-settings'
+import { useTableColumns } from '@/components/om/table-columns'
+import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
+import { MOBILE, TOUCH_TABLET, useMediaQuery } from '@/lib/breakpoint'
+import { MemberCards, MembersTable, RowVerb, memberColumnDefs, type MemberLine, type MemberMenuItem, type MemberScope } from './members-table'
+import { MemberPanel, type PanelSection } from './member-panel'
 import { TextField } from '@/components/om/text-field'
 import { Tooltip } from '@/components/om/tooltip'
 import { Dialog } from '@/components/om/dialog'
@@ -32,19 +42,21 @@ import { withFrom } from '@/lib/nav'
 import { payNowShown } from '@/lib/finance/model'   // (simplify round 2)
 import { PayNowDialog } from './paynow-dialog'   // (pending modules S14) one dialog, two doors
 import { VISIBILITY_HREF } from '@/lib/settings/types'   // (pending modules S14) Who sees leads' one home
-import { MemberRoleField } from './member-role-field'   // (the pending calls build 2026-11-03, card p1-b1)
+import { MemberRoleField, memberRoleFacts } from './member-role-field'   // (the pending calls build 2026-11-03, card p1-b1)
+import { roleBoxWords } from '@/lib/settings/role-editor'   // (Members calm 2026-11-22) the Role box's words, on the list too
 import type { MemberRolesData } from '@/lib/settings/role-data'
-import { CAPACITY_MAX, CAPACITY_MIN, clampCapacity, setsCapacity } from '@/lib/projects/workload'   // (one-home N-17)
+import { CAPACITY_MAX, CAPACITY_MIN, capacityOf, clampCapacity, seesWorkload, setsCapacity } from '@/lib/projects/workload'   // (one-home N-17)
 import { ReadOnlyNote } from './read-only-note'
 import { EMAIL_RE, MSG } from '@/lib/forms'
 import { Button, Switch } from '@/components/ds'
+import { linkedText } from '@/lib/settings/copy'
 import { PreferencesDialog } from './preferences-dialog'
 import { HelpLink } from './help-link'
 import { SignatureSettings, type SignatureDraft } from '@/components/quotes/editor/signature/signature-section'
 import { saveMemberSignature } from '@/app/quotes/signature-actions'
 import { couldnt, refusalOf } from '@/components/leads/tasks/use-run'
 import { parsePreferences, summarisePreferences, type LeadPreferences } from '@/lib/company/preferences'
-import { MEMBER_WORDS, MEMBERS_HELP, MEMBERS_LINKS, MEMBERS_READ_ONLY } from '@/lib/company/copy'   // (pending modules S17) the words the ghost reads too
+import { MEMBER_LIST, MEMBER_PANEL, MEMBER_WORDS, MEMBERS_HELP, MEMBERS_LINKS, MEMBERS_READ_ONLY, MEMBERS_VISIBILITY } from '@/lib/company/copy'   // (pending modules S17) the words the ghost reads too
 import { landlineOnlyKey } from '@/lib/auth/model'   // (S44O — row 344) a member's only sign-in key is a mobile
 import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos
 import styles from './members-view.module.css'
@@ -60,9 +72,16 @@ const listNames = (names: string[]) => (names.length <= 1 ? names.join('') : `${
  * select (Owner · Admin · Manager · Designer), "Reports to" for a Designer (one of the Managers), the leads they hold. Owners
  * and Admins change roles and reporting lines; everyone else reads. The last Owner cannot be demoted. What a Manager may
  * assign and who sees which leads follow from here (Settings › Leads › Who sees leads).
+ * (Members calm 2026-11-22 — Vicky: "this members page looks soo overwhelming and out of our design standard compared to other listing and edit
+ * detailed/edit pages. Fix this as well.") The house's list and edit panel: the page header with Add member (its one filled button) and the roles
+ * paragraph as an ⓘ beside the title; a scope pill (Active · Invited · Deactivated, each with its count) and Column settings over the house
+ * listing table (members-table.tsx) — one quiet row a member, its tools waiting for the pointer; a row opens the member's panel (member-panel.tsx)
+ * where every control the row carried at rest now sits, with the same rule, refusal, save and Undo as before (nothing below changed but where
+ * it is drawn); the list's foot keeps the two doors to Settings › Roles & access. The ledger: .claude/calm-build/uh-r7/MB/outcome.md.
  */
 export function MembersView({ data, from, roles }: { data: MembersData; from?: string; /** (p1-b1) the studio's roles table for the Role box */ roles?: MemberRolesData }) {
   const T = wordsFor('todo')
+  const L = MEMBER_LIST
   const router = useRouter()
   const snackbar = useSnackbar()
   const [rows, setRows] = useState<MemberRow[]>(data.members)
@@ -154,15 +173,45 @@ export function MembersView({ data, from, roles }: { data: MembersData; from?: s
     const t = window.setTimeout(() => setFresh(null), 1600)
     return () => window.clearTimeout(t)
   }, [fresh, rows])
+  /* ── (Members calm 2026-11-22) The list and the member's panel ── */
+  const phone = useMediaQuery(MOBILE)
+  const touchTablet = useMediaQuery(TOUCH_TABLET) && !phone   // (the house's touch-tablet set, `om.columns.members.tablet`)
+  /* (Calm rule 5) the columns a role acts on: Projects for whoever sees the Workload view; Leads and New leads for whoever assigns them (Owners,
+     Admins, a Manager for their team) — a Designer finds them in Column settings and on each member's panel */
+  const viewerRole = data.viewer.role
+  const defs = useMemo(() => memberColumnDefs(seesWorkload(viewerRole), runsStudio(viewerRole) || viewerRole === 'Manager'), [viewerRole])
+  const columnPrefs = useTableColumns('members', defs, phone, touchTablet)
+  /* the member whose panel is open — a row's press, the ⋮'s Open, a door's `?open=` (once the page shows, their row lit as before) */
+  const [openId, setOpenId] = useState<string | null>(null)
+  const [landed] = useState(() => (fresh && data.members.some((m) => m.id === fresh) ? fresh : null))
+  useEffect(() => {
+    if (!landed) return
+    const t = window.setTimeout(() => setOpenId(landed), GHOST_MIN_MS)
+    return () => window.clearTimeout(t)
+  }, [landed])
+  /* Active (everyone in the team, those still to come in with them) · Invited (only those still to come in) · Deactivated — `?scope=` keeps it;
+     a door to a deactivated member lands on their list */
+  const [scope, setScopeState] = useState<MemberScope>(() => {
+    const q = params.get('scope')
+    if (q === 'invited' || q === 'deactivated') return q
+    return landed && data.members.find((m) => m.id === landed)?.isActive === false ? 'deactivated' : 'active'
+  })
+  const setScope = (next: MemberScope) => {
+    setScopeState(next)
+    try { const u = new URL(window.location.href); if (next === 'active') u.searchParams.delete('scope'); else u.searchParams.set('scope', next); window.history.replaceState(window.history.state, '', u.toString()) } catch { /* the address is a convenience */ }
+  }
+  const [scopeOpen, setScopeOpen] = useState(false)
+  const [columnsOpen, setColumnsOpen] = useState(false)
+  /* the Snackbar's "Set who they report to" after Add member (UX audit S6): their panel opens and its Reports to opens its list, the keyboard's
+     way (the field opens on ↓ as it does on a press) — once the panel has slid in and taken focus */
   const openReportsTo = (id: string) => {
-    const el = document.querySelector<HTMLElement>(`[data-reports-to="${CSS.escape(id)}"] [role="combobox"]`)
-    if (!el) return
-    /* the select's menu closes on a scroll (PortalMenu) — bring the row into view first, then open its list once the page has settled,
-       the keyboard's way (the field opens on ↓ as it does on a press) */
-    const r = el.getBoundingClientRect(), away = r.top < 0 || r.bottom > window.innerHeight
-    if (away) el.scrollIntoView({ block: 'center' })
-    el.focus({ preventScroll: true })
-    window.setTimeout(() => el.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })), away ? 300 : 0)
+    setOpenId(id)
+    window.setTimeout(() => {
+      const el = document.querySelector<HTMLElement>(`[data-reports-to="${CSS.escape(id)}"] [role="combobox"]`)
+      if (!el) return
+      el.focus({ preventScroll: true })
+      el.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
+    }, 450)
   }
   const [busy, setBusy] = useState(false)
   /* (UAT round 2026-11-02, rows 648 + 344) the person may already use OpenMaison with another studio — Add member never refuses them; the note
@@ -217,6 +266,7 @@ export function MembersView({ data, from, roles }: { data: MembersData; from?: s
     try {
       const r = await deactivateMember(m.id)
       if ('error' in r) { snackbar({ message: r.error }); return }
+      setOpenId((o) => (o === m.id ? null : o))   // (Members calm 2026-11-22) their panel closes with them; Undo brings them back
       snackbar({ message: `${m.name} deactivated`, actionLabel: 'Undo', onAction: () => { void reactivate(m, r.released) } }); router.refresh()
     } catch { snackbar({ message: `Couldn’t deactivate ${m.name} — please try again` }) }
   }
@@ -252,13 +302,14 @@ export function MembersView({ data, from, roles }: { data: MembersData; from?: s
   }
   /* The press beside a name (a pencil keeps the row's line as it was): your own opens Your profile; an Owner's or an Admin's opens Edit details;
      a row they may not change says why in its tooltip. (the restore 2026-10-31, R-241 · R-242) back beside the name — the calm build had moved
-     it into the row's ⋮ and a member drawer, both gone with it */
+     it into the row's ⋮ and a member drawer, both gone with it. (Members calm 2026-11-22) beside the name the member's panel is titled with —
+     its head's pencil, before the close (the house panel's 24 head action, DrawerAction's) */
   const editPress = (m: MemberRow) => {
-    if (m.isYou) return <Tooltip label="Edit your details on Your profile"><IconButton icon="edit" label="Edit your details on Your profile" size={24} variant="bare" iconSize={18} className={styles.pencil} onClick={() => router.push(withFrom('/profile', '/company/members'))} data-testid="member-your-profile" /></Tooltip>
+    if (m.isYou) return <Tooltip label="Edit your details on Your profile"><IconButton icon="edit" label="Edit your details on Your profile" size={24} variant="bare" iconSize={24} onClick={() => router.push(withFrom('/profile', '/company/members'))} data-testid="member-your-profile" /></Tooltip>
     if (!canEdit) return null
     const why = detailsBlock(viewer, m)
-    return why ? <Tooltip label={why}><IconButton icon="edit" label={`Edit ${m.name}’s details — ${why}`} size={24} variant="bare" iconSize={18} className={styles.pencil} aria-disabled="true" data-testid="member-edit" /></Tooltip>
-      : <Tooltip label="Edit details"><IconButton icon="edit" label={`Edit ${m.name}’s details`} size={24} variant="bare" iconSize={18} className={styles.pencil} onClick={() => setEditing({ m, draft: draftOf(m), tried: false })} data-testid="member-edit" /></Tooltip>
+    return why ? <Tooltip label={why}><IconButton icon="edit" label={`Edit ${m.name}’s details — ${why}`} size={24} variant="bare" iconSize={24} aria-disabled="true" data-testid="member-edit" /></Tooltip>
+      : <Tooltip label="Edit details"><IconButton icon="edit" label={`Edit ${m.name}’s details`} size={24} variant="bare" iconSize={24} onClick={() => setEditing({ m, draft: draftOf(m), tried: false })} data-testid="member-edit" /></Tooltip>
   }
   /* (UX audit S11) Your own signature, set here as in a quote's Signature section — the same dialog and the same save. */
   const [signing, setSigning] = useState<SignatureDraft | null>(null)
@@ -321,6 +372,7 @@ export function MembersView({ data, from, roles }: { data: MembersData; from?: s
     try {
       const r = await cancelMemberInvitation(m.id)
       if ('error' in r) { snackbar({ message: couldnt('cancel the invitation', refusalOf(r.error)) }); return }
+      setOpenId((o) => (o === m.id ? null : o))   // (Members calm 2026-11-22)
       router.refresh()
       snackbar({ message: `Invitation to ${m.name} cancelled`, actionLabel: 'Undo', onAction: () => {
         void reactivateMember(m.id, r.released).then((u) => {
@@ -375,148 +427,279 @@ export function MembersView({ data, from, roles }: { data: MembersData; from?: s
     try { await setMemberManager(m.id, mgr?.id ?? null); snackbar({ message: mgr ? `${m.name} now reports to ${mgr.name}` : `${m.name} has no manager now` }); router.refresh() }   // (W-057)
     catch { setRows(prev); snackbar({ message: `Couldn’t change who ${m.name} reports to — please try again` }) }
   }
+  /* ── (Members calm 2026-11-22) What each row says and offers — the rules above, read once a member; the table, the phone card and the panel draw
+     them. Nothing here is a new rule: each word is what the row said, each press the one the row had, now one press away. ── */
+  const teamWords = (m: MemberRow) => MEMBER_WORDS.team(active.filter((x) => x.managerId === m.id).map((x) => x.name))
+  const roleLine = (m: MemberRow) => (m.role === 'Accounting' ? 'Keeps the books' : m.role === 'Marketing' ? 'Looks after the leads' : 'Runs the studio')   /* (parity map, FB-114 · S44O — C6) invented copy, the row's own */
+  const capOf = (m: MemberRow) => capacityOf(m, data.defaultCapacity)
+  const roleWordsOf = (m: MemberRow) => {
+    if (!roles) return { words: m.role, tip: null as string | null }
+    const f = memberRoleFacts(m, roles)
+    return { words: roleBoxWords(f.roleName, f.lines.length), tip: f.lines.length ? f.lines.join(' · ') : null }
+  }
+  const chipOf = (m: MemberRow): MemberLine['chip'] => {
+    const ist = stateOf(m)
+    if (ist === 'pending' || ist === 'unsent') return { words: L.invited, tone: 'yellow' }
+    if (ist === 'expired') return { words: L.expired, tone: 'default' }
+    if (ist === 'none') return { words: L.notInvited, tone: 'default' }
+    return null
+  }
+  const copyEmail = (m: MemberRow) => {
+    if (!m.email) return
+    void copyText(m.email).then(() => snackbar({ message: L.emailCopied }), () => snackbar({ message: couldnt('copy the email') }))
+  }
+  const mayProfile = (m: MemberRow) => canEdit || (m.isYou && onLeads(m.role))
+  /* an invitation's verb — the row's tools and the panel say it alike */
+  const inviteVerb = (m: MemberRow) => (stateOf(m) === 'pending' || stateOf(m) === 'expired' ? L.menu.sendAgain : L.menu.send)
+  /* a deactivated member's verb — Reactivate, or Invite again for an invitation cancelled before they came in; refused, it rests with its words */
+  const backVerb = (m: MemberRow, where: 'row' | 'panel'): ReactNode => {
+    if (!canEdit) return null
+    const back = reactivateBlock(viewer, m)
+    const cancelled = stateOf(m) === 'cancelled'
+    const label = cancelled ? L.menu.inviteAgain : L.menu.reactivate
+    const seatHeld = back ? null : backBlock(m)   // (REG-4965) no seat free for them: the verb rests and says why
+    if (back) return <Tooltip label={back}><span><Button appearance="text" isDisabled>{label}</Button></span></Tooltip>
+    if (seatHeld) return <SeatRestRow label={label} line={seatHeld} seats={seats} testId={cancelled ? 'member-invite-again-seat-rest' : 'member-reactivate-seat-rest'} />
+    return where === 'panel'
+      ? <Button variant="secondary" appearance="outlined" isDisabled={inviteBusy === m.id} onPress={() => { void (cancelled ? inviteAgain(m) : reactivate(m)) }} data-testid={cancelled ? 'member-invite-again' : 'member-reactivate'}>{label}</Button>
+      : <RowVerb label={label} busy={inviteBusy === m.id} onPress={() => { void (cancelled ? inviteAgain(m) : reactivate(m)) }} testId={cancelled ? 'member-invite-again' : 'member-reactivate'} />
+  }
+  const menuOf = (m: MemberRow): MemberMenuItem[] => {
+    const items: MemberMenuItem[] = [{ label: L.menu.open, run: () => setOpenId(m.id), testId: 'member-menu-open' }]
+    if (!m.isActive) {
+      if (canEdit) {
+        const back = reactivateBlock(viewer, m), seatHeld = back ? null : backBlock(m), cancelled = stateOf(m) === 'cancelled'
+        const why = back ?? (seatHeld ? seatWords(seatHeld, seats) : null)
+        items.push({ label: cancelled ? L.menu.inviteAgain : L.menu.reactivate, run: () => { void (cancelled ? inviteAgain(m) : reactivate(m)) }, disabled: !!why, help: why ?? undefined })
+      }
+    } else {
+      const ist = stateOf(m), inv = inviteOf(m)
+      if (waitingOn(ist) && ist && mayInvite(m)) {
+        items.push({ label: inviteVerb(m), run: () => { void sendInvite(m) } })
+        if (inv?.token && ist !== 'expired') items.push({ label: L.menu.copyLink, run: () => copyInvite(inv.token!) })
+      }
+      if (mayProfile(m)) items.push({ label: L.menu.publicProfile, run: () => openProfile(m) })
+    }
+    if (m.email) items.push({ label: L.menu.copyEmail, run: () => copyEmail(m) })
+    if (m.isActive && canEdit) {
+      const ist = stateOf(m)
+      const invited = ist === 'pending' || ist === 'unsent' || ist === 'expired'
+      if (invited) { if (mayInvite(m)) items.push({ label: L.menu.cancel, run: () => { void cancelInvite(m) }, tone: 'danger' }) }
+      else if (!m.isYou) {
+        const leaveBlock = deactivateBlock(viewer, m, activeOwners)
+        items.push({ label: L.menu.deactivate, run: () => setLeaving(m), tone: leaveBlock ? undefined : 'danger', disabled: !!leaveBlock, help: leaveBlock ?? undefined })
+      }
+    }
+    return items
+  }
+  const lineOf = (m: MemberRow): MemberLine => {
+    const rw = roleWordsOf(m)
+    const leads = onLeads(m.role)
+    const ist = stateOf(m), invited = waitingOn(ist) && !!ist
+    return {
+      m, role: rw.words, roleTip: rw.tip,
+      reportsTo: m.role === 'Designer' ? m.reportsTo ?? NOBODY : m.role === 'Manager' ? teamWords(m) : null,
+      projects: m.projectCount !== null && leads ? L.projects(m.projectCount, capOf(m)) : null,
+      projectsLong: m.projectCount !== null && leads ? MEMBER_PANEL.projects(m.projectCount, capOf(m)) : null,
+      newLeads: leads ? (m.acceptingLeads ? L.open : L.notTaking) : null,
+      signature: leads ? (m.signatureKind ? L.set : L.notSet) : null,
+      portal: m.portalShown ? L.shown : null,
+      chip: chipOf(m),
+      verb: invited && mayInvite(m) ? <RowVerb label={inviteVerb(m)} busy={inviteBusy === m.id} onPress={() => { void sendInvite(m) }} testId="member-invite-send" /> : undefined,
+      menu: menuOf(m),
+    }
+  }
+  /* a deactivated member's line under their name — since when (the Role column says the role); a phone's card says both, the old row's words */
+  const sinceOf = (m: MemberRow): string | null => {
+    const inv = inviteOf(m), cancelled = stateOf(m) === 'cancelled'
+    return cancelled && inv?.cancelledAt ? MEMBER_PANEL.cancelledOn(displayDate(new Date(inv.cancelledAt))) : m.deactivatedAt ? MEMBER_PANEL.deactivatedOn(displayDate(new Date(m.deactivatedAt))) : null
+  }
+  const inactiveLineOf = (m: MemberRow): MemberLine => {
+    const since = sinceOf(m)
+    return {
+      ...lineOf(m), chip: null,
+      line: since ?? m.role,
+      cardLine: `${m.role}${since ? ` · ${since.charAt(0).toLowerCase()}${since.slice(1)}` : ''}`,
+      verb: backVerb(m, 'row') ?? undefined,
+    }
+  }
+  const invitedRows = active.filter((m) => waitingOn(stateOf(m)))
+  const shownRows = scope === 'deactivated' ? inactive : scope === 'invited' ? invitedRows : active
+  const lines = shownRows.map((m) => (scope === 'deactivated' ? inactiveLineOf(m) : lineOf(m)))
+  const counts = { active: active.length, invited: invitedRows.length, deactivated: inactive.length }
+  const scopeLabel = `${L.scopes[scope]} · ${counts[scope]}`
+  const scopeAnchor = useRef<HTMLSpanElement>(null)
+  const listLabel = scope === 'deactivated' ? 'Deactivated members' : L.title
+
+  /* ── The panel: the open member, every control the row carried at rest ── */
+  const pm = openId ? rows.find((x) => x.id === openId) ?? null : null
+  const panel = pm ? panelParts(pm) : null
+  function panelParts(m: MemberRow): { identity: ReactNode; notice: ReactNode; sections: PanelSection[]; foot: ReactNode } {
+    const leads = onLeads(m.role)
+    const facts = [
+      ...(m.isActive ? [] : [m.role]),
+      MEMBER_PANEL.leads(m.leadCount),
+      ...(m.isActive && m.projectCount !== null && leads ? [MEMBER_PANEL.projects(m.projectCount, capOf(m))] : []),
+    ].join(' · ')
+    const phoneShown = (canEdit || m.isYou) && m.phone ? phoneTyped(m.phone) : null   // a colleague's number only to whoever may change it, as PayNow
+    const identity = (
+      <div className={styles.pIdentity}>
+        <Avatar name={m.name} color={m.color} size={40} tooltip={false} />
+        <span className={styles.pWho}>
+          {m.email ? <span className={styles.pEmail}>{m.email}</span> : null}
+          {phoneShown ? <span className={styles.pLine}>{phoneShown}</span> : null}
+          <span className={styles.pLine}>{facts}</span>
+        </span>
+      </div>
+    )
+    if (!m.isActive) {
+      const day = sinceOf(m) ?? L.scopes.deactivated
+      const notice = (
+        <p className={styles.pNotice} data-testid="member-deactivated">
+          <Icon name="history" size={18} weight={300} className={styles.inviteIcon} />
+          <span className={styles.inviteText}>{`${day} — out of every picker and every team. Their leads, quotes, notes and ${T.many} still carry their name.`}</span>
+        </p>
+      )
+      return { identity, notice, sections: [], foot: backVerb(m, 'panel') }
+    }
+    const ist = stateOf(m), inv = inviteOf(m)
+    const invited = ist === 'pending' || ist === 'unsent' || ist === 'expired'   // an invitation waits: Cancel the invitation is their remove
+    const notice = waitingOn(ist) && ist ? (
+      <div className={styles.pNotice} data-testid="member-invite" data-state={ist}>
+        <Icon name={ist === 'expired' ? 'schedule' : 'mail'} size={18} weight={300} className={styles.inviteIcon} />
+        <span className={styles.inviteText}>{inviteLine(inv, ist, data.now)}</span>
+        {mayInvite(m) ? (
+          <span className={styles.pNoticeActions}>
+            <Button appearance="text" isDisabled={inviteBusy === m.id} onPress={() => { void sendInvite(m) }} data-testid="member-invite-send">{inviteVerb(m)}</Button>
+            {inv?.token && ist !== 'expired' ? <Button appearance="text" onPress={() => copyInvite(inv.token!)} data-testid="member-invite-copy">Copy link</Button> : null}
+            {invited ? <Button appearance="text" isDisabled={inviteBusy === m.id} onPress={() => { void cancelInvite(m) }} data-testid="member-invite-cancel">Cancel invitation</Button> : null}
+          </span>
+        ) : null}
+      </div>
+    ) : null
+    const block = roleBlock(m)
+    const sections: PanelSection[] = []
+    /* Role & team — Role (its menu's last row: Exceptions…), Reports to for a Designer, a Manager's team, the other roles' line */
+    sections.push({ key: 'role', title: MEMBER_PANEL.sections.role, testId: 'member-panel-role', body: (
+      <div className={styles.pFields}>
+        <span className={styles.pField} data-testid="member-role">
+          <MemberRoleField member={m} block={block} options={block ? [...ROLES] : roleOptions} roles={roles} onBuiltin={(v) => { void changeRole(m, v) }} refuse={(base) => seatRefused(m, base)} />
+        </span>
+        {m.role === 'Designer' ? (
+          <span className={styles.pField} data-reports-to={m.id}>
+            <TextField label="Reports to" mode="select" size="s" options={[NOBODY, ...managers.map((x) => x.name)]} value={m.reportsTo ?? NOBODY} disabled={!canEdit} onChange={(v) => { void changeManager(m, v) }} />
+          </span>
+        ) : m.role === 'Manager' ? <p className={styles.pNote} data-testid="member-team">{teamWords(m)}</p>
+        : <p className={styles.pNote}>{roleLine(m)}</p>}
+      </div>
+    ) })
+    /* New leads — (REG-612) open to new leads, (one-home N-17) Max projects, the preferences and their editor. (parity map, FB-114) Accounting is on no
+       lead and no project: no new leads to take, no projects to carry, no preferences, no quote to sign */
+    if (leads) sections.push({ key: 'leads', title: MEMBER_PANEL.sections.leads, testId: 'member-panel-leads', body: (
+      <div className={styles.pFields}>
+        <span className={styles.pSwitchRow}>
+          <label className={styles.switchLabel}>
+            <Switch size="sm" isSelected={m.acceptingLeads} isDisabled={!mayPrefs(m)} aria-label={`${m.name} open to new leads`} onChange={(on: boolean) => { void toggleAccepting(m, on) }} />
+            <span>Open to new leads</span>
+          </label>
+          {/* (the calm UI build 2026-10-27 — W-142) "Not taking new leads", in quiet words where the chip was */}
+          {!m.acceptingLeads ? <span className={styles.metaText} data-testid="member-closed">{MEMBER_WORDS.closed}</span> : null}
+        </span>
+        <span className={styles.pField} data-testid="member-capacity">
+          <TextField label={MEMBER_WORDS.capacity} mode="select" size="s" options={[defaultCap, ...CAPACITY_COUNTS]} value={capLabel(m)} disabled={!setsCap} onChange={(v) => { void changeCapacity(m, v) }} />
+        </span>
+        <div className={styles.pBlock} data-testid="member-prefs">
+          <span className={styles.pBlockHead}>
+            <span className={styles.pKey}>{MEMBER_PANEL.preferences}</span>
+            {mayPrefs(m) ? <Button appearance="text" onPress={() => setPrefsFor(m)}>Preferences</Button> : null}
+          </span>
+          <span className={styles.pValue}>{[m.specialty, summarisePreferences(parsePreferences(m.leadPreferences))].filter(Boolean).join(' · ') || 'No preferences set'}</span>
+        </div>
+      </div>
+    ) })
+    /* Payments — (simplify round 2 · F1 §6.9.3) their PayNow, for whoever may set it; (UX audit S11, REG-421) the signature's state — your own opens
+       Signature Settings here, anyone else's names where they add it */
+    const sig = m.signatureKind || !leads ? null : m.isYou ? (
+      <span className={styles.pRow} data-testid="member-signature"><span className={styles.pKey}>Signature</span><Button appearance="text" onPress={() => setSigning({ kind: 'type', name: m.name, data: '' })}>{MEMBER_WORDS.addSignature}</Button></span>
+    ) : (
+      <Tooltip label={`${m.name} adds it from Signature on any quote they prepare`}><span className={styles.pRow} tabIndex={0} data-testid="member-signature"><span className={styles.pValue}>Signature: not set</span></span></Tooltip>
+    )
+    if (mayPayNow(m) || sig) sections.push({ key: 'pay', title: MEMBER_PANEL.sections.pay, testId: 'member-panel-pay', body: (
+      <div className={styles.pFields}>
+        {mayPayNow(m) ? (
+          <span className={styles.pRow} data-testid="member-paynow">
+            <span className={styles.pKey}>{MEMBER_PANEL.payNow}</span>
+            <span className={styles.pValue}>{m.paynow ? payNowShown(m.paynow) : MEMBER_PANEL.noPayNow}</span>
+            <Button appearance="text" onPress={() => openPayNow(m)} data-testid="member-paynow-edit">{m.paynow ? 'Change' : 'Add PayNow'}</Button>
+          </span>
+        ) : null}
+        {sig}
+      </div>
+    ) })
+    /* Client portal — (gaps build H, H-Q22) on the About page; (pending modules S27) their Public profile, Owners and Admins anyone's, a member their own */
+    sections.push({ key: 'portal', title: MEMBER_PANEL.sections.portal, testId: 'member-panel-portal', body: (
+      <span className={styles.pRow}>
+        {m.portalShown ? <MetaChip>On the About page</MetaChip> : <span className={styles.pValue}>{MEMBER_PANEL.notShown}</span>}
+        {mayProfile(m) ? <Button appearance="text" onPress={() => openProfile(m)} data-testid="member-about">Public profile</Button> : null}
+      </span>
+    ) })
+    const leaveBlock = deactivateBlock(viewer, m, activeOwners)
+    const foot = canEdit && !m.isYou && !invited ? (
+      <FootStart>{leaveBlock ? <Tooltip label={leaveBlock}><span><Button variant="secondary" appearance="outlined" isDisabled>Deactivate</Button></span></Tooltip>
+        : <Button variant="secondary" appearance="outlined" onPress={() => setLeaving(m)} data-testid="member-deactivate">Deactivate</Button>}</FootStart>
+    ) : null
+    return { identity, notice, sections, foot }
+  }
+
+  const tune = phone ? null : <Tooltip label="Column settings"><IconButton icon="tune" label="Column settings" onClick={() => setColumnsOpen(true)} data-testid="members-columns" /></Tooltip>
   return (
     <CompanyShell title="Members" from={from} skeleton={<MembersGhost />}
+                  /* (Members calm 2026-11-22) the roles paragraph, word for word, as the ⓘ beside the title — its link's sentence is the list's foot */
+                  after={<InfoTip label={L.rulesLabel} text={linkedText(MEMBERS_HELP)} testId="members-rules" />}
                   actions={canEdit ? <Button iconStart={<Icon name="person_add" size={20} />} onPress={() => setAdding({ name: '', phone: '', email: '', role: 'Designer', managerId: null, tried: false })}>Add member</Button> : null}>
       <div className={styles.layout} data-testid="members">
         {canEdit ? null : <ReadOnlyNote text={MEMBERS_READ_ONLY} />}   {/* (sweep S4 #16) · (pending modules S01) details */}
-        {/* (the restore 2026-10-31, R-254 · R-255) the card's title and its roles paragraph, back over the list — the calm build had left the
-            list untitled and moved the rules to two doors under it (the one that also opens Settings › Roles & access stays, below) */}
-        <section className={styles.card} aria-labelledby="members-title">
-          <div className={styles.cardHead}>
-            <h2 id="members-title" className={styles.cardTitle}>People and roles</h2>
-            <p className={styles.cardHelp}>{MEMBERS_HELP.lead}<HelpLink href={VISIBILITY_HREF} testId="members-visibility-link">{MEMBERS_HELP.link}</HelpLink>{MEMBERS_HELP.end}</p>
-            {/* (pending modules S09) more members use the AI tools than the plan has seats: said, with the way to Plans — never a refusal */}
-            {canEdit && seatLimit != null && seatTakers > seatLimit ? (
-              <p className={styles.seats} data-testid="members-seats">
-                <Icon name="info" size={18} weight={300} className={styles.seatsIcon} />
-                <span>{`${seatTakers} members use the AI tools and your plan has ${seatCount(seatLimit)}.`}{seatWho ? ` ${seatWho} changes the plan’s seats.` : ''}</span>
-                {seatWho ? null : seatsHere ? <Button appearance="text" onPress={() => openSeats()} data-testid="members-seats-change">Change seats</Button> : <Button appearance="text" onPress={() => openPlans()} data-testid="members-seats-plans">See plans</Button>}
-              </p>
-            ) : null}
-          </div>
-          <ul className={styles.list} aria-label="Members">
-            {active.map((m) => {
-              const teamOf = m.role === 'Manager' ? active.filter((x) => x.managerId === m.id) : []
-              const block = roleBlock(m)
-              const leaveBlock = deactivateBlock(viewer, m, activeOwners)
-              const ist = stateOf(m), inv = inviteOf(m)
-              const invited = ist === 'pending' || ist === 'unsent' || ist === 'expired'   // an invitation waits: Cancel the invitation is their remove
-              return (
-                <li key={m.id} className={styles.row} data-testid="member-row" data-role={m.role} data-member-id={m.id} data-fresh={fresh === m.id || undefined}>
-                  <Avatar name={m.name} color={m.color} size={40} tooltip={false} />
-                  <span className={styles.who}>
-                    {/* (the calm UI build 2026-10-27 — 5-24) "(you)" in words, not a capital tag */}
-                    <span className={styles.name}>{m.name}{m.isYou ? <span className={styles.you}>(you)</span> : null}{invited ? <MetaChip color={ist === 'expired' ? 'default' : 'yellow'}>{ist === 'expired' ? 'Invitation expired' : 'Invited'}</MetaChip> : null}{editPress(m)}</span>
-                    <span className={styles.email}>{m.email ?? '—'}</span>
-                  </span>
-                  <span className={styles.field} data-testid="member-role">
-                    {/* (the pending calls build 2026-11-03, card p1-b1) the studio's own roles and a member's exceptions — "Designer · 1 exception" */}
-                    <MemberRoleField member={m} block={block} options={block ? [...ROLES] : roleOptions} roles={roles} onBuiltin={(v) => { void changeRole(m, v) }} refuse={(base) => seatRefused(m, base)} />
-                  </span>
-                  {/* (the restore 2026-10-31, R-243 · R-244) who a Designer reports to, a Manager's team and the other roles' lines, on the row again */}
-                  <span className={styles.field} data-reports-to={m.id}>
-                    {m.role === 'Designer' ? (
-                      <TextField label="Reports to" mode="select" size="s" options={[NOBODY, ...managers.map((x) => x.name)]} value={m.reportsTo ?? NOBODY} disabled={!canEdit} onChange={(v) => { void changeManager(m, v) }} />
-                    ) : m.role === 'Manager' ? (
-                      <span className={styles.team} data-testid="member-team">{MEMBER_WORDS.team(teamOf.map((x) => x.name))}</span>
-                    ) : m.role === 'Accounting' ? <span className={styles.team}>Keeps the books</span>   /* (parity map, FB-114) invented copy */
-                    : m.role === 'Marketing' ? <span className={styles.team}>Looks after the leads</span>   /* (S44O — C6) invented copy */
-                    : <span className={styles.team}>Runs the studio</span>}
-                  </span>
-                  <span className={styles.count}>{m.leadCount} {m.leadCount === 1 ? 'lead' : 'leads'}</span>
-                  {/* (pending modules S09) A member still to come in: who invited them and when, how it went, how long the link stays open
-                      (the restore 2026-10-31, R-252) Copy link and Cancel invitation on the line again, beside Send again */}
-                  {waitingOn(ist) && ist ? (
-                    <div className={styles.inviteRow} data-testid="member-invite" data-state={ist}>
-                      <Icon name={ist === 'expired' ? 'schedule' : 'mail'} size={18} weight={300} className={styles.inviteIcon} />
-                      <span className={styles.inviteText}>{inviteLine(inv, ist, data.now)}</span>
-                      {mayInvite(m) ? <>
-                        <Button appearance="text" isDisabled={inviteBusy === m.id} onPress={() => { void sendInvite(m) }} data-testid="member-invite-send">{ist === 'pending' || ist === 'expired' ? 'Send again' : 'Send invitation'}</Button>
-                        {inv?.token && ist !== 'expired' ? <Button appearance="text" onPress={() => copyInvite(inv.token!)} data-testid="member-invite-copy">Copy link</Button> : null}
-                        {invited ? <Button appearance="text" isDisabled={inviteBusy === m.id} onPress={() => { void cancelInvite(m) }} data-testid="member-invite-cancel">Cancel invitation</Button> : null}
-                      </> : null}
-                    </div>
-                  ) : null}
-                  {/* (REG-612) The second line: open to new leads, the preferences summary, the editor.
-                      (the restore 2026-10-31, R-245…R-251 · R-253) the whole line back on the row — the switch, Max projects, the preferences and their
-                      button, the signature's state, PayNow, the About page tag, Public profile and Deactivate */}
-                  <div className={styles.prefRow} data-testid="member-prefs">
-                    {/* (parity map, FB-114) Accounting is on no lead and no project: no new leads to take, no projects to carry, no preferences, no
-                        quote to sign — their line keeps their PayNow and Deactivate */}
-                    {onLeads(m.role) ? <>
-                    <label className={styles.switchLabel}>
-                      <Switch size="sm" isSelected={m.acceptingLeads} isDisabled={!mayPrefs(m)} aria-label={`${m.name} open to new leads`} onChange={(on: boolean) => { void toggleAccepting(m, on) }} />
-                      <span>Open to new leads</span>
-                    </label>
-                    {/* (the calm UI build 2026-10-27 — W-142) "Not taking new leads", in quiet words where the chip was */}
-                    {!m.acceptingLeads ? <span className={styles.metaText} data-testid="member-closed">{MEMBER_WORDS.closed}</span> : null}
-                    {/* (one-home N-17) the member's project capacity, here with their role and preferences — (W-389) "Max projects" */}
-                    <span className={styles.capacity} data-testid="member-capacity">
-                      <TextField label={MEMBER_WORDS.capacity} mode="select" size="s" options={[defaultCap, ...CAPACITY_COUNTS]} value={capLabel(m)} disabled={!setsCap} onChange={(v) => { void changeCapacity(m, v) }} />
-                    </span>
-                    <span className={styles.prefSummary}>{[m.specialty, summarisePreferences(parsePreferences(m.leadPreferences))].filter(Boolean).join(' · ') || 'No preferences set'}</span>
-                    </> : null}
-                    {/* (UX audit S11, REG-421) A signature is set by its member, inside a quote — the row says when it isn't, and the way: your own
-                        opens Signature Settings here (the calm build's words, "Add your signature"); anyone else's names where they add it. */}
-                    {m.signatureKind || !onLeads(m.role) ? null : m.isYou ? (
-                      <span className={styles.sigState} data-testid="member-signature"><Button appearance="text" onPress={() => setSigning({ kind: 'type', name: m.name, data: '' })}>{MEMBER_WORDS.addSignature}</Button></span>
-                    ) : (
-                      <Tooltip label={`${m.name} adds it from Signature on any quote they prepare`}><span className={styles.sigState} tabIndex={0} data-testid="member-signature">Signature: not set</span></Tooltip>
-                    )}
-                    {/* (simplify round 2 · F1 §6.9.3) their PayNow, beside the signature's state and in its words — for whoever may set it */}
-                    {mayPayNow(m) ? (
-                      <span className={styles.sigState} data-testid="member-paynow">{m.paynow ? `PayNow: ${payNowShown(m.paynow)}` : null}<Button appearance="text" onPress={() => openPayNow(m)} data-testid="member-paynow-edit">{m.paynow ? 'Change' : 'Add PayNow'}</Button></span>
-                    ) : null}
-                    {m.portalShown ? <MetaChip>On the About page</MetaChip> : null}   {/* (gaps build H, H-Q22) */}
-                    {mayPrefs(m) && onLeads(m.role) ? <Button appearance="text" onPress={() => setPrefsFor(m)}>Preferences</Button> : null}
-                    {canEdit || (m.isYou && onLeads(m.role)) ? <Button appearance="text" onPress={() => openProfile(m)} data-testid="member-about">Public profile</Button> : null}
-                    {canEdit && !m.isYou && !invited ? (leaveBlock ? <Tooltip label={leaveBlock}><span><Button appearance="text" isDisabled>Deactivate</Button></span></Tooltip>
-                      : <Button appearance="text" onPress={() => setLeaving(m)}>Deactivate</Button>) : null}
-                  </div>
-                </li>
-              )
-            })}
-          </ul>
-          {/* (the calm UI build 2026-10-27 — 5-02) what each role can do, one press away in Settings › Roles & access (who sees which leads is the
-              paragraph's own link again) */}
-          <p className={styles.listFoot}>
-            <HelpLink href={MEMBERS_LINKS.rolesHref} testId="members-roles-link" standalone>{MEMBERS_LINKS.roles}</HelpLink>
+        {/* (the restore 2026-10-31, R-254) the list's title, "People and roles" — now the house list toolbar's (a lead's tabs, Tools: the title at the
+            start, the list's tools at the end): which members it shows — every list with its count — and Column settings */}
+        <section className={styles.list} aria-labelledby="members-title">
+        <div className={styles.bar}>
+          <h2 id="members-title" className={styles.barTitle}>{L.title}</h2>
+          <span className={styles.barEnd}>
+            <span className={styles.scopeAnchor} ref={scopeAnchor} data-testid="members-scope">
+              <ScopePill label={scopeLabel} open={scopeOpen} scoped={scope !== 'active'} onClick={() => setScopeOpen((o) => !o)} />
+            </span>
+            <PortalMenu open={scopeOpen} anchor={scopeAnchor} onClose={() => setScopeOpen(false)} align="right" width={MENU_WIDTH.standard} role="menu" sheetTitle={L.scopeTitle}>
+              {(['active', 'invited', 'deactivated'] as const).map((k) => (
+                <DropdownItem key={k} role="menuitemradio" checked={scope === k} meta={String(counts[k])} testId={`members-scope-${k}`} onSelect={() => { setScopeOpen(false); setScope(k) }}>{L.scopes[k]}</DropdownItem>
+              ))}
+            </PortalMenu>
+            {tune}
+          </span>
+        </div>
+        {/* (pending modules S09) more members use the AI tools than the plan has seats: said, with the way to Plans — never a refusal */}
+        {canEdit && seatLimit != null && seatTakers > seatLimit ? (
+          <p className={styles.seats} data-testid="members-seats">
+            <Icon name="info" size={18} weight={300} className={styles.seatsIcon} />
+            <span>{`${seatTakers} members use the AI tools and your plan has ${seatCount(seatLimit)}.`}{seatWho ? ` ${seatWho} changes the plan’s seats.` : ''}</span>
+            {seatWho ? null : seatsHere ? <Button appearance="text" onPress={() => openSeats()} data-testid="members-seats-change">Change seats</Button> : <Button appearance="text" onPress={() => openPlans()} data-testid="members-seats-plans">See plans</Button>}
           </p>
-        </section>
-        {/* (REG-646) Deactivated members: kept with their records, out of every picker; Reactivate brings them back with their role. */}
-        {inactive.length ? (
-          <section className={styles.card} aria-labelledby="members-inactive" data-testid="members-inactive">
-            <div className={styles.cardHead}>
-              <h2 id="members-inactive" className={styles.cardTitle}>Deactivated</h2>
-              <p className={styles.cardHelp}>Out of every picker and every team. Their leads, quotes, notes and {T.many} still carry their name.</p>
-            </div>
-            <ul className={styles.list} aria-label="Deactivated members">
-              {inactive.map((m) => {
-                const back = reactivateBlock(viewer, m)
-                /* (pending modules S09) an invitation cancelled before they ever came in: Invite again sends a new link (the old one stays dead) */
-                const inv = inviteOf(m), cancelled = stateOf(m) === 'cancelled'
-                const label = cancelled ? 'Invite again' : 'Reactivate'
-                const seatHeld = back ? null : backBlock(m)   // (REG-4965) no seat free for them: the verb rests and says why
-                return (
-                  <li key={m.id} className={`${styles.row} ${styles.inactiveRow}`} data-testid="member-inactive" data-member-id={m.id}>
-                    <Avatar name={m.name} color={m.color} size={40} tooltip={false} />
-                    <span className={styles.who}>
-                      <span className={styles.name}>{m.name}</span>
-                      <span className={styles.email}>{m.role}{cancelled && inv?.cancelledAt ? ` · invitation cancelled ${displayDate(new Date(inv.cancelledAt))}` : m.deactivatedAt ? ` · deactivated ${displayDate(new Date(m.deactivatedAt))}` : ''}</span>
-                    </span>
-                    <span className={styles.count}>{m.leadCount} {m.leadCount === 1 ? 'lead' : 'leads'}</span>
-                    {/* (the calm UI build 2026-10-27 — T-02) the row's one verb is the house Row's text button */}
-                    {canEdit ? <span className={styles.act}>{back ? <Tooltip label={back}><span><Button appearance="text" isDisabled>{label}</Button></span></Tooltip>
-                      : seatHeld ? <SeatRestRow label={label} line={seatHeld} seats={seats} testId={cancelled ? 'member-invite-again-seat-rest' : 'member-reactivate-seat-rest'} />
-                      : <Button appearance="text" isDisabled={inviteBusy === m.id} onPress={() => { void (cancelled ? inviteAgain(m) : reactivate(m)) }} data-testid={cancelled ? 'member-invite-again' : undefined}>{label}</Button>}</span> : null}
-                  </li>
-                )
-              })}
-            </ul>
-          </section>
         ) : null}
+        {/* (REG-646) Deactivated members: kept with their records, out of every picker; Reactivate brings them back with their role */}
+        {scope === 'deactivated' ? <p className={styles.scopeHelp}>Out of every picker and every team. Their leads, quotes, notes and {T.many} still carry their name.</p> : null}
+        {lines.length === 0 ? <p className={styles.empty} data-testid="members-empty">{scope === 'deactivated' ? L.emptyDeactivated : L.emptyInvited}</p>
+          : phone ? <MemberCards lines={lines} onOpen={(m) => setOpenId(m.id)} freshId={fresh} inactive={scope === 'deactivated'} label={listLabel} />
+          : <MembersTable lines={lines} columns={columnPrefs.columns} onReorder={columnPrefs.reorder} onOpen={(m) => setOpenId(m.id)} openId={openId} freshId={fresh} inactive={scope === 'deactivated'} tablet={touchTablet} label={listLabel} />}
+        {/* the two doors to Settings › Roles & access: who sees which leads (the paragraph's last sentence, its link) and what each role can do */}
+        <p className={styles.listFoot}>
+          <span>{MEMBERS_VISIBILITY.lead}<HelpLink href={VISIBILITY_HREF} testId="members-visibility-link">{MEMBERS_VISIBILITY.link}</HelpLink>{MEMBERS_VISIBILITY.end}</span>
+          <span aria-hidden>·</span>
+          <HelpLink href={MEMBERS_LINKS.rolesHref} testId="members-roles-link" standalone>{MEMBERS_LINKS.roles}</HelpLink>
+        </p>
+        </section>
       </div>
+      <ColumnSettingsDrawer open={columnsOpen} onClose={() => setColumnsOpen(false)} pinning={{ max: 3 }} columns={columnPrefs.all} onSave={columnPrefs.save} onReset={columnPrefs.reset} />
+      <MemberPanel open={!!pm} title={pm ? `${pm.name}${pm.isYou ? ' (you)' : ''}` : ''} label={pm ? MEMBER_PANEL.label(pm.name) : ''} memberId={pm?.id ?? null} onClose={() => setOpenId(null)}
+                   actions={pm && pm.isActive ? editPress(pm) : undefined} identity={panel?.identity ?? null} notice={panel?.notice ?? null} sections={panel?.sections ?? []} foot={panel?.foot ?? null} />
       <PreferencesDialog open={!!prefsFor} member={prefsFor} onClose={() => setPrefsFor(null)} onSave={savePrefs} />
       <SignatureSettings open={!!signing} value={signing} onChange={setSigning} onClose={() => setSigning(null)} onSave={() => { void saveSignature() }} />
       <PayNowDialog owner={payNowFor ? { id: payNowFor.id, name: payNowFor.name, isYou: payNowFor.isYou, paynow: payNowFor.paynow ?? null } : null} onClose={() => setPayNowFor(null)} />

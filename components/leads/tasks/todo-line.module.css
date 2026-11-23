@@ -1,0 +1,73 @@
+/*
+ * (the to-do consistency round 2026-11-20 — lane P2) One to-do as a line (todo-line.tsx): the To-dos list's row (tasks-table.module.css, the
+ * standard) in a card's width — the ring 24/300 · the title over its caption · the faces. The line keeps the Open to-dos card's 56 floor, 8
+ * inside, r4 (858:24989's task row); the whole line is the press, so it takes the house card row's hover (stages-card .row, hover-04p). The
+ * ring, the faces' stack and the "+n" box are the list's own classes (composed, never copied).
+ */
+.line {
+  display: flex; align-items: center; gap: var(--om-spacing-2);
+  min-height: 56px; padding: var(--om-spacing-2);
+  border-radius: var(--om-radius-1);
+  cursor: pointer;
+  transition: background-color var(--motion-hover);
+}
+.line:hover { background: var(--om-color-hover-04p); }
+
+/* The ring — the list's own glyph (radio_button_unchecked 24/Light secondary · check_circle filled green; a 44 box under a finger) */
+.ring { composes: glyph from './tasks-table.module.css'; }
+span.ring { cursor: inherit; }
+.ring:disabled { cursor: default; }
+/* (D8) ticked here this visit: the check pops in, the title is struck through (none of the motion with reduced motion) */
+.line[data-kept] .ring[data-done] { animation: todoTickPop var(--motion-modal) both; }
+@keyframes todoTickPop { 0% { transform: scale(0.6); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .line[data-kept] .ring[data-done] { animation: none; } }
+
+.text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--om-spacing-1); }
+/* The title wraps rather than truncating — the whole to-do readable where it is listed (user 2026-08-30, the card's rule) */
+.title {
+  align-self: flex-start; max-width: 100%;
+  border: 0; background: none; padding: 0; margin: 0; cursor: pointer; text-align: left;
+  font: var(--om-type-subtitle-m); color: var(--om-color-on-surface-default);
+  overflow-wrap: anywhere;
+  border-radius: var(--om-radius-1);
+}
+.title:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
+.line[data-kept] .title { text-decoration: line-through; color: var(--om-color-on-surface-secondary); }
+/* a done to-do (a milestone's, in its Done fold) reads quieter, as the phone card's done name does (task-card .card[data-done] .name) */
+.line[data-done]:not([data-kept]) .title { color: var(--om-color-on-surface-secondary); }
+
+/* The caption: kind · where · the due in short words — subtitle-s secondary, the dot body-s; late in red WITH its word ("· late"). */
+.meta {
+  display: inline-flex; align-items: center; flex-wrap: wrap; column-gap: var(--om-spacing-1); row-gap: 0;
+  font: var(--om-type-subtitle-s); color: var(--om-color-on-surface-secondary);
+}
+.dot { font: var(--om-type-body-s); }
+.where { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.due { white-space: nowrap; }
+.due[data-tone='late'] { color: var(--om-color-tertiary-red-default); }
+
+/* (K2) the faces — the list's stack and its "+n" box, 24 each */
+.faces { composes: memberStack from './tasks-table.module.css'; flex-shrink: 0; }
+.plus { composes: plusBox from './tasks-table.module.css'; }
+
+/* ── The add row (the list's TitleField, frame 194): the quiet ring, the bare box with the 2px primary ring, ✕ / ✓ under its right end ── */
+.addWrap { display: flex; flex-direction: column; gap: var(--om-spacing-1); }
+.addLine {
+  position: relative;
+  display: flex; align-items: center; gap: var(--om-spacing-2);
+  min-height: 48px; padding: var(--om-spacing-2);
+  border-radius: var(--om-radius-1);
+  box-shadow: inset 0 0 0 var(--om-border-2) var(--om-color-primary-default);
+  margin-bottom: 28px;   /* room for the ✕ / ✓ pair hanging under the box */
+}
+.addLine .ring { cursor: default; }
+.addInput { composes: editInput from './tasks-table.module.css'; }
+.confirm { composes: confirm from './tasks-table.module.css'; }
+.confirmBtn { composes: confirmBtn from './tasks-table.module.css'; }
+.helper { margin: 0; font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
+
+/* ── Under a finger (REG-273 · REG-307): the ring's 44 box comes with the list's glyph (its ±10 given back); the whole line is the tap's
+   target, so no hover tint is left behind after a tap ── */
+@media (hover: none) {
+  .line:hover { background: none; }
+}

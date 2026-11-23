@@ -1,6 +1,6 @@
 import { ALL_STAGES, type Stage } from './enums'
 import { liveStudioStages } from './journey'
-import { EMPTY_FILTERS, QUICK_FILTERS, type AttentionScope, type DatePreset, type LeadFilters, type QuickFilter } from './filters'
+import { EMPTY_FILTERS, QUICK_FILTERS, type AttentionScope, type DatePreset, type LeadFilters, type QuickFilter, type WholeScope } from './filters'
 
 /**
  * (parity P-18, B-01) The Leads listing's view lives in its address, as the Projects listing's does (REG-926): the pill's scope (a stage or
@@ -15,7 +15,12 @@ import { EMPTY_FILTERS, QUICK_FILTERS, type AttentionScope, type DatePreset, typ
  * kanban — lib/leads/view-pref.ts) are left as they are.
  */
 export type ListingSort<K extends string = string> = { key: K; dir: 'asc' | 'desc' } | null
-export type ListingState<K extends string = string> = { stage: Stage | null; attention: AttentionScope | null; query: string; filters: LeadFilters; sort: ListingSort<K> }
+/** (the calm Leads follow-ups 2026-11-21) `whole` — the pill's Open leads / All leads row when it was picked or landed on (`?scope=open` ·
+ *  `?scope=all`); none of the three = the view's default (Open leads in the List view and on a phone, All leads on the Kanban), written as no
+ *  scope at all — so `/leads` and every door that carries no scope land where the view starts. */
+export type ListingState<K extends string = string> = { stage: Stage | null; attention: AttentionScope | null; whole?: WholeScope | null
+  /** (the bug-hunt 2026-11-21, R2-2) `?hangout=<event>` — one Hangout's leads, its How it went door's (by address only; the pill's picks let it go) */
+  hangout?: string | null; query: string; filters: LeadFilters; sort: ListingSort<K> }
 
 /** What reads an address: `URLSearchParams`, or Next's read-only one from `useSearchParams()`. */
 type Params = { get: (k: string) => string | null; getAll: (k: string) => string[] }
@@ -29,7 +34,7 @@ export const stageSlug = (s: Stage) => s.toLowerCase().replace(/\s+/g, '-')
 const stageBySlug = (slug: string): Stage | null => [...ALL_STAGES, ...liveStudioStages().map((c) => c.name)].find((s) => stageSlug(s) === slug) ?? null
 
 /** Every key the listing writes — the writer clears these and nothing else. */
-export const LISTING_KEYS = ['scope', 'q', 'sort', 'quick', 'type', 'source', 'member', 'date', 'start', 'end', 'col', 'dir'] as const
+export const LISTING_KEYS = ['scope', 'q', 'sort', 'quick', 'type', 'source', 'member', 'date', 'start', 'end', 'col', 'dir', 'hangout'] as const
 
 const many = (p: Params, k: string) => [...new Set(p.getAll(k).map((v) => v.trim()).filter(Boolean))]
 
@@ -38,6 +43,7 @@ export function readListing<K extends string>(p: Params, isSortKey: (k: string) 
   const scope = (p.get('scope') ?? '').trim().toLowerCase()
   const stage = scope ? stageBySlug(scope) : null
   const attention = !stage && (ATTENTION as readonly string[]).includes(scope) ? (scope as AttentionScope) : null
+  const whole: WholeScope | null = !stage && (scope === 'open' || scope === 'all') ? scope : null   // (the calm Leads follow-ups) the pill's whole-list rows
   const quickKeys = QUICK_FILTERS.map((q) => q.key) as string[]
   const date = p.get('date')
   const datePreset = date && (DATE_PRESETS as readonly string[]).includes(date) ? (date as DatePreset) : null
@@ -54,15 +60,16 @@ export function readListing<K extends string>(p: Params, isSortKey: (k: string) 
   }
   const col = p.get('col')
   const sort: ListingSort<K> = col && isSortKey(col) ? { key: col, dir: p.get('dir') === 'desc' ? 'desc' : 'asc' } : null
-  return { stage, attention, query: p.get('q') ?? '', filters, sort }
+  return { stage, attention, whole, hangout: (p.get('hangout') ?? '').trim() || null, query: p.get('q') ?? '', filters, sort }
 }
 
 /** The address's query for this view: `base` (the address as it stands) keeps every key the listing doesn't own; defaults are left out. */
 export function writeListing(s: ListingState, base: URLSearchParams | string = ''): string {
   const out = new URLSearchParams(base)
   for (const k of LISTING_KEYS) out.delete(k)
-  const scope = s.stage ? stageSlug(s.stage) : s.attention
+  const scope = s.stage ? stageSlug(s.stage) : s.attention ?? s.whole ?? null
   if (scope) out.set('scope', scope)
+  if (s.hangout) out.set('hangout', s.hangout)   // (the bug-hunt 2026-11-21, R2-2)
   if (s.query.trim()) out.set('q', s.query.trim())
   const f = s.filters
   if (f.sort !== 'newest') out.set('sort', f.sort)

@@ -368,8 +368,8 @@ const P = 'pm2s30'   // the probe's own rows
       as('dane')
       const D = await desk(); const d = await page(D, 'dane-members')
       await go(d, '/company/members', 1400)
-      const row = d.getByTestId('member-row').filter({ has: d.locator('span[class*="__name"]').filter({ hasText: /^Germaine/ }) })
-      await row.getByRole('button', { name: 'Deactivate' }).click(); await settle(d, 600)   // (the restore 2026-10-31, a deliberate change) R-253: on the row again
+      await d.locator('[data-testid="member-row"][data-member-id="germaine"] [role="cell"][data-col="role"]').click(); await d.locator('[data-testid="member-panel"][data-panel-member="germaine"]').waitFor({ timeout: 6000 }); await d.waitForTimeout(450)   // (Members calm 2026-11-22, a deliberate change) Deactivate is the member's panel's foot
+      await d.getByTestId('member-deactivate').click(); await settle(d, 600)
       const dlg = d.getByRole('dialog').filter({ hasText: /Deactivate/ })
       if (await dlg.count()) { await dlg.getByRole('button', { name: /^Deactivate/ }).last().click(); await settle(d, 1200) }
       await waitSnack(d, /Germaine deactivated/)

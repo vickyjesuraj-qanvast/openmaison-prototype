@@ -77,6 +77,10 @@ export type DashboardData = {
   /** The role's cards in reading order, minus those this member hid (Q-06) — and those they hid, for "Show hidden cards". */
   cards: import('./frame').DashCardKey[]
   hidden: import('./frame').DashCardKey[]
+  /** (the calm Dashboard 2026-11-21 — Arrange cards) The role's cards in the member's order — the two columns and the one column (their own
+      where they kept one, else the studio's; hidden cards keep their place) — and whether each is their own (lib/dashboard/arrange.ts). */
+  columns: import('./arrange').DashColumns
+  line: import('./frame').DashCardKey[]
   /** "Good morning, Dane" and its line ("Monday 26 October · 15 things need you, 3 of them since Friday"). */
   greeting: { title: string; line: string }
   since: import('./since').SinceData | null

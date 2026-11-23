@@ -16,11 +16,11 @@ import { useComingSoon, useSnackbar } from '@/components/om/snackbar'
 import { DropdownItem } from '@/components/leads/dropdown'
 import { couldnt } from '@/components/leads/tasks/use-run'
 import { navOf, railItemOpens } from '@/components/shell/app-rail'
-import { MENU_CARDS, menuModuleHelp } from '@/lib/settings/copy'
+import { IN_APPS_WORDS, MENU_CARDS, dashboardSwitchLine, menuModuleHelp } from '@/lib/settings/copy'
 import { moduleLinks, settingsHref } from '@/lib/settings/modules'
 import { opensPath } from '@/lib/settings/roles'
 import {
-  IN_STUDIO_MENU, MAX_LINES, MENU_ROLES, NAME_CHOICES, PLACES, isNamed, withName, type NamedPlace, opensOnFor, tabShows, withOpensOn, withTab, type TabKind, ROLE_PLURAL, TICKED_ROLES, footPlaces, homeChoices, homeable, isDefaultMenu, isLineKey, isPlaceKey, lineCount, menuHome,
+  IN_APPS, IN_STUDIO_MENU, MAX_LINES, inApps, MENU_ROLES, NAME_CHOICES, PLACES, isNamed, withName, type NamedPlace, opensOnFor, tabShows, withOpensOn, withTab, type TabKind, ROLE_PLURAL, TICKED_ROLES, footPlaces, homeChoices, homeable, isDefaultMenu, isLineKey, isPlaceKey, lineCount, menuHome,
   menuRefusal, menuRows, movable, parseMenu, placeOn, placeShows, roleTick, withDashboardAuto, withDot, withHome, withLine, withOn, withOrder,
   withTick, withZone, withoutLine, DEFAULT_MENU, type LineKey, type MenuConfig, type MenuRole, type MenuState, type PlaceKey, type Slot, type TickedRole,
 } from '@/lib/menu/model'
@@ -101,7 +101,7 @@ export function MenuSettings({ state, team, canManage, studio, roleTable, editsR
   const tick = (k: PlaceKey, r: TickedRole, v: boolean) => commit(withTick(cfg, k, r, v), `${PLACES[k].label} ${v ? 'shown to' : 'hidden from'} ${who(r)}`)
   const turn = (k: PlaceKey, v: boolean) => {
     const next = withOn(cfg, k, v), n = reached(cfg, next, k)
-    void commit(next, `${PLACES[k].label} ${v ? 'on' : 'off'} for ${members(n)}`)
+    void commit(next, IN_APPS.includes(k) ? (v ? IN_APPS_WORDS.onMenu(PLACES[k].label) : IN_APPS_WORDS.inApps(PLACES[k].label)) : `${PLACES[k].label} ${v ? 'on' : 'off'} for ${members(n)}`)
   }
   const setHome = (r: MenuRole, k: PlaceKey) => commit(withHome(cfg, r, k), `${ROLE_PLURAL[r]} land on ${PLACES[k].label}`, false)
   const homeForAll = (k: PlaceKey) => {
@@ -114,7 +114,7 @@ export function MenuSettings({ state, team, canManage, studio, roleTable, editsR
   const zone = (k: PlaceKey, z: 'top' | 'foot') => commit(withZone(cfg, k, z), `${PLACES[k].label} moved to the ${z === 'top' ? 'top' : 'foot'} of the menu`)
   const addLine = () => commit(withLine(cfg), 'Line added at the end — drag it into place')
   const dropLine = (key: LineKey) => commit(withoutLine(cfg, key), 'Line removed')
-  const auto = (v: boolean) => commit(withDashboardAuto(cfg, v), v ? 'The Dashboard comes in with the first project' : 'The Dashboard waits until you turn it on')
+  const auto = (v: boolean) => commit(withDashboardAuto(cfg, v), v ? MENU_CARDS.dashboard.autoOn : MENU_CARDS.dashboard.autoOff)   // (the menu default, 2026-11-23 — REG-6120) off = from the first day
   const reset = () => commit(parseMenu(DEFAULT_MENU), `OpenMaison’s menu is back for ${members(active.length)}`)
   /* (the menu's tabs, REG-5470) a tab per role, and where a record opens */
   const tabLabel = (kind: TabKind, key: string) => key ? ((kind === 'lead' ? leadTabRows() : projectTabRows()).find((t) => t.key === key)?.label ?? key) : 'Overview'
@@ -199,7 +199,7 @@ export function MenuSettings({ state, team, canManage, studio, roleTable, editsR
           </div>
           <label className={`${styles.switchRow} ${own.auto}`} data-testid="menu-dashboard-auto">
             <Switch size="sm" isSelected={cfg.dashboardAuto} isDisabled={!canManage} onChange={(v: boolean) => { void auto(v) }} aria-label={MENU_CARDS.dashboard.label} />
-            <span><span>{MENU_CARDS.dashboard.label}</span> <span className={styles.settingHelp}>· {facts.hasProject ? 'The studio has a project, so the Dashboard is in.' : MENU_CARDS.dashboard.help}</span></span>
+            <span><span>{MENU_CARDS.dashboard.label}</span> <span className={styles.settingHelp}>· {dashboardSwitchLine(cfg.on.dashboard, facts.hasProject)}</span></span>
           </label>
         </ReadOnlyScope>
       </div>
@@ -378,7 +378,9 @@ function PlaceRow({ k, s, drag, onDrop, onNudge, tick, counts, canManage, menu, 
   const on = placeOn(s, k)
   const controls = useDragControls()
   const waiting = k === 'dashboard' && !on && s.config.dashboardAuto && s.config.on.dashboard === undefined
+  const apps = inApps(s, k)   // (the menu default, 2026-11-23 — REG-6111) off the menu, in Apps: its page still opens for the roles ticked
   const note = p.fixed ? (IN_STUDIO_MENU.includes(k) ? p.help ?? 'Always there' : 'Always there')
+    : apps ? IN_APPS_WORDS.note
     : !on ? (waiting ? 'Comes in with the first project' : 'Off for the studio')
     : k === 'dashboard' && s.config.on.dashboard === undefined ? 'In with the studio’s first project'
     : isNamed(k) && s.config.names[k] ? `OpenMaison’s word: ${NAME_CHOICES[k][0].place}`
@@ -391,16 +393,16 @@ function PlaceRow({ k, s, drag, onDrop, onNudge, tick, counts, canManage, menu, 
         <Icon name={p.icon} size={20} weight={300} className={own.glyph} />
         <span>
           <span>{p.label}</span>
-          {note ? <span className={styles.eventHelp}>{note}{!on && !p.fixed && canManage ? <> · <button type="button" className={own.inline} onClick={onTurnOn} data-testid={`menu-turn-on-${k}`}>Turn on</button></> : null}</span> : null}
+          {note ? <span className={styles.eventHelp}>{note}{!on && !p.fixed && canManage ? <> · <button type="button" className={own.inline} onClick={onTurnOn} data-testid={`menu-turn-on-${k}`}>{apps ? IN_APPS_WORDS.turnOn : 'Turn on'}</button></> : null}</span> : null}
         </span>
       </span>
-      <span role="cell" className={styles.eventCol} data-label="Owners">{on ? <Mark yes label="Owners always see it" /> : <Mark label="Off" />}</span>
+      <span role="cell" className={styles.eventCol} data-label="Owners">{on || apps ? <Mark yes label="Owners always see it" /> : <Mark label="Off" />}</span>
       {TICKED_ROLES.map((r) => {
         const v = placeShows(s, k, r)
         return (
           <span key={r} role="cell" className={styles.eventCol} data-label={ROLE_PLURAL[r]} data-col={r}>
             {p.fixed ? <Mark yes label="Always there" />
-              : !on ? <Tooltip label="Off for the studio — turn it on first"><span className={own.rest}><Mark label="Off" /></span></Tooltip>
+              : !on && !apps ? <Tooltip label="Off for the studio — turn it on first"><span className={own.rest}><Mark label="Off" /></span></Tooltip>
               : <Checkbox isSelected={roleTick(s, k, r)} isDisabled={!canManage} onChange={(x: boolean) => tick(r, x)} aria-label={`${ROLE_PLURAL[r]} see ${p.label}${counts(r) ? ` (${counts(r)})` : ''}`} data-testid={`menu-tick-${k}-${r}`} data-on={v || undefined} />}
           </span>
         )
@@ -475,7 +477,7 @@ function RowMenu({ k, s, onCallIt, onHomeAll, onDot, onZone, onTurn }: { k: Plac
         <DropdownItem disabled={!!why} help={why} onSelect={() => { close(); onHomeAll() }} testId={`menu-home-all-${k}`}>Make it the home page</DropdownItem>
         {p.badge ? <DropdownItem onSelect={() => { close(); onDot(dotOff) }} testId={`menu-dot-${k}`}>{dotOff ? 'Show its dot' : 'Hide its dot'}</DropdownItem> : null}
         {movable(k) ? <DropdownItem onSelect={() => { close(); onZone(inTop ? 'foot' : 'top') }} testId={`menu-zone-${k}`}>{inTop ? 'Move to the foot' : 'Move to the top'}</DropdownItem> : null}
-        <DropdownItem onSelect={() => { close(); onTurn(!on) }} testId={`menu-turn-${k}`}>{on ? 'Hide for everyone' : 'Turn on for the studio'}</DropdownItem>
+        <DropdownItem onSelect={() => { close(); onTurn(!on) }} testId={`menu-turn-${k}`}>{IN_APPS.includes(k) ? (on ? IN_APPS_WORDS.toApps : IN_APPS_WORDS.toMenu) : on ? 'Hide for everyone' : 'Turn on for the studio'}</DropdownItem>
       </PortalMenu>
     </span>
   )

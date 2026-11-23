@@ -105,7 +105,13 @@
   transition: opacity var(--motion-hover);
 }
 .actionsInner { position: absolute; right: var(--om-spacing-6); top: 50%; transform: translateY(-50%); display: flex; align-items: center; gap: var(--om-spacing-3); }
-.row:hover .actions, .actions[data-open], .actions:focus-within { opacity: 1; pointer-events: auto; }
+/* (the calm lists 2026-11-21 — the house pass after the Leads listing and To-dos, Vicky: "go with your recommendations and build them") "while it
+   holds focus" is KEYBOARD focus only — `:has(:focus-visible …)` where it was `:focus-within` — so a mouse press on View or ⋮ (a menu closed back
+   onto its button) leaves the row calm once the pointer goes; a Tab still shows them. The design system's react-aria pieces (View) take focus by
+   script on a mouse press, so the browser's own :focus-visible says yes for them: theirs is react-aria's `data-focus-visible` (set for a key
+   only), the browser's is read for everything else — the Leads listing's rule (components/leads/table.module.css). Hover and an open menu
+   (`data-open`) still show them; under a finger every table keeps them at rest (its own `hover: none` rule). */
+.row:hover .actions, .actions[data-open], .actions:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible]) { opacity: 1; pointer-events: auto; }
 /* The white plate + level-1 shadow sit on a wrapper, so the DS button and the icon button keep their own hover states. */
 .float { display: inline-flex; border-radius: var(--om-radius-1); background: var(--om-color-surface-default); box-shadow: var(--om-elevation-level-1); }
 

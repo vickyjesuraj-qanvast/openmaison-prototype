@@ -31,6 +31,7 @@ import { useItemsCost } from './cost-context'   // (UAT round 2026-11-01 — ite
 import { sectionGraded, useItemsGrades, type ItemsGrades } from './grades-context'   // (UAT round 2026-11-01, wave C — item 1)
 import { gradeName, hasSecond } from '@/lib/quotes/grades'
 import { lockRuleOf, useQuoteLock } from './lock-context'   // (the pending calls build 2026-11-03 — card c06)
+import { holdsPicture } from '@/lib/quotes/section-picture'   // (UHD-154)
 import { SectionNoteMark, useNoteMarkId, useSectionNoteDialog } from './section-note'   // (SN — Yash's INV-115)
 import { hasOwnNote } from '@/lib/quotes/section-note'
 import { discountsAmount, unitPriceE4 } from '@/lib/quotes/math'
@@ -185,8 +186,8 @@ function ItemCard({ item, number, all, selected, groups, labels, brandColors, h,
       <button type="button" className={styles.open} aria-expanded={isGroup ? !item.collapsed : undefined}
               aria-label={isGroup ? `${item.collapsed ? 'Expand' : 'Collapse'} ${name}` : `Edit ${name}`} aria-describedby={marked ? markId : undefined}
               onClick={() => { if (isGroup) patch({ collapsed: !item.collapsed }); else openFields() }}>
-        {!isGroup && item.thumb ? (
-          <span className={styles.thumb}>
+        {item.thumb && (!isGroup || holdsPicture(item)) ? (   /* (Urban Home's sheet 2026-11-21 — UHD-154) a section's picture at its card's head, as a line's photo */
+          <span className={styles.thumb} data-testid={isGroup ? 'card-section-picture' : undefined}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={item.thumb} alt="" />
           </span>

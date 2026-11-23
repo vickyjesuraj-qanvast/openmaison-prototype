@@ -1,0 +1,110 @@
+/*
+ * (the to-do consistency round 2026-11-20 — #1; his word: "the tasks template creation and the edit view looks totally off from the tasks ui that
+ * we created now … please make sure all the task related are absolutely consistent across the prototype") The to-do template editor reads and
+ * edits like the to-do list. The rows ARE the list's rows — components/leads/tasks/tasks-table.module.css's row · cell · glyph · title ·
+ * memberStack · plusBox · dueBtn · tagWords · actions classes, set on the elements beside these (never copied); the phone's cards are
+ * task-card.module.css's. What is this page's own: the card's head count and its Keep line, the columns' tracks (the list's are a lead's), the
+ * leading cell where the quiet ring gives its place to the drag handle under the pointer, the add row on a phone, the panel's Due presets and
+ * the ghost's two forms. library-editor.module.css is the five editors' — this file only adds to it.
+ */
+
+/* (REG-5660, Vicky 2026-11-21 — "this layout width is looking odd … keep it consistent with the full page layout") The card is a list, so it
+   takes the To-dos page's width — the page's 24 either side, as /tasks' table — not the 816 paper column the four document editors keep.
+   Doubled classes: library-editor.module.css's .body / .card may load after this file. */
+.body.body { align-items: stretch; }
+.board.board { width: auto; }
+
+/* The card's head: "To-dos" and its count as the house group count (the list's group head: body-s, secondary). */
+.count { composes: groupCount from '../../../leads/tasks/tasks-table.module.css'; margin-left: var(--om-spacing-2); }
+.head { gap: var(--om-spacing-4); }
+
+/* One quiet line above the list: the two Keep switches (library-editor's switches, as they were), in secondary ink, a rule under it. */
+.keeps { composes: switches from './library-editor.module.css'; padding: var(--om-spacing-3) var(--om-spacing-6); box-shadow: inset 0 calc(-1 * var(--om-border-1)) 0 var(--om-color-surface-variant); }
+.keep { composes: switchRow from './library-editor.module.css'; }
+.keep.keep { color: var(--om-color-on-surface-secondary); }
+
+/* The table: the list's head and rows, flush in the card (the card is the frame), the add row and the foot's "+ New to-do" after them. */
+.table { display: flex; flex-direction: column; min-width: 0; }
+.rows { display: flex; flex-direction: column; min-width: 0; }
+
+/* The columns: a leading 56 (the ring / the handle) · the title fills · Members · Due · Tags — tracks sized to what each says ("The lead’s
+   members", "365 days after", "+ Add tags"); the list's 48 band for the ⋮ at the end comes with its row and head (tasks-table.module.css). */
+.cLead.cLead { flex: 0 0 56px; padding: 0; display: grid; grid-template-areas: 'lead'; place-items: center; }
+.cTitle { flex: 1 1 0; min-width: 200px; gap: var(--om-spacing-3); }
+.cMembers { flex: 0 0 160px; gap: var(--om-spacing-2); }   /* two faces · +n · person_add (its room kept while it waits for the pointer) — the list's 160 */
+.cDue { flex: 0 0 120px; }
+.cTags { flex: 0 0 144px; overflow: hidden; }
+/* A touch tablet: the list's touch-tablet tracks (12 either side of a cell, the ⋮ a frozen 48 at the end) */
+@media (hover: none) and (min-width: 768px) and (max-width: 1024px) {
+  .cTitle { min-width: 160px; }
+  .cMembers { flex-basis: 144px; }
+  .cDue { flex-basis: 120px; }
+  .cTags { flex-basis: 136px; }
+}
+
+/* The leading cell: a quiet ring at rest — a picture, not a button (a template's to-do can't be done) — and the drag handle in its place under
+   the pointer, on focus, while a picker or the ⋮ is open, or while it is dragged. Under a finger the handle is there at rest and the ring
+   steps out (nothing waits for a hover a finger hasn't got). */
+.ring { composes: glyph from '../../../leads/tasks/tasks-table.module.css'; grid-area: lead; cursor: inherit; pointer-events: none; transition: opacity var(--motion-hover); }
+.ring.ring { margin: 0; }
+.handle { composes: handle from './library-editor.module.css'; grid-area: lead; transition: opacity var(--motion-hover); }   /* the same place as the ring (its Tooltip's wrapper draws no box) */
+.handle.handle { margin: 0; }
+.handle:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: -2px; }
+@media (hover: hover) {
+  /* (the bug-hunt 2026-11-21 — r5-C's question 5) "on focus" is keyboard focus, the To-dos list's rule (tasks-table.module.css): a mouse press on the
+     ⋮ or a picker, closed again, leaves the quiet ring once the pointer goes (it was :focus-within) */
+  .row:not(:hover):not(:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible])):not([data-picking]):not([data-dragging]) .handle { opacity: 0; }
+  .row:hover .ring, .row:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible]) .ring, .row[data-picking] .ring, .row[data-dragging] .ring { opacity: 0; }
+}
+@media (hover: none) {
+  .ring.ring { display: none; }
+}
+/* While dragged the row lifts over its neighbours on the card's white */
+.row[data-dragging] { z-index: 6; background: var(--om-color-surface-default); box-shadow: var(--om-elevation-level-3); }
+
+/* A to-do's notes (its description): the list's count chip, its notes glyph — quiet ink when Keep descriptions is off */
+.chip.chip[data-off] { color: var(--om-color-on-surface-secondary); }
+
+/* Keep team members off: the words in their place, secondary, two lines at most */
+.leadMembers { flex: 1 1 auto; min-width: 0; font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+
+/* The foot's "+ New to-do" is the list's foot (tasks-table.module.css .foot: its rule above, the card's bottom corners, docked while the list runs
+   past the screen) — nothing of its own here */
+/* The empty list: the house empty state, inside the card's body */
+.empty { padding: var(--om-spacing-6); }
+
+/* ── The panel: the to-do panel's anatomy (task-panel.module.css); the Due row's presets under it, the digits box after them ── */
+.dueEdit { display: flex; flex-wrap: wrap; align-items: center; gap: var(--om-spacing-2) var(--om-spacing-3); }
+.dueBox { width: 132px; }
+.notesOff { margin: 0; font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); overflow-wrap: anywhere; white-space: pre-wrap; }
+.notesOff + .notesOff { margin-top: var(--om-spacing-1); }
+
+/* ── ≤767: the phone's to-do cards (task-card.module.css) on the page's ground, as the To-dos list stands — the card around them steps back ── */
+.list { display: flex; flex-direction: column; gap: var(--om-spacing-2); }
+.cardHandle { composes: handle from './library-editor.module.css'; }
+.cardHandle.cardHandle { width: 44px; height: 44px; margin: 0; }
+.cardMeta { flex-wrap: wrap; }
+.cardTags { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cardNotes { display: inline-flex; align-items: center; }
+.cardNotes[data-off] { color: var(--om-color-on-surface-disabled); }
+.card[data-dragging] { z-index: 6; box-shadow: var(--om-elevation-level-3); }
+/* the phone's add row: the field as the list's add field (its 2px ring, ✕ / ✓ hanging under its right end) in a white card */
+.phoneAdd { position: relative; margin-bottom: 32px; }
+.phoneAddCell.phoneAddCell { min-height: 48px; padding: var(--om-spacing-2) var(--om-spacing-3); border-top: 0; border-radius: var(--om-radius-2); background: var(--om-color-surface-default); }
+.phoneFoot { composes: foot from '../../../leads/tasks/tasks-table.module.css'; }
+.phoneFoot.phoneFoot { position: static; border: var(--om-border-1) solid var(--om-color-surface-variant); border-radius: var(--om-radius-2); }
+.phoneBody { display: flex; flex-direction: column; gap: var(--om-spacing-3); min-width: 0; }
+@media (max-width: 767px) {
+  .board.board { background: none; border: 0; }
+  .head.head { padding: 0 0 var(--om-spacing-3); box-shadow: none; }
+  .keeps.keeps { padding: 0 0 var(--om-spacing-3); box-shadow: none; }
+  .empty { padding: 0; }
+}
+
+/* ── The ghost (library-editor-ghost.tsx, tasks): the desk's table or the phone's cards — each only where the page draws it ── */
+.ghostPhone { display: none; }
+@media (max-width: 767px) {
+  .ghostDesk.ghostDesk { display: none; }
+  .ghostPhone.ghostPhone { display: flex; }
+}
+.ghostCircle { width: 24px; height: 24px; border-radius: var(--om-radius-full); box-shadow: inset 0 0 0 1.5px var(--om-color-surface-variant); }

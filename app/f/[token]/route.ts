@@ -3,7 +3,7 @@ import { db } from '@/lib/db'
 import { leadFiles, leads, projectInvoices, projectPayments } from '@/lib/db/schema'
 import { readShareToken } from '@/lib/leads/file-share'
 import { downloadName } from '@/lib/leads/file-model'
-import { sendStored, standInOf, storedBytes } from '@/lib/leads/file-store'
+import { sendStored, standInOf, storedBytes, storedThumb } from '@/lib/leads/file-store'
 import { LINK_CACHE } from '@/lib/visualizer/picture-store'
 import { isPreviewFetcher } from '@/lib/link-cards/bots'
 import { previewHtml } from '@/lib/link-cards/html'
@@ -30,7 +30,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ token: s
     .from(leadFiles).innerJoin(leads, eq(leads.id, leadFiles.leadId))
     .where(and(eq(leadFiles.id, fileId), isNull(leadFiles.deletedAt), isNull(leads.deletedAt)))
   if (!f || f.kind === 'folder') return new Response('Not found', { status: 404 })
-  const sent = sendStored(await storedBytes(fileId), req, { name: downloadName(f.name, f.mime), cache: LINK_CACHE })
+  /* (the bug-hunt 2026-11-21, R3-5) `?thumb=1` sends the file's thumbnail (a PDF's first page) — a client page's picture of it, as the signing
+     link's and the portal's file routes do */
+  const thumb = url.searchParams.get('thumb') === '1'
+  const sent = sendStored(thumb ? await storedThumb(fileId) : await storedBytes(fileId), req, { name: downloadName(f.name, f.mime), cache: LINK_CACHE })
   if (sent) return sent
   /* (gaps build B, item 6) an invoice's or a receipt's entry holds no bytes — it is the record: its own no-login link opens the paper */
   const [inv] = await db.select({ token: projectInvoices.shareToken }).from(projectInvoices).where(eq(projectInvoices.fileId, fileId)).limit(1)

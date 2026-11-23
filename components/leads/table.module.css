@@ -109,24 +109,29 @@
   border: 0; background: none; padding: 0; cursor: pointer;
   font: var(--om-type-body-m); color: var(--om-color-on-surface-default);
 }
-.stageBtn .chev { color: var(--om-color-on-surface-default); display: inline-flex; transition: transform var(--motion-toggle); }
+.stageBtn .chev { color: var(--om-color-on-surface-default); display: inline-flex; transition: transform var(--motion-toggle), opacity var(--motion-hover); }
 .cell[data-open] .stageBtn .chev { transform: rotate(180deg); }
 /* Stage menu open (780:86452): 2px inside primary stroke on the whole cell. */
 .cell[data-open] { box-shadow: inset 0 0 0 2px var(--om-color-primary-default); }
 
 .taskBox {
   display: flex; align-items: center; gap: var(--om-spacing-2);
-  width: 100%; min-width: 281px;   /* mock 281 is the floor; stretches with the fluid column */
+  width: 100%; min-width: 273px;   /* mock 281 is the floor; stretches with the fluid column — (the calm Leads listing 2026-11-21, L7) 273: the column gave 8 to Last contact (table.tsx WIDTHS) */
   border: var(--om-border-1) solid var(--om-color-surface-variant);
   border-radius: var(--om-radius-1);
   padding: var(--om-spacing-2);
   cursor: pointer;
   background: var(--om-color-surface-default);
   text-align: left;
-  transition: background-color var(--motion-hover);
+  transition: background-color var(--motion-hover), border-color var(--motion-hover);
 }
 .taskBox:hover { background: var(--om-color-hover-04p); }
-.taskText { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--om-type-body-m); }
+/* (the calm Leads listing 2026-11-21, L4) the title, then "· late" right after it, then the grey "+n" at the box's end (was: the title took the
+   width and the Overdue tag sat at the end beside "+n") */
+.taskText { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--om-type-body-m); }
+/* The To-dos list's late (tasks-table.module.css .dueBtn[data-overdue] · the due words' "· late"): red words in the body type, no capitals, no tag. */
+.late { flex-shrink: 0; white-space: nowrap; font: var(--om-type-body-m); color: var(--om-color-tertiary-red-default); }
+.taskMore { flex-shrink: 0; margin-left: auto; display: inline-flex; }
 
 .assignLink {
   display: inline-flex; align-items: center; gap: var(--om-spacing-1);
@@ -156,11 +161,56 @@
 /* B1 selection — the checkbox inside the pinned cell, always there when the table offers selection (REG-614, owner
    2026-09-24: it used to reveal on hover, while the Tasks · Quotes · Files tables' selection column never hides). The box
    sits 16 in, as those tables' p16 column does, and the cell's content starts at 52 (their 56px column, less the rule).
-   A table that is not selectable keeps the mock's resting cell exactly. */
+   A table that is not selectable keeps the mock's resting cell exactly. (the calm Leads listing 2026-11-21, L1) With a mouse the boxes wait
+   for the pointer again (below) — they keep this place, so the name stays at 52. */
 .selBox { position: absolute; left: var(--om-spacing-4); top: 50%; transform: translateY(-50%); z-index: 3; }
 .headSelBox { position: absolute; left: var(--om-spacing-4); top: 50%; transform: translateY(-50%); z-index: 5; }
 .row[data-selected='true'] .cell { background: var(--om-color-primary-variant); }
 .table[data-selectable] .nameCell, .table[data-selectable] .hCell:first-of-type { padding-left: 52px; }
+
+/* ── The calm Leads listing (2026-11-21 — the Calm screens rules, Vicky's "continue with the next set of pending modules as per the ideation we did
+   earlier") ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+   With a mouse a row at rest shows what decides the next step — the lead, its stage, its first to-do, who owns it, when it was last touched, its
+   budget — and its tools wait: the tick box, the stage's chevron, the to-do's box, "+ Add a to-do" and the person-plus beside a lead's avatars
+   show on the row under the pointer, the row holding focus (a Tab onto one shows its row) and while one of the row's pickers or its menu is open
+   (`data-picking`, table.tsx); a head's sort arrow on the head's hover. They keep their room and their place — only their ink waits (opacity,
+   never display), so nothing moves when they come; the To-dos list's rule (tasks-table.module.css, To-dos round 2's D7). `hover: none` never
+   reaches this block: under a finger every one stays at rest, as before (REG-273).
+   (the calm Leads follow-ups 2026-11-21 — lane L's question 8, Vicky: "go with your recommendations and land them") "the row holding focus" is
+   KEYBOARD focus only — `:has(:focus-visible …)` where it was `:focus-within` — so a mouse press (a tick, a closed popover handing focus back
+   to its button) leaves the row calm once the pointer goes; a Tab still shows a row's tools. Hover, an open picker and a selection still do.
+   The design system's react-aria pieces (the tick box, Edit) take focus by script on a mouse press, so the browser's own :focus-visible says
+   yes for them: theirs is react-aria's `data-focus-visible` (set for a key only), and the browser's is read for everything else. The To-dos
+   list reads the same rule (tasks-table.module.css). */
+.selBox, .headSelBox, .sortGlyph, .addTask, .addMember { transition: opacity var(--motion-hover); }
+/* (L5) "+ Add a to-do" and the listing's blank share one place, so the cell's width and the row's height never move between the two */
+.addSlot { display: inline-grid; align-items: center; justify-items: start; }
+.addSlot > * { grid-area: 1 / 1; }
+.restBlank { display: none; pointer-events: none; }
+@media (hover: hover) {
+  /* (L1) the tick boxes — on the row's hover, focus within it, a selected row and every row while anything is selected (`data-selecting`); the
+     head's on the head's own hover or focus, or while anything is selected. Reverses REG-614's "never hides" for this table at a desk, as To-dos
+     round 2 did for the To-dos list. The name keeps its 52 in, so nothing moves when a box comes. */
+  .table:not([data-selecting]) .row:not(:hover):not(:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible])):not([data-picking]):not([data-selected]) .selBox,
+  .table:not([data-selecting]) .headRow:not(:hover):not(:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible])) .headSelBox,
+  /* (L2) the stage's chevron — the word stays, and a press on it (or anywhere in the cell) still opens the stage menu */
+  .row:not(:hover):not(:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible])):not([data-picking]) .chev,
+  /* (L5) "+ Add a to-do" — its blank holds the place at rest · (L6) the person-plus beside a lead's avatars (alone on a lead nobody owns, it rests) */
+  .row:not(:hover):not(:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible])):not([data-picking]) .addTask,
+  .row:not(:hover):not(:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible])):not([data-picking]) .addMember,
+  /* (L3) a head's sort arrow: always on the sorted column; the others on the head's hover or their button's keyboard focus — the words still sort */
+  .headRow:not(:hover) .hSort:not([data-sorted]):not(:focus-visible) .sortGlyph { opacity: 0; }
+  .restBlank { display: inline; opacity: 0; transition: opacity var(--motion-hover); }
+  .row:not(:hover):not(:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible])):not([data-picking]) .restBlank { opacity: 1; }
+  /* (L4) the to-do's box draws no border or fill at rest — the title reads as a line — and comes with the row (the mock's box, unchanged then).
+     Resting as a line, its title starts where the column's other words do (the head's "To-dos", a lead's "—"): the box stands out by its own
+     border and padding into the cell's 16 on the left, so the words never move when it comes. */
+  .row:not(:hover):not(:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible])):not([data-picking]) .taskBox { border-color: transparent; background: transparent; }
+  .taskBox.taskBox {
+    margin-left: calc(-1 * (var(--om-spacing-2) + var(--om-border-1)));
+    width: calc(100% + var(--om-spacing-2) + var(--om-border-1));
+  }
+}
 
 /* Row hover actions — Edit + kebab pinned to the visible right edge (779:24696). */
 .rowActions {
@@ -172,7 +222,7 @@
   pointer-events: none;
   transition: opacity var(--motion-hover);
 }
-.row:hover .rowActions, .rowActions[data-open], .rowActions:focus-within { opacity: 1; pointer-events: auto; }
+.row:hover .rowActions, .rowActions[data-open], .rowActions:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible]) { opacity: 1; pointer-events: auto; }   /* (the calm Leads follow-ups 2026-11-21) Edit + ⋮ on keyboard focus — not after a mouse press (it was :focus-within) */
 /* (REG-733) The actions band (table.tsx ACTIONS_BAND): an empty end to every row and to the head, wearing the row's fill, so the
    hover pair floats over it and never over the last column's value — the Items table's Total (REG-446). */
 @media (hover: hover) {

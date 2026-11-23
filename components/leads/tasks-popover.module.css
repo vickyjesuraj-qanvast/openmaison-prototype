@@ -44,6 +44,11 @@
 }
 .radio:hover { color: var(--om-color-primary-default); }
 .radio[data-done] { color: var(--om-color-primary-default); }
+/* (To-dos round 2, D8 — his word 2026-11-20) the tick's look on the To-dos list: the check pops in and the title is struck through (the ticked
+   task already keeps its place until the popover closes, row 388); none of the motion with reduced motion */
+.radio[data-done] { animation: tickPop var(--motion-modal) both; }
+@keyframes tickPop { 0% { transform: scale(0.6); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .radio[data-done] { animation: none; } }
 .rowMain { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--om-spacing-1); }
 .rowTitle {
   font: var(--om-type-subtitle-m); color: var(--om-color-on-surface-default);
@@ -54,8 +59,12 @@
   font: var(--om-type-subtitle-s); color: var(--om-color-on-surface-secondary);
 }
 .rowMeta [data-dot] { font: var(--om-type-body-s); }
-.rowMeta [data-red] { color: var(--om-color-on-tertiary-red-variant); }
-.rowMeta [data-amber] { color: var(--om-color-on-tertiary-yellow-variant); }
+.rowMeta [data-tone='late'] { color: var(--om-color-on-tertiary-red-variant); }   /* the overdue date's red (REG-104), now on "… · late" */
+/* (the to-do consistency round 2026-11-20 — #9 · K1) today's due is the line's own ink — the amber "Due today" went (the standard has no amber) */
+.rowMeta [data-due] { white-space: nowrap; }
+/* (round 6 2026-11-22 — the faces at the row's end, tc held #13) where the faces leave the caption too little room (a phone's sheet), its day and time
+   take the next line whole instead of running under the faces ("Follow-up ·" over "Wed 25 Nov · 10:00 AM"); the popover's 400 keeps one line */
+.rowMeta.rowMeta { flex-wrap: wrap; row-gap: 0; max-width: 100%; }
 /* Link text / Primary with leading calendar_add_on 16. */
 .setDue {
   display: inline-flex; gap: var(--om-spacing-1); align-items: center;
@@ -90,7 +99,7 @@
 }
 
 /* ── Touch ergonomics (REG-273) ───────────────────────────────────────────────────────────────────────
-   Three bare marks live in the rows: the complete radio (20), the open chevron (20) and the "Set Due Date"
+   Three bare marks live in the rows: the complete radio (20), the open chevron (20) and the "Set due date"
    link (one text line). At ≤767 each takes a 44px box. The two that sit in a drawn row give the extra back as
    margin, so the 8px-padded task rows keep the mock's geometry and the 8px between rows still separates two
    neighbouring targets; only the due-date link, which owns its own line inside the row's text column, is
@@ -123,4 +132,4 @@
 
 /* (UAT round 2026-11-02 — row 388) A task ticked in this opening stays in its place until the popover closes: the filled tick (the popover's own
    ticked colour, above) and the name in the secondary ink, as the Tasks tab's card draws a completed task — its press reopens it. */
-.rowTitle[data-done] { color: var(--om-color-on-surface-secondary); }
+.rowTitle[data-done] { color: var(--om-color-on-surface-secondary); text-decoration: line-through; }   /* (To-dos round 2, D8) struck through, as the list's */

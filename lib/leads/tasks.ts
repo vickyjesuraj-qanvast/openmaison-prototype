@@ -15,6 +15,8 @@ import { fetchFolders } from '@/lib/company/folders'
 import { fetchStudio } from '@/lib/settings/queries'   // (gaps build, package C — M-03)
 import { loadMenu } from '@/lib/menu/queries'   // (the menu, 2026-11-19 — REG-5460…)
 import { placeShows } from '@/lib/menu/model'
+import { usualOf, usualRefusal, type UsualTodos } from '@/lib/leads/usual-todos'   // (To-dos round 2, 2026-11-20 — D12)
+import { readUsualMap } from '@/lib/leads/usual-todos-server'
 
 /* Lead Details › Tasks (902-36216) — one loader for the tab; joins resolved in memory (a lead has a handful of tasks). */
 
@@ -49,6 +51,10 @@ export type LeadTasksData = {
   milestones?: { id: string; title: string }[]
   /** (gaps build, package C — M-03) The studio's name — an outside person's WhatsApp says who the job is from. */
   studio?: string
+  /** (To-dos round 2, 2026-11-20 — D12) The signed-in member's usual to-dos — the template they marked, its name and its steps' titles; null
+      when none is set (or it is deleted, or empty), absent for a role that never adds to-dos on a record. A lead's and a project's New to-do ▾
+      offer it first; the To-dos place doesn't (its dialogs still mark one). lib/leads/usual-todos.ts. */
+  usual?: UsualTodos | null
 }
 export type StudioTasksData = LeadTasksData & { leads: TaskLead[]
   /** (fix-A, A-20) The projects whose tasks the page lists — the Filters' Project pane (number · name). */
@@ -105,8 +111,11 @@ async function loadTasks(scope: { leadId: string } | 'studio'): Promise<LeadTask
   tasks.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
   const templates: TemplateRow[] = tpls.map((tp) => ({ ...tp, tasks: tplTasks.filter((x) => x.templateId === tp.id).map((x) => ({ id: x.id, title: x.title, description: x.description, kind: x.kind })) }))
   const templateFolders = (await fetchFolders('tasks')).map((f) => ({ id: f.id, name: f.name, parentId: f.parentId }))   // (REG-664)
+  /* (To-dos round 2, 2026-11-20 — D12) your usual to-dos — this request's member (`withYou` marked them on the team) */
+  const you = team.find((m) => m.isYou)
+  const usual = you && !usualRefusal(you.role) ? usualOf(await readUsualMap(), you.id, templates) : undefined
   /* (REG-911) A direct project's client is no lead: its tasks keep their row (the Lead column names them), but the Lead picker and filter list leads only. */
-  return { tasks, tags: allTags, files, templates, templateFolders, team, now: Date.now(), studio, leads: leadRows.filter((l) => !l.direct).map(({ direct: _d, ...l }) => l), leadMembers,
+  return { tasks, tags: allTags, files, templates, templateFolders, team, now: Date.now(), studio, usual, leads: leadRows.filter((l) => !l.direct).map(({ direct: _d, ...l }) => l), leadMembers,
     /* (parity map, TD-027) each carries its project, so the add row's picker lists it under Projects with its number (stage 'Project' marks it) */
     projectLeads: leadRows.filter((l) => l.direct && projectOf.has(l.id)).map((l) => ({ id: l.id, name: projectOf.get(l.id)!.name, stage: 'Project', projectId: projectOf.get(l.id)!.id, project: projectOf.get(l.id)! })) }
 }
@@ -137,8 +146,10 @@ export async function fetchStudioTasks(): Promise<StudioTasksData> {
     return { ...all, tasks, leads: all.leads, projects: [], projectLeads: [] }
   }
   if (!visible) return { ...all, projects: projectsOf(all.tasks) }
-  /* (REG-601) A Manager's or a Designer's page keeps the studio's own tasks and the tasks of the leads they see. */
-  const data = { ...all, tasks: all.tasks.filter((t) => !t.leadId || visible.has(t.leadId)), leads: all.leads.filter((l) => visible.has(l.id)) }
+  /* (REG-601) A Manager's or a Designer's page keeps the studio's own tasks and the tasks of the leads they see — (the bug-hunt 2026-11-21, R1-11)
+     and only those leads' files and members: the attach list never names a file of a lead they can't open */
+  const leadMembers = Object.fromEntries(Object.entries(all.leadMembers).filter(([id]) => visible.has(id)))
+  const data = { ...all, tasks: all.tasks.filter((t) => !t.leadId || visible.has(t.leadId)), leads: all.leads.filter((l) => visible.has(l.id)), files: all.files.filter((f) => visible.has(f.leadId)), leadMembers }
   return { ...data, projects: projectsOf(data.tasks), projectLeads: (all.projectLeads ?? []).filter((l) => visible.has(l.id)) }
 }
 

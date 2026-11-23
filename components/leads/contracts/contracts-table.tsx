@@ -1,6 +1,8 @@
 'use client'
 
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'   // (the calm lists 2026-11-21) the ⋮'s Open {first}’s lead
+import { clientFirst } from '@/lib/leads/question-model'
 import { awaitsCountersign } from '@/lib/contracts/countersign'   // (UAT round 2026-11-01, rows 621 · 623)
 import { useMemo, useState } from 'react'
 import { Button } from '@/components/ds'   // (the restore 2026-10-31, R-220) the row's hover View
@@ -18,7 +20,7 @@ import { MetaChip } from '@/components/om/meta-chip'
 import { useSheetLayout } from '@/components/om/sheet'
 import { TOUCH_TABLET, useMediaQuery } from '@/lib/breakpoint'
 import type { Contract } from '@/lib/db/schema'
-import { displayDate, displayDateTime, money } from '@/lib/format'
+import { displayDate, displayDateNear, displayDateTime, money } from '@/lib/format'
 import { CONTRACT_STATUSES, type ContractStatus } from '@/lib/leads/contract-filters'
 import { CLIENT_SIGNED_RULE, UNSIGN_ROLE_RULE } from '@/lib/contracts/policy'
 import { awaitingLine } from '@/lib/contracts/model'
@@ -28,9 +30,11 @@ import { contractCardChip, contractSignsLine, contractSinceWords } from './contr
 import { useLongPress } from '@/components/leads/quotes/use-long-press'
 import styles from './contracts-table.module.css'
 
-/** (Dane UAT 8.23) A date cell: the mock's date, its time in the house tooltip on hover (a finger never leaves one behind). */
-function DateTip({ at }: { at: Date }) {
-  return <Tooltip label={displayDateTime(at)}><span data-testid="contract-date">{displayDate(at)}</span></Tooltip>
+/** (Dane UAT 8.23) A date cell: the mock's date, its time in the house tooltip on hover (a finger never leaves one behind).
+    (the calm lists 2026-11-21 — the calm Quotes list's dates) `now` given: this year's day without its year ("5 Oct"), another year's with it —
+    at a desk and on a touch tablet; the tooltip keeps the full date and time. */
+function DateTip({ at, now }: { at: Date; now?: number }) {
+  return <Tooltip label={displayDateTime(at)}><span data-testid="contract-date">{now === undefined ? displayDate(at) : displayDateNear(at, now)}</span></Tooltip>
 }
 
 /** Row kebab — not mocked for Contracts; copied from the Quotes row kebab (910:36723, REG-177…179):
@@ -73,7 +77,7 @@ export type ContractsTableProps = {
     beside them — and keeps Created · Signed Copy · Updated in Column settings, remembered for the tablet (components/om/table-columns.ts). */
 export const CONTRACT_COLUMN_DEFS: readonly TableColumnDef[] = [
   { key: 'title', label: 'Title', track: 'minmax(555px, 1fr)', locked: true },
-  { key: 'lead', label: 'Client', track: '180px' },   /* (REG-534) Tools › Contracts only — (the calm UI build 2026-10-27, 4-26 · W-230) named as the quotes list's Client column; the key stays `lead` */
+  { key: 'lead', label: 'Client', track: '180px', hidden: true },   /* (REG-534) Tools › Contracts only — (the calm UI build 2026-10-27, 4-26 · W-230) named as the quotes list's Client column; the key stays `lead` — (the calm lists 2026-11-21) the client heads each row now, so the column rests in Column settings (a saved layout that shows it keeps it) */
   { key: 'status', label: 'Status', track: '204px' },   /* (Cut 9 2026-11-07, f1 — REG-5372) the longest word whole: 16 · "Waiting for signature" and its chevron 161 · 24 — the old `minmax(128px, max-content)` stayed at 128 whenever the tracks ran past the frame, so that word ran 49 over into Created */
   { key: 'created', label: 'Created', track: '120px', tabletHidden: true },
   { key: 'signedCopy', label: 'Signed copy', track: '142px', tabletHidden: true },   /* (the restore 2026-10-31, R-219) a default column again at a desk (the mock's), one press to open; the row's ⋮ › Signed copy stays a second door */
@@ -87,7 +91,14 @@ const TABLET_TRACKS: Record<string, string> = { title: 'minmax(160px, 1fr)', lea
 /* (REG-468) No sort glyph where ordering means nothing — see the sort audit of 2026-09-16. */
 const SORTABLE: Record<string, boolean> = { title: false, signedCopy: false, lead: false }
 /** The tab's columns (no Lead) or the studio list's (with it) — the quotes table's `quoteColumnDefs` (REG-422). */
-export const contractColumnDefs = (withLead: boolean) => CONTRACT_COLUMN_DEFS.filter((d) => d.key !== 'lead' || withLead)
+/* (the calm lists 2026-11-21) On Tools › Contracts (`withLead`) the title cell is the contract as a whole — the client's name over its title and the
+   quote it signs — so its head says "Contract" (the Quotes twin's "Quote") */
+export const contractColumnDefs = (withLead: boolean): TableColumnDef[] => CONTRACT_COLUMN_DEFS
+  .filter((d) => d.key !== 'lead' || withLead)
+  .map((d) => (withLead && d.key === 'title' ? { ...d, label: 'Contract' } : d))
+/** (the calm lists 2026-11-21) Tools › Contracts on a touch tablet: the title cell takes the Client column's 124 (160 + 124), so the line under the
+    client's name ("Interior Design Service Agreement for OM-10008") stands whole on a 768 frame as the title did beside it. */
+const TABLET_TOOLS_TITLE = 'minmax(284px, 1fr)'
 const COL_CLASS: Record<string, string | undefined> = { title: styles.colTitle, lead: styles.colLead, status: styles.colStatus, created: styles.colCreated, signedCopy: styles.colSignedCopy, sent: styles.colSent, updated: styles.colUpdated }
 
 /* (sweep S2 #4 · U-09) The row kebab and the Status menu open through the body portal (PortalMenu flips on the viewport), as the quotes
@@ -109,7 +120,8 @@ export function ContractsTable({ contracts, onStatus, onView, onRowMenu, leadOf,
   const phone = useSheetLayout()
   const touchTablet = useMediaQuery(TOUCH_TABLET) && !phone
   /* (P-08 · A-04) the tracks tighten on a touch tablet — the mock's 555 Title floor alone took most of a 768 frame; a dragged width still wins (REG-427) */
-  const tabletColumns = useMemo(() => (touchTablet ? columns.map((c) => ({ ...c, track: TABLET_TRACKS[c.key] ?? c.track })) : columns), [columns, touchTablet])
+  const studio = !!leadOf   // (the calm lists 2026-11-21) Tools › Contracts: the client heads each row
+  const tabletColumns = useMemo(() => (touchTablet ? columns.map((c) => ({ ...c, track: (studio && c.key === 'title' ? TABLET_TOOLS_TITLE : TABLET_TRACKS[c.key]) ?? c.track })) : columns), [columns, touchTablet, studio])
   const tracks = gridTemplateFor(tabletColumns, colWidths, undefined, touchTablet ? ACTIONS_TRAIL.kebab : ACTIONS_TRAIL.pair)   // (the restore 2026-10-31, R-220) View + ⋮ at a desk again; a touch tablet keeps the ⋮ alone
   const headRow = useRef<HTMLDivElement>(null)
   const L0 = useColumnLayout(columns, headRow)
@@ -138,7 +150,8 @@ export function ContractsTable({ contracts, onStatus, onView, onRowMenu, leadOf,
               <button type="button" className={styles.hSort} data-sorted={sorted || undefined} onClick={() => onSort(c.key as ContractSortKey)}
                       aria-label={sorted ? `${c.label} — sorted ${sort.dir === 'asc' ? 'oldest first' : 'newest first'}; press to ${sort.dir === 'asc' ? 'reverse' : 'stop sorting'}` : `Sort by ${c.label}`}>
                 <span className={styles.hLabel}>{c.label}</span>
-                <Icon name={sorted ? (sort.dir === 'asc' ? 'arrow_upward' : 'arrow_downward') : 'unfold_more'} size={16} />
+                {/* (the calm lists 2026-11-21) with a mouse the arrow waits for the head's hover — the sorted column keeps its own (contracts-table.module.css) */}
+                <Icon name={sorted ? (sort.dir === 'asc' ? 'arrow_upward' : 'arrow_downward') : 'unfold_more'} size={16} className={styles.sortGlyph} />
               </button>
             )}
             <ColumnResizer table="lead-contracts" column={c.key} label={c.label} min={c.key === 'title' ? 120 : 72} />
@@ -226,20 +239,40 @@ function ContractRowView({
   const chip = contractCardChip(contract, clock)
   const since = contractSinceWords(contract, clock)
   const canRemind = contract.status === 'Sent to Client' && !contract.toRead
+  /* (the calm lists 2026-11-21) the dates as the calm Quotes list says them ("5 Oct") — at a desk and on a touch tablet's table alike (a phone's card
+     says its own "since" words) */
+  const dayNow = now
+  /* (the calm lists 2026-11-21 — "nothing lost") Tools › Contracts' Client column rests in Column settings, so the way to the lead is in the row's ⋮:
+     the client link's own address (the lead's Contracts tab, back to the list). The list holds only contracts on leads this member sees. */
+  const router = useRouter()
+  const openLead = lead ? <DropdownItem onSelect={() => { onMenuClose(); router.push(lead.href) }} testId="contract-open-lead">{`Open ${clientFirst(lead.name)}’s lead`}</DropdownItem> : null
   const remindLabel = waiting?.expired ? 'Send the link again' : 'Send a reminder'
+  /* (the bug-hunt 2026-11-21, R2-7) where the client's name heads the row (Tools › Contracts), its press opens the CONTRACT: its spoken name says
+     which — the visible name first, then the line under it */
+  const rowName = lead ? `${lead.name} — ${contract.title}${quote ? ` for ${quote.number}` : ''}` : null
 
   return (
-    <div className={styles.row} role="row" data-kb-row data-kb-id={contract.id} data-selected={selected || undefined}
+    /* (the calm lists 2026-11-21) `data-picking`: the status menu or the ⋮ is open — the row's tools stay in sight while the pointer is away in it */
+    <div className={styles.row} role="row" data-kb-row data-kb-id={contract.id} data-selected={selected || undefined} data-picking={statusOpen || menuOpen || undefined}
          onClick={phone ? cardPress : undefined} onContextMenu={phone ? (e) => e.preventDefault() : undefined} {...(phone ? hold.handlers : {})}>
       {/* Title cell "Cell / Two line" 557×68 p24/24/24/16 (931:38692): ONE line — "General Contract Agreement" 14/Medium
           (subtitle-m); the mock's Two-line cell carries no secondary text. */}
-      <div className={`${styles.cell} ${styles.colTitle} ${L.pinned('title') ? styles.pin : ''}`} role="cell" data-col="title" data-pin-edge={L.edge('title') || undefined} style={L.style('title')}>
+      <div className={`${styles.cell} ${styles.colTitle} ${L.pinned('title') ? styles.pin : ''}`} role="cell" data-col="title" data-pin-edge={L.edge('title') || undefined} style={L.style('title')} data-two={lead ? '' : undefined}>
         <div className={styles.titleData}>
           {/* (P-07 · A-01) The card's first line: the client's name leads (the title where the list is one lead's) — a press that opens; drawn ≤767 only */}
-          <button type="button" className={styles.cardName} onClick={namePress} data-testid="contract-card-name">{lead ? lead.name : contract.title}</button>
-          <button type="button" className={styles.title} onClick={() => onView(contract)} data-kb-open>{contract.title}</button>
-          {/* (the calm UI build 2026-10-27, 4-26) the quote it signs, beside the title — the quotes list's number; ≤767 the card's signs line says it */}
-          {quote ? <span className={styles.forQuote} data-testid="contract-for-quote">for {quote.number}</span> : null}
+          <button type="button" className={styles.cardName} onClick={namePress} aria-label={rowName ?? undefined} data-testid="contract-card-name">{lead ? lead.name : contract.title}</button>
+          {/* (the calm lists 2026-11-21) On Tools › Contracts the client is the row's heading at a desk and a tablet — the same press, it opens the
+              contract — and the title with the quote it signs under it ("Interior Design Service Agreement for OM-10008"); a lead's tab keeps the title */}
+          <button type="button" className={styles.title} onClick={() => onView(contract)} aria-label={rowName ?? undefined} data-kb-open data-testid={lead ? 'contract-row-client' : undefined}>{lead ? lead.name : contract.title}</button>
+          {lead ? (
+            <span className={styles.rowSub} data-testid="contract-row-sub">
+              <span className={styles.rowSubTitle} data-testid="contract-row-title">{contract.title}</span>
+              {quote ? <span className={styles.forQuote} data-testid="contract-for-quote">for {quote.number}</span> : null}
+            </span>
+          ) : <>
+            {/* (the calm UI build 2026-10-27, 4-26) the quote it signs, beside the title — the quotes list's number; ≤767 the card's signs line says it */}
+            {quote ? <span className={styles.forQuote} data-testid="contract-for-quote">for {quote.number}</span> : null}
+          </>}
           {/* (P-07) the card's second line: what it signs, and the title where the client leads — ≤767 only */}
           <span className={styles.cardSigns} data-testid="contract-card-signs">{contractSignsLine(contract, quote?.number ?? null, !!lead)}</span>
         </div>
@@ -250,6 +283,7 @@ function ContractRowView({
       {/* (REG-534) Tools › Contracts: the lead, a link to its Contracts tab — the quotes list's Client column (REG-422). */}
       {showLead ? (
         <div className={`${styles.cell} ${styles.colLead} ${L.pinned('lead') ? styles.pin : ''}`} role="cell" data-col="lead" data-pin-edge={L.edge('lead') || undefined} style={L.style('lead')}>
+          {/* (the calm lists 2026-11-21) with a mouse the name in ink, underlined on the row's hover — the same press opens the lead (contracts-table.module.css) */}
           {lead ? <Link href={lead.href} className={styles.leadLink}>{lead.name}</Link> : <span>--</span>}
         </div>
       ) : null}
@@ -278,6 +312,7 @@ function ContractRowView({
             onClick={onStatusToggle}
           >
             {contractStatusLabel(contract.status)}
+            {/* (the calm lists 2026-11-21) with a mouse the chevron waits for the pointer; the word stays and opens the same menu */}
             <span className={styles.chev} data-open={statusOpen || undefined}><Icon name="keyboard_arrow_down" size={20} /></span>
           </button>
           <PortalMenu open={statusOpen} anchor={statusAnchor} onClose={onStatusClose} align="left" width={MENU_WIDTH.wide} role="menu" sheetTitle="Change status">
@@ -303,7 +338,7 @@ function ContractRowView({
 
       {/* Created · Signed Copy · Sent · Updated — "17 Jul ‘26" / file name 14/Regular ink, "-" when empty (931:38692). (Dane UAT 8.23) The mock's
           dates and widths stay; hovering one says its date and time in the house tooltip ("17 Jul ’26, 3:05 PM"). */}
-      <div className={`${styles.cell} ${styles.colCreated} ${L.pinned('created') ? styles.pin : ''}`} role="cell" data-col="created" data-pin-edge={L.edge('created') || undefined} style={L.style('created')}><DateTip at={contract.createdAt} /></div>
+      <div className={`${styles.cell} ${styles.colCreated} ${L.pinned('created') ? styles.pin : ''}`} role="cell" data-col="created" data-pin-edge={L.edge('created') || undefined} style={L.style('created')}><DateTip at={contract.createdAt} now={dayNow} /></div>
       <div className={`${styles.cell} ${styles.colSignedCopy} ${L.pinned('signedCopy') ? styles.pin : ''}`} role="cell" data-col="signedCopy" data-pin-edge={L.edge('signedCopy') || undefined} style={L.style('signedCopy')}>
         {/* (pending modules S03) a signed contract's copy opens — the kept file, else the copy kept at signing */}
         {contract.status === 'Signed' && contract.signedCopy
@@ -313,13 +348,13 @@ function ContractRowView({
       <div className={`${styles.cell} ${styles.colSent} ${L.pinned('sent') ? styles.pin : ''}`} role="cell" data-col="sent" data-pin-edge={L.edge('sent') || undefined} style={L.style('sent')}>
         {contract.sentAt ? (
           <span className={styles.sentCell}>
-            <DateTip at={contract.sentAt} />
+            <DateTip at={contract.sentAt} now={dayNow} />
             {/* (REG-633, contracts parity Q-17) the client's first open of the link, while it is out for signature */}
-            {contract.viewedAt && contract.status !== 'Draft' ? <span className={styles.viewed} data-testid="contract-viewed">Viewed {displayDate(contract.viewedAt)}</span> : null}
+            {contract.viewedAt && contract.status !== 'Draft' ? <span className={styles.viewed} data-testid="contract-viewed">Viewed {dayNow === undefined ? displayDate(contract.viewedAt) : displayDateNear(contract.viewedAt, dayNow)}</span> : null}
           </span>
         ) : '-'}
       </div>
-      <div className={`${styles.cell} ${styles.colUpdated} ${L.pinned('updated') ? styles.pin : ''}`} role="cell" data-col="updated" data-pin-edge={L.edge('updated') || undefined} style={L.style('updated')}><DateTip at={contract.updatedAt ?? contract.createdAt} /></div>
+      <div className={`${styles.cell} ${styles.colUpdated} ${L.pinned('updated') ? styles.pin : ''}`} role="cell" data-col="updated" data-pin-edge={L.edge('updated') || undefined} style={L.style('updated')}><DateTip at={contract.updatedAt ?? contract.createdAt} now={dayNow} /></div>
 
       {/* Row hover actions — not mocked for Contracts; the Quotes "Hover button" (910:36644 / 910:36709) copied:
           View + kebab, level-1 shadow, right 24, vertically centred in the 68 row. (The restore 2026-10-31, R-220) View is back, as before the
@@ -344,6 +379,7 @@ function ContractRowView({
                  — one tap further, never lost. */
               <>
                 <DropdownItem onSelect={() => { onMenuClose(); onView(contract) }}>Open</DropdownItem>
+                {openLead}
                 {canRemind ? <DropdownItem onSelect={pick('remind')} help={waiting?.expired ? 'Opens the link again' : 'A WhatsApp nudge, the same link'}>{remindLabel}</DropdownItem> : null}
                 <DropdownItem onSelect={pick('copy')} help={contract.status === 'Draft' ? 'Copying it sends the contract' : undefined}>Copy link</DropdownItem>
                 {contract.status !== 'Signed' ? <DropdownItem onSelect={pick('signed')}>Mark as signed…</DropdownItem> : null}
@@ -358,6 +394,7 @@ function ContractRowView({
               <>
                 {/* (P-08 · A-05) a touch tablet dropped the row's View: the title opens, and so does the menu's first row */}
                 {touch ? <DropdownItem onSelect={() => { onMenuClose(); onView(contract) }}>Open</DropdownItem> : null}
+                {openLead}
                 {/* Quotes row kebab 910:36723 — verbatim order (REG-177). */}
                 <DropdownItem onSelect={pick('share')}>Preview and share</DropdownItem>
                 {/* (UX audit C8) on a Draft the copy sends it — said in the row before the press */}

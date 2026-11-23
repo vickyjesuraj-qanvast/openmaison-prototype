@@ -134,6 +134,15 @@
 .assignee { display: flex; align-items: flex-start; gap: var(--om-spacing-2); min-height: 20px; }
 .assigneeName { flex: 1; min-width: 0; font: var(--om-type-body-m); color: var(--om-color-on-surface-default); overflow-wrap: anywhere; }
 /* Mock avatar "Generic" 20×20 r4, initial 14 / Medium / 20 = om/avatar size 20. */
+/* (the calm lead Overview 2026-11-21 — Vicky: "go with your recommendations and land them") At a desk a member's ⋮ waits for its row's pointer,
+   its own keyboard focus or the menu it opened (`data-open`), as a schedule row's ⋮ does — the box stays where it is, so nothing moves when it
+   shows; a lead's page and a project's alike. Touch keeps it at rest. Doubled classes: order-proof against the `.iconBtn` rules. */
+@media (hover: hover) {
+  .assignee.assignee .memberMore { opacity: 0; transition: opacity var(--motion-hover), background-color var(--motion-hover); }
+  .assignee.assignee:hover .memberMore,
+  .assignee.assignee .memberMore:focus-visible,
+  .assignee.assignee .memberMore[data-open] { opacity: 1; }
+}
 
 /* (REG-269) Tablet: the column narrows to 300 so the single-column card stack keeps a usable centre. */
 @media (max-width: 1024px) {

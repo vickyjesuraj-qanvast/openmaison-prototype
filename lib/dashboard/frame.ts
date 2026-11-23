@@ -5,6 +5,7 @@
  * design-source/context/dashboard-redesign-2026-10-26/brief.md.
  */
 import { isAccounting, isMarketing, runsStudio } from '@/lib/settings/roles'
+import { parseColumns, parseLine, type DashColumns } from './arrange'
 
 /** The page's cards. `pulse` = the strip of figures under the greeting; `needs` = Needs you; the rest the cards of the grid. */
 export const DASH_CARDS = ['pulse', 'needs', 'day', 'pipeline', 'projects', 'team', 'site'] as const
@@ -16,19 +17,22 @@ export type DashScope = 'studio' | 'mine'
 /** (the calm UI build 2026-10-27 — the audit's 1-16) The scope's words: "Whole studio" · "Just me" (was "Studio" · "Mine" — "Studio" also named
     the tasks on no lead and the all-hands chat). The keys and `?scope=mine` stay. */
 export const SCOPE_WORD: Record<DashScope, string> = { studio: 'Whole studio', mine: 'Just me' }
-/** A member's own page, kept on their record (`members.dashboard_prefs`). */
-export type DashPrefs = { hidden: DashCardKey[]; scope: DashScope | null }
-export const EMPTY_PREFS: DashPrefs = { hidden: [], scope: null }
+/** A member's own page, kept on their record (`members.dashboard_prefs`). (the calm Dashboard 2026-11-21 — Arrange cards) `columns` · `line` =
+    the order they gave the cards — the two columns and the one column — null while it is the studio's own (lib/dashboard/arrange.ts). */
+export type DashPrefs = { hidden: DashCardKey[]; scope: DashScope | null; columns: DashColumns | null; line: DashCardKey[] | null }
+export const EMPTY_PREFS: DashPrefs = { hidden: [], scope: null, columns: null, line: null }
 
 export function parsePrefs(raw: string | null): DashPrefs {
   if (!raw) return EMPTY_PREFS
   try {
-    const v = JSON.parse(raw) as Partial<DashPrefs>
+    const v = JSON.parse(raw) as Partial<Record<keyof DashPrefs, unknown>>
     const hidden = Array.isArray(v.hidden) ? v.hidden.filter((k): k is DashCardKey => (HIDEABLE as readonly string[]).includes(k)) : []
     const scope = v.scope === 'studio' || v.scope === 'mine' ? v.scope : null
-    return { hidden: [...new Set(hidden)], scope }
+    return { hidden: [...new Set(hidden)], scope, columns: parseColumns(v.columns), line: parseLine(v.line) }
   } catch { return EMPTY_PREFS }
 }
+/** The record's JSON — an order never changed is left out, so a member who never arranged keeps the record they had. */
+export const prefsJson = (p: DashPrefs) => JSON.stringify({ hidden: p.hidden, scope: p.scope, ...(p.columns ? { columns: p.columns } : {}), ...(p.line ? { line: p.line } : {}) })
 
 /** Who has the Studio / Mine switch (his Q-07): the studio's runners — every other role's page is already their own reach. */
 export const switchesScope = (role: string | null | undefined) => runsStudio(role)

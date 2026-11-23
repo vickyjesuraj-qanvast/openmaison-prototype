@@ -70,8 +70,8 @@ const PROBE_PREFIX = 's16-probe-'
     ok(await rail(p).locator('a[href="/dashboard"]').count() === 1 && await rail(p).locator('button[aria-label="Dashboard · coming soon"]').count() === 0, 'the rail’s Dashboard is live (S22)')
     ok(await rail(p).locator('button[aria-label$=" · coming soon"]').count() === 0, 'no rail item says "coming soon" any more')
     ok(await rail(p).locator('a[href="/marketplace"]').count() === 1 && await rail(p).locator('button[aria-label="Marketplace · coming soon"]').count() === 0, 'the rail’s Marketplace is live (S24)')
-    await rail(p).locator('button[aria-label="Tools"], button[aria-label^="Tools ("]').first().click(); await settle(p, 500)
-    const tools = p.locator('[role="menu"][aria-label="Tools"]')
+    await rail(p).locator('button[aria-label="Apps"], button[aria-label^="Apps ("]').first().click(); await settle(p, 500)   // (the menu default 2026-11-23, a deliberate change) REG-6112: the panel is called Apps
+    const tools = p.locator('[role="menu"][aria-label="Apps"]')   // (the menu default 2026-11-23, a deliberate change) REG-6112: the panel is called Apps
     // (pending modules S23, a deliberate change of this rule) Meeting Copilot is built — its tile is live
     ok(await tools.locator('[aria-label="Meeting Copilot, coming soon"]').count() === 0, 'Tools › Meeting Copilot is live (S23)')
     // (pending modules S25, a deliberate change of this rule) Market Insights is built — its tile is live, and no tile is Soon any more

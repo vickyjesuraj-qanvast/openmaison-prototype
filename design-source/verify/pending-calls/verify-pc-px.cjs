@@ -115,20 +115,28 @@ const NEW_PHONE = '88123456'
         await desk.goto(`${BASE}/projects/${pid}`); await settle(desk)
         const more = desk.locator('[data-testid="needs-more"]').first()
         if (await more.count()) { const t = await more.textContent(); if (/Show \d+ more/.test(t ?? '')) { await more.click(); await desk.waitForTimeout(300) } }
-        const merged = desk.locator('[data-testid="need-approve-more-time"]:has([data-testid="need-also"]), [data-testid="need-crew-gap"]:has([data-testid="need-also"])')
-        if (!(await merged.count())) continue
+        /* (the calm project 2026-11-21, a deliberate change) P6: at a desk too a merged row keeps one verb and its other step waits in its ⋮ (a menu
+           in a portal) — each candidate's ⋮ is opened to find the rows that carry another milestone row's step */
+        const cands = desk.locator('[data-testid="need-approve-more-time"]:has([data-testid="need-more"]), [data-testid="need-crew-gap"]:has([data-testid="need-more"])')
+        const merged = []
+        for (const r of await cands.all()) {
+          await r.locator('[data-testid="need-more"]').click(); await desk.waitForTimeout(350)
+          const also = (await desk.locator('[role="menu"] [data-testid="need-also"]').allTextContents()).join(' · ')
+          await desk.keyboard.press('Escape'); await desk.waitForTimeout(250)
+          if (also) merged.push({ r, also, gap: (await r.getAttribute('data-testid')) === 'need-crew-gap' })
+        }
+        if (!merged.length) continue
         found = true
         const words = (el) => el.evaluate((n) => { const c = n.cloneNode(true); c.querySelectorAll('.msr, .mso, [aria-hidden="true"]').forEach((x) => x.remove()); return (c.textContent ?? '').trim() })
         const names = await Promise.all((await desk.locator('[data-testid="need-milestone-done"], [data-testid="need-milestone-start"]').all()).map(words))
-        for (const r of await merged.all()) {
+        for (const { r, also } of merged) {
           const t = await words(r)
           const m = /on (.+?)(?:\d+ days? late| — |To end|to end|$)/.exec(t)?.[1]?.trim() ?? /^(.+?) should have started/.exec(t)?.[1]?.trim() ?? ''
           ok(!!m && !names.some((n) => n.startsWith(m)), `"${t.slice(0, 70)}…" — no second row for ${m}`)
-          const also = (await r.locator('[data-testid="need-also"]').allTextContents()).join(' · ')
-          ok(/Mark done|Start/.test(also), `its other step is a text button in the row: ${also}`)
+          ok(/Mark done|Start/.test(also) && await r.locator('[data-testid="need-also"]').count() === 0, `its other step waits in the row’s ⋮ (the calm project 2026-11-21, a deliberate change): ${also}`)
         }
-        const gap = desk.locator('[data-testid="need-crew-gap"]:has([data-testid="need-also"])').first()
-        if (await gap.count()) {
+        const gap = merged.find((x) => x.gap)?.r
+        if (gap) {
           const t = await words(gap)
           ok(/should have started/.test(t) && /No contractor booked yet · was to start|No contractor booked yet · was due/.test(t), `the gap row reads its calm-build words: ${t.slice(0, 110)}`)
         }

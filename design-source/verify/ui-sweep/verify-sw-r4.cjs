@@ -35,18 +35,23 @@ const TOKEN = sql(`select json_extract(value,'$.webhooks[0].token') from setting
     ok('a new member shows without a reload', await page.getByTestId('member-row').filter({ hasText: 'Probe Person' }).count() === 1)
     // #6 the confirm names the team and the backup seat; Undo gives them back
     const james = page.locator('[data-testid="member-row"][data-role="Manager"]')   // James is the one Manager; his Designers' rows name him too
-    await james.getByRole('button', { name: 'Deactivate' }).click()   // (the restore 2026-10-31, a deliberate change) R-253: Deactivate is on the member's row again
+    await james.locator('[role="cell"][data-col="role"]').click(); await page.waitForTimeout(800)   // (Members calm 2026-11-22, a deliberate change) Deactivate is the member's panel's foot
+    await page.getByTestId('member-deactivate').click()
     const conf = page.getByRole('dialog', { name: 'Deactivate James?' }); await conf.waitFor()
     const msg = await conf.innerText()
     ok('the confirm names the team it lets go', /Michelle and Sarah will report to nobody/.test(msg), msg.replace(/\n/g, ' ').slice(0, 160))
     ok('and the backup approver seat', /backup approver/.test(msg))
     await shot(page, '01-deactivate-confirm')
     await conf.getByRole('button', { name: 'Deactivate' }).click(); await page.waitForTimeout(1500)
-    ok('the deactivated member moves at once', await page.getByTestId('member-inactive').filter({ hasText: 'James' }).count() === 1)
+    ok('the deactivated member moves at once', await james.count() === 0)   // (Members calm 2026-11-22, a deliberate change) out of the Active list (the Deactivated list is the scope pill's)
+    await page.locator('[data-testid="members-scope"] button').click(); await page.waitForTimeout(300); await page.getByTestId('members-scope-deactivated').click(); await page.waitForTimeout(600)
+    ok('…into the Deactivated list', await page.getByTestId('member-inactive').filter({ hasText: 'James' }).count() === 1)
     ok('the team and the seat were let go', sql(`select count(*) from members where manager_id='james'`) === '0' && !/james/.test(sql(`select value from settings where key='quote_rules'`)))
     await page.locator('[role="status"][aria-live="polite"]').getByRole('button', { name: 'Undo' }).click(); await page.waitForTimeout(1800)
     ok('Undo gives the team and the seat back', sql(`select count(*) from members where manager_id='james'`) === '2' && /"backupApproverId":"james"/.test(sql(`select value from settings where key='quote_rules'`)))
-    ok('and the row is back in the list', await james.count() === 1 && await page.getByTestId('member-inactive').filter({ hasText: 'James' }).count() === 0)
+    ok('and the row is back in the list', await page.getByTestId('member-inactive').filter({ hasText: 'James' }).count() === 0)   // (Members calm 2026-11-22, a deliberate change) gone from the Deactivated list
+    await page.locator('[data-testid="members-scope"] button').click(); await page.waitForTimeout(300); await page.getByTestId('members-scope-active').click(); await page.waitForTimeout(600)
+    ok('…and back in the Active list', await james.count() === 1)
     await ctx.close()
   })
 
@@ -55,8 +60,9 @@ const TOKEN = sql(`select json_extract(value,'$.webhooks[0].token') from setting
     const ctx = await browser.newContext({ viewport: { width: 768, height: 1024 }, isMobile: true, hasTouch: true }); const page = await ctx.newPage(); page.setDefaultTimeout(12000)
     await page.goto(`${BASE}/company/members`); await ready(page)
     ok('a Designer reads the read-only line', await page.getByTestId('read-only-line').isVisible())
-    const spill = await page.getByTestId('member-row').evaluateAll((rows) => rows.filter((r) => { const c = r.closest('section')?.getBoundingClientRect(); return [...r.children].some((k) => k.getBoundingClientRect().right > (c?.right ?? 0) + 1) }).length)
-    ok('768: every row stays inside its card', spill === 0, `${spill} rows spill`)
+    /* (Members calm 2026-11-22, a deliberate change) the house listing table: the table scrolls inside its frame, the page never does */
+    const spill = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+    ok('768: every row stays inside its card', spill <= 0 && await page.getByTestId('member-row').count() > 0, `${spill}px sideways`)
     await shot(page, '02-members-768')
     await page.goto(`${BASE}/company/questionnaire`); await ready(page)
     ok('the bank says it is read-only for a Designer', await page.getByTestId('read-only-line').isVisible())

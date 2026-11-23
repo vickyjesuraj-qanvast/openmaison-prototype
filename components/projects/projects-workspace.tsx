@@ -39,11 +39,14 @@ import { DUPLICATE_NAME, STAGE_LABEL, TEAM_NEEDED, type ProjectRow, type Project
 import { PROJECT_COLUMNS, projectColumns, projectStatement, tabletColumns } from './project-columns'
 import { ProjectsTable, type ProjectSort } from './projects-table'
 import { ProjectCards } from './project-cards'
-import { ProjectsToolbar } from './projects-toolbar'
+import { ProjectsToolbar, type ProjectsView } from './projects-toolbar'
+import { ProjectsTimeline } from './timeline/projects-timeline'   // (round 6 2026-11-22 — U-37) Projects › Timeline
+import { TIMELINE_KEY } from './timeline/keys'
+import type { TimelineProject } from '@/lib/projects/timeline-model'
 import { ProjectsFiltersModal } from './projects-filters-modal'
 import { NewProjectDialog } from './new-project-dialog'
 import { RenameProjectDialog } from './project-dialogs'
-import { ProjectsGhost, TILE_LABELS } from './projects-ghost'
+import { ProjectsGhost, TILE_LABELS, VALUE_SHAPE_KEY } from './projects-ghost'
 import type { ProjectMenuAction } from './project-menu'
 import { ClientAccessPanel } from '@/components/portal/client-access-panel'
 import { useProjectEnding } from './ending/use-project-ending'   // (Projects round 7)
@@ -68,7 +71,7 @@ import { MEMBERS_SAVED } from '@/lib/leads/assign-policy'   // (UAT round 2026-1
 export type ProjectsUrlState = { scope: string | null; q: string | null; sort: string | null; type: string | null; team: string | null; col: string | null; dir: string | null; new: string | null
   /** (fix-E, E-28) A deleted project's address landed here: it is said once, and the snackbar's Open opens Deleted Projects. */
   deleted?: { id: string; number: string } | null
-  /** (gaps build I, I-Q1) `?view=workload` — the Workload view, for whoever sees it */
+  /** (gaps build I, I-Q1) `?view=workload` — the Workload view, for whoever sees it — (round 6 2026-11-22, U-37) `?view=timeline`, everyone's */
   view?: string | null
   /** (S45B · H-UHD-2) `?of=contractors` — the Workload view's Contractors */
   of?: string | null }
@@ -116,16 +119,21 @@ export function ProjectsWorkspace({ data, url }: { data: ProjectsListData; url: 
   const of: 'members' | 'contractors' = !cb ? 'members' : !wl ? 'contractors' : chosenOf ?? (storedOf ? 'contractors' : 'members')
   const setOf = (v: 'members' | 'contractors') => { setChosenOf(v); rememberOf(v === 'contractors') }
   /* (parity P-24, B-13) the chosen view is remembered per browser, as Leads' table / kanban (`om.leads.view`): the address wins
-     (`?view=workload` · `?view=list`), else the last one chosen here, else the table */
+     (`?view=workload` · `?view=list`), else the last one chosen here, else the table — (round 6 2026-11-22, U-37) and `?view=timeline`, remembered
+     beside it (`om.projects.timeline`); a remembered Workload this viewer doesn't see reads as the table */
   const [storedWorkload, rememberWorkload] = useFlagPref('om.projects.workload', false)
-  const [chosenView, setChosenView] = useState<'list' | 'workload' | null>(url.view === 'workload' || url.view === 'list' ? url.view : null)
-  const view: 'list' | 'workload' = chosenView ?? (storedWorkload ? 'workload' : 'list')
-  const setView = (v: 'list' | 'workload') => { setChosenView(v); rememberWorkload(v === 'workload') }
-  const workload = (!!wl || !!cb) && view === 'workload'
+  const [storedTimeline, rememberTimeline] = useFlagPref(TIMELINE_KEY, false)
+  const [chosenView, setChosenView] = useState<ProjectsView | null>(url.view === 'workload' || url.view === 'list' || url.view === 'timeline' ? url.view : null)
+  const asked: ProjectsView = chosenView ?? (storedTimeline ? 'timeline' : storedWorkload ? 'workload' : 'list')
+  const view: ProjectsView = asked === 'workload' && !wl && !cb ? 'list' : asked
+  const setView = (v: ProjectsView) => { setChosenView(v); rememberWorkload(v === 'workload'); rememberTimeline(v === 'timeline') }
+  const workload = view === 'workload'
+  const timeline = view === 'timeline'
   useEffect(() => { setFlagPref('om.shape.projects.views', !!wl || !!cb); setFlagPref('om.shape.projects.insights', !!wl) }, [wl, cb])   // (S45B) the toggle and Insights apart
   useEffect(() => {
     const p = new URLSearchParams()
     if (workload) p.set('view', 'workload')   // (gaps build I)
+    else if (timeline) p.set('view', 'timeline')   // (round 6 2026-11-22, U-37)
     if (workload && of === 'contractors' && wl) p.set('of', 'contractors')   // (S45B)
     if (scope !== 'open') p.set('scope', scope)
     if (query.trim()) p.set('q', query.trim())
@@ -135,7 +143,7 @@ export function ProjectsWorkspace({ data, url }: { data: ProjectsListData; url: 
     if (sort) { p.set('col', sort.key); p.set('dir', sort.dir) }
     const next = p.toString()
     if (next !== window.location.search.replace(/^\?/, '')) router.replace(next ? `${pathname}?${next}` : pathname, { scroll: false })
-  }, [scope, query, filters, sort, pathname, router, workload, of, wl])
+  }, [scope, query, filters, sort, pathname, router, workload, timeline, of, wl])
   const here = () => `${window.location.pathname}${window.location.search}`
   const [capacityOpen, setCapacityOpen] = useState(false)
 
@@ -162,6 +170,8 @@ export function ProjectsWorkspace({ data, url }: { data: ProjectsListData; url: 
     const def = registry.find((c) => c.key === sort.key)
     return def?.sort ? [...found].sort((a, b) => (sort.dir === 'asc' ? 1 : -1) * def.sort!(a, b)) : found
   }, [rows, scope, filters, query, sort, registry, ctx])
+  /* (round 6 2026-11-22, U-37) the Timeline's rows: the list's own, in its order — the client's first name for the clash line */
+  const timelineProjects = useMemo<TimelineProject[]>(() => filtered.map((r) => ({ id: r.id, name: r.name, number: r.number, stageLabel: `${STAGE_LABEL[r.stage]}${r.hold ? ' · On hold' : ''}`, client: r.client.split(/\s+/)[0] ?? r.client })), [filtered])
   const filterCount = activeProjectFilterCount(filters)
   const nothingMatches = rows.length > 0 && filtered.length === 0
   /* (fix-A, A-24) ONE sort, as the Leads listing's "the two never fight": a heading's sort sets the base order back to the default, an order
@@ -305,6 +315,7 @@ export function ProjectsWorkspace({ data, url }: { data: ProjectsListData; url: 
   useMaisonAi(maison, live.size > 0)
 
   const total = data.totalValueMinor
+  useEffect(() => { setFlagPref(VALUE_SHAPE_KEY, total !== null) }, [total])   // (round 6 2026-11-22, Q11) the ghost draws the fifth tile for whoever sees it
   const tileValue = (l: (typeof TILE_LABELS)[number]) => counts[TILE_SCOPE[l]]
   const first = rows.length === 0
 
@@ -356,8 +367,8 @@ export function ProjectsWorkspace({ data, url }: { data: ProjectsListData; url: 
               {total !== null ? <div className={styles.valueTile}><StatTile look="card" testId="tile-value" label="Contract value" value={moneyCompact(total)} help="Open projects" wrap /></div> : null}
             </StatTiles>
           )}
-          <ProjectsToolbar bare={first} reviews={viewer.reviews ?? mayReviewUpdate(viewer.role)} scope={scope} counts={counts} shown={filtered.length} onScope={setScope} query={query} onQuery={setQuery} onFilter={() => setFiltersOpen(true)} filterCount={filterCount} onColumns={phone || workload ? undefined : () => setColumnsOpen(true)}
-                           view={wl || cb ? { value: view, onChange: setView } : undefined} />
+          <ProjectsToolbar bare={first} reviews={viewer.reviews ?? mayReviewUpdate(viewer.role)} scope={scope} counts={counts} shown={filtered.length} onScope={setScope} query={query} onQuery={setQuery} onFilter={() => setFiltersOpen(true)} filterCount={filterCount} onColumns={phone || workload || timeline ? undefined : () => setColumnsOpen(true)}
+                           view={{ value: view, onChange: setView, workload: !!wl || !!cb }} />   {/* (round 6 2026-11-22, U-37) the Timeline is everyone's: the switch always shows */}
           {/* (the calm UI build 2026-10-27, 3-11 · T-15) a phone's tiles: one line under the pill, each fact a door to its scope (the same handles), the
               studio's open value after them — nothing in a tile is lost, nothing fills the first screen */}
           {/* (Projects on the move 2026-11-02, P-11 — PM-36) …as ONE row of 44 chips (the house ChipRail: it scrolls, its pagers say so), the same
@@ -393,6 +404,9 @@ export function ProjectsWorkspace({ data, url }: { data: ProjectsListData; url: 
             </>
           ) : nothingMatches ? (
             <TabSearchEmpty noun="projects" searching={query.trim() !== ''} onClearAll={() => { setQuery(''); setFilters(EMPTY_PROJECT_FILTERS); setSort(null); setScope('open') }} />
+          ) : timeline ? (   /* (round 6 2026-11-22, U-37) every project the list shows, on one time scale — the clash line's door is Workload › Contractors' */
+            <ProjectsTimeline projects={timelineProjects} milestones={data.timeline ?? {}} crew={cb} today={dayOf(new Date(now))}
+                              onOpenContractors={cb ? () => { setOf('contractors'); setView('workload') } : undefined} />
           ) : phone ? (
             <ProjectCards rows={filtered} query={query} now={now} onOpen={open} onMenu={onMenu} onAssign={openAssign} reason={scope === 'review' ? reviewLine : undefined} />
           ) : (
@@ -401,7 +415,7 @@ export function ProjectsWorkspace({ data, url }: { data: ProjectsListData; url: 
           )}
         </div>
       </div>
-      {phone || workload ? null : (
+      {phone || workload || timeline ? null : (
         <BulkBar count={live.size} onClear={() => setSelected(new Set())} actions={[
           ...(data.assignHint ? [] : [{ label: 'Assign', onClick: (e: React.MouseEvent<HTMLButtonElement>) => setAssign(anchorAt(e.currentTarget)) }]),
           { label: 'Export', onClick: () => setExportSel(filtered.filter((r) => live.has(r.id))) },

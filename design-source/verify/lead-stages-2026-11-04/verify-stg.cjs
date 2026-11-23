@@ -94,7 +94,7 @@ const inputLater = () => { const d = new Date(Date.now() + 3 * 86_400_000); retu
   const card = () => p.locator('#lead-stages')
   const stageRows = async () => (await card().locator('[role="row"][data-testid^="lead-stage-"]').evaluateAll((els) => els.map((e) => e.querySelector('[role="cell"]')?.textContent?.trim() ?? '')))
   const pillMenu = async () => {
-    await p.getByRole('button', { name: /^(All leads|Mine) · / }).first().click(); await p.waitForTimeout(400)
+    await p.getByRole('button', { name: /^(Open leads|All leads|Mine) · / }).first().click(); await p.waitForTimeout(400)   // (the calm Leads follow-ups 2026-11-21, a deliberate change) the listing opens on Open leads
     const items = (await p.locator('[role="menuitemradio"]').allInnerTexts()).map((t) => t.replace(/\s+\d+$/, '').trim())
     await p.keyboard.press('Escape'); await p.waitForTimeout(300)
     return items

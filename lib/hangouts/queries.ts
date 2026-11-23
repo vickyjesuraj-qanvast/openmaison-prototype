@@ -1,5 +1,6 @@
 import 'server-only'
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm'
+import { cache } from 'react'
 import { db } from '@/lib/db'
 import { hangoutDesigners, hangoutEvents, hangoutMeetings, hangoutParticipations, hangoutRegistrations, hangoutShifts, leadAssignees, leads, meetings as leadMeetings, members, projects, stageLogs, studioInvitations, type HangoutEvent, type HangoutShift } from '@/lib/db/schema'
 import { fetchLeadStages, fetchStageMovement } from '@/lib/settings/queries'
@@ -111,6 +112,15 @@ export type HangoutView = {
 /** `{homeKind} · {budget} · {style}` — what a homeowner told the studio, in one line. */
 export function prefsLine(p: HomeownerPrefs): string {
   return [p.propertyType, p.status, budgetLabel(p.budget), p.keys ? (p.keys === 'Collected' ? 'Keys collected' : p.keys === 'Later' ? 'Keys later' : `Keys ${p.keys}`) : null, p.area, p.styles.slice(0, 2).join(', ') || null].filter(Boolean).join(' · ')
+}
+
+/** (the bug-hunt 2026-11-21, R2-2) The leads one Hangout booked — everyone who registered (`results.leads` below, its How it went line: "n people booked a
+    chat"), whatever source their lead carries (a number already on a lead keeps that lead and its source, lib/hangouts/capture.ts `bookChat`).
+    The Leads listing's `?hangout=<event>` narrows to them. Null for an event that isn't there. */
+export async function hangoutLeadIds(eventId: string): Promise<Set<string> | null> {
+  const [e] = await db.select({ id: hangoutEvents.id }).from(hangoutEvents).where(eq(hangoutEvents.id, eventId)).limit(1)
+  if (!e) return null
+  return new Set((await db.select({ leadId: hangoutRegistrations.leadId }).from(hangoutRegistrations).where(eq(hangoutRegistrations.eventId, e.id))).map((r) => r.leadId))
 }
 
 export async function fetchHangout(eventId: string, now = Date.now()): Promise<HangoutView | null> {
@@ -329,6 +339,9 @@ export async function fetchHangoutOwn(token: string, reg: string, now = Date.now
     meetings,
   }
 }
+
+/** (round 6 2026-11-22) The own page's one read a request: its layout (the ghost's seed) and the page ask the same rows once. */
+export const fetchHangoutOwnOnce = cache((token: string, reg: string) => fetchHangoutOwn(token, reg))
 
 /** Whether a picture may be drawn on this public page: a portrait or a piece of work of someone on the event's plan. */
 export async function onPagePlan(token: string, memberId: string): Promise<boolean> {

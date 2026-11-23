@@ -9,5 +9,6 @@ export const resultTiles = (r: HangoutResults) => [
   { key: 'follow', label: 'Follow-ups', value: String(r.followUp), help: `Each with its ${wordsFor('todo').one} on the lead` },
   { key: 'dropped', label: 'Dropped', value: String(r.dropped), help: 'Not a fit this time' },
 ]
-export const leadsLine = (r: HangoutResults) => `${r.leads} ${r.leads === 1 ? 'person' : 'people'} booked a chat — each one a lead, source Hangout. `
+/* (the bug-hunt 2026-11-21 — FX2's question 5) "source Hangout" went: a booked number already on a lead keeps that lead and its own source (`bookChat`) */
+export const leadsLine = (r: Pick<HangoutResults, 'leads'>) => `${r.leads} ${r.leads === 1 ? 'person' : 'people'} booked a chat — each one a lead. `
 export const LEADS_LINK = 'See them in Leads'

@@ -1,6 +1,8 @@
 'use client'
 
-import { useSearchParams } from 'next/navigation'
+import { useParams, useSearchParams } from 'next/navigation'
+import { useSeedCount } from '@/lib/ghost-shape'
+import { LEADS_LINK, leadsLine } from './results-words'
 import cardStyles from '@/components/leads/detail/card.module.css'
 import tileStyles from '@/components/om/stat-tile.module.css'
 import { StatTiles } from '@/components/om/stat-tile'
@@ -23,13 +25,16 @@ const LABELS = ['Plan', 'Chats', 'How it went']
 export function HangoutGhost() {
   const asked = useSearchParams().get('view')
   const view: View | null = isView(asked) ? asked : null
+  /* (round 6 2026-11-22 — pm2-s27) how many booked a chat, as the Hangout's own layout seeds it (lib/ghost-shapes.server.ts `fetchHangoutGhostSeed`) */
+  const id = useParams<{ eventId?: string }>()?.eventId
+  const leads = useSeedCount(`hangout.${id ?? ''}.leads`, -1)
   return (
     <GhostSheet label="Loading the Hangout">
       <GhostHead2 crumb={150} title={300} chips={[52, 58]} actions={view === 'plan' || view === 'meetings' ? [206] : []} />   {/* Your booking page ▾ — an ended Hangout (How it went's) has none · (REG-4867) the Demo chip, 58 */}
       {view ? <GhostTabs labels={LABELS} active={(['plan', 'meetings', 'results'] as const).indexOf(view)} /> : null}   {/* (S43E, F3-03 W3-04) the open view’s place */}
       <div className={styles.content}>
         <div className={styles.stack}>
-          {!view ? <><Place /><Plan taking={false} /></> : view === 'plan' ? <Plan taking /> : view === 'meetings' ? <Chats /> : <Results />}
+          {!view ? <><Place /><Plan taking={false} /></> : view === 'plan' ? <Plan taking /> : view === 'meetings' ? <Chats /> : <Results leads={leads} />}
         </div>
       </div>
     </GhostSheet>
@@ -147,13 +152,17 @@ function Chats() {
     </div>
   )
 }
-function Results() {
+function Results({ leads }: { leads: number }) {
   return (
     <div className={styles.section}>
       <StatTiles>{['Chats held', 'Converted', 'Follow-ups', 'Dropped'].map((l) => (
         <div key={l} className={tileStyles.tile}><Words className={tileStyles.label}>{l}</Words><Line w={48} lh={24} h={18} className={tileStyles.value} /><GhostLines className={`${tileStyles.help} ${styles.ghostLines}`} lh={16} h={10} lines={[120, [80, 'phone']]} /></div>
       ))}</StatTiles>
-      <GhostLines className={`${styles.help} ${styles.ghostLines}`} lh={16} h={10} lines={[420, [160, 'phone']]} />
+      {/* (round 6 2026-11-22 — pm2-s27) the line under the tiles in its own words when the Hangout's layout said how many booked ("2 people booked a chat
+          — each one a lead. See them in Leads"), so it wraps where the page's does — one line at 390 since "source Hangout" left it (FX2's question 5),
+          two at 320; bars otherwise */}
+      {leads >= 0 ? <Words as="p" className={styles.help}>{`${leadsLine({ leads })}${LEADS_LINK}`}</Words>
+        : <GhostLines className={`${styles.help} ${styles.ghostLines}`} lh={16} h={10} lines={[420, [160, 'phone']]} />}
       <section className={cardStyles.card}>
         <CardHead w={96} />
         <div className={styles.cardBody}>

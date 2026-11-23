@@ -133,8 +133,14 @@ export function opensPath(role: string | null | undefined, pathname: string): bo
   /* (the menu, 2026-11-19 — REG-5460…) a place the studio's menu hides from this role is closed — its own page, never a record opened from it
      (lib/menu/model.ts `menuOpens`); a place turned off for the studio is closed to every role */
   if (!menuOpens(role, path)) return false
+  return reachesPath(role, path)
+}
+/** (the bug-hunt 2026-11-21, R3-4) The app's own reach alone — Accounting's books, Marketing's leads — whatever the studio's menu says: what
+    Settings › Menu's server holds a Marketing home page and opening tab to (`menuRefusal`), as the page offers them. */
+export function reachesPath(role: string | null | undefined, pathname: string): boolean {
   const list = isAccounting(role) ? ACCOUNTING_PATHS : isMarketing(role) ? MARKETING_PATHS : null
   if (!list) return true
+  const path = pathname.split('?')[0]!.split('#')[0]!
   return list.some((re) => re.test(path))
 }
 

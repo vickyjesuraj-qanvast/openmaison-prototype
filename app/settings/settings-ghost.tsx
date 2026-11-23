@@ -11,7 +11,7 @@ import {
   APPROVAL_RULES, COST_APPROVALS_WORDS, DOCUMENT_NUMBERS_HELP, EVENTS_CARD, EVENTS_PERSONAL, FEE_FIRST_WORDS, FINANCE_GROUP_LABELS, VO_BILLING_WORDS, FINANCE_PROFILE_POINTER, HOW_LEADS_MOVE_NOTE, INVOICES_HELP,
   INVOICE_APPROVAL_POINTER, LEAD_SOURCES_HELP, LEAD_STAGES_HELP, NOTIFICATIONS_HELP, OWNER_APPROVALS_HELP, OWNER_APPROVALS_TITLE, PROJECTS_MONEY_POINTER, PROJECTS_VISIBILITY_POINTER, ROLES_TITLE, WORDING_WORDS,
   PAYMENT_TERMS_HELPER, PROJECT_NUMBERS_HELP, PROJECT_NUMBER_HELPERS, STAGE_ASK_WORDS, STAGE_RECORDS, STUDIO_STAGE_RECORD, STUDIO_STAGES_LINE, UNTOUCHED_HELP, UPDATE_REVIEW_WORDS, WHO_MAY_HELP, WHO_SEES_LEADS_MORE,
-  financeModuleHelp, leadsModuleHelp, linkedText, MENU_CARDS, MENU_DOOR, menuModuleHelp, projectsModuleHelp, quotesModuleHelp, studioHelp, type Linked,
+  financeModuleHelp, leadsModuleHelp, linkedText, REACH_WORDS, reachOptions, MENU_CARDS, MENU_DOOR, dashboardSwitchLine, menuModuleHelp, projectsModuleHelp, quotesModuleHelp, studioHelp, type Linked,
   MEETINGS_WORDS, MEETING_CARDS, checklistWordsLine, meetingsModuleHelp, weightsTotalLine,
 } from '@/lib/settings/copy'
 import { AIMS, DIMENSIONS, FEATURES } from '@/lib/meetings/model'   // (pending modules S23) the Meetings module's rows and fields
@@ -23,7 +23,7 @@ import { INACTIVE_STAGES } from '@/lib/leads/enums'
 import { isStudioStage, journeyOf } from '@/lib/leads/journey'   // (lead stages 2026-11-04)
 import { useJourney } from '@/components/leads/journey-context'
 import { DEFAULT_PROPERTY_TYPES, PROPERTY_TYPES_HELP, PROPERTY_TYPES_TITLE } from '@/lib/leads/property-types'   // (UAT round 2026-11-02, row 655)
-import { CHANNELS, IN_APP_ONLY } from '@/lib/notifications/model'
+import { CHANNELS, IN_APP_ONLY, SUGGESTED_WHATSAPP } from '@/lib/notifications/model'
 import { AREA_WORDS, EVENT_AREAS } from '@/lib/notifications/areas'   // (REG-4874) the events by area
 import { DOCS, TICKET_DOC } from '@/lib/settings/document-numbers'
 import { ACCOUNTING, MARKETING, opensPath } from '@/lib/settings/roles'
@@ -39,7 +39,7 @@ import { SETUP_GROUPS, SETUP_ITEMS } from '@/lib/studio-setup/model'   // (pendi
 import ov from '@/components/projects/project-overview.module.css'
 import menuCss from './menu-settings.module.css'   // (the menu, 2026-11-19 — REG-5460…)
 import { leadTabRows, projectTabRows } from '@/lib/menu/tabs'   // (the menu's tabs, REG-5470)
-import { DEFAULT_STATE, MENU_ROLE_ROWS, PLACES, ROLE_PLURAL, TICKED_ROLES, isLineKey, menuHome } from '@/lib/menu/model'
+import { MENU_ROLE_ROWS, PLACES, ROLE_PLURAL, TICKED_ROLES, currentMenu, isLineKey, menuHome } from '@/lib/menu/model'
 import setupCard from './studio-setup-card.module.css'
 import note from '@/components/company/read-only-note.module.css'   // (pending modules S14) the read-only line
 import costCard from './cost-visibility-card.module.css'   // (pending modules S41b-1)
@@ -203,7 +203,7 @@ export function SettingsGhost() {
 /** (the menu, 2026-11-19 — REG-5460…) Settings › Menu: Home page (a row per role, the Dashboard's switch), then the menu's table — OpenMaison's
     menu, its places in order with their lines — beside See it as. The page's own words and rows. */
 function MenuCards({ runs }: { runs: boolean }) {
-  const s = DEFAULT_STATE
+  const s = currentMenu()   // (the menu default, 2026-11-23) the studio's own menu, as the page draws it — OpenMaison's for a new studio, the demo's Leads-first
   return (
     <>
       <Setting title={MENU_CARDS.home.title} help={MENU_CARDS.home.help}>
@@ -218,7 +218,7 @@ function MenuCards({ runs }: { runs: boolean }) {
             </div>
           ))}
         </div>
-        <SwitchWords label={MENU_CARDS.dashboard.label} help="· The studio has a project, so the Dashboard is in." />
+        <SwitchWords label={MENU_CARDS.dashboard.label} help={`· ${dashboardSwitchLine(s.config.on.dashboard, s.facts.hasProject)}`} />
       </Setting>
       <Setting title={MENU_CARDS.menu.title} help={MENU_CARDS.menu.help}>
         <div className={menuCss.layout}>
@@ -505,12 +505,14 @@ function FinanceCards({ runs, keeper }: { runs: boolean; keeper: boolean }) {
 }
 
 /** Notifications: the events, each with who hears it and its three channels — every event the page lists, each channel labelled on a phone.
-    (REG-4874) by area, as the page opens: the card's Open all, the first area's head and its events, then every other area's head, folded. */
+    (REG-4874) by area, as the page opens: the card's Open all, the first area's head and its events, then every other area's head, folded.
+    (round 6 2026-11-22) What reaches email and WhatsApp under the head — its three cards in the page's own words. */
 function NotificationsCards({ runs }: { runs: boolean }) {
   const head = <div className={styles.settingHead}><Words className={styles.settingTitle}>{EVENTS_CARD.title}</Words><Words className={styles.settingHelp}>{`${EVENTS_CARD.help}${linkedText(EVENTS_PERSONAL)}`}</Words></div>
   return (
     <div className={styles.setting}>
       <div className={styles.settingHeadRow}>{head}<span className={styles.areaTools}><GhostTextButton icon label={AREA_WORDS.openAll} /></span></div>
+      <div className={styles.reasonGroup}><Words className={styles.reasonLabel}>{REACH_WORDS.title}</Words><Choices options={reachOptions(SUGGESTED_WHATSAPP)} /></div>
       <div className={`${styles.eventTable} ${styles.wording}`}>
         <div className={styles.eventHead}><Bone w={48} h={10} /><Bone w={32} h={10} /><span className={styles.eventCol}><Bone w={40} h={10} /></span><span className={styles.eventCol}><Bone w={36} h={10} /></span><span className={styles.eventCol}><Bone w={60} h={10} /></span><span /></div>
         {EVENT_AREAS.map((a, i) => (

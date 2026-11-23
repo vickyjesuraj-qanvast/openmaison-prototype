@@ -3,7 +3,7 @@ import { parseInputDate, parseInputDateTime, titleCaseName } from '@/lib/format'
 import { and, asc, desc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
 import { db } from '@/lib/db'
-import { importRows, imports, leadAssignees, leadReturns, leadTasks, leads, meetings, members, stageLogs, leadNotes, quoteComparisons, projects, quotes } from '@/lib/db/schema'
+import { importRows, imports, leadAssignees, leadReturns, leadTasks, leads, meetings, members, stageLogs, leadNotes, quoteComparisons, projects, quotes, taskAssignees } from '@/lib/db/schema'
 import { withYou } from '@/lib/db/session'   // (pending modules S43A) "you" = this request's member
 import type { ImportBatch, ImportRow, Lead, LeadTask, Member, StageLog } from '@/lib/db/schema'
 import type { Stage } from '@/lib/leads/enums'
@@ -12,8 +12,13 @@ import { mergeStageData, type WizardData } from '@/lib/leads/stage-data'
 import { onJourney, resumeOn } from '@/lib/leads/journey'   // (lead stages 2026-11-04)
 import { fetchLeadStages } from '@/lib/settings/queries'
 
+/** (round 6 2026-11-22 — the to-do consistency round's held #13) Who a to-do is for, as the house face draws them (`TodoFaces`): name and colour. */
+export type TaskFace = { id: string; name: string; color: string }
+/** A lead's open to-do on its row, with the members it is for — the listing's to-do popover draws them as faces. */
+export type LeadRowTask = LeadTask & { faces: TaskFace[] }
+
 export type LeadRow = Lead & {
-  tasks: LeadTask[]
+  tasks: LeadRowTask[]
   assignees: Member[]
   /** C4: next follow-up date for On Hold leads (from the move-stage payload). */
   onHoldFollowUp: string | null
@@ -85,6 +90,8 @@ export function revalidateEveryLead(): void {
  */
 type RowParts = {
   tasks: LeadTask[]
+  /** (round 6 2026-11-22) the open to-dos' members — one read for the whole page, joined in memory */
+  taskLinks?: { taskId: string; memberId: string }[]
   links: (typeof leadAssignees.$inferSelect)[]
   team: Member[]
   logs: StageLog[]
@@ -138,13 +145,38 @@ export async function fetchContactedLeadIds(ids: string[]): Promise<Set<string>>
   return out
 }
 
+/** (the calm lists 2026-11-21) The leads among `ids` whose LAST contact is a meeting held — by `lastContactOf`, the listing's own rule: a lead in
+    New the studio has met already, whose Overview brief is the one "Met already" card (lib/leads/briefs.ts) — the lead page's ghost seed
+    (lib/ghost-shapes.server.ts) reads it so a first visit's loader draws no Show more under that brief. */
+export async function fetchMetByLastContact(ids: string[]): Promise<Set<string>> {
+  if (!ids.length) return new Set()
+  await fetchLeadStages()   // (lead stages 2026-11-04) a studio step's log is folded by its id
+  const [contacts, logs, held] = await Promise.all([
+    db.select({ leadId: leadNotes.leadId, contactedAt: leadNotes.contactedAt, createdAt: leadNotes.createdAt, channel: leadNotes.channel, outcome: leadNotes.outcome }).from(leadNotes).where(and(inArray(leadNotes.leadId, ids), eq(leadNotes.kind, 'contact'))),
+    db.select().from(stageLogs).where(inArray(stageLogs.leadId, ids)).orderBy(asc(stageLogs.createdAt)),
+    heldMeetings(ids),
+  ])
+  const out = new Set<string>()
+  for (const id of ids) {
+    const own = logs.filter((g) => g.leadId === id)
+    if (lastContactOf(id, contacts, own, mergeStageData(own), held)?.outcome === HELD_OUTCOME) out.add(id)
+  }
+  return out
+}
+
 /**
  * THE row builder (REG-286). `fetchLeadRows` (listing) and `fetchLeadRow` (one lead) both come through here, so a
  * lead can never render differently in the table than on its own page — the second assembler this replaced would
  * have drifted the first time one of them learnt a new field.
  */
-function buildLeadRows(rows: Lead[], { tasks, links, team, logs, rets, contacts, xrays, projs, quoteRows = [], held = [] }: RowParts): LeadRow[] {
+function buildLeadRows(rows: Lead[], { tasks, taskLinks = [], links, team, logs, rets, contacts, xrays, projs, quoteRows = [], held = [] }: RowParts): LeadRow[] {
   const byMember = new Map(team.map((m) => [m.id, m]))
+  const facesOf = new Map<string, TaskFace[]>()   // (round 6) each open to-do's members, as the record lists them
+  for (const l of taskLinks) {
+    const m = byMember.get(l.memberId); if (!m) continue
+    const list = facesOf.get(l.taskId); const face = { id: m.id, name: m.name, color: m.color }
+    if (list) list.push(face); else facesOf.set(l.taskId, [face])
+  }
   const holdFollowUps = new Map<string, string>()
   const parkedWhy = new Map<string, { stage: string; reason: string | null; competitor: string | null }>()   // (leads on the move, A-28) the latest park's words
   const logsByLead = new Map<string, typeof logs>()
@@ -175,7 +207,7 @@ function buildLeadRows(rows: Lead[], { tasks, links, team, logs, rets, contacts,
     return {
       ...l,
       name: titleCaseName(l.name),   // (REG-329) every surface reads the name as "Farah Ahmad", whatever case it was saved in
-      tasks: tasks.filter((t) => t.leadId === l.id && !t.done),
+      tasks: tasks.filter((t) => t.leadId === l.id && !t.done).map((t) => ({ ...t, faces: facesOf.get(t.id) ?? [] })),
       assignees: links
         .filter((a) => a.leadId === l.id)
         .map((a) => byMember.get(a.memberId))
@@ -198,7 +230,7 @@ function buildLeadRows(rows: Lead[], { tasks, links, team, logs, rets, contacts,
 /** Full listing payload — 18 rows; joins resolved in memory. */
 export async function fetchLeadRows(): Promise<{ rows: LeadRow[]; team: Member[]; now: number }> {
   await fetchLeadStages()   // (lead stages 2026-11-04) the studio's journey, in place before the rows read it
-  const [allLeads, tasks, links, team, logs, rets, contacts, xrays, projs, quoteRows, held] = await Promise.all([
+  const [allLeads, tasks, links, team, logs, rets, contacts, xrays, projs, quoteRows, held, taskLinks] = await Promise.all([
     db.select().from(leads).where(and(isNull(leads.deletedAt), eq(leads.direct, false))).orderBy(desc(leads.createdAt)),   // (REG-911) a direct project's client is no lead in the pipeline
     db.select().from(leadTasks).orderBy(sql`${leadTasks.dueAt} is null, ${leadTasks.dueAt} asc`),
     db.select().from(leadAssignees),
@@ -210,8 +242,10 @@ export async function fetchLeadRows(): Promise<{ rows: LeadRow[]; team: Member[]
     db.select({ id: projects.id, number: projects.number, leadId: projects.leadId, type: projects.projectType }).from(projects).where(isNull(projects.deletedAt)),   // (fix-E, A-01)
     db.select({ leadId: quotes.leadId, number: quotes.number, status: quotes.status }).from(quotes).where(and(eq(quotes.kind, 'quote'), isNull(quotes.deletedAt), isNull(quotes.archivedAt))).orderBy(desc(quotes.createdAt)),   // (pending modules S05)
     heldMeetings(),   // (pending modules S27)
+    /* (round 6 2026-11-22 — the to-do consistency round's held #13) who each open to-do is for — one read for the page, the popover's faces */
+    db.select({ taskId: taskAssignees.taskId, memberId: taskAssignees.memberId }).from(taskAssignees).innerJoin(leadTasks, and(eq(leadTasks.id, taskAssignees.taskId), eq(leadTasks.done, false))),
   ])
-  return { rows: buildLeadRows(allLeads, { tasks, links, team, logs, rets, contacts, xrays, projs, quoteRows, held }), team, now: Date.now() }
+  return { rows: buildLeadRows(allLeads, { tasks, taskLinks, links, team, logs, rets, contacts, xrays, projs, quoteRows, held }), team, now: Date.now() }
 }
 
 /**
@@ -224,7 +258,7 @@ export async function fetchLeadRows(): Promise<{ rows: LeadRow[]; team: Member[]
  */
 export async function fetchLeadRow(id: string): Promise<{ row: LeadRow | null; team: Member[]; logs: StageLog[]; now: number }> {
   await fetchLeadStages()   // (lead stages 2026-11-04)
-  const [rows, tasks, links, team, logs, rets, contacts, xrays, projs, quoteRows, held] = await Promise.all([
+  const [rows, tasks, links, team, logs, rets, contacts, xrays, projs, quoteRows, held, taskLinks] = await Promise.all([
     db.select().from(leads).where(and(eq(leads.id, id), isNull(leads.deletedAt))).limit(1),   // a trashed lead has no detail page, exactly as the listing path excluded it
     db.select().from(leadTasks).where(eq(leadTasks.leadId, id)).orderBy(sql`${leadTasks.dueAt} is null, ${leadTasks.dueAt} asc`),
     db.select().from(leadAssignees).where(eq(leadAssignees.leadId, id)),
@@ -236,8 +270,9 @@ export async function fetchLeadRow(id: string): Promise<{ row: LeadRow | null; t
     db.select({ id: projects.id, number: projects.number, leadId: projects.leadId, type: projects.projectType }).from(projects).where(and(eq(projects.leadId, id), isNull(projects.deletedAt))),   // (fix-E, A-01)
     db.select({ leadId: quotes.leadId, number: quotes.number, status: quotes.status }).from(quotes).where(and(eq(quotes.leadId, id), eq(quotes.kind, 'quote'), isNull(quotes.deletedAt), isNull(quotes.archivedAt))).orderBy(desc(quotes.createdAt)),   // (pending modules S05)
     heldMeetings([id]),   // (pending modules S27)
+    db.select({ taskId: taskAssignees.taskId, memberId: taskAssignees.memberId }).from(taskAssignees).innerJoin(leadTasks, and(eq(leadTasks.id, taskAssignees.taskId), eq(leadTasks.leadId, id), eq(leadTasks.done, false))),   // (round 6 2026-11-22)
   ])
-  return { row: buildLeadRows(rows, { tasks, links, team, logs, rets, contacts, xrays, projs, quoteRows, held })[0] ?? null, team, logs, now: Date.now() }
+  return { row: buildLeadRows(rows, { tasks, taskLinks, links, team, logs, rets, contacts, xrays, projs, quoteRows, held })[0] ?? null, team, logs, now: Date.now() }
 }
 
 /** Deleted Leads folder (779:26316): soft-deleted leads, most recently archived first. (fix-E, E-01 · E-09) Each with the project that keeps

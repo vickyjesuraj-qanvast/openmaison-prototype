@@ -19,3 +19,8 @@
 .rowRole { composes: rowRole from '../../om/filters-modal.module.css'; }
 .dateRow { composes: dateRow from '../../om/filters-modal.module.css'; }
 .noMatch { composes: noMatch from '../filters-modal.module.css'; }   /* (Dane UAT 11.03) “No leads match …” — the listing's line */
+/* (To-dos round 2, D6) The To-dos place's tenth pane, "Lead or project" (the segment that left the bar): the 600 dialog (902:28963) holds nine
+   52 rows in its rail, so with ten the dialog stands one row taller — every pane in sight, none under the foot; a short screen still scrolls
+   the rail (the house rule below 1025, here at every width). */
+.panel:has(.rail > .tab:nth-child(10)) { height: calc(600px + 52px); }
+.rail { overflow-y: auto; overscroll-behavior: contain; }

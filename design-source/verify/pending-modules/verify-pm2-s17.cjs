@@ -91,7 +91,7 @@ const FIN = ['finance.toolbar', 'finance.phoneTools', 'plan.sectionHead', 'books
 const ROUTES = [
   /* the four S15 named, then every other Settings module */
   { key: 'settings-notifications', path: '/settings?section=notifications', blocks: SETTINGS, named: true },
-  { key: 'co-members', path: '/company/members', blocks: ['members-view.card', 'members-view.row', 'members-view.metaRow'], named: true },   // (the calm UI build 2026-10-27, a deliberate change) one row a member, a meta line only off the usual (5-01)
+  { key: 'co-members', path: '/company/members', blocks: ['members-view.bar', 'members-view.mCard', 'members-view.listFoot'], named: true },   // (Members calm 2026-11-22, a deliberate change) the list's bar, the phone's cards, the foot (the desk's rows are the house table's ghost)
   { key: 'co-profile', path: '/company/profile', blocks: ['profile-view.card', 'profile-view.cardHead', 'profile-view.regRow', 'profile-view.subGroup', 'profile-view.entity'], named: true },
   { key: 'settings-leads', path: '/settings?section=leads', blocks: [...SETTINGS, 'lead-stages-card.movement'], named: true },
   { key: 'settings-studio', path: '/settings?section=studio', blocks: SETTINGS },
@@ -233,7 +233,7 @@ const ROUTES = [
       const c = await desk(); const p = await c.newPage(); watch(p, '3d')
       await go(p, '/planner', 1800)
       ok(/3D Space Planner/.test(await p.title()), 'the planner’s title says "3D Space Planner"', await p.title())
-      await p.locator('nav[aria-label="Workspace"] button[aria-label^="Tools"]').first().click(); await settle(p, 600)
+      await p.locator('nav[aria-label="Workspace"] button[aria-label^="Apps"]').first().click(); await settle(p, 600)   // (the menu default 2026-11-23, a deliberate change) REG-6112: the panel is called Apps
       ok(await p.getByRole('menuitem', { name: '3D Space Planner', exact: true }).count() === 1, 'Tools › 3D Space Planner')
       await p.keyboard.press('Escape'); await c.close()
     }

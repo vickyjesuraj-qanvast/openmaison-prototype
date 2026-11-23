@@ -20,6 +20,9 @@
 .captionAmount { composes: bucketMeta from '../editor/items/item-cards.module.css'; }
 .captionAmount.captionAmount { font-variant-numeric: tabular-nums; }   /* (responsive audit 2026-10-23, W6 — load order) doubled: the composed `font` shorthand resets the digits at the same weight, and which held changed from page to page */
 .captionHint { composes: bucketMeta from '../editor/items/item-cards.module.css'; }
+/* (Urban Home's sheet 2026-11-21 — UHD-154) a section with a picture: the picture at the head, then its name, its amount at the end */
+.caption[data-picture] { align-items: center; justify-content: flex-start; }
+.caption[data-picture] > .captionName { flex: 1 1 auto; min-width: 0; }
 .total { composes: total from './confirm-page.module.css'; }
 /* (S44T — UAT row 332) The payment schedule at the cards' end: one grid for every milestone, so the shares and the amounts stand in columns. */
 .schedule { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; background: var(--om-color-surface-default); border: var(--om-border-1) solid var(--om-color-surface-variant); border-radius: var(--om-radius-2); padding: var(--om-spacing-1) var(--om-spacing-3); }

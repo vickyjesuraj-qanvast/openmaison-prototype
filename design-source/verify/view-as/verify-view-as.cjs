@@ -18,7 +18,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ok  ', m) } else { fail++
   const rows = async () => { await page.locator('[role="row"]').nth(1).waitFor({ timeout: 15000 }); return (await page.locator('[role="row"]').count()) - 1 }
 
   console.log('Dane (Owner)')
-  await page.goto(`${BASE}/leads`, { waitUntil: 'networkidle' })
+  await page.goto(`${BASE}/leads?scope=all`, { waitUntil: 'networkidle' })   // (the calm round 5 landing 2026-11-21, a deliberate change) Open leads is the default — every live lead is All leads
   const daneRows = await rows()
   // REG-911 (Projects round 1): a direct project's client is no lead in the pipeline — the listing leaves `direct` rows out
   ok(daneRows === Number(q(`SELECT count(*) FROM leads WHERE deleted_at IS NULL AND direct = 0`)), `Dane sees ${daneRows} leads (every live lead)`)
@@ -48,7 +48,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ok  ', m) } else { fail++
   await page.waitForTimeout(1500)
   ok((await block.innerText()).includes('Viewing as Sarah'), 'second line reads Viewing as Sarah')
   await page.screenshot({ path: `${OUT}/va-03-sarah-leads.png` })
-  await page.goto(`${BASE}/leads`, { waitUntil: 'networkidle' })
+  await page.goto(`${BASE}/leads?scope=all`, { waitUntil: 'networkidle' })   // (the calm round 5 landing 2026-11-21, a deliberate change) Open leads is the default — every live lead is All leads
   const sarahRows = await rows()
   const expected = Number(q(`SELECT count(DISTINCT l.id) FROM leads l JOIN lead_assignees a ON a.lead_id = l.id WHERE l.deleted_at IS NULL AND l.direct = 0 AND a.member_id = 'sarah'`))   // REG-911
   ok(sarahRows === expected, `Sarah sees ${sarahRows} leads (her own: ${expected})`)
@@ -88,7 +88,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ok  ', m) } else { fail++
   await page.getByRole('menu', { name: 'View as' }).getByRole('menuitemradio').filter({ hasText: 'Dane' }).click()
   await page.getByText('Viewing as Dane · Owner').waitFor({ timeout: 10000 })
   ok(q(`SELECT id FROM members WHERE is_you = 1`) === 'dane', 'the flag is back on Dane')
-  await page.goto(`${BASE}/leads`, { waitUntil: 'networkidle' })
+  await page.goto(`${BASE}/leads?scope=all`, { waitUntil: 'networkidle' })   // (the calm round 5 landing 2026-11-21, a deliberate change) Open leads is the default — every live lead is All leads
   ok((await rows()) === daneRows, 'Dane sees every lead again')
 
   console.log('Phone 390')

@@ -585,12 +585,12 @@ const RANDOM = '00000000-0000-4000-8000-00000000c8k1'
 
     /* ─────────────── H · rwd-c1 ─────────────── */
     await step('H · the hold line: a touch tablet drops the weekday, the desk keeps it', async () => {
-      await go(desk, '/leads?view=list', 1500)
+      await go(desk, '/leads?view=list&scope=all', 1500)   // (the calm round 5 landing 2026-11-21, a deliberate change) an On Hold lead is under All leads (Open leads is the default)
       const deskLines = (await desk.getByTestId('hold-line').allInnerTexts()).map((t) => t.replace(/^On hold\s*/, '').trim())
       ok(deskLines.length > 0 && deskLines.every((t) => /^Till (Sun|Mon|Tue|Wed|Thu|Fri|Sat), \d{1,2} [A-Z][a-z]{2} ’\d\d$/.test(t)), 'the desk: "Till Sun, 22 Nov ’26"', deskLines.join(' · '))
       const T = await browser.newContext({ viewport: { width: 1024, height: 768 }, isMobile: true, hasTouch: true })
       const t = await T.newPage()
-      await go(t, '/leads?view=list', 1500)
+      await go(t, '/leads?view=list&scope=all', 1500)   // (the calm round 5 landing 2026-11-21, a deliberate change) an On Hold lead is under All leads (Open leads is the default)
       const tabLines = (await t.getByTestId('hold-line').allInnerTexts()).map((x) => x.replace(/^On hold\s*/, '').trim())
       ok(tabLines.length > 0 && tabLines.every((x) => /^Till \d{1,2} [A-Z][a-z]{2} ’\d\d$/.test(x)), 'a touch tablet: "Till 22 Nov ’26"', tabLines.join(' · '))
       const cut = await t.getByTestId('hold-line').evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1).length)
@@ -599,7 +599,7 @@ const RANDOM = '00000000-0000-4000-8000-00000000c8k1'
       await T.close()
       const U = await browser.newContext({ viewport: { width: 768, height: 1024 }, isMobile: true, hasTouch: true })
       const u = await U.newPage()
-      await go(u, '/leads?view=list', 1500)
+      await go(u, '/leads?view=list&scope=all', 1500)   // (the calm round 5 landing 2026-11-21, a deliberate change) an On Hold lead is under All leads (Open leads is the default)
       const upLines = (await u.getByTestId('hold-line').allInnerTexts()).map((x) => x.replace(/^On hold\s*/, '').trim())
       ok(upLines.length > 0 && upLines.every((x) => /^Till \d{1,2} [A-Z][a-z]{2} ’\d\d$/.test(x)), '768 upright touch: the short date too', upLines.join(' · '))
       ok(!(await sideways(u)), '768: nothing scrolls sideways')

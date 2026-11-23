@@ -9,7 +9,7 @@ import type { ClientView } from '@/lib/templates/client-view'
 import { leadClosed } from '@/lib/visualizer/queries'
 import { fetchQuoteApproval } from '@/lib/settings/queries'
 import { isViewToken, offersViewLink, viewShows } from './view-link'
-import { clientSafe, withoutContent } from './client-quote'
+import { clientPicturesOf, clientSafe, withoutContent } from './client-quote'
 import { confirmClosure } from './confirm-close'   // (UAT round 2026-11-01, wave A — his answer 3)
 import type { LinkClosure } from './confirm'
 
@@ -108,7 +108,7 @@ export async function fetchQuoteView(token: string): Promise<QuoteViewData | nul
     studio: preview.data.studio.name || brand.details.name,
     design,
     brand: preview.brand,
-    data: ready ? clientSafe(preview.data, preview.view, design) : withoutContent(clientSafe(withoutContent(preview.data), preview.view, design)),   // not ready: none of its content reaches the browser · (S44F — NB-03) no sum of it either
+    data: ready ? clientSafe(preview.data, preview.view, design, await clientPicturesOf(preview.quote.leadId, preview.data)) : withoutContent(clientSafe(withoutContent(preview.data), preview.view, design)),   // (the bug-hunt 2026-11-21, R3-5) its pictures at addresses the client opens   // not ready: none of its content reaches the browser · (S44F — NB-03) no sum of it either
     view: preview.view,
     designer: { name: m?.name ?? brand.details.name, phone: (m?.phone ?? '').trim() || brand.details.phone, member: !!m },
     stamp: stamp.stamp,

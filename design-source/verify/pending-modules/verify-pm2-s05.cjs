@@ -129,7 +129,7 @@ const today = (() => { const d = new Date(); return `${d.getDate()}/${d.getMonth
     if (want(1)) {
       console.log('1 · Manage Stages: Settings › Lead management › Lead stages')
       await go(p, '/leads')
-      await p.getByRole('button', { name: /^All leads/ }).first().click(); await settle(p, 400)   // (the calm UI build 2026-10-27, a deliberate change) — sentence case
+      await p.getByRole('button', { name: /^(Open|All) leads/ }).first().click(); await settle(p, 400)   // (the calm UI build 2026-10-27, a deliberate change) — sentence case · (the calm Leads follow-ups 2026-11-21, a deliberate change) the listing opens on Open leads
       await p.getByRole('menuitem', { name: /Manage stages/ }).click()
       await p.waitForURL(/\/settings\?section=leads/, { timeout: 15000 }).catch(() => {}); await settle(p, 1500)
       const u = new URL(p.url())

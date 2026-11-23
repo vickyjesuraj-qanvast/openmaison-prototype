@@ -21,6 +21,12 @@
 @media (min-width: 768px) and (max-width: 1024px) {
   .host { bottom: max(calc(24px + var(--bottom-dock, 0px) + env(safe-area-inset-bottom, 0px)), calc(var(--sheet-foot, 0px) + 16px)); }
 }
+/* (the bug-hunt 2026-11-21 — FX3's question 1) A desk: a page may start the bar further right — the Dashboard, while it is arranged, writes where its
+   cards start (`--snackbar-left`, components/dashboard/dashboard-view.tsx), so the left column's grips in the page's margin are never under it.
+   Nothing else writes it; without it the bar keeps the rail + 32. */
+@media (min-width: 1025px) {
+  .host { left: max(calc(var(--rail-w, 52px) + 32px + env(safe-area-inset-left, 0px)), var(--snackbar-left, 0px)); }
+}
 .bar {
   pointer-events: auto;
   display: inline-flex;

@@ -327,14 +327,14 @@ const DESK_1025 = { viewport: { width: 1025, height: 900 } }
       const c = await ctxOf(DESK); const p = await c.newPage(); watch(p, 'p10-1440')
       await go(p, ryanHere(''))
       deskRows = await needRows(p)
-      ok(deskRows.some((r) => r.verbs.length >= 2), `1440: rows keep both verbs on the row (${deskRows.filter((r) => r.verbs.length >= 2).map((r) => r.verbs.join('+')).join(' · ')})`)
+      ok(deskRows.length > 0 && deskRows.every((r) => r.verbs.length === 1) && deskRows.some((r) => r.more), `1440: every row keeps one verb, a second step in its ⋮ (the calm project 2026-11-21, a deliberate change) (${deskRows.map((r) => r.verbs.join('+') + (r.more ? '+⋮' : '')).join(' · ')})`)
       await c.close()
       const t = await ctxOf(TABLET_SIDE); const q = await t.newPage(); watch(q, 'p10-1024')
       await go(q, ryanHere(''))
-      ok((await needRows(q)).some((r) => r.verbs.length >= 2), '1024 touch: a tablet held sideways keeps them too')
+      ok((await needRows(q)).every((r) => r.verbs.length === 1), '1024 touch: a tablet held sideways keeps one verb a row too (the calm project 2026-11-21, a deliberate change)')
       await t.close()
     }
-    const twoKeys = new Set(deskRows.filter((r) => r.verbs.length >= 2).map((r) => r.id))
+    const twoKeys = new Set(deskRows.filter((r) => r.more).map((r) => r.id))   // (the calm project 2026-11-21, a deliberate change) the rows whose second step waits in the ⋮ at a desk too
     for (const [tag, o] of [['390', PHONE], ['768 touch', UPRIGHT]]) {
       const c = await ctxOf(o); const p = await c.newPage(); watch(p, `p10-${tag}`)
       await go(p, ryanHere(''))

@@ -211,8 +211,8 @@ async function measure(b, opts, url, blocks, max = 30, screens = 1) {
       await shot(p, '02-studio-1440')
 
       /* the rail's Tools: Meeting Copilot is live */
-      await p.locator('nav[aria-label="Workspace"] button[aria-label="Tools"], nav[aria-label="Workspace"] button[aria-label^="Tools ("]').first().click(); await settle(p, 500)
-      const tools = p.locator('[role="menu"][aria-label="Tools"]')
+      await p.locator('nav[aria-label="Workspace"] button[aria-label="Apps"], nav[aria-label="Workspace"] button[aria-label^="Apps ("]').first().click(); await settle(p, 500)   // (the menu default 2026-11-23, a deliberate change) REG-6112: the panel is called Apps
+      const tools = p.locator('[role="menu"][aria-label="Apps"]')   // (the menu default 2026-11-23, a deliberate change) REG-6112: the panel is called Apps
       ok(await tools.locator('[aria-label="Meeting Copilot, coming soon"]').count() === 0 && await tools.getByText('Meeting Copilot').count() >= 1, 'Tools › Meeting Copilot is live (no longer Soon)')
       await tools.getByText('Meeting Copilot').first().click(); await settle(p, 1500)
       ok(/\/meetings(\?|$)/.test(p.url()), '…and opens the meetings', p.url().replace(BASE, ''))

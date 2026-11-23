@@ -32,7 +32,10 @@ export type Section = { id: string; label: string; note: string | null; noteHtml
   /** (S44I — M17) the section's word, printed in its band's amount place — sub-totals on or off */ word?: string | null
   /** (UAT round 2026-11-01 — rows 519 · 546) Printed by room, the lines in no room: their trade as a plain heading (the room and sub-section
       names' style, no band) in their place — never an "Unassigned" band with the trade repeated under it. */
-  plain?: boolean }
+  plain?: boolean
+  /** (Urban Home's sheet 2026-11-21 — UHD-154) The section's picture (its row's `thumb`, set from its ⋮): the quote's own section's, or — printed by
+      trade, room or print group — the section the band is named after (the note's rule, `groupOf`). Absent = none. */
+  picture?: string }
 
 /**
  * (S44F — NB-03) The sums a client page prints, worked out on the server from the full lines: each section's sum (by `<block id>:<section id>`)
@@ -98,7 +101,7 @@ export function sections(b: ItemsBlock, items: DocItem[], view: ClientView, trad
     const total = sums ? sums.rolled[g.id] ?? 0 : sumOf(under)
     const cost = sums ? 0 : under.reduce((s, l) => s + lineCostMinor(l), 0)
     /* (S44I — M17) a section printed as one line that prints a word: its one line prints the word */
-    return { ...g, kind: 'item', qty: 1, unit: null, costMinor: cost, markupMinor: total - cost, discountPct: 0, gstPct: 9, visibility: 'visible', optional: false, printAs: printsWord(g) ? g.printAs : null, printAsText: printsWord(g) ? g.printAsText : null, noNumber: false, noPrice: false }
+    return { ...g, kind: 'item', qty: 1, unit: null, costMinor: cost, markupMinor: total - cost, discountPct: 0, gstPct: 9, visibility: 'visible', optional: false, printAs: printsWord(g) ? g.printAs : null, printAsText: printsWord(g) ? g.printAsText : null, noNumber: false, noPrice: false, thumb: null }   // (Urban Home's sheet 2026-11-21 — UHD-154) a section's picture never prints as its one line's photo
   }
   const lines: Line[] = [...rawLines.filter((l) => !underRolled(l.id)), ...rolled.filter((g) => !underRolled(g.id)).map(rollup)]
   /* (item 4) an optional sub-line stays under its line — "(optional, not in the total)" — never in the Optional works section; an optional line's
@@ -113,6 +116,8 @@ export function sections(b: ItemsBlock, items: DocItem[], view: ClientView, trad
   const gridAt = new Map(flattenItems(items).map((x, k) => [x.id, k]))
   const byGrid = (a: DocItem, c: DocItem) => (gridAt.get(a.id) ?? 0) - (gridAt.get(c.id) ?? 0)
   const groupOf = (label: string) => groups.find((g) => g.name.trim().toLowerCase() === label.trim().toLowerCase())
+  /* (UHD-154) a picture is a top section's (a sub-section carries none — its ⋮ offers none, the server keeps none) */
+  const topGroupOf = (label: string) => groups.find((g) => !g.parentId && g.name.trim().toLowerCase() === label.trim().toLowerCase())
   /* (REG-617, parity Q-08) A section with no note of its own prints its trade's note from Settings › Quotes › Trades. */
   /* (pending calls 2026-11-03 — card c30) a formatted trade note prints with its bold, lists and kit colours (`noteHtml`, cleaned at print as every
      rich text is); its plain words stand in `note`; a plain note prints as it always did */
@@ -143,7 +148,7 @@ export function sections(b: ItemsBlock, items: DocItem[], view: ClientView, trad
         flushRun()
         const hasSubs = areas.some((a) => a.sub)
         const all = areas.flatMap((a) => a.lines)
-        out.push({ id: t.id, label: t.name, note: b.groupNotes ? (ownNote(t) ? t.description : tradeNote(t.name)) : null, noteHtml: b.groupNotes ? (ownNote(t) ? t.descriptionHtml : tradeHtml(t.name)) : null, areas: hasSubs ? areas : [], lines: hasSubs ? all : own, totalMinor: 0, subLabel: printsWord(t) ? null : t.printAsText, highlight: t.highlight, word: printsWord(t) ? printAsWord(t) : null })
+        out.push({ id: t.id, label: t.name, note: b.groupNotes ? (ownNote(t) ? t.description : tradeNote(t.name)) : null, noteHtml: b.groupNotes ? (ownNote(t) ? t.descriptionHtml : tradeHtml(t.name)) : null, areas: hasSubs ? areas : [], lines: hasSubs ? all : own, totalMinor: 0, subLabel: printsWord(t) ? null : t.printAsText, highlight: t.highlight, word: printsWord(t) ? printAsWord(t) : null, ...(t.thumb ? { picture: t.thumb } : {}) })   // (UHD-154) its picture
       }
       else { const l = pool.find((x) => x.id === t.id); if (l) loose.push(...withSubs([l], pool)) }   // (item 4)
     }
@@ -169,7 +174,7 @@ export function sections(b: ItemsBlock, items: DocItem[], view: ClientView, trad
     const order: string[] = []
     for (const l of ordered) { const k = keyOf(l); if (!l.ghost && !order.includes(k)) order.push(k) }   // (wave A) a hidden line never opens a heading of its own
     // A label bucket that matches one of the quote's sections by name carries that section's note, sub-total label and highlight (REG-555 · REG-556).
-    main = order.map((key, i) => { const label = key.slice(2); return { id: `sec-${i}`, label, note: noteOf(label), noteHtml: b.groupNotes ? (ownNote(groupOf(label)) ? groupOf(label)?.descriptionHtml ?? null : tradeHtml(label)) : null, areas: [], lines: ordered.filter((l) => keyOf(l) === key), totalMinor: 0, subLabel: groupOf(label)?.printAsText ?? null, highlight: groupOf(label)?.highlight ?? null, ...(key.startsWith('t:') ? { plain: true } : {}) } })
+    main = order.map((key, i) => { const label = key.slice(2); return { id: `sec-${i}`, label, note: noteOf(label), noteHtml: b.groupNotes ? (ownNote(groupOf(label)) ? groupOf(label)?.descriptionHtml ?? null : tradeHtml(label)) : null, areas: [], lines: ordered.filter((l) => keyOf(l) === key), totalMinor: 0, subLabel: groupOf(label)?.printAsText ?? null, highlight: groupOf(label)?.highlight ?? null, ...(key.startsWith('t:') ? { plain: true } : {}), ...(topGroupOf(label)?.thumb ? { picture: topGroupOf(label)!.thumb! } : {}) } })   // (UHD-154) the picture of the section it is named after
   }
   /* (S44T — call C1) The sections priced after the contract, in the grid's order — always the quote's own sections. */
   const after = afterIds.size ? ownSections(items.filter((i) => !i.parentId && afterIds.has(i.id)).sort(byPos), pricedLater, 'later') : []
@@ -292,6 +297,45 @@ export function sectionNotePlaces(design: TemplateDesign, data: DocData, view: C
     if (up.some((x) => x.printOneLine)) out[g.id] = 'one-line'
     else if (up.some((x) => x.status === 'Declined')) out[g.id] = 'declined'
     else if (ownSections) out[g.id] = holdsLines(g) ? 'no-lines' : 'prints'   // the quote's own sections print — one with lines and no place prints none of them (hidden, optional, declined)
+    else out[g.id] = blocks[0]!.groupBy as 'category' | 'room' | 'section'
+  }
+  return out
+}
+
+/** (Urban Home's sheet 2026-11-21 — UHD-154) Where a section's picture stands on the paper — the note's places, read for pictures: it prints beside the
+    section's lines (`prints`), the template prints no section pictures (`template`), or why else it stays off (one line · declined · none of its
+    lines prints in it · the template files the lines by trade / room / print group and no band is named after the section). */
+export type PicturePlace = NotePlace
+
+/**
+ * (UHD-154) Where each top section's picture stands, worked out by the print's own `sections()` — so the Items table's mark and the picture's
+ * snackbar never say it prints when it doesn't. A picture has a place where its section prints as a section of the quote, or where a trade /
+ * room / print-group band is named after it (`groupOf`, as a note). An empty section in a template that prints the quote's own sections counts as
+ * printing: it prints its picture once it holds a line. Sub-sections carry no picture and are left out.
+ */
+export function sectionPicturePlaces(design: TemplateDesign, data: DocData, view: ClientView): Record<string, PicturePlace> {
+  const tops = data.items.filter((i) => i.kind === 'group' && !i.parentId)
+  const out: Record<string, PicturePlace> = {}
+  if (!tops.length) return out
+  const blocks = printedItemsBlocks(design).filter((b) => b.sectionPictures !== 'off')
+  if (!blocks.length) { for (const g of tops) out[g.id] = 'template'; return out }
+  const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
+  const slots = new Set<string>()
+  for (const b of blocks) {
+    const { main, after } = sections(b, data.items, view, data.studio.tradeNotes ?? {}, inPlaceOf(b, view), null, data.quote.version)
+    for (const s of [...main, ...after]) {
+      if (tops.some((g) => g.id === s.id)) slots.add(s.id)
+      else if (s.label) { const g = tops.find((x) => same(x.name, s.label)); if (g) slots.add(g.id) }
+    }
+  }
+  const byId = new Map(data.items.map((i) => [i.id, i]))
+  const holdsLines = (g: DocItem) => data.items.some((i) => { if (i.kind !== 'item') return false; let cur: DocItem | undefined = i; const seen = new Set<string>(); while (cur && !seen.has(cur.id)) { if (cur.id === g.id) return true; seen.add(cur.id); cur = cur.parentId ? byId.get(cur.parentId) : undefined } return false })
+  const ownSections = blocks.some((b) => b.groupBy === 'none')
+  for (const g of tops) {
+    if (slots.has(g.id)) out[g.id] = 'prints'
+    else if (g.printOneLine) out[g.id] = 'one-line'
+    else if (g.status === 'Declined') out[g.id] = 'declined'
+    else if (ownSections) out[g.id] = holdsLines(g) ? 'no-lines' : 'prints'
     else out[g.id] = blocks[0]!.groupBy as 'category' | 'room' | 'section'
   }
   return out

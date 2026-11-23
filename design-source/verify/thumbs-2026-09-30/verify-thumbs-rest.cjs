@@ -84,7 +84,7 @@ let pass = 0, fail = 0; const ok = (c, n) => { if (c) { pass++; console.log('  �
   }
   { const cs = await cardsOf('/company/templates/quotes'); ok(cs.length > 0 && cs.every((t) => /· A4\b|· Letter\b|· A3\b/.test(t)), `Quote templates: each card's foot names its paper ("· A4") (${cs.length} cards)`) }
   /* R-231 · R-232: the library editors' headers carry their tags again */
-  for (const [url, re, name] of [['/templates/payments/default', /\d+ payments?[\s\S]*\d+(\/\d+)+/, 'the payment schedule: the count and the split'], ['/templates/tasks/53a859ef-9545-4228-8cc3-11f2183ddff9', /\d+ steps?[\s\S]*(Not used yet|Added to \d+ leads?)/i, 'the task template: its steps and its usage'],
+  for (const [url, re, name] of [['/templates/payments/default', /\d+ payments?[\s\S]*\d+(\/\d+)+/, 'the payment schedule: the count and the split'], ['/templates/tasks/53a859ef-9545-4228-8cc3-11f2183ddff9', /\d+ to-dos?[\s\S]*(Not used yet|Added to \d+ leads?)/i, 'the task template: its to-dos ((the to-do consistency round 2026-11-20, a deliberate change)) and its usage'],
     ['/templates/terms/e7340d91-f043-4b96-aafd-6444a4a37183', /(Not a default yet|Default on \d+ quote templates?)/i, 'the T&Cs template: its usage after its kind'], ['/templates/schedules/14597654-9d59-4134-adc7-126e814b5794', /\d+ milestones?/i, 'the project schedule: its milestones'],
     ['/templates/contracts/9d229e29-f161-4066-adae-57c6b90c25f5', /Template[\s\S]*(Not used yet|Used by \d+ contracts?)/i, 'the contract template: "Template" and its usage']]) {
     await p.goto(BASE + url, { waitUntil: 'networkidle' }); await p.waitForTimeout(1500)

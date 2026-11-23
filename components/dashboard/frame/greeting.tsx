@@ -24,13 +24,16 @@ import styles from '../dashboard.module.css'
  * Optional props beyond the contract's `{ data }`: `hidden` (the frame's own list, live with Undo), `onScope`, `onCards` — the frame passes
  * them; without them the switch and the menu are not drawn.
  */
-export function Greeting({ data, hidden, onScope, onCards, busy }: {
+export function Greeting({ data, hidden, onScope, onCards, busy, arranging = false, onArrange }: {
   data: DashboardData
   hidden?: DashCardKey[]
   onScope?: (scope: DashScope) => void
   /** The cards to hide, as the menu leaves them (the frame writes them with Undo). */
   onCards?: (hidden: DashCardKey[]) => void
   busy?: boolean
+  /** (the calm Dashboard 2026-11-21) The page is in Arrange cards — and the ⋮'s row that starts it (or, pressed again, ends it). */
+  arranging?: boolean
+  onArrange?: () => void
 }) {
   const [menu, setMenu] = useState(false)
   const anchor = useRef<HTMLSpanElement>(null)
@@ -73,6 +76,18 @@ export function Greeting({ data, hidden, onScope, onCards, busy }: {
       {hasMenu ? (
         <PortalMenu open={menu} anchor={anchor} onClose={() => setMenu(false)} align="right" width={MENU_WIDTH.wide} role="menu" sheetTitle="Cards on your page">
           {/* (the restore 2026-10-31, R-03) the phone's "Show" group (Whole studio · Just me) left the ⋮ — the switch is on the page again */}
+          {/* (the calm Dashboard 2026-11-21 — Arrange cards, Urban Home's U-47) the page's own order first: a mode with a bar (Reset · Done) and a
+              grip on every card (components/dashboard/frame/arrange.tsx); pressed while it lasts, it ends it */}
+          {onArrange ? (
+            <>
+              <span data-testid="page-arrange" className={styles.menuRow}>
+                <DropdownItem selected={arranging} onSelect={() => { setMenu(false); onArrange() }}>
+                  <span className={styles.menuCheck}><Icon name="drag_indicator" size={20} />Arrange cards</span>
+                </DropdownItem>
+              </span>
+              <DropdownDivider />
+            </>
+          ) : null}
           <DropdownLabel>Cards on your page</DropdownLabel>
           {own.map((k) => {
             const shown = !off.includes(k)

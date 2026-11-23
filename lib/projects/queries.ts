@@ -1,4 +1,5 @@
 import { opensProjectView } from '@/lib/settings/roles'   // (the menu's tabs, REG-5470)
+import { doorOf } from '@/lib/menu/todo-door'   // (the to-do doors, REG-6105)
 import 'server-only'   // libSQL never reaches the browser: every client import of this module is `import type`
 import { fetchHomeAreas } from '@/lib/areas/queries'   // (UAT round 2026-11-01, wave B — item 2)
 import type { HomeAreas } from '@/lib/areas/model'
@@ -18,7 +19,8 @@ import { isOverdue, titleCaseName } from '@/lib/format'
 import { parseSplitRows } from '@/lib/quotes/payments'
 import { fetchLeadActivity, type ActivityEvent } from '@/lib/leads/activity'
 import { attentionItems, attentionReasons, moneyAttention, type AttentionFacts } from './attention'
-import { scheduleFactsFor, milestonesOf, voDaysOf } from './schedule'
+import { scheduleFactsFor, milestonesOf, voDaysOf, firstName } from './schedule'
+import { timelineMilestoneOf } from './timeline-model'   // (round 6 2026-11-22 — U-37) the Timeline view's milestones
 import { dayOf, isLate, nextOpen, type ScheduleFacts } from './schedule-model'
 import { isChoiceOverdue } from './choices-model'   // (fix-A, A-10)
 import { CONTRACT_FOLDERS } from '@/lib/leads/file-model'   // (gaps build E, item 4)
@@ -124,7 +126,8 @@ async function fetchProjectRowsUncached(): Promise<ProjectsListData> {
   const updateFacts = await fetchUpdateFacts(seen.map((r) => r.p.id))   // (REG-956) Last update · Needs my review · No update for n days
   const reviews = mayReviewUpdate(viewer.role, { id: viewer.id, reviewers: await fetchUpdateReviewers() })   // (gaps build D, item 10) named reviewers too
   const quoteAmount = new Map(qs.map((q) => [q.id, contractBaseOf(q)]))   // (pending modules S03) the total as signed
-  const sched = await scheduleFactsFor(seen.map((r) => ({ projectId: r.p.id, clientName: r.l.name })), now)   // (Projects round 2)
+  const milestonesRead = await milestonesOf(seen.map((r) => r.p.id))   // (round 6 2026-11-22) read once: the facts below and the Timeline view
+  const sched = await scheduleFactsFor(seen.map((r) => ({ projectId: r.p.id, clientName: r.l.name })), now, milestonesRead)   // (Projects round 2)
   const choiceF = await choiceFactsFor(seen.map((r) => r.p.id), now)   // (Projects round 8) Choice overdue · a choice waiting on the client
   /* (Projects round 5) the approved variation orders join the contract value (F-02); one with the client waits on them; an invoice waiting
      for approval is an Owner's or an Admin's to review */
@@ -189,6 +192,8 @@ async function fetchProjectRowsUncached(): Promise<ProjectsListData> {
     splits: splits.map((s) => ({ id: s.id, name: s.name, rows: parseSplitRows(s.rowsJson).map((r) => ({ name: r.name, pct: r.pct })) })),
     ...(await memberLoadOf()),   // (gaps build, package A — 9) New project's team picker
     ...(await (await import('./workload-queries')).workloadFor(viewer)),   // (gaps build I, I-Q1) the Workload view
+    /* (round 6 2026-11-22 — U-37) the Timeline view: every project's milestones, with who each one waits on in the Schedule row's words */
+    timeline: Object.fromEntries(seen.map(({ p, l }) => [p.id, (milestonesRead.get(p.id) ?? []).map((m) => timelineMilestoneOf(m, waitingWho(m, firstName(l.name), team)))])),
   }
 }
 
@@ -658,7 +663,8 @@ async function fetchProjectDetailUncached(projectId: string): Promise<ProjectDet
   const events: ComingUpItem[] = [
     ...live.filter((m) => m.status === 'not_started' && m.start >= today).map((m) => ({ key: `start:${m.id}`, day: m.start, title: `${m.title} starts`, icon: 'event', href: projectHref(p.id, `schedule?open=${encodeURIComponent(m.id)}`) })),
     ...live.filter((m) => (m.status === 'in_progress' || m.status === 'blocked') && m.end >= today).map((m) => ({ key: `end:${m.id}`, day: m.end, title: `${m.title} ends`, icon: 'flag', href: projectHref(p.id, `schedule?open=${encodeURIComponent(m.id)}`) })),
-    ...leadRow.tasks.filter((t) => !t.done && t.externalName && t.dueAt && dayOf(t.dueAt) >= today).map((t) => ({ key: `task:${t.id}`, day: dayOf(t.dueAt!), title: `${t.externalName} — ${t.title}`, icon: 'person', href: projectHref(p.id, `tasks?open=${encodeURIComponent(t.id)}`) })),
+    /* (the to-do doors, 2026-11-23 — REG-6105) a to-do opens where the viewer reaches it: the project's To-dos tab, else the To-dos place */
+    ...leadRow.tasks.filter((t) => !t.done && t.externalName && t.dueAt && dayOf(t.dueAt) >= today).map((t) => { const h = projectHref(p.id, `tasks?open=${encodeURIComponent(t.id)}`); return { key: `task:${t.id}`, day: dayOf(t.dueAt!), title: `${t.externalName} — ${t.title}`, icon: 'person', href: doorOf(viewer.role, h) ?? h } }),
     ...meetingList.filter((x) => x.status === 'planned' && dayOf(x.startsAt) >= today).map((x) => ({ key: `meeting:${x.id}`, day: dayOf(x.startsAt), title: `${meetingAim(x.aim) === 'Other' ? 'Meeting' : meetingAim(x.aim)} with ${firstOfName(l.name)}`, caption: x.whereKind, icon: 'event', href: `/meetings/${x.id}` })),   // (pending modules S23)
   ].sort((a, b) => (a.day ?? 0) - (b.day ?? 0))
   const soon = events.filter((e) => (e.day ?? 0) <= windowEnd)

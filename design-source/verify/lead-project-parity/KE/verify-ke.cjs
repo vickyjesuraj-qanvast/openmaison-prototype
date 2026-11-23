@@ -20,7 +20,7 @@ let pass = 0, fail = 0
 const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } else { fail++; console.log('  ✗', name) } }
 const P = (n) => sql(`select id from projects where number='${n}'`)
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-const day = (d) => `${d.getDate()} ${MONTHS[d.getMonth()]} ’${String(d.getFullYear()).slice(2)}`   // lib/format displayDate
+const day = (d) => `${d.getDate()} ${MONTHS[d.getMonth()]}${d.getFullYear() === new Date().getFullYear() ? '' : ` ’${String(d.getFullYear()).slice(2)}`}`   // lib/format displayDate — (the calm lead Overview 2026-11-21, a deliberate change) an Activity sentence's day without this year's year (displayDateNear)
 
 ;(async () => {
   const b = await chromium.launch()

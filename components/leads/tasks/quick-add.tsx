@@ -29,7 +29,7 @@ export function whoWords(members: Member[]): string {
  * (Dane's Tasks review, 2026-10-27 — merged 2026-10-28) On a phone the docked row is one button that opens the house "New task" sheet; Add
  * there saves and closes it (the chain above stays on a touch tablet's inline row).
  */
-export function QuickAddTask({ now, members, onAssign, onSubmit, lead, focusKey = 0, arrived = false, onIdle }: {
+export function QuickAddTask({ now, members, onAssign, onSubmit, lead, focusKey = 0, arrived = false, onIdle, startDue = null }: {
   now: number
   members: Member[]
   onAssign: (anchor: HTMLElement) => void
@@ -42,6 +42,9 @@ export function QuickAddTask({ now, members, onAssign, onSubmit, lead, focusKey 
   arrived?: boolean
   /** The row was let go (Esc) — the host's "adding" ends. */
   onIdle?: () => void
+  /** (To-dos round 2, D4) A group head's "+ Add a to-do": the day the new to-do starts with (its group's — `addDueFor`), set with the
+      `focusKey` that opens the add; the presets still change it. */
+  startDue?: Date | null
 }) {
   const [title, setTitle] = useState('')
   const [due, setDue] = useState<Date | null>(null)
@@ -57,7 +60,7 @@ export function QuickAddTask({ now, members, onAssign, onSubmit, lead, focusKey 
      opens the sheet too, as it landed the caret in the docked row before the sheet: the arrival's key counts as unseen. Read once, at mount —
      the address drops `?add=1` (lead-tasks.tsx), so the list remounting later (a search that found nothing, cleared) never reopens it. */
   const [seenKey, setSeenKey] = useState(() => (arrived ? 0 : focusKey))
-  if (focusKey !== seenKey) { setSeenKey(focusKey); if (sheet && focusKey) setSheetOpen(true) }   // Create New Task opens the sheet (render-phase adjust)
+  if (focusKey !== seenKey) { setSeenKey(focusKey); setDue(startDue); if (sheet && focusKey) setSheetOpen(true) }   // Create New Task opens the sheet (render-phase adjust); (D4) a group's day comes with it
   const letGo = () => { setTitle(''); setDue(null); setActive(false); setSheetOpen(false); onIdle?.() }
   useEffect(() => {
     if (!focusKey || sheet) return

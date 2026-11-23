@@ -3,6 +3,7 @@
 import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the place in the studio's word
 import { usePlanLock } from '@/components/credits/credits-client'
 import { useRememberShape } from '@/lib/ghost-shape'
+import { gradeFigures } from '@/lib/quotes/grade-figures'   // (the bug-hunt 2026-11-21 — FX2's question 4) a quote offering two grades
 import { copyText } from '@/lib/clipboard'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -91,6 +92,10 @@ export function QuotesWorkspace({ data, newTemplateId, templateId, todo }: { dat
   useRememberShape('tools.quotes.waiting', todoCounts.waiting > 0)
   useRememberShape('tools.quotes.expiring', todoCounts.expiring > 0)
   useRememberShape('tools.quotes.countersign', todoCounts.countersign > 0)   // (UAT round 2026-11-01, rows 621 · 623)
+  /* (the bug-hunt 2026-11-21 — FX2's question 4) a quote offering two grades widens the Total column — for the whole list, so a filter never moves it;
+     its ghost draws the same width next time */
+  const graded = useMemo(() => quotes.some((q) => !!gradeFigures(q)), [quotes])
+  useRememberShape('tools.quotes.grades', graded)
   if (quick && todoCounts[quick] === 0) setQuick('')
   /* (pending modules S04) the heads' own order — one sort with Filters' */
   const [headSort, setHeadSort] = useState<QuoteHeadSort>(null)
@@ -98,7 +103,7 @@ export function QuotesWorkspace({ data, newTemplateId, templateId, todo }: { dat
   const visible = useMemo(() => {
     const base = applyQuoteFilters((templateFilter ? quotes.filter((x) => x.templateId === templateFilter.id) : quotes).filter((x) => quickMatch(x, quick, now, approvalViewer)), filters, now)
     const q = query.trim().toLowerCase()
-    return sortQuotesByHead(q ? base.filter((x) => searchQuotes([x], query).length > 0 || (nameOf.get(x.id) ?? '').toLowerCase().includes(q)) : base, headSort)
+    return sortQuotesByHead(q ? base.filter((x) => searchQuotes([x], query, now).length > 0 || (nameOf.get(x.id) ?? '').toLowerCase().includes(q)) : base, headSort)
   }, [quotes, filters, query, now, nameOf, templateFilter, quick, headSort, approvalViewer])
   const nothingMatches = quotes.length > 0 && visible.length === 0 && (query.trim() !== '' || filterCount > 0 || quick !== '')
   const visibleIds = useMemo(() => new Set(visible.map((q) => q.id)), [visible])
@@ -210,16 +215,16 @@ export function QuotesWorkspace({ data, newTemplateId, templateId, todo }: { dat
           ) : nothingMatches ? (
             <TabSearchEmpty noun="quotes" searching={query.trim() !== ''} onClearAll={() => { setQuery(''); setFilters(EMPTY_QUOTE_FILTERS); setQuick('') }} />
           ) : (
-            <QuotesTable columns={columnPrefs.columns} onReorder={columnPrefs.reorder} quotes={visible} now={now} approval={approval} canApprove={data.canApprove} meId={data.viewer.id} canDelete={mayDelete} selected={selected} onSelect={setSelected}
+            <QuotesTable columns={columnPrefs.columns} onReorder={columnPrefs.reorder} quotes={visible} graded={graded} now={now} approval={approval} canApprove={data.canApprove} meId={data.viewer.id} canDelete={mayDelete} selected={selected} onSelect={setSelected}
                          sort={headSort} onSort={onSort}
-                         onStatus={onStatus} onDue={openDue} onView={openQuote} onRowMenu={rowMenu}
+                         onStatus={onStatus} onDue={openDue} openDueId={dueFor?.quoteId ?? null} onView={openQuote} onRowMenu={rowMenu}
                          clientOf={(q) => ({ name: nameOf.get(q.id) ?? '', ...(q.reviewOnly ? {} : { href: withFrom(`/leads/${q.leadId}/quotes`, '/quotes') }) })} />
           )}
         </div>
         <DetailBulkBar count={selected.size} actions={bulkActions} onClear={() => setSelected(new Set())} />
-        <ArchivedQuotesSheet open={archivedOpen} onClose={() => setArchivedOpen(false)} load={loadArchived} crumb="Tools / Quotes" showLead
+        <ArchivedQuotesSheet open={archivedOpen} onClose={() => setArchivedOpen(false)} load={loadArchived} crumb="Apps / Quotes" showLead
                              onUnarchive={async (ids) => { const r = await orThrow(unarchiveQuotes(ids)); snackbar({ message: r.restored > 1 ? `${r.restored} quotes unarchived` : 'Quote unarchived' }); refresh() }} />
-        <DeletedQuotesSheet open={deletedOpen} onClose={() => setDeletedOpen(false)} load={loadDeleted} crumb="Tools / Quotes" showLead
+        <DeletedQuotesSheet open={deletedOpen} onClose={() => setDeletedOpen(false)} load={loadDeleted} crumb="Apps / Quotes" showLead
                             onRestore={async (ids) => { const r = await orThrow(restoreQuotes(ids)); snackbar({ message: r.restored ? 'Quote restored' : 'Only its creator, an Owner or an Admin restores it' }); refresh() }}
                             onDeleteForever={async (ids) => { const r = await orThrow(deleteQuotesForever(ids)); snackbar({ message: r.deleted ? 'Quote deleted forever' : 'The quote stays — a contract reads it, or someone else created it' }) }}
                             onEmptyTrash={async () => { const r = await orThrow(emptyQuoteTrash(null)); snackbar({ message: `${r.deleted} ${r.deleted === 1 ? 'quote' : 'quotes'} deleted forever${r.refused ? ` — ${r.refused} kept` : ''}` }) }} />

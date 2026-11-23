@@ -38,10 +38,12 @@
 }
 @keyframes fresh { 0% { opacity: 1; } 55% { opacity: 1; } 100% { opacity: 0; } }
 
-/* the glyph — the option's one quiet tint on every row; red only for what is late and ours (S-05) */
+/* the glyph — the option's one quiet tint on every row; red only for what is late and ours (S-05). (the calm Dashboard 2026-11-21 — the Calm
+   screens standard: purple only for the action, the place and what's on) the tile is grey now — the secondary ink on the surface's variant
+   fill — and purple is the row's one verb alone (the drawings ds-arr-calm.png · ds-g-calm.png) */
 .glyph {
   flex: 0 0 auto; width: 32px; height: 32px; border-radius: var(--om-radius-2); display: inline-flex; align-items: center; justify-content: center;
-  background: var(--om-color-primary-variant); color: var(--om-color-primary-default);
+  background: var(--om-color-surface-variant); color: var(--om-color-on-surface-secondary);
 }
 .glyph[data-tone='late'] { background: var(--om-color-tertiary-red-variant1); color: var(--om-color-tertiary-red-default); }
 
@@ -66,7 +68,7 @@
 .more { display: inline-flex; flex: 0 0 auto; }
 @media (hover: hover) {
   .row.row .more { opacity: 0; transition: opacity var(--motion-hover); }
-  .row.row:hover .more, .row.row:focus-within .more, .row.row[data-current] .more, .row.row .more[data-open] { opacity: 1; }
+  .row.row:hover .more, .row.row:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible]) .more, .row.row[data-current] .more, .row.row .more[data-open] { opacity: 1; }   /* (the bug-hunt 2026-11-21 — r5-C's question 5) the keyboard's focus, not a mouse press (was :focus-within) */
 }
 .menuRow { display: contents; }
 /* a set-aside row has no ⋮ — its Bring back keeps the verbs' column (the ⋮'s room, held empty) */
@@ -144,6 +146,13 @@ a.caughtNext:hover { color: var(--om-color-on-surface-default); text-decoration:
   .row.row[data-two] > a, .row.row[data-two] > button { flex: 1 1 0; min-width: 0; }
   .row.row[data-two] { row-gap: var(--om-spacing-1); flex-wrap: nowrap; }
   .fact { grid-template-columns: 112px minmax(0, 1fr); }
+}
+/* (the bug-hunt 2026-11-21 — R3's note) …but on the narrowest phones (≤359, the house's own step) the verb and its ⋮ beside the words left the
+   title some 80px — cut to "PO-202…", or a word a line: there they take their own line under the words, at the row's end (the house rows' rule
+   for a short row, project-overview.module.css W3-02). The ghost's rows are these rows, so it follows. */
+@media (max-width: 359px) {
+  .row.row[data-two] { flex-wrap: wrap; }
+  .row.row[data-two] > a, .row.row[data-two] > button { flex: 1 1 100%; }
 }
 /* the whole list in its drawer: the tabs, then the rows with the card's own inset */
 .allBody { display: flex; flex-direction: column; gap: var(--om-spacing-2); min-width: 0; padding: var(--om-spacing-2) var(--om-spacing-4) var(--om-spacing-5); }

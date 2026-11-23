@@ -16,6 +16,7 @@ import type { QuoteItem } from '@/lib/db/schema'
 import { highlightLabel, highlightOptions, isHighlight, isPrintAs, ITEM_KINDS, ITEM_KIND_ICON, ITEM_KIND_LABEL, PRINT_AS, PRINT_AS_HELP, PRINT_AS_LABEL, printAsWord, VISIBILITIES, VISIBILITY_LABEL, type Highlight, type ItemKind, type PrintAs, type RowMenuAction, type Visibility } from '@/lib/quotes/items-model'
 import { KitColorDoorItem } from '@/components/templates/kit-color-door'   // (pending calls 2026-11-03, v1-hex)
 import { ancestorIds, GROUP_DEPTH_RULE, groupLevel, lineOf } from '@/lib/quotes/math'
+import { holdsPicture, PICTURE_ADD, PICTURE_CHANGE, PICTURE_REMOVE } from '@/lib/quotes/section-picture'   // (Urban Home's sheet 2026-11-21 — UHD-154)
 import { useVariation } from './variation-context'   // (S44T — call C1) a variation order has no work priced after the contract
 import { lockRuleOf, useQuoteLock } from './lock-context'
 import { TradeBucketContext } from './trade-bucket'   // (RBI1 — Yash's INV-110) a line's lump sum row
@@ -361,6 +362,8 @@ export function RowMenu({ open, anchor, item, groups, all, selectedCount: _selec
             {isItem && !lock?.review ? <DropdownItem onSelect={() => act('comment')}>Comment</DropdownItem> : null}   {/* (Cut 9 — G1) a thread reads from the count beside the name, for a member who may only read it */}
             {/* (SN — Yash's INV-115, REG-5086) a section's note rests with the lock's words under it — Revise is the way to change it */}
             {isItem || !lock ? null : <DropdownItem disabled title={lockRuleOf(lock)} onSelect={() => {}} testId="row-section-note">Section note…</DropdownItem>}
+            {/* (Urban Home's sheet 2026-11-21 — UHD-154) …and its picture the same way */}
+            {lock && holdsPicture(item) ? <DropdownItem disabled title={lockRuleOf(lock)} onSelect={() => {}} testId="row-section-picture">{item.thumb ? PICTURE_CHANGE : PICTURE_ADD}</DropdownItem> : null}
             {/* (RBI1, REG-5144 · REG-5157) the new verbs rest the same way */}
             {lumpLabel && lock ? <DropdownItem disabled title={lockRuleOf(lock)} onSelect={() => {}} testId="row-lump">{lumpLabel}</DropdownItem> : null}
             {signRow && lock ? <DropdownItem disabled title={lockRuleOf(lock)} onSelect={() => {}} testId="row-sign">{signRow === 'omit' ? 'Omit' : 'Restore'}</DropdownItem> : null}
@@ -395,6 +398,10 @@ export function RowMenu({ open, anchor, item, groups, all, selectedCount: _selec
             <DropdownDivider />
             {/* (S44I — call C2 · the triage's §12.6) the line's words — its name and description — or the section's note, in their dialog */}
             <DropdownItem onSelect={() => act('description')} testId={isItem ? undefined : 'row-section-note'}>{isItem ? 'Words on this line…' : 'Section note…'}</DropdownItem>
+            {/* (Urban Home's sheet 2026-11-21 — UHD-154, row 518) a top section's one picture, printed beside its lines: from the lead's files or an upload
+                (the line photo's own picker), with Undo */}
+            {holdsPicture(item) ? <DropdownItem onSelect={() => act('picture')} testId="row-section-picture">{item.thumb ? PICTURE_CHANGE : PICTURE_ADD}</DropdownItem> : null}
+            {holdsPicture(item) && item.thumb ? <DropdownItem onSelect={() => act('removePicture')} testId="row-section-picture-remove">{PICTURE_REMOVE}</DropdownItem> : null}
             <DropdownItem onSelect={() => act('showFull')}>Show full content</DropdownItem>
             {/* (RBI2 — Yash's INV-112, REG-5180) the desk: every field of the line in the house drawer, with its Price book — never Enter (REG-475) */}
             {isItem && !compact ? <DropdownItem onSelect={() => act('editAll')} testId="row-edit-all">Edit all details</DropdownItem> : null}

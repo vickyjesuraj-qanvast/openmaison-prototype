@@ -11,7 +11,7 @@ import { MOBILE, TOUCH_TABLET, screenOnly, useMediaQuery } from '@/lib/breakpoin
 import type { Member } from '@/lib/db/schema'
 import type { LeadRow } from '@/lib/leads/queries'
 import type { LeadFormField } from '@/components/leads/lead-form'
-import { EMPTY, displayDate, groupDigits, maskNric, moneyCard, phoneDigits, phoneLocal } from '@/lib/format'
+import { EMPTY, displayDate, displayDateNear, groupDigits, maskNric, moneyCard, phoneDigits, phoneLocal } from '@/lib/format'
 import { runsStudio } from '@/lib/leads/assign-policy'
 import { usePropertyTypes } from '@/components/leads/property-types-context'   // (UAT round 2026-11-02, row 655)
 import { conditionLabel, isCommercialType } from '@/lib/leads/enums'   // (pending modules S05) · (the calm UI build) the condition's words
@@ -117,12 +117,20 @@ export type InfoColumnProps = {
    *  sections in the house sheet (REG-366): `'phone'` (≤767, the default — the lead page passes nothing, REG-2734) or `'upright'` (also a tablet
    *  held upright and a phone held sideways, the project's Overview). */
   compactAt?: 'phone' | 'upright'
+  /** (the calm lead Overview 2026-11-21) The page's clock — the lead's dates (Created, Portal) say this year's without its year ("13 Nov"); none
+   *  given, the house date as before. A project's own dates read `ProjectInfo.now`. */
+  now?: number
+  /** (the calm lead Overview 2026-11-21) The members' menu (the page's Assign popover) is open — the member whose ⋮ opened it keeps its ⋮ in
+   *  view while it is (at a desk the ⋮ waits for the row's pointer). */
+  memberMenuOpen?: boolean
 }
 
 /** (parity P-01) A project's own facts, as words — the page formats them. (simplify S-01) …and its documents: the signed quote and the contract
     (Key documents left the Overview for these rows), a direct project's other quotes and contracts — each opening itself. */
 export type ProjectInfo = { number: string; stage: string; projectType: string | null; scope: string | null; start: Date | null; end: Date | null
-  documents?: ProjectInfoDocument[] }
+  documents?: ProjectInfoDocument[]
+  /** (the calm project 2026-11-21, P7) the page's clock — the project's dates said without this year's year ("27 Sep") */
+  now?: number }
 /** (simplify S-01) One Project info row for a document: its label, its words ("OM-10005", "Signed 21 Aug ’26"), and where it opens. */
 export type ProjectInfoDocument = { key: string; label: string; value: string | null; href?: string; testId?: string }
 
@@ -133,7 +141,14 @@ const has = (v: string | null | undefined) => v != null && v.trim() !== ''
 
 export function InfoColumn({
   lead, team = [], onEdit, onAssign, onAssigneeMenu, onCopy, onWhatsApp, onDirections, portal = null, customFields = [], customValues = {}, project, teamChatHref = null, home = null, compactAt = 'phone',
+  now, memberMenuOpen = false,
 }: InfoColumnProps) {
+  /* (the calm lead Overview 2026-11-21) a day as people say it on the page that hands the clock — "13 Nov", "13 Nov ’25" another year */
+  const day = (d: Date) => (now !== undefined ? displayDateNear(d, now) : displayDate(d))
+  /* (the calm lead Overview 2026-11-21) the member whose ⋮ opened the members' menu — its ⋮ stays in view while that menu is open (render-phase
+     adjust: the menu closed, nobody's) */
+  const [menuFor, setMenuFor] = useState<string | null>(null)
+  if (!memberMenuOpen && menuFor !== null) setMenuFor(null)
   /* (parity P-01) the record the column speaks of — its labels say "project" on a project's page */
   const noun = project ? 'project' : 'lead'
   const blocks = blocksFor(!!project)
@@ -162,8 +177,8 @@ export function InfoColumn({
     { k: 'Stage', value: project.stage, testId: 'info-project-stage' },
     { k: 'Project type', value: project.projectType ?? null, field: 'project', testId: 'info-project-type' },
     { k: 'Scope', value: project.scope ?? null, field: 'project', testId: 'info-project-scope' },
-    { k: 'Start date', value: project.start ? displayDate(project.start) : null, field: 'project', testId: 'info-project-start' },
-    { k: 'Target end', value: project.end ? displayDate(project.end) : null, field: 'project', testId: 'info-project-end' },
+    { k: 'Start date', value: project.start ? (project.now !== undefined ? displayDateNear(project.start, project.now) : displayDate(project.start)) : null, field: 'project', testId: 'info-project-start' },
+    { k: 'Target end', value: project.end ? (project.now !== undefined ? displayDateNear(project.end, project.now) : displayDate(project.end)) : null, field: 'project', testId: 'info-project-end' },
     ...(project.documents ?? []).map((doc): InfoRow => ({ k: doc.label, testId: doc.testId,
       value: doc.href && doc.value ? <Link href={doc.href} className={`${textLink.link} ${styles.docLink}`}>{doc.value} <Icon name="arrow_outward" size={16} /></Link> : doc.value })),
   ] : []
@@ -233,7 +248,7 @@ export function InfoColumn({
   /* ── the sections, once — the column (≥768) and the phone's details sheet draw the same (the calm UI build 2026-10-27: they had drifted —
      the sheet's Lead info had no NRIC, Customer ID or Portal) ── */
   const membersSection = (
-    <Section title="Members" storeKey="Collaborators" link={assignees.length ? { label: 'Add', onClick: onAssign, kb: 'assign' } : undefined}>
+    <Section title="Members" storeKey="Collaborators" link={assignees.length ? { label: 'Add', onClick: (el) => { setMenuFor(null); onAssign(el) }, kb: 'assign' } : undefined}>
       <KVList><Row k="Owner" text={owner} testId="info-owner" /></KVList>
       {/* the members themselves, full width — a "Members" key beside them repeated the section's title */}
       {assignees.length ? (
@@ -242,9 +257,11 @@ export function InfoColumn({
             <div key={m.id} className={styles.assignee}>
               <Avatar name={m.name} color={m.color} size={20} tooltip={false} />
               <span className={styles.assigneeName}>{m.isYou ? `${m.name} (you)` : m.name}</span>
+              {/* (the calm lead Overview 2026-11-21) at a desk the ⋮ waits for the row's pointer, its keyboard focus or its open menu
+                  (info-column.module.css `.memberMore`); touch keeps it at rest */}
               <Tooltip label="Member actions">
-                <button type="button" className={styles.iconBtn} aria-label={`Actions for ${m.name}`}
-                        onClick={(e) => onAssigneeMenu(e.currentTarget, m)}>
+                <button type="button" className={`${styles.iconBtn} ${styles.memberMore}`} aria-label={`Actions for ${m.name}`} data-open={memberMenuOpen && menuFor === m.id ? '' : undefined}
+                        onClick={(e) => { setMenuFor(memberMenuOpen && menuFor === m.id ? null : m.id); onAssigneeMenu(e.currentTarget, m) }}>
                   <Icon name="more_vert" size={20} weight={300} />
                 </button>
               </Tooltip>
@@ -263,14 +280,14 @@ export function InfoColumn({
     { k: 'Stage', value: lead.stage },
     { k: 'Source', value: has(lead.source) ? lead.source : null, field: 'source' },
     { k: 'Budget', value: lead.budgetMinor > 0 ? moneyCard(lead.budgetMinor) : null, field: 'budget' },
-    { k: 'Created', value: displayDate(lead.createdAt) },
+    { k: 'Created', value: day(lead.createdAt) },   /* (the calm lead Overview 2026-11-21) "13 Nov" this year */
     ...(commercial ? [
       { k: 'Company', value: has(lead.companyName) ? lead.companyName! : null, field: 'companyName' as const, testId: 'lead-company' },
       { k: 'UEN', value: has(lead.companyUen) ? lead.companyUen! : null, field: 'companyName' as const },
     ] : []),
     { k: 'Second client', value: secondRow, optional: true },
     /* (REG-609, parity Q-22 · Projects r4a) the client's access, in the Client access panel's words — the conversation moved to Members' "Client chat" */
-    { k: 'Portal', value: portal?.withdrawnAt ? `Withdrawn ${displayDate(portal.withdrawnAt)}` : portal?.lastOpenedAt ? `Opened ${displayDate(portal.lastOpenedAt)}` : portal?.invitedAt ? `Invited ${displayDate(portal.invitedAt)}` : null },
+    { k: 'Portal', value: portal?.withdrawnAt ? `Withdrawn ${day(portal.withdrawnAt)}` : portal?.lastOpenedAt ? `Opened ${day(portal.lastOpenedAt)}` : portal?.invitedAt ? `Invited ${day(portal.invitedAt)}` : null },
   ]
   const propertyRows: InfoRow[] = [
     { k: 'Type', value: has(lead.propertyType) ? lead.propertyType : null, field: 'propertyType' },

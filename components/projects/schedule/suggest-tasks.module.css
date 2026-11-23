@@ -1,8 +1,32 @@
-/* (parity map, SC-056 · TD-022) The suggested tasks' tick list — one row per task, its why under it (moment.module.css `.help`), hairlines between;
-   the quote's sections as small headings. The house Dialog draws the head, the foot and the phone's bottom sheet. */
+/* (parity map, SC-056 · TD-022) The suggested tasks' tick list — one row per task, its why under it, hairlines between; the quote's sections as
+   small headings. The house Dialog draws the head, the foot and the phone's bottom sheet.
+   (the to-do consistency round 2026-11-20 — #6 · #7, his word "please make sure all the task related are absolutely consistent across the
+   prototype") ONE LOOK FOR PROPOSED TO-DOS, this sheet: a milestone's Suggest to-dos and Suggest to-dos from the quote (this folder's dialogs),
+   the Move stage window's Suggested to-dos and Notes › Add to-dos (components/leads/move-stage/dialogs.tsx, whose row classes in wizard.module.css
+   compose these). A list of CHOICES: the DS Checkbox at the left (a square = choose — the ring is a to-do's tick, never here), the title as its
+   label, the caption under it at the title's edge (the due in the To-dos list's words, where it comes from, "Auto added"), hairlines between. */
 .list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
 .item { display: flex; flex-direction: column; gap: var(--om-spacing-0-5); padding: var(--om-spacing-2) 0; min-width: 0; }
 .item + .item { border-top: var(--om-border-1) solid var(--om-color-surface-variant); }
+/* The choice: the DS Checkbox with its title as the label — a flex item of the row, so a press anywhere on its line ticks it. A choice made for
+   you (the Contacted step's call-back reminder) is ticked and read-only: the same box, never the disabled grey; the hand stays an arrow
+   (doubled: the DS sheet's own cursor loads in its own order). */
+.choice { min-width: 0; }
+.locked.locked { cursor: default; }
+/* The caption: the milestone panel's help line (moment.module.css `.help` — body/s secondary, at the title's edge past the 24 box and its 8). A
+   late due in red words — "· late" is in the words, never the colour alone. */
+.caption { composes: help from './moment.module.css'; }
+.caption [data-tone='late'] { color: var(--om-color-tertiary-red-default); }
 .section { display: flex; flex-direction: column; gap: var(--om-spacing-1); min-width: 0; }
 .section + .section { padding-top: var(--om-spacing-4); border-top: var(--om-border-1) solid var(--om-color-surface-variant); }
 .sectionHead { display: flex; align-items: center; justify-content: space-between; gap: var(--om-spacing-3); font: var(--om-type-subtitle-s); color: var(--om-color-on-surface-secondary); }
+
+/* (REG-273) Under a finger each choice is a 44 line (the box and its title keep their size) that stands in the row's flow: the house touch rule
+   (app/globals.css) gives a checkbox's 44 back as -10 above and below, made for a one-line tick — a title that wraps to two lines then ran
+   into its caption (a bug fix, there at 390 before this round). The row gives 4 back above and below instead, so a one-line row is 52 with its
+   hairline and a two-line one grows with it. */
+@media (max-width: 767px), (hover: none) {
+  .item { padding-block: var(--om-spacing-1); }
+  .choice { min-height: 44px; }
+  .choice.choice { margin-block: 0; }
+}

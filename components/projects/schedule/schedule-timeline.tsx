@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
+import NextLink from 'next/link'
 import { motion } from 'motion/react'
 import { Button } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
@@ -14,30 +15,21 @@ import { spring } from '@/lib/motion'
 import { SCHEDULE_KEYS } from '@/lib/keys/registry'
 import { useShortcutsHere } from '@/lib/keys/store'
 import {
-  DAY_MS, MILESTONE_STATUSES, STATUS_LABEL, colorOf, criticalPath, dayLabel, dayMonth, isLate, linkLines, mondayOf, moveWith, paymentDay, payShareWord, rangeLabel, rowLine, spanWord,
-  type ClientLayer, type Milestone, type MilestoneStatus, type PaymentOption,
+  MILESTONE_STATUSES, STATUS_LABEL, colorOf, criticalPath, dayLabel, isLate, linkLines, moveWith, rangeLabel, rowLine, spanWord,
+  type ClientLayer, type Milestone, type MilestoneStatus,
 } from '@/lib/projects/schedule-model'
+import type { MilestonePhoto } from '@/lib/projects/updates'   // the type only — the read is the page's
 import { dayWords } from '@/lib/format'
+import { DAY_PX, ScheduleScale, marksShown, scaleOf, type Zoom } from './schedule-scale'   // (round 6 2026-11-22) the ruler, shared with Projects › Timeline
 import styles from './schedule.module.css'
+import thumbs from '@/components/om/thumb.module.css'
 
-export type Zoom = 'weeks' | 'months'
+export type { Zoom } from './schedule-scale'   // (round 6 2026-11-22) the ruler is one piece, shared with Projects › Timeline
 export type RowAction = { kind: 'open' | 'rename' | 'up' | 'down' | 'delete' | 'add-after' } | { kind: 'status'; status: MilestoneStatus }
 type Mode = 'move' | 'start' | 'end'
 type Drag = { id: string; mode: Mode; x0: number; scroll0: number; pxPerDay: number; dx: number; pointerId: number | null; moved: boolean; lifted: boolean; touch: boolean }
 
-const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-const utc = (n: number) => new Date(n * DAY_MS)
-const firstOfMonth = (n: number) => { const u = utc(n); return Math.round(Date.UTC(u.getUTCFullYear(), u.getUTCMonth(), 1) / DAY_MS) }
-const nextMonth = (n: number) => { const u = utc(n); return Math.round(Date.UTC(u.getUTCFullYear(), u.getUTCMonth() + 1, 1) / DAY_MS) }
-/** (B-30) Months zooms out to whole quarters: the first of the quarter, and the first of the next quarter. */
-const firstOfQuarter = (n: number) => { const u = utc(n); return Math.round(Date.UTC(u.getUTCFullYear(), u.getUTCMonth() - (u.getUTCMonth() % 3), 1) / DAY_MS) }
-const nextQuarter = (n: number) => { const u = utc(firstOfQuarter(n)); return Math.round(Date.UTC(u.getUTCFullYear(), u.getUTCMonth() + 3, 1) / DAY_MS) }
-/** The day width each scale keeps at least (px): a whole-home job (~15 weeks) fits a 1440 screen in Weeks, as the canvas draws it; Months
-    shows its quarters in less room. */
-const DAY_PX: Record<Zoom, number> = { weeks: 7, months: 2 }
 const STATUS_ICON: Record<MilestoneStatus, string> = { done: 'check_circle', in_progress: 'radio_button_checked', blocked: 'pending', not_started: 'radio_button_unchecked' }
-/** (B-56) The room a head label needs (px): a week's "28 Sep", a month's "Sep 2026". */
-const WEEK_LABEL_PX = 40, MONTH_LABEL_PX = 64
 /** (B-50) On touch a bar lifts after a press held this long without moving — a swipe that starts on a bar scrolls the timeline. */
 const LIFT_MS = 350
 /** (B-32) Near the scroller's visible edge a drag scrolls the timeline (px from the frozen columns, px per frame at most). */
@@ -65,7 +57,11 @@ function datesOf(m: Milestone, mode: Mode, days: number): { start: number; end: 
  * lifts after a long press, so a swipe scrolls. The arrow keys move a focused bar a day (Shift: a week; Alt: its end). A dashed outline is where
  * the client last saw it. Each row is a real box across the grid (a subgrid), so J / K and ↵ walk the milestones as on every list.
  */
-export function ScheduleTimeline({ list, zoom, today, was, payments, decider, waitingWho, client, mayChange, fresh, todayTick, onOpen, onMove, onAction, moreTo, onReorderTo, crewLine, critical = false }: {
+export function ScheduleTimeline({ list, zoom, today, was, decider, waitingWho, client, mayChange, fresh, todayTick, onOpen, onMove, onAction, moreTo, onReorderTo, crewLine, critical = false, photos = {}, photoHref }: {
+  /** (the calm project 2026-11-21, P2) by milestone: the first photos its published updates carried and how many in all — up to two on its row,
+      then "+n"; a press opens the house file viewer on that photo (`photoHref`) */
+  photos?: Record<string, { photos: MilestonePhoto[]; total: number }>
+  photoHref?: (fileId: string) => string
   /** (the pending calls build 2026-11-03, card p1-d7) the toolbar's Critical path chip: the milestones that set the handover keep a purple outline
       and their links turn purple; the others fade and say how long they can slip ("16 days to spare") — read live, so a drag shows it too */
   critical?: boolean
@@ -76,7 +72,6 @@ export function ScheduleTimeline({ list, zoom, today, was, payments, decider, wa
   today: number
   /** The dates the client last saw, where they differ (the dashed outline, "+7 days"). */
   was: Map<string, { start: number; end: number }>
-  payments: PaymentOption[] | null
   decider: string | null
   waitingWho: (m: Milestone) => string | null
   /** (r4b) Layer 6 — what the client has of a milestone (shared as done, their answer), for its line. */
@@ -113,17 +108,10 @@ export function ScheduleTimeline({ list, zoom, today, was, payments, decider, wa
     const extra = target ? [target.start, target.end] : []
     const lo = Math.min(today, ...list.map((m) => m.start), ...[...was.values()].map((w) => w.start), ...extra) - 3
     const hi = Math.max(today, ...list.map((m) => m.end), ...[...was.values()].map((w) => w.end), ...extra) + 10
-    const f = zoom === 'weeks' ? mondayOf(lo) : firstOfQuarter(lo)
-    const t = zoom === 'weeks' ? mondayOf(hi) + 6 : nextQuarter(hi) - 1
-    const ms: { at: number; label: string }[] = []
-    for (let d = firstOfMonth(f); d <= t; d = nextMonth(d)) { const u = utc(d); ms.push({ at: Math.max(d, f), label: u.getUTCMonth() === 0 || ms.length === 0 ? `${MON[u.getUTCMonth()]} ${u.getUTCFullYear()}` : MON[u.getUTCMonth()]! }) }
-    const ws: { at: number; label: string }[] = []
-    if (zoom === 'weeks') for (let d = f; d <= t; d += 7) ws.push({ at: d, label: dayMonth(d) })
-    return { from: f, n: t - f + 1, months: ms, weeks: ws }
+    return scaleOf(lo, hi, zoom)   // (round 6 2026-11-22) the shared ruler
   }, [list, was, today, zoom, target?.start, target?.end])   // eslint-disable-line react-hooks/exhaustive-deps
   const pct = (d: number) => `${((d - from) / n) * 100}%`
   const width = (a: number, b: number) => `${((b - a + 1) / n) * 100}%`
-  const payBy = useMemo(() => new Map((payments ?? []).map((p) => [p.ref, p])), [payments])
 
   const preview = useMemo(() => (dragged && target ? moveWith(list, dragged.id, target.start, target.end) : null), [list, dragged, target?.start, target?.end])   // eslint-disable-line react-hooks/exhaustive-deps
   const shownOf = useMemo(() => new Map((preview?.list ?? list).map((m) => [m.id, m])), [preview, list])
@@ -249,12 +237,8 @@ export function ScheduleTimeline({ list, zoom, today, was, payments, decider, wa
     ro.observe(el)
     return () => ro.disconnect()
   }, [])
-  const pxDay = trackW ? trackW / n : DAY_PX[zoom]
-  /* a month label is dropped when the next one starts too close (a range that opens late in a month: "Sep 2026 Oct") */
-  const monthsShown = months.filter((mo, i) => { const nx = months[i + 1]; return !nx || (nx.at - mo.at) * pxDay >= MONTH_LABEL_PX })
-  /* week labels thin out when the weeks are narrow, and never run past the track's end */
-  const every = pxDay * 7 >= WEEK_LABEL_PX ? 1 : pxDay * 14 >= WEEK_LABEL_PX ? 2 : 4
-  const weeksShown = weeks.filter((w, i) => i % every === 0 && (w.at - from) * pxDay + WEEK_LABEL_PX <= (trackW || Infinity))
+  /* a month label is dropped when the next one starts too close; week labels thin out when the weeks are narrow (the shared ruler's rule) */
+  const { months: monthsShown, weeks: weeksShown } = marksShown({ from, n, months, weeks }, trackW, zoom)
 
   /* ── Today, and a fresh row brought into view ── */
   const scrollToday = (smooth: boolean) => {
@@ -358,17 +342,7 @@ export function ScheduleTimeline({ list, zoom, today, was, payments, decider, wa
         <div ref={gridRef} className={styles.grid} style={vars} role="table" aria-label="Milestones">
           <div className={styles.headRow} role="row">
             <div className={styles.nameHead} role="columnheader"><span className={styles.hLabel}>Milestone</span><ColumnResizer table="schedule" column="name" label="Milestone" min={NAME_MIN} max={NAME_MAX} /></div>
-            <div className={styles.scale} role="columnheader" aria-label="Dates" data-scale="">
-              <div className={styles.months} aria-hidden>{monthsShown.map((mo) => <span key={mo.at} className={styles.month} style={{ left: pct(mo.at) }}>{mo.label}</span>)}</div>
-              <div className={styles.weeks} aria-hidden>
-                {weeksShown.map((w) => {
-                  /* (B-56) a label whose first days today's line crosses starts just after the line */
-                  const crossed = today >= w.at && today < w.at + 5
-                  return <span key={w.at} className={styles.week} data-after-today={crossed || undefined} style={{ left: crossed ? `calc(${todayLeft} + 2px)` : pct(w.at) }}>{w.label}</span>
-                })}
-                <span className={styles.today} style={{ left: todayLeft }} />
-              </div>
-            </div>
+            <ScheduleScale from={from} n={n} months={monthsShown} weeks={weeksShown} today={today} />
             <div className={styles.actHead} role="columnheader" aria-label="Actions" />
           </div>
 
@@ -391,7 +365,7 @@ export function ScheduleTimeline({ list, zoom, today, was, payments, decider, wa
             const asked = m.status !== 'done' && (!!m.doneAsked || (moreTo?.(m0) ?? null) !== null)   // (the calm UI build 2026-10-27, 3-01)
             const col = colorOf(m.color)   // (gaps build, package C — 12)
             const lifting = lift?.id === m0.id
-            const pay = m.paymentRef ? payBy.get(m.paymentRef) : undefined
+            const pics = photos[m0.id] ?? null
             const fill = m.tasks.total ? Math.round((m.tasks.done / m.tasks.total) * 100) : 0
             const shift = w ? (m.end !== w.end ? m.end - w.end : m.start - w.start) : 0
             const statusWord = late ? `Late (${STATUS_LABEL[m.status].toLowerCase()})` : STATUS_LABEL[m.status]
@@ -420,8 +394,34 @@ export function ScheduleTimeline({ list, zoom, today, was, payments, decider, wa
                     {/* (the restore 2026-10-31, R-126) the band above the list says the asks again and keeps its handle; the row's line says its own */}
                     <Tooltip label={line.text} whenCut><span className={styles.line} data-alert={line.alert || undefined} data-warn={line.warn || undefined}>{line.text}</span></Tooltip>
                   </button>
-                  {/* (the calm UI build 2026-10-27, 3-23 · W-464) "30% · 21 Aug" and "+3 days" in sentence case — capitals are for a status */}
-                  {shift ? <span className={styles.shiftWord} data-testid="milestone-shift">{shift > 0 ? '+' : '−'}{spanWord(shift)}</span> : pay ? <span className={styles.payWord} data-testid="milestone-pay">{payShareWord(pay)} · {dayMonth(paymentDay(m))}</span> : null}
+                  {/* (the calm UI build 2026-10-27, 3-23 · W-464) "+3 days" in sentence case — capitals are for a status. (the calm project 2026-11-21,
+                      P3 · P4) the payment's words ("30% · 27 Sep") left the Schedule — Payments says them —, and a move not yet shared reads in secondary ink */}
+                  {shift ? <span className={styles.shiftWord} data-testid="milestone-shift">{shift > 0 ? '+' : '−'}{spanWord(shift)}</span> : null}
+                  {/* (P2) the photos the site's updates carried for it — two, then how many more; each opens in the house file viewer */}
+                  {pics && pics.photos.length ? (
+                    <span className={styles.msPhotos} data-testid="milestone-photos">
+                      {pics.photos.map((ph, k) => (
+                        <Tooltip key={ph.fileId} label={ph.name}>
+                          {photoHref ? (
+                            /* (the bug-hunt 2026-11-21, R3-6) the link holds the drawn 32 square, so under a finger it can carry its own 44 box
+                               (the square clips whatever it holds) — two side by side share the 4 between them, as the house's adjacent targets do */
+                            <NextLink href={photoHref(ph.fileId)} className={styles.msPhoto} data-pair={pics.photos.length > 1 ? (k === 0 ? 'start' : 'end') : undefined} aria-label={`Open ${ph.name}`} data-testid="milestone-photo">
+                              <span className={`${thumbs.thumb} ${styles.msThumb}`}>
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img src={ph.thumb} alt="" loading="lazy" />
+                              </span>
+                            </NextLink>
+                          ) : (
+                            <span className={`${thumbs.thumb} ${styles.msThumb}`} data-testid="milestone-photo">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img src={ph.thumb} alt="" loading="lazy" />
+                            </span>
+                          )}
+                        </Tooltip>
+                      ))}
+                      {pics.total > pics.photos.length ? <span className={styles.msMore} data-testid="milestone-photos-more" aria-label={`${pics.total - pics.photos.length} more photos`}>{`+${pics.total - pics.photos.length}`}</span> : null}
+                    </span>
+                  ) : null}
                 </div>
                 <div className={styles.track} role="cell" data-track="" data-zoom={zoom}>
                   <span className={styles.today} style={{ left: todayLeft }} aria-hidden />
@@ -444,7 +444,6 @@ export function ScheduleTimeline({ list, zoom, today, was, payments, decider, wa
                   </Tooltip>
                   {spare !== null && Number.isFinite(spare) && spare > 0 && m.status !== 'done' ? <span className={styles.spare} style={{ left: `calc(${pct(at.end + 1)} + 6px)` }} data-testid="milestone-spare">{`${dayWords(spare)} to spare`}</span> : null}
                   {decider === m0.id && !isDragging ? <span className={styles.cap} style={{ left: `calc(${pct(m.end)} + ${(1 / n) * 100}%)` }} aria-hidden /> : null}   {/* (REG-1057) no hint: it sits on the bar's end handle */}
-                  {pay ? <Tooltip label={`${pay.name} falls due`}><span className={styles.diamond} style={{ left: `calc(${pct(paymentDay(m))} + ${(0.5 / n) * 100}%)` }} data-testid="payment-diamond" /></Tooltip> : null}   {/* (REG-1057) the house Tooltip, on a mark that takes the pointer */}
                   {isDragging && target ? <span className={styles.dragTip} style={{ left: `${tipAt}%` }} data-edge={tipAt <= 4 ? 'start' : tipAt >= 96 ? 'end' : undefined} data-testid="drag-tip">{target.start === target.end ? dayLabel(target.start) : `${dayLabel(target.start)} – ${dayLabel(target.end)}`}</span> : null}
                 </div>
                 <div className={styles.actCell} role="cell">
@@ -491,8 +490,9 @@ function RowMenu({ m, first, last, mayChange, asked, onAction }: { m: Milestone;
   const [open, setOpen] = useState(false)
   const anchor = useRef<HTMLSpanElement>(null)
   const pick = (a: RowAction) => () => { setOpen(false); onAction(a) }
+  /* (the calm project 2026-11-21, P4) at a desk the ⋮ waits for the row's pointer or focus — and stays while its menu is open; a finger keeps it */
   return (
-    <span ref={anchor}>
+    <span ref={anchor} className={styles.rowKebab} data-open={open || undefined}>
       <Tooltip label="More for this milestone" disabled={open}>
         <IconButton icon="more_vert" label={`More for ${m.title}`} variant="bare" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)} data-testid="milestone-kebab" />
       </Tooltip>

@@ -15,7 +15,7 @@ add('ghosts-same', 'ghosts/verify-ghosts-same.cjs')
 add('ghosts-same-390', 'ghosts/verify-ghosts-same.cjs', { args: ['390', '844', 'touch'] })
 add('ghosts-strips', 'ghosts/verify-ghosts-strips.cjs')
 add('ghosts-film', 'ghosts/verify-ghosts-film.cjs')
-add('ghosts-measure', 'ghosts/verify-ghosts-measure.cjs', { args: ['/company/members', '1440', '[aria-label="Loading members"] li', '[data-testid="member-row"]', '7'] })
+add('ghosts-measure', 'ghosts/verify-ghosts-measure.cjs', { args: ['/company/members', '1440', '[aria-label="Loading members"] [class*="__tRow"]', '[data-testid="member-row"]', '7'] })   // (Members calm 2026-11-22, a deliberate change) the ghost's rows are the house table's
 add('search', 'global-search/verify-search.cjs')
 add('insights-head', 'insights-head-2026-09-28/verify-insights-head.cjs')
 add('kb-r1', 'keyboard/verify-kb-r1.cjs'); add('kb-r2', 'keyboard/verify-kb-r2.cjs')
@@ -290,4 +290,102 @@ add('pd', 'portal-deleted-2026-11-12/verify-pd.cjs', { args: ['$DB', '$L/shots',
 add('menu', 'menu-2026-11-19/verify-menu.cjs')
 add('menu2', 'menu-2026-11-19/verify-menu-2.cjs')
 add('logo', 'menu-2026-11-19/verify-logo.cjs')
+// (To-dos round 2, 2026-11-20) the list · the Kanban · the read-first panel · your usual to-dos
+add('td-a', 'todos-2026-11-20/verify-td-a.cjs', { args: ['$BASE', '$DB', '$L/shots'] })
+add('td-b', 'todos-2026-11-20/verify-td-b.cjs', { args: ['$BASE', '$DB', '$L/shots'] })
+add('td-c', 'todos-2026-11-20/verify-td-c.cjs', { args: ['$DB', '$L/shots', '$BASE'] })
+add('td-d', 'todos-2026-11-20/verify-td-d.cjs', { args: ['$BASE', '$DB', '$L/shots'] })
+// The to-do consistency round (2026-11-20 night — his "make sure all the task related are absolutely consistent across the prototype"): P1 the to-do
+// template editor as to-do rows + its panel, the gallery, Choose / Save as a template, one Undo after applying (D1), whose usual set (D4) · P2 the
+// Open to-dos card's line and groups, the milestone panel's to-dos opening the to-do's own panel, the project Overview in place, the Mark done
+// sheet's count · P3 one look for proposed to-dos, the listing popover's words, A13 · P4 Your day / ⌘K / the bell's due words, Your day in place.
+for (const n of [1, 2, 3, 4]) add(`tc-p${n}`, `todos-consistency-2026-11-20/verify-tc-p${n}.cjs`, { args: ['$PORT', '$DB', '$L/shots'] })
+// The calm Leads listing (2026-11-21 — the Calm screens round, the Leads listing first): with a mouse the tick boxes, the stage chevron, the sort arrows,
+// the to-do box, "+ Add a to-do" and the person-plus beside avatars wait for the pointer (rest · hover · focus · a picker open · one selected); "· late"
+// in red words; Last contact "Mon 16 Nov · 11:30 AM" / Today / Yesterday (+ cl-pure.mts through tsx); Next follow-up in the due words; the ghost; 768 /
+// 1024 touch and 390 unchanged; no sideways scroll at 1280 / 1440; the Calm count as Germaine and Dane
+add('cl', 'calm-leads-2026-11-21/verify-cl.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
+// The calm project (2026-11-21 — the Calm screens round for a project, Urban Home's screen 6): the Schedule's To-dos column, a milestone's photos,
+// the payment marks off the Schedule, a quieter toolbar and rows; the Overview's brief without a Needs row's step, one verb a Needs row, this
+// year's dates without their year — as Germaine (Designer) on Benjamin Han's project, 1440 · 1280 · 1024 · 390
+add('cp', 'calm-project-2026-11-21/verify-cp.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
+// The calm lead Overview (2026-11-21 — Vicky: "go with your recommendations and land them"; the Urban Home report's "5 · A lead's Overview"): a
+// refused Convert to Project waits in the page ⋮ with its reason, an empty Overview card is one line, the brief's tag in words, this year's dates
+// without their year (the Overview, Activity's days and sentences, the quote's trail), Lead stages' chevrons and the Members ⋮ wait for the
+// pointer (a lead and a project) — as Germaine (Designer) on Kelvin Goh, Serena Koh and Benjamin Han's project, 1440 · 1280 · 1024 touch · 390
+add('cd', 'calm-lead-2026-11-21/verify-cd.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
+// The calm Quotes list (2026-11-21 — Vicky: "Go for dashboard and quotes"): on Tools › Quotes and a lead's Quotes tab at a desk with a mouse the tick
+// boxes, the status's chevron, the follow-up add and the sort arrows wait for the pointer (its hover, keyboard focus, a picker open, a selection),
+// the client in ink, this year's dates without their year; touch unchanged; the ghost in step; the Calm count — as Germaine (Designer) and Dane (Owner)
+add('cq', 'calm-quotes-2026-11-21/verify-cq.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
+// The calm Dashboard (2026-11-21 — Vicky: "Go for dashboard and quotes"; Urban Home's U-47 "move here, move there"): Arrange cards from the page's ⋮
+// (the bar, Reset + Undo, Done, a grip on every card), a drag within a column and across, kept per member on the record and in the loader's ghost, the
+// card ⋮'s Move up · Move down · Move to the other column with Undo, the keyboard grip, a phone's one column, the Needs rows' grey tiles — as Dane
+// and Germaine, 1440 · 1024 · 390 (puts back every member's page)
+add('cdash', 'calm-dashboard-2026-11-21/verify-cdash.cjs', { args: ['$PORT', '$DB', '$L/shots'], patch: ROOTED_R })
+// Urban Home's sheet (2026-11-21 — Vicky: "go with your recommendations and build them and make sure nothing breaks"): UHD-135 a line's words run
+// across its empty price cells (the Items block's option, off by default — unset / off the very page as before); UHD-154 a top section's one picture
+// from its ⋮ (Add · Change · Remove, Undo), printed beside its lines (the template's Beside · Off and width), on /confirm at a desk and a phone, the
+// editor's phone cards; UHD-060 the phone's log sheet offers the Move stage window's Suggested to-dos when its log moves the lead; schedule
+// templates in days — 1440 and 390
+add('uhs', 'urban-home-sheet-2026-11-21/verify-uhs.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
+// The calm lists (2026-11-21 — Vicky: "go with your recommendations and build them and make sure nothing breaks"): Tools › Quotes and Tools › Contracts
+// name each row by its client (the Client column off by default, still in Column settings), the Contracts lists' chevron, sort arrows and client
+// link wait for the pointer, every core table's ⋮ on keyboard focus only, a touch tablet's Leads and Quotes dates in the desk's words and whole, and
+// the lead Overview's ghost drawing its brief's Show more and its to-do rows per lead (the cold loader, the reveal, the page) — 1440 · 1024 / 768 touch · 390
+add('clist', 'calm-lists-2026-11-21/verify-clist.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
+// The bug-hunt over 19–21 Nov's builds (2026-11-21), fix lane FX2 — R2's findings: no lead's ghost seed on a shell page and only its own on a lead's
+// (and a client-side visit's loader still in shape), a Hangout's "See them in Leads" on that Hangout's leads, Since under Just me and First response's
+// members on the leads they count, Tools › Quotes' title at 768 / 820 touch, no open lead → All leads, the Quotes / Contracts rows' spoken names, a
+// project's Open to-dos ghost, a two-grade Total's names whole — 1440 · 1024 / 820 / 768 touch · 390 (puts back what it writes)
+add('bh-fx2', 'bughunt-2026-11-21/verify-fx2.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
+// The bug-hunt over 19–21 Nov's builds (2026-11-21), fix lane FX3 (reviewer R3): the Dashboard's moves when saves fail (the kept order, the house
+// words, offline) and a move's Undo withdrawn by the next one; Settings › Menu's server holds Marketing to the pages it opens; a client who isn't
+// signed in sees a quote's pictures from the lead's files (/confirm, /quote, the phone); the Schedule's milestone photos under a finger; the 320 Needs rows
+add('bh-fx3', 'bughunt-2026-11-21/verify-fx3.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
+// The bug-hunt over 19–21 Nov's builds (2026-11-21 — Vicky: "go through all the builds that we did and fix bugs and production ready") · lane FX1,
+// the to-dos work: the in-place panel's role reach and its Open in To-dos, Your day after a reopen, the Kanban's Undo, a fold's ticks, the chips'
+// counts, Who sees leads on the templates page and the attach list, the template rules on Save as a template, the tag / to-do / template actions'
+// refusals in words, the usual set's Undo and marks, the editor's Due focus and 60-to-do cap, the picker's named-apart records (+ fx1-pure.mts)
+add('bh-fx1', 'bughunt-2026-11-21/verify-fx1.cjs', { args: ['$PORT', '$DB', '$L/shots'], patch: ROOTED_R })
+// The bug-hunt over 19–21 Nov's builds (2026-11-21), fix lane FX4 — the earlier lanes' recommended leftovers: row tools outside the table core on
+// keyboard focus only (Items · Measurements · Schedule · Dashboard · Visualizer · the to-do template editor), a project's ghost seed from its own
+// layout (and its loader's Open to-dos), a two-grade Total's names whole, the Hangout line's words, the Undo snackbar while arranging, /confirm's
+// files as the files, a read-only milestone's to-do ring, Save as a template's Existing list by the template rule (puts back what it writes)
+add('bh-fx4', 'bughunt-2026-11-21/verify-fx4.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
+/* the bug-hunt's last two leftovers (FX4's questions 1 · 2): the Kanban card's and Choose a template's row tools on keyboard focus only, the Hangout sentences (REG-5892 · REG-5893) */
+add('bh-fx5', 'bughunt-2026-11-21/verify-fx5.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
+// Round 6 (2026-11-22) · lane A — Settings › Studio notifications' "What reaches email and WhatsApp" (Reminders only · What OpenMaison suggests ·
+// Your own choice): the switches follow with Undo, a hand switch is Your own choice, a Designer reads it and the server refuses her, the cards stack
+// at 390 / 768, the ghost, ⌘K, and a new studio (through the sign-up) starts on Reminders only (+ r6a-pure.mts; puts back what it writes)
+add('r6a', 'round6-2026-11-22/verify-r6a.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
+// Round 6 (2026-11-22 — Vicky: "go with your recommendations"), lane T: Projects › Timeline — every project on one time scale (Urban Home's U-35 ·
+// U-37): the view switch, the rows in the list's order, the bars with their contractors, today's line, the clash line from the records (one rule with
+// Workload › Contractors), a bar's press and Back, the ghost, Germaine and a Designer without the contractors' workload, 1024 · 768 · 390 · 320,
+// ⌘K; + r6t-pure.mts (puts back what it writes)
+add('r6t', 'round6-2026-11-22/verify-r6t.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
+/* round 6 (2026-11-22), lane H — one drag for the boards: the Leads and To-dos Kanbans and the Dashboard's Arrange cards on the house hook
+   (components/om/use-lift-drag.ts), and its follow-ups — the Leads board's release settles back, the snap rests under a lift, reduced motion
+   settles at once, one page mark, one edge speed, a late release after Escape presses nothing; puts back what it writes (REG-5970…5979) */
+add('r6h', 'round6-2026-11-22/verify-r6h.cjs', { args: ['$PORT', '$DB', '$L/shots'], patch: ROOTED_R })
+// Round 6 (2026-11-22), lane F — the held small ones (Vicky: "go with your recommendations"): the Quotes table's mark under its status held upright (768 ·
+// 820 · a phone sideways), the bell's Due rows in the to-dos' words, faces in the Leads listing's to-do popover, the Section picture width's line, the
+// Hangout ghosts in their pages' words (How it went's line; a homeowner's own page, its 720 column order-proof), repair R80 in days on a scratch copy
+// of the run's database (puts back what it writes)
+add('r6f', 'round6-2026-11-22/verify-r6f.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
+// Members calm (2026-11-22 — Vicky: "this members page looks soo overwhelming … Fix this as well"): Company › Members as the house list and edit
+// panel — the page at rest per role, the row's tools, the member's panel and its every control (put back), Deactivate · Undo, invited and
+// deactivated, Column settings, the doors (`?open=` · `?new=1`), the widths and the ghost
+add('mb', 'members-calm-2026-11-22/verify-mb.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
+// The to-do doors (2026-11-23 — REG-6100…6109; Vicky: "yes go ahead and build it"): for to-dos only, a door stays open when the person can reach the
+// to-do some other way — on Urban Home's set-up (a project's To-dos · Client · Design hidden from Designers, the To-dos place kept, projects opening
+// on Schedule) Germaine's Schedule keeps its to-dos column, the bell / ⌘K / the Overview card / a closed To-dos address open the to-do on the To-dos
+// place, a new to-do notifies her; Client and Design keep the 19 Nov rule; Dane and OpenMaison's menu unchanged (+ td-door-pure.mts; puts back
+// what it writes)
+add('td-door', 'todo-doors-2026-11-23/verify-td-door.cjs', { args: ['$PORT', '$DB', '$L/shots'], patch: ROOTED })
+// The menu default (2026-11-23 — Vicky: "let our old menu be for the new studio by default" · "let the quotes be inside the tool … change the Tools
+// to Apps"): a studio with no saved menu on the old rail (Dane and Germaine, the order, no lines, the Dashboard from the first day and as home,
+// Quotes in Apps, Contractors off), the demo on its saved Leads-first menu (repair R202), "Apps" on the rail, the panel and a crumb, ⌘K still
+// finding "tools", the phone's dock for both menus, Settings › Menu and its ghost (puts back what it writes; REG-6110…)
+add('menu-default', 'menu-default-2026-11-23/verify-menu-default.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
 module.exports = P

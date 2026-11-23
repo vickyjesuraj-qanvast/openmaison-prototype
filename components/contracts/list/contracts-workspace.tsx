@@ -238,7 +238,7 @@ export function ContractsWorkspace({ data }: { data: StudioContractsData }) {
                             window.open(`https://wa.me/65${phone}?text=${encodeURIComponent(message)}`, '_blank', 'noopener')
                             void run('send the documents', () => sendBundle(bundleId, contractIds, { name, phone }, { templateIds }), `${contractIds.length + templateIds.length} documents sent under one link`)
                           }} />
-        <ArchivedContractsSheet open={archivedOpen} onClose={() => setArchivedOpen(false)} load={loadArchived} crumb="Tools / Contracts" showLead
+        <ArchivedContractsSheet open={archivedOpen} onClose={() => setArchivedOpen(false)} load={loadArchived} crumb="Apps / Contracts" showLead
                               onUnarchive={async (ids) => { const r = await orThrow(unarchiveContracts(ids)); snackbar({ message: r.restored > 1 ? `${r.restored} contracts unarchived` : 'Contract unarchived' }); refresh() }} />
       <MarkSignedDialog open={!!marking} onClose={() => { setMarking(null); setMarkPick(null) }} today={new Date(now)} pick={markPick} contractId={marking?.id ?? null}
                         onSave={async (o) => { const m = marking; if (!m) return
@@ -281,7 +281,7 @@ export function ContractsWorkspace({ data }: { data: StudioContractsData }) {
         {/* (C4 — P-09) the phone's New contract: who it is for, then how to start — the picker and Import above make it for that lead */}
         <NewContractSheet open={whoOpen} onClose={() => setWhoOpen(false)} leads={leads} recent={recentLeads} busy={creating} onStart={startFor} />
         <PickLeadDialog open={!!pending} onClose={() => setPending(null)} leads={leads} busy={creating} whoList={{ recent: recentLeads }} onPick={(leadId) => { const p = pending; if (p && leadId) void createFor(leadId, p) }} />
-        <DeletedContractsSheet open={deletedOpen} onClose={() => setDeletedOpen(false)} load={loadDeleted} crumb="Tools / Contracts" showLead
+        <DeletedContractsSheet open={deletedOpen} onClose={() => setDeletedOpen(false)} load={loadDeleted} crumb="Apps / Contracts" showLead
                                onRestore={(ids) => run('restore', () => restoreContracts(ids), ids.length === 1 ? 'Contract restored' : `${ids.length} contracts restored`)}
                                onDeleteForever={(ids) => run('delete', () => deleteContractsForever(ids), 'Contract deleted forever')}
                                onEmptyTrash={() => run('empty the trash', () => emptyContractTrash(null), 'Trash emptied')} />

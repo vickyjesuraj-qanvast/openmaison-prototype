@@ -16,9 +16,9 @@ import { milestoneIndex } from '@/lib/leads/journey'   // (lead stages 2026-11-0
 export const DAY_SHOWN_GHOST = 6
 export const DAY_SHOWN_PHONE_GHOST = 4
 const WEEK = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
-const DAY_WHEN = ['5 days late', '10:00 AM', '11:00 AM', '2:00 PM', 'by 4:30 PM']
+const DAY_WHEN = ['Sun 15 Nov · late', '10:00 AM', '11:00 AM', '2:00 PM', '4:30 PM']   // (the to-do consistency round 2026-11-20, K1) the card's words: a late to-do's day, a due's time
 const DAY_TITLES = ['Order the kitchen cabinets', 'Site visit · Benjamin Han', 'Qanvast Hangout · Marina Bay', 'First consultation · Priya Nair', 'Call Cheryl back about her budget']
-const DAY_CAPTIONS = ['HDB 5-Room — Benjamin Han', 'SkyOasis @ Dawson, Queenstown · with Germaine · 45 min', 'Marina Bay Sands Expo, Hall B · until 7:00 PM', 'Showroom · 1 h', 'Cheryl Lim']
+const DAY_CAPTIONS = ['Benjamin Han · P-2026-002',   /* (K3) the client first */ 'SkyOasis @ Dawson, Queenstown · with Germaine · 45 min', 'Marina Bay Sands Expo, Hall B · until 7:00 PM', 'Showroom · 1 h', 'Cheryl Lim']
 const DAY_TICK = [true, false, false, false, true]
 /** each sample row's one action: Directions (a link's width) or Call (the text button at a desk, a 36 glyph button on a phone) — (the calm pass —
     lane C1, the ghost's fit on a phone) a site visit has its Directions too. (the close-out round 2026-10-31, dash-d1) The demo morning's, as

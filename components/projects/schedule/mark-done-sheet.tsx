@@ -21,7 +21,15 @@ import { tellClientText, tellDay, waLink } from '@/lib/projects/tell-client'
 import { unsentWords } from '@/lib/notifications/held'   // (simplify round 2, R2-C)
 import { discardUpdateUploads, uploadUpdateFile } from '@/app/projects/updates-actions'
 import { markMilestoneDone, readMarkDone, undoMarkDone, type DoneTold, type MarkDoneRead } from '@/app/projects/schedule-actions'
+import { withFrom } from '@/lib/nav'
 import m from './moment.module.css'
+
+/** (the to-do consistency round 2026-11-20 — #14, REG-5606) "8 of 14 to-dos" asks the milestone's panel, when it is open under the sheet, to bring
+    its to-dos into view (milestone-panel.tsx listens); true when the panel took it — the sheet then only closes. */
+export const MILESTONE_TODOS_ASK = 'om:milestone-todos'
+function askMilestoneTodos(milestoneId: string): boolean {
+  return !window.dispatchEvent(new CustomEvent(MILESTONE_TODOS_ASK, { detail: { id: milestoneId }, cancelable: true }))
+}
 
 type Pick = { key: string; name: string; preview: string | null; state: 'uploading' | 'done' | 'failed'; fileId: string | null; reason: string | null }
 
@@ -38,7 +46,7 @@ type Pick = { key: string; name: string; preview: string | null; state: 'uploadi
  * the Owner's *Approve as done*. After: one sentence with Undo, then the WhatsApp offered (the share's and the invoice's emails already went).
  * Self-loading (`readMarkDone`) — its ghost is the sheet's own regions (REG-708). Closes only once the save lands.
  */
-export function MarkDoneSheet({ milestoneId, open, nested = false, onClose, onDone, onInvite }: {
+export function MarkDoneSheet({ milestoneId, open, nested = false, onClose, onDone, onInvite, onOpenTodos }: {
   milestoneId: string | null
   open: boolean
   /** Over another surface (the Hand over sheet, the milestone panel). */
@@ -48,6 +56,9 @@ export function MarkDoneSheet({ milestoneId, open, nested = false, onClose, onDo
   onDone?: (r: { asked: boolean }) => void
   /** The Invite row's button — the host's Invite to Portal. */
   onInvite?: () => void
+  /** (the to-do consistency round 2026-11-20 — #14, REG-5606) "8 of 14 to-dos" pressed: the host opens the milestone's panel on its to-dos. None —
+      the panel open under the sheet takes it (`askMilestoneTodos`), else the project's To-dos grouped by milestone, with the way back. */
+  onOpenTodos?: (milestoneId: string) => void
 }) {
   const router = useRouter()
   const snackbar = useSnackbar()
@@ -128,6 +139,16 @@ export function MarkDoneSheet({ milestoneId, open, nested = false, onClose, onDo
   const live = !!data?.portal.live
   const uploading = picks.some((p) => p.state === 'uploading')
 
+  /* (#14) the count is the way to the to-dos it counts — the sheet steps aside (nothing is marked; what was picked goes, as Cancel) */
+  const openTodos = () => {
+    if (!data || !ms) return
+    if (onOpenTodos) { close(); onOpenTodos(ms.id); return }
+    const took = askMilestoneTodos(ms.id)
+    const here = `${window.location.pathname}${window.location.search}`
+    close()
+    if (!took) router.push(withFrom(`/projects/${data.projectId}/tasks?group=milestone`, here))
+  }
+
   const go = async () => {
     if (!data || !ms || busy || uploading) return
     if (dayError || day === null) { setError(dayError); return }
@@ -195,7 +216,13 @@ export function MarkDoneSheet({ milestoneId, open, nested = false, onClose, onDo
                   {`Bring ${shortTitle(data.followers[0]!.title)}${data.followers.length > 1 ? ` and ${data.followers.length - 1} more` : ''} forward to start sooner`}
                 </Checkbox>
               ) : null}
-              {ms.tasksOpen > 0 ? <p className={m.line}>{`${ms.tasksOpen} of ${countOf(ms.tasksTotal, 'todo')} inside ${ms.tasksOpen === 1 ? 'is' : 'are'} still open. They stay open.`}</p> : null}
+              {/* (the to-do consistency round 2026-11-20 — #14) the count is the house text link to the to-dos it counts; the words are as they were */}
+              {ms.tasksOpen > 0 ? (
+                <p className={m.line}>
+                  <button type="button" className={m.inline} onClick={openTodos} data-testid="done-sheet-open-todos">{`${ms.tasksOpen} of ${countOf(ms.tasksTotal, 'todo')}`}</button>
+                  {` inside ${ms.tasksOpen === 1 ? 'is' : 'are'} still open. They stay open.`}
+                </p>
+              ) : null}
             </section>
 
             <section className={m.region} aria-label={`Tell ${first}`} data-testid="done-sheet-tell">

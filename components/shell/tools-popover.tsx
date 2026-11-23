@@ -17,7 +17,7 @@ import { badgeCount } from '@/lib/format'   // (pending modules S16) 99+
 import { useCredits } from '@/components/credits/credits-client'
 import { ProTag } from '@/components/credits/pro-tag'
 import type { ProFeature } from '@/lib/credits/features'
-import { wordsFor } from '@/lib/menu/model'
+import { PLACES, wordsFor } from '@/lib/menu/model'
 
 /** The 1.0 tools in their order (owner 2026-09-11); the first is the way into Quotes and is labelled so (REG-413).
     (S46A — the findability audit's T-1 · M4, his "fix everything" 2026-10-19) `help` — what a tile holds, said on hover and keyboard focus (the
@@ -35,6 +35,10 @@ export const TOOLS: { key: string; icon: string; label: string; href?: string; /
   { key: 'planner', icon: 'space_dashboard', label: '3D Space Planner', href: '/planner', help: 'Every 3D layout' },   /* (gaps build J) live — every layout, a project's or personal */
   { key: 'copilot', icon: 'analytics', label: 'Meeting Copilot', href: '/meetings', help: 'Every meeting, with Meeting Copilot in each' },   /* (pending modules S23) live — every meeting in the studio, and Meeting Copilot in each — (the calm UI build 2026-10-27, 1-12 · T-01) one spelling, never “co-pilot” */
 ]
+
+/** (the menu default, 2026-11-23 — REG-6112, Vicky: "change the Tools to Apps") the panel's name, the menu's item's (`PLACES.tools.label`) — its
+    title, its sheet's head, its name for a screen reader; the key `tools`, this file and every address stay */
+const APPS = PLACES.tools.label
 
 /** (UX audit V7) A page that belongs to Tools — its list or anything opened from it — lights the rail's Tools item, as Company lights on /company. */
 export const toolOf = (pathname: string) => TOOLS.find((t) => !!t.href && (pathname === t.href || pathname.startsWith(`${t.href}/`))) ?? null
@@ -64,7 +68,7 @@ export function ToolsPopover({ open, anchor, onClose, counts = {} }: { open: boo
   const locked = useCredits(null)?.locked ?? []
   const isPro = (t: (typeof TOOLS)[number]) => !!t.pro && locked.includes(t.pro)
   const tiles = (
-    <div className={styles.grid} role="group" aria-label="Tools">
+    <div className={styles.grid} role="group" aria-label={APPS}>
       {TOOLS.map((t) => (
         /* (UX audit V6) a tool that isn't built wears the Company panel's "Soon" tag and says so in its name; its press still answers "Coming soon"
            (S46A) its help on hover and keyboard focus — a phone's sheet shows none (no hover), its ⌘K finds the same words */
@@ -85,7 +89,7 @@ export function ToolsPopover({ open, anchor, onClose, counts = {} }: { open: boo
   if (typeof document === 'undefined') return null
   if (sheet) {
     return (
-      <Sheet open={open} onClose={onClose} title="Tools" label="Tools" role="menu">
+      <Sheet open={open} onClose={onClose} title={APPS} label={APPS} role="menu">
         <div className={styles.sheetBody}>{tiles}</div>
       </Sheet>
     )
@@ -93,9 +97,9 @@ export function ToolsPopover({ open, anchor, onClose, counts = {} }: { open: boo
   return createPortal(
     <AnimatePresence>
       {open ? (
-        <motion.div ref={place} className={`${menuStyles.menu} ${styles.popover}`} role="menu" aria-label="Tools" data-om-menu
+        <motion.div ref={place} className={`${menuStyles.menu} ${styles.popover}`} role="menu" aria-label={APPS} data-om-menu
                     variants={anchoredSurface} initial="initial" animate="animate" exit="exit" style={{ position: 'fixed', zIndex: 130 }}>
-          <span className={styles.eyebrow}>Tools</span>
+          <span className={styles.eyebrow}>{APPS}</span>
           {tiles}
         </motion.div>
       ) : null}

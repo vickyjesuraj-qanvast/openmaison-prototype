@@ -80,6 +80,9 @@ const FAB = '[data-maison-fab]'
   const errors = []
   const ctxOf = (o, motion = 'reduce') => b.newContext({ ...o, reducedMotion: motion })
   const settle = (p, ms = 900) => p.waitForTimeout(ms)
+  /* (To-dos round 2 2026-11-20, a deliberate change) the button's places are read over To-dos as this probe drew it — the list ungrouped (D3's Grouped by due date puts the
+     phone's group heads, each with its fold, where the button rests, and the button rightly tucks for them — REG-4049) */
+  const TASKS = '/tasks?group=none'
   const go = async (p, url, ms = 1400, base = BASE) => { await p.goto(base + url, { waitUntil: 'networkidle' }); await settle(p, ms) }
   const shot = (p, name) => p.screenshot({ path: path.join(dir, `${name}.png`) })
   const watch = (p, tag) => p.on('pageerror', (e) => errors.push(`${tag}: ${String(e).slice(0, 160)}`))
@@ -115,7 +118,7 @@ const FAB = '[data-maison-fab]'
     console.log('1 · P-01 (row 628) — the button moves under a finger')
     {
       const c = await ctxOf(PHONE); const p = await c.newPage(); watch(p, 'drag-390')
-      await go(p, '/tasks')
+      await go(p, TASKS)
       let f = await fab(p)
       const dock = await dockTop(p)
       ok(f.shown && Math.round(f.vw - f.r) === 16 && Math.abs(dock - 16 - f.b) <= 1 && !f.side, `390: at rest at the mock's place — 16 in from the right, 16 above the dock (${Math.round(f.vw - f.r)} · ${Math.round(dock - f.b)})`)
@@ -124,7 +127,10 @@ const FAB = '[data-maison-fab]'
       ok(await sheetOpen(p), '390: a press that travels under 8 px is a tap — Maison AI opens')
       await closeSheet(p)
       f = await fab(p)
-      const drop = { x: 60, y: 420 }
+      /* (To-dos round 2 2026-11-20, a deliberate change) the toolbar is a line taller (Grouped by …), so a fixed 420 put the button over the first card's ring — a control, which it
+         rightly tucks for after a reload (REG-4049). It is dropped beside the first card's client line instead: nothing to press there, at any height */
+      const forY = await p.evaluate(() => { const e = document.querySelector('[data-testid="task-card-for"]'); const r = e.getBoundingClientRect(); return Math.round(r.top + r.height / 2) })
+      const drop = { x: 60, y: forY }
       await touch(p, centre(f), drop); await settle(p, 900)
       f = await fab(p)
       ok(f.side === 'left' && Math.round(f.x) === 16, `390: dropped on the left half, it settles 16 in from the left edge (${Math.round(f.x)})`)
@@ -140,7 +146,7 @@ const FAB = '[data-maison-fab]'
       await p.evaluate(() => window.scrollBy(0, -200)); await settle(p, 900)
       const up = await fab(p)
       ok(!up.tucked && Math.round(up.x) === 16 && Math.abs(up.y - f.y) <= 1, '390: scrolling up brings it back to its place')
-      await go(p, '/tasks')
+      await go(p, TASKS)
       const again = await fab(p)
       ok(again.side === 'left' && Math.abs(again.y - f.y) <= 1, `390: a reload keeps the place (${Math.round(again.x)} · ${Math.round(again.y)})`)
       /* dropped near the top: kept under the top bar + 16 */
@@ -158,7 +164,7 @@ const FAB = '[data-maison-fab]'
     {
       /* the spring: without reduced motion the drop travels to its place and lands there */
       const c = await ctxOf(PHONE, 'no-preference'); const p = await c.newPage(); watch(p, 'spring-390')
-      await go(p, '/tasks')
+      await go(p, TASKS)
       const f = await fab(p)
       await touch(p, centre(f), { x: 120, y: 380 }); await p.waitForTimeout(60)
       const mid = await fab(p)
@@ -170,7 +176,7 @@ const FAB = '[data-maison-fab]'
     for (const [tag, o] of [['768 upright', UPRIGHT], ['844 sideways', SIDEWAYS], ['1024 sideways', TABLET_SIDE]]) {
       const c = await ctxOf(o); await c.addInitScript(() => { try { if (!localStorage.getItem('om.fab.seeded')) { localStorage.setItem('om.fab.place', JSON.stringify({ phone: { side: 'left', y: 200 } })); localStorage.setItem('om.fab.seeded', '1') } } catch { /* */ } })
       const p = await c.newPage(); watch(p, `drag-${tag}`)
-      await go(p, '/tasks')
+      await go(p, TASKS)
       await p.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); await settle(p, 900)   // a touch tablet shows it at the page's end
       let f = await fab(p)
       ok(f.shown && !f.side && Math.round(f.vw - f.r) === 24, `${tag}: a phone's stored place doesn't move a tablet's button — 24 in from the right (${Math.round(f.vw - f.r)})`)
@@ -190,7 +196,8 @@ const FAB = '[data-maison-fab]'
     for (const [tag, o] of [['1440', DESK], ['900 mouse', MOUSE_900]]) {
       const c = await ctxOf(o); await c.addInitScript(() => { try { localStorage.setItem('om.fab.place', JSON.stringify({ phone: { side: 'left', y: 300 }, tablet: { side: 'left', y: 300 } })) } catch { /* */ } })
       const p = await c.newPage(); watch(p, `desk-${tag}`)
-      await go(p, '/tasks')
+      await go(p, TASKS)
+      await p.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); await settle(p, 1400)   // (To-dos round 2 2026-11-20, a deliberate change) at 900 a row's Due date (D7) sits under the corner mid-list; at the page's end nothing does
       const f = await fab(p)
       ok(f.shown && !f.side && f.right === '24px' && f.bottom === '24px' && f.margin === '0px', `${tag}: the mock's corner, 24 · 24, whatever is stored (${f.right} · ${f.bottom} · lift ${f.margin})`)
       await p.mouse.move(centre(f).x, centre(f).y); await p.mouse.down(); await p.mouse.move(200, 300, { steps: 8 }); await p.mouse.up(); await settle(p, 600)
@@ -203,7 +210,7 @@ const FAB = '[data-maison-fab]'
     console.log('2 · P-01 — hide it for this session')
     {
       const c = await ctxOf(PHONE); const p = await c.newPage(); watch(p, 'hide-390')
-      await go(p, '/tasks')
+      await go(p, TASKS)
       await p.locator(`${FAB} button`).tap(); await settle(p, 800)
       const rows = await p.locator('[role="dialog"]').filter({ has: p.getByTestId('maison-sheet') }).locator('button').allInnerTexts()
       const hi = rows.findIndex((t) => /Hide this button/.test(t)), re = rows.findIndex((t) => /Reset prototype to base/.test(t))
@@ -246,7 +253,7 @@ const FAB = '[data-maison-fab]'
         const ed = await fab(p)
         ok(!ed || ed.display === 'none', '390: an editor’s own button hides with it (the quote)')
       }
-      await go(p, '/tasks')
+      await go(p, TASKS)
       await p.locator('nav[aria-label="Primary"] button[aria-haspopup="dialog"]').tap(); await settle(p, 800)
       await p.getByTestId('more-maison-ai').tap(); await settle(p, 900)
       await p.getByTestId('maison-fab-show').tap(); await settle(p, 900)
@@ -256,13 +263,13 @@ const FAB = '[data-maison-fab]'
       await p.keyboard.press('Escape'); await settle(p, 400)
       /* the session ends it */
       await p.locator(`${FAB} button`).tap(); await settle(p, 800); await p.getByTestId('maison-fab-hide').tap(); await settle(p, 700)
-      const c2 = await ctxOf(PHONE); const p2 = await c2.newPage(); await go(p2, '/tasks')
+      const c2 = await ctxOf(PHONE); const p2 = await c2.newPage(); await go(p2, TASKS)
       ok((await fab(p2)).display !== 'none', '390: a new session shows it again')
       await c2.close(); await c.close()
     }
     for (const [tag, o] of [['768 upright', UPRIGHT], ['1440', DESK]]) {
       const c = await ctxOf(o); const p = await c.newPage(); watch(p, `foot-${tag}`)
-      await go(p, '/tasks')
+      await go(p, TASKS)
       if (tag !== '1440') { await p.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); await settle(p, 900) }
       await (tag === '1440' ? p.locator(`${FAB} button`).click() : p.locator(`${FAB} button`).tap()); await settle(p, 800)
       const hide = await p.getByTestId('maison-fab-hide').isVisible().catch(() => false)
@@ -275,7 +282,7 @@ const FAB = '[data-maison-fab]'
     {
       const c = await ctxOf(PHONE); const p = await c.newPage(); watch(p, 'aside-390')
       /* the rule, on a control put exactly under its resting place */
-      await go(p, '/tasks')
+      await go(p, TASKS)
       const f = await fab(p)
       await p.evaluate((b) => { const x = document.createElement('button'); x.textContent = 'Under'; x.setAttribute('data-probe-under', ''); x.style.cssText = `position:fixed;left:${b.x - 8}px;top:${b.y - 8}px;width:${b.w + 16}px;height:${b.w + 16}px;z-index:89`; document.body.appendChild(x); x.addEventListener('click', () => { x.dataset.pressed = '1' }) }, f)
       await settle(p, 1500)
@@ -310,7 +317,7 @@ const FAB = '[data-maison-fab]'
     }
     {
       const c = await ctxOf(UPRIGHT); const p = await c.newPage(); watch(p, 'aside-768')
-      await go(p, '/tasks')
+      await go(p, TASKS)
       await p.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); await settle(p, 900)
       const f = await fab(p)
       await p.evaluate((b) => { const x = document.createElement('a'); x.href = '#under'; x.textContent = 'Under'; x.style.cssText = `position:fixed;left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.w}px;z-index:89`; document.body.appendChild(x) }, f)
@@ -399,7 +406,7 @@ const FAB = '[data-maison-fab]'
     }
     {
       const c = await ctxOf(DESK); const p = await c.newPage(); watch(p, 'ticks-desk-rule')
-      await go(p, '/tasks')
+      await go(p, TASKS)
       const r = await p.evaluate(() => { const l = document.querySelector('label:has(input[type="checkbox"]):not(:has(label))'); const cs = l && getComputedStyle(l); return cs ? [cs.justifyContent, cs.paddingLeft, cs.marginLeft] : null })
       ok(r && r[1] === '0px' && r[2] === '0px', `1440: a mouse never sees the touch rule (${r})`)
       await c.close()

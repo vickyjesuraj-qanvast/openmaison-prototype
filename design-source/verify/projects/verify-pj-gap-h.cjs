@@ -258,7 +258,8 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
     ok(sql(`select json_extract(value,'$.year') from settings where key='studio_about'`) === '2014', 'Undo puts the year back')
     await go(d, '/company/members')
     /* (pending modules S27, a deliberate change of this rule) the About page dialog became the member's Public profile — a page, opened from the row */
-    await d.locator('[data-member-id="huimin"] [data-testid="member-about"]').click(); await d.waitForURL(/\/company\/members\/huimin\/profile/, { timeout: 10000 }).catch(() => {}); await settle(d, 1500)
+    await d.locator('[data-testid="member-row"][data-member-id="huimin"] [role="cell"][data-col="role"]').click(); await d.locator('[data-testid="member-panel"][data-panel-member="huimin"]').waitFor({ timeout: 6000 }); await d.waitForTimeout(450)   // (Members calm 2026-11-22, a deliberate change) Public profile is in the member's panel
+    await d.locator('[data-testid="member-panel"] [data-testid="member-about"]').click(); await d.waitForURL(/\/company\/members\/huimin\/profile/, { timeout: 10000 }).catch(() => {}); await settle(d, 1500)
     const mp = d.locator('[data-testid="public-profile"]')
     await mp.locator('[data-testid="card-shown"]').click(); await settle(d, 200)
     await mp.getByLabel('Job title').fill('Studio manager')

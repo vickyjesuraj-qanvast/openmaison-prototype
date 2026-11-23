@@ -105,8 +105,9 @@ const STRIP = `
       as('huimin')
       const C = await b.newContext(phoneOpts()); const p = await page(C, 'hm-390')
       await go(p, '/company/members', 1800)
-      const row = p.getByTestId('member-row').filter({ has: p.locator('[class*="__name"]').filter({ hasText: /^Dane/ }) })
-      // (the restore 2026-10-31, a deliberate change) R-253: Deactivate is on the member's row again — refused, a disabled button whose tap says why (REG-273)
+      /* (Members calm 2026-11-22, a deliberate change) Deactivate is the member's panel's foot — a phone's sheet: a tap on the card's name opens it; refused, a disabled button whose tap says why */
+      await p.locator('[data-testid="member-row"][data-member-id="dane"]').getByTestId('member-open').tap(); await settle(p, 900)
+      const row = p.getByRole('dialog', { name: 'Dane — member' })
       const btn = row.getByRole('button', { name: 'Deactivate' })
       ok(await btn.count() === 1 && await btn.isDisabled(), 'Hui Min (an Admin) sees the Owner’s Deactivate refused')
       const snack = async () => (await p.locator('[data-om-snackbar]').allInnerTexts().catch(() => [])).join(' | ').replace(/\s+/g, ' ')
@@ -133,8 +134,9 @@ const STRIP = `
       as('huimin')
       const D = await b.newContext(opts()); const d = await page(D, 'hm-1440')
       await go(d, '/company/members', 1800)
-      const dRow = d.getByTestId('member-row').filter({ has: d.locator('[class*="__name"]').filter({ hasText: /^Dane/ }) })
-      await dRow.getByRole('button', { name: 'Deactivate' }).hover({ force: true }); await settle(d, 700)   // (the restore 2026-10-31, a deliberate change) R-253: on the row again
+      await d.locator('[data-testid="member-row"][data-member-id="dane"] [role="cell"][data-col="role"]').click(); await settle(d, 800)   // (Members calm 2026-11-22, a deliberate change)
+      const dRow = d.getByRole('dialog', { name: 'Dane — member' })
+      await dRow.getByRole('button', { name: 'Deactivate' }).hover({ force: true }); await settle(d, 700)
       ok(/Only an Owner deactivates an Owner/.test(await text(d.locator('[role="tooltip"]'))), '1440 with a mouse: hovering it says the same, as before')
       await D.close()
       as('dane')
@@ -146,14 +148,17 @@ const STRIP = `
       as('dane')
       const C = await b.newContext({ viewport: { width: 768, height: 1024 }, isMobile: true, hasTouch: true }); const p = await page(C, 'm768')
       await go(p, '/company/members', 1800)
-      const cut = await p.locator('[class*="__prefSummary"]').evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent))
-      ok(cut.length === 0, `768 touch: no summary is cut (${cut.length ? cut.join(' | ') : 'none'})`)
+      /* (Members calm 2026-11-22, a deliberate change) the preferences summary is in the member's panel, whole and wrapping, at every width */
+      await p.locator('[data-testid="member-row"][data-member-id="michelle"] [role="cell"][data-col="role"]').click(); await settle(p, 900)
+      const cut = await p.locator('[data-testid="member-panel"] [data-testid="member-prefs"] [class*="__pValue"]').evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1).map((e) => e.textContent))
+      ok(cut.length === 0 && await p.locator('[data-testid="member-panel"] [data-testid="member-prefs"]').count() === 1, `768 touch: no summary is cut (${cut.length ? cut.join(' | ') : 'none'})`)
       ok(await sideways(p) <= 0, `768: nothing sideways (${await sideways(p)})`)
       await shot(p, '02-members-768')
       await C.close()
       const D = await b.newContext(opts()); const d = await page(D, 'm1440')
       await go(d, '/company/members', 1800)
-      ok((await d.locator('[class*="__prefSummary"]').evaluateAll((els) => els.map((e) => getComputedStyle(e).whiteSpace))).every((w) => w === 'nowrap'), '1440 keeps the one line (REG-614)')
+      await d.locator('[data-testid="member-row"][data-member-id="michelle"] [role="cell"][data-col="role"]').click(); await settle(d, 900)   // (Members calm 2026-11-22, a deliberate change) the list keeps one line a member; the summary wraps in the panel
+      ok((await d.locator('[data-testid="member-row"]').evaluateAll((rs) => rs.map((r) => Math.round(r.getBoundingClientRect().height)))).every((h) => h === 64) && await d.locator('[data-testid="member-panel"] [data-testid="member-prefs"]').count() === 1, '1440 keeps the one line (REG-614)')
       await D.close()
     }
 
@@ -344,8 +349,12 @@ const STRIP = `
            before the calm UI build (which had moved it into the pill's menu) — count its Projects radio */
         const pill = p.getByRole('button', { name: /^All to-dos · \d+/ }).first()   // (the menu 2026-11-19, a deliberate change) REG-5473: All to-dos
         ok(await pill.count() === 1, `${who}: the To-dos page's scope pill`)
-        const n = await p.getByTestId('task-source').getByRole('radio', { name: /^Projects$/ }).count()
-        ok(expect ? n >= 1 : n === 0, `${who}: ${expect ? 'Leads · Projects is offered' : 'no Projects choice — Marketing opens no project'} (${n})`)
+        /* (the calm round's landing 2026-11-21, a deliberate change — To-dos round 2's D6) whose to-dos is Filters › Lead or project now, offered
+           only to a role that opens projects */
+        await p.getByRole('button', { name: /^Filters/ }).first().click(); await p.waitForTimeout(600)
+        const n = await p.getByRole('tab', { name: /^Lead or project/ }).count()
+        ok(expect ? n >= 1 : n === 0, `${who}: ${expect ? 'Filters offers Lead or project' : 'no Lead or project in Filters — Marketing opens no project'} (${n})`)
+        await p.keyboard.press('Escape'); await p.waitForTimeout(300)
         await C.close()
       }
       as('dane')

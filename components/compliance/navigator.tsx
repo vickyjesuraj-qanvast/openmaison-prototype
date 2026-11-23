@@ -63,7 +63,7 @@ export function Navigator({ data, tab, from, kind }: { data: NavigatorData; tab:
     { label: 'Which projects have compliance to do?', run: () => router.push('/projects') },
   ])
   return (
-    <CompanyShell title="Compliance Navigator" tabs={tabs} activeHref={tab === 'rules' ? '/compliance?tab=rules' : '/compliance'} from={from} crumb="Tools" skeleton={<NavigatorGhost tab={tab} />}>
+    <CompanyShell title="Compliance Navigator" tabs={tabs} activeHref={tab === 'rules' ? '/compliance?tab=rules' : '/compliance'} from={from} crumb="Apps" skeleton={<NavigatorGhost tab={tab} />}>
       {tab === 'rules' ? <RulesByHome first={kind ?? 'hdb'} data={data} /> : <YourStudio data={data} />}
     </CompanyShell>
   )

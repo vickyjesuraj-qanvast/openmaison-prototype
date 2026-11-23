@@ -2,19 +2,24 @@
 
 import { useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { motion } from 'motion/react'
 import { PageReveal } from '@/components/shell/page-reveal'
-import { useSnackbar } from '@/components/om/snackbar'
+import { useSnackbar, useSnackbarDismiss } from '@/components/om/snackbar'
 import { couldnt, refusalOf } from '@/components/leads/tasks/use-run'   // (UAT round 2026-11-02, row 416) the house refusal words
 import { useRefreshOnReturn } from '@/components/om/use-refresh-on-return'
 import { useMaisonAi } from '@/lib/maison-ai'
-import { CARD_LABEL, HIDEABLE, type DashCardKey, type DashScope } from '@/lib/dashboard/frame'
+import { CARD_LABEL, HIDEABLE, cardsFor, type DashCardKey, type DashPrefs, type DashScope } from '@/lib/dashboard/frame'
+import { ONE_COLUMN, canChangeColumn, columnOfCard, columnsOf, isStudioOrder, lineOf, lineOrders, sameColumns, sameLine, stepColumns, stepIn, toOtherColumn, type DashColumn } from '@/lib/dashboard/arrange'
+import { useMediaQuery } from '@/lib/breakpoint'
+import { spring } from '@/lib/motion'
 import type { DashboardData } from '@/lib/dashboard/model'
 import { dayActOf, dayExtrasOf, encodeDayActs, type AgendaItem } from '@/lib/dashboard/cards'
 import type { InboxData } from '@/lib/dashboard/inbox'
 import { markDashboardVisit, setDashboardPrefs } from '@/app/dashboard/frame-actions'
 import { Greeting } from './frame/greeting'
 import { PulseStrip } from './frame/pulse-strip'
-import { DashFrameContext, type DashFrame } from './frame/frame-context'
+import { DashFrameContext, type DashFrame, type DashMove } from './frame/frame-context'
+import { ArrangeBar, useArrange, type Order, type Where } from './frame/arrange'
 import { NeedsInbox } from './inbox/needs-inbox'
 import { YourDayCard } from './cards/your-day-card'
 import { PipelineCard } from './cards/pipeline-card'
@@ -75,10 +80,13 @@ export function DashboardView({ data }: { data: DashboardData }) {
   /* the member's page as it stands — the server's, then their own presses at once (put back if the record refuses) */
   const [hidden, setHidden] = useState<DashCardKey[]>(data.hidden)
   const [scope, setScope] = useState<DashScope>(data.scope)
-  const [served, setServed] = useState({ hidden: data.hidden.join(), scope: data.scope })
-  if (served.hidden !== data.hidden.join() || served.scope !== data.scope) {
-    setServed({ hidden: data.hidden.join(), scope: data.scope })
-    setHidden(data.hidden); setScope(data.scope)
+  /* (the calm Dashboard 2026-11-21 — Arrange cards) …and the order of the cards, the two columns and the one column (lib/dashboard/arrange.ts) */
+  const [order, setOrder] = useState<Order>({ columns: data.columns, line: data.line })
+  const servedOrder = JSON.stringify([data.columns, data.line])
+  const [served, setServed] = useState({ hidden: data.hidden.join(), scope: data.scope, order: servedOrder })
+  if (served.hidden !== data.hidden.join() || served.scope !== data.scope || served.order !== servedOrder) {
+    setServed({ hidden: data.hidden.join(), scope: data.scope, order: servedOrder })
+    setHidden(data.hidden); setScope(data.scope); setOrder({ columns: data.columns, line: data.line })
   }
   const busy = scope !== data.scope
   const on = (k: DashCardKey) => data.cards.includes(k) || (data.hidden.includes(k) && !hidden.includes(k))
@@ -107,7 +115,149 @@ export function DashboardView({ data }: { data: DashboardData }) {
       : !next.length ? 'Every card is back on your page' : 'Your page changed'
     void writeCards(next, hidden, message)
   }
-  const frame: DashFrame = { hide: (k) => { if (!hidden.includes(k)) cardsTo([...hidden, k]) }, canHide: (k) => (HIDEABLE as readonly string[]).includes(k) }
+
+  /* ── (the calm Dashboard 2026-11-21 — Urban Home's U-47, Vicky's "Go for dashboard and quotes") Arrange cards: the member's own order — at
+     once, on the record, put back if it is refused; a ⋮ move and Reset with Undo ── */
+  const roleCards = useMemo(() => cardsFor(data.viewer.role), [data.viewer.role])
+  /* a card the page draws: shown, and with something to show (a card with nothing today draws nothing — moves step over it) */
+  const hasData = (k: DashCardKey) => k === 'needs' || (k === 'day' ? !!data.day : k === 'pipeline' ? !!data.pipeline : k === 'projects' ? !!data.projects : k === 'team' ? !!data.team : k === 'site' ? !!data.site?.photos.length : false)
+  const drawn = (k: DashCardKey) => shown(k) && hasData(k)
+  const one = useMediaQuery(ONE_COLUMN)
+  const [arranging, setArranging] = useState(false)
+  /* a ⋮ move or Reset glides into place (the cards' layout animation), then the page is still again */
+  const [gliding, setGliding] = useState(false)
+  const glide = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const glideNow = () => { setGliding(true); if (glide.current) clearTimeout(glide.current); glide.current = setTimeout(() => setGliding(false), 700) }
+  useEffect(() => () => { if (glide.current) clearTimeout(glide.current) }, [])
+  /* the writes go out one after another, so the record ends as the page does */
+  const queue = useRef<Promise<unknown>>(Promise.resolve())
+  /* (the bug-hunt 2026-11-21, R3-1) the order the record holds — a refused or failed write puts the page back here, never on an earlier move that
+     was never kept; a failure also drops the moves queued behind it (each was made on top of the one that failed) */
+  const kept = useRef<Order>(order)
+  useEffect(() => { kept.current = { columns: data.columns, line: data.line } }, [data.columns, data.line])
+  const failures = useRef(0)
+  /* (the bug-hunt 2026-11-21, R3-2) a move's Undo takes back that move only — offered while it is the latest, withdrawn once another one is made */
+  const moveSeq = useRef(0)
+  const dismiss = useSnackbarDismiss()
+  const writeOrder = (next: Order, prev: Order, message: string | null, after?: () => void) => {
+    setOrder(next)
+    const patch = {
+      ...(sameColumns(next.columns, prev.columns) ? {} : { columns: sameColumns(next.columns, columnsOf(roleCards, null)) ? null : next.columns }),
+      ...(sameLine(next.line, prev.line) ? {} : { line: sameLine(next.line, lineOf(roleCards, null)) ? null : next.line }),
+    }
+    if (!('columns' in patch) && !('line' in patch)) return
+    const mine = ++moveSeq.current
+    if (!message) dismiss('dash-order')   // a drag, a keyboard drop or an Undo: an earlier move's Undo would take this one back too
+    const failedBefore = failures.current
+    type Written = { ok: true; prefs: DashPrefs } | { error: string | null } | { dropped: true }
+    const run: Promise<Written> = queue.current
+      .then((): Promise<Written> => (failures.current !== failedBefore ? Promise.resolve({ dropped: true }) : setDashboardPrefs(patch)))
+      .catch((e: unknown) => ({ error: refusalOf(e) }))   // (R3-3) a network error has no reason to say: the house words, "offline" when it is
+    queue.current = run
+    void run.then((r) => {
+      if ('dropped' in r) return
+      if ('error' in r) { failures.current++; setOrder(kept.current); snackbar({ message: couldnt('move the card', r.error), key: 'dash-order' }); return }
+      kept.current = { columns: columnsOf(roleCards, r.prefs.columns), line: lineOf(roleCards, r.prefs.line) }
+      if (message && moveSeq.current === mine) snackbar({ message, key: 'dash-order', actionLabel: 'Undo', onAction: () => { glideNow(); writeOrder(prev, next, null) } })
+      after?.()
+    })
+  }
+  /* where a card stands, for the live region (a screen reader's words) */
+  const where: Where = (k, o) => {
+    if (one) { const list = o.line.filter(drawn); return `${list.indexOf(k) + 1} of ${list.length}` }
+    const c = columnOfCard(o.columns, k) ?? 'act'
+    const list = o.columns[c].filter(drawn)
+    return `${c === 'act' ? 'left' : 'right'} column, ${list.indexOf(k) + 1} of ${list.length}`
+  }
+  const pageRef = useRef<HTMLDivElement>(null)
+  const actRef = useRef<HTMLDivElement>(null)
+  const glanceRef = useRef<HTMLDivElement>(null)
+  const barRef = useRef<HTMLDivElement>(null)
+  const arrange = useArrange({
+    on: arranging, one, order, setOrder, drawn, label: (k) => CARD_LABEL[k], where,
+    commit: (next, prev) => writeOrder(next, prev, null),
+    refs: { page: pageRef, act: actRef, glance: glanceRef },
+  })
+  /* a ⋮ move: the card glides to its place, the snackbar says so with Undo, and the ⋮ it was moved from keeps the focus */
+  const moveTo = (k: DashCardKey, next: Order, words: string) => {
+    glideNow()
+    writeOrder(next, order, `${CARD_LABEL[k]} ${words}`)
+    requestAnimationFrame(() => {
+      const el = pageRef.current?.querySelector<HTMLElement>(`[data-testid="menu-${k}"]`)
+      el?.focus({ preventScroll: true })
+      el?.closest('[data-slot]')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    })
+  }
+  const moves = (k: DashCardKey): DashMove[] => {
+    if (!drawn(k)) return []
+    const out: DashMove[] = []
+    if (one) {
+      const up = stepIn(order.line, k, -1, drawn), down = stepIn(order.line, k, 1, drawn)
+      if (up) out.push({ key: 'up', label: 'Move up', run: () => moveTo(k, { ...order, line: up }, 'moved up') })
+      if (down) out.push({ key: 'down', label: 'Move down', run: () => moveTo(k, { ...order, line: down }, 'moved down') })
+      return out
+    }
+    const up = stepColumns(order.columns, k, -1, drawn), down = stepColumns(order.columns, k, 1, drawn)
+    const other = canChangeColumn(order.columns, k, drawn) ? toOtherColumn(order.columns, k, drawn) : null
+    if (up) out.push({ key: 'up', label: 'Move up', run: () => moveTo(k, { ...order, columns: up }, 'moved up') })
+    if (down) out.push({ key: 'down', label: 'Move down', run: () => moveTo(k, { ...order, columns: down }, 'moved down') })
+    if (other) out.push({ key: 'other', label: 'Move to the other column', run: () => moveTo(k, { ...order, columns: other }, 'moved to the other column') })
+    return out
+  }
+  const atStudio = isStudioOrder(roleCards, order.columns, order.line)
+  const reset = () => {
+    if (atStudio) return
+    glideNow()
+    writeOrder({ columns: columnsOf(roleCards, null), line: lineOf(roleCards, null) }, order, 'Your Dashboard is back in the studio’s order')
+  }
+  const enter = () => {
+    setArranging(true)
+    requestAnimationFrame(() => requestAnimationFrame(() => barRef.current?.focus({ preventScroll: true })))
+  }
+  const leave = () => {
+    arrange.release()
+    glideNow()   // the cards close up under the bar as it goes, as they made room for it
+    setArranging(false)
+    requestAnimationFrame(() => pageRef.current?.querySelector<HTMLElement>('[data-testid="page-menu"]')?.focus({ preventScroll: true }))
+  }
+  /* Escape leaves the mode — unless a card is on the move (Escape puts it back) or a menu, a pane or a sheet has the keyboard */
+  const leaveRef = useRef(leave)
+  useEffect(() => { leaveRef.current = leave })
+  const busyRef = useRef(arrange.busy)
+  useEffect(() => { busyRef.current = arrange.busy })
+  useEffect(() => {
+    if (!arranging) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented || busyRef.current()) return
+      if (document.querySelector('[data-om-menu], [role="dialog"]')) return
+      e.preventDefault()
+      leaveRef.current()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [arranging])
+
+  /* (the bug-hunt 2026-11-21 — FX3's question 1) while the page is arranged, the house snackbar starts where the cards start: at a desk the left
+     column's grips stand in the page's margin, just left of the cards, where the bar's Undo sat over them. The house offset pattern (as the dock
+     lifts it, `--bottom-dock`): written on the root while arranging, read by components/om/snackbar.module.css at ≥1025 only — every smaller
+     width keeps its place (its grips sit inside the cards' heads) */
+  useEffect(() => {
+    if (!arranging) return
+    const root = document.documentElement
+    const el = actRef.current
+    if (!el) return
+    const write = () => root.style.setProperty('--snackbar-left', `${Math.max(0, Math.round(el.getBoundingClientRect().left))}px`)
+    write()
+    const ro = new ResizeObserver(write)
+    ro.observe(el)
+    window.addEventListener('resize', write)
+    return () => { ro.disconnect(); window.removeEventListener('resize', write); root.style.removeProperty('--snackbar-left') }
+  }, [arranging])
+
+  const frame: DashFrame = {
+    hide: (k) => { if (!hidden.includes(k)) cardsTo([...hidden, k]) }, canHide: (k) => (HIDEABLE as readonly string[]).includes(k),
+    moves, arranging, grip: arrange.grip,
+  }
 
   /* (Q-07) Studio / Mine: at once, remembered on the record, the address saying it (a reload, a Back keep it) */
   const toScope = async (next: DashScope) => {
@@ -154,24 +304,41 @@ export function DashboardView({ data }: { data: DashboardData }) {
      own rule for its agenda: a meeting past its end and a task ticked today stay on the day, greyed or ticked, but are no longer next) */
   const next = data.day?.items.find((x) => x.day >= data.today && !x.done && !x.ended) ?? null
   const slot = (key: string, node: ReactNode) => <div className={styles.slot} data-slot={key}>{node}</div>
+  /* (the calm Dashboard 2026-11-21 — Arrange cards) the cards in the member's order: each column's in turn at a desk and a tablet held sideways,
+     the one column's by CSS order (`--slot-order`) where the columns dissolve. A card glides to its place while it is arranged or moved
+     (motion's layout, the boards' `spring.settle`); at rest a change lands at once, as before. */
+  const live = arranging || gliding || !!arrange.lifted
+  const orders = lineOrders(order.line)
+  const nodeOf = (k: DashCardKey): ReactNode => k === 'needs' ? <Inbox data={data.needs} next={next} /> : k === 'day' ? <YourDayCard data={data.day} />
+    : k === 'site' ? <OnSiteCard data={data.site} /> : k === 'pipeline' ? <PipelineCard data={data.pipeline} /> : k === 'projects' ? <ProjectsCard data={data.projects} />
+    : k === 'team' ? <TeamCard data={data.team} /> : null
+  const cardSlot = (k: DashCardKey) => (shown(k) ? (
+    <motion.div key={k} className={styles.slot} data-slot={k} data-card-slot="" data-lifted={arrange.lifted === k || undefined} data-held={arrange.held === k || undefined}
+                layoutId={`dash-card-${k}`} layout="position" transition={live ? spring.settle : { duration: 0 }} style={{ ['--slot-order' as string]: orders[k] }}>
+      {nodeOf(k)}
+    </motion.div>
+  ) : null)
+  /* an empty column while arranging, at a desk: where a card may go (no card there at rest — the other column takes the width) */
+  const empty = (c: DashColumn) => (arranging && !order.columns[c].some(drawn) ? <div className={styles.dropZone} data-testid={`arrange-empty-${c}`}>Drop a card here</div> : null)
 
   return (
     <DashFrameContext.Provider value={frame}>
-      <PageReveal skeleton={<DashboardGhost />}>
-        <div className={`${pageStyles.body} ${styles.page}`} data-testid="dashboard" data-scope={scope} aria-busy={busy || undefined}>
+      <PageReveal skeleton={<DashboardGhost order={order} />}>
+        <div ref={pageRef} className={`${pageStyles.body} ${styles.page}`} data-testid="dashboard" data-scope={scope} data-arranging={arranging || undefined} aria-busy={busy || undefined}>
           <div className={styles.content}>
-            {slot('greeting', <Greeting data={{ ...data, scope }} hidden={hidden} onScope={(s) => { void toScope(s) }} onCards={cardsTo} busy={busy} />)}
+            {slot('greeting', <Greeting data={{ ...data, scope }} hidden={hidden} onScope={(s) => { void toScope(s) }} onCards={cardsTo} busy={busy}
+                                        arranging={arranging} onArrange={() => (arranging ? leave() : enter())} />)}
             {shown('pulse') ? slot('pulse', <PulseStrip data={data.pulse} />) : null}
-            <div className={styles.grid}>
-              <div className={styles.act}>
-                {slot('needs', <Inbox data={data.needs} next={next} />)}
-                {shown('day') ? slot('day', <YourDayCard data={data.day} />) : null}
-                {shown('site') ? slot('site', <OnSiteCard data={data.site} />) : null}
+            {arranging ? slot('arrange', <ArrangeBar ref={barRef} one={one} said={arrange.said} onReset={reset} onDone={leave}
+                                                     resetWhy={atStudio ? 'Your Dashboard is in the studio’s order' : null} />) : null}
+            <div className={styles.grid} data-arranging={arranging || undefined}>
+              <div ref={actRef} className={styles.act}>
+                {order.columns.act.map(cardSlot)}
+                {empty('act')}
               </div>
-              <div className={styles.glance}>
-                {shown('pipeline') ? slot('pipeline', <PipelineCard data={data.pipeline} />) : null}
-                {shown('projects') ? slot('projects', <ProjectsCard data={data.projects} />) : null}
-                {shown('team') ? slot('team', <TeamCard data={data.team} />) : null}
+              <div ref={glanceRef} className={styles.glance}>
+                {order.columns.glance.map(cardSlot)}
+                {empty('glance')}
               </div>
             </div>
           </div>

@@ -93,7 +93,7 @@ const msDay = (col, title, num) => noOfIso(day(col, title, num))
     console.log('Schedule')
     await go(`/projects/${benjamin}/schedule`)
     ok(await rows().count() === 7, 'seven milestones, Hacking & demolition … Handover & defect check')
-    ok(handEnd - sharedHandover === 7 && new RegExp(`Handover moves to ${dayLabel(handEnd)}, one week later\\.`).test(await p.locator('[data-testid="schedule-summary"]').innerText()), `the summary: "Handover moves to ${dayLabel(handEnd)}, one week later."`)
+    ok(handEnd - sharedHandover === 7 && new RegExp(`Handover moves to ${dayLabel(handEnd)}, seven days later\\.`).test(await p.locator('[data-testid="schedule-summary"]').innerText()), `the summary: "Handover moves to ${dayLabel(handEnd)}, seven days later."`)   /* (Urban Home's sheet 2026-11-21, a deliberate change) days, never weeks — lib/projects/schedule-model.ts `spanWord` */
     ok(new RegExp(`Carpentry now ends ${dayLabel(carpEnd)}\\. Painting, cleaning and handover moved with it\\.`).test(await p.locator('[data-testid="schedule-summary"]').innerText()), '…and what moved with it')
     /* (fix-B, routed from C) while the live handover differs, the line names the handover the client still reads */
     ok(new RegExp(`Benjamin still sees the schedule shared on ${dayMonth(shareDay)}[.,]`).test(await p.locator('[data-testid="client-sees"]').innerText()) && /4 changes to share/.test(await p.locator('[data-testid="client-sees"]').innerText()), `"Benjamin still sees the schedule shared on ${dayMonth(shareDay)}." · 4 changes to share`)
@@ -102,8 +102,10 @@ const msDay = (col, title, num) => noOfIso(day(col, title, num))
     ok((await p.locator('[data-testid="project-primary"]').innerText()).trim().length > 0, 'the one filled button: the top Needs you row')
     /* (simplify S-24) Share N changes is a real button on the toolbar, beside the line that opens what Benjamin sees */
     ok((await p.locator('[data-testid="schedule-share"]').innerText()).trim() === 'Share 4 changes', 'the toolbar\'s "Share 4 changes" button')
-    ok(await row('Carpentry').locator('text=+1 week').count() === 1, 'a moved row says +1 week')
-    ok(new RegExp(`30% · ${dayMonth(elecPay)}`, 'i').test(await row('Electrical').innerText()), `the mid-project payment (30% · ${dayMonth(elecPay)}) is tied to Electrical & plumbing`)
+    ok(await row('Carpentry').locator('text=+7 days').count() === 1, 'a moved row says +7 days')   /* (Urban Home's sheet 2026-11-21, a deliberate change) days, never weeks — lib/projects/schedule-model.ts `spanWord` */
+    /* (the calm project 2026-11-21, a deliberate change) P3: the row no longer says its payment — the tie is the milestone's record (and its panel's
+       "A payment falls due here", below); Payments says the payment */
+    ok(!/30% ·/.test(await row('Electrical').innerText()) && sql(`select count(*) from project_milestones where project_id='${benjamin}' and title like 'Electrical%' and payment_ref is not null and deleted_at is null`) === '1', `the mid-project payment (30% · ${dayMonth(elecPay)}) is tied to Electrical & plumbing — on its record, not said on the Schedule's row (the calm project 2026-11-21, a deliberate change)`)
     ok(await row('Carpentry').locator('[class*="cap"]').count() === 1, 'carpentry decides the handover (the cap at its end)')
     await shot('schedule-moved-1440')
 
@@ -121,7 +123,7 @@ const msDay = (col, title, num) => noOfIso(day(col, title, num))
     ok(await row('Cleaning').locator('[data-following]').count() === 1, 'what moves with it moves along while dragging')
     await shot('schedule-dragging-1440')
     await p.mouse.up(); await p.waitForTimeout(1200)
-    ok(/Painting moved 1 week later\. 2 milestones followed\./.test(await snack().innerText()), 'one sentence: "Painting moved 1 week later. 2 milestones followed."')
+    ok(/Painting moved 7 days later\. 2 milestones followed\./.test(await snack().innerText()), 'one sentence: "Painting moved 7 days later. 2 milestones followed."')   /* (Urban Home's sheet 2026-11-21, a deliberate change) days, never weeks — lib/projects/schedule-model.ts `spanWord` */
     ok(day('start_date', 'Painting', 'P-2026-002') === isoOf(paintStart + 7) && day('end_date', 'Handover & defect check', 'P-2026-002') === isoOf(handEnd + 7), 'the server moved Painting and what follows it')
     ok(sql(`select date(target_end_date,'unixepoch','localtime') from projects where id='${benjamin}'`) === isoOf(handEnd + 7), 'the target end follows the handover')
     await shot('schedule-moved-snackbar-1440')
@@ -172,7 +174,7 @@ const msDay = (col, title, num) => noOfIso(day(col, title, num))
     ok(await panel.isVisible(), 'pressing a milestone opens its panel')
     const ptext = await panel.innerText()
     ok(/Moves with/.test(ptext) && /If carpentry moves, painting moves by the same number of days\./.test(ptext), 'Moves with Carpentry fabrication, said in a sentence')
-    ok(/1 week later than first shared/.test(ptext), 'plan against actual: "1 week later than first shared"')
+    ok(/7 days later than first shared/.test(ptext), 'plan against actual: "7 days later than first shared"')   /* (Urban Home's sheet 2026-11-21, a deliberate change) days, never weeks — lib/projects/schedule-model.ts `spanWord` */
     ok(/0 of 3 done/.test(ptext) && /Confirm paint colours with Benjamin/.test(ptext), 'its tasks: 0 of 3 done')
     ok(/Shown to Benjamin/.test(ptext) && /Waiting on someone/.test(ptext) && /A payment falls due here/.test(ptext) && /Ask Benjamin to confirm it/.test(ptext), 'the switches: shown · waiting · payment · confirm')
     await shot('panel-1440')
@@ -267,7 +269,7 @@ const msDay = (col, title, num) => noOfIso(day(col, title, num))
     ok(await p.locator('[data-testid="start-schedule"]').isVisible(), 'a project with no milestones starts here')
     await p.getByRole('combobox', { name: 'Template' }).click(); await p.waitForTimeout(300)
     await p.getByRole('option', { name: 'Kitchen and bathroom refresh' }).click(); await p.waitForTimeout(400)
-    ok(/Handover around .*, 4 weeks after works start\./.test(await p.locator('[data-testid="start-schedule"]').innerText()), 'What you will get: the template laid from works start')
+    ok(/Handover around .*, 30 days after works start\./.test(await p.locator('[data-testid="start-schedule"]').innerText()), 'What you will get: the template laid from works start')   /* (Urban Home's sheet 2026-11-21, a deliberate change) days, never weeks — lib/projects/schedule-model.ts `spanWord` */
     await shot('start-template-1440')
     await p.locator('[data-testid="create-schedule"]').click(); await p.waitForTimeout(1800)
     ok(await rows().count() === 5 && sql(`select count(*) from lead_events where project_id='${marcus}' and kind='project_schedule_created' and detail like '%Kitchen and bathroom refresh%'`) === '1', 'Create schedule from the template — five milestones and the line')
@@ -328,7 +330,10 @@ const msDay = (col, title, num) => noOfIso(day(col, title, num))
     /* (REG-1072) one day count for the bell and the row: the bell's "N days late" is the row's "N days late" (fix-B, B-22), at any hour */
     const elec = TODAY - endOf('P-2026-001', 'Electrical & plumbing')
     const lateRow = p.locator('[data-testid="notification-row"]').filter({ hasText: 'Overdue: Electrical & plumbing' }).first()
-    ok(new RegExp(`${plural(elec, 'day')} late`).test(await lateRow.innerText()), `the bell's day count is the row's: "${plural(elec, 'day')} late"`)
+    /* (round 6 2026-11-22, a deliberate change — REG-5951) the bell's Due rows in the to-dos' words: the day and "· late" ("Due Tue 27 Oct · late");
+       how many days late is the Schedule row's own (below) */
+    const elecDay = dayLabel(endOf('P-2026-001', 'Electrical & plumbing'))
+    ok(new RegExp(`Due ${elecDay} · late`).test(await lateRow.innerText()) && !/days? late/.test(await lateRow.innerText()), `the bell says its day: "Due ${elecDay} · late"`)
     await shot('bell-1440')
     await go(`/projects/${ryan}/schedule`)
     /* (fix-B, B-22) one word for late: the row says "was due …, N days late" */

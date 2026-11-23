@@ -4,7 +4,8 @@ import { eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { members } from '@/lib/db/schema'
 import { sessionMemberId } from '@/lib/db/session'   // (pending modules S43A) this browser's member, never the standing flag
-import { HIDEABLE, parsePrefs, switchesScope, type DashCardKey, type DashPrefs, type DashScope } from '@/lib/dashboard/frame'
+import { HIDEABLE, cardsFor, parsePrefs, prefsJson, switchesScope, type DashCardKey, type DashPrefs, type DashScope } from '@/lib/dashboard/frame'
+import { orderRefusal, type DashColumns } from '@/lib/dashboard/arrange'
 import { visitOf } from '@/lib/dashboard/since'
 
 /*
@@ -26,8 +27,10 @@ export async function markDashboardVisit(): Promise<{ ok: true } | { error: stri
 }
 
 /** The member's own page (his Q-06 · Q-07): `hidden` = the cards they hid (Needs you never hides), `scope` = Studio or Mine (an Owner's or an
-    Admin's switch). Returns the page as stored, so a caller can put its view back when a write is refused. */
-export async function setDashboardPrefs(patch: { hidden?: string[]; scope?: string | null }): Promise<{ ok: true; prefs: DashPrefs } | { error: string }> {
+    Admin's switch). (the calm Dashboard 2026-11-21 — Arrange cards) `columns` · `line` = the order they gave the cards, the two columns and the
+    one column (lib/dashboard/arrange.ts), null = the studio's own again (Reset) — only their role's cards, each once. Returns the page as stored,
+    so a caller can put its view back when a write is refused. */
+export async function setDashboardPrefs(patch: { hidden?: string[]; scope?: string | null; columns?: { act: string[]; glance: string[] } | null; line?: string[] | null }): Promise<{ ok: true; prefs: DashPrefs } | { error: string }> {
   const id = await sessionMemberId()
   const [m] = await db.select({ role: members.role, prefs: members.dashboardPrefs }).from(members).where(eq(members.id, id)).limit(1)
   if (!m) return { error: 'Your member record isn’t there any more' }
@@ -43,7 +46,25 @@ export async function setDashboardPrefs(patch: { hidden?: string[]; scope?: stri
     if (patch.scope === 'mine' && !switchesScope(m.role)) return { error: 'Your page is already your own work — Studio and Mine are for Owners and Admins' }
     scope = patch.scope
   }
-  const prefs: DashPrefs = { hidden, scope }
-  await db.update(members).set({ dashboardPrefs: JSON.stringify(prefs) }).where(eq(members.id, id))
+  let columns = was.columns, line = was.line
+  if (patch.columns !== undefined) {
+    if (patch.columns !== null) {
+      const c = patch.columns
+      if (!c || typeof c !== 'object' || !Array.isArray(c.act) || !Array.isArray(c.glance)) return { error: 'Your page has two columns' }
+      const why = orderRefusal([...c.act, ...c.glance], cardsFor(m.role))
+      if (why) return { error: why }
+    }
+    columns = patch.columns as DashColumns | null
+  }
+  if (patch.line !== undefined) {
+    if (patch.line !== null) {
+      if (!Array.isArray(patch.line)) return { error: 'Your page reads in one order' }
+      const why = orderRefusal(patch.line, cardsFor(m.role))
+      if (why) return { error: why }
+    }
+    line = patch.line as DashCardKey[] | null
+  }
+  const prefs: DashPrefs = { hidden, scope, columns, line }
+  await db.update(members).set({ dashboardPrefs: prefsJson(prefs) }).where(eq(members.id, id))
   return { ok: true, prefs }
 }

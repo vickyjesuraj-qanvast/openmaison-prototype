@@ -178,28 +178,15 @@
 .nudge > :first-child { flex-shrink: 0; }
 .nudgeBody { display: flex; flex-direction: column; align-items: flex-start; gap: var(--om-spacing-1); min-width: 0; }
 .nudgeAction { composes: link from '../../om/text-link.module.css'; }
-.taskRow {
-  display: flex; align-items: center; gap: var(--om-spacing-3);
-  padding: var(--om-spacing-3);
-  border-radius: var(--om-radius-1);
-  border: var(--om-border-1) solid var(--om-color-surface-variant);
-  font: var(--om-type-body-m);
-  color: var(--om-color-on-surface-default);
-  width: 100%;
-  background: none; cursor: pointer; text-align: left;
-}
-.taskText { flex: 1; min-width: 0; }
-/* Auto-added row (931:45360, the one measured mock): #eee5ff fill inside the same surface-variant stroke, check_box 24/Light primary — both variants. */
-.taskRow[data-auto='true'] { background: var(--om-color-primary-variant); cursor: default; }
-.groupLabel { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
-/* Notes › Add tasks (931:45360, spec 02): label 14/Semi Bold ink over its row, 12 apart (see SuggestedTasksDialog); row 552×46
-   (H g8 p12/16, stroke #e5e5e5 r4 — the auto row keeps the #eee5ff fill with the same #e5e5e5 stroke; the box leads the text).
-   The mock's row is 46 tall with a 24 glyph, so the vertical padding resolves to 11 inside the 1px stroke — the row is
-   fixed at 46 and centres its content rather than stacking the spec's p12 (which would make 48). */
-.taskGroup { display: flex; flex-direction: column; gap: var(--om-spacing-3); }
-.groupLabel[data-variant='notes'] { font: var(--om-type-subheading-m); color: var(--om-color-on-surface-default); }
-.taskRow[data-variant='notes'] { height: 46px; padding: 0 var(--om-spacing-4); gap: var(--om-spacing-2); }
-.taskCheck { display: inline-flex; flex-shrink: 0; color: var(--om-color-primary-default); }   /* check_box 24/Light #5500ff */
+/* Suggested to-dos · Notes › Add to-dos (SuggestedTasksDialog). (the to-do consistency round 2026-11-20 — #6) The proposed to-dos' ONE look —
+   the milestone's Suggest to-dos rows, composed from their sheet, never copied: the box at the left, the title, the caption at its edge, a
+   hairline between; the auto-added reminder ticked and read-only. The bordered rows, the #eee5ff auto fill (931:45360), the check_box glyph and
+   the two group labels went (outcome ledger). */
+.taskList { composes: list from '../../projects/schedule/suggest-tasks.module.css'; }
+.taskRow { composes: item from '../../projects/schedule/suggest-tasks.module.css'; }
+.taskChoice { composes: choice from '../../projects/schedule/suggest-tasks.module.css'; }
+.taskLocked { composes: choice locked from '../../projects/schedule/suggest-tasks.module.css'; }
+.taskCaption { composes: caption from '../../projects/schedule/suggest-tasks.module.css'; }
 
 /* ── Responsive (REG-269) ─────────────────────────────────────────────────────────────────────────────
    Desktop (≥1025) is the mock and is untouched. Tablet keeps the two-pane window and clamps it to the
@@ -261,9 +248,8 @@
   .msRow { flex-wrap: wrap; justify-content: flex-end; row-gap: var(--om-spacing-2); }
   .msText { flex: 1 0 calc(100% - 32px); }   /* wider than the 16 index + 8 gap can leave, then grows back to fill line 1 */
 
-  /* Suggested tasks / Notes › Add tasks: the mock's row is fixed at 46 for its one line of text. Narrower than
-     552 the task wraps, so the row grows from 46 instead of clipping (the wizard variant already grows). */
-  .taskRow[data-variant='notes'] { height: auto; min-height: 46px; padding: var(--om-spacing-2) var(--om-spacing-4); }
+  /* (the to-do consistency round 2026-11-20) Suggested to-dos / Notes › Add to-dos: the rows' own sheet (suggest-tasks.module.css) takes the
+     44 line under a finger and wraps a long title — the 46-fixed Notes row it grew from is gone. */
 
   /* The footer stacks: the shake-error message above the buttons instead of fighting them for one row. */
   .modal .foot { flex-direction: column; align-items: stretch; padding: var(--om-spacing-4); padding-bottom: calc(var(--om-spacing-4) + env(safe-area-inset-bottom, 0px)); }   /* (REG-308) clears the home indicator; 16 where env() is 0 */
@@ -325,7 +311,6 @@
   .footBtns :global(button) { min-height: 44px; }
   /* (Leads on the move, B-23) the nested Auto Fill and Suggested tasks feet — 36 tall on a finger — take the 48 foot; the Auto Fill helper reads 14 */
   .touchBtn { min-height: 48px; }
-  .taskRow, .groupLabel { font: var(--om-type-body-m); }
 }
 
 /* (responsive audit 2026-10-23, W6) A phone held sideways once kept the centred window here, 8 above and below — (held calls 2026-10-24, K-9) it

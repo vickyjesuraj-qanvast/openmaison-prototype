@@ -15,7 +15,7 @@ import { bottomSheet, modalPanel, overlayFade } from '@/lib/motion'
 import { useSheetLayout } from '@/components/om/sheet'
 import { MSG } from '@/lib/forms'
 import { parseInputDate } from '@/lib/format'
-import { EMPTY_TASK_FILTERS, activeTaskGroups, type TaskFilters, type TaskSort, type TaskStatus } from '@/lib/leads/task-filters'
+import { EMPTY_TASK_FILTERS, TASK_SOURCE_LABEL, activeTaskGroups, type TaskFilters, type TaskSort, type TaskSource, type TaskStatus } from '@/lib/leads/task-filters'
 import type { Member, Tag } from '@/lib/db/schema'
 import type { TaskLead } from '@/lib/leads/tasks'
 import { useJourney } from '@/components/leads/journey-context'
@@ -23,7 +23,7 @@ import styles from './tasks-filters-modal.module.css'
 
 /* Lead Details › Tasks › Filters (902:28963, panes 184–189) — the listing FiltersModal shell with the tasks' six groups. */
 
-type Group = 'sort' | 'assignees' | 'creators' | 'status' | 'tags' | 'date' | 'leads' | 'stages' | 'milestones' | 'projects'
+type Group = 'sort' | 'assignees' | 'creators' | 'status' | 'tags' | 'date' | 'leads' | 'stages' | 'milestones' | 'projects' | 'source'
 const TABS: { key: Group; label: string }[] = [
   { key: 'sort', label: 'Sort' },
   { key: 'assignees', label: 'Members' },   /* REG-290 */
@@ -43,8 +43,11 @@ const STATUSES: { key: TaskStatus; label: string }[] = [
 ]
 
 export function TasksFiltersModal({
-  open, team, tags, value, onApply, onClose, now, leads, milestones, projects, outside = [], headSort = null, onClearHead,
+  open, team, tags, value, onApply, onClose, now, leads, milestones, projects, outside = [], headSort = null, onClearHead, sources = false,
 }: {
+  /** (To-dos round 2, D6) The To-dos place, for a role that opens projects: one more pane, "Lead or project" — All · Leads · Projects, the
+      segment that stood beside the scope pill (the bar now takes the Leads listing's shape). */
+  sources?: boolean
   /** (pending modules S05) a column head's own order, while one is on — the Contracts / Quotes Filters' words; choosing an order here takes it off */
   headSort?: string | null
   onClearHead?: () => void
@@ -67,7 +70,8 @@ export function TasksFiltersModal({
 }) {
   useScrollLock(open)   // the page never scrolls behind this surface
   const [tab, setTab] = useState<Group>('sort')
-  const tabs = [...(leads ? [...TABS, { key: 'leads' as Group, label: 'Lead' }, { key: 'stages' as Group, label: 'Stage' }] : TABS), ...(projects?.length ? [{ key: 'projects' as Group, label: 'Project' }] : []), ...(milestones?.length ? [{ key: 'milestones' as Group, label: 'Milestone' }] : [])]
+  const tabs = [...(leads ? [...TABS, { key: 'leads' as Group, label: 'Lead' }, { key: 'stages' as Group, label: 'Stage' }] : TABS), ...(projects?.length ? [{ key: 'projects' as Group, label: 'Project' }] : []), ...(milestones?.length ? [{ key: 'milestones' as Group, label: 'Milestone' }] : []),
+    ...(sources ? [{ key: 'source' as Group, label: 'Lead or project' }] : [])]   /* (To-dos round 2, D6) */
   const [draft, setDraft] = useState<TaskFilters>(value)
   /* (Dane UAT 11.03) The Lead pane's search — the listing's Property types / Sources panes (components/leads/filters-modal.tsx): the house
      filled box at the pane's top, a "No leads match" line; it empties on a new pane and on every opening. */
@@ -217,11 +221,19 @@ export function TasksFiltersModal({
                     {/* (fix-A, A-20) the house chip group, several at once — a direct project's tasks have no lead to filter by */}
                     <Chips multiple label="Project" options={(projects ?? []).map((p) => ({ value: p.id, label: `${p.number} · ${p.name}` }))} value={draft.projects ?? []} onChange={(v) => setDraft((d) => ({ ...d, projects: v }))} />
                   </>
+                ) : tab === 'source' ? (
+                  <>
+                    <span className={styles.sectionTitle}>Lead or project</span>
+                    {/* (To-dos round 2, D6) whose work — the All · Leads · Projects segment that stood beside the scope pill, one choice (the house
+                        chip group as a radio group); the badge counts it while it is off All */}
+                    <Chips label="Lead or project" options={(Object.keys(TASK_SOURCE_LABEL) as TaskSource[]).map((k) => ({ value: k, label: TASK_SOURCE_LABEL[k] }))}
+                           value={draft.source ?? 'all'} onChange={(v) => setDraft((d) => ({ ...d, source: v as TaskSource }))} />
+                  </>
                 ) : tab === 'milestones' ? (
                   <>
                     <span className={styles.sectionTitle}>Milestone</span>
                     {/* (Projects round 2) the house chip group, several at once — and the tasks that sit in none */}
-                    <Chips multiple label="Milestone" options={[...(milestones ?? []).map((m) => ({ value: m.id, label: m.title })), { value: 'none', label: 'In no milestone' }]} value={draft.milestones ?? []} onChange={(v) => setDraft((d) => ({ ...d, milestones: v }))} />
+                    <Chips multiple label="Milestone" options={[...(milestones ?? []).map((m) => ({ value: m.id, label: m.title })), { value: 'none', label: 'Not in a milestone' }]} value={draft.milestones ?? []} onChange={(v) => setDraft((d) => ({ ...d, milestones: v }))} />
                   </>
                 ) : tab === 'status' ? (
                   <>

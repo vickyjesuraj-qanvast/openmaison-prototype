@@ -26,7 +26,7 @@ import { waitsOn } from '@/lib/quotes/approval-route'   // (UAT round 2026-11-01
 import type { LeadTabCounts } from '@/lib/leads/stage-policy'
 import type { LeadReasons, QuoteApproval, StageMovement } from '@/lib/settings/types'
 import { liveSourceNames } from '@/lib/settings/types'
-import { calendarDaysBetween, displayDate, parseInputDateTime } from '@/lib/format'
+import { calendarDaysBetween, displayDateNear, parseInputDateTime } from '@/lib/format'
 import { canOpenLead, fetchViewer } from '@/lib/leads/visibility'
 import type { Viewer } from '@/lib/leads/assign-policy'
 import { activityGlyph } from '@/lib/leads/activity-glyph'   // (activity by date 2026-10-24)
@@ -193,7 +193,7 @@ async function fetchLeadDetailUncached(id: string): Promise<LeadDetail | null> {
     ? {
         stage: lead.stage, days: daysBetween(parkedLog.createdAt.getTime(), now), till: lead.onHoldFollowUp,
         reason: parkedPayload.reason ?? null,   // (REG-607)
-        detail: parkedPayload.competitor ? `Competitor: ${parkedPayload.competitor}` : parkedPayload.restartAt ? `Restart expected ${displayDate(new Date(parkedPayload.restartAt))}` : null,
+        detail: parkedPayload.competitor ? `Competitor: ${parkedPayload.competitor}` : parkedPayload.restartAt ? `Restart expected ${displayDateNear(new Date(parkedPayload.restartAt), now)}`   /* (the calm lead Overview 2026-11-21) this year's day without its year */ : null,
       }
     : null
 

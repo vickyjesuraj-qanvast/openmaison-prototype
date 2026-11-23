@@ -211,12 +211,12 @@ const rel = (u) => { const x = new URL(u); return x.pathname + x.search + x.hash
     // ── 4 · Tools: the Quotes tile names Upload ────────────────────────────────────────────────────────────────────────────────
     console.log('4 · Tools › Quotes names Upload a quote')
     await go(d, '/leads', 1500)
-    await d.locator('nav[aria-label="Workspace"]').getByRole('button', { name: /^Tools/ }).first().click(); await settle(d, 700)
-    const tile = d.getByRole('menu', { name: 'Tools' }).getByRole('menuitem', { name: /^Quotes/ })
+    await d.locator('nav[aria-label="Workspace"]').getByRole('button', { name: /^Apps/ }).first().click(); await settle(d, 700)   // (the menu default 2026-11-23, a deliberate change) REG-6112: the panel is called Apps
+    const tile = d.getByRole('menu', { name: 'Apps' }).getByRole('menuitem', { name: /^Quotes/ })   // (the menu default 2026-11-23, a deliberate change) REG-6112: the panel is called Apps
     await tile.hover(); await settle(d, 700)
     ok(/create one, or upload an existing quote/.test(await d.getByRole('tooltip').innerText().catch(() => '')), 'the Quotes tile’s help: “Every quote in the studio — create one, or upload an existing quote”')
     await shot(d, '08-tools-quotes-help-1440')
-    ok(await d.getByRole('menu', { name: 'Tools' }).getByRole('menuitem').count() === 9, 'still nine tiles — no second Quotes tile')
+    ok(await d.getByRole('menu', { name: 'Apps' }).getByRole('menuitem').count() === 9, 'still nine tiles — no second Quotes tile')   // (the menu default 2026-11-23, a deliberate change) REG-6112: the panel is called Apps
     await d.keyboard.press('Escape'); await settle(d, 400)
 
     // ── 5 · Keys: G then I, G then E ───────────────────────────────────────────────────────────────────────────────────────────

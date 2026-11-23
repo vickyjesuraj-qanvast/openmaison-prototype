@@ -11,7 +11,25 @@ export function displayDate(d: Date): string {
   return `${d.getDate()} ${MONTHS[d.getMonth()]} ’${String(d.getFullYear()).slice(2)}`
 }
 
+/** (the calm project 2026-11-21, P7) A date as people say it: "27 Sep" this year, "27 Sep ’27" any other — the calm UI build's rule for a day
+    (T-11, `ticketDay`), on the host's clock (`now`, never Date.now() in render). */
+export function displayDateNear(d: Date, now: number): string {
+  return d.getFullYear() === new Date(now).getFullYear() ? `${d.getDate()} ${MONTHS[d.getMonth()]}` : displayDate(d)
+}
+
 const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat']
+
+/** (the calm lead Overview 2026-11-21) A day with its weekday as people say it: "Fri 27 Nov" this year, "Fri 27 Nov ’27" any other — the to-do
+    lists' `shortDay` words (components/leads/tasks/task-card-words.ts), here for a page outside them. */
+export function displayDayNear(d: Date, now: number): string {
+  return `${DAYS[d.getDay()]} ${displayDateNear(d, now)}`
+}
+
+/** (the calm lead Overview 2026-11-21) `displayDue`'s date to plan by, without this year's year: "Fri 27 Nov · 10:00 AM", "Fri 27 Nov ’27" —
+    the time after a dot when it has one. */
+export function displayDueNear(d: Date, now: number): string {
+  return hasTime(d) ? `${displayDayNear(d, now)} · ${displayTime(d)}` : displayDayNear(d, now)
+}
 
 /** Activity rows (858:24970): "Tue, 25 Aug ’26". */
 export function displayDateLong(d: Date): string {
@@ -69,6 +87,12 @@ export function displayDateTimeDot(d: Date): string {
   const am = h < 12 ? 'AM' : 'PM'
   h = h % 12 || 12
   return `${displayDate(d)}・${h}:${String(d.getMinutes()).padStart(2, '0')} ${am}`
+}
+
+/** (the calm lead Overview 2026-11-21) `displayDateTimeDot` without this year's year — an Activity sentence's moment: "20 Nov・10:00 AM",
+    "20 Nov ’25・10:00 AM" another year. */
+export function displayDateTimeDotNear(d: Date, now: number): string {
+  return `${displayDateNear(d, now)}・${displayTime(d)}`
 }
 
 /** Lead returned card (858:24095): "28 Aug ’26, 4:30PM" — no space before the meridiem, as the mock types it. */

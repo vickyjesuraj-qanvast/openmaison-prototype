@@ -115,7 +115,7 @@ const OLIVIA = '2bc08444-0409-47c3-9675-0750977c5838'         // Olivia Martinez
         const rows = await bellRows(p)
         const y = rows.find((r) => r.title.endsWith('D5 probe · due yesterday'))
         /* (the calm UI build 2026-10-27, a deliberate change) (the audit's 1-20, W-073) one date a row: the title is the task's own words, its due day the meta line ("Due … · 1 day late") */
-        ok(!!y && y.title === 'D5 probe · due yesterday' && y.kind === 'task_due' && y.late && /1 day late/.test(y.meta), 'a task due on an earlier day: its words · "1 day late", red', y)
+        ok(!!y && y.title === 'D5 probe · due yesterday' && y.kind === 'task_due' && y.late && /^Due (Sun|Mon|Tue|Wed|Thu|Fri|Sat) \d{1,2} \w{3}( ’\d\d)?( · \d{1,2}:\d\d (AM|PM))? · late$/.test(y.meta), 'a task due on an earlier day: its words · "Due Thu 19 Nov · 3:00 PM · late", red', y)   // (the to-do consistency round 2026-11-20, a deliberate change) K1: the list's words
         for (const t of seeded.slice(1)) {
           const r = rows.find((x) => x.title.endsWith(t.title))
           ok(!!r && r.title === t.title && r.kind === 'task_due_soon' && !r.late && /^Due today\b/.test(r.meta) && !/late/.test(r.meta), `"${t.title}": "Due today" in its meta, the due-soon glyph, never late — as My tasks says it`, r)   // (the calm UI build 2026-10-27, a deliberate change)
@@ -363,7 +363,7 @@ const OLIVIA = '2bc08444-0409-47c3-9675-0750977c5838'         // Olivia Martinez
         try {
           const { c: c2, p: p2 } = await desk('dane'); watch(p2, 'dane-7b')
           await go(p2, '/leads', 2200)
-          await p2.getByRole('button', { name: /All leads/i }).first().click(); await p2.waitForTimeout(600)   // (the calm UI build 2026-10-27, a deliberate change) B2 2-11: "All leads · n"
+          await p2.getByRole('button', { name: /(Open|All) leads/i }).first().click(); await p2.waitForTimeout(600)   // (the calm UI build 2026-10-27, a deliberate change) B2 2-11: "All leads · n" · (the calm Leads follow-ups 2026-11-21, a deliberate change) the listing opens on "Open leads · n"
           const row = await p2.getByRole('menuitemradio', { name: /^Unassigned/ }).first().innerText().catch(() => '')
           ok(Number(row.replace(/\D/g, '')) === unassignedRule(), `the scope's "Unassigned" (${row.replace(/\s+/g, ' ')}) leaves out a lost lead with no member (${unassignedRule()})`)
           await c2.close()
@@ -379,7 +379,7 @@ const OLIVIA = '2bc08444-0409-47c3-9675-0750977c5838'         // Olivia Martinez
       /* (the calm UI build 2026-10-27, a deliberate change — 2-28 · W-269) the card reads "Open tasks" (was "MY TASKS"): read by its own mark */
       const card = await p.locator('[data-card="my-work"]').first().innerText().catch(() => '')
       ok(/\b1 to-do overdue\b|\b\d+ to-dos overdue\b/.test(card) /* (the menu 2026-11-19, a deliberate change) REG-5473 */ && !/needs? attention/.test(card), 'MY TASKS’ head names what it counts: “1 to-do overdue”', card.slice(0, 200))
-      ok(/\b\d+ days? overdue\b/.test(card) && !/\(\d+d overdue\)/.test(card), 'its row says “1 day overdue”, never “(1d overdue)”', card.slice(0, 260))
+      ok(/\b(Sun|Mon|Tue|Wed|Thu|Fri|Sat) \d{1,2} \w{3}( ’\d\d)?( · \d{1,2}:\d\d (AM|PM))? · late\b/.test(card) && !/\(\d+d overdue\)/.test(card), 'its row says the day and “late”, never “(1d overdue)”', card.slice(0, 260))   // (the to-do consistency round 2026-11-20, a deliberate change) K1: one way to say late
       await p.screenshot({ path: path.join(dir, '8-lead-overview-1440.png') })
       await go(p, `/projects/${BEN_PROJECT}`, 2400)
       /* (the calm UI build 2026-10-27, a deliberate change — 3-07, T-14) Needs your attention shows three rows, then "Show n more": opened first */

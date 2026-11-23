@@ -74,7 +74,7 @@ const planOf = (id) => JSON.parse(sql(`select plan from space_layouts where id='
     // ── 1 · Tools › 3-D Space Planner ─────────────────────────────────────────────────────────────────────────────────────────────
     console.log('1 · The Tools tile and the gallery')
     await go(d, '/leads')
-    await d.getByRole('button', { name: /^Tools/ }).first().click().catch(() => {}); await settle(d, 500)
+    await d.getByRole('button', { name: /^Apps/ }).first().click().catch(() => {}); await settle(d, 500)   // (the menu default 2026-11-23, a deliberate change) REG-6112: the panel is called Apps
     const tile = d.getByRole('menuitem', { name: '3D Space Planner', exact: true })   /* (pending modules S17, a deliberate change of this rule) one spelling: “3D”, the mock’s (Create links 732) and 1.0’s */
     ok(await tile.count() === 1 && await tile.getAttribute('data-soon') === null, 'the Tools tile is live (no Soon)')
     await tile.click(); await d.waitForURL(/\/planner$/, { timeout: 10000 }).catch(() => {}); await settle(d, 2500)

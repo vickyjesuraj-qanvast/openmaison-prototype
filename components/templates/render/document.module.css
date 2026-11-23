@@ -273,3 +273,10 @@
 [data-summary][data-two] .sum td:not(:first-child) { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 [data-summary][data-two] .sum tr[data-sum-grades] td { text-align: right; }
 .gradeChosen { margin-top: 4px; text-align: right; }
+/* (Urban Home's sheet 2026-11-21 — UHD-154) A section's picture beside its lines: from the top of its section's first line, in the column of its
+   own, hanging down beside the rows after it (the page leaves it room); over the rows' fills and rules, the picture filling its 4:3 box. On a
+   client's page it is a press that opens it larger, as a line's photo is. */
+.secPic { position: absolute; top: var(--pad-y); left: 50%; transform: translateX(-50%); z-index: 1; display: block; padding: 0; margin: 0; border: 0; background: none; border-radius: var(--om-radius-1); overflow: hidden; }
+.secPic img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.secPicTap { cursor: zoom-in; }
+.secPicTap:focus-visible { outline: 2px solid var(--om-color-primary-default); outline-offset: 2px; }

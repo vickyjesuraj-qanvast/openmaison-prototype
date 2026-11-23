@@ -1,0 +1,163 @@
+/*
+ * (To-dos round 2 — Vicky 20 Nov 2026, D10; the drawing todo-c2-kanban.png's right half, "Round 2 · calm Kanban") The To-dos' Kanban: the Leads
+ * listing's board (components/leads/kanban/board.module.css — its wrap, board, pagers, columns, cards, clone and drop states, composed), calm:
+ * neutral columns (surface-bg), a head with no rule under it, white cards with one shadow, one red word for what's late, "Add a to-do" quiet
+ * where a column ends. Overrides of a composed rule are doubled classes (`.x.x`), so they hold whatever order the build loads the sheets in
+ * (the whole-app audit's load-order rule, W6) — never !important.
+ *
+ * The drawing at 1440: columns 274 apart by 16, the card 16 inside its column; a card is 16 in — the client line (20) · 4 · the ring and the
+ * title (24, the title wraps under itself) · 8 · the due words and the faces (24).
+ */
+.boardWrap { composes: boardWrap from '../kanban/board.module.css'; }
+/* its height is the page's (useFillHeight writes it): never a flex share of a column that has no height of its own */
+.boardWrap.boardWrap { flex: none; }
+.pagers { composes: pagers from '../kanban/board.module.css'; }
+.board { composes: board from '../kanban/board.module.css'; }
+.board.board { gap: var(--om-spacing-4); }
+
+.column { composes: column from '../kanban/board.module.css'; }
+/* (D10) neutral columns; a floor of 264 (the drawing's 274 less a little) holds the four due-date columns side by side from 1280 beside the
+   folded rail, wider ones take the slack up to 400; more columns than fit (a studio's clients, a project's milestones, the rail open at 1280,
+   a tablet) scroll sideways and snap on their edges */
+.column.column { flex: 1 0 264px; max-width: 400px; background: var(--om-color-surface-bg); }
+
+/* The head: the name and its count, a client's record under them; no rule and no shadow under it (the calm drawing) */
+.colHead { composes: colHead from '../kanban/board.module.css'; }
+.colHead.colHead { flex-direction: column; align-items: stretch; gap: var(--om-spacing-1); padding: var(--om-spacing-4) var(--om-spacing-4) 0; box-shadow: none; }
+.colLine { display: flex; align-items: center; gap: var(--om-spacing-1); min-width: 0; }
+.colName { composes: colName from '../kanban/board.module.css'; }
+.colName.colName { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Overdue in red words — the one red word for what's late (never colour alone: the word says it) */
+.colName[data-tone='late'] { color: var(--om-color-tertiary-red-default); }
+.colCount { composes: colCount from '../kanban/board.module.css'; }
+.colCount.colCount { flex-shrink: 0; }
+/* Go to project / Go to lead — a quiet glyph at the head's end (the drawing's B), its words in the tooltip and the name */
+.colGo {
+  margin-left: auto; flex-shrink: 0;
+  width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center;
+  border-radius: var(--om-radius-1); color: var(--om-color-on-surface-secondary);
+  transition: background-color var(--motion-hover), color var(--motion-hover);
+}
+.colGo:hover { background: var(--om-color-hover-08p); color: var(--om-color-primary-default); }
+.colGo:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
+.colSub { display: flex; align-items: baseline; gap: var(--om-spacing-1); min-width: 0; font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
+.colRecord { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.colDot, .colLate { flex-shrink: 0; white-space: nowrap; }
+.colLate { color: var(--om-color-tertiary-red-default); }
+
+.colBody { composes: colBody from '../kanban/board.module.css'; }
+.colBody.colBody { gap: var(--om-spacing-2); padding: var(--om-spacing-3) var(--om-spacing-4) var(--om-spacing-4); }
+
+/* ── The card ─────────────────────────────────────────────────────────────────────────────────────────── */
+.card { composes: card from '../kanban/board.module.css'; }
+/* the whole card opens the to-do (the hand); a lift shows the grabbing hand (the page mark html.om-row-dragging, globals.css) */
+.card.card { gap: var(--om-spacing-2); cursor: pointer; transition: box-shadow var(--motion-hover); }
+.card.card:active { cursor: pointer; }
+.card:hover { box-shadow: var(--om-elevation-level-2); }
+/* (D8) ticked here: the card glows green for a moment, under its words */
+.card[data-kept][data-done]::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: color-mix(in srgb, var(--om-color-tertiary-green-default) 14%, transparent);
+  animation: keptGlow 1.6s ease-out forwards;
+}
+@keyframes keptGlow { 0% { opacity: 1; } 50% { opacity: 1; } 100% { opacity: 0; } }
+
+.cardData { display: flex; flex-direction: column; gap: var(--om-spacing-1); min-width: 0; }
+/* the card's first line leaves the ⋮ its corner, at rest too — nothing moves when it shows */
+.cardData > :first-child { padding-right: var(--om-spacing-6); }
+
+/* The client line (or a project's milestone): its glyph centred over the ring, its words on the title's line */
+.context { display: flex; align-items: center; gap: var(--om-spacing-1); min-width: 0; font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); }
+.contextIcon { width: 24px; flex-shrink: 0; display: inline-flex; justify-content: center; }
+.contextText { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.context > :last-child { min-width: 0; }
+
+.titleRow { display: flex; align-items: flex-start; gap: var(--om-spacing-1); min-width: 0; }
+.ring {
+  width: 24px; height: 24px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;
+  border: 0; background: none; padding: 0; cursor: pointer; border-radius: var(--om-radius-full);
+  color: var(--om-color-on-surface-secondary);
+  transition: color var(--motion-hover);
+}
+.ring:hover { color: var(--om-color-on-surface-default); }
+.ring[data-done] { color: var(--om-color-tertiary-green-default); }
+.ring:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 0; }
+.ringGlyph { display: inline-flex; }
+/* (D8) the check pops in — a quick scale on lib/motion's pop (stiff, short); none with reduced motion (globals.css collapses animations) */
+.ringGlyph[data-pop] { animation: ringPop 260ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+@keyframes ringPop { 0% { transform: scale(0.4); } 100% { transform: scale(1); } }
+
+.title {
+  flex: 1; min-width: 0; padding: 2px 0; border: 0; background: none; cursor: pointer; text-align: left;
+  font: var(--om-type-subtitle-m); color: var(--om-color-on-surface-default); overflow-wrap: anywhere;
+  border-radius: var(--om-radius-1);
+}
+/* bold until someone opens it — with the Leads card's unseen band on the card's left edge (REG-131) */
+.title[data-unseen] { font: var(--om-type-heading-h5); }
+.title:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
+.titleText { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+/* (D8) done: struck through, quiet */
+.card[data-done] .titleText { text-decoration: line-through; color: var(--om-color-on-surface-secondary); }
+
+/* the day and the faces on one line; where a narrow column can't hold both whole, the faces step to the next line on the right — the day is
+   never cut */
+.foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--om-spacing-1) var(--om-spacing-2); min-height: 24px; min-width: 0; }
+.due { display: block; font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); white-space: nowrap; }
+.due[data-tone='late'] { color: var(--om-color-tertiary-red-default); }
+
+.who { display: inline-flex; align-items: center; gap: var(--om-spacing-1); flex-shrink: 0; margin-left: auto; }
+.faces {
+  display: inline-flex; align-items: center; gap: var(--om-spacing-1);
+  border: 0; background: none; padding: 0; cursor: pointer; border-radius: var(--om-radius-1);
+}
+.faces:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
+.plusBox { composes: plusBox from '../kanban/board.module.css'; }
+
+/* (D7 · D10) the person_add beside the faces: under the pointer, on focus, while the Assign card is open — it slides in, the faces give it
+   room; alone (nobody on it) it is the card's state and stays */
+.assign { display: inline-flex; max-width: 24px; transition: max-width var(--motion-toggle), opacity var(--motion-toggle), margin var(--motion-toggle); }
+.assign:not([data-alone]) { max-width: 0; opacity: 0; margin-left: calc(-1 * var(--om-spacing-1)); overflow: hidden; pointer-events: none; }
+/* (the bug-hunt 2026-11-21, REG-5892) "on focus" is KEYBOARD focus — `:has(:focus-visible …)` where it was `:focus-within`, the To-dos
+   list's rule (REG-5727): a press on the faces, the Assign card closed back onto them, no longer leaves the person-plus and the ⋮ up once the
+   pointer goes; a Tab still shows them. Under a finger both rest shown (the touch block below). */
+.card:hover .assign:not([data-alone]),
+.card:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible]) .assign:not([data-alone]),
+.card[data-active] .assign:not([data-alone]) { max-width: 24px; opacity: 1; margin-left: 0; overflow: visible; pointer-events: auto; }
+
+/* The ⋮ in the card's corner: under the pointer, on keyboard focus and while its menu is open */
+.menu { position: absolute; top: var(--om-spacing-3); right: var(--om-spacing-2); display: inline-flex; opacity: 0; transition: opacity var(--motion-hover); }
+.card:hover .menu, .card:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible]) .menu, .menu[data-open], .card[data-active] .menu { opacity: 1; }
+.menuIcon { display: inline-flex; color: var(--om-color-on-surface-secondary); margin-right: var(--om-spacing-2); }
+.menuTrail { margin-left: auto; display: inline-flex; color: var(--om-color-on-surface-secondary); }
+
+/* "Add a to-do" where a column ends: quiet words, primary under the pointer */
+.add {
+  display: inline-flex; align-items: center; gap: var(--om-spacing-2); align-self: flex-start; flex-shrink: 0;
+  min-height: 36px; padding: 0 var(--om-spacing-2) 0 var(--om-spacing-1);
+  border: 0; background: none; border-radius: var(--om-radius-1); cursor: pointer;
+  font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary);
+  transition: color var(--motion-hover), background-color var(--motion-hover);
+}
+.add:hover { color: var(--om-color-primary-default); background: var(--om-color-hover-04p); }
+.add:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 0; }
+
+/* The clone that follows the pointer — the Leads board's (lifted shadow; dimmed while it holds a drop the host is taking) */
+.ghost { composes: ghost from '../kanban/board.module.css'; }
+
+/* ── Under a finger (REG-273 · REG-307): nothing hides, every press is 44 ───────────────────────────────── */
+@media (hover: none) {
+  /* a finger pans the board; a card moves through ⋮ › Move to… */
+  .card.card { touch-action: auto; }
+  .card:hover { box-shadow: var(--om-elevation-level-1); }
+  .menu { opacity: 1; }
+  .assign:not([data-alone]) { max-width: 24px; opacity: 1; margin-left: 0; overflow: visible; pointer-events: auto; }
+  /* the ring, the faces, Go to project and Add a to-do stand up to 44 — the glyphs keep their places (the extra given back as margin) */
+  .ring { width: 44px; height: 44px; margin: -10px; }
+  .faces { min-height: 44px; margin-block: -10px; }
+  /* (REG-5741) one face alone is 24 wide — its tap box takes 44, the 20 given back either side so the face keeps its place */
+  .faces.faces:not(:has(> :nth-child(2))) { min-width: 44px; margin-inline: -10px; justify-content: center; }
+  .colGo { width: 44px; height: 44px; margin: -10px -10px -10px auto; }
+  .add { min-height: 44px; }
+  /* the date reads 14 there, as the Leads card's meta line does */
+  .due { font: var(--om-type-body-m); }
+}

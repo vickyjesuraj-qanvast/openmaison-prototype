@@ -1,31 +1,91 @@
 /* Task side panel body (902:27363, frames 53 / 54 / 59 / 63 / 190) — spec: design-source/context/lead-tasks/03-panel-tags.txt.
    components/om/drawer supplies the 400 panel, 64 head, p24 g24 scrolling body and the 68 footer; this file styles the
-   blocks inside the body. Rules between sections are DrawerRule (24 above / 24 below, as the mock's 488 / 605 / 734). */
+   blocks inside the body. Rules between sections are DrawerRule (24 above / 24 below, as the mock's 488 / 605 / 734).
 
-/* KV block (24,88,352,56): keys column 120 · values fill · H g12 · V g16 · rows 20 tall. */
-.kv {
+   (To-dos round 2 — Vicky 2026-11-20, D11 · REG-5540…5549; the drawing todo-t5-open.png, right half) The panel reads first: the title as its
+   heading (16/24 bold), 16 under it one list of what the to-do is — key 120 · 12 · value, rows 36 at 40 a row (the For row's two lines 38),
+   then a rule, Notes, and the sections as they were. The form it replaced (the KV block, the three boxed fields, the Members and Tags sections,
+   the touch order's For and Created lines) is gone with it. */
+
+/* The to-do: its title, 16, the list */
+.lead { display: flex; flex-direction: column; gap: var(--om-spacing-4); }
+.titleHead { margin: 0; font: var(--om-type-heading-h4); color: var(--om-color-on-surface-default); }
+
+/* ── Text that types in place (InPlaceText): no box at rest — the box sits as far outside the words as its padding and border, so the
+   words line up with the list's keys and nothing moves when the box shows; the hover's tint at rest; the DS field's active stroke (1px
+   border + 1px inset, 2px primary) while typed. Grows with its words (the component sets its height). ── */
+.titleWrap, .notesWrap { position: relative; display: flow-root; }   /* flow-root: the box's negative margins stay this side of the words, so the pencil sits on the title's line */
+.edit {
+  display: block; box-sizing: border-box; resize: none; overflow: hidden;
+  border: var(--om-border-1) solid transparent; border-radius: var(--om-radius-1);
+  background: none; color: var(--om-color-on-surface-default);
+  cursor: text;
+  transition: background-color var(--motion-hover), border-color var(--motion-toggle), box-shadow var(--motion-toggle);
+}
+.edit::placeholder { color: var(--om-color-on-surface-secondary); opacity: 1; }
+.edit:hover { background: var(--om-color-hover-04p); }
+.edit:focus { outline: none; background: var(--om-color-surface-default); border-color: var(--om-color-primary-default); box-shadow: inset 0 0 0 1px var(--om-color-primary-default); }
+.edit:focus-visible { outline: none; }   /* the box is the focus mark — not the global ring 2px outside it too (REG-241's one border) */
+/* The title: 16/24 bold, 4/8 inside a 1 border (5 / 9 outside the words), the pencil's 32 kept at its end */
+.titleEdit {
+  width: calc(100% + 18px); margin: -5px -9px;
+  padding: 4px 32px 4px 8px; min-height: 34px;
+  font: var(--om-type-heading-h4);
+}
+/* Notes: 14/20, 8/12 inside a 1 border (9 / 13 outside the words) */
+.notesEdit {
+  width: calc(100% + 26px); margin: -9px -13px;
+  padding: var(--om-spacing-2) var(--om-spacing-3); min-height: 38px;
+  font: var(--om-type-body-m);
+}
+/* The title's pencil (the house title field's, contracts' TitleInput): on the pointer at a desk, always under a finger, never while typing */
+.pencil {
+  position: absolute; top: 2px; right: -3px;
+  display: inline-flex; color: var(--om-color-on-surface-secondary);
+  pointer-events: none; opacity: 0; transition: opacity var(--motion-hover);
+}
+.titleWrap:hover > .pencil { opacity: 1; }
+.edit:focus ~ .pencil { opacity: 0; }
+
+/* The list (24,…): key 120 · g12 · value; rows 36 tall, 4 apart (the drawing's 40 a row); a key centres on its value */
+.props { margin: 0; display: flex; flex-direction: column; gap: var(--om-spacing-1); }
+.prop {
+  position: relative;   /* the Tags picker hangs under its row, the body's full width */
   display: grid; grid-template-columns: 120px minmax(0, 1fr);
-  column-gap: var(--om-spacing-3); row-gap: var(--om-spacing-4);
-  align-items: center; margin: 0;
+  column-gap: var(--om-spacing-3); align-items: center; min-height: 36px;
 }
-.key { height: 20px; font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* "Creator" · "Created on" 14/Regular #666666 */
-.value {
-  margin: 0; min-width: 0; height: 20px;
-  display: flex; align-items: center; gap: var(--om-spacing-2);   /* avatar 20 + name, H g8 */
+.key { height: 20px; font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* 14/Regular #666666 */
+.val {
+  margin: 0; min-width: 0;
+  display: flex; align-items: center; flex-wrap: wrap; gap: var(--om-spacing-2);   /* faces 36, H g8 */
   font: var(--om-type-body-m); color: var(--om-color-on-surface-default);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-/* Mock avatar "Generic" 20×20 r4 with a 14/Medium initial = om/avatar `size={20}` (REG-287: the local `.avatar20`
-   re-sizing of a 24 is gone — the component ships the size, and the wrapper span with it). */
+/* A second line under a row that spans the list (Due's presets under a finger) */
+.wide { grid-column: 1 / -1; margin: 0; padding-top: var(--om-spacing-2); min-width: 0; }
 
-/* Fields (24,168,352,296): Text Area 64 · Text Field 48 · Text Area 112, V g36. */
-.fields { display: flex; flex-direction: column; gap: var(--om-spacing-9); }
+/* For: the client's name (a link on the To-dos place, else words), the record under it — 20 + 2 + 16 */
+.forWho { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.forName { font: var(--om-type-subheading-m); color: var(--om-color-on-surface-default); overflow-wrap: anywhere; }
+.forSub { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); overflow-wrap: anywhere; }
 
-/* (REG-729) The two text areas are the DS TextArea (its own floating label, 2px active stroke, error line). Description is the DS's 112
-   and keeps its vertical grip (the mock's 8×8 resize glyph); Task name is the mock's 64 and has no grip. */
-.nameArea textarea { block-size: 64px; min-block-size: 64px; resize: none; }
+/* A value pressed to change it that reads as words (Tags, Milestone): the hover's tint (no ink of its own to change), the caret on the
+   pointer / focus / while its picker is open — always under a finger. Its box sits 4 / 6 outside the words. */
+.anchor { display: inline-flex; min-width: 0; max-width: 100%; }
+.press {
+  display: inline-flex; align-items: center; gap: var(--om-spacing-1); min-width: 0; max-width: calc(100% + 12px);
+  min-height: 28px; margin: -4px -6px; padding: var(--om-spacing-1) 6px;
+  border: 0; border-radius: var(--om-radius-1); background: none;
+  font: var(--om-type-body-m); color: var(--om-color-on-surface-default); text-align: left;
+  cursor: pointer; transition: background-color var(--motion-hover);
+}
+.press[data-none] { color: var(--om-color-on-surface-secondary); }
+.press:hover, .press[aria-expanded='true'] { background: var(--om-color-hover-04p); }
+.press:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
+.words { min-width: 0; overflow-wrap: anywhere; }
+.caret { flex-shrink: 0; color: var(--om-color-on-surface-secondary); opacity: 0; transition: opacity var(--motion-hover); }
+.press:hover > .caret, .press:focus-visible > .caret, .press[aria-expanded='true'] > .caret { opacity: 1; }
 
-/* Sections (Members 68 · Tags 80 · Attachments 68): V g12, title 14/Semi Bold 20 tall. */
+/* Sections (Notes · Attachments): V g12, title 14/Semi Bold 20 tall. */
 .section { display: flex; flex-direction: column; gap: var(--om-spacing-3); }
 .sectionTitle {
   flex: 1; min-width: 0; margin: 0; height: 20px;
@@ -33,10 +93,9 @@
   color: var(--om-color-on-surface-default);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-/* Tags head: H g12, "Tags" fills, "+ Add Tag" right. position: relative anchors the TagPicker under it. */
-.head { position: relative; display: flex; align-items: center; gap: var(--om-spacing-3); height: 20px; }
-/* Link text Primary "+ Add Tag" (80×20): add 20 + 14/Semi Bold #5500ff — components/leads/move-stage/fields.module.css .link
-   (H g4); hover = the Link text row of context/interaction-states.md (#4400cc = on-primary-variant). */
+/* Link text Primary — "+ Add tag" (80×20: add 20 + 14/Semi Bold #5500ff — components/leads/move-stage/fields.module.css .link, H g4) and
+   (To-dos round 2) the due, its glyph first; hover = the Link text row of context/interaction-states.md (#4400cc = on-primary-variant).
+   The due's tone: late in red with its own word ("· late"), a done to-do's day quiet. */
 .link {
   display: inline-flex; align-items: center; gap: var(--om-spacing-1);
   height: 20px;
@@ -48,18 +107,9 @@
 }
 .link:hover { color: var(--om-color-on-primary-variant); }
 .link:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; border-radius: var(--om-radius-1); }   /* as om/icon-button */
-
-/* Members row: Avatar Generic 36 r4 ("H" 14/Medium #fff) …, H g8, then the person_add icon button. */
-.avatarRow { display: flex; align-items: center; flex-wrap: wrap; gap: var(--om-spacing-2); }
-/* The mock's "Generic 36" = om/avatar `size={36}` (REG-287: the local `.avatar36` re-sizing of a 40 is gone). */
-
-/* Tags set (frame 190): Tag Outlined Default chips wrapping (gap 8) inside a 1px #e5e5e5 r4 box p8. */
-.tagBox {
-  display: flex; flex-wrap: wrap; gap: var(--om-spacing-2);
-  padding: var(--om-spacing-2);
-  border: var(--om-border-1) solid var(--om-color-surface-variant);
-  border-radius: var(--om-radius-1);
-}
+.link[data-tone='late'], .link[data-tone='late']:hover { color: var(--om-color-tertiary-red-default); }
+.link[data-tone='done'] { color: var(--om-color-on-surface-secondary); }
+.link[data-tone='done']:hover { color: var(--om-color-on-surface-default); }
 
 /* Attachments (frame 59 / 190): FileTile tiles (146w, REG-151) wrapping 12 apart above the full-width "Attach Files". */
 .tiles { display: flex; flex-wrap: wrap; gap: var(--om-spacing-3); }
@@ -71,35 +121,32 @@
 .menuHost { position: relative; display: inline-flex; }
 
 /* ── Touch ergonomics (REG-273, owner 2026-09-01) ─────────────────────────────────────────────────────
-   "+ Add Tag" is 20px of link text and person_add is the DS 36 — both under a fingertip's 44. The type and
-   the drawn button keep their mocked sizes; the box grows around them and the extra comes back as margin,
-   so the 20px Tags head row and the assignee row do not move. The panel's own head actions (comment ·
-   attach_file · more_vert · close) are om icon buttons at 24 and are already grown by
-   components/om/icon-button.module.css on a touch pointer; the drawer head's 16 gaps leave their 44 boxes
-   4 over each other — the drawer's own arithmetic, so nothing here has to compensate. Desktop with a mouse matches neither arm. */
+   "+ Add tag" and the due are 20px of link text and person_add is the DS 36 — all under a fingertip's 44. The type and the drawn button keep
+   their sizes; the box grows around them and the extra comes back as margin, so the 20px line does not move. The panel's own head actions
+   (comment · attach_file · more_vert · close) are om icon buttons at 24 and are already grown by components/om/icon-button.module.css on a
+   touch pointer. Desktop with a mouse matches neither arm. (To-dos round 2, D11) Under a finger every row is 44 and the words pressed to
+   change (Tags, Milestone) are 44 boxes with their caret at rest; the title's pencil is at rest too — nothing waits for a hover a finger
+   hasn't got. */
 @media (max-width: 767px), (hover: none) {
   .link { min-height: 44px; padding-block: 12px; margin-block: -12px; }
+  .prop { min-height: 44px; }
+  .press { min-height: 44px; margin-block: 0; }
+  .caret { opacity: 1; }
+  .pencil { opacity: 1; }
+  .edit:focus ~ .pencil { opacity: 0; }
+  .titleEdit { min-height: 44px; padding-block: 9px; margin-block: -10px; }   /* a 44 box, its 24 line where it was */
 }
-/* (Leads on the move, L4 — C-02) person_add's overlay (`.touchTarget::after { inset: -4px }`) is gone: on a finger the house IconButton carries
-   its own centred 44 box, and the overlay kept the house translate(−50%, −50%), moving the target 22px up and left (the lint's
-   `icon-button-overlay` now finds it on a class handed to an IconButton too). */
+/* (Leads on the move, L4 — C-02) person_add's overlay is gone: on a finger the house IconButton carries its own centred 44 box. */
 
-/* ── (Leads on the move, L4 — P-10 · C-24 · C-17) the touch order (task-panel.tsx `compact`) ── */
-.forLine { margin: 0; font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); }
-.when { display: flex; flex-direction: column; gap: var(--om-spacing-3); }
-.madeBy { margin: 0; font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); }
 @media (max-width: 767px), (hover: none) and (max-width: 1024px) {
-  .fields[data-compact] { gap: var(--om-spacing-6); }
-  .fields[data-compact] .nameArea textarea { font: var(--om-type-body-l); }   /* the task's name reads (and types) at 16 */
-  .fields[data-compact] .when [role='radio'] { font: var(--om-type-subheading-m); }   /* a day is a value: 14 (P-13) */
-  .fields[data-compact] .sectionTitle { font: var(--om-type-subheading-m); }
+  .lead[data-compact] .wide [role='radio'] { font: var(--om-type-subheading-m); }   /* a day is a value: 14 (P-13) */
 }
 @media (max-width: 767px) {
-  .fullWidth { min-height: 48px; }   /* the sheet's foot: Mark as Completed at 48 (P-13) */
+  .fullWidth { min-height: 48px; }   /* the sheet's foot: Mark as done at 48 (P-13) */
 }
 .leadLink { font: var(--om-type-subheading-m); color: var(--om-color-primary-default); text-decoration: none; }   /* (REG-729) 14/20/600 from the token, as it drew */
 .leadLink:hover { text-decoration: underline; text-underline-offset: 2px; }
-/* (responsive audit 2026-10-23, W2-15) under a finger the lead's name (a 17 line in the panel's head and its For row) takes a 44 box, its line kept */
+/* (responsive audit 2026-10-23, W2-15) under a finger the lead's name (a 17 line in the panel's For row) takes a 44 box, its line kept */
 @media (max-width: 767px), (hover: none) and (max-width: 1024px) {
   a.leadLink { position: relative; }
   a.leadLink::after { content: ''; position: absolute; inset: -14px 0; }   /* a 17 line + 14 + 14 = 45, REG-344's overlay: the line unchanged */

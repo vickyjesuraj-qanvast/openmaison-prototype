@@ -61,7 +61,7 @@ function doorOf(key: TileKey, range: HealthRange): { href: string; where: string
     case 'ai': return { href: '/company/plan', where: 'Plan › Usage' }
     case 'leads': return { href: `/company/reports/leads?${r}`, where: 'Reports › Leads' }
     case 'projects': return { href: `/company/reports/projects?${r}`, where: 'Reports › Projects' }
-    case 'quotes': return { href: '/quotes', where: 'Tools › Quotes' }
+    case 'quotes': return { href: '/quotes', where: 'Apps › Quotes' }
     case 'invoices': return { href: moneyInHref('invoices'), where: 'Finance › Client payments' }   // (the calm UI build 2026-10-27 — T-01) the tab's new name; the address stays
     case 'tasks': return { href: '/tasks', where: wordsFor('todo').place }
     case 'chats': return { href: '/qanvast-ops/hangouts', where: 'Qanvast Ops › Hangouts' }

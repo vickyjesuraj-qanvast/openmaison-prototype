@@ -369,7 +369,28 @@ export type ItemsBlock = BlockBase & {
   /** (row 617) Colours by kind of line: an optional line's words, and the discount lines under the table, in a kit colour; unset = as always. */
   optionalInk?: string
   discountInk?: string
+  /* ── (Urban Home's sheet 2026-11-21 — Vicky: "go with your recommendations and build them") unset prints exactly as before ── */
+  /** (UHD-135, Urban Home's row 499: "when blank the item text runs into them") A line whose price cells right beside the Item column print empty
+      — an Optional price it doesn't have, a price the zero rules leave blank — lets its name and description run on across them instead of
+      wrapping inside Item. The run stops at the first cell that prints something, or one that isn't a price (Qty, Unit, a photo). Unset = every
+      cell keeps its own, as always. */
+  wordsAcross?: boolean
+  /** (UHD-154, row 518: "one larger room picture spanning several lines") A section's picture — chosen from its ⋮ in the quote — prints beside its
+      lines, spanning their rows (unset, so a quote that has one shows it), or not at all. */
+  sectionPictures?: SectionPictures
+  /** (UHD-154) The section picture's width in mm (6–60), its height three quarters of it; unset = `SECTION_PICTURE_MM`. */
+  sectionPictureSize?: number
 }
+/** (UHD-154) Where a section's picture prints. */
+export type SectionPictures = 'beside' | 'off'
+/** (UHD-154) A section picture's width when the template says nothing — about three lines of a table tall. */
+export const SECTION_PICTURE_MM = 30
+/** (UHD-154) The template prints section pictures — beside the lines, unless it says Off. */
+export const sectionPicturesOn = (b: Pick<ItemsBlock, 'sectionPictures'> | null | undefined): boolean => !!b && b.sectionPictures !== 'off'
+/** (UHD-154) The picture's width in mm as it prints, inside the line photos' 6–60. */
+export const sectionPictureMm = (b: Pick<ItemsBlock, 'sectionPictureSize'>): number => Math.min(60, Math.max(6, Math.round(b.sectionPictureSize ?? SECTION_PICTURE_MM)))
+/** (UHD-135) The cells a line's words may run across: the price cells. Qty, Unit, the # and a photo always keep their own. */
+export const ACROSS_COLUMNS: ReadonlySet<ItemsColumnKey> = new Set<ItemsColumnKey>(['optional', 'unitPrice', 'discount', 'total'])
 /** (UAT row 521) A package line's total row when the template says nothing — Style ID's "Total Plumbing Works Cost:". */
 export const PACKAGE_LABEL = 'Total {trade} Cost:'
 /** (UAT round 2026-11-01 — item 4, REG-3921) An optional sub-line printed under its line, where the template has no Optional price column — the

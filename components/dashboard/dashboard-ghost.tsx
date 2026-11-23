@@ -3,10 +3,11 @@
 import { useSyncExternalStore, type ReactNode } from 'react'
 import { Slot, Words, cycle, deskOnly, phoneOnly } from '@/components/shell/ghost-kit'
 import { Bone } from '@/components/shell/skeleton'
-import { useFirstRunShape, useSeedFlag, useViewerShape } from '@/lib/ghost-shape'
+import { useFirstRunShape, useSeedFlag, useSeedFlags, useViewerShape } from '@/lib/ghost-shape'
 import { useJourney } from '@/components/leads/journey-context'
 import { useCountPref } from '@/lib/prefs'
 import { CARD_LABEL, cardsFor, type DashCardKey } from '@/lib/dashboard/frame'
+import { arrangeFromSeed, lineOrders, movableOf, type DashColumns } from '@/lib/dashboard/arrange'
 import { INBOX_SHOWN, INBOX_SHOWN_PHONE } from '@/lib/dashboard/inbox'
 import { profitLabel, pulseKeysFor, pulseLabel, pulseShapeOf, type PulseKey } from '@/lib/dashboard/pulse'
 /* (the calm pass) the five cards' ghosts are lane C3's own, on the cards' own classes; Needs you's is drawn below on lane C2's */
@@ -57,7 +58,10 @@ const TRACK_W = 214
  * as many rows as the page drew last time; and the docked pill (lane C4's `MaisonDockGhost`, in the page's flow as the dock is). Which cards, is the viewer's (the shell's seed, lib/ghost-shapes.server.ts: the
  * role, the cards they hid, whether Projects, Team load and On site have something to draw), never remembered per browser — View as changes it.
  */
-export function DashboardGhost() {
+export function DashboardGhost({ order }: {
+  /** (the calm Dashboard 2026-11-21 — Arrange cards) The page's reveal knows the member's order; the loader reads it from the shell's seed. */
+  order?: { columns: DashColumns; line: DashCardKey[] }
+} = {}) {
   const runs = useSeedFlag('role.runs', false)
   const accounting = useViewerShape('role.accounting')
   const { stages: journey } = useJourney()   // (lead stages 2026-11-04 — REG-5023) Pipeline's bars, as the page draws them
@@ -90,6 +94,24 @@ export function DashboardGhost() {
   const pulse = cards.includes('pulse') ? pulseKeysFor(role, { profit: runs && costs }) : []
   const on = (k: DashCardKey) => cards.includes(k)
   const slot = (key: string, node: ReactNode) => <div className={styles.slot} data-slot={key}>{node}</div>
+  /* (the calm Dashboard 2026-11-21 — Arrange cards) the cards where the member put them: the page's order, else the shell's seed of it (the
+     studio's own when they never changed it) — each column in turn at a desk, the one column by CSS order */
+  const seeded = arrangeFromSeed(useSeedFlags(), cardsFor(role))
+  const { columns, line } = order ?? seeded
+  const orders = lineOrders(line)
+  const draws = (k: DashCardKey) => k === 'needs' || (k === 'pipeline' ? on(k) && !quiet : k === 'projects' ? on(k) && projectsShown : on(k))
+  /* Needs your attention's ⋮ holds its moves once another card is on the page (card-frame.tsx): its tools' room at a desk is two then */
+  const needsMenu = movableOf(cards).some((k) => k !== 'needs' && draws(k))
+  const ghostOf = (k: DashCardKey): ReactNode => {
+    if (!draws(k)) return null
+    const node = k === 'needs' ? <NeedsGhost rows={needs} menu={needsMenu} />
+      : k === 'day' ? <DayGhost rows={dayRows} quietWeek={weekQuiet} acts={dayActs} menus={dayMenus} />
+      : k === 'site' ? <SiteGhost tiles={siteTiles} />
+      : k === 'pipeline' ? <PipelineGhost quietDoor={runs} journey={journey} />
+      : k === 'projects' ? <ProjectsGhost rows={projectRows} />
+      : k === 'team' ? <TeamGhost rows={teamRows} crew={crew} /> : null
+    return <div key={k} className={styles.slot} data-slot={k} style={{ ['--slot-order' as string]: orders[k] }}>{node}</div>
+  }
   return (
     <div className={`${pageStyles.body} ${styles.page}`} aria-hidden data-om-l1-header>
       <div className={styles.content}>
@@ -136,16 +158,8 @@ export function DashboardGhost() {
           </div>
         )) : null}
         <div className={styles.grid}>
-          <div className={styles.act}>
-            {slot('needs', <NeedsGhost rows={needs} />)}
-            {on('day') ? slot('day', <DayGhost rows={dayRows} quietWeek={weekQuiet} acts={dayActs} menus={dayMenus} />) : null}
-            {on('site') ? slot('site', <SiteGhost tiles={siteTiles} />) : null}
-          </div>
-          <div className={styles.glance}>
-            {on('pipeline') && !quiet ? slot('pipeline', <PipelineGhost quietDoor={runs} journey={journey} />) : null}
-            {on('projects') && projectsShown ? slot('projects', <ProjectsGhost rows={projectRows} />) : null}
-            {on('team') ? slot('team', <TeamGhost rows={teamRows} crew={crew} />) : null}
-          </div>
+          <div className={styles.act}>{columns.act.map(ghostOf)}</div>
+          <div className={styles.glance}>{columns.glance.map(ghostOf)}</div>
         </div>
       </div>
       {/* the docked Maison AI at rest — lane C4's own ghost (the pill), the body's last child as the page's dock is */}
@@ -172,7 +186,7 @@ const NEEDS_TABS = ['All', 'Approvals 8', 'Clients waiting 8', 'Overdue 7']
  * touch), the amount where the row has one (leading the caption on a narrow card), the verb's words (the house Row's text button) and the
  * ⋮'s room — no rules between them — and "Show all n" as the text link under them.
  */
-function NeedsGhost({ rows }: { rows: number }) {
+function NeedsGhost({ rows, menu = false }: { rows: number; /** (the calm Dashboard 2026-11-21) its ⋮ holds Move up · Move down · Move to the other column */ menu?: boolean }) {
   const n = Math.min(rows, INBOX_SHOWN)
   const tabs = (
     <div className={`${rail.wrap} ${inbox.tabsRail}`}>
@@ -192,8 +206,9 @@ function NeedsGhost({ rows }: { rows: number }) {
           <div className={cc.head}>
             <span className={cc.headTitle}><Words className={cc.headName}>{CARD_LABEL.needs}</Words>{n ? <Words className={cc.headCount}>27</Words> : null}</span>
             {n ? <div className={`${cc.headRight} ${deskOnly}`}>{tabs}</div> : null}
-            {/* the ✦'s room at a desk (Needs your attention never hides: no ⋮ there), a finger's ⋮ — (the restore 2026-10-31, R-01 · R-02) */}
-            <span className={`${cc.tools} ${cc.ghostDesk}`}><Bone w={24} h={24} r={4} /></span>
+            {/* the ✦'s room at a desk (Needs your attention never hides — (the calm Dashboard 2026-11-21) its ⋮ is there once it can move), a
+                finger's ⋮ — (the restore 2026-10-31, R-01 · R-02) */}
+            <span className={`${cc.tools} ${cc.ghostDesk}`}><Bone w={24} h={24} r={4} />{menu ? <Bone w={24} h={24} r={4} /> : null}</span>
             <span className={`${cc.tools} ${cc.ghostTouch}`} data-touch=""><Bone w={24} h={24} r={4} /></span>
           </div>
           <div className={cc.body}>

@@ -18,7 +18,7 @@
 .checkMore { font: var(--om-type-caption-s); color: var(--om-color-on-surface-secondary); }
 .glyphChecks { display: flex; flex-direction: column; gap: 3px; width: 100%; height: 100%; padding: 6px; background: var(--om-color-surface-default); box-sizing: border-box; }   /* (REG-820) the square's paper */
 .glyphCheck { display: flex; align-items: center; gap: 2px; }
-.glyphCheck::before { content: ''; width: 4px; height: 4px; border: 1px solid var(--om-color-on-surface-border); border-radius: 1px; flex-shrink: 0; }
+.glyphCheck::before { content: ''; width: 4px; height: 4px; border: 1px solid var(--om-color-on-surface-border); border-radius: var(--om-radius-full); flex-shrink: 0; }   /* (the to-do consistency round 2026-11-20 — K4) a ring, the list's: a square means choose, never done */
 .glyphCheck::after { content: ''; flex: 1; height: 2px; background: var(--om-color-surface-variant); }
 /* A split in the band: one bar, segments sized to the shares, the share under each. */
 .split { display: flex; flex-direction: column; gap: 10px; width: 200px; padding: 20px 16px; background: var(--om-color-surface-default); border-radius: var(--om-radius-0-5); box-shadow: var(--om-elevation-level-2); }

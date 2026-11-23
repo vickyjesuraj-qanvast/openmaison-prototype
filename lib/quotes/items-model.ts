@@ -191,6 +191,7 @@ export type RowMenuAction = 'library' | /** (REG-653) */ 'libraryUpdate' | 'addF
        Omit · Restore */ 'lumpSum' | 'omit' | 'restore'
   | /** (RBI2 — Yash's INV-112, REG-5180) the desk's ⋮ › Edit all details: the line's drawer, every field and its Price book */ 'editAll'
   | /** (Cut 8 — Yash's INV-111, REG-5300…) ⋮ › Price book › Use the tier price: the line takes its Price book item's price for its quantity again */ 'useTier'
+  | /** (Urban Home's sheet 2026-11-21 — UHD-154) a top section's ⋮ › Add a picture… / Change picture… · Remove picture */ 'picture' | 'removePicture'
 
 /**
  * (REG-555) Print as — what a line prints in place of its amount, and whether it counts (1.0's FOC / Inclusive / KIV words,

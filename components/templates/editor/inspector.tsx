@@ -10,6 +10,7 @@ import { Tooltip } from '@/components/om/tooltip'
 import { Dropdown, DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
 import { CHANGE_MARKS, changeMarkOf, removedInkOf, type ChangeMark, isKitColorKey, type KitColorKey } from '@/lib/templates/model'   // (UAT round 2026-11-01, wave A — item 5)
 import { withAllColumns } from '@/lib/templates/model'   // (V1 — Vicky 2026-11-02)
+import { SECTION_PICTURE_MM, type SectionPictures } from '@/lib/templates/model'   // (Urban Home's sheet 2026-11-21 — UHD-154)
 import { AFTER_TITLE, BANK_ROW_LABEL, BANK_ROWS, BLOCK_ICON, BLOCK_KINDS, BLOCK_LABEL, CONTINUED_WORD, PACKAGE_LABEL, defaultBlock, detailsLook, ELEMENT_LABEL, headingStyleOf, PHOTO_MM, type PhotoAt, type TotalBand, ITEM_COLUMN_LABEL, ITEMS_SPACE_KEYS, ITEMS_SPACE_LABEL, isCanvas, newId, rowLinesOf, SINGLETON_KINDS, SOCIAL_KEYS, SOCIAL_LABEL, subtotalStyleOf, type Align, type Block, type BlockKind, type BrandKit, type CanvasBlock, type CanvasElement, type Currency, type ItemsBlock, type KVRow, type KvLines, type SignatureColumn, type TemplateDesign, type TextStyle, defaultGapMm, DIVIDER_PT_MAX, PAID_LABEL, SIGNATURE_MM, SIGNATURE_MM_MAX, SIGNATURE_MM_MIN, type SignatureLook } from '@/lib/templates/model'
 import type { Selection } from '@/components/templates/render/canvas'
 import { readFileAsDataUrl } from '@/lib/templates/files'
@@ -37,6 +38,8 @@ const PCT_AT: { value: 'inline' | 'auto' | 'column' | 'none'; label: string }[] 
 /* (UAT round 2026-11-01, QP1) the new choices' words — the band's in the section headings' and the column headings' own words */
 const TOTAL_BANDS: { value: TotalBand | 'plain'; label: string }[] = [{ value: 'plain', label: 'Plain words' }, { value: 'grey', label: 'On a grey band' }, { value: 'accent', label: 'On an accent band' }, { value: 'second', label: 'On a second accent band' }, { value: 'black', label: 'On a black band' }]   // (UAT round 2026-11-01, wave A — answer 5) + the kit's second accent
 const PHOTO_AT: { value: PhotoAt; label: string }[] = [{ value: 'left', label: 'Before the name' }, { value: 'right', label: 'After the name' }, { value: 'column', label: 'In a column of their own' }]
+/* (Urban Home's sheet 2026-11-21 — UHD-154) where a section's picture prints (invented copy: "Beside the lines") */
+const SECTION_PICTURES: { value: SectionPictures; label: string }[] = [{ value: 'beside', label: 'Beside the lines' }, { value: 'off', label: 'Off' }]
 /* (V1 — Vicky 2026-11-02, Wave 0 question V1: the port's simpler Items structure, in his words) Sub-totals is one choice: None writes
    `subtotals: false`; the others `subtotals: true` and where the sub-total sits (REG-617, parity Q-21). Optional items is three looks over the
    existing model: In the table = the Optional price column on (REG-617, parity Q-11); A section at the end = the column off + the Optional
@@ -615,6 +618,13 @@ function ItemsFields({ b, upd, style, onReset, rs, trades, brand, onCurrency }: 
           <Sel label="Photos sit" value={b.photoAt ?? 'left'} options={PHOTO_AT} onChange={(v) => upd({ photoAt: v === 'left' ? undefined : v })} helper={(b.photoAt ?? 'left') === 'column' ? 'Right after the Item column. On the client’s link a photo opens larger.' : 'On the client’s link a photo opens larger.'} />
           <Num label="Photo size" unit="mm" value={b.photoSize ?? PHOTO_MM} min={6} max={60} onChange={(v) => upd({ photoSize: v === PHOTO_MM ? undefined : v })} />
         </> : null}
+        {/* (Urban Home's sheet 2026-11-21 — UHD-154, row 518) a section's one picture, chosen from its ⋮ in the quote, beside its lines — and its width */}
+        <Sel label="Section pictures" value={b.sectionPictures ?? 'beside'} options={SECTION_PICTURES} onChange={(v) => upd({ sectionPictures: v === 'beside' ? undefined : v })}
+             helper={(b.sectionPictures ?? 'beside') === 'beside' ? 'A section’s picture — from its ⋮ in the quote — prints beside its lines. On the client’s link it opens larger.' : 'A section’s picture stays in the quote and doesn’t print.'} />
+        {/* (round 6 2026-11-22 — Urban Home's sheet's question 3, Vicky: "go with your recommendations") the line under the box says the half-room guard
+            (a wide picture gives way so Item keeps half its room, slices.tsx) — across the pane, so the label and the line read whole (a half column cut
+            the label to "Section pictur…") */}
+        {(b.sectionPictures ?? 'beside') === 'beside' ? <Num label="Section picture width" unit="mm" value={b.sectionPictureSize ?? SECTION_PICTURE_MM} min={6} max={60} onChange={(v) => upd({ sectionPictureSize: v === SECTION_PICTURE_MM ? undefined : v })} wide helper="Gives way on a table of many columns" /> : null}
         <Sw label="Grid lines" value={b.grid} onChange={(v) => upd({ grid: v })} />
         {/* (S44T — UAT row 363) none · between rows (the table's last row bare) · under every row — a stored template keeps its "under each row" */}
         {!b.grid ? <Sel label="Lines between rows" value={rowLinesOf(b)} options={[{ value: 'none', label: 'None' }, { value: 'between', label: 'Between rows' }, { value: 'under', label: 'Under every row' }]} onChange={(v) => upd({ rowLines: v, ruled: v !== 'none' })} /> : null}
@@ -628,6 +638,8 @@ function ItemsFields({ b, upd, style, onReset, rs, trades, brand, onCurrency }: 
         <Sel label="Items hidden from the client" value={b.hiddenItems} options={[{ value: 'omit', label: 'Left out' }, { value: 'no-price', label: 'Shown without a price' }]} onChange={(v) => upd({ hiddenItems: v })} helper="Lines you hid from the client in the quote editor." />
         {/* (UAT round 2026-11-01 — row 521) a line shown without its price: the dash, as always, or nothing */}
         <Sel label="A line shown without its price prints" value={b.noPriceMark ?? 'dash'} options={[{ value: 'dash', label: 'A dash (—)' }, { value: 'blank', label: 'Nothing' }]} onChange={(v) => upd({ noPriceMark: v === 'dash' ? undefined : v })} />
+        {/* (Urban Home's sheet 2026-11-21 — UHD-135, row 499: "when blank the item text runs into them") off by default: every template prints as before (invented copy) */}
+        <Sw label="Let a line’s words run across its empty price cells" value={!!b.wordsAcross} onChange={(v) => upd({ wordsAcross: v || undefined })} hint="A line’s name and description run on into the price cells right after the Item column that print nothing — an Optional price it hasn’t got, a price the rules above leave blank" />
         {/* (UAT row 521, wave A — his answer 1) a line marked Print as › A package ends with this row, its amount boxed */}
         <Txt label="A package’s total reads" value={b.packageLabel ?? PACKAGE_LABEL} fields={false} onChange={(v) => upd({ packageLabel: v }, 'packageLabel')} reset={PACKAGE_LABEL} onReset={() => upd({ packageLabel: undefined })} />
         <span className={styles.note}>{'{trade}'} is the line’s trade, else its section’s name. A line prints as a package from its ⋮ › Print as in the quote.</span>

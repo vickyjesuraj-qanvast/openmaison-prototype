@@ -18,7 +18,10 @@ async function go(page, path) {
 const railPlaces = (page) => page.$$eval('nav [data-place]', (els) => els.map((e) => e.getAttribute('data-place')));
 const snack = async (page) => { await page.waitForTimeout(900); return (await page.locator('[role=status], [class*="snackbar"]').allInnerTexts().catch(() => [])).join(' | ') };
 (async () => {
-  sql(`delete from settings where key='menu';`)
+  /* (the menu default 2026-11-23, a deliberate change) OpenMaison's own menu is the old rail now (REG-6110, its probe menu-default); this probe reads the menu round's B2, which is the demo's
+     own saved menu (repair R202) — it starts from that, whatever the base holds, and puts back what it found */
+  const menu0 = sql(`select value from settings where key='menu';`)
+  execSync(`sqlite3 -cmd ".timeout 30000" ${DB}`, { input: `insert into settings (key, value, updated_at) values ('menu', '{"top":["leads","quotes","projects","todo","line:1","dashboard","contractors","issues","line:2","company","marketplace","qanvast-ops"],"foot":["credits","tools","messages","notifications","settings"],"roles":{},"on":{},"dashboardAuto":true,"homes":{},"noDot":[],"names":{},"tabs":{"lead":{},"project":{}},"opensOn":{"lead":{},"project":{}}}', strftime('%s','now')) on conflict(key) do update set value = excluded.value;` })
   const b = await chromium.launch();
   const ctx = await b.newContext({ viewport: { width: 1440, height: 1024 }, deviceScaleFactor: 1 });
   await ctx.addInitScript(() => { try { localStorage.setItem('om.rail.expanded', '1'); localStorage.setItem('om.kb.tipsSeen', '1'); } catch {} });
@@ -107,7 +110,8 @@ const snack = async (page) => { await page.waitForTimeout(900); return (await pa
   ok(sw <= 390, `no sideways scroll at 390 (${sw})`);
   await pp.screenshot({ path: `${OUT}/05-phone.png`, fullPage: true });
   ok(errs.length === 0, `no page errors (${errs.join('; ')})`);
-  sql(`delete from settings where key='menu';`); asMember('dane');
+  /* (the menu default 2026-11-23, a deliberate change) put back the menu it found */
+  if (menu0) execSync(`sqlite3 -cmd ".timeout 30000" ${DB}`, { input: `insert into settings (key, value, updated_at) values ('menu', '${menu0.replace(/'/g, "''")}', strftime('%s','now')) on conflict(key) do update set value = excluded.value;` }); else sql(`delete from settings where key='menu';`); asMember('dane');
   console.log(`\n${pass} passed, ${fail} failed`);
   await b.close(); process.exit(fail ? 1 : 0);
 })();

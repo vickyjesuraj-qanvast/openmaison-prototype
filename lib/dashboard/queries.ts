@@ -8,6 +8,7 @@ import { fetchPulse } from './pulse-queries'
 import { fetchInbox } from './inbox-queries'
 import { fetchDay, fetchPipeline, fetchProjectsHealth, fetchSite, fetchTeam } from './cards-queries'
 import { fetchDock } from './dock-queries'
+import { columnsOf, lineOf } from './arrange'
 
 export { myOpenTasks } from './tasks-queries'   // (S42 audit A-16) the app shell's ghost seed reads it from here
 
@@ -40,6 +41,7 @@ export async function fetchDashboard(scopeParam?: string | null): Promise<Dashbo
   return {
     viewer: { id: ctx.viewer.id, first: ctx.first, role: ctx.role }, now: ctx.now, today: ctx.today,
     scope: ctx.scope, canSwitchScope: switchesScope(ctx.role), cards, hidden,
+    columns: columnsOf(all, ctx.prefs.columns), line: lineOf(all, ctx.prefs.line),   // (the calm Dashboard 2026-11-21 — Arrange cards)
     greeting: { title: `${greetingAt(ctx.now)}, ${ctx.first}`, line: greetingLine({ now: ctx.now, needs: needs.rows.length, tied, fresh: since?.fresh ?? 0, sinceWords: since?.sinceWords ?? null }) },
     since, pulse, needs, day, pipeline, projects, team, site, dock,
     shape: shapeFor(ctx.role, { updates: !!site, article: false, costs: seesProfit(ctx.viewer) }),

@@ -4,7 +4,7 @@ import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the plac
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Button } from '@/components/ds'
 import type { Quote } from '@/lib/db/schema'
-import { displayDate, moneyCard } from '@/lib/format'
+import { displayDate as displayDateHouse, displayDateNear, moneyCard } from '@/lib/format'
 import { quoteStatuses, quoteStepIndex, quoteVisibilityLabel, sentToClientOf } from '@/lib/leads/quote-filters'
 import { quoteStatusLabel } from '@/lib/quotes/status-words'   // (the calm UI build 2026-10-27 — B4's request) the one status map every quote screen reads
 import type { QuoteApproval } from '@/lib/settings/types'
@@ -25,9 +25,11 @@ import { gradeFigures } from '@/lib/quotes/grade-figures'   // (UAT round 2026-1
  * (`quoteStatusLabel`, lib/quotes/status-words.ts — the one map every quote screen reads); the stored values are unchanged.
  */
 
-/** The quote's state as a sentence about the client — every word from the quote's own record. */
-export function quoteStateLine(q: Pick<Quote, 'status' | 'sentAt' | 'clientSentAt' | 'confirmedAt' | 'signedAt'>, clientFirst: string | null): string {
+/** The quote's state as a sentence about the client — every word from the quote's own record. (the calm lead Overview 2026-11-21) `now`: its days
+    say this year's without its year ("since 16 Nov"); none given, the house date. */
+export function quoteStateLine(q: Pick<Quote, 'status' | 'sentAt' | 'clientSentAt' | 'confirmedAt' | 'signedAt'>, clientFirst: string | null, now?: number): string {
   const who = clientFirst || 'the client'
+  const displayDate = (d: Date) => (now !== undefined ? displayDateNear(d, now) : displayDateHouse(d))
   const sent = sentToClientOf(q)
   switch (q.status) {
     case 'Approved': return sent ? `Approved — with ${who} since ${displayDate(sent)}` : `Approved — not sent to ${who} yet`
@@ -39,7 +41,9 @@ export function quoteStateLine(q: Pick<Quote, 'status' | 'sentAt' | 'clientSentA
   }
 }
 
-export function QuoteCard({ quote, approval, client = null, onOpenTab, onFromScratch, onFromTemplate }: {
+export function QuoteCard({ quote, approval, client = null, onOpenTab, onFromScratch, onFromTemplate, now }: {
+  /** (the calm lead Overview 2026-11-21) the page's clock — the state line's day without this year's year */
+  now?: number
   quote: Quote | null
   /** Settings › Leads › Quote approval — decides which statuses the lifecycle has. */
   approval: QuoteApproval
@@ -53,7 +57,7 @@ export function QuoteCard({ quote, approval, client = null, onOpenTab, onFromScr
 }) {
   const steps = quoteStatuses(approval)
   const stepIdx = quote ? quoteStepIndex(quote.status, approval) : 0
-  const line = quote ? quoteStateLine(quote, client) : ''
+  const line = quote ? quoteStateLine(quote, client, now) : ''
   const hasQuote = !!quote
 
   /*
@@ -139,13 +143,10 @@ export function QuoteCard({ quote, approval, client = null, onOpenTab, onFromScr
           </div>
         </div>
       ) : (
+        /* (the calm lead Overview 2026-11-21) one line — the words and the two buttons (the art and "Make one from a template or upload your own."
+           went; the Quotes tab's empty card keeps them) */
         <CardEmpty
-          illustration="/figma-assets/empty-quotes.svg"
-          width={140}
-          height={137}
           title="No quote yet"
-          body="Make one from a template or upload your own."
-          gap={16}
           actions={(
             <>
               <Button variant="secondary" appearance="outlined" onPress={onFromScratch}>From scratch</Button>

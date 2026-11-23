@@ -51,6 +51,7 @@ import { PAST_ASSIGN_AFTER, PAST_KEYS, pastLeadId, pastRecordChecks, repairPastR
 import { oneWoodcraftChecks, repairOneWoodcraft } from './repair-r199-one-woodcraft'   // (Cut 3 follow-ups 2026-11-03 — question qe5, R199)
 import { SUBS_KEY as R200_SUBS_KEY, repairSubCategories, subCategoryChecks, subCategoryTrades } from './repair-r200-subcategories'   // (sub-categories 2026-11-04, R200)
 import { repairVolumeTiers, volumeTierChecks } from './repair-r201-volume-tiers'   // (Cut 8 — Yash's INV-111, R201)
+import { demoMenuChecks, repairDemoMenu } from './repair-r202-demo-menu'   // (the menu default 2026-11-23, R202)
 import { livePrepared, withClient } from '../lib/quotes/prepared'   // (pending modules S04, R106)
 import { DEFAULT_TEMPLATES, eventDef, parseTemplates, templateFor } from '../lib/notifications/model'
 import { compose, waNumber } from '../lib/notifications/outbox'
@@ -3626,6 +3627,9 @@ async function main() {
   console.log('\nR80 the schedule and tasks — outside people, asks, links, ready-made schedules')
   {
     let made = 0
+    /* Michelle's ask's bell words — (round 6 2026-11-22) a span in days, never weeks (REG-5777: lib/projects/schedule-model.ts `spanWords` says an ask
+       for more time "7 days"); the words the demo stored before, which the rule below rewrites */
+    const ASK_MORE_TITLE = 'Michelle asks for 7 days more on Carpentry fabrication', ASK_MORE_WEEK = 'Michelle asks for 1 week more on Carpentry fabrication'
     const ms = (y: number, m: number, d: number, h = 0, min = 0) => new Date(y, m, d, h, min).getTime()
     const sec = (t: number) => Math.floor(t / 1000)
     const day = (y: number, m: number, d: number) => sec(ms(y, m, d))
@@ -3693,10 +3697,15 @@ async function main() {
           const words = (s: number) => dayLabel(dayOf(new Date(s * 1000)))
           made += (await ev(sid(id, 'event'), ryan.lead, ryan.pid, 'project_milestone_more_asked', 'michelle', sec(at), { id: carp.id, title: 'Carpentry fabrication', from: words(carp.end_date), to: words(to), reason, name: ryan.pname, number: ryan.number })).rowsAffected
           for (const m of ['dane', 'huimin']) made += (await client.execute({ sql: `INSERT OR IGNORE INTO notifications (id, member_id, kind, title, body, href, lead_id, quote_id, channels, actor_id, created_at, read_at) VALUES (?, ?, 'schedule_ask', ?, ?, ?, ?, NULL, 'in_app,email', 'michelle', ?, NULL)`,
-            args: [`n-${id}-${m}`, m, 'Michelle asks for 1 week more on Carpentry fabrication', `To ${words(to)} — “${reason}”`, `/projects/${ryan.pid}/schedule?open=${carp.id}`, ryan.lead, sec(at)] })).rowsAffected
+            args: [`n-${id}-${m}`, m, ASK_MORE_TITLE, `To ${words(to)} — “${reason}”`, `/projects/${ryan.pid}/schedule?open=${carp.id}`, ryan.lead, sec(at)] })).rowsAffected
         }
       }
     }
+    /* (round 6 2026-11-22 — Urban Home's sheet's question 6, Vicky: "go with your recommendations") days, never weeks (REG-5777): the ask's bell rows
+       and the emails R82 sent from them said "1 week more" — a stored row that still holds the old words takes the new ones; idempotent (a second
+       run finds none) */
+    made += (await client.execute({ sql: `UPDATE notifications SET title = ? WHERE kind = 'schedule_ask' AND title = ?`, args: [ASK_MORE_TITLE, ASK_MORE_WEEK] })).rowsAffected
+    made += (await client.execute({ sql: `UPDATE notification_outbox SET subject = replace(subject, ?, ?), body = replace(body, ?, ?) WHERE event = 'schedule_ask' AND (instr(subject, ?) > 0 OR instr(body, ?) > 0)`, args: [ASK_MORE_WEEK, ASK_MORE_TITLE, ASK_MORE_WEEK, ASK_MORE_TITLE, ASK_MORE_WEEK, ASK_MORE_WEEK] })).rowsAffected
     /* the day each running or finished milestone started: the plan's day (the demo's schedules were laid that way) */
     made += (await client.execute(`UPDATE project_milestones SET started_at = start_date * 1000 WHERE started_at IS NULL AND status IN ('in_progress','blocked','done') AND deleted_at IS NULL`)).rowsAffected
     note(`${made} change(s)`)
@@ -7398,6 +7407,10 @@ async function main() {
   console.log('\nR201 volume tiers on a Price book item')
   await repairVolumeTiers({ client, note })
 
+  /* ── R202 · The demo keeps its Leads-first menu (the menu default, 2026-11-23 — OpenMaison's menu is the old rail again) — scripts/repair-r202-demo-menu.ts ── */
+  console.log('\nR202 the demo’s Leads-first menu')
+  await repairDemoMenu({ client, note })
+
   /* (pending modules S43C, R162) the labels each sample room has now — a version on it lists only those */
   const SAMPLE_LABEL_CHECK = SAMPLE_ROOMS.map((r) => `SELECT j.id FROM render_jobs j JOIN project_rooms pr ON pr.id = j.room_id, json_each(j.variants_json) v, json_each(json_extract(v.value, '$.applied.surfaces')) s WHERE pr.sample_key = '${r.key}' AND json_extract(s.value, '$.id') LIKE '${r.key}-s%' AND json_extract(s.value, '$.label') NOT IN (${r.surfaces.map((x) => `'${x.label.replace(/'/g, "''")}'`).join(', ')})`).join(' UNION ALL ')
 
@@ -7448,7 +7461,7 @@ async function main() {
        latest view, and their own page a record the app can read */
     ['Dashboard visit mark ahead of the demo day, or a sitting’s mark after its latest view (Dashboard redesign, R177)', `SELECT id FROM members WHERE dashboard_seen_at > strftime('%s','now') + 60 OR dashboard_since_at > dashboard_seen_at OR (dashboard_since_at IS NOT NULL AND dashboard_seen_at IS NULL)`],
     ['Dane has no Dashboard mark — the demo’s Since you were last here counts from his Friday evening (R177)', `SELECT 'dane' WHERE EXISTS (SELECT 1 FROM members WHERE id = 'dane') AND (SELECT dashboard_seen_at FROM members WHERE id = 'dane') IS NULL`],
-    ['member’s Dashboard page that is not a record the app reads (Dashboard redesign, Q-06 · Q-07)', `SELECT id FROM members WHERE dashboard_prefs IS NOT NULL AND (json_valid(dashboard_prefs) = 0 OR json_type(dashboard_prefs, '$.hidden') NOT IN ('array') OR EXISTS (SELECT 1 FROM json_each(dashboard_prefs, '$.hidden') j WHERE j.value NOT IN ('pulse', 'day', 'pipeline', 'projects', 'team', 'site')) OR coalesce(json_extract(dashboard_prefs, '$.scope'), 'studio') NOT IN ('studio', 'mine'))`],
+    ['member’s Dashboard page that is not a record the app reads (Dashboard redesign, Q-06 · Q-07)', `SELECT id FROM members WHERE dashboard_prefs IS NOT NULL AND (json_valid(dashboard_prefs) = 0 OR json_type(dashboard_prefs, '$.hidden') NOT IN ('array') OR EXISTS (SELECT 1 FROM json_each(dashboard_prefs, '$.hidden') j WHERE j.value NOT IN ('pulse', 'day', 'pipeline', 'projects', 'team', 'site')) OR coalesce(json_extract(dashboard_prefs, '$.scope'), 'studio') NOT IN ('studio', 'mine') OR (json_type(dashboard_prefs, '$.columns') IS NOT NULL AND (json_type(dashboard_prefs, '$.columns.act') IS NOT 'array' OR json_type(dashboard_prefs, '$.columns.glance') IS NOT 'array' OR EXISTS (SELECT 1 FROM json_each(dashboard_prefs, '$.columns.act') j WHERE j.value NOT IN ('needs', 'day', 'pipeline', 'projects', 'team', 'site')) OR EXISTS (SELECT 1 FROM json_each(dashboard_prefs, '$.columns.glance') j WHERE j.value NOT IN ('needs', 'day', 'pipeline', 'projects', 'team', 'site')))) OR (json_type(dashboard_prefs, '$.line') IS NOT NULL AND (json_type(dashboard_prefs, '$.line') IS NOT 'array' OR EXISTS (SELECT 1 FROM json_each(dashboard_prefs, '$.line') j WHERE j.value NOT IN ('needs', 'day', 'pipeline', 'projects', 'team', 'site')))))`],   // (the calm Dashboard 2026-11-21) …and the order a member gave the cards (lib/dashboard/arrange.ts)
     /* (pending modules S46C · R1, R176) Deleted Leads keeps its 30 days — nothing it lists is past them, unless a project keeps it */
     ['deleted lead past Deleted Leads’ 30 days that no project keeps (S46C, R176)', `SELECT name FROM leads WHERE deleted_at IS NOT NULL AND direct = 0 AND deleted_at < strftime('%s','now') - 30 * 86400 AND id NOT IN (SELECT lead_id FROM projects)`],
     ['deleted lead deleted before it was made (S46C, R176)', `SELECT name FROM leads WHERE deleted_at IS NOT NULL AND deleted_at < created_at`],
@@ -8128,6 +8141,8 @@ async function main() {
     ...subCategoryChecks(R200_SUBS.value, R200_SUBS.trades),
     /* (Cut 8 — Yash's INV-111, R201) the tiers read as one list, the demo tiles carry theirs with History, no hand mark without a link */
     ...volumeTierChecks(),
+    /* (the menu default 2026-11-23, R202) the studio's saved menu reads as a menu */
+    ...demoMenuChecks(),
   ]
   let failed = 0
   for (const [label, sql] of checks) {

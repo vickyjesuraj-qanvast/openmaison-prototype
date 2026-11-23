@@ -73,6 +73,9 @@ const first = (name) => name.trim().split(/\s+/)[0]
   const statuses = (p) => p.locator('[role="status"]').allInnerTexts().then((a) => a.join(' | ').replace(/\s+/g, ' ')).catch(() => '')
   const snack = async (p, re) => { for (let i = 0; i < 30; i++) { const t = await statuses(p); if (re.test(t)) return t; await p.waitForTimeout(200) } return statuses(p) }
   const tip = async (p) => { for (let i = 0; i < 15; i++) { const t = await text(p.locator('[role="tooltip"]').first()); if (t) return t; await p.waitForTimeout(150) } return '' }
+  /* (Members calm 2026-11-22, a deliberate change) Company › Members is the house list and edit panel: Role and Deactivate are in the member's panel (a press on their row opens it — a
+     tap on a phone card's name), and the Deactivated are the scope pill's own list (`?scope=deactivated`), their Reactivate on the row's pointer */
+  const panelOfName = async (p, name, phone = false) => { const r = p.getByTestId('member-row').filter({ hasText: name }).first(); await r.scrollIntoViewIfNeeded(); if (phone) await r.getByTestId('member-open').tap(); else await r.locator('[role="cell"][data-col="role"]').click(); const d = p.getByRole('dialog', { name: `${name} — member` }); await d.waitFor({ timeout: 6000 }); await p.waitForTimeout(450); return d }
   const OWNER = one(`select id from members where role = 'Owner' and is_active = 1 order by name limit 1`)
   const OWNER_NAME = one(`select name from members where id = '${OWNER}'`)
   const ADMIN = one(`select id from members where role = 'Admin' and is_active = 1 order by name limit 1`)
@@ -97,9 +100,9 @@ const first = (name) => name.trim().split(/\s+/)[0]
         sql(`update members set is_active = 0, deactivated_at = ${Math.floor(Date.now() / 1000)} where id = '${DESIGNER}'`)
         const n = takers(); setSeats(n)
         const c = await ctxOf(DESK); const p = await page(c, 'sx6-reactivate')
-        await go(p, '/company/members', 2000)
+        await go(p, '/company/members?scope=deactivated', 2000)   // (Members calm 2026-11-22, a deliberate change)
         const row = p.getByTestId('member-inactive').filter({ hasText: DESIGNER_NAME })
-        await row.scrollIntoViewIfNeeded()
+        await row.scrollIntoViewIfNeeded(); await row.hover()
         ok(await row.getByTestId('member-reactivate-seat-rest').count() === 1 && await row.getByRole('button', { name: 'Reactivate' }).isDisabled(), `${DESIGNER_NAME} with every seat in use: Reactivate rests`)
         await row.getByTestId('member-reactivate-seat-rest').hover(); await settle(p, 900)
         const said = await tip(p)
@@ -108,16 +111,16 @@ const first = (name) => name.trim().split(/\s+/)[0]
         await shot(p, 'sx6-reactivate-refused-1440')
         /* the server refuses in the same words: the page thought a seat was free, then it was taken */
         setSeats(n + 1)
-        await go(p, '/company/members', 1800)
-        const row2 = p.getByTestId('member-inactive').filter({ hasText: DESIGNER_NAME })
+        await go(p, '/company/members?scope=deactivated', 1800)   // (Members calm 2026-11-22, a deliberate change)
+        const row2 = p.getByTestId('member-inactive').filter({ hasText: DESIGNER_NAME }); await row2.hover()
         ok(await row2.getByTestId('member-reactivate-seat-rest').count() === 0 && !(await row2.getByRole('button', { name: 'Reactivate' }).isDisabled()), 'a seat free: Reactivate is live')
         setSeats(n)
         await row2.getByRole('button', { name: 'Reactivate' }).click()
         const s1 = await snack(p, /seats on your plan are used/)
         ok(s1.includes(line(n, first(DESIGNER_NAME))) && one(`select is_active from members where id = '${DESIGNER}'`) === '0', 'the server refuses in the same words — they stay deactivated', s1)
         setSeats(n + 1)
-        await go(p, '/company/members', 1800)
-        await p.getByTestId('member-inactive').filter({ hasText: DESIGNER_NAME }).getByRole('button', { name: 'Reactivate' }).click()
+        await go(p, '/company/members?scope=deactivated', 1800)   // (Members calm 2026-11-22, a deliberate change)
+        await p.getByTestId('member-inactive').filter({ hasText: DESIGNER_NAME }).hover(); await p.getByTestId('member-inactive').filter({ hasText: DESIGNER_NAME }).getByRole('button', { name: 'Reactivate' }).click()
         const s2 = await snack(p, /reactivated/)
         ok(/reactivated — back in every picker/.test(s2) && one(`select is_active from members where id = '${DESIGNER}'`) === '1', 'with the seat there, Reactivate brings them back', s2)
         await c.close()
@@ -126,16 +129,16 @@ const first = (name) => name.trim().split(/\s+/)[0]
         if (ADMIN) {
           as(ADMIN)
           const a = await ctxOf(DESK); const q = await page(a, 'sx6-admin')
-          await go(q, '/company/members', 2000)
+          await go(q, '/company/members?scope=deactivated', 2000)   // (Members calm 2026-11-22, a deliberate change)
           const r = q.getByTestId('member-inactive').filter({ hasText: DESIGNER_NAME })
-          await r.getByTestId('member-reactivate-seat-rest').hover(); await settle(q, 900)
+          await r.hover(); await r.getByTestId('member-reactivate-seat-rest').hover(); await settle(q, 900)
           ok((await tip(q)) === `${line(n, first(DESIGNER_NAME))} ${OWNER_NAME} changes the plan’s seats.` && await r.getByTestId('member-reactivate-seat-rest-change').count() === 0, `an Admin reads "${OWNER_NAME} changes the plan’s seats." — no Change seats`)
           await a.close()
           as(OWNER)
         }
         /* a phone: the verb rests, and a tap says why */
         const m = await ctxOf(PHONE); const mp = await page(m, 'sx6-390')
-        await go(mp, '/company/members', 2000)
+        await go(mp, '/company/members?scope=deactivated', 2000)   // (Members calm 2026-11-22, a deliberate change)
         const mr = mp.getByTestId('member-inactive').filter({ hasText: DESIGNER_NAME })
         await mr.scrollIntoViewIfNeeded()
         ok(await mr.getByTestId('member-reactivate-seat-rest').count() === 1, '390: Reactivate rests on the phone too')
@@ -153,8 +156,7 @@ const first = (name) => name.trim().split(/\s+/)[0]
         const T = takers(); setSeats(Math.max(1, T - 2))
         const u = await ctxOf(DESK); const up = await page(u, 'sx6-undo')
         await go(up, '/company/members', 2000)
-        const dr = up.getByTestId('member-row').filter({ hasText: DESIGNER_NAME }).first()
-        await dr.scrollIntoViewIfNeeded()
+        const dr = await panelOfName(up, DESIGNER_NAME)   // (Members calm 2026-11-22, a deliberate change) the panel's foot
         await dr.getByRole('button', { name: 'Deactivate' }).click(); await settle(up, 500)
         await up.getByRole('dialog').filter({ hasText: /Deactivate/ }).getByRole('button', { name: /^Deactivate/ }).last().click()
         await snack(up, new RegExp(`${DESIGNER_NAME} deactivated`))
@@ -163,7 +165,7 @@ const first = (name) => name.trim().split(/\s+/)[0]
         const s3 = await snack(up, /is back|seats on your plan/)
         ok(/is back/.test(s3) && one(`select is_active from members where id = '${DESIGNER}'`) === '1', `past its seats (${T} on ${Math.max(1, T - 2)}): Deactivate’s Undo brings ${DESIGNER_NAME} back`, s3)
         sql(`update members set is_active = 0, deactivated_at = ${Math.floor(Date.now() / 1000) - 3600} where id = '${DESIGNER}'`)   // deactivated an hour ago — no Undo moment left
-        await go(up, '/company/members', 1800)
+        await go(up, '/company/members?scope=deactivated', 1800)   // (Members calm 2026-11-22, a deliberate change)
         ok(await up.getByTestId('member-inactive').filter({ hasText: DESIGNER_NAME }).getByTestId('member-reactivate-seat-rest').count() === 1, '…while a Reactivate from the Deactivated list asks the seats — it rests')
         await u.close()
         sql(`update members set is_active = 1, deactivated_at = NULL where id = '${DESIGNER}'`); setSeats(sub.seats)
@@ -179,8 +181,7 @@ const first = (name) => name.trim().split(/\s+/)[0]
         const n = takers(); setSeats(n)
         const c = await ctxOf(DESK); const p = await page(c, 'sx6-role')
         await go(p, '/company/members', 2000)
-        const row = p.getByTestId('member-row').filter({ hasText: SEATLESS.name })
-        await row.scrollIntoViewIfNeeded()
+        const row = await panelOfName(p, SEATLESS.name)   // (Members calm 2026-11-22, a deliberate change) the Role field in the member's panel
         await row.getByTestId('member-role').getByRole('combobox').click(); await settle(p, 400)
         await p.getByRole('option', { name: 'Designer', exact: true }).click()
         const s1 = await snack(p, /seats on your plan are used/)
@@ -192,7 +193,7 @@ const first = (name) => name.trim().split(/\s+/)[0]
         setSeats(n + 1)
         await go(p, '/company/members', 1800)
         setSeats(n)
-        const row2 = p.getByTestId('member-row').filter({ hasText: SEATLESS.name })
+        const row2 = await panelOfName(p, SEATLESS.name)   // (Members calm 2026-11-22, a deliberate change)
         await row2.getByTestId('member-role').getByRole('combobox').click(); await settle(p, 400)
         await p.getByRole('option', { name: 'Designer', exact: true }).click()
         const s2 = await snack(p, /seats on your plan are used/)
@@ -201,7 +202,7 @@ const first = (name) => name.trim().split(/\s+/)[0]
         const D2 = one(`select id from members where role = 'Designer' and is_active = 1 and id <> '${OWNER}' order by name limit 1`)
         const D2N = one(`select name from members where id = '${D2}'`)
         await go(p, '/company/members', 1800)
-        const row3 = p.getByTestId('member-row').filter({ hasText: D2N }).first()
+        const row3 = await panelOfName(p, D2N)   // (Members calm 2026-11-22, a deliberate change)
         await row3.getByTestId('member-role').getByRole('combobox').click(); await settle(p, 400)
         await p.getByRole('option', { name: 'Admin', exact: true }).click()
         const s3 = await snack(p, /is now an Admin|Couldn’t|seats/)
@@ -210,7 +211,7 @@ const first = (name) => name.trim().split(/\s+/)[0]
         /* a seat free: the move into a seat goes through */
         setSeats(n + 1)
         await go(p, '/company/members', 1800)
-        const row4 = p.getByTestId('member-row').filter({ hasText: SEATLESS.name })
+        const row4 = await panelOfName(p, SEATLESS.name)   // (Members calm 2026-11-22, a deliberate change)
         await row4.getByTestId('member-role').getByRole('combobox').click(); await settle(p, 400)
         await p.getByRole('option', { name: 'Designer', exact: true }).click()
         const s4 = await snack(p, /is now a Designer|Couldn’t|seats/)
@@ -221,8 +222,7 @@ const first = (name) => name.trim().split(/\s+/)[0]
         setSeats(n)
         const m = await ctxOf(PHONE); const mp = await page(m, 'sx6-role-390')
         await go(mp, '/company/members', 2000)
-        const mr = mp.getByTestId('member-row').filter({ hasText: SEATLESS.name })
-        await mr.scrollIntoViewIfNeeded()
+        const mr = await panelOfName(mp, SEATLESS.name, true)   // (Members calm 2026-11-22, a deliberate change) the member's sheet
         await mr.getByTestId('member-role').getByRole('combobox').tap(); await settle(mp, 600)
         await mp.getByRole('option', { name: 'Designer', exact: true }).tap()
         const s5 = await snack(mp, /seats on your plan are used/)

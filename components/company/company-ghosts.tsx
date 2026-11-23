@@ -25,7 +25,7 @@ import plan from './plan/plan.module.css'
 import { useUsageShape } from './plan/usage-shape'   // (the calm UI build 2026-10-27 — 5-38, lane B5-R)
 import tile from '@/components/om/stat-tile.module.css'
 import { QANVAST_REVIEWS_DOOR, REVIEW_LINK_HELP } from '@/lib/company/review-link'   // (pending modules S14) · (S41b-5) Reviews' door
-import { CASETRUST_ROW_HELP, ENTITY_GST_WORDS, ENTITY_QR_HELP, MEMBER_WORDS, MEMBERS_HELP, MEMBERS_LINKS, MEMBERS_READ_ONLY, PROFILE_DETAILS_HELP, PROFILE_ENTITIES_HELP, PROFILE_REGISTRATIONS_HELP, PROFILE_TAGLINE_HELPER, profileSocialHelp } from '@/lib/company/copy'   // (pending modules S17)
+import { CASETRUST_ROW_HELP, ENTITY_GST_WORDS, ENTITY_QR_HELP, MEMBER_LIST, MEMBERS_LINKS, MEMBERS_READ_ONLY, MEMBERS_VISIBILITY, PROFILE_DETAILS_HELP, PROFILE_ENTITIES_HELP, PROFILE_REGISTRATIONS_HELP, PROFILE_TAGLINE_HELPER, profileSocialHelp } from '@/lib/company/copy'   // (pending modules S17)
 import { linkedText } from '@/lib/settings/copy'
 import { BANK_HELP } from '@/lib/company/question-bank'
 import { CASETRUST_ID, STUDIO_ACTIONS } from '@/lib/compliance/studio-actions'
@@ -166,63 +166,52 @@ function ReadOnlyGhost({ text = 'Only Owners and Admins change these.' }: { text
   return <p className={note.note}><Bone w={20} h={20} r={4} /><Words>{text}</Words></p>
 }
 
-/* (pending modules S17) Company › Members' rows as the demo studio shows them — the usual page (a ghost can't know the studio's): who each one
-   is (the second field: a line, or Reports to for a Designer), whether they take new leads, their signature, their PayNow, the About page,
-   and which of the row's presses they carry. (the restore 2026-10-31, R-241…R-255) the row as it was before the calm build, in its words */
-type MemberShape = { second: 'line' | 'field'; open?: boolean; sig?: boolean; paynow?: string | null; about?: boolean; leads?: boolean; leave?: boolean; you?: boolean }
-const MEMBER_SHAPES: MemberShape[] = [
-  { second: 'line', you: true, paynow: null, about: true, leads: true },   // the Owner, you
-  { second: 'line', open: false, sig: true, paynow: null, leads: true, leave: true },   // an Admin, not taking new leads
-  { second: 'line', sig: true, paynow: null, leads: true, leave: true },   // a Manager and their team
-  { second: 'field', sig: true, paynow: null, leads: true, leave: true },   // Designers
-  { second: 'field', sig: true, paynow: 'PayNow: 9661 4208', about: true, leads: true, leave: true },
-  { second: 'field', sig: true, paynow: 'PayNow: 9772 6315', about: true, leads: true, leave: true },
-  { second: 'field', sig: true, paynow: null, about: true, leads: true, leave: true },
-  { second: 'line', paynow: null, leave: true },   // (parity map, FB-114) Accounting: no leads, no projects, no preferences
-  { second: 'line', paynow: null, leave: true },   // (S44O — C6) Marketing: the same line
-]
+/* (Members calm 2026-11-22) Company › Members as the house list: the demo studio's nine (a ghost can't know the studio's) — who each one is, the
+   role's words, the reporting line's, and (for whoever assigns leads) the leads, the projects against their capacity and whether they take new
+   leads; the row's tools wait for the pointer, so a resting row draws none (a finger keeps its ⋮). */
+const MEMBER_GHOST = [
+  { name: 64, email: 140, role: 44, line: 0 }, { name: 60, email: 150, role: 40, line: 0 }, { name: 52, email: 132, role: 56, line: 128 },
+  { name: 40, email: 124, role: 64, line: 76 }, { name: 66, email: 160, role: 64, line: 76 }, { name: 62, email: 146, role: 64, line: 44 },
+  { name: 48, email: 136, role: 64, line: 44 }, { name: 78, email: 132, role: 66, line: 0 }, { name: 64, email: 156, role: 76, line: 0 },
+] as const
 
-/** Company › Members: Add member; People and roles — one row per member (avatar · name and email · Role · Reports to · leads), its preferences
-    line under it (the switch, (one-home N-17) Max projects, the summary, the signature and PayNow, the About page and the presses), then the
-    door to what each role can do. (pending modules S17) Each piece of the line is its own width, so the line wraps on a phone where the page's wraps. */
+/** Company › Members: the title with its ⓘ and Add member; the list's bar (the scope pill, Column settings); the house listing table — one quiet row a
+    member (the face, name and email · Role · Reports to · Leads · Projects · New leads), or a phone's cards; the foot's two doors. */
 export function MembersGhost() {
   const runs = useViewerShape('role.runs')
+  const manager = useSeedFlag('dashboard.manager', false)   // (the shell's seed) a Manager's list carries Leads, Projects and New leads too
+  const assigns = runs || manager
   return (
-    <CompanyGhostFrame title={86} actions={runs ? [143] : []} label="Loading members">
+    <CompanyGhostFrame title={86} actions={runs ? [143] : []} after={['icon']} label="Loading members">
       <div className={members.layout}>
         {runs ? null : <ReadOnlyGhost text={MEMBERS_READ_ONLY} />}
-        <section className={members.card}>
-          <div className={members.cardHead}>
-            <Words as="h2" className={members.cardTitle}>People and roles</Words>
-            <Words as="p" className={members.cardHelp}>{linkedText(MEMBERS_HELP)}</Words>
-          </div>
-          <ul className={members.list}>
-            {MEMBER_SHAPES.map((m, i) => (
-              <li key={i} className={members.row}>
-                <Slot kind="avatar40" />
-                <span className={members.who}><Line w={cycle([64, 72, 56, 48, 80, 70, 52], i)} lh={20} h={14} /><Line w={cycle([140, 150, 132, 124, 160, 146, 136], i)} lh={16} h={10} /></span>
-                <span className={members.field}><GhostField size="s" /></span>
-                <span className={members.field}>{m.second === 'field' ? <GhostField size="s" /> : <Line w={cycle([96, 88, 130], i)} lh={20} h={10} />}</span>
-                <span className={members.count}><Line w={48} lh={20} h={12} style={{ justifyContent: 'flex-end' }} /></span>
-                <div className={members.prefRow}>
-                  {m.leads ? <>
-                    <span className={members.switchLabel}><Slot kind="switch" /><Words>Open to new leads</Words></span>
-                    {m.open === false ? <Words className={members.metaText}>{MEMBER_WORDS.closed}</Words> : null}
-                    <span className={members.capacity}><GhostField size="s" /></span>   {/* (one-home N-17) Max projects */}
-                    <span className={members.prefSummary}><Words>No preferences set</Words></span>
-                  </> : null}
-                  {m.sig && m.leads ? <span className={members.sigState}><Words>Signature: not set</Words></span> : null}
-                  {runs || m.you ? <span className={members.sigState}>{m.paynow ? <Words>{m.paynow}</Words> : null}<GhostTextButton label={m.paynow ? 'Change' : 'Add PayNow'} /></span> : null}
-                  {m.about ? <GhostChip label="On the About page" /> : null}
-                  {m.leads && (runs || m.you) ? <GhostTextButton label="Preferences" /> : null}
-                  {runs || (m.you && m.leads) ? <GhostTextButton label="Public profile" /> : null}   {/* (pending modules S27) the member's Public profile, where the About page's entry went */}
-                  {runs && m.leave && !m.you ? <GhostTextButton label="Deactivate" /> : null}
-                </div>
-              </li>
-            ))}
-          </ul>
-          <p className={members.listFoot}><Words>{MEMBERS_LINKS.roles}</Words></p>   {/* (the calm UI build, 5-02) the door to what each role can do */}
-        </section>
+        <div className={members.list}>
+        <div className={members.bar}>
+          <Words as="h2" className={members.barTitle}>{MEMBER_LIST.title}</Words>
+          <span className={members.barEnd}><Slot kind="btn" w={104} /><Slot kind="icon" desk /></span>
+        </div>
+        <GhostTable className={deskOnly} rows={MEMBER_GHOST.length} cols={[
+          { basis: 260, grow: 260, head: 52, cell: (r) => ({ node: <><Bone w={36} h={36} r={4} /><span className={members.whoText}><Line w={MEMBER_GHOST[r]!.name} lh={20} h={12} /><Line w={MEMBER_GHOST[r]!.email} lh={16} h={10} /></span></> }) },
+          { basis: 200, grow: 200, head: 30, cell: (r) => MEMBER_GHOST[r]!.role },
+          { basis: 220, grow: 220, head: 76, cell: (r) => (MEMBER_GHOST[r]!.line || 12) },
+          ...(assigns ? [
+            { basis: 96, grow: 96, head: 40, cell: 16 },
+            { basis: 116, grow: 116, head: 58, cell: (r: number) => (MEMBER_GHOST[r]!.line === 0 && r > 6 ? 12 : 36) },
+            { basis: 136, grow: 136, head: 66, cell: (r: number) => (r === 1 ? 64 : r > 6 ? 12 : 34) },
+          ] : []),
+          { basis: 48, head: null, cell: null },
+        ]} />
+        <ul className={`${members.cards} ${phoneOnly}`}>
+          {MEMBER_GHOST.map((m, i) => (
+            <li key={i} className={members.mCard}>
+              <div className={members.mHead}><Bone w={36} h={36} r={4} /><span className={members.whoText}><Line w={m.name + 16} lh={24} h={16} /><Line w={m.role + 20} lh={20} h={12} /></span></div>
+              <Line w={cycle(['64%', '52%', '72%', '58%', '48%'], i)} lh={20} h={12} />
+              <div className={members.mFoot}><Slot kind="iconTouch" /></div>
+            </li>
+          ))}
+        </ul>
+        <p className={members.listFoot}><Words>{linkedText(MEMBERS_VISIBILITY)}</Words><span aria-hidden>·</span><Words>{MEMBERS_LINKS.roles}</Words></p>
+        </div>
       </div>
     </CompanyGhostFrame>
   )

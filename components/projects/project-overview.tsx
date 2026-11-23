@@ -1,9 +1,10 @@
 'use client'
 import { opensProjectView } from '@/lib/settings/roles'   // (the menu's tabs, REG-5470)
+import { todoPlaceHref, viaTodoPlace } from '@/lib/menu/todo-door'   // (the to-do doors, REG-6104)
 
 import { useRouter } from 'next/navigation'
 import { activityGlyph } from '@/lib/leads/activity-glyph'   // (Activity by date, 2026-10-24) the card's rows lead with the tab's own glyph
-import { useState } from 'react'
+import { createContext, useContext, useState, type ReactNode } from 'react'
 import { useComingSoon, useSnackbar } from '@/components/om/snackbar'
 import { Icon } from '@/components/om/icon'
 import { Card } from '@/components/leads/detail/card'
@@ -12,6 +13,9 @@ import { AiBrief } from '@/components/leads/detail/ai-brief'   // (parity P-02)
 import { MyWorkCard } from '@/components/leads/detail/my-work-card'   // (parity P-04) the lead's own card
 import { AskClientDialog, askedLine } from '@/components/leads/questionnaire/ask-client-dialog'
 import { useTaskTick } from '@/components/leads/tasks/use-task-tick'   // (UAT round 2026-11-02 — row 388) MY TASKS ticks with Undo
+import { OverviewTaskPanel } from '@/components/leads/detail/task-panel-host'   // (the to-do consistency round 2026-11-20, K5) a to-do opens in place
+import { TaskPanelAnywhere } from '@/components/leads/tasks/task-panel-anywhere'
+import type { LeadTasksData } from '@/lib/leads/tasks'
 import { askClientQuestions } from '@/app/leads/questions-actions'
 import { askClient } from '@/app/leads/portal-actions'
 import { calendarDaysBetween, moneyCard } from '@/lib/format'
@@ -19,6 +23,7 @@ import { withFrom } from '@/lib/nav'
 import type { ProjectDetail, StatusItem } from '@/lib/projects/queries'
 import type { SetupAction } from '@/lib/projects/getting-started'
 import { headerLabel } from '@/lib/projects/needs-you'
+import { offeredByNeeds } from '@/lib/projects/briefs'   // (the calm project 2026-11-21, P5)
 import { closingLines } from '@/lib/projects/handover-model'   // (gaps build, package A — 4)
 import type { ProjectMaison } from './use-project-maison'
 import { NeedsCard, type NeedHandlers } from './overview/needs-card'
@@ -32,6 +37,15 @@ import { Row } from './overview/row'
 import { useNeedActions } from './overview/use-need-actions'
 import { NeedAnswerDialogs } from './overview/answer-dialogs'
 import styles from './project-overview.module.css'
+
+/** (the to-do consistency round 2026-11-20 — K2 · K5, REG-5603) The project's to-dos as its To-dos tab reads them (`fetchLeadTasks`), loaded by
+    the Overview's page (app/projects/[id]/(overview)/page.tsx) beside the frame's record — the lead's Overview's way (its `taskData`): the Open
+    to-dos card's faces, and a to-do pressed there opens its own panel in place. Handed through context, so the frame between the page and the
+    Overview carries nothing new. */
+const ProjectTasksContext = createContext<LeadTasksData | null>(null)
+export function ProjectTasksProvider({ data, children }: { data: LeadTasksData | null; children: ReactNode }) {
+  return <ProjectTasksContext.Provider value={data}>{children}</ProjectTasksContext.Provider>
+}
 
 /** (parity P-05 · A-07) The step a Project stages row presses into — the frame's own flows (the header's Stage ▾ menu runs the same). */
 export type ProjectStep = 'start' | 'handover' | 'reopen' | 'resume'
@@ -99,6 +113,10 @@ export function ProjectOverview({ d, href, onSetup, onOpenTab, onVisualizer, onH
   const top = d.needs[0] ?? null
   const topLabel = top ? headerLabel(top, first) : null
   const briefActions = (label: string) => (top && label === topLabel ? { label, run: () => need.act(top.action, undefined, top) } : maison?.resolve(label))
+  /* (the calm project 2026-11-21, P5) the brief offers a step only when no Needs your attention row already does — the row's button is that step's
+     one door on the page (the header's filled button is the top row's too); the brief keeps its sentence, the FAB's suggestions keep every step */
+  const needWords = d.needs.map((r) => ({ kind: r.kind, words: headerLabel(r, first) }))
+  const hideBriefAction = (label: string) => offeredByNeeds(label, needWords)
 
   const settingUp = p.stage === 'setting_up'
   const completed = p.stage === 'completed'
@@ -129,13 +147,23 @@ export function ProjectOverview({ d, href, onSetup, onOpenTab, onVisualizer, onH
   const openTasks = rec.lead.tasks.some((t) => !t.done)
   /* (the menu's tabs, REG-5470) a card is a door to its tab: a tab the studio's menu closes for this role takes its card with it */
   const shut = (slug: string) => !opensProjectView(d.viewer.role, slug)
-  const myWork = (!completed || openTasks) && !shut('tasks') ? (
+  /* (the to-do consistency round 2026-11-20 — K5, REG-5603) a to-do pressed on the Overview opens its own panel HERE, as the lead's Overview's
+     does (was: it left for the To-dos tab) — the tab's panel with every action, over the page; Open in To-dos goes to the tab with it open */
+  const taskData = useContext(ProjectTasksContext)
+  const [panelTask, setPanelTask] = useState<string | null>(null)
+  if (panelTask && taskData && !taskData.tasks.some((t) => t.id === panelTask)) setPanelTask(null)   // deleted under the open panel (render-phase adjust)
+  /* (the to-do doors, 2026-11-23 — REG-6104) …but the Open to-dos card stays while the studio's menu closes the To-dos tab and keeps the To-dos
+     place: its rows open and tick here as ever, and its doors to the list open the place, narrowed to this project (lib/menu/todo-door.ts) */
+  const todosVia = viaTodoPlace(d.viewer.role, 'project')
+  const todoPlace = (o: { open?: string; add?: boolean } = {}) => router.push(todoPlaceHref({ open: o.open, leadId: lead.id, add: o.add }))
+  const myWork = (!completed || openTasks) && (!shut('tasks') || todosVia) ? (
     <div data-card="my-work">
       <MyWorkCard tasks={rec.lead.tasks} now={now}
-                  onCreate={() => router.push(href('tasks', 'new=1'))}   /* the Tasks tab, its add row open — the Create strip's Task */
-                  onComplete={(task) => { void tick(task.id, true) }}   /* (UAT round 2026-11-02 — row 388) "Task completed" with Undo, as the Tasks tab */
-                  onOpenTask={(task) => router.push(href('tasks', `open=${encodeURIComponent(task.id)}`))}
-                  onOpenTab={() => onOpenTab('tasks')} />
+                  onCreate={() => (todosVia ? todoPlace({ add: true }) : router.push(href('tasks', 'new=1')))}   /* the Tasks tab, its add row open — the Create strip's Task */
+                  onComplete={(task) => tick(task.id, true)} onReopen={(task) => tick(task.id, false)}   /* (UAT round 2026-11-02 — row 388) "Task completed" with Undo, as the Tasks tab; (To-dos round 2, D8) the ticked row keeps its place, a second press reopens */
+                  onOpenTask={(task) => setPanelTask(task.id)}
+                  membersOf={(id) => taskData?.tasks.find((t) => t.id === id)?.assignees ?? []}   /* (K2) the faces */
+                  onOpenTab={() => (todosVia ? todoPlace() : onOpenTab('tasks'))} />
     </div>
   ) : null
 
@@ -153,7 +181,7 @@ export function ProjectOverview({ d, href, onSetup, onOpenTab, onVisualizer, onH
     <>
       {/* (parity P-02 · simplify S-01) the MAISON AI BRIEF: this week's movement and the next decision; its first button acts on the top row */}
       {maison?.briefs.length ? (
-        <AiBrief stage={`${p.stage}${hold ? ':hold' : ''}`} briefs={maison.briefs} actions={briefActions} onAction={() => comingSoon()}
+        <AiBrief stage={`${p.stage}${hold ? ':hold' : ''}`} briefs={maison.briefs} actions={briefActions} onAction={() => comingSoon()} hide={hideBriefAction} tagWords
                  lead={{ source: rec.lead.source, propertyType: rec.lead.propertyType, budgetMinor: rec.lead.budgetMinor, keyCollection: rec.lead.keyCollection }} />
       ) : null}
       <div className={styles.grid} data-testid="project-overview">
@@ -170,9 +198,15 @@ export function ProjectOverview({ d, href, onSetup, onOpenTab, onVisualizer, onH
               info column carries them as Project info rows) */}
           <DocumentsCard rows={projectDocumentRows(d, { from: here, fileHref: (id) => href(`files/${id}`) })} />
           {completed && closing ? closing : shut('money') ? null : <MoneyCard d={d} h={h} onOpenMoney={() => onOpenTab('money')} stageHref={(id) => href('money', id ? `open=${encodeURIComponent(id)}` : undefined)} onChangeValue={() => onSetup('value')} />}
-          {shut('activity') ? null : <div data-card="recent-activity" className={styles.activityFold} data-folded={activityOpen ? undefined : ''}><ActivityCard items={d.activity.slice(0, 3).map((e) => ({ at: e.at, text: e.text, icon: activityGlyph(e) }))} now={now} onOpenTab={() => onOpenTab('activity')} headExtra={activityToggle} /></div>}
+          {shut('activity') ? null : <div data-card="recent-activity" className={styles.activityFold} data-folded={activityOpen ? undefined : ''}><ActivityCard items={d.activity.slice(0, 3).map((e) => ({ at: e.at, text: e.text, icon: activityGlyph(e) }))} now={now} onOpenTab={() => onOpenTab('activity')} headExtra={activityToggle} nearDates /></div>}
         </div>
       </div>
+      {/* (the to-do consistency round 2026-11-20 — K5) the to-do's own panel, in place: the page's own to-do data when it was loaded with the page,
+          else read for the one to-do (`TaskPanelAnywhere`) */}
+      {taskData ? (
+        <OverviewTaskPanel leadId={lead.id} data={taskData} openId={panelTask} onClose={() => setPanelTask(null)}
+                           onOpenInTasks={(id) => { setPanelTask(null); if (todosVia) todoPlace({ open: id }); else router.push(href('tasks', `open=${encodeURIComponent(id)}`)) }} />
+      ) : <TaskPanelAnywhere taskId={panelTask} from={here} onClose={() => setPanelTask(null)} />}
       {/* (simplify round 2, S-20 · P2 §6.7) Send back / Decline answered in place — the tabs' own dialogs */}
       <NeedAnswerDialogs row={need.answering} clientFirst={first} onClose={need.closeAnswer} />
       <AskClientDialog open={askOpen} leadName={lead.name} questions={rec.unanswered} onClose={() => setAskOpen(false)}

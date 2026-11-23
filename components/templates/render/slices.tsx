@@ -1,6 +1,6 @@
 'use client'
 
-import { cloneElement, createContext, Fragment, useContext, type CSSProperties, type ReactNode } from 'react'
+import { cloneElement, createContext, Fragment, isValidElement, useContext, type CSSProperties, type ReactElement, type ReactNode } from 'react'
 import { AFTER_TITLE, BANK_ROW_LABEL, CONTINUED_WORD, detailsLook, headingStyleOf, mm, PACKAGE_LABEL, SUB_OPTIONAL, PHOTO_MM, resolveColor, rowLinesOf, subtotalStyleOf, type BrandKit, type ItemsSpaceKey, type BankBlock, type DetailsBlock, type ItemsBlock, type ItemsColumn, type ItemsColumnKey, type PaymentsBlock, type SignatureBlock, type SummaryBlock, type TextSourceBlock, type TitleBlock, type TotalBand, type TotalsBlock, type TemplateDesign, BANK_ROWS, defaultGapMm, PAID_LABEL } from '@/lib/templates/model'
 import { docDate, fieldValues, resolveFields, resolveFieldsOnly, variationTotalsLabel } from '@/lib/templates/fields'
 import type { ClientView } from '@/lib/templates/client-view'
@@ -11,6 +11,7 @@ import { lineTotalMinor, printsWord, unitPriceMinor } from '@/lib/quotes/math'
 import { printsNoMoney, sections, showsRemoved, type Line, type Section } from '@/lib/templates/item-sections'   // (S44F — NB-03) · (Cut 9)
 import { revName, specLine, usesRNames, versionInk, versionTitle } from '@/lib/quotes/diff'   // (S44F — NB-01) · (UAT round 2026-11-01, wave A — item 5)
 import { changeMarkOf, DEFAULT_BRAND, mergeBrand, removedInkOf, wordsCarryPct, type ChangeMark } from '@/lib/templates/model'   // (UAT round 2026-11-01, wave A — item 5)
+import { ACROSS_COLUMNS, PAPER_MM, sectionPictureMm, sectionPicturesOn } from '@/lib/templates/model'   // (Urban Home's sheet 2026-11-21 — UHD-135 · UHD-154)
 import { kitHtml } from '@/lib/templates/kit-html'   // (S44T — call C2's print side)
 import { specRuns } from '@/lib/templates/spec-words'   // (pending calls 2026-11-03 — card c32)
 import { sanitizeContractHtml } from '@/lib/contracts/sanitize'
@@ -40,6 +41,12 @@ export type Slice = {
   padBottom?: number
   /** (S44T — UAT row 293) A line whose description may run on across pages: its id, when it has more than one piece to break between. */
   splitLine?: string
+  /** (Urban Home's sheet 2026-11-21 — UHD-154) A section's picture starts in this row and hangs down beside the rows after it: its height from the
+      slice's top. The page keeps the picture whole — it starts the row on a new page when it wouldn't fit — and the row after the section's last
+      one starts below it. */
+  pictureH?: number
+  /** (UHD-154) The run of rows a section's picture sits beside (its section's rows from its first line), by one id. */
+  picRun?: string
 }
 export type TableExtras = { head: ReactNode; filler: ReactNode; pageTotal: (ctx: PageCtx) => ReactNode; fillPage: boolean; pageTotals: boolean; keepGroups: boolean
   /** (UAT round 2026-11-01 — row 540) Each section's heading as a continuation page reprints it — "Kitchen (cont’d)" — by the section's group
@@ -92,7 +99,20 @@ function LinePhoto({ id, src, name, px }: PhotoPick & { px: number | null }) {
   if (!tap) return img
   return <button type="button" className={styles.photoTap} data-line-photo={id} aria-label={`See the photo of ${name || 'this line'} larger`} onClick={(e) => { e.stopPropagation(); tap({ id, src, name }) }}>{img}</button>   /* (invented copy) */
 }
-export type ReadingSection = { id: string; label: string; totalMinor: number; lines: ReadingLine[]; /** (wave C — item 1) a section holding graded lines: its second grade's sum */ total2Minor?: number }
+/* (Urban Home's sheet 2026-11-21 — UHD-154) A section's picture beside its lines: held at the top of the section's first line, in the column of its own,
+   and hanging down beside the rows after it (the page keeps room for it); a press opens it larger where the page allows, as a line's photo does. */
+function SectionPicture({ id, src, name, w, h }: PhotoPick & { w: number; h: number }) {
+  const tap = useContext(PhotoTap)
+  // eslint-disable-next-line @next/next/no-img-element
+  const img = <img src={src} alt="" />
+  const box: CSSProperties = { width: w, height: h }
+  if (!tap) return <span className={styles.secPic} style={box} data-section-picture={id}>{img}</span>
+  return <button type="button" className={`${styles.secPic} ${styles.secPicTap}`} style={box} data-section-picture={id} aria-label={`See the picture of ${name || 'this section'} larger`} onClick={(e) => { e.stopPropagation(); tap({ id, src, name }) }}>{img}</button>   /* (invented copy) */
+}
+/* (UHD-135) A cell that prints nothing — no words, no figure, no mark: empty, a blank string, or a fragment of nothing */
+const emptyNode = (n: ReactNode): boolean => n === null || n === undefined || n === false || n === '' || (Array.isArray(n) && n.every(emptyNode)) || (isValidElement(n) && n.type === Fragment && emptyNode((n.props as { children?: ReactNode }).children))
+export type ReadingSection = { id: string; label: string; totalMinor: number; lines: ReadingLine[]; /** (wave C — item 1) a section holding graded lines: its second grade's sum */ total2Minor?: number
+  /** (Urban Home's sheet 2026-11-21 — UHD-154) the section's picture, where the print shows it — the card's head; a press opens it larger */ picture?: string }
 /** (S44T — UAT row 332) The payment schedule as the phone's cards end with it: each milestone, its share (or a fixed row's word), its amount. */
 export type ReadingPayment = { mark: string; label: string; share: string | null; amountMinor: number | null; due: string | null; /** (wave C — item 1) the second grade's */ amount2Minor?: number | null }
 export type ReadingSchedule = { title: string; rows: ReadingPayment[]; total: { share: string | null; amountMinor: number | null; amount2Minor?: number | null } | null }
@@ -124,6 +144,7 @@ export function readingSections(design: TemplateDesign, data: RenderCtx['data'],
   const gradedIds = two ? gradedRowIds(data.items) : new Set<string>()
   const second = (l: Line): Pick<ReadingLine, 'total2Minor' | 'unitPrice2Minor'> => { const x = gradedIds.has(l.id) ? l2s.get(l.id) : undefined; return x ? { total2Minor: x.noPrice ? 0 : lineTotalMinor(x), unitPrice2Minor: unitPriceMinor(x) } : {} }
   const section2 = (x: Section): Pick<ReadingSection, 'total2Minor'> => (two && x.lines.some((l) => gradedIds.has(l.id)) ? { total2Minor: s2s.get(x.id) ?? x.totalMinor } : {})
+  const pictureOf = (x: Section): Pick<ReadingSection, 'picture'> => (sectionPicturesOn(b) && x.picture ? { picture: x.picture } : {})   // (UHD-154) where the print shows it
   const figureShown = (l: Line) => view.amounts === 'lines' && cols.some((c) => c.key === 'optional') && !l.noPrice && !l.underWord && (l.optionalMinor ?? 0) > 0   // (Cut 9 — 1.0's 84c2e2ca6)
   const line = (l: Line): ReadingLine => {
     const plain = l.descriptionHtml ? htmlToPlain(l.descriptionHtml) : l.description
@@ -146,10 +167,10 @@ export function readingSections(design: TemplateDesign, data: RenderCtx['data'],
   const rv = revisionLook(b, data, mergeBrand(brand, design.brand))
   const keyed = rv.look === 'numbers' && view.changes && data.quote.version > 1 ? readingRevisions(data, view, rv, design.page.dateFormat) : []
   return {
-    sections: main.map((s) => ({ id: s.id, label: s.label, totalMinor: s.totalMinor, lines: s.lines.map(line), ...section2(s) })),
+    sections: main.map((s) => ({ id: s.id, label: s.label, totalMinor: s.totalMinor, lines: s.lines.map(line), ...section2(s), ...pictureOf(s) })),
     optional: b.optionalSection && view.optionalWorks ? optional.map(line) : [],
     amounts: view.amounts,
-    after: after.map((s) => ({ id: s.id, label: s.label, totalMinor: s.totalMinor, lines: s.lines.map(line), ...section2(s) })),
+    after: after.map((s) => ({ id: s.id, label: s.label, totalMinor: s.totalMinor, lines: s.lines.map(line), ...section2(s), ...pictureOf(s) })),
     afterTitle: b.afterTitle?.trim() || AFTER_TITLE,
     schedule: readingSchedule(design, data, view),
     revisions: keyed.length ? keyed : null,
@@ -202,7 +223,7 @@ function readingSchedule(design: TemplateDesign, data: RenderCtx['data'], view: 
 
 /** A printed column: the template's own, or (UAT rows 518 · 619) the photos' column of their own. (UAT round 2026-11-01, wave C — item 1) With
     two grades offered, a price column the template prints (Rate, Amount, Optional price) stands twice — `grade` 1 then 2. */
-type PrintCol = Omit<ItemsColumn, 'key'> & { key: ItemsColumnKey | 'photo'; grade?: GradeNo }
+type PrintCol = Omit<ItemsColumn, 'key'> & { key: ItemsColumnKey | 'photo' | /** (UHD-154) a section's picture, in its section's rows only */ 'secPic'; grade?: GradeNo }
 /** (wave C — item 1) A printed column's own key: a second grade's column apart from its first. */
 const ck = (c: PrintCol) => (c.grade === 2 ? `${c.key}:2` : c.key)
 
@@ -278,7 +299,19 @@ function itemsSlices(b: ItemsBlock, design: TemplateDesign, ctx: RenderCtx, view
   const anyPhoto = photos && [...main, ...after].some((x) => x.lines.some((l) => l.thumb)) || (photos && optional.some((l) => l.thumb))
   const photoCol = photos && photoAt === 'column' && anyPhoto
   const cols0: PrintCol[] = photoCol ? printedCols.flatMap((c): PrintCol[] => (c.key === 'item' ? [c, { key: 'photo', label: '', on: true, width: (b.photoSize ?? PHOTO_MM) + 3, align: 'center' }] : [c])) : printedCols
-  const cols: PrintCol[] = two ? cols0.flatMap((c): PrintCol[] => (GRADE_SPLIT.has(c.key) ? [{ ...c, grade: 1 }, { ...c, grade: 2 }] : [c])) : cols0   // (wave C — item 1) each price column per grade
+  const colsBase: PrintCol[] = two ? cols0.flatMap((c): PrintCol[] => (GRADE_SPLIT.has(c.key) ? [{ ...c, grade: 1 }, { ...c, grade: 2 }] : [c])) : cols0   // (wave C — item 1) each price column per grade
+  /* (Urban Home's sheet 2026-11-21 — UHD-154, row 518: "one larger room picture spanning several lines") A section's picture prints beside its lines in
+     a column of its own right after the words (after a line photo's column), only in that section's rows: the price columns keep their places, so
+     the headings at the top and in the bands still stand over them, and every other section prints exactly as before. `cols` is the columns the
+     row being made prints — the section's own while its rows are made, else the table's. */
+  const picOn = sectionPicturesOn(b)
+  /* the words keep at least half their room: on a table of many columns a wide picture gives way (never under the line photos' 6 mm) */
+  const itemMm = PAPER_MM[design.page.paper].w - design.page.margins.left - design.page.margins.right - colsBase.reduce((n, c) => n + (c.key === 'item' ? 0 : c.width), 0)
+  const picMm = Math.max(6, Math.min(sectionPictureMm(b), Math.floor(itemMm / 2) - 3))
+  const picAt = Math.max(colsBase.findIndex((c) => c.key === 'photo'), colsBase.findIndex((c) => c.key === 'item'))
+  const colsPic: PrintCol[] = picAt < 0 ? colsBase : [...colsBase.slice(0, picAt + 1), { key: 'secPic', label: '', on: true, width: picMm + 3, align: 'center' }, ...colsBase.slice(picAt + 1)]
+  let cols: PrintCol[] = colsBase
+  const picW = mm(picMm), picH = Math.round(mm(picMm) * 0.75)   // a 4:3 box, the picture filling it
   const inlinePhoto = photos && photoAt !== 'column'
   const cellStyle = textCss(b.style, brand, 'table')
   const pad = ROW_PAD[b.density]
@@ -290,8 +323,10 @@ function itemsSlices(b: ItemsBlock, design: TemplateDesign, ctx: RenderCtx, view
   const ruledAttr = !b.grid && rowLines !== 'none' ? '' : undefined
   const widths = cols.map((c) => (c.key === 'item' ? null : mm(c.width)))
   const colgroup = <colgroup>{cols.map((c, i) => <col key={ck(c)} style={widths[i] !== null ? { width: widths[i]! } : undefined} />)}</colgroup>
+  /* (UHD-154) a section's rows beside its picture: the same widths with the picture's column after the words */
+  const colgroupPic = picAt < 0 ? colgroup : <colgroup>{colsPic.map((c) => <col key={ck(c)} style={c.key === 'item' ? undefined : { width: mm(c.width) }} />)}</colgroup>
   const table = (rows: ReactNode, extra?: string) => (
-    <table className={`${styles.t}${extra ? ` ${extra}` : ''}`} data-grid={gridAttr} data-ruled={ruledAttr} style={{ ...cellStyle, ['--ink' as string]: ink, ['--light' as string]: light, ['--pad' as string]: pad, ['--pad-y' as string]: pad.split(' ')[0], ['--zebra' as string]: zebra }}>{colgroup}<tbody>{rows}</tbody></table>
+    <table className={`${styles.t}${extra ? ` ${extra}` : ''}`} data-grid={gridAttr} data-ruled={ruledAttr} style={{ ...cellStyle, ['--ink' as string]: ink, ['--light' as string]: light, ['--pad' as string]: pad, ['--pad-y' as string]: pad.split(' ')[0], ['--zebra' as string]: zebra }}>{cols === colsBase ? colgroup : colgroupPic}<tbody>{rows}</tbody></table>
   )
   const money = (minor: number, noPrice: boolean, zeroText = true) => {
     if (noPrice) return b.noPriceMark === 'blank' ? null : <span className={styles.amt}><span /><span>—</span></span>   // (UAT row 521) blank, or the dash as always
@@ -401,17 +436,28 @@ function itemsSlices(b: ItemsBlock, design: TemplateDesign, ctx: RenderCtx, view
      (call C2) a kit colour in the note prints as the kit's. */
   const itemAt = cols.findIndex((c) => c.key === 'item')
   const noteRow = (note: string, key: string, noteHtml?: string | null, inBand?: { bg: string | undefined; fg: string }) => {
+    const span = cols.length || 1   // (UHD-154) the row's own columns — a section's beside its picture has one more
     const css: CSSProperties = { ...textCss(b.groupNoteStyle, brand, 'table'), ...(inBand ? { color: inBand.fg, background: inBand.bg } : {}) }
     const fill: CSSProperties | undefined = inBand ? { background: inBand.bg } : undefined
     const body = noteHtml ? <div className={styles.rich} dangerouslySetInnerHTML={html(kitHtml(noteHtml, brand), values)} /> : resolveFields(note, values)
     if (b.noteWidth === 'item' && itemAt >= 0 && span > 1) return table(<tr key={key} data-note>{itemAt > 0 ? <td colSpan={itemAt} style={fill} /> : null}<td style={css}>{body}</td>{span - itemAt - 1 > 0 ? <td colSpan={span - itemAt - 1} style={fill} /> : null}</tr>)
+    /* (UHD-154) beside a section's picture a sub-section's note stops short of it: the picture's column empty, the rest after it */
+    if (cols !== colsBase) { const pc = picAt + 1; return table(<tr key={key} data-note><td colSpan={pc} style={{ ...css, paddingLeft: inset }}>{body}</td><td />{span - pc - 1 > 0 ? <td colSpan={span - pc - 1} /> : null}</tr>) }
     return table(<tr key={key} data-note><td colSpan={span} style={{ ...css, paddingLeft: inset }}>{body}</td></tr>)
   }
   /* A room label under a section — or (REG-558) a sub-section's own row: numbered in the nested mode, highlighted like its lines. */
   /* (S44I — M17) a sub-section that prints a word: the word in the last column's place */
   const areaRow = (label: string, key: string, no = '', hl?: string | null, word?: string | null) => {
+    const span = cols.length || 1   // (UHD-154) the row's own columns — a section's beside its picture has one more
     const w = word && span > 1 ? 1 : 0
     const wordTd = w ? <td data-area-word style={{ ...textCss(b.areaStyle, brand, 'table'), ...hlStyle(hl), textAlign: cols[cols.length - 1]!.align }}><span className={styles.foc}>{word}</span></td> : null
+    /* (UHD-154) beside a section's picture a sub-section's label stops short of it: the picture's column empty, the rest of the row after it */
+    if (cols !== colsBase) {
+      const pc = picAt + 1, numbered = !!no && cols[0]?.key === 'no', css: CSSProperties = { ...textCss(b.areaStyle, brand, 'table'), ...hlStyle(hl) }
+      const noCss: CSSProperties = { ...textCss(b.areaStyle, brand, 'table'), ...(cols[0]?.color ? { color: resolveColor(cols[0].color, brand) } : {}), ...hlStyle(hl), textAlign: cols[0]?.align }
+      const rest = span - pc - 1 - w
+      return table(<tr key={key} data-area>{numbered ? <td style={noCss}>{no}</td> : null}<td colSpan={pc - (numbered ? 1 : 0)} style={numbered ? css : { ...css, paddingLeft: inset }}>{label}</td><td style={css} />{rest > 0 ? <td colSpan={rest} style={css} /> : null}{wordTd}</tr>)
+    }
     return table(<tr key={key} data-area>{no && cols[0]?.key === 'no' ? <><td style={{ ...textCss(b.areaStyle, brand, 'table'), ...(cols[0].color ? { color: resolveColor(cols[0].color, brand) } : {}), ...hlStyle(hl), textAlign: cols[0].align }}>{no}</td><td colSpan={span - 1 - w} style={{ ...textCss(b.areaStyle, brand, 'table'), ...hlStyle(hl) }}>{label}</td>{wordTd}</> : <><td colSpan={span - w} style={{ ...textCss(b.areaStyle, brand, 'table'), ...hlStyle(hl), paddingLeft: inset }}>{label}</td>{wordTd}</>}</tr>)
   }
   /* `shade` (Dane UAT, b-zebra): every other line of a section wears the band colour while the block's "Shade every other row" is on —
@@ -419,7 +465,10 @@ function itemsSlices(b: ItemsBlock, design: TemplateDesign, ctx: RenderCtx, view
   /* `splitHead` (S44T — UAT row 293): the line's description runs on in the rows after it, so no rule under this one. */
   /* `pkg` (UAT row 521, wave A — his answer 1): a package line's two rows — `'scope'` its name and its whole description with the values left
      blank, `{ label }` its total row: the label right-aligned in bold, its quantity and unit ("1 package"), its unit price, and its amount boxed. */
-  const lineRow = (l: Line, no: string, key: string, hideAmount0: boolean, shade = false, splitHead = false, pkg?: 'scope' | { label: string }) => {
+  /* (UHD-135) a line whose words ran across its empty price cells runs its description on across the same cells (contRow) */
+  const acrossOf = new Map<string, number>()
+  /* `pic` (Urban Home's sheet 2026-11-21 — UHD-154): this row is its section's first line — the section's picture starts in its own cell here */
+  const lineRow = (l: Line, no: string, key: string, hideAmount0: boolean, shade = false, splitHead = false, pkg?: 'scope' | { label: string }, pic?: PhotoPick | null) => {
     const hideAmount = hideAmount0 || !!l.underWord   // (S44I — M17) a line under a section's word prints no amounts
     const ds = pkg ? pkgDesc : descriptions   // (UAT row 521) a package's scope prints in full
     const plain = l.descriptionHtml ? htmlToPlain(l.descriptionHtml) : l.description
@@ -501,7 +550,9 @@ function itemsSlices(b: ItemsBlock, design: TemplateDesign, ctx: RenderCtx, view
     const emptyMoney = printsNoMoney(b, l), emptyMoney2 = graded ? printsNoMoney(b, l2) : emptyMoney
     const figure = !l.noPrice && (l.optionalMinor ?? 0) > 0 ? l.optionalMinor! : null   // (Cut 9 — 1.0's 84c2e2ca6) a manual figure wins in the Optional column
     const wasFigure = was && was.optionalMinor !== undefined && (was.optionalMinor ?? 0) > 0 && was.optionalMinor !== figure ? was.optionalMinor! : null   // a revision strikes the figure it moved
-    const tds = cols.map((c) => {
+    const cells = cols.map((c) => {
+      /* (UHD-154) the section's picture, in its section's first line — positioned from this cell, it hangs down beside the rows after it */
+      if (c.key === 'secPic') return cell(c, pic ? <SectionPicture {...pic} w={picW} h={picH} /> : null, pic ? { ...st, position: 'relative' } : st)
       /* (UAT row 521, wave A) a package's scope row leaves its values blank; its total row says what it totals, then the values, the amount boxed */
       if (pkg === 'scope' && c.key !== 'no' && c.key !== 'item' && c.key !== 'photo') return cell(c, null, st)
       if (pkg && pkg !== 'scope') {
@@ -537,7 +588,28 @@ function itemsSlices(b: ItemsBlock, design: TemplateDesign, ctx: RenderCtx, view
         case 'total': return c.grade === 2 ? cell(c, hideAmount || (optCol && l.optional) || emptyMoney2 ? null : <>{was2 && was2.totalMinor !== total2 ? strike(was2.totalMinor) : null}{amount(total2, true)}</>, st) : cell(c, hideAmount || (optCol && l.optional) || emptyMoney ? null : <>{was && was.totalMinor !== total ? strike(was.totalMinor) : null}{amount(total, true)}</>, withInk(inkTotal))
         case 'photo': return cell(c, l.thumb ? <LinePhoto id={l.id} src={l.thumb} name={l.name} px={photoPx} /> : null, st)   // (UAT row 619) the photo's own column
       }
-    }).filter((x): x is NonNullable<typeof x> => !!x)   // (wave C — item 1) a shared row's second-grade cells are taken by its first's
+    })
+    /* (Urban Home's sheet 2026-11-21 — UHD-135, row 499: "when blank the item text runs into them") With the block's *Let a line's words run across its
+       empty price cells*: the price cells right after the Item column that print nothing — an Optional price the line hasn't, a price the zero
+       rules leave blank, a discount it hasn't — give the Item cell their width; the run stops at the first cell that prints anything, or isn't a
+       price (Qty, Unit, a photo, the section's picture). A package's total row keeps its cells. Off, every cell keeps its own, as always. */
+    if (b.wordsAcross && !(pkg && pkg !== 'scope')) {
+      const at = cols.findIndex((c) => c.key === 'item'), itemTd = at >= 0 ? cells[at] : null
+      let across = 0
+      if (itemTd) {
+        for (let k = at + 1; k < cols.length; k++) {
+          const td = cells[k]
+          if (!(ACROSS_COLUMNS as ReadonlySet<string>).has(cols[k]!.key)) break
+          if (!td) continue   // a second grade's cell, taken by its first's span
+          const p = td.props as { children?: ReactNode; colSpan?: number }
+          if (!emptyNode(p.children)) break
+          across += p.colSpan ?? 1
+          cells[k] = null
+        }
+        if (across) { acrossOf.set(l.id, across); cells[at] = cloneElement(itemTd as ReactElement<{ colSpan?: number }>, { colSpan: ((itemTd.props as { colSpan?: number }).colSpan ?? 1) + across, ['data-across' as string]: String(across) }) }
+      }
+    }
+    const tds = cells.filter((x): x is NonNullable<typeof x> => !!x)   // (wave C — item 1) a shared row's second-grade cells are taken by its first's
     /* (item 5) the revision's mark hangs in the margin left of the line's first cell, whichever column that is */
     const first = tds[0]
     if (revWords && first && !(pkg && pkg !== 'scope')) {   // (wave A landing) a package's total row carries no second mark
@@ -574,16 +646,16 @@ function itemsSlices(b: ItemsBlock, design: TemplateDesign, ctx: RenderCtx, view
     </tr>,
   )
   /* (S44T — UAT row 293) A description that runs on: the item column alone, the rest of the row empty — the last piece draws the row's rule. */
-  const contRow = (l: Line, piece: DescPiece, key: string, shade: boolean, last: boolean) => table(
+  const contRow = (l: Line, piece: DescPiece, key: string, shade: boolean, last: boolean) => { const n = acrossOf.get(l.id) ?? 0, at = n ? cols.findIndex((c) => c.key === 'item') : -1; return table(
     <tr key={key} data-line-cont={l.id} data-line-end={last || undefined} data-shade={shade || undefined}>
-      {cols.map((c) => cell(c, c.key === 'item' ? (
+      {cols.map((c, k) => (n && k > at && k <= at + n ? null : cellAt(c, c.key === 'item' ? (
         <div className={styles.item} data-photo={inlinePhoto && l.thumb ? '' : undefined} data-photo-at={inlinePhoto && l.thumb && photoAt === 'right' ? 'right' : undefined}>
           {inlinePhoto && l.thumb ? <span className={styles.thumbGap} style={photoPx ? { width: photoPx } : undefined} aria-hidden /> : null}
           <div>{piece.html ? <div className={styles.rich} style={textCss(b.descriptionStyle, brand, 'small')} dangerouslySetInnerHTML={{ __html: printedLinks(kitHtml(sanitizeContractHtml(piece.html), brand)) }} /> : <div style={textCss(b.descriptionStyle, brand, 'small')}>{descriptions === 'bullets' && piece.text && !piece.text.startsWith('• ') ? <>{'• '}{specNode(piece.text)}</> : specNode(piece.text ?? '')}</div>}</div>
         </div>
-      ) : null, hlStyle(l.highlight)))}
+      ) : null, hlStyle(l.highlight), n && k === at ? n + 1 : undefined)))}
     </tr>,
-  )
+  ) }
 
   const headStyle = textCss(b.headerStyle, brand, 'small')
   const headBg = b.headerRow === 'band' ? resolveColor('band', brand) : b.headerRow === 'black' ? '#000' : undefined
@@ -618,7 +690,20 @@ function itemsSlices(b: ItemsBlock, design: TemplateDesign, ctx: RenderCtx, view
   const contLabel = (label: string) => (contWord ? `${label} ${contWord}` : label)
   tables[tid] = { head, filler, pageTotal, fillPage: b.fillPage, pageTotals: b.pageTotals && view.amounts === 'lines' && !two, keepGroups: b.keepGroups, ...(cont ? { cont } : {}) }   // (wave C — item 1) a page's sum is one grade's: none while two are offered
 
-  const push = (s: Omit<Slice, 'blockId' | 'tableId'>) => out.push({ ...s, blockId: b.id, tableId: tid })
+  /* (UHD-154) `picNext`: the section picture waiting for its section's first line; `picRun`: the run of rows it then sits beside — every slice pushed
+     while it lasts carries it, so the page knows where the picture's rows end */
+  let picNext: PhotoPick | null = null
+  let picRun: string | null = null
+  const padY = parseFloat(pad) || 0
+  const push = (s: Omit<Slice, 'blockId' | 'tableId'>) => out.push({ ...s, blockId: b.id, tableId: tid, ...(picRun ? { picRun } : {}) })
+  /* the first line takes the picture: its rows print with the picture's column from here to the section's end, and the slice says how tall the
+     picture stands from its top (the row's space above it, its padding, the picture, its padding under) */
+  const takePicture = (gk: string, padTop: number | undefined): { pic: PhotoPick; pictureH: number } | null => {
+    const pic = picNext
+    if (!pic) return null
+    picNext = null; cols = colsPic; picRun = `${tid}:${gk}:picture`
+    return { pic, pictureH: (padTop ?? 0) + padY + picH + padY }
+  }
   const hideAmount = view.amounts !== 'lines'   // (REG-585) one amount per section, or the total only: no price on the lines
   /* (UAT round 2026-11-01, wave A — item 5, Q-N7a) Revision numbers: the revisions' names, days and reasons above the table, kept with its head */
   const revKey = revisionKey(b, data, view, brand, design.page.dateFormat)
@@ -662,6 +747,7 @@ function itemsSlices(b: ItemsBlock, design: TemplateDesign, ctx: RenderCtx, view
     const plainHead = (lab: string, key: string) => (cols[0]?.key === 'no' && cols.length > 1 ? areaRow(lab, key, markOf(si), s.highlight, view.amounts !== 'total' ? s.word : null) : areaRow(markOf(si) ? `${markOf(si)}  ${lab}` : lab, key, '', s.highlight, view.amounts !== 'total' ? s.word : null))
     const heading = (lab: string, key: string, amount?: ReactNode) => (s.plain ? plainHead(lab, key) : bandRow(lab, key, 'section', s.highlight, amount, markOf(si), gBand && (amount ? gBand : { graded: gBand.graded })))
     const inBandNote = noteInBand && !!s.label && !s.plain
+    picNext = picOn && picAt >= 0 && s.picture ? { id: s.id, src: s.picture, name: s.label } : null   // (UHD-154) its picture, for its first line
     if (s.label) push({ key: `${tid}:${s.id}:band`, node: heading(label, `${s.id}-band`, bandAmount), groupKey: gk, groupStart: true, keepWithNext: true, breakBefore: b.groupNewPage && si > 0, padBottom: inBandNote && hasNote ? undefined : sp('underHeading') })
     if (contNames && cont) cont[gk] = namesRow(`${s.id}-cont`, undefined, s.highlight)   // (Cut 9) the plain names — a section's run of lines with no heading too
     else if (s.label && cont) cont[gk] = heading(contLabel(label), `${s.id}-cont`)   // (UAT row 540) "Kitchen (cont’d)", no sum
@@ -691,6 +777,7 @@ function itemsSlices(b: ItemsBlock, design: TemplateDesign, ctx: RenderCtx, view
         pushLine(l, no, gk, b.zebra && shaded++ % 2 === 1, later || l.noPrice || printsWord(l) || l.change === 'removed' || l.optional ? 0 : lineTotalMinor(l), undefined, undefined, a.lines[li + 1]?.subOf === (l.subOf ?? l.id))   // (item 4) a sub-line follows: no rule between them
       })
     })
+    picNext = null; picRun = null; cols = colsBase   // (UHD-154) the picture's rows end with the section's lines — its sum starts below it
     const subLabel = s.subLabel ? ` (${s.subLabel})` : ''   // (REG-555, T-3) "Sub-total for Masonry (Approximate)"
     if (onlyOptional) { /* no sub-total or lump sum for a section of optional lines */ }
     else if (s.word) { /* (S44I — M17) a section that prints a word has no sum to print — its band says the word */ }
@@ -711,13 +798,14 @@ function itemsSlices(b: ItemsBlock, design: TemplateDesign, ctx: RenderCtx, view
     const pieces = descPieces(l, descriptions)
     const padTop = l.subOf ? sp('aboveSubLine') : prevLine ? sp('betweenLines') : undefined   // (item 4) a sub-line's own space, the template's
     prevLine = true
+    const pic = takePicture(gk, padTop)   // (UHD-154) the section's first line holds its picture
     if (pieces.length > 1 && split?.has(l.id)) {
       const head = { ...l, description: pieces[0]!.text ?? null, descriptionHtml: pieces[0]!.html ?? null }
-      push({ key, node: lineRow(head, no, rowKey, hideAmount, shade, true), groupKey: gk, amountMinor, padTop })
+      push({ key, node: lineRow(head, no, rowKey, hideAmount, shade, true, undefined, pic?.pic), groupKey: gk, amountMinor, padTop, ...(pic ? { pictureH: pic.pictureH } : {}) })
       pieces.slice(1).forEach((pc, j) => push({ key: `${key}:d${j + 1}`, node: contRow(l, pc, `${rowKey}-d${j + 1}`, shade, j === pieces.length - 2), groupKey: gk }))
       return
     }
-    push({ key, node: lineRow(l, no, rowKey, hideAmount, shade, chain), groupKey: gk, amountMinor, padTop, splitLine: pieces.length > 1 ? l.id : undefined, ...(chain ? { keepWithNext: true } : {}) })
+    push({ key, node: lineRow(l, no, rowKey, hideAmount, shade, chain, undefined, pic?.pic), groupKey: gk, amountMinor, padTop, splitLine: pieces.length > 1 ? l.id : undefined, ...(chain ? { keepWithNext: true } : {}), ...(pic ? { pictureH: pic.pictureH } : {}) })
   }
   /* (UAT row 521 — Style ID: "the sample lists all scope items first. It then ends with a bold, right-aligned label such as 'Total Plumbing
      Works Cost: 1 package', with the amount in a boxed cell"; his answer 1: a line is a package by Print as › A package, never by its name — 1.0
@@ -735,11 +823,12 @@ function itemsSlices(b: ItemsBlock, design: TemplateDesign, ctx: RenderCtx, view
     const pieces = descPieces(l, pkgDesc)
     const padTop = prevLine ? sp('betweenLines') : undefined
     prevLine = true
+    const pic = takePicture(gk, padTop)   // (UHD-154) a section that opens on a package: its scope row holds the picture
     if (pieces.length > 1 && split?.has(l.id)) {
       const head = { ...l, description: pieces[0]!.text ?? null, descriptionHtml: pieces[0]!.html ?? null }
-      push({ key, node: lineRow(scopeOf(head), no, rowKey, hideAmount, shade, true, 'scope'), groupKey: gk, padTop })
+      push({ key, node: lineRow(scopeOf(head), no, rowKey, hideAmount, shade, true, 'scope', pic?.pic), groupKey: gk, padTop, ...(pic ? { pictureH: pic.pictureH } : {}) })
       pieces.slice(1).forEach((pc, j) => push({ key: `${key}:d${j + 1}`, node: contRow(l, pc, `${rowKey}-d${j + 1}`, shade, false), groupKey: gk, keepWithNext: j === pieces.length - 2 }))
-    } else push({ key, node: lineRow(scopeOf(l), no, rowKey, hideAmount, shade, true, 'scope'), groupKey: gk, padTop, keepWithNext: true, splitLine: pieces.length > 1 ? l.id : undefined })
+    } else push({ key, node: lineRow(scopeOf(l), no, rowKey, hideAmount, shade, true, 'scope', pic?.pic), groupKey: gk, padTop, keepWithNext: true, splitLine: pieces.length > 1 ? l.id : undefined, ...(pic ? { pictureH: pic.pictureH } : {}) })
     push({ key: `${key}:pkg`, node: <div data-pkg-total={l.id}>{lineRow(l, '', `${rowKey}-pkg`, hideAmount, shade, false, { label })}</div>, groupKey: gk, amountMinor })
   }
   emit(main, 0, false)

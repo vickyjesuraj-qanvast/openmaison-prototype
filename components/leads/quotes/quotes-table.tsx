@@ -3,8 +3,10 @@
 import { ProTag } from '@/components/credits/pro-tag'
 import { awaitsCountersign } from '@/lib/contracts/countersign'   // (UAT round 2026-11-01, rows 621 · 623)
 import { usePlanLock } from '@/components/credits/credits-client'
-import { useMemo, useState } from 'react'
+import { Fragment, useMemo, useState, type ReactNode } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'   // (the calm lists 2026-11-21) the ⋮'s Open {first}’s lead
+import { clientFirst } from '@/lib/leads/question-model'
 import { Button, Checkbox } from '@/components/ds'
 import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
 import { PortalMenu } from '@/components/om/portal-menu'
@@ -21,10 +23,11 @@ import { useSheetLayout } from '@/components/om/sheet'
 import { TOUCH_TABLET, useMediaQuery } from '@/lib/breakpoint'
 import type { Member, Quote } from '@/lib/db/schema'
 import { Avatar } from '@/components/om/avatar'
-import { displayDate, displayDateLong, money } from '@/lib/format'
+import { displayDate, displayDateLong, displayDateNear, displayDayNear, money } from '@/lib/format'
 import { clientValidityPassed, headOrderWords, isQuoteOverdue, isQuoteSortKey, quoteStatuses, sentToClientOf, viewedSince, type QuoteHeadSort, type QuoteListRow, type QuoteSortKey, type QuoteStatus } from '@/lib/leads/quote-filters'
 import { archivesInstead, reminderWarning, REVIEW_RULE, STATUS_BLOCK_META, statusBlock } from '@/lib/quotes/policy'
 import { mayApprove } from '@/lib/quotes/approval-route'   // (UAT round 2026-11-01, item 7)
+import { wordsFor } from '@/lib/menu/model'   // (the calm lists 2026-11-21) Tools › Quotes' first head in the studio's word
 import { quoteStatusLabel } from '@/lib/quotes/status-words'   // (the calm UI build 2026-10-27, T-01 · 4-04) the status set on screen
 import type { QuoteApproval } from '@/lib/settings/types'
 import { canRemind, cardChip, sinceWords } from './quote-card-words'
@@ -38,6 +41,9 @@ export type QuoteRowAction = 'share' | 'copy' | 'pdf' | 'excel' | 'print' | 'xra
 
 export type QuotesTableProps = {
   quotes: (QuoteListRow & { creator?: Member | null })[]
+  /** (the bug-hunt 2026-11-21 — FX2's question 4) the list holds a quote that offers two grades — the Total column takes its two names
+      (GRADED_TOTAL); the host says it for the whole list, so a filter never moves the columns. Omitted: read off the rows drawn. */
+  graded?: boolean
   /** (pending modules S04) the head sort — every head but Title, Client and Creator orders its column (A→Z, Z→A, off) */
   sort?: QuoteHeadSort
   onSort?: (key: QuoteSortKey) => void
@@ -59,6 +65,9 @@ export type QuotesTableProps = {
   onRowMenu: (quote: Quote, action: QuoteRowAction) => void
   /** Tools › Quotes (REG-422): the studio-wide list adds a Client column after Title — the lead the quote belongs to, linked. */
   clientOf?: (quote: QuoteListRow) => { name: string; /** (Cut 9 2026-11-07 — G1) absent for a lead this member can't open: the name alone */ href?: string } | null
+  /** (the calm Quotes list 2026-11-21) The row whose follow-up date picker is open (the host's): its follow-up add stays in sight while the
+      picker hangs from it, as the Leads listing's `openAssignId`. */
+  openDueId?: string | null
   /** The visible columns in the user's order (useTableColumns, REG-454). */
   columns: readonly TableColumn[]
   /** A head dropped in a new place — the visible keys in their new order (useTableColumns.reorder). */
@@ -74,7 +83,9 @@ export type QuotesTableProps = {
    the actions on the first screen — and keeps the rest in Column settings (remembered per breakpoint, components/om/table-columns.ts). */
 export const QUOTE_COLUMN_DEFS: readonly TableColumnDef[] = [
   { key: 'title', label: 'Title', track: 'minmax(317px, 1fr)', locked: true },
-  { key: 'client', label: 'Client', track: '180px' },
+  /* (the calm lists 2026-11-21 — Vicky: "go with your recommendations and build them") Tools › Quotes names each row by its client (the title cell's
+     heading), so its Client column rests off by default — still in Column settings, and a member's saved layout that shows it keeps it */
+  { key: 'client', label: 'Client', track: '180px', hidden: true },
   { key: 'status', label: 'Status', track: '200px' },   /* (Cut 9 2026-11-07, f1 — REG-5370) the longest word whole: 16 · "Waiting for approval" and its chevron 157 · 24 — the old `minmax(128px, max-content)` stayed at 128 whenever the tracks ran past the frame (a 1440 page), so that word ran 45 over into the Creator's avatar */
   { key: 'creator', label: 'Creator', track: '160px', tabletHidden: true },   /* (REG-471) who created the quote — avatar + name, as the Tasks table's Creator */
   { key: 'total', label: 'Total', track: '120px' },
@@ -87,13 +98,34 @@ export const QUOTE_COLUMN_DEFS: readonly TableColumnDef[] = [
 ]
 /** Whether the Approval Date column exists at all — the lifecycle has it, or a quote was approved before the setting was switched off. */
 export const quoteShowApproval = (quotes: readonly Pick<Quote, 'approvedAt'>[], approval: QuoteApproval) => quoteStatuses(approval).includes('Approved') || quotes.some((q) => q.approvedAt)
-export const quoteColumnDefs = (withClient: boolean, withApproval: boolean) => QUOTE_COLUMN_DEFS.filter((d) => (d.key !== 'client' || withClient) && (d.key !== 'approval' || withApproval))
+/** (the calm lists 2026-11-21) On Tools › Quotes (`withClient`) the title cell is the quote as a whole — the client's name over its title, number and
+    visibility — so its head names the quote in the studio's word ("Quote" · "Quotation", Call it…, REG-5469) and its floor takes the Client column's
+    180 (317 + 180): the longer line under the name reads whole where a lead's tab's did, and Created is still the last column a 1440 page shows. */
+const TOOLS_TITLE_FLOOR = 'minmax(497px, 1fr)'
+const quoteWord = () => { const w = wordsFor('quotes').one; return w.charAt(0).toUpperCase() + w.slice(1) }
+export const quoteColumnDefs = (withClient: boolean, withApproval: boolean): TableColumnDef[] => QUOTE_COLUMN_DEFS
+  .filter((d) => (d.key !== 'client' || withClient) && (d.key !== 'approval' || withApproval))
+  .map((d) => (withClient && d.key === 'title' ? { ...d, track: TOOLS_TITLE_FLOOR, get label() { return quoteWord() } } : d))
 /** (Quotes on the move, K4 — P-11 · A-03) A touch tablet's tracks: Title from 180 (14 bold "Whole-home renovation" fits), the names and dates at
     their own widths, so Title · Client · Status · Total stand on a 768 frame's first screen with the ⋮ frozen beside them. Every track but the
     Title is a fixed width: a grid wider than its frame has no free space, so a `max-content` track would stay at its floor and its words would
     run under the next column. (Cut 9 2026-11-07, f1 — REG-5371) Status holds the longest word, "Waiting for approval", and its chevron whole — 168 held
     "Sent for Approval" and clipped the chevron off today's word — and the Title gives up the difference, so the amount stays on the first screen. */
-const TABLET_TRACKS: Record<string, string> = { title: 'minmax(146px, 1fr)', client: '124px', status: '184px', creator: '140px', total: '100px', due: '140px', created: '100px', sent: '128px', valid: '140px', updated: '100px', approval: '128px' }   /* on 12/12 cell padding (the stylesheet's touch-tablet block): 40 + 146 + 124 + 184 + 100 = 594 = a 768 frame's 594 before the ⋮ */
+const TABLET_TRACKS: Record<string, string> = { title: 'minmax(146px, 1fr)', client: '124px', status: '184px', creator: '140px', total: '100px', due: '120px', created: '100px', sent: '128px', valid: '140px', updated: '100px', approval: '128px' }   /* on 12/12 cell padding (the stylesheet's touch-tablet block): 40 + 146 + 124 + 184 + 100 = 594 = a 768 frame's 594 before the ⋮ — (the calm lists 2026-11-21) Follow up 140 → 120: its day reads as the desk's now ("Wed 28 May", 82 at 14), and the 20 go to the title, whose line under the client holds "… · Expired 24 Oct" whole at 1024 held sideways */
+/** (the calm lists 2026-11-21) Tools › Quotes on a touch tablet: the title cell takes the Client column's 124 too (146 + 124), as at a desk. */
+const TABLET_TOOLS_TITLE = 'minmax(270px, 1fr)'
+/** (the bug-hunt 2026-11-21 — FX2's question 4) A list holding a quote that offers two grades: at a desk the Total track holds each grade's name
+    whole up to its 5em (60 at 12) beside a six-figure amount ("Standard S$70,863" cut to "St…" in the 120) — 160 (24 either side, 12 of it lent
+    to the figures). One step, for the list; a list with no such quote keeps the mock's 120, and a longer name still ellipsises at its 5em.
+    (REG-5894) A touch tablet keeps its 100: its tracks are counted to the pixel — 40 + 270 + 184 + 100 puts the amount beside the frozen ⋮ on a
+    768 frame (Quotes on the move, P-11), and the 1fr title holds its line under the client whole at 1024 held sideways (the calm lists) — so a
+    name cut there says itself in full on a tap (the name's `whenCut` tooltip), as a cut name at a desk does on hover. */
+export const GRADED_TOTAL = { desk: '160px' } as const
+/** (round 6 2026-11-22 — FX2's question 3, Vicky: "go with your recommendations") Under a finger where the title cell sits at its floor — a touch
+    tablet held upright (768 · 820), and a phone held sideways, whose table is the tablet's — the row's mark (Expired · Link closed · To countersign)
+    goes under the status in the Status cell, so the line under the title ("OM-10008 · Private") reads whole and Tools › Quotes keeps its title.
+    A tablet held sideways and a desk keep the mark at the line's end (it reads whole there); a phone's card says it in its chip. */
+const MARK_UNDER_STATUS = '(hover: none) and (min-width: 768px) and (max-width: 1024px) and (orientation: portrait), (hover: none) and (max-width: 1024px) and (orientation: landscape) and (max-height: 500px)'
 /* (REG-468) No sort glyph where ordering means nothing — see the sort audit of 2026-09-16. */
 const SORTABLE: Record<string, boolean> = { title: false, creator: false, client: false }   // (pending modules S04) Client is a name, as Contracts' Lead
 const COL_CLASS: Record<string, string | undefined> = { title: styles.colTitle, client: styles.colClient, status: styles.colStatus, creator: styles.colCreator, total: styles.colTotal, due: styles.colDue, created: styles.colCreated, sent: styles.colSent, valid: styles.colValid, updated: styles.colUpdated, approval: styles.colApproval }
@@ -107,7 +139,7 @@ const COL_CLASS: Record<string, string | undefined> = { title: styles.colTitle, 
  * trigger (REG-153). (pending modules S04) The heads sort their columns — Status · Total · Due · Created · Sent to client · Valid until ·
  * Updated · Approval Date, the Contracts table's way; Title, Client and Creator are names (REG-468).
  */
-export function QuotesTable({ quotes, now, approval, canApprove = true, meId = null, canDelete, selected, onSelect, onStatus, onDue, onView, onRowMenu, clientOf, columns, onReorder, sort = null, onSort }: QuotesTableProps) {
+export function QuotesTable({ quotes, graded: listGraded, now, approval, canApprove = true, meId = null, canDelete, selected, onSelect, onStatus, onDue, onView, onRowMenu, clientOf, columns, onReorder, sort = null, onSort, openDueId = null }: QuotesTableProps) {
   const [menuRow, setMenuRow] = useState<string | null>(null)
   const [statusRow, setStatusRow] = useState<string | null>(null)
   const statuses = quoteStatuses(approval)
@@ -121,9 +153,16 @@ export function QuotesTable({ quotes, now, approval, canApprove = true, meId = n
      renders the desk; the CSS decides the first paint, these only what a press does and how wide the trail is. */
   const phone = useSheetLayout()
   const touchTablet = useMediaQuery(TOUCH_TABLET) && !phone
+  const markUnder = useMediaQuery(MARK_UNDER_STATUS) && !phone   // (round 6 2026-11-22) the row's mark under its status
   /* (P-11 · A-03) …and the tracks tighten there — the mock's 317 Title floor alone took half a 768 frame, so the amount sat off the first screen:
      Title from 180, the dates at their day's width; a dragged width still wins (REG-427). The desk keeps the mock's tracks. */
-  const tabletColumns = useMemo(() => (touchTablet ? columns.map((c) => ({ ...c, track: TABLET_TRACKS[c.key] ?? c.track })) : columns), [columns, touchTablet])
+  const studio = !!clientOf   // (the calm lists 2026-11-21) Tools › Quotes: the client heads each row
+  /* (the bug-hunt 2026-11-21 — FX2's question 4) a quote offering two grades widens the Total column to its two names (GRADED_TOTAL) */
+  const graded = useMemo(() => listGraded ?? quotes.some((q) => !!gradeFigures(q)), [listGraded, quotes])
+  const tabletColumns = useMemo(() => {
+    const touched = touchTablet ? columns.map((c) => ({ ...c, track: (studio && c.key === 'title' ? TABLET_TOOLS_TITLE : TABLET_TRACKS[c.key]) ?? c.track })) : columns
+    return graded && !touchTablet ? touched.map((c) => (c.key === 'total' ? { ...c, track: GRADED_TOTAL.desk } : c)) : touched   // (REG-5894) a touch tablet keeps its 100
+  }, [columns, touchTablet, studio, graded])
   const tracks = gridTemplateFor(tabletColumns, colWidths, '40px', touchTablet ? ACTIONS_TRAIL.kebab : ACTIONS_TRAIL.pair)   // (the restore 2026-10-31, R-196) the hover View + ⋮ again on the desk (910:36644); a touch tablet keeps the ⋮ alone
   const headRow = useRef<HTMLDivElement>(null)
   const L0 = useColumnLayout(columns, headRow, { leading: 40 })
@@ -144,7 +183,8 @@ export function QuotesTable({ quotes, now, approval, canApprove = true, meId = n
   return (
     <div ref={frame} className={styles.frame} data-overflow={overflowing || undefined}
          onScroll={(e) => { const el = e.currentTarget; el.toggleAttribute('data-scrolled', el.scrollLeft > 0); el.toggleAttribute('data-at-end', el.scrollLeft + el.clientWidth >= el.scrollWidth - 1) }}>
-    <div className={styles.card} role="table" data-drag-root="" aria-label="Quotes" data-kb-list="quote" data-cols="lead-quotes" data-select-mode={phone && selected.size > 0 ? '' : undefined} style={{ '--tracks': tracks } as React.CSSProperties}>
+    {/* (the calm Quotes list 2026-11-21) `data-selecting`: while anything is selected every row's tick box shows with a mouse (quotes-table.module.css) */}
+    <div className={styles.card} role="table" data-drag-root="" aria-label="Quotes" data-kb-list="quote" data-cols="lead-quotes" data-select-mode={phone && selected.size > 0 ? '' : undefined} data-selecting={selected.size > 0 || undefined} style={{ '--tracks': tracks } as React.CSSProperties}>
       {/* Head row — selection head = a real select-all checkbox (check_box_outline_blank 24/Light in the mock). */}
       <div ref={headRow} className={styles.head} role="row">
         <div className={`${styles.hCell} ${styles.colSel} ${styles.pin}`} role="columnheader" data-col="sel" data-kb-select-all data-pin-edge={L.edge('sel') || undefined} style={L.style('sel')}>
@@ -165,7 +205,8 @@ export function QuotesTable({ quotes, now, approval, canApprove = true, meId = n
               <button type="button" className={styles.hSort} data-sorted={sorted ? '' : undefined} onClick={() => onSort(c.key as QuoteSortKey)}
                       aria-label={sorted ? `${c.label} — sorted ${headOrderWords(sorted.key, sorted.dir)}; press to ${sorted.dir === 'asc' ? 'reverse' : 'stop sorting'}` : `Sort by ${c.label}`}>
                 <span className={styles.hLabel}>{c.label}</span>
-                <Icon name={sorted ? (sorted.dir === 'asc' ? 'arrow_upward' : 'arrow_downward') : 'unfold_more'} size={16} />
+                {/* (the calm Quotes list 2026-11-21) with a mouse the arrow waits for the head's hover — the sorted column keeps its own (quotes-table.module.css) */}
+                <Icon name={sorted ? (sorted.dir === 'asc' ? 'arrow_upward' : 'arrow_downward') : 'unfold_more'} size={16} className={styles.sortGlyph} />
               </button>
             )}
             <ColumnResizer table="lead-quotes" column={c.key} label={c.label} min={c.key === 'title' ? 120 : 72} />
@@ -193,8 +234,9 @@ export function QuotesTable({ quotes, now, approval, canApprove = true, meId = n
           onMenuToggle={() => setMenuRow((m) => (m === quote.id ? null : quote.id))}
           onMenuClose={() => setMenuRow(null)}
           onStatus={onStatus} onDue={onDue} onView={onView} onRowMenu={onRowMenu}
+          dueOpen={openDueId === quote.id}
           client={clientOf ? clientOf(quote) : null}
-          phone={phone} touch={phone || touchTablet} selectMode={phone && selected.size > 0}
+          phone={phone} touch={phone || touchTablet} selectMode={phone && selected.size > 0} markUnder={markUnder}
         />
       ))}
     </div>
@@ -208,7 +250,7 @@ function QuoteRowView({
   quote, now, selected, onToggleSelect, statuses, lockApproved, approval, canApprove, deletable, showApproval,
   statusOpen, onStatusToggle, onStatusClose,
   menuOpen, onMenuToggle, onMenuClose,
-  onStatus, onDue, onView, onRowMenu, client, L, phone, touch, selectMode,
+  onStatus, onDue, onView, onRowMenu, client, L, phone, touch, selectMode, dueOpen, markUnder,
 }: {
   quote: QuoteListRow & { creator?: Member | null }
   now: number
@@ -238,6 +280,10 @@ function QuoteRowView({
   onDue: (quote: Quote, anchor: HTMLElement) => void
   onView: (quote: Quote) => void
   onRowMenu: (quote: Quote, action: QuoteRowAction) => void
+  /** (the calm Quotes list 2026-11-21) this row's follow-up date picker is open */
+  dueOpen: boolean
+  /** (round 6 2026-11-22) under a finger held upright (or a phone held sideways) the row's mark sits under its status, not at the title line's end */
+  markUnder: boolean
   L: ReturnType<typeof useColumnLayout>
 }) {
   const overdue = isQuoteOverdue(quote, now)
@@ -248,6 +294,11 @@ function QuoteRowView({
   const kebab = useRef<HTMLSpanElement>(null)
   const statusAnchor = useRef<HTMLSpanElement>(null)
   const pickStatus = (status: QuoteStatus) => () => { onStatusClose(); onStatus(quote, status) }
+  /* (the calm lists 2026-11-21 — "nothing lost") Tools › Quotes' Client column rests in Column settings, so the way to the lead is in the row's ⋮:
+     the client link's own address (the lead's Quotes tab, back to the list) — only where that link was a link, a lead this member opens (Cut 9 G1) */
+  const router = useRouter()
+  const leadHref = client?.href ?? null
+  const openLead = leadHref ? <DropdownItem onSelect={() => { onMenuClose(); router.push(leadHref) }} testId="quote-open-lead">{`Open ${clientFirst(client?.name)}’s lead`}</DropdownItem> : null
   /* (Quotes on the move, K4 — P-06 · A-05 · A-20) The card: a press anywhere that is not a control opens the quote (or, once something is
      selected, toggles this card); a hold selects it. The chip and its "since" are the card's own words (quote-card-words.ts). */
   const reviewOnly = !!quote.reviewOnly   // (Cut 9 2026-11-07 — G1) it opens to read; nothing else on the row moves it
@@ -259,34 +310,52 @@ function QuoteRowView({
   }
   const chip = cardChip(quote, now)
   const since = sinceWords(quote, now)
+  /* (the calm Quotes list 2026-11-21) At a desk the dates as people say them — this year's without its year ("5 Oct", "Wed 28 May"), another
+     year's with it (`displayDateNear` · `displayDayNear`, lib/format.ts). (the calm lists 2026-11-21) …and on a touch tablet's table too, so its
+     title's "Expired 24 Oct" stands whole at 1024 held sideways; a phone's card says its dates in its own chip and "since" words. */
+  const day = (d: Date) => displayDateNear(d, now)
+  const dayLong = (d: Date) => displayDayNear(d, now)
+  /* (the bug-hunt 2026-11-21, R2-7) where the client's name heads the row (Tools › Quotes), its press opens the QUOTE: its spoken name says which —
+     the visible name first, then the quote's title and number (a client with two quotes has two rows) */
+  const rowName = client ? `${client.name} — ${quote.title}, ${quote.number}` : null
+  /* The row's marks, said once: at the end of the line under the title, or (round 6 2026-11-22, `markUnder`) under the status in its cell.
+     (REG-625, parity Q-29) Out with the client past its Valid until: marked, never blocked — (the calm Quotes list 2026-11-21) "Expired 24 Oct",
+     this year's without its year; the tooltip keeps the full date. (UAT round 2026-11-01, rows 514 · 515) another quote on the lead was confirmed
+     or signed since this one went out: its link is closed until it is sent again. (rows 621 · 623) the client said yes first — it waits for the
+     studio's countersign. (P-06) On a phone's card the chip says each. */
+  const marks: { key: string; node: ReactNode }[] = []
+  if (clientValidityPassed(quote, now)) marks.push({ key: 'expired', node: <Tooltip label={`Valid until ${displayDate(quote.validUntil!)} has passed. Change Valid until if the price still stands.`}><span className={styles.expired} data-testid="validity-passed" tabIndex={0}>Expired {day(quote.validUntil!)}</span></Tooltip> })
+  if (quote.linkClosed) marks.push({ key: 'closed', node: <Tooltip label={`${quote.linkClosed.number} was ${quote.linkClosed.word} — this quote’s client link is closed. Send it again to open it.`}><span className={styles.closedMark} data-testid="link-closed" tabIndex={0}>Link closed</span></Tooltip> })
+  if (awaitsCountersign(quote)) marks.push({ key: 'countersign', node: <Tooltip label="The client signed first — open the quote to countersign it and send the signed copy"><span className={styles.closedMark} data-testid="to-countersign" tabIndex={0}>To countersign</span></Tooltip> })
+  const marksUnder = markUnder && marks.length > 0
 
   return (
-    <div className={styles.row} role="row" data-kb-row data-kb-id={quote.id} data-selected={selected ? '' : undefined}
+    /* (the calm Quotes list 2026-11-21) `data-picking`: one of the row's pickers is open — the status menu, the ⋮, the follow-up date picker —
+       so its tools stay in sight while the pointer is away in it (the Leads listing's rule, components/leads/table.tsx) */
+    <div className={styles.row} role="row" data-kb-row data-kb-id={quote.id} data-selected={selected ? '' : undefined} data-picking={statusOpen || menuOpen || dueOpen || undefined}
          onClick={phone ? cardPress : undefined} onContextMenu={phone ? (e) => e.preventDefault() : undefined} {...(phone ? hold.handlers : {})}>
       {/* Selection cell 40: checkbox 24/Light secondary → check_box 24 primary when selected. */}
       <div className={`${styles.cell} ${styles.colSel} ${styles.pin}`} role="cell" data-col="sel" data-kb-select data-pin-edge={L.edge('sel') || undefined} style={L.style('sel')}>
-        {reviewOnly ? <Tooltip label={REVIEW_RULE}><span data-testid="quote-select-rest"><Checkbox isSelected={false} isDisabled aria-label={`${quote.title} — ${REVIEW_RULE}`} /></span></Tooltip> : <Checkbox isSelected={selected} onChange={onToggleSelect} aria-label={`Select ${quote.title}`} />}
+        {reviewOnly ? <Tooltip label={REVIEW_RULE}><span data-testid="quote-select-rest"><Checkbox isSelected={false} isDisabled aria-label={`${quote.title} — ${REVIEW_RULE}`} /></span></Tooltip> : <Checkbox isSelected={selected} onChange={onToggleSelect} aria-label={`Select ${rowName ?? quote.title}`} />}
       </div>
 
       {/* Title cell "Cell / Two line" (V g4): Name 14/Bold + "OM-10001 · Private" 12/Regular secondary (H g8). */}
       <div className={`${styles.cell} ${styles.colTitle} ${L.pinned('title') ? styles.pin : ''}`} role="cell" data-col="title" data-pin-edge={L.edge('title') || undefined} style={L.style('title')}>
         <div className={styles.titleData}>
           {/* (P-06 · A-01) The card's first line: the client's name leads (the title where the list is one lead's) — the press that opens; drawn ≤767 only */}
-          <button type="button" className={styles.cardName} onClick={() => onView(quote)} data-testid="quote-card-name">{client ? client.name : quote.title}</button>
-          <button type="button" className={styles.title} onClick={() => onView(quote)} data-kb-open>{quote.title}</button>
+          <button type="button" className={styles.cardName} onClick={() => onView(quote)} aria-label={rowName ?? undefined} data-testid="quote-card-name">{client ? client.name : quote.title}</button>
+          {/* (the calm lists 2026-11-21) On Tools › Quotes the client is the row's heading at a desk and a tablet — the same press, it opens the quote —
+              and the title leads the line under it ("Whole-home renovation · OM-10009 · Shared"); a lead's tab keeps its title (the page is the client) */}
+          <button type="button" className={styles.title} onClick={() => onView(quote)} aria-label={rowName ?? undefined} data-kb-open data-testid={client ? 'quote-row-client' : undefined}>{client ? client.name : quote.title}</button>
           <span className={styles.sub}>
+            {client ? <><span className={`${styles.subLead} ${styles.subLeadTitle}`} data-testid="quote-row-title">{quote.title}</span><span className={styles.subLead}>·</span></> : null}
             <span>{quote.number}</span>
             {/* (the restore 2026-10-31, R-198 — the calm UI build's 4-15 had left a hover-only lock on a private quote) the mock's word under the number
                 again (910:36324), Shared or Private on every row; the lock beside it would say it twice and went */}
             <span className={styles.desk}>·</span>
             <span className={styles.desk} data-testid={quote.visibility === 'Private' ? 'quote-private' : undefined}>{quote.visibility}</span>
-            {/* (REG-625, parity Q-29) Out with the client past its Valid until: marked, never blocked. (P-06) On the card the chip says it. */}
-            {clientValidityPassed(quote, now) ? <><span className={styles.desk}>·</span><Tooltip label={`Valid until ${displayDate(quote.validUntil!)} has passed. Change Valid until if the price still stands.`}><span className={styles.expired} data-testid="validity-passed" tabIndex={0}>Expired {displayDate(quote.validUntil!)}</span></Tooltip></> : null}
-            {/* (UAT round 2026-11-01, rows 514 · 515) another quote on the lead was confirmed or signed since this one went out: its link is closed until
-                it is sent again — said once, as the Expired mark is; (P-06) on the card the chip says it */}
-            {quote.linkClosed ? <><span className={styles.desk}>·</span><Tooltip label={`${quote.linkClosed.number} was ${quote.linkClosed.word} — this quote’s client link is closed. Send it again to open it.`}><span className={styles.closedMark} data-testid="link-closed" tabIndex={0}>Link closed</span></Tooltip></> : null}
-            {/* (UAT round 2026-11-01, rows 621 · 623) the client said yes first — it waits for the studio's countersign; (P-06) on the card the line says it */}
-            {awaitsCountersign(quote) ? <><span className={styles.desk}>·</span><Tooltip label="The client signed first — open the quote to countersign it and send the signed copy"><span className={styles.closedMark} data-testid="to-countersign" tabIndex={0}>To countersign</span></Tooltip></> : null}
+            {/* the row's marks (Expired · Link closed · To countersign) at the line's end — (round 6 2026-11-22) under the status instead where `markUnder` */}
+            {marksUnder ? null : marks.map((m) => <Fragment key={m.key}><span className={styles.desk}>·</span>{m.node}</Fragment>)}
             {/* (P-06) the card's second line ends with the title, since its first line is the client's name — ≤767 only */}
             {client ? <><span className={styles.subTitle}>·</span><span className={styles.subTitle}>{quote.title}</span></> : null}
           </span>
@@ -295,12 +364,13 @@ function QuoteRowView({
       {client ? (
         /* (REG-422) Client: the lead's name, a link to its Quotes tab. */
         <div className={`${styles.cell} ${styles.colClient} ${L.pinned('client') ? styles.pin : ''}`} role="cell" data-col="client" data-pin-edge={L.edge('client') || undefined} style={L.style('client')}>
+          {/* (the calm Quotes list 2026-11-21) with a mouse the name in ink, underlined on the row's hover — the same press opens the lead (quotes-table.module.css) */}
           {client.href ? <Link href={client.href} className={styles.clientLink}>{client.name}</Link> : <span data-testid="quote-client-plain">{client.name}</span>}
         </div>
       ) : null}
 
       {/* Status cell: "Draft" 14/Regular + keyboard_arrow_down 20 (H g4) → status menu 910:36673 (all five, current marked). */}
-      <div className={`${styles.cell} ${styles.colStatus} ${L.pinned('status') ? styles.pin : ''}`} role="cell" data-col="status" data-pin-edge={L.edge('status') || undefined} style={L.style('status')}>
+      <div className={`${styles.cell} ${styles.colStatus} ${L.pinned('status') ? styles.pin : ''}`} role="cell" data-col="status" data-pin-edge={L.edge('status') || undefined} data-marked={marksUnder || undefined} style={L.style('status')}>
         {/* (Quotes on the move, K4 — P-06 · A-07 · A-08, Q-04) ≤767 the card's third line: a READ-ONLY chip (a lock on it while private) and its
             "since" — opened · sent · expires · due — then the chevron that says the card opens. The status changes on the quote, or through the
             ⋮'s Change status (the same menu, below). Drawn ≤767 only; the desk keeps its status button. */}
@@ -321,6 +391,7 @@ function QuoteRowView({
             onClick={onStatusToggle}
           >
             {quoteStatusLabel(quote.status)}
+            {/* (the calm Quotes list 2026-11-21) with a mouse the chevron waits for the pointer; the word stays and opens the same menu */}
             <span className={styles.chev} data-open={statusOpen || undefined}><Icon name="keyboard_arrow_down" size={20} /></span>
           </button>
           {/* (sweep S1 · U-01) through the portal, as the kebab since REG-639: a short table's scroller can't clip it, a sticky layer can't cover it */}
@@ -341,6 +412,9 @@ function QuoteRowView({
             })}
           </PortalMenu>
         </span>}
+        {/* (round 6 2026-11-22 — FX2's question 3) under a finger held upright: the row's mark under its status, one a line (a quote past its Valid
+            until whose link also closed says both) — so the line under the title reads whole */}
+        {marksUnder ? <span className={styles.statusMarks} data-testid="quote-status-marks">{marks.map((m) => <Fragment key={m.key}>{m.node}</Fragment>)}</span> : null}
       </div>
 
       {/* Total: "S$70,000" — no space after S$ (910:36324). */}
@@ -358,45 +432,49 @@ function QuoteRowView({
         const figs = gradeFigures(quote)
         return figs ? (
           <span className={styles.figures} data-testid="quote-grade-figures" aria-label={figureWords(quote, (m) => `S$${money(m)}`)}>
-            {figs.map((f) => <span key={f.name} className={styles.figure} aria-hidden><span className={styles.figName}>{f.name}</span>{`S$${money(f.minor)}`}</span>)}
+            {/* (REG-5894) a name cut at its 5em (or in a touch tablet's 100) says itself in full — on hover, or a tap */}
+            {figs.map((f) => <span key={f.name} className={styles.figure} aria-hidden><Tooltip label={f.name} whenCut><span className={styles.figName}>{f.name}</span></Tooltip>{`S$${money(f.minor)}`}</span>)}
           </span>
         ) : `S$${money(quote.amountMinor)}`
       })()}</div>
 
       {/* Due cell: calendar_add_on 24 primary outlined when empty; the date (underlined, red when overdue) otherwise — (Dane UAT 5.13) with its day. */}
       <div className={`${styles.cell} ${styles.colDue} ${L.pinned('due') ? styles.pin : ''}`} role="cell" data-col="due" data-pin-edge={L.edge('due') || undefined} style={L.style('due')}>
-        {reviewOnly ? (quote.dueAt ? displayDateLong(quote.dueAt) : '-') : quote.dueAt ? (
+        {reviewOnly ? (quote.dueAt ? dayLong(quote.dueAt) : '-') : quote.dueAt ? (
+          /* (the calm Quotes list 2026-11-21) a set follow-up shows its date at rest, as before — at a desk "Wed 28 May" (this year's without its year) */
           <button type="button" className={styles.dueBtn} data-overdue={overdue || undefined}
                   aria-label={`Follow up ${displayDateLong(quote.dueAt)}${overdue ? ', overdue' : ''} — change the follow-up date`}
                   onClick={(e) => onDue(quote, e.currentTarget)}>
-            {displayDateLong(quote.dueAt)}
+            {dayLong(quote.dueAt)}
           </button>
         ) : (
           /* (the restore 2026-10-31, R-197 — the calm UI build's 4-12 · 4-13 had shown it on hover only, and on no Confirmed / Signed quote) the
              mock's calendar_add_on at rest on every empty cell (910:36324) */
           /* (the pending calls build 2026-11-03 — card c02-r197) on a Confirmed or Signed quote the add stays, drawn in grey, and its tooltip says a
              reminder set now isn't closed by the quote (its follow-up closes on confirm / sign, lib/quotes/follow-up.ts) — the same picker, the same task */
+          /* (the calm Quotes list 2026-11-21 — partly reverses R-197 at a desk) with a mouse the add waits for the pointer (the row's hover, its keyboard
+             focus, its picker open — quotes-table.module.css `.dueAdd`); its place kept, so nothing moves. Under a finger it stays at rest. */
           <Tooltip label={reminderWarning(quote.status) ?? 'Set a follow-up date'}>
-            <IconButton icon="calendar_add_on" label={`Set a follow-up date for ${quote.title}`} size={24} variant={reminderWarning(quote.status) ? 'secondary' : 'primary'}
+            <IconButton icon="calendar_add_on" label={`Set a follow-up date for ${quote.title}`} size={24} variant={reminderWarning(quote.status) ? 'secondary' : 'primary'} className={styles.dueAdd}
                         data-settled={reminderWarning(quote.status) ? '' : undefined} onClick={(e) => onDue(quote, e.currentTarget)} />
           </Tooltip>
         )}
       </div>
 
       {/* Created · Sent · Updated · Approval Date — "17 Jul ’26" 14/Regular, "-" when empty (910:36324). */}
-      <div className={`${styles.cell} ${styles.colCreated} ${L.pinned('created') ? styles.pin : ''}`} role="cell" data-col="created" data-pin-edge={L.edge('created') || undefined} style={L.style('created')}>{displayDate(quote.createdAt)}</div>
+      <div className={`${styles.cell} ${styles.colCreated} ${L.pinned('created') ? styles.pin : ''}`} role="cell" data-col="created" data-pin-edge={L.edge('created') || undefined} style={L.style('created')}>{day(quote.createdAt)}</div>
       {/* (pending modules S04 — 1.0's view count; the contracts list's "Viewed {date}", REG-633) the client opened it on their link since it went out */}
       <div className={`${styles.cell} ${styles.colSent} ${L.pinned('sent') ? styles.pin : ''}`} role="cell" data-col="sent" data-pin-edge={L.edge('sent') || undefined} style={L.style('sent')}>{(() => {
         const d = sentToClientOf(quote), seen = viewedSince(quote)
-        if (!seen) return d ? displayDate(d) : '-'
-        return <span className={styles.sentCell}><span>{d ? displayDate(d) : '-'}</span><span className={styles.viewed} data-testid="quote-viewed">Viewed {displayDate(seen)}</span></span>
+        if (!seen) return d ? day(d) : '-'
+        return <span className={styles.sentCell}><span>{d ? day(d) : '-'}</span><span className={styles.viewed} data-testid="quote-viewed">Viewed {day(seen)}</span></span>
       })()}</div>
       {/* (UX audit Q5) Valid until: the date, red once it has passed while the client holds the quote (the row's "Expired" mark says the same). */}
       <div className={`${styles.cell} ${styles.colValid} ${L.pinned('valid') ? styles.pin : ''}`} role="cell" data-col="valid" data-pin-edge={L.edge('valid') || undefined} style={L.style('valid')}>
-        {quote.validUntil ? <span className={styles.validDate} data-passed={clientValidityPassed(quote, now) || undefined}>{displayDateLong(quote.validUntil)}</span> : '-'}
+        {quote.validUntil ? <span className={styles.validDate} data-passed={clientValidityPassed(quote, now) || undefined}>{dayLong(quote.validUntil)}</span> : '-'}
       </div>
-      <div className={`${styles.cell} ${styles.colUpdated} ${L.pinned('updated') ? styles.pin : ''}`} role="cell" data-col="updated" data-pin-edge={L.edge('updated') || undefined} style={L.style('updated')}>{displayDate(quote.updatedAt ?? quote.createdAt)}</div>
-      {showApproval ? <div className={`${styles.cell} ${styles.colApproval} ${L.pinned('approval') ? styles.pin : ''}`} role="cell" data-col="approval" data-pin-edge={L.edge('approval') || undefined} style={L.style('approval')}>{quote.approvedAt ? displayDate(quote.approvedAt) : '-'}</div> : null}
+      <div className={`${styles.cell} ${styles.colUpdated} ${L.pinned('updated') ? styles.pin : ''}`} role="cell" data-col="updated" data-pin-edge={L.edge('updated') || undefined} style={L.style('updated')}>{day(quote.updatedAt ?? quote.createdAt)}</div>
+      {showApproval ? <div className={`${styles.cell} ${styles.colApproval} ${L.pinned('approval') ? styles.pin : ''}`} role="cell" data-col="approval" data-pin-edge={L.edge('approval') || undefined} style={L.style('approval')}>{quote.approvedAt ? day(quote.approvedAt) : '-'}</div> : null}
 
       {/* Row hover actions (910:36644 / 910:36709 "Hover button"): View + kebab, level-1 shadow, right 24 — tasks pattern with "View". */}
       <span className={styles.actions} data-open={menuOpen || undefined}>
@@ -425,6 +503,7 @@ function QuoteRowView({
                  row 612) …and Download as PDF · Download as Excel join them: nine, the quote left shut. */
               <>
                 <DropdownItem onSelect={() => { onMenuClose(); onView(quote) }}>Open</DropdownItem>
+                {openLead}
                 <DropdownItem onSelect={pick('copy')}>Copy link</DropdownItem>
                 {canRemind(quote) ? <DropdownItem onSelect={pick('remind')} help="A WhatsApp nudge, drafted for you">Remind</DropdownItem> : null}
                 <DropdownItem onSelect={pick('share')}>Preview</DropdownItem>
@@ -440,6 +519,7 @@ function QuoteRowView({
               <>
                 {/* (P-11 · A-02) the title opens; under a finger the menu's first row opens too */}
                 {touch ? <DropdownItem onSelect={() => { onMenuClose(); onView(quote) }}>Open</DropdownItem> : null}
+                {openLead}
                 {/* 910:36723 — verbatim order. */}
                 <DropdownItem onSelect={pick('share')}>Preview and share</DropdownItem>
                 <DropdownItem onSelect={pick('copy')}>Copy link</DropdownItem>

@@ -3,16 +3,16 @@ import { and, desc, eq, inArray, isNotNull, isNull, ne, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { leadAssignees, leadTasks, leads, members, notifications, settings, projects, stageLogs, taskAssignees } from '@/lib/db/schema'
 import { sessionMemberId } from '@/lib/db/session'   // (pending modules S43A) this browser's member, never the standing flag
-import { DEFAULT_RULES, DEFAULT_TEMPLATES, parseRules, parseTemplates, type Channel, type FeedAct, type FeedRow, type MessageTemplate, type NotificationRules } from '@/lib/notifications/model'
+import { DEFAULT_RULES, DEFAULT_TEMPLATES, NOTIFICATION_RULES_KEY, parseRules, parseTemplates, type Channel, type FeedAct, type FeedRow, type MessageTemplate, type NotificationRules } from '@/lib/notifications/model'
 import { runsStudio } from '@/lib/leads/assign-policy'
 import { fetchContactedLeadIds } from '@/lib/leads/queries'
 import { isUntouchedLead } from '@/lib/leads/filters'
 import { runsLeads, runsMoney } from '@/lib/settings/roles'
-import { displayDate, isOverdue, startOfDay, titleCaseName } from '@/lib/format'
+import { displayDateNear, isOverdue, startOfDay, titleCaseName } from '@/lib/format'
 
 /* (REG-604) Notifications: the rules and messages (settings), the feed (stored rows + the follow-ups derived now). */
 
-export const RULES_KEY = 'notification_rules'
+export const RULES_KEY = NOTIFICATION_RULES_KEY   // (round 6 2026-11-22) one name with a new studio's first records (lib/studios/create.ts)
 export const TEMPLATES_KEY = 'message_templates'
 
 export async function fetchNotificationRules(): Promise<NotificationRules> {
@@ -85,7 +85,9 @@ export async function derivedDue(memberId: string, role: string, rules: Notifica
          tasks said Due today). Stamped at its due day's local midnight, so the line's "n days late" counts calendar days as the lists do. A task
          due today whose time has gone (or that has none) is "Due today": the due-soon row's words and glyph, riding the channels the overdue
          notice rode at that moment — so nothing new is sent. */
-      if (isOverdue(t.dueAt, now)) { if (dueOn) out.push({ id: `task-${t.id}`, kind: 'task_due', title: t.title, body: where, href, at: startOfDay(t.dueAt), readAt: null, channels: channelsOf(rules, 'task_due'), derived: true, fields: { '{task}': t.title } }) }
+      /* (the to-do consistency round 2026-11-20, K1) `due`: the to-do's own hour, so its line says it as the To-dos list does ("Due Sun 15 Nov ·
+         10:00 AM · late") — `at` stays its day's midnight (the feed's order, the late clock) */
+      if (isOverdue(t.dueAt, now)) { if (dueOn) out.push({ id: `task-${t.id}`, kind: 'task_due', title: t.title, body: where, href, at: startOfDay(t.dueAt), due, readAt: null, channels: channelsOf(rules, 'task_due'), derived: true, fields: { '{task}': t.title } }) }
       else if (due <= now) { if (dueOn) out.push({ id: `task-soon-${t.id}`, kind: 'task_due_soon', title: t.title, body: where, href, at: due, due, readAt: null, channels: channelsOf(rules, 'task_due'), derived: true, fields: { '{task}': t.title, '{when}': 'today' } }) }
       else if (soonOn && due - now <= SOON_MS) { const m = Math.max(1, Math.round((due - now) / 60_000)); out.push({ id: `task-soon-${t.id}`, kind: 'task_due_soon', title: t.title, body: where, href, at: due - SOON_MS, due, readAt: null, channels: channelsOf(rules, 'task_due_soon'), derived: true, fields: { '{task}': t.title, '{when}': `in ${m} ${m === 1 ? 'minute' : 'minutes'}` } }) }
       /* (gaps build, package C — 15) a running project's task, the lead time before its due day — "Due tomorrow" · "Due in 3 days" (the day count is by local midnights, as the row's own) */
@@ -141,7 +143,7 @@ export async function derivedDue(memberId: string, role: string, rules: Notifica
       if (!Number.isFinite(at) || at > now) continue
       const mine = links.filter((x) => x.leadId === l.id).map((x) => x.memberId)
       if (!(mine.includes(memberId) || (mine.length === 0 && runsLeads(role)))) continue   // (S44O — C6)
-      out.push({ id: `hold-${l.id}`, kind: 'hold_due', title: `Hold ended — revisit ${l.name}`, body: `${p.reason ? `${p.reason} · ` : ''}the follow-up was due ${displayDate(new Date(at))}`, href: `/leads/${l.id}`, at, readAt: null, channels: channelsOf(rules, 'hold_due'), derived: true })
+      out.push({ id: `hold-${l.id}`, kind: 'hold_due', title: `Hold ended — revisit ${l.name}`, body: `${p.reason ? `${p.reason} · ` : ''}the follow-up was due ${displayDateNear(new Date(at), now)}`,   /* (round 6 2026-11-22) no year while it's this one, as its Due line */ href: `/leads/${l.id}`, at, readAt: null, channels: channelsOf(rules, 'hold_due'), derived: true })
     }
   }
   /* (gaps build, package A — M-01) A project on hold whose resume day has come round — the lead's hold_due, for a project: for its team (its
@@ -158,7 +160,7 @@ export async function derivedDue(memberId: string, role: string, rules: Notifica
       if (!Number.isFinite(until) || new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() > now) continue
       const team = links.filter((x) => x.leadId === p.leadId).map((x) => x.memberId)
       if (!(team.includes(memberId) || (team.length === 0 && runsStudio(role)))) continue
-      out.push({ id: `project-hold-${p.id}`, kind: 'project_hold_due', title: `Time to resume ${p.name}`, body: `${p.reason ? `${p.reason} · ` : ''}it was to resume ${displayDate(d)}`, href: `/projects/${p.id}`, at: until, readAt: null, channels: channelsOf(rules, 'project_hold_due'), derived: true })
+      out.push({ id: `project-hold-${p.id}`, kind: 'project_hold_due', title: `Time to resume ${p.name}`, body: `${p.reason ? `${p.reason} · ` : ''}it was to resume ${displayDateNear(d, now)}`,   /* (round 6 2026-11-22) as its Due line */ href: `/projects/${p.id}`, at: until, readAt: null, channels: channelsOf(rules, 'project_hold_due'), derived: true })
     }
   }
   /* (Projects round 6, F-14) An invoice past its due day and not paid — for the project's team, gone the moment it is paid (or a client's
@@ -245,7 +247,13 @@ const NOT_A_RECORD = new Set(['insights', 'new'])
 const recordOf = (href: string) => { const m = RECORD_HREF.exec(href); return m && m[2] && !NOT_A_RECORD.has(m[2]) ? { kind: m[1]!, id: m[2] } : null }
 async function closeUnreachable(rows: FeedRow[], leadOf: Map<string, string | null>, memberId: string): Promise<void> {
   await closeDeletedProjectDoors(rows, leadOf)   // (REG-5453)
-  await closeMenuDoors(rows, memberId)   // (the menu's tabs, REG-5470)
+  const moved = await closeMenuDoors(rows, memberId)   // (the menu's tabs, REG-5470)
+  await closeRecordDoors(rows, leadOf, memberId)
+  /* (the to-do doors, 2026-11-23 — REG-6101) a to-do whose To-dos tab the menu closes opens on the To-dos place — once its record is known to be
+     theirs to open (the checks above read the record's own address) */
+  for (const [r, to] of moved) if (r.href && !r.closed) r.href = to
+}
+async function closeRecordDoors(rows: FeedRow[], leadOf: Map<string, string | null>, memberId: string): Promise<void> {
   const aimed = rows.flatMap((r) => { const m = !r.act && !r.closed && r.href ? recordOf(r.href) : null; return m ? [{ r, ...m }] : [] })
   if (!aimed.length) return
   const { quotes, contracts } = await import('@/lib/db/schema')
@@ -287,13 +295,24 @@ async function closeUnreachable(rows: FeedRow[], leadOf: Map<string, string | nu
 }
 
 /* (the menu, REG-5462 · its tabs, REG-5470 — Vicky 19 Nov: "a link sent to someone never ends in a refusal") A row whose page the studio's menu
-   closes for this member — a place hidden from their role, a lead's or a project's tab — opens nothing and says so, as a row out of reach does. */
-async function closeMenuDoors(rows: FeedRow[], memberId: string): Promise<void> {
-  if (!rows.some((r) => r.href && !r.closed && !r.act)) return
+   closes for this member — a place hidden from their role, a lead's or a project's tab — opens nothing and says so, as a row out of reach does.
+   (the to-do doors, 2026-11-23 — REG-6101, Vicky: "yes go ahead and build it") …but a to-do's row stays open while the member reaches the to-do
+   another way: its record's To-dos tab, else the To-dos place, which opens the same to-do (lib/menu/todo-door-server.ts `doorsOf`) — the rows
+   it moves there, returned, take their new address once the record checks have passed. */
+async function closeMenuDoors(rows: FeedRow[], memberId: string): Promise<Map<FeedRow, string>> {
+  const moved = new Map<FeedRow, string>()
+  const open = rows.filter((r) => r.href && !r.closed && !r.act)
+  if (!open.length) return moved
   const { viewerOfMember } = await import('@/lib/leads/visibility')
   const [viewer] = await Promise.all([viewerOfMember(memberId), (await import('@/lib/menu/queries')).loadMenu()])
-  const { menuOpens } = await import('@/lib/menu/model')
-  for (const r of rows) if (r.href && !r.closed && !r.act && !menuOpens(viewer.role, r.href)) { r.closed = 'reach'; r.href = null }
+  const { doorsOf } = await import('@/lib/menu/todo-door-server')
+  const doors = await doorsOf(viewer.role, open.map((r) => r.href!))
+  for (const r of open) {
+    const to = doors.get(r.href!) ?? null
+    if (to === null) { r.closed = 'reach'; r.href = null }
+    else if (to !== r.href) moved.set(r, to)
+  }
+  return moved
 }
 
 /* (REG-5453, 2026-11-13 — Yash's rule, Vicky's "as per Yash") A row about a project in Deleted projects whose door is not one of the records above

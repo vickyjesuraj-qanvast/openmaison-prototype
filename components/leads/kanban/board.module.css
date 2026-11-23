@@ -89,9 +89,10 @@
 /* The ghost (a fixed clone following the pointer): lifted look; dimmed while it holds a drop awaiting the stage flow. */
 .ghost { box-shadow: var(--om-elevation-level-3) !important; opacity: 1 !important; transition: opacity var(--motion-toggle); will-change: transform; }
 .ghost[data-pending] { opacity: 0.55 !important; }
-/* While any card is dragging: no text selection, grabbing cursor everywhere. */
-:global(html[data-dragging]) { cursor: grabbing; user-select: none; -webkit-user-select: none; }
-:global(html[data-dragging]) * { cursor: grabbing !important; }
+/* While any card is lifted the page wears the house mark, html.om-row-dragging (globals.css: no text selection, the grabbing cursor
+   everywhere — round 6 2026-11-22, REG-5977), and the column snap rests, so the sideways edge ride reaches Won and Lost (the snap pulled every
+   step back to the column edge — REG-5975); the To-dos board's .board composes this one. */
+:global(html.om-row-dragging) .board { scroll-snap-type: none; }
 .cardData { display: flex; flex-direction: column; gap: var(--om-spacing-1); width: 100%; }   /* 408:54295: name → data 4px */
 .cardHead { display: flex; align-items: center; gap: var(--om-spacing-2); width: 100%; }
 .cardName {
@@ -128,7 +129,10 @@
 }
 .cardTask:hover { background: var(--om-color-hover-04p); }
 .cardTask:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
-.cardTaskText { flex: 1; min-width: 0; font: var(--om-type-body-m); color: var(--om-color-on-surface-default); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cardTaskText { flex: 0 1 auto; min-width: 0; font: var(--om-type-body-m); color: var(--om-color-on-surface-default); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* (the calm Leads follow-ups 2026-11-21) "· late" right after the title, in the table's red words (table.module.css .late); "+n" at the box's end */
+.cardTaskLate { flex-shrink: 0; white-space: nowrap; font: var(--om-type-body-m); color: var(--om-color-tertiary-red-default); }
+.cardTaskMore { flex-shrink: 0; margin-left: auto; display: inline-flex; }
 .cardDivider { height: 1px; width: 100%; background: var(--om-color-surface-variant); }
 .cardFoot { display: flex; align-items: center; gap: var(--om-spacing-2); width: 100%; }
 .assignLink {

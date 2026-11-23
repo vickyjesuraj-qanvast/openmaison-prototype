@@ -166,8 +166,8 @@ async function measureNav(b, opts, from, pick, blocks, max = 30) {
     // ── 1 · one home: Tools › Market Insights ────────────────────────────────────────────────────────────────────────────────────
     if (want(1)) {
       console.log('1 · Tools › Market Insights is live; the list, its categories, its featured article, newest first')
-      await p.locator('nav[aria-label="Workspace"] button[aria-label="Tools"], nav[aria-label="Workspace"] button[aria-label^="Tools ("]').first().click(); await settle(p, 500)
-      const tools = p.locator('[role="menu"][aria-label="Tools"]')
+      await p.locator('nav[aria-label="Workspace"] button[aria-label="Apps"], nav[aria-label="Workspace"] button[aria-label^="Apps ("]').first().click(); await settle(p, 500)   // (the menu default 2026-11-23, a deliberate change) REG-6112: the panel is called Apps
+      const tools = p.locator('[role="menu"][aria-label="Apps"]')   // (the menu default 2026-11-23, a deliberate change) REG-6112: the panel is called Apps
       const tile = tools.locator('[aria-label="Market Insights"]')
       ok(await tile.count() === 1 && await tile.getAttribute('data-soon') === null && await tools.locator('[data-soon]').count() === 0, 'Tools › Market Insights is live — no Soon, and no tile is Soon any more')
       await tile.click(); await p.waitForURL(/\/market-insights/, { timeout: 8000 }).catch(() => {}); await settle(p, 1400)

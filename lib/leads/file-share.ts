@@ -26,3 +26,19 @@ export function readShareToken(token: string): string | null {
   const want = Buffer.from(sign(id, key))
   return given.length === want.length && timingSafeEqual(given, want) ? id : null
 }
+
+/** (the bug-hunt 2026-11-21, R3-5) The file a studio file's own address names (`/files/img|thumb|raw/<id>`, behind sign-in), or null. */
+export function studioFileId(addr: string | null | undefined): string | null {
+  const m = addr ? /^\/files\/(?:img|thumb|raw)\/([\w-]+)(?:[?#].*)?$/.exec(addr) : null
+  return m ? m[1]! : null
+}
+/**
+ * (the bug-hunt 2026-11-21, R3-5) A studio file's own address as a client's page may load it: the file's signed share path, as the portal's
+ * files already have it — the token is the permission, as on every client link; `?thumb=1` keeps a thumbnail a thumbnail (a PDF's first page).
+ * Null when the address isn't a studio file's, or there is no secret to sign with. The caller decides which files a client may get.
+ */
+export function clientFileAddress(addr: string | null | undefined): string | null {
+  const id = studioFileId(addr)
+  const shared = id ? fileSharePath(id) : null
+  return shared ? (addr!.startsWith('/files/thumb/') ? `${shared}?thumb=1` : shared) : null
+}

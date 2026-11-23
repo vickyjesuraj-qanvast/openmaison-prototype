@@ -50,6 +50,14 @@
 .body[data-parked] .row[data-state='future'] .meta { font: var(--om-type-body-s); }
 
 .chevron { flex-shrink: 0; color: var(--om-color-on-surface-secondary); }
+/* (the calm lead Overview 2026-11-21 — Vicky: "go with your recommendations and land them") At a desk the chevron waits for its row's pointer or
+   keyboard focus — the row is the press, its hover says so; the glyph keeps its box, so nothing moves when it shows. A refused row (its tooltip
+   says why) never shows it. Touch keeps it at rest. Doubled classes: order-proof whatever the CSS load order. */
+@media (hover: hover) {
+  .row.row .chevron { opacity: 0; transition: opacity var(--motion-hover); }
+  .row.row:not([data-blocked]):hover .chevron,
+  .row.row:not([data-blocked]):focus-visible .chevron { opacity: 1; }
+}
 
 /* A row the stage gate refuses (a Lost lead's un-reached stages, REG-225): shown, but plainly not a destination —
    the DS disabled opacity, no pointer, no hover. The tooltip on it carries the reason. */

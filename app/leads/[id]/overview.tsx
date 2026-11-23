@@ -1,5 +1,6 @@
 'use client'
 import { wordsFor } from '@/lib/menu/model'   // (the menu · Call it…, REG-5469)
+import { todoPlaceHref, viaTodoPlace } from '@/lib/menu/todo-door'   // (the to-do doors, REG-6104)
 
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from 'react'
 import { backLabel, fromLabel, withFrom } from '@/lib/nav'
@@ -71,6 +72,7 @@ import { clientFirst } from '@/lib/leads/question-model'
 import { returnTags } from '@/lib/leads/return-tags'
 import { type Stage } from '@/lib/leads/enums'
 import { OPEN_PROJECT, briefsFor } from '@/lib/leads/briefs'
+import { dueBucketOf } from '@/lib/leads/task-groups'   // (the calm lists 2026-11-21) the to-do card's groups, for the loader's ghost
 import { EMPTY, displayDue, isOverdue, moneyCard, phoneDigits, phoneDisplay, phoneLocal } from '@/lib/format'
 import { DETAIL_TABS, blockedReason, canReturnLead, convertBlock, detailHref, headHasPrimary, heldMeetingStep, isActiveStage, journeyIdx, leadTabItems, nextStageOf, projectHoldsDelete, resumeStageOf, roleStageBlock, stageIntent, type DetailTabSlug } from '@/lib/leads/stage-policy'
 import { carriesLeadTab, projectTabHref } from '@/lib/projects/tabs'   // (one-home N-10)
@@ -131,6 +133,7 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
   const role = detail.viewer.role
   /* (the menu's tabs, REG-5470) a lead tab the studio's menu closes for this role */
   const shut = (t: DetailTabSlug) => !opensPath(role, detailHref(lead.id, t))
+  const todosVia = viaTodoPlace(role, 'lead')   // (the to-do doors, REG-6104) the menu closes the To-dos tab, the To-dos place opens its to-dos
   const [liveLinks, setLiveLinks] = useState(0)   // (REG-607, parity Q-04) contracts whose signing link is live, counted when Delete opens
   const router = useRouter()
   const snackbar = useSnackbar()
@@ -344,7 +347,10 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
   const deskPrimary = headHasPrimary(lead, stageMovement, role)   // (S44Z) the one rule the loaders' seed reads too (lib/ghost-shapes.server.ts)
   /* (REG-708 · parity P-07) the loaders' ghost draws this page's shape next time: the strip (the short one once the lead is on its project) and the
      header's actions (the locked Convert between the pill and the primary, or the pair a Won lead shows) */
-  useRememberLeadShape(lead.id, { onProject: !!project, locked: !desk && !convertPrimary && !!wonBlock, noPrimary: !deskPrimary })   // (S44O — C6) · (the restore 2026-10-31 — R-41) the locked Convert again
+  /* (the calm lead Overview 2026-11-21) the Overview's cards that are their one empty line — the loaders draw them so (lib/ghost-shapes.server.ts seeds a
+     browser that hasn't seen the lead) */
+  const emptyCards = { myWork: lead.tasks.every((t) => t.done), quotes: !quote, questionnaire: !questionnaire, files: files.length === 0 }
+  /* (the calm lists 2026-11-21) the shape itself is told after the brief is read (below `briefLead`): its Show more is part of it now */
   const projectRun = useRun()
   const openProject = (projectId?: string | null) => {
     const here = `${window.location.pathname}${window.location.search}`
@@ -575,11 +581,12 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
       signed: (lead.stageData.wonQuoteTab === 'upload' ? !!lead.stageData.wonQuoteUploaded : !!lead.stageData.wonQuote) || quote?.status === 'Signed' || quote?.status === 'Confirmed',
       quoteStarted: !!quote, meetingLogged: (lead.stageData.meetings?.length ?? 0) > 0,
       figures: detail.briefFigures,   /* (the pending pass 2026-11-03, PL item 1) what the New brief may say about the studio's record */
+      now,   /* (the calm lead Overview 2026-11-21) the brief's days without this year's year */
       /* (S42E, E-11) a New lead already met (its last contact a held meeting): the brief says so and offers its next stage — and (S42G) a lead
          in Contacted whose meeting no Met log holds yet (a New lead moved on with its meeting as the first contact): Met follows, not "book the meet" */
       met: lead.stage === 'New' && lead.lastContact?.outcome === 'Meeting held' ? { at: lead.lastContact.at, where: lead.lastContact.channel, step: heldMeetingStep(lead, stageMovement) }
         : lead.stage === 'Contacted' && detail.heldMeeting ? { at: new Date(detail.heldMeeting.at), where: detail.heldMeeting.where, step: heldMeetingStep(lead, stageMovement) } : null }),   // (fix-A, A-26) the Won brief speaks of the project
-    [lead, questionnaire, detail.project, detail.heldMeeting, detail.briefFigures, stageMovement, parked, timeline, quote],
+    [lead, questionnaire, detail.project, detail.heldMeeting, detail.briefFigures, stageMovement, parked, timeline, quote, now],
   )
   /* (parity P-33 · Q-02, the owner's pick 2026-10-08) Maison AI acts on the lead as it acts on a project: the brief's buttons and the FAB's
      suggestions resolve to `{ run | answer | propose }` (components/leads/detail/use-lead-maison.ts) — the page's own doors, answers from the
@@ -612,6 +619,16 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
      them, so none is lost (it took the first three) */
   const aiSuggestions = useMemo(() => Array.from(new Set(briefsFor(lead.stage, briefLead).flatMap((b) => b.actions).filter((a) => a !== OPEN_PROJECT))).map(maison), [lead.stage, briefLead, maison])
   useMaisonAi(aiSuggestions)   /* (REG-507) the shell's FAB + sheet */
+  /* (the calm lists 2026-11-21 — F2's question 8) …and the brief's Show more (a stack of two or more briefs; the "Met already" brief is one card) and the
+     Open to-dos card's rows by its due groups (my-work-card.tsx — the To-dos list's own groups), so the loader draws this lead's card next time */
+  const briefMore = useMemo(() => briefsFor(lead.stage, briefLead).length > 1, [lead.stage, briefLead])
+  const todoShape = useMemo(() => {
+    const t = { overdue: 0, today: 0, week: 0, later: 0 }
+    for (const task of lead.tasks) if (!task.done) { const b = dueBucketOf(task, now); if (b !== 'done') t[b]++ }
+    return t
+  }, [lead.tasks, now])
+  const ghostShape = { onProject: !!project, locked: !desk && !convertPrimary && !!wonBlock, noPrimary: !deskPrimary, empty: emptyCards, briefMore, todos: todoShape }
+  useRememberLeadShape(lead.id, ghostShape)   // (S44O — C6) · (the restore 2026-10-31 — R-41) the locked Convert again — (the calm lead Overview) in the ⋮ now
   /* (parity P-16, the owner's pick 2026-10-08 — the project's pattern, A-11 · D-14) Back names the place it returns to — "Back to Tasks",
      "Back to the project" — and the crumb never says "Leads" twice: a lead opened from the listing (`?from=/leads…`) reads "Leads /" once, that
      crumb keeping the listing's own address (its scope, search and filters). (lib/nav `backLabel` reads any `/leads/…` path as a lead — a Leads
@@ -625,7 +642,7 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
   ]
 
   return (
-    <PageReveal skeleton={<DetailSkeleton wide={wide} tab={tab} tabs={tabItems.map((t) => t.label)} shape={{ onProject: !!project, locked: !desk && !convertPrimary && !!wonBlock, noPrimary: !deskPrimary }} />}>   {/* (REG-708) the tab's own body — the ghost its [tab]/loading.tsx drew; (one-home N-10) the strip it shows */}
+    <PageReveal skeleton={<DetailSkeleton wide={wide} tab={tab} tabs={tabItems.map((t) => t.label)} shape={ghostShape} />}>   {/* (REG-708) the tab's own body — the ghost its [tab]/loading.tsx drew; (one-home N-10) the strip it shows */}
       <div className={`${styles.body} ${styles.leadPage}`}>   {/* (held calls 2026-10-24, K-10) the lead's own page: its header steps out of the sticky pair on a phone held sideways */}
         <PageHeaderL2
           scrollShadow={false}   /* the sticky tab strip below carries the block's level-1 (REG-331 · REG-369) */
@@ -674,15 +691,10 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
                   keeps the pill and the primary), and its press names the whole path left with the way on as the snackbar's action. */}
               {/* (the restore 2026-10-31 — R-41) the locked Convert is back in the header (REG-469), carrying its handle again; Stage ▾'s Won row
                   keeps saying the same refusal (the calm build's second door, in the menu) */}
-              {!desk && !convertPrimary && wonBlock ? (
-                <Tooltip label={wonBlock}>
-                  <span className={`${styles.anchor} ${styles.convertLocked}`} data-testid="convert-locked">
-                    <Button variant="secondary" appearance="outlined" iconStart={<Icon name="lock" size={20} />} onPress={() => refuse(wonBlock)}>
-                      Convert to Project
-                    </Button>
-                  </span>
-                </Tooltip>
-              ) : null}
+              {/* (the calm lead Overview 2026-11-21 — Vicky: "go with your recommendations and land them"; reverses REG-469's "the lock stays" at
+                  rest) a control shows where it can act: while the policy refuses Won, Convert to Project waits in the page ⋮ with its reason as
+                  the row's second line (its handle `convert-locked` rides on the row, its press still says why with the way on); once Won is
+                  reachable it is the header's one filled button, as before */}
 {deskPrimary ? (
                             <Tooltip label={lead.stage === 'Won' ? (detail.project ? `Open ${detail.project.number}` : remakeLocked ? remakeLocked : detail.deletedProject ? `${detail.deletedProject.number} is in Deleted projects` : 'Open the project') : convertPrimary ? 'Opens the Won step — it creates the project' : needsOwner ? `Then it moves to ${nextStage}` : ''} disabled={(!convertPrimary && !needsOwner) || !!assign}>
                 <span className={`${styles.anchor} ${styles.convertAction}`} data-testid="header-primary" ref={primaryRef}>
@@ -708,6 +720,10 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
                 {createInMenu ? <QuickLinkItems tabOpen={(t) => opensPath(role, detailHref(lead.id, t as DetailTabSlug))} busy={openingDesign ? 'AI Visualizer' : null} set={desk ? 'desk' : undefined} onPicked={() => setKebabOpen(false)}
                                               onTask={onQuickTask} onQuote={onNewQuote} onCallLog={onNewContactLog} onNote={onNewNote} onOther={onQuickOther} /> : null}
                 <DropdownItem onSelect={() => { setKebabOpen(false); setLeadForm({ mode: 'edit', lead }) }} shortcut="edit">Edit</DropdownItem>
+                {/* (the calm lead Overview 2026-11-21) the locked Convert to Project, out of the header: its reason under it, its press the refusal */}
+                {!desk && !convertPrimary && wonBlock ? (
+                  <DropdownItem testId="convert-locked" help={wonBlock} onSelect={() => { setKebabOpen(false); refuse(wonBlock) }}>Convert to Project</DropdownItem>
+                ) : null}
                 {desk ? null : <DropdownItem onSelect={() => { setKebabOpen(false); setInviteOpen(true) }}>Client portal</DropdownItem>}   {/* (S44O — C6) a client's access is whoever works on the lead (`worksOn`) — never Marketing */}
                 {canReturn ? (
                   <DropdownItem onSelect={() => { setKebabOpen(false); openReturn() }}>{appealable ? 'Appeal the return' : 'Return to Qanvast'}</DropdownItem>
@@ -737,6 +753,8 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
             home={detail.home ?? null}   /* (UAT round 2026-11-01, wave B — item 2) the home's rooms, read-only */
             lead={lead}
             team={team}
+            now={now}   /* (the calm lead Overview 2026-11-21) Created and Portal without this year's year */
+            memberMenuOpen={!!assign}   /* (the calm lead Overview 2026-11-21) a member's ⋮ stays while the menu it opened is open */
             onEdit={() => setLeadForm({ mode: 'edit', lead })}
             onEditField={(focus) => setLeadForm({ mode: 'edit', lead, focus })}   /* (the calm UI build — 2-03) a section's "Add …" opens the form on that field */
             onAssign={openAssign}
@@ -756,7 +774,7 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
             {tab === '' ? (
               <>
                 {/* (fix-A, A-26) · (parity P-33) the buttons act — `maison` answers each one's words */}
-                <AiBrief stage={lead.stage} lead={briefLead} actions={maison} onAction={() => comingSoon()} />   {/* (the restore 2026-10-31 — R-49 · R-50 · R-51) the stack again: the tag, two actions, Show more */}
+                <AiBrief stage={lead.stage} lead={briefLead} actions={maison} onAction={() => comingSoon()} tagWords />   {/* (the restore 2026-10-31 — R-49 · R-50 · R-51) the stack again: the tag, two actions, Show more — (the calm lead Overview 2026-11-21) the tag as plain secondary words, the project's */}
                 <div className={styles.grid}>
                   {/* Right column first: the two stacks were swapped as-is (user 2026-08-31). */}
                   {/* (parity P-04, the owner's pick 2026-10-08 — "after Won it's all under projects", REG-1378) A lead with a live project keeps its
@@ -764,19 +782,22 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
                       QUESTIONNAIRE: those records are the project's, and its Overview carries their cards. */}
                   <div className={styles.column}>
                     {/* (the menu's tabs, REG-5470) a card is a door to its tab: a tab the studio's menu closes for this role takes its card with it */}
-                    {project || shut('tasks') ? null : (
+                    {/* (the to-do doors, 2026-11-23 — REG-6104) …but MY TASKS stays while the menu closes the To-dos tab and keeps the To-dos place: its doors
+                        to the list open the place, narrowed to this lead */}
+                    {project || (shut('tasks') && !todosVia) ? null : (
                     <div ref={myWorkRef} data-card="my-work">
                       <MyWorkCard
                         tasks={lead.tasks} now={now}
                         onCreate={(anchor) => openTasks(anchor)}
-                        onComplete={(task) => { void tick(task.id, true) }}   /* (UAT round 2026-11-02 — row 388) "Task completed" with Undo, as the Tasks tab */
-                        onOpenTask={(task) => openTaskPanel(task.id)}   /* (Dane's UAT 5.05) the task's panel over the Overview */
-                        onOpenTab={() => goTab('tasks')}
+                        onComplete={(task) => tick(task.id, true)} onReopen={(task) => tick(task.id, false)}   /* (UAT round 2026-11-02 — row 388) "Task completed" with Undo, as the Tasks tab; (To-dos round 2, D8) the ticked row keeps its place, a second press reopens */
+                        onOpenTask={(task) => openTaskPanel(task.id)}   /* (Dane's UAT 5.05) the task's panel over the Overview — (the to-do consistency round 2026-11-20, K5) a press anywhere on its line */
+                        onOpenTab={() => (todosVia ? router.push(todoPlaceHref({ leadId: lead.id })) : goTab('tasks'))}
+                        membersOf={(id) => taskData?.tasks.find((t) => t.id === id)?.assignees ?? []}   /* (K2) the faces — the To-dos tab's own rows, already on the page */
                       />
                     </div>
                     )}
-                    {desk || shut('quotes') ? null : <div data-card="quotes"><QuoteCard quote={quote} approval={quoteApproval} client={clientFirst(lead.name)} onOpenTab={() => goTab('quotes')} onFromScratch={onBlankQuote} onFromTemplate={onNewQuote} />   {/* (UX audit Q12) From scratch makes the blank quote; From template opens the modal — (the restore — R-55) */}</div>}   {/* (S44O — C6) never Marketing's */}
-                    {project || shut('questionnaire') ? null : <div data-card="questionnaire"><QuestionnaireCard q={questionnaire} client={lead.name} setUpHref={canDelete ? withFrom('/company/questionnaire', `/leads/${lead.id}`) : null} onAsk={() => setAskOpen(true)} onOpenTab={() => goTab('questionnaire')} /></div>}
+                    {desk || shut('quotes') ? null : <div data-card="quotes"><QuoteCard quote={quote} approval={quoteApproval} client={clientFirst(lead.name)} now={now} onOpenTab={() => goTab('quotes')} onFromScratch={onBlankQuote} onFromTemplate={onNewQuote} />   {/* (UX audit Q12) From scratch makes the blank quote; From template opens the modal — (the restore — R-55) */}</div>}   {/* (S44O — C6) never Marketing's */}
+                    {project || shut('questionnaire') ? null : <div data-card="questionnaire"><QuestionnaireCard q={questionnaire} client={lead.name} now={now} setUpHref={canDelete ? withFrom('/company/questionnaire', `/leads/${lead.id}`) : null} onAsk={() => setAskOpen(true)} onOpenTab={() => goTab('questionnaire')} /></div>}
                   </div>
                   <div className={styles.column}>
                     {ret ? (
@@ -786,6 +807,7 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
                     ) : null}
                     <div data-card="lead-stages" className={styles.pulse} data-fresh={pulseCard === 'lead-stages' || undefined}>   {/* (Dane's UAT 5.19) View from another tab pulses it once */}
                     <LeadStagesCard
+                      now={now}   /* (the calm lead Overview 2026-11-21) its days without this year's year */
                       lastContact={lead.lastContact} onOpenContact={shut('notes') ? undefined : () => router.push(href('notes'))}
                       nextFollowUp={nextFollowUp} onOpenFollowUp={() => { if (nextFollowUp) openTaskPanel(nextFollowUp.id) }} onSetFollowUp={() => setFollowUpOpen(true)}
                       responseTime={responseLine(responseTime)} onOpenInsights={readsLeadReports(detail.viewer) ? () => router.push(withFrom('/company/reports/leads', `/leads/${lead.id}`)) : undefined}   /* (REG-611) */
@@ -808,7 +830,7 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
                     />
                     </div>
                     )}
-                    {shut('activity') ? null : <div data-card="recent-activity"><ActivityCard items={activity} now={now} onOpenTab={() => goTab('activity')} /></div>}
+                    {shut('activity') ? null : <div data-card="recent-activity"><ActivityCard items={activity} now={now} onOpenTab={() => goTab('activity')} nearDates /></div>}
                   </div>
                 </div>
               </>
@@ -841,7 +863,7 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
         current={lead.stage as Stage}
         subject={`${lead.name} · ${phoneLocal(lead.phone)}`}
         doneThrough={journeyIdx(lead)}
-        onLocked={(stage, why) => { setStageMenu(null); refuse(stage === 'Won' && wonBlock ? wonBlock : why) }}   /* (the calm UI build — 2-05) a locked row's refusal: the path to Won, the way on as the action — (the restore — R-41) its handle `convert-locked` is the header's again */
+        onLocked={(stage, why) => { setStageMenu(null); refuse(stage === 'Won' && wonBlock ? wonBlock : why) }}   /* (the calm UI build — 2-05) a locked row's refusal: the path to Won, the way on as the action — (the restore — R-41) its handle `convert-locked` was the header's again — (the calm lead Overview 2026-11-21) it rides on the page ⋮'s row now */
         onSelect={(stage) => { setStageMenu(null); requestStageChange(stage) }}
       />
       <ConfirmDialog
@@ -996,7 +1018,7 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
       {taskData ? (
         /* (Dane's UAT 5.05) the Tasks tab's panel and its actions, over the Overview */
         <OverviewTaskPanel leadId={lead.id} data={taskData} openId={panelTask} onClose={() => setPanelTask(null)}
-                           onOpenInTasks={(id) => { setPanelTask(null); router.push(href('tasks', `open=${id}`)) }} />
+                           onOpenInTasks={(id) => { setPanelTask(null); router.push(todosVia ? todoPlaceHref({ open: id }) : href('tasks', `open=${id}`)) }} />
       ) : null}
       <LeadFormModal
         team={team}

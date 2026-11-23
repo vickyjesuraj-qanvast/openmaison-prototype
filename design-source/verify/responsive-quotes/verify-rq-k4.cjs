@@ -219,7 +219,8 @@ const as = (member) => sql(`update members set is_you = (id = '${member}')`)
       await t.addInitScript(() => { try { localStorage.removeItem('om.columns.studio-quotes'); localStorage.removeItem('om.columns.studio-quotes.tablet') } catch {} })
       await go(t, '/quotes', 1800)
       const heads = await t.locator('[role="columnheader"]').evaluateAll((hs) => hs.map((x) => x.getAttribute('data-col')))
-      ok(heads.join(' ') === 'sel actions title client status total due', `${w}: the tablet set — Title · Client · Status · Total · Due, the ⋮ head frozen (${heads.join(' ')})`)
+      /* (the calm lists 2026-11-21, a deliberate change) the client heads each row on Tools › Quotes, so its Client column rests in Column settings */
+      ok(heads.join(' ') === 'sel actions title status total due', `${w}: the tablet set — Quote · Status · Total · Due, the ⋮ head frozen (${heads.join(' ')})`)
       const frame = t.locator('[data-cols="lead-quotes"]').locator('..')
       const fr = await rect(frame)
       const row = t.locator('[data-kb-row]').first()
@@ -438,7 +439,13 @@ const as = (member) => sql(`update members set is_you = (id = '${member}')`)
       /* (the restore 2026-10-31) R-197 · R-198 · R-199: the follow-up add at rest on every empty cell, the Shared / Private word under the number, the list's title */
       await d.mouse.move(0, 0); await settle(d, 300)
       const empty = d.locator('[data-kb-row] [data-col="due"]').filter({ hasNot: d.locator('[data-overdue], button:not([aria-label^="Set a follow-up date"])') })
-      ok(await d.getByRole('button', { name: /^Set a follow-up date for / }).count() > 0 && (await d.getByRole('button', { name: /^Set a follow-up date for / }).evaluateAll((els) => els.every((e) => getComputedStyle(e).opacity === '1' && e.getBoundingClientRect().width > 0))), `R-197: the follow-up add stands at rest on every empty cell (${await empty.count()} cells)`)
+      /* (the calm Quotes list 2026-11-21, a deliberate change) with a mouse the add waits for the pointer — in the page and in its place at rest (opacity 0),
+         in sight on the row's hover; under a finger it stays at rest (calm-quotes-2026-11-21/verify-cq.cjs, T) */
+      ok(await d.getByRole('button', { name: /^Set a follow-up date for / }).count() > 0 && (await d.getByRole('button', { name: /^Set a follow-up date for / }).evaluateAll((els) => els.every((e) => getComputedStyle(e).opacity === '0' && e.getBoundingClientRect().width > 0))), `R-197: the follow-up add keeps its place on every empty cell, waiting for the pointer (${await empty.count()} cells)`)   // (the calm Quotes list 2026-11-21, a deliberate change)
+      { const addRow = d.locator('[data-kb-row]').filter({ has: d.getByRole('button', { name: /^Set a follow-up date for / }) }).first()
+        await addRow.locator('[data-col="creator"]').hover(); await settle(d, 450)
+        ok(await addRow.getByRole('button', { name: /^Set a follow-up date for / }).evaluate((e) => getComputedStyle(e).opacity === '1'), 'R-197: …and comes with the row\'s hover')   // (the calm Quotes list 2026-11-21, a deliberate change)
+        await d.mouse.move(0, 0); await settle(d, 300) }
       ok((await d.locator('[data-kb-row]').allInnerTexts()).every((t) => /·\s*(Shared|Private)/.test(t)), 'R-198: every row says Shared or Private under its number')
       ok(/^All quotes$/.test((await d.locator('h2').filter({ hasText: 'All quotes' }).first().innerText().catch(() => '')).trim()), 'R-199: Tools › Quotes’ toolbar says “All quotes”')
       ok(await d.getByRole('button', { name: 'New quote', exact: true }).first().evaluate((el) => el.tagName === 'BUTTON' && /New quote/.test(el.textContent || '')), 'Create Quote is the labelled button')   // (the calm UI build 2026-10-27, a deliberate change) 1-11 · W-011: New quote, in the page header

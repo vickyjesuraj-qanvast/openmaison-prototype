@@ -14,6 +14,7 @@ import { DEFAULT_GST_PCT, type Studio } from '@/lib/settings/types'
 import { MAX_PROTOTYPE_STUDIOS, ORIGIN_KEY, SIGN_UP, emptyBrandSetting, studioSlug, type NewStudio, type StudioOrigin } from './model'
 import { dropStudioFile, madeStudioKeys, migrateStudio, studioUrlOf, studiosHome } from './registry'
 import { serviceSlot } from '@/lib/services/slots'   // (pending modules S34)
+import { NOTIFICATION_RULES_KEY, REMINDERS_ONLY_RULES } from '@/lib/notifications/model'   // (round 6 2026-11-22) a new studio starts on Reminders only
 
 /*
  * (pending modules S31 — his "build all of them" 2026-10-11; card onboarding:studio-sign-up; 1.0's api/admin/studios POST + seedDefaultStudioTaxonomies,
@@ -78,6 +79,9 @@ const PROTOTYPE: StudioProvisioner = {
           { key: 'studio', value: JSON.stringify(studio), updatedAt: sec(at) },
           { key: BRAND_KEY, value: JSON.stringify(emptyBrandSetting(s.studioName)), updatedAt: sec(at) },
           { key: ORIGIN_KEY, value: JSON.stringify(origin), updatedAt: sec(at) },
+          /* (round 6 2026-11-22 — Urban Home U-40 · U-41, question 6) what reaches email and WhatsApp: the reminders alone (a to-do coming due
+             or overdue, an On Hold date); every other notice stays in the bell until the Owner chooses otherwise on Settings › Studio notifications */
+          { key: NOTIFICATION_RULES_KEY, value: JSON.stringify(REMINDERS_ONLY_RULES), updatedAt: sec(at) },
         ]),
         /* the plans (1.0's rows) and Free from today: 1.0's welcome AI credits with the top-ups (they never expire, B-08), then 30 a month (S19) */
         d.insert(plans).values(PLAN_ROWS.map((p) => ({ id: p.id, name: p.name, monthlyPrice: p.monthlyPrice, yearlyPrice: p.yearlyPrice, maxMembers: p.maxMembers, creditAllowance: p.creditAllowance, signupCreditGrant: p.signupCreditGrant, featureFlags: JSON.stringify(p.featureFlags), minSeats: p.minSeats, extraSeatPriceCents: p.extraSeatPriceCents, isContactSales: p.isContactSales, trialPeriodDays: p.trialPeriodDays, isHighlighted: p.isHighlighted, isActive: true }))),

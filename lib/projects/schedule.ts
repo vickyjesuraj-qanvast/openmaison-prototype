@@ -147,10 +147,11 @@ export async function openAsksFor(projectIds: string[]): Promise<Map<string, { m
   return out
 }
 
-/** Schedule facts for many projects at once — the listing's loader and the Overview's. */
-export async function scheduleFactsFor(rows: { projectId: string; clientName: string }[], now = Date.now()): Promise<Map<string, ScheduleFacts>> {
+/** Schedule facts for many projects at once — the listing's loader and the Overview's. (round 6 2026-11-22) `read`: the milestones already read
+    for these projects (the listing reads them once for its facts and its Timeline view) — else they are read here. */
+export async function scheduleFactsFor(rows: { projectId: string; clientName: string }[], now = Date.now(), read?: Map<string, Milestone[]>): Promise<Map<string, ScheduleFacts>> {
   const ids = rows.map((r) => r.projectId)
-  const [ms, shares, team, asks] = await Promise.all([milestonesOf(ids), latestShares(ids), db.select({ id: members.id, name: members.name }).from(members), openAsksFor(ids)])
+  const [ms, shares, team, asks] = await Promise.all([read ? Promise.resolve(read) : milestonesOf(ids), latestShares(ids), db.select({ id: members.id, name: members.name }).from(members), openAsksFor(ids)])
   const today = dayOf(new Date(now))
   return new Map(rows.map((r) => [r.projectId, factsOf(ms.get(r.projectId) ?? [], shares.get(r.projectId) ?? null, today, firstName(r.clientName), team, asks.get(r.projectId))]))
 }

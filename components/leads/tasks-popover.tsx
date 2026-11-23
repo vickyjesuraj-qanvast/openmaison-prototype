@@ -7,11 +7,11 @@ import { Icon } from '@/components/om/icon'
 import { Tooltip } from '@/components/om/tooltip'
 import { TextField } from '@/components/om/text-field'
 import { anchoredSurface, duration, ease } from '@/lib/motion'
-import { displayDue, displayTime, hasTime, isDueToday, isOverdue, phoneLocal } from '@/lib/format'
+import { displayDue, isOverdue, phoneLocal } from '@/lib/format'
 import { DatePicker, focusDatePicker } from '@/components/om/date-picker'
 import { Sheet, useSheetLayout } from '@/components/om/sheet'
 import { FootStart, SurfaceFoot, SurfaceHead } from '@/components/om/dialog'
-import type { LeadRow } from '@/lib/leads/queries'
+import type { LeadRow, LeadRowTask } from '@/lib/leads/queries'
 import type { LeadTask } from '@/lib/db/schema'
 import { Chips } from '@/components/om/chips'
 import { TOUCH_TABLET, useMediaQuery } from '@/lib/breakpoint'
@@ -19,21 +19,24 @@ import { DUE_PRESETS, presetDue, type DuePreset } from '@/lib/leads/quick-due'
 import styles from './tasks-popover.module.css'
 import { BLANK_TASK_TITLE, taskTitleOf } from '@/lib/leads/task-title'   // (the pending calls build 2026-11-03 — card v1-blank-task)
 import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
+import { dueChip } from '@/components/leads/tasks/task-card-words'   // (the to-do consistency round 2026-11-20 — K1) the To-dos list's due words
+import { TodoFaces } from '@/components/leads/tasks/todo-line'   // (round 6 2026-11-22 — the to-do consistency round's held #13) who it is for, as faces
+import { outsideOf } from '@/lib/leads/outside'
 
 export type TasksPos = { top: number; left: number; seq: number }
 
 function TaskRow({
   task, now, done, onToggle, onOpen, onSetDue,
 }: {
-  task: LeadTask
+  task: LeadRowTask
   now: number
   /** (UAT round 2026-11-02 — row 388) ticked in this opening of the popover: it stays in the list, ticked and struck, and a second press reopens it */
   done: boolean
-  onToggle: (task: LeadTask) => void
+  onToggle: (task: LeadRowTask) => void
   onOpen: (task: LeadTask) => void
   onSetDue: (task: LeadTask, due: Date) => Promise<boolean>
 }) {
-  // Dates are never typed (REG-119): the "Set Due Date" link is the read-only trigger for the Material picker.
+  // Dates are never typed (REG-119): the "Set due date" link is the read-only trigger for the Material picker.
   const [pickerOpen, setPickerOpen] = useState(false)
   const dueRef = useRef<HTMLButtonElement>(null)
   // Optimistic due date: shown immediately, replaced by the server value.
@@ -42,7 +45,10 @@ function TaskRow({
 
   const due = task.dueAt ?? pendingDue
   const overdue = !done && isOverdue(due, now)   // (row 388) a ticked task is no longer late
-  const dueToday = !done && isDueToday(due, now)
+  /* (the to-do consistency round 2026-11-20 — #9 · K1) the due in the To-dos list's words (`dueChip`: "Today · 4:30 PM", "Tomorrow · 10:00 AM",
+     "Mon 23 Nov · 10:00 AM", "Thu 19 Nov · 10:00 AM · late" in red words; a ticked one's day quiet) — no "(Overdue)", no amber "Due today" (the
+     standard has no amber); the full day and year one hover away (`displayDue`, the house Tooltip) */
+  const chip = dueChip(due, done, now)
 
   const commitDate = async (d: Date) => {
     if (committing.current) return
@@ -61,7 +67,7 @@ function TaskRow({
       data-overdue={overdue || undefined}
       data-done={done || undefined}
       data-task-id={task.id}
-      /* (REG-328) The card itself opens the task; a press on one of its own controls — the radio, Set Due Date, the chevron —
+      /* (REG-328) The card itself opens the task; a press on one of its own controls — the radio, Set due date, the chevron —
          or inside the date picker is theirs. Keyboard users keep the chevron button, so the card takes no tab stop of its own. */
       onClick={(e) => { const t = e.target as HTMLElement; if (t.closest('button, a') || !e.currentTarget.contains(t)) return; onOpen(task) }}   /* the date picker is portalled: its presses reach here through React but sit outside the card */
       initial={false}
@@ -78,18 +84,15 @@ function TaskRow({
       </Tooltip>
       <span className={styles.rowMain}>
         <span className={styles.rowTitle} data-done={done || undefined}>{task.title}</span>
-        {due ? (
-          <span className={styles.rowMeta}>
-            {task.kind}
-            <span data-dot>·</span>
-            {/* (Dane UAT 5.13 · 5.05) the due's day, and its time when it has one — as the Tasks tab prints it */}
-            {overdue ? (
-              <><span data-red>{displayDue(due)}</span><span data-red>(Overdue)</span></>
-            ) : dueToday ? (
-              <span data-amber>{hasTime(due) ? `Due today · ${displayTime(due)}` : 'Due today'}</span>
-            ) : (
-              <span>{displayDue(due)}</span>
-            )}
+        {due && chip ? (
+          <span className={styles.rowMeta} data-testid="tasks-pop-due">
+            {/* (the to-do consistency round 2026-11-20 — #9 · K6) "General" is every to-do that says nothing else — it went; any other kind
+                ("Follow-up", "Call") stays the line's first word */}
+            {task.kind && task.kind !== 'General' ? <>{task.kind}<span data-dot>·</span></> : null}
+            {/* (Dane UAT 5.13 · 5.05) the due's day, and its time when it has one — as the To-dos list says it */}
+            <Tooltip label={displayDue(due)}>
+              <span data-due data-tone={chip.tone === 'late' ? 'late' : undefined}>{chip.text}</span>
+            </Tooltip>
           </span>
         ) : (
           <button ref={dueRef} type="button" className={styles.setDue}
@@ -97,13 +100,16 @@ function TaskRow({
                   onClick={() => setPickerOpen((o) => !o)}
                   onKeyDown={(e) => { if (e.key === 'ArrowDown' && pickerOpen) { e.preventDefault(); focusDatePicker() } /* keyboard: hand focus to the calendar */ }}>
             <Icon name="calendar_add_on" size={16} />
-            Set Due Date
+            Set due date
           </button>
         )}
         {/* Material date picker (789:84100) anchored to the link; mounted once so open→closed animates. Picking a day is the only way to set a date — it commits at once. */}
         <DatePicker open={pickerOpen} anchorRef={dueRef} value={due} today={new Date(now)} label="Due date"
                     onSelect={(d) => { void commitDate(d) }} onClose={() => setPickerOpen(false)} />
       </span>
+      {/* (round 6 2026-11-22 — the to-do consistency round's held #13) who it is for, at the row's end as the To-dos list and every to-do line draw
+          them (TodoFaces: two faces then "+n", the outside person's badge, the names one hover away); the mock's ring and look kept (779:24722) */}
+      <TodoFaces members={task.faces} outside={outsideOf(task)} />
       <Tooltip label={`Open "${task.title}"`}>
         <button type="button" className={`${styles.chev} ${styles.chevBtn}`} aria-label={`Open "${task.title}"`} onClick={() => onOpen(task)}>
           <Icon name="keyboard_arrow_right" size={20} />
@@ -141,7 +147,7 @@ export function TasksPopover({
      own list holds open tasks only, so a ticked one would leave it the moment the server answered and could never be unticked. `gone` = the
      server's list no longer has it (it is done there); one that comes back after that was reopened elsewhere (the snackbar's Undo) and leaves this
      set. `reopening` = a second press is on its way: it shows open until the list has it again. */
-  const [ticked, setTicked] = useState<Map<string, { task: LeadTask; index: number; gone: boolean; reopening: boolean }>>(() => new Map())
+  const [ticked, setTicked] = useState<Map<string, { task: LeadRowTask; index: number; gone: boolean; reopening: boolean }>>(() => new Map())
   const busy = useRef<Set<string>>(new Set())
   const [wasOpen, setWasOpen] = useState(false)
   const savingRef = useRef(false)
@@ -227,7 +233,7 @@ export function TasksPopover({
     }
     if (moved) setTicked(next)
   }
-  const toggle = async (task: LeadTask) => {
+  const toggle = async (task: LeadRowTask) => {
     if (!lead || busy.current.has(task.id)) return
     const was = ticked.get(task.id)
     const done = !was || was.reopening
@@ -238,7 +244,7 @@ export function TasksPopover({
     if (!ok) setTicked((m) => { const n = new Map(m); if (was) n.set(task.id, was); else n.delete(task.id); return n })   // refused: as it was
   }
   /* the rows: the lead's open tasks, with the ticked ones the list already dropped put back in their place */
-  const rows: LeadTask[] = lead ? (() => {
+  const rows: LeadRowTask[] = lead ? (() => {
     const out = [...lead.tasks]
     const back = [...ticked.values()].filter((e) => !out.some((t) => t.id === e.task.id)).sort((a, b) => a.index - b.index)
     for (const e of back) out.splice(Math.min(e.index, out.length), 0, e.task)

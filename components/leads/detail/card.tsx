@@ -52,26 +52,23 @@ export function Card({
 }
 
 /**
- * Empty state inside a card (858:24171 / 858:24272 / 858:24219 / 858:24296): 32 padding, illustration, 20/600 title,
- * 14/400 body (centred, 366 wide), one or two 36px buttons 12 apart. `gap` is the body's outer gap (20 for tasks /
- * questionnaire, 16 for quotes / files — the mock differs per card).
+ * Empty state inside a card (858:24171 / 858:24272 / 858:24219 / 858:24296 drew it as the house empty card: illustration, 20/600 title, a line,
+ * one or two buttons). (the calm lead Overview 2026-11-21 — Vicky: "go with your recommendations and land them"; the Urban Home report's "5 · A
+ * lead's Overview") ONE line on a record's Overview: the card's words ("No quote yet") and its same actions beside them, centred, the actions
+ * wrapping under the words where the card is too narrow — no illustration, no second sentence. The tabs' own empty states keep the house empty
+ * card (REG-735). Every Overview card that had the big empty state takes it: Open to-dos, Quotes, Questionnaire, Files (a project's Open to-dos
+ * too — the lead's card, P-04).
  */
-export function CardEmpty({ illustration, width, height, title, body, actions, gap = 20 }: {
-  illustration: string; width: number; height: number
-  /** Optional since REG-246 — the QUESTIONNAIRE card's empty state has no action any more. */
-  title: string; body: string; actions?: ReactNode; gap?: 16 | 20
+export function CardEmpty({ title, actions }: {
+  /** The card's words — "No quote yet". */
+  title: string
+  /** Its actions, as they were (the QUESTIONNAIRE card has none for a Designer, REG-246). */
+  actions?: ReactNode
 }) {
   return (
-    <div className={styles.empty} style={{ gap }}>
-      <div className={styles.emptyInner}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={illustration} width={width} height={height} alt="" className={styles.emptyArt} />
-        <div className={styles.emptyText}>
-          <p className={styles.emptyTitle}>{title}</p>
-          {body ? <p className={styles.emptyBody}>{body}</p> : null}   {/* (the calm UI build) a title alone says it ("No tasks yet") */}
-        </div>
-        {actions ? <div className={styles.emptyActions}>{actions}</div> : null}
-      </div>
+    <div className={styles.empty} data-card-empty="">
+      <p className={styles.emptyWords}>{title}</p>
+      {actions ? <div className={styles.emptyActions}>{actions}</div> : null}
     </div>
   )
 }

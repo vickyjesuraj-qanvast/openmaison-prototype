@@ -156,9 +156,10 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
     await hold(p, tr.x + tr.w / 2, tr.y + tr.h / 2); await settle(p, 900)
     ok(await target.getAttribute('data-selected') === '' && sql(`select done from lead_tasks where lead_id = '${OLIVIA}' and title like 'Call home owner%'`) === doneBefore && await p.getByRole('dialog').count() === 0,
       'a hold — even on the ring — selects the card; the click it ends with neither completes nor opens it')
-    const nr = await rect(cards.nth(0).locator('[data-testid="task-card-name"]'))
+    const other = cards.filter({ hasNotText: 'Call home owner' }).first()   // (To-dos round 2 2026-11-20, a deliberate change) D13: grouped by due date, the held card may lead the cards
+    const nr = await rect(other.locator('[data-testid="task-card-name"]'))
     await hold(p, nr.x + 20, nr.y + 10); await settle(p, 700)
-    ok(await cards.nth(0).getAttribute('data-selected') === '' && await target.getAttribute('data-selected') === '', 'a second hold (on a name) adds its card')
+    ok(await other.getAttribute('data-selected') === '' && await target.getAttribute('data-selected') === '', 'a second hold (on a name) adds its card')
     const bar = p.getByRole('toolbar', { name: /selected/ })
     const barWords = await bar.locator('button:not([aria-label="Clear selection"])').allInnerTexts()   // the ✕'s ligature is not a word of the bar
     ok(barWords.filter((w) => w.trim()).join(' · ') === 'Mark done · Assign · More…', `a hold selects; the bar is Mark done · Assign · More… (${barWords.join(' · ')})`)
@@ -173,8 +174,10 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
     // a tap opens the task — on the task
     await cards.filter({ hasText: 'Send the revised material board' }).locator('[data-testid="task-card-due"]').tap(); await settle(p, 1000)
     const panel = p.getByRole('dialog').last()
-    const order = await panel.evaluate((el) => { const t = el.innerText; return { name: t.indexOf('To-do name') /* (the menu 2026-11-19, a deliberate change) REG-5473 */, when: t.indexOf('Due date'), who: t.indexOf('Members'), creator: t.indexOf('Creator'), made: t.indexOf('Created by') } })
-    ok(order.name >= 0 && order.name < order.when && order.when < order.who && order.creator === -1 && order.made > order.who, 'the panel opens on the task: name · When · Who first, who made it last (C-24)')
+    /* (To-dos round 2 2026-11-20, a deliberate change) D11: the read-first panel — the title is its heading, then one list in one order at every width: Due · Members · Tags · Created */
+    const keys = await panel.locator('dl dt').allInnerTexts()
+    const at = (k) => keys.findIndex((t) => t.trim() === k)
+    ok(at('Due') >= 0 && at('Due') < at('Members') && at('Members') < at('Created') && keys.at(-1).trim() === 'Created', `the panel reads first: the title, then Due · Members · … · Created (${keys.join(' · ')})`)
     ok(await panel.locator('[data-testid="panel-due-presets"] [role="radio"]').count() === 4, 'When carries the four presets')
     await shot(p, 'm390-03-task-panel')
     await panel.locator('[data-testid="panel-due-presets"] [role="radio"]', { hasText: 'Tomorrow 10:00' }).tap(); await settle(p, 1400)
@@ -249,7 +252,7 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
     await go(p, `/leads/${OLIVIA}/tasks`)
     await shot(p, `t${w}-01-tasks`)
     const heads = (await p.locator('[data-cols="lead-tasks"] [role="columnheader"] [class*="hLabel"]').allInnerTexts()).map((t) => t.trim().toUpperCase()).filter(Boolean)
-    ok(heads.join(' · ') === 'TITLE · MEMBERS · DUE DATE · STATUS', `${w}: Title · Members · Due date · Status — Creator and Tags in Column settings (${heads.join(' · ')})`)   // (the restore 2026-10-31, a deliberate change) — R-90: Status on by default again
+    ok(heads.join(' · ') === 'TITLE · MEMBERS · DUE DATE', `${w}: Title · Members · Due date — Creator, Status and Tags in Column settings (${heads.join(' · ')})`)   // (To-dos round 2 2026-11-20, a deliberate change) D7: Status rests too (the ring says it)   // (the restore 2026-10-31, a deliberate change) — R-90: Status on by default again
     const frame = await rect(p.locator('[data-cols="lead-tasks"]'))
     const kebab = p.getByRole('button', { name: /^More actions for / }).first()
     const kr = await rect(kebab)
@@ -510,33 +513,40 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
     await p.addInitScript(() => { try { for (const k of Object.keys(localStorage)) if (k.startsWith('om.columns.')) localStorage.removeItem(k) } catch {} })
     await go(p, `/leads/${OLIVIA}/tasks`)
     const heads = (await p.locator('[data-cols="lead-tasks"] [role="columnheader"] [class*="hLabel"]').allInnerTexts()).map((t) => t.trim().toUpperCase()).filter(Boolean)
-    ok(heads.join(' · ') === 'TITLE · MEMBERS · CREATOR · DUE DATE · STATUS · TAGS', `1440: the Tasks table keeps its columns (${heads.join(' · ')})`)   // (the restore 2026-10-31, a deliberate change) — R-90: Status on by default again
+    ok(heads.join(' · ') === 'TITLE · MEMBERS · DUE DATE · TAGS', `1440: the Tasks table's columns at rest (${heads.join(' · ')})`)   // (To-dos round 2 2026-11-20, a deliberate change) D7: Creator and Status rest in Column settings   // (the restore 2026-10-31, a deliberate change) — R-90: Status on by default again
     ok(await p.locator('[data-testid="task-quick-add"]').count() === 0 && await p.getByRole('button', { name: 'New to-do' }).count() >= 1, '1440: no quick add — New task ▾ stays')   // (the calm UI build 2026-10-27, a deliberate change)
     /* (the restore 2026-10-31) what the calm UI build had taken off the Tasks table, back at rest — R-93 · R-94 · R-95 · R-96 · R-98 · R-99 · R-100 · R-101 */
     {
       const shown = async (loc) => loc.evaluate((el) => { for (let e = el; e; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) < 0.99) return false } return true }).catch(() => false)
       const untagged = Number(sql(`select count(*) from lead_tasks t where t.lead_id = '${OLIVIA}' and not exists (select 1 from task_tags g where g.task_id = t.id)`))
       const tagLinks = p.locator('[data-cols="lead-tasks"] [role="row"] [data-col="tags"]', { hasText: /^\s*(add)?\s*Add tags\s*$/ })
-      ok(untagged > 0 && await tagLinks.count() === untagged && await shown(tagLinks.first()), `1440: every untagged row says "+ Add tags" at rest (${await tagLinks.count()} of ${untagged}) — R-93`)
+      /* (To-dos round 2 2026-11-20, a deliberate change) D7 (Calm screens rule 2): at a desk a row's add-actions wait for the pointer — every one still in the row, shown under it, on focus and
+         while its picker is open (touch keeps them at rest) — reverses R-93 · R-94 · R-95 there */
+      await p.mouse.move(5, 1010); await settle(p, 400)   // the pointer off the rows
+      ok(untagged > 0 && await tagLinks.count() === untagged && !(await shown(tagLinks.first().getByText('Add tags'))), `1440: every untagged row keeps its "+ Add tags", resting until pointed at (${await tagLinks.count()} of ${untagged})`)
       const undated = p.locator('[data-cols="lead-tasks"] button[aria-label^="Set due date for "]').first()
-      ok(await undated.count() === 1 && await shown(undated), '1440: an undated task’s calendar at rest — R-95')
       const plus = p.locator('[data-cols="lead-tasks"] [role="row"]:has([class*="memberStack"]) button[aria-label^="Assign members to "]').first()
-      ok(await plus.count() === 1 && await shown(plus), '1440: the person-plus beside an assigned row’s faces at rest — R-94')
+      ok(await undated.count() === 1 && await plus.count() === 1, '1440: an undated row’s calendar and an assigned row’s person-plus are in their rows')
+      await tagLinks.first().locator('xpath=ancestor::*[@data-kb-row]').hover(); await settle(p, 400)
+      ok(await shown(tagLinks.first().getByText('Add tags')), '1440: pointed at, the row shows its "+ Add tags"')
+      await plus.locator('xpath=ancestor::*[@data-kb-row]').hover(); await settle(p, 400)
+      ok(await shown(plus), '1440: pointed at, an assigned row shows the person-plus beside its faces')
       const row = p.locator('[data-cols="lead-tasks"] [data-kb-row]').first()
       await row.hover(); await settle(p, 400)
-      const edit = row.getByRole('button', { name: 'Edit', exact: true })
-      ok(await edit.isVisible() && await edit.evaluate((el) => el.hasAttribute('data-kb-open')), '1440: a pointed row floats Edit (Enter presses it, `data-kb-open`) beside its ⋮ — R-96')
-      await edit.click(); await settle(p, 800)
+      /* (To-dos round 2 2026-11-20, a deliberate change) D7: the Edit pill went (reverses R-96) — a press anywhere on the row opens it, and Enter presses the title's open (`data-kb-open`) */
+      ok(await row.getByRole('button', { name: 'Edit', exact: true }).count() === 0 && await row.locator('[data-kb-open]').count() === 1, '1440: a pointed row has no Edit pill; the row’s own open carries `data-kb-open`')
+      await row.locator('[data-col="title"]').click({ position: { x: 380, y: 20 } }).catch(async () => { await row.locator('[data-kb-open]').click() }); await settle(p, 800)
       const panel = p.locator('[role="dialog"][aria-label="To-do"]')
       const when = await panel.locator('[data-testid="panel-when"], :text("Due date")').first().count()
       const dated = sql(`select count(*) from lead_tasks where lead_id = '${OLIVIA}' and due_at is not null`)
       ok(await panel.isVisible() && when >= 1, '1440: Edit opens the task’s panel')
-      ok(Number(dated) === 0 || /\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun), \d{1,2} \w{3} ’\d\d · \d{1,2}:\d\d [AP]M\b/.test(await panel.innerText()), '1440: the due’s second format under the field (“Sat, 12 Sep ’26 · 2:30 PM”) — R-99')
+      const dueRow = panel.locator('[data-testid="panel-due"]')
+      ok(Number(dated) === 0 || /\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun), \d{1,2} \w{3} ’\d\d · \d{1,2}:\d\d [AP]M\b/.test((await dueRow.getAttribute('aria-label').catch(() => '')) ?? ''), '1440: the due’s full date with its day is the Due row’s name and its hover')   // (To-dos round 2 2026-11-20, a deliberate change) D11 (R-99's line under the field went with the form)
       await p.keyboard.press('Escape'); await settle(p, 400)
       await p.getByRole('button', { name: 'New to-do' }).first().click(); await settle(p, 300)
       await p.getByRole('menuitem', { name: 'Blank to-do' }).click(); await settle(p, 600)
       const add = p.locator('[data-cols="lead-tasks"] [data-add]')
-      ok(await add.locator('[data-col="due"] button[aria-label="Set due date"]').count() === 1 && /OPEN/.test(await add.locator('[data-col="status"]').innerText()) && /Add tags/.test(await add.locator('[data-col="tags"]').innerText()), '1440: the add row’s inert calendar, OPEN and "+ Add tags" — R-98')
+      ok(await add.locator('[data-col="due"] button[aria-label="Set due date"]').count() === 1 && !(await add.locator('[data-col="status"]').isVisible().catch(() => false)) && /Add tags/.test(await add.locator('[data-col="tags"]').innerText()), '1440: the add row’s inert calendar and "+ Add tags" — R-98; its OPEN rests with the Status column')   // (To-dos round 2 2026-11-20, a deliberate change) D7
       await p.keyboard.press('Escape'); await settle(p, 400)
       await go(p, `/leads/${OLIVIA}`)
       ok(/^·\s*(Mon|Tue|Wed|Thu|Fri|Sat|Sun), \d{1,2} \w{3}$/.test((await p.locator('[data-testid="my-work-date"]').innerText().catch(() => '')).replace(/\s+/g, ' ').trim()), '1440: Open tasks says today’s date in its head — R-101')
@@ -545,12 +555,19 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
         await go(p, `/leads/${none}/tasks`)
         ok(/Stay organised — track, prioritise, and complete everything from one place\./.test(await p.getByTestId('tasks-empty').innerText().catch(() => '')), '1440: the empty Tasks tab says what tasks are for — R-100')
         await go(p, `/leads/${none}`)
-        ok(/Stay organised — track, prioritise/.test(await p.locator('section[data-card="my-work"]').first().innerText().catch(() => '')), '1440: …and so does the Overview’s empty Open tasks card — R-100')
+        /* (the calm lead Overview 2026-11-21, a deliberate change) the Overview's empty card is one line — its words and Add a to-do; the sentence stays the tab's (above) */
+        { const t = (await p.locator('section[data-card="my-work"] [data-card-empty]').first().innerText().catch(() => '')).replace(/\s+/g, ' ')
+           ok(/No .+ yet/.test(t) && !/Stay organised/.test(t), `1440: the Overview’s empty Open to-dos card is one line, its words and its button (${t}) (the calm lead Overview 2026-11-21, a deliberate change)`) }
       } else ok(false, 'a lead with no task to read the empty states on')
       await go(p, '/tasks')
       const railHeads = (await p.locator('[data-cols="lead-tasks"] [role="columnheader"] [class*="hLabel"]').allInnerTexts()).map((t) => t.trim().toUpperCase()).filter(Boolean)
-      ok(['CREATOR', 'STATUS', 'TAGS'].every((h) => railHeads.includes(h)), `1440 /tasks: Creator, Status and Tags on by default (${railHeads.join(' · ')}) — R-90 · R-91 · R-92`)
-      ok(await p.getByTestId('task-source').getByRole('radio').count() === 3, '1440 /tasks: All · Leads · Projects beside the pill — R-89')
+      /* (To-dos round 2 2026-11-20, a deliberate change) D7 · D6: Creator and Status rest in Column settings (reverses R-90 · R-91); Tags stays (R-92); All · Leads · Projects is Filters'
+         "Lead or project" (reverses R-89 — the bar takes the Leads listing's shape) */
+      ok(railHeads.includes('TAGS') && !railHeads.includes('CREATOR') && !railHeads.includes('STATUS'), `1440 /tasks: Tags at rest, Creator and Status in Column settings (${railHeads.join(' · ')})`)
+      ok(await p.getByTestId('task-source').count() === 0, '1440 /tasks: All · Leads · Projects left the bar')
+      await p.getByRole('button', { name: 'Filters' }).first().click(); await settle(p, 500)
+      ok(await p.getByRole('tab', { name: 'Lead or project' }).count() === 1, '1440 /tasks: …for Filters › Lead or project')
+      await p.keyboard.press('Escape'); await settle(p, 400)
       await p.getByRole('button', { name: 'More options' }).first().click(); await settle(p, 300)
       ok(await p.getByRole('menuitem', { name: 'Delete all' }).count() === 1, '1440 /tasks: the ⋮ keeps Delete all — R-97')
       await p.keyboard.press('Escape'); await settle(p, 300)

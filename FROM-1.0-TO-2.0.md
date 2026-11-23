@@ -339,6 +339,10 @@ Search 2.0's code and screens for the 2.0 word. The 1.0 word won't be there.
   (`scripts/repair-demo-data.ts`) to check a port.
 - **Today each studio is one database file.** Real multi-studio tenancy goes behind `setStudioProvisioner`
   (`lib/studios/create.ts`).
+- **A new studio starts on "Reminders only"** (round 6, REG-5907): `createStudio` writes a `notification_rules` settings row with
+  `reach: 'reminders'` (`REMINDERS_ONLY_RULES` in `lib/notifications/model.ts`: email and WhatsApp only for a to-do coming due or overdue and
+  an On Hold date). A real provisioner behind `setStudioProvisioner` writes the same row. A ported studio keeps its own rules; the Settings
+  page reads its choice from the switches when no `reach` is stored.
 
 **Names that look the same but aren't**
 - 1.0's `quote_templates` is an unused skeleton table. 2.0's `quote_templates` comes from 1.0's `studio_document_templates`

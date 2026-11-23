@@ -27,8 +27,11 @@ export type AgendaItem = {
   day: number
   /** "10:00 AM" — the item's hour: the day's order, and what the time column says unless `when` says more. */
   time?: string
-  /** (the calm pass) What the time column says when it isn't the plain hour: "by 4:30 PM" (a task due at its hour), "5 days late" (red). */
+  /** (the calm pass) What the time column says when it isn't the plain hour. (the to-do consistency round 2026-11-20, K1) A to-do says the To-dos
+      list's due words without the day the week already shows: "4:30 PM" (due at its hour), "Sun 15 Nov · late" (red, the day over "late"). */
   when?: string
+  /** (the to-do consistency round 2026-11-20 — P4's held question 1) a late to-do's full day and hour ("Sun, 15 Nov ’26 · 10:00 AM"): the column's tooltip */
+  whenFull?: string
   title: string
   /** One line under the title: where · with whom · how long ("SkyOasis @ Dawson · with Germaine · 45 min"). */
   caption?: string

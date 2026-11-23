@@ -162,7 +162,7 @@ const ROUTES = ['/company/profile', '/company/members', '/company/questionnaire'
     for (const w of [768, 844]) {
       const c = await ctxOf(b, w); const p = await c.newPage()
       await go(p, `/templates/tasks/${TASK_TPL}`)
-      await press(p, p.getByRole('button', { name: 'Team members' }))
+      await press(p, p.getByRole('button', { name: /^Assign members to/ }).first())   // (the to-do consistency round 2026-11-20, a deliberate change) the row's person_add, REG-5577
       const card = await box(p.getByRole('dialog', { name: 'Assign Member' }))
       ok(card.l >= 0 && card.r <= card.vw && card.t >= 0, `${w} · Assign Member opens inside the window's width, from its top (${Math.round(card.l)}–${Math.round(card.r)} of ${card.vw})`)
       await shot(p, `4-assign-${w}`)

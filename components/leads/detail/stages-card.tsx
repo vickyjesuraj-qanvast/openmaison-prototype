@@ -4,7 +4,7 @@ import type { ParkedStep, StageStep } from '@/lib/leads/detail'
 import type { LastContact } from '@/lib/leads/queries'
 import { Icon } from '@/components/om/icon'
 import { Tooltip } from '@/components/om/tooltip'
-import { EMPTY, dayWords, displayDate, displayDateLong, displayDue } from '@/lib/format'
+import { EMPTY, dayWords, displayDate, displayDateLong, displayDateNear, displayDayNear, displayDue, displayDueNear } from '@/lib/format'
 import { channelLabel } from '@/lib/leads/enums'
 import { Card, CardRule } from './card'
 import styles from './stages-card.module.css'
@@ -19,8 +19,13 @@ const daysLabel = dayWords
  * Every row is a button that opens the Move stage window at that stage; the head arrow opens the same window
  * at the lead's current position (REG-259, user 2026-09-01 — it navigated to the Activity tab before).
  * Spec: design-source/context/lead-overview/04-cards-stages-files-activity.txt.
+ * (the calm lead Overview 2026-11-21) At a desk a row's chevron waits for the row's pointer or its keyboard focus (stages-card.module.css), as a
+ * schedule row's ⋮ does; the row is the press and says so on hover. Touch keeps the chevron at rest.
  */
-export function LeadStagesCard({ timeline, parked, daysInPipeline, blocked, onOpenStage, onOpen, lastContact = null, onOpenContact, nextFollowUp = null, onOpenFollowUp, onSetFollowUp, responseTime = null, onOpenInsights }: {
+export function LeadStagesCard({ timeline, parked, daysInPipeline, blocked, onOpenStage, onOpen, lastContact = null, onOpenContact, nextFollowUp = null, onOpenFollowUp, onSetFollowUp, responseTime = null, onOpenInsights, now }: {
+  /** (the calm lead Overview 2026-11-21) the page's clock — the card's days say this year's without its year ("16 Nov", "Fri 27 Nov · 10:00 AM");
+      none given, the house dates as before */
+  now?: number
   /** (REG-608, parity Q-03) The earliest open task with a date; none → the line offers to set one. */
   nextFollowUp?: { id: string; title: string; dueAt: Date; overdue: boolean } | null
   onOpenFollowUp?: () => void
@@ -40,6 +45,10 @@ export function LeadStagesCard({ timeline, parked, daysInPipeline, blocked, onOp
   /** The head arrow — the Move stage window at the current position. */
   onOpen: () => void
 }) {
+  /* (the calm lead Overview 2026-11-21) a day as people say it, on the page's clock */
+  const day = (d: Date) => (now !== undefined ? displayDateNear(d, now) : displayDate(d))
+  const dayLong = (d: Date) => (now !== undefined ? displayDayNear(d, now) : displayDateLong(d))
+  const due = (d: Date) => (now !== undefined ? displayDueNear(d, now) : displayDue(d))
   /* (the restore 2026-10-31 — R-58) every locked row says its own reason on a touch screen again (the calm build said a shared one once) */
   const rows = timeline.map((step) => {
     // A Lost lead's un-reached stages are not somewhere to go — the way back is the stage it stopped at (REG-225).
@@ -122,7 +131,7 @@ export function LeadStagesCard({ timeline, parked, daysInPipeline, blocked, onOp
                   {/* (REG-607) The reason the lead was parked, and its detail — 1.0's close wizard records both; the row reads them back. */}
                   {/* (Dane UAT 5.13) On Hold's till is a date to plan by: it wears its day, as the listing's On hold till does. */}
                   {parked.stage === 'On Hold' && parked.till ? (
-                    <span className={styles.till}>till {displayDateLong(new Date(parked.till))}{parked.reason ? ` · ${parked.reason}` : ''}</span>
+                    <span className={styles.till}>till {dayLong(new Date(parked.till))}{parked.reason ? ` · ${parked.reason}` : ''}</span>
                   ) : parked.reason ? (
                     <span className={styles.till} title={`${parked.reason}${parked.detail ? ` · ${parked.detail}` : ''}`}>{parked.reason}{parked.detail ? ` · ${parked.detail}` : ''}</span>
                   ) : null}
@@ -145,7 +154,7 @@ export function LeadStagesCard({ timeline, parked, daysInPipeline, blocked, onOp
                 <span className={styles.name}>Last contact</span>
                 {contactDetail ? <span className={styles.till}>{contactDetail}</span> : null}
               </span>
-              {lastContact ? <span className={styles.meta}><span>{displayDate(lastContact.at)}</span></span> : null}   {/* the date alone — the time is the Notes tab's; (T-08) none, nothing */}
+              {lastContact ? <span className={styles.meta}><span>{day(lastContact.at)}</span></span> : null}   {/* the date alone — the time is the Notes tab's; (T-08) none, nothing */}
             </span>
             <Icon name="keyboard_arrow_right" size={20} className={styles.chevron} />
           </button>
@@ -158,7 +167,7 @@ export function LeadStagesCard({ timeline, parked, daysInPipeline, blocked, onOp
               </span>
               <span className={styles.meta}>
                 {nextFollowUp?.overdue ? <><span className={styles.overdue} data-overdue="">overdue</span><span className={styles.dot}>·</span></> : null}
-                {nextFollowUp ? <span>{displayDue(nextFollowUp.dueAt)}</span> : null}   {/* (Dane UAT 5.05 · 5.13) date · time, as REG-608 has it: "Sat, 3 Oct ’26 · 10:00 AM" */}
+                {nextFollowUp ? <span>{due(nextFollowUp.dueAt)}</span> : null}   {/* (Dane UAT 5.05 · 5.13) date · time, as REG-608 has it: "Sat, 3 Oct ’26 · 10:00 AM" */}
               </span>
             </span>
             <Icon name="keyboard_arrow_right" size={20} className={styles.chevron} />

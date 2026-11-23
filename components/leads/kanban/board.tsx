@@ -1,7 +1,8 @@
 'use client'
 
+import { parked } from '@/components/leads/lead-card-words'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { AnimatePresence, animate, motion } from 'motion/react'
+import { AnimatePresence, motion } from 'motion/react'
 import { Tag } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
 import { Avatar } from '@/components/om/avatar'
@@ -14,6 +15,7 @@ import { INACTIVE_STAGES, type Stage } from '@/lib/leads/enums'
 import { useJourney } from '@/components/leads/journey-context'   // (lead stages 2026-11-04 — REG-5008)
 import { displayDateLong, isOverdue, moneySGD, phoneLocal } from '@/lib/format'
 import { ScopePill } from '@/components/om/scope-pill'
+import { EDGE_ZONE, edgeStep, useLiftDrag } from '@/components/om/use-lift-drag'
 import { TOUCH_TABLET, useMediaQuery } from '@/lib/breakpoint'
 import type { NextMove } from '@/components/leads/stage-dropdown'
 import { spring } from '@/lib/motion'
@@ -34,8 +36,6 @@ const bandsOf = (journey: readonly Stage[]): Band[] => [
 export type PendingDrop = { leadId: string; stage: Stage } | null
 
 const COLUMN_STEP = 328    // column 320 + 8 gap — pagers move by whole columns
-const EDGE_ZONE = 72       // px from a scroll edge where auto-scroll kicks in
-const MAX_SCROLL_STEP = 18 // px per frame at the very edge
 /*
  * How many assignee avatars the card foot shows. The mock's card draws one or two, and the second was read as
  * a cap (REG-195) — but nothing on the card enforces it: the foot is the card's content box less the trailing
@@ -81,7 +81,6 @@ function KanbanCard({
   pendingDrop: PendingDrop
 }) {
   const [menuOpen, setMenuOpen] = useState(false)
-  const [lifted, setLifted] = useState(false)   // the card's slot placeholder while its ghost is out
   const cardEl = useRef<HTMLDivElement>(null)
   const kebabWrap = useRef<HTMLSpanElement>(null)   // (REG-728) the card menu's anchor — it opens through the body portal
   const closeMenu = useCallback(() => setMenuOpen(false), [])
@@ -90,7 +89,7 @@ function KanbanCard({
   const footEl = useRef<HTMLDivElement>(null)
   const [avatarSlots, setAvatarSlots] = useState(FOOT_SLOTS)
   const firstTask = lead.tasks[0]
-  const overdue = lead.tasks.some((t) => isOverdue(t.dueAt, now))
+  const overdue = !parked(lead) && lead.tasks.some((t) => isOverdue(t.dueAt, now))   // (REG-5740) a parked lead's follow-ups wait — no "· late", as the phone card (A-28)
   const extra = lead.tasks.length - 1
   /* (REG-275) A card carries fewer fields than a table row, so a hit that lands off the name is the hardest to
      explain here: emphasise it in the meta line (phone · budget · source) and the task line too. Guarded on a
@@ -100,12 +99,9 @@ function KanbanCard({
   /** Phones match digits-to-digits (lib/search.ts), so they need the digit-aware pass. */
   const hitPhone = (text: string): ReactNode => (q ? highlightPhone(text, q) : text)
 
-  // ---- Drag: a fixed ghost clone follows the pointer (pointer events + capture), the real card stays in
-  // flow as a dimmed placeholder. No motion `drag` — its layout projection fought the scrolling board.
-  const drag = useRef<{ ghost: HTMLElement; startX: number; startY: number; left: number; top: number; pointerId: number; active: boolean; held: boolean } | null>(null)
-  const pointer = useRef({ x: 0, y: 0 })
-  const raf = useRef<number | null>(null)
-  const dragged = useRef(false)   // swallow the click that trails a drag
+  // ---- Drag: the house lift (components/om/use-lift-drag.ts — the clone that follows the pointer, the slot that dims, the edges, Escape, the
+  // settle); this card keeps its rules: the columns a lead may reach (linear movement), the refused drop's reason, the hand-over to the stage
+  // flow (the clone holds the drop point, dimmed, until the flow lands or is dismissed).
   const isPending = pendingDrop?.leadId === lead.id
   const wasPending = useRef(false)
 
@@ -125,118 +121,46 @@ function KanbanCard({
       col.dataset.drop = blocked ? 'blocked' : !clear && s === stage && s !== lead.stage ? 'true' : 'false'
     })
   }
-  const placeGhost = (dx: number, dy: number, scale = 1.03) => {
-    const d = drag.current
-    if (d) d.ghost.style.transform = `translate(${dx}px, ${dy}px) scale(${scale})`
-  }
-  const removeGhost = () => {
-    drag.current?.ghost.remove()
-    drag.current = null
-    setLifted(false)
-  }
-  const stopAutoScroll = () => { if (raf.current !== null) { cancelAnimationFrame(raf.current); raf.current = null } }
   // Auto-scroll the board (horizontal) and the hovered column (vertical) while the pointer sits near an edge.
-  const autoScroll = () => {
+  const autoScroll = (px: number, py: number) => {
     const root = boardRef.current
-    if (!root || !drag.current) return
-    const { x: px, y: py } = pointer.current
+    if (!root) return
     const b = root.getBoundingClientRect()
-    const ease = (dist: number) => Math.round(MAX_SCROLL_STEP * Math.min(1, Math.max(0, (EDGE_ZONE - dist) / EDGE_ZONE)))
-    if (px > b.right - EDGE_ZONE) root.scrollLeft += ease(b.right - px)
-    else if (px < b.left + EDGE_ZONE) root.scrollLeft -= ease(px - b.left)
+    if (px > b.right - EDGE_ZONE) root.scrollLeft += edgeStep(b.right - px)
+    else if (px < b.left + EDGE_ZONE) root.scrollLeft -= edgeStep(px - b.left)
     const stage = findDropStage(px, py)
     highlight(stage)
     const body = stage ? root.querySelector<HTMLElement>(`[data-stage="${stage}"] [data-col-body]`) : null
     if (body) {
       const r = body.getBoundingClientRect()
-      if (py > r.bottom - EDGE_ZONE) body.scrollTop += ease(r.bottom - py)
-      else if (py < r.top + EDGE_ZONE) body.scrollTop -= ease(py - r.top)
+      if (py > r.bottom - EDGE_ZONE) body.scrollTop += edgeStep(r.bottom - py)
+      else if (py < r.top + EDGE_ZONE) body.scrollTop -= edgeStep(py - r.top)
     }
-    raf.current = requestAnimationFrame(autoScroll)
   }
-  /** Spring the ghost back onto the real card's slot — measured live, so it is right even after auto-scroll — then remove it. */
-  const springBack = () => {
-    const d = drag.current, el = cardEl.current
-    if (!d) return
-    d.active = false
-    const from = { x: pointer.current.x - d.startX, y: pointer.current.y - d.startY }
-    const to = el ? { x: el.getBoundingClientRect().left - d.left, y: el.getBoundingClientRect().top - d.top } : { x: 0, y: 0 }
-    const m = d.ghost.style.transform.match(/translate\(([-\d.]+)px, ([-\d.]+)px\)/)
-    if (m) { from.x = parseFloat(m[1] ?? '0'); from.y = parseFloat(m[2] ?? '0') }
-    void animate(0, 1, { ...spring.settle, onUpdate: (t) => placeGhost(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t, 1.03 - 0.03 * t) }).then(removeGhost)
-  }
-  const endDrag = (cancelled: boolean) => {
-    const d = drag.current
-    if (!d || !d.active) return
-    stopAutoScroll()
-    delete document.documentElement.dataset.dragging
-    highlight(null, true)
-    d.active = false
-    const target = cancelled ? null : findDropStage(pointer.current.x, pointer.current.y)
-    if (target && target !== lead.stage && canDrop && !canDrop(lead, target)) {
-      onDropBlocked?.(lead, target)
-      springBack()
-    } else if (target && target !== lead.stage) {
-      // Valid drop: the ghost holds the drop point, dimmed, while the stage flow captures the outcome.
-      d.held = true
-      d.ghost.dataset.pending = 'true'
-      onDragToStage(lead, target)
-    } else springBack()
-  }
-  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.button !== 0 || drag.current) return
-    const control = (e.target as HTMLElement).closest('button, input, [role="menu"]')
-    if (control && !control.hasAttribute('data-drag-ok')) return   // kebab / Assign / menus don't lift the card; the task box does (a still click opens tasks)
-    const el = cardEl.current
-    if (!el) return
-    const r = el.getBoundingClientRect()
-    const ghost = el.cloneNode(true) as HTMLElement
-    ghost.removeAttribute('id'); ghost.removeAttribute('data-lifted')
-    ghost.classList.add(styles.ghost ?? '')
-    Object.assign(ghost.style, { position: 'fixed', left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, margin: '0', zIndex: '60', pointerEvents: 'none', display: 'none' })
-    document.body.appendChild(ghost)
-    drag.current = { ghost, startX: e.clientX, startY: e.clientY, left: r.left, top: r.top, pointerId: e.pointerId, active: false, held: false }
-    pointer.current = { x: e.clientX, y: e.clientY }
-    // No pointer capture yet: capturing here would re-target a plain click (name / card) to the card element.
-  }
-  const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    const d = drag.current
-    if (!d || d.pointerId !== e.pointerId) return
-    pointer.current = { x: e.clientX, y: e.clientY }
-    if (!d.active) {
-      if (Math.hypot(e.clientX - d.startX, e.clientY - d.startY) < 4) return   // click, not a drag
-      d.active = true
-      cardEl.current?.setPointerCapture(e.pointerId)   // only a real drag captures the pointer
-      d.ghost.style.display = ''
-      setLifted(true)
-      document.documentElement.dataset.dragging = 'true'
-      highlight(null)   // dims the columns this lead can't reach yet (linear movement)
-      stopAutoScroll(); raf.current = requestAnimationFrame(autoScroll)
-    }
-    placeGhost(e.clientX - d.startX, e.clientY - d.startY)
-    highlight(findDropStage(e.clientX, e.clientY))
-  }
-  const onPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    const d = drag.current
-    if (!d || d.pointerId !== e.pointerId) return
-    if (!d.active) { removeGhost(); return }   // plain click
-    dragged.current = true
-    setTimeout(() => { dragged.current = false }, 0)   // the trailing click (if any) fires in this same task
-    endDrag(false)
-  }
-  // Pointer capture is released after every pointerup, so this also fires after a normal drop — a held ghost must survive it.
-  const onPointerCancel = () => { const d = drag.current; if (!d) return; if (d.active) endDrag(true); else if (!d.held) removeGhost() }
-  // Esc mid-drag cancels; the move-stage flow being dismissed springs the held ghost back; unmount cleans up.
+  const drag = useLiftDrag<string>({
+    canStart: (e) => {
+      if (e.button !== 0) return false
+      const control = (e.target as HTMLElement).closest('button, input, [role="menu"]')
+      return !control || control.hasAttribute('data-drag-ok')   // kebab / Assign / menus don't lift the card; the task box does (a still click opens tasks)
+    },
+    source: () => cardEl.current,
+    dress: (ghost) => { ghost.removeAttribute('id'); ghost.removeAttribute('data-lifted'); ghost.classList.add(styles.ghost ?? '') },
+    onLift: () => highlight(null),   // dims the columns this lead can't reach yet (linear movement)
+    onMove: (x, y) => highlight(findDropStage(x, y)),
+    onFrame: autoScroll,
+    onEnd: () => highlight(null, true),
+    onDrop: (x, y) => {
+      const target = findDropStage(x, y)
+      if (target && target !== lead.stage && canDrop && !canDrop(lead, target)) { onDropBlocked?.(lead, target); return 'settle' }
+      if (target && target !== lead.stage) { onDragToStage(lead, target); return 'hold' }   // the clone holds the drop point while the stage flow captures the outcome
+      return 'settle'
+    },
+  })
+  // The move-stage flow being dismissed springs the held clone back.
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && drag.current?.active) { e.preventDefault(); e.stopPropagation(); endDrag(true) } }
-    window.addEventListener('keydown', onKey, true)
-    return () => { window.removeEventListener('keydown', onKey, true); stopAutoScroll(); drag.current?.ghost.remove(); drag.current = null; delete document.documentElement.dataset.dragging }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- handlers are stable per card
-  }, [])
-  useEffect(() => {
-    if (wasPending.current && !isPending && drag.current) springBack()
+    if (wasPending.current && !isPending) drag.putBack()
     wasPending.current = isPending
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- springBack is stable per card
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- putBack reads refs
   }, [isPending])
   useEffect(() => {
     const el = footEl.current
@@ -261,15 +185,10 @@ function KanbanCard({
       layoutId={lead.id}
       className={styles.card}
       data-kb-row data-kb-id={lead.id} data-kb-href={`/leads/${lead.id}`}
-      data-lifted={lifted || undefined}
+      data-lifted={drag.lifted !== null || undefined}
       data-unseen={unseen || undefined}
       transition={spring.settle}
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
-      onPointerCancel={onPointerCancel}
-      onLostPointerCapture={onPointerCancel}
-      onClickCapture={(e) => { if (dragged.current) { dragged.current = false; e.preventDefault(); e.stopPropagation() } }}
+      {...drag.press(lead.id)}
     >
       <div className={styles.cardData}>
       <div className={styles.cardHead}>
@@ -322,8 +241,10 @@ function KanbanCard({
         <button type="button" className={styles.cardTask} aria-label={`${wordsFor('todo').Many} for ${lead.name}`} data-drag-ok
                 onClick={(e) => onTaskClick(lead, e.currentTarget)}>
           <span className={styles.cardTaskText}>{hit(firstTask.title)}</span>
-          {overdue ? <Tag color="red" appearance="outlined">Overdue</Tag> : null}
-          {extra > 0 ? <Tag appearance="outlined">{`+${extra}`}</Tag> : null}
+          {/* (the calm Leads follow-ups 2026-11-21) the table's words: "· late" in red words right after the title, no "Overdue" tag (lane L's L4,
+              the to-do consistency round's K1); the grey "+n" at the box's end; the card's box stays */}
+          {overdue ? <span className={styles.cardTaskLate} data-testid="lead-task-late">· late</span> : null}
+          {extra > 0 ? <span className={styles.cardTaskMore}><Tag appearance="outlined">{`+${extra}`}</Tag></span> : null}
         </button>
       ) : (
         /* Same affordance as the table's TASKS cell (REG-44 → REG-90): a task-less lead can still receive tasks from the board — (the restore

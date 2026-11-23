@@ -5,6 +5,7 @@
  */
 type Viewer = { id: string | null; role: string | null | undefined }
 import { blocks } from '@/lib/settings/role-resolve'   // (the pending calls build 2026-11-03, card p1-b1) the one resolver
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos
 export const TEMPLATE_CHANGE_RULE = 'Only its author, an Owner or an Admin renames or deletes it'
 export const TEMPLATE_RUNNER_RULE = 'Only an Owner or an Admin renames or deletes a quote template'
 /** (verify round 3) A template no one wrote — the payment presets (created_by null) — is the Owners' and Admins' alone: never "only its author". */
@@ -18,6 +19,10 @@ export const TEMPLATE_PUBLISH_RULE = 'Only an Owner, an Admin or the backup appr
 export const TEMPLATE_REVIEW_RULE = 'Only an Owner, an Admin or the backup approver answers a submission'
 export const TEMPLATE_DELETED_LINE = 'The template is deleted — restore it first'
 export const TEMPLATE_GONE_LINE = 'That template is gone'
+/** (the bug-hunt 2026-11-21, R1-19) How many to-dos a to-do template holds — the editor stops its add there and the save refuses past it
+    (it kept the first 60 and dropped the rest after "Saved"). (invented copy) */
+export const TEMPLATE_STEP_MAX = 60
+export const templateStepsLine = () => `A template holds up to ${TEMPLATE_STEP_MAX} ${wordsFor('todo').many}`
 export const TEMPLATE_IN_USE_RULE = 'Quotes still print through it — restore it instead'
 export const TEMPLATE_UNPUBLISHED_RULE = 'Only a published template can be the default'
 export const SPLIT_DEFAULT_DELETE_RULE = 'The studio default split can’t be deleted'

@@ -4,7 +4,7 @@
 // `QuestionnaireSummary` (lib/leads/detail.ts), not `LeadQuestionnaire` — the @deprecated row type of the dead
 // `lead_questionnaires` table it used to borrow. Type-only import, as every other client reader of that module.
 import type { QuestionnaireSummary } from '@/lib/leads/detail'
-import { displayDate } from '@/lib/format'
+import { displayDate, displayDateNear } from '@/lib/format'
 import { clientFirst } from '@/lib/leads/question-model'
 import { HelpLink } from '@/components/company/help-link'
 import { Card, CardEmpty } from './card'
@@ -19,7 +19,9 @@ import styles from './questionnaire-card.module.css'
  * answered" — and the calm build's one line in their place went. `client` = the lead's name (its first word is used); `setUpHref` = Company › Questionnaire for whoever may set
  * the questions up — the empty card then links there.
  */
-export function QuestionnaireCard({ q, onAsk, onOpenTab, client = '', setUpHref = null }: {
+export function QuestionnaireCard({ q, onAsk, onOpenTab, client = '', setUpHref = null, now }: {
+  /** (the calm lead Overview 2026-11-21) the page's clock — "was asked on 16 Nov", the year only when it isn't this one */
+  now?: number
   q: QuestionnaireSummary | null
   onAsk: () => void
   onOpenTab: () => void
@@ -56,18 +58,15 @@ export function QuestionnaireCard({ q, onAsk, onOpenTab, client = '', setUpHref 
               <span>{`Studio answered: ${q.studioAnswered}`}</span>
             </div>
             {/* (REG-609, parity Q-22) The ask is a record now — the portal link's stamp. */}
-            {q.askedAt ? <span className={styles.asked} data-testid="asked-on">{`${first || 'The client'} was asked on ${displayDate(q.askedAt)}`}</span> : null}
+            {q.askedAt ? <span className={styles.asked} data-testid="asked-on">{`${first || 'The client'} was asked on ${now !== undefined ? displayDateNear(q.askedAt, now) : displayDate(q.askedAt)}`}</span> : null}
           </div>
         </div>
       ) : (
+        /* (the calm lead Overview 2026-11-21) one line — "No questions yet" and, for an Owner or an Admin, Set up questions beside it (the art and
+           "Your studio sets them up in Company › Questionnaire." went; the Questionnaire tab's empty card keeps them) */
         <CardEmpty
-          illustration="/figma-assets/empty-questionnaire.svg"
-          width={140}
-          height={120}
           title="No questions yet"
-          body="Your studio sets them up in Company › Questionnaire."
           actions={setUpHref ? <HelpLink href={setUpHref} standalone testId="questionnaire-card-set-up">Set up questions</HelpLink> : undefined}
-          gap={20}
         />
       )}
     </Card>

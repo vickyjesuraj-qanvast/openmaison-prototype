@@ -1,7 +1,6 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import { Button } from '@/components/ds'
 import { IconButton } from '@/components/om/icon-button'
 import { ScopePill } from '@/components/om/scope-pill'
 import { Tooltip } from '@/components/om/tooltip'
@@ -10,12 +9,15 @@ import { PortalMenu } from '@/components/om/portal-menu'
 import { SegmentedIconToggle } from '@/components/om/segmented'   // (gaps build I) the Leads listing's view toggle
 import { DropdownDivider, DropdownItem, DropdownLabel, MENU_WIDTH } from '@/components/leads/dropdown'
 import { SCOPES, type ProjectScope, type ScopeGroup } from './scopes'
+
+/** (round 6 2026-11-22, U-37) The listing's three views — the address's `?view=`. */
+export type ProjectsView = 'list' | 'timeline' | 'workload'
 import styles from './projects-toolbar.module.css'
 
 /**
  * (REG-924) The Projects listing's toolbar — the Leads listing's row (components/leads/toolbar.module.css): the scope pill at the left
  * (REG-295/297: one dominant single choice → a pill naming the value and its count, the applied dot off its default; Completed projects
- * hidden until asked, Q-25) and "View all" back to the default; search, Filters with its count and Column settings at the right. The tiles
+ * hidden until asked, Q-25; REG-5658: no "View all" after it — the menu's first row is the way back); search, Filters with its count and Column settings at the right. The tiles
  * above press the same scopes. `bare` (REG-735): the first run's card carries the way in, so nothing that can't act shows.
  * (parity P-20 · Q-07) The menu is the Leads listing's: Open projects · All projects · Mine, then the "To do" group, then the stages under the
  * lead's Active / Inactive labels; the phone sheet names the dimension ("Project status"); the pill counts the rows the list shows (`shown`,
@@ -35,8 +37,9 @@ export function ProjectsToolbar({ scope, counts, shown, onScope, query, onQuery,
   bare?: boolean
   /** (fix-A, A-29) Needs my review is an Owner's or an Admin's — or whoever has something in it (Q-48: a payment the designer confirms). */
   reviews?: boolean
-  /** (gaps build I, I-Q1) List · Workload — the Leads listing's view toggle, for Owners, Admins and Managers */
-  view?: { value: 'list' | 'workload'; onChange: (v: 'list' | 'workload') => void }
+  /** (gaps build I, I-Q1) List · Workload — the Leads listing's view toggle, for Owners, Admins and Managers — (round 6 2026-11-22, U-37) List ·
+      Timeline · Workload: the Timeline is everyone's who sees the listing, Workload whoever sees it (`workload`) */
+  view?: { value: ProjectsView; onChange: (v: ProjectsView) => void; workload: boolean }
 }) {
   const [open, setOpen] = useState(false)
   const pill = useRef<HTMLButtonElement>(null)
@@ -73,7 +76,7 @@ export function ProjectsToolbar({ scope, counts, shown, onScope, query, onQuery,
               ) : null}
             </PortalMenu>
           </span>
-          {scope !== 'open' ? <span className={styles.viewAll}><Button appearance="text" onPress={() => onScope('open')} data-testid="view-open-projects">View all</Button></span> : null}
+          {/* (REG-5658, Vicky 2026-11-21) no "View all" after the pill: its menu's first row, Open projects, does the same */}
         </>)}
       </div>
       {bare ? null : (
@@ -94,8 +97,10 @@ export function ProjectsToolbar({ scope, counts, shown, onScope, query, onQuery,
           ) : null}
           {view ? (
             <span className={styles.viewWrap} data-kb="view" data-testid="projects-view">   {/* (REG-713) V presses the view you are not on */}
-              <SegmentedIconToggle label="View" value={view.value} onChange={(v) => view.onChange(v === 'workload' ? 'workload' : 'list')}
-                                   options={[{ value: 'list', icon: 'view_list', label: 'Table view' }, { value: 'workload', icon: 'group', label: 'Workload view' }]} />   {/* (parity P-24) the lead's word for the table */}
+              <SegmentedIconToggle label="View" value={view.value} onChange={(v) => view.onChange(v === 'workload' ? 'workload' : v === 'timeline' ? 'timeline' : 'list')}
+                                   options={[{ value: 'list', icon: 'view_list', label: 'Table view' },   /* (parity P-24) the lead's word for the table */
+                                     { value: 'timeline', icon: 'calendar_month', label: 'Timeline view' },   /* (round 6 2026-11-22, U-37) between the list and Workload, as drawn */
+                                     ...(view.workload ? [{ value: 'workload', icon: 'group', label: 'Workload view' }] : [])]} />
             </span>
           ) : null}
         </div>

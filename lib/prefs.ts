@@ -57,7 +57,7 @@ export function setFlagPref(key: string, next: boolean) {
 }
 
 /** Clears every remembered flag — used by Maison AI › "Reset prototype to base", which clears all `om.*` keys. */
-export function clearFlagPrefs() { cache.clear(); written.clear(); counts.clear() }
+export function clearFlagPrefs() { cache.clear(); written.clear(); counts.clear(); persisted.clear() }
 
 /* (pending modules S45A) A remembered COUNT — the flag's twin for a ghost that draws as many rows as its page drew last (REG-817's rule: the
    loader and the reveal draw the page's own shape). The server snapshot is the caller's fallback, as for a flag. */
@@ -76,9 +76,15 @@ export function useCountPref(key: string, fallback: number): number {
   }
   return useSyncExternalStore(subscribe, read, () => fallback)
 }
+/* (the calm lists 2026-11-21 — a bug fix) a count READ before it is written (a ghost's fallback, cached by `useCountPref`) was never stored: the write
+   saw the same value in the cache and stopped, so the page's own count never reached the next loader. A key is stored once per session at least;
+   the listeners hear only a change. */
+const persisted = new Set<string>()
 export function setCountPref(key: string, next: number) {
-  if (counts.get(key) === next) return
+  const same = counts.get(key) === next
+  if (same && persisted.has(key)) return
   counts.set(key, next)
+  persisted.add(key)
   try { localStorage.setItem(key, String(next)) } catch {}
-  listeners.forEach((l) => l())
+  if (!same) listeners.forEach((l) => l())
 }

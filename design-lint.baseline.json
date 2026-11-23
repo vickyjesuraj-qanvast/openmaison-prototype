@@ -79,7 +79,7 @@
       "components/xray/xray-workspace.module.css": 1
     },
     "raw-radius": {
-      "components/company/templates/library-gallery.module.css": 3,
+      "components/company/templates/library-gallery.module.css": 2,
       "components/company/templates/recreate-dialog.module.css": 1,
       "components/company/templates/templates-table.module.css": 2,
       "components/credits/credit-dialogs.module.css": 2,

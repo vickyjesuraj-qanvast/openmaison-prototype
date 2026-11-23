@@ -77,6 +77,10 @@ const dm = (ms) => { const d = new Date(ms); return `${d.getDate()} ${MONTHS[d.g
   const sideways = (p) => p.evaluate(() => document.documentElement.scrollWidth - screen.width)
   const text = async (l) => ((await l.count()) ? (await l.first().innerText()).replace(/\s+/g, ' ') : '')
   const row = (p, name) => p.getByTestId('member-row').filter({ has: p.locator('span[class*="__name"]').filter({ hasText: new RegExp(`^${name}`) }) })
+  /* (Members calm 2026-11-22, a deliberate change) Company › Members is the house list and edit panel: the invitation's line and its Send again · Copy link · Cancel invitation, and
+     Deactivate, are in the member's panel (a press on their row opens it); the Deactivated are the scope pill's own list */
+  const panelOf = async (p, name) => { const d = p.getByRole('dialog', { name: `${name} — member` }); if (await d.count()) return d; await row(p, name).locator('[role="cell"][data-col="role"]').click(); await d.waitFor({ timeout: 6000 }); await p.waitForTimeout(400); return d }
+  const scopeTo = async (p, k) => { await p.locator('[data-testid="members-scope"] button').click(); await p.waitForTimeout(300); await p.getByTestId(`members-scope-${k}`).click(); await p.waitForTimeout(600) }
   /* (the restore 2026-10-31, a deliberate change) R-252 · R-253 · R-290: Copy link, Cancel invitation and Deactivate are on the member's row again (no ⋮), and Who may do what is on
      Roles & access again (no drawer) */
   const inviteOf = (name) => json(`select i.* from studio_invitations i join members m on m.id = i.member_id where m.name = '${name}' order by i.created_at desc limit 1`)[0]
@@ -151,10 +155,12 @@ const dm = (ms) => { const d = new Date(ms); return `${d.getDate()} ${MONTHS[d.g
       ok(em && em.to_address === 'nadia@demostudio.sg' && em.subject === 'Dane invited you to join Demo Studio' && em.body.includes(`/join/${inv.token}`) && /The link stays open until/.test(em.body), 'the email: its subject and the link, with how long it stays open')
       const r = row(d, 'Nadia Lim')
       ok(/invited/i.test(await text(r.locator('span[class*="__name"]'))), 'her row wears Invited beside her name')
-      const line = await text(r.getByTestId('member-invite'))
+      const pn = await panelOf(d, 'Nadia Lim')   // (Members calm 2026-11-22, a deliberate change)
+      const line = await text(pn.getByTestId('member-invite'))
       ok(line.includes(`Invited by Dane on ${dm(inv.created_at)} · sent by WhatsApp and email · the link is open until ${dm(inv.expires_at)}`), `the row says who invited her and when, how it went, until when (${line})`)
-      ok(await r.getByTestId('member-invite-send').innerText() === 'Send again' && await r.getByTestId('member-invite-copy').count() === 1 && await r.getByTestId('member-invite-cancel').count() === 1, 'Send again · Copy link · Cancel invitation')
-      ok(await r.getByRole('button', { name: 'Deactivate' }).count() === 0, 'no Deactivate while she is invited — Cancel the invitation is her remove')
+      ok(await pn.getByTestId('member-invite-send').innerText() === 'Send again' && await pn.getByTestId('member-invite-copy').count() === 1 && await pn.getByTestId('member-invite-cancel').count() === 1, 'Send again · Copy link · Cancel invitation')
+      ok(await pn.getByRole('button', { name: 'Deactivate' }).count() === 0, 'no Deactivate while she is invited — Cancel the invitation is her remove')
+      await pn.getByRole('button', { name: 'Close' }).first().click(); await settle(d, 400)
       const takers1 = Number(sql(`select count(*) from members where is_active = 1 and role not in ('Accounting', 'Marketing')`))   // (S44O — call C6, a deliberate change of this rule) Marketing takes no seat either
       if (seatLimit != null && takers1 > seatLimit) {
         const note = await text(d.getByTestId('members-seats'))
@@ -174,7 +180,7 @@ const dm = (ms) => { const d = new Date(ms); return `${d.getDate()} ${MONTHS[d.g
       const inv0 = inviteOf('Nadia Lim')
       sql(`update studio_invitations set expires_at = expires_at - ${5 * DAY}, created_at = created_at - ${5 * DAY}, sent_at = sent_at - ${5 * DAY} where id = '${inv0.id}'`)   // five days ago
       await go(d, '/company/members')
-      await row(d, 'Nadia Lim').getByTestId('member-invite-send').click()
+      await (await panelOf(d, 'Nadia Lim')).getByTestId('member-invite-send').click()   // (Members calm 2026-11-22, a deliberate change)
       const sn = await waitSnack(d, /Invitation sent again/)
       ok(/Invitation sent again to Nadia Lim — by WhatsApp and email/.test(sn), `“Invitation sent again to Nadia Lim — by WhatsApp and email” (${sn})`)
       await settle(d, 1000)
@@ -182,8 +188,8 @@ const dm = (ms) => { const d = new Date(ms); return `${d.getDate()} ${MONTHS[d.g
       ok(inv.token === inv0.token && inv.send_count === 2 && inv.expires_at > inv0.expires_at && Math.abs(inv.expires_at - (inv.sent_at + 30 * DAY)) < 5000, 'the same link, sent a second time, open for 30 days from now')
       const out = outbox(inv.id).filter((m) => m.key.startsWith(`i:${inv.id}:2:`))
       ok(out.length === 2 && out.find((m) => m.channel === 'email')?.subject === 'Reminder: Dane invited you to join Demo Studio' && /^A reminder: Hi Nadia/.test(out.find((m) => m.channel === 'whatsapp')?.body ?? ''), 'a second pair of messages — 1.0’s “Reminder”')
-      ok(/sent again on/.test(await text(row(d, 'Nadia Lim').getByTestId('member-invite'))), 'the row says it was sent again, and when')
-      await row(d, 'Nadia Lim').getByTestId('member-invite-copy').click()
+      ok(/sent again on/.test(await text((await panelOf(d, 'Nadia Lim')).getByTestId('member-invite'))), 'the row says it was sent again, and when')   // (Members calm 2026-11-22, a deliberate change)
+      await (await panelOf(d, 'Nadia Lim')).getByTestId('member-invite-copy').click()
       const sc = await waitSnack(d, /copied/)
       const clip = await d.evaluate(() => navigator.clipboard.readText()).catch(() => '')
       ok(/Invitation link copied/.test(sc) && clip === `${BASE}/join/${inv.token}`, `Copy link copies her page’s address (${clip})`)
@@ -205,14 +211,15 @@ const dm = (ms) => { const d = new Date(ms); return `${d.getDate()} ${MONTHS[d.g
       console.log('4 · Cancel the invitation · Undo')
       as('dane'); await go(d, '/company/members')
       const inv0 = inviteOf('Nadia Lim')
-      await row(d, 'Nadia Lim').getByTestId('member-invite-cancel').click()
+      await (await panelOf(d, 'Nadia Lim')).getByTestId('member-invite-cancel').click()   // (Members calm 2026-11-22, a deliberate change)
       const sn = await waitSnack(d, /cancelled/)
       ok(/Invitation to Nadia Lim cancelled/.test(sn) && await d.locator('[role="status"]').getByRole('button', { name: 'Undo' }).count() >= 1, `“Invitation to Nadia Lim cancelled” with Undo (${sn})`)
       await settle(d, 900)
       const inv = inviteOf('Nadia Lim')
       ok(inv.status === 'cancelled' && inv.cancelled_by === 'dane' && !!inv.cancelled_at && sql(`select is_active from members where id = '${nadia}'`) === '0', 'the invitation is cancelled, by Dane, and she leaves the team (deactivated — her seat free)')
+      await scopeTo(d, 'deactivated')   // (Members calm 2026-11-22, a deliberate change) the scope pill's Deactivated list — the snackbar's Undo stays on the page
       const gone = d.getByTestId('members-inactive').locator(`[data-member-id="${nadia}"]`)
-      ok(new RegExp(`Designer · invitation cancelled ${new Date(inv.cancelled_at).getDate()} `).test(await text(gone)) && await gone.getByTestId('member-invite-again').count() === 1, 'Deactivated says “invitation cancelled …” and offers Invite again (not Reactivate)')
+      ok(new RegExp(`Invitation cancelled ${new Date(inv.cancelled_at).getDate()} `).test(await text(gone)) && /Designer/.test(await text(gone)) && await gone.getByTestId('member-invite-again').count() === 1, 'Deactivated says “invitation cancelled …” and offers Invite again (not Reactivate)')   // (Members calm 2026-11-22, a deliberate change) the role in its own column
       ok(await d.getByTestId('members-seats').count() === 0, 'the seats note goes with her seat')
       const X = await desk(); const x = await page(X, 'join-cancelled')
       await go(x, `/join/${inv0.token}`)
@@ -271,8 +278,8 @@ const dm = (ms) => { const d = new Date(ms); return `${d.getDate()} ${MONTHS[d.g
       const fresh = await d.waitForSelector(`[data-member-id="${nadia}"][data-fresh]`, { timeout: 4000 }).then(() => true, () => false)
       await settle(d, 1200)
       ok(fresh && !/open=/.test(d.url()), 'the bell’s link lands on her row (it pulses once) and the address drops it')
-      const r = row(d, 'Nadia Lim')
-      ok(await r.getByTestId('member-invite').count() === 0 && !/invited/i.test(await text(r.locator('span[class*="__name"]'))) && await r.getByRole('button', { name: 'Deactivate' }).count() === 1, 'joined: no Invited, no invitation line — Deactivate is back')
+      const r = row(d, 'Nadia Lim'), pj = await panelOf(d, 'Nadia Lim')   // (Members calm 2026-11-22, a deliberate change) `?open=` opens her panel too
+      ok(await pj.getByTestId('member-invite').count() === 0 && !/invited/i.test(await text(r.locator('span[class*="__name"]'))) && await pj.getByRole('button', { name: 'Deactivate' }).count() === 1, 'joined: no Invited, no invitation line — Deactivate is back')
     }
 
     // ── 6 · Expired, unsent, never sent, invited again; the first visit through View as ─────────────────────────────────────────────────
@@ -287,22 +294,23 @@ const dm = (ms) => { const d = new Date(ms); return `${d.getDate()} ${MONTHS[d.g
       sql(`update studio_invitations set expires_at = ${Date.now() - DAY} where id = '${inv.id}'`)
       await go(d, '/company/members')
       let r = row(d, 'Omar Teo')
-      ok(/invitation expired/i.test(await text(r.locator('span[class*="__name"]'))) && new RegExp(`the link expired on ${dm(Date.now() - DAY)} — send it again to open it for 30 more days`).test(await text(r.getByTestId('member-invite'))) && await r.getByTestId('member-invite-copy').count() === 0, 'an expired link: “Invitation expired”, when, and the way — Send again (no Copy link)')
+      let pr = await panelOf(d, 'Omar Teo')   // (Members calm 2026-11-22, a deliberate change)
+      ok(/invitation expired/i.test(await text(r.locator('span[class*="__name"]'))) && new RegExp(`the link expired on ${dm(Date.now() - DAY)} — send it again to open it for 30 more days`).test(await text(pr.getByTestId('member-invite'))) && await pr.getByTestId('member-invite-copy').count() === 0, 'an expired link: “Invitation expired”, when, and the way — Send again (no Copy link)')
       const E = await desk(); const e = await page(E, 'join-expired')
       await go(e, `/join/${inv.token}`)
       ok(/This invitation has expired/.test(await text(e.getByTestId('join-page'))) && await text(e.getByTestId('join-line')) === 'Invitations stay open for 30 days. Ask Dane to send you a new one.', 'its page: “This invitation has expired” — ask Dane for a new one')
       const og = await e.evaluate(() => document.querySelector('meta[property="og:description"]')?.getAttribute('content'))
       ok(/no longer active/.test(og ?? ''), 'and its chat card is the closed one')
       await shot(e, '07-join-expired-1440')
-      await r.getByTestId('member-invite-send').click(); await waitSnack(d, /sent again/); await settle(d, 1000)
+      await pr.getByTestId('member-invite-send').click(); await waitSnack(d, /sent again/); await settle(d, 1000)
       inv = inviteOf('Omar Teo')
       ok(inv.expires_at > Date.now() + 29 * DAY && /invited/i.test(await text(row(d, 'Omar Teo').locator('span[class*="__name"]'))), 'Send again re-opens it for 30 days — Invited again')
       await go(e, `/join/${inv.token}`)
       ok(await e.getByTestId('join-go').count() === 1, 'and its page opens')
       /* cancelled, then invited again from Deactivated — a new link; the old one stays dead */
-      await row(d, 'Omar Teo').getByTestId('member-invite-cancel').click(); await waitSnack(d, /cancelled/); await settle(d, 1200)
-      await go(d, '/company/members')
-      await d.getByTestId('members-inactive').locator(`[data-member-id="${omar}"]`).getByTestId('member-invite-again').click()
+      await (await panelOf(d, 'Omar Teo')).getByTestId('member-invite-cancel').click(); await waitSnack(d, /cancelled/); await settle(d, 1200)   // (Members calm 2026-11-22, a deliberate change)
+      await go(d, '/company/members?scope=deactivated')
+      { const g = d.getByTestId('members-inactive').locator(`[data-member-id="${omar}"]`); await g.hover(); await g.getByTestId('member-invite-again').click() }   // the row's verb, on the pointer
       const ag = await waitSnack(d, /invited again/)
       await settle(d, 1200)
       const inv2 = inviteOf('Omar Teo')
@@ -326,7 +334,7 @@ const dm = (ms) => { const d = new Date(ms); return `${d.getDate()} ${MONTHS[d.g
       await dlg.getByRole('button', { name: 'Add member' }).click(); await waitSnack(d, /Lee Ann added/); await settle(d, 1200)
       inv = inviteOf('Lee Ann')
       ok(inv && inv.status === 'pending' && inv.channels === '' && inv.send_count === 0 && outbox(inv.id).length === 0, 'no mobile, no email: the invitation is kept, and nothing is sent')
-      r = row(d, 'Lee Ann')
+      r = await panelOf(d, 'Lee Ann')   // (Members calm 2026-11-22, a deliberate change)
       ok(/not sent — add a mobile number or an email, then send it/.test(await text(r.getByTestId('member-invite'))) && await r.getByTestId('member-invite-send').innerText() === 'Send invitation' && await r.getByTestId('member-invite-copy').count() === 1, 'the row says it isn’t sent and why — Send invitation, and Copy link to share it by hand')
       await r.getByTestId('member-invite-send').click()
       const no = await waitSnack(d, /Couldn’t send/)
@@ -334,7 +342,7 @@ const dm = (ms) => { const d = new Date(ms); return `${d.getDate()} ${MONTHS[d.g
       /* never sent one: a member added before invitations existed */
       sqlFile(`INSERT INTO members (id, name, role, color, is_you, accepting_leads, is_active, portal_shown, welcome_due) VALUES ('probe-ravi', 'Ravi Kumar', 'Designer', '#2B8A8A', 0, 1, 1, 0, 1);\nUPDATE members SET phone = '91230079' WHERE id = 'probe-ravi';\n`)
       await go(d, '/company/members')
-      r = row(d, 'Ravi Kumar')
+      r = await panelOf(d, 'Ravi Kumar')   // (Members calm 2026-11-22, a deliberate change)
       ok(/Hasn’t come in yet — no invitation was sent/.test(await text(r.getByTestId('member-invite'))) && await r.getByTestId('member-invite-send').innerText() === 'Send invitation' && await r.getByRole('button', { name: 'Deactivate' }).count() === 1, 'a member never invited: “Hasn’t come in yet — no invitation was sent” · Send invitation (Deactivate stays)')
       await r.getByTestId('member-invite-send').click()
       const rv = await waitSnack(d, /Invitation sent/)
@@ -352,11 +360,14 @@ const dm = (ms) => { const d = new Date(ms); return `${d.getDate()} ${MONTHS[d.g
       dlg = await addMember(d, { name: 'Mei Ling', phone: '91230081' })
       await dlg.getByRole('button', { name: 'Add member' }).click(); await waitSnack(d, /Mei Ling added/); await settle(d, 1200)
       as('huimin'); await go(d, '/company/members')
-      ok(await row(d, 'Kelvin Ong').getByTestId('member-invite').count() === 1 && await row(d, 'Kelvin Ong').getByTestId('member-invite-send').count() === 0 && await row(d, 'Kelvin Ong').getByTestId('member-invite-cancel').count() === 0, 'an Admin reads an Owner’s invitation but never sends or cancels it (the Owner rules)')
-      ok(await row(d, 'Mei Ling').getByTestId('member-invite-send').count() === 1 && await row(d, 'Mei Ling').getByTestId('member-invite-cancel').count() === 1, '…and manages a Designer’s')
+      { const k = await panelOf(d, 'Kelvin Ong')   // (Members calm 2026-11-22, a deliberate change)
+        ok(await k.getByTestId('member-invite').count() === 1 && await k.getByTestId('member-invite-send').count() === 0 && await k.getByTestId('member-invite-cancel').count() === 0, 'an Admin reads an Owner’s invitation but never sends or cancels it (the Owner rules)') }
+      { const ml = await panelOf(d, 'Mei Ling')
+        ok(await ml.getByTestId('member-invite-send').count() === 1 && await ml.getByTestId('member-invite-cancel').count() === 1, '…and manages a Designer’s') }
       if (seatLimit != null && Number(sql(`select count(*) from members where is_active = 1 and role not in ('Accounting', 'Marketing')`)) > seatLimit) ok(/Dane changes the plan’s seats\./.test(await text(d.getByTestId('members-seats'))) && await d.getByTestId('members-seats-plans').count() === 0, 'an Admin is told the seats, and who changes them — no See plans')   // (S44O — call C6, a deliberate change of this rule) Marketing takes no seat either
       as('germaine'); await go(d, '/company/members')
-      ok(await row(d, 'Mei Ling').getByTestId('member-invite').count() === 1 && await row(d, 'Mei Ling').locator('[data-testid^="member-invite-"]').count() === 0 && await d.getByTestId('members-seats').count() === 0, 'a Designer reads who is invited — no buttons, no seats note')
+      { const ml = await panelOf(d, 'Mei Ling')   // (Members calm 2026-11-22, a deliberate change)
+        ok(await ml.getByTestId('member-invite').count() === 1 && await ml.locator('[data-testid^="member-invite-"]').count() === 0 && await d.getByTestId('members-seats').count() === 0, 'a Designer reads who is invited — no buttons, no seats note') }
       await shot(d, '09-members-designer-1440')
       as('dane'); await go(d, '/settings?section=studio')
       ok(/Add and invite members, deactivate and reactivate them; set roles/.test(await text(d.locator('main'))), 'Who may do what: “Add and invite members, deactivate and reactivate them; set roles”')

@@ -420,7 +420,7 @@ export function XrayWorkspace({ data, leadId: initialLead, quoteId: initialQuote
                        message={`${del.payload ? `${del.payload.leadName ?? del.payload.yourLabel} · vs ${del.payload.otherStudio}` : 'It'} moves to Deleted comparisons, where you can restore it.`}
                        onCancel={() => setDel((d) => ({ ...d, open: false }))}
                        onConfirm={() => { const r = del.payload; setDel((d) => ({ ...d, open: false })); if (r) void remove(r.id, `${r.leadName ?? r.yourLabel} · vs ${r.otherStudio}`) }} />
-        <DeletedComparisonsSheet open={deletedOpen} onClose={closeTrash} load={loadDeleted} crumb={scoped ? `${scoped.name} / Quote X-Ray` : 'Tools / Quote X-Ray'}
+        <DeletedComparisonsSheet open={deletedOpen} onClose={closeTrash} load={loadDeleted} crumb={scoped ? `${scoped.name} / Quote X-Ray` : 'Apps / Quote X-Ray'}
                                  onRestore={(ids) => trash('restore the comparison', () => restoreComparisons(ids), (n) => (n === 1 ? 'Comparison restored' : `${n} comparisons restored`))}
                                  onDeleteForever={(ids) => trash('delete the comparison forever', () => deleteComparisonsForever(ids), (n) => (n === 1 ? 'Comparison deleted forever' : `${n} comparisons deleted forever`))}
                                  onEmptyTrash={() => trash('delete the comparisons forever', () => emptyComparisonTrash(sheetLead), (n) => (n === 1 ? 'Comparison deleted forever' : `${n} comparisons deleted forever`))} />

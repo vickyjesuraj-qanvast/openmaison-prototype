@@ -366,3 +366,76 @@ export const remarksLine = (s: Pick<SiteCrewSummary, 'remarks'>, max = 240): str
   const t = s.remarks.map((r) => `${r.who}: ${r.text}`).join(' · ')
   return t.length > max ? `${t.slice(0, max - 1).trimEnd()}…` : t
 }
+
+/* ── (round 6 2026-11-22 — Urban Home's U-35 · U-37, "every project on one timeline"; Vicky: "go with your recommendations") Clashes ────────────
+   Where a contractor is on more sites at once than it runs — the timeline's red outlines and its one line above. ONE rule with the board: a day's
+   count is the board's own (`busyOn` — sites, not trades; a stopped or handed-over site and a done row hold nobody), so whatever day the board
+   reads as Over capacity — this week, Workload › Contractors' default window, the Dashboard's tile, the menu's dot, Needs you — the timeline reads
+   as a clash, and the other way round (`clashesAgreeWithBoard`, tested in round6-2026-11-22/r6t-pure.mts). Past the board's week a row running late
+   (or with no end) is not assumed to run on: it holds its contractor up to the end of the board's look-ahead and lets go — the board never looks
+   further for it, and a coordinator reads it again next week. INVENTED COPY (REG-5920…): "runs one site at a time", the clash phrases. */
+
+/** The days a crew row holds its contractor on the timeline — its window; a row running late, or with no end, up to the end of the board's
+    look-ahead (today + 6); no start, from today. Null when it holds nobody (done, a stopped or handed-over site, a deleted milestone). Inside the
+    board's look-ahead it holds a day exactly when `busyOn` says it is busy that day. */
+export function heldDays(j: CrewJob, today: number): { from: number; to: number } | null {
+  if (j.state === 'done' || !j.site || !siteRuns(j.site) || orphan(j)) return null
+  const horizon = today + LOOK_AHEAD_DAYS - 1
+  const from = j.start ?? Math.min(today, j.end ?? today)
+  const to = j.late || j.end === null ? Math.max(horizon, from) : j.end
+  return to < from ? null : { from, to }
+}
+
+/** One clash: a run of days a contractor is on more sites than it runs, the same sites the whole run (a site joining or leaving starts another). */
+export type CrewClash = {
+  key: string
+  contractor: Contractor
+  /** the run's first and last day */
+  from: number
+  to: number
+  /** the rows that hold the contractor in it, by start */
+  jobs: CrewJob[]
+  /** its sites (project ids), in the rows' order */
+  sites: string[]
+  /** the run takes in today */
+  now: boolean
+}
+
+/** Every clash, contractor by contractor (by name), each one's runs in day order. Studio-wide: every site counts, seen or not. */
+export function crewClashesOf(contractors: Contractor[], jobs: CrewJob[], today: number): CrewClash[] {
+  const out: CrewClash[] = []
+  for (const c of [...contractors].filter((x) => x.isActive).sort((a, b) => a.name.localeCompare(b.name))) {
+    const cap = Math.max(1, c.capacity)
+    const held = jobs.filter((j) => j.vendorId === c.id).map((j) => ({ j, d: heldDays(j, today) })).filter((x): x is { j: CrewJob; d: { from: number; to: number } } => !!x.d)
+    if (new Set(held.map((x) => x.j.projectId)).size <= cap) continue
+    const lo = Math.min(...held.map((x) => x.d.from)), hi = Math.max(...held.map((x) => x.d.to))
+    let run: CrewClash | null = null
+    const close = () => { if (run) out.push(run); run = null }
+    for (let d = lo; d <= hi; d++) {
+      const on = held.filter((x) => x.d.from <= d && d <= x.d.to).map((x) => x.j).sort((a, b) => (a.start ?? -Infinity) - (b.start ?? -Infinity))
+      const sites = [...new Set(on.map((j) => j.projectId))]
+      if (sites.length <= cap) { close(); continue }
+      const key = `${c.id}:${[...sites].sort().join(',')}`
+      const r = run as CrewClash | null
+      if (r && r.key.split('@')[0] === key) { r.to = d; for (const j of on) if (!r.jobs.some((x) => x.id === j.id)) r.jobs.push(j) }
+      else { close(); run = { key: `${key}@${d}`, contractor: c, from: d, to: d, jobs: on, sites, now: false } }
+    }
+    close()
+  }
+  for (const r of out) r.now = r.from <= today && today <= r.to
+  return out
+}
+
+/** (the shared rule's proof) Whether the board's Over capacity and the clashes say the same over the board's own week: a contractor is Over
+    capacity exactly when a clash of theirs takes in a day of it. */
+export function clashesAgreeWithBoard(board: Pick<ContractorBoard, 'lines'>, clashes: CrewClash[], today: number): boolean {
+  const to = today + LOOK_AHEAD_DAYS - 1
+  return board.lines.every((l) => (l.state === 'over') === clashes.some((k) => k.contractor.id === l.contractor.id && k.from <= to && k.to >= today))
+}
+
+const NUMBER = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
+/** "runs one site at a time" · "runs three sites at a time" — a contractor's crew capacity in words. */
+export const runsWords = (capacity: number): string => {
+  const n = Math.max(1, capacity)
+  return `runs ${n <= 10 ? NUMBER[n] : n} ${n === 1 ? 'site' : 'sites'} at a time`
+}

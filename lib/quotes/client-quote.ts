@@ -1,14 +1,15 @@
 import 'server-only'   // libSQL never reaches the browser
-import { and, eq, isNull, or } from 'drizzle-orm'
+import { and, eq, inArray, isNull, or } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { quotes } from '@/lib/db/schema'
+import { leadFiles, quotes } from '@/lib/db/schema'
 import { fallbackDesign, type QuotePreviewData } from '@/lib/templates/queries'
 import { docEntity, docInGrade, docOffersTwo, docTotals, type DocData, type DocItem } from '@/lib/templates/data'
 import { optionalFigureIds, pricedLineIds, printSums } from '@/lib/templates/item-sections'   // (S44F — NB-03) · (Cut 9) the Optional figure
-import type { BrandKit, TemplateDesign } from '@/lib/templates/model'
+import { sectionPicturesOn, type BrandKit, type TemplateDesign } from '@/lib/templates/model'
 import type { ClientView } from '@/lib/templates/client-view'
 import { isConfirmKey } from './confirm'
 import { cleanRichHtml, sanitizeRichHtml } from '@/lib/rich-html'   // (S44Q, triage §12.1)
+import { clientFileAddress, studioFileId } from '@/lib/leads/file-share'   // (the bug-hunt 2026-11-21, R3-5)
 
 /*
  * (pending modules S04 — card held:quotes; S02's and S03's notes) What a client link sends the client's browser about a quote: the print's
@@ -41,7 +42,9 @@ export type ClientQuote = {
  * totals, the section sums and the folded sums the page prints come worked out (`sums` — `docTotals` reads them; never cost or margin), from the
  * same `sections()` the print draws with.
  */
-export function clientSafe(doc: DocData, view: ClientView, design: TemplateDesign): DocData {
+export function clientSafe(doc: DocData, view: ClientView, design: TemplateDesign, pictures: ReadonlyMap<string, string> = new Map()): DocData {
+  /* (the bug-hunt 2026-11-21, R3-5) a picture from the lead's files at the address a signed-out client opens (`clientPicturesOf`) */
+  const picture = (t: string | null | undefined) => (t ? pictures.get(t) ?? t : null)
   const unseen = (i: DocItem) => i.visibility === 'hidden' && view.hiddenItems !== 'no-price'
   const t = docTotals({ ...doc, sums: undefined })
   /* (UAT round 2026-11-01, wave C — item 1) two grades offered: the second grade's totals and sums too, worked out here — never its cost */
@@ -54,6 +57,9 @@ export function clientSafe(doc: DocData, view: ClientView, design: TemplateDesig
   const figures = optionalFigureIds(design, doc, view)   // (Cut 9 — 1.0's 84c2e2ca6) a client-facing figure, only where the print shows it
   /* (UAT round 2026-11-01, QP1 — row 518) a line's photo reaches the client's page only while the print shows photos */
   const photosPrint = view.photos && design.blocks.some((x) => x.kind === 'items' && !x.hidden && x.photos)
+  /* (Urban Home's sheet 2026-11-21 — UHD-154) a section's picture reaches it only while the print shows section pictures — (the bug-hunt
+     2026-11-21, R3-5) and both, a picture from the lead's files, at an address a signed-out client opens (`pictures`, the file's share link) */
+  const picturesPrint = design.blocks.some((x) => x.kind === 'items' && !x.hidden && sectionPicturesOn(x))
   const noMoney = <T extends { unitPriceMinor: number; totalMinor: number; optionalMinor?: number | null; g2?: { unitPriceMinor: number; totalMinor: number } }>(w: T | undefined, keep: boolean, figure = false): T | undefined => {
     if (!w) return w
     const out = keep ? w : { ...w, unitPriceMinor: 0, totalMinor: 0, ...(w.g2 ? { g2: { unitPriceMinor: 0, totalMinor: 0 } } : {}) }   // (wave C — item 1) its second grade's old figures too
@@ -77,7 +83,7 @@ export function clientSafe(doc: DocData, view: ClientView, design: TemplateDesig
       return {
         id: i.id, parentId: i.parentId, kind: i.kind, position: i.position, name: hide ? '' : i.name, description: hide ? null : i.description, qty: i.qty, unit: hide ? null : i.unit,
         costMinor: keep ? i.costMinor + i.markupMinor : 0, markupMinor: 0, discountPct: i.discountPct, gstPct: i.gstPct, room: i.room, category: i.category, section: i.section,
-        visibility: i.visibility, status: i.status, thumb: hide || !photosPrint ? null : i.thumb, icon: hide ? null : i.icon, rebateMinor: 0, optional: i.optional, printAs: i.printAs, printAsText: hide ? null : i.printAsText,
+        visibility: i.visibility, status: i.status, thumb: hide ? null : picture(i.kind === 'group' ? (picturesPrint && !i.parentId ? i.thumb : null) : !photosPrint ? null : i.thumb), icon: hide ? null : i.icon, rebateMinor: 0, optional: i.optional, printAs: i.printAs, printAsText: hide ? null : i.printAsText,
         highlight: i.highlight, noNumber: i.noNumber, descriptionHtml: hide ? null : cleanRichHtml(i.descriptionHtml), printOneLine: i.printOneLine,   // (S44Q) the allowlist's markup only
         ...(i.change ? { change: i.change } : {}), ...(i.was && !hide ? { was: noMoney(i.was, keep, figures.has(i.id)) } : {}),
         ...(i.history && !hide ? { history: { ...i.history, ...(i.history.first ? { first: noMoney(i.history.first, keep, figures.has(i.id)) } : {}) } } : {}),   // (S44F — NB-01) every version's marks, their old figures only where the price prints
@@ -106,13 +112,31 @@ export const withoutContent = (d: DocData): DocData => ({ ...d, items: [], payme
 /** (S44Q) A design whose Text blocks carry only the allowlist's markup. */
 const cleanDesignText = (d: TemplateDesign): TemplateDesign => ({ ...d, blocks: d.blocks.map((b) => (b.kind === 'text' ? { ...b, html: sanitizeRichHtml(b.html) } : b)) })
 
+/**
+ * (the bug-hunt 2026-11-21, R3-5) The pictures a client's page shows from the lead's files — a section's picture, a line's photo — are studio
+ * addresses (`/files/img/<id>`, behind sign-in), so a client who isn't a signed-in member got a broken picture. Each one that is a live file of
+ * the quote's own lead goes out at its signed share address (lib/leads/file-share.ts, the portal's way); any other address (the demo's pictures,
+ * a Price book photo, a data URL) is the client's already and stays as it is. Keyed by the stored address, for `clientSafe`.
+ */
+export async function clientPicturesOf(leadId: string, doc: Pick<DocData, 'items'>): Promise<ReadonlyMap<string, string>> {
+  const ids = [...new Set(doc.items.map((i) => studioFileId(i.thumb)).filter((x): x is string => !!x))]
+  if (!ids.length) return new Map()
+  const live = new Set((await db.select({ id: leadFiles.id }).from(leadFiles).where(and(inArray(leadFiles.id, ids), eq(leadFiles.leadId, leadId), isNull(leadFiles.deletedAt)))).map((r) => r.id))
+  const out = new Map<string, string>()
+  for (const i of doc.items) {
+    const id = studioFileId(i.thumb), to = id && live.has(id) ? clientFileAddress(i.thumb) : null
+    if (to) out.set(i.thumb!, to)
+  }
+  return out
+}
+
 /** The studio's preview, projected for a client link. */
-export function clientQuoteOf(p: QuotePreviewData): ClientQuote {
+export async function clientQuoteOf(p: QuotePreviewData): Promise<ClientQuote> {
   const q = p.quote
   const design = p.template?.design ?? fallbackDesign()   // (S44F) one design for the sums and the page — the fallback's block ids are new each call
   return {
     quote: { number: q.number, title: q.title, status: q.status, version: q.version, confirmedAt: q.confirmedAt, confirmedBy: q.confirmedBy, kind: q.kind ?? 'quote' },
-    data: clientSafe(p.data, p.view, design),
+    data: clientSafe(p.data, p.view, design, await clientPicturesOf(q.leadId, p.data)),   // (R3-5)
     /* (S44Q, triage §12.1) a Text block's words through the allowlist before they leave the studio */
     design: cleanDesignText(design),
     brand: p.brand,

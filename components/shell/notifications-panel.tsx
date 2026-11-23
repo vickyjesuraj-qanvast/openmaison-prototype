@@ -16,7 +16,7 @@ import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
 import { Tooltip } from '@/components/om/tooltip'
 import { useSnackbar } from '@/components/om/snackbar'
-import { dueLine } from '@/lib/notifications/due-line'
+import { dueIsLate, dueLine } from '@/lib/notifications/due-line'
 import { eventDef, type FeedAct, type FeedRow } from '@/lib/notifications/model'
 import { fetchFeedAction, markAllNotificationsRead, markNotificationRead } from '@/app/notifications/actions'
 /* (simplify round 2 · P2 §6.7) the approvals' own server actions and note dialog — the bell answers with what the record answers with — (the
@@ -125,7 +125,9 @@ export function NotificationsPanel() {
   const notices = rows?.filter((r) => !r.derived) ?? []
   /* (Dane UAT 11.06) Work that is late leads: while any Due row is overdue — its red "late" part showing (`late` below) — Due comes first; otherwise
      the Updates the badge counts. The two groups and the badge stay REG-810's. */
-  const late = (r: FeedRow) => r.kind !== 'task_due_soon' && r.kind !== 'invoice_ready' && (now || r.at) - r.at >= 60_000
+  /* (round 6 2026-11-22) late = what the row's words say: "· late" from the day after it was due (the to-dos' one overdue clock) — a bill, an invoice
+     or a hold due today reads "Due today", never red (it went red a minute after midnight, beside its own title's "is due 22 Nov") */
+  const late = (r: FeedRow) => dueIsLate(r, now || r.at)
   /* (pending modules S18 — card held:notifications, one-home N-14: the bell's "Updates" shared its word with a project's Updates tab — the
      client's site updates; as recommended, his "build all of them" 2026-10-11) the notices are headed Notices — the word every line of this
      file already uses for them; Due stays */

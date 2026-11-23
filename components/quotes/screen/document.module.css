@@ -9,6 +9,12 @@
 /* the fold's head: a 48 row — name · count · amount · chevron */
 .head { display: flex; align-items: center; gap: var(--om-spacing-2); min-height: 48px; margin: 0; padding: var(--om-spacing-1) 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; border-radius: var(--om-radius-1); }
 .head:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
+/* (Urban Home's sheet 2026-11-21 — UHD-154) a section with a picture: the picture's 44 press, then the fold's head across the rest */
+.headRow { display: flex; align-items: center; gap: var(--om-spacing-2); }
+.headRow > .head { flex: 1 1 auto; min-width: 0; }
+.picBtn { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 44px; height: 44px; margin: 0 -2px; padding: 0; border: 0; background: none; border-radius: var(--om-radius-1); cursor: zoom-in; }
+.picBtn:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
+.pic { composes: thumb from '../../om/thumb.module.css'; width: 40px; height: 40px; }
 .headName { flex: 1 1 auto; min-width: 0; font: var(--om-type-subheading-l); color: var(--om-color-on-surface-default); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .headCount { flex-shrink: 0; font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); white-space: nowrap; }
 .headAmount { flex-shrink: 0; font: var(--om-type-subheading-l); color: var(--om-color-on-surface-default); font-variant-numeric: tabular-nums; white-space: nowrap; }

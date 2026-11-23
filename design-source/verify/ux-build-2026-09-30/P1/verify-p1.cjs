@@ -34,8 +34,10 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
   const snack = () => p.locator('[role="status"][aria-live="polite"]').last()
   const wizard = () => p.locator('[role="dialog"][aria-label="Move stage"]')
   const primary = () => p.locator('[data-testid="header-primary"] button')
-  /* (the restore 2026-10-31, a deliberate change — R-41) the locked Convert to Project is the header's again, with its handle */
-  const locked = () => p.locator('[data-testid="convert-locked"] button')
+  /* (the restore 2026-10-31, a deliberate change — R-41) the locked Convert to Project is the header's again, with its handle
+     (the calm lead Overview 2026-11-21, a deliberate change) …and waits in the page ⋮ now, its handle on the ⋮'s row, its reason the row's second line: `lockedRow()` opens the ⋮ first */
+  const locked = () => p.locator('[data-testid="convert-locked"]')
+  const lockedRow = async () => { await p.getByRole('button', { name: 'More options' }).first().click(); await p.waitForTimeout(350); return locked() }
   const openStages = async () => { await p.getByRole('button', { name: /^Stage: / }).click(); await p.waitForTimeout(400) }
   const pickStage = async (name) => {
     await p.getByRole('button', { name: /^Stage: / }).click()
@@ -47,8 +49,9 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
   console.log('L6 · Q1 (Convert refusal)')
   await go(`/leads/${L.farah}`)
   ok((await primary().innerText()).trim() === 'Move to Met', 'L6: Contacted lead — the filled primary reads "Move to Met"')
-  ok(await locked().isVisible(), 'L6: Convert to Project stays, outlined and locked (the restore 2026-10-31, a deliberate change)')
+  ok(await locked().count() === 0, 'L6: the header no longer draws the locked Convert (the calm lead Overview 2026-11-21, a deliberate change)')
   await shot('l6-header-contacted-1440')
+  ok(await (await lockedRow()).isVisible() && /Complete Met and Quote Sent first/.test(await locked().innerText()), 'L6: Convert to Project waits in the ⋮, its reason under it (the calm lead Overview 2026-11-21, a deliberate change)')
   await locked().click()
   await p.waitForTimeout(400)
   ok(/Complete Met and Quote Sent first/.test(await snack().innerText()), 'L6: Convert\'s refusal names the whole path — "Complete Met and Quote Sent first"')
@@ -67,14 +70,14 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
   ok(await p.locator('header button[class*="primary"], [data-testid="header-primary"] button').count() >= 1, 'L6: one filled primary in the header')
 
   await go(`/leads/${L.gerald}`)
-  await locked().click(); await p.waitForTimeout(400)   // (the restore 2026-10-31, a deliberate change) the header's locked Convert again
+  await (await lockedRow()).click(); await p.waitForTimeout(400)   // (the restore 2026-10-31, a deliberate change) the header's locked Convert again — (the calm lead Overview 2026-11-21, a deliberate change) the ⋮'s row
   ok(/Complete Quote Sent first/.test(await snack().innerText()) && await snack().getByRole('button', { name: 'Move to Quote Sent' }).isVisible(), 'Q1: Met lead — "Complete Quote Sent first" with "Move to Quote Sent"')
 
   // ── L1 · a parked lead: Convert locked; a resume into Won / Quote Sent opens that step ───────────────────────────────
   console.log('L1')
   await go(`/leads/${L.meiling}`)
   ok((await primary().innerText()).trim() === 'Resume at Contacted', 'L1: On Hold lead — the primary is "Resume at Contacted"')
-  await locked().click(); await p.waitForTimeout(400)   // (the restore 2026-10-31, a deliberate change — R-41)
+  await (await lockedRow()).click(); await p.waitForTimeout(400)   // (the restore 2026-10-31, a deliberate change — R-41) — (the calm lead Overview 2026-11-21, a deliberate change) the ⋮'s row
   ok(/Resume at Contacted first/.test(await snack().innerText()), 'L1: Convert stays locked while parked — "Resume at Contacted first"')
   await pickStage('Won')
   const confirm = p.locator('[role="alertdialog"], [role="dialog"]').filter({ hasText: 'Resume at Won?' })
@@ -304,10 +307,10 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
   }
   await p.goto(`${BASE}/leads/${L.farah}`, { waitUntil: 'commit' })
   const g1440 = await ghostBones(p)
-  ok(g1440.locked, 'Ghost (1440): the Overview ghost draws the locked Convert bone between the pill and the primary (the restore 2026-10-31, a deliberate change — R-41)')
+  ok(!g1440.locked, 'Ghost (1440): the Overview ghost draws the pill and the primary alone — the locked Convert waits in the ⋮ (the calm lead Overview 2026-11-21, a deliberate change)')
   await shot('ghost-overview-1440')
   await p.waitForTimeout(1500)
-  const pageLocked = await locked().isVisible()
+  const pageLocked = await locked().count() > 0
   ok(pageLocked === g1440.locked, 'Ghost (1440): the page and its ghost agree')
 
   // ── L11 · a phone: tap-to-call; the header row is the pill and the primary ─────────────────────────────────────────────

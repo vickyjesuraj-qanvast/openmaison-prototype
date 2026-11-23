@@ -9,7 +9,9 @@ import { DatePicker } from '@/components/om/date-picker'
 import { useSnackbar } from '@/components/om/snackbar'
 import { withFrom } from '@/lib/nav'
 import { ExportDialog } from '@/components/leads/export-dialog'
-import { LeadPickerCell, STUDIO_TASK_COLUMN_DEFS, TasksTable, type TaskRowAction } from './tasks-table'
+import { LeadPickerCell, STUDIO_TASK_COLUMN_DEFS, TasksTable, type TaskListGroup, type TaskRowAction } from './tasks-table'
+import { TasksBoard } from './tasks-board'   // (To-dos round 2, D10) the Kanban — lane B's board takes exactly board-contract.ts's props
+import type { TasksBoardProps } from './board-contract'
 import { QuickAddTask } from './quick-add'
 import { PortalMenu } from '@/components/om/portal-menu'
 import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
@@ -25,33 +27,43 @@ import { ConfirmDialog } from '@/components/om/confirm-dialog'
 import { AttachFilesModal } from './attach-files-modal'
 import { TasksFiltersModal } from './tasks-filters-modal'
 import { ChooseTemplateDialog, SaveTemplateDialog } from './template-dialogs'
+import { UsualTodosProvider, useUsualOffer } from './usual-todos'   // (To-dos round 2, 2026-11-20 — D12, lane D) your usual to-dos
 import { DeleteTasksDialog } from './delete-dialog'
 import { useRun } from './use-run'
 import { useRefreshOnReturn } from '@/components/om/use-refresh-on-return'   // (UAT round 2026-11-02 — row 631)
 import { CREATE_EVENTS, useCreateIntent } from './use-create-intent'
-import { EMPTY_TASK_FILTERS, TASK_HEAD_LABEL, TASK_SCOPE_LABEL, activeTaskFilterCount, applyTaskFilters, nextTaskHeadSort, sortTasksByHead, sourceOf, type TaskFilters, type TaskHeadSort, type TaskScope, type TaskSortKey, type TaskSource } from '@/lib/leads/task-filters'
-import { useFlagPref } from '@/lib/prefs'   // (gaps build, package C — 16)
+import { EMPTY_TASK_FILTERS, TASK_HEAD_LABEL, TASK_SCOPE_LABEL, activeTaskFilterCount, applyTaskFilters, nextTaskHeadSort, sortTasksByHead, sourceOf, type TaskFilters, type TaskHeadSort, type TaskScope, type TaskSortKey } from '@/lib/leads/task-filters'
+import { addDueFor, clientOfTask, groupByChoices, groupTasks, isTaskGroupBy, taskGroupKey, todayAtSameTime, type TaskGroup, type TaskGroupBy } from '@/lib/leads/task-groups'
+import { dueChip } from './task-card-words'   // (To-dos round 2) the one grouping rule
+import { TODO_SCOPE_KEY, isTodoView, rememberTodo, todoGroupKey, todoViewKey, useTodoGroup, useTodoScope, useTodoView, writeTodoAddress, type TodoPlace, type TodoView } from '@/lib/leads/todo-prefs'
+import { BLANK_TASK_TITLE } from '@/lib/leads/task-title'
 import { filterByQuery, matchesQuery } from '@/lib/search'
 import { displayDue, isDueToday, isOverdue } from '@/lib/format'
 import { uploadPicked } from '@/components/leads/files/upload-picture'
 import type { LeadTasksData, TaskRow, TaskLead } from '@/lib/leads/tasks'
 import {
-  addComment, addTaskAssignees, applyTemplate, attachFiles, createTag, createTask, deleteComment, deleteTag, deleteTasks, detachFile, duplicateTasks,
-  editComment, markTaskSeen, renameTag, saveTemplate, setTaskAssignees, setTaskTags, setTasksDone, undoTaskAssignees, undoTasksDone, updateTask,
+  addComment, addTaskAssignees, attachFiles, createTag, createTask, deleteComment, deleteTag, deleteTasks, detachFile, duplicateTasks,
+  editComment, markTaskSeen, renameTag, saveTemplate, setTaskAssignees, setTaskTags, setTasksDone, undoCreateTask, undoTaskAssignees, undoTasksDone, updateTask,
 } from '@/app/leads/tasks-actions'
 import { downloadTasks } from '@/lib/leads/export'
 import { ColumnSettingsDrawer } from '@/components/om/column-settings'
 import { useTableColumns } from '@/components/om/table-columns'
-import { MOBILE, TOUCH_TABLET, useMediaQuery } from '@/lib/breakpoint'
+import { MOBILE, PHONE_SIDEWAYS, TOUCH_TABLET, useMediaQuery } from '@/lib/breakpoint'
 import { PROJECT_TASK_COLUMN_DEFS, TASK_COLUMN_DEFS } from './tasks-table'
 import { setTaskMilestone } from '@/app/projects/schedule-actions'   // (Projects round 2)
 import { recordTaskSentOutside, setTaskOutside, undoTaskOutside } from '@/app/leads/tasks-actions'   // (gaps build, package C — M-03)
+/** (To-dos round 2, D2) A touch tablet held upright keeps the list (no Kanban there), as a phone and a phone held sideways do. */
+const UPRIGHT_TOUCH_TABLET = '(hover: none) and (min-width: 768px) and (max-width: 1024px) and (orientation: portrait)'
+/** (To-dos round 2, D4) What a to-do added from a group starts with: its day, its lead (a client's group — `undefined` = the add row's own
+    pick), its milestone — and where the add row stands. */
+type AddPreset = { at: string; dueAt: Date | null; leadId?: string | null; milestoneId?: string | null }
 import { OutsideDialog, recentOutside } from './outside-person'
 import { outsideKey, outsideLine, outsideMessage, outsideOf } from '@/lib/leads/outside'
 import { isUnassigned } from '@/lib/leads/task-filters'
 import { waLink } from '@/lib/portal/model'
 import styles from './lead-tasks.module.css'
 import { useSignedInRole } from '@/components/shell/access-gate'   // (S43E W6-02)
+import { templateChangeBlock } from '@/lib/company/template-rules'   // (the bug-hunt 2026-11-21, R1-6) who may change a template
 import { opensPath } from '@/lib/settings/roles'
 import { MEMBERS_SAVED } from '@/lib/leads/assign-policy'   // (UAT round 2026-11-01, row 367) one wording for the assign snackbar
 import { countOf, wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
@@ -102,12 +114,14 @@ const REFRESH = { refresh: true } as const
  * date exactly as the cell prints it (displayDue — its day and its time, Dane UAT 5.13 — never the raw timestamp) · the status label · tag names.
  * It is also the yardstick for "matched on the description alone" (REG-275) — see `descriptionOnly` below.
  */
-const rowText = (t: TaskRow): (string | null | undefined)[] => [
+const rowText = (t: TaskRow, now: number): (string | null | undefined)[] => [
   t.title,
   t.lead?.name,
+  t.lead ? clientOfTask(t).sub : null,   // (To-dos round 2, D7) the For cell's record under the client: "P-2026-002 · HDB 5-Room", "Lead · New"
   ...t.assignees.map((m) => m.name),
   t.creator?.name,
   t.dueAt ? displayDue(t.dueAt) : null,
+  t.dueAt ? dueChip(t.dueAt, t.done, now)?.text : null,   // (D7) the Due cell's short words ("Tomorrow · 5:00 PM") — the full day stays matched too
   t.done ? 'Completed' : 'Open',
   ...t.tags.map((g) => g.name),
   t.externalName,   // (gaps build, package C — M-03) the outside person the row shows
@@ -132,27 +146,47 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice 
   const router = useRouter()
   /* (REG-538) Manage Templates lands on Company › Templates › Tasks, which comes back here. */
   const manageTemplates = () => router.push(withFrom('/company/templates/tasks', studio ? '/tasks' : `${base}/tasks`))
-  const { tasks, tags, files, templates, team, now } = data
+  const { tasks: serverTasks, tags, files, templates, team, now } = data
+  const usualOffer = useUsualOffer(leadId, data.usual)   // (D12, lane D) New to-do ▾'s first row, the empty card's button, the dialogs' marks
   const snackbar = useSnackbar()
   const { run, fail } = useRun()
   /* (UAT round 2026-11-02 — row 631, Builders Plus) the rail's Tasks, a lead's and a project's Tasks tab read their records again when you come
      back to the page — a teammate's new task, a task they completed, the approvals line on /tasks — never while you work on it */
   useRefreshOnReturn()
   const me = team.find((m) => m.isYou) ?? team[0]!
+  /* (To-dos round 2, D8) A tick shows at once — the ring fills, the title is struck — and the server's answer replaces it; a refusal puts it back.
+     `kept`: the to-dos ticked during this visit — each keeps its place (its group and its position) until the list is next opened, so a ticked
+     row never vanishes under the pointer (Jerrold, 3:49: "it just disappears, very quickly"). Never remembered across a reload. */
+  const [doneOver, setDoneOver] = useState<Record<string, boolean>>({})
+  const settledOver = Object.keys(doneOver).filter((id) => { const t = serverTasks.find((x) => x.id === id); return !t || t.done === doneOver[id] })
+  if (settledOver.length) setDoneOver((o) => { const n = { ...o }; for (const id of settledOver) delete n[id]; return n })   // render-phase adjust: the server caught up
+  const tasks = useMemo(() => (Object.keys(doneOver).length ? serverTasks.map((t) => (t.id in doneOver ? { ...t, done: doneOver[t.id]! } : t)) : serverTasks), [serverTasks, doneOver])
+  const [kept, setKept] = useState<Set<string>>(() => new Set())
 
   /* ── list state ── */
   const params = useSearchParams()
   const [query, setQuery] = useState('')
-  /* (REG-466) the rail page's chip; 'all' on a lead's tab. (UX audit 2026-09-30, T5) the rail's badge lands with `?scope=mine&due=overdue`:
-     My Tasks, Overdue on — the list the red number counted. */
-  const [scope, setScope] = useState<TaskScope>(() => { const v = params.get('scope'); return studio && v && v in TASK_SCOPE_LABEL ? (v as TaskScope) : studio && params.get('due') === 'upcoming' ? 'mine' : 'all' })   // (S46C · H4) Upcoming is My Tasks' chip
-  const [todo, setTodo] = useState<Todo | null>(() => { const v = params.get('due'); const s = params.get('scope') ?? (v === 'upcoming' ? 'mine' : 'all'); return studio && v && (DUE_LANDINGS as readonly string[]).includes(v) && s in TASK_SCOPE_LABEL && chipShown(v as Todo, s as TaskScope) ? (v as Todo) : null })
-  const [addLead, setAddLead] = useState<string | null>(null)   // (REG-466) the add row's lead on the rail page — null = Studio
-  /* (gaps build, package C — 16) the rail page: whose tasks (?source=), and grouped by project (per browser) */
   const signedRole = useSignedInRole()
-  const [source, setSource] = useState<TaskSource>(() => { const v = params.get('source'); return studio && (v === 'leads' || v === 'projects') && opensPath(signedRole, '/projects') ? v : 'all' })
-  const [grouped, setGrouped] = useFlagPref('om.tasks.byProject', false)
-  const [filters, setFilters] = useState<TaskFilters>(EMPTY_TASK_FILTERS)
+  /* (REG-466) the rail page's chip; 'all' on a lead's tab. (UX audit 2026-09-30, T5) the rail's badge lands with `?scope=mine&due=overdue`:
+     My Tasks, Overdue on — the list the red number counted.
+     (To-dos round 2, D5 — his word 2026-11-20) A Designer opens on My to-dos — the role's default; every other role keeps All. A choice made in
+     the pill is remembered for this browser (`om.todos.scope`); `?scope=` still wins for the visit it lands. */
+  const defaultScope: TaskScope = (signedRole ?? me.role) === 'Designer' ? 'mine' : 'all'
+  const storedScope = useTodoScope()
+  const [chosenScope, setChosenScope] = useState<TaskScope | null>(() => { const v = params.get('scope'); return studio && v && v in TASK_SCOPE_LABEL ? (v as TaskScope) : studio && params.get('due') === 'upcoming' ? 'mine' : null })   // (S46C · H4) Upcoming is My Tasks' chip
+  const scope: TaskScope = studio ? chosenScope ?? storedScope ?? defaultScope : 'all'
+  const setScope = (v: TaskScope) => { setChosenScope(v); rememberTodo(TODO_SCOPE_KEY, v) }
+  const [todo, setTodo] = useState<Todo | null>(() => { const v = params.get('due'); const s = params.get('scope') ?? (v === 'upcoming' ? 'mine' : defaultScope); return studio && v && (DUE_LANDINGS as readonly string[]).includes(v) && s in TASK_SCOPE_LABEL && chipShown(v as Todo, s as TaskScope) ? (v as Todo) : null })
+  /* (the to-do doors, 2026-11-23 — REG-6106) `?lead=<id>` — a lead or a project whose To-dos tab the studio's menu closes for this role opens its
+     to-dos here (lib/menu/todo-door.ts): the list narrowed to it (Filters › Lead — a project's to-dos are its lead's), the add row on it. Read
+     once, and only for a lead this page lists. */
+  const [arrivedLead] = useState<string | null>(() => { const v = studio ? params.get('lead') : null; return v && (data.leads ?? []).some((l) => l.id === v) ? v : null })
+  const [addLead, setAddLead] = useState<string | null>(arrivedLead)   // (REG-466) the add row's lead on the rail page — null = Studio
+  /* (gaps build, package C — 16) the rail page: whose tasks (?source=) — (To-dos round 2, D6) a filter now, Filters › "Lead or project"; the
+     old ⋮ › Group by project became the "Grouped by …" pill's Client (lib/leads/todo-prefs.ts reads the old flag once) */
+  const sources = studio && opensPath(signedRole, '/projects')
+  const [filters, setFilters] = useState<TaskFilters>(() => { const v = params.get('source'); const f: TaskFilters = sources && (v === 'leads' || v === 'projects') ? { ...EMPTY_TASK_FILTERS, source: v } : EMPTY_TASK_FILTERS; return arrivedLead ? { ...f, leads: [arrivedLead] } : f })
+  const source = filters.source ?? 'all'
   /* (pending modules S05) the heads' own order (Due date · Status) — ONE sort with Filters': a head's sort puts Filters' Sort back to its
      default, an order picked in Filters takes the head's off (the Contracts / Quotes heads' model, S03 · S04) */
   const [headSort, setHeadSort] = useState<TaskHeadSort>(null)
@@ -167,7 +201,36 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice 
   const touchTablet = useMediaQuery(TOUCH_TABLET) && !phone
   const compact = phone || touchTablet
   /* (Projects round 2) A lead with a project's milestones: the Milestone column (after Title) and filter; a lead without one is as it was. */
-  const milestones = studio ? [] : data.milestones ?? []
+  const milestones = useMemo(() => (studio ? [] : data.milestones ?? []), [studio, data.milestones])
+  /* (To-dos round 2, D1) One list for the three places — the To-dos place, a lead's tab, a project's — each remembering its own view and grouping */
+  const place: TodoPlace = studio ? 'studio' : base.startsWith('/projects/') || milestones.length ? 'project' : 'lead'
+  /* (D2) List · Kanban: no Kanban below 768 (the phone keeps its cards, REG-299), on a tablet held upright or a phone held sideways; the view
+     is remembered per browser per place and carried in the address (`?view=kanban`), the Leads listing's way */
+  const upright = useMediaQuery(UPRIGHT_TOUCH_TABLET)
+  const sideways = useMediaQuery(PHONE_SIDEWAYS)
+  const kanbanOffered = !phone && !upright && !sideways
+  const storedView = useTodoView(place)
+  /* `?add=1` (a saved log's "Add tasks") lands on the list's add row — the Kanban has none — for that visit, never remembered */
+  const [chosenView, setChosenView] = useState<TodoView | null>(() => { const v = params.get('view'); return params.get('add') === '1' ? 'list' : isTodoView(v) ? v : null })
+  const listView: TodoView = kanbanOffered ? chosenView ?? storedView ?? 'list' : 'list'
+  /* (D3) Grouped by — Due date by default; the place's own choices (groupByChoices); remembered per browser per place and in the address
+     (`?group=`). The Kanban's columns ARE the groups, so None isn't offered there (it shows Due date). */
+  const choices = groupByChoices(place)
+  const storedGroup = useTodoGroup(place)
+  const [chosenGroup, setChosenGroup] = useState<TaskGroupBy | null>(() => { const v = params.get('group'); return isTaskGroupBy(v) && choices.includes(v) ? v : null })
+  const group: TaskGroupBy = chosenGroup ?? storedGroup ?? 'due'
+  const boardBy: TaskGroupBy = group === 'none' ? 'due' : group
+  const shownGroup: TaskGroupBy = listView === 'kanban' ? boardBy : group
+  /* (REG-5659, Vicky 2026-11-21 — "why do i see overdue …?") Grouped by due date, a day the address lands on (`?due=overdue` from the menu's
+     To-dos dot, `today`, `upcoming`) narrows nothing and shows no chip: the groups already put Overdue and Today first, each with its count, so
+     the chip only said it twice. Another grouping has no such heads — there the landing's chip narrows, as before. Turning to another grouping
+     lets the landing go. */
+  const dueAside = shownGroup === 'due' && todo !== null && todo !== 'unassigned'
+  const activeTodo = dueAside ? null : todo
+  const setGroup = (g: TaskGroupBy) => { if (dueAside) setTodo(null); setChosenGroup(g); rememberTodo(todoGroupKey(place), g); writeTodoAddress({ group: g }) }
+  /* (D4) A group someone folds stays folded for the visit (never remembered); nothing is folded at first */
+  const [folded, setFolded] = useState<Set<string>>(() => new Set())
+  const fold = (key: string) => setFolded((f) => { const n = new Set(f); if (n.has(key)) n.delete(key); else n.add(key); return n })
   const columnPrefs = useTableColumns(studio ? 'studio-tasks' : milestones.length ? 'project-tasks' : 'lead-tasks', studio ? STUDIO_TASK_COLUMN_DEFS : milestones.length ? PROJECT_TASK_COLUMN_DEFS : TASK_COLUMN_DEFS, phone, touchTablet)
   const [selected, setSelected] = useState<Set<string>>(() => new Set())
   /* (UX audit 2026-09-30, T4) `?add=1` — a saved log's "Add tasks" (the Notes tab, the Move stage window) lands on the add row */
@@ -185,26 +248,41 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice 
   const [seenLocally, setSeenLocally] = useState<Set<string>>(() => new Set())
   const unseen = useMemo(() => new Set(tasks.filter((t) => t.seenAt === null && !seenLocally.has(t.id)).map((t) => t.id)), [tasks, seenLocally])
   const filterCount = activeTaskFilterCount(filters)
-  /* (REG-466) The rail page's scope comes before the filters: mine = assigned to me, unassigned = nobody's, studio = no lead. */
-  const inScope = useMemo(() => (scope === 'all' ? tasks : tasks.filter((t) => scope === 'mine' ? t.assignees.some((m) => m.id === me.id) : scope === 'unassigned' ? isUnassigned(t) : t.leadId === null))
-    .filter((t) => !studio || source === 'all' || sourceOf(t) === source), [tasks, scope, me.id, studio, source])
-  const openCount = useMemo(() => inScope.filter((t) => !t.done).length, [inScope])
+  /* (To-dos round 2, D8 · D9) The list is laid out from each to-do as it was when this visit began: one ticked here still reads open, one opened
+     here still reads unseen — so neither jumps (to Done, out of the unseen rows on top) until the list is next opened. Its row says the truth
+     (struck through, not bold); only its place holds. */
+  const asWas = useMemo(() => {
+    if (!kept.size && !seenLocally.size) return tasks
+    return tasks.map((t) => (kept.has(t.id) || seenLocally.has(t.id) ? { ...t, done: kept.has(t.id) ? false : t.done, seenAt: seenLocally.has(t.id) ? null : t.seenAt } : t))
+  }, [tasks, kept, seenLocally])
+  const byId = useMemo(() => new Map(tasks.map((t) => [t.id, t])), [tasks])
+  /* (REG-466) The rail page's scope comes before the filters: mine = assigned to me, unassigned = nobody's, studio = no lead. (D6) whose to-dos —
+     Filters › "Lead or project" — counts in it too, as the segment did. */
+  const inScope = useMemo(() => (scope === 'all' ? asWas : asWas.filter((t) => scope === 'mine' ? t.assignees.some((m) => m.id === me.id) : scope === 'unassigned' ? isUnassigned(t) : t.leadId === null))
+    .filter((t) => !studio || source === 'all' || sourceOf(t) === source), [asWas, scope, me.id, studio, source])
+  const openCount = useMemo(() => inScope.filter((t) => !byId.get(t.id)?.done).length, [inScope, byId])   // what is open now — a tick counts at once
   /* (T5 · T4) the to-do chips count within the scope; a press narrows the list to its tasks, a second press lets go (REG-666) */
-  const todoCounts = useMemo(() => Object.fromEntries((Object.keys(TODO_TEST) as Todo[]).map((k) => [k, inScope.filter((t) => TODO_TEST[k](t, now)).length])) as Record<Todo, number>, [inScope, now])
-  if (todo && todoCounts[todo] === 0) setTodo(null)   // nothing left waiting — the chip goes, and its narrowing with it
+  const todoHeld = useMemo(() => Object.fromEntries((Object.keys(TODO_TEST) as Todo[]).map((k) => [k, inScope.filter((t) => TODO_TEST[k](t, now)).length])) as Record<Todo, number>, [inScope, now])
+  if (todo && todoHeld[todo] === 0) setTodo(null)   // nothing left waiting — the chip goes, and its narrowing with it
+  /* (the bug-hunt 2026-11-21, R1-9) …and each chip's number counts the rows as they are now (`byId`), as the scope pill's `openCount` does: a
+     to-do ticked this visit keeps its place (D8) — the chip and its narrowing stay till the list is next opened — never its count */
+  const todoCounts = useMemo(() => { const rows = inScope.map((t) => byId.get(t.id) ?? t); return Object.fromEntries((Object.keys(TODO_TEST) as Todo[]).map((k) => [k, rows.filter((t) => TODO_TEST[k](t, now)).length])) as Record<Todo, number> }, [inScope, byId, now])
   /* (Dane UAT 11.02) The tasks typed into the add row here, newest first. They stay the FIRST rows while this list is on screen — the
      rule of 30 Aug ("the new added task should be the first row always", app/leads/tasks-actions.ts createTask) held even when the
      system has written other unseen, dated tasks (a log's reminder, a contract's automation, a render's call back) or the new one has
      no date — so it can be opened and changed at once, never hunted for. A change of view — the sort, a filter, the scope, a to-do
-     chip, the search — lets them go to their places; leaving the page forgets them. */
-  const view = JSON.stringify([filters, scope, todo, query, source, headSort])
-  const [fresh, setFresh] = useState<{ ids: string[]; view: string }>({ ids: [], view })
-  if (fresh.view !== view) setFresh({ ids: [], view })   // render-phase adjust
+     chip, the search, (D2 · D3) the view or the grouping — lets them go to their places; leaving the page forgets them. (D4) Grouped, a new
+     one leads its own group. */
+  const view = JSON.stringify([filters, scope, activeTodo, query, source, headSort, listView, shownGroup])
+  const [fresh, setFresh] = useState<{ ids: string[]; view: string; top: string[] }>({ ids: [], view, top: [] })
+  if (fresh.view !== view) setFresh({ ids: [], view, top: [] })   // render-phase adjust
   /* …and the one just added is brought into view and pulses once — the quote editor's attention after an add (REG-573) */
   const [pulse, setPulse] = useState<{ id: string; n: number } | null>(null)
-  const addedHere = (id: string) => { setFresh((f) => ({ ids: [id, ...f.ids.filter((x) => x !== id)], view: f.view })); setPulse((p) => ({ id, n: (p?.n ?? 0) + 1 })) }
+  /* (the landing 2026-11-20 — Dane UAT 11.02 kept under grouping) `top`: typed into the add row above the groups — it stays right under that row,
+     before the first group's head, until the view changes; one added from a group's own "Add a to-do" leads that group */
+  const addedHere = (id: string, top = false) => { setFresh((f) => ({ ids: [id, ...f.ids.filter((x) => x !== id)], view: f.view, top: top ? [id, ...f.top.filter((x) => x !== id)] : f.top })); setPulse((p) => ({ id, n: (p?.n ?? 0) + 1 })) }
   const matched = useMemo(() => {
-    const sorted = sortTasksByHead(applyTaskFilters(todo ? inScope.filter((t) => TODO_TEST[todo](t, now)) : inScope, filters, now), headSort)   // (pending modules S05) a head's order last
+    const sorted = sortTasksByHead(applyTaskFilters(activeTodo ? inScope.filter((t) => TODO_TEST[activeTodo](t, now)) : inScope, filters, now), headSort)   // (pending modules S05) a head's order last
     /* (REG-466) On the studio page the due-date sort keeps the open tasks ahead of the completed ones — a morning list, not an archive. (pending
        modules S05) A head's own order is the order asked for: it is kept as it stands. */
     const base = studio && filters.sort === 'due' && !headSort ? [...sorted.filter((t) => !t.done), ...sorted.filter((t) => t.done)] : sorted
@@ -212,38 +290,64 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice 
        for every list) — `rowText` above — plus the DESCRIPTION (REG-275, user: "fix all of them"). The description
        lives in the task panel, not the row, so a hit on it alone used to read as a bug; the row now says why it is
        there (the "In description" chip beside the title), which is what unlocked matching it. */
-    return filterByQuery(base, query, (t) => ({ fields: [...rowText(t), t.description] }))
-  }, [inScope, filters, query, now, studio, todo, headSort])
-  /* (gaps build, package C — 16) grouped by project: each project's tasks together (by number), then the leads', then the studio's own — each run
-     keeps the list's own order */
-  const byProject = studio && (grouped || source === 'projects')
-  const groupOf = (t: TaskRow) => (t.lead?.project ? { key: `p:${t.lead.project.id}`, label: `${t.lead.project.number} · ${t.lead.project.name}`, href: `/projects/${t.lead.project.id}/tasks` }
-    : t.lead ? { key: 'leads', label: 'Leads', href: null } : { key: 'studio', label: `General ${T.many}`, href: null })   /* (the calm UI build 2026-10-27, 1-16) the scope's word */
-  const rank = (t: TaskRow) => (t.lead?.project ? `0${t.lead.project.number}` : t.lead ? '1' : '2')
+    return filterByQuery(base, query, (t) => ({ fields: [...rowText(t, now), t.description] }))
+  }, [inScope, filters, query, now, studio, activeTodo, headSort])
+  /* The rows as they are now (`byId`), in the order the list was laid out in */
   const visible = useMemo(() => {
-    const ordered = byProject ? [...matched].sort((a, b) => rank(a).localeCompare(rank(b), undefined, { numeric: true })) : matched
-    if (!fresh.ids.length) return ordered
-    const first = fresh.ids.map((id) => tasks.find((t) => t.id === id)).filter((t): t is TaskRow => !!t)
-    return [...first, ...ordered.filter((t) => !fresh.ids.includes(t.id))]
-  }, [matched, fresh.ids, tasks, byProject])
+    const real = (list: TaskRow[]) => list.map((t) => byId.get(t.id)).filter((t): t is TaskRow => !!t)
+    if (!fresh.ids.length) return real(matched)
+    const first = fresh.ids.map((id) => byId.get(id)).filter((t): t is TaskRow => !!t)
+    return [...first, ...real(matched.filter((t) => !fresh.ids.includes(t.id)))]
+  }, [matched, fresh.ids, byId])
+  /* (To-dos round 2, D4 · D8) A ticked to-do keeps the group it was in: the group key of its row as it was, under the grouping on screen */
+  const keepFor = (by: TaskGroupBy) => {
+    const m = new Map<string, string>()
+    for (const id of kept) { const t = byId.get(id); if (t) m.set(id, taskGroupKey({ ...t, done: false }, by, now)) }
+    return m
+  }
+  /* (D4) The list's groups (the table's heads, the phone's heads between cards) — Done last, open; (D10) the Kanban's columns: the open to-dos
+     and the ones ticked this visit, every due column standing even when empty */
+  const topIds = group === 'none' ? [] : fresh.top.filter((id) => byId.has(id) && visible.some((t) => t.id === id))
+  const topRun: TaskListGroup[] = topIds.length ? [{ group: { key: 'all', label: '', ids: topIds, open: topIds.length, late: 0 }, tasks: topIds.map((id) => byId.get(id)).filter((t): t is TaskRow => !!t), folded: false }] : []
+  const listGroups: TaskListGroup[] = [...topRun, ...groupTasks(topIds.length ? visible.filter((t) => !topIds.includes(t.id)) : visible, group, now, { keep: keepFor(group), milestones }).map((g) => ({ group: g, tasks: g.ids.map((id) => byId.get(id)).filter((t): t is TaskRow => !!t), folded: folded.has(g.key) }))]
+  const boardRows = listView === 'kanban' ? visible.filter((t) => !t.done || kept.has(t.id)) : []
+  const boardGroups = listView === 'kanban' ? groupTasks(boardRows, boardBy, now, { keep: keepFor(boardBy), milestones, allBuckets: true }) : []
   /* (REG-275) The tasks whose ONLY hit is the description — the chip's trigger. Quiet by construction: empty while
      the box is empty, and empty for a task the reader can already see the query in (and for a task just added, which no search found). */
   const descriptionOnly = useMemo(() => {
     if (!query.trim()) return new Set<string>()
-    return new Set(matched.filter((t) => !matchesQuery(query, rowText(t))).map((t) => t.id))
-  }, [matched, query])
+    return new Set(matched.filter((t) => !matchesQuery(query, rowText(t, now))).map((t) => t.id))
+  }, [matched, query, now])
   // Search / filters that match nothing → the listing's "No results found" card (T6); the bare head never shows.
   const nothingMatches = tasks.length > 0 && visible.length === 0 && (query.trim() !== '' || filterCount > 0)
-  // Selection follows the visible set (render-phase adjust).
-  const visibleIds = useMemo(() => new Set(visible.map((t) => t.id)), [visible])
+  // Selection follows the visible set (render-phase adjust) — (the bug-hunt 2026-11-21, R1-4) the rows on screen: a folded group lets go of the
+  // ticks inside it, so the bar and the head's box never act on rows out of sight
+  const visibleIds = new Set(listGroups.flatMap((g) => (g.folded ? [] : g.tasks.map((t) => t.id))))
   if ([...selected].some((id) => !visibleIds.has(id))) setSelected(new Set([...selected].filter((id) => visibleIds.has(id))))
+  /* (D2) The view: remembered for this browser and this place, and in the address; the selection is let go (the Kanban has no boxes) */
+  const setView = (v: TodoView) => { if (dueAside) setTodo(null); setChosenView(v); rememberTodo(todoViewKey(place), v); writeTodoAddress({ view: v }); setSelected(new Set()) }
 
   /* ── panels + overlays ── */
   const [openId, setOpenId] = useState<string | null>(() => params.get('open'))   // Overview › My work chevron lands on the task panel
   /* (UX audit 2026-09-30, T8) a comment's bell row lands on the task's comments (`&panel=comments`) */
   const [panelView, setPanelView] = useState<'task' | 'comments'>(() => (params.get('panel') === 'comments' ? 'comments' : 'task'))
+  /* (the to-do doors, 2026-11-23 — REG-6107) a door that lands on this page while it is already open — the bell, ⌘K, a To-dos tab the studio's
+     menu closes — is read as a first arrival is (the lazy states above read the first only): the to-do asked for opens, a lead asked for
+     narrows the list to it and takes the add row */
+  const arrival = `${params.get('open') ?? ''}|${params.get('panel') ?? ''}|${studio ? params.get('lead') ?? '' : ''}`
+  const [seenArrival, setSeenArrival] = useState(arrival)
+  if (arrival !== seenArrival) {   // render-phase adjust
+    setSeenArrival(arrival)
+    const o = params.get('open')
+    if (o) { setOpenId(o); setPanelView(params.get('panel') === 'comments' ? 'comments' : 'task') }
+    const l = studio ? params.get('lead') : null
+    if (l && (data.leads ?? []).some((x) => x.id === l)) { setFilters((f) => ({ ...f, leads: [l] })); setAddLead(l); setChosenScope('all') }
+  }
   /* (T6) a double-click on a title opens the panel with its Task name selected — rename there; bumped per double-click */
   const [focusName, setFocusName] = useState(0)
+  /* (To-dos round 2, D10) a to-do made from the Kanban opens once the list holds it (its panel names it — the title selected) */
+  const [openAfter, setOpenAfter] = useState<string | null>(null)
+  if (openAfter && tasks.some((t) => t.id === openAfter)) { setOpenId(openAfter); setPanelView('task'); setFocusName((n) => n + 1); setOpenAfter(null) }   // render-phase adjust
   const openTask = tasks.find((t) => t.id === openId) ?? null
   if (openId && !openTask) setOpenId(null)   // deleted under an open panel
   const [assign, setAssign] = useState<(Anchored & { taskId: string }) | null>(null)
@@ -292,8 +396,43 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice 
     } catch { return 'Couldn’t save — please try again' }
   }
 
-  const startAdd = () => { setRenaming(null); setAdding(true); setQuickFocus((n) => n + 1) }
-  const stopAdd = () => { setAdding(false); setAddMembers(null) }
+  /* (To-dos round 2, D4) What a to-do added from a group starts with — its day (addDueFor, on the press's clock), its client's lead, its
+     milestone — and the add row stands under that group's head */
+  const [addPreset, setAddPreset] = useState<AddPreset | null>(null)
+  const presetOf = (g: TaskGroup): AddPreset => ({ at: g.key, dueAt: g.add?.bucket ? addDueFor(g.add.bucket, Date.now()) : null, leadId: g.add && 'leadId' in g.add ? g.add.leadId ?? null : undefined, milestoneId: g.add?.milestoneId })
+  /* (D10) The Kanban has no add row: a new to-do is made at once — "Follow up" (card v1-blank-task's word), with its column's day / lead /
+     milestone — and its panel opens to name it (the title selected); Undo takes it away again */
+  const createAndOpen = async (p: AddPreset | null) => {
+    const forLead = studio ? (p && p.leadId !== undefined ? p.leadId : addLead) : leadId
+    const members = forLead ? data.leadMembers[forLead] ?? [] : []
+    let id = ''
+    const ok = await run(`add the ${T.one}`, async () => {
+      id = await createTask(forLead, BLANK_TASK_TITLE, { assignees: members, dueAt: p?.dueAt ?? null })
+      if (p?.milestoneId) { const r = await setTaskMilestone(id, p.milestoneId); if ('error' in r) return r }
+      return undefined
+    }, undefined, p?.milestoneId ? REFRESH : undefined)
+    if (!id) return
+    /* (the bug-hunt 2026-11-21, R1-3) Undo means the add never happened — no "deleted" line in Activity, and the members' bell rows go with it */
+    if (ok) snackbar({ message: `${T.One} added`, actionLabel: 'Undo', onAction: () => { void run(`take the ${T.one} away`, () => undoCreateTask(id), 'Undone') } })
+    addedHere(id)
+    setOpenAfter(id)
+  }
+  const startAdd = () => {
+    setAddPreset(null)
+    if (listView === 'kanban') { void createAndOpen(null); return }
+    setRenaming(null); setAdding(true); setQuickFocus((n) => n + 1)
+  }
+  const stopAdd = () => { setAdding(false); setAddMembers(null); setAddPreset(null) }
+  /* (D4) A group head's "+ Add a to-do" — the add row (the quick add under a finger) under that head, already set to the group */
+  const addToGroup = (g: TaskGroup) => {
+    const p = presetOf(g)
+    if (listView === 'kanban') { void createAndOpen(p); return }
+    setAddPreset(p)
+    if (studio && p.leadId !== undefined) setAddLead(p.leadId)
+    setAddMembers(null)
+    setFolded((f) => { if (!f.has(g.key)) return f; const n = new Set(f); n.delete(g.key); return n })
+    setRenaming(null); setAdding(true); setQuickFocus((n) => n + 1)
+  }
   /* (T4) `?add=1` is read once (the lazy state above); the address drops it so a refresh does not open the row again */
   useEffect(() => {
     if (params.get('add') !== '1') return
@@ -323,15 +462,31 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice 
   /* (UX audit 2026-09-30, T7 · T11) Completing — one task or the selection — answers what happened with Undo (⌘Z presses it, useRunUndo);
      Undo puts the tasks back as they were and takes the press's lines out of Activity. Reopening answers the same way. One flip per task
      at a time — a double click cannot toggle it twice (RACE-05). */
+  /* (To-dos round 2, D8) The tick shows at once (the override) and a completed to-do is kept in its place for the visit; a refusal puts both
+     back. One flip per to-do at a time — a double press can't toggle it twice (RACE-05). */
+  const ticking = useRef<Set<string>>(new Set())
+  const markDone = (ids: string[], done: boolean) => {
+    setDoneOver((o) => ({ ...o, ...Object.fromEntries(ids.map((id) => [id, done])) }))
+    setKept((k) => { const n = new Set(k); for (const id of ids) { if (done) n.add(id); else n.delete(id) } return n })
+  }
   const setDone = async (ids: string[], done: boolean) => {
+    if (ids.some((id) => ticking.current.has(id))) return
+    const wasKept = new Set(ids.filter((id) => kept.has(id)))
+    ids.forEach((id) => ticking.current.add(id))
+    markDone(ids, done)
     let res: Awaited<ReturnType<typeof setTasksDone>> = { changed: [], eventIds: [], stamps: [] }
-    const ok = await run(done ? (ids.length === 1 ? `complete the ${T.one}` : `complete the ${T.many}`) : `reopen the ${T.one}`, async () => { res = await setTasksDone(ids, done) }, undefined, { guard: `done:${ids.join(',')}` })
-    if (!ok) return
+    const ok = await run(done ? (ids.length === 1 ? `complete the ${T.one}` : `complete the ${T.many}`) : `reopen the ${T.one}`, async () => { res = await setTasksDone(ids, done) })
+    ids.forEach((id) => ticking.current.delete(id))
+    if (!ok) {
+      setDoneOver((o) => { const n = { ...o }; for (const id of ids) delete n[id]; return n })
+      setKept((k) => { const n = new Set(k); for (const id of ids) { if (wasKept.has(id)) n.add(id); else n.delete(id) } return n })
+      return
+    }
     const n = res.changed.length
     if (!n) { snackbar({ message: ids.length === 1 ? (done ? `The ${T.one} is already completed` : `The ${T.one} is already open`) : `The selected ${T.many} are already completed` }); return }
     const words = (d: boolean) => (n === 1 ? `${T.One} ${d ? 'completed' : 'reopened'}` : `${countOf(n, 'todo')} ${d ? 'completed' : 'reopened'}`)
     const back = res
-    snackbar({ message: words(done), actionLabel: 'Undo', onAction: () => { void run(done ? `reopen the ${T.one}` : `complete the ${T.one}`, () => undoTasksDone({ taskIds: back.changed, done, eventIds: back.eventIds, stamps: back.stamps }), words(!done)) } })
+    snackbar({ message: words(done), actionLabel: 'Undo', onAction: () => { markDone(back.changed, !done); void run(done ? `reopen the ${T.one}` : `complete the ${T.one}`, () => undoTasksDone({ taskIds: back.changed, done, eventIds: back.eventIds, stamps: back.stamps }), words(!done)) } })
   }
   const toggleDone = (task: TaskRow) => setDone([task.id], !task.done)
   const openAssign = (task: TaskRow, anchor: HTMLElement) => setAssign((a) => (a?.el === anchor ? null : { taskId: task.id, ...assignPos(anchor) }))
@@ -358,7 +513,7 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice 
   const openDue = (task: TaskRow, anchor: HTMLElement) => { dueAnchor.current = anchor; setDuePick(null); setDueFor((d) => (d?.el === anchor ? null : { taskId: task.id, el: anchor })) }
   const rowMenu = (task: TaskRow, action: TaskRowAction) => {
     if (action === 'complete') void setDone([task.id], true)
-    if (action === 'rename') { if (phone) { open(task); setFocusName((n) => n + 1) } else setRenaming(task.id) }   /* (L4) a phone renames in the task itself — the name field, selected */
+    if (action === 'rename') { if (phone || listView === 'kanban') { open(task); setFocusName((n) => n + 1) } else setRenaming(task.id) }   /* (L4) a phone renames in the task itself — the name field, selected; (To-dos round 2, D10) so does a Kanban card, which has no inline title field */
     if (action === 'template') setSaveTemplateFor([task.id])
     if (action === 'duplicate') void run(`duplicate the ${T.one}`, () => duplicateTasks([task.id]), `${T.One} duplicated`)
     if (action === 'delete') setDeleting({ ids: [task.id], all: false })
@@ -366,7 +521,7 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice 
   }
   /** Enter in a tag picker: create the tag, then tick it on the task (both entry points — the table cell and the panel, T5). */
   const createAndTag = (task: TaskRow | null, name: string) =>
-    run('add the tag', async () => { const id = await createTag(name); if (task) await setTaskTags(task.id, [...task.tags.map((g) => g.id), id]) }, undefined, REFRESH)
+    run('add the tag', async () => { const id = await createTag(name); if (typeof id !== 'string') return id; return task ? setTaskTags(task.id, [...task.tags.map((g) => g.id), id]) : undefined }, undefined, REFRESH)   // (the bug-hunt 2026-11-21, R1-12 · R1-13) a refusal says its rule
   const selectedIds = [...selected]
   const assignTask = assign ? tasks.find((t) => t.id === assign.taskId) : null
   const tagsTask = tagsFor ? tasks.find((t) => t.id === tagsFor.taskId) : null
@@ -405,47 +560,101 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice 
     if (action === 'export') setExportOpen(true)
     if (action === 'deleteAll') setDeleting({ ids: tasks.map((t) => t.id), all: true })
   }
+  /* (To-dos round 2, D10) The Kanban's drops. Due date: Today sets today at the card's own time (10:00 with none) with "Due today · Undo";
+     Next 7 days and Later open the house date picker beside the card; never onto Overdue (nor Done). Client: no drag. Milestone (a project's):
+     the card moves into that milestone, with Undo. */
+  const canDrop: TasksBoardProps['canDrop'] = boardBy === 'client' ? undefined : (t, to) => {
+    if (t.done) return false
+    const from = taskGroupKey(t, boardBy, now)
+    if (to.key === from) return false
+    return boardBy === 'due' ? to.key === 'today' || to.key === 'week' || to.key === 'later' : to.key !== 'done'
+  }
+  const onMove: TasksBoardProps['onMove'] = (t, to, anchor) => {
+    if (boardBy === 'due') {
+      if (to.key === 'today') {
+        const was = t.dueAt
+        void run('set the due date', () => updateTask(t.id, { dueAt: todayAtSameTime(t.dueAt, Date.now()) }), {
+          message: 'Due today', key: `task-due-${t.id}`, actionLabel: 'Undo',
+          onAction: () => { void run('put the due date back', () => updateTask(t.id, { dueAt: was }), 'Undone') },
+        })
+      } else { dueAnchor.current = anchor; setDuePick(null); setDueFor({ taskId: t.id, el: anchor }) }
+      return
+    }
+    if (boardBy === 'milestone') {
+      const was = t.milestoneId ?? null
+      const id = to.key === 'none' ? null : to.key
+      void run(id ? `put the ${T.one} in the milestone` : `take the ${T.one} out of its milestone`, () => setTaskMilestone(t.id, id), {
+        message: id ? `Moved into ${milestones.find((m) => m.id === id)?.title ?? 'the milestone'}` : 'Taken out of its milestone', actionLabel: 'Undo',
+        onAction: () => { void run('undo the move', () => setTaskMilestone(t.id, was), 'Undone', REFRESH) },
+      }, REFRESH)
+    }
+  }
+  /* (D3 · D7) Grouped by client, the For column steps aside — the heads name the client and its record; grouped by milestone, the Milestone
+     column does the same (the heads name it). A member's saved order is kept: a drag puts the resting column back where it stood. */
+  const forRests = shownGroup === 'client'
+  const resting = shownGroup === 'client' ? 'lead' : shownGroup === 'milestone' ? 'milestone' : null
+  const tableColumns = resting ? columnPrefs.columns.filter((c) => c.key !== resting) : columnPrefs.columns
+  const restAt = resting ? columnPrefs.columns.findIndex((c) => c.key === resting) : -1
+  const reorderColumns = (keys: string[]) => columnPrefs.reorder(resting && restAt >= 0 ? [...keys.slice(0, restAt), resting, ...keys.slice(restAt)] : keys)
+  /* (D7) the row whose picker is open keeps its tools shown */
+  const picking = assign?.taskId ?? tagsFor?.taskId ?? dueFor?.taskId ?? null
+  /* (D4) the add row stands under its group's head while that group is on screen; else at the top */
+  const addAt = addPreset && listGroups.some((g) => g.group.key === addPreset.at) ? addPreset.at : null
+  /* (D6) The due chips step aside while the list is grouped by due date — the heads carry their counts — unless one is on (Unassigned, kept
+     from another grouping), so it can be let go (REG-5659: a `?due=` landing no longer stands there); grouped by client or not grouped they are
+     back as before */
+  const chipsAside = shownGroup === 'due'
   return (
-    <>
+    <UsualTodosProvider value={usualOffer}>
     {/* (REG-735) with no task yet the header's Add Task steps back too — the empty card carries both ways in */}
     {/* (the restore 2026-10-31, R-97) the rail page's ⋮ keeps Delete all again, as the lead tab's (the calm UI build, 1-42, had dropped it there) —
         select all + the bulk bar's Delete all stays the second way */}
-    {header ? header({ add: tasks.length === 0 && !adding ? null : <AddTaskButton header onAdd={(kind) => (kind === 'new' ? startAdd() : setChooseTemplate(true))} />, more: <TasksMoreButton onMenu={menuAction} group={studio ? { on: grouped, onToggle: () => setGrouped(!grouped) } : undefined} /> }) : null}
+    {header ? header({ add: tasks.length === 0 && !adding ? null : <AddTaskButton header onAdd={(kind) => (kind === 'new' ? startAdd() : setChooseTemplate(true))} />, more: <TasksMoreButton onMenu={menuAction} /> }) : null}
     <div className={styles.tab} data-open={openId ? '' : undefined} data-studio={studio || undefined}>
       {notice}
-      <TasksToolbar onColumns={phone ? undefined : () => setColumnsOpen(true)}
-        scope={studio ? { value: scope, onChange: (v) => { setScope(v); setTodo(null) }, count: openCount } : undefined}
-        todos={studio ? (Object.keys(TODO_TEST) as Todo[]).filter((k) => todoCounts[k] > 0 && chipShown(k, scope)).map((k) => ({
-          key: k, label: `${TODO_LABEL[k]} · ${todoCounts[k]}`, short: String(todoCounts[k]), icon: TODO_ICON[k], selected: todo === k, onClick: () => setTodo((t) => (t === k ? null : k)),
+      <TasksToolbar onColumns={phone || listView === 'kanban' ? undefined : () => setColumnsOpen(true)}   /* (D2) the Kanban has no columns to set */
+        scope={studio ? { value: scope, onChange: (v) => { setScope(v); setTodo(null) }, count: openCount, default: defaultScope } : undefined}
+        todos={studio ? (Object.keys(TODO_TEST) as Todo[]).filter((k) => todoHeld[k] > 0 && chipShown(k, scope) && (!chipsAside || activeTodo === k)).map((k) => ({
+          key: k, label: `${TODO_LABEL[k]} · ${todoCounts[k]}`, short: String(todoCounts[k]), icon: TODO_ICON[k], selected: activeTodo === k, onClick: () => setTodo((t) => (t === k ? null : k)),
         })) : undefined}
-        searchPlaceholder={studio ? 'Search title, lead, member, tag…' : undefined}
+        searchPlaceholder={studio ? `Search ${T.many}` : undefined}   /* (D6) the Leads listing's short placeholder; the box still matches every word the row shows (REG-274) */
         query={query} onQuery={setQuery}
         onAdd={(kind) => (kind === 'new' ? startAdd() : setChooseTemplate(true))}
         onFilter={() => setFiltersOpen(true)} filterCount={filterCount}
         onMenu={menuAction} inHeader={!!header} bare={tasks.length === 0 && !adding}
-        source={studio && opensPath(signedRole, '/projects') ? { value: source, onChange: (v) => { setSource(v); setTodo(null) } } : undefined}   /* (S43E, S44O's walk W6-02) Leads · Projects only for a role that opens projects — Marketing's was an empty Projects */
         views={views}
+        group={{ value: shownGroup, choices: listView === 'kanban' ? choices.filter((c) => c !== 'none') : choices, onChange: setGroup }}   /* (D3) */
+        view={kanbanOffered ? { value: listView, onChange: setView } : undefined}   /* (D2) */
       />
       {tasks.length === 0 && !adding ? (
         /* No tasks yet → the sibling tabs' empty card (T9); the inline add row takes over as soon as one starts. */
         <TasksEmpty onCreate={startAdd} onTemplate={() => setChooseTemplate(true)} quiet={!studio} />
       ) : nothingMatches && !adding ? (
         <TabSearchEmpty noun={T.many} searching={query.trim() !== ''} onClearAll={() => { setQuery(''); setFilters(EMPTY_TASK_FILTERS) }} />
+      ) : listView === 'kanban' ? (
+        /* (To-dos round 2, D10) The Kanban: the groups as columns, the open to-dos and the ones ticked this visit as cards (board-contract.ts) */
+        <TasksBoard groups={boardGroups} tasks={boardRows} now={now} unseen={unseen} kept={kept}
+          showClient={studio && boardBy !== 'client'}   /* a lead's / a project's cards are all one client's */
+          milestoneOf={place === 'project' ? (t) => milestones.find((m) => m.id === t.milestoneId)?.title ?? null : undefined}
+          onOpen={(t) => open(t)} onToggleDone={(t) => { void toggleDone(t) }} onAssign={openAssign} onRowMenu={rowMenu}
+          onAdd={addToGroup} canDrop={canDrop} onMove={onMove} />
       ) : (
-        <TasksTable columns={columnPrefs.columns} onReorder={columnPrefs.reorder}
+        <TasksTable columns={tableColumns} onReorder={reorderColumns}
+          groups={listGroups} onFold={fold} onAddToGroup={addToGroup} kept={kept} picking={picking}   /* (To-dos round 2, D4 · D7 · D8) */
+          addAt={addAt} addPreset={addPreset ? { due: addPreset.dueAt, milestone: addPreset.milestoneId ? milestones.find((m) => m.id === addPreset.milestoneId)?.title ?? null : null } : null}
+          showFor={!forRests}
           sort={headSort} onSort={onHeadSort}   /* (pending modules S05) */
           leadPicker={studio ? { leads: data.leads ?? [], value: addLead, onChange: setAddLead } : undefined}
           milestonePicker={milestones.length ? { options: milestones, onPick: (t, id) => { void run(id ? `put the ${T.one} in the milestone` : `take the ${T.one} out of its milestone`, () => setTaskMilestone(t.id, id), id ? `Moved into ${milestones.find((m) => m.id === id)?.title ?? 'the milestone'}` : 'Taken out of its milestone', { refresh: true }) } } : undefined}
-          tasks={visible} now={now}
+          now={now}
           selected={selected} onSelect={setSelected}
           unseen={unseen}
           descriptionMatches={descriptionOnly}   /* (REG-275) rows the search found by their description alone */
           adding={adding}
           /* Saving keeps the row open, empty and focused for the next task — entry chains until Esc / Cancel
              (user 2026-09-01, REG-257: "user can just keep adding tasks one after the other"). */
-          onAddSubmit={(title) => { if (title.trim()) { const members = addMembers; let id = ''; void run(`add the ${T.one}`, async () => { id = await createTask(addLeadId, title.trim(), { assignees: members }) }, `${T.One} added`).then((ok) => { if (ok && id) addedHere(id) }); setAddRun((n) => n + 1) } else stopAdd() }}
+          onAddSubmit={(title) => { if (title.trim()) { const members = addMembers; const p = addPreset; let id = ''; void run(`add the ${T.one}`, async () => { id = await createTask(addLeadId, title.trim(), { assignees: members, dueAt: p?.dueAt ?? null }); if (p?.milestoneId) { const r = await setTaskMilestone(id, p.milestoneId); if ('error' in r) return r } return undefined }, `${T.One} added`, p?.milestoneId ? REFRESH : undefined).then((ok) => { if (id) addedHere(id, !p); void ok }); setAddRun((n) => n + 1) } else stopAdd() }}   /* (D4) with its group's day and milestone */
           pulse={pulse}   /* (Dane UAT 11.02) the task just added: into view, one pulse */
-          groupOf={byProject ? (t) => ({ ...groupOf(t), href: groupOf(t).href ? withFrom(groupOf(t).href!, '/tasks') : null }) : undefined}   /* (gaps build, package C — 16) */
           addKey={addRun}
           onAddCancel={stopAdd}
           onAddClick={startAdd}
@@ -467,11 +676,12 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice 
           composer={compact ? (
             /* (Leads on the move, L4 — P-10 · C-06) a phone or a touch tablet adds a task in one docked row: the title, a due preset and who */
             <QuickAddTask now={now} focusKey={quickFocus} arrived={params.get('add') === '1'}   /* (Dane's Tasks review, merged 2026-10-28) an arrival opens a phone's New task sheet */
+              startDue={addPreset?.dueAt ?? null}   /* (D4) a group head's add starts on its group's day */
               members={addMembers.map((id) => team.find((m) => m.id === id)).filter((m): m is (typeof team)[number] => !!m)}
               onAssign={openAddAssign}
               lead={studio ? <LeadPickerCell size="m" picker={{ leads: data.leads ?? [], value: addLead, onChange: setAddLead }} /> : undefined}
               onIdle={stopAdd}
-              onSubmit={(title, dueAt) => { const members = addMembers; let id = ''; void run(`add the ${T.one}`, async () => { id = await createTask(addLeadId, title, { assignees: members, dueAt }) }, dueAt ? `${T.One} added · due ${displayDue(dueAt)}` : `${T.One} added`).then((ok) => { if (ok && id) addedHere(id) }) }} />
+              onSubmit={(title, dueAt) => { const members = addMembers; const p = addPreset; let id = ''; void run(`add the ${T.one}`, async () => { id = await createTask(addLeadId, title, { assignees: members, dueAt }); if (p?.milestoneId) { const r = await setTaskMilestone(id, p.milestoneId); if ('error' in r) return r } return undefined }, dueAt ? `${T.One} added · due ${displayDue(dueAt)}` : `${T.One} added`, p?.milestoneId ? REFRESH : undefined).then(() => { if (id) addedHere(id, !p) }) }} />
           ) : undefined}
         />
       )}
@@ -601,15 +811,18 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice 
         onApply={applyFilters}   /* (REG-464) live — the modal closes on Done · (pending modules S05) an order picked here lets the head's go */
         headSort={headSort ? TASK_HEAD_LABEL[headSort.key] : null} onClearHead={() => setHeadSort(null)}
         onClose={() => setFiltersOpen(false)}
+        sources={sources}   /* (To-dos round 2, D6) Lead or project — for a role that opens projects (S43E W6-02) */
       />
       <ChooseTemplateDialog
         open={chooseTemplate} templates={templates} folders={data.templateFolders}
-        onSelect={(id) => { setChooseTemplate(false); void run('apply the template', async () => { const n = await applyTemplate(studio ? null : leadId, id); snackbar({ message: `${countOf(n, 'todo')} added from the template` }) }) }}
+        onSelect={(id) => { setChooseTemplate(false); usualOffer.applyTemplate(id) }}   /* (the to-do consistency round 2026-11-20 — D1) the offer's apply: its snackbar and one Undo */
         onManage={() => { setChooseTemplate(false); manageTemplates() }}
         onClose={() => setChooseTemplate(false)}
       />
+      {/* (the bug-hunt 2026-11-21, R1-6 — FX1's question 2) Existing template lists only the templates this member may change — their own, or every
+          one for an Owner or an Admin (the template's rule, `templateChangeBlock`); the server refuses the rest in the template's words */}
       <SaveTemplateDialog
-        open={!!saveTemplateFor} templates={templates}
+        open={!!saveTemplateFor} templates={templates.filter((t) => templateChangeBlock({ id: me.id, role: signedRole ?? me.role }, t.createdBy) === null)}
         onSave={(input) => { const ids = saveTemplateFor ?? []; setSaveTemplateFor(null); void run('save the template', () => saveTemplate({ taskIds: ids, ...input }), 'Template saved', REFRESH) }}
         onClose={() => setSaveTemplateFor(null)}
       />
@@ -628,6 +841,6 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice 
         onDone={(name, format) => snackbar({ message: `Exported ${countOf(tasks.length, 'todo')} as ${format} · ${name}` })}
       />
     </div>
-    </>
+    </UsualTodosProvider>
   )
 }

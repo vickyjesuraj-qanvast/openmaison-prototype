@@ -1142,6 +1142,9 @@ export type LogSave = {
   moveTo: 'Contacted' | 'Met' | null
   /** an unowned New lead: the member the sheet puts on it before it leaves New (REG-130 · REG-2655) */
   assignTo: string | null
+  /** (Urban Home's sheet 2026-11-21 — UHD-060) the Suggested to-dos ticked after a log that moves the lead — added with the move, as the Move stage
+      window's Save adds them; none with Move without to-dos. Plain to-dos for the lead; only with a move. */
+  tasks?: string[]
 }
 export type LogSaved = { moved: 'Contacted' | 'Met' | null; noteId: string | null; reminder: { title: string; dueAt: number } | null; planned: { id: string; at: number } | null }
 
@@ -1203,7 +1206,8 @@ export async function logLeadContact(input: LogSave): Promise<LogSaved | { error
     const payload = moveTo === 'Contacted'
       ? { logs: [{ channel: input.channel, when: input.when, outcome: input.outcome, nextStepWhen: nextAt ? input.nextStepWhen : '', nextStepMode: nextAt ? mode : '', files: fileIds.map(nameOf), fileIds, notes }] }
       : { logs: [], meetings: [{ where: input.where, when: input.when, files: fileIds.map(nameOf), fileIds, notes }] }
-    const tasks: MoveTask[] = reminder ? [{ title: reminder.title, kind: 'Follow-up', dueAt: new Date(reminder.dueAt).toISOString(), assignLeadMembers: true }] : []
+    const picked = Array.isArray(input.tasks) ? [...new Set(input.tasks.filter((t): t is string => typeof t === 'string').map((t) => t.trim().slice(0, 200)).filter(Boolean))].slice(0, 10) : []   // (UHD-060) each bounded, as the window's
+    const tasks: MoveTask[] = [...(reminder ? [{ title: reminder.title, kind: 'Follow-up' as const, dueAt: new Date(reminder.dueAt).toISOString(), assignLeadMembers: true }] : []), ...picked.filter((t) => t !== reminder?.title)]
     const moved = await moveStage({ leadId: lead.id, fromStage: from, toStage: moveTo, payload, tasks })
     if ('error' in moved) return { error: moved.error }
     return { moved: moveTo, noteId: null, reminder, planned: moved.planned ?? null }

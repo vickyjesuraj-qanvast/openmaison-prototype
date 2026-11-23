@@ -41,12 +41,13 @@ ok(ids.length >= 10 && ids.every((id) => id in QUOTE_GLYPH) && 'rev' in QUOTE_GL
 // ── the day's words: the house long date at every width ──
 const NOW = new Date(2026, 9, 24, 15, 0).getTime()
 ok(dayLabel(new Date(2026, 9, 24, 9), NOW) === 'Today' && dayLabel(new Date(2026, 9, 23, 23, 59), NOW) === 'Yesterday', 'Today · Yesterday')
-ok(dayLabel(new Date(2026, 9, 2, 16, 42), NOW) === 'Fri, 2 Oct ’26', 'then the house long date — "Fri, 2 Oct ’26"')
-ok(dayLabel(new Date(2025, 11, 31, 9), NOW) === 'Wed, 31 Dec ’25', 'another year — its year, as every day')
+/* (the calm lead Overview 2026-11-21, a deliberate change) this year's day without its year — "Fri 2 Oct", the Recent activity card's words; another year keeps it */
+ok(dayLabel(new Date(2026, 9, 2, 16, 42), NOW) === 'Fri 2 Oct', 'then the day as people say it — "Fri 2 Oct" (the calm lead Overview 2026-11-21, a deliberate change)')
+ok(dayLabel(new Date(2025, 11, 31, 9), NOW) === 'Wed 31 Dec ’25', 'another year — its year (the calm lead Overview 2026-11-21, a deliberate change)')
 type Ev = { id: string; at: Date; icon: string; text: string; actor: string; group?: 'tasks' }
 const ev = (id: string, d: number, h: number, text: string): Ev => ({ id, at: new Date(2026, 9, d, h), icon: 'ballot', text, actor: 'Dane', group: 'tasks' })
 const desk = feedDays([ev('a', 24, 14, 'Dane created the task “A”.'), ev('b', 24, 9, 'Dane created the task “B”.'), ev('c', 24, 8, 'Dane created the task “C”.'), ev('d', 2, 16, 'Dane created the task “D”.')], NOW, Infinity, { fold: false })
-ok(desk.days.map((d) => `${d.label}:${d.items.length}`).join(' | ') === 'Today:3 | Fri, 2 Oct ’26:1' && desk.days[0]!.items.every((x) => x.kind === 'one' && /^\d{1,2}:\d{2} [AP]M$/.test(x.time)), 'the desk: the days, every line its own row with its time only')
+ok(desk.days.map((d) => `${d.label}:${d.items.length}`).join(' | ') === 'Today:3 | Fri 2 Oct:1' && desk.days[0]!.items.every((x) => x.kind === 'one' && /^\d{1,2}:\d{2} [AP]M$/.test(x.time)), 'the desk: the days, every line its own row with its time only (the calm lead Overview 2026-11-21, a deliberate change)')
 
 console.log(`rwd-a-pure: ${pass} passed, ${fail} failed`)
 if (fail) process.exit(1)

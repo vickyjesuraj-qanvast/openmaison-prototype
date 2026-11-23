@@ -52,7 +52,7 @@ button.badge[data-notes]:focus-visible { outline: var(--om-border-2) solid var(-
 .kebab button { position: relative; background: var(--om-color-surface-default); border-radius: var(--om-radius-full); box-shadow: var(--om-elevation-level-2); color: var(--om-color-on-surface-default); }
 .kebab button[data-variant]:hover { background: var(--om-color-surface-bg); }   /* above the bare variant's wash, which would turn the disc see-through */
 .kebab button::before { content: ''; position: absolute; inset: -6px; }
-.tile:hover .kebab, .tile:focus-within .kebab, .kebab:has([aria-expanded='true']) { opacity: 1; }
+.tile:hover .kebab, .tile:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible]) .kebab, .kebab:has([aria-expanded='true']) { opacity: 1; }   /* (the bug-hunt 2026-11-21 — r5-C's question 5) keyboard focus only: a tile or ⋯ pressed with the mouse rests once the pointer goes (was :focus-within) */
 /* (the restore 2026-10-31, R-346) Under a finger there is no hover: the ⋯ shows on every thumbnail, as before the calm UI build */
 @media (hover: none) { .kebab { opacity: 1; } }
 .tile[data-running] .open { cursor: default; display: flex; align-items: center; justify-content: center; color: var(--om-color-primary-default); }

@@ -428,6 +428,7 @@ export async function updateQuoteItem(itemId: string, patch: ItemPatch): Promise
   if (patch?.tier) { const { costMinor: _c, markupMinor: _m, markupPct: _p, markupFrom: _f, rateE4: _r, tier: _t, ...rest } = patch; patch = { ...rest, tier: true } }
   const set = cleanPatch(patch)
   if (i.kind !== 'item') delete set.optionalMinor   // (Cut 9) a line's: a section prints none, a part never reaches the client
+  if (i.kind === 'group' && i.parentId) { delete set.thumb; delete set.thumbCount }   // (Urban Home's sheet 2026-11-21 — UHD-154) a picture is a top section's: a sub-section carries none
   /* (card v1x-part-cents) only a part prices past the cent; an amount sent alone (a typed markup or price in cents) is an amount, its rate goes */
   if (i.kind !== PART) delete set.rateE4
   else if (set.rateE4 === undefined && set.markupMinor !== undefined && patch.markupPct === undefined && patch.costMinor === undefined) set.rateE4 = null

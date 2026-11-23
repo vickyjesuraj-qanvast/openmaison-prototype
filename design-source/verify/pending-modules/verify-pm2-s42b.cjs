@@ -253,7 +253,7 @@ const URBAN = path.join(REPO, 'public/uat-files/urban-nest-competitor-quote.pdf'
     sql(`update lead_returns set replied_at = strftime('%s','now') - 47*86400, appeal_days = 7 where id = '${RET_ARJUN}'`)
     await go(d, `/leads/${ARJUN}`)
     const banner = d.locator('section[data-card="lead-returned"] button').filter({ hasText: /appeal/ }).first()
-    ok(/Qanvast’s 7 days ran to \d{1,2} \w{3} ’\d\d — it may still look at an appeal/.test(await text(banner)), 'B-10: a passed window says the day it ran to — “Qanvast’s 7 days ran to …”')
+    ok(/Qanvast’s 7 days ran to \d{1,2} \w{3}( ’\d\d)? — it may still look at an appeal/.test(await text(banner)), 'B-10: a passed window says the day it ran to — “Qanvast’s 7 days ran to …”')   // (the calm lead Overview 2026-11-21, a deliberate change) this year's day without its year
     await shot(d, 'b10-appeal-passed-1440')
     await banner.click(); await settle(d, 1500)
     const aw = d.getByRole('dialog', { name: 'Appeal the return' })

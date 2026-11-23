@@ -28,7 +28,8 @@ async function snack(page, re, timeout = 8000) { const t0 = Date.now(); while (D
      (the restore 2026-10-31, a deliberate change — R-41) the locked Convert is the header's again, with its handle */
   await step('b-resume', async () => {
     await page.goto(`${BASE}/leads/${MEI}`); await ready(page)
-    await page.locator('[data-testid="convert-locked"] button').click()
+    await page.getByRole('button', { name: 'More options' }).first().click(); await page.waitForTimeout(350)   // (the calm lead Overview 2026-11-21, a deliberate change) the locked Convert waits in the page ⋮
+    await page.locator('[data-testid="convert-locked"]').click()
     const t = await snack(page, /first/)
     const action = (await snackBar(page).locator('button').first().innerText()).trim()
     ok('b-resume the refusal names the stage', /^Resume at \w[\w ]* first/.test(t), t.split('\n')[0])
@@ -90,7 +91,7 @@ async function snack(page, re, timeout = 8000) { const t0 = Date.now(); while (D
     ok('g-taskback MY TASKS opens the task panel', await panel.isVisible())
     ok('g-taskback …over the Overview (the address stays on the lead)', new URL(page.url()).pathname === `/leads/${FARAH}`)
     ok('g-taskback the panel offers Open in Tasks', await panel.getByRole('button', { name: 'Open in To-dos' }).isVisible())
-    ok('g-taskback the panel is the tab’s own (Mark as Completed, Members, Tags, Attachments)', await panel.getByRole('button', { name: 'Mark as done' }).isVisible() /* (the calm UI build 2026-10-27, a deliberate change) 1-23 · W-044: "Mark as done" */ && await panel.getByRole('region', { name: 'Members' }).isVisible().catch(() => true))
+    ok('g-taskback the panel is the tab’s own (Mark as Completed, Members, Tags, Attachments)', await panel.getByRole('button', { name: 'Mark as done' }).isVisible() /* (the calm UI build 2026-10-27, a deliberate change) 1-23 · W-044: "Mark as done" */ && await panel.locator('dl dt', { hasText: /^Members$/ }).isVisible())   // (To-dos round 2 2026-11-20, a deliberate change) D11: Members is a row of the read-first panel's list
     await shot(page, 'g-taskback-panel-over-overview')
     await panel.getByRole('button', { name: /^Close/ }).click(); await page.waitForTimeout(600)
     ok('g-taskback closing returns to the Overview', !(await panel.isVisible()) && new URL(page.url()).pathname === `/leads/${FARAH}` && await page.locator('[data-card="lead-stages"]').first().isVisible())
@@ -118,6 +119,8 @@ async function snack(page, re, timeout = 8000) { const t0 = Date.now(); while (D
     await wiz.getByRole('button', { name: /^When/ }).first().click().catch(async () => { await wiz.getByText('When', { exact: true }).first().click() })
     await page.getByRole('button', { name: 'Today' }).click(); await page.getByRole('button', { name: 'Done' }).click(); await page.waitForTimeout(300)
     await wiz.getByRole('button', { name: 'Save', exact: true }).click()
+    /* (Urban Home's sheet 2026-11-21, a deliberate change) the Met step offers Suggested to-dos first, as Contacted does — moved without them */
+    await page.getByRole('dialog', { name: 'Suggested to-dos' }).getByRole('button', { name: 'Move without to-dos' }).click()
     const t = await snack(page, /Moved to Met/)
     ok('g-afterstage the move from the Questionnaire tab stays on the tab', /\/questionnaire/.test(page.url()) && /Moved to Met/.test(t), t.split('\n')[0])
     const view = snackBar(page).getByRole('button', { name: 'View' })
@@ -209,21 +212,24 @@ async function snack(page, re, timeout = 8000) { const t0 = Date.now(); while (D
     ok('k-signednotice a Won link on a lead not yet Won keeps REG-779 (no Contracts jump)', new URL(page.url()).pathname === `/leads/${MEI}`)
   })
 
-  /* ── g-viewall (UAT 1.05): scoped to a stage → View all beside the pill (the dot stays); one press back; search kept ── */
+  /* ── g-viewall (UAT 1.05; (the View all removal 2026-11-21, a deliberate change) REG-5658): scoped to a stage → no View all, the dot stays; the menu's first row back; search kept ── */
   await step('g-viewall', async () => {
     await page.goto(`${BASE}/leads`); await ready(page)
     const viewAll = page.locator('[data-testid="view-all-leads"]')
     ok('g-viewall hidden at All Leads', (await viewAll.count()) === 0)
     await page.getByRole('searchbox', { name: 'Search leads' }).fill('a').catch(async () => { await page.getByLabel('Search leads').fill('a') })
     await page.waitForTimeout(300)
-    await page.getByRole('button', { name: /^All leads/i /* (the calm UI build 2026-10-27, a deliberate change) B2 2-11 */ }).click()
+    await page.getByRole('button', { name: /^(Open|All) leads/i /* (the calm UI build 2026-10-27, a deliberate change) B2 2-11 · (the calm Leads follow-ups 2026-11-21, a deliberate change) Open leads by default */ }).click()
     await page.getByRole('menuitemradio', { name: /^Contacted/ }).click(); await page.waitForTimeout(400)
     const pill = page.getByRole('button', { name: /^Contacted · \d+/ })   // (the calm UI build 2026-10-27, a deliberate change) T-07: "Contacted · n" 
-    ok('g-viewall scoped: View all shows beside the pill', await viewAll.isVisible() && await viewAll.evaluate((el) => !el.closest('[data-folded]')))
+    /* (the View all removal 2026-11-21, a deliberate change) REG-5658: no View all beside the pill — the pill's own first row, All leads, is the way back */
+    ok('g-viewall scoped: no View all beside the pill', (await viewAll.count()) === 0)
     ok('g-viewall …and the applied dot is still on the pill (REG-295)', (await pill.locator('[class*="dot"]').count()) > 0)
     await shot(page, 'g-viewall-scoped-1440', { x: 0, y: 0, width: 1440, height: 260 })
-    await viewAll.click(); await page.waitForTimeout(400)
-    ok('g-viewall one press back to All Leads', await page.getByRole('button', { name: /^All leads · / /* (the calm UI build 2026-10-27, a deliberate change) B2 2-11: "All leads · n" */ }).isVisible() && (await viewAll.count()) === 0)
+    await pill.click(); await page.waitForTimeout(300)
+    ok('g-viewall the pill’s menu opens on Open leads, its first row', (await page.getByRole('menuitemradio').first().innerText()).startsWith('Open leads'))   // (the calm Leads follow-ups 2026-11-21, a deliberate change) Open leads is the first row, All leads the second
+    await page.getByRole('menuitemradio').first().click(); await page.waitForTimeout(400)
+    ok('g-viewall back to Open leads (the default)', await page.getByRole('button', { name: /^Open leads · / /* (the calm Leads follow-ups 2026-11-21, a deliberate change) */ }).isVisible() && (await viewAll.count()) === 0)
     ok('g-viewall the search stays', (await page.getByLabel('Search leads').inputValue()) === 'a')
   })
 
@@ -277,7 +283,7 @@ async function snack(page, re, timeout = 8000) { const t0 = Date.now(); while (D
 
   await ctx.close()
 
-  /* ── phone 390: Quick filters rows, View all on one row ── */
+  /* ── phone 390: Quick filters rows, the scoped row stays one row ((the View all removal 2026-11-21, a deliberate change)) ── */
   const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 })
   const p = await phone.newPage()
   p.setDefaultTimeout(12000)
@@ -309,26 +315,26 @@ async function snack(page, re, timeout = 8000) { const t0 = Date.now(); while (D
   await step('g-viewall 390', async () => {
     await p.goto(`${BASE}/leads`); await ready(p)
     const bar = async () => p.evaluate(() => { const pill = [...document.querySelectorAll('button[aria-haspopup="menu"]')].find((b) => / · \d+/.test(b.textContent || '') /* (the calm UI build 2026-10-27, a deliberate change) T-07: "Won · n" */); const filt = document.querySelector('button[aria-label^="Filters"]'); const va = document.querySelector('[data-testid="view-all-leads"]'); const r = (e) => e?.getBoundingClientRect(); return { pill: r(pill)?.top, pillBottom: r(pill)?.bottom, filter: r(filt)?.top, va: va ? { top: r(va).top, folded: !!va.closest('[data-folded]'), right: r(va).right } : null, w: innerWidth, sw: document.documentElement.scrollWidth } })
-    await p.getByRole('button', { name: /^All leads/i /* (the calm UI build 2026-10-27, a deliberate change) B2 2-11 */ }).click(); await p.waitForTimeout(500)
+    await p.getByRole('button', { name: /^(Open|All) leads/i /* (the calm UI build 2026-10-27, a deliberate change) B2 2-11 · (the calm Leads follow-ups 2026-11-21, a deliberate change) */ }).click(); await p.waitForTimeout(500)
     await p.getByRole('menuitemradio', { name: /^Won/ }).click(); await p.waitForTimeout(500)
     const a = await bar()
-    ok('g-viewall 390 a short scope keeps View all on the pill’s row', !!a.va && !a.va.folded && Math.abs(a.va.top - a.pill) < 8 && a.va.right <= a.w, JSON.stringify(a))
+    ok('g-viewall 390 a short scope: no View all beside the pill', a.va === null, JSON.stringify(a))   // (the View all removal 2026-11-21, a deliberate change) REG-5658
     ok('g-viewall 390 the toolbar stays one row, nothing scrolls sideways', Math.abs(a.filter - a.pill) < 8 && a.sw <= a.w)
     await shot(p, 'g-viewall-390-short')
     await p.getByRole('button', { name: /^Won · \d+/ /* (the calm UI build 2026-10-27, a deliberate change) T-07 */ }).click(); await p.waitForTimeout(500)
     await p.getByRole('menuitemradio', { name: /^Overdue follow-ups/ }).click(); await p.waitForTimeout(500)
     const b = await bar()
-    ok('g-viewall 390 a long scope keeps one row — View all beside the pill where it fits, folded where it doesn’t', !!b.va && (b.va.folded || b.va.right <= b.w) && Math.abs(b.filter - b.pill) < 8 && b.sw <= b.w, JSON.stringify(b))
+    ok('g-viewall 390 a long scope keeps one row, no View all', b.va === null && Math.abs(b.filter - b.pill) < 8 && b.sw <= b.w, JSON.stringify(b))   // (the View all removal 2026-11-21, a deliberate change) REG-5658
     await shot(p, 'g-viewall-390-long')
     await p.getByRole('button', { name: /^Overdue follow-ups/ }).click(); await p.waitForTimeout(500)
-    ok('g-viewall 390 folded, the pill’s sheet opens on All Leads — its first row', (await p.getByRole('menuitemradio').first().innerText()).startsWith('All leads') /* (the calm UI build 2026-10-27, a deliberate change) 2-11 · T-13 */)
+    ok('g-viewall 390 the pill’s sheet opens on Open leads — its first row', (await p.getByRole('menuitemradio').first().innerText()).startsWith('Open leads') /* (the calm UI build 2026-10-27, a deliberate change) 2-11 · T-13 · (the calm Leads follow-ups 2026-11-21, a deliberate change) */)
     await p.getByRole('menuitemradio').first().click(); await p.waitForTimeout(300)
-    /* at 320 (the overflow gate) the long scope leaves no room: View all folds away, the row stays one row */
-    await p.getByRole('button', { name: /^All leads/i /* (the calm UI build 2026-10-27, a deliberate change) B2 2-11 */ }).click(); await p.waitForTimeout(500)
+    /* at 320 (the overflow gate) the long scope: the row stays one row ((the View all removal 2026-11-21, a deliberate change) REG-5658: no View all to fold) */
+    await p.getByRole('button', { name: /^(Open|All) leads/i /* (the calm UI build 2026-10-27, a deliberate change) B2 2-11 · (the calm Leads follow-ups 2026-11-21, a deliberate change) */ }).click(); await p.waitForTimeout(500)
     await p.getByRole('menuitemradio', { name: /^Overdue follow-ups/ }).click(); await p.waitForTimeout(400)
     await p.setViewportSize({ width: 320, height: 700 }); await p.waitForTimeout(600)
     const c = await bar()
-    ok('g-viewall 320 no room: View all folds into the pill’s sheet, one row, no sideways scroll', !!c.va && c.va.folded && Math.abs(c.filter - c.pill) < 8 && c.sw <= c.w, JSON.stringify(c))
+    ok('g-viewall 320 one row, no View all, no sideways scroll', c.va === null && Math.abs(c.filter - c.pill) < 8 && c.sw <= c.w, JSON.stringify(c))   // (the View all removal 2026-11-21, a deliberate change) REG-5658
     await shot(p, 'g-viewall-320-folded')
   })
   await phone.close()

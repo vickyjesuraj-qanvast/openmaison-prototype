@@ -21,7 +21,7 @@
 .hNum[data-measure-start], .cNum[data-measure-start] { box-shadow: inset var(--om-border-1) 0 0 var(--om-color-surface-variant); }
 .cKebab { position: relative; justify-content: flex-end; }
 .kebab { display: inline-flex; opacity: .45; transition: opacity var(--motion-hover); }
-.row:hover .kebab, .kebab[data-open], .kebab:focus-within { opacity: 1; }
+.row:hover .kebab, .kebab[data-open], .kebab:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible]) { opacity: 1; }   /* (the bug-hunt 2026-11-21 — r5-C's question 5) keyboard focus only: a ⋮ pressed with the mouse rests once the pointer goes (it was :focus-within) */
 .used { composes: link from '../../../om/text-link.module.css'; border: 0; background: none; padding: 0; font: var(--om-type-body-m); cursor: pointer; white-space: nowrap; }
 .muted { color: var(--om-color-on-surface-secondary); }
 .foot { margin: calc(-1 * var(--om-spacing-2)) 0 0; font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
@@ -259,7 +259,7 @@
 /* ── (Dane, 2026-11-06) the working behind Floor area / Wall area: an ⓘ at the cell's start (shown on the row under the pointer, the row
    being typed in, or while open), its panel's lines, and the same lines under the phone's Floor / Wall fields ── */
 .workTip { position: absolute; left: var(--om-spacing-2); top: 50%; transform: translateY(-50%); display: inline-flex; opacity: 0; transition: opacity var(--motion-hover); }
-.row:hover .workTip, .row:focus-within .workTip, .workTip[data-open] { opacity: 1; }
+.row:hover .workTip, .row:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible]) .workTip, .workTip[data-open] { opacity: 1; }   /* (the bug-hunt 2026-11-21) the row being typed in (a box always says :focus-visible) or reached by a key — not after a mouse press on the ⓘ */
 @media (hover: none) { .workTip { opacity: 1; } }
 .working { display: flex; flex-direction: column; gap: var(--om-spacing-1); padding: var(--om-spacing-3) var(--om-spacing-4); font: var(--om-type-body-s); color: var(--om-color-on-surface-default); }
 .workTitle { font: var(--om-type-subheading-s); padding-bottom: var(--om-spacing-1); }

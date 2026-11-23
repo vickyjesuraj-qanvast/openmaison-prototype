@@ -122,7 +122,7 @@ const APP: OldAddress[] = rows('app', [
   { from: '/projects/:id', by: 'proxy', lands: 'with ?tab= (+ sub · designSubTab · financeSubTab · milestone · focus) the 2.0 view of the project it named' },
   /* Tools → their 2.0 homes; ?planId= and ?sessionId= look their record up — (S46A — D3) plg opened three of them to a visitor with no account
      (its ads land there): a member goes to the tool, a visitor to the website's free try (`oldToolTarget`) */
-  { from: '/tools/quote-digitizer', by: 'proxy', lands: 'Tools › Quotes; a visitor who never signed in here (or signed out) → the website’s Upload a quote trial, while it is on' },
+  { from: '/tools/quote-digitizer', by: 'proxy', lands: 'Apps › Quotes; a visitor who never signed in here (or signed out) → the website’s Upload a quote trial, while it is on' },
   { from: '/tools/quote-xray', by: 'proxy', lands: 'Quote X-Ray; a visitor → the website’s Quote X-Ray trial, while it is on' },
   { from: '/tools/ai-visualizer', by: 'proxy', lands: 'the AI Visualizer; a visitor → the website’s AI Visualizer trial (/site/try), while it is on' },
   { from: '/tools/floorplan-3d-isometric', to: '/floorplan-3d' },   // (REG-2800) its own page again

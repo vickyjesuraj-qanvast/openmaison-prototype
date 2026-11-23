@@ -3,7 +3,7 @@ import { inStudioWords } from '@/lib/menu/words'   // (Call it…, REG-5469) the
 
 import { usePlanLock } from '@/components/credits/credits-client'
 import { ProTag } from '@/components/credits/pro-tag'
-import { EVENTS_CARD, EVENTS_PERSONAL, NOTIFICATIONS_HELP, QUIETER_WORDS, WORDING_WORDS, untouchedPointer } from '@/lib/settings/copy'   // (pending modules S17) the words the ghost reads too
+import { EVENTS_CARD, EVENTS_PERSONAL, NOTIFICATIONS_HELP, QUIETER_WORDS, REACH_WORDS, WORDING_WORDS, reachOptions, untouchedPointer } from '@/lib/settings/copy'   // (pending modules S17) the words the ghost reads too
 import { Fragment, useRef, useState, type SyntheticEvent } from 'react'
 import { Button, Switch, TextArea } from '@/components/ds'
 import { Dialog, FootStart } from '@/components/om/dialog'
@@ -11,11 +11,12 @@ import { Drawer } from '@/components/om/drawer'
 import { Icon } from '@/components/om/icon'
 import { TextField } from '@/components/om/text-field'
 import { useSnackbar } from '@/components/om/snackbar'
-import { CHANNELS, DEFAULT_RULES, EVENTS, FIELDS, IN_APP_ONLY, SAMPLE_FIELDS, UNTOUCHED_OPTIONS, DEFAULT_TEMPLATES, changesFromDefaults, renderTemplate, sampleFieldsFor, templateFor, type Channel, type EventKey, type MessageTemplate, type NotificationRules } from '@/lib/notifications/model'
+import { CHANNELS, DEFAULT_RULES, EVENTS, FIELDS, IN_APP_ONLY, SAMPLE_FIELDS, SUGGESTED_WHATSAPP, UNTOUCHED_OPTIONS, DEFAULT_TEMPLATES, outsideChanges, reachChannels, reachOf, renderTemplate, sampleFieldsFor, templateFor, type Channel, type EventKey, type MessageTemplate, type NotificationReach, type NotificationRules } from '@/lib/notifications/model'
 import { AREA_WORDS, EVENT_AREAS, wordedEvents, type AreaKey } from '@/lib/notifications/areas'   // (REG-4874) the folds by area
-import { applyQuieterDefaults, setMessageTemplate, setNotificationRules, undoQuieterDefaults } from '@/app/notifications/actions'
+import { applyQuieterDefaults, setMessageTemplate, setNotificationReach, setNotificationRules, undoNotificationReach } from '@/app/notifications/actions'
 import { couldnt, refusalOf } from '@/components/leads/tasks/use-run'   // (the pending pass 2026-11-03, PL item 2)
 import { ReadOnlyScope } from '@/components/om/read-only'
+import { ChoiceCard } from '@/components/om/choice-card'   // (round 6 2026-11-22) What reaches email and WhatsApp
 import { ModuleHead } from './module-head'
 import { Tooltip } from '@/components/om/tooltip'
 import { PortalMenu } from '@/components/om/portal-menu'
@@ -41,6 +42,11 @@ import styles from './settings.module.css'
  * under eleven area heads with their counts, the first open and any area holding a change (a channel off the house defaults · a message off
  * the house draft) open too; Message wording folds by the same areas; each of the two cards' heads has Open all. Every event, switch and
  * message stays on the page — a closed area's rows are there, hidden, one press away.
+ * (round 6 2026-11-22 — Urban Home U-40 · U-41, question 6; the Analysis tab's screen 8) Over the events table, one choice: **What reaches email
+ * and WhatsApp** — Reminders only · What OpenMaison suggests · Your own choice, the house choice cards. A preset moves every event's email and
+ * WhatsApp at once (In app never), the snackbar says how many with Undo; a hand switch on an email or a WhatsApp makes it Your own choice. The
+ * pending pass's "Use the quieter defaults" line and press became What OpenMaison suggests and Your own choice's count (their handles kept:
+ * `notifications-quieter` on that card, `notifications-differ` in that caption). Owners and Admins choose; everyone else reads it.
  */
 export function NotificationsSettings({ rules: initial, templates: initialTemplates, canManage = true, clientMessages, studio = 'Demo Studio' }: { rules: NotificationRules; templates: MessageTemplate[]; /** (REG-646, settings parity Q-07 · Q-08) Owners and Admins change it; everyone else reads it. */ canManage?: boolean
   /** (pending modules S31) the open studio's name — the messages' samples print it (the demo's in its base) */
@@ -62,32 +68,40 @@ export function NotificationsSettings({ rules: initial, templates: initialTempla
     try { const next = await setNotificationRules(patch); setRules(next); snackbar({ message: done }) }
     catch { setRules(prev); snackbar({ message: 'Couldn’t save the notification setting — please try again' }) }   // (sweep S4 #28) says what failed
   }
-  /* (the pending pass 2026-11-03, PL item 2 — LC's held question 5) "Use the quieter defaults": while the studio's rules differ from the house's
-     quieter defaults, Owners and Admins get one press that sets every event's channels to them, with the snackbar's Undo (the rules it
-     replaced are kept on the server). The follow-up rules below are left as they are. */
-  const differ = changesFromDefaults(rules.channels)
-  const [quieting, setQuieting] = useState(false)
-  const undoQuieter = async () => {
+  /* (round 6 2026-11-22) What reaches email and WhatsApp — the choice as it stands (the studio's kept one, else read from the switches), and
+     how far the switches are from what OpenMaison suggests (email and WhatsApp only — the choice's own channels), said in Your own choice's
+     caption while they differ. (the pending pass 2026-11-03, PL item 2) "Use the quieter defaults" is What OpenMaison suggests: the same
+     press, the same server-kept Undo. */
+  const reach = reachOf(rules)
+  const differ = outsideChanges(rules.channels, DEFAULT_RULES.channels)
+  const [reaching, setReaching] = useState(false)
+  const undoReach = async () => {
     try {
-      const r = await undoQuieterDefaults()
+      const r = await undoNotificationReach()
       if ('error' in r) { snackbar({ message: couldnt(QUIETER_WORDS.undo, refusalOf(r.error)) }); return }
-      setRules(r.rules); snackbar({ key: 'notifications-quieter', message: QUIETER_WORDS.undone })
+      setRules(r.rules); snackbar({ key: 'notifications-reach', message: QUIETER_WORDS.undone })
     } catch (e) { snackbar({ message: couldnt(QUIETER_WORDS.undo, refusalOf(e)) }) }
   }
-  const toQuieter = async () => {
-    if (quieting) return
-    setQuieting(true)
+  const chooseReach = async (to: NotificationReach) => {
+    if (readOnly || reaching || to === reach) return
+    const prev = rules
+    const title = REACH_WORDS[to].title
+    /* the switches below follow at once (the house live-apply), put back if the server says no */
+    setRules((r) => ({ ...r, channels: to === 'own' ? r.channels : reachChannels(to, r.channels), reach: to }))
+    setReaching(true)
     try {
-      const r = await applyQuieterDefaults()
-      if ('error' in r) { snackbar({ message: couldnt(QUIETER_WORDS.use, refusalOf(r.error)) }); return }
+      const r = to === 'suggested' ? await applyQuieterDefaults() : await setNotificationReach(to)
+      if ('error' in r) { setRules(prev); snackbar({ message: couldnt(REACH_WORDS.choose(title), refusalOf(r.error)) }); return }
       setRules(r.rules)
-      if (r.changed) snackbar({ key: 'notifications-quieter', message: QUIETER_WORDS.done(r.changed), actionLabel: 'Undo', onAction: () => { void undoQuieter() } })
-    } catch (e) { snackbar({ message: couldnt(QUIETER_WORDS.use, refusalOf(e)) }) }
-    finally { setQuieting(false) }
+      snackbar({ key: 'notifications-reach', message: to === 'own' ? REACH_WORDS.ownDone : REACH_WORDS.done(title, r.changed), actionLabel: 'Undo', onAction: () => { void undoReach() } })
+    } catch (e) { setRules(prev); snackbar({ message: couldnt(REACH_WORDS.choose(title), refusalOf(e)) }) }
+    finally { setReaching(false) }
   }
   const toggle = (event: EventKey, channel: Channel, on: boolean) => {
     const label = inStudioWords(EVENTS.find((e) => e.key === event)?.label ?? event)   // (Call it…, REG-5469)
-    void save({ channels: { ...rules.channels, [event]: { ...rules.channels[event], [channel]: on } } }, `${label}: ${CHANNELS.find((c) => c.key === channel)?.label} ${on ? 'on' : 'off'}`)
+    /* (round 6) a hand switch on an email or a WhatsApp is Your own choice — the card follows at once, and the snackbar says so when it leaves a preset */
+    const leaves = channel !== 'in_app' && reach !== 'own'
+    void save({ channels: { ...rules.channels, [event]: { ...rules.channels[event], [channel]: on } }, ...(channel !== 'in_app' ? { reach: 'own' as const } : {}) }, `${label}: ${CHANNELS.find((c) => c.key === channel)?.label} ${on ? 'on' : 'off'}${leaves ? REACH_WORDS.nowOwn : ''}`)
   }
   const openEdit = (t: MessageTemplate) => { setCaret(null); setEdit(t); setDraft({ ...t }) }
   /* (sweep S4 #21) Insert a field where the caret is — the template inspector's Insert a field menu (a portal of named fields), not a row of
@@ -120,18 +134,22 @@ export function NotificationsSettings({ rules: initial, templates: initialTempla
     catch { snackbar({ message: 'Couldn’t save the message — please try again' }) }
   }
   const house = (t: MessageTemplate) => DEFAULT_TEMPLATES.find((d) => d.event === t.event && d.channel === t.channel)!
-  /* the events card's head — (the pending pass 2026-11-03, PL item 2) with the quieter defaults' line while the rules differ from them */
+  /* the events card's head — (round 6 2026-11-22) the pending pass's quieter-defaults line moved into the choice below it (Your own choice's count) */
   const eventsHead = (
     <div className={styles.settingHead}>
       <span className={styles.settingTitle}>{EVENTS_CARD.title}</span>
       {/* (pending modules S18) a member's own mute and daily summary live on Your profile — the way there */}
       <span className={styles.settingHelp}>{EVENTS_CARD.help}{EVENTS_PERSONAL.lead}<HelpLink href="/profile#notifications" testId="events-personal-link">{EVENTS_PERSONAL.link}</HelpLink>{EVENTS_PERSONAL.end}</span>
       {waLock.locked ? <span className={styles.settingHelp} data-testid="whatsapp-locked"><ProTag /> WhatsApp notifications come with Pro — on Free none goes out, and the column reads off; your choices are kept for Pro.</span> : null}
-      {!readOnly && differ ? <span className={styles.settingHelp} data-testid="notifications-differ">{QUIETER_WORDS.line(differ)}</span> : null}
     </div>
   )
-  /* (REG-4874) which areas are open, per card: the first, and any that holds a change — read once, on arrival */
-  const [openEvents, setOpenEvents] = useState<ReadonlySet<AreaKey>>(() => new Set(EVENT_AREAS.filter((a, i) => i === 0 || a.events.some((e) => CHANNELS.some((c) => !(c.key !== 'in_app' && IN_APP_ONLY.has(e.key)) && !!initial.channels[e.key]?.[c.key] !== DEFAULT_RULES.channels[e.key][c.key]))).map((a) => a.key)))
+  /* (REG-4874) which areas are open, per card: the first, and any that holds a change — read once, on arrival. (round 6) A change is measured
+     from the studio's choice: on Reminders only its quiet emails and WhatsApps are the choice, not changes (else every area opened); In app
+     from the house defaults as before */
+  const [openEvents, setOpenEvents] = useState<ReadonlySet<AreaKey>>(() => {
+    const from = reachChannels(reachOf(initial) === 'reminders' ? 'reminders' : 'suggested', DEFAULT_RULES.channels)
+    return new Set(EVENT_AREAS.filter((a, i) => i === 0 || a.events.some((e) => CHANNELS.some((c) => !(c.key !== 'in_app' && IN_APP_ONLY.has(e.key)) && !!initial.channels[e.key]?.[c.key] !== from[e.key][c.key]))).map((a) => a.key))
+  })
   const [openWords, setOpenWords] = useState<ReadonlySet<AreaKey>>(() => new Set(EVENT_AREAS.filter((a, i) => i === 0 || wordedEvents(a).some((e) => (['whatsapp', 'email'] as const).some((ch) => {
     const t = templateFor(initialTemplates, e.key, ch), h = house(t)
     return t.body !== h.body || t.subject !== h.subject
@@ -143,12 +161,32 @@ export function NotificationsSettings({ rules: initial, templates: initialTempla
   const openAll = (all: boolean, on: () => void, off: () => void, testId: string) => (
     <Button appearance="text" iconStart={<Icon name={all ? 'unfold_less' : 'unfold_more'} size={20} weight={300} />} onPress={all ? off : on} data-testid={testId}>{all ? AREA_WORDS.closeAll : AREA_WORDS.openAll}</Button>
   )
-  /* the event card's head row: the head, then the quieter defaults' press (while the rules differ from them) and Open all */
+  /* the event card's head row: the head, then Open all — (round 6 2026-11-22) the pending pass's "Use the quieter defaults" press beside it is
+     the choice's What OpenMaison suggests now, under the head */
   const eventsTools = (
     <span className={styles.areaTools}>
-      {!readOnly && differ ? <Button variant="secondary" appearance="outlined" iconStart={<Icon name="restart_alt" size={20} />} isDisabled={quieting} onPress={() => { void toQuieter() }} data-testid="notifications-quieter">{QUIETER_WORDS.button}</Button> : null}
       {openAll(allEventsOpen, () => setOpenEvents(new Set(EVENT_AREAS.map((a) => a.key))), () => setOpenEvents(new Set()), 'events-open-all')}
     </span>
+  )
+  /* (round 6 2026-11-22 — the Analysis tab's screen 8) What reaches email and WhatsApp: the house choice cards (one line of caption each),
+     stacked full width at every width, inside the read-only scope (a reader sees the studio's choice, disabled) — the events card's switches
+     stay outside it so a reader can still open each event's wording */
+  const reachChoice = (
+    <ReadOnlyScope readOnly={readOnly}>
+      <div className={styles.reasonGroup} id="notification-reach" data-testid="notification-reach" data-reach={reach}>
+        <span className={styles.reasonLabel} id="notification-reach-label">{REACH_WORDS.title}</span>
+        <div className={styles.choices} role="radiogroup" aria-labelledby="notification-reach-label">
+          {reachOptions(SUGGESTED_WHATSAPP).map((o) => (
+            <ChoiceCard key={o.key} title={o.title} selected={reach === o.key} onSelect={() => { void chooseReach(o.key) }}
+                        /* the pending pass's handles kept: its press is What OpenMaison suggests, its count is Your own choice's */
+                        testId={o.key === 'suggested' ? 'notifications-quieter' : `notification-reach-${o.key}`}
+                        help={o.key === 'own' && reach === 'own' && differ > 0
+                          ? <>{REACH_WORDS.own.help}<span data-testid="notifications-differ">{REACH_WORDS.own.differ(differ)}</span></>
+                          : o.help} />
+          ))}
+        </div>
+      </div>
+    </ReadOnlyScope>
   )
   /* (the calm UI build, 5-05) the event whose wording is open in the drawer */
   const [wordingFor, setWordingFor] = useState<EventKey | null>(null)
@@ -159,12 +197,12 @@ export function NotificationsSettings({ rules: initial, templates: initialTempla
                   help={NOTIFICATIONS_HELP} after={<span className={styles.headDoor}><HelpLink href="#sent-messages" testId="notifications-sent-link" standalone>{WORDING_WORDS.sent}</HelpLink></span>} />
 
       <div className={styles.setting} data-testid="notification-channels">
-        {/* (the pending pass 2026-11-03, PL item 2) while the rules differ from the quieter defaults, the head takes a line saying so and the press
-            beside it (the "New quotes start with" card's head row) — Owners and Admins only, as the switches · (REG-4874) Open all beside it */}
+        {/* (REG-4874) Open all beside the head · (round 6 2026-11-22) then What reaches email and WhatsApp, over the table it sets */}
         <div className={styles.settingHeadRow}>
           {eventsHead}
           {eventsTools}
         </div>
+        {reachChoice}
         <div className={`${styles.eventTable} ${styles.wording}`} role="table" aria-label="Events and channels" data-card-table="">
           <div className={styles.eventHead} role="row">
             <span role="columnheader">Event</span><span role="columnheader">Who</span>

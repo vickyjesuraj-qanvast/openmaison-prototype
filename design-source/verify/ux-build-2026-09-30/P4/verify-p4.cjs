@@ -132,7 +132,7 @@ const row = (page, q) => page.locator(`[data-kb-id="${q}"]`).first()
     await chip.click(); await page.waitForTimeout(500)
     ok('Q4 the chip narrows the list to it', await page.locator('[data-kb-row]').count() === 1 && await row(page, Q1).count() === 1)
     await shot(page, 'q4-waiting-for-approval')
-    await page.locator('button[aria-label^="Tools"]').first().click(); await page.waitForTimeout(400)   // (the menu 2026-11-19) the Tools panel still lists Quotes
+    await page.locator('button[aria-label^="Apps"]').first().click(); await page.waitForTimeout(400)   // (the menu 2026-11-19) the Tools panel still lists Quotes   // (the menu default 2026-11-23, a deliberate change) REG-6112: the panel is called Apps
     ok('Q4 the Tools panel’s Quotes tile carries the count', /1 waiting for your approval/.test(await page.getByRole('menuitem', { name: /^Quotes/ }).getAttribute('aria-label') || ''))
     await shot(page, 'q4-tools-panel-count')
     await page.keyboard.press('Escape')
@@ -150,7 +150,7 @@ const row = (page, q) => page.locator(`[data-kb-id="${q}"]`).first()
     asMember('sarah')
     const d = await desk()
     await d.page.goto(`${BASE}/quotes`); await ready(d.page, 1200)
-    ok('Q4 a Designer sees no approval chip and no Tools count', await d.page.getByRole('button', { name: /^\d+ approvals?$/ }).count() === 0 && (await d.page.locator('button[aria-label^="Tools"]').first().getAttribute('aria-label')) === 'Tools')
+    ok('Q4 a Designer sees no approval chip and no Tools count', await d.page.getByRole('button', { name: /^\d+ approvals?$/ }).count() === 0 && (await d.page.locator('button[aria-label^="Apps"]').first().getAttribute('aria-label')) === 'Apps')   // (the menu default 2026-11-23, a deliberate change) REG-6112: the panel is called Apps
     await d.ctx.close()
     toDraft(Q1)
   })

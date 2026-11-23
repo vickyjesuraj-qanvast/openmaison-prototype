@@ -50,6 +50,9 @@ const STAGE_W = [32, 32, 32, 32, 70, 70, 70, 34]
    "No contact yet" on its own. Source and Property type went off the desk's first sight with their columns. */
 /* (REG-5478) …reversed: a lead with no to-do shows "+ Add a to-do" at rest (104, measured), so its cell is never empty in the ghost either */
 const TASK_W = [180, 104, 210, 160, 190, 104, 170, 200]
+/* (the calm Leads listing 2026-11-21, L5) …and at a desk that lead's cell rests on the listing's blank ("—", 14 wide) — "+ Add a to-do" (the 104s)
+   comes with the pointer — so the desk ghost draws the blank there */
+const ADD_TODO_W = 104, BLANK_W = 14
 const LAST_W: [number, number][] = [[142, 112], [96, 0], [150, 128], [140, 104], [96, 0], [146, 120], [138, 136], [150, 96]]
 const FILE_W = [168, 132, 190, 150, 176, 140]
 const ERR_W = [72, 210, 72, 168, 72, 240]
@@ -146,7 +149,7 @@ export function LeadsSkeleton({ label = 'Loading leads', l1 = true, first = fals
         {/* (parity P-26, B-17) the page's row: the pill · the 280 search · Filters · Column settings (`tune`, it was missing — the search bone
             sat 48 right of the field) · the view toggle */}
         <div className={`${styles.toolbar} ${styles.notMobile}`}>
-          <Bone w={132} h={36} r="var(--om-radius-1)" />
+          <Bone w={160} h={36} r="var(--om-radius-1)" />   {/* (the calm Leads follow-ups 2026-11-21) the pill opens on "Open leads · n" (161 at two figures) */}
           <div className={styles.toolbarRight}>
             <Bone w={280} h={36} r="var(--om-radius-1)" />
             <Bone w={36} h={36} r="var(--om-radius-1)" />
@@ -157,7 +160,7 @@ export function LeadsSkeleton({ label = 'Loading leads', l1 = true, first = fals
         {/* ≤767 the toolbar is the pill, the search glyph and the filter glyph (1082:25269, toolbar.module.css — (parity P-19) the house
             ToolbarSearch's glyph before Filters). */}
         <div className={`${styles.toolbar} ${styles.mobileOnly}`}>
-          <Bone w={132} h={36} r="var(--om-radius-1)" />
+          <Bone w={160} h={36} r="var(--om-radius-1)" />   {/* (the calm Leads follow-ups) "Open leads · n" on a phone too */}
           <Bone w={36} h={36} r="var(--om-radius-1)" />
           <Bone w={36} h={36} r="var(--om-radius-1)" />
           {/* (leads on the move, P-05) the "n to call today" pill on its own line under the row */}
@@ -168,23 +171,23 @@ export function LeadsSkeleton({ label = 'Loading leads', l1 = true, first = fals
         <div className={`${styles.tableWrap} ${styles.touchTabletOnly}`}>
           <div className={styles.tableInner}>
           <div className={styles.headRow}>
-            <span className={`${styles.col} ${styles.pinCol} ${styles.selCol}`} style={{ flex: '173 0 173px' }}><Bone w={18} h={18} className={styles.selSlot} /><Bone w={72} h={12} /></span>
+            <span className={`${styles.col} ${styles.pinCol} ${styles.selCol}`} style={{ flex: '167 0 167px' }}><Bone w={18} h={18} className={styles.selSlot} /><Bone w={72} h={12} /></span>
             <span className={styles.col} style={{ flex: '114 0 114px' }}><Bone w={40} h={12} /></span>
-            <span className={styles.col} style={{ flex: '168 0 168px' }}><Bone w={88} h={12} /></span>
+            <span className={styles.col} style={{ flex: '174 0 174px' }}><Bone w={88} h={12} /></span>
             <span className={styles.col} style={{ flex: '172 0 172px' }}><Bone w={104} h={12} /></span>
-            <span className={styles.col} style={{ flex: '136 0 136px' }}><Bone w={64} h={12} /></span>   {/* (W2-03 · held calls 2026-10-24, K-12) the tablet's floors, as table.tsx TABLET_WIDTHS */}
+            <span className={styles.col} style={{ flex: '136 0 136px' }}><Bone w={64} h={12} /></span>   {/* (W2-03 · held calls 2026-10-24, K-12) the tablet's floors, as table.tsx TABLET_WIDTHS — (the calm lists 2026-11-21) Lead name 167 · Last contact 174, its day as the desk says it */}
             <span className={styles.frozenEnd} />
           </div>
           {Array.from({ length: rows }, (_, i) => {
             const j = i % NAME_W.length
             return (
             <div key={i} className={styles.row}>
-              <span className={`${styles.col} ${styles.nameCol} ${styles.pinCol} ${styles.selCol}`} style={{ flex: '173 0 173px' }}>
+              <span className={`${styles.col} ${styles.nameCol} ${styles.pinCol} ${styles.selCol}`} style={{ flex: '167 0 167px' }}>
                 <Bone w={18} h={18} className={styles.selSlot} />
                 <Bone w={NAME_W[j] ?? 128} h={14} /><Bone w={72} h={12} />
               </span>
               <span className={styles.col} style={{ flex: '114 0 114px' }}><Bone w={STAGE_W[j] ?? 48} h={14} /><Bone w={14} h={14} r={7} /></span>
-              <span className={styles.col} style={{ flex: '168 0 168px' }}><span className={styles.twoBones}><Bone w={120} h={14} /><Bone w={96} h={12} /></span></span>
+              <span className={styles.col} style={{ flex: '174 0 174px' }}><span className={styles.twoBones}><Bone w={140} h={14} /><Bone w={96} h={12} /></span></span>
               <span className={styles.col} style={{ flex: '172 0 172px' }}><span className={styles.twoBones}><Bone w={140} h={14} /><Bone w={64} h={12} /></span></span>
               <span className={styles.col} style={{ flex: '136 0 136px' }}>
                 <span className={styles.avatars}><Bone w={24} h={24} r="50%" /><Bone w={24} h={24} r="50%" /></span>
@@ -204,11 +207,13 @@ export function LeadsSkeleton({ label = 'Loading leads', l1 = true, first = fals
           <div className={styles.headRow}>
             {/* Lead Name is the listing's frozen column (table.module.css .pin) — the ghost freezes it too ≤1024. (parity P-26, B-17) It holds
                 the select-all box 16 in and the label at 52, as the page's head does (REG-610 · REG-614). */}
-            <span className={`${styles.col} ${styles.pinCol} ${styles.selCol}`} style={{ flex: '240 0 240px' }}><Bone w={18} h={18} className={styles.selSlot} /><Bone w={72} h={12} /></span>
+            {/* (the calm Leads listing 2026-11-21, L1) with a mouse the select-all box waits for the head's hover, so the ghost draws none; the label stays at 52 */}
+            <span className={`${styles.col} ${styles.pinCol} ${styles.selCol}`} style={{ flex: '240 0 240px' }}><Bone w={72} h={12} /></span>
             <span className={styles.col} style={{ flex: '146 0 146px' }}><Bone w={40} h={12} /></span>
-            <span className={styles.col} style={{ flex: '321 0 321px' }}><Bone w={40} h={12} /></span>
+            {/* (the calm Leads listing 2026-11-21, L7) To-dos 313 · Last contact 200, as table.tsx WIDTHS — the six still 1197 */}
+            <span className={styles.col} style={{ flex: '313 0 313px' }}><Bone w={40} h={12} /></span>
             <span className={styles.col} style={{ flex: '160 0 160px' }}><Bone w={64} h={12} /></span>
-            <span className={styles.col} style={{ flex: '192 0 192px' }}><Bone w={88} h={12} /></span>
+            <span className={styles.col} style={{ flex: '200 0 200px' }}><Bone w={88} h={12} /></span>
             <span className={styles.col} style={{ flex: '138 0 138px' }}><Bone w={72} h={12} /></span>
             <span className={styles.deskBand} />
           </div>
@@ -218,15 +223,17 @@ export function LeadsSkeleton({ label = 'Loading leads', l1 = true, first = fals
             return (
             <div key={i} className={styles.row}>
               <span className={`${styles.col} ${styles.nameCol} ${styles.pinCol} ${styles.selCol}`} style={{ flex: '240 0 240px' }}>
-                <Bone w={18} h={18} className={styles.selSlot} />   {/* (parity P-26) each row's box; the name lands at 52 */}
+                {/* (parity P-26) the name lands at 52 — (the calm Leads listing 2026-11-21, L1 · L2) with a mouse a row's tick box and its stage's
+                    chevron wait for the pointer, so the ghost draws neither; a touch tablet's ghost (above) keeps both */}
                 <Bone w={NAME_W[j] ?? 128} h={14} /><Bone w={72} h={10} />
               </span>
-              <span className={styles.col} style={{ flex: '146 0 146px' }}><Bone w={STAGE_W[j] ?? 48} h={14} /><Bone w={14} h={14} r={7} /></span>
-              <span className={styles.col} style={{ flex: '321 0 321px' }}>{TASK_W[j] ? <Bone w={TASK_W[j]} h={14} /> : null}</span>
+              <span className={styles.col} style={{ flex: '146 0 146px' }}><Bone w={STAGE_W[j] ?? 48} h={14} /></span>
+              {/* (the calm Leads listing 2026-11-21, L5) a lead with no to-do rests on the listing's blank — its short bone — "+ Add a to-do" comes with the pointer */}
+              <span className={styles.col} style={{ flex: '313 0 313px' }}>{TASK_W[j] ? <Bone w={TASK_W[j] === ADD_TODO_W ? BLANK_W : TASK_W[j]} h={14} /> : null}</span>
               <span className={styles.col} style={{ flex: '160 0 160px' }}>
                 <span className={styles.avatars}><Bone w={24} h={24} r="50%" /><Bone w={24} h={24} r="50%" /></span>
               </span>
-              <span className={styles.col} style={{ flex: '192 0 192px' }}>{how ? <span className={styles.twoBones}><Bone w={last} h={14} /><Bone w={how} h={12} /></span> : <Bone w={last} h={14} />}</span>
+              <span className={styles.col} style={{ flex: '200 0 200px' }}>{how ? <span className={styles.twoBones}><Bone w={last} h={14} /><Bone w={how} h={12} /></span> : <Bone w={last} h={14} />}</span>
               <span className={styles.col} style={{ flex: '138 0 138px' }}><Bone w={64} h={14} /></span>
               <span className={styles.deskBand} />
             </div>

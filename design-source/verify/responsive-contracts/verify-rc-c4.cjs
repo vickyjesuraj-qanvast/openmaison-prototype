@@ -173,7 +173,9 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
     ok(kHits.every((h) => /^More actions for/.test(h || '')), `the card’s ⋮ answers at its centre and 18px on every side (A-09: the house 44 box, no module ring) — ${kHits.filter((h) => !/^More actions/.test(h || '')).join(' | ') || 'all hit'}`)
     await tap(m, kb.cx, kb.cy); await settle(m, 900)
     const rowsSent = await menuRows(m)
-    ok(JSON.stringify(rowsSent) === JSON.stringify(['Open', 'Send a reminder', 'Copy link', 'Mark as signed…', 'Stop the signing link', 'Change status', 'Share PDF', 'Archive', 'Delete']), `the ⋮ rows in his order: ${rowsSent.join(' · ')}`)
+    /* (the calm lists 2026-11-21, a deliberate change) Tools › Contracts' Client column rests in Column settings, so the row's ⋮ carries the way to the
+       lead after Open: "Open {first}’s lead" */
+    ok(rowsSent[0] === 'Open' && /^Open \S+’s lead$/.test(rowsSent[1] ?? '') && JSON.stringify(rowsSent.slice(2)) === JSON.stringify(['Send a reminder', 'Copy link', 'Mark as signed…', 'Stop the signing link', 'Change status', 'Share PDF', 'Archive', 'Delete']), `the ⋮ rows in his order: ${rowsSent.join(' · ')}`)
     ok(!rowsSent.includes('Print') && !rowsSent.includes('Download as PDF'), 'one Share PDF — no Download as PDF · Print on touch (A-13)')
     await shot(m, '02-m390-card-menu')
     await m.locator('[role="menu"]').last().getByRole('menuitem', { name: /^Change status/ }).tap(); await settle(m, 900)
@@ -184,7 +186,8 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
     void statusSheet
     // expired: Send the link again
     const ek = card(m, ids.expired).getByRole('button', { name: /^More actions for/ }); await tapEl(m, ek); await settle(m, 900)
-    ok((await menuRows(m))[1] === 'Send the link again', 'an expired link’s ⋮ says "Send the link again"')
+    /* (the calm lists 2026-11-21, a deliberate change) the row's ⋮ on Tools › Contracts reads Open · "Open {first}’s lead" · then the reminder */
+    ok((await menuRows(m))[2] === 'Send the link again', 'an expired link’s ⋮ says "Send the link again"')
     await m.keyboard.press('Escape'); await settle(m, 500)
     // Share PDF → the Preview's print
     await tapEl(m, card(m, ids.sent).getByRole('button', { name: /^More actions for/ })); await settle(m, 800)
@@ -360,7 +363,7 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
       ok(await docs.isVisible(), 'the project Overview has its Documents (C-23)')
       const dq = docs.getByTestId('project-doc-quote'), dc = docs.getByTestId('project-doc-contract')
       ok((await box(dq)).h >= 48 && (await box(dc)).h >= 48, 'the signed quote and the contract are 48 rows')
-      ok(/Signed \d+ \w+ ’\d\d/.test(await dq.innerText()) && /Signed \d+ \w+ ’\d\d/.test(await dc.innerText()), 'each says its date')
+      ok(/Signed \d+ \w+( ’\d\d)?/.test(await dq.innerText()) && /Signed \d+ \w+( ’\d\d)?/.test(await dc.innerText()) && ![await dq.innerText(), await dc.innerText()].some((t) => t.includes(`’${String(new Date().getFullYear()).slice(2)}`)), 'each says its date — this year’s without its year (the calm project 2026-11-21, a deliberate change)')
       const href = await dc.evaluate((el) => (el.closest('a') || el.querySelector('a') || el).getAttribute('href'))
       ok(href && href.includes(`/contracts/${RYAN_CONTRACT}`) && href.includes('from='), `the contract’s row opens it with the way back (${href})`)
       await shot(m, '14-m390-project-documents')
@@ -533,7 +536,9 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
       await t.evaluate(() => { try { Object.keys(localStorage).filter((k) => k.startsWith('om.columns.')).forEach((k) => localStorage.removeItem(k)) } catch {} }).catch(() => {})
       await go(t, '/contracts')
       const heads = await t.locator('[aria-label="Contracts"] [role="columnheader"]').evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().width > 0 && e.textContent.trim()).map((e) => e.textContent.trim().replace(/(unfold_more|arrow_upward|arrow_downward)$/, '')))   // the label, not its sort glyph's ligature
-      ok(JSON.stringify(heads) === JSON.stringify(['Title', 'Client', 'Status', 'Sent']), `${w}: ((the calm UI build 2026-10-27, a deliberate change) W-230) the table opens with Title · Client · Status · Sent (${heads.join(' · ')})`)
+      /* (the calm lists 2026-11-21, a deliberate change) Tools › Contracts names each row by its client: the first head says Contract and the Client column
+         rests in Column settings */
+      ok(JSON.stringify(heads) === JSON.stringify(['Contract', 'Status', 'Sent']), `${w}: ((the calm lists 2026-11-21, a deliberate change) the client heads each row) the table opens with Contract · Status · Sent (${heads.join(' · ')})`)
       const frameR = (await box(t.locator('[aria-label="Contracts"]'))).r
       const kebabs = await t.locator('[aria-label="Contracts"] [role="row"][data-kb-row] button[aria-label^="More actions for"]').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().right))
       ok(kebabs.length > 0 && kebabs.every((r) => r <= frameR + 1), `${w}: every row’s ⋮ is in view, frozen at the right (A-05)`)

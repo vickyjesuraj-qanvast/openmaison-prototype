@@ -42,7 +42,7 @@ async function up() {
     srv.unref()
     if (!(await up())) { fs.appendFileSync(`${R}/summary.txt`, `${id}\tSERVER DID NOT START\n`); killPort(); continue }
     const env = { ...process.env, NODE_PATH: `${REPO}/node_modules`, S: L, TESTDB: db, DB: db, B: BASE, BASE, OUT: `${L}/shots`, SHOTS: `${L}/shots`, ...(c.env || {}) }
-    const args = (c.args || []).map((a) => a.replace('$L', L).replace('$DB', db).replace('$BASE', BASE))
+    const args = (c.args || []).map((a) => a.replace('$L', L).replace('$DB', db).replace('$BASE', BASE).replace('$PORT', String(port)))   // ($PORT, the to-do consistency round 2026-11-20 — its probes take the port first)
     const t0 = Date.now(); let exit = 0
     try { execSync(`node "${L}/probe.cjs" ${args.map((a) => JSON.stringify(a)).join(' ')} > "${L}/probe.log" 2>&1`, { env, cwd: REPO, timeout: (c.timeout || 900) * 1000 }) } catch (e) { exit = e.status ?? 'timeout' }
     killPort(); await sleep(800)

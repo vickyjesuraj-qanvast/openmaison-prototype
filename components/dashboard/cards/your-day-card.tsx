@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ds'
@@ -16,6 +16,8 @@ import { AiMark } from '@/components/writing/writing-help'
 import { useAfterCall } from '@/components/dashboard/after-call'
 import { couldnt, refusalOf } from '@/components/leads/tasks/use-run'
 import { setTasksDone, undoTasksDone } from '@/app/leads/tasks-actions'
+import { TaskPanelAnywhere } from '@/components/leads/tasks/task-panel-anywhere'   // (the to-do consistency round 2026-11-20, K5) a to-do opens here
+import { DASHBOARD } from '@/lib/dashboard/model'
 import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos
 import { askMaisonAi } from '@/lib/maison-ai'
 import { dayActOf, dayExtrasOf, dotsOf, leftOf, type AgendaItem, type DayData } from '@/lib/dashboard/cards'
@@ -38,6 +40,11 @@ const DAY_SHOWN_PHONE = 4
  * action at most** — Call, the house Row's text button with its glyph (2026-10-27: it was outlined, this page's alone), or Directions as a
  * text link. What he marked Build and the row has no room for (WhatsApp, Prepare me) is in the row's ⋮, shown on the row's hover or focus at a
  * desk and always under a finger.
+ *
+ * (the to-do consistency round 2026-11-20 — his "make sure all the task related are absolutely consistent across the prototype") A to-do's row
+ * speaks as the To-dos list does: the time column in its due words (`dueChip` less the day the week strip names — "4:30 PM", "Sun 15 Nov ·
+ * late" in red), the caption the client first ("Benjamin Han · P-2026-002"), and **a press opens the to-do's own panel here** (the shared
+ * `TaskPanelAnywhere`; its Open in To-dos carries `?from=/dashboard`) — the row keeps its link for a new tab. The card's frame is as it was.
  */
 export function YourDayCard({ data }: { data: DayData | null }) {
   const T = wordsFor('todo')
@@ -48,9 +55,18 @@ export function YourDayCard({ data }: { data: DayData | null }) {
   const [more, setMore] = useState(false)
   /* a tick shows at once; the server's answer replaces it (a refusal puts it back) */
   const [ticks, setTicks] = useState<Record<string, boolean>>({})
+  /* (the bug-hunt 2026-11-21, R1-2) …and lets go of it once the server agrees (render-phase adjust — the To-dos list's `settledOver`), so a change
+     made afterwards — a reopen in the to-do's own panel, a teammate's — reads as the server says, never under a leftover tick. Ticked here this
+     visit (D8's look, the check that pops in) is kept on its own. */
+  const settled = Object.keys(ticks).filter((id) => { const x = data?.items.find((i) => i.taskId === id); return !x || x.done === ticks[id] })
+  if (settled.length) setTicks((t) => { const n = { ...t }; for (const id of settled) delete n[id]; return n })
+  const [tickedHere, setTickedHere] = useState<ReadonlySet<string>>(() => new Set())
+  const markHere = (id: string, on: boolean) => setTickedHere((s) => { if (s.has(id) === on) return s; const n = new Set(s); if (on) n.add(id); else n.delete(id); return n })
   /* (P-06 · "the call is remembered so Log the call is offered on return") back on the page after a call or a WhatsApp from a row — the
      Dashboard's one after-call piece, shared with Needs you (components/dashboard/after-call.tsx) */
   const afterCall = useAfterCall()
+  /* (the to-do consistency round 2026-11-20, K5) the to-do pressed, open in its own panel over the Dashboard */
+  const [openTask, setOpenTask] = useState<string | null>(null)
 
   const today = data?.today ?? 0
   const day = picked ?? today
@@ -71,8 +87,9 @@ export function YourDayCard({ data }: { data: DayData | null }) {
     const id = x.taskId
     const to = !x.done
     setTicks((t) => ({ ...t, [id]: to }))
+    markHere(id, to)
     let res: Awaited<ReturnType<typeof setTasksDone>>
-    const undoLocal = () => setTicks((t) => { const n = { ...t }; delete n[id]; return n })
+    const undoLocal = () => { setTicks((t) => { const n = { ...t }; delete n[id]; return n }); markHere(id, false) }
     try { res = await setTasksDone([id], to) } catch (e) { undoLocal(); snackbar({ message: couldnt(to ? `complete the ${T.one}` : `reopen the ${T.one}`, refusalOf(e)) }); return }
     /* a refusal answered as `{ error }` (the house rule) puts the tick back and says why */
     const refused = (res as unknown as { error?: unknown }).error
@@ -81,8 +98,9 @@ export function YourDayCard({ data }: { data: DayData | null }) {
     const back = res
     snackbar({ key: `day-tick-${id}`, message: to ? `${T.One} completed` : `${T.One} reopened`, actionLabel: 'Undo', onAction: () => {
       setTicks((t) => ({ ...t, [id]: !to }))
+      markHere(id, !to)
       void undoTasksDone({ taskIds: back.changed, done: to, eventIds: back.eventIds, stamps: back.stamps })
-        .then(() => router.refresh(), (e: unknown) => { setTicks((t) => ({ ...t, [id]: to })); snackbar({ message: couldnt(to ? `reopen the ${T.one}` : `complete the ${T.one}`, refusalOf(e)) }) })
+        .then(() => router.refresh(), (e: unknown) => { setTicks((t) => ({ ...t, [id]: to })); markHere(id, to); snackbar({ message: couldnt(to ? `reopen the ${T.one}` : `complete the ${T.one}`, refusalOf(e)) }) })
     } })
     router.refresh()
   }
@@ -119,8 +137,8 @@ export function YourDayCard({ data }: { data: DayData | null }) {
           <p className={styles.quietLine} data-testid="day-empty">{day === today ? 'Nothing planned today' : `Nothing planned on ${dayName?.full.split(' ')[0] ?? 'this day'}`}</p>
         ) : (
           <>
-            {shown.map((x) => <AgendaRow key={x.key} x={x} phone={phone} onTick={() => { void tick(x) }}
-                                         onCall={(c) => { afterCall.remember({ leadId: x.leadId!, who: x.who ?? 'them', channel: c }) }} />)}
+            {shown.map((x) => <AgendaRow key={x.key} x={x} phone={phone} ticked={!!x.taskId && tickedHere.has(x.taskId)} onTick={() => { void tick(x) }}
+                                         onCall={(c) => { afterCall.remember({ leadId: x.leadId!, who: x.who ?? 'them', channel: c }) }} onOpenTask={setOpenTask} />)}
             {hidden > 0 || more ? (
               <button type="button" className={styles.moreLink} onClick={() => setMore((m) => !m)} data-testid="day-more" aria-expanded={more}>
                 {more ? 'Show less' : `Show ${hidden} more`}
@@ -130,6 +148,7 @@ export function YourDayCard({ data }: { data: DayData | null }) {
         )}
       </div>
       {afterCall.sheet}
+      <TaskPanelAnywhere taskId={openTask} from={DASHBOARD} onClose={() => setOpenTask(null)} />
     </CardFrame>
   )
 }
@@ -145,11 +164,24 @@ function extrasOf(x: AgendaItem, onCall?: (channel: 'Call' | 'WhatsApp') => void
   return out
 }
 
-/** One agenda row: the time column · a tick or a dot · its words, opening the record · one action · its ⋮. */
-function AgendaRow({ x, phone, onTick, onCall }: { x: AgendaItem; phone: boolean; onTick: () => void; onCall: (channel: 'Call' | 'WhatsApp') => void }) {
+/** (the to-do consistency round 2026-11-20, K5) The to-do a row is — the member's own (`taskId`) or an outside person's on a project's Coming up
+    (`task:<id>`, a dot: not theirs to tick) — whose press opens its panel here; null for a meeting, a milestone, a Hangout, money. */
+const todoOf = (x: AgendaItem): string | null => x.taskId ?? (x.key.startsWith('task:') ? x.key.slice(5) : null)
+/** (K3) A record's number ("P-2026-002") never breaks at its hyphen when a narrow card wraps the caption. */
+const keepWhole = (caption: string): ReactNode[] => caption.split(/(\b[A-Z]{1,4}-\d{4}-\d{2,4}\b)/).map((part, i) => (i % 2 ? <span key={i} className={styles.keep}>{part}</span> : part))
+/** (K1) A plain press — not a new tab or window (⌘ / Ctrl / Shift / the middle button keep the link's own way). */
+const plainPress = (e: ReactMouseEvent) => e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey
+
+/** One agenda row: the time column · a tick or a dot · its words, opening the record (a to-do: its panel, here) · one action · its ⋮. */
+function AgendaRow({ x, phone, ticked = false, onTick, onCall, onOpenTask }: { x: AgendaItem; phone: boolean; /** (To-dos round 2, D8) ticked here this visit: the check pops in */ ticked?: boolean; onTick: () => void; onCall: (channel: 'Call' | 'WhatsApp') => void
+  /** (the to-do consistency round 2026-11-20, K5) a to-do's press: its own panel, over the Dashboard */ onOpenTask: (taskId: string) => void }) {
   const [menu, setMenu] = useState(false)
   const anchor = useRef<HTMLSpanElement>(null)
-  const when = x.when ?? x.time ?? ''
+  const said = x.when ?? x.time ?? ''
+  /* (K1) a to-do ticked here this visit is no longer late: its column keeps the day, quiet — what the page says of it once it reads again */
+  const when = x.done ? said.replace(/ · late$/, '') : said
+  const parts = when.split(' · ')
+  const todo = todoOf(x)
   const extras = extrasOf(x, onCall)
   /* (the close-out round 2026-10-31, dash-d1) the row's one action by the rule the page tells its ghost (`dayActOf`) */
   const act = dayActOf(x)
@@ -157,8 +189,14 @@ function AgendaRow({ x, phone, onTick, onCall }: { x: AgendaItem; phone: boolean
   const maps = act === 'link' ? x.maps ?? null : null
   const whenWords = when ? <span className={styles.whenInline} data-late={x.late || undefined}>{when}<span aria-hidden> · </span></span> : null
   return (
-    <div className={styles.agendaRow} data-kind={x.kind} data-late={x.late || undefined} data-done={x.done || undefined} data-ended={x.ended || undefined} data-testid="day-row" data-key={x.key}>
-      <span className={styles.when} data-late={x.late || undefined} data-testid="day-when">{when}</span>
+    <div className={styles.agendaRow} data-kind={x.kind} data-late={x.late || undefined} data-done={x.done || undefined} data-ticked={(ticked && x.done) || undefined} data-ended={x.ended || undefined} data-testid="day-row" data-key={x.key}>
+      {/* (K1) a late to-do's day over its "late" — two lines in the column's own 88, beside the title's and the caption's (the dot between them is
+          the words' own, kept for a copy and unseen) */}
+      <Tooltip label={x.whenFull ?? ''} disabled={!x.whenFull}>   {/* (K1 — P4's held question 1) a late one's full day and hour, on hover or a tap */}
+      <span className={styles.when} data-late={x.late || undefined} data-testid="day-when">
+        {parts.length > 1 ? parts.map((w, i) => <span key={i} className={styles.whenPart}>{i ? <span className={styles.whenSep}> · </span> : null}{w}</span>) : when}
+      </span>
+      </Tooltip>
       <span className={styles.mark}>
         {x.taskId ? (
           <Tooltip label={x.done ? 'Mark not done' : 'Mark done'}>
@@ -166,9 +204,10 @@ function AgendaRow({ x, phone, onTick, onCall }: { x: AgendaItem; phone: boolean
           </Tooltip>
         ) : <span className={styles.dot} data-kind={x.kind} aria-hidden />}
       </span>
-      <Link href={x.href} className={styles.words} data-testid="day-open">
+      <Link href={x.href} className={styles.words} data-testid="day-open" data-todo={todo ?? undefined}
+            onClick={todo ? (e) => { if (!plainPress(e)) return; e.preventDefault(); onOpenTask(todo) } : undefined}>
         <span className={styles.title}>{x.title}</span>
-        {x.caption || whenWords ? <span className={styles.caption}>{whenWords}{x.caption}</span> : null}
+        {x.caption || whenWords ? <span className={styles.caption}>{whenWords}{x.caption ? keepWhole(x.caption) : null}</span> : null}
       </Link>
       <span className={styles.act}>
         {call ? (phone ? (

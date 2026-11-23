@@ -69,12 +69,14 @@ async function ready(page) { await page.waitForLoadState('networkidle').catch(()
     await d.keyboard.press(process.platform === 'darwin' ? 'Meta+k' : 'Control+k'); await d.waitForTimeout(400)
     const title = sql("select title from lead_tasks where due_at is not null and done = 0 limit 1")
     await d.keyboard.type(title.split(' ').slice(0, 2).join(' ')); await d.waitForTimeout(1200)
-    const line = await d.locator('[role="dialog"], [role="listbox"]').filter({ hasText: /due / }).first().innerText().catch(() => '')
-    ok('(e) ⌘K task lines read "due Sat, 3 Oct ’26…"', /due (Mon|Tue|Wed|Thu|Fri|Sat|Sun), \d{1,2} [A-Z][a-z]{2} ’\d{2}/.test(line), line.split('\n').find((l) => /due /.test(l)) || line.slice(0, 80))
+    /* (the calm round 5 landing 2026-11-21, a deliberate change) the to-do consistency round's K1: ⌘K says a to-do's due in the To-dos list's words ("Sun 15 Nov · 10:00 AM · late", Today, Tomorrow) */
+    const DUE = /(Today|Tomorrow|(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2} [A-Z][a-z]{2}( ’\d{2})?)( · \d{1,2}:\d{2} [AP]M)?( · late)?/
+    const line = await d.locator('[role="dialog"], [role="listbox"]').filter({ hasText: DUE }).first().innerText().catch(() => '')
+    ok('(e) ⌘K task lines read the To-dos list\'s due words ("Sun 15 Nov · 10:00 AM · late")', DUE.test(line), line.split('\n').find((l) => DUE.test(l)) || line.slice(0, 80))
   })
   /* the listing's On Hold row: the phone line ellipsises and its copy glyph stays inside the name cell */
   await step('On Hold phone line', async () => {
-    await d.goto(`${BASE}/leads`); await ready(d)
+    await d.goto(`${BASE}/leads?scope=all`); await ready(d)   // (the calm round 5 landing 2026-11-21, a deliberate change) Open leads is the default now — an On Hold lead is under All leads
     const r = await d.evaluate(() => {
       const row = [...document.querySelectorAll('[role="row"]')].find((x) => x.querySelector('[data-testid="hold-line"]')); if (!row) return 'no On Hold row'   // (pending modules, a deliberate change of this rule) S05: the day has its own line
       const pr = row.querySelector('[class*="phoneRow"]'); const cell = pr?.closest('[role="cell"]'); const btn = pr?.querySelector('button')

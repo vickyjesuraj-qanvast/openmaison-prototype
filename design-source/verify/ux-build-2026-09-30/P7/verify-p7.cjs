@@ -30,18 +30,18 @@ const step = async (name, fn) => { console.log(name); try { await fn() } catch (
     for (const url of ['/quotes', '/contracts', '/quote-x-ray', '/visualizer']) {
       await page.goto(`${B}${url}`); await page.waitForTimeout(900)
       /* (the menu 2026-11-19, a deliberate change) REG-5460: Quotes is a place on the menu — /quotes lights it; the other tools light Tools */
-      const tools = url === '/quotes' ? page.locator('nav[aria-label="Workspace"] a[data-place="quotes"]') : page.locator('nav[aria-label="Workspace"] button[aria-label="Tools"]')
+      const tools = url === '/quotes' ? page.locator('nav[aria-label="Workspace"] a[data-place="quotes"]') : page.locator('nav[aria-label="Workspace"] button[aria-label="Apps"]')   // (the menu default 2026-11-23, a deliberate change) REG-6112: the panel is called Apps
       check(`${url === '/quotes' ? 'Quotes' : 'Tools'} is lit on ${url}`, (await tools.getAttribute('data-active')) === 'true' && (await tools.getAttribute('aria-current')) === 'page')
     }
     await shot(page, 'v7-visualizer-rail')
     await page.goto(`${B}/leads`); await page.waitForTimeout(900)
-    check('…and not on /leads', (await page.locator('nav[aria-label="Workspace"] button[aria-label="Tools"]').getAttribute('data-active')) === null)
+    check('…and not on /leads', (await page.locator('nav[aria-label="Workspace"] button[aria-label="Apps"]').getAttribute('data-active')) === null)   // (the menu default 2026-11-23, a deliberate change) REG-6112: the panel is called Apps
   })
 
   await step('V6 · dead ends say so', async () => {
     await page.goto(`${B}/quotes`); await page.waitForTimeout(900)
-    await page.locator('nav[aria-label="Workspace"] button[aria-label="Tools"]').click(); await page.waitForTimeout(400)
-    const menu = page.getByRole('menu', { name: 'Tools' })
+    await page.locator('nav[aria-label="Workspace"] button[aria-label="Apps"]').click(); await page.waitForTimeout(400)   // (the menu default 2026-11-23, a deliberate change) REG-6112: the panel is called Apps
+    const menu = page.getByRole('menu', { name: 'Apps' })   // (the menu default 2026-11-23, a deliberate change) REG-6112: the panel is called Apps
     const soon = menu.locator('[data-soon]')
     /* (the gaps build, I-Q12 · J) the Compliance Navigator and the 3-D Space Planner went live: every tile still to come — and only those — wears Soon */
     const tiles = await menu.locator('[role="menuitem"]').evaluateAll((els) => els.map((e) => ({ soon: e.hasAttribute('data-soon') || !!e.querySelector('[data-soon]'), href: e.getAttribute('href') })))
@@ -81,7 +81,9 @@ const step = async (name, fn) => { console.log(name); try { await fn() } catch (
     check('…due rows sit in their own group, headed Due', (await due.locator('h3').innerText()).toLowerCase().startsWith('due') && await page.getByTestId('notifications-due-fold').count() === 0)
     const meta = await due.locator('[data-testid="notification-row"]').first().locator('[class*="meta"]').innerText()
     /* (REG-891, Dane UAT 5.13) a date people plan by wears its day: "Due Mon, 5 Oct ’26 · 15 h late" */
-    check('a due row says when and how late', /^Due (today|(Sun|Mon|Tue|Wed|Thu|Fri|Sat), \d{1,2} [A-Z][a-z]{2} ’\d\d|in \d+ min)( · \d{1,2}:\d\d (AM|PM))?( · \d+ (day|days|h|min) late)?/.test(meta), meta)
+    /* (round 6 2026-11-22, a deliberate change — REG-5951) every Due row in the to-dos' words: "Due today" · "Due tomorrow" · "Due Mon 23 Nov" (the year when it
+       isn't this one) · its time when it has one · "· late" from the day after (how many days is the record's own row) */
+    check('a due row says when and how late', /^(Due (today|tomorrow|in \d+ min|(Sun|Mon|Tue|Wed|Thu|Fri|Sat) \d{1,2} [A-Z][a-z]{2}( ’\d\d)?)( · \d{1,2}:\d\d (AM|PM))?( · late)?|Ready since )/.test(meta), meta)
     await shot(page, 'v8-bell-groups')
     await page.getByRole('button', { name: 'Mark all as read' }).click(); await page.waitForTimeout(1500)
     check('Mark all as read says the due ones stay', /All read — \d+ follow-ups? (is|are) due/.test(await snackText(page)), await snackText(page))
@@ -129,7 +131,7 @@ const step = async (name, fn) => { console.log(name); try { await fn() } catch (
     const panel = page.getByRole('dialog', { name: 'Search' })
     const cases = [['gst', 'GST', /\/settings\?section=quotes#gst/, 'gst'], ['paynow', 'Issuing entities & bank details', /\/company\/profile#entities/ /* (the restore 2026-10-31, a deliberate change) R-259: Profile is one page again — #entities lands on the card */, 'entities'], ['lost reason', 'Lost and On Hold reasons', /section=leads#lead-reasons/, 'lead-reasons'],
       ['who sees leads', 'Who sees leads', /section=studio#lead-visibility/, 'lead-visibility'],   // (pending modules S14, a deliberate change of this rule) its one home: Roles & access ['quote number', 'Quote numbers', /section=quotes#numbering/, 'numbering'], ['validity', 'Quote validity', /\/company\/templates\/quotes/, null],
-      ['signature', 'Designers’ signatures', /\/company\/members#members/, 'members'], ['payment schedule', 'Payment schedule', /section=quotes#payment-lock/, 'payment-lock']]
+      ['signature', 'Designers’ signatures', /\/company\/members(\?|$)/ /* (Members calm 2026-11-22, a deliberate change) the page itself — `#members` was an anchor nothing carried */, 'members'], ['payment schedule', 'Payment schedule', /section=quotes#payment-lock/, 'payment-lock']]
     for (const [term, title, url, anchor] of cases) {
       await page.goto(`${B}/leads`); await page.waitForTimeout(700)
       await page.keyboard.press('Meta+k'); await page.waitForTimeout(400)

@@ -130,7 +130,7 @@ const SIZES = [['1440', DESK], ['1280', DESK1280], ['1024 touch', T1024], ['768 
       await p.context().close()
       const src = fs.readFileSync(path.join(REPO, 'components/leads/detail/tab-ghosts.tsx'), 'utf8')
       const qt = fs.readFileSync(path.join(REPO, 'components/leads/quotes/quotes-table.tsx'), 'utf8'), ct = fs.readFileSync(path.join(REPO, 'components/leads/contracts/contracts-table.tsx'), 'utf8')
-      ok(/key: 'status', label: 'Status', track: '200px'/.test(qt) && /\{ basis: 200, head: 46, cell: 56 \}/.test(src), 'the Quotes ghost draws Status at the table’s 200')
+      ok(/key: 'status', label: 'Status', track: '200px'/.test(qt) && /\{ basis: 200, head: 46, cell: (56|\(r: number\) => \(\{ node:) /.test(src), 'the Quotes ghost draws Status at the table’s 200')   // (the calm Quotes list 2026-11-21, a deliberate change) its cell is the word and a chevron that rests at a desk
       ok(/key: 'status', label: 'Status', track: '204px'/.test(ct) && /\{ basis: 204, head: 46, cell: 56 \}/.test(src), 'the Contracts ghost draws Status at the table’s 204')
     })
     await step('A · f1 — every other table with those pills, by its own longest word', async () => {

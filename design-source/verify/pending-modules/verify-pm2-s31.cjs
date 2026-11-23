@@ -234,7 +234,7 @@ const fileOf = (f) => path.join(HOME, f)
       await c.getByTestId('sign-up-go').click()
       await c.waitForURL((u) => !/\/sign-up/.test(String(u)), { timeout: 20000 }).catch(() => {})
       await c.waitForLoadState('networkidle').catch(() => {}); await settle(c, 1500)
-      ok(pathOf(c) === '/leads', `the studio opens on the app’s front door (${pathOf(c)})`)   // (S22's front door, a deliberate change) (the menu 2026-11-19, a deliberate change) REG-5460: a new studio has no project — the Dashboard comes in with the first one
+      ok(pathOf(c) === '/dashboard', `the studio opens on the app’s front door (${pathOf(c)})`)   // (S22's front door, a deliberate change) (the menu 2026-11-19, a deliberate change) REG-5460: a new studio has no project — the Dashboard comes in with the first one · (the menu default 2026-11-23, a deliberate change) REG-6113 · 6114: a new studio starts on OpenMaison's old menu — the Dashboard from the first day, everyone's home
       const files = made()
       ok(files.length === 1 && /^lim-co-interiors-[a-f0-9]{8}\.db$/.test(files[0] ?? ''), `in a database of its own beside the demo’s (${files.join(', ')})`)
       limFile = files[0] ? fileOf(files[0]) : null
@@ -253,7 +253,9 @@ const fileOf = (f) => path.join(HOME, f)
         const br = set.brand
         ok(br && br.kit.logo === null && br.kit.stamp === null && br.kit.badges.length === 0 && ['address', 'phone', 'email', 'website', 'uen', 'gstReg', 'licence'].every((k) => br.details[k] === '') && br.details.entities.length === 1 && br.details.entities[0].name === 'Lim & Co Interiors' && !br.details.entities[0].bankName && !br.details.entities[0].payNow, 'its brand kit and details start EMPTY — no logo, no details, no bank (S08: never the demo’s fallbacks)')
         ok(set.studio_origin?.ownerId === team[0]?.id && set.studio_origin?.kind === 'studio' && set.studio_origin?.via === 'sign-up' && Math.abs(set.studio_origin.madeAt - Date.now()) < 120000, 'the record of its making: who, how, when (studio_origin)')
-        ok(Object.keys(set).sort().join(',') === 'brand,studio,studio_origin' || Object.keys(set).every((k) => ['brand', 'studio', 'studio_origin', 'schedule_presets_seeded', 'project_numbers_given', 'studio_setup'].includes(k)), `nothing else set — the house defaults are its starter lists (${Object.keys(set).join(', ')})`)
+        /* (round 6 2026-11-22, a deliberate change) a new studio starts on Reminders only — its notification rules are written with it */
+        ok(Object.keys(set).sort().join(',') === 'brand,notification_rules,studio,studio_origin' || Object.keys(set).every((k) => ['brand', 'notification_rules', 'studio', 'studio_origin', 'schedule_presets_seeded', 'project_numbers_given', 'studio_setup'].includes(k)), `nothing else set — the house defaults are its starter lists (${Object.keys(set).join(', ')})`)
+        ok(set.notification_rules?.reach === 'reminders' && set.notification_rules?.channels?.new_lead?.email === false && set.notification_rules?.channels?.task_due_soon?.whatsapp === true, 'what reaches email and WhatsApp: Reminders only (round 6 2026-11-22, a deliberate change)')
         const sub = LJ(`select plan_id, status, seats, created_by from subscriptions`)
         const bal = LJ(`select plan_credits, topup_credits from studio_credit_balances`)[0]
         const led = LJ(`select action_key, credits, reason from credit_ledger order by created_at, credits desc`)

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { fetchHangoutOwn } from '@/lib/hangouts/queries'
+import { fetchHangoutOwnOnce } from '@/lib/hangouts/queries'
 import { fetchBrand } from '@/lib/templates/queries'
 import { linkMetadata } from '@/lib/link-cards/meta'
 import { LinkGone } from '@/components/contracts/sign/link-gone'
@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: { params: Promise<{ token: st
 /** (pending modules S27 — public:hangouts) A homeowner's own page on the studio's Hangout page — the booking's token is the permission. */
 export default async function HangoutOwnRoute({ params, searchParams }: { params: Promise<{ token: string; reg: string }>; searchParams: Promise<{ again?: string }> }) {
   const [{ token, reg }, sp] = await Promise.all([params, searchParams])
-  const data = await fetchHangoutOwn(token, reg)
+  const data = await fetchHangoutOwnOnce(token, reg)   // (round 6 2026-11-22) the one read its layout's ghost seed made
   if (data.state === 'gone') {
     const brand = await fetchBrand()
     return <LinkGone studio={data.studio.name} brand={brand.kit} />

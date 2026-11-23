@@ -5,29 +5,36 @@ import { startOfDay } from '@/lib/format'
 import {
   contractTemplates, contracts, leadFiles, leadTasks, leads, libraryFolders, paymentTemplates, priceBookItems, priceBookSections, quoteTemplates,
   quoteTextTemplates, quotes, studioMaterials, taskTemplates, visualizerDesigns, projects, marketplaceBanners, marketplaceBrands, marketInsights, members,
-  commissionRequests, vendors, projectTickets, leadAssignees, meetings, hangoutEvents,
+  commissionRequests, vendors, projectTickets, leadAssignees, meetings, hangoutEvents, questions,
 } from '@/lib/db/schema'
-import { fetchViewer, visibleLeadIds } from '@/lib/leads/visibility'
-import { isAccounting, isMarketing, runsStudio, seesBooks } from '@/lib/settings/roles'
+import { canOpenLead, fetchViewer, visibleLeadIds } from '@/lib/leads/visibility'
+import { isAccounting, isMarketing, opensProjectView, runsStudio, seesBooks } from '@/lib/settings/roles'
+import { viaTodoPlace } from '@/lib/menu/todo-door'   // (the to-do doors, REG-6104)
 import { seesCost } from '@/lib/settings/cost-visibility'   // (pending modules S41b-1)
 import { setupModeFor } from '@/lib/studio-setup/queries'
 import { seesTeam } from '@/lib/dashboard/model'
 import { siteThisWeek } from '@/lib/dashboard/cards-queries'   // (the Dashboard redesigned — D3's On site rule, read light)
 import { HIDEABLE, cardsFor, parsePrefs } from '@/lib/dashboard/frame'
+import { arrangeSeed, columnsOf, lineOf } from '@/lib/dashboard/arrange'   // (the calm Dashboard 2026-11-21 — Arrange cards)
 import { myOpenTasks } from '@/lib/dashboard/queries'   // (S42 audit A-16)
 import { listingShape } from '@/lib/qanvast-listing/queries'   // (pending modules S37)
 import { ticketRaise } from '@/lib/projects/tickets'   // (pending modules S46B) Projects › Tickets' New ticket
-import { meetingRows } from '@/lib/meetings/queries'   // (pending modules S46B) Tools › Meeting Copilot's first screen
+import { meetingRows, metEntries } from '@/lib/meetings/queries'   // (pending modules S46B) Tools › Meeting Copilot's first screen · (the calm lists 2026-11-21) the lead brief's Show more
 import { idsOf, standingOf } from '@/lib/meetings/model'
 import { qanvastAccountIsStandIn } from '@/lib/qanvast-account/service'   // (S42E, E-07)
 import { commissionAsksShape } from '@/lib/finance/sections'   // (S43D, F2-01)
-import { fetchLeadRows } from '@/lib/leads/queries'   // (S44Z) the lead header's seed
+import { fetchLeadRow, fetchMetByLastContact } from '@/lib/leads/queries'   // (S44Z) the lead header's seed · (the calm lists 2026-11-21) the lead brief's Show more
 import { fetchQuoteApproval, fetchStageMovement, isApprover } from '@/lib/settings/queries'
 import { headHasPrimary } from '@/lib/leads/stage-policy'
 import { railBadges } from '@/lib/leads/tasks'   // (pending modules S46C · M3) read once per request — the shell already asked for it
 import { quoteTodoCounts, type QuoteListRow } from '@/lib/leads/quote-filters'   // (responsive audit W6, W5-33) the Quotes to-do pills' seed
 import { sentToClientDates } from '@/lib/quotes/sent-to-client'
+import { gradeFigures } from '@/lib/quotes/grade-figures'
 import { itemVisible } from '@/lib/company/price-book-rules'   // (calm-build regression fix F) the Price book's to-do seed, by the page's own rule
+import { USUAL_SHAPE_KEY } from '@/lib/leads/usual-todos'   // (To-dos round 2, 2026-11-20 — D12)
+import { dueBucketOf } from '@/lib/leads/task-groups'   // (the calm lists 2026-11-21) the Overview's Open to-dos rows, by the card's own groups
+import { offersUsual } from '@/lib/leads/usual-todos-server'
+import { loadMenu } from '@/lib/menu/queries'   // (the bug-hunt 2026-11-21) a project's seed reads the menu's tabs per role
 
 /**
  * (UX audit build · REG-817) Which pages open on their FIRST RUN right now — told to the ghosts by the app shell, so even a browser's first
@@ -42,50 +49,131 @@ const LIBRARY_OF: Record<string, string> = {
   'schedule-templates': 'schedules', materials: 'materials', 'price-book-items': 'book-items', 'price-book-sections': 'book-sections', 'viz-designs': 'visualizer',
 }
 
+/** (the calm lists 2026-11-21) Whether a lead's Overview brief is ONE card — "Met already · log the meeting" (lib/leads/briefs.ts): in New, a lead
+    whose last contact is a meeting held (`fetchMetByLastContact`, the listing's rule); in Contacted, one with a meeting held that no Met log holds
+    yet and no live project (the page's `heldMeetingLog`, lib/meetings/queries.ts). Every other lead's brief is a stack, its Show more under it.
+    (the bug-hunt 2026-11-21, R2-1) Read for the one lead in the address (`fetchLeadGhostSeed`), never for every lead. */
+async function briefIsOne(lead: { id: string; stage: string }, live: boolean): Promise<boolean> {
+  if (lead.stage === 'New') return (await fetchMetByLastContact([lead.id])).has(lead.id)
+  if (lead.stage !== 'Contacted' || live) return false
+  const [held, entries] = await Promise.all([
+    db.select({ id: meetings.id }).from(meetings).where(and(eq(meetings.leadId, lead.id), eq(meetings.status, 'held'), isNull(meetings.deletedAt))),
+    metEntries([lead.id]),
+  ])
+  const logged = new Set(entries.map((e) => e.meetingId).filter((x): x is string => !!x))
+  return held.some((m) => !logged.has(m.id))
+}
+
+/**
+ * (the bug-hunt 2026-11-21, R2-1) ONE lead's ghost seed, for the loaders under its address (app/leads/[id]/layout.tsx — the record's layout, as the
+ * quote editor's tells its loader its shape): its list tabs' first runs (`lead.<id>.quotes|contracts|tasks|files`), the Overview's empty cards
+ * (`lead.<id>.empty-<card>`), the brief's Show more (`lead.<id>.brief-more`), its live project (`lead.<id>.project`), Marketing's header without a
+ * filled button (`lead.<id>.noprimary`), its Quotes tab's to-do pills (`lead.<id>.quotes.approval|waiting|expiring`) and, as counts, its open
+ * to-dos by the Overview card's due groups on the server's clock (`lead.<id>.todo-overdue|today|week|later` — a group with none has no key).
+ * Every key, rule and table is the one the app shell read for every visible lead on every page (1.4 MB a navigation for a 2,000-lead studio);
+ * now no other page carries any of it. A lead this member can't open, or a direct project's client (its address redirects), seeds nothing.
+ */
+export async function fetchLeadGhostSeed(leadId: string): Promise<{ shapes: Record<string, boolean>; counts: Record<string, number> }> {
+  const none = { shapes: {}, counts: {} }
+  const viewer = await fetchViewer()
+  const [lead] = await db.select({ id: leads.id, stage: leads.stage, direct: leads.direct }).from(leads).where(and(eq(leads.id, leadId), isNull(leads.deletedAt))).limit(1)
+  if (!lead || lead.direct || !(await canOpenLead(viewer, leadId))) return none
+  const [quoteRows, contractRows, taskRows, fileRows, questionRows, liveRows] = await Promise.all([
+    db.select().from(quotes).where(and(eq(quotes.leadId, leadId), isNull(quotes.deletedAt), isNull(quotes.archivedAt), eq(quotes.kind, 'quote'))),   // (fix-G, G-41) the Quotes tab's rows are quotes
+    db.select({ id: contracts.id }).from(contracts).where(and(eq(contracts.leadId, leadId), isNull(contracts.deletedAt), isNull(contracts.archivedAt))).limit(1),
+    db.select({ done: leadTasks.done, dueAt: leadTasks.dueAt }).from(leadTasks).where(eq(leadTasks.leadId, leadId)),
+    db.select({ id: leadFiles.id }).from(leadFiles).where(and(eq(leadFiles.leadId, leadId), isNull(leadFiles.deletedAt))).limit(1),
+    db.select({ id: questions.id }).from(questions).where(eq(questions.leadId, leadId)).limit(1),
+    db.select({ id: projects.id }).from(projects).where(and(eq(projects.leadId, leadId), isNull(projects.deletedAt))).limit(1),
+  ])
+  const live = liveRows.length > 0
+  const open = taskRows.filter((t) => !t.done)
+  const oneBrief = await briefIsOne(lead, live).catch(() => false)
+  const key = (k: string) => `lead.${leadId}.${k}`
+  const shapes: Record<string, boolean> = {
+    /* each list tab's first run — the tab holds nothing yet */
+    [key('quotes')]: quoteRows.length === 0, [key('contracts')]: contractRows.length === 0, [key('tasks')]: taskRows.length === 0, [key('files')]: fileRows.length === 0,
+    /* (the calm lead Overview 2026-11-21) the Overview's empty cards, each its one line (tab-ghost-for.tsx): Open to-dos with no open to-do, Quotes
+       with no quote, Questionnaire with no question, Files with nothing in it (folders count) — read as the page reads them */
+    [key('empty-my-work')]: open.length === 0, [key('empty-quotes')]: quoteRows.length === 0, [key('empty-questionnaire')]: questionRows.length === 0, [key('empty-files')]: fileRows.length === 0,
+    /* (the calm lists 2026-11-21) the brief's Show more: every brief is a stack of two or more but a met-already lead's one card */
+    [key('brief-more')]: !oneBrief,
+  }
+  /* (S44Z — S44O's ghost note, REG-708) the header for a loader this browser has no memory of: on its live project, the short strip and the pair */
+  if (live) shapes[key('project')] = true
+  /* (S44Z) Marketing's lead past what is theirs to move draws no filled button — the page's own rule `headHasPrimary` */
+  if (isMarketing(viewer.role)) {
+    const [{ row }, mode] = await Promise.all([fetchLeadRow(leadId), fetchStageMovement()])
+    if (row && !headHasPrimary(row, mode, viewer.role)) shapes[key('noprimary')] = true
+  }
+  /* (responsive audit 2026-10-23, W6 — W5-33) its Quotes tab's to-do pills, by the list's own rules (`quoteTodoPills`) */
+  if (quoteRows.length) Object.assign(shapes, await quoteTodoPills(key('quotes'), quoteRows, viewer).catch(() => ({})))
+  /* (the calm lists 2026-11-21) the Open to-dos card's rows by its due groups — counts (lib/ghost-shape.tsx `useSeedCount`) */
+  const now = Date.now()
+  const counts: Record<string, number> = {}
+  for (const t of open) { const k = key(`todo-${dueBucketOf({ done: false, dueAt: t.dueAt }, now)}`); counts[k] = (counts[k] ?? 0) + 1 }
+  return { shapes, counts }
+}
+
+/**
+ * (the bug-hunt 2026-11-21 — FX2's question 6, R2-1's way for a project) ONE project's ghost seed, for the loaders under its address
+ * (app/projects/[id]/layout.tsx): its Tasks / Files first runs — the lead's tabs carried on, keyed by the project's id, the address the project's
+ * tab ghost reads (`lead.<projectId>.tasks|files`, REG-929) —, its Money band while the work runs (`lead.<projectId>.money`, S42 C-18), and its
+ * Overview's Open to-dos card for a browser that never saw the project (R2-8): whether the page draws it (`project.<id>.my-work` — the page's own
+ * rule, `overviewShapeOf`: while the work runs or a to-do is open, where the studio's menu opens To-dos for the role) and, as counts, its open
+ * to-dos by the card's due groups on the server's clock (`project.<id>.todo-<group>` — a group with none has no key). The app shell carried the
+ * first three for every visible project on every page; a project this member can't open, or one in the trash, seeds nothing.
+ */
+export async function fetchProjectGhostSeed(projectId: string): Promise<{ shapes: Record<string, boolean>; counts: Record<string, number> }> {
+  const none = { shapes: {}, counts: {} }
+  const [p] = await db.select({ id: projects.id, leadId: projects.leadId, stage: projects.stage }).from(projects).where(and(eq(projects.id, projectId), isNull(projects.deletedAt))).limit(1)
+  if (!p) return none
+  const [viewer] = await Promise.all([fetchViewer(), loadMenu()])   // the menu's tabs per role (`opensProjectView`), put in place for this request
+  if (!(await canOpenLead(viewer, p.leadId))) return none
+  const [taskRows, fileRows] = await Promise.all([
+    db.select({ done: leadTasks.done, dueAt: leadTasks.dueAt }).from(leadTasks).where(eq(leadTasks.leadId, p.leadId)),
+    db.select({ id: leadFiles.id }).from(leadFiles).where(and(eq(leadFiles.leadId, p.leadId), isNull(leadFiles.deletedAt))).limit(1),
+  ])
+  const open = taskRows.filter((t) => !t.done)
+  const shapes: Record<string, boolean> = {
+    [`lead.${p.id}.tasks`]: taskRows.length === 0, [`lead.${p.id}.files`]: fileRows.length === 0,
+    [`lead.${p.id}.money`]: p.stage !== 'completed',
+    [`project.${p.id}.my-work`]: (p.stage !== 'completed' || open.length > 0) && (opensProjectView(viewer.role, 'tasks') || viaTodoPlace(viewer.role, 'project')),   // (the to-do doors, REG-6104) the page's own rule
+  }
+  const now = Date.now()
+  const counts: Record<string, number> = {}
+  for (const t of open) { const k = `project.${p.id}.todo-${dueBucketOf({ done: false, dueAt: t.dueAt }, now)}`; counts[k] = (counts[k] ?? 0) + 1 }
+  return { shapes, counts }
+}
+
 export async function fetchFirstRunShapes(): Promise<Record<string, boolean>> {
   const viewer = await fetchViewer()
   const seen = await visibleLeadIds(viewer)
   const sees = (leadId: string | null) => !leadId || !seen || seen.has(leadId)
   const count = async (table: typeof quoteTemplates | typeof contractTemplates | typeof taskTemplates | typeof quoteTextTemplates | typeof paymentTemplates | typeof studioMaterials | typeof priceBookItems | typeof priceBookSections) =>
     Number((await db.select({ n: sql<number>`count(*)` }).from(table).where(isNull(table.deletedAt)))[0]?.n ?? 0)
-  const [folderRows, leadRows, designRows, quoteRows, contractRows, taskRows, fileRows, qt, ct, tt, xt, pt, mt, bi, bs] = await Promise.all([
+  const [folderRows, leadRows, designRows, quoteRows, contractRows, taskRows, qt, ct, tt, xt, pt, mt, bi, bs] = await Promise.all([
     db.select({ library: libraryFolders.library }).from(libraryFolders).where(isNull(libraryFolders.deletedAt)),
     db.select({ id: leads.id }).from(leads).where(and(isNull(leads.deletedAt), eq(leads.direct, false))),   // (REG-911)
     db.select({ leadId: visualizerDesigns.leadId }).from(visualizerDesigns).where(isNull(visualizerDesigns.deletedAt)),
     db.select({ leadId: quotes.leadId }).from(quotes).where(and(isNull(quotes.deletedAt), isNull(quotes.archivedAt), eq(quotes.kind, 'quote'))),   // (fix-G, G-41) the Quotes tab's rows are quotes
     db.select({ leadId: contracts.leadId }).from(contracts).where(and(isNull(contracts.deletedAt), isNull(contracts.archivedAt))),
     db.select({ leadId: leadTasks.leadId }).from(leadTasks),
-    db.select({ leadId: leadFiles.leadId }).from(leadFiles).where(isNull(leadFiles.deletedAt)),
     count(quoteTemplates), count(contractTemplates), count(taskTemplates), count(quoteTextTemplates), count(paymentTemplates),
     count(studioMaterials), count(priceBookItems), count(priceBookSections),
   ])
   const folders = new Set(folderRows.map((f) => f.library))
-  /* (REG-929) Projects: the listing's first run, and each project's Tasks / Files — the lead's tabs carried on, keyed by the project's id
-     (the address the project's tab ghost reads); the page never remembers these, so the seed is always the answer. */
+  /* (REG-929) Projects: the listing's first run (and the Dashboard's rules below read the projects this member sees) */
   const projectRows = (await db.select({ id: projects.id, leadId: projects.leadId, stage: projects.stage }).from(projects).where(isNull(projects.deletedAt))).filter((p) => sees(p.leadId))
-  /* each visible lead's list tabs — the leads that hold something in each */
-  const holds = (rows: { leadId: string | null }[]) => new Set(rows.map((r) => r.leadId).filter((x): x is string => !!x))
-  const has = { quotes: holds(quoteRows), contracts: holds(contractRows), tasks: holds(taskRows), files: holds(fileRows) }
-  const tabs: Record<string, boolean> = {}
-  for (const l of leadRows) {
-    if (!sees(l.id)) continue
-    for (const tab of ['quotes', 'contracts', 'tasks', 'files'] as const) tabs[`lead.${l.id}.${tab}`] = !has[tab].has(l.id)
-  }
+  /* (the bug-hunt 2026-11-21, R2-1) a lead's own keys — its list tabs, the Overview's empty cards, the brief's Show more, its project, Marketing's
+     header, its to-do counts and Quotes pills — are seeded by the lead's own layout for the lead in the address (`fetchLeadGhostSeed`); the
+     shell carried them for every visible lead on every page. (the bug-hunt 2026-11-21, FX2's question 6) …and a project's — its Tasks / Files
+     first runs, its Money band, its Overview's Open to-dos — by the project's own layout (`fetchProjectGhostSeed`): the shell carried one set for
+     every visible project on every page */
   const empty = (n: number, library: string) => n === 0 && !folders.has(library)
-  for (const p of projectRows) for (const tab of ['tasks', 'files'] as const) tabs[`lead.${p.id}.${tab}`] = !has[tab].has(p.leadId)
-  /* (S42 audit C-18 — S41b-1's note) a project's Money opens with Needs you while its work runs (the band its ghost draws, `lead.<id>.money`,
-     remembered per browser once the tab is seen): a fresh browser's ghost draws the band for a live project, none for a completed one */
-  for (const p of projectRows) tabs[`lead.${p.id}.money`] = p.stage !== 'completed'
-  /* (S44Z — S44O's ghost note, REG-708) the lead page's header for a loader this browser has no memory of: a lead on its live project draws the
-     short strip and the header's pair (`lead.<id>.project`), and — Marketing's — a lead past what is theirs to move draws no filled button
-     (`lead.<id>.noprimary`, the page's own rule `headHasPrimary`); what the page remembers once seen still wins (tab-ghost-for.tsx) */
-  for (const p of projectRows) tabs[`lead.${p.leadId}.project`] = true
-  if (isMarketing(viewer.role)) {
-    const [{ rows }, mode] = await Promise.all([fetchLeadRows(), fetchStageMovement()])
-    for (const r of rows) if (sees(r.id) && !headHasPrimary(r, mode, viewer.role)) tabs[`lead.${r.id}.noprimary`] = true
-  }
   return {
-    ...tabs,
+    /* (To-dos round 2, 2026-11-20 — D12) a record's empty To-dos offers this member's usual to-dos: its ghost draws the card's third button */
+    [USUAL_SHAPE_KEY]: await offersUsual(viewer.id, viewer.role).catch(() => false),
     'role.accounting': isAccounting(viewer.role),   // (parity map, PR-022) the ghosts of Accounting's own pages (project · To do · Settings) — `useViewerShape`
     'role.marketing': isMarketing(viewer.role),   // (S44O — call C6) Marketing's own pages: Settings' Lead management alone, a lead's strip without Quotes · Contracts · Meetings, the Dashboard's one tile
     /* (pending modules S08) Settings › Studio opens on Set up your studio for this member (an Owner or an Admin, while it shows by itself), or
@@ -192,7 +280,10 @@ async function dashboardSeed(viewer: Awaited<ReturnType<typeof fetchViewer>>, op
      Since row; every other role's page has news and draws it. A browser that has seen the page draws what it held (its own memory).
      (the calm pass 2026-10-26 — lane C1) The news is the greeting line's one link now, no row of chips: the same seed says whether the ghost's
      line carries the link's words. */
-  return { ...Object.fromEntries(HIDEABLE.map((k) => [`dashboard.hidden.${k}`, prefs.hidden.includes(k)])), 'dashboard.projects': projectsShown, 'dashboard.updates': site, 'dashboard.week': week, 'dashboard.since': isAccounting(viewer.role) }
+  /* (the calm Dashboard 2026-11-21 — Arrange cards) …and the member's own order of the cards, where they gave one — the ghost draws the cards
+     where the page will (lib/dashboard/arrange.ts `arrangeSeed`; an order never changed sends nothing, and the ghost draws the studio's) */
+  const order = arrangeSeed(prefs.columns ? columnsOf(cards, prefs.columns) : null, prefs.line ? lineOf(cards, prefs.line) : null)
+  return { ...Object.fromEntries(HIDEABLE.map((k) => [`dashboard.hidden.${k}`, prefs.hidden.includes(k)])), 'dashboard.projects': projectsShown, 'dashboard.updates': site, 'dashboard.week': week, 'dashboard.since': isAccounting(viewer.role), ...order }
 }
 
 /** (S43D, F2-01) Whether Finance › Commission opens with its asks band — the page's own rule (`fetchCommissions`: whoever sees the books reads every
@@ -213,23 +304,22 @@ async function studioMeetingsSeed(sees: (leadId: string | null) => boolean): Pro
   return { meetings: rows.length === 0, 'meetings.save': waits.includes('save'), 'meetings.write': waits.includes('write') }
 }
 
-/** (responsive audit 2026-10-23, W6 — W5-33) Whether the Quotes list (`tools.quotes`) and each lead's Quotes tab (`lead.<id>.quotes`) open with
-    each to-do pill — Waiting for my approval · Waiting on client · Expiring this week — by the list's own rules (lib/leads/quote-filters.ts
-    `quoteTodoCounts`, the sent-to-client dates as fetchStudioQuotes reads them, the approvals only for an approver while the studio asks). */
-async function quoteTodosSeed(sees: (leadId: string | null) => boolean, viewer: { id: string; role: string }): Promise<Record<string, boolean>> {
-  const rows = (await db.select({ quote: quotes }).from(quotes).innerJoin(leads, eq(leads.id, quotes.leadId))
-    .where(and(isNull(quotes.archivedAt), isNull(quotes.deletedAt), isNull(leads.deletedAt), eq(quotes.kind, 'quote')))).map((r) => r.quote).filter((q) => sees(q.leadId))
+/** (responsive audit 2026-10-23, W6 — W5-33) Whether a Quotes list opens with each to-do pill — Waiting for my approval · Waiting on client ·
+    Expiring this week — by the list's own rules (lib/leads/quote-filters.ts `quoteTodoCounts`, the sent-to-client dates as fetchStudioQuotes reads
+    them, the approvals only for an approver while the studio asks), under `<key>.approval|waiting|expiring`. Tools › Quotes' (`tools.quotes`) is
+    the shell's; a lead's Quotes tab's (`lead.<id>.quotes`) its own layout's (`fetchLeadGhostSeed` — the bug-hunt 2026-11-21, R2-1). */
+async function quoteTodoPills(key: string, rows: (typeof quotes.$inferSelect)[], viewer: { id: string; role: string }): Promise<Record<string, boolean>> {
   const sent = await sentToClientDates(rows)
   const list: QuoteListRow[] = rows.map((q) => ({ ...q, sentToClientAt: sent.get(q.id) ?? null }))
   const approves = (await fetchQuoteApproval()) === 'required' ? { id: viewer.id, approver: await isApprover(viewer.id, viewer.role) } : false   // (UAT round 2026-11-01, item 7) what waits on this viewer
-  const now = Date.now()
-  const out: Record<string, boolean> = {}
-  const put = (key: string, qs: QuoteListRow[]) => { const c = quoteTodoCounts(qs, now, approves); out[`${key}.approval`] = c.approval > 0; out[`${key}.waiting`] = c.waiting > 0; out[`${key}.expiring`] = c.expiring > 0 }
-  put('tools.quotes', list)
-  const byLead = new Map<string, QuoteListRow[]>()
-  for (const q of list) { const a = byLead.get(q.leadId) ?? []; a.push(q); byLead.set(q.leadId, a) }
-  for (const [leadId, qs] of byLead) put(`lead.${leadId}.quotes`, qs)
-  return out
+  const c = quoteTodoCounts(list, Date.now(), approves)
+  return { [`${key}.approval`]: c.approval > 0, [`${key}.waiting`]: c.waiting > 0, [`${key}.expiring`]: c.expiring > 0,
+    [`${key}.grades`]: rows.some((q) => !!gradeFigures(q)) }   // (the bug-hunt 2026-11-21 — FX2's question 4) a quote offering two grades widens Total
+}
+async function quoteTodosSeed(sees: (leadId: string | null) => boolean, viewer: { id: string; role: string }): Promise<Record<string, boolean>> {
+  const rows = (await db.select({ quote: quotes }).from(quotes).innerJoin(leads, eq(leads.id, quotes.leadId))
+    .where(and(isNull(quotes.archivedAt), isNull(quotes.deletedAt), isNull(leads.deletedAt), eq(quotes.kind, 'quote')))).map((r) => r.quote).filter((q) => sees(q.leadId))
+  return quoteTodoPills('tools.quotes', rows, viewer)
 }
 
 async function marketplaceShape(): Promise<Record<string, boolean>> {
@@ -244,4 +334,61 @@ async function marketplaceShape(): Promise<Record<string, boolean>> {
 async function insightsShape(): Promise<Record<string, boolean>> {
   const rows = await db.select({ featured: marketInsights.featured, sample: marketInsights.sample }).from(marketInsights).where(isNull(marketInsights.removedAt))
   return { 'market-insights': rows.length === 0, 'market-insights.featured': rows.some((r) => r.featured), 'market-insights.samples': rows.some((r) => r.sample) }
+}
+
+/**
+ * (round 6 2026-11-22 — pm2-s27's ghosts, Vicky: "go with your recommendations") A Hangout's page, its own layout's seed
+ * (app/qanvast-ops/hangouts/[eventId]/layout.tsx): how many people booked a chat — How it went sets that sentence under its tiles ("2 people
+ * booked a chat — each one a lead. See them in Leads"), and its ghost sets the same sentence in its own words, so it wraps where the page's does
+ * at every width (it drew two lines on a phone, where the shorter sentence now takes one at 390). The count is `hangoutLeadIds`', the line's own.
+ * Nothing for a member the page refuses.
+ */
+export async function fetchHangoutGhostSeed(eventId: string): Promise<{ counts: Record<string, number> }> {
+  const { refusesPath } = await import('@/lib/leads/visibility')
+  if (await refusesPath(`/qanvast-ops/hangouts/${eventId}`)) return { counts: {} }
+  const { hangoutLeadIds } = await import('@/lib/hangouts/queries')
+  const ids = await hangoutLeadIds(eventId)
+  return { counts: ids ? { [`hangout.${eventId}.leads`]: ids.size } : {} }
+}
+
+/**
+ * (round 6 2026-11-22 — pm2-s27's ghosts) A homeowner's own Hangout page, its own layout's seed (app/hangout/[token]/[reg]/layout.tsx; the token
+ * pair is the permission, as the page's): the shape its first chat opens in — a press ("I’m at the table") or the fine line under it, the notes link,
+ * the designer's card in full or compact, their work — and the record's own sentences (the event's name and facts, the title, the chat's head,
+ * its status, the designer's lines), so its loader and its reveal draw the page's lines where the page's wrap, at every width and whoever meets them. The words are the
+ * page's own functions' (public-words.ts) over the page's own read (`fetchHangoutOwnOnce`, once a request).
+ */
+export async function fetchHangoutOwnGhostSeed(token: string, reg: string): Promise<{ shapes: Record<string, boolean>; counts: Record<string, number>; words: Record<string, string> }> {
+  const none = { shapes: {}, counts: {}, words: {} }
+  const { fetchHangoutOwnOnce } = await import('@/lib/hangouts/queries')
+  const d = await fetchHangoutOwnOnce(token, reg).catch(() => null)
+  if (!d || d.state !== 'ok') return none
+  const { cancelledLine, notesLine, ownChatTitle, ownFine, ownStatus, ownTitle } = await import('@/components/hangouts/public/public-words')
+  const { yearsLine } = await import('@/lib/portfolio/model')
+  const m = d.meetings[0]
+  const words: Record<string, string> = { 'hangout.own.title': ownTitle(d, false), 'hangout.own.client': d.client,
+    /* the event's card: its name over the title, when (the days, the hours under them) · where (the venue, the address under it) */
+    'hangout.own.event': d.event.name, 'hangout.own.days': d.event.daysLine, 'hangout.own.hours': d.event.hoursLine, 'hangout.own.venue': d.event.venue }
+  if (d.event.address) words['hangout.own.address'] = d.event.address
+  const shapes: Record<string, boolean> = { 'hangout.own.seeded': true, 'hangout.own.contact': !!d.studio.whatsapp }
+  if (!m) words['hangout.own.cancelled'] = cancelledLine(d)
+  else {
+    words['hangout.own.chat'] = ownChatTitle(m, d)
+    const status = ownStatus(m, d); if (status) words['hangout.own.status'] = status
+    const fine = ownFine(m, d); if (fine) words['hangout.own.fine'] = fine
+    if (m.notesHref) words['hangout.own.notes'] = notesLine(m)
+    shapes['hangout.own.press'] = m.canStart
+    const card = m.designer
+    shapes['hangout.own.designer'] = !!card
+    if (card) {
+      const compact = m.status === 'completed'
+      shapes['hangout.own.compact'] = compact
+      shapes['hangout.own.work'] = !compact && card.work.length > 0
+      words['hangout.own.name'] = card.name
+      words['hangout.own.role'] = [card.title, yearsLine(card.years)].filter(Boolean).join(' · ')
+      if (card.knownFor.length) words['hangout.own.known'] = `Known for ${card.knownFor.join(' · ')}`
+      if (card.bio && !compact) words['hangout.own.bio'] = card.bio
+    }
+  }
+  return { shapes, counts: { 'hangout.own.chats': d.meetings.length }, words }
 }

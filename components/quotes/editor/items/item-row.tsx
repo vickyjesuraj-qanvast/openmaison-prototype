@@ -30,6 +30,7 @@ import { useVariation } from './variation-context'
 import { useBlankQty } from './blank-qty-context'   // (UAT round 2026-11-01, row 494)
 import { DescriptionDialog } from './description-dialog'
 import { SectionNoteMark, useSectionNoteDialog } from './section-note'   // (SN — Yash's INV-115)
+import { SectionPictureMark } from './section-picture'   // (Urban Home's sheet 2026-11-21 — UHD-154)
 import { LabelMenu, RowMenu, ThumbMenu, UnitMenu, VisibilityMenu } from './table-menus'
 import { VendorMenu } from './vendor-menu'   // (one-home N-16)
 import type { LineChange } from './line-change'
@@ -578,6 +579,7 @@ export function ItemRow({ item, all, number, columns, colW, details, density, se
                         suggest={isGroup && labels.trades.length ? { title: 'Your trades', help: 'Its lines file under this trade', options: (typed) => tradesFor(labels.trades, typed, item.name), onPick: (t) => h.onTradePick(item, t) } : undefined} />
             )}
             {isGroup ? <SectionNoteMark item={item} /> : null}   {/* (SN — Yash's INV-115, REG-5084) beside the name while it holds a note of its own */}
+            {isGroup ? <SectionPictureMark item={item} /> : null}   {/* (Urban Home's sheet 2026-11-21 — UHD-154) …and its picture, while it holds one */}
             {isGroup ? <span className={styles.groupTag}><Tag appearance="outlined" color="blue">{depth ? 'Sub-section' : 'Section'}</Tag></span> : null}   {/* (REG-567) the mock's "Group" reads "Section", as the templates say · (the restore 2026-10-31, R-177) back on every section row */}
             {isGroup && grades.offer && sectionGraded(all, item.id) ? <span className={styles.groupTag} data-testid="section-graded"><Tooltip label={`Its graded lines carry a ${grades.offer.names[0]} and a ${grades.offer.names[1]} price`}><span tabIndex={0}><Tag appearance="outlined">Two grades</Tag></span></Tooltip></span> : null}   {/* (UAT round 2026-11-01, wave C — item 1) the drawing's tag on the graded band */}
             {isGroup && item.pricedAfter ? <span className={styles.groupTag} data-testid="priced-after"><Tooltip label="Priced after the contract — out of the quote’s total and its payment split; printed after the items as an estimate"><span tabIndex={0}><Tag appearance="outlined" color="yellow">Priced after</Tag></span></Tooltip></span> : null}   {/* (S44T — call C1) */}

@@ -17,5 +17,5 @@ export async function fetchSignQuoteDoc(token: string): Promise<{ state: LinkSta
   if (!data) return { state: 'inactive', quote: null }
   const quoteId = data.state === 'open' || data.state === 'signed' ? data.contract.fromQuoteId : null
   const preview = quoteId ? await fetchQuotePreview(quoteId) : null
-  return { state: data.state, quote: preview ? clientQuoteOf(preview) : null }
+  return { state: data.state, quote: preview ? await clientQuoteOf(preview) : null }
 }

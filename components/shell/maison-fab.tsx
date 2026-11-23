@@ -270,6 +270,10 @@ function useStepAside(wrap: RefObject<HTMLDivElement | null>, edge = true) {
       const w = Math.min(r.right, box.left + box.w) - Math.max(r.left, box.left), h = Math.min(r.bottom, box.top + box.h) - Math.max(r.top, box.top)
       return w > 0 && h > 0 && (w * h) / area >= 0.25
     }
+    /* (To-dos round 2's landing 2026-11-20 — a bug fix) a control that waits for the pointer (a row's ⋮, "+ Add tags", the person-plus: present,
+       opacity 0 at rest — the Calm screens rule 2, REG-4580s) is nobody's to see, so the button resting on it hides nothing: it is passed over
+       until the pointer shows it */
+    const seen = (n: Element) => { for (let e: Element | null = n; e && e !== document.body; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.visibility === 'hidden' || Number(cs.opacity) < 0.05) return false } return true }
     const covers = (): boolean => {
       const box = rest()
       const pad = 4
@@ -278,6 +282,7 @@ function useStepAside(wrap: RefObject<HTMLDivElement | null>, edge = true) {
         const top = document.elementsFromPoint(x, y).find((n) => !el.contains(n))
         if (!top || top === document.documentElement || top === document.body) continue
         if (top.closest(OVERLAY)) return false   // something over the page is where the button is — the page isn't under it
+        if (!seen(top)) continue
         /* under a finger: a control it would hide (P-02), a filled button (6-28), an open conversation's composer (1-43) */
         if (!desk.matches) { const ctl = top.closest(CONTROL); if ((ctl && hides(ctl, box)) || top.closest(FILLED) || top.closest(CONVERSATION)) return true; continue }
         if (top.closest(CONTROL)) return true

@@ -64,6 +64,7 @@ import { ClientAccessPanel } from '@/components/portal/client-access-panel'
 import { useProjectEnding } from './ending/use-project-ending'   // (Projects round 7)
 import { HandoverBar } from './ending/handover-bar'
 import { isAccounting, opensPath, opensProjectView, projectsHome } from '@/lib/settings/roles'   // (parity map, PR-022) · (pending modules S07) where its crumb and Back lead
+import { todoPlaceHref, viaTodoPlace } from '@/lib/menu/todo-door'   // (the to-do doors, REG-6109)
 import styles from './project-frame.module.css'
 import { MEMBERS_SAVED } from '@/lib/leads/assign-policy'   // (UAT round 2026-11-01, row 367) one wording for the assign snackbar
 
@@ -350,7 +351,11 @@ export function ProjectFrame({ d, tab, body, origin }: { d: ProjectDetail; tab: 
     else if (label === 'AI Visualizer') openVisualizer()
     else if (label === '3D Space Planner') setPlannerOpen(true)   // (gaps build J, J-Q3) the project's layouts
   }
-  const onNewTask = () => { if (tab === 'tasks') window.dispatchEvent(new CustomEvent(CREATE_EVENTS.tasks)); else router.push(href('tasks', 'new=1')) }
+  /* (the to-do doors, 2026-11-23 — REG-6109) the Create strip's and ⋮ › Create's To-do go through the to-do's door: while the studio's menu closes
+     the project's To-dos tab for this role and keeps the To-dos place, it opens the place's add row on this project (lib/menu/todo-door.ts) */
+  const todosVia = viaTodoPlace(d.viewer.role, 'project')
+  const linkOpen = (t: string) => opensProjectView(d.viewer.role, t) || (t === 'tasks' && todosVia)
+  const onNewTask = () => { if (todosVia) router.push(todoPlaceHref({ leadId: d.record.lead.id, add: true })); else if (tab === 'tasks') window.dispatchEvent(new CustomEvent(CREATE_EVENTS.tasks)); else router.push(href('tasks', 'new=1')) }
   const onNewNote = (kind: 'note' | 'contact') => { if (tab === 'notes') window.dispatchEvent(new CustomEvent(CREATE_EVENTS.notes, { detail: { kind } })); else router.push(href('notes', `new=${kind}`)) }
 
   /* (REG-507) Maison AI, scripted from this project's own records — (REG-1061) raised over the Schedule's phone dock (Add milestone), as the
@@ -448,7 +453,7 @@ export function ProjectFrame({ d, tab, body, origin }: { d: ProjectDetail; tab: 
               <PortalMenu open={kebab} anchor={kebabRef} onClose={() => setKebab(false)} align="right" width={PROJECT_MENU_WIDTH} role="menu" sheetTitle={p.name}>
                 {/* (simplify S-14 · Q-04) ≤767, where the Create strip is hidden, the sheet opens with its Create group — the strip's own seven, the
                     strip's own handlers — then the record rows (the two it used to carry, AI Visualizer and 3D Space Planner, are in the group) */}
-                {createInMenu ? <QuickLinkItems tabOpen={(t) => opensProjectView(d.viewer.role, t)} set="project" busy={openingDesign ? 'AI Visualizer' : startingVo ? 'Variation order' : null} onPicked={() => setKebab(false)}
+                {createInMenu ? <QuickLinkItems tabOpen={linkOpen} set="project" busy={openingDesign ? 'AI Visualizer' : startingVo ? 'Variation order' : null} onPicked={() => setKebab(false)}
                                               onTask={onNewTask} onNote={() => onNewNote('note')} onCallLog={() => onNewNote('contact')} onOther={onCreate} /> : null}
                 <ProjectMenuItems project={{ direct: lead.direct, quoteId: d.quote?.id ?? null, contractId: d.contract?.id ?? null, stage: p.stage, hold: p.hold ? holdSummary(p.hold, d.now) : null }} canRename={d.mayChange} onPick={onMenu}
                                   edit ends={{ mayHandover: d.ending.mayHandover, runs: d.ending.runs, requested: !!d.ending.request, requestedBy: d.ending.request?.by.name ?? null, requestedAt: d.ending.request?.at ?? null }}
@@ -472,11 +477,12 @@ export function ProjectFrame({ d, tab, body, origin }: { d: ProjectDetail; tab: 
               teamChatHref={href('messages', 'channel=team')}   /* (pending modules S26) the Team conversation's door, the lead's twin */
               customFields={d.record.customFields} customValues={d.record.customValues}
               home={d.record.home ?? null}   /* (UAT round 2026-11-01, wave B — item 2) the home's rooms, read-only — the same key, for the site team */
-              project={{ number: p.number, stage: `${STAGE_LABEL[p.stage]}${p.hold ? ' · On hold' : ''}`, projectType: p.projectType, scope: p.scope?.length ? scopeWords(p.scope) : null, start: p.startDate, end: p.targetEndDate,
+              project={{ number: p.number, stage: `${STAGE_LABEL[p.stage]}${p.hold ? ' · On hold' : ''}`, projectType: p.projectType, scope: p.scope?.length ? scopeWords(p.scope) : null, start: p.startDate, end: p.targetEndDate, now: d.now,   /* (the calm project 2026-11-21, P7) */
                          documents: projectInfoDocuments(d, { from: href(''), fileHref: (id) => href(`files/${id}`) }) }}   /* (simplify S-01) the signed quote, the contract and a direct project's other documents — Key documents' rows, now Project info's */
               onEdit={editRecord}
               onEditField={(focus) => editDetails(focus)}   /* (the calm UI build 2026-10-27, 2-03 — B2's request) a section's "Add project type, scope…" opens Edit details on that field, as the lead's */
               onAssign={openAssign} onAssigneeMenu={(anchor) => openAssign(anchor)}
+              memberMenuOpen={!!assign}   /* (the calm lead Overview 2026-11-21) a member's ⋮ stays in view while the menu it opened is */
               onCopy={async (what, value) => {   // (REG-287) one copy format — the lead page's
                 try { await copyText(what === 'phone' ? phoneDisplay(value) : value); snackbar({ message: 'Copied to clipboard' }) }
                 catch { snackbar({ message: 'Couldn’t copy — please try again' }) }
@@ -495,7 +501,7 @@ export function ProjectFrame({ d, tab, body, origin }: { d: ProjectDetail; tab: 
           {/* (parity P-03 · D-02) the Create strip on the row's right, on every tab, as on a lead — the project's set (Q-21); (Projects on the move
               2026-11-02, P-07) not under a finger up to 1024 — Create is the ⋮'s first group there (project-frame.module.css hides it from the
               first paint, before the width is read) */}
-          {books || createInMenu ? null : <QuickLinks tabOpen={(t) => opensProjectView(d.viewer.role, t)} set="project" busy={openingDesign ? 'AI Visualizer' : startingVo ? 'Variation order' : null}
+          {books || createInMenu ? null : <QuickLinks tabOpen={linkOpen} set="project" busy={openingDesign ? 'AI Visualizer' : startingVo ? 'Variation order' : null}
                       onTask={onNewTask} onNote={() => onNewNote('note')} onCallLog={() => onNewNote('contact')} onOther={onCreate} />}
         </div>
         {/* (simplify Q-04 · P2 §6.4) the phone's site bar — drawn ≤767 only (the dock frame's own rule); Maison AI and the snackbar ride above it */}

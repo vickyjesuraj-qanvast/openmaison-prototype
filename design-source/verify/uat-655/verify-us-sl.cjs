@@ -64,7 +64,9 @@ const away = async (p) => { await p.mouse.move(720, 12); await settle(p, 450) }
     /* Last contact answers in its own format — the day and time, then how and what came of it — or "No contact yet" */
     const lcIdx = SIX.indexOf('lastContact')
     const lcCells = await d.locator(`${TABLE} [role="row"][data-kb-id]`).evaluateAll((rows, i) => rows.map((r) => r.querySelectorAll('[role="cell"]')[i]?.innerText.trim() ?? ''), lcIdx)
-    ok(lcCells.length > 0 && lcCells.every((t) => /・\d{1,2}:\d{2} [AP]M/.test(t) || t === 'No contact yet'), 'every Last contact cell reads its day and time (then channel · outcome) or "No contact yet"', lcCells.slice(0, 4))
+    /* (the calm Leads listing 2026-11-21, a deliberate change) REG-5668: at a desk the day and time as people say them — "Mon 16 Nov · 11:30 AM",
+       "Today · …", "Yesterday · …" — where they read "16 Nov ’26・11:30 AM" */
+    ok(lcCells.length > 0 && lcCells.every((t) => /^(Today|Yesterday|(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2} \w{3}( ’\d\d)?) · \d{1,2}:\d{2} [AP]M/.test(t) || t === 'No contact yet'), 'every Last contact cell reads its day and time (then channel · outcome) or "No contact yet"', lcCells.slice(0, 4))
     const dateWhole = await d.locator(`${TABLE} [role="row"][data-kb-id]`).evaluateAll((rows, i) => rows.every((r) => { const c = r.querySelectorAll('[role="cell"]')[i]; const first = c?.querySelector('span span') ?? c?.querySelector('span'); return !first || first.scrollWidth <= first.clientWidth + 1 }), lcIdx)
     ok(dateWhole, 'Last contact’s day and time stand whole at 1440 (never cut by the narrower floor)')
     await away(d); await d.screenshot({ path: path.join(dir, '1-six-1440.png') })
@@ -123,7 +125,9 @@ const away = async (p) => { await p.mouse.move(720, 12); await settle(p, 450) }
     /* ── 2 · "+ Add a to-do" at a desk ──────────────────────────────────────────────────────────────────────────────────────────────── */
     /* (the menu 2026-11-19, a deliberate change) REG-5478 — Vicky: "instead of empty add keep the button 'Add a To-do'": the link is in sight at
        rest on every task-less row (the simplify pass's hover-only rule, REG-4581, reversed); the pointer, the focus and the popover change nothing */
-    console.log('2 · "+ Add a to-do": in sight at rest on every task-less row; the pointer, the focus and the popover keep it')
+    /* (the calm Leads listing 2026-11-21, a deliberate change) REG-5666: with a mouse the cell rests on the listing's blank "—" and "+ Add a to-do"
+       takes its place on the row under the pointer, the row holding focus (a Tab onto it) and while its popover is open — never an empty cell */
+    console.log('2 · "+ Add a to-do": the blank "—" at rest on every task-less row; the pointer, the focus and the popover show the link')
     await go(d, '/leads?view=table')
     const rowSel = `${TABLE} [role="row"][data-kb-id]:not([data-highlight]):has(button[aria-label^="Add a to-do for"])`
     const rows = d.locator(rowSel)
@@ -133,20 +137,23 @@ const away = async (p) => { await p.mouse.move(720, 12); await settle(p, 450) }
     const name = (await add.getAttribute('aria-label')).replace('Add a to-do for ', '')
     await row.evaluate((r) => r.scrollIntoView({ block: 'center' })); await away(d)
     const rest = await add.evaluate((el) => { const cs = getComputedStyle(el); const r = el.getBoundingClientRect(); return { o: Number(cs.opacity), display: cs.display, pe: cs.pointerEvents, w: r.width, h: r.height, text: el.textContent.trim() } })
-    ok(rest.o === 1, `at rest with a mouse it is in sight (opacity ${rest.o})`)
+    ok(rest.o === 0, `at rest with a mouse it waits, out of sight (opacity ${rest.o})`)   // (the calm Leads listing 2026-11-21, a deliberate change) REG-5666
+    const blankOf = (r) => r.getByTestId('lead-task-blank').evaluate((el) => ({ o: Number(getComputedStyle(el).opacity), t: el.textContent }))
+    ok(JSON.stringify(await blankOf(row)) === JSON.stringify({ o: 1, t: '—' }), 'the cell rests on the listing\'s blank "—" — never empty')   // (the calm Leads listing 2026-11-21, a deliberate change) REG-5666
     ok(rest.display !== 'none' && rest.w > 0 && rest.h > 0 && rest.pe !== 'none', 'in the layout, its box kept, pressable', rest)
     ok(await d.getByRole('button', { name: `Add a to-do for ${name}`, exact: true }).count() === 1 && rest.text === 'addAdd a to-do', 'its label and words ("Add a to-do for {name}" · "Add a to-do")', rest.text)
-    ok(await d.locator(`${TABLE} button[aria-label^="Add a to-do for"]`).evaluateAll((els) => els.every((e) => Number(getComputedStyle(e).opacity) === 1)), 'every task-less row shows it at rest — no cell reads empty')
+    ok(await d.locator(`${TABLE} button[aria-label^="Add a to-do for"]`).evaluateAll((els) => els.every((e) => Number(getComputedStyle(e).opacity) === 0 && Number(getComputedStyle(e.parentElement.querySelector('[data-testid="lead-task-blank"]')).opacity) === 1)), 'every task-less row rests on "—" — no cell reads empty')   // (the calm Leads listing 2026-11-21, a deliberate change) REG-5666
     await d.screenshot({ path: path.join(dir, '2-rest-1440.png') })
     await row.locator('[role="cell"]').nth(2).hover(); await settle(d, 450)
     ok(await opacityOf(add) === 1, 'the row under the pointer shows it')
     await away(d)
-    ok(await opacityOf(add) === 1, 'the pointer gone, it stays')
+    ok(await opacityOf(add) === 0, 'the pointer gone, it waits again (the blank back)')   // (the calm Leads listing 2026-11-21, a deliberate change) REG-5666
     // keyboard: Tab reaches the link itself
     const prev = d.locator(`${TABLE} [role="row"][data-kb-id]`).nth(await row.evaluate((r) => [...r.parentElement.querySelectorAll('[role="row"][data-kb-id]')].indexOf(r)) - 1)
     await prev.locator('button[aria-label^="More actions for"]').focus()
     let reached = false
     for (let i = 0; i < 9 && !reached; i++) { await d.keyboard.press('Tab'); reached = await add.evaluate((el) => document.activeElement === el) }
+    await d.waitForTimeout(450)   // (the calm Leads listing 2026-11-21, a deliberate change) REG-5666: it fades in from its resting blank (--motion-hover)
     ok(reached && await opacityOf(add) === 1, 'Tab reaches "+ Add a to-do" itself, in sight')
     await d.evaluate(() => document.activeElement?.blur()); await settle(d, 300)
     // the popover: open from the link
@@ -157,7 +164,7 @@ const away = async (p) => { await p.mouse.move(720, 12); await settle(p, 450) }
     await d.screenshot({ path: path.join(dir, '2-popover-1440.png') })
     await pop.getByRole('button', { name: 'Close', exact: true }).first().click(); await settle(d, 600)
     await d.evaluate(() => document.activeElement?.blur()); await away(d)
-    ok(await pop.count() === 0 && await opacityOf(add) === 1 && await add.getAttribute('aria-expanded') === 'false', 'closed, it stays in sight')
+    ok(await pop.count() === 0 && await opacityOf(add) === 0 && await add.getAttribute('aria-expanded') === 'false', 'closed, it waits again')   // (the calm Leads listing 2026-11-21, a deliberate change) REG-5666
 
     /* ── 3 · unchanged at a desk: stage menu, Assign, selection, the kanban ──────────────────────────────────────────────────────────── */
     console.log('3 · unchanged: the stage menu, Assign, the selection, the kanban')

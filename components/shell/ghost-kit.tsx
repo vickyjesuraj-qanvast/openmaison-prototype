@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react'
+import { Fragment, type CSSProperties, type ReactNode } from 'react'
 import { Bone } from './skeleton'
 import { tabBones } from '@/lib/company/sections'
 import k from './ghost-kit.module.css'
@@ -193,7 +193,9 @@ export type PhoneRows = { card: number; framed?: boolean; lines?: number }
 
 /** A table on the listing's model: the frame, the head, `rows` rows (and the Add row under them, `foot`); the tracks hold below the desk and the
     box scrolls, as the real ones do — or, with `phone`, a phone gets the rows as the cards the real table turns into. */
-export function GhostTable({ cols, rows = 8, head = 56, row = 64, foot, phone, className }: { cols: Col[]; rows?: number; head?: number; row?: number; foot?: number; phone?: PhoneRows; className?: string }) {
+export function GhostTable({ cols, rows = 8, head = 56, row = 64, foot, phone, className, groupBefore }: { cols: Col[]; rows?: number; head?: number; row?: number; foot?: number; phone?: PhoneRows; className?: string
+  /** (To-dos round 2, additive) A grouped list's head before row `r` — the page's own group row, drawn by the caller; null for none */
+  groupBefore?: (r: number) => ReactNode }) {
   const style = (c: Col): CSSProperties => ({ flex: `${c.grow ?? 0} 0 ${c.basis}px` })
   return (
     <>
@@ -213,12 +215,15 @@ export function GhostTable({ cols, rows = 8, head = 56, row = 64, foot, phone, c
         {cols.map((c, i) => <span key={i} className={k.tCell} style={style(c)}>{c.head === null ? null : <Bone w={c.head ?? 48} h={10} />}</span>)}
       </div>
       {Array.from({ length: rows }, (_, r) => (
-        <div key={r} className={k.tRow} style={{ height: row }}>
+        <Fragment key={r}>
+        {groupBefore?.(r) ?? null}
+        <div className={k.tRow} style={{ height: row }}>
           {cols.map((c, i) => {
             const cell = typeof c.cell === 'function' ? c.cell(r) : c.cell
             return <span key={i} className={Array.isArray(cell) ? `${k.tCell} ${k.tStack}` : k.tCell} style={style(c)}>{cellNode(cell)}</span>
           })}
         </div>
+        </Fragment>
       ))}
       {foot ? <div className={k.tFoot} style={{ height: foot }}><Line w={87} lh={20} h={12} /></div> : null}
     </div>

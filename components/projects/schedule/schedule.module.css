@@ -6,6 +6,13 @@
  * primary, waiting = tertiary yellow, late = tertiary red, moved since the last share = tertiary blue — each a token pair.
  */
 .tab { display: flex; flex-direction: column; gap: var(--om-spacing-4); min-width: 0; }
+/* (the calm project 2026-11-21, P1 — Urban Home's screen 6) the schedule (summary · toolbar · timeline · legend) and the project's to-dos beside it:
+   a 320 column from 1200, 24 apart; under the schedule, the page's width, below 1200 and while What {client} sees stands beside the list */
+.withTodos { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--om-spacing-4); align-items: start; min-width: 0; }
+.main { display: flex; flex-direction: column; gap: var(--om-spacing-4); min-width: 0; }
+@media (min-width: 1200px) {
+  .withTodos[data-todos]:not([data-pane]) { grid-template-columns: minmax(0, 1fr) 320px; column-gap: var(--om-spacing-6); }
+}
 
 /* ── Where the job stands ── */
 .summary { composes: card from '../../leads/detail/card.module.css'; }
@@ -85,9 +92,29 @@
 /* (the calm UI build 2026-10-27, 3-23 · T-12) a status line is the fact the row is about ("Blocked · waiting on the plumber for …") — it wraps to a
    second line instead of an ellipsis (the row grows; its cells share the grid row) */
 .line.line { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
-/* (the calm UI build 2026-10-27, 3-23 · T-06) the row's payment and its moved days as sentence-case words beside the name, not capitals tags */
-.payWord { flex: none; font: var(--om-type-body-s); color: var(--om-color-on-tertiary-yellow-variant); white-space: nowrap; }
-.shiftWord { flex: none; font: var(--om-type-body-s); color: var(--om-color-on-tertiary-blue-variant); white-space: nowrap; }
+/* (the calm UI build 2026-10-27, 3-23 · T-06) the row's moved days as sentence-case words beside the name, not capitals tags — (the calm project
+   2026-11-21, P3 · P4) in secondary ink (the row's blue tint says it moved), and the payment's words are gone from the Schedule */
+.shiftWord { flex: none; font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); white-space: nowrap; }
+/* (the calm project 2026-11-21, P2) the photos its updates carried, at the name cell's end: the house square at 32 (r4), two then "+n" */
+.msPhotos { flex: none; display: inline-flex; align-items: center; gap: var(--om-spacing-1); }
+.msThumb.msThumb { width: 32px; height: 32px; }
+/* (the bug-hunt 2026-11-21, R3-6) a photo that opens: the link is the 32 square's frame (the house thumb inside it clips its picture), so under a
+   finger it takes a 44 box of its own — 44 tall, and across to 44 where it stands alone; two side by side split the 4 between them, so a finger
+   on either square never opens the other (the house rule for adjacent targets, date-picker W6-35). Nothing changes as drawn. */
+.msPhoto { position: relative; flex: none; display: inline-flex; border-radius: var(--om-radius-1); }
+a.msPhoto:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
+@media (hover: none) {
+  .msPhoto::after { content: ''; position: absolute; top: -6px; bottom: -6px; left: -6px; right: -6px; }
+  .msPhoto[data-pair='start']::after { right: -2px; }
+  .msPhoto[data-pair='end']::after { left: -2px; }
+}
+.msMore { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); white-space: nowrap; padding-left: 2px; }
+/* (P4) a row's ⋮ waits for the row's pointer or focus at a desk, and stays while its menu is open; a finger keeps it at rest. (the bug-hunt
+   2026-11-21 — r5-C's question 5) "focus" is keyboard focus: a mouse press in the row (its name, its ⋮) leaves it calm once the pointer goes */
+@media (hover: hover) {
+  .row .rowKebab { opacity: 0; transition: opacity var(--motion-hover); }
+  .row:hover .rowKebab, .row:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible]) .rowKebab, .rowKebab.rowKebab[data-open] { opacity: 1; }
+}
 .line[data-alert] { color: var(--om-color-tertiary-red-default); }
 .line[data-warn] { color: var(--om-color-on-tertiary-yellow-variant); }   /* (B-06) should have started — amber, not late's red */
 
@@ -122,8 +149,6 @@
 .edge[data-edge='start'] { left: 0; }
 .edge[data-edge='end'] { right: 0; }
 .cap { position: absolute; top: 18px; height: 28px; width: 4px; margin-left: -2px; border-radius: var(--om-radius-0-5); background: var(--om-color-on-surface-default); z-index: 3; pointer-events: none; }
-.diamond { position: absolute; top: 47px; width: 9px; height: 9px; margin-left: -5px; background: var(--om-color-tertiary-yellow-default); transform: rotate(45deg); z-index: 3; }
-.diamond::after { content: ''; position: absolute; inset: -6px; }   /* (REG-1057) its Tooltip takes a press a finger can make */
 .dragTip { position: absolute; top: 0; transform: translate(-50%, -2px); z-index: 4; padding: 2px var(--om-spacing-2); border-radius: var(--om-radius-1); background: var(--om-color-inverse-surface-default); color: var(--om-color-on-inverse-surface-default); font: var(--om-type-caption-s); white-space: nowrap; pointer-events: none; }
 /* (B-32) at either end of the track the tip turns inward, so its dates are never cut */
 .dragTip[data-edge='start'] { transform: translate(0, -2px); }
@@ -266,8 +291,6 @@
 .miniBar[data-s='done'] { background: var(--om-color-tertiary-green-default); }
 .miniBar[data-s='in_progress'], .miniBar[data-s='blocked'] { background: var(--om-color-primary-default); }
 .miniBar[data-s='blocked'] { background: var(--om-color-tertiary-yellow-default); }   /* (REG-1060) the phone's bar says Blocked as the glyph and the timeline do */
-/* the payment's diamond, the timeline's own, on its milestone's bar */
-.miniPay { position: absolute; top: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; background: var(--om-color-tertiary-yellow-default); transform: rotate(45deg); box-shadow: 0 0 0 1.5px var(--om-color-surface-default); }
 .miniToday { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--om-color-on-surface-default); opacity: 0.45; }
 .chev { color: var(--om-color-on-surface-secondary); flex: none; }
 /* (P-12 (2)) today's line, drawn once through the card on the track's own geometry: under the rows' words and bars (their button is z 1), over

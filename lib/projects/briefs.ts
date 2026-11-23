@@ -20,7 +20,7 @@
  * so Show more no longer appears.
  */
 import type { Brief } from '@/lib/leads/briefs'
-import { dayWords, displayDate, moneyCard } from '@/lib/format'
+import { dayWords, displayDateNear, moneyCard } from '@/lib/format'   // (the calm project 2026-11-21, P7) this year's dates without their year
 import type { ClosingSummary } from './handover-model'
 import type { Hold } from './hold'
 import { holdSince, resumeLine } from './hold'
@@ -41,6 +41,18 @@ export const BRIEF_ACTIONS = {
   review: 'Ask for a review',
 } as const
 export type BriefAction = (typeof BRIEF_ACTIONS)[keyof typeof BRIEF_ACTIONS]
+
+/** (the calm project 2026-11-21, P5) A brief's button whose step a Needs your attention row offers under other words — the same door: the week's
+    update ("Draft an update about this week" ↔ the "Send {client} this week’s update" row, both Updates' weekly draft). */
+const BRIEF_DOORS: Readonly<Record<string, readonly string[]>> = { [BRIEF_ACTIONS.update]: ['week-update'] }
+/**
+ * (the calm project 2026-11-21, P5 — "Record a payment" stood three times on one screen: the header's button, the brief, the Needs row) Whether a
+ * Needs your attention row already offers a brief's button — the row's own step in the header's words (`headerLabel`, so the top row is the brief's
+ * first button), or the same door under other words (`BRIEF_DOORS`). The brief keeps its sentence and draws only the buttons no row offers. Pure.
+ */
+export function offeredByNeeds(label: string, rows: readonly { kind: string; words: string }[]): boolean {
+  return rows.some((r) => r.words === label || (BRIEF_DOORS[label]?.includes(r.kind) ?? false))
+}
 
 /** What the briefs read — the Overview's own records (lib/projects/queries.ts `ProjectDetail`), nothing fetched for them. */
 export type ProjectBriefFacts = {
@@ -88,13 +100,13 @@ function weekBrief(f: ProjectBriefFacts, today: number): Brief {
      never "runs to" a day already gone; and the brief never names the same milestone twice */
   const late = f.running && f.running.end < today ? today - f.running.end : 0
   const lateLine = f.running && late > 0
-    ? `${f.running.title} is ${dayWords(late)} late${f.running.ask ? ` — ${f.running.ask.by ?? 'the team'} asks to finish ${displayDate(dateOfDay(f.running.ask.to))}` : ''}` : null
-  const moving = f.running && !lateLine ? `${f.running.title} runs to ${displayDate(dateOfDay(f.running.end))}. ` : ''
+    ? `${f.running.title} is ${dayWords(late)} late${f.running.ask ? ` — ${f.running.ask.by ?? 'the team'} asks to finish ${displayDateNear(dateOfDay(f.running.ask.to), f.now)}` : ''}` : null
+  const moving = f.running && !lateLine ? `${f.running.title} runs to ${displayDateNear(dateOfDay(f.running.end), f.now)}. ` : ''
   const waits = wait ? ` — it waits on ${f.client}${wait.note ? ` for ${lowerFirst(stop(wait.note))}` : ''}${wait.days ? `, ${dayWords(wait.days)} so far` : ''}` : ''
   const decision = !s || !s.total ? 'Set up the schedule' + ` — ${f.client} sees the milestones and their dates on their page`
-    : wait && next && wait.title === next.title ? `${next.title} starts ${displayDate(dateOfDay(next.start))}${waits}`
+    : wait && next && wait.title === next.title ? `${next.title} starts ${displayDateNear(dateOfDay(next.start), f.now)}${waits}`
     : wait ? `${wait.title}${waits}`
-    : next ? `${next.title} starts ${displayDate(dateOfDay(next.start))}`
+    : next ? `${next.title} starts ${displayDateNear(dateOfDay(next.start), f.now)}`
     : s.done === s.total ? 'Every milestone is done — the handover is next'
     : lateLine ?? (f.running ? 'It is the last milestone running' : `${s.done} of ${s.total} milestones are done`)
   /* a late milestone is the week's news; the next decision follows it when there is another one */
@@ -127,7 +139,7 @@ export function projectBriefs(f: ProjectBriefFacts): Brief[] {
       /* (the restore 2026-10-31, R-119) how long it took from Won to the handover, as before the calm build (3-16 had put the days on site) */
       tag: took !== null ? `Completed · took ${dayWords(took)}` : 'Completed',
       text: [
-        { t: `Handed over${f.completedAt !== null ? ` on ${displayDate(new Date(f.completedAt))}` : ''}${days ? `, ${days}` : ''}. ` },
+        { t: `Handed over${f.completedAt !== null ? ` on ${displayDateNear(new Date(f.completedAt), f.now)}` : ''}${days ? `, ${days}` : ''}. ` },
         ...(moneyLine ? [{ t: moneyLine, bold: true }] : late ? [{ t: `${late[0]!.toUpperCase()}${late.slice(1)}.`, bold: true }] : [{ t: 'The closing summary has the figures.', bold: true }]),
         ...(moneyLine && late ? [{ t: ` ${late[0]!.toUpperCase()}${late.slice(1)}.` }] : []),
       ],

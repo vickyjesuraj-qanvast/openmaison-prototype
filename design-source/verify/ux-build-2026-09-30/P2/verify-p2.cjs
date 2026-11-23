@@ -28,8 +28,9 @@ const num = (s) => Number(String(s).replace(/[^\d]/g, ''))
   /* ───────────── L3 · morning triage in the scope pill ───────────── */
   console.log('L3 · the To do group in the scope pill')   // (parity P-20, Q-07 — a deliberate change of this rule) the group was "Needs attention"
   await go('/leads')
-  const allCount = num(await pillText())
+  const openCount = num(await pillText())   // (the calm Leads follow-ups 2026-11-21, a deliberate change) the listing opens on "Open leads · n"
   await pill().click(); await p.waitForTimeout(300)
+  const allCount = await metaOf(/^All leads/)   // (the calm Leads follow-ups 2026-11-21, a deliberate change) All leads is the menu's second row
   const items = await menu().getByRole('menuitemradio').allInnerTexts()
   ok(items.some((t) => /^Mine/.test(t)), 'the menu has Mine')
   ok(await menu().getByText('Needs your attention', { exact: true }).count() === 1 && await menu().getByText('Needs attention', { exact: false }).count() === 0, 'the menu has a Needs your attention group')   // (the calm UI build 2026-10-27, a deliberate change)   // (parity P-20, Q-07 — a deliberate change of this rule) "To do" on both listings
@@ -43,8 +44,9 @@ const num = (s) => Number(String(s).replace(/[^\d]/g, ''))
   ok(await rowsShown().count() === counts.overdue, 'the list shows exactly the counted leads')
   const stages = await p.locator('[role="table"][aria-label="Leads"] [data-kb="move-stage"]').allInnerTexts()
   ok(stages.every((s) => !/On Hold|Lost/.test(s)), 'no On Hold or Lost lead among the overdue')
-  const overdueTags = await p.locator('[role="table"][aria-label="Leads"] [role="row"][data-kb-row]').filter({ hasText: 'Overdue' }).count()
-  ok(overdueTags === counts.overdue, 'every listed lead carries the red Overdue tag')
+  /* (the calm Leads listing 2026-11-21, a deliberate change) REG-5665: the red Overdue tag became the To-dos list's "· late" in red words */
+  const overdueTags = await p.locator('[role="table"][aria-label="Leads"] [role="row"][data-kb-row]').filter({ has: p.getByTestId('lead-task-late') }).count()
+  ok(overdueTags === counts.overdue, 'every listed lead carries the red "· late"')
   await shot('l3-overdue-scope')
   for (const [label, key] of [['Unassigned', 'unassigned'], ['Not opened yet', 'unseen'], ['Mine', 'mine']]) {
     await pill().click(); await p.waitForTimeout(250)
@@ -53,7 +55,11 @@ const num = (s) => Number(String(s).replace(/[^\d]/g, ''))
   }
   await pill().click(); await p.waitForTimeout(250)
   await menu().getByRole('menuitemradio').filter({ hasText: /^All leads/ }).click(); await p.waitForTimeout(400)
-  ok((await pillText()) === `All leads · ${allCount}` && await pill().locator('.visually-hidden').count() === 0, 'All leads puts the pill back, no dot')   // (the calm UI build 2026-10-27, a deliberate change)
+  /* (the calm Leads follow-ups 2026-11-21, a deliberate change) All leads is off the default now (Open leads), so it wears the dot; Open leads puts the pill back */
+  ok((await pillText()) === `All leads · ${allCount}` && await pill().locator('.visually-hidden').count() === 1, 'All leads: every lead, the pill wears the dot (off Open leads)')
+  await pill().click(); await p.waitForTimeout(250)
+  await menu().getByRole('menuitemradio').filter({ hasText: /^Open leads/ }).click(); await p.waitForTimeout(400)
+  ok((await pillText()) === `Open leads · ${openCount}` && await pill().locator('.visually-hidden').count() === 0, 'Open leads puts the pill back, no dot')   // (the calm Leads follow-ups 2026-11-21, a deliberate change)
   /* the Filters modal's quick filter is the same rule (REG-608's pane, now on isOverdueLead) */
   await p.locator('[data-kb="filters"]').click(); await p.waitForTimeout(400)
   await p.locator('[role="dialog"][aria-label="Filters"] [role="tab"]').filter({ hasText: 'Quick filters' }).click(); await p.waitForTimeout(200)

@@ -210,7 +210,7 @@ const DAY_S = 86400, NOW_S = Math.floor(Date.now() / 1000)
       await p.keyboard.press('Escape'); await settle(p, 600)
       ok(count() === n0, '1440: Esc adds nothing')
       field = await blankRow()
-      await p.locator('h2, h1').first().click({ force: true }).catch(() => {}); await p.mouse.click(700, 160); await settle(p, 700)
+      await p.mouse.click(1000, 960); await settle(p, 700)   // (To-dos round 2 2026-11-20, a deliberate change) D2 · D3: the tab's title made way for Grouped by ▾ and the bar gained List · Kanban — the click away lands on the empty page under the list
       ok(count() === n0, '1440: a click away adds nothing')
       field = await blankRow()
       await p.keyboard.press('Enter'); await settle(p, 1200)

@@ -17,7 +17,7 @@
    mock's 1242 filling a 1440 screen exactly, the hover pills sat over the last column's "Add Tags" (REG-467, the REG-446 rule —
    a hover control never covers a value the row exists to show). The band is part of the floor, as the touch layout and the
    listing already have it, so at the row's end the pills park over empty room. */
-.table { display: flex; flex-direction: column; width: 100%; min-width: calc(var(--table-min, 1242px) + 130px); }
+.table { display: flex; flex-direction: column; width: 100%; min-width: calc(var(--table-min, 1242px) + 48px); }   /* (To-dos round 2, D7) the ⋮ alone now: its 48 band (ACTIONS_TRAIL.kebab) — the Edit pill's 130 went with it */
 /* Frozen first block (the listing's .pin): Selection + Title stick to the left edge, carry the row's own fill so the scrolled
    columns pass underneath, and Title — the last frozen cell, which already draws its 1px edge (REG-144) — casts the group's
    rightward shadow only while the card is scrolled. */
@@ -115,9 +115,10 @@
 }
 .titleBtn:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: -2px; border-radius: var(--om-radius-1); }
 .title { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--om-type-body-m); text-underline-offset: 2px; text-decoration-thickness: 1px; transition: color var(--motion-hover); }
-/* (REG-472) The title is an editable cell, as the quote editor's — no link colour or underline on hover (REG-450 is for titles that open a record); the text cursor says what a click does. */
-.titleBtn, .titleRest { cursor: text; }
-@media (hover: none) { .titleBtn, .titleRest { cursor: pointer; } }   /* a tap opens the panel, as the mobile canvas draws (REG-354) */
+/* (REG-472) The title is not a link — no link colour or underline on hover (REG-450 is for titles that open a record). (To-dos round 2, D7) A
+   press anywhere on the row opens the to-do, so the whole row takes the pointer's hand (REG-472's text cursor went with its click-to-rename). */
+.titleBtn, .titleRest { cursor: pointer; }
+.row { cursor: pointer; }
 .title[data-unseen] { font: var(--om-type-heading-h5); }   /* RW-New: name 14/Bold */
 .chips { display: inline-flex; align-items: center; gap: var(--om-spacing-2); flex-shrink: 0; margin-left: var(--om-spacing-3); }   /* H g8, 12 from the title (the gap .titleBtn used to hold) */
 /* Filler: the cell's remaining width, still opening the task. Not a tab stop — the title button already is one. */
@@ -189,6 +190,40 @@
 .tagsBtn:hover .link { color: var(--om-color-on-primary-variant); }   /* link hover = the token every other link uses (UI-18) */
 .link[data-inert] { pointer-events: none; }
 
+/* ── (To-dos round 2 — his word 2026-11-20, the Calm screens rules: D7 · D8) ──────────────────────────────────────────────────────────────
+   The calm row at a desk: its tools — the selection box, the person_add beside the faces, an undated row's calendar, an untagged row's
+   "+ Add tags" (`.rest`) and the ⋮ (the core's `.actions`) — show under the pointer, on focus, while one of its pickers or its menu is open
+   (`data-picking`) and, for the box, once anything is ticked (`data-select-mode`); the head's box on the head's hover too. They keep their
+   room and their place (only their ink waits), so nothing moves when they come. Under a finger every one stays at rest, as before.
+   (the calm Leads follow-ups 2026-11-21 — Vicky: "go with your recommendations and land them") "on focus" is KEYBOARD focus only —
+   `:has(:focus-visible …)` where it was `:focus-within` — so a mouse press (a tick, a picker closed back onto its button) leaves the row calm
+   once the pointer goes; a Tab still shows its tools. The DS's react-aria pieces (the tick box) answer with their own `data-focus-visible`
+   (a key only) — the browser's :focus-visible says yes for them after a mouse press too. The Leads listing reads the same rule
+   (table.module.css). The ⋮ (the table core's `.actions:focus-within`, every table's) is held to it here too, at a desk. */
+.selBox { display: inline-flex; }
+@media (hover: hover) {
+  .card:not([data-select-mode]) .row:not(:hover):not(:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible])):not([data-picking]):not([data-selected]) .selBox,
+  .card:not([data-select-mode]) .head:not(:hover):not(:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible])) .selBox,
+  .row:not(:hover):not(:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible])):not([data-picking]) .rest { opacity: 0; }
+  .row:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible]) .actions, .row[data-picking] .actions { opacity: 1; pointer-events: auto; }
+}
+@media (hover: hover) and (min-width: 768px) {
+  /* (the calm Leads follow-ups 2026-11-21) the core shows the ⋮ while focus sits in it (`.actions:focus-within`) — after a mouse press on it, too;
+     here it waits like the row's other tools (a phone-wide window with a mouse keeps its ⋮ at rest, below 768) */
+  .row:not(:hover):not(:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible])):not([data-picking]) .actions:not([data-open]) { opacity: 0; pointer-events: none; }
+}
+/* (D8) A to-do ticked during this visit keeps its place until the list is next opened: the check pops in, the title is struck through and the
+   row tints green a moment (none of the motion with reduced motion). */
+.row[data-kept] .title { text-decoration: line-through; color: var(--om-color-on-surface-secondary); }
+.row[data-kept] .glyph[data-done] { animation: tickPop var(--motion-modal) both; }
+.row[data-kept]::before { content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none; background: color-mix(in srgb, var(--om-color-tertiary-green-default) 14%, transparent); animation: keptTint 1.2s ease-out forwards; }
+@keyframes tickPop { 0% { transform: scale(0.6); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
+@keyframes keptTint { 0% { opacity: 1; } 40% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .row[data-kept] .glyph[data-done] { animation: none; }
+  .row[data-kept]::before { content: none; }
+}
+
 /* (Dane UAT 11.02) The task the add row just created pulses once — the quote editor's attention after an add (items-table.module.css
    `.row[data-fresh]`, REG-573): a primary wash over the whole row, frozen cells included, that fades out. */
 .row[data-fresh]::before { content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none; background: color-mix(in srgb, var(--om-color-primary-default) 14%, transparent); animation: fresh 1.4s ease-out forwards; }   /* ::before — the row's ::after is the actions band (REG-733) */
@@ -228,9 +263,10 @@ button.confirmBtn { box-shadow: var(--om-elevation-level-2); background: var(--o
 /* (REG-733) The actions band: an empty end to every row and to the head (ACTIONS_TRAIL.pair in components/om/table-columns.ts), so Edit
    + kebab float over it at rest, never over the last column's value — the Items table's Total (REG-446). The row's fill is the row's. */
 @media (hover: hover) {
-  /* (the restore 2026-10-31, R-96) Edit + kebab again: the pair's 128 band (the calm UI build, 1-07, had made it the kebab's 48) */
-  .head::after { content: ''; order: 99; flex: 0 0 128px; }
-  .row::after { content: ''; order: 99; flex: 0 0 128px; border-top: var(--om-border-1) solid var(--om-color-surface-variant); }
+  /* (the restore 2026-10-31, R-96) Edit + kebab again: the pair's 128 band — (To-dos round 2, D7) the ⋮ alone once more, its 48: a press on the
+     row opens the to-do */
+  .head::after { content: ''; order: 99; flex: 0 0 48px; }
+  .row::after { content: ''; order: 99; flex: 0 0 48px; border-top: var(--om-border-1) solid var(--om-color-surface-variant); }
 }
 .float { composes: float from '../../om/table-core.module.css'; }   /* white fill + level-1 shadow on a wrapper, so the DS button / om icon button keep their own hover states */
 .menuWrap { position: relative; display: inline-flex; }
@@ -421,6 +457,27 @@ button.confirmBtn { box-shadow: var(--om-elevation-level-2); background: var(--o
 .groupLabel { font: var(--om-type-subheading-m); color: var(--om-color-on-surface-default); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .groupCount { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); white-space: nowrap; }
 .groupLink { composes: link from '../../om/text-link.module.css'; white-space: nowrap; }
+/* (To-dos round 2, D4) the head's fold — the chevron and the name, one press — Overdue in red words (never colour alone: the word says it);
+   a client's record after its name and "n overdue" in red; "+ Add a to-do" on the head's hover or focus at a desk, always under a finger */
+.groupFold { display: inline-flex; align-items: center; gap: var(--om-spacing-1); min-width: 0; padding: 0; border: 0; background: none; cursor: pointer; color: var(--om-color-on-surface-secondary); border-radius: var(--om-radius-1); }
+.groupFold:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
+.groupLabel[data-tone='late'] { color: var(--om-color-tertiary-red-default); }
+.groupSub { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.groupLate { font: var(--om-type-body-s); color: var(--om-color-tertiary-red-default); white-space: nowrap; }
+.groupAdd {
+  display: inline-flex; align-items: center; gap: var(--om-spacing-1); flex: none; padding: 0; border: 0; background: none; cursor: pointer;
+  font: var(--om-type-subheading-m); color: var(--om-color-primary-default); white-space: nowrap; border-radius: var(--om-radius-1);
+}
+.groupAdd:hover { color: var(--om-color-on-primary-variant); }
+.groupAdd:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
+@media (hover: hover) {
+  .groupRow:not(:hover):not(:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible])) .groupAdd { opacity: 0; }   /* (the calm Leads follow-ups 2026-11-21) keyboard focus only, as the rows */
+}
+/* Under a finger the fold and the add are 44 tall, the head keeps its line (REG-344's overlay) */
+@media (hover: none) {
+  .groupFold, .groupAdd { position: relative; }
+  .groupFold::after, .groupAdd::after { content: ''; position: absolute; inset: -12px -4px; }
+}
 @media (max-width: 767px) {
   .groupRow { border-radius: var(--om-radius-1); }
   .groupInner { padding-inline: var(--om-spacing-2); flex-wrap: wrap; }
@@ -440,14 +497,13 @@ button.confirmBtn { box-shadow: var(--om-elevation-level-2); background: var(--o
 }
 
 /* ── (Leads on the move, L4 — P-10 · C-03 · C-05 · C-07) ─────────────────────────────────────────────────────────────────────────────────
-   The due cell's two sets of words: the desk's "Mon, 26 Oct ’26 · 10:00 AM" and, on a finger's tablet, the card's short ones — the span the
-   width does not want takes no box, so the desk's cell is the pixel it was. */
-.dueShort { display: none; }
+   The due cell said the desk's "Mon, 26 Oct ’26 · 10:00 AM" and, on a finger's tablet, the card's short ones — (To-dos round 2, D7) the short
+   words at every width now, the full day on hover (tasks-table.tsx). The ⋮ column's head is a touch tablet's only. */
 .hActions { display: none; }
-@media (max-width: 767px), (hover: none) and (max-width: 1024px) {
-  .dueLong { display: none; }
-  .dueShort { display: inline; }
-}
+/* (To-dos round 2, D4) the add row from a group: the group's day in the row's short words, and — grouped by client, where the For column rests —
+   the lead picker beside the field */
+.addDue { font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); white-space: nowrap; }
+.addLeadInTitle { flex: none; display: inline-flex; }
 /* ≤767 the tasks are cards (task-card.tsx): the list, then the quick add docked at its foot. Room at the end for the Maison AI button's band
    when no quick add carries it (a read-only list), so the last card's ⋮ is never under it (C-08). */
 .phoneList { display: flex; flex-direction: column; gap: var(--om-spacing-3); min-width: 0; }
@@ -503,4 +559,37 @@ button.confirmBtn { box-shadow: var(--om-elevation-level-2); background: var(--o
 @media (hover: none) and (min-width: 768px) and (max-width: 1024px) {
   .chip:not([data-action]):not([aria-label='Matched in the description']) { display: none; }
   .colMember { flex: var(--cw-assignees, 0 0 112px); }
+}
+/* (the to-do consistency round 2026-11-20 — A13, a bug fix) A touch tablet's Members cell (112 less its 12 + 12 = 88): one face, the outside
+   person's badge and "+1" stood 8 apart (24 · 8 · 24 · 8 · 24 = 88) and the person_add after them ran 32 into Due. There the faces overlap as a
+   stack — each 6 under the one before it (an initial stays whole), a 2px ring of the row's own colour between them, the "+n" box filled so the
+   badge behind it doesn't show through — and the person_add stands 2 after them (its glyph's own inset makes it read 4): 24 + 18 + 18 + 2 + 24 =
+   86. A mouse, a phone's cards and the desk (≥1025) keep the stack 8 apart. */
+@media (hover: none) and (min-width: 768px) and (max-width: 1024px) {
+  .cell.colMember { gap: var(--om-spacing-0-5); }
+  .memberStack { gap: 0; }
+  /* the faces themselves: an avatar or a badge sits in the house Tooltip's anchor (`display: contents`), so the box to pull is its child */
+  .memberStack > :not(:first-child) > [role='img'], .memberStack > [role='img']:not(:first-child), .memberStack > .plusBox:not(:first-child) { margin-left: -6px; }
+  .memberStack [role='img'], .memberStack .plusBox { box-shadow: 0 0 0 2px var(--om-color-surface-default); }
+  .memberStack .plusBox { background: var(--om-color-surface-default); }
+  .row[data-selected] .memberStack [role='img'], .row[data-selected] .memberStack .plusBox { box-shadow: 0 0 0 2px var(--om-color-primary-variant); }
+  .row[data-selected] .memberStack .plusBox { background: var(--om-color-primary-variant); }
+}
+
+/* ── (To-dos round 2, D14 — his word 2026-11-20) The ghost draws what this browser remembers: the group heads between the rows (the page's own
+   group row), and with the Kanban remembered its columns where the Kanban is offered — a desk, a tablet held sideways — and the list's ghost
+   where it isn't (a phone, a tablet held upright, a phone held sideways). The board's ghost takes the house Kanban's shape (neutral columns,
+   white cards); lane B's board is the page. */
+.ghostGroup { pointer-events: none; }
+.ghostBoard { display: flex; gap: var(--om-spacing-4); min-width: 0; overflow: hidden; }
+.ghostCol { flex: 1 0 240px; display: flex; flex-direction: column; gap: var(--om-spacing-2); padding: var(--om-spacing-3); border-radius: var(--om-radius-2); background: var(--om-color-surface-bg); min-height: 420px; }
+.ghostColHead { display: flex; align-items: center; gap: var(--om-spacing-2); padding: var(--om-spacing-1) var(--om-spacing-1) var(--om-spacing-2); }
+.ghostCard { display: flex; flex-direction: column; gap: var(--om-spacing-2); padding: var(--om-spacing-3); border-radius: var(--om-radius-2); background: var(--om-color-surface-default); }
+.ghostCardTitle { display: flex; align-items: center; gap: var(--om-spacing-2); }
+.ghostCardFoot { display: flex; align-items: center; justify-content: space-between; gap: var(--om-spacing-2); }
+.ghostListKanban { display: none; }
+@media (max-width: 767px), (hover: none) and (min-width: 768px) and (max-width: 1024px) and (orientation: portrait), (max-width: 1024px) and (orientation: landscape) and (max-height: 500px) {
+  .ghostBoard.ghostBoard { display: none; }
+  .ghostListKanban.ghostListKanban { display: contents; }
+  .ghostViewToggle.ghostViewToggle { display: none; }
 }

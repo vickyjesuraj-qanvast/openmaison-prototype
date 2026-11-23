@@ -13,6 +13,7 @@ import { dayLabel } from '@/components/leads/activity/activity-days'   // (the D
 import { activityGlyph } from '@/lib/leads/activity-glyph'
 import { stageDraft } from '../drafts'
 import { defaultDue, readWhen, reminderTitle } from '../when'
+import { todoDueWords } from '@/lib/notifications/due-line'   // (the to-do consistency round 2026-11-20, K1) one way to say a to-do's due
 import type { AskParams } from '../intents'
 import { ON_LEADS, askRow, go, phoneWords, plural, row, type Ctx } from './common'
 import { countOf, wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos in the answers' own words
@@ -79,7 +80,9 @@ async function myOpenTasks(c: Ctx) {
   const visible = c.acct ? new Set<string>() : await visibleLeadIds(c.viewer)
   return rows.filter((t) => !t.leadId || (!t.leadDeleted && (!visible || visible.has(t.leadId)))).map((t) => ({ ...t, lead: t.lead ? titleCaseName(t.lead) : null }))
 }
-const dueMeta = (d: Date | null, now: number) => { if (!d) return 'No due date'; if (isOverdue(d, now)) return `Overdue · was due ${displayDue(d)}`; const time = displayDue(d).split(' · ')[1]; return isDueToday(d, now) ? `Due today${time ? ` · ${time}` : ''}` : `Due ${displayDue(d)}` }
+/** (the to-do consistency round 2026-11-20, K1) a to-do's due as the To-dos list and the bell say it — "Due today · 10:00 AM" · "Due Sun 15 Nov · 10:00 AM ·
+    late" (was "Overdue · was due Sun, 15 Nov ’26 · 10:00 AM" · "Due Wed, 25 Nov ’26 · 5:00 PM") */
+const dueMeta = (d: Date | null, now: number) => (d ? todoDueWords(d, now) : 'No due date')
 
 export async function myTasksAnswer(c: Ctx, question: string): Promise<MaisonAnswer> {
   const all = await myOpenTasks(c)
@@ -328,7 +331,7 @@ export async function quotesAnswer(c: Ctx, p: AskParams, question = ''): Promise
       ...(unanswered.length ? [askRow('unanswered', `${plural(unanswered.length, 'quote')} waiting on the client`, 'Sent, not confirmed yet', 'Which quotes are waiting on the client?')] : []),
       ...(expiring.length ? [askRow('expiring', `${plural(expiring.length, 'quote')} running out`, 'Valid until in the next 14 days', 'Which quotes expire soon?')] : []),
     ],
-    link: { label: 'Open Tools › Quotes', href: go(c, '/quotes') } }
+    link: { label: 'Open Apps › Quotes', href: go(c, '/quotes') } }
 }
 
 /* ── the team (1.0's get_team_members · update_member_tags) ───────────────────────────────────────────────────────────────────── */
@@ -375,8 +378,9 @@ export async function memberRoleAnswer(c: Ctx, question: string, p: AskParams): 
   const named = await membersNamed(question)
   if (!named.length) return { title: 'Whose role?', text: 'Name the member — like “Make Germaine an Admin”.', rows: [row(c, 'members', 'Open Members', undefined, '/company/members')] }
   return { title: named.length === 1 ? `Change ${named[0]!.name.split(' ')[0]}’s role${p.role ? ` to ${p.role}` : ''}` : `${named.length} members with that name`,
-    text: 'Members opens on their row — pick the role there; the rules for who may do what follow it.',
-    rows: named.map((m) => row(c, m.id, `${m.name} · ${m.role} now`, p.role ? `To ${p.role} — on their row` : 'On their row', `/company/members?open=${encodeURIComponent(m.id)}`)) }
+    /* (Members calm 2026-11-22, follow-up 9) Members opens the member's panel (`?open=<id>`) — the Role box is its Role & team; the row holds no field */
+    text: 'Members opens their panel — pick the role under Role & team; the rules for who may do what follow it.',
+    rows: named.map((m) => row(c, m.id, `${m.name} · ${m.role} now`, p.role ? `To ${p.role} — in their panel` : 'In their panel', `/company/members?open=${encodeURIComponent(m.id)}`)) }
 }
 
 /* ── the studio at a glance (1.0's get_studio_overview) ────────────────────────────────────────────────────────────────────────── */
@@ -428,7 +432,7 @@ export function attachAnswer(c: Ctx): MaisonAnswer {
   return { title: 'These read a file for you', text: 'Maison AI doesn’t take files in this box yet — each tool below reads them, and says what a read costs before it starts.',
     rows: [
       row(c, 'xray', 'Compare a competitor’s quote', 'Quote X-Ray reads their spreadsheet or PDF beside yours — no AI credits', '/quote-x-ray'),   // (pending modules S21) what it truly reads; a photo needs the developers' reader
-      row(c, 'upload', 'Turn a quote you have into a 2.0 quote', 'Tools › Quotes › Create Quote › Upload a quote', '/quotes'),
+      row(c, 'upload', 'Turn a quote you have into a 2.0 quote', 'Apps › Quotes › Create Quote › Upload a quote', '/quotes'),
       row(c, 'render', 'Render a room from a photo', 'The AI Visualizer finds its surfaces and repaints them', '/visualizer?new=1'),
       row(c, 'plan', 'Turn a floor plan into a 3D layout', 'The 3D Space Planner, from a flat template or your plan', '/planner?new=1'),
     ] }

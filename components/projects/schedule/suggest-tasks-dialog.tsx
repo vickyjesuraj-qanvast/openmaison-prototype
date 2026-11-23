@@ -8,7 +8,8 @@ import { useSnackbar } from '@/components/om/snackbar'
 import { useRun } from '@/components/leads/tasks/use-run'
 import { Line, Slot } from '@/components/shell/ghost-kit'
 import { addQuoteTasks, readQuoteTaskSuggestions, undoSuggestedTasks, type SuggestedUndo } from '@/app/projects/schedule-actions'
-import { dayLabel } from '@/lib/projects/schedule-model'
+import { dateOfDay } from '@/lib/projects/schedule-model'
+import { dueChip } from '@/components/leads/tasks/task-card-words'   // (the to-do consistency round 2026-11-20 — K1) a due in the To-dos list's words
 import type { QuoteTaskGroup, TaskSuggestion } from '@/lib/projects/task-suggestions'
 import m from './moment.module.css'
 import s from './suggest-tasks.module.css'
@@ -20,6 +21,8 @@ import { countOf, wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469)
  * phase usually needs on a Singapore home (lib/projects/task-suggestions.ts, BY RULE — a stand-in for 1.0's AI, no credits). Nothing is ticked
  * until you tick it (1.0 added its suggestions unticked); **Add n tasks** makes them ordinary tasks inside the milestone, one sentence and one
  * Undo. Closes only once they are added. INVENTED COPY: the lede, the empty line, "Add n tasks".
+ * (the to-do consistency round 2026-11-20 — #7) Its rows are the proposed to-dos' one look (suggest-tasks.module.css): the box at the left, the
+ * title, the caption at the title's edge — the Move stage window's Suggested to-dos and Notes › Add to-dos draw the same rows.
  */
 export function SuggestTasksDialog({ open, title, suggestions, nested = false, onClose, onAdd }: {
   open: boolean
@@ -56,8 +59,8 @@ export function SuggestTasksDialog({ open, title, suggestions, nested = false, o
             <ul className={s.list} aria-label={`Suggested ${T.many}`}>
               {suggestions.map((x) => (
                 <li key={x.key} className={s.item} data-testid="suggest-row" data-source={x.source}>
-                  <Checkbox isSelected={ticked.includes(x.key)} onChange={(on: boolean) => toggle(x.key, on)}>{x.title}</Checkbox>
-                  <span className={m.help}>{x.why}</span>
+                  <Checkbox isSelected={ticked.includes(x.key)} onChange={(on: boolean) => toggle(x.key, on)} className={s.choice}>{x.title}</Checkbox>
+                  <span className={s.caption} data-testid="suggested-caption">{x.why}</span>
                 </li>
               ))}
             </ul>
@@ -82,6 +85,8 @@ export function QuoteTasksDialog({ open, projectId, onClose }: { open: boolean; 
   const { run } = useRun()
   const [data, setData] = useState<{ quote: { id: string; number: string } | null; groups: QuoteTaskGroup[] } | null>(null)
   const [failed, setFailed] = useState<string | null>(null)
+  /* (the to-do consistency round 2026-11-20 — K1) the clock the rows' due words are read against: stamped as the reading lands (never in render) */
+  const [now, setNow] = useState(0)
   const [tick, setTick] = useState(0)
   const [ticked, setTicked] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
@@ -90,7 +95,7 @@ export function QuoteTasksDialog({ open, projectId, onClose }: { open: boolean; 
   useEffect(() => {
     if (!open || !projectId) return
     let live = true
-    void readQuoteTaskSuggestions(projectId).then((r) => { if (!live) return; if ('error' in r) setFailed(r.error); else setData(r) }, () => { if (live) setFailed('') })
+    void readQuoteTaskSuggestions(projectId).then((r) => { if (!live) return; if ('error' in r) setFailed(r.error); else { setNow(Date.now()); setData(r) } }, () => { if (live) setFailed('') })
     return () => { live = false }
   }, [open, projectId, tick])
   const rows = (data?.groups ?? []).flatMap((g) => g.rows)
@@ -109,7 +114,15 @@ export function QuoteTasksDialog({ open, projectId, onClose }: { open: boolean; 
     router.refresh()
     snackbar({ message: sentence, actionLabel: 'Undo', onAction: () => { void run(`take the ${T.many} back`, () => undoSuggestedTasks(u), `The ${T.many} are taken back`, { refresh: true }) } })
   }
-  const due = (day: number | null) => (day === null ? '' : ` · due ${dayLabel(day)}`)
+  /* (the to-do consistency round 2026-11-20 — #7 · K1) a row's due in the To-dos list's words — the milestone's last day at 5:00 PM, as the to-do it
+     becomes is due (app/projects/schedule-actions.ts `addTasksTo`): "Sun 6 Dec · 5:00 PM", "Tomorrow · 5:00 PM", "Sun 15 Nov · 5:00 PM · late" in
+     red words; it said "due Sun 6 Dec" */
+  const due = (day: number | null) => {
+    if (day === null) return null
+    const at = dateOfDay(day); at.setHours(17, 0, 0, 0)
+    const chip = dueChip(at, false, now)
+    return chip ? <> · <span data-tone={chip.tone === 'late' ? 'late' : undefined}>{chip.text}</span></> : null
+  }
   return (
     <Dialog open={open} onClose={onClose} title={`Suggest ${T.many} from the quote`} subtitle={data?.quote?.number} width={600} size="form"
             footer={<><Button variant="secondary" appearance="outlined" onPress={onClose} isDisabled={busy}>Cancel</Button>
@@ -131,12 +144,12 @@ export function QuoteTasksDialog({ open, projectId, onClose }: { open: boolean; 
                     <ul className={s.list}>
                       {g.rows.map((r) => (
                         <li key={r.key} className={s.item} data-testid="quote-tasks-row">
-                          <Checkbox isSelected={ticked.includes(r.key)} onChange={(on: boolean) => toggle(r.key, on)}>{r.title}</Checkbox>
-                          <span className={m.help}>{r.milestoneTitle ? `In ${r.milestoneTitle}${due(r.dueDay)}` : 'On the project — no milestone takes it'}</span>
+                          <Checkbox isSelected={ticked.includes(r.key)} onChange={(on: boolean) => toggle(r.key, on)} className={s.choice}>{r.title}</Checkbox>
+                          <span className={s.caption} data-testid="suggested-caption">{r.milestoneTitle ? <>In {r.milestoneTitle}{due(r.dueDay)}</> : 'On the project — no milestone takes it'}</span>
                         </li>
                       ))}
                     </ul>
-                    {g.more ? <span className={m.help}>{`and ${g.more} more ${g.more === 1 ? 'line' : 'lines'} in this section`}</span> : null}
+                    {g.more ? <span className={s.caption}>{`and ${g.more} more ${g.more === 1 ? 'line' : 'lines'} in this section`}</span> : null}
                   </section>
                 )
               })}

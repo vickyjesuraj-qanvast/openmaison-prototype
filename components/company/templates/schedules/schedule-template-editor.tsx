@@ -25,6 +25,7 @@ import { savedLabel } from '@/lib/contracts/model'
 import { isRefusal, templateChangeBlock } from '@/lib/company/template-rules'
 import { TEMPLATE_DESCRIPTION_MAX, draftsFromTemplate, followsOf, type TemplateItem } from '@/lib/projects/schedule-phases'
 import { MILESTONE_COLORS, colorOf, listWords, plural } from '@/lib/projects/schedule-model'
+import { dayWords } from '@/lib/format'   // (Urban Home's sheet 2026-11-21) the span in days
 import type { ScheduleTemplateEditorData } from '@/lib/company/schedule-templates'
 import { deleteScheduleTemplate, duplicateScheduleTemplate, saveScheduleTemplate } from '@/app/company/schedule-templates-actions'
 import { LibraryHeader } from '../library-header'
@@ -96,7 +97,6 @@ export function ScheduleTemplateEditor({ data, from }: { data: ScheduleTemplateE
 
   const drafts = draftsFromTemplate(items, 0)
   const span = Math.max(1, ...drafts.map((d) => d.end + 1))
-  const weeks = Math.max(1, Math.round(span / 7))
 
   /* (pending modules S10 — card held:maison-ai, "eight editors open an empty Maison AI sheet") The schedule's Maison AI, by rule from the page:
      how long it runs (each milestone's days from works start, drawn as its share), which milestones overlap, and which ask the client to
@@ -173,7 +173,8 @@ export function ScheduleTemplateEditor({ data, from }: { data: ScheduleTemplateE
                       <span className={styles.previewTrack}><span className={styles.previewBar} style={{ left: `${(d.start / span) * 100}%`, width: `${Math.max(1, ((d.end - d.start + 1) / span) * 100)}%`, ...(colorOf(d.color) ? { background: colorOf(d.color)!.hex } : {}) }} /></span>
                     </div>
                   ))}
-                  <span className={styles.previewTotal}>Handover about {weeks} {weeks === 1 ? 'week' : 'weeks'} after works start.</span>
+                  {/* (Urban Home's sheet 2026-11-21) calendar days, never weeks — the laid-out span is exact, so no "about" */}
+                  <span className={styles.previewTotal}>Handover {dayWords(span)} after works start.</span>
                 </div>
               ) : null}
             </div>

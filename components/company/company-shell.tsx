@@ -18,11 +18,13 @@ import styles from './company-shell.module.css'
  * Ops frame), then the section's own **tab strip** where it has peers (Templates: Quotes · Contracts · Tasks · T&Cs & Notes · Payments — every kind live, REG-538), then the panel at
  * full width. Profile has no peers and no strip. The rail's Company panel is the way between sections.
  */
-export function CompanyShell({ title, tabs, actions, from, activeHref, crumb = 'Company', origin: originName, backLabel, skeleton, onSoon, children }: {
+export function CompanyShell({ title, tabs, actions, after, from, activeHref, crumb = 'Company', origin: originName, backLabel, skeleton, onSoon, children }: {
   title: string
   /** The section's peers as routed tabs; omit for a section with none (Profile). A tab marked `soon` is inert (`onSoon`). */
   tabs?: { label: string; href: string; soon?: boolean; /** (simplify S-10) what waits on you there — Finance's To do — the house Tabs' count */ count?: number }[]
   actions?: ReactNode
+  /** (Members calm 2026-11-22 — additive) what stands beside the title: an ⓘ about the page (PageHeader's `after`; the L2 header's title line) */
+  after?: ReactNode
   /** (REG-538) Where the page was opened from — an editor's Manage Templates: the L2 header with Back, and the tabs keep it. */
   from?: string
   /** (REG-645) The selected tab when it is not the path alone — Settings' modules live in `?section=`. */
@@ -48,9 +50,9 @@ export function CompanyShell({ title, tabs, actions, from, activeHref, crumb = '
     <PageReveal skeleton={skeleton}>
       <div className={pageStyles.body} style={{ position: 'relative' }}>
         {from ? (
-          <PageHeaderL2 backHref={from} backLabel={backLabel ?? `Back to ${origin}`} crumbs={crumb ? [{ label: origin!, href: from }, { label: crumb }] : [{ label: origin!, href: from }]} title={title} actions={actions} scrollShadow={!tabs} />
+          <PageHeaderL2 backHref={from} backLabel={backLabel ?? `Back to ${origin}`} crumbs={crumb ? [{ label: origin!, href: from }, { label: crumb }] : [{ label: origin!, href: from }]} title={title} chips={after} actions={actions} scrollShadow={!tabs} />
         ) : (
-          <PageHeader title={title} actions={actions} scrollShadow={!tabs} />
+          <PageHeader title={title} after={after} actions={actions} scrollShadow={!tabs} />
         )}
         {items ? <Tabs items={items} activeHref={active} aria-label={`${title} sections`} className={styles.stickyTabs} onSoon={onSoon} /> : null}
         <div className={pageStyles.content}>{children}</div>

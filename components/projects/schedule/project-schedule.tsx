@@ -23,15 +23,19 @@ import { MOBILE, PHONE_SIDEWAYS, useMediaQuery } from '@/lib/breakpoint'
 import { setFlagPref, useFlagPref } from '@/lib/prefs'
 import { useRememberShape } from '@/lib/ghost-shape'
 import { withFrom } from '@/lib/nav'
+import { opensPath } from '@/lib/settings/roles'
 import { parseInputDate } from '@/lib/format'
 import { waLink } from '@/lib/portal/model'
 import { outsideMessage } from '@/lib/leads/outside'
 import {
-  STATUS_LABEL, criticalPath, dateOfDay, dayLabel, dayMonth, dayOf, dayOfIso, handoverOf, moveWith, namedHandover, nextPayment, nextPaymentWords, paidInFull, plural,
+  STATUS_LABEL, criticalPath, dateOfDay, dayLabel, dayMonth, dayOf, dayOfIso, handoverOf, moveWith, namedHandover, plural,
   scheduleNewsMessage, shortTitle, summaryOf,
   type ClientLayer, type ClientRow, type ExtensionAsk, type Milestone, type ScheduleChange,
 } from '@/lib/projects/schedule-model'
 import type { ScheduleData, ScheduleTask } from '@/lib/projects/schedule'
+import type { LeadTasksData } from '@/lib/leads/tasks'   // (the calm project 2026-11-21, P1) the To-dos column's records
+import type { MilestonePhoto } from '@/lib/projects/updates'   // (P2) a milestone's photos — the type only; the read is the page's
+import { ScheduleTodos } from './schedule-todos'
 import {
   addMilestone, addMilestoneTask, askStageAgain, createSchedule, deleteMilestone, moveMilestone, renameMilestone, reorderMilestone, restoreMilestone, restoreMilestoneOrder, saveMilestone,
   saveScheduleAsTemplate, setMilestoneStatus, shareSchedule, undoMilestoneSave, undoMilestoneStatus, undoMove, type MilestonePatch, type ScheduleSource,
@@ -45,12 +49,12 @@ import { addVariationWork, shortenForVariation } from '@/app/projects/schedule-a
 import { suggestForMilestone } from '@/lib/projects/task-suggestions'   // (parity map, SC-056) by rule — a stand-in for 1.0's AI
 import { VoDaysDialog } from './vo-days-dialog'
 import { SuggestTasksDialog } from './suggest-tasks-dialog'
-import { MarkDoneSheet } from './mark-done-sheet'   // (simplify S-18) every Done opens one sheet
+import { MILESTONE_TODOS_ASK, MarkDoneSheet } from './mark-done-sheet'   // (simplify S-18) every Done opens one sheet
 import { asksPastEnd } from '@/lib/projects/schedule-rules'   // (simplify Q-18)
 import { tellClientText, tellDay } from '@/lib/projects/tell-client'
 import { unsentWords } from '@/lib/notifications/held'   // (simplify round 2, R2-C)
 import { money2 } from '@/lib/quotes/math'
-import { SHARE_SHAPE_KEY } from './schedule-ghost'
+import { CREW_SHAPE_KEY, EVERY_SHAPE_KEY, SHARE_SHAPE_KEY, TODOS_SHAPE_KEY } from './schedule-ghost'
 import { isPausedStage, pausedLine } from '@/lib/portal/schedule-model'   // (simplify S-25 (1)) · (parity map, CP-064) P-F's paused line
 import { recordTaskSentOutside, setTaskAssignees, setTaskOutside, setTasksDone, undoTaskOutside, updateTask } from '@/app/leads/tasks-actions'
 import { ScheduleTimeline, type RowAction, type Zoom } from './schedule-timeline'
@@ -83,7 +87,12 @@ const MONTHS_KEY = 'om.schedule.months'
  * (gaps build, package C) Rebuild the schedule from the kebab; full screen; a row dragged to a new place; the start's and the end's prompt (a
  * band under the summary: post an update, add tasks, send the stage's invoice); the asks that wait on an Owner or an Admin, and their answers.
  */
-export function ProjectSchedule({ data, crew: crewData = null }: { data: ScheduleData; /** (S45B · H-UHD-2) the contractors' records — the project's crew, the Assign dialog's roster */ crew?: CrewBoardData | null }) {
+export function ProjectSchedule({ data, crew: crewData = null, todos = null, photos = {} }: { data: ScheduleData; /** (S45B · H-UHD-2) the contractors' records — the project's crew, the Assign dialog's roster */ crew?: CrewBoardData | null
+  /** (the calm project 2026-11-21, P1) the project's to-dos as its To-dos tab reads them — the column beside the timeline; null draws none (a role
+      whose menu closes the To-dos view) */
+  todos?: LeadTasksData | null
+  /** (P2) by milestone: the first photos its published updates carried, and how many in all */
+  photos?: Record<string, { photos: MilestonePhoto[]; total: number }> }) {
   const T = wordsFor('todo')
   const router = useRouter()
   const pathname = usePathname()
@@ -171,6 +180,8 @@ export function ProjectSchedule({ data, crew: crewData = null }: { data: Schedul
   const [outsideFor, setOutsideFor] = useState<ScheduleTask | null>(null)
   const pulse = (id: string) => { setFresh(id); window.setTimeout(() => setFresh((f) => (f === id ? null : f)), 1600) }
   const here = () => `${pathname}${params.toString() ? `?${params.toString()}` : ''}`
+  /* (the calm project 2026-11-21, P2) a milestone's photo opens in the house file viewer, as the Updates view opens it, with the way back here */
+  const photoHref = (fileId: string) => withFrom(`/projects/${data.projectId}/files/${fileId}`, here())
   /** Takes a query key off the address without a new history entry (Share's `share`, the panel's `open`, the scale's `scale`). */
   const dropParam = (key: string) => { if (params.get(key) !== null) { const next = new URLSearchParams(params); next.delete(key); router.replace(`${pathname}${next.size ? `?${next}` : ''}`, { scroll: false }) } }
   const setZoom = (z: Zoom) => { setMonths(z === 'months'); dropParam('scale') }
@@ -215,6 +226,13 @@ export function ProjectSchedule({ data, crew: crewData = null }: { data: Schedul
   /* (S45B · H-UHD-2) the project's contractors: each row's line names its crew, the panel lists them, the toolbar's Contractors opens them all;
      `?crew=1` opens them (the Workload view's and a vendor's doors), `?assign=<milestone>&trade=` opens Add a contractor on it (a gap's door) */
   const crew = useProjectCrew({ board: crewData, projectId: data.projectId, mayChange: data.mayChange && data.stage !== 'completed', here: pathname, nested: !!open })
+  useEffect(() => { setFlagPref(CREW_SHAPE_KEY, crew.has) }, [crew.has])   // (the calm project 2026-11-21, P1) the ghost draws the toolbar's Contractors
+  /* (round 6 2026-11-22, Q10 — the team's deck's "This project · All projects") a quiet door to Projects › Timeline, every project's milestones on
+     one scale, with the way back here — for whoever the Projects listing opens to (the studio's menu and the role's reach, `opensPath`); the
+     toolbar's text button at a desk and a tablet, a row of the Schedule's ⋮ on a phone */
+  const everyProject = opensPath(data.viewer.role, '/projects')
+  const openEveryProject = () => router.push(withFrom('/projects?view=timeline', here()))
+  useEffect(() => { setFlagPref(EVERY_SHAPE_KEY, everyProject) }, [everyProject])   // the ghost draws the door
   const crewParam = params.get('crew') === '1' ? 'crew' : params.get('assign') !== null ? `assign:${params.get('assign')}:${params.get('trade') ?? ''}` : null
   const [seenCrew, setSeenCrew] = useState<string | null>(null)
   if (crewParam !== seenCrew) {
@@ -235,6 +253,10 @@ export function ProjectSchedule({ data, crew: crewData = null }: { data: Schedul
     : !data.share ? (asksToShare ? 'Ask to share the schedule' : 'Share the schedule')
     : asksToShare ? `Ask to share ${plural(changes.length, 'change')}` : `Share ${plural(changes.length, 'change')}`
   useEffect(() => { setFlagPref(SHARE_SHAPE_KEY, !!shareLabel) }, [shareLabel])
+  /* (the calm project 2026-11-21, P1) the To-dos column: a role whose menu opens the To-dos view (the page hands nothing otherwise), on a running
+     project — a completed one keeps it only while to-dos are open (the Overview's card's rule). The ghost remembers it. */
+  const todosShown = !!todos && (data.stage !== 'completed' || todos.tasks.some((t) => !t.done))
+  useEffect(() => { setFlagPref(TODOS_SHAPE_KEY, todosShown) }, [todosShown])
 
   /* ── the answers ── */
   const moved = async (m: Milestone, to: { start: number; end: number }) => {
@@ -574,8 +596,6 @@ export function ProjectSchedule({ data, crew: crewData = null }: { data: Schedul
   const allDone = done === list.length
   const named = namedHandover(h)
   const toGo = h ? h.end - today : null
-  const pay = data.payments ? nextPayment(list, data.payments, today) : null
-  const payWords = pay ? nextPaymentWords(pay) : data.payments && paidInFull(list, data.payments) ? 'Paid in full' : '--'
   const shareDay = data.share ? dayOf(new Date(data.share.at)) : null
   /* (routed from C) the client reads the LAST SHARED plan — the line says which handover that is while the live one differs */
   const sharedH = snapshot?.handover ? dayOfIso(snapshot.handover) : null
@@ -590,7 +610,8 @@ export function ProjectSchedule({ data, crew: crewData = null }: { data: Schedul
         ...(toGo !== null ? [{ text: toGo >= 0 ? plural(toGo, 'day') : `${plural(-toGo, 'day')} past`, alert: toGo < 0 }] : []),
         { text: `${done} of ${list.length} done` },
       ]
-  /* the three figures: the desk's summary, a phone's Details */
+  /* the figures: the desk's summary, a phone's Details — (the calm project 2026-11-21, P3 — Jerrold, U-38: "We only care about the timeline and
+     to-dos") Next payment left the Schedule; it is said where payments live (Payments, the Needs your attention row, the Overview's Payments card) */
   const stats = (
     <dl className={styles.stats}>
       <div className={styles.stat}><dt>Done</dt><dd>{done} of {list.length}</dd></div>
@@ -598,7 +619,6 @@ export function ProjectSchedule({ data, crew: crewData = null }: { data: Schedul
       {allDone && h
         ? <div className={styles.stat}><dt>{named ? 'Handed over' : 'Finished'}</dt><dd>{dayMonth(h.end)}</dd></div>
         : <div className={styles.stat}><dt>{named ? 'To handover' : 'To the finish'}</dt><dd>{toGo === null ? '--' : toGo >= 0 ? plural(toGo, 'day') : `${plural(-toGo, 'day')} past`}</dd></div>}
-      {data.payments ? <div className={styles.stat}><dt>Next payment</dt><dd data-alert={pay && (pay.overdue || pay.passed) ? '' : undefined} data-testid="next-payment">{payWords}</dd></div> : null}
     </dl>
   )
   /* (B-01) a client with no portal sees nothing yet; (B-54) the count of what to share only for those who may share it */
@@ -643,6 +663,8 @@ export function ProjectSchedule({ data, crew: crewData = null }: { data: Schedul
         {/* (B-27) saving it as a template only reads it — offered to the team, Owners and Admins after completion too (REG-1022) */}
         {/* (S45B) on a phone the toolbar's Contractors lives here */}
         {phone && crew.has ? <DropdownItem meta={crew.count ? String(crew.count) : undefined} onSelect={() => { setKebab(false); crew.open() }} help="Who works on site, and when">Contractors</DropdownItem> : null}
+        {/* (round 6 2026-11-22, Q10) on a phone the toolbar's See every project lives here */}
+        {phone && everyProject ? <DropdownItem onSelect={() => { setKebab(false); openEveryProject() }} help="Every project’s milestones on one time scale" testId="schedule-every-project">See every project</DropdownItem> : null}
         {data.mayTemplate ? <DropdownItem onSelect={() => { setKebab(false); setSaving(true) }}>Save as a template</DropdownItem> : null}
         <DropdownItem onSelect={() => { setKebab(false); router.push(withFrom('/company/templates/schedules', here())) }}>Manage schedule templates</DropdownItem>
       </PortalMenu>
@@ -657,8 +679,8 @@ export function ProjectSchedule({ data, crew: crewData = null }: { data: Schedul
         : <ClientSchedule studio={data.studioName} rows={[]} empty={`Nothing yet — ${client} sees the schedule once you share it.`} />}
     </div>
   )
-  /* (B-58) the canvas's day; the diamonds' source in this project's own words */
-  const legend = `The line marks today, ${dayLabel(today)}.${zoom === 'weeks' ? ' Shaded columns are weekends.' : ''}${data.payments ? ` A diamond is a payment from ${data.start.quote ? 'the quote’s schedule' : 'the payment schedule'}.` : ''}${was.size ? ' A dashed outline is where the client last saw it.' : ''}${list.some((m) => m.followsId || m.after?.length) ? ' A line joins a milestone to what it waits on — red when it started before that one allows.' : ''}`
+  /* (B-58) the canvas's day — (the calm project 2026-11-21, P3) no diamonds on the Schedule any more, so no sentence for them */
+  const legend = `The line marks today, ${dayLabel(today)}.${zoom === 'weeks' ? ' Shaded columns are weekends.' : ''}${was.size ? ' A dashed outline is where the client last saw it.' : ''}${list.some((m) => m.followsId || m.after?.length) ? ' A line joins a milestone to what it waits on — red when it started before that one allows.' : ''}`
 
   /* (gaps build, package C — 10) the prompt after a start or a Done: post an update (the Updates composer, the milestone picked), add tasks, send its invoice */
   const nudgeM = nudge ? list.find((m) => m.id === nudge.id) ?? null : null
@@ -695,7 +717,8 @@ export function ProjectSchedule({ data, crew: crewData = null }: { data: Schedul
         <SegmentedButtonItem id="weeks">Weeks</SegmentedButtonItem>
         <SegmentedButtonItem id="months">Months</SegmentedButtonItem>
       </SegmentedButton>
-      <Button appearance="text" onPress={() => setTodayTick((t) => t + 1)} data-testid="schedule-today">Today</Button>
+      {/* (the calm project 2026-11-21, P4) the house secondary look — purple is for the one action waiting (Share n changes) */}
+      <Button variant="secondary" appearance="text" onPress={() => setTodayTick((t) => t + 1)} data-testid="schedule-today">Today</Button>
       {/* (the pending calls build 2026-11-03, card p1-d7) the critical path, after Today — a view only, remembered per browser */}
       <Chips multiple label="Critical path" options={[{ value: 'critical', label: 'Critical path' }]} value={critical ? ['critical'] : []} onChange={(v) => setCritical(v.includes('critical'))} testId="schedule-critical" />
       {/* (gaps build, package C — 13) the list to the window's edges; Esc or the same button brings it back */}
@@ -705,7 +728,8 @@ export function ProjectSchedule({ data, crew: crewData = null }: { data: Schedul
     </div>
   )
   const timeline = (
-    <ScheduleTimeline list={list} zoom={zoom} today={today} was={was} payments={data.payments} decider={data.decider} waitingWho={waitingWho} client={clientLayer} mayChange={data.mayChange}
+    <ScheduleTimeline list={list} zoom={zoom} today={today} was={was} decider={data.decider} waitingWho={waitingWho} client={clientLayer} mayChange={data.mayChange}
+                      photos={photos} photoHref={photoHref}
                       fresh={fresh} todayTick={todayTick} onOpen={openRow} onMove={(m, to) => { void moved(m, to) }} onAction={act} moreTo={moreTo} onReorderTo={(m, i) => { void reorderTo(m, i) }}
                       crewLine={crew.has ? crew.lineFor : undefined} critical={critical} />
   )
@@ -714,8 +738,17 @@ export function ProjectSchedule({ data, crew: crewData = null }: { data: Schedul
     <p className={styles.legend} data-testid="schedule-critical-legend">{`Critical path: the outlined milestones set the handover on ${dayLabel(criticalPath(list).finish)} — a day late on any of them is a day late handing over. A faded one says how long it can slip.`}</p>
   ) : null
 
+  /* (the calm project 2026-11-21, P1 — Urban Home's screen 6) the project's open to-dos beside the timeline: a 320 column at 1200 and up, under the
+     schedule below it (a phone's rows too); while What {client} sees stands beside the list, the column steps under so the timeline keeps its room */
+  const paneBeside = pane && wide && !phone
+  const todosColumn = todos && todosShown ? (
+    <ScheduleTodos data={todos} leadId={data.leadId} projectId={data.projectId} from={pathname} mayAdd={data.stage !== 'completed'} role={data.viewer.role} />
+  ) : null
+
   return (
     <div className={styles.tab} data-testid="project-schedule" data-docked={phone && data.mayChange ? '' : undefined}>
+      <div className={styles.withTodos} data-todos={todosColumn ? '' : undefined} data-pane={paneBeside ? '' : undefined}>
+      <div className={styles.main}>
       <section className={styles.summary} aria-label="Where the job stands" data-testid="schedule-summary">
         {factsLine ? (
           /* (Projects on the move 2026-11-02, P-12 (5)) a phone: the same facts in one line — late · handover · days to go · done — and Details for
@@ -790,24 +823,27 @@ export function ProjectSchedule({ data, crew: crewData = null }: { data: Schedul
         <div className={styles.toolbar} data-rows={asRows || undefined}>
           {asRows ? (viewSwitch ? <div className={styles.toolStart}>{viewSwitch}</div> : null) : toolbarStart}
           <div className={styles.toolEnd}>
+            {/* (round 6 2026-11-22, Q10) the door to every project's timeline — the house text button in the secondary look, the toolbar's quietest */}
+            {everyProject ? <Button variant="secondary" appearance="text" iconStart={<Icon name="calendar_month" size={20} />} onPress={openEveryProject} data-testid="schedule-every-project">See every project</Button> : null}
             {/* (S45B · H-UHD-2) who works on site — shown once the studio keeps contractors (or the project has some) */}
-            {crew.has ? <Button appearance="text" iconStart={<Icon name="handyman" size={20} />} onPress={crew.open} data-testid="schedule-crew">{crew.count ? `Contractors · ${crew.count}` : 'Contractors'}</Button> : null}
+            {crew.has ? <Button variant="secondary" appearance="text" iconStart={<Icon name="handyman" size={20} />} onPress={crew.open} data-testid="schedule-crew">{crew.count ? `Contractors · ${crew.count}` : 'Contractors'}</Button> : null}   {/* (the calm project 2026-11-21, P4) secondary */}
             {shareButton}
             <span className={styles.toolActs}>
               {/* (the calm UI build 2026-10-27, 3-12 · T-13) one create grammar on every tab: "New milestone" (was Add milestone) */}
-              {data.mayChange ? <Button variant="primary" appearance="outlined" iconStart={<Icon name="add" size={20} />} onPress={() => setAdding({ after: null })} data-testid="add-milestone">New milestone</Button> : null}
+              {/* (the calm project 2026-11-21, P4) the house secondary look: Share n changes keeps the toolbar's one outlined primary */}
+              {data.mayChange ? <Button variant="secondary" appearance="outlined" iconStart={<Icon name="add" size={20} />} onPress={() => setAdding({ after: null })} data-testid="add-milestone">New milestone</Button> : null}
               {scheduleMenu}
             </span>
           </div>
         </div>
       )}
 
-      <div className={styles.body} data-pane={pane && wide && !phone ? '' : undefined}>
+      <div className={styles.body} data-pane={paneBeside ? '' : undefined}>
         {asRows
-          ? <SchedulePhone list={list} today={today} was={was} payments={data.payments} waitingWho={waitingWho} client={clientLayer} onOpen={openRow} moreTo={moreTo} crewLine={crew.has ? crew.lineFor : undefined}
+          ? <SchedulePhone list={list} today={today} was={was} waitingWho={waitingWho} client={clientLayer} onOpen={openRow} moreTo={moreTo} crewLine={crew.has ? crew.lineFor : undefined}
                            onDone={data.mayChange ? (m) => setDoneFor(m.id) : undefined} />
           : full ? null : timeline}
-        {pane && wide && !phone ? (
+        {paneBeside ? (
           <aside className={styles.pane} aria-label={`What ${client} sees`} data-testid="client-pane">
             <div className={styles.paneHead}>
               <span className={styles.paneText}><span className={styles.paneTitle}>What {client} sees</span><span className={styles.paneSub}>{data.share && shareDay !== null ? `Shared ${dayMonth(shareDay)}${sharedHandover}` : 'Not shared yet'}</span></span>
@@ -821,6 +857,9 @@ export function ProjectSchedule({ data, crew: crewData = null }: { data: Schedul
       {/* (the restore 2026-10-31, R-127) how to read the chart, under it again on a desk and a tablet's chart — the "?" that held it is gone */}
       {asRows ? null : <p className={styles.legend} data-testid="schedule-legend">{legend}</p>}
       {asRows ? null : criticalLegend}
+      </div>
+      {todosColumn}
+      </div>
 
       {/* (gaps build, package C — 13) full screen: the scale, Today and the list to the window's edges, above the page and under its menus and panel */}
       {full && !asRows ? (
@@ -879,6 +918,9 @@ export function ProjectSchedule({ data, crew: crewData = null }: { data: Schedul
       {/* (simplify S-18) every Done — the row, its ⋮, the panel's Status, a phone row's Done, ?done=<id> — opens the one sheet; over the panel
           when the panel is open */}
       <MarkDoneSheet milestoneId={doneFor} open={!!doneFor} nested={!!open} onClose={closeDone} onInvite={data.mayChange ? () => setAccess(true) : undefined}
+                     /* (the to-do consistency round 2026-11-20 — #14, REG-5606) "8 of 14 to-dos" from a row's Done: the milestone's panel opens and brings its
+                        to-dos into view (over its own open panel, the sheet asks that panel directly) */
+                     onOpenTodos={open && open.id === doneFor ? undefined : (id) => guard(() => { panelDirty.current = false; setOpenId(id); window.setTimeout(() => { window.dispatchEvent(new CustomEvent(MILESTONE_TODOS_ASK, { detail: { id }, cancelable: true })) }, 400) })}
                      onDone={() => { const id = doneFor; setNudge(null); if (id) pulse(id) }} />
       {/* (simplify Q-18) a Designer's drag past a running milestone's end: the ask for more time, its day filled in; the bar stayed put */}
       <AskDialog open={!!moreFor} title={moreFor ? `More time on ${moreFor.m.title}` : 'More time'} action="Ask for it" onClose={() => setMoreFor(null)} testId="drag-more-dialog"

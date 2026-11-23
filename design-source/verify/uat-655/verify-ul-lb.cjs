@@ -205,9 +205,9 @@ const cleanup = () => {
       const o = await c3.newPage(); o.on('pageerror', (e) => errors.push(`388-overview: ${e.message}`))
       await o.goto(`${BASE}/leads/${L.A}`, { waitUntil: 'networkidle' })
       const work = o.getByRole('region', { name: 'Open to-dos' })
-      const upcoming = work.getByRole('button', { name: /Upcoming/ }).first()
+      const upcoming = work.getByRole('button', { name: /Later/ }).first()   // (the to-do consistency round 2026-11-20, a deliberate change) undated to-dos sit in Later, folded
       if (await upcoming.getAttribute('aria-expanded') === 'false') await upcoming.click()   // the undated tasks sit in Upcoming, folded
-      await work.getByRole('button', { name: 'Mark "Probe LB task two" done' }).first().click()
+      await work.getByRole('button', { name: 'Mark Probe LB task two as completed' }).first().click()   // (the to-do consistency round 2026-11-20, a deliberate change) the list's ring words
       ok(await o.getByText('To-do completed', { exact: true }).first().waitFor({ timeout: 8000 }).then(() => true, () => false), '388 · MY TASKS on the Overview answers "Task completed" with Undo')
       await o.waitForTimeout(500)
       ok(sql(`select done from lead_tasks where id = '${T2}'`) === '1', '388 · …and completed it')

@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react'
 import type { ActivityItem } from '@/lib/leads/detail'
 import { displayDateLong, startOfDay } from '@/lib/format'
+import { shortDay } from '@/components/leads/tasks/task-card-words'   // (the calm project 2026-11-21, P7) "Thu 19 Nov" — the year only when it isn't this one
 import { TimelineGlyph } from '@/components/om/timeline'
 import { Card } from './card'
 import styles from './activity-card.module.css'
@@ -18,7 +19,10 @@ const MAX_ROWS = 4
  * the Activity tab's own for that line) leads with it — the house timeline's 24 circle, held inside the 36 row — then the date and the event.
  * No day grouping on a four-row card: each row keeps its date. A row with no glyph draws as before (the project's Overview passes none yet).
  */
-export function ActivityCard({ items, now, onOpenTab, headExtra }: {
+export function ActivityCard({ items, now, onOpenTab, headExtra, nearDates = false }: {
+  /** (the calm project 2026-11-21, P7) a day as people say it — "Thu 19 Nov", the year only when it isn't this one (a project's Overview; (the calm
+      lead Overview 2026-11-21) the lead's too — the mock's "Thu, 19 Nov ’26", 858:24970, where it isn't asked) */
+  nearDates?: boolean
   items: ActivityItem[]
   /** Server time, so "Today" never reads Date.now() in render. */
   now: number
@@ -35,13 +39,13 @@ export function ActivityCard({ items, now, onOpenTab, headExtra }: {
             <div key={`${item.at.getTime()}-${i}`} className={styles.row}>
               <TimelineGlyph icon={item.icon} className={styles.glyph} />
               <span className={styles.main}>
-                <span className={styles.date}>{startOfDay(item.at) === today ? 'Today' : displayDateLong(item.at)}</span>
+                <span className={styles.date}>{startOfDay(item.at) === today ? 'Today' : nearDates ? shortDay(item.at, now) : displayDateLong(item.at)}</span>
                 <span className={styles.text}>{item.text}</span>
               </span>
             </div>
           ) : (
             <div key={`${item.at.getTime()}-${i}`} className={styles.row}>
-              <span className={styles.date}>{startOfDay(item.at) === today ? 'Today' : displayDateLong(item.at)}</span>
+              <span className={styles.date}>{startOfDay(item.at) === today ? 'Today' : nearDates ? shortDay(item.at, now) : displayDateLong(item.at)}</span>
               <span className={styles.text}>{item.text}</span>
             </div>
           )

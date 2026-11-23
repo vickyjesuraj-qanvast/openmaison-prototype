@@ -458,7 +458,8 @@ async function measure(b, opts, url, blocks, max = 30) {
     if (want(6)) {
       console.log('6 · Public profile — the card, the work (upload, from a project), order, Undo; who may')
       await go(p, '/company/members', 1500)
-      await p.locator('[data-member-id="germaine"] [data-testid="member-about"]').click(); await settle(p, 2000)   // (the restore 2026-10-31, a deliberate change) R-251: Public profile is on the row again
+      await p.locator('[data-testid="member-row"][data-member-id="germaine"] [role="cell"][data-col="role"]').click(); await p.locator('[data-testid="member-panel"][data-panel-member="germaine"]').waitFor({ timeout: 6000 }); await p.waitForTimeout(450)   // (Members calm 2026-11-22, a deliberate change) Public profile is in the member's panel (and the row's ⋮)
+      await p.locator('[data-testid="member-panel"] [data-testid="member-about"]').click(); await settle(p, 2000)
       ok(new URL(p.url()).pathname === '/company/members/germaine/profile' && /Germaine’s public profile/.test(await p.locator('h1').first().innerText()), 'Members › Public profile opens their page (the About page dialog’s place)')
       await p.getByLabel('Years in interior design').fill('11'); await p.getByLabel('Job title').fill('Lead designer')
       ok(/Lead designer · 11 years in interior design/.test(await p.getByTestId('card-preview').innerText()), 'How clients see it follows the draft')

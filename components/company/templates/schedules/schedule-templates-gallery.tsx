@@ -14,11 +14,14 @@ import { folderBlock, type Folder } from '@/lib/company/folder-libraries'
 import { useHere } from '@/components/om/use-here'
 import { draftsFromTemplate } from '@/lib/projects/schedule-phases'
 import { plural } from '@/lib/projects/schedule-model'
+import { dayWords } from '@/lib/format'
 import styles from './schedules.module.css'
 
 type Row = ScheduleTemplateRow & LibraryItem
 const toRow = (t: ScheduleTemplateRow): Row => ({ ...t, title: t.name })
-const weeks = (days: number) => (days >= 14 ? `${Math.round(days / 7)} weeks` : plural(days, 'day'))
+/* (Urban Home's sheet 2026-11-21 — Vicky: "go with your recommendations and build them") a schedule's length in calendar days, "n days" — never
+   weeks (the Lead ↔ Project parity rule, lib/format.ts `dayWords`), as a project's own schedule says it */
+const days = (n: number) => dayWords(n)
 
 /** The card's picture: the template's milestones laid out to scale from works start (lib/projects/schedule-phases.ts `draftsFromTemplate`). */
 export function ScheduleThumb({ items }: { items: ScheduleTemplateRow['items'] }) {
@@ -64,14 +67,14 @@ export function ScheduleTemplatesGallery({ data, from, folders = [] }: { data: S
       thumb={(t) => <ScheduleThumb items={t.items} />}
       glyph={() => <span className={styles.glyph}><span /><span /><span /></span>}
       /* (gaps build, package C — 3) a ready-made one says so — (the calm UI build 2026-10-27, the UI audit's 4-36) after the facts that tell the
-         cards apart, so the weeks are never the words cut off */
-      meta={(t) => `${plural(t.items.length, 'milestone')} · ${weeks(t.span)}${t.presetKey ? ' · ready-made' : ''}`}
+         cards apart, so the days are never the words cut off */
+      meta={(t) => `${plural(t.items.length, 'milestone')} · ${days(t.span)}${t.presetKey ? ' · ready-made' : ''}`}
       usage={(t) => (t.usedBy === 0 ? 'No schedule started from it yet' : `${plural(t.usedBy, 'schedule')} started from it`)}
       /* (the restore 2026-10-31, R-227 · R-228) the card's foot is the gallery's own again — its usage (none yet too) · edited … by … */
       usageWord={(t) => (t.usedBy === 0 ? '--' : plural(t.usedBy, 'schedule'))}
       columns={[
         { key: 'milestones', label: 'Milestones', track: '160px', sortable: (t) => t.items.length, cell: (t) => <span>{t.items.length}</span> },
-        { key: 'span', label: 'Works start to handover', track: '288px', sortable: (t) => t.span, cell: (t) => <span className={styles.oneLine}>{weeks(t.span)}</span> },
+        { key: 'span', label: 'Works start to handover', track: '288px', sortable: (t) => t.span, cell: (t) => <span className={styles.oneLine}>{days(t.span)}</span> },
         { key: 'used', label: 'Used by', track: '140px', sortable: true, cell: (t) => <span>{t.usedBy ? plural(t.usedBy, 'schedule') : '--'}</span> },
       ]}
       onOpen={(t) => open(t.id)}

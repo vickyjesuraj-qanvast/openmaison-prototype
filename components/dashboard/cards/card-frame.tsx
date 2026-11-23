@@ -4,11 +4,12 @@ import { useId, useRef, useState, type ReactNode } from 'react'
 import { Tooltip } from '@/components/om/tooltip'
 import { IconButton } from '@/components/om/icon-button'
 import { PortalMenu } from '@/components/om/portal-menu'
-import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
+import { DropdownDivider, DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
 import { AiMark } from '@/components/writing/writing-help'
 import { askAbout } from '@/components/maison-ai/dock/maison-dock'
 import { useDashFrame } from '@/components/dashboard/frame/frame-context'
 import { TOUCH_TABLET, useMediaQuery } from '@/lib/breakpoint'
+import type { DashCardKey } from '@/lib/dashboard/frame'
 import styles from './cards.module.css'
 
 /**
@@ -29,6 +30,11 @@ import styles from './cards.module.css'
  * Props are the first pass's (lane C2's Needs you passes them as it did): `meta` is the count — a first-pass "· 51" reads "51" —; `legend` the
  * one right slot. `wide` lets the slot take a row of its own when the card is narrow (Your day's week). `inset` — the frame pads the card's body
  * with the page's padding; Needs you pads its own (its rows keep 8 of it for their hover wash — lane C2), so its body takes none.
+ *
+ * (the calm Dashboard 2026-11-21 — Arrange cards, Urban Home's U-47) The ⋮ also moves the card — Move up · Move down · Move to the other
+ * column, each only where it acts (the page's frame says which, components/dashboard/frame/frame-context.tsx), with Undo; so Needs your
+ * attention, which never hides, has a ⋮ at a desk too once it can move. While the page is in Arrange cards the head carries the card's grip:
+ * at a desk in the gutter just left of the card (the drawing ds-arr-calm.png), ≤1024 before the title (there is no gutter to hold it).
  */
 export function CardFrame({ card, title, meta, legend, wide = false, inset = card !== 'needs', testId, children }: {
   /** the card's key — `data-card` (the phone's reading order) and Ask's context; (lane D2) Needs you wears the same head */
@@ -57,7 +63,9 @@ export function CardFrame({ card, title, meta, legend, wide = false, inset = car
   /* (the restore 2026-10-31 — R-01 · R-02, back as the calm pass had them) a phone's and a touch tablet's card has its own ⋮ again (Ask Maison
      AI about this · Hide this card); a desk's card its ✦ Ask in the head and, on a card that may hide, the ⋮ with Hide this card. The calm UI
      build had put Ask inside the ⋮ at a desk and taken a phone's ⋮ away (1-19 · 1-28); a desk's ⋮ no longer repeats the ✦ beside it. */
-  const menu = touch || hideable
+  const moves = frame?.moves?.(card as DashCardKey) ?? []
+  const menu = touch || hideable || moves.length > 0
+  const grip = frame?.arranging ? frame.grip?.(card as DashCardKey, title) ?? null : null
   /* at the head's end, after the slot: at a desk the ✦ Ask (the Maison AI mark, its words in the tooltip) and the ⋮, shown on hover / focus;
      under a finger the ⋮ alone */
   const tools = (
@@ -80,7 +88,8 @@ export function CardFrame({ card, title, meta, legend, wide = false, inset = car
   return (
     <div data-card={card} className={styles.frame}>
       <section className={styles.card} data-card={testId} aria-labelledby={headId}>
-        <div className={styles.head} data-wide={wide || undefined}>
+        <div className={styles.head} data-wide={wide || undefined} data-arranging={grip ? '' : undefined}>
+          {grip ? <span className={styles.grip}>{grip}</span> : null}
           <h2 className={styles.headTitle} id={headId}>
             <span className={styles.headName}>{title}</span>
             {count !== undefined && count !== null && count !== '' ? <span className={styles.headCount} data-testid={`${testId}-count`}>{count}</span> : null}
@@ -96,6 +105,17 @@ export function CardFrame({ card, title, meta, legend, wide = false, inset = car
             <span data-testid={`ask-${card}`} className={styles.menuRow}>
               <DropdownItem onSelect={() => { setOpen(false); askAbout(card) }}><span className={styles.menuGlyph}><AiMark />Ask Maison AI about this</span></DropdownItem>
             </span>
+          ) : null}
+          {moves.length ? (
+            <>
+              {touch ? <DropdownDivider /> : null}
+              {moves.map((m) => (
+                <span key={m.key} data-testid={`move-${m.key}-${card}`} className={styles.menuRow}>
+                  <DropdownItem onSelect={() => { setOpen(false); m.run() }}>{m.label}</DropdownItem>
+                </span>
+              ))}
+              {hideable ? <DropdownDivider /> : null}
+            </>
           ) : null}
           {hideable ? (
             <span data-testid={`hide-${card}`} className={styles.menuRow}>

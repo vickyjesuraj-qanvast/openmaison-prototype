@@ -182,6 +182,9 @@ export type ProjectsListData = {
   workload?: { defaultCapacity: number; sets: boolean; teamIds: string[] }
   /** (S45B · H-UHD-2) The Workload view's Contractors — the contractors' records, for whoever works on projects (not Accounting, not Marketing) */
   contractors?: import('./contractors').CrewBoardData
+  /** (round 6 2026-11-22 — U-37) The Timeline view: each project's milestones, by project id — read once with the listing's facts (no read per
+      project); every project the viewer sees */
+  timeline?: Record<string, import('./timeline-model').TimelineMilestone[]>
 }
 
 /* ── (gaps build, package A) The scope's rooms — 1.0's twelve chips (B-67), the project's own (`projects.scope`) ─────────────────────── */

@@ -17,7 +17,7 @@ import { parseComments, parseSnapshot, parseVariants } from '@/lib/visualizer/qu
 import { SHARE_DAYS } from '@/lib/visualizer/policy'
 import { SESSION_MEMBER_ID, withYou } from '@/lib/db/session'
 import { isWizardPayload } from '@/lib/leads/stage-data'
-import { displayDate, displayDateTimeDot, maskNric, parseInputDateTime, phoneLocal } from '@/lib/format'
+import { displayDateNear, displayDateTimeDotNear, maskNric, parseInputDateTime, phoneLocal } from '@/lib/format'   // (the calm lead Overview 2026-11-21) a sentence's day without this year's year
 import { titleCaseName } from '@/lib/format'   // (fix-B, B-40)
 import { fieldWords, listWords } from '@/lib/projects/schedule-model'   // (fix-B, B-40) a milestone save's fields in the house voice
 import { contractLine } from '@/lib/projects/choices-model'   // (REG-1068) a pick's change to the contract, GST included
@@ -124,8 +124,13 @@ const loggedWhat = (channel: string | null | undefined): string =>
  */
 export async function fetchLeadActivity(leadId: string, opts: { projectId?: string | null } = {}): Promise<LeadActivityData> {
   const T = wordsFor('todo')
+  /* (the calm lead Overview 2026-11-21 — Vicky: "go with your recommendations and land them") one clock for the read: a sentence's own day
+     says this year's without its year — "for 20 Nov・10:00 AM", "follow up 7 Dec" — and another year's with it ("20 Nov ’25・10:00 AM") */
+  const clock = Date.now()
+  const displayDate = (d: Date) => displayDateNear(d, clock)
+  const displayDateTimeDot = (d: Date) => displayDateTimeDotNear(d, clock)
   const [lead] = await db.select().from(leads).where(eq(leads.id, leadId))
-  if (!lead) return { events: [], now: Date.now() }
+  if (!lead) return { events: [], now: clock }
   const [team, logs, tasks, qs, cs, files, notes, qns, rets, assigned, cmps, events] = await Promise.all([
     db.select().from(members).then(withYou),
     db.select().from(stageLogs).where(eq(stageLogs.leadId, leadId)).orderBy(asc(stageLogs.createdAt)),
@@ -1285,7 +1290,7 @@ export async function fetchLeadActivity(leadId: string, opts: { projectId?: stri
       e.link = qx ? { label: 'Open Quote', href: back(`/quotes/${qx.id}`) } : undefined
     }
   }
-  return { events: ev, now: Date.now() }
+  return { events: ev, now: clock }
 }
 
 export type { Member }
