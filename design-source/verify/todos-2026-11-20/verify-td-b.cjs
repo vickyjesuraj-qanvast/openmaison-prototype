@@ -90,7 +90,7 @@ async function main() {
       const keys = await page.locator('[data-testid="task-board-column"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-group')))
       ok(JSON.stringify(keys) === JSON.stringify(['overdue', 'today', 'week', 'later']), 'Overdue · Today · Next 7 days · Later, in order', keys.join(','))
       const names = await page.locator('[data-testid="task-board-column"] h3').allInnerTexts()
-      ok(names.join('|') === 'Late|Today|Next 7 days|Later', 'the heads name them', names.join('|'))   // (the consistency round 2026-11-25, a deliberate change) R2: Late
+      ok(names.join('|') === 'Overdue|Today|Next 7 days|Later', 'the heads name them', names.join('|'))   // (the consistency round 2026-11-25, a deliberate change) R2: Late   // (Overdue again 2026-11-25, a deliberate change)
       /* every card in the column its date says; the counts are the cards */
       let wrong = 0, total = 0
       for (const k of keys) {
@@ -133,7 +133,7 @@ async function main() {
       /* late in red, nothing else red */
       const late = page.locator('[data-group="overdue"] [data-testid="task-board-due"]').first()
       if (await late.count()) {
-        ok(/ · late$/.test(await words(late)), 'a late card says "· late"', await words(late))
+        ok(/ · overdue$/.test(await words(late)), 'an overdue card says "· overdue"', await words(late))   // (Overdue again 2026-11-25, a deliberate change)
         ok(await late.evaluate((e) => getComputedStyle(e).color) === look.red, '…in red')
       }
       const todayDue = page.locator('[data-group="today"] [data-testid="task-board-due"]').first()

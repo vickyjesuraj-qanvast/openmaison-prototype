@@ -684,7 +684,7 @@ async function leadRows(ctx: DashCtx, visible: LeadRowLite[]): Promise<InboxRow[
   if (desk || ctx.runs) {
     const unassigned = visible.filter((r) => isUnassignedLead(r) && !shown.has(r.id)).length
     const overdue = visible.filter((r) => isOverdueLead(r, ctx.now)).length
-    if (overdue) out.push(row({ key: 'leads-overdue', kind: 'leads-overdue', group: 'leads', ok: false, icon: 'flag', title: overdue === 1 ? '1 lead has a late follow-up' : `${overdue} leads have a late follow-up`, caption: 'Leads · Late follow-ups',   /* (the consistency round 2026-11-25, R2) the listing's scope's own words */ tone: 'late', open: dash('/leads?scope=overdue'), verbs: [door('Open', '/leads?scope=overdue')], snoozeKey: null, stays: STAYS_LATE, rank: RANK.late }))
+    if (overdue) out.push(row({ key: 'leads-overdue', kind: 'leads-overdue', group: 'leads', ok: false, icon: 'flag', title: overdue === 1 ? '1 lead has an overdue follow-up' : `${overdue} leads have an overdue follow-up`, caption: 'Leads · Overdue follow-ups',   /* (Overdue again 2026-11-25, REG-6511) the listing's scope's own words */ tone: 'late', open: dash('/leads?scope=overdue'), verbs: [door('Open', '/leads?scope=overdue')], snoozeKey: null, stays: STAYS_LATE, rank: RANK.late }))
     if (unassigned) out.push(row({ key: 'leads-unassigned', kind: 'leads-unassigned', group: 'leads', ok: false, icon: 'person_add', title: unassigned === 1 ? '1 lead isn’t assigned' : `${unassigned} leads aren’t assigned`, caption: 'Leads · Unassigned',   /* (1-08, W-013) */ tone: 'neutral', open: dash('/leads?scope=unassigned'), verbs: [door('Assign', '/leads?scope=unassigned')], snoozeKey: snoozeKeyOf('leads-unassigned', unassigned), rank: RANK.leads }))
   }
   return out

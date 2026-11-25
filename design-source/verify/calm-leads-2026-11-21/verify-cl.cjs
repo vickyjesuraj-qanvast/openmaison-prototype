@@ -103,7 +103,7 @@ const UHM = () => {
 const BEFORE = { germaine: { press: 86, purple: 21, words: 255 }, dane: { press: 87, purple: 21, words: 256 } }
 
 const DAY_RX = /^(Today|Yesterday|(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)( ’\d\d)?) · \d{1,2}:\d{2} [AP]M$/
-const DUE_RX = /^(Today|Tomorrow|(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)( ’\d\d)?)( · \d{1,2}:\d{2} [AP]M)?( · late)?$/
+const DUE_RX = /^(Today|Tomorrow|(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)( ’\d\d)?)( · \d{1,2}:\d{2} [AP]M)?( · overdue)?$/   // (Overdue again 2026-11-25, a deliberate change)
 
 ;(async () => {
   const b = await chromium.launch()
@@ -160,7 +160,7 @@ const DUE_RX = /^(Today|Tomorrow|(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2} (Jan|Feb|
       const LATE = sql(`select l.id from leads l join lead_tasks t on t.lead_id = l.id and t.done = 0 and t.due_at is not null and t.due_at < strftime('%s','now') where l.deleted_at is null and coalesce(l.direct,0) = 0 and l.stage not in ('Won','On Hold','Lost') order by l.id limit 1`)
       const cheryl = rowOf(d, LATE || CHERYL)
       const late = cheryl.getByTestId('lead-task-late')
-      ok(await late.count() === 1 && (await late.innerText()).trim() === '· late', 'L4 · a late to-do says "· late"', LATE)
+      ok(await late.count() === 1 && (await late.innerText()).trim() === '· overdue', 'L4 · an overdue to-do says "· overdue"', LATE)   // (Overdue again 2026-11-25, a deliberate change)
       const lateLook = await late.evaluate((el) => { const s = getComputedStyle(el); const t = el.parentElement.querySelector('[class*="__taskText"]').getBoundingClientRect(); const b = el.getBoundingClientRect(); return { color: s.color, size: s.fontSize, weight: s.fontWeight, transform: s.textTransform, border: s.borderTopWidth, bg: s.backgroundColor, gap: Math.round(b.left - t.right) } })
       ok(lateLook.color === RED && lateLook.size === '14px' && lateLook.transform === 'none' && lateLook.border === '0px' && clear(lateLook.bg), '…in red words in the body type — no capitals, no tag', lateLook)
       ok(lateLook.gap >= 0 && lateLook.gap <= 12, '…right after the title', lateLook.gap)
@@ -323,9 +323,9 @@ const DUE_RX = /^(Today|Tomorrow|(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2} (Jan|Feb|
       await go(d, '/leads?view=table'); await away(d)
       const nf = await d.locator(`${TABLE} [data-testid="lead-next-when"]`).evaluateAll((els) => els.map((e) => ({ t: e.textContent.trim(), color: getComputedStyle(e).color, sub: e.closest('[role="cell"]').querySelectorAll('[class*="__sub"]').length ? e.closest('[role="cell"]').querySelector('[class*="__sub"]').textContent.trim() : null })))
       ok(nf.length > 0 && nf.every((x) => DUE_RX.test(x.t)), `every Next follow-up reads in the due words (${nf.length})`, nf.filter((x) => !DUE_RX.test(x.t)).slice(0, 3))
-      ok(nf.filter((x) => x.t.endsWith('· late')).every((x) => x.color === RED), 'a late one says "· late", in red')
+      ok(nf.filter((x) => x.t.endsWith('· overdue')).every((x) => x.color === RED), 'an overdue one says "· overdue", in red')   // (Overdue again 2026-11-25, a deliberate change)
       ok(nf.filter((x) => /^(Today|Tomorrow)/.test(x.t)).every((x) => x.sub === null), 'Today / Tomorrow say it once (no "today" under them)')
-      ok(nf.filter((x) => !/^(Today|Tomorrow)/.test(x.t)).every((x) => x.sub && /^(in \d+ days|\d+ days? late)$/.test(x.sub)), 'the others keep how far off under them', nf.filter((x) => !/^(Today|Tomorrow)/.test(x.t)).map((x) => x.sub).slice(0, 4))
+      ok(nf.filter((x) => !/^(Today|Tomorrow)/.test(x.t)).every((x) => x.sub && /^(in \d+ days|\d+ days? overdue)$/.test(x.sub)), 'the others keep how far off under them', nf.filter((x) => !/^(Today|Tomorrow)/.test(x.t)).map((x) => x.sub).slice(0, 4))   // (Overdue again 2026-11-25, a deliberate change)
       await d.evaluate(() => localStorage.removeItem('om.columns.leads'))
     })
 
@@ -415,12 +415,12 @@ const DUE_RX = /^(Today|Tomorrow|(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2} (Jan|Feb|
       await go(d, '/leads?view=table'); await away(d)
     })
 
-    await step('F2 · the Kanban card says "· late" (no Overdue tag)', async () => {
+    await step('F2 · the Kanban card says "· overdue" (no Overdue tag)', async () => {   // (Overdue again 2026-11-25, a deliberate change)
       await go(d, '/leads?view=kanban'); await away(d)
       const late = d.getByTestId('lead-task-late')
-      ok(await late.count() >= 1, `late to-dos on the board say "· late" (${await late.count()})`)
+      ok(await late.count() >= 1, `overdue to-dos on the board say "· overdue" (${await late.count()})`)   // (Overdue again 2026-11-25, a deliberate change)
       const look = await late.first().evaluate((el) => { const s = getComputedStyle(el); const t = el.parentElement.querySelector('[class*="cardTaskText"]').getBoundingClientRect(); const b = el.getBoundingClientRect(); return { text: el.textContent.trim(), color: s.color, size: s.fontSize, transform: s.textTransform, border: s.borderTopWidth, gap: Math.round(b.left - t.right) } })
-      ok(look.text === '· late' && look.color === RED && look.size === '14px' && look.transform === 'none' && look.border === '0px', '…in the table\'s red words, body type, no tag', look)
+      ok(look.text === '· overdue' && look.color === RED && look.size === '14px' && look.transform === 'none' && look.border === '0px', '…in the table\'s red words, body type, no tag', look)   // (Overdue again 2026-11-25, a deliberate change)
       ok(look.gap >= 0 && look.gap <= 12, '…right after the title', look.gap)
       ok(!/\bOverdue\b/.test(await d.locator('main').innerText()), 'no "Overdue" tag on the board')
       await late.first().evaluate((el) => el.closest('[data-kb-id], [class*="__card"]')?.scrollIntoView({ block: 'center' }))
@@ -587,12 +587,12 @@ const DUE_RX = /^(Today|Tomorrow|(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2} (Jan|Feb|
       ok(await m.getByTestId('card-lines').count() === openPhone, `390: ${openPhone} cards, the open leads (the standard page 2026-11-25, a deliberate change)`)
       /* (the consistency round 2026-11-25, a deliberate change) A3-35 · R11: a card says "late" ONCE — its Next line in red when that line is late, else the box's "· late" right after the title */
       const lateCards = await m.locator('article[data-lead-card]').evaluateAll((els) => els.map((a) => ({ box: !!a.querySelector('[data-testid="lead-task-late"]'), next: !!a.querySelector('[data-line="next"][data-late]') })))
-      ok(lateCards.some((c) => c.box || c.next) && lateCards.every((c) => !(c.box && c.next)), `390: a late card says "late" once (the Next line, or the box) — ${lateCards.filter((c) => c.next).length} by the Next line, ${lateCards.filter((c) => c.box).length} by the box`)
+      ok(lateCards.some((c) => c.box || c.next) && lateCards.every((c) => !(c.box && c.next)), `390: an overdue card says "overdue" once (the Next line, or the box) — ${lateCards.filter((c) => c.next).length} by the Next line, ${lateCards.filter((c) => c.box).length} by the box`)   // (Overdue again 2026-11-25, a deliberate change)
       const pl = m.getByTestId('lead-task-late')
       if (await pl.count()) {
         const pLook = await pl.first().evaluate((el) => { const s = getComputedStyle(el); const t = el.parentElement.querySelector('[class*="__taskText"]').getBoundingClientRect(); const b = el.getBoundingClientRect(); return { text: el.textContent.trim(), color: s.color, size: s.fontSize, border: s.borderTopWidth, gap: Math.round(b.left - t.right) } })
         const RED390 = await token(m, '--om-color-tertiary-red-default')
-        ok(pLook.text === '· late' && pLook.color === RED390 && pLook.border === '0px' && pLook.gap >= 0 && pLook.gap <= 12, '390: …in red words right after the title, no tag', pLook)
+        ok(pLook.text === '· overdue' && pLook.color === RED390 && pLook.border === '0px' && pLook.gap >= 0 && pLook.gap <= 12, '390: …in red words right after the title, no tag', pLook)   // (Overdue again 2026-11-25, a deliberate change)
       }
       ok(!/\bOverdue\b/.test(await m.locator('main').innerText()), '390: no "Overdue" tag on the cards')
       if (await pl.count()) await pl.first().evaluate((el) => el.scrollIntoView({ block: 'center' })); await m.waitForTimeout(300)

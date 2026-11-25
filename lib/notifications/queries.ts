@@ -82,11 +82,11 @@ export async function derivedDue(memberId: string, role: string, rules: Notifica
       const where = lead ? lead.name : 'A general task'
       /* (the Dashboard redesigned, 2026-10-26 — P-13 "one overdue clock", his Build mark) Overdue is the task lists' own rule, `isOverdue`: due
          on a day before today — never the moment its time passed (a date-only task read "Overdue" from the midnight of its own day while My
-         tasks said Due today). Stamped at its due day's local midnight, so the line's "n days late" counts calendar days as the lists do. A task
+         tasks said Due today). Stamped at its due day's local midnight, so the line's "n days overdue" counts calendar days as the lists do. A task
          due today whose time has gone (or that has none) is "Due today": the due-soon row's words and glyph, riding the channels the overdue
          notice rode at that moment — so nothing new is sent. */
       /* (the to-do consistency round 2026-11-20, K1) `due`: the to-do's own hour, so its line says it as the To-dos list does ("Due Sun 15 Nov ·
-         10:00 AM · late") — `at` stays its day's midnight (the feed's order, the late clock) */
+         10:00 AM · overdue") — `at` stays its day's midnight (the feed's order, the late clock) */
       if (isOverdue(t.dueAt, now)) { if (dueOn) out.push({ id: `task-${t.id}`, kind: 'task_due', title: t.title, body: where, href, at: startOfDay(t.dueAt), due, readAt: null, channels: channelsOf(rules, 'task_due'), derived: true, fields: { '{task}': t.title } }) }
       else if (due <= now) { if (dueOn) out.push({ id: `task-soon-${t.id}`, kind: 'task_due_soon', title: t.title, body: where, href, at: due, due, readAt: null, channels: channelsOf(rules, 'task_due'), derived: true, fields: { '{task}': t.title, '{when}': 'today' } }) }
       else if (soonOn && due - now <= SOON_MS) { const m = Math.max(1, Math.round((due - now) / 60_000)); out.push({ id: `task-soon-${t.id}`, kind: 'task_due_soon', title: t.title, body: where, href, at: due - SOON_MS, due, readAt: null, channels: channelsOf(rules, 'task_due_soon'), derived: true, fields: { '{task}': t.title, '{when}': `in ${m} ${m === 1 ? 'minute' : 'minutes'}` } }) }
@@ -119,7 +119,7 @@ export async function derivedDue(memberId: string, role: string, rules: Notifica
       if (!(team.includes(memberId) || (team.length === 0 && runsStudio(role)))) continue
       const end = dayOf(m.endDate), left = end - today
       /* (REG-1072) One day count for the bell and the row (`lateBy`: today − its last day, by local midnights, the way a task due on a day
-         counts): a late row comes due at its last day's local midnight, so "Due Sat 3 Oct · 3 days late" reads what the row's "3 days
+         counts): a late row comes due at its last day's local midnight, so "Due Sat 3 Oct · 3 days overdue" reads what the row's "3 days
          overdue" does at any hour (17:00 made it a day short until 5 pm); a row still running is due to the end of its last day, so "Ends
          today" is never "late" before midnight. */
       const lastDay = new Date(m.endDate.getFullYear(), m.endDate.getMonth(), m.endDate.getDate())

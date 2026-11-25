@@ -65,7 +65,7 @@ async function lateAnswer(c: Ctx, p: AskParams): Promise<MaisonAnswer> {
   const one = !!c.projectId
   if (!late.length) return { title: 'Nothing is overdue', text: one ? 'Every milestone on this project is on time or done.' : 'Every running milestone you see is on time or done.' }
   return { title: `${plural(late.length, 'milestone')} overdue`, text: 'Open one to move its dates, mark it done or ask for more time.',
-    rows: late.slice(0, 12).map(({ x, m, days }) => row(c, m.id, one ? m.title : `${m.title} · ${x.p.name}`, `Ended ${dayLabel(m.end)} · ${plural(days, 'day')} late`, `/projects/${x.p.id}/schedule?open=${encodeURIComponent(m.id)}`)) }
+    rows: late.slice(0, 12).map(({ x, m, days }) => row(c, m.id, one ? m.title : `${m.title} · ${x.p.name}`, `Ended ${dayLabel(m.end)} · ${plural(days, 'day')} overdue`, `/projects/${x.p.id}/schedule?open=${encodeURIComponent(m.id)}`)) }
 }
 
 async function nextAnswer(c: Ctx, p: AskParams): Promise<MaisonAnswer> {
@@ -95,7 +95,7 @@ async function milestoneAnswer(c: Ctx, milestoneId: string): Promise<MaisonAnswe
   const base = `/projects/${x.p.id}`
   const client = x.client.split(' ')[0] ?? x.client
   const when = m.status === 'done' ? `Done${m.doneAt ? ` on ${dayLabel(m.doneAt)}` : ''}`
-    : isLate(m, c.today) ? `${STATUS_LABEL[m.status]} · ended ${dayLabel(m.end)}, ${plural(lateBy(m, c.today), 'day')} late`
+    : isLate(m, c.today) ? `${STATUS_LABEL[m.status]} · ended ${dayLabel(m.end)}, ${plural(lateBy(m, c.today), 'day')} overdue`
     : m.start > c.today ? `Starts ${dayLabel(m.start)}, in ${plural(m.start - c.today, 'day')}` : `${STATUS_LABEL[m.status]} · until ${dayLabel(m.end)}`
   const rows: MaisonRow[] = []
   /* what it waits on: the milestones before it that aren't done, the wait set on it, the client's choices tied to it */

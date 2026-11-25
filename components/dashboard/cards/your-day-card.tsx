@@ -178,8 +178,8 @@ function AgendaRow({ x, phone, ticked = false, onTick, onCall, onOpenTask }: { x
   const [menu, setMenu] = useState(false)
   const anchor = useRef<HTMLSpanElement>(null)
   const said = x.when ?? x.time ?? ''
-  /* (K1) a to-do ticked here this visit is no longer late: its column keeps the day, quiet — what the page says of it once it reads again */
-  const when = x.done ? said.replace(/ · late$/, '') : said
+  /* (K1) a to-do ticked here this visit is no longer overdue: its column keeps the day, quiet — what the page says of it once it reads again */
+  const when = x.done ? said.replace(/ · overdue$/, '') : said
   const parts = when.split(' · ')
   const todo = todoOf(x)
   const extras = extrasOf(x, onCall)
@@ -190,7 +190,7 @@ function AgendaRow({ x, phone, ticked = false, onTick, onCall, onOpenTask }: { x
   const whenWords = when ? <span className={styles.whenInline} data-late={x.late || undefined}>{when}<span aria-hidden> · </span></span> : null
   return (
     <div className={styles.agendaRow} data-kind={x.kind} data-late={x.late || undefined} data-done={x.done || undefined} data-ticked={(ticked && x.done) || undefined} data-ended={x.ended || undefined} data-testid="day-row" data-key={x.key}>
-      {/* (K1) a late to-do's day over its "late" — two lines in the column's own 88, beside the title's and the caption's (the dot between them is
+      {/* (K1) an overdue to-do's day over its "overdue" — two lines in the column's own 88, beside the title's and the caption's (the dot between them is
           the words' own, kept for a copy and unseen) */}
       <Tooltip label={x.whenFull ?? ''} disabled={!x.whenFull}>   {/* (K1 — P4's held question 1) a late one's full day and hour, on hover or a tap */}
       <span className={styles.when} data-late={x.late || undefined} data-testid="day-when">

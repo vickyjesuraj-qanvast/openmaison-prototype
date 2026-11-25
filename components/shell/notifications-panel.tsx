@@ -131,9 +131,9 @@ export function NotificationsPanel() {
   const folded = rows?.filter((r) => !r.derived && r.closed === 'menu' && !r.act) ?? []
   const notices = rows?.filter((r) => !r.derived && !folded.includes(r)) ?? []
   const [foldOpen, setFoldOpen] = useState(false)
-  /* (Dane UAT 11.06) Work that is late leads: while any Due row is overdue — its red "late" part showing (`late` below) — Due comes first; otherwise
+  /* (Dane UAT 11.06) Work that is late leads: while any Due row is overdue — its red "overdue" part showing (`late` below) — Due comes first; otherwise
      the Updates the badge counts. The two groups and the badge stay REG-810's. */
-  /* (round 6 2026-11-22) late = what the row's words say: "· late" from the day after it was due (the to-dos' one overdue clock) — a bill, an invoice
+  /* (round 6 2026-11-22) late = what the row's words say: "· overdue" from the day after it was due (the to-dos' one overdue clock) — a bill, an invoice
      or a hold due today reads "Due today", never red (it went red a minute after midnight, beside its own title's "is due 22 Nov") */
   const late = (r: FeedRow) => dueIsLate(r, now || r.at)
   /* (pending modules S18 — card held:notifications, one-home N-14: the bell's "Updates" shared its word with a project's Updates tab — the

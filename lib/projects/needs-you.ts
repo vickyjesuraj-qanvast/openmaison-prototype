@@ -223,13 +223,13 @@ export const NEED_PRODUCERS: NeedProducer[] = [
       /* (P2 §6.11) the start and done prompts are rows read from records — a reload or a phone keeps them */
       if (m.status === 'not_started' && m.start < f.today) {
         out.push({ key: `start:${m.id}`, kind: 'milestone-start', group: 'late', tab: 'schedule', tone: m.end < f.today ? 'late' : 'neutral', ref: m.id,
-          title: m.title, meta: m.end < f.today ? `Was due ${dayLabel(m.end)} · ${dayWords(f.today - m.end)} late` : `Was to start ${dayLabel(m.start)}`,
+          title: m.title, meta: m.end < f.today ? `Was due ${dayLabel(m.end)} · ${dayWords(f.today - m.end)} overdue` : `Was to start ${dayLabel(m.start)}`,   // (Overdue again 2026-11-25, REG-6511)
           action: { label: 'Start', href: tab(f, 'schedule', `open=${enc(m.id)}`) } })
         continue
       }
       if (m.end < f.today && can(f, 'project-milestone-done')) {
         out.push({ key: `done:${m.id}`, kind: 'milestone-done', group: 'late', tab: 'schedule', tone: 'late', ref: m.id,
-          title: m.title, meta: `Was due ${dayLabel(m.end)} · ${dayWords(f.today - m.end)} late`,
+          title: m.title, meta: `Was due ${dayLabel(m.end)} · ${dayWords(f.today - m.end)} overdue`,
           action: { label: 'Mark done', href: tab(f, 'schedule', `done=${enc(m.id)}`) } })   // contract C: the Mark done sheet
       }
     }
@@ -348,7 +348,7 @@ function oneRowAMilestone(rows: NeedRow[], f: NeedFacts): NeedRow[] {
       if (!l || taken.has(l.key)) return r
       taken.add(l.key)
       const m = f.milestones.find((x) => x.id === r.ask!.milestoneId)
-      const lateWords = m && m.end < f.today ? `${dayWords(f.today - m.end)} late — ` : ''
+      const lateWords = m && m.end < f.today ? `${dayWords(f.today - m.end)} overdue — ` : ''
       return { ...r, meta: `${lateWords}${r.meta ?? ''}`.replace(/— To end/, '— to end'), also: [...(r.also ?? []), l.action] }
     }
     if (r.kind === 'crew-gap' && r.ref) {
@@ -530,12 +530,12 @@ export type ViewCountFacts = TopFacts & {
   rows: readonly NeedRow[]
   /** The client can see the schedule — invited to their portal, and the portal not paused: only then is a share something that waits. */
   clientSees: boolean
-  /** Each view's own items the server counts (`tabCountsOf`): the to-dos late or due today (`tasks`), the meetings waiting (`meetings`). */
+  /** Each view's own items the server counts (`tabCountsOf`): the to-dos overdue or due today (`tasks`), the meetings waiting (`meetings`). */
   own: Readonly<Record<string, number>>
   /** The views this viewer opens (Settings › Menu). */
   opens: (slug: string) => boolean
   /** (A2-05) The Schedule's to-dos column shows (`opensProjectView(tasks)` or the To-dos place's door) — while the To-dos view itself is closed,
-      the column's late and today to-dos count on the Timeline, where they sit. */
+      the column's overdue and today to-dos count on the Timeline, where they sit. */
   todosColumn: boolean
 }
 
@@ -639,7 +639,7 @@ export function primaryDrawnOnStandard(rows: readonly NeedRow[], key: string | n
 }
 
 /** (the standard page 2026-11-25 — REG-6470, Vicky's addition) Schedule first has no To-dos view: its to-dos are the Schedule's Open to-dos card and
-    the modal it opens, so their count (late or due today) is the Schedule's — the strip's Schedule badge carries it, as any one-view tab's. Pure. */
+    the modal it opens, so their count (overdue or due today) is the Schedule's — the strip's Schedule badge carries it, as any one-view tab's. Pure. */
 export function scheduleHoldsTodos(counts: Record<string, number>): Record<string, number> {
   const out = { ...counts }
   if (out.tasks) { out.schedule = (out.schedule ?? 0) + out.tasks; delete out.tasks }

@@ -303,7 +303,7 @@ export function useCosts(h: CostsHost) {
     /* (parity map, MO-038) a PO made elsewhere: its own file, it is paid and billed like any PO, removed (not cancelled) while nothing is on it */
     if (p.external) {
       if (p.externalFileId) out.push({ label: 'Open its file', run: () => window.open(`/finance/doc/${p.externalFileId}`, '_blank', 'noopener'), help: EXTERNAL_PO_WORDS })
-      if (deliverable(p)) out.push({ label: 'Mark delivered', run: () => { void markDelivered(p) }, help: 'The vendor delivered — the late-delivery reminder stops', act: 'deliver', testId: 'po-mark-delivered' })
+      if (deliverable(p)) out.push({ label: 'Mark delivered', run: () => { void markDelivered(p) }, help: 'The vendor delivered — the overdue-delivery reminder stops', act: 'deliver', testId: 'po-mark-delivered' })
       if (records(p.projectId)) out.push({ label: 'Record a bill on it', run: () => setBillDialog({ initial: null, poId: p.id }), act: 'bill' })
       if (h.viewer.pays && payable({ po: p, bills: h.summary.bills }).owedMinor > 0) out.push({ label: 'Pay the vendor', run: () => setPaying(payTarget({ po: p })), act: 'pay' })
       if (h.viewer.pays && (p.state === 'accepted' || p.state === 'part_paid')) out.push({ label: 'Close it short…', run: () => setNoting({ kind: 'close', id: p.id, title: p.number }), help: 'The vendor delivered less — what is left isn’t owed' })
@@ -311,7 +311,7 @@ export function useCosts(h: CostsHost) {
       return out
     }
     out.push({ label: 'View the PO', run: () => router.push(`/projects/${p.projectId}/purchase-orders/${p.id}`), help: 'As the vendor reads it — print or download' })
-    if (deliverable(p)) out.push({ label: 'Mark delivered', run: () => { void markDelivered(p) }, help: 'The vendor delivered — the late-delivery reminder stops', act: 'deliver', testId: 'po-mark-delivered' })   // (parity map, MO-094)
+    if (deliverable(p)) out.push({ label: 'Mark delivered', run: () => { void markDelivered(p) }, help: 'The vendor delivered — the overdue-delivery reminder stops', act: 'deliver', testId: 'po-mark-delivered' })   // (parity map, MO-094)
     if (prep && editable(p.state)) out.push({ label: 'Edit', run: () => { void editPo(p) }, act: 'edit' })
     if (p.sentAt && p.state !== 'cancelled') out.push({ label: 'Copy the vendor’s link', run: () => copyLink(p), help: 'It opens without signing in' })
     if (prep && (p.state === 'sent' || p.state === 'accepted' || p.state === 'part_paid')) out.push({ label: 'Send it on WhatsApp again', run: () => resend(p) })

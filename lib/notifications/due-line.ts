@@ -4,7 +4,7 @@ import { startOfDay } from '@/lib/format'
 
 /** (the to-do consistency round 2026-11-20, K1 — his "make sure all the task related are absolutely consistent") A to-do's due after "Due", in
     the To-dos list's own words (`dueChip`), lower-case after it: "Due today · 5:00 PM" · "Due tomorrow · 10:00 AM" · "Due Wed 25 Nov · 5:00 PM" ·
-    "Due Sun 15 Nov · 10:00 AM · late" — the bell's to-do rows, the daily summary's and Maison AI's (was "Due Sat, 21 Nov ’26", no time). */
+    "Due Sun 15 Nov · 10:00 AM · overdue" — the bell's to-do rows, the daily summary's and Maison AI's (was "Due Sat, 21 Nov ’26", no time). */
 export function todoDueWords(due: Date, now: number): string {
   return `Due ${lowerDay(dueChip(due, false, now)?.text ?? '')}`
 }
@@ -30,7 +30,7 @@ export function dueOf(r: Pick<FeedRow, 'kind' | 'at' | 'due'>, now: number): { t
     if (at > now && m <= 60) return { text: `Due in ${Math.max(1, m)} min`, late: false }
     return { text: todoDueWords(new Date(at), now), late: false }
   }
-  /* (K1) a to-do past its day: the list's words, its hour kept when the row carries it — "Due Sun 15 Nov · 10:00 AM · late"; red in the bell */
+  /* (K1) a to-do past its day: the list's words, its hour kept when the row carries it — "Due Sun 15 Nov · 10:00 AM · overdue"; red in the bell (Overdue again 2026-11-25, REG-6511 — `dueChip`'s word) */
   if (r.kind === 'task_due') { const due = new Date(r.due ?? r.at); return { text: todoDueWords(due, now), late: dueChip(due, false, now)?.tone === 'late' } }
   /* (REG-1204) an invoice ready to send is waiting, not overdue, never red: "Ready since today" · "Ready since yesterday" · "Ready since Mon 16 Nov ·
      6 days" — (round 6) the day as the lists say a day gone by (`pastDay`: the year only when it isn't this one); the count from the second day */
@@ -43,10 +43,10 @@ export function dueOf(r: Pick<FeedRow, 'kind' | 'at' | 'due'>, now: number): { t
      today · 3:12 PM" · "Failed yesterday · 9:05 AM" · "Failed Mon 16 Nov · 4:40 PM" (the lists' words for a moment gone by, `pastWhen`); still red
      and first in the Due group from the day after, as before, while it waits for Retry */
   if (r.kind === 'xero_failed') { const at = new Date(r.at); return { text: `Failed ${lowerDay(pastWhen(at, now))}`, late: dueChip(at, false, now)?.tone === 'late' } }
-  /* (round 6 2026-11-22) every other Due row in the to-dos' words — "Due today" · "Due tomorrow" · "Due Mon 23 Nov" · "Due Tue 17 Nov · late" (the
+  /* (round 6 2026-11-22) every other Due row in the to-dos' words — "Due today" · "Due tomorrow" · "Due Mon 23 Nov" · "Due Tue 17 Nov · overdue" (the
      year only when it isn't this one; a time only when the record has one) — it read "Due Tue, 17 Nov ’26 · 5 days late" beside a to-do's "Due
-     tomorrow · 5:00 PM" in the same group. How many days late stays on the record's own row (a milestone's "n days late" on the Schedule, an
-     invoice's "n days overdue" on Payments, a bill's on Finance › To do); the bell says the day and that it is late, as a to-do's row does. */
+     tomorrow · 5:00 PM" in the same group. How many days overdue stays on the record's own row (a milestone's "n days overdue" on the Schedule, an
+     invoice's on Payments, a bill's on Finance › To do); the bell says the day and that it is overdue, as a to-do's row does. */
   const at = new Date(r.at)
   const due = ON_A_DAY.has(r.kind) ? new Date(at.getFullYear(), at.getMonth(), at.getDate()) : at
   const chip = dueChip(due, false, now)

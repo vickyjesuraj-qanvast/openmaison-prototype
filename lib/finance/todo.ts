@@ -143,10 +143,10 @@ export const TODO_GROUP: Record<TodoGroupKey, { title: string; chip: string; emp
 }
 
 const short = (ms: number) => displayDate(new Date(ms)).replace(/ ’\d\d$/, '')
-/** "30 Sep · 9 days late" · "Today" · "9 Oct · in 2 days" · "12 Nov". A day is late from the day after it (costsOf's and moneyOf's rule). */
+/** "30 Sep · 9 days overdue" · "Today" · "9 Oct · in 2 days" · "12 Nov". A day is late from the day after it (costsOf's and moneyOf's rule). */
 export function dueWordsOf(due: number, now: number): { words: string; late: boolean } {
   const days = calendarDaysBetween(due, now)
-  if (days >= 1) return { words: `${short(due)} · ${dayWords(days)} late`, late: true }
+  if (days >= 1) return { words: `${short(due)} · ${dayWords(days)} overdue`, late: true }   // (Overdue again 2026-11-25, REG-6511)
   if (days === 0) return { words: 'Today', late: false }
   return { words: -days <= 7 ? `${short(due)} · in ${dayWords(-days)}` : short(due), late: false }
 }
@@ -365,12 +365,12 @@ export function groupLine(key: TodoGroupKey, rows: TodoRow[]): string {
   const total = rows.reduce((x, r) => x + (r.amountMinor ?? 0), 0)
   if (key === 'approve') return `${n} waiting for your approval${total ? ` · ${moneyCard(total)}` : ''}`
   if (key === 'waiting') return `${n} for an Owner or an Admin${total ? ` · ${moneyCard(total)}` : ''}`   // (parity map, MO-098) invented copy
-  if (key === 'pay') { const late = rows.filter((r) => r.late).reduce((x, r) => x + (r.amountMinor ?? 0), 0); return `${moneyCard(total)} to pay${late ? ` · ${moneyCard(late)} late` : ''}` }   // (the consistency round 2026-11-25 — R2 · R3, REG-6371) "late", and one money shape a row
+  if (key === 'pay') { const late = rows.filter((r) => r.late).reduce((x, r) => x + (r.amountMinor ?? 0), 0); return `${moneyCard(total)} to pay${late ? ` · ${moneyCard(late)} overdue` : ''}` }   // (the consistency round 2026-11-25 — R3, REG-6371) one money shape a row; (Overdue again 2026-11-25, REG-6511) "overdue"
   if (key === 'collect') {
     const invoices = new Set(rows.map((r) => r.invoiceId ?? r.ref)).size
     const past = rows.filter((r) => r.pastDue).reduce((x, r) => x + (r.amountMinor ?? 0), 0)
     /* (the calm UI build 2026-10-27, W-603 · 5-06) "to collect", the section's own word — never "owed" */
-    return `${moneyCard(total)} to collect on ${invoices} invoice${invoices === 1 ? '' : 's'}${past ? ` · ${moneyCard(past)} late` : ''}`
+    return `${moneyCard(total)} to collect on ${invoices} invoice${invoices === 1 ? '' : 's'}${past ? ` · ${moneyCard(past)} overdue` : ''}`
   }
   if (key === 'stuck') return `${n} waiting on someone else`
   if (key === 'claims') return `${n} · ${moneyCard(total)}`

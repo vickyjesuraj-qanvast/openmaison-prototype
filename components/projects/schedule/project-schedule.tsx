@@ -154,7 +154,7 @@ export function ProjectSchedule({ data, crew: crewData = null, todos = null, pho
   const today = studioDay(data.now)
   const client = data.clientFirst
   /* (the project page 2026-11-24, P14 — the bug: an on-hold project's Schedule said "On track for handover on Thu 21 Jan") while the project is on
-     hold the summary says the hold — since when, when it resumes, why — and nothing on the Schedule counts as late (the rows, the glyphs, the
+     hold the summary says the hold — since when, when it resumes, why — and nothing on the Schedule counts as overdue (the rows, the glyphs, the
      bars, a phone's facts) */
   const hold = data.hold ?? null
   const ctx = useProjectContext()
@@ -699,7 +699,7 @@ export function ProjectSchedule({ data, crew: crewData = null, todos = null, pho
   const facts: { text: string; alert?: boolean }[] = allDone && h
     ? [{ text: `${named || completedDay !== null ? 'Handed over' : 'Finished'} ${dayLabel(completedDay ?? h.end)}` }, { text: `${done} of ${list.length} done` }]
     : [
-        hold ? { text: 'On hold' } : late.length ? { text: `${late.length} late`, alert: true } : movedBy ? { text: `${plural(Math.abs(movedBy), 'day')} ${movedBy > 0 ? 'later' : 'earlier'}` } : { text: 'On track' },
+        hold ? { text: 'On hold' } : late.length ? { text: `${late.length} overdue`, alert: true } : movedBy ? { text: `${plural(Math.abs(movedBy), 'day')} ${movedBy > 0 ? 'later' : 'earlier'}` } : { text: 'On track' },
         ...(h ? [{ text: `${named ? 'handover' : 'ends'} ${dayLabel(h.end)}` }] : []),
         ...(toGo !== null ? [{ text: toGo >= 0 ? plural(toGo, 'day') : `${plural(-toGo, 'day')} past`, alert: toGo < 0 && !hold }] : []),
         { text: `${done} of ${list.length} done` },
@@ -1089,9 +1089,9 @@ export function ProjectSchedule({ data, crew: crewData = null, todos = null, pho
   )
 }
 
-/** (the consistency round 2026-11-25, A4-24) the Schedule's foot: Projects › Timeline's swatch key — the four looks and late — then its sentence. */
+/** (the consistency round 2026-11-25, A4-24) the Schedule's foot: Projects › Timeline's swatch key — the four looks and overdue — then its sentence. */
 const LEGEND_KEYS: { s: Milestone['status']; waiting?: boolean; late?: boolean; label: string }[] = [
-  { s: 'done', label: 'Done' }, { s: 'in_progress', label: 'In progress' }, { s: 'not_started', waiting: true, label: 'Waiting' }, { s: 'not_started', label: 'Not started' }, { s: 'not_started', late: true, label: 'Late' },
+  { s: 'done', label: 'Done' }, { s: 'in_progress', label: 'In progress' }, { s: 'not_started', waiting: true, label: 'Waiting' }, { s: 'not_started', label: 'Not started' }, { s: 'not_started', late: true, label: 'Overdue' },   /* (Overdue again 2026-11-25, REG-6511) */
 ]
 function ScheduleLegend({ words, full = false }: { words: string; full?: boolean }) {
   return (

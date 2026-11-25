@@ -58,7 +58,7 @@ const PRESETS: { key: Exclude<QuoteDatePreset, ''>; label: string }[] = [
 ]
 const DUES: { key: QuoteDue; label: string }[] = [
   { key: 'all', label: 'All' },
-  { key: 'overdue', label: 'Late' },   // (the consistency round 2026-11-25, R2) "late", never "overdue" — the key stays
+  { key: 'overdue', label: 'Overdue' },   // (Overdue again 2026-11-25, REG-6511 — reverses R2's "Late") the key stays
   { key: 'upcoming', label: 'Upcoming' },
 ]
 

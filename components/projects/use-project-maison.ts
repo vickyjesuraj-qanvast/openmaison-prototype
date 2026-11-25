@@ -86,9 +86,9 @@ export function useProjectMaison(o: { projectId: string; name: string; client: s
       const r = await lateMilestones(projectId)
       if ('error' in r) return { title: 'Nothing to show', text: r.error }
       return r.rows.length
-        ? { title: `${plural(r.rows.length, 'milestone')} late`, text: 'Open one to move its dates, mark it done or ask for more time.',   // (the consistency round 2026-11-25, R2) late, never overdue
-            rows: r.rows.map((x) => ({ id: x.milestoneId, label: x.title, meta: `Ended ${dayLabel(x.end)} · ${plural(x.days, 'day')} late`, href: withFrom(`${base}/schedule?open=${encodeURIComponent(x.milestoneId)}`, here()) })) }
-        : { title: 'Nothing is late', text: hasSchedule ? 'Every milestone is on time or done.' : 'This project has no schedule yet.' }
+        ? { title: `${plural(r.rows.length, 'milestone')} overdue`, text: 'Open one to move its dates, mark it done or ask for more time.',   // (Overdue again 2026-11-25, REG-6511) overdue, as BRIEF_ACTIONS asks
+            rows: r.rows.map((x) => ({ id: x.milestoneId, label: x.title, meta: `Ended ${dayLabel(x.end)} · ${plural(x.days, 'day')} overdue`, href: withFrom(`${base}/schedule?open=${encodeURIComponent(x.milestoneId)}`, here()) })) }
+        : { title: 'Nothing is overdue', text: hasSchedule ? 'Every milestone is on time or done.' : 'This project has no schedule yet.' }
     } }
     const task: MaisonSuggestion = { label: BRIEF_ACTIONS.task, propose: async (): Promise<MaisonProposal | MaisonAnswer> => {
       const [r, team] = await Promise.all([nextStepTask(projectId), teamNames(projectId)])
@@ -199,13 +199,13 @@ export function useProjectMaison(o: { projectId: string; name: string; client: s
     const owed = d?.money ? d.money.summary.invoices.filter((i) => i.balanceMinor > 0 && i.state !== 'void' && i.state !== 'draft' && i.state !== 'ready') : []
     const collect: MaisonSuggestion | null = d?.money ? { label: 'What is still to collect?', answer: (): Promise<MaisonAnswer> => Promise.resolve(owed.length
       ? { title: `${moneyCard(owed.reduce((n, i) => n + i.balanceMinor, 0))} to collect`, text: `From ${client} — open one to remind, record a payment or confirm one.`,
-          rows: owed.map((i) => ({ id: i.id, label: i.label ?? `${i.stageName} invoice`, meta: `${moneyCard(i.balanceMinor)}${i.overdueMinor > 0 ? ' · late' : ''}`, href: withFrom(`${base}/money?open=${encodeURIComponent(i.id)}`, here()) })) }
+          rows: owed.map((i) => ({ id: i.id, label: i.label ?? `${i.stageName} invoice`, meta: `${moneyCard(i.balanceMinor)}${i.overdueMinor > 0 ? ' · overdue' : ''}`, href: withFrom(`${base}/money?open=${encodeURIComponent(i.id)}`, here()) })) }
       : { title: 'Nothing to collect', text: `Every invoice sent to ${client} is paid.` }) } : null
     const pool: MaisonSuggestion[] = [...(top ? [top] : []), late, task, update, compliance, setup, attention, summary, ...(review ? [review] : []), ...(collect ? [collect] : [])]
     const resolve = (label: string) => pool.find((s) => suggestionLabel(s) === label)
     /* (the consistency round 2026-11-25 — lane F1, A1-09 · A1-10) the suggestions read the page's facts, and a suggestion leaves while the page shows
        its row or its line: the top Needs row's step where that view's top, feed or list draws it with its verb (`primaryDrawnOn` — the header's own
-       rule); the Schedule's Maison AI line's offer (and the one in its ⋮) on the Schedule; nothing late to ask about while the project is set up; no
+       rule); the Schedule's Maison AI line's offer (and the one in its ⋮) on the Schedule; nothing overdue to ask about while the project is set up; no
        week's draft while it is set up or an update already waits for review; Draft a schedule only with no schedule and a quote to draft it from;
        Tell {client} about the new dates only with changes to share and a client who can see them. */
     const settingUp = stage === 'setting_up'

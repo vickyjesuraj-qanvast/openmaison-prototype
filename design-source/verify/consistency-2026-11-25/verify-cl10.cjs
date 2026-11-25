@@ -195,16 +195,16 @@ const studioDate = () => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Sing
     ok(bar && px - bar.l < bar.w / 2 && tx > px, 'the pill in the bar\'s left half, Column settings after it', { px, tx, bar })
   })
 
-  await step('PRJ · the dates without this year\'s year; the reasons say "late"; red only for ours-and-late', async () => {
+  await step('PRJ · the dates without this year\'s year; the reasons say "overdue"; red only for ours-and-overdue', async () => {   // (Overdue again 2026-11-25, a deliberate change)
     await go(d, '/projects'); await away(d)
     const text = await d.locator(PROJECTS).innerText()
     const yy = `’${String(new Date().getFullYear()).slice(2)}`
     ok(!text.includes(yy), `no "${yy}" on this year's days`)
-    ok(!/overdue/i.test(text) && /late/.test(text), 'the reasons say "late", never "overdue"')
+    ok(!/\blate\b/i.test(text) && /overdue/.test(text), 'the reasons say "overdue", never "late"')   // (Overdue again 2026-11-25, a deliberate change)
     ok(!/On hold till: [A-Z][a-z]{2},/.test(text), 'the hold line has no comma after its weekday')
     const reds = await d.locator(`${PROJECTS} [data-testid="row-attention"]`).evaluateAll((els) => els.map((e) => ({ t: e.textContent, red: getComputedStyle(e).color })))
     const red = await d.evaluate(() => { const p = document.createElement('span'); p.style.color = 'var(--om-color-tertiary-red-default)'; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c })
-    ok(reds.every((r) => (r.red === red) === /milestones? late$|to-dos? late$|tasks? late$|past the target end$/.test(r.t)), 'a row\'s reason is red only when it is ours and late', reds)
+    ok(reds.every((r) => (r.red === red) === /milestones? overdue$|to-dos? overdue$|tasks? overdue$|past the target end$/.test(r.t)), 'a row\'s reason is red only when it is ours and late', reds)   // (Overdue again 2026-11-25, a deliberate change)
     const tile = d.locator('[data-testid="tile-attention"]')
     ok(await tile.count() === 1, 'the Needs your attention tile is there')
   })

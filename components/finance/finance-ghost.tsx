@@ -95,13 +95,13 @@ const TODO_SHAPES = {
 }
 const RUNNER_TODO: { title: string; help: string; shape: keyof typeof TODO_SHAPES; rows: number }[] = [
   { title: 'Approvals', help: '4 waiting for your approval · S$ 11,672', shape: 'approve', rows: 4 },
-  { title: 'To pay', help: 'S$ 19,002 to pay · S$ 9,030 late', shape: 'pay', rows: 8 },   // (pending modules S17) the demo's groups as the page shows them
+  { title: 'To pay', help: 'S$ 19,002 to pay · S$ 9,030 overdue', shape: 'pay', rows: 8 },   // (pending modules S17) the demo's groups as the page shows them
   { title: 'To collect', help: 'S$ 57,826 to collect on 4 invoices', shape: 'collect', rows: 4 },
   { title: 'Waiting on others', help: '2 waiting on someone else', shape: 'quiet', rows: 2 },
 ]
 /** (parity map, MO-098) Accounting's To do (lib/finance/todo.ts BOOKS_GROUPS): pay, collect, unstick — then what waits for an Owner or an Admin. */
 const BOOKS_TODO: typeof RUNNER_TODO = [
-  { title: 'To pay', help: 'S$ 19,002 to pay · S$ 1,400 late', shape: 'pay', rows: 4 },
+  { title: 'To pay', help: 'S$ 19,002 to pay · S$ 1,400 overdue', shape: 'pay', rows: 4 },
   { title: 'To collect', help: 'S$ 34,803 to collect on 3 invoices', shape: 'collect', rows: 3 },
   { title: 'Waiting on others', help: '2 waiting on someone else', shape: 'quiet', rows: 2 },
   { title: 'Waiting for approval', help: '3 for an Owner or an Admin · S$ 5,568', shape: 'approve', rows: 3 },

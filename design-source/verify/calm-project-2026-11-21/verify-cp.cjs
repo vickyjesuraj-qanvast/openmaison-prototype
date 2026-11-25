@@ -37,7 +37,7 @@ const until = async (fn, test, ms = 8000) => { const t = Date.now(); let v = awa
 const sideways = (page) => page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1)
 /* the purple the Calm count reads (measure.js): a blue channel well over the others */
 const purple = (c) => { const m = String(c).match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/); if (!m) return false; const [r, g, b, a] = [+m[1], +m[2], +m[3], m[4] === undefined ? 1 : +m[4]]; return a >= 0.5 && b > 180 && r < 150 && g < 110 && b - g > 90 }
-const DUE_WORDS = /^(Today|Tomorrow|(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)( ’\d\d)?)( · \d{1,2}:\d{2} (AM|PM))?( · late)?$/
+const DUE_WORDS = /^(Today|Tomorrow|(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)( ’\d\d)?)( · \d{1,2}:\d{2} (AM|PM))?( · overdue)?$/   // (Overdue again 2026-11-25, a deliberate change)
 const YEAR_NOW = String(new Date().getFullYear()).slice(2)
 
 const P = 'a3f655a3-c603-42b0-af12-2767a0500138'
@@ -63,11 +63,11 @@ const sod = (ms) => { const d = new Date(ms); d.setHours(0, 0, 0, 0); return d.g
 function expectedGroups() {
   const rows = sql(`select id, coalesce(due_at, '') from lead_tasks where lead_id = '${LEAD}' and done = 0`).split('\n').filter(Boolean).map((l) => { const [id, due] = l.split('|'); return { id, due: due ? Number(due) * 1000 : null } })
   const now = Date.now(), today = sod(now)
-  const g = { Late: 0, Today: 0, 'Next 7 days': 0, Later: 0 }   // (the consistency round 2026-11-25, a deliberate change — W, R2) the to-dos' "Late" group (its key stays `overdue`)
+  const g = { Overdue: 0, Today: 0, 'Next 7 days': 0, Later: 0 }   // (the consistency round 2026-11-25, a deliberate change — W, R2) the to-dos' "Late" group (its key stays `overdue`)   // (Overdue again 2026-11-25, a deliberate change)
   for (const r of rows) {
     if (r.due === null) { g.Later++; continue }
     const d = sod(r.due)
-    if (d < today) g.Late++
+    if (d < today) g.Overdue++   // (Overdue again 2026-11-25, a deliberate change)
     else if (d === today) g.Today++
     else if (Math.round((d - today) / DAY) <= 7) g['Next 7 days']++
     else g.Later++

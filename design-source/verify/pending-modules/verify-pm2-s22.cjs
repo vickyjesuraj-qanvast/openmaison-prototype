@@ -201,7 +201,7 @@ const num = (s) => Number(String(s ?? '').replace(/[^0-9.]/g, '') || NaN)
     ok(todoDoors.every((h) => /^\/(company\/finance|projects\/[^/]+\/money)/.test(h) && /from=%2Fdashboard/.test(h)), `To do’s own rows open Finance or the project’s Money with the way back (${todoDoors.length})`)
     await go(p, '/dashboard', 1500)
     /* the Leads listing's own to-do scopes, with the same number */
-    for (const [tid, scope, word] of [['need-leads-overdue', 'overdue', 'Late follow-ups' /* (the consistency round 2026-11-25, a deliberate change) R2 */], ['need-leads-unassigned', 'unassigned', 'Unassigned']]) {
+    for (const [tid, scope, word] of [['need-leads-overdue', 'overdue', 'Overdue follow-ups' /* (Overdue again 2026-11-25, a deliberate change) */], ['need-leads-unassigned', 'unassigned', 'Unassigned']]) {
       await openAll(p)
       const r = needs(p).getByTestId(tid)
       if (!(await r.count())) continue

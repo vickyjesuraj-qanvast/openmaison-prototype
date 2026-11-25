@@ -68,7 +68,7 @@ const later = (q) => undo.push(q)
     ok(/reminded 2×/i.test(await midRow.innerText()), '10 the overdue invoice says how often it was chased (reminded 2×), from its Activity lines')
     /* (the consistency round 2026-11-25, a deliberate change — A4-04) the row keeps its Late status; its days late are said once, by its Needs row */
     await allNeeds(s)   // (the consistency round 2026-11-25, a deliberate change) Payments' one Needs card shows three rows, then "Show n more" — the late invoice's row may sit under it
-    ok(await midRow.locator('[data-testid="invoice-age"]').count() === 0 && /days? late/.test(await s.locator('[data-testid="money-needs"] [data-testid="invoice-overdue"]').first().innerText().catch(() => '')), '10 … and its age against its due day — the Needs row\'s "n days late"')
+    ok(await midRow.locator('[data-testid="invoice-age"]').count() === 0 && /days? overdue/.test(await s.locator('[data-testid="money-needs"] [data-testid="invoice-overdue"]').first().innerText().catch(() => '')), '10 … and its age against its due day — the Needs row\'s "n days overdue"')   // (Overdue again 2026-11-25, a deliberate change)
     ok(/sent \d+ \w+/.test(await midRow.locator('[data-testid="invoice-sent-age"]').innerText()), '10 … and when it went (how long ago on its hover)')
     await shot(s, 'b01-ben-money-chasing')
 

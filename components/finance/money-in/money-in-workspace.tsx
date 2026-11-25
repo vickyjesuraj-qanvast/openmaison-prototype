@@ -206,7 +206,7 @@ export function MoneyInWorkspace({ data, todoCount }: { data: MoneyInData; todoC
   const paymentOpen = (x: MoneyInPayment): Next => (x.receiptNumber ? receiptNext(x) : openNext(x.projectId, x.id))
   const paymentItems = (x: MoneyInPayment): RowAction[] => (x.receiptNumber ? [openItem(x.projectId, x.id)] : [])
 
-  /* an invoice's status words under its chip — the sent-back reason, who approves it, what waits to be confirmed, what was credited, or how late */
+  /* an invoice's status words under its chip — the sent-back reason, who approves it, what waits to be confirmed, what was credited, or how overdue */
   const invoiceSub = (x: MoneyInInvoice) => {
     const age = x.owedMinor - x.toConfirmMinor > 0 ? dueIn(x.dueAt, data.now) : null
     const sub = x.status === 'sent_back' ? (x.reviewNote ? `“${x.reviewNote}”` : null) : x.status === 'awaiting' ? 'For an Owner or an Admin' : x.status === 'to_confirm' ? `${money2(x.toConfirmMinor)} to confirm`
@@ -308,7 +308,7 @@ export function MoneyInWorkspace({ data, todoCount }: { data: MoneyInData; todoC
 
   /* the table's one line: what the kind adds up to, as shown (Owners and Admins and the team read the same figures the Money tab gives them) */
   const help = (() => {
-    if (kind === 'invoices') { const xs = shown as MoneyInInvoice[]; const owed = xs.reduce((s, x) => s + x.owedMinor, 0), late = xs.reduce((s, x) => s + x.overdueMinor, 0); return owed ? `${money2(owed)} to collect on ${xs.filter((x) => x.owedMinor > 0).length} invoice${xs.filter((x) => x.owedMinor > 0).length === 1 ? '' : 's'}${late ? ` · ${money2(late)} late` : ''}. ${HELP.invoices}` : HELP.invoices }
+    if (kind === 'invoices') { const xs = shown as MoneyInInvoice[]; const owed = xs.reduce((s, x) => s + x.owedMinor, 0), late = xs.reduce((s, x) => s + x.overdueMinor, 0); return owed ? `${money2(owed)} to collect on ${xs.filter((x) => x.owedMinor > 0).length} invoice${xs.filter((x) => x.owedMinor > 0).length === 1 ? '' : 's'}${late ? ` · ${money2(late)} overdue` : ''}. ${HELP.invoices}` : HELP.invoices }
     if (kind === 'payments') { const xs = (shown as MoneyInPayment[]).filter((x) => x.status === 'confirmed'); const sum = xs.reduce((s, x) => s + x.amountMinor, 0); return sum ? `${money2(sum)} confirmed. ${HELP.payments}` : HELP.payments }
     return HELP[kind]
   })()

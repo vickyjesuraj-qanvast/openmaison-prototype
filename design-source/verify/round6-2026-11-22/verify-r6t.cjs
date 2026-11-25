@@ -182,7 +182,7 @@ function expectedClashes() {
         const names = [...new Set(k.jobs.map((j) => j.client))]
         ok(names.every((n) => line.includes(`${n}’s`)), `it names ${names.map((n) => `${n}’s`).join(' and ')}`, line)
         ok(k.now ? line.includes('overlap now') : line.includes(k.from === k.to ? `on ${dm(k.from)}` : (dm(k.from).split(' ')[1] === dm(k.to).split(' ')[1] ? `${dm(k.from).split(' ')[0]} – ${dm(k.to)}` : `${dm(k.from)} – ${dm(k.to)}`)), k.now ? 'the one under way "overlap now"' : `when: ${dm(k.from)} – ${dm(k.to)}`, line)
-        if (k.jobs.some((j) => j.late)) ok(line.includes(`(${k.jobs.find((j) => j.late).client}’s runs late)`), 'and whose runs late', line)
+        if (k.jobs.some((j) => j.late)) ok(line.includes(`(${k.jobs.find((j) => j.late).client}’s is overdue)`), 'and whose is overdue', line)   // (Overdue again 2026-11-25, a deliberate change)
       }
       const outlined = await d.locator(`${SEL.bar}[data-clash]`).evaluateAll((bs) => bs.map((x) => x.getAttribute('data-milestone')).sort())
       const expectOutlined = [...new Set(said.flatMap((k) => k.jobs.filter((j) => j.mid && shownIds.has(j.pid)).map((j) => j.mid)))].sort()
@@ -195,7 +195,7 @@ function expectedClashes() {
       ok(bg === TINT, 'the line is the quiet alert (the red tint), not a red slab', { bg, TINT })
       ok(await d.locator(SEL.door).count() === 1 && norm(await d.locator(SEL.door).innerText()) === 'Open Contractors', 'Open Contractors at its end, a text link')
       const legend = norm(await d.locator('[data-testid="timeline-legend"]').innerText())
-      ok(/^Done In progress Waiting Not started Late or a clash The line marks today, (Sun|Mon|Tue|Wed|Thu|Fri|Sat) \d{1,2} [A-Z][a-z]{2}\.$/.test(legend), `the legend ("${legend}")`)
+      ok(/^Done In progress Waiting Not started Overdue or a clash The line marks today, (Sun|Mon|Tue|Wed|Thu|Fri|Sat) \d{1,2} [A-Z][a-z]{2}\.$/.test(legend), `the legend ("${legend}")`)   // (Overdue again 2026-11-25, a deliberate change)
       /* purple only for what's on: the In progress bars, the current view's segment, the door (an action) */
       const PURPLE = await d.evaluate(() => { const e = document.createElement('span'); e.style.color = 'var(--om-color-primary-default)'; document.body.appendChild(e); const c = getComputedStyle(e).color; e.remove(); return c })
       const filled = await d.locator(`${SEL.tl} a, ${SEL.tl} button`).evaluateAll((els, P) => els.filter((e) => getComputedStyle(e).backgroundColor === P).length, PURPLE)

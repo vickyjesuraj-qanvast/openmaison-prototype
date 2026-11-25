@@ -65,7 +65,7 @@ export function scheduleSpan(list: Pick<Milestone, 'start' | 'end'>[], today: nu
  *   running and next stay open.
  */
 export function SchedulePhone({ list, today, was, waitingWho, client, onOpen, moreTo, onDone, crewLine, held = false }: {
-  /** (the project page 2026-11-24, P14) the project is on hold — nothing counts as late */
+  /** (the project page 2026-11-24, P14) the project is on hold — nothing counts as overdue */
   held?: boolean
   /** (S45B · H-UHD-2) a milestone's crew words for its line, or its gap */
   crewLine?: (milestoneId: string) => { text: string; warn: boolean } | null
@@ -104,7 +104,7 @@ export function SchedulePhone({ list, today, was, waitingWho, client, onOpen, mo
     return (
       <div key={m.id} className={styles.phoneItem} data-moved={was.has(m.id) || undefined} data-verb={verb || undefined} data-testid="phone-milestone" data-status={m.status}>
         <button type="button" className={styles.phoneRow} onClick={() => onOpen(m)} data-kb-row data-kb-id={m.id} data-kb-open data-moved={was.has(m.id) || undefined}>
-          <span className={styles.glyph} data-s={m.status} data-late={late || undefined}><Icon name={late ? 'warning' : STATUS_ICON[m.status]} size={24} weight={300} fill={m.status === 'done'} /><span className="visually-hidden">{late ? 'Late' : STATUS_LABEL[m.status]}</span></span>
+          <span className={styles.glyph} data-s={m.status} data-late={late || undefined}><Icon name={late ? 'warning' : STATUS_ICON[m.status]} size={24} weight={300} fill={m.status === 'done'} /><span className="visually-hidden">{late ? 'Overdue' : STATUS_LABEL[m.status]}</span></span>
           <span className={styles.name}>{m.title}</span>
           <Icon name="keyboard_arrow_right" size={20} className={styles.chev} />
           <span className={styles.line} data-alert={line.alert || undefined} data-warn={line.warn || undefined}>{line.text}</span>

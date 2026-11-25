@@ -36,7 +36,7 @@ const until = async (fn, test, ms = 8000) => { const t = Date.now(); let v = awa
 const sideways = (page) => page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1)
 const as = (member) => sql(`update members set is_you = (id = '${member}')`)
 /* K1's short words: "Today · 10:00 AM" · "Tomorrow" · "Wed 25 Nov · 5:00 PM" · "Sun 15 Nov · 10:00 AM · late" (a year only when it isn't this one) */
-const DUE_WORDS = /^(Today|Tomorrow|(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)( ’\d\d)?)( · \d{1,2}:\d{2} (AM|PM))?( · late)?$/
+const DUE_WORDS = /^(Today|Tomorrow|(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)( ’\d\d)?)( · \d{1,2}:\d{2} (AM|PM))?( · overdue)?$/   // (Overdue again 2026-11-25, a deliberate change)
 
 /* the tables a tick, a done, an add write — copied now, put back at the end */
 const TABLES = ['lead_tasks', 'task_assignees', 'task_tags', 'task_attachments', 'lead_events', 'notifications', 'notification_outbox', 'project_compliance', 'project_milestones']
@@ -77,7 +77,7 @@ const namesOf = (taskId) => sql(`select m.name from task_assignees a join member
       await go(p, `/leads/${FARAH}`)
       const heads = await card(p).locator('[class*="groupText"]').allInnerTexts()
       const names = heads.map((h) => h.replace(/\s+/g, ' ').replace(/ · \d+$/, '').trim())
-      ok(names.length > 0 && names.every((n) => ['Late', 'Today', 'Next 7 days', 'Later'].includes(n)), 'its groups are the list’s: Late · Today · Next 7 days · Later (the consistency round 2026-11-25, a deliberate change)', JSON.stringify(heads))
+      ok(names.length > 0 && names.every((n) => ['Overdue', 'Today', 'Next 7 days', 'Later'].includes(n)), 'its groups are the list’s: Overdue · Today · Next 7 days · Later (the consistency round 2026-11-25, a deliberate change)', JSON.stringify(heads))   // (Overdue again 2026-11-25, a deliberate change)
       ok(!/Due today|Upcoming/.test(await words(card(p))), 'no “Due today” / “Upcoming” left')
       const later = card(p).locator('[data-testid="my-work-later"]')
       if (await later.count()) {
@@ -111,10 +111,10 @@ const namesOf = (taskId) => sql(`select m.name from task_assignees a join member
 
     await step('#8 · D8 · the ring ticks and the line keeps its place', async () => {
       await go(p, `/leads/${SERENA}`)
-      const overdue = card(p).locator('[class*="groupLabel"]').filter({ hasText: /^Late/ })   // (the consistency round 2026-11-25, a deliberate change) R2
+      const overdue = card(p).locator('[class*="groupLabel"]').filter({ hasText: /^Overdue/ })   // (the consistency round 2026-11-25, a deliberate change) R2   // (Overdue again 2026-11-25, a deliberate change)
       ok(await overdue.count() === 1 && /rgb\((219|21\d), (5\d|56), (4\d|42)\)/.test(await overdue.evaluate((el) => getComputedStyle(el).color)), 'Overdue in red words')
       const late = card(p).locator('[data-testid="todo-line-due"][data-tone="late"]').first()
-      ok(/ · late$/.test(await words(late)) && /rgb\(2\d\d, \d+, \d+\)/.test(await late.evaluate((el) => getComputedStyle(el).color)), `a late due says “· late”, in red (${await words(late)})`)
+      ok(/ · overdue$/.test(await words(late)) && /rgb\(2\d\d, \d+, \d+\)/.test(await late.evaluate((el) => getComputedStyle(el).color)), `an overdue due says “· overdue”, in red (${await words(late)})`)   // (Overdue again 2026-11-25, a deliberate change)
       const n0 = await card(p).locator('[data-testid="my-work-row"]').count()
       const id = one(`select id from lead_tasks where lead_id = '${SERENA}' and done = 0 limit 1`)
       await card(p).locator('[data-testid="my-work-tick"]').first().click()
@@ -134,7 +134,7 @@ const namesOf = (taskId) => sql(`select m.name from task_assignees a join member
       ok(await rows.locator('[data-testid="todo-line-faces"]').count() >= 1, 'the faces are there (the page loads the to-dos’ members)')
       const txt = await words(card(p))
       ok(/Follow-up/.test(txt) && !/\bGeneral\b/.test(txt), 'a Follow-up says its kind; General says nothing (K6)')
-      ok(!/days? overdue/.test(txt.replace(/\d+ to-dos? (overdue|late)/, '')), 'no “n days overdue” on a line — “· late” says it', txt.slice(0, 200))   // (the consistency round 2026-11-25) "n to-dos late"
+      ok(!/days? (overdue|late)/.test(txt.replace(/\d+ to-dos? (overdue|late)/, '')), 'no “n days overdue” on a line — “· overdue” says it', txt.slice(0, 200))   // (the consistency round 2026-11-25) "n to-dos late"   // (Overdue again 2026-11-25, a deliberate change)
       await card(p).screenshot({ path: path.join(dir, 'p2-1440-project-card.png') }).catch(() => {})
       await shot(p, 'p2-1440-project-overview', { fullPage: true })
       const first = rows.first()

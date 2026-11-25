@@ -46,7 +46,7 @@ function TaskRow({
   const due = task.dueAt ?? pendingDue
   const overdue = !done && isOverdue(due, now)   // (row 388) a ticked task is no longer late
   /* (the to-do consistency round 2026-11-20 — #9 · K1) the due in the To-dos list's words (`dueChip`: "Today · 4:30 PM", "Tomorrow · 10:00 AM",
-     "Mon 23 Nov · 10:00 AM", "Thu 19 Nov · 10:00 AM · late" in red words; a ticked one's day quiet) — no "(Overdue)", no amber "Due today" (the
+     "Mon 23 Nov · 10:00 AM", "Thu 19 Nov · 10:00 AM · overdue" in red words; a ticked one's day quiet) — no "(Overdue)", no amber "Due today" (the
      standard has no amber); the full day and year one hover away (`displayDue`, the house Tooltip) */
   const chip = dueChip(due, done, now)
 

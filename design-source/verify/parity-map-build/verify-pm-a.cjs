@@ -70,7 +70,7 @@ const T0 = Math.floor(Date.now() / 1000) - 2
     const listedSent = await s.locator('[data-testid="money-in-table-invoices"] [data-row]:not([data-status="ready"]):not([data-status="awaiting"]):not([data-status="sent_back"])').count()
     ok(listedSent === sentVoid, `Invoices lists every invoice sent or void on a live project (${listedSent}/${sentVoid}) — plain future Drafts wait on their project`)
     const inv006 = s.locator('[data-testid="money-in-table-invoices"] [data-row]', { hasText: 'INV-2026-006' }).first()
-    ok(await inv006.count() === 1 && /\blate\b/i.test(await inv006.innerText()) && /P-2026-002/.test(await inv006.innerText()), 'INV-2026-006 reads Late, on P-2026-002')   // (the consistency round 2026-11-25, a deliberate change) INVOICE_STATE_LABEL.overdue reads "Late"
+    ok(await inv006.count() === 1 && /\boverdue\b/i.test(await inv006.innerText()) && /P-2026-002/.test(await inv006.innerText()), 'INV-2026-006 reads Overdue, on P-2026-002')   // (the consistency round 2026-11-25, a deliberate change) INVOICE_STATE_LABEL.overdue reads "Late"   // (Overdue again 2026-11-25, a deliberate change)
     ok(await s.locator('[data-testid="money-in-entity"]').count() === 0, 'one issuing entity: no Issued by pill')
     /* (the restore 2026-10-31) R-276: the list's help says its rule again; R-273: every row carries Open, its ⋮ gone where it would only repeat it */
     ok(/a stage’s Draft joins once its milestone is reached/.test(await s.locator('[data-testid="money-in-table-invoices"]').innerText()), 'Invoices’ help says a stage’s Draft joins once its milestone is reached (R-276)')
@@ -78,9 +78,9 @@ const T0 = Math.floor(Date.now() / 1000) - 2
     await shot(s, 'a01-money-in-invoices-1440')
     await s.locator('[data-testid="money-in-status"] button').click(); await settle(s, 300)
     const statusRows = await s.getByRole('menuitemradio').allInnerTexts()
-    ok(statusRows[0]?.startsWith('All ·') && statusRows.some((r) => /^Late · \d+/.test(r)) && !statusRows.some((r) => / · 0$/.test(r)), `the Status pill lists only the statuses present, with counts (${statusRows.join(' | ')})`)   // (the consistency round 2026-11-25, a deliberate change) the status reads "Late"
-    await s.getByRole('menuitemradio', { name: /^Late/ }).click(); await settle(s, 400)   // (the consistency round 2026-11-25, a deliberate change) the "Late" row
-    ok((await invRows.count()) > 0 && (await s.locator('[data-testid="money-in-table-invoices"] [data-row]:not([data-status="overdue"])').count()) === 0, 'Status: Late narrows the list to it')
+    ok(statusRows[0]?.startsWith('All ·') && statusRows.some((r) => /^Overdue · \d+/.test(r)) && !statusRows.some((r) => / · 0$/.test(r)), `the Status pill lists only the statuses present, with counts (${statusRows.join(' | ')})`)   // (the consistency round 2026-11-25, a deliberate change) the status reads "Late"   // (Overdue again 2026-11-25, a deliberate change)
+    await s.getByRole('menuitemradio', { name: /^Overdue/ }).click(); await settle(s, 400)   // (the consistency round 2026-11-25, a deliberate change) the "Late" row   // (Overdue again 2026-11-25, a deliberate change)
+    ok((await invRows.count()) > 0 && (await s.locator('[data-testid="money-in-table-invoices"] [data-row]:not([data-status="overdue"])').count()) === 0, 'Status: Overdue narrows the list to it')   // (Overdue again 2026-11-25, a deliberate change)
     await inv006.locator('[data-testid="money-in-open"]').click(); await settle(s, 1200)   // (the restore 2026-10-31, a deliberate change) R-273: Open is on the row again
     ok(new RegExp(`/projects/${ben}/money`).test(s.url()) && /from=%2Fcompany%2Ffinance%2Fmoney-in/.test(s.url()), 'Open lands on the project’s Money, the way back riding along')
     await go(s, '/company/finance/money-in?kind=payments')

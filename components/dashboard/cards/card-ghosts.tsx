@@ -16,7 +16,7 @@ import { milestoneIndex } from '@/lib/leads/journey'   // (lead stages 2026-11-0
 export const DAY_SHOWN_GHOST = 6
 export const DAY_SHOWN_PHONE_GHOST = 4
 const WEEK = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
-const DAY_WHEN = ['Sun 15 Nov · late', '10:00 AM', '11:00 AM', '2:00 PM', '4:30 PM']   // (the to-do consistency round 2026-11-20, K1) the card's words: a late to-do's day, a due's time
+const DAY_WHEN = ['Sun 15 Nov · overdue', '10:00 AM', '11:00 AM', '2:00 PM', '4:30 PM']   // (the to-do consistency round 2026-11-20, K1) the card's words: a late to-do's day, a due's time
 const DAY_TITLES = ['Order the kitchen cabinets', 'Site visit · Benjamin Han', 'Qanvast Hangout · Marina Bay', 'First consultation · Priya Nair', 'Call Cheryl back about her budget']
 const DAY_CAPTIONS = ['Benjamin Han · P-2026-002',   /* (K3) the client first */ 'SkyOasis @ Dawson, Queenstown · with Germaine · 45 min', 'Marina Bay Sands Expo, Hall B · until 7:00 PM', 'Showroom · 1 h', 'Cheryl Lim']
 const DAY_TICK = [true, false, false, false, true]
@@ -28,8 +28,8 @@ const DAY_ACT_SAMPLE: DayAct[] = [null, 'link', 'link', null, 'call']
 export const DAY_ACTS_SAMPLE = encodeDayActs(DAY_ACT_SAMPLE)
 const STAGES = [['New', 100], ['Contacted', 86], ['Met', 43], ['Quote Sent', 43], ['Won', 43]] as const
 const PROJECT_NAMES = ['HDB 5-Room — Benjamin Han', 'Executive Condo — Ryan D’Souza', 'Condo 3-bedder — Marcus Teo', 'HDB 5-Room — Aisha Rahman']
-const PROJECT_STATES = ['Late', 'Late', 'Starts 4 Nov', 'On hold']
-const PROJECT_LINES = ['43% · AquaFlow Plumbing Works · Bill AF-7781 — 14 days late', '29% · Carpentry fabrication 6 days late', 'Setting up · 4 things left to set up', 'Resumes 28 Nov']
+const PROJECT_STATES = ['Overdue', 'Overdue', 'Starts 4 Nov', 'On hold']   // (Overdue again 2026-11-25, REG-6511) HEALTH_WORD's
+const PROJECT_LINES = ['43% · AquaFlow Plumbing Works · Bill AF-7781 — 14 days overdue', '29% · Carpentry fabrication 6 days overdue', 'Setting up · 4 things left to set up', 'Resumes 28 Nov']
 const TEAM_NAMES = ['Michelle', 'Germaine', 'Dane', 'Alex', 'James']
 const TEAM_CAPTIONS = ['2 active leads', '3 active leads', '10 active leads', '2 active leads', '3 active leads']
 const TEAM_FIGURES = ['Full (2 of 2)', '2 of 3 projects', '1 of 4 projects', '0 of 4 projects', '0 of 4 projects']
@@ -130,7 +130,7 @@ export function PipelineGhost({ quietDoor = true, journey }: { quietDoor?: boole
 export function ProjectsGhost({ rows }: { rows: number }) {
   const shown = Math.min(rows, PROJECTS_SHOWN)
   return (
-    <CardGhost card="projects" title="Projects" legend={<Words className={styles.headLink}>4 running · 2 late</Words>}>
+    <CardGhost card="projects" title="Projects" legend={<Words className={styles.headLink}>4 running · 2 overdue</Words>}>
       <div className={styles.lines}>
         {Array.from({ length: shown }, (_, i) => (
           <span key={i} className={`${styles.projectRow}${i >= PROJECTS_SHOWN_PHONE ? ` ${deskOnly}` : ''}`}>

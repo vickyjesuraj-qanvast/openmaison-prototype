@@ -5,8 +5,9 @@
  *
  *   · **this year's year goes, a weekday takes no comma** — "On hold since 12 Nov ’26" → "On hold since 12 Nov" (`nearText`, lib/format.ts);
  *     another year's stays;
- *   · **"late" is the one word for past its day** — "15 days overdue" → "15 days late", "is overdue" → "is late", "6 leads have an overdue
- *     follow-up" → "a late follow-up", as the To-dos, the bell and the Leads listing say it;
+ *   · **"overdue" is the one word for past its day** — said at the source now, so the page passes it as written ("15 days overdue", "is
+ *     overdue"), as the To-dos, the bell and the Leads listing say it. (Overdue again 2026-11-25, REG-6511 — Vicky: "it can be overdue itself",
+ *     "Everywhere": the round's R2 rewrite of "overdue" into "late", `lateWords`, is gone; "finished late" — done after its day — stays as written);
  *   · **a row's sum keeps no cents** — "Refund S$1,090.00 to Benjamin" → "Refund S$ 1,090 to Benjamin", as every row's amount (`moneyCard`).
  *     The Review pane reads the record in full: its money keeps its cents, its days and words follow the first two rules.
  *
@@ -14,17 +15,6 @@
  * Dashboard C round of 2026-11-22 had the same rules, REG-6000s; this is them again on round 6's page, REG-6091.)
  */
 import { moneyCard, nearText } from '@/lib/format'
-
-/** "overdue" said "late" — the house's one word for past its day. A capitalised "Overdue" (a name) is left as written: its source was renamed. */
-export function lateWords(text: string): string {
-  return text
-    .replace(/\b(\d+|a|A|one|One) (days?|weeks?|months?) overdue\b/g, '$1 $2 late')
-    .replace(/\b(is|are|was|were) overdue\b/g, '$1 late')
-    .replace(/ — overdue\b/g, ' — late')
-    .replace(/\ban overdue\b/g, 'a late')
-    .replace(/\bnothing overdue\b/g, 'nothing late')
-    .replace(/(\S) overdue\b/g, '$1 late')
-}
 
 /** A sum with cents, as every row's amount writes it — "S$1,090.00" → "S$ 1,090" (`moneyCard`, whole dollars). */
 export function wholeDollars(text: string): string {
@@ -35,7 +25,7 @@ export function wholeDollars(text: string): string {
 const outsideQuotes = (text: string, f: (part: string) => string): string =>
   text.split(/(“[^”]*”?)/).map((part) => (part.startsWith('“') ? part : f(part))).join('')
 
-/** A row's title or caption, a key number's caption: the days, "late" and whole dollars. */
-export const dashWords = (text: string, now: number): string => nearText(outsideQuotes(text, (p) => wholeDollars(lateWords(p))), now)
-/** The Review pane's words: the days and "late" — its money keeps its cents (the pane reads the record in full). */
-export const paneWords = (text: string, now: number): string => nearText(outsideQuotes(text, lateWords), now)
+/** A row's title or caption, a key number's caption: the days and whole dollars ("overdue" as its source says it). */
+export const dashWords = (text: string, now: number): string => nearText(outsideQuotes(text, wholeDollars), now)
+/** The Review pane's words: the days — its money keeps its cents (the pane reads the record in full). */
+export const paneWords = (text: string, now: number): string => nearText(text, now)

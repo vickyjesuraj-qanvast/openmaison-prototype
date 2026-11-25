@@ -287,7 +287,7 @@ export function TodoWorkspace({ data, open, todoCount }: { data: TodoData; open:
 
   /* ── (Projects on the move 2026-11-02, P-16 — PM-31) a phone's card for every group — Client payments' and Costs' card one tab over (FinanceCards):
      "PO-2026-008 to Stone & Tile Masonry · S$5,530" / the project · who asked and when (or what it is for, when it is due, red only when ours and
-     late) / What to know (14) / ONE verb and the ⋮. Every value a row's cells showed is on its card; it keeps the row's marks (`data-todo` · …).
+     overdue) / What to know (14) / ONE verb and the ⋮. Every value a row's cells showed is on its card; it keeps the row's marks (`data-todo` · …).
      ≥768 keeps R-270's tables. ── */
   const cardOf = (r: TodoRow): FinanceCard => {
     const o = opener(r)

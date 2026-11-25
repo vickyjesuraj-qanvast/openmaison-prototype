@@ -60,7 +60,7 @@ export function MyWorkCard({ tasks, now: clock, onCreate, onComplete, onReopen, 
       project's Overview read the To-dos tab's loader); none — the lines show no faces. */
   membersOf?: (taskId: string) => readonly TodoFace[]
 }) {
-  /* (the consistency round 2026-11-25 — A4-25) the card's today is the studio's day, as the Dashboard's: its head, its Late / Today groups and each
+  /* (the consistency round 2026-11-25 — A4-25) the card's today is the studio's day, as the Dashboard's: its head, its Overdue / Today groups and each
      line's words read the studio's wall clock (Singapore), never the viewer's own — after 21:30 in India the head said yesterday */
   const now = onStudioClock(clock)
   // Later is folded by default (858:24989 showed Upcoming as its 52px label row — Later is that fold now) — and once the user opens or closes it,
@@ -108,7 +108,7 @@ export function MyWorkCard({ tasks, now: clock, onCreate, onComplete, onReopen, 
   const late = open.filter((t) => isOverdue(t.dueAt, now)).length
   const T = wordsFor('todo')
   const metaRight = late > 0
-    ? `${countOf(late, 'todo')} late`   // (the consistency round 2026-11-25, R2) "late", never "overdue"
+    ? `${countOf(late, 'todo')} overdue`   // (Overdue again 2026-11-25, REG-6511) "overdue" again — R2's "late" reversed
     : undefined
 
   /* (the calm UI build 2026-10-27, 2-28 · W-269) "Open tasks": the card lists every open task on the record, not the viewer's (it read "MY TASKS"

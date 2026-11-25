@@ -60,7 +60,7 @@ export function sinceWords(q: QuoteListRow, now: number): SinceWord[] {
     else if (left > 14) out.push({ text: `valid until ${displayDateNear(q.validUntil, now)}` })
     validity = left >= 0
   }
-  /* the follow-up's day (REG-470): when it is late, always; otherwise only where no validity line says the next date */
+  /* the follow-up's day (REG-470): when it is overdue, always; otherwise only where no validity line says the next date */
   if (q.dueAt) {
     const late = isQuoteOverdue(q, now)
     if (late) out.push({ text: `due ${displayDayNear(q.dueAt, now)}`, tone: 'red' })

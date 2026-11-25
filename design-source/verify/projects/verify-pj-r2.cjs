@@ -27,7 +27,7 @@ const endOf = (num, title) => dayNo(new Date(Number(sql(`select m.end_date from 
 const nextOpenOf = (num) => { const [title, end] = sql(`select m.title || '|' || m.end_date from project_milestones m join projects p on p.id=m.project_id where p.number='${num}' and m.deleted_at is null and m.status <> 'done' order by m.end_date, m.start_date, m.position limit 1`).split('|'); return { title, end: dayNo(new Date(Number(end) * 1000)) } }
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`
 /** `dueWords` — "in 18 days" · "ends today" · "3 days late". */
-const dueWords = (end) => (end < TODAY ? `${plural(TODAY - end, 'day')} late` : end === TODAY ? 'ends today' : `in ${plural(end - TODAY, 'day')}`)
+const dueWords = (end) => (end < TODAY ? `${plural(TODAY - end, 'day')} overdue` : end === TODAY ? 'ends today' : `in ${plural(end - TODAY, 'day')}`)   // (Overdue again 2026-11-25, a deliberate change)
 /* (S45C — the closing regression's note: every demo moment moves with the day of a restore, S42A) Every date this probe asserts is read from
    the records before it changes anything, and worded by the app's own rules (lib/projects/schedule-model.ts: a day number is a local
    midnight; "Fri 13 Nov" · "13 Nov" · "10 – 13 Nov"; the next weekday) — never the 14 Oct demo day's literals. */
@@ -80,7 +80,7 @@ const msDay = (col, title, num) => noOfIso(day(col, title, num))
     ok(/3 of 7/.test(bText), 'Benjamin: progress 3 of 7')
     const rText = await p.locator('[data-kb-list="project"] [data-kb-row]').filter({ hasText: 'Ryan' }).first().innerText()
     const rNext = nextOpenOf('P-2026-001')
-    ok(/\d+ milestones? late/.test(rText) && rText.includes(dueWords(rNext.end)) && rNext.end < TODAY, `Ryan: "1 milestone late" and its next milestone ${dueWords(rNext.end)}`)   // (the consistency round 2026-11-25, a deliberate change) R2: "late", the one word
+    ok(/\d+ milestones? overdue/.test(rText) && rText.includes(dueWords(rNext.end)) && rNext.end < TODAY, `Ryan: "1 milestone overdue" and its next milestone ${dueWords(rNext.end)}`)   // (the consistency round 2026-11-25, a deliberate change) R2: "late", the one word   // (Overdue again 2026-11-25, a deliberate change)
     await p.locator('[data-testid="tile-attention"]').click(); await p.waitForTimeout(500)
     const attn = await p.locator('[data-kb-list="project"] [data-kb-row]').allInnerTexts()
     ok(attn.some((t) => /Benjamin/.test(t)) && attn.some((t) => /Ryan/.test(t)), 'Needs attention holds Benjamin (a task, a wait) and Ryan (a milestone overdue)')
@@ -346,11 +346,11 @@ const msDay = (col, title, num) => noOfIso(day(col, title, num))
     /* (round 6 2026-11-22, a deliberate change — REG-5951) the bell's Due rows in the to-dos' words: the day and "· late" ("Due Tue 27 Oct · late");
        how many days late is the Schedule row's own (below) */
     const elecDay = dayLabel(endOf('P-2026-001', 'Electrical & plumbing'))
-    ok(new RegExp(`Due ${elecDay} · late`).test(await lateRow.innerText()) && !/days? late/.test(await lateRow.innerText()), `the bell says its day: "Due ${elecDay} · late"`)
+    ok(new RegExp(`Due ${elecDay} · overdue`).test(await lateRow.innerText()) && !/days? (late|overdue)/.test(await lateRow.innerText()), `the bell says its day: "Due ${elecDay} · overdue"`)   // (Overdue again 2026-11-25, a deliberate change)
     await shot('bell-1440')
     await go(`/projects/${ryan}/schedule`)
     /* (fix-B, B-22) one word for late: the row says "was due …, N days late" */
-    ok(new RegExp(`${plural(elec, 'day')} late`).test(await row('Electrical').innerText()), `…and the row says ${plural(elec, 'day')} late`)
+    ok(new RegExp(`${plural(elec, 'day')} overdue`).test(await row('Electrical').innerText()), `…and the row says ${plural(elec, 'day')} overdue`)   // (Overdue again 2026-11-25, a deliberate change)
     const carp = endOf('P-2026-001', 'Carpentry fabrication') - TODAY
     const ends = carp === 0 ? 'Ends today: Carpentry fabrication' : `Ends in ${plural(carp, 'day')}: Carpentry fabrication`
     ok(carp < 0 || carp > 3 ? !/: Carpentry fabrication/.test(bell.replace(/Overdue: Carpentry fabrication/, '')) : bell.includes(ends), carp < 0 || carp > 3 ? 'the bell: no due-soon row for Carpentry (outside three days)' : `the bell: "${ends}"`)

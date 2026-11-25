@@ -58,10 +58,11 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 export const WAIT_GRACE_DAYS = 3
 
 export const ATTENTION_REASONS: AttentionReason[] = [
-  /* (the consistency round 2026-11-25 — R2 · A4-13, REG-6351) "late" is the one word for anything past its day, on every screen that prints these
-     reasons (the listing, its cards, Workload, the Dashboard's projects, Reports): "3 to-dos late" · "2 milestones late" · "Payment late" · "Choice
-     late". The keys stay (`tasks_overdue` …), and ⌘K and Maison AI still read "overdue". */
-  { key: 'tasks_overdue', weight: 30, reason: (f) => (f.overdueTasks > 0 ? `${countOf(f.overdueTasks, 'todo')} late` : null) },
+  /* (Overdue again 2026-11-25, REG-6511 — Vicky: "it can be overdue itself", "Everywhere"; reverses the consistency round's R2, REG-6351) "overdue"
+     is the one word for anything open past its day, on every screen that prints these reasons (the listing, its cards, Workload, the Dashboard's
+     projects, Reports): "3 to-dos overdue" · "2 milestones overdue" · "Payment overdue" · "Choice overdue". The keys stay (`tasks_overdue` …), and
+     ⌘K and Maison AI read "late" too. */
+  { key: 'tasks_overdue', weight: 30, reason: (f) => (f.overdueTasks > 0 ? `${countOf(f.overdueTasks, 'todo')} overdue` : null) },
   {
     key: 'setup_stalled', weight: 20,
     reason: (f, now) => {
@@ -76,14 +77,14 @@ export const ATTENTION_REASONS: AttentionReason[] = [
   },
   /* (Projects round 2) the schedule's reasons — (parity P-34) "overdue" for a milestone open past its last day, the lead's word for anything past
      its day now (the reports' "finished late" is for one that ended after it; "n days late" stays a date's measure) */
-  { key: 'milestones_late', weight: 40, reason: (f) => (f.milestonesLate ? `${plural(f.milestonesLate, 'milestone')} late` : null) },
+  { key: 'milestones_late', weight: 40, reason: (f) => (f.milestonesLate ? `${plural(f.milestonesLate, 'milestone')} overdue` : null) },
   { key: 'waiting', weight: 25, reason: (f) => (f.waiting && f.waiting.days >= WAIT_GRACE_DAYS ? `Waiting on ${f.waiting.who} for ${f.waiting.days} days` : null) },
   /* (Projects round 8) a choice whose needed-by day passed with no answer — "Choice overdue" (the brief's words); more than one counts */
-  { key: 'choice_overdue', weight: 22, reason: (f) => (f.choicesOverdue ? (f.choicesOverdue === 1 ? 'Choice late' : `${f.choicesOverdue} choices late`) : null) },
+  { key: 'choice_overdue', weight: 22, reason: (f) => (f.choicesOverdue ? (f.choicesOverdue === 1 ? 'Choice overdue' : `${f.choicesOverdue} choices overdue`) : null) },
   /* (Projects round 4b, Q-16) the client's answer on their portal — raised until the studio looks at it with them and asks again */
   { key: 'client_concern', weight: 35, reason: (f) => (f.clientConcerns?.n ? `${f.clientConcerns.who} says something is not right${f.clientConcerns.n > 1 ? ` with ${f.clientConcerns.n} stages` : ''}` : null) },
   /* (Projects round 6, Q-07's own words · F-14) money the client owes past its due day */
-  { key: 'payment_overdue', weight: 32, reason: (f) => (f.paymentsOverdue ? (f.paymentsOverdue === 1 ? 'Payment late' : `${f.paymentsOverdue} payments late`) : null) },
+  { key: 'payment_overdue', weight: 32, reason: (f) => (f.paymentsOverdue ? (f.paymentsOverdue === 1 ? 'Payment overdue' : `${f.paymentsOverdue} payments overdue`) : null) },
 ]
 
 /**
@@ -93,7 +94,7 @@ export const ATTENTION_REASONS: AttentionReason[] = [
  * test reads the words these templates print — a rule added above that is ours-and-late adds its words here.
  */
 export const isOursLate = (reason: string): boolean =>
-  /^\d+ milestones? late$/.test(reason) || /past the target end$/.test(reason) || (/ late$/.test(reason) && !/^(Payment|\d+ payments|Choice|\d+ choices) late$/.test(reason) && /^\d+ /.test(reason))
+  /^\d+ milestones? overdue$/.test(reason) || /past the target end$/.test(reason) || (/ overdue$/.test(reason) && !/^(Payment|\d+ payments|Choice|\d+ choices) overdue$/.test(reason) && /^\d+ /.test(reason))
 
 /** A completed project needs nothing — (fix-D, D-11 · E-02) but money it is still owed: its "Payment overdue" stays until it is paid; else every
     reason that applies, worst first. */

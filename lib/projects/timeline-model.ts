@@ -125,7 +125,7 @@ export function clashLineOf(clashes: CrewClash[], named: (siteId: string) => str
       const past = k.to < today
       const when = k.now ? 'now' : k.from === k.to ? `on ${dayMonth(k.from)}` : rangeLabel(k.from, k.to)
       const lateSites = [...new Set(k.jobs.filter((j) => j.late).map((j) => j.projectId))]
-      const late = lateSites.length ? ` (${sitesWords(lateSites, named)} ${lateSites.length === 1 ? 'runs' : 'run'} late)` : ''
+      const late = lateSites.length ? ` (${sitesWords(lateSites, named)} ${lateSites.length === 1 ? 'is' : 'are'} overdue)` : ''
       return `${sitesWords(k.sites, named)} ${say}${past ? 'overlapped' : 'overlap'} ${when}${late}`
     })
     const c = ks[0]!.contractor
@@ -134,10 +134,10 @@ export function clashLineOf(clashes: CrewClash[], named: (siteId: string) => str
   return { lead: `${clashes.length} ${clashes.length === 1 ? 'clash' : 'clashes'}.`, text: sentences.join(' ') }
 }
 
-/** A bar's state in words — the Schedule's: "In progress", "Waiting on a supplier", "Late (in progress)". */
+/** A bar's state in words — the Schedule's: "In progress", "Waiting on a supplier", "Overdue (in progress)". */
 function stateWords(m: TimelineMilestone, late: boolean): string {
   const base = m.status === 'done' ? 'Done' : m.waiting ? `Waiting on ${m.waiting}` : STATUS_LABEL[m.status]
-  return late ? `Late (${base.replace(/^./, (c) => c.toLowerCase())})` : base
+  return late ? `Overdue (${base.replace(/^./, (c) => c.toLowerCase())})` : base   // (Overdue again 2026-11-25, REG-6511)
 }
 
 /**
@@ -173,7 +173,7 @@ export function timelineOf(projects: TimelineProject[], milestones: Record<strin
         m, lane: lane.get(m.id) ?? 0, state: barStateOf(m), late, clash: ks.length > 0, crew: names,
         label: `${shortTitle(m.title)}${names ? ` · ${names}` : ''}`,
         tip: [m.title, rangeLabel(m.start, m.end), state, names, clashWords].filter(Boolean).join(' · '),
-        line: [rangeLabel(m.start, m.end), names, late ? `${daysWord(today - m.end)} late` : m.waiting && m.status !== 'done' ? `Waiting on ${m.waiting}` : null, clashWords].filter(Boolean).join(' · '),
+        line: [rangeLabel(m.start, m.end), names, late ? `${daysWord(today - m.end)} overdue` : m.waiting && m.status !== 'done' ? `Waiting on ${m.waiting}` : null, clashWords].filter(Boolean).join(' · '),
         alert: late || ks.length > 0,
         href: `/projects/${p.id}/schedule?open=${encodeURIComponent(m.id)}`,
       }

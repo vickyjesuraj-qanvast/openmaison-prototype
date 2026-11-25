@@ -21,7 +21,7 @@ export function pastWhen(at: Date, now: number): string {
 }
 
 /** A due moment, as a card says it, with its time when it has one: "Today 10:00 AM" · "Tomorrow 10:00 AM" · "Thu 10:00 AM" (in the coming
- *  week) · "22 Oct 10:00 AM"; a late one by its day and how late — "19 Oct · 4 days late" (a bare "Mon" in red read as next Monday). */
+ *  week) · "22 Oct 10:00 AM"; an overdue one by its day and how overdue — "19 Oct · 4 days overdue" (a bare "Mon" in red read as next Monday). */
 export function dueWhen(at: Date, now: number): string {
   const d = daysFrom(at, now)
   const t = hasTime(at) ? ` ${displayTime(at)}` : ''

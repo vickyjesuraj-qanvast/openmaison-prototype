@@ -109,11 +109,11 @@ export async function fetchDay(ctx: DashCtx): Promise<DayData | null> {
     const call = CALL_KINDS.has(t.kind) && !!p?.phone
     const timed = t.dueAt.getHours() !== 0 || t.dueAt.getMinutes() !== 0
     /* (the calm pass) the time column says when; the caption is who it is for. (the to-do consistency round 2026-11-20, K1 — was "5 days late" ·
-       "by 4:30 PM") the To-dos list's own words (`dueChip`) less the day the week strip already names: a late one its day and "late" ("Sun 15 Nov
-       · late", red — the card shows it on today), one due at its hour that hour ("4:30 PM", the `time` below), a ticked one its day or hour,
+       "by 4:30 PM") the To-dos list's own words (`dueChip`) less the day the week strip already names: an overdue one its day and "overdue" ("Sun 15 Nov
+       · overdue", red — the card shows it on today), one due at its hour that hour ("4:30 PM", the `time` below), a ticked one its day or hour,
        quiet; the full date and hour wait in its panel, one press away */
     const away = dayOf(t.dueAt) !== day
-    const when = late ? `${shortDay(t.dueAt, now)} · late` : done ? (away ? shortDay(t.dueAt, now) : timed ? displayTime(t.dueAt) : undefined) : undefined
+    const when = late ? `${shortDay(t.dueAt, now)} · overdue` : done ? (away ? shortDay(t.dueAt, now) : timed ? displayTime(t.dueAt) : undefined) : undefined
     return {
       /* a timed task keeps its hour for the day's order — and the time column says it */
       key: `task:${t.id}`, kind: call ? 'call' : 'task', day, title: t.title, ...(timed && !late && !done ? { time: displayTime(t.dueAt) } : {}),
@@ -272,8 +272,8 @@ export async function fetchProjectsHealth(ctx: DashCtx): Promise<ProjectsData | 
      one number — REG-5722's rule the other way round) */
   return { lines, running: rows.length, late: lines.filter((l) => l.health === 'late').length, href: ctx.from(ownOnly ? '/projects?scope=mine' : '/projects?scope=open') }
 }
-/** "5 days late" · "A day late" (once "overdue") — the days a Money row's own words name (0 when they name none). */
-const daysIn = (meta: string | undefined): number => { const m = /(\d+) days? (?:overdue|late)/.exec(meta ?? ''); return m ? Number(m[1]) : /a day (?:overdue|late)/i.test(meta ?? '') ? 1 : 0 }   // (the consistency round 2026-11-25) Payments' rows say "late" now
+/** "5 days overdue" · "A day overdue" ("late" for a while, 2026-11-25) — the days a Money row's own words name (0 when they name none). */
+const daysIn = (meta: string | undefined): number => { const m = /(\d+) days? (?:overdue|late)/.exec(meta ?? ''); return m ? Number(m[1]) : /a day (?:overdue|late)/i.test(meta ?? '') ? 1 : 0 }   // Payments' rows say "overdue" (again, 2026-11-25); "late" still read
 
 /* ── Team ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── */
 

@@ -101,14 +101,12 @@ export function BillingSection({ data, inv, payments, cn, view, onView, admin, f
   focus: string | null
   onOpen: (id: string) => void
   /** (the consistency round 2026-11-25, A1-05 · A4-04) the invoices Needs your attention lists — their row keeps its status and rests its verb at the
-      top of its ⋮; the late words are the Needs row's */
+      top of its ⋮; the overdue words are the Needs row's */
   listed?: ReadonlySet<string>
 }) {
   const { money: m, client, viewer, rules, now } = data
   const day = (ms: number | null) => (ms ? displayDateNear(new Date(ms), now) : EMPTY)
   const shortDay = day
-  /** (R2) the late words: "13 days late" (the age's own words say "overdue") */
-  const lateWords = (w: string) => w.replace(/\boverdue\b/, 'late')
   const nameOf = inv.nameOf
   const router = useRouter()
   /* (Projects on the move 2026-11-02, P-16 · P-18) a phone's cards (Finance's FinanceCards — one grammar for one invoice wherever it shows), a
@@ -153,7 +151,7 @@ export function BillingSection({ data, inv, payments, cn, view, onView, admin, f
     </span>
   )
   /** The merged facts of *Invoices sent*: "INV-2026-006 · sent 25 Sep · due 2 Oct · 7 days overdue · reminded 2×".
-      The invoice's facts as parts — the Invoice cell's sub-line at a desk, a phone card's facts line (`card`: the late words in the one red) */
+      The invoice's facts as parts — the Invoice cell's sub-line at a desk, a phone card's facts line (`card`: the overdue words in the one red) */
   const invoiceParts = (i: InvoiceView, s: StageView | null, _card = false): ReactNode[] => {
     const voided = i.status === 'void'
     const owes = !voided && i.balanceMinor - i.toConfirmMinor > 0
@@ -165,8 +163,8 @@ export function BillingSection({ data, inv, payments, cn, view, onView, admin, f
       if (i.sentAt) parts.push(<Tooltip key="s" label={`${nameOf(i.sentBy)}${owes ? ` · ${sentAgo(i.sentAt, now)}` : ''}`} whenCut><span data-testid="invoice-sent-age">sent {shortDay(i.sentAt)}</span></Tooltip>)
       if (i.paidOn) parts.push(<span key="p">paid {shortDay(i.paidOn)}</span>)
       else if (i.dueAt) parts.push(<span key="d">due {shortDay(i.dueAt)}</span>)
-      /* (the consistency round 2026-11-25, A4-04) the status says Overdue — its words are plain, and the days late are the Needs row's when it lists it */
-      if (age && !(age.late && listed.has(i.id))) parts.push(<span key="a" data-testid="invoice-age">{lateWords(age.words)}</span>)
+      /* (the consistency round 2026-11-25, A4-04) the status says Overdue — its words are plain, and the days overdue are the Needs row's when it lists it */
+      if (age && !(age.late && listed.has(i.id))) parts.push(<span key="a" data-testid="invoice-age">{age.words}</span>)
       if (chased) parts.push(<span key="r" data-testid="invoice-reminded">{chased.replace(/^Reminded/, 'reminded')}</span>)
     } else if (i.state === 'awaiting') parts.push(<span key="w">{i.submittedBy === viewer.id ? 'You' : nameOf(i.submittedBy)} · {ago(i.submittedAt, now)}</span>)
     else if (i.status === 'draft' && i.reviewNote && i.reviewedAt) parts.push(<span key="b">Sent back by {nameOf(i.reviewedBy)}</span>)
@@ -324,7 +322,7 @@ export function BillingSection({ data, inv, payments, cn, view, onView, admin, f
     const age = !voided && i.balanceMinor - i.toConfirmMinor > 0 ? dueIn(i.dueAt, now) : null
     return { title: i.label ?? `${i.stageName} invoice`, open: () => onOpen(i.id), faint: voided, amount: moneyCard(i.amountMinor),
       sub: [voided ? i.voidReason : i.kind === 'external' ? 'Recorded' : null, i.stageName, i.outside || i.kind === 'variation' ? kindWords(i) : i.fixedMinor != null ? 'A fixed fee' : `${pctWords(i.pct)} of ${i.basis.issued ? moneyCard(i.basis.contractMinor) : 'the contract'}`].filter(Boolean).join(' · '),
-      line: cardLine(i.sentAt ? `sent ${day(i.sentAt)} by ${nameOf(i.sentBy)}` : null, voided ? null : i.dueAt ? `due ${day(i.dueAt)}` : null, age ? <span key="a" className={age.late ? fin.late : undefined}>{lateWords(age.words)}</span> : null),
+      line: cardLine(i.sentAt ? `sent ${day(i.sentAt)} by ${nameOf(i.sentBy)}` : null, voided ? null : i.dueAt ? `due ${day(i.dueAt)}` : null, age ? <span key="a" className={age.late ? fin.late : undefined}>{age.words}</span> : null),
       note: i.gstMinor ? `GST ${moneyCard(i.gstMinor)}` : undefined,
       status: <>{invoiceTag(i.state)}{i.paidOn ? <span>Paid {day(i.paidOn)}</span> : null}{!voided && i.creditedMinor ? <span>{moneyCard(i.creditedMinor)} credited</span> : null}</>,
       next: (() => { const st = inv.nextStep(i, (x) => onOpen(x.id)); return st ? { label: st.label, run: st.run, testId: st.testId } : null })(), busy: inv.busy === i.id, menu: cardMenu(i, `the ${i.stageName} invoice`) }
@@ -419,7 +417,7 @@ export function BillingSection({ data, inv, payments, cn, view, onView, admin, f
     if (key === 'amount') return <span className={`${styles.num}${voided ? ` ${styles.void}` : ''}`}>{moneyCard(i.amountMinor)}</span>
     if (key === 'gst') return <span className={styles.num}>{i.gstMinor ? moneyCard(i.gstMinor) : EMPTY}</span>
     if (key === 'sent') return <span className={styles.stack}><span className={styles.num}>{day(i.sentAt)}</span><span className={styles.sub}>{nameOf(i.sentBy)}</span></span>
-    if (key === 'due') { const age = !voided && i.balanceMinor - i.toConfirmMinor > 0 ? dueIn(i.dueAt, now) : null; return <span className={styles.stack}><span className={styles.num}>{voided ? EMPTY : day(i.dueAt)}</span>{age ? <span className={styles.sub} data-tone={age.late ? 'alert' : undefined}>{lateWords(age.words)}</span> : null}</span> }
+    if (key === 'due') { const age = !voided && i.balanceMinor - i.toConfirmMinor > 0 ? dueIn(i.dueAt, now) : null; return <span className={styles.stack}><span className={styles.num}>{voided ? EMPTY : day(i.dueAt)}</span>{age ? <span className={styles.sub} data-tone={age.late ? 'alert' : undefined}>{age.words}</span> : null}</span> }
     if (key === 'status') return <span className={styles.tagStack}>{invoiceTag(i.state)}{i.paidOn ? <span className={styles.sub}>Paid {day(i.paidOn)}</span> : null}{!voided && i.creditedMinor ? <span className={styles.sub}>{moneyCard(i.creditedMinor)} credited</span> : null}</span>
     if (key === 'next') return step(i)
     return null

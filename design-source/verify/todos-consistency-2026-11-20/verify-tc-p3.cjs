@@ -71,7 +71,7 @@ function dueWords(d, now = Date.now()) {
   const day = `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}${yr}`
   const time = d.getHours() || d.getMinutes() ? ` · ${timeOf(d)}` : ''
   const late = sod(d) < sod(n)   // the house's one overdue clock (lib/format.ts `isOverdue`): a due today is never late, its hour passed or not
-  if (late) return `${day}${time} · late`
+  if (late) return `${day}${time} · overdue`   // (Overdue again 2026-11-25, a deliberate change)
   if (sod(d) === sod(n)) return `Today${time}`
   if (Math.round((sod(d) - sod(n)) / 86_400_000) === 1) return `Tomorrow${time}`
   return `${day}${time}`
@@ -316,7 +316,7 @@ async function countIn(loc) {
       void ends
       const dated = caps.filter((t) => /^In .+ · /.test(t))
       ok(dated.length >= 1, 'a row in a milestone says it and its due', caps.slice(0, 3).join(' | '))
-      ok(dated.every((t) => /^In .+ · ((Today|Tomorrow) · 5:00 PM|[A-Z][a-z]{2} \d{1,2} [A-Z][a-z]{2}( ’\d\d)? · 5:00 PM( · late)?)$/.test(t)), 'the due in the standard’s words (“Sun 6 Dec · 5:00 PM”, “· late”) — not “due Sun 6 Dec”', dated.join(' | '))
+      ok(dated.every((t) => /^In .+ · ((Today|Tomorrow) · 5:00 PM|[A-Z][a-z]{2} \d{1,2} [A-Z][a-z]{2}( ’\d\d)? · 5:00 PM( · overdue)?)$/.test(t)), 'the due in the standard’s words (“Sun 6 Dec · 5:00 PM”, “· overdue”) — not “due Sun 6 Dec”', dated.join(' | '))   // (Overdue again 2026-11-25, a deliberate change)
       const late = rows.locator('[data-testid="suggested-caption"] [data-tone="late"]')
       if (await late.count()) ok((await colorOf(late)) !== (await colorOf(rows.locator('[data-testid="suggested-caption"]').first())), 'a late one in red words')
       const r = await rows.first().evaluate((li) => { const s = getComputedStyle(li); const cap = li.querySelector('[data-testid="suggested-caption"]'); return { pad: s.paddingTop, border: s.borderTopWidth, font: getComputedStyle(li.querySelector('label')).font, cap: cap ? getComputedStyle(cap).font + ' ' + getComputedStyle(cap).paddingLeft : '' } })
@@ -366,7 +366,7 @@ async function countIn(loc) {
       const { c, p } = await ctx()
       const pop = await openPopover(p, KEVIN, 'Kevin Ng')
       const meta = pop.getByTestId('tasks-pop-due').first()
-      ok(/ · late$/.test(await words(meta)) && !/Overdue/.test(await words(pop)), 'Kevin’s overdue call: “… · late”, no “(Overdue)”', await words(meta))
+      ok(/ · overdue$/.test(await words(meta)) && !/Overdue/.test(await words(pop)), 'Kevin’s overdue call: “… · overdue”, no “(Overdue)”', await words(meta))   // (Overdue again 2026-11-25, a deliberate change)
       const red = await colorOf(meta.locator('[data-tone="late"]'))
       ok(/^rgb\((2[0-9]{2}|1[5-9][0-9]), /.test(red), '…in red', red)
       await shot(p, 'p3-popover-late-1440')

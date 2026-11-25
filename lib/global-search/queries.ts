@@ -156,7 +156,7 @@ export async function searchStudio(query: string, scope: SearchScope): Promise<S
     const mine = acct ? new Set((await db.select({ id: taskAssignees.taskId }).from(taskAssignees).where(eq(taskAssignees.memberId, viewer.id))).map((t) => t.id)) : null
     /* (the to-do consistency round 2026-11-20 — K1 · K3 · K4) a to-do reads as the To-dos list says it: the client first and its record after it
        ("Benjamin Han · P-2026-002", "Cheryl Lim · Lead · Contacted" — `clientOfTask`, a project by its number), then its due in the list's
-       words ("Wed 28 Oct · 5:00 PM", "Sun 15 Nov · 10:00 AM · late"); a done one's chip says what the list's Status says (COMPLETED); the glyph
+       words ("Wed 28 Oct · 5:00 PM", "Sun 15 Nov · 10:00 AM · overdue"); a done one's chip says what the list's Status says (COMPLETED); the glyph
        is the ring. (Was "Benjamin Han · due Wed, 28 Oct ’26 · 5:00 PM", DONE, task_alt.) The old words still find it: the full date and the
        project's name ride along for the rank. */
     const taskLeads = [...new Set(rows.map((r) => r.leadId).filter((x): x is string => !!x && leadById.has(x)))]

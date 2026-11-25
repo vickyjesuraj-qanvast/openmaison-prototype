@@ -258,10 +258,11 @@ export function deliveryLateDays(po: Pick<PoRecord, 'expectedOn' | 'deliveredAt'
   const days = Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime() - new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()) / DAY)
   return days >= 1 ? days : 0
 }
-/** (MO-094) "PO-2026-008 delivery is 3 days late" — the Needs you row's and the bell's title (1.0's "delivery overdue by n days"). */
-export const lateDeliveryTitle = (number: string, days: number) => `${number} delivery is ${days} ${days === 1 ? 'day' : 'days'} late`   // invented copy (parity map, MO-094)
-/** (MO-094) the same, as a row's sub-line: "Delivery is 3 days late". */
-export const lateDeliveryWords = (days: number) => `Delivery is ${days} ${days === 1 ? 'day' : 'days'} late`
+/** (MO-094) "PO-2026-008 delivery is 3 days overdue" — the Needs you row's and the bell's title (1.0's "delivery overdue by n days"; Overdue
+    again 2026-11-25, REG-6511 — was "late"). */
+export const lateDeliveryTitle = (number: string, days: number) => `${number} delivery is ${days} ${days === 1 ? 'day' : 'days'} overdue`   // invented copy (parity map, MO-094)
+/** (MO-094) the same, as a row's sub-line: "Delivery is 3 days overdue". */
+export const lateDeliveryWords = (days: number) => `Delivery is ${days} ${days === 1 ? 'day' : 'days'} overdue`
 /** (MO-094) The WhatsApp the studio sends the vendor about a late delivery — opened on the press. */
 export function lateDeliveryMessage(o: { vendor: string; contact: string | null; studio: string; number: string; expected: string; where: string }): string {
   const first = (o.contact?.trim() || o.vendor).split(/\s+/)[0] ?? o.vendor

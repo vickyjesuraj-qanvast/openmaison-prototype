@@ -153,10 +153,10 @@ export const neededDay = (ms: number) => dayLabel(dayOf(new Date(ms)))
 /** "3 options · needed by Mon 19 Oct" (the portal canvas's home line). */
 export const optionsLine = (n: number, neededBy: number | null, sharedAt: number | null) =>
   `${plural(n, 'option')}${neededBy ? ` · needed by ${neededDay(neededBy)}` : sharedAt ? ` · shared ${dayMonth(dayOf(new Date(sharedAt)))}` : ''}`
-/** The tab's head line for a needed-by date — "Needed by Mon 19 Oct · in 14 days" · "… · 2 days late" · "… · today". */
+/** The tab's head line for a needed-by date — "Needed by Mon 19 Oct · in 14 days" · "… · 2 days overdue" · "… · today". */
 export function neededLine(neededBy: number, today: number): string {
   const d = dayOf(new Date(neededBy)) - today
-  const when = d === 0 ? 'today' : d === 1 ? 'tomorrow' : d > 1 ? `in ${d} days` : `${plural(-d, 'day')} late`
+  const when = d === 0 ? 'today' : d === 1 ? 'tomorrow' : d > 1 ? `in ${d} days` : `${plural(-d, 'day')} overdue`
   return `Needed by ${neededDay(neededBy)} · ${when}`
 }
 

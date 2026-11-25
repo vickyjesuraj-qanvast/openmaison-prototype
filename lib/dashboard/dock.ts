@@ -50,7 +50,7 @@ export const Q = {
   gst: 'What’s the GST this quarter?',
   approvals: 'What waits for my approval?',
   attention: 'Which leads need attention?',
-  overdue: 'What is late?',   // (the consistency round 2026-11-25, R2 — "late", the one word; Maison AI's `late` intent reads both)
+  overdue: 'What is overdue?',   // (Overdue again 2026-11-25, REG-6511 — "overdue", the one word; Maison AI's `late` intent reads both)
   starts: 'What starts this week?',
   get tasks() { return `What are my ${wordsFor('todo').many} today?` },   // (Call it…, REG-5469) read when asked — Maison AI reads "tasks" and "to-dos" alike
   nextMeeting: 'Prepare me for my next meeting',

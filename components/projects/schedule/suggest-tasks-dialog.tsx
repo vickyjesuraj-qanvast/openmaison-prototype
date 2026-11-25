@@ -115,7 +115,7 @@ export function QuoteTasksDialog({ open, projectId, onClose }: { open: boolean; 
     snackbar({ message: sentence, actionLabel: 'Undo', onAction: () => { void run(`take the ${T.many} back`, () => undoSuggestedTasks(u), `The ${T.many} are taken back`, { refresh: true }) } })
   }
   /* (the to-do consistency round 2026-11-20 — #7 · K1) a row's due in the To-dos list's words — the milestone's last day at 5:00 PM, as the to-do it
-     becomes is due (app/projects/schedule-actions.ts `addTasksTo`): "Sun 6 Dec · 5:00 PM", "Tomorrow · 5:00 PM", "Sun 15 Nov · 5:00 PM · late" in
+     becomes is due (app/projects/schedule-actions.ts `addTasksTo`): "Sun 6 Dec · 5:00 PM", "Tomorrow · 5:00 PM", "Sun 15 Nov · 5:00 PM · overdue" in
      red words; it said "due Sun 6 Dec" */
   const due = (day: number | null) => {
     if (day === null) return null

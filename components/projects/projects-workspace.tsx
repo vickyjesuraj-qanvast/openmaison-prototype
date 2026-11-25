@@ -291,13 +291,13 @@ export function ProjectsWorkspace({ data, url }: { data: ProjectsListData; url: 
   /* ── Maison AI: from the studio's own rows — (gaps build I, I-Q16 · I-Q17) the suggestions do things now, nothing metered (Q-30) ── */
   const late = rows.find((r) => r.attention.length > 0)
   const maison = useMemo<MaisonSuggestion[]>(() => [
-    { label: 'Find late milestones', answer: async () => {
+    { label: 'Find overdue milestones', answer: async () => {
       const r = await lateMilestones()
       if ('error' in r) return { title: 'Nothing to show', text: r.error }
       return r.rows.length
-        ? { title: `${r.rows.length} ${r.rows.length === 1 ? 'milestone' : 'milestones'} late`, text: 'Across every running project you see — open one on its schedule.',   // (the consistency round 2026-11-25 — R2) "late": past its day now
-            rows: r.rows.map((x) => ({ id: x.milestoneId, label: `${x.title} · ${x.project}`, meta: `${x.number} · ${x.days} ${x.days === 1 ? 'day' : 'days'} late`, href: withFrom(`/projects/${x.projectId}/schedule?open=${encodeURIComponent(x.milestoneId)}`, here()) })) }
-        : { title: 'Nothing is late', text: 'Every running milestone is on time or done.' }
+        ? { title: `${r.rows.length} ${r.rows.length === 1 ? 'milestone' : 'milestones'} overdue`, text: 'Across every running project you see — open one on its schedule.',   // (Overdue again 2026-11-25, REG-6511) "overdue": past its day now
+            rows: r.rows.map((x) => ({ id: x.milestoneId, label: `${x.title} · ${x.project}`, meta: `${x.number} · ${x.days} ${x.days === 1 ? 'day' : 'days'} overdue`, href: withFrom(`/projects/${x.projectId}/schedule?open=${encodeURIComponent(x.milestoneId)}`, here()) })) }
+        : { title: 'Nothing is overdue', text: 'Every running milestone is on time or done.' }
     } },
     late ? { label: `Open ${late.name}`, run: () => open(late) } : { label: 'Which projects need attention this week?', run: () => setScope('attention') },
     { label: 'Which updates are waiting for review?', run: () => setScope('review') },   // (REG-958, Q-30) a question, not a metered AI press

@@ -168,7 +168,7 @@ function TimelineGrid({ tl, here }: { tl: Timeline; here: string }) {
   )
 }
 
-/** The legend at the foot: the four looks, late or a clash, today's line. */
+/** The legend at the foot: the four looks, overdue or a clash, today's line. */
 function Legend({ today }: { today: number }) {
   return (
     <p className={styles.legend} data-testid="timeline-legend">
@@ -177,7 +177,7 @@ function Legend({ today }: { today: number }) {
           <span className={styles.swatch} data-s={s === 'waiting' ? 'not_started' : s} data-waiting={s === 'waiting' ? '' : undefined} aria-hidden />{BAR_STATE_LABEL[s]}
         </span>
       ))}
-      <span className={styles.key}><span className={styles.swatch} data-s="not_started" data-late="" aria-hidden />Late or a clash</span>
+      <span className={styles.key}><span className={styles.swatch} data-s="not_started" data-late="" aria-hidden />Overdue or a clash</span>
       <span>{`${todayWords(today)}.`}</span>
     </p>
   )
@@ -229,7 +229,7 @@ function TimelineRows({ tl, here }: { tl: Timeline; here: string }) {
             {shownBars.map((b) => (
               <div key={b.m.id} className={sch.phoneItem} data-testid="timeline-milestone" data-milestone={b.m.id} data-state={b.state} data-late={b.late || undefined} data-clash={b.clash || undefined}>
                 <NextLink href={withFrom(b.href, here)} className={sch.phoneRow} aria-label={`${b.tip}. Opens its schedule.`}>
-                  <span className={sch.glyph} data-s={b.m.status} data-late={b.late || undefined}><Icon name={b.late ? 'warning' : STATUS_ICON[b.m.status]} size={24} weight={300} fill={b.m.status === 'done'} /><span className="visually-hidden">{b.late ? 'Late' : STATUS_LABEL[b.m.status]}</span></span>
+                  <span className={sch.glyph} data-s={b.m.status} data-late={b.late || undefined}><Icon name={b.late ? 'warning' : STATUS_ICON[b.m.status]} size={24} weight={300} fill={b.m.status === 'done'} /><span className="visually-hidden">{b.late ? 'Overdue' : STATUS_LABEL[b.m.status]}</span></span>
                   <span className={sch.name}>{b.m.title}</span>
                   <Icon name="keyboard_arrow_right" size={20} className={sch.chev} />
                   <span className={sch.line} data-alert={b.alert || undefined}>{b.line}</span>

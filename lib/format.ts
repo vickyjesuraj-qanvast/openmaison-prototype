@@ -175,13 +175,13 @@ export function displayDue(d: Date): string {
 }
 
 /** (Dane UAT 4.22) How far off a due date is, in calendar days as `isOverdue` counts them: "today" · "tomorrow" · "in 3 days" ·
-    "1 day late" · "3 days late". */
+    "1 day overdue" · "3 days overdue" ((Overdue again 2026-11-25, REG-6511) was "late"). */
 export function dueDistance(d: Date, now: number): string {
   const days = Math.round((startOfDay(d) - startOfDay(new Date(now))) / 86_400_000)
   if (days === 0) return 'today'
   if (days === 1) return 'tomorrow'
   if (days > 1) return `in ${days} days`
-  return `${-days} ${days === -1 ? 'day' : 'days'} late`
+  return `${-days} ${days === -1 ? 'day' : 'days'} overdue`
 }
 /** (the Dashboard redesigned, 2026-10-26 — P-13 "one fact, one number": "5 days overdue", never "(5d)") How late an overdue task is, in calendar
     days as `isOverdue` counts them — "1 day overdue" · "5 days overdue"; '' when it is not overdue. Every task list and card says it so. */

@@ -144,7 +144,7 @@ export type ContractorLine = {
   /** The most sites they are on, on any one of the seven days. */
   peak: number
   state: CrewState
-  /** The day after everything in the seven days ends; null while free, or when a site runs late or has no end. */
+  /** The day after everything in the seven days ends; null while free, or when a site is overdue or has no end. */
   freeFrom: number | null
   words: string
   /** The line under the chip: "1 of 2 sites · free from 24 Oct". */
@@ -157,11 +157,11 @@ export const CREW_TONE: Record<CrewState, 'green' | 'yellow' | 'red'> = { free: 
 export const CREW_WINDOWS = [{ days: 7, label: 'This week', words: 'this week' }, { days: 14, label: 'Next 2 weeks', words: 'in the next 2 weeks' }, { days: 30, label: 'Next 30 days', words: 'in the next 30 days' }] as const
 export const windowWordsOf = (days: number) => CREW_WINDOWS.find((w) => w.days === days)?.words ?? 'this week'
 
-/** When a contractor is free, as words — "free from 24 Oct" · "Ryan’s site runs late" · "no end date" · "next on 22 Nov" · "nothing booked":
+/** When a contractor is free, as words — "free from 24 Oct" · "Ryan’s site is overdue" · "no end date" · "next on 22 Nov" · "nothing booked":
     the second half of a line's `detail`, and of a busy row's phrase (the simplify pass 2026-11-02 — one rule for both). */
 export function crewWhen(jobs: CrewJob[], later: CrewJob[], freeFrom: number | null): string {
   const lateSite = jobs.find((j) => j.late)
-  return freeFrom !== null ? `free from ${dayMonth(freeFrom)}` : lateSite ? `${lateSite.site?.visible ? `${lateSite.site.client}’s site` : 'a site'} runs late` : jobs.length ? 'no end date' : later[0]?.start != null ? `next on ${dayMonth(later[0].start)}` : 'nothing booked'
+  return freeFrom !== null ? `free from ${dayMonth(freeFrom)}` : lateSite ? `${lateSite.site?.visible ? `${lateSite.site.client}’s site` : 'a site'} is overdue` : jobs.length ? 'no end date' : later[0]?.start != null ? `next on ${dayMonth(later[0].start)}` : 'nothing booked'
 }
 
 export function lineOf(c: Contractor, jobs: CrewJob[], today: number, days: number = LOOK_AHEAD_DAYS): ContractorLine {
@@ -294,7 +294,7 @@ export function soonWords(soon: Pick<ContractorLine, 'freeFrom'>[]): string {
   if (!soon.length || !days.length) return `0 free within ${LOOK_AHEAD_DAYS} days`
   return days.length === 1 ? `${soon.length} free from ${dayMonth(days[0]!)}` : `${soon.length} free within ${LOOK_AHEAD_DAYS} days`
 }
-/** A contractor's one status phrase on its row — "Free" · "Free · next on 22 Nov" · "1 of 2 · free from 4 Nov" · "1 of 2 · Ryan’s site runs late"
+/** A contractor's one status phrase on its row — "Free" · "Free · next on 22 Nov" · "1 of 2 · free from 4 Nov" · "1 of 2 · Ryan’s site is overdue"
     · "2 sites, runs 1" (· "free from 4 Nov" when an over-capacity contractor's sites all end). The rest of today's words open under the row. */
 export function rowPhrase(l: Pick<ContractorLine, 'contractor' | 'state' | 'peak' | 'freeFrom' | 'jobs' | 'later'>): string {
   const cap = Math.max(1, l.contractor.capacity)

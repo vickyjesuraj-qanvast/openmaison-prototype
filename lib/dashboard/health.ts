@@ -21,7 +21,7 @@ import { calendarDaysBetween, dayWords } from '@/lib/format'
 import { dayMonth, isLate, plural, progressOf, weekdayOf, type MilestoneStatus } from '@/lib/projects/schedule-model'
 
 export type ProjectHealth = 'on_track' | 'at_risk' | 'late' | 'on_hold' | 'setting_up'
-export const HEALTH_WORD: Record<ProjectHealth, string> = { on_track: 'On track', at_risk: 'At risk', late: 'Late', on_hold: 'On hold', setting_up: 'Setting up' }
+export const HEALTH_WORD: Record<ProjectHealth, string> = { on_track: 'On track', at_risk: 'At risk', late: 'Overdue', on_hold: 'On hold', setting_up: 'Setting up' }   // (Overdue again 2026-11-25, REG-6511) the key `late` stays
 /** The card's order: what needs looking at first, then what runs, then what waits. */
 export const HEALTH_ORDER: Record<ProjectHealth, number> = { late: 0, at_risk: 1, on_track: 2, setting_up: 3, on_hold: 4 }
 /** A milestone ending this many days ahead (or sooner) that hasn't started is at risk. */
@@ -57,7 +57,7 @@ export type HealthRead = {
   /** the second line: the health word, then the first reason or the next fact — "At risk · More time asked on Carpentry" */
   line: string
   /** (the calm pass, 2026-10-26 — lane C3) the first reason in its short words, or the next fact, capitalised and without the health word (the
-      card says the health as a word of its own): "Carpentry 6 days late" · "Bill AF-7781 from AquaFlow — 14 days overdue" · "Carpentry ends Thu" */
+      card says the health as a word of its own): "Carpentry 6 days overdue" · "Bill AF-7781 from AquaFlow — 14 days overdue" · "Carpentry ends Thu" */
   fact: string
   /** done of all, the listing's Progress (B-59: the done ones only) */
   progress: { done: number; total: number; pct: number }
@@ -106,8 +106,8 @@ export function healthOf(f: HealthFacts): HealthRead {
   const late: Why[] = []
   const oursLate = open.filter((m) => !m.waitingOn && isLate(m, t)).sort((a, b) => a.end - b.end)
   for (const m of oursLate) late.push(m.status === 'not_started'
-    ? { full: `${named(m.title)} not started · was due ${pastWords(m.end, t)}`, short: `${named(m.title)} not started · ${dayWords(t - m.end)} late` }
-    : { full: `${named(m.title)} was due ${pastWords(m.end, t)} · ${dayWords(t - m.end)} late`, short: `${named(m.title)} ${dayWords(t - m.end)} late` })
+    ? { full: `${named(m.title)} not started · was due ${pastWords(m.end, t)}`, short: `${named(m.title)} not started · ${dayWords(t - m.end)} overdue` }
+    : { full: `${named(m.title)} was due ${pastWords(m.end, t)} · ${dayWords(t - m.end)} overdue`, short: `${named(m.title)} ${dayWords(t - m.end)} overdue` })
   if (!oursLate.length && f.targetEnd !== null && f.stage === 'in_progress') {
     const past = calendarDaysBetween(f.targetEnd, dayMs(t))
     if (past > 0) late.push(same(`${dayWords(past)} past the target end`))

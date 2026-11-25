@@ -6,7 +6,7 @@ import type { TaskRow } from '@/lib/leads/tasks'
  * ONE rule for how to-dos group, read by every view that shows them: the list's group heads, the Kanban's columns (desk and a tablet held
  * sideways) and the phone's card heads — on the To-dos place, a lead's To-dos tab and a project's. Pure; client-safe.
  *
- *   Due date — Late (key `overdue`) · Today · Next 7 days · Later (a to-do with no date sits at Later's end) · Done last. "Next 7 days" splits the chips'
+ *   Due date — Overdue (key `overdue`) · Today · Next 7 days · Later (a to-do with no date sits at Later's end) · Done last. "Next 7 days" splits the chips'
  *              Upcoming in two so Later doesn't hold almost everything.
  *   Client   — one group per lead and per project (each its own — the old "Group by project" put every lead's to-dos in one "Leads" group),
  *              the most urgent first; General (no lead, no project) last. The head names the client first, the record under it.
@@ -28,12 +28,12 @@ export const isTaskGroupBy = (v: unknown): v is TaskGroupBy => v === 'none' || v
 
 export type DueBucket = 'overdue' | 'today' | 'week' | 'later' | 'done'
 export const DUE_BUCKETS: readonly DueBucket[] = ['overdue', 'today', 'week', 'later', 'done']
-/** (the consistency round 2026-11-25 — R2 · A1-38 · A3-31 · A4-13, "late", never "overdue") The group past its day reads **Late**, as the
-    To-dos' rows, the bell and the Dashboard say it; its key `overdue` (and `?due=overdue`) stays. */
-export const DUE_BUCKET_LABEL: Record<DueBucket, string> = { overdue: 'Late', today: 'Today', week: 'Next 7 days', later: 'Later', done: 'Done' }
-/** (A4-13) A row inside the Late group says its day without its own "· late" — the group's head already says it, and the row keeps its red. Any
-    other group (Client, Milestone, none) keeps the word. `text` = `dueChip`'s words; `groupKey` = the group the row is drawn in. */
-export const dueWordsIn = (text: string, groupKey: string | null | undefined): string => (groupKey === 'overdue' ? text.replace(/ · late$/, '') : text)
+/** (Overdue again 2026-11-25, REG-6511 — Vicky: "it can be overdue itself", "Everywhere"; reverses the consistency round's R2 "late") The group
+    past its day reads **Overdue**, as the To-dos' rows, the bell and the Dashboard say it; its key `overdue` (and `?due=overdue`) stays. */
+export const DUE_BUCKET_LABEL: Record<DueBucket, string> = { overdue: 'Overdue', today: 'Today', week: 'Next 7 days', later: 'Later', done: 'Done' }
+/** (A4-13) A row inside the Overdue group says its day without its own "· overdue" — the group's head already says it, and the row keeps its red.
+    Any other group (Client, Milestone, none) keeps the word. `text` = `dueChip`'s words; `groupKey` = the group the row is drawn in. */
+export const dueWordsIn = (text: string, groupKey: string | null | undefined): string => (groupKey === 'overdue' ? text.replace(/ · overdue$/, '') : text)
 
 const DAY = 86_400_000
 /** The due bucket of a to-do on the host's clock. */
@@ -62,10 +62,10 @@ export type TaskGroup = {
   /** Go to project / Go to lead. */
   href?: string | null
   hrefLabel?: string
-  /** 'late' — the Late bucket's red word (with its own words, never colour alone). */
+  /** 'late' — the Overdue bucket's red word (with its own words, never colour alone); the tone key stays. */
   tone?: 'late'
   ids: string[]
-  /** Open to-dos in the group, and how many of them are late (a client's head says "n late"). */
+  /** Open to-dos in the group, and how many of them are late (a client's head says "n overdue"). */
   open: number
   late: number
   /** What a to-do added from this group starts with — the group's day, client or milestone. Absent: the group takes no add (Overdue, Done). */

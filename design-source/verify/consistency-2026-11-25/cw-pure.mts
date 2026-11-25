@@ -3,7 +3,7 @@
 import { displayDayTimeNear, displayWhenNear, nearText, onStudioClock } from '../../../lib/format.ts'
 import { DUE_BUCKET_LABEL, dueWordsIn } from '../../../lib/leads/task-groups.ts'
 import { folderDisplayName, withShownFolderNames } from '../../../lib/leads/file-model.ts'
-import { dashWords, lateWords, paneWords, wholeDollars } from '../../../lib/dashboard/words.ts'
+import { dashWords, paneWords, wholeDollars } from '../../../lib/dashboard/words.ts'   // (Overdue again 2026-11-25, a deliberate change)
 import { responseLine } from '../../../lib/leads/tat.ts'
 let pass = 0, fail = 0
 const ok = (c: boolean, name: string, more?: unknown) => { if (c) { pass++; console.log('  ✓', name) } else { fail++; console.log('  ✗', name, more ?? '') } }
@@ -19,12 +19,12 @@ ok(displayWhenNear(new Date(2027, 0, 7), NOW) === 'Thu 7 Jan ’27', 'another ye
 ok(displayDayTimeNear(new Date(2026, 8, 26, 0, 0), NOW) === 'Sat 26 Sep · 12:00 AM', 'a note at midnight keeps its time')
 const sg = new Date(onStudioClock(Date.UTC(2026, 10, 24, 18, 18)))   // 02:18 on 25 Nov in Singapore
 ok(sg.getDate() === 25 && sg.getHours() === 2 && sg.getMinutes() === 18, 'onStudioClock reads the studio’s wall clock on this machine', sg.toString())
-ok(DUE_BUCKET_LABEL.overdue === 'Late', 'the group past its day reads Late')
-ok(dueWordsIn('Mon 23 Nov · 10:00 AM · late', 'overdue') === 'Mon 23 Nov · 10:00 AM' && dueWordsIn('Mon 23 Nov · late', 'today') === 'Mon 23 Nov · late', 'inside Late a row drops its own "· late"; elsewhere it keeps it')
+ok(DUE_BUCKET_LABEL.overdue === 'Overdue', 'the group past its day reads Overdue')   // (Overdue again 2026-11-25, a deliberate change)
+ok(dueWordsIn('Mon 23 Nov · 10:00 AM · overdue', 'overdue') === 'Mon 23 Nov · 10:00 AM' && dueWordsIn('Mon 23 Nov · overdue', 'today') === 'Mon 23 Nov · overdue', 'inside Overdue a row drops its own "· overdue"; elsewhere it keeps it')   // (Overdue again 2026-11-25, a deliberate change)
 ok(folderDisplayName('Tickets') === 'Issues' && folderDisplayName('Tickets', 'parent') === 'Tickets' && folderDisplayName('Payments') === 'Payments', 'a top "Tickets" folder reads "Issues"; nested or other folders as named')
 const rows = withShownFolderNames([{ kind: 'folder', name: 'Tickets', parentId: null }, { kind: 'image', name: 'Tickets', parentId: null }])
 ok(rows[0]!.name === 'Issues' && rows[1]!.name === 'Tickets', 'a file named so keeps its name')
-ok(lateWords('Bill AF-7781 — 15 days overdue') === 'Bill AF-7781 — 15 days late' && lateWords('A client payment is overdue') === 'A client payment is late', 'lateWords')
+ok(dashWords('Bill AF-7781 — 15 days overdue', NOW) === 'Bill AF-7781 — 15 days overdue' && dashWords('2 of 5 milestones finished late', NOW) === '2 of 5 milestones finished late', 'the Dashboard passes “overdue” as its source says it, and keeps “finished late”')   // (Overdue again 2026-11-25, a deliberate change)
 ok(wholeDollars('Refund S$1,090.00 to Benjamin') === 'Refund S$ 1,090 to Benjamin', 'wholeDollars', wholeDollars('Refund S$1,090.00 to Benjamin'))
 ok(dashWords('On hold since 12 Nov ’26 · “Paint 1 Dec ’26 overdue”', NOW) === 'On hold since 12 Nov · “Paint 1 Dec ’26 overdue”', 'dashWords leaves quoted words', dashWords('On hold since 12 Nov ’26 · “Paint 1 Dec ’26 overdue”', NOW))
 ok(paneWords('Paid S$1,090.00 on 12 Nov ’26', NOW) === 'Paid S$1,090.00 on 12 Nov', 'the pane keeps its cents')

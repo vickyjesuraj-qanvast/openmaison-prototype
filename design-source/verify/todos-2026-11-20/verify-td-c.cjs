@@ -50,7 +50,7 @@ const touched = [MEET, OLIVIA_TASK, GENERAL].filter(Boolean)
 /** the caret at the end of a field's words (End scrolls the page on a Mac, it never moves the caret) */
 const toEnd = (l) => l.evaluate((el) => { el.setSelectionRange(el.value.length, el.value.length) })
 
-const SHORT_DUE = /^(Today|Tomorrow|(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)( ’\d\d)?)( · \d{1,2}:\d\d [AP]M)?( · late)?$/
+const SHORT_DUE = /^(Today|Tomorrow|(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)( ’\d\d)?)( · \d{1,2}:\d\d [AP]M)?( · overdue)?$/   // (Overdue again 2026-11-25, a deliberate change)
 const FULL_DUE = /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun), \d{1,2} \w{3} ’\d\d( · \d{1,2}:\d\d [AP]M)?$/
 
 async function go(page, path) {

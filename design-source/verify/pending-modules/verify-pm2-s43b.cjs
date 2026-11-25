@@ -271,7 +271,7 @@ const PHOTO = path.join(REPO, 'public/uat-files/kitchen-moodboard.jpg')
       }
       await go(p, '/site/platform/projects')
       const words = await text(p.locator('main'))
-      ok(/Maison AI drafts a schedule with milestones from your signed quote — you check it before it lands/.test(words) && /Late milestones, overdue payments and what waits on you rise to the top early/.test(words) && !/AI detects delays/.test(words), 'Projects: the lines beside the pictures say what 2.0 does by rule')
+      ok(/Maison AI drafts a schedule with milestones from your signed quote — you check it before it lands/.test(words) && /Overdue milestones and payments, and what waits on you, rise to the top early/.test(words) && !/AI detects delays/.test(words), 'Projects: the lines beside the pictures say what 2.0 does by rule')   // (Overdue again 2026-11-25, a deliberate change)
       await go(p, '/site/platform/space-planner')
       const sp = await text(p.locator('main'))
       ok(/Top, 3D and Walk views/.test(sp) && /share it to your client’s portal/.test(sp) && !/Perspective|sign-off/.test(sp), 'Space Planner: 2.0’s three views, shared to the portal — no sign-off it doesn’t take')

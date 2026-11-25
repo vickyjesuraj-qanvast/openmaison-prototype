@@ -48,7 +48,7 @@ const shortDay = (d, now) => `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getM
 const dueChip = (d, done, now) => {
   const time = hasTime(d) ? ` · ${displayTime(d)}` : ''
   if (done) return `${shortDay(d, now)}${time}`
-  if (startOfDay(d) < startOfDay(new Date(now))) return `${shortDay(d, now)}${time} · late`
+  if (startOfDay(d) < startOfDay(new Date(now))) return `${shortDay(d, now)}${time} · overdue`   // (Overdue again 2026-11-25, a deliberate change)
   if (startOfDay(d) === startOfDay(new Date(now))) return `Today${time}`
   if (Math.round((startOfDay(d) - startOfDay(new Date(now))) / 86_400_000) === 1) return `Tomorrow${time}`
   return `${shortDay(d, now)}${time}`
@@ -183,18 +183,18 @@ async function countOn(page, selector) {
 
     await step('#11 K1 · Your day’s time column says a to-do’s due as the To-dos list does', async () => {
       ok(todos.length > 0, `the week lists Dane’s to-dos (${todos.length})`)
-      ok(week.every((r) => !/\bdays? late\b|^by /.test(r.when)), 'no row says “n days late” or “by 4:30 PM” any more', week.map((r) => r.when).filter((w) => /late|^by/.test(w)).join(' | '))
+      ok(week.every((r) => !/\bdays? (late|overdue)\b|^by /.test(r.when)), 'no row says “n days late” or “by 4:30 PM” any more', week.map((r) => r.when).filter((w) => /\bdays? (late|overdue)\b|^by/.test(w)).join(' | '))   // (Overdue again 2026-11-25, a deliberate change)
       for (const r of todos) {
         const t = todo(r.key.slice(5)); if (!t || !t.due) continue
-        const want = r.late ? `${shortDay(t.due, now)} · late` : r.done ? null : hasTime(t.due) ? displayTime(t.due) : ''
+        const want = r.late ? `${shortDay(t.due, now)} · overdue` : r.done ? null : hasTime(t.due) ? displayTime(t.due) : ''   // (Overdue again 2026-11-25, a deliberate change)
         if (want !== null) ok(r.when === want, `“${t.title}”: “${r.when}”`, `want “${want}”`)
       }
       const late = day(p).locator('[data-testid="day-row"][data-late] [data-testid="day-when"]').first()
       if (await late.count()) {
         const m = await late.evaluate((e) => { const r = e.getBoundingClientRect(), row = e.closest('[data-testid="day-row"]'), mark = row.querySelector('[class*="__mark"]').getBoundingClientRect(), words = row.querySelector('[data-testid="day-open"]').getBoundingClientRect(); return { color: getComputedStyle(e).color, inner: e.innerText, sw: e.scrollWidth, cw: e.clientWidth, w: r.width, h: r.height, wordsH: words.height, right: r.right, markLeft: mark.left } })
         const red = await p.evaluate(() => { const i = document.createElement('i'); i.style.color = 'var(--om-color-tertiary-red-default)'; document.body.append(i); const c = getComputedStyle(i).color; i.remove(); return c })
-        ok(m.color === red, `a late one is red (${m.color}) — and says “late” in words`)
-        ok(/^[A-Z][a-z]{2} \d{1,2} [A-Z][a-z]{2}( ’\d\d)?\nlate$/.test(m.inner), `its day over “late”, two lines (“${m.inner.replace('\n', ' / ')}”)`)
+        ok(m.color === red, `a late one is red (${m.color}) — and says “overdue” in words`)   // (Overdue again 2026-11-25, a deliberate change)
+        ok(/^[A-Z][a-z]{2} \d{1,2} [A-Z][a-z]{2}( ’\d\d)?\noverdue$/.test(m.inner), `its day over “overdue”, two lines (“${m.inner.replace('\n', ' / ')}”)`)   // (Overdue again 2026-11-25, a deliberate change)
         ok(m.w === 88 && m.sw <= m.cw + 1 && m.right <= m.markLeft, `inside the column’s own 88, clear of the ring (w ${m.w}, scroll ${m.sw}, right ${Math.round(m.right)} ≤ ${Math.round(m.markLeft)})`)
         ok(m.h <= m.wordsH + 0.5, `no taller than the title and its caption — the row keeps its height (${m.h} ≤ ${m.wordsH})`)
         /* (the landing, REG-5654 — P4's question 1 built as recommended) its full day and hour on hover, the house Tooltip */
@@ -254,7 +254,7 @@ async function countOn(page, selector) {
       await panel.getByRole('button', { name: 'Mark as done' }).click()
       const done = await until(() => row.getAttribute('data-done').catch(() => null), (v) => v !== null, 9000)
       ok(done !== null && one(`select done from lead_tasks where id = '${t.id}'`) === '1', `the row ticks itself on the card (${done !== null ? 'done' : 'still open'}) — the record says done`)
-      ok(!/late/.test(await row.getByTestId('day-when').innerText().catch(() => 'late')), `a ticked one no longer says “late” (“${(await row.getByTestId('day-when').innerText().catch(() => '')).replace('\n', ' ')}”)`)
+      ok(!/late|overdue/.test(await row.getByTestId('day-when').innerText().catch(() => 'overdue')), `a ticked one no longer says “overdue” (“${(await row.getByTestId('day-when').innerText().catch(() => '')).replace('\n', ' ')}”)`)   // (Overdue again 2026-11-25, a deliberate change)
       const undo = p.locator('[role="status"]').getByRole('button', { name: 'Undo' }).last()
       if (await undo.count()) { await undo.click(); await settle(p, 1200) } else sql(`update lead_tasks set done = 0 where id = '${t.id}'`)
       await until(async () => one(`select done from lead_tasks where id = '${t.id}'`), (v) => v === '0', 6000)
@@ -304,9 +304,9 @@ async function countOn(page, selector) {
         const mins = (t.due.getTime() - Date.now()) / 60_000
         const want = dueWords(t.due, now)
         ok(line === want || (mins > 0 && mins <= 61 && /^Due in \d+ min$/.test(line)), `“${t.title}”: “${line}”`, `want “${want}”`)
-        if (/ · late$/.test(line)) ok(r.red, '…late, in red as before')
+        if (/ · overdue$/.test(line)) ok(r.red, '…overdue, in red as before')   // (Overdue again 2026-11-25, a deliberate change)
       }
-      ok(todoRows.every((r) => !/’\d\d|\bdays? late\b/.test(r.meta)), 'no “Sat, 21 Nov ’26” and no “n days late” on a to-do’s line')
+      ok(todoRows.every((r) => !/’\d\d|\bdays? (late|overdue)\b/.test(r.meta)), 'no “Sat, 21 Nov ’26” and no “n days overdue” on a to-do’s line')   // (Overdue again 2026-11-25, a deliberate change)
       await shot(p, 'p4-1440-dane-bell')
       await p.keyboard.press('Escape'); await settle(p, 400)
     })
@@ -353,7 +353,7 @@ async function countOn(page, selector) {
           const inline = late.locator('[class*="__whenInline"]')
           const shown = await inline.evaluate((e) => getComputedStyle(e).display !== 'none').catch(() => false)
           const deskCol = await late.getByTestId('day-when').evaluate((e) => getComputedStyle(e).display !== 'none')
-          if (w === 390) ok(shown && !deskCol && /^[A-Z][a-z]{2} \d{1,2} [A-Z][a-z]{2}( ’\d\d)? · late · $/.test(await inline.innerText()), `a phone leads the caption with “${(await inline.innerText().catch(() => '')).trim()}”, in red`)
+          if (w === 390) ok(shown && !deskCol && /^[A-Z][a-z]{2} \d{1,2} [A-Z][a-z]{2}( ’\d\d)? · overdue · $/.test(await inline.innerText()), `a phone leads the caption with “${(await inline.innerText().catch(() => '')).trim()}”, in red`)   // (Overdue again 2026-11-25, a deliberate change)
           else ok(shown !== deskCol, `the column or the caption says it, once (${deskCol ? 'column' : 'caption'})`)
           ok(!await m.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1), 'nothing runs sideways')
           const num = late.locator('[class*="__keep"]').first()

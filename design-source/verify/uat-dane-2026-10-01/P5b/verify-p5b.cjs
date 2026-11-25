@@ -28,10 +28,10 @@ const time = (d) => { let h = d.getHours(); const am = h < 12 ? 'AM' : 'PM'; h =
 const due = (d) => (d.getHours() || d.getMinutes() ? `${long(d)} · ${time(d)}` : long(d))
 /* (To-dos round 2 2026-11-20, a deliberate change) D7: a to-do table's Due says the day in the words people say — "Today · 10:00 AM", "Tomorrow", "Wed 25 Nov · 2:00 PM",
    "Sun 4 Oct · 6:00 PM · late" — the year only when it isn't this one; the full date (`due`) is its hover. `short` computes it as task-card-words' dueChip */
-const WD = /^((Sun|Mon|Tue|Wed|Thu|Fri|Sat) \d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)( ’\d\d)?|Today|Tomorrow)( · \d{1,2}:\d\d (AM|PM))?( · late)?$/
+const WD = /^((Sun|Mon|Tue|Wed|Thu|Fri|Sat) \d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)( ’\d\d)?|Today|Tomorrow)( · \d{1,2}:\d\d (AM|PM))?( · overdue)?$/   // (Overdue again 2026-11-25, a deliberate change)
 const short = (d) => { const t0 = new Date(); t0.setHours(0, 0, 0, 0); const d0 = new Date(d); d0.setHours(0, 0, 0, 0); const days = Math.round((d0 - t0) / 864e5)
   const tm = d.getHours() || d.getMinutes() ? ` · ${time(d)}` : ''; const yr = d.getFullYear() !== t0.getFullYear() ? ` ’${String(d.getFullYear()).slice(2)}` : ''
-  return days === 0 ? `Today${tm}` : days === 1 ? `Tomorrow${tm}` : `${DAYS[d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]}${yr}${tm}${days < 0 ? ' · late' : ''}` }
+  return days === 0 ? `Today${tm}` : days === 1 ? `Tomorrow${tm}` : `${DAYS[d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]}${yr}${tm}${days < 0 ? ' · overdue' : ''}` }   // (Overdue again 2026-11-25, a deliberate change)
 const at = (base, days, h = 10, m = 0) => { const d = new Date(base); d.setDate(d.getDate() + days); d.setHours(h, m, 0, 0); return d }
 const dueOf = (title, leadId) => Number(sql(`select due_at from lead_tasks where title = '${title}'${leadId ? ` and lead_id = '${leadId}'` : ''} order by created_at desc limit 1`)) * 1000
 
@@ -335,7 +335,7 @@ const dueCells = (page) => page.evaluate(() => [...document.querySelectorAll('[r
     const want = short(new Date(Number(sql(`select min(due_at) from lead_tasks where lead_id = '${FARAH}' and done = 0 and due_at is not null`)) * 1000))
     ok('g-columns both columns are on', ti >= 0 && ni >= 0, `${ti} · ${ni}`)
     ok('g-columns Next follow-up line 1 is the day and time', next.lines[0]?.t === want, `${next.lines[0]?.t} vs ${want}`)
-    ok('g-columns line 2 says how far off', /^(Today|Tomorrow)/.test(next.lines[0]?.t ?? '') ? next.lines.length === 1 : /^(in \d+ days|\d+ days? late)$/.test(next.lines[1]?.t ?? ''), next.lines[1]?.t)   // (the calm Leads listing 2026-11-21, a deliberate change) REG-5668: said once under Today / Tomorrow
+    ok('g-columns line 2 says how far off', /^(Today|Tomorrow)/.test(next.lines[0]?.t ?? '') ? next.lines.length === 1 : /^(in \d+ days|\d+ days? overdue)$/.test(next.lines[1]?.t ?? ''), next.lines[1]?.t)   // (the calm Leads listing 2026-11-21, a deliberate change) REG-5668: said once under Today / Tomorrow   // (Overdue again 2026-11-25, a deliberate change)
     ok('g-columns the two columns no longer say the same thing', !next.text.includes(tasks.lines[0]?.t ?? tasks.text.split('\n')[0]) && tasks.text !== next.text, `${tasks.text.split('\n')[0]} | ${next.text.replace(/\n/g, ' / ')}`)
     const all = await page.locator('[data-kb-row]').evaluateAll((rs, i) => rs.map((r) => r.querySelectorAll('[role="cell"]')[i]).filter(Boolean).flatMap((c) => [...c.querySelectorAll('span[class*="__plain"], span[class*="__sub"]')]).map((s) => ({ t: s.textContent.trim(), cut: s.scrollWidth > s.clientWidth + 1 })), ni)
     ok('g-columns no Next follow-up date is cut at 1440', all.length > 0 && all.every((s) => !s.cut), JSON.stringify(all.filter((s) => s.cut).slice(0, 3)))
@@ -368,7 +368,7 @@ const dueCells = (page) => page.evaluate(() => [...document.querySelectorAll('[r
     /* (leads on the move, a deliberate change of this rule — L4, P-10 · C-05) a phone's task is a card (task-card.tsx), its due a chip at 14 that
        still wears its day and its hour (5.13): "Today · 10:00 AM", "Tomorrow · …", "Thu 22 Oct · 10:00 AM", "Mon 19 Oct · 10:00 AM · late" — the
        year only when it is not this one; uncut */
-    const CHIP = /^(Today|Tomorrow|(Sun|Mon|Tue|Wed|Thu|Fri|Sat) \d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)( ’\d\d)?)( · \d{1,2}:\d\d (AM|PM))?( · late)?$/
+    const CHIP = /^(Today|Tomorrow|(Sun|Mon|Tue|Wed|Thu|Fri|Sat) \d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)( ’\d\d)?)( · \d{1,2}:\d\d (AM|PM))?( · overdue)?$/   // (Overdue again 2026-11-25, a deliberate change)
     const cells = await p.locator('[data-testid="task-card-due"]').evaluateAll((els) => els.filter((e) => e.offsetParent).map((e) => ({ text: [...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('').trim(), cut: e.scrollWidth > e.clientWidth + 1 })))   // the words, not the glyph's ligature
     ok('phone 390 the tasks cards’ due lines wear their day, uncut', cells.length > 3 && cells.every((c) => CHIP.test(c.text) && !c.cut), JSON.stringify(cells.filter((c) => !CHIP.test(c.text) || c.cut).slice(0, 3)))
     ok('phone 390 the page never scrolls sideways', await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1))

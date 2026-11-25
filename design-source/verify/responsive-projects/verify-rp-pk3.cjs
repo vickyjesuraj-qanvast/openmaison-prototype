@@ -163,7 +163,7 @@ const HOLD_GHOST = () => { const o = performance.getEntriesByType.bind(performan
       if (tag !== '768 upright') {
         const facts = (await p.getByTestId('schedule-facts').innerText()).replace(/\s+/g, ' ').trim()
         const late = await p.locator('[data-testid="phone-milestone"] [data-late]').count()
-        ok(facts.includes(`${RYAN_DONE} of ${RYAN_ALL} done`) && (late ? facts.includes(`${late} late`) : /On track/.test(facts)) && /handover|ends/.test(facts) && / days?( past)?/.test(facts), `${tag}: the summary is one line of facts — "${facts}"`)
+        ok(facts.includes(`${RYAN_DONE} of ${RYAN_ALL} done`) && (late ? facts.includes(`${late} overdue`) : /On track/.test(facts)) && /handover|ends/.test(facts) && / days?( past)?/.test(facts), `${tag}: the summary is one line of facts — "${facts}"`)   // (Overdue again 2026-11-25, a deliberate change)
         ok(await p.getByTestId('schedule-details-body').count() === 0, `${tag}: …the sentence and the figures folded behind Details`)
         await p.getByTestId('schedule-details').tap(); await settle(p, 400)
         const body = await p.getByTestId('schedule-details-body').innerText()
@@ -171,7 +171,7 @@ const HOLD_GHOST = () => { const o = performance.getEntriesByType.bind(performan
            to go are the folded line's own facts, said once */
         /* (the standard page 2026-11-25, a deliberate change) the progress line ("In progress for …") is the Overview's Progress card's on the standard page — the Schedule draws it
            only on Schedule first (no Overview there): opened, Details is the headline alone */
-        ok(await p.getByTestId('schedule-details').getAttribute('aria-expanded') === 'true' && /late|Handover|handover|On track|finish/.test(body) && !/In progress for/.test(body) && await p.getByTestId('schedule-progress').count() === 0 && !/To handover|To the finish/.test(body) && !/Next payment/.test(body), `${tag}: Details opens the headline in place — no figure said again, the progress line the Overview's (the standard page 2026-11-25, a deliberate change)`, body.replace(/\s+/g, ' ').slice(0, 200))
+        ok(await p.getByTestId('schedule-details').getAttribute('aria-expanded') === 'true' && /overdue|Handover|handover|On track|finish/.test(body) && !/In progress for/.test(body) && await p.getByTestId('schedule-progress').count() === 0 && !/To handover|To the finish/.test(body) && !/Next payment/.test(body), `${tag}: Details opens the headline in place — no figure said again, the progress line the Overview's (the standard page 2026-11-25, a deliberate change)`, body.replace(/\s+/g, ' ').slice(0, 200))   // (Overdue again 2026-11-25, a deliberate change)
         ok(await p.getByTestId('client-sees').isVisible() && await p.getByTestId('schedule-kebab').isVisible(), `${tag}: who sees the schedule and its ⋮ stay`)
         /* the ask said once: the band steps back where the header carries the same ask */
         const primary = (await p.getByTestId('project-primary').innerText().catch(() => '')).trim()

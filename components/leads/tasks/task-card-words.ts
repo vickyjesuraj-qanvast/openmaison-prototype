@@ -3,7 +3,7 @@ import { viaTodoPlace } from '@/lib/menu/todo-door'   // (the consistency round 
 
 /*
  * (Leads on the move, L4 — P-10 · C-05 · C-06 · C-20 · A-09, his marks 2026-10-23 "continue the leads") The words a task says on the move, pure:
- * the due day as a chip on the phone card and the tablet's Due cell ("Today · 10:00 AM", "Tomorrow", "Thu 22 Oct · 10:00 AM", "Mon 19 Oct · late"),
+ * the due day as a chip on the phone card and the tablet's Due cell ("Today · 10:00 AM", "Tomorrow", "Thu 22 Oct · 10:00 AM", "Mon 19 Oct · overdue"),
  * and the due presets "call back tomorrow at 10" is made of — Tomorrow 10:00 · In 3 days · Next week · Pick a day — on the quick add, the task
  * panel and (L3) the listing card's Tasks sheet. Every word comes from the task's own date; nothing about the client is invented.
  */
@@ -39,13 +39,14 @@ export function pastDay(d: Date, now: number): string {
 }
 
 /** The due chip on a phone card and in a tablet's Due cell: what a designer on site reads in a glance — the day first, its time after,
- *  late in red with its hour kept ("Mon 19 Oct · 10:00 AM · late" — Dane UAT 5.13's day and time), a completed task's day quiet. No date:
+ *  overdue in red with its hour kept ("Mon 19 Oct · 10:00 AM · overdue" — Dane UAT 5.13's day and time; (Overdue again 2026-11-25, REG-6511)
+ *  was "· late"), a completed task's day quiet. No date:
  *  null (the card says nothing; the panel's When sets it). */
 export function dueChip(due: Date | null | undefined, done: boolean, now: number): DueChip | null {
   if (!due) return null
   const time = hasTime(due) ? ` · ${displayTime(due)}` : ''
   if (done) return { text: `${shortDay(due, now)}${time}`, tone: 'done' }
-  if (isOverdue(due, now)) return { text: `${shortDay(due, now)}${time} · late`, tone: 'late' }
+  if (isOverdue(due, now)) return { text: `${shortDay(due, now)}${time} · overdue`, tone: 'late' }
   if (isDueToday(due, now)) return { text: `Today${time}`, tone: 'today' }
   const days = Math.round((startOfDay(due) - startOfDay(new Date(now))) / DAY)
   if (days === 1) return { text: `Tomorrow${time}`, tone: 'none' }

@@ -30,13 +30,13 @@ import styles from './tasks-board.module.css'
 /*
  * (To-dos round 2 — Vicky 20 Nov 2026: "go with all your recommendations and build it"; D10, the drawing todo-c2-kanban.png's right half,
  * "Round 2 · calm Kanban") The To-dos' Kanban — the Leads listing's board (components/leads/kanban/board.tsx: its columns, its cards, its
- * drag), made calm: neutral columns, no dividers, one red word for what's late, "Add a to-do" where a column ends. It draws and reports; the
+ * drag), made calm: neutral columns, no dividers, one red word for what's overdue, "Add a to-do" where a column ends. It draws and reports; the
  * orchestrator (lead-tasks.tsx) owns every state and every server call (board-contract.ts).
  *
  *   Columns  — the groups, in their order (Due date · Client · Milestone). A head: the name (Overdue in red words) and the count; a client's
  *              column adds its record under the name ("P-2026-002 · HDB 5-Room"), "n overdue" in red and Go to project / Go to lead.
  *   Cards    — the client line (unless the columns are the clients) · the ring + the title (bold and the unseen band until opened) · the due
- *              day in short words (late in red) + the members' faces. A press anywhere opens the to-do; the ring, the faces and the ⋮ keep
+ *              day in short words (overdue in red) + the members' faces. A press anywhere opens the to-do; the ring, the faces and the ⋮ keep
  *              their own presses. The ⋮ and the person_add beside the faces show under the pointer, on focus and while their menu or picker
  *              is open — always under a finger. A to-do ticked here stays where it was, its ring filled green, its title struck through.
  *   Moving   — a mouse drags a card (the house lift, components/om/use-lift-drag.ts: a clone follows the pointer, the card's slot dims, a
@@ -370,7 +370,7 @@ function BoardCard({ task, group, groups, now, boardRef, unseen, kept, showClien
       </div>
       <div className={styles.foot}>
         {chip ? (
-          /* (D7 · D10) the day as people say it — "Today · 10:00 AM", "Tomorrow · 5:00 PM", "Sun 15 Nov · 10:00 AM · late" in red; the full
+          /* (D7 · D10) the day as people say it — "Today · 10:00 AM", "Tomorrow · 5:00 PM", "Sun 15 Nov · 10:00 AM · overdue" in red; the full
              date on hover */
           <Tooltip label={task.dueAt ? displayDue(task.dueAt) : chip.text}>
             <span className={styles.due} data-tone={chip.tone} data-testid="task-board-due">{chip.text}</span>

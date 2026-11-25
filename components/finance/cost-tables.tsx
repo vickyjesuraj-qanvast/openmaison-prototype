@@ -79,7 +79,7 @@ export function ProjectCell({ project }: { project: ProjectFacts | null | undefi
 }
 /** The record's name in the page's ink (the listing's rule — primary on the row's hover), opening it (5-12). */
 export const recordLink = `${money.nameLink} ${fin.ink}`
-/** (parity map, MO-038 · MO-094) A PO's status sub-line: a PO made elsewhere says so; a late delivery says how late (neutral — the vendor's). */
+/** (parity map, MO-038 · MO-094) A PO's status sub-line: a PO made elsewhere says so; an overdue delivery says how overdue (neutral — the vendor's). */
 export function poStatusWords(p: PoView, day: (ms: number | null | undefined) => string): string | null {
   if (p.deliveryLateDays > 0) return lateDeliveryWords(p.deliveryLateDays)
   if (p.external && (p.state === 'accepted' || p.state === 'part_paid')) return EXTERNAL_PO_WORDS
@@ -127,7 +127,7 @@ export function PoTable({ pos, vendors, projectName, projectOf, studio, open, ne
   const statusSub = (p: PoView) => poStatusWords(p, day)
   /* (simplify S-10 · F1 §6.9.8) one debt, one overdue flag: the bill on the PO carries it (its own row says overdue) — the PO says where */
   const billedWords = (p: PoView) => { const refs = p.billIds.map((id) => billRef?.(id)).filter(Boolean); return `Billed — see ${refs.length ? refs.join(', ') : p.billIds.length === 1 ? 'its bill' : 'its bills'}` }
-  const owedWords = (p: PoView) => (p.overdueMinor && p.billIds.length ? billedWords(p) : p.overdueMinor ? `${money2(p.overdueMinor)} late` : p.balanceMinor ? `${money2(p.balanceMinor)} to pay` : 'Nothing to pay')
+  const owedWords = (p: PoView) => (p.overdueMinor && p.billIds.length ? billedWords(p) : p.overdueMinor ? `${money2(p.overdueMinor)} overdue` : p.balanceMinor ? `${money2(p.balanceMinor)} to pay` : 'Nothing to pay')
   const owedSub = (p: PoView) => <span className={wrap} data-tone={p.overdueMinor && !p.billIds.length ? 'alert' : undefined}>{owedWords(p)}</span>
   const amountSub = (p: PoView) => (p.advanceMinor ? `${money2(p.advanceMinor)} advance` : p.gstMinor ? `incl. ${money2(p.gstMinor)} GST` : null)
   const projectCell = (id: string) => (projectOf ? <ProjectCell project={projectOf(id)} /> : <span className={`${money.text} ${fin.wrapLine}`}>{projectName?.(id) ?? ''}</span>)
@@ -194,7 +194,7 @@ export function BillTable({ bills, vendors, pos, projectName, projectOf, studio,
       case 'entity': return entityCell(entityOf?.(b))
       case 'po': return b.poId ? <span className={money.text}>{poNumber(b)}</span> : <span className={money.none}>On its own</span>
       case 'issued': return <span className={money.num}>{day(b.issuedOn)}</span>
-      case 'due': return <span className={money.stack}><span className={money.num}>{day(b.dueOn)}</span>{b.overdueMinor ? <span className={wrap} data-tone="alert">{money2(b.overdueMinor)} late</span> : null}</span>
+      case 'due': return <span className={money.stack}><span className={money.num}>{day(b.dueOn)}</span>{b.overdueMinor ? <span className={wrap} data-tone="alert">{money2(b.overdueMinor)} overdue</span> : null}</span>
       case 'amount': return <span className={money.stack}><span className={money.num}>{money2(b.totalMinor)}</span>{b.paidMinor && b.balanceMinor ? <span className={wrap}>{money2(b.balanceMinor)} to pay</span> : null}</span>
       case 'status': { const w = checkWords?.(b)   // (UAT round 4, row 561) on whom its check waits
         return w ? <span className={money.tagStack}>{tagOf(BILL_STATE_LABEL[b.state], BILL_STATE_TONE[b.state])}<span className={wrap} data-testid="bill-check-words">{w}</span></span> : tagOf(BILL_STATE_LABEL[b.state], BILL_STATE_TONE[b.state]) }
@@ -212,7 +212,7 @@ export function BillTable({ bills, vendors, pos, projectName, projectOf, studio,
                            /* (the restore 2026-10-31 — R-278) the day the bill was issued, as the row's Issued column says it */
                            line: cardLine(studio ? projectLines(projectOf?.(b.projectId) ?? (b.projectId ? { number: '', name: projectName?.(b.projectId) ?? '', client: null } : null)).first : null, entityOf?.(b),
                              b.issuedOn ? `issued ${day(b.issuedOn)}` : null,
-                             b.dueOn ? <span key="d" className={b.overdueMinor ? fin.late : undefined}>{`due ${day(b.dueOn)}${b.overdueMinor ? ` · ${money2(b.overdueMinor)} late` : ''}`}</span> : null,
+                             b.dueOn ? <span key="d" className={b.overdueMinor ? fin.late : undefined}>{`due ${day(b.dueOn)}${b.overdueMinor ? ` · ${money2(b.overdueMinor)} overdue` : ''}`}</span> : null,
                              b.paidMinor && b.balanceMinor ? `${money2(b.balanceMinor)} to pay` : null),
                            status: <>{tagOf(BILL_STATE_LABEL[b.state], BILL_STATE_TONE[b.state])}{checkWords?.(b) ? <span data-testid="bill-check-words">{checkWords(b)}</span> : null}</>,   // (UAT round 4, row 561)
                            next: next(b), menu: <RowMenu label={`More actions for bill ${b.reference}`} title={`Bill ${b.reference}`} items={menu(b)} />,

@@ -94,7 +94,7 @@ export function FinanceCards<T>({ title, help, actions, rows, rowKey, card, empt
   )
 }
 
-/** The facts after a card's name, joined as the house writes them — "Shalini Menon · due 13 Oct · 14 days late" — the empty ones left out. */
+/** The facts after a card's name, joined as the house writes them — "Shalini Menon · due 13 Oct · 14 days overdue" — the empty ones left out. */
 export function cardLine(...parts: (ReactNode | null | undefined | false)[]): ReactNode {
   const xs = parts.filter((p): p is ReactNode => p !== null && p !== undefined && p !== false && p !== '')
   return xs.length ? xs.map((p, i) => <span key={i}>{i ? ' · ' : ''}{p}</span>) : null

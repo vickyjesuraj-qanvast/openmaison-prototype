@@ -171,7 +171,7 @@ export function LeadStagesCard({ timeline, parked, daysInPipeline, blocked, onOp
               <span className={styles.meta}>
                 {/* (Dane UAT 5.05 · 5.13) date · time, as REG-608 has it. (the consistency round 2026-11-25 — A4-18) In the to-dos' own words (`dueChip`), on
                     the studio's day as Open to-dos says it: "Today · 10:00 AM" — the same to-do read "Today · 10:00 AM" in Open to-dos and "Tue 24 Nov ·
-                    10:00 AM" here; past its day "Mon 23 Nov · 10:00 AM · late" in red (the word "overdue" in front of it went) */}
+                    10:00 AM" here; past its day "Mon 23 Nov · 10:00 AM · overdue" in red (the word "overdue" in front of it went; it rides at the end since Overdue again 2026-11-25) */}
                 {nextFollowUp ? (() => {
                   const chip = now !== undefined ? dueChip(nextFollowUp.dueAt, false, onStudioClock(now)) : null
                   const late = chip ? chip.tone === 'late' : nextFollowUp.overdue

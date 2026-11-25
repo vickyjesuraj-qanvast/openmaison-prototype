@@ -304,9 +304,9 @@ const P = (n) => sql(`select id from projects where number='${n}'`)
     console.log('7 · Maison AI acting')
     await go(d, '/projects')
     await fab(d)
-    await sheet(d).getByRole('button', { name: 'Find late milestones' }).click(); await settle(d, 1500)
+    await sheet(d).getByRole('button', { name: 'Find overdue milestones' }).click(); await settle(d, 1500)   // (Overdue again 2026-11-25, a deliberate change)
     const ans = sheet(d).locator('[data-testid="maison-answer"]')
-    ok(await ans.count() === 1 && /overdue|running late|milestones? late|Nothing is late|Nothing is overdue/.test(await ans.innerText()), 'Find late milestones answers in the sheet, from the records')   // (parity P-34, a deliberate change of this rule: "overdue" is the one word once the listing takes it) · (the consistency round 2026-11-25, a deliberate change) R2: "n milestones late"
+    ok(await ans.count() === 1 && /overdue|running late|milestones? late|Nothing is late|Nothing is overdue/.test(await ans.innerText()), 'Find overdue milestones answers in the sheet, from the records')   // (parity P-34, a deliberate change of this rule: "overdue" is the one word once the listing takes it) · (the consistency round 2026-11-25, a deliberate change) R2: "n milestones late"   // (Overdue again 2026-11-25, a deliberate change)
     await shot(d, '09-maison-answer-1440')
     if (await ans.locator('[data-testid="maison-row"]').count()) {
       await ans.locator('[data-testid="maison-row"]').first().click(); await settle(d, 1600)

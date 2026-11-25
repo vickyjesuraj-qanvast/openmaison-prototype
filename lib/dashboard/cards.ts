@@ -28,7 +28,7 @@ export type AgendaItem = {
   /** "10:00 AM" — the item's hour: the day's order, and what the time column says unless `when` says more. */
   time?: string
   /** (the calm pass) What the time column says when it isn't the plain hour. (the to-do consistency round 2026-11-20, K1) A to-do says the To-dos
-      list's due words without the day the week already shows: "4:30 PM" (due at its hour), "Sun 15 Nov · late" (red, the day over "late"). */
+      list's due words without the day the week already shows: "4:30 PM" (due at its hour), "Sun 15 Nov · overdue" (red, the day over "overdue"). */
   when?: string
   /** (the to-do consistency round 2026-11-20 — P4's held question 1) a late to-do's full day and hour ("Sun, 15 Nov ’26 · 10:00 AM"): the column's tooltip */
   whenFull?: string
@@ -115,8 +115,8 @@ export function lengthWords(startMs: number, endMs: number | null | undefined, f
   const h = Math.floor(min / 60), r = min % 60
   return r ? `${h} h ${r} min` : `${h} h`
 }
-/** "5 days late" — a task's lateness, in the house's calendar days. */
-export const lateWords = (dueMs: number, now: number) => `${dayWords(Math.max(1, calendarDaysBetween(dueMs, now)))} late`
+/** "5 days overdue" — how overdue a task is, in the house's calendar days (Overdue again 2026-11-25, REG-6511). */
+export const lateWords = (dueMs: number, now: number) => `${dayWords(Math.max(1, calendarDaysBetween(dueMs, now)))} overdue`
 
 /* ── Pipeline ──────────────────────────────────────────────────────────────────────────────────────────────────────────────── */
 
@@ -176,7 +176,7 @@ export type ProjectLine = {
   healthWhy: string
   /** the health line in full: "At risk · More time asked on Carpentry" (the row's label) */
   line: string
-  /** (the calm pass) the word at the line's right: "Late" · "At risk" · "On track" · "Starts 4 Nov" · "Setting up" · "On hold" */
+  /** (the calm pass) the word at the line's right: "Overdue" · "At risk" · "On track" · "Starts 4 Nov" · "Setting up" · "On hold" */
   state: string
   /** (the calm pass) under the bar, one line: "62% · AquaFlow’s bill AF-7781 14 days overdue" · "Resumes 28 Nov ’26" — and in full, for its tooltip */
   caption: string
@@ -192,8 +192,8 @@ export type ProjectsData = { lines: ProjectLine[]; running: number; late: number
 export const PROJECTS_SHOWN = 6
 export const PROJECTS_SHOWN_PHONE = 4
 export const progressWords = (done: number, total: number) => (total ? `${done} of ${total} done` : 'No milestones yet')
-/** The head's fact: "4 running · 2 late" (the late part only when there is one). */
-export const projectsHead = (p: Pick<ProjectsData, 'running' | 'late'>) => [`${p.running} running`, p.late ? `${p.late} late` : null].filter(Boolean).join(' · ')
+/** The head's fact: "4 running · 2 overdue" (the overdue part only when there is one; Overdue again 2026-11-25, REG-6511). */
+export const projectsHead = (p: Pick<ProjectsData, 'running' | 'late'>) => [`${p.running} running`, p.late ? `${p.late} overdue` : null].filter(Boolean).join(' · ')
 
 /* ── Team ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────── */
 

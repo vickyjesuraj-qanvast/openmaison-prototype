@@ -83,7 +83,7 @@ export function CostsSection({ h, onOrder, listed = new Set<string>() }: { h: Re
     if (bills.length) return <>{bills.map((b, k) => <span key={b.id}>{k ? ' · ' : ''}<button type="button" className={money.inlineLink} onClick={() => c.openBill(b)} data-testid="bill-open">Bill {b.reference} · {moneyCard(b.totalMinor)}{b.docId ? ' · with its file' : ''}</button></span>)}</>
     return p.title
   }
-  /* (parity map, MO-038 · MO-094) one set of words with Finance's lists — a PO made elsewhere and a late delivery say so */
+  /* (parity map, MO-038 · MO-094) one set of words with Finance's lists — a PO made elsewhere and an overdue delivery say so */
   const poStatus = (p: PoView) => poStatusWords(p, day)
   /* (the consistency round 2026-11-25, A1-05 · A4-04) a row Needs your attention lists keeps its status; its verb is the Needs row's — here, the ⋮'s first */
   /* a PO whose bill Needs your attention lists (its Pay is the bill's) rests its verb as the bill's own row does */
@@ -98,8 +98,8 @@ export function CostsSection({ h, onOrder, listed = new Set<string>() }: { h: Re
     )
   }
   const paidCell = (paid: number, overdue: number, balance: number) => (paid
-    ? <span className={money.stack}><span className={money.num}>{moneyCard(paid)}</span><span className={money.sub} data-tone={overdue ? 'alert' : undefined}>{overdue ? `${moneyCard(overdue)} late` : balance ? `${moneyCard(balance)} to pay` : 'Nothing to pay'}</span></span>
-    : overdue ? <span className={money.stack}><span className={money.none}>—</span><span className={money.sub} data-tone="alert">{moneyCard(overdue)} late</span></span> : <span className={money.none}>—</span>)
+    ? <span className={money.stack}><span className={money.num}>{moneyCard(paid)}</span><span className={money.sub} data-tone={overdue ? 'alert' : undefined}>{overdue ? `${moneyCard(overdue)} overdue` : balance ? `${moneyCard(balance)} to pay` : 'Nothing to pay'}</span></span>
+    : overdue ? <span className={money.stack}><span className={money.none}>—</span><span className={money.sub} data-tone="alert">{moneyCard(overdue)} overdue</span></span> : <span className={money.none}>—</span>)
   const cell = (r: Row, key: string): ReactNode => {
     if (r.kind === 'po') {
       const p = r.p
@@ -145,7 +145,7 @@ export function CostsSection({ h, onOrder, listed = new Set<string>() }: { h: Re
   const cardOf = (r: Row): FinanceCard => {
     if (r.kind === 'po') {
       const p = r.p
-      const owed = p.overdueMinor && p.billIds.length ? `Billed — see ${p.billIds.length === 1 ? 'its bill' : 'its bills'}` : p.overdueMinor ? `${moneyCard(p.overdueMinor)} late` : p.balanceMinor ? `${moneyCard(p.balanceMinor)} to pay` : null
+      const owed = p.overdueMinor && p.billIds.length ? `Billed — see ${p.billIds.length === 1 ? 'its bill' : 'its bills'}` : p.overdueMinor ? `${moneyCard(p.overdueMinor)} overdue` : p.balanceMinor ? `${moneyCard(p.balanceMinor)} to pay` : null
       const st = poStatus(p)
       return { title: p.number, open: () => c.openPo(p), openTestId: 'po-open', sub: poSub(p) || undefined, amount: moneyCard(p.totalMinor),
         line: cardLine(vendor(p.vendorId), p.advanceMinor ? `${moneyCard(p.advanceMinor)} advance` : p.gstMinor ? `incl. ${moneyCard(p.gstMinor)} GST` : null, p.paidMinor ? `${moneyCard(p.paidMinor)} paid` : null,
@@ -156,7 +156,7 @@ export function CostsSection({ h, onOrder, listed = new Set<string>() }: { h: Re
     if (r.kind === 'bill') {
       const b = r.b
       return { title: vendor(b.vendorId), open: () => c.openBill(b), openTestId: 'bill-open', sub: `Bill ${b.reference}${b.poId ? ` · on ${s.pos.find((p) => p.id === b.poId)?.number ?? 'its PO'}` : ''}${b.docId ? ' · with its file' : ''}`, amount: moneyCard(b.totalMinor),
-        line: cardLine(`due ${day(b.dueOn)}`, b.paidMinor ? `${moneyCard(b.paidMinor)} paid` : null, b.overdueMinor ? <span key="o" className={fin.late}>{`${moneyCard(b.overdueMinor)} late`}</span> : b.paidMinor && b.balanceMinor ? `${moneyCard(b.balanceMinor)} to pay` : null),
+        line: cardLine(`due ${day(b.dueOn)}`, b.paidMinor ? `${moneyCard(b.paidMinor)} paid` : null, b.overdueMinor ? <span key="o" className={fin.late}>{`${moneyCard(b.overdueMinor)} overdue`}</span> : b.paidMinor && b.balanceMinor ? `${moneyCard(b.balanceMinor)} to pay` : null),
         status: <>{tagOf(BILL_STATE_LABEL[b.state], BILL_STATE_TONE[b.state])}{c.checkWords(b) ? <span data-testid="bill-check-words">{c.checkWords(b)}</span> : null}</>,   // (UAT round 4, row 561)
         next: listed.has(b.id) ? null : c.billNext(b), menu: <RowMenu label={`More actions for bill ${b.reference}`} title={`Bill ${b.reference}`} items={withVerb(b.id, c.billNext(b), c.billMenu(b))} /> }
     }

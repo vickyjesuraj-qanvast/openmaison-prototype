@@ -25,7 +25,7 @@ const called = cardLines(row({ lastContact: { at: at(-4, 16, 10), channel: 'Call
 ok(called[0]!.text === 'Call · Callback requested · Mon', `Last: the channel · outcome · the day ("${called[0]!.text}")`)
 ok(called[1]!.label === 'Next' && called[1]!.text === 'Tomorrow 10:00 AM' && !called[1]!.late, `Next: the earliest follow-up's day and time ("${called[1]!.text}")`)
 const late = cardLines(row({ tasks: [task(at(-3))] }), NOW)
-ok(late[1]!.late === true && late[1]!.text === '20 Oct · 3 days late', `a late follow-up reads by its day and how late, red ("${late[1]!.text}") — never a bare "Tue" that reads as next week`)
+ok(late[1]!.late === true && late[1]!.text === '20 Oct · 3 days overdue', `an overdue follow-up reads by its day and how overdue, red ("${late[1]!.text}") — never a bare "Tue" that reads as next week`)   // (Overdue again 2026-11-25, a deliberate change)
 ok(cardLines(row({ tasks: [task(null)] }), NOW).length === 1, 'an undated task gives no Next line (the task box names it)')
 ok(pastWhen(at(0, 9, 5), NOW) === 'Today 9:05 AM' && pastWhen(at(-1), NOW) === 'Yesterday' && pastWhen(at(-20), NOW) === '3 Oct', 'the Last day: Today h:mm · Yesterday · the weekday · "3 Oct"')
 ok(dueWhen(at(3), NOW) === 'Mon 10:00 AM' && dueWhen(at(12, 0, 0), NOW) === '4 Nov', 'the Next day: this coming week by weekday, later by date (a date-only due has no time)')

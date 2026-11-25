@@ -81,7 +81,7 @@ export const TABLET_COLUMNS: ColumnConfig[] = [
    (the calm Leads follow-ups 2026-11-21, lane L's question 4) …it drops its weekday now ("30 May ’26 · 10:45 AM", `pastWhen`), so it stands whole. */
 const WIDTHS: Record<ColumnKey, number> = {
   name: 240, stage: 146, inStage: 180, tasks: 313, assignees: 160,
-  source: 132, budget: 138, propertyType: 158, created: 124, address: 240, lastContact: 200, district: 120, nextFollowUp: 240,   /* (Dane UAT 5.13) the widest "Wed, 28 May ’26 · 10:00 PM" uncut — was 200 */
+  source: 132, budget: 138, propertyType: 158, created: 124, address: 240, lastContact: 200, district: 120, nextFollowUp: 264,   /* (Dane UAT 5.13) the widest "Wed, 28 May ’26 · 10:00 PM" uncut — was 200; (Overdue again 2026-11-25, REG-6511) 240 → 264: the widest of this year's "Wed 30 May · 10:00 AM · overdue" (223.6 at 14px) stands whole inside (the column is off by default, so the six still fit 1440) */
 }   /* (the calm Leads follow-ups 2026-11-21) Created 115 → 124: its widest day at a desk, "Wed 30 May" (83.3), stands whole — "30 May ’26" took 70 */
 /* (REG-468, sort audit 2026-09-16: "Remove the 17") A glyph only where ordering answers a question: names, stage, budget, dates.
    Members (several per cell), Source and Property Type (categories the filter serves) lost theirs. */
@@ -417,18 +417,18 @@ export function LeadsTable({
         )
       case 'tasks': {
         const first = row.tasks[0]
-        const overdue = !parked(row) && row.tasks.some((t) => isOverdue(t.dueAt, now))   // (REG-5740) a parked lead's follow-ups wait — no "· late", as the phone card (A-28)
+        const overdue = !parked(row) && row.tasks.some((t) => isOverdue(t.dueAt, now))   // (REG-5740) a parked lead's follow-ups wait — no "· overdue", as the phone card (A-28)
         const extra = row.tasks.length - 1
         return (
           <div key={col.key} {...cellProps(col, styles.cell)}>
             {first ? (
               /* (the calm Leads listing 2026-11-21, L4) With a mouse the box (the mock's) draws no border or fill at rest — the title reads as a line —
                  and shows on the row under the pointer, the row holding focus and while its popover is open (table.module.css .taskBox). The red
-                 "Overdue" tag became the To-dos list's word, "· late" in red words right after the title (the to-do consistency round's K1); the
+                 "Overdue" tag became the To-dos list's word, "· overdue" in red words right after the title (the to-do consistency round's K1); the
                  grey "+n" stays at the box's end. */
               <button type="button" className={styles.taskBox} data-open={row.id === openTaskId || undefined} onClick={(e) => onTaskClick(row, e.currentTarget)}>
                 <span className={styles.taskText}>{hit(first.title)}</span>
-                {overdue ? <span className={styles.late} data-testid="lead-task-late">· late</span> : null}
+                {overdue ? <span className={styles.late} data-testid="lead-task-late">· overdue</span> : null}   {/* (Overdue again 2026-11-25, REG-6511) was "· late" */}
                 {extra > 0 ? <span className={styles.taskMore}><Tag appearance="outlined">{`+${extra}`}</Tag></span> : null}
               </button>
             ) : (
@@ -510,7 +510,7 @@ export function LeadsTable({
         const t = nextDue(row)
         const late = !!t?.dueAt && isOverdue(t.dueAt, now)
         /* (the calm Leads listing 2026-11-21, L7) At a desk the day in the To-dos list's words (`dueChip`: "Today · 10:00 AM", "Tomorrow · 5:00 PM",
-           "Wed 25 Nov · 5:00 PM", "Sun 15 Nov · 10:00 AM · late"), the full day and year one hover away; how far off stays under it — except where
+           "Wed 25 Nov · 5:00 PM", "Sun 15 Nov · 10:00 AM · overdue"), the full day and year one hover away; how far off stays under it — except where
            the first line already says it (Today · Tomorrow). A touch tablet keeps its own short day (`tabletWhen`) and both lines. */
         const chip = t?.dueAt && !touchTablet ? dueChip(t.dueAt, false, now) : null
         const distance = t?.dueAt ? dueDistance(t.dueAt, now) : ''

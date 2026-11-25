@@ -371,7 +371,7 @@ function GroupHead({ group: g, n, folded, onFold, onAdd, studio }: { group: Task
         </button>
         {client && g.sub ? <span className={styles.groupSub}>{g.sub}</span> : null}
         <span className={styles.groupCount} aria-label={countOf(n, 'todo')} data-testid="task-group-count">{n}</span>
-        {client && g.late > 0 ? <span className={styles.groupLate}>{`${g.late} late`}</span> : null}   {/* (the consistency round 2026-11-25 — R2, REG-6368) "late", the one word */}
+        {client && g.late > 0 ? <span className={styles.groupLate}>{`${g.late} overdue`}</span> : null}   {/* (Overdue again 2026-11-25, REG-6511 — reverses R2's "late", REG-6368) "overdue", the one word */}
         {g.href && g.hrefLabel ? <NextLink href={studio ? withFrom(g.href, '/tasks') : g.href} className={styles.groupLink} data-testid="task-group-link">{g.hrefLabel}</NextLink> : null}
         {g.add && onAdd ? (
           /* (the consistency round 2026-11-25 — R10, REG-6356) one name for the create: "+ New to-do" */
@@ -789,16 +789,18 @@ function TaskRowView({
       </div>
 
       {/* Due cell — (To-dos round 2, D7 — his word 2026-11-20) the day as people say it, the phone card's short words ("Today · 10:00 AM",
-          "Tomorrow · 5:00 PM", "Wed 25 Nov · 5:00 PM", "Sun 15 Nov · 10:00 AM · late" in red); the full day and year (Dane UAT 5.13 · 5.05,
+          "Tomorrow · 5:00 PM", "Wed 25 Nov · 5:00 PM", "Sun 15 Nov · 10:00 AM · overdue" in red); the full day and year (Dane UAT 5.13 · 5.05,
           `displayDue`) on hover through the house Tooltip, and in the button's name. An undated row's calendar_add_on under the pointer / on focus
           at a desk, at rest under a finger (the restore 2026-10-31, R-95, there). */}
       <div className={`${styles.cell} ${styles.colDue} ${L.pinned('due') ? styles.pin : ''}`} role="cell" data-col="due" data-pin-edge={L.edge('due') || undefined} style={L.style('due')} data-inert={inert}>
         {task.dueAt ? (
           <Tooltip label={displayDue(task.dueAt)}>
             <button type="button" className={styles.dueBtn} data-overdue={overdue || undefined}
-                    aria-label={`Due ${displayDue(task.dueAt)}${overdue ? ', late' : ''} — change due date`}
+                    aria-label={`Due ${displayDue(task.dueAt)}${overdue ? ', overdue' : ''} — change due date`}
                     onClick={(e) => onDue(task, e.currentTarget)} data-testid="task-row-due">
-              {chip?.text}
+              {/* (Overdue again 2026-11-25, REG-6511) each part of the words holds together — where a touch tablet's 176 wraps them (REG-6369), it
+                  wraps between "Mon 23 Nov" · "10:00 AM" · "overdue", never inside "10:00 AM"; the words read as before */}
+              {chip?.text.split(' · ').map((w, i) => <Fragment key={i}>{i ? ' · ' : null}<span className={styles.duePart}>{w}</span></Fragment>)}
             </button>
           </Tooltip>
         ) : (

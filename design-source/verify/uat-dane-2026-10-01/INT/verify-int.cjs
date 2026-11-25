@@ -70,9 +70,9 @@ async function ready(page) { await page.waitForLoadState('networkidle').catch(()
     const title = sql("select title from lead_tasks where due_at is not null and done = 0 limit 1")
     await d.keyboard.type(title.split(' ').slice(0, 2).join(' ')); await d.waitForTimeout(1200)
     /* (the calm round 5 landing 2026-11-21, a deliberate change) the to-do consistency round's K1: ⌘K says a to-do's due in the To-dos list's words ("Sun 15 Nov · 10:00 AM · late", Today, Tomorrow) */
-    const DUE = /(Today|Tomorrow|(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2} [A-Z][a-z]{2}( ’\d{2})?)( · \d{1,2}:\d{2} [AP]M)?( · late)?/
+    const DUE = /(Today|Tomorrow|(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2} [A-Z][a-z]{2}( ’\d{2})?)( · \d{1,2}:\d{2} [AP]M)?( · overdue)?/   // (Overdue again 2026-11-25, a deliberate change)
     const line = await d.locator('[role="dialog"], [role="listbox"]').filter({ hasText: DUE }).first().innerText().catch(() => '')
-    ok('(e) ⌘K task lines read the To-dos list\'s due words ("Sun 15 Nov · 10:00 AM · late")', DUE.test(line), line.split('\n').find((l) => DUE.test(l)) || line.slice(0, 80))
+    ok('(e) ⌘K task lines read the To-dos list\'s due words ("Sun 15 Nov · 10:00 AM · overdue")', DUE.test(line), line.split('\n').find((l) => DUE.test(l)) || line.slice(0, 80))   // (Overdue again 2026-11-25, a deliberate change)
   })
   /* the listing's On Hold row: the phone line ellipsises and its copy glyph stays inside the name cell */
   await step('On Hold phone line', async () => {

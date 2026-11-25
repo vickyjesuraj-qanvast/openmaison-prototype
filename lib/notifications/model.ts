@@ -194,7 +194,7 @@ export const EVENTS: EventDef[] = [
   { key: 'schedule_shared', label: 'The schedule is shared with a client', help: 'The first share and each share of changes — by anyone but you.', who: 'Owners, Admins and the project’s members', icon: 'calendar_month' },
   { key: 'invoice_sent', label: 'An invoice goes to a client', help: 'A stage’s invoice or a one-off invoice is sent — by anyone but you.', who: 'Owners, Admins and Accounting', icon: 'send' },   // (parity map, FB-114)
   { key: 'invoice_reminded', label: 'An invoice is still unpaid after three reminders', help: 'Reminded three times and still owed — time for a call.', who: 'Owners, Admins and Accounting', icon: 'warning' },   // (parity map, FB-114)
-  { key: 'po_delivery_late', label: 'A purchase order’s delivery is late', help: 'Its expected delivery day has passed and it is not marked delivered.', who: 'Whoever made it, the project’s members and Accounting', icon: 'local_shipping' },   // (parity map, MO-098)
+  { key: 'po_delivery_late', label: 'A purchase order’s delivery is overdue', help: 'Its expected delivery day has passed and it is not marked delivered.', who: 'Whoever made it, the project’s members and Accounting', icon: 'local_shipping' },   // (parity map, MO-098)
   { key: 'invite_requested', label: 'A member asks to add someone to the studio', help: 'From a task given to someone outside the studio.', who: 'Owners and Admins', icon: 'person_add' },
   { key: 'message_failed', label: 'A message could not be sent', help: 'An email or a WhatsApp to a client failed three times — or an invitation to a new member, which tells whoever sent it.', who: 'Owners and Admins', icon: 'error' },   // (pending modules S18) the invitation's last failure too
   { key: 'send_held', label: 'A large send is waiting for your approval', help: 'One action would message many people at once — it is held until you send it.', who: 'The Owner', icon: 'approval' },
@@ -624,8 +624,8 @@ export const DEFAULT_TEMPLATES: MessageTemplate[] = [
   T('invoice_sent', 'whatsapp', '', '{actor} sent {invoice} to {lead_name}: {link}'),
   T('invoice_reminded', 'email', '{invoice} is still unpaid after three reminders', 'Hi {member},\n\n{lead_name} has been reminded three times about {invoice} and it is still owed. A call may help: {link}\n\n{studio}'),
   T('invoice_reminded', 'whatsapp', '', '{invoice} for {lead_name} is still unpaid after three reminders: {link}'),
-  T('po_delivery_late', 'email', 'The delivery on {po} is late', 'Hi {member},\n\nThe delivery on {po} for {lead_name}’s project was expected and is not marked delivered. Follow up: {link}\n\n{studio}'),
-  T('po_delivery_late', 'whatsapp', '', 'The delivery on {po} for {lead_name} is late: {link}'),
+  T('po_delivery_late', 'email', 'The delivery on {po} is overdue', 'Hi {member},\n\nThe delivery on {po} for {lead_name}’s project was expected and is not marked delivered. Follow up: {link}\n\n{studio}'),
+  T('po_delivery_late', 'whatsapp', '', 'The delivery on {po} for {lead_name} is overdue: {link}'),   // (Overdue again 2026-11-25, REG-6511) the default words; a studio's saved words stay
   T('invite_requested', 'email', '{actor} asks to add {person} to the studio', 'Hi {member},\n\n{actor} gave a task to {person}, who isn’t in the studio yet, and asks you to add them. Add them: {link}\n\n{studio}'),
   T('invite_requested', 'whatsapp', '', '{actor} asks to add {person} to the studio: {link}'),
   T('message_failed', 'email', 'A message to {lead_name} could not be sent', 'Hi {member},\n\nA message to {lead_name} could not be sent after three tries. See Sent messages: {link}\n\n{studio}'),

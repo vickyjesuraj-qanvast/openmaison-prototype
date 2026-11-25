@@ -77,7 +77,7 @@ export function InvoicePanel({ focus, data, inv, payments, cn, onClose }: {
       : !outside && stage?.onSigning ? [{ label: 'Milestone', value: 'Due on signing' }] : []),
     ...(i.state === 'awaiting' ? [{ label: 'Submitted', value: `${i.submittedBy === data.viewer.id ? 'You' : inv.nameOf(i.submittedBy)} · ${day(i.submittedAt)}` }] : []),
     ...(i.sentAt ? [{ label: 'Sent', value: `${day(i.sentAt)} by ${inv.nameOf(i.sentBy)}` }] : []),
-    ...(sent && i.status !== 'void' ? [{ label: 'Due', value: <>{day(i.dueAt)}{age ? <span className={styles.sub} data-tone={age.late ? 'alert' : undefined}> · {age.words.replace(/\boverdue\b/, 'late')}</span> : null}</> }]
+    ...(sent && i.status !== 'void' ? [{ label: 'Due', value: <>{day(i.dueAt)}{age ? <span className={styles.sub} data-tone={age.late ? 'alert' : undefined}> · {age.words}</span> : null}</> }]
       : i.status === 'draft' ? [{ label: 'Falls due', value: dueModeWords(i, { termsDays: data.rules.termsDays, handoverDay: data.handoverDay ?? null }) }] : []),
     ...(chased && sent ? [{ label: 'Reminded', value: chased.replace(/^Reminded /, '') }] : []),
     ...(i.kind === 'external' && i.externalRef ? [{ label: 'Recorded from', value: i.externalRef }] : []),
@@ -149,7 +149,7 @@ export function InvoicePanel({ focus, data, inv, payments, cn, onClose }: {
   const menu: RowAction[] = inv.menuItems(i).filter((a) => !shown.has(a.label) && paper(a))
 
   /* (Projects on the move 2026-11-02, P-20 — PM-29) On a phone the sheet's foot is the invoice's next step, as its one filled button — Send (a
-     Draft ready) · Confirm (a payment the client says they sent) · Remind on WhatsApp (sent, due or late) · Record a payment (sent, nothing to
+     Draft ready) · Confirm (a payment the client says they sent) · Remind on WhatsApp (sent, due or overdue) · Record a payment (sent, nothing to
      confirm) — the same steps its rows and ⋮ already run; every other step of the foot, Issue a credit note among them, moves to the head's ⋮
      (the house RowMenu, a sheet), so nothing is lost. A tablet and the desk keep the foot as drawn. */
   const confirming = payments.viewer.confirms ? pays.find((p) => p.status === 'to_confirm') ?? null : null

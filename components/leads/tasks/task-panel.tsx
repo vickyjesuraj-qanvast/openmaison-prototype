@@ -114,7 +114,7 @@ export function TaskPanel({
      here without losing its hour: the picker keeps the time when only the day changes, and the time row changes it. Each pick saves at
      once; the value shows the pick until the saved task catches up (a quick hour-then-minute must not read a stale day), and a refused
      save puts the saved value back. (To-dos round 2, D11) The value says it in short words ("Today · 10:00 AM", "Wed 25 Nov · 5:00 PM",
-     "Sun 15 Nov · 10:00 AM · late"), the list's; the full date is its tooltip; a press opens the same picker with its time row. */
+     "Sun 15 Nov · 10:00 AM · overdue"), the list's; the full date is its tooltip; a press opens the same picker with its time row. */
   const savedDue = task.dueAt ? formatInputDateTime(task.dueAt) : ''
   const [dueDraft, setDueDraft] = useState<{ id: string; value: string } | null>(null)
   if (dueDraft && (dueDraft.id !== task.id || dueDraft.value === savedDue)) setDueDraft(null)   // another task, or the save landed

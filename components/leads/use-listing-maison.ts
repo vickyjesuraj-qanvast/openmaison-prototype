@@ -13,7 +13,7 @@ import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-d
 /**
  * (pending modules S05 — card held:leads, "Maison AI … acting on a lead") The listing's three suggestions act, from the listing's own rows (the
  * leads this member sees): the newest lead's intro on WhatsApp — drafted, opened on the press, the studio sends it (the lead page's own words,
- * lib/maison-ai/drafts.ts) —; this week's new leads; the leads to follow up today (a task due today or late, a New lead nobody has contacted).
+ * lib/maison-ai/drafts.ts) —; this week's new leads; the leads to follow up today (a task due today or overdue, a New lead nobody has contacted).
  * Each row opens its lead with the way back. Nothing is metered. *(invented copy: the answers' titles and lines)*
  * (pending modules S10 — card held:maison-ai, "words-only suggestions … Qanvast Ops") One builder for the Leads listing and Qanvast Ops › Leads,
  * which had kept the same three as words.
@@ -46,11 +46,11 @@ export function useListingMaison(o: { rows: LeadRow[]; newest: LeadRow | null; t
         .sort((a, b) => a.t.dueAt!.getTime() - b.t.dueAt!.getTime())
       const untouched = rows.filter((r) => r.stage === 'New' && !r.lastContact && !due.some((d) => d.r.id === r.id))
       const T = wordsFor('todo')
-      if (!due.length && !untouched.length) return { title: 'Nobody needs a follow-up today', text: `No ${T.one} is due today or late, and every New lead has been contacted.` }
+      if (!due.length && !untouched.length) return { title: 'Nobody needs a follow-up today', text: `No ${T.one} is due today or overdue, and every New lead has been contacted.` }   // (Overdue again 2026-11-25, REG-6511)
       return { title: `${due.length + untouched.length} ${due.length + untouched.length === 1 ? 'lead' : 'leads'} to follow up today`,
-               text: `The ${T.many} due today or late first, then the New leads nobody has contacted yet.`,
+               text: `The ${T.many} due today or overdue first, then the New leads nobody has contacted yet.`,
                rows: [
-                 ...due.slice(0, 10).map(({ r, t }) => ({ id: `due-${r.id}`, label: r.name, meta: `${t.title} · ${isOverdue(t.dueAt, Date.now()) ? 'late' : 'due'} ${displayDue(t.dueAt!)}`, href: open(r) })),
+                 ...due.slice(0, 10).map(({ r, t }) => ({ id: `due-${r.id}`, label: r.name, meta: `${t.title} · due ${displayDue(t.dueAt!)}${isOverdue(t.dueAt, Date.now()) ? ' · overdue' : ''}`, href: open(r) })),
                  ...untouched.slice(0, 10).map((r) => ({ id: `new-${r.id}`, label: r.name, meta: `New · no contact yet · came in ${displayDate(r.createdAt)}`, href: open(r) })),
                ] }
     } }

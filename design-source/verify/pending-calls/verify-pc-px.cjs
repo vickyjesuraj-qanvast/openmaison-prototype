@@ -131,7 +131,7 @@ const NEW_PHONE = '88123456'
         const names = await Promise.all((await desk.locator('[data-testid="need-milestone-done"], [data-testid="need-milestone-start"]').all()).map(words))
         for (const { r, also } of merged) {
           const t = await words(r)
-          const m = /on (.+?)(?:\d+ days? late| — |To end|to end|$)/.exec(t)?.[1]?.trim() ?? /^(.+?) should have started/.exec(t)?.[1]?.trim() ?? ''
+          const m = /on (.+?)(?:\d+ days? (?:late|overdue)| — |To end|to end|$)/.exec(t)?.[1]?.trim() ?? /^(.+?) should have started/.exec(t)?.[1]?.trim() ?? ''   // (Overdue again 2026-11-25, a deliberate change)
           ok(!!m && !names.some((n) => n.startsWith(m)), `"${t.slice(0, 70)}…" — no second row for ${m}`)
           ok(/Mark done|Start/.test(also) && await r.locator('[data-testid="need-also"]').count() === 0, `its other step waits in the row’s ⋮ (the calm project 2026-11-21, a deliberate change): ${also}`)
         }

@@ -120,7 +120,7 @@ export function ReportsView({ books, report, period, project, entity }: { books:
         title: invoices.length ? `${invoices.length} invoice${invoices.length === 1 ? '' : 's'} not paid in full` : 'Nothing to collect',
         /* (parity map, FB-004) the tiles are To collect · To pay · Net now — what is overdue is read from the invoices themselves */
         text: invoices.length ? `${owed.tiles[0]?.value ?? ''} to collect · ${late ? `${money2(late)} of it overdue` : 'nothing overdue'}.` : undefined,
-        rows: invoices.map((r) => ({ id: r.id, label: `${cellText(r.cells.project ?? null)} · ${cellText(r.cells.invoice ?? null)}`, meta: `${cellText(r.cells.amount ?? null, 'money')} to collect${r.cells.late && r.cells.late !== 'Current' ? ` · ${String(r.cells.late)} late` : ''}`, href: r.href })),
+        rows: invoices.map((r) => ({ id: r.id, label: `${cellText(r.cells.project ?? null)} · ${cellText(r.cells.invoice ?? null)}`, meta: `${cellText(r.cells.amount ?? null, 'money')} to collect${r.cells.late && r.cells.late !== 'Current' ? ` · ${String(r.cells.late)} overdue` : ''}`, href: r.href })),
       },
       thin: {
         title: thin.length ? 'The thinnest margins' : 'No margin to compare yet',

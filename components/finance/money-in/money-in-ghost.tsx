@@ -18,7 +18,7 @@ import fin from '../finance.module.css'
 /* (Projects on the move 2026-11-02, P-18) each kind's tablet set, by place (money-in-workspace.tsx TABLET) */
 const TABLET: Record<MoneyInKind, number[]> = { invoices: [0, 1, 2, 3, 7], payments: [0, 2, 3, 5, 6], variations: [0, 1, 2, 3, 4], credits: [0, 2, 3, 5, 6] }
 const COLS: Record<MoneyInKind, { help: string; cols: Col[] }> = {
-  invoices: { help: 'S$34,802.98 to collect on 3 invoices · S$20,784.94 late. Every invoice sent, and the Drafts that are ready to send, waiting for approval or sent back — a stage’s Draft joins once its milestone is reached.', cols: [   /* (the restore 2026-10-31 — R-276) the page's help, its rule again */
+  invoices: { help: 'S$34,802.98 to collect on 3 invoices · S$20,784.94 overdue. Every invoice sent, and the Drafts that are ready to send, waiting for approval or sent back — a stage’s Draft joins once its milestone is reached.', cols: [   /* (the restore 2026-10-31 — R-276) the page's help, its rule again */
     { basis: 200, grow: 200, head: 52, cell: (r) => [cycle([104, 96, 112], r), cycle(['62%', '74%', '54%'], r)], stick: true },
     { basis: 240, grow: 240, head: 52, cell: (r) => [cycle(['80%', '66%', '72%'], r), cycle([96, 84, 110], r)] },
     { basis: 210, grow: 210, head: 46, cell: (r) => ({ slot: 'chip', w: cycle([64, 96, 52], r) }) },

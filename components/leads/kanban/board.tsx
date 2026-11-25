@@ -89,7 +89,7 @@ function KanbanCard({
   const footEl = useRef<HTMLDivElement>(null)
   const [avatarSlots, setAvatarSlots] = useState(FOOT_SLOTS)
   const firstTask = lead.tasks[0]
-  const overdue = !parked(lead) && lead.tasks.some((t) => isOverdue(t.dueAt, now))   // (REG-5740) a parked lead's follow-ups wait — no "· late", as the phone card (A-28)
+  const overdue = !parked(lead) && lead.tasks.some((t) => isOverdue(t.dueAt, now))   // (REG-5740) a parked lead's follow-ups wait — no "· overdue", as the phone card (A-28)
   const extra = lead.tasks.length - 1
   /* (REG-275) A card carries fewer fields than a table row, so a hit that lands off the name is the hardest to
      explain here: emphasise it in the meta line (phone · budget · source) and the task line too. Guarded on a
@@ -241,9 +241,9 @@ function KanbanCard({
         <button type="button" className={styles.cardTask} aria-label={`${wordsFor('todo').Many} for ${lead.name}`} data-drag-ok
                 onClick={(e) => onTaskClick(lead, e.currentTarget)}>
           <span className={styles.cardTaskText}>{hit(firstTask.title)}</span>
-          {/* (the calm Leads follow-ups 2026-11-21) the table's words: "· late" in red words right after the title, no "Overdue" tag (lane L's L4,
+          {/* (the calm Leads follow-ups 2026-11-21) the table's words: "· overdue" in red words right after the title, no "Overdue" tag (lane L's L4,
               the to-do consistency round's K1); the grey "+n" at the box's end; the card's box stays */}
-          {overdue ? <span className={styles.cardTaskLate} data-testid="lead-task-late">· late</span> : null}
+          {overdue ? <span className={styles.cardTaskLate} data-testid="lead-task-late">· overdue</span> : null}   {/* (Overdue again 2026-11-25, REG-6511) */}
           {extra > 0 ? <span className={styles.cardTaskMore}><Tag appearance="outlined">{`+${extra}`}</Tag></span> : null}
         </button>
       ) : (

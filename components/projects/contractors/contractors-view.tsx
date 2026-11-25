@@ -321,7 +321,7 @@ function Line({ line: l, open, onToggle, places, onAssign, onOpen, onVendor }: {
             const j = l.jobs[i]
             if (!j) return <span key={`free-${i}`} className={`${wl.slot} ${styles.freeSlot}`} aria-hidden />
             const over = l.state === 'over' && i >= cap
-            const why = [j.trade, j.milestone?.title ?? null, windowWords(j), j.late ? 'running late' : CREW_STATUS_LABEL[j.state].toLowerCase(), over ? 'past capacity' : null].filter(Boolean).join(' · ')
+            const why = [j.trade, j.milestone?.title ?? null, windowWords(j), j.late ? 'overdue' : CREW_STATUS_LABEL[j.state].toLowerCase(), over ? 'past capacity' : null].filter(Boolean).join(' · ')
             const name = j.site?.visible ? j.site.name : 'Another project'
             return (
               <Tooltip key={j.id} label={`${name} · ${why}`}>

@@ -20,7 +20,7 @@ import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-d
 /**
  * (Leads on the move, L4 — P-10 · C-03 · C-05, canvas 2b's two lines) A task on a phone (≤767), module-wide — the lead's Tasks, the rail's
  * Tasks and a project's Tasks: the 44 ring that ticks it done · the name at 16, whole on two lines · the ⋮; under the name, the due day as a
- * chip at 14 (red when late, "Today" when it is today), who is on it (one avatar and "+n", or Assign), the comments' count when there are
+ * chip at 14 (red when overdue, "Today" when it is today), who is on it (one avatar and "+n", or Assign), the comments' count when there are
  * some and — on the rail's page — whose task it is. A tap on the card opens the task; a hold selects it (the Quotes card's way, no checkbox
  * to aim at, C-03) and, once something is selected, a tap toggles. The desk's columns (Creator, Status, Tags) live in the task itself.
  */

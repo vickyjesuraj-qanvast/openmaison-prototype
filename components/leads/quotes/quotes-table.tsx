@@ -445,7 +445,7 @@ function QuoteRowView({
         {reviewOnly ? (quote.dueAt ? dayLong(quote.dueAt) : '-') : quote.dueAt ? (
           /* (the calm Quotes list 2026-11-21) a set follow-up shows its date at rest, as before — at a desk "Wed 28 May" (this year's without its year) */
           <button type="button" className={styles.dueBtn} data-overdue={overdue || undefined}
-                  aria-label={`Follow up ${displayDateLong(quote.dueAt)}${overdue ? ', late' : ''} — change the follow-up date`}
+                  aria-label={`Follow up ${displayDateLong(quote.dueAt)}${overdue ? ', overdue' : ''} — change the follow-up date`}
                   onClick={(e) => onDue(quote, e.currentTarget)}>
             {dayLong(quote.dueAt)}
           </button>

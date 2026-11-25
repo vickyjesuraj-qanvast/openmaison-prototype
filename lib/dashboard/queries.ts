@@ -38,7 +38,7 @@ export async function fetchDashboard(scopeParam?: string | null): Promise<Dashbo
     fetchDock(ctx).catch(() => ({ chips: [], contexts: [], asks: [] })),
   ])
   /* (the consistency round 2026-11-25 — R1 · R2 · R3, A4-12 · A4-13) every line the page draws in the house's words (lib/dashboard/words.ts): this
-     year's year and a weekday's comma go, "late" for past its day, a row's sum in whole dollars — the Review pane keeps its cents. Each row is a copy;
+     year's year and a weekday's comma go, "overdue" as its source says it (Overdue again 2026-11-25), a row's sum in whole dollars — the Review pane keeps its cents. Each row is a copy;
      the keys, kinds, tones and every number the page counts stay as the modules gave them. */
   const w = (t: string) => dashWords(t, ctx.now)
   const wordRow = (r: InboxRow): InboxRow => ({

@@ -115,7 +115,7 @@ export function useVendorPanel({ vendors, summary, trades, viewer, projectName, 
                            {jobs.length ? <ul className={fin.panelLines}>{jobs.map((j) => (
                              <li key={j.id} className={fin.panelLine}>
                                <span>{j.site?.visible ? <Link className={link.link} href={withFrom(`/projects/${j.projectId}/schedule?crew=1`, here)}>{j.site.name}</Link> : 'Another project'}<span className={money.sub}> · {j.trade} · {j.milestone ? `${j.milestone.title}, ` : ''}{windowWords(j)}</span></span>
-                               <span className={money.sub}>{j.site && j.site.stage === 'completed' ? 'Handed over' : j.site?.onHold ? 'On hold' : j.late ? 'Running late' : CREW_STATUS_LABEL[j.state]}</span>
+                               <span className={money.sub}>{j.site && j.site.stage === 'completed' ? 'Handed over' : j.site?.onHold ? 'On hold' : j.late ? 'Overdue' : CREW_STATUS_LABEL[j.state]}</span>
                              </li>
                            ))}</ul> : <span className={money.sub}>On no project yet — put them on a milestone from a project’s Schedule.</span>}
                          </section>

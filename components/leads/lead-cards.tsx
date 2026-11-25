@@ -45,7 +45,7 @@ export type LeadCardsProps = {
  * r8 / level-1, four rows as mocked:
  *   head  — name heading/h4 (truncates) · age body/s · keyboard_arrow_right 20 Light — the whole row opens the lead
  *   info  — phone · S$budget · source, body/m secondary, wrapping on "·"
- *   task  — the first task in a bordered box with "· late" (the calm Leads follow-ups 2026-11-21 — it was the Overdue tag) and "+n" (the table's cell), or the "Add Task" link
+ *   task  — the first task in a bordered box with "· overdue" (the calm Leads follow-ups 2026-11-21 — it was the Overdue tag; "· late" until Overdue again 2026-11-25) and "+n" (the table's cell), or the "Add Task" link
  *   foot  — members left (avatars + the 24px person_add, or the "Assign" link) · the stage as an outlined button right
  * Every press hands the SAME anchors to the SAME popovers the table uses (stage menu, tasks, assign), so the stage
  * policy, Suggested tasks and the assign rules are one code path. Not mocked and therefore absent: the unseen band,
@@ -58,7 +58,7 @@ export type LeadCardsProps = {
  *     stage moved to the lines below (A-04: four items wrapped after a dangling dot);
  *   · two 14 lines (lead-card-words.ts): Last — "Call · Callback requested · Mon" or "Not contacted yet" — and Next — the earliest follow-up's day
  *     and time, red once late, the task box under it naming it (A-03); a Lost card says "Lost 51 days ago · {reason}" (A-28); an On Hold card
- *     "Follow up on 12 Nov"; a parked lead's task says no "· late" (A-28);
+ *     "Follow up on 12 Nov"; a parked lead's task says no "· overdue" (A-28);
  *   · the foot leads with the stage pill, the members after it (A-02: the Maison AI button floats over the foot's right end — the pill sat
  *     there and the button took its taps; the right end now holds no control).
  */
@@ -157,17 +157,17 @@ function LeadCard({ row, now, query, stageOpen, unseen, onSeen, onOpen, onStageC
         {lines.map((l) => (
           <div key={l.label} className={styles.line} data-late={l.late || undefined} data-line={l.label.toLowerCase()}>
             <dt className={styles.lineLabel}>{l.label}</dt>
-            <dd className={styles.lineText}>{l.text}{l.late ? <span className="visually-hidden"> — late</span> : null}</dd>
+            <dd className={styles.lineText}>{l.text}{l.late ? <span className="visually-hidden"> — overdue</span> : null}</dd>
           </div>
         ))}
       </dl>
       {first ? (
         <button type="button" className={styles.taskBox} onClick={(e) => onTaskClick(row, e.currentTarget)}>
           <span className={styles.taskText}>{highlightMatch(first.title, query)}</span>
-          {/* (the calm Leads follow-ups 2026-11-21) the table's words: "· late" in red words right after the title, no "Overdue" tag (lane L's L4,
+          {/* (the calm Leads follow-ups 2026-11-21) the table's words: "· overdue" in red words right after the title, no "Overdue" tag (lane L's L4,
               the to-do consistency round's K1); the grey "+n" at the box's end */}
-          {/* (the consistency round 2026-11-25 — A3-35 · R11, REG-6355) said once: a Next line that already reads late in red keeps the word */}
-          {overdue && !lines.some((l) => l.late) ? <span className={styles.late} data-testid="lead-task-late">· late</span> : null}
+          {/* (the consistency round 2026-11-25 — A3-35 · R11, REG-6355) said once: a Next line that already reads overdue in red keeps the word */}
+          {overdue && !lines.some((l) => l.late) ? <span className={styles.late} data-testid="lead-task-late">· overdue</span> : null}
           {extra > 0 ? <span className={styles.taskMore}><Tag appearance="outlined">{`+${extra}`}</Tag></span> : null}
         </button>
       ) : (

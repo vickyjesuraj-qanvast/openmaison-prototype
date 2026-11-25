@@ -343,12 +343,12 @@ export function clientLayerLine(m: Pick<Milestone, 'status' | 'confirm' | 'resol
 
 /** A row's grey line, as the canvas words it. `was` = the dates the client last saw, when they differ; `client` = layer 6 (round 4b).
     (B-04 · B-06 · B-22) The line carries every state the row has, in one order — its status word (Blocked), who it waits on, then its date
-    clause — so status is never colour alone: "Blocked · waiting on the plumber for the sign-off · was due Fri 18 Sep, 18 days late". An
+    clause — so status is never colour alone: "Blocked · waiting on the plumber for the sign-off · was due Fri 18 Sep, 18 days overdue". An
     unfinished milestone past its end "was due" (it never "ended"); a not-started one past its start "should have started" (`warn`, amber). */
 export function rowLine(m: Milestone, today: number, o: { was?: { start: number; end: number } | null; waitingWho?: string | null; client?: ClientLayer | null; /** (gaps build, package C — 5) the last day more time is asked for */ moreTo?: number | null
   /** (S45B · H-UHD-2) who works on it — "Woodcraft Carpentry on site" — or its gap, "No Electrical contractor yet" (`warn`); said last, a name kept as written */
   crew?: { text: string; warn: boolean } | null
-  /** (the project page 2026-11-24, P14) the project is on hold: nothing counts as late — a milestone past its end says when it was due, never "n days late" */
+  /** (the project page 2026-11-24, P14) the project is on hold: nothing counts as overdue — a milestone past its end says when it was due, never "n days overdue" */
   held?: boolean } = {}): { text: string; alert: boolean; warn?: boolean } {
   const layer = clientLayerLine(m, o.client)
   if (layer) return layer
@@ -373,11 +373,11 @@ export function rowLine(m: Milestone, today: number, o: { was?: { start: number;
     parts.push(`Waiting on ${o.waitingWho}${m.waiting.note ? ` for ${lower(m.waiting.note)}` : ''}${days !== null ? ` · ${daysWord(days)}` : ''}`)
   }
   let warn = false
-  if (late) parts.push(`Was due ${dayLabel(m.end)}, ${plural(lateBy(m, today), 'day')} late`)
+  if (late) parts.push(`Was due ${dayLabel(m.end)}, ${plural(lateBy(m, today), 'day')} overdue`)   // (Overdue again 2026-11-25, REG-6511)
   else if (m.status === 'in_progress' || m.status === 'blocked') {
     parts.push(`Ends ${dayLabel(m.end)}${was && was.end !== m.end ? ` · was ${dayLabel(was.end)}` : ''}`)
     if (m.tasks.total) parts.push(`${m.tasks.done} of ${countOf(m.tasks.total, 'todo')} done`)
-  } else if (m.start < today && o.held) parts.push(`Was to start ${dayLabel(m.start)}`)   // (the project page 2026-11-24, P14) paused, not late
+  } else if (m.start < today && o.held) parts.push(`Was to start ${dayLabel(m.start)}`)   // (the project page 2026-11-24, P14) paused, not overdue
   else if (m.start < today) { parts.push(`Should have started ${dayLabel(m.start)}`); warn = true }
   else parts.push(was && was.start !== m.start ? `Starts ${dayLabel(m.start)} · was ${dayLabel(was.start)}` : `Starts ${dayLabel(m.start)} · ${daysWord(length(m))}`)
   const text = parts.map((p, i) => (i ? lower(p) : p)).join(' · ')
@@ -478,7 +478,7 @@ export function changeWords(c: ScheduleChange, handoverId: string | null): { was
 /* ── The summary card (Where the job stands) ────────────────────────────────────────────────────────────────────────────────── */
 
 export function summaryOf(list: Milestone[], snap: ScheduleSnapshot | null, today: number, o: { waitingWho?: (m: Milestone) => string | null
-  /** (the project page 2026-11-24, P14) the project's hold — while it holds, the summary says the hold and nothing counts as late (it used to
+  /** (the project page 2026-11-24, P14) the project's hold — while it holds, the summary says the hold and nothing counts as overdue (it used to
       say "On track for handover …" over paused works) */
   hold?: { since: number; reason: string; until: number | null } | null
   /** (the consistency round 2026-11-25, A3-05) the day the project was completed — a completed project says ONE handover date, this one, everywhere
@@ -493,7 +493,7 @@ export function summaryOf(list: Milestone[], snap: ScheduleSnapshot | null, toda
     const until = o.hold.until !== null ? dayOf(new Date(o.hold.until)) : null
     const resumes = until === null ? 'no resume date yet' : until < today ? `was to resume ${dayLabel(until)}` : `resumes ${dayLabel(until)}`
     const reason = o.hold.reason.trim().replace(/[.!?]+$/, '')
-    return { headline: `On hold since ${dayMonth(dayOf(new Date(o.hold.since)))}, ${resumes}.`, line: `${reason ? `${reason.replace(/^./, (c) => c.toUpperCase())}. ` : ''}Nothing counts as late while the project is on hold.` }
+    return { headline: `On hold since ${dayMonth(dayOf(new Date(o.hold.since)))}, ${resumes}.`, line: `${reason ? `${reason.replace(/^./, (c) => c.toUpperCase())}. ` : ''}Nothing counts as overdue while the project is on hold.` }
   }
   /* (B-39) "handover" only when the last milestone is named so; else the schedule's finish */
   const named = namedHandover(h)
@@ -537,7 +537,7 @@ export function summaryOf(list: Milestone[], snap: ScheduleSnapshot | null, toda
   /* (the consistency round 2026-11-25, A1-06 · A4-03) the headline and its figures stay; the sentences that re-listed a blocked, late or waiting
      milestone (its row, the Needs row and the milestone's own line say it) are left to a reader that asks for them (`withRows`) */
   const said = o.withRows ? line : ''
-  if (late.length) return { headline: `${late.length === 1 ? `${shortTitle(late[0]!.title)} is ${plural(lateBy(late[0]!, today), 'day')} late` : `${late.length} milestones are late`}. ${set}`, line: said }
+  if (late.length) return { headline: `${late.length === 1 ? `${shortTitle(late[0]!.title)} is ${plural(lateBy(late[0]!, today), 'day')} overdue` : `${late.length} milestones are overdue`}. ${set}`, line: said }
   return { headline: named ? `On track for handover on ${dayLabel(h.end)}.` : `On track to finish on ${dayLabel(h.end)}.`, line: said }
 }
 
@@ -655,9 +655,10 @@ export type ScheduleFacts = {
   asks?: { more: string[]; done: string[]; share: boolean } | null
 }
 
-/** "in 18 days", "today", "3 days late" — the listing's and the Overview's day count, to the milestone's last day. */
+/** "in 18 days", "today", "3 days overdue" — the listing's and the Overview's day count, to the milestone's last day. (Overdue again 2026-11-25,
+    REG-6511 — was "3 days late") */
 export function dueWords(days: number, late: boolean): string {
-  if (late) return `${plural(days, 'day')} late`
+  if (late) return `${plural(days, 'day')} overdue`
   if (days === 0) return 'ends today'
   return `in ${plural(days, 'day')}`
 }

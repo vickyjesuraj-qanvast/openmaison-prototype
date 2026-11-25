@@ -47,7 +47,7 @@ export async function lateMilestones(projectId?: string): Promise<{ rows: LateRo
   return { rows: out.slice(0, 40), today }
 }
 
-/** The task the project's next step calls for — before the next milestone starts, or to catch up on the one running late. */
+/** The task the project's next step calls for — before the next milestone starts, or to catch up on the overdue one. */
 export async function nextStepTask(projectId: string): Promise<{ title: string; due: string | null; why: string; mayAdd: boolean } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const { viewer, rows } = await seen(projectId)
@@ -60,7 +60,7 @@ export async function nextStepTask(projectId: string): Promise<{ title: string; 
   const next = nextOpen(list, 1)[0] ?? null
   const iso = (d: number) => new Date(d * 86_400_000).toISOString().slice(0, 10)
   const mayAdd = mayChangeProject(viewer, team, 'project-change')   // (ro2) a project's next step is its change row
-  if (late) return { title: `Catch up on ${late.title}`, due: iso(Math.max(today + 1, late.end + 1)), why: `${late.title} ended ${dayLabel(late.end)} — ${plural(lateBy(late, today), 'day')} late.`, mayAdd }
+  if (late) return { title: `Catch up on ${late.title}`, due: iso(Math.max(today + 1, late.end + 1)), why: `${late.title} ended ${dayLabel(late.end)} — ${plural(lateBy(late, today), 'day')} overdue.`, mayAdd }
   if (next && next.status === 'not_started') return { title: `Get ready for ${next.title}`, due: iso(Math.max(today, next.start - 2)), why: `${next.title} starts ${dayLabel(next.start)} — the people, the materials and the site ready two days before.`, mayAdd }
   if (next) return { title: `Check on ${next.title}`, due: iso(Math.max(today, Math.min(next.end, today + 2))), why: `${next.title} runs ${rangeLabel(next.start, next.end)}.`, mayAdd }
   return { title: 'Set up the schedule', due: null, why: 'This project has no milestones yet — the Schedule tab sets them up from the quote.', mayAdd }

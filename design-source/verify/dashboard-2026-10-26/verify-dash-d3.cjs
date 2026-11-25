@@ -168,7 +168,7 @@ const AMBER = 'rgb(241, 158, 43)'
     ok(keys.some((k) => k.late) && keys.slice(firstOnTime).every((k) => !k.late), `ours and late come first (${keys.filter((k) => k.late).length} late)`)
     /* (the calm pass 2026-10-26, a deliberate change) the lateness is the row's time column, in red */
     const lateWord = day.locator('[data-testid="day-row"][data-late] [data-testid="day-when"]').first()
-    ok(await lateWord.count() === 1 && await lateWord.evaluate((e) => getComputedStyle(e).color) === RED && /^(Sun|Mon|Tue|Wed|Thu|Fri|Sat) \d{1,2} [A-Z][a-z]{2}( ’\d\d)?\s*(·\s*)?late$/.test((await lateWord.innerText()).trim()), `…their lateness red, in words ("${(await lateWord.innerText().catch(() => '')).replace(/\s+/g, ' ')}") — never "(5d)"`)   // (the to-do consistency round 2026-11-20, a deliberate change) K1: its day over "late", the list's words
+    ok(await lateWord.count() === 1 && await lateWord.evaluate((e) => getComputedStyle(e).color) === RED && /^(Sun|Mon|Tue|Wed|Thu|Fri|Sat) \d{1,2} [A-Z][a-z]{2}( ’\d\d)?\s*(·\s*)?overdue$/.test((await lateWord.innerText()).trim()), `…their lateness red, in words ("${(await lateWord.innerText().catch(() => '')).replace(/\s+/g, ' ')}") — never "(5d)"`)   // (the to-do consistency round 2026-11-20, a deliberate change) K1: its day over "late", the list's words   // (Overdue again 2026-11-25, a deliberate change)
     /* today's own tasks: the rail badge's rule (due by today, the meeting reminders folded into their meetings) */
     const dueToday = Number(sql(`select count(*) from lead_tasks t join task_assignees a on a.task_id = t.id where a.member_id = 'dane' and t.done = 0 and t.due_at is not null and t.due_at < ${sod + 86400} and (t.meeting_id is null or t.meeting_id not in (select id from meetings where deleted_at is null and status <> 'cancelled' and member_ids like '%"dane"%'))`))
     ok(await dayRows(p).filter({ has: p.getByTestId('day-tick') }).count() === dueToday, `today lists Dane's own tasks due by today, late ones too (${dueToday})`)
@@ -298,12 +298,12 @@ const AMBER = 'rgb(241, 158, 43)'
       const want = o.hold ? 'on_hold' : o.stage === 'setting_up' ? 'setting_up' : oursLate ? 'late' : null
       /* (the calm pass 2026-10-26, a deliberate change) the state word says the health ("Starts 4 Nov" for a project setting up with a start); the
          line under the bar the progress and the first reason */
-      if (want) ok(l.health === want && ({ on_hold: /^On hold$/, setting_up: /^(Setting up|Starts .+)$/, late: /^Late$/ }[want]).test(l.state) && (want !== 'late' || /^\d+% · /.test(l.why)), `${o.name}: ${want.replace('_', ' ')} by rule — "${l.state}" · "${l.why}"`)
+      if (want) ok(l.health === want && ({ on_hold: /^On hold$/, setting_up: /^(Setting up|Starts .+)$/, late: /^Overdue$/ }[want]).test(l.state) && (want !== 'late' || /^\d+% · /.test(l.why)), `${o.name}: ${want.replace('_', ' ')} by rule — "${l.state}" · "${l.why}"`)   // (Overdue again 2026-11-25, a deliberate change)
       ok(/\/projects\/[^/?]+\?from=%2Fdashboard$/.test(l.href), `${o.name}: its line opens the project with the way back`)
     }
     ok(lines.every((l) => (l.dot === RED) === (l.health === 'late')), 'red only on what is ours and late (S-05)')
     const lateN = lines.filter((l) => l.health === 'late').length
-    ok((await pc.getByTestId('projects-running').innerText()).trim() === `${open.length} running${lateN ? ` · ${lateN} late` : ''}`, `the head: "n running · n late" (${await pc.getByTestId('projects-running').innerText()})`)
+    ok((await pc.getByTestId('projects-running').innerText()).trim() === `${open.length} running${lateN ? ` · ${lateN} overdue` : ''}`, `the head: "n running · n overdue" (${await pc.getByTestId('projects-running').innerText()})`)   // (Overdue again 2026-11-25, a deliberate change)
     await pc.getByTestId('project-line').first().click(); await p4.waitForURL(/\/projects\/[^/]+/, { timeout: 15000 }).catch(() => {}); await settle(p4, 1200)
     ok(/\/projects\/[^/]+$/.test(new URL(p4.url()).pathname), 'a line lands on its project (its Overview) (the standard page 2026-11-25, a deliberate change)')
     as('james'); await go(p4, '/dashboard', 1500)

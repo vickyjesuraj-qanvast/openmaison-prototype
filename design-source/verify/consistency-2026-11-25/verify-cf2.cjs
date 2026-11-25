@@ -60,7 +60,7 @@ const colourOf = (loc) => loc.first().evaluate((el) => getComputedStyle(el).colo
 
     await step('1 · Ryan: the summary keeps its headline and progress line; it never re-lists a row', async () => {
       const sum = await words(page.locator('[data-testid="schedule-summary"]'))
-      ok(/late|Handover|handover/.test(sum), 'the headline stays', sum.slice(0, 120))
+      ok(/overdue|Handover|handover/.test(sum), 'the headline stays', sum.slice(0, 120))   // (Overdue again 2026-11-25, a deliberate change)
       ok(!/is blocked|waiting on the plumber|should have started|is under way|starts (Mon|Tue|Wed|Thu|Fri|Sat|Sun)/.test(sum), 'no sentence re-lists a blocked, late, running or coming milestone', sum.slice(0, 260))
       ok(!/In progress for/.test(sum) && (await page.locator('[data-testid="schedule-progress"]').count()) === 0, 'the standard page: no progress line on the Schedule — the Overview’s Progress card says it (the standard page 2026-11-25, a deliberate change)', sum.slice(0, 160))
       ok(!/to end it (Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d+ \w+ · was to start/.test(await body(page)), 'a Needs caption never restates its title’s date')
@@ -70,7 +70,7 @@ const colourOf = (loc) => loc.first().evaluate((el) => getComputedStyle(el).colo
       ok(sorted.length > 2 && sorted.every((b, i) => i === 0 || b.l >= sorted[i - 1].r - 1), 'the ruler’s week labels never touch each other', JSON.stringify(sorted.slice(0, 6)))
       ok(todayX !== null && sorted.every((b) => !(todayX > b.l + 2 && todayX < b.r - 2)), 'today’s line crosses no week label', String(todayX))
       const legend = await words(page.locator('[data-testid="schedule-legend"]'))
-      ok(/Done/.test(legend) && /In progress/.test(legend) && /Late/.test(legend) && (await page.locator('[data-testid="schedule-legend-key"]').count()) >= 4, 'the foot carries Projects › Timeline’s swatch key, then its sentence', legend.slice(0, 120))
+      ok(/Done/.test(legend) && /In progress/.test(legend) && /Overdue/.test(legend) && (await page.locator('[data-testid="schedule-legend-key"]').count()) >= 4, 'the foot carries Projects › Timeline’s swatch key, then its sentence', legend.slice(0, 120))   // (Overdue again 2026-11-25, a deliberate change)
       await shot(page, 'cf2-01-ryan-schedule', { fullPage: true })
       await go(page, `/projects/${RYAN}`)
       ok((await page.locator('[data-testid="project-overview"] [data-card="progress"]').count()) === 1, '…the Overview carries the Progress card (the standard page 2026-11-25, a deliberate change)')
@@ -107,7 +107,7 @@ const colourOf = (loc) => loc.first().evaluate((el) => getComputedStyle(el).colo
       await page.keyboard.press('Escape')
     })
 
-    await step('2 · Payments (Ryan): no title, the tops’ Needs card, one verb a row, card money, late, —', async () => {
+    await step('2 · Payments (Ryan): no title, the tops’ Needs card, one verb a row, card money, overdue, —', async () => {   // (Overdue again 2026-11-25, a deliberate change)
       await go(page, `/projects/${RYAN}/money`, 2200)
       ok((await page.locator('[data-testid="project-money"] h2', { hasText: /^Payments$/ }).count()) === 0, 'no “Payments” title under the Payments tab')
       const card = page.locator('[data-testid="money-needs"] [data-card="needs"]')
@@ -117,7 +117,7 @@ const colourOf = (loc) => loc.first().evaluate((el) => getComputedStyle(el).colo
       const needWords = await words(page.locator('[data-testid="money-needs"]'))
       ok(/S\$ \d/.test(needWords) && !/S\$\d[\d,]*\.\d\d/.test(needWords), 'the rows’ money in the record cards’ shape (“S$ 7,630”)', needWords.slice(0, 200))
       const all = await body(page)
-      ok(!/\boverdue\b/i.test(all), '“late”, never “overdue”', (all.match(/.{40}overdue.{20}/i) || [''])[0])
+      ok(!/\blate\b/i.test(all), '“overdue”, never “late”', (all.match(/.{40}\blate\b.{20}/i) || [''])[0])   // (Overdue again 2026-11-25, a deliberate change)
       ok(!/(^|\s)--(\s|$)/.test(all), '“—”, never “--”')
       ok(!all.includes(THIS_YEAR), 'no this-year year on Payments', (all.match(new RegExp(`.{30}${THIS_YEAR}`)) || [''])[0])
       const pill = await words(page.locator('[data-testid="money-billing-view"]'))
@@ -140,7 +140,7 @@ const colourOf = (loc) => loc.first().evaluate((el) => getComputedStyle(el).colo
       const n = await page.locator('[data-testid="project-money"] button:visible', { hasText: /^Record a payment$/ }).count()
       ok(n === 1, 'Record a payment once (the Needs row) — the table row rests it in its ⋮', String(n))
       const all = await body(page)
-      ok(!/\boverdue\b/i.test(all), '“late”, never “overdue”')
+      ok(!/\blate\b/i.test(all), '“overdue”, never “late”')   // (Overdue again 2026-11-25, a deliberate change)
     })
 
     await step('3 · Updates: text-button Approve; day heads in house words', async () => {
@@ -208,7 +208,7 @@ const colourOf = (loc) => loc.first().evaluate((el) => getComputedStyle(el).colo
       const p = await ph.newPage()
       await go(p, `/projects/${BEN}/schedule`)
       const facts = await words(p.locator('[data-testid="schedule-facts"]'))
-      ok(facts && !/On track/.test(facts) && /later|late/.test(facts), 'the folded line takes the headline’s state', facts)
+      ok(facts && !/On track/.test(facts) && /later|overdue/.test(facts), 'the folded line takes the headline’s state', facts)   // (Overdue again 2026-11-25, a deliberate change)
       await p.locator('[data-testid="schedule-details"]').click(); await p.waitForTimeout(400)
       const det = p.locator('[data-testid="schedule-details-body"]')
       ok((await det.locator('dl').count()) === 0, 'opened: the headline and the progress line — no figures said again')

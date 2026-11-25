@@ -53,7 +53,7 @@ const taskId = (title, lead) => one(`select id from lead_tasks where title = '${
   await go('/leads')
   const railLink = p.locator('nav[aria-label="Workspace"] a[aria-label^="To-dos"]').first()   // (the menu 2026-11-19, a deliberate change) REG-5473 · 5478: the place is To-dos
   ok((await railLink.getAttribute('href')) === '/tasks', 'rail: To-dos with a badge opens the place itself — /tasks')   // (the consistency round 2026-11-25, a deliberate change) REG-6395: the menu opens the place, never a filter
-  ok((await railLink.getAttribute('aria-label')) === `To-dos (${mineOverdue} late)`, `rail: the badge counts the viewer's own late to-dos (${mineOverdue})`)   // (the consistency round 2026-11-25, a deliberate change) REG-6395: "late", never "overdue"
+  ok((await railLink.getAttribute('aria-label')) === `To-dos (${mineOverdue} overdue)`, `rail: the badge counts the viewer's own overdue to-dos (${mineOverdue})`)   // (the consistency round 2026-11-25, a deliberate change) REG-6395: "late", never "overdue"   // (Overdue again 2026-11-25, a deliberate change)
   await railLink.click(); await p.waitForURL(/\/tasks/); await p.waitForTimeout(600)
   ok(new URL(p.url()).search === '', 'the press opens /tasks as it is', p.url())   // (the consistency round 2026-11-25, a deliberate change) REG-6395
   await go('/tasks?scope=mine&due=overdue'); await p.waitForTimeout(900)   // (the consistency round 2026-11-25, a deliberate change) REG-6395: the old landing is still an address — the rest reads it as before

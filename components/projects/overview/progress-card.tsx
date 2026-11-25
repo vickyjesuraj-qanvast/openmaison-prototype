@@ -95,7 +95,7 @@ export function ProgressCard({ d, onStep, onSetup, onOpenSchedule }: {
               <div className={styles.group}>
                 <Row icon="event" name="Start date" meta={p.startDate ? displayDateNear(p.startDate, d.now) : EMPTY} onPress={d.mayChange && p.stage !== 'completed' ? () => onSetup('dates:start') : undefined} testId="status-start" />
                 <Row icon="flag" name="Target end" state={left !== null && left < 0 && p.stage !== 'completed' ? 'alert' : undefined}
-                     caption={left !== null && p.stage !== 'completed' ? (left < 0 ? `${days(-left)} late` : left === 0 ? 'today' : `${days(left)} left`) : undefined}
+                     caption={left !== null && p.stage !== 'completed' ? (left < 0 ? `${days(-left)} overdue` : left === 0 ? 'today' : `${days(left)} left`) : undefined}
                      meta={p.targetEndDate ? displayDateNear(p.targetEndDate, d.now) : EMPTY} onPress={d.mayChange && p.stage !== 'completed' ? () => onSetup('dates:end') : undefined} testId="status-end" />
               </div>
             </>

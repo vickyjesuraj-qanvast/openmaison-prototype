@@ -270,15 +270,15 @@ function MoneyTab({ data, books, costs, detail }: { data: MoneyData; books: Proj
     requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById(list)?.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' })))   // after a phone's switch lands
   }
   const payHow = s ? `Committed ${money2(s.committedMinor)} — POs sent, bills and approved expenses · paid out ${money2(s.paidMinor)}${s.claimsOwedMinor ? ` · ${money2(s.claimsOwedMinor)} of it owed to the team (claims)` : ''}` : ''
-  /* (the consistency round 2026-11-25, A1-26 · A3-24 · A4-04) a tile's phrase never repeats its figure or a Needs row above it: "All late" when the late
-     money IS the figure; nothing when a Needs row says the late / to-confirm / approval money already */
+  /* (the consistency round 2026-11-25, A1-26 · A3-24 · A4-04) a tile's phrase never repeats its figure or a Needs row above it: "All overdue" (was "All late" — Overdue again
+     2026-11-25) when the overdue money IS the figure; nothing when a Needs row says the overdue / to-confirm / approval money already */
   const needKinds = new Set(needs.map((r) => r.kind))
   const collectWords = overdue.length
-    ? (m.overdueMinor >= m.outstandingMinor ? 'All late' : needKinds.has('money-overdue') ? null : `${moneyCard(m.overdueMinor)} late`)
+    ? (m.overdueMinor >= m.outstandingMinor ? 'All overdue' : needKinds.has('money-overdue') ? null : `${moneyCard(m.overdueMinor)} overdue`)
     : m.toConfirmMinor ? (needKinds.has('money-confirm') ? null : `${moneyCard(m.toConfirmMinor)} to confirm`)
       : m.outstandingMinor ? 'Sent and not yet paid' : 'Nothing to collect right now'
   const payWords = s ? [
-    s.overdueMinor ? (s.overdueMinor >= s.owedMinor ? 'All late' : needKinds.has('cost-bill-overdue') || needKinds.has('cost-po-overdue') ? null : `${moneyCard(s.overdueMinor)} late`) : s.owedMinor ? 'To vendors, not yet due' : 'Nothing to pay right now',
+    s.overdueMinor ? (s.overdueMinor >= s.owedMinor ? 'All overdue' : needKinds.has('cost-bill-overdue') || needKinds.has('cost-po-overdue') ? null : `${moneyCard(s.overdueMinor)} overdue`) : s.owedMinor ? 'To vendors, not yet due' : 'Nothing to pay right now',
     waitingOk && !(needKinds.has('cost-po-approve') || needKinds.has('cost-expense-approve') || needKinds.has('cost-bill-approve')) ? `${moneyCard(waitingOk)} waiting for approval` : null,
   ].filter(Boolean).join(' · ') : ''
   const tiles = first ? null : (

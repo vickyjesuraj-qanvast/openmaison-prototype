@@ -177,7 +177,10 @@ const TODAY = dayNum(Date.now())
       await row('Painting').hover(); await p.waitForTimeout(200)
       const grip = await row('Painting').locator('[data-testid="milestone-grip"]').boundingBox()
       await p.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2); await p.mouse.down()
-      for (let i = 1; i <= 8; i++) { await p.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2 - i * 9); await p.waitForTimeout(30) }
+      /* (Overdue again 2026-11-25, a deliberate change) past the middle of the row above — Carpentry's line takes a third line now ("… 6 days
+         overdue · Woodcraft Carpentry on site", schedule.module.css), so its row is taller than the 72 the drag used to travel */
+      const above = await row('Carpentry').boundingBox(), rise = (grip.y + grip.height / 2) - (above.y + above.height / 2) + 8
+      for (let i = 1; i <= 8; i++) { await p.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2 - (i * rise) / 8); await p.waitForTimeout(30) }   // (Overdue again 2026-11-25, a deliberate change)
       ok(await p.locator('[data-testid="schedule-timeline"] [data-drop]').count() === 1, 'while it is dragged, a line shows where it lands')
       await p.mouse.up(); await p.waitForTimeout(1600)
       const after = sql(`select group_concat(title, '|') from (select title from project_milestones where project_id='${ryan}' and deleted_at is null order by position)`)

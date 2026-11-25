@@ -18,7 +18,7 @@
  * "Show all n"; no cleared ring (the head's count already says what waits). Staged as REG-C2.*.
  */
 
-/** (the calm pass 2026-10-26) The inbox's tabs: All · Approve · Clients · Late — a tab shows only with rows under it. Money and New leads
+/** (the calm pass 2026-10-26) The inbox's tabs: All · Approve · Clients · Overdue — a tab shows only with rows under it. Money and New leads
     are no longer their own tabs (the option draws four; their rows stay in All, in their ranked place). */
 export type InboxChip = 'all' | 'ok' | 'client' | 'late'
 /** A row's place: an approval (Your OK), a client's thread, money to move, a new lead to own, late work of ours — or the rest of the work. */
@@ -158,9 +158,10 @@ export const INBOX_SHOWN_PHONE = 4
     T-01 · 1-01 · 1-02, one vocabulary) **Approvals** (was "To approve" — the group's one name everywhere), **Clients waiting** (was "Clients":
     it holds the follow-ups and reminders too, not only replies — his correction 3), **Overdue** (was "Late" — the house word for past its day).
     The keys (`ok` · `client` · `late`) stay. */
-/* (the consistency round 2026-11-25 — R2 · A4-13) **Late** — the house's one word for past its day, as the To-dos' Late group, the bell and every
-   row say it (the calm UI build had made it "Overdue"; the key `late` stays) */
-export const CHIP_LABEL: Record<InboxChip, string> = { all: 'All', ok: 'Approvals', client: 'Clients waiting', late: 'Late' }
+/* (the consistency round 2026-11-25 — R2 · A4-13) "Late" for a day; (Overdue again 2026-11-25, REG-6511 — Vicky: "it can be overdue itself",
+   "Everywhere") **Overdue** — the house's one word for past its day, as the To-dos' Overdue group, the bell and every row say it; the key `late`
+   stays */
+export const CHIP_LABEL: Record<InboxChip, string> = { all: 'All', ok: 'Approvals', client: 'Clients waiting', late: 'Overdue' }
 const CHIP_ORDER: InboxChip[] = ['all', 'ok', 'client', 'late']
 
 /* ── a row's caption: one short line (the calm pass 2026-10-26) ───────────────────────────────────────────────────────────────────────── */
@@ -194,7 +195,7 @@ export function factsOf(sentence: string | null | undefined): string[] {
 /** The client in a project's name ("HDB 5-Room — Benjamin Han" → "Benjamin Han") — a caption's "where" (the option's). */
 export const clientOfProject = (name: string | null | undefined) => (name ?? '').split(' — ').pop()?.trim() || (name ?? '')
 
-/** Whether a row sits under a chip: Late is every red row (a late ticket is a client's and late); the others are the row's place. */
+/** Whether a row sits under a chip: Overdue is every red row (a late ticket is a client's and late); the others are the row's place. */
 export function inChip(r: Pick<InboxRow, 'group' | 'ok' | 'tone'>, chip: InboxChip): boolean {
   if (chip === 'all') return true
   if (chip === 'ok') return r.ok

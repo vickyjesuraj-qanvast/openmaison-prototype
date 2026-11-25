@@ -127,7 +127,7 @@ export function ScheduleTodos({ data, leadId, projectId, from, mayAdd, role, sug
   return (
     <div className={styles.column} data-testid="schedule-todos">
       {/* (the consistency round 2026-11-25, A1-17) titled as the lead's card is — (Vicky 2026-11-25, a repeat) without its "· 13": every group under it
-          counts itself (Late 1 · Today 1 · Next 7 days 2 · Later 9), so the sum said again above them goes */}
+          counts itself (Overdue 1 · Today 1 · Next 7 days 2 · Later 9), so the sum said again above them goes */}
       <Card title={`Open ${T.many}`} headGap={8} testId="schedule-todos-card"
             onOpen={onOpenAll ? () => onOpenAll('tasks') : undefined} openIcon="open_in_full" openLabel={`Open all ${T.many}`} openTestId="schedule-todos-expand">
         {mayAdd ? (

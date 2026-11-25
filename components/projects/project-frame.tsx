@@ -454,7 +454,7 @@ export function ProjectFrame({ d, tab, body, origin, views }: { d: ProjectDetail
      Owners' and Admins' — (fix-G, G-37) on its own address it stays, selected, over its refusal. Keys 1–7 reach the seven (REG-713). */
   const viewOpen = (slug: string) => opensProjectView(d.viewer.role, slug) && (slug !== 'money' || !!d.money || tab === 'money')   // (parity map, PR-022) Accounting: Money · Files
   /* (the consistency round 2026-11-25 — lane F1, A1-01 · A3-29 · A3-47 · A2-05) ONE count set: every view counts exactly the Needs rows its top lists
-     (the card head's "· n" — `topNeedsCount`), plus its own counted items (the to-dos late or due today, the meetings waiting) — Before work starts
+     (the card head's "· n" — `topNeedsCount`), plus its own counted items (the to-dos overdue or due today, the meetings waiting) — Before work starts
      counts on the Schedule, a share only once the client can see the schedule, the week's update on Client, and the Schedule's to-dos column's due
      to-dos while the To-dos view is closed (lib/projects/needs-you.ts `viewCountsOf`). The server's `tabCounts` hands the views' own items. */
   const todosColumn = opensProjectView(d.viewer.role, 'tasks') || viaTodoPlace(d.viewer.role, 'project')

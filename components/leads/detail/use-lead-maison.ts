@@ -28,7 +28,7 @@ import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-d
  * press no longer dead-ends in "Coming soon" where the record holds the answer:
  *   · **run** — the page's own door: Set a follow-up, Ask the client, the Create Quote modal, the quote, the AI Visualizer, the project;
  *   · **answer** — from the lead's own records (its facts and gaps, its contact logs, the loss reason) or the studio's (projects and quotes on the
- *     same property type, the latest quote's lines, the project's late milestones) — each row opens its record;
+ *     same property type, the latest quote's lines, the project's overdue milestones) — each row opens its record;
  *   · **propose** — a follow-up task for the lead's members (the LEAD STAGES card's own `setFollowUp`), or a WhatsApp message drafted from the
  *     record that opens on the press (wa.me, as the info column's WhatsApp does).
  * (pending modules S10 — card held:maison-ai, "make each act or drop it") No brief button is words alone: "Attach a client review" answers with the
@@ -253,9 +253,9 @@ export function useLeadMaison(o: LeadMaisonInput): (label: string) => MaisonSugg
         const base = `/projects/${project.id}`
         return {
           title: [project.number, stage].filter(Boolean).join(' · '),
-          text: [lateRows.length ? `${lateRows.length === 1 ? '1 milestone is' : `${lateRows.length} milestones are`} running late.` : 'Nothing is running late.', 'error' in next ? null : `Next: ${next.title} — ${next.why}`].filter(Boolean).join(' '),
+          text: [lateRows.length ? `${lateRows.length === 1 ? '1 milestone is' : `${lateRows.length} milestones are`} overdue.` : 'Nothing is overdue.', 'error' in next ? null : `Next: ${next.title} — ${next.why}`].filter(Boolean).join(' '),
           rows: [
-            ...lateRows.slice(0, 3).map((m) => ({ id: m.milestoneId, label: m.title, meta: `${m.days === 1 ? '1 day' : `${m.days} days`} late`, href: withFrom(`${base}/schedule?open=${encodeURIComponent(m.milestoneId)}`, here()) })),
+            ...lateRows.slice(0, 3).map((m) => ({ id: m.milestoneId, label: m.title, meta: `${m.days === 1 ? '1 day' : `${m.days} days`} overdue`, href: withFrom(`${base}/schedule?open=${encodeURIComponent(m.milestoneId)}`, here()) })),
             { id: 'project', label: `Open ${project.number}`, run: doors.openProject },
           ],
         }

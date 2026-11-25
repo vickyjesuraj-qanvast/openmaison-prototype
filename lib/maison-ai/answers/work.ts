@@ -81,7 +81,7 @@ async function myOpenTasks(c: Ctx) {
   return rows.filter((t) => !t.leadId || (!t.leadDeleted && (!visible || visible.has(t.leadId)))).map((t) => ({ ...t, lead: t.lead ? titleCaseName(t.lead) : null }))
 }
 /** (the to-do consistency round 2026-11-20, K1) a to-do's due as the To-dos list and the bell say it — "Due today · 10:00 AM" · "Due Sun 15 Nov · 10:00 AM ·
-    late" (was "Overdue · was due Sun, 15 Nov ’26 · 10:00 AM" · "Due Wed, 25 Nov ’26 · 5:00 PM") */
+    overdue" (was "Overdue · was due Sun, 15 Nov ’26 · 10:00 AM" · "Due Wed, 25 Nov ’26 · 5:00 PM") */
 const dueMeta = (d: Date | null, now: number) => (d ? todoDueWords(d, now) : 'No due date')
 
 export async function myTasksAnswer(c: Ctx, question: string): Promise<MaisonAnswer> {
@@ -102,7 +102,7 @@ export async function myTasksAnswer(c: Ctx, question: string): Promise<MaisonAns
   const words = { overdue: 'overdue', today: 'to do today', tomorrow: 'for tomorrow', week: 'this week', soon: 'this week' }[only]
   const T = wordsFor('todo')
   const link = { label: `Open My ${T.Many}`, href: go(c, only === 'overdue' || (late && only !== 'tomorrow') ? '/tasks?scope=mine&due=overdue' : '/tasks?scope=mine') }
-  if (!list.length) return { title: `Nothing ${words}`, text: all.length ? `You have ${plural(all.length, `open ${T.one}`, `open ${T.many}`)}${late && only !== 'overdue' ? ` — ${late} overdue` : ''}, none ${only === 'overdue' ? 'late' : only === 'today' ? 'due today' : `due ${words.replace('for ', '')}`}.` : `You have no open ${T.many}.`, link }
+  if (!list.length) return { title: `Nothing ${words}`, text: all.length ? `You have ${plural(all.length, `open ${T.one}`, `open ${T.many}`)}${late && only !== 'overdue' ? ` — ${late} overdue` : ''}, none ${only === 'overdue' ? 'overdue' : only === 'today' ? 'due today' : `due ${words.replace('for ', '')}`}.` : `You have no open ${T.many}.`, link }
   return { title: `${countOf(list.length, 'todo')} ${words}`, text: `${only === 'overdue' ? 'The oldest first' : 'The overdue first, then by their due day'} — open one to do it or move its day.${all.length > list.length ? ` ${all.length - list.length} more later.` : ''}`,
     rows: list.slice(0, 10).map((t) => row(c, t.id, t.lead ? `${t.title} · ${t.lead}` : t.title, dueMeta(t.dueAt, c.now), `/tasks?open=${encodeURIComponent(t.id)}`)), link }
 }
@@ -210,13 +210,13 @@ export async function leadsAttentionAnswer(c: Ctx, question: string): Promise<Ma
   }
   out.sort((a, b) => a.rank - b.rank || a.r.createdAt.getTime() - b.r.createdAt.getTime())
   const late = out.filter((x) => x.rank === 0).length
-  if (!out.length) return { title: 'No lead needs you right now', text: 'No follow-up is late or due today, every New lead has been contacted and every lead has a member.', link: { label: 'Open Leads', href: go(c, '/leads') } }
-  return { title: `${plural(out.length, 'lead')} need${out.length === 1 ? 's' : ''} attention`, text: 'Late follow-ups first, then today’s, the New leads nobody has contacted and the ones with no member.',
+  if (!out.length) return { title: 'No lead needs you right now', text: 'No follow-up is overdue or due today, every New lead has been contacted and every lead has a member.', link: { label: 'Open Leads', href: go(c, '/leads') } }
+  return { title: `${plural(out.length, 'lead')} need${out.length === 1 ? 's' : ''} attention`, text: 'Overdue follow-ups first, then today’s, the New leads nobody has contacted and the ones with no member.',
     rows: out.slice(0, 10).map((x) => row(c, x.r.id, x.r.name, x.why, open(x.r.id))),
     link: { label: late ? 'Open the overdue follow-ups' : 'Open Leads', href: go(c, late ? '/leads?scope=overdue' : '/leads') } }
 }
 
-/** (1.0's get_lead_details) One client the question names: where they stand, the next follow-up, the latest quote and what is late. */
+/** (1.0's get_lead_details) One client the question names: where they stand, the next follow-up, the latest quote and what is overdue. */
 export async function aboutAnswer(c: Ctx, question: string, named?: Named[]): Promise<MaisonAnswer | null> {
   const hits = named ?? (await peopleNamed(c, question))
   if (!hits.length) return null

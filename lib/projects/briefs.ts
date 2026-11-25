@@ -96,11 +96,11 @@ function weekBrief(f: ProjectBriefFacts, today: number): Brief {
   const s = f.schedule
   const next = s?.next && s.next.status === 'not_started' ? s.next : null
   const wait = f.wait ?? null
-  /* (the calm UI build 2026-10-27, 3-30 · W-037) a running milestone past its end says it is late — and, when one waits, who asks for how long —
+  /* (the calm UI build 2026-10-27, 3-30 · W-037) a running milestone past its end says it is overdue — and, when one waits, who asks for how long —
      never "runs to" a day already gone; and the brief never names the same milestone twice */
   const late = f.running && f.running.end < today ? today - f.running.end : 0
   const lateLine = f.running && late > 0
-    ? `${f.running.title} is ${dayWords(late)} late${f.running.ask ? ` — ${f.running.ask.by ?? 'the team'} asks to finish ${displayDateNear(dateOfDay(f.running.ask.to), f.now)}` : ''}` : null
+    ? `${f.running.title} is ${dayWords(late)} overdue${f.running.ask ? ` — ${f.running.ask.by ?? 'the team'} asks to finish ${displayDateNear(dateOfDay(f.running.ask.to), f.now)}` : ''}` : null
   const moving = f.running && !lateLine ? `${f.running.title} runs to ${displayDateNear(dateOfDay(f.running.end), f.now)}. ` : ''
   const waits = wait ? ` — it waits on ${f.client}${wait.note ? ` for ${lowerFirst(stop(wait.note))}` : ''}${wait.days ? `, ${dayWords(wait.days)} so far` : ''}` : ''
   const decision = !s || !s.total ? 'Set up the schedule' + ` — ${f.client} sees the milestones and their dates on their page`

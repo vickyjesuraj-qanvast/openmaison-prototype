@@ -191,13 +191,13 @@ export async function fetchPulse(ctx: DashCtx): Promise<PulseData | null> {
          house word is "overdue" */
       const caption: PulsePart[] = !rows.length ? [{ t: 'Every sent invoice is paid' }]
         : old ? [{ t: `${keep(plural(rows.length, 'invoice'))} · ` }, { t: `${short(old)} over 60${NB}days`, tone: 'theirs' }]
-        : late ? [{ t: `${plural(rows.length, 'invoice')} · ${short(late)} late` }]   /* (the consistency round 2026-11-25, R2) "late" */
-        : [{ t: `${plural(rows.length, 'invoice')} · nothing late` }]
+        : late ? [{ t: `${plural(rows.length, 'invoice')} · ${short(late)} overdue` }]   /* (Overdue again 2026-11-25, REG-6511) "overdue" */
+        : [{ t: `${plural(rows.length, 'invoice')} · nothing overdue` }]
       out.push({
         key: 'owed', label: PULSE_LABEL.owed, openLabel: 'Open the report', value: short(owed), caption,
         aging: bands(ar.tables.find((t) => t.key === 'buckets'), 'theirs'), href: reportHref('ar'),
-        aria: `To collect: ${moneyCard(owed)}${late ? `, ${moneyCard(late)} late` : ''}${old ? `, ${moneyCard(old)} of it over 60 days` : ''} — open the report`,
-        breakdownTitle: 'By how late', breakdown: (ar.tables.find((t) => t.key === 'buckets')?.rows ?? []).filter((r) => Number(r.cells.amount)).map((r) => ({ label: String(r.cells.bucket), value: card(Number(r.cells.amount)), href: reportHref('ar') })),
+        aria: `To collect: ${moneyCard(owed)}${late ? `, ${moneyCard(late)} overdue` : ''}${old ? `, ${moneyCard(old)} of it over 60 days` : ''} — open the report`,
+        breakdownTitle: 'By how overdue', breakdown: (ar.tables.find((t) => t.key === 'buckets')?.rows ?? []).filter((r) => Number(r.cells.amount)).map((r) => ({ label: String(r.cells.bucket), value: card(Number(r.cells.amount)), href: reportHref('ar') })),
       })
     }
     if (has('coming')) {
@@ -221,11 +221,11 @@ export async function fetchPulse(ctx: DashCtx): Promise<PulseData | null> {
       const owe = figureOf(ap.tiles[0]), late = figureOf(ap.tiles[1])
       /* (the calm pass) what the studio owes past its day is ours and late — red (S-05); the rest of the line is the report's own words */
       const words = ap.tiles[0]!.help ?? ''
-      const caption: PulsePart[] = !owe ? [{ t: 'Nothing to pay' }] : late ? [{ t: `${short(late)} late`, tone: 'late' }, ...(words ? [{ t: ` · ${words}` }] : [])] : [{ t: words }]
+      const caption: PulsePart[] = !owe ? [{ t: 'Nothing to pay' }] : late ? [{ t: `${short(late)} overdue`, tone: 'late' }, ...(words ? [{ t: ` · ${words}` }] : [])] : [{ t: words }]
       out.push({
         key: 'owe', label: PULSE_LABEL.owe, openLabel: 'Open the report', value: short(owe), caption,
-        aging: bands(ap.tables.find((t) => t.key === 'buckets'), 'late'), href: reportHref('ap'), aria: `To pay: ${moneyCard(owe)}${late ? `, ${moneyCard(late)} late` : ''} — open the report`,
-        breakdownTitle: 'By how late', breakdown: (ap.tables.find((t) => t.key === 'buckets')?.rows ?? []).filter((r) => Number(r.cells.amount)).map((r) => ({ label: String(r.cells.bucket), value: moneyCard(Number(r.cells.amount)), href: reportHref('ap') })),
+        aging: bands(ap.tables.find((t) => t.key === 'buckets'), 'late'), href: reportHref('ap'), aria: `To pay: ${moneyCard(owe)}${late ? `, ${moneyCard(late)} overdue` : ''} — open the report`,
+        breakdownTitle: 'By how overdue', breakdown: (ap.tables.find((t) => t.key === 'buckets')?.rows ?? []).filter((r) => Number(r.cells.amount)).map((r) => ({ label: String(r.cells.bucket), value: moneyCard(Number(r.cells.amount)), href: reportHref('ap') })),
       })
     }
     if (has('gst')) {

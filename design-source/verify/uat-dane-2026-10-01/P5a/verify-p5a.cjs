@@ -297,7 +297,7 @@ async function snack(page, re, timeout = 8000) { const t0 = Date.now(); while (D
     await p.getByTestId('filters-done').click(); await p.waitForTimeout(400)
     await p.locator('[class*="left"] button[aria-haspopup="menu"]').first().click(); await p.waitForTimeout(600)
     const rows = await p.locator('[role="menu"]').last().locator('[role^="menuitem"]').allInnerTexts()
-    ok('b-quickfilters …the To do scopes are the pill\'s rows (Late follow-ups · Unassigned · Unseen) (the consistency round 2026-11-25, a deliberate change)', ['Late follow-ups', 'Unassigned', 'Not opened yet'].every((k) => rows.some((r) => r.startsWith(k))) /* (the calm UI build 2026-10-27, a deliberate change) W-418: "Not opened yet" */, JSON.stringify(rows.slice(0, 7)))
+    ok('b-quickfilters …the To do scopes are the pill\'s rows (Overdue follow-ups · Unassigned · Unseen) (the consistency round 2026-11-25, a deliberate change)', ['Overdue follow-ups', 'Unassigned', 'Not opened yet'].every((k) => rows.some((r) => r.startsWith(k))) /* (the calm UI build 2026-10-27, a deliberate change) W-418: "Not opened yet" */, JSON.stringify(rows.slice(0, 7)))   // (Overdue again 2026-11-25, a deliberate change)
     await p.keyboard.press('Escape'); await p.waitForTimeout(300)
   })
   await step('g-taskback 390', async () => {
@@ -322,16 +322,16 @@ async function snack(page, re, timeout = 8000) { const t0 = Date.now(); while (D
     ok('g-viewall 390 the toolbar stays one row, nothing scrolls sideways', Math.abs(a.filter - a.pill) < 8 && a.sw <= a.w)
     await shot(p, 'g-viewall-390-short')
     await p.getByRole('button', { name: /^Won · \d+/ /* (the calm UI build 2026-10-27, a deliberate change) T-07 */ }).click(); await p.waitForTimeout(500)
-    await p.getByRole('menuitemradio', { name: /^Late follow-ups/ /* (the consistency round 2026-11-25, a deliberate change) R2 */ }).click(); await p.waitForTimeout(500)
+    await p.getByRole('menuitemradio', { name: /^Overdue follow-ups/ /* (the consistency round 2026-11-25, a deliberate change) R2 */ }).click(); await p.waitForTimeout(500)   // (Overdue again 2026-11-25, a deliberate change)
     const b = await bar()
     ok('g-viewall 390 a long scope keeps one row, no View all', b.va === null && Math.abs(b.filter - b.pill) < 8 && b.sw <= b.w, JSON.stringify(b))   // (the View all removal 2026-11-21, a deliberate change) REG-5658
     await shot(p, 'g-viewall-390-long')
-    await p.getByRole('button', { name: /^Late follow-ups/ /* (the consistency round 2026-11-25, a deliberate change) R2 */ }).click(); await p.waitForTimeout(500)
+    await p.getByRole('button', { name: /^Overdue follow-ups/ /* (the consistency round 2026-11-25, a deliberate change) R2 */ }).click(); await p.waitForTimeout(500)   // (Overdue again 2026-11-25, a deliberate change)
     ok('g-viewall 390 the pill’s sheet opens on Open leads — its first row', (await p.getByRole('menuitemradio').first().innerText()).startsWith('Open leads') /* (the calm UI build 2026-10-27, a deliberate change) 2-11 · T-13 · (the standard page 2026-11-25, a deliberate change) */)
     await p.getByRole('menuitemradio').first().click(); await p.waitForTimeout(300)
     /* at 320 (the overflow gate) the long scope: the row stays one row ((the View all removal 2026-11-21, a deliberate change) REG-5658: no View all to fold) */
     await p.getByRole('button', { name: /^(Open|All) leads/i /* (the calm UI build 2026-10-27, a deliberate change) B2 2-11 · (the calm Leads follow-ups 2026-11-21, a deliberate change) */ }).click(); await p.waitForTimeout(500)
-    await p.getByRole('menuitemradio', { name: /^Late follow-ups/ /* (the consistency round 2026-11-25, a deliberate change) R2 */ }).click(); await p.waitForTimeout(400)
+    await p.getByRole('menuitemradio', { name: /^Overdue follow-ups/ /* (the consistency round 2026-11-25, a deliberate change) R2 */ }).click(); await p.waitForTimeout(400)   // (Overdue again 2026-11-25, a deliberate change)
     await p.setViewportSize({ width: 320, height: 700 }); await p.waitForTimeout(600)
     const c = await bar()
     ok('g-viewall 320 one row, no View all, no sideways scroll', c.va === null && Math.abs(c.filter - c.pill) < 8 && c.sw <= c.w, JSON.stringify(c))   // (the View all removal 2026-11-21, a deliberate change) REG-5658

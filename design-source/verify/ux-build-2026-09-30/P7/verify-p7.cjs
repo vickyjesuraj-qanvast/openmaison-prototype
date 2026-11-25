@@ -85,7 +85,7 @@ const step = async (name, fn) => { console.log(name); try { await fn() } catch (
     /* (REG-891, Dane UAT 5.13) a date people plan by wears its day: "Due Mon, 5 Oct ’26 · 15 h late" */
     /* (round 6 2026-11-22, a deliberate change — REG-5951) every Due row in the to-dos' words: "Due today" · "Due tomorrow" · "Due Mon 23 Nov" (the year when it
        isn't this one) · its time when it has one · "· late" from the day after (how many days is the record's own row) */
-    check('a due row says when and how late', /^(Due (today|tomorrow|in \d+ min|(Sun|Mon|Tue|Wed|Thu|Fri|Sat) \d{1,2} [A-Z][a-z]{2}( ’\d\d)?)( · \d{1,2}:\d\d (AM|PM))?( · late)?|Ready since )/.test(meta), meta)
+    check('a due row says when and that it is overdue', /^(Due (today|tomorrow|in \d+ min|(Sun|Mon|Tue|Wed|Thu|Fri|Sat) \d{1,2} [A-Z][a-z]{2}( ’\d\d)?)( · \d{1,2}:\d\d (AM|PM))?( · overdue)?|Ready since )/.test(meta), meta)   // (Overdue again 2026-11-25, a deliberate change)
     await shot(page, 'v8-bell-groups')
     await page.getByRole('button', { name: 'Mark all as read' }).click(); await page.waitForTimeout(1500)
     check('Mark all as read says the due ones stay', /All read — \d+ follow-ups? (is|are) due/.test(await snackText(page)), await snackText(page))
@@ -386,7 +386,7 @@ const step = async (name, fn) => { console.log(name); try { await fn() } catch (
     check('the dock is OpenMaison’s: Dashboard · Leads · Apps · Projects', (await dash.count()) === 1 && (await p.locator('nav[aria-label="Primary"] a').evaluateAll((els) => els.map((e) => e.getAttribute('href')?.split('?')[0]))).join(' ') === '/dashboard /leads /projects' && (await p.locator('nav[aria-label="Primary"] button', { hasText: 'Apps' }).count()) === 1)
     await shot(p, 'v3-phone-bar')
     await more.click(); await p.waitForTimeout(600)
-    const todos = p.getByRole('dialog', { name: 'More' }).getByRole('link', { name: /^To-dos \(\d+ late\)/ })   // (the consistency round 2026-11-25, a deliberate change) REG-6395: the menu opens the place; the dot's set is one pill row away; "late", never "overdue"
+    const todos = p.getByRole('dialog', { name: 'More' }).getByRole('link', { name: /^To-dos \(\d+ overdue\)/ })   // (the consistency round 2026-11-25, a deliberate change) REG-6395: the menu opens the place; the dot's set is one pill row away; "late", never "overdue"   // (Overdue again 2026-11-25, a deliberate change)
     check('More’s To-dos shows its count in its name', (await todos.count()) === 1)   // (the studio switch 2026-11-24, a deliberate change)
     check('the dock’s Dashboard is a live link (S22)', (await dash.count()) === 1)   // (the studio switch 2026-11-24, a deliberate change) on the dock, not in More
     // (pending modules S24, a deliberate change of this rule) the Marketplace is built — More's row is a live link, no Soon

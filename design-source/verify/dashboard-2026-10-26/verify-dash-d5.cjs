@@ -115,10 +115,10 @@ const OLIVIA = '2bc08444-0409-47c3-9675-0750977c5838'         // Olivia Martinez
         const rows = await bellRows(p)
         const y = rows.find((r) => r.title.endsWith('D5 probe · due yesterday'))
         /* (the calm UI build 2026-10-27, a deliberate change) (the audit's 1-20, W-073) one date a row: the title is the task's own words, its due day the meta line ("Due … · 1 day late") */
-        ok(!!y && y.title === 'D5 probe · due yesterday' && y.kind === 'task_due' && y.late && /^Due (Sun|Mon|Tue|Wed|Thu|Fri|Sat) \d{1,2} \w{3}( ’\d\d)?( · \d{1,2}:\d\d (AM|PM))? · late$/.test(y.meta), 'a task due on an earlier day: its words · "Due Thu 19 Nov · 3:00 PM · late", red', y)   // (the to-do consistency round 2026-11-20, a deliberate change) K1: the list's words
+        ok(!!y && y.title === 'D5 probe · due yesterday' && y.kind === 'task_due' && y.late && /^Due (Sun|Mon|Tue|Wed|Thu|Fri|Sat) \d{1,2} \w{3}( ’\d\d)?( · \d{1,2}:\d\d (AM|PM))? · overdue$/.test(y.meta), 'a task due on an earlier day: its words · "Due Thu 19 Nov · 3:00 PM · overdue", red', y)   // (the to-do consistency round 2026-11-20, a deliberate change) K1: the list's words   // (Overdue again 2026-11-25, a deliberate change)
         for (const t of seeded.slice(1)) {
           const r = rows.find((x) => x.title.endsWith(t.title))
-          ok(!!r && r.title === t.title && r.kind === 'task_due_soon' && !r.late && /^Due today\b/.test(r.meta) && !/late/.test(r.meta), `"${t.title}": "Due today" in its meta, the due-soon glyph, never late — as My tasks says it`, r)   // (the calm UI build 2026-10-27, a deliberate change)
+          ok(!!r && r.title === t.title && r.kind === 'task_due_soon' && !r.late && /^Due today\b/.test(r.meta) && !/late|overdue/.test(r.meta), `"${t.title}": "Due today" in its meta, the due-soon glyph, never late — as My tasks says it`, r)   // (the calm UI build 2026-10-27, a deliberate change)   // (Overdue again 2026-11-25, a deliberate change)
         }
         ok(!rows.some((r) => /D5 probe · due today/.test(r.title) && (r.kind === 'task_due' || r.late)), 'nothing due today reads overdue (it read so from its own midnight)')   // (the calm UI build 2026-10-27, a deliberate change)
         ok(await railBadge(p, '/tasks') === tasksBefore + 1, `the rail's Tasks counts the one overdue (${tasksBefore} → ${tasksBefore + 1}) — the same clock`, await railBadge(p, '/tasks'))
@@ -184,11 +184,11 @@ const OLIVIA = '2bc08444-0409-47c3-9675-0750977c5838'         // Olivia Martinez
       if (inv) {
         const { c, p } = await desk('dane'); watch(p, 'dane-3')
         await go(p, '/quotes')
-        ok((await bellRows(p)).some((r) => r.title.startsWith(`Late: ${inv.number}`)), `before: "Late: ${inv.number}" rings (the consistency round 2026-11-25, a deliberate change — R2, REG-6441)`)
+        ok((await bellRows(p)).some((r) => r.title.startsWith(`Overdue: ${inv.number}`)), `before: "Overdue: ${inv.number}" rings (the consistency round 2026-11-25, a deliberate change — R2, REG-6441)`)   // (Overdue again 2026-11-25, a deliberate change)
         sql(`insert into credit_notes (id, project_id, invoice_id, number, reason, amount_minor, gst_minor, status, issued_by, issued_at, created_at, kind) values ('d5-cn', '${inv.project_id}', '${inv.id}', 'CN-D5-PROBE', 'D5 probe', ${inv.owed}, 0, 'issued', 'dane', ${Math.floor(Date.now() / 1000)}, ${Math.floor(Date.now() / 1000)}, 'credit')`)
         try {
           await go(p, '/quotes')
-          ok(!(await bellRows(p)).some((r) => r.title.startsWith(`Late: ${inv.number}`)), `credited in full, ${inv.number} no longer rings "Late" (the Money tab's own overdueOf) (the consistency round 2026-11-25, a deliberate change — R2, REG-6441)`)
+          ok(!(await bellRows(p)).some((r) => r.title.startsWith(`Overdue: ${inv.number}`)), `credited in full, ${inv.number} no longer rings "Overdue" (the Money tab's own overdueOf) (the consistency round 2026-11-25, a deliberate change — R2, REG-6441)`)   // (Overdue again 2026-11-25, a deliberate change)
         } finally { sql(`delete from credit_notes where id = 'd5-cn'`); await c.close() }
       }
     }
@@ -379,8 +379,8 @@ const OLIVIA = '2bc08444-0409-47c3-9675-0750977c5838'         // Olivia Martinez
       await go(p, `/leads/${KEVIN}`, 2200)
       /* (the calm UI build 2026-10-27, a deliberate change — 2-28 · W-269) the card reads "Open tasks" (was "MY TASKS"): read by its own mark */
       const card = await p.locator('[data-card="my-work"]').first().innerText().catch(() => '')
-      ok(/\b1 to-do late\b|\b\d+ to-dos late\b/.test(card) /* (the consistency round 2026-11-25, a deliberate change) R2 */ /* (the menu 2026-11-19, a deliberate change) REG-5473 */ && !/needs? attention/.test(card), 'MY TASKS’ head names what it counts: “1 to-do overdue”', card.slice(0, 200))
-      ok(/\b(Sun|Mon|Tue|Wed|Thu|Fri|Sat) \d{1,2} \w{3}( ’\d\d)?( · \d{1,2}:\d\d (AM|PM))? · late\b/.test(card) && !/\(\d+d overdue\)/.test(card), 'its row says the day and “late”, never “(1d overdue)”', card.slice(0, 260))   // (the to-do consistency round 2026-11-20, a deliberate change) K1: one way to say late
+      ok(/\b1 to-do overdue\b|\b\d+ to-dos overdue\b/.test(card) /* (the consistency round 2026-11-25, a deliberate change) R2 */ /* (the menu 2026-11-19, a deliberate change) REG-5473 */ && !/needs? attention/.test(card), 'MY TASKS’ head names what it counts: “1 to-do overdue”', card.slice(0, 200))   // (Overdue again 2026-11-25, a deliberate change)
+      ok(/\b(Sun|Mon|Tue|Wed|Thu|Fri|Sat) \d{1,2} \w{3}( ’\d\d)?( · \d{1,2}:\d\d (AM|PM))? · overdue\b/.test(card) && !/\(\d+d overdue\)/.test(card), 'its row says the day and “overdue”, never “(1d overdue)”', card.slice(0, 260))   // (the to-do consistency round 2026-11-20, a deliberate change) K1: one way to say late   // (Overdue again 2026-11-25, a deliberate change)
       await p.screenshot({ path: path.join(dir, '8-lead-overview-1440.png') })
       /* (the standard page 2026-11-25, a deliberate change) the demo's Overview is back: its Needs your attention card holds the money row */
       await go(p, `/projects/${BEN_PROJECT}`, 2400)

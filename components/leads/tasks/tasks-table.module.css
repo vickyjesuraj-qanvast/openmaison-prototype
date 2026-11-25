@@ -613,7 +613,9 @@ button.confirmBtn { box-shadow: var(--om-elevation-level-2); background: var(--o
 @media (hover: none) and (max-width: 1024px) {
   .milestoneWrap > .milestoneBtn.milestoneBtn { min-height: 44px; margin-block: -10px; }   /* its 44 stands into the cell's padding: the row keeps its height */
 }
-/* (REG-6369) …and its due words: "Tue 24 Nov · 10:00 AM · late" wraps in the tablet's 176 rather than losing its "late" under the frozen ⋮ */
+/* (REG-6369) …and its due words: "Tue 24 Nov · 10:00 AM · overdue" wraps in the tablet's 176 rather than losing its "overdue" under the frozen ⋮
+   — (Overdue again 2026-11-25, REG-6511) between its parts only (`.duePart`), never inside "10:00 AM" */
 @media (hover: none) and (min-width: 768px) and (max-width: 1024px) {
   .dueBtn.dueBtn { white-space: normal; text-align: left; overflow-wrap: anywhere; }
 }
+.duePart { white-space: nowrap; }

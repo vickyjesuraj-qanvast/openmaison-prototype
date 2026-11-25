@@ -73,7 +73,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     ok(/committed/.test(await where.innerText()) && /%/.test(await where.innerText()), 'the legend names each category with its share and amount')
     await allNeeds(s)
     const late = s.locator('[data-testid="costs-po-late"]')
-    ok(await late.count() === 1 && /PO-2026-003 delivery is 3 days late/.test(await late.innerText()), 'a PO past its expected day raises “PO-2026-003 delivery is 3 days late”')
+    ok(await late.count() === 1 && /PO-2026-003 delivery is 3 days overdue/.test(await late.innerText()), 'a PO past its expected day raises “PO-2026-003 delivery is 3 days overdue”')   // (Overdue again 2026-11-25, a deliberate change)
     ok(await late.getAttribute('data-tone') === 'note' || (await late.getAttribute('data-alert')) === null, 'the vendor’s lateness is neutral — never red (S-05)')   // (the calm UI build 2026-10-27, a deliberate change — 3-22) the row is the Overview's Needs row: red is its `data-alert`; restated in the restore 2026-10-31 (the probe had not been run since)
     await shot(s, 'pm-b-01-ryan-costs-1440')
     const message = late.getByTestId('po-late-message')   /* (the restore 2026-10-31, a deliberate change) R-113: Message {vendor} is a text button beside Mark delivered again */
@@ -90,7 +90,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     // the PO's panel: the late note, Mark delivered beside the next step
     await s.locator(`[data-po="${po3}"] [data-testid="po-open"]`).first().click(); await settle(s, 1200)
     const panel = s.locator('[data-testid="po-panel"]')
-    ok(/delivery is 3 days late/.test(await panel.innerText()) && await s.getByTestId('panel-po-delivered').count() === 1, 'the PO’s panel says the delivery is late and offers Mark delivered')
+    ok(/delivery is 3 days overdue/.test(await panel.innerText()) && await s.getByTestId('panel-po-delivered').count() === 1, 'the PO’s panel says the delivery is overdue and offers Mark delivered')   // (Overdue again 2026-11-25, a deliberate change)
     await s.keyboard.press('Escape'); await settle(s, 400)
 
     // ── MO-011 Invoice to · MO-009 a line's milestone (the PO dialog) ───────────────────────────────────────────────────────────────────
@@ -226,7 +226,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     const B = await desk(); const bp = await page(B, 'bell')
     await go(bp, `/projects/${ryan}`)
     await bp.getByRole('button', { name: /^Notifications/ }).first().click(); await settle(bp, 900)
-    ok(/PO-2026-003 delivery is 3 days late/.test(await bp.locator('body').innerText()), 'whoever made the PO hears the late delivery on the bell')
+    ok(/PO-2026-003 delivery is 3 days overdue/.test(await bp.locator('body').innerText()), 'whoever made the PO hears the late delivery on the bell')   // (Overdue again 2026-11-25, a deliberate change)
     await B.close()
     as('dane')
 

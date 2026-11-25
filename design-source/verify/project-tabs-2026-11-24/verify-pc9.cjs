@@ -159,16 +159,16 @@ const dayNear = (ms) => { const d = new Date(ms); return `${DAYS[d.getDay()]} ${
       ok(one(`select stage from projects where id = '${MARCUS}'`) === 'setting_up', 'nothing started without the sheet’s own press')
     })
 
-    await step('P14 — Aisha Rahman (On hold): the summary says the hold; nothing on the Schedule reads late', async () => {
+    await step('P14 — Aisha Rahman (On hold): the summary says the hold; nothing on the Schedule reads overdue', async () => {   // (Overdue again 2026-11-25, a deliberate change)
       await go(p, `/projects/${AISHA}/schedule`)
       const sum = await words(p.getByTestId('schedule-summary'))
       const since = new Date(Number(one(`select on_hold_at from projects where id = '${AISHA}'`))), until_ = new Date(Number(one(`select on_hold_until from projects where id = '${AISHA}'`)))
       const want = `On hold since ${since.getDate()} ${MON[since.getMonth()]}, resumes ${DAYS[until_.getDay()]} ${until_.getDate()} ${MON[until_.getMonth()]}.`
       ok(sum.startsWith(want), `"${want}"`, sum.slice(0, 120))
-      ok(sum.includes('Aisha is away until mid-November') && sum.includes('Nothing counts as late while the project is on hold.'), 'the reason, and "Nothing counts as late while the project is on hold."')
+      ok(sum.includes('Aisha is away until mid-November') && sum.includes('Nothing counts as overdue while the project is on hold.'), 'the reason, and "Nothing counts as overdue while the project is on hold."')   // (Overdue again 2026-11-25, a deliberate change)
       ok(!/On track/i.test(sum), 'never "On track" while the works are paused (the bug)')
       ok(await p.locator('[data-testid="schedule-timeline"] [data-late], [data-testid="schedule-timeline"] [data-alert], [data-testid="schedule-timeline"] [data-warn]').count() === 0 && await p.locator('[data-testid="schedule-summary"] [data-alert]').count() === 0, 'no late glyph, bar, red or amber line on the Schedule')
-      ok(!/Should have started|days late/.test(await words(p.getByTestId('schedule-timeline'))) && /Was to start /.test(await words(p.getByTestId('schedule-timeline'))), 'a missed start reads "Was to start …", never late')
+      ok(!/Should have started|days (late|overdue)/.test(await words(p.getByTestId('schedule-timeline'))) && /Was to start /.test(await words(p.getByTestId('schedule-timeline'))), 'a missed start reads "Was to start …", never overdue')   // (Overdue again 2026-11-25, a deliberate change)
       ok(await p.getByTestId('schedule-top').count() === 0, 'no Needs card of paused rows alone — Resume is the header’s button')
       await shot(p, 'p14-aisha-schedule')
     })

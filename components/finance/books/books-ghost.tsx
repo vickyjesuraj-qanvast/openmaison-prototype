@@ -103,7 +103,7 @@ export function BooksGhost({ tab, runs = true, asks: told }: { tab: string; runs
         <>
           <Head title={REPORTS.find((r) => r.key === 'ar')!.label} help={`${REPORTS.find((r) => r.key === 'ar')!.help}.`} />   {/* (the calm UI build 2026-10-27 — a bug fix) the report's own name, "To collect" (§2), as its page says it — the ghost had kept "Owed to you" */}
           <Tiles n={3} />
-          <Table title="By how late" heads={[48, 56, 52]} rows={6} first={240} />
+          <Table title="By how overdue" heads={[48, 56, 52]} rows={6} first={240} />
         </>
       )}
     </>

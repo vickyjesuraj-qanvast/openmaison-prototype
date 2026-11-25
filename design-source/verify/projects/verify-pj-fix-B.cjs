@@ -52,8 +52,8 @@ const dm = (n) => { const u = new Date(n * 864e5); return `${u.getUTCDate()} ${M
     console.log('Ryan')
     await go(`/projects/${ryan}/schedule`)
     const eLine = await row('Electrical').locator('[class*="line"]').first().innerText()
-    ok(/^Blocked · waiting on /.test(eLine) && /was due \w{3} \d+ \w{3}, \d+ days? late/.test(eLine), `B-04 the blocked, waiting, late row says all three: "${eLine}"`)
-    ok(!/overdue|Ended/.test(eLine), 'B-22 the row says "late" and "was due", never "overdue" / "Ended"')
+    ok(/^Blocked · waiting on /.test(eLine) && /was due \w{3} \d+ \w{3}, \d+ days? overdue/.test(eLine), `B-04 the blocked, waiting, overdue row says all three: "${eLine}"`)   // (Overdue again 2026-11-25, a deliberate change)
+    ok(!/\blate\b|Ended/.test(eLine), 'B-22 the row says "overdue" and "was due", never "late" / "Ended"')   // (Overdue again 2026-11-25, a deliberate change)
     const sum = await p.locator('[data-testid="schedule-summary"]').innerText()
     ok(/Electrical is blocked/.test(sum) && !/Electrical and carpentry are under way/i.test(sum), 'B-05 a blocked milestone has its own clause, not "under way"')
     /* B-20: Next payment reads the stage's invoice — Ryan's Commencement waits on the studio to confirm the client's proof (never red) */
@@ -219,7 +219,7 @@ const dm = (n) => { const u = new Date(n * 864e5); return `${u.getUTCDate()} ${M
     const st = sql(`select title || ':' || status from project_milestones where project_id='${aisha}' and deleted_at is null order by position`).split('\n')
     const byDate = sql(`select count(*) from project_milestones where project_id='${aisha}' and deleted_at is null and ((end_date * 1000 / 86400000.0) < ${TODAY} - 0.5) and status <> 'done'`)
     ok(st.length > 3 && byDate === '0' && st.some((x) => /:done$/.test(x)), `B-06 milestones that ended before today start as done (${st.slice(0, 3).join(', ')}…)`)
-    ok(!/is \d+ days late/.test(await p.locator('[data-testid="schedule-summary"]').innerText()), 'B-06 the page does not open late')
+    ok(!/is \d+ days (late|overdue)/.test(await p.locator('[data-testid="schedule-summary"]').innerText()), 'B-06 the page does not open late')   // (Overdue again 2026-11-25, a deliberate change)
     ok(Number(sql(`select count(*) from project_milestones where project_id='${aisha}' and deleted_at is null and payment_ref is not null`)) > 0, 'B-07 payments are tied when the schedule is made')
     void startDay
 

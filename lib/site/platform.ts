@@ -206,7 +206,7 @@ export const MODULES: PlatformModule[] = [
       { title: 'One-click project plan', desc: 'Maison AI drafts a schedule with milestones from your signed quote — you check it before it lands.', icon: 'auto_awesome', image: IMG('projects/ai-plan.jpg') },
       { title: 'Gantt-style project management', desc: 'Drag and drop tasks to manage. Dependencies and timelines update automatically.', icon: 'calendar_month', image: IMG('projects/gantt.jpg') },
       { title: 'Branded client portal', desc: 'A polished client experience for quotes, updates and more, all customised to your studio’s branding.', icon: 'share', image: IMG('projects/client-hub.jpg') },
-      { title: 'Project health alerts', desc: 'Late milestones, overdue payments and what waits on you rise to the top early, giving your team the time to course-correct.', icon: 'warning', image: IMG('projects/health-alerts.jpg') },
+      { title: 'Project health alerts', desc: 'Overdue milestones and payments, and what waits on you, rise to the top early, giving your team the time to course-correct.', icon: 'warning', image: IMG('projects/health-alerts.jpg') },
     ],
     whyHeading: WHY.heading, whyBody: WHY.body,
     relatedHeading: RELATED, relatedDescription: 'Explore other OpenMaison features that turn leads into successful projects.',

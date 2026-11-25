@@ -137,7 +137,7 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
     const lineSize = await fontSize(c0.locator('[data-line="last"] dd'))
     ok(lineSize === 14, `the Last line reads ${lineSize} (P-13)`)
     const lateLine = m.locator('[data-lead-card] [data-line="next"][data-late]').first()
-    ok(await lateLine.count() === 1 && /\d+ days? late/.test((await lateLine.innerText()).replace(/\s+/g, ' ').trim()) && (await lateLine.locator('dd').evaluate((e) => getComputedStyle(e).color)) !== (await c0.locator('[data-line="last"] dd').evaluate((e) => getComputedStyle(e).color)), `a late Next reads by its day and how late, in red ("${(await lateLine.innerText()).replace(/\s+/g, ' ').trim()}")`)
+    ok(await lateLine.count() === 1 && /\d+ days? overdue/.test((await lateLine.innerText()).replace(/\s+/g, ' ').trim()) && (await lateLine.locator('dd').evaluate((e) => getComputedStyle(e).color)) !== (await c0.locator('[data-line="last"] dd').evaluate((e) => getComputedStyle(e).color)), `an overdue Next reads by its day and how overdue, in red ("${(await lateLine.innerText()).replace(/\s+/g, ' ').trim()}")`)   // (Overdue again 2026-11-25, a deliberate change)
     // the foot: the pill leads; nothing that takes a press under the Maison AI button
     const pillFirst = await c0.locator('[class*="foot"]').evaluate((f) => f.firstElementChild?.tagName === 'BUTTON' && /scope|pill/i.test(f.firstElementChild.className))
     ok(pillFirst, 'the foot leads with the stage pill, the members after it (A-02)')

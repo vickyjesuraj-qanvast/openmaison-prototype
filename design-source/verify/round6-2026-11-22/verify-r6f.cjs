@@ -49,8 +49,8 @@ const sod = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.get
 const NOW = Date.now()
 const shortDay = (d) => `${DAYS[d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]}${d.getFullYear() !== new Date(NOW).getFullYear() ? ` ’${String(d.getFullYear()).slice(2)}` : ''}`
 /** "Due today" · "Due tomorrow" · "Due Mon 23 Nov" · "Due Tue 17 Nov · late" — a day-dated record (no time) */
-const dueDay = (ms) => { const d = new Date(ms), days = Math.round((sod(ms) - sod(NOW)) / 86_400_000); return days === 0 ? 'Due today' : days === 1 ? 'Due tomorrow' : `Due ${shortDay(d)}${days < 0 ? ' · late' : ''}` }
-const HOUSE = /^(Due (today|tomorrow|in \d+ min|(Sun|Mon|Tue|Wed|Thu|Fri|Sat) \d{1,2} [A-Z][a-z]{2}( ’\d\d)?)( · \d{1,2}:\d\d (AM|PM))?( · late)?|Ready since (today|yesterday|(Sun|Mon|Tue|Wed|Thu|Fri|Sat) \d{1,2} [A-Z][a-z]{2}( · \d+ days)?|\d{1,2} [A-Z][a-z]{2} ’\d\d( · \d+ days)?))( · also by .*| · in your daily summary)?( · it.*)?$/
+const dueDay = (ms) => { const d = new Date(ms), days = Math.round((sod(ms) - sod(NOW)) / 86_400_000); return days === 0 ? 'Due today' : days === 1 ? 'Due tomorrow' : `Due ${shortDay(d)}${days < 0 ? ' · overdue' : ''}` }   // (Overdue again 2026-11-25, a deliberate change)
+const HOUSE = /^(Due (today|tomorrow|in \d+ min|(Sun|Mon|Tue|Wed|Thu|Fri|Sat) \d{1,2} [A-Z][a-z]{2}( ’\d\d)?)( · \d{1,2}:\d\d (AM|PM))?( · overdue)?|Ready since (today|yesterday|(Sun|Mon|Tue|Wed|Thu|Fri|Sat) \d{1,2} [A-Z][a-z]{2}( · \d+ days)?|\d{1,2} [A-Z][a-z]{2} ’\d\d( · \d+ days)?))( · also by .*| · in your daily summary)?( · it.*)?$/   // (Overdue again 2026-11-25, a deliberate change)
 
 ;(async () => {
   const b = await chromium.launch()
@@ -141,7 +141,7 @@ const HOUSE = /^(Due (today|tomorrow|in \d+ min|(Sun|Mon|Tue|Wed|Thu|Fri|Sat) \d
         const { rows, first } = await readBell(p)
         ok(rows.length > 0, `${who}: the bell has Due rows (${rows.length})`)
         ok(rows.every((r) => HOUSE.test(r.when)), `${who}: every Due row in the house words — no “’26”, no “n days late”`, rows.filter((r) => !HOUSE.test(r.when)).map((r) => `${r.title} — ${r.when}`).slice(0, 4))
-        ok(rows.every((r) => r.late === / · late$/.test(r.when)), `${who}: red exactly where the words say late`, rows.filter((r) => r.late !== / · late$/.test(r.when)).map((r) => r.when))
+        ok(rows.every((r) => r.late === / · overdue$/.test(r.when)), `${who}: red exactly where the words say overdue`, rows.filter((r) => r.late !== / · overdue$/.test(r.when)).map((r) => r.when))   // (Overdue again 2026-11-25, a deliberate change)
         ok(rows.filter((r) => r.late).every((r) => RED.test(r.color)), `${who}: the late ones in red words`, rows.filter((r) => r.late).map((r) => r.color).slice(0, 2))
         ok(first === (rows.some((r) => r.late) ? 'notifications-due' : 'notifications-notices') || !rows.length, `${who}: Due leads the panel while a row is late (${first})`)
         if (who === 'dane') {
@@ -153,14 +153,14 @@ const HOUSE = /^(Due (today|tomorrow|in \d+ min|(Sun|Mon|Tue|Wed|Thu|Fri|Sat) \d
             ok(row.when === dueDay(Number(due) * 1000), `the bill ${ref}: "${dueDay(Number(due) * 1000)}" (was "Due Tue, 17 Nov ’26 · 5 days late")`, row.when)
           }
           ok(bills.some(([ref]) => rows.some((r) => r.title.includes(`bill ${ref}`))), 'a bill’s row is in the bell')
-          const inv = rows.find((r) => /^Late: INV-/.test(r.title))   // (the consistency round 2026-11-25, a deliberate change — R2, REG-6441: the bell's derived row says "Late:")
+          const inv = rows.find((r) => /^Overdue: INV-/.test(r.title))   // (the consistency round 2026-11-25, a deliberate change — R2, REG-6441: the bell's derived row says "Late:")   // (Overdue again 2026-11-25, a deliberate change)
           if (inv) {
             const num = inv.title.match(/INV-[\d-]+/)[0]
             const due = Number(one(`select due_at from project_invoices where number = '${num}'`)) * 1000
             ok(inv.when === dueDay(due), `the invoice ${num}: "${dueDay(due)}"`, inv.when)
           } else ok(false, 'an overdue invoice’s row is in the bell')
           const untouched = rows.find((r) => /has had no contact yet$/.test(r.title))
-          if (untouched) ok(/^Due [A-Z][a-z]{2} \d{1,2} [A-Z][a-z]{2}( ’\d\d)? · \d{1,2}:\d\d (AM|PM) · late$|^Due today · \d{1,2}:\d\d (AM|PM)$/.test(untouched.when), `a lead untouched since it arrived keeps its moment: "${untouched.when}"`, untouched.when)
+          if (untouched) ok(/^Due [A-Z][a-z]{2} \d{1,2} [A-Z][a-z]{2}( ’\d\d)? · \d{1,2}:\d\d (AM|PM) · overdue$|^Due today · \d{1,2}:\d\d (AM|PM)$/.test(untouched.when), `a lead untouched since it arrived keeps its moment: "${untouched.when}"`, untouched.when)   // (Overdue again 2026-11-25, a deliberate change)
           await shot(p, '2-bell-dane-1440')
         } else {
           const ms = rows.filter((r) => /^(Overdue|Ends (today|in \d+ days?)):/.test(r.title))

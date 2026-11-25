@@ -78,7 +78,7 @@ export function TopNeeds({ d, rows, slug, metaRight, remember }: { d: ProjectDet
   /** the key the tab's ghost reads its rows' count by (`TopGhost needs`) */ remember?: string }) {
   const { h, dialogs } = useTopNeeds(d, slug)
   /* on hold, what the hold pauses rests in the card under "Paused while on hold · n" — a card with nothing else in it says nothing: the summary
-     says the hold and that nothing counts as late, and the rows below say each milestone's day */
+     says the hold and that nothing counts as overdue, and the rows below say each milestone's day */
   const kept = holdSplit(rows, d.project.hold ?? null).kept
   useRememberTop(d.project.id, remember ?? '_none', kept.length ? rows.length : 0)
   if (!kept.length) return <>{dialogs}</>

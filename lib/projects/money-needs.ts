@@ -114,13 +114,13 @@ export async function fetchMoneyNeeds(projectId: string, viewer: Viewer, now: nu
       for (const b of cs.bills.filter((x) => x.overdueMinor > 0 && !x.waits)) {   // (S44R, C8) a waiting bill is its approval row's, never Pay's
         const late = daysOverdue(b.dueOn, now)
         push({ key: `money:bill-overdue:${b.id}`, kind: 'cost-bill-overdue', group: 'money', tab: 'money', tone: 'late', ref: b.id, amountMinor: b.overdueMinor,
-          title: `${vendorName(b.vendorId)} · Bill ${b.reference}`, meta: `Due ${dueDay(b.dueOn)}${late > 0 ? ` · ${dayWords(late)} late` : ''}${b.poId ? ` · on ${cs.pos.find((p) => p.id === b.poId)?.number ?? 'its PO'}` : ''}`,
+          title: `${vendorName(b.vendorId)} · Bill ${b.reference}`, meta: `Due ${dueDay(b.dueOn)}${late > 0 ? ` · ${dayWords(late)} overdue` : ''}${b.poId ? ` · on ${cs.pos.find((p) => p.id === b.poId)?.number ?? 'its PO'}` : ''}`,
           action: { label: 'Pay', href: href(b.id, 'pay') } })
       }
       for (const p of cs.pos.filter((x) => x.overdueMinor > 0 && !x.billIds.length)) {
         const late = daysOverdue(p.dueOn, now)
         push({ key: `money:po-overdue:${p.id}`, kind: 'cost-po-overdue', group: 'money', tab: 'money', tone: 'late', ref: p.id, amountMinor: p.overdueMinor,
-          title: `${vendorName(p.vendorId)} · ${p.number}`, meta: `To be paid by ${dueDay(p.dueOn)}${late > 0 ? ` · ${dayWords(late)} late` : ''}`,
+          title: `${vendorName(p.vendorId)} · ${p.number}`, meta: `To be paid by ${dueDay(p.dueOn)}${late > 0 ? ` · ${dayWords(late)} overdue` : ''}`,
           action: { label: 'Pay', href: href(p.id, 'pay') } })
       }
     }
@@ -167,7 +167,7 @@ export async function fetchMoneyNeeds(projectId: string, viewer: Viewer, now: nu
     const tel = telHref(client.phone)
     push({ key: `money:overdue:${i.id}`, kind: 'money-overdue', group: 'money', tab: 'money', tone: 'neutral', ref: i.id, amountMinor: i.overdueMinor,
       title: `${label(i)} · ${i.stageName}`,
-      meta: `${late <= 1 ? 'A day' : dayWords(late)} late · due ${dueDay(i.dueAt)}${chased ? ` · ${chased.charAt(0).toLowerCase()}${chased.slice(1)}` : ''} — call ${client.firstName}${tel ? ` on ${phoneDisplay(client.phone)}` : ''}${m.toCreditMinor ? ` · ${money2(m.toCreditMinor)} to credit against it` : ''}`,   // (invented copy)
+      meta: `${late <= 1 ? 'A day' : dayWords(late)} overdue · due ${dueDay(i.dueAt)}${chased ? ` · ${chased.charAt(0).toLowerCase()}${chased.slice(1)}` : ''} — call ${client.firstName}${tel ? ` on ${phoneDisplay(client.phone)}` : ''}${m.toCreditMinor ? ` · ${money2(m.toCreditMinor)} to credit against it` : ''}`,   // (invented copy)
       action: { label: 'Record a payment', href: href(i.id, 'record') },
       secondary: tel ? { label: `Call ${client.firstName}`, href: tel } : { label: 'Remind on WhatsApp', href: href(i.id, 'remind') } })
   }
@@ -185,7 +185,7 @@ export async function fetchMoneyNeeds(projectId: string, viewer: Viewer, now: nu
     const late = daysOverdue(i.dueAt, now)
     const chased = remindedWords(i.remindedCount, i.lastRemindedAt)
     push({ key: `money:overdue:${i.id}`, kind: 'money-overdue', group: 'money', tab: 'money', tone: 'neutral', ref: i.id, amountMinor: i.overdueMinor,
-      title: `${label(i)} · ${i.stageName}`, meta: `${late <= 1 ? 'A day' : dayWords(late)} late · due ${dueDay(i.dueAt)}${chased ? ` · ${chased.charAt(0).toLowerCase()}${chased.slice(1)}` : ''}${m.toCreditMinor ? ` · ${money2(m.toCreditMinor)} to credit against it` : ''}`,
+      title: `${label(i)} · ${i.stageName}`, meta: `${late <= 1 ? 'A day' : dayWords(late)} overdue · due ${dueDay(i.dueAt)}${chased ? ` · ${chased.charAt(0).toLowerCase()}${chased.slice(1)}` : ''}${m.toCreditMinor ? ` · ${money2(m.toCreditMinor)} to credit against it` : ''}`,
       action: { label: 'Record a payment', href: href(i.id, 'record') }, secondary: { label: 'Remind on WhatsApp', href: href(i.id, 'remind') } })
   }
   /* (simplify round 3, the owner's "you decide" 2026-10-10) Due today and nobody will remind the client by themselves — the due-day message is

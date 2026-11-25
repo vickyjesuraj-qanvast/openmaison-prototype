@@ -438,4 +438,9 @@ add('cf2', 'consistency-2026-11-25/verify-cf2.cjs', { args: ['$PORT', '$DB', '$L
 // are studio settings: the demo's standard (the Overview, seven tabs, Open ones) and Urban Home Design's Schedule first (six tabs, the To-dos modal,
 // All); the client's name opens Client details, Activity in the ⋮, the phone chip — both studios (puts back the menu and the signed-in member)
 add('std', 'standard-page-2026-11-25/verify-std.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
+// (Overdue again 2026-11-25, REG-6511 — Vicky: "it can be overdue itself", "Everywhere") every page that says a thing is past its due — To-dos,
+// a lead's To-dos and Overview, Leads (list and Kanban), the Schedule on both studios, Projects (list, Timeline, Workload), the Dashboard, the bell,
+// Payments, Finance, Reports › To collect — at 1440 · 1280 · 1024 and 768 touch · 390 · 320: "overdue" shows whole, no sideways scroll, and nothing
+// open reads "late" (read-only)
+add('od', 'overdue-2026-11-25/shots-od.cjs', { args: ['$PORT', '$L/shots'], timeout: 1500 })
 module.exports = P

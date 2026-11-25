@@ -153,7 +153,7 @@ export function MobileChrome({ team = [], credits = null, badges, studio = DEMO_
   /** (REG-6121) Apps' name while it counts — the rail's words */
   const appsWaiting = (n: number) => `${PLACES.tools.label} (${n} ${n === 1 ? `${wordsFor('quotes').one} is` : `${wordsFor('quotes').many} are`} waiting for your approval)`
   /* the rail's own words for each count: "3 overdue" · "2 waiting" · (§2) "4 approvals" */
-  const countWords = (label: string, n: number) => (label === PLACES.todo.label ? `${n} late` : label === 'Company' ? `${n} ${n === 1 ? 'approval' : 'approvals'}` : `${n} waiting`)   // (REG-6395) "late", never "overdue" (R2)
+  const countWords = (label: string, n: number) => (label === PLACES.todo.label ? `${n} overdue` : label === 'Company' ? `${n} ${n === 1 ? 'approval' : 'approvals'}` : `${n} waiting`)   // (REG-6395; Overdue again 2026-11-25, REG-6511) "overdue"
   /** One Line row (1082:25102): glyph 20 secondary · body/m label. Destinations navigate and close; the rest are coming soon. */
   const moreItem = (it: NavRow) => {
     const n = it.badgeKey ? badges?.[it.badgeKey] ?? 0 : countOf(it.label)

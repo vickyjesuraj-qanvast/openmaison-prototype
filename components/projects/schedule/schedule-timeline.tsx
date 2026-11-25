@@ -57,7 +57,7 @@ function datesOf(m: Milestone, mode: Mode, days: number): { start: number; end: 
  * the client last saw it. Each row is a real box across the grid (a subgrid), so J / K and ↵ walk the milestones as on every list.
  */
 export function ScheduleTimeline({ list, zoom, today, was, decider, waitingWho, client, mayChange, fresh, todayTick, onOpen, onMove, onAction, moreTo, onReorderTo, crewLine, critical = false, photos = {}, photoHref, held = false }: {
-  /** (the project page 2026-11-24, P14) the project is on hold — nothing counts as late: no warning glyph, no red bar, no "n days late" */
+  /** (the project page 2026-11-24, P14) the project is on hold — nothing counts as late: no warning glyph, no red bar, no "n days overdue" */
   held?: boolean
   /** (the calm project 2026-11-21, P2) by milestone: the first photos its published updates carried and how many in all — up to two on its row,
       then "+n"; a press opens the house file viewer on that photo (`photoHref`) */
@@ -387,7 +387,7 @@ export function ScheduleTimeline({ list, zoom, today, was, decider, waitingWho, 
             /* (Vicky 2026-11-25 — the slip said once) the "+n days" chip only on a milestone that moved by itself: one that moved by the same days as
                what it waits on was carried, so the chip stays with that one (its dashed outline and its "was …" still say where the client saw it) */
             const carried = shift !== 0 && predsOf(m0).some((p) => shiftById.get(p.id) === shift)
-            const statusWord = late ? `Late (${STATUS_LABEL[m.status].toLowerCase()})` : STATUS_LABEL[m.status]
+            const statusWord = late ? `Overdue (${STATUS_LABEL[m.status].toLowerCase()})` : STATUS_LABEL[m.status]   // (Overdue again 2026-11-25, REG-6511)
             /* the drag's date tip stays inside the track: centred on the bar, pulled in at either end */
             const tipAt = isDragging && target ? Math.max(4, Math.min(96, (((target.start + target.end + 1) / 2 - from) / n) * 100)) : 0
             /* (p1-d7) on the critical path, or faded with what it can slip (a Done one off the path only fades — it can't slip any more) */
@@ -406,7 +406,7 @@ export function ScheduleTimeline({ list, zoom, today, was, decider, waitingWho, 
                       </button>
                     </Tooltip>
                   ) : null}
-                  <Tooltip label={late ? 'Late' : STATUS_LABEL[m.status]}><span className={styles.glyph} data-s={m.status} data-late={late || undefined}><Icon name={late ? 'warning' : STATUS_ICON[m.status]} size={24} weight={300} fill={m.status === 'done'} /><span className="visually-hidden">{statusWord}</span></span></Tooltip>
+                  <Tooltip label={late ? 'Overdue' : STATUS_LABEL[m.status]}><span className={styles.glyph} data-s={m.status} data-late={late || undefined}><Icon name={late ? 'warning' : STATUS_ICON[m.status]} size={24} weight={300} fill={m.status === 'done'} /><span className="visually-hidden">{statusWord}</span></span></Tooltip>
                   <button type="button" className={styles.nameBtn} onClick={() => onOpen(m0)} data-kb-open data-testid="milestone-name">
                     {/* (B-34) a cut name or line says itself in full on hover (REG-820's whenCut) */}
                     <Tooltip label={m.title} whenCut><span className={styles.name}>{m.title}</span></Tooltip>

@@ -275,7 +275,7 @@ const VIVIEN = 'bb054aa5-7284-492e-b232-607bd4cfb0f6'   // Quote Sent · Won rea
     /* (simplify S-01, a deliberate change of this rule) an overdue task is never a Needs you row — MY TASKS says it; Needs you lists the rest —
        (the standard page 2026-11-25, a deliberate change) the Overview's Open to-dos card again; (the consistency round 2026-11-25) "late", never "overdue":
        its "Late" group, "· late" on its line */
-    ok(/\bLate\b/.test(await p.locator('section[data-card="my-work"]').first().innerText()) && /· late/.test(await p.locator('section[data-card="my-work"]').first().innerText()) && await p.locator('section[data-card="needs"] [data-testid^="need-"]').count() > 0, 'MY TASKS names the late to-do; Needs you lists what waits (the standard page 2026-11-25, a deliberate change)')
+    ok(/\bOverdue\b/.test(await p.locator('section[data-card="my-work"]').first().innerText()) && /· overdue/.test(await p.locator('section[data-card="my-work"]').first().innerText()) && await p.locator('section[data-card="needs"] [data-testid^="need-"]').count() > 0, 'MY TASKS names the overdue to-do; Needs you lists what waits (the standard page 2026-11-25, a deliberate change)')   // (Overdue again 2026-11-25, a deliberate change)
     /* (simplify S-01, a deliberate change of this rule) the signed quote and the contract are Project info rows in the info column — (the standard page
        2026-11-25, a deliberate change) again, as before 24 Nov */
     ok(/OM-10005/.test(await p.locator('[data-testid="doc-quote"]').innerText()) && await p.locator('[data-testid="doc-contract"]').isVisible(), 'Project info: the signed quote and the contract (the standard page 2026-11-25, a deliberate change)')

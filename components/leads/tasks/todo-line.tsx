@@ -21,7 +21,7 @@ export type TodoFace = { id: string; name: string; color: string }
  * REG-5600…) **One to-do as a line**, wherever to-dos are listed inside another surface — the Open to-dos card on a lead's and a project's
  * Overview, a milestone's panel. The To-dos list's row in a card's width (tasks-table.tsx, the standard): the ring that ticks (24/300, the
  * filled check pops in — K4) · the title · under it the caption — the kind word when it isn't "General" (K6), where it is when the host lists
- * more than one record's, the due in short words ("Today · 10:00 AM", "Wed 25 Nov · 5:00 PM", "Sun 15 Nov · 10:00 AM · late" in red — K1;
+ * more than one record's, the due in short words ("Today · 10:00 AM", "Wed 25 Nov · 5:00 PM", "Sun 15 Nov · 10:00 AM · overdue" in red — K1;
  * the full day one hover away) · the faces (24, two then "+n", the outside person's badge in the stack — K2). **The whole line opens the to-do**
  * (K5); the ring keeps its own press. It holds no state — the host keeps a ticked to-do in its place (D8's `kept`).
  */

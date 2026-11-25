@@ -50,14 +50,14 @@ const GO_BY_HREF: Record<string, string> = { '/dashboard': 'go.dashboard', '/tas
 /** (UX audit V6) The rail's dead ends say so where they are pointed at — the tooltip, the name a screen reader reads — as the Company panel's
     "Soon" does; the press still answers "Coming soon in OpenMaison 2.0". */
 export const SOON = ' · coming soon'
-/* (UX audit 2026-09-30, T5 · REG-919 · S46C H2) An item wearing its count used to land on the set it counted — To-dos on My to-dos · late, Projects on
+/* (UX audit 2026-09-30, T5 · REG-919 · S46C H2) An item wearing its count used to land on the set it counted — To-dos on My to-dos · overdue, Projects on
    Needs attention, Leads on Not opened yet. (the consistency round 2026-11-25 — REG-6395, A4-01: "a menu place opens the same way every time", as
    Issues and Chat do; round 9 made the lists open on All — this reverses REG-919's and S46C's landing) The menu opens the place's own default now;
    the counted set is one press away as the place's scope pill row (with its count), and the item's tooltip names it ("Leads · 2 not opened yet"). */
-/** (REG-919) What an item's count says — its tooltip and its name for a screen reader: the To-dos item's late to-dos, the Projects item's projects
-    that need attention, (S46C · H2) the Leads item's leads nobody has opened yet ("Leads (2 not opened yet)"). (REG-6395) "late", never "overdue" (R2);
+/** (REG-919) What an item's count says — its tooltip and its name for a screen reader: the To-dos item's overdue to-dos, the Projects item's projects
+    that need attention, (S46C · H2) the Leads item's leads nobody has opened yet ("Leads (2 not opened yet)"). (REG-6395, then Overdue again 2026-11-25 — REG-6511) "overdue";
     the leads' set in its scope row's own words, "not opened yet" (was "new"). */
-const BADGE_WORDS: Record<string, string> = { '/tasks': 'late', '/tickets': 'waiting', '/projects': 'need attention', '/chat': 'unread', '/leads': 'not opened yet', contractors: 'waiting on you' }   // (gaps build H) · (the menu) Contractors
+const BADGE_WORDS: Record<string, string> = { '/tasks': 'overdue', '/tickets': 'waiting', '/projects': 'need attention', '/chat': 'unread', '/leads': 'not opened yet', contractors: 'waiting on you' }   // (gaps build H) · (the menu) Contractors
 /** (parity map, PR-022 · FR-040) The rail's items this member opens: every one for the studio's roles; for Accounting the places their
     work is — Tasks, Company (its panel lists Finance and Reports), the bell and Settings — never a dead end, never the workspace. */
 export const railItemOpens = (role: string | null | undefined, it: { label: string; href?: string; panel?: string }) =>
