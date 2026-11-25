@@ -62,8 +62,11 @@ const KIND_COLS: Record<string, { title: string; help: string; cols: Col[] }> = 
     { basis: 72, grow: 72, head: null, cell: { slot: 'icon' } },
   ] },
 }
-/** (S42 audit C-27) The header's *Reports ›* link, as wide as it reads. */
-const REPORTS_DOOR_W = 61
+/** (S42 audit C-27) The header's door to the numbers — (the consistency round 2026-11-25, REG-6373) the outlined Reports with its chart, as the Leads
+    and Projects listings' (its square on a phone). */
+const REPORTS_DOOR_W = 110
+/** (REG-6372) the header's "+ New ▾" — To do's and Money out's; Vendors' "+ New vendor" */
+const NEW_W = 110, NEW_VENDOR_W = 140
 const VENDOR_COLS: Col[] = [
   { basis: 240, grow: 240, head: 52, cell: (r) => [cycle(['72%', '60%', '80%'], r), 72], stick: true },
   { basis: 190, grow: 190, head: 52, cell: [96, 80] },
@@ -92,13 +95,13 @@ const TODO_SHAPES = {
 }
 const RUNNER_TODO: { title: string; help: string; shape: keyof typeof TODO_SHAPES; rows: number }[] = [
   { title: 'Approvals', help: '4 waiting for your approval · S$ 11,672', shape: 'approve', rows: 4 },
-  { title: 'To pay', help: 'S$ 19,002 to pay · S$ 9,030 overdue', shape: 'pay', rows: 8 },   // (pending modules S17) the demo's groups as the page shows them
+  { title: 'To pay', help: 'S$ 19,002 to pay · S$ 9,030 late', shape: 'pay', rows: 8 },   // (pending modules S17) the demo's groups as the page shows them
   { title: 'To collect', help: 'S$ 57,826 to collect on 4 invoices', shape: 'collect', rows: 4 },
   { title: 'Waiting on others', help: '2 waiting on someone else', shape: 'quiet', rows: 2 },
 ]
 /** (parity map, MO-098) Accounting's To do (lib/finance/todo.ts BOOKS_GROUPS): pay, collect, unstick — then what waits for an Owner or an Admin. */
 const BOOKS_TODO: typeof RUNNER_TODO = [
-  { title: 'To pay', help: 'S$ 19,002 to pay · S$ 1,400 overdue', shape: 'pay', rows: 4 },
+  { title: 'To pay', help: 'S$ 19,002 to pay · S$ 1,400 late', shape: 'pay', rows: 4 },
   { title: 'To collect', help: 'S$ 34,803 to collect on 3 invoices', shape: 'collect', rows: 3 },
   { title: 'Waiting on others', help: '2 waiting on someone else', shape: 'quiet', rows: 2 },
   { title: 'Waiting for approval', help: '3 for an Owner or an Admin · S$ 5,568', shape: 'approve', rows: 3 },
@@ -139,7 +142,7 @@ const Section = ({ title, help, cols, rows, card = 222, lines = 5, tablet, tool 
   </section>
 )
 
-export function FinanceGhost({ tab: given, runs: told, asks }: { tab?: string; runs?: boolean; asks?: boolean }) {
+export function FinanceGhost({ tab: given, runs: told, asks, create }: { tab?: string; runs?: boolean; asks?: boolean; /** (REG-6372) the page's own header carries a create (its reveal knows; the loader draws one on To do, Money out and Vendors) */ create?: boolean }) {
   const pathname = usePathname()
   const params = useSearchParams()
   const tab = given ?? FINANCE_TABS.find((t) => pathname.startsWith(t.href))?.key ?? FINANCE_TABS[0]!.key
@@ -154,7 +157,9 @@ export function FinanceGhost({ tab: given, runs: told, asks }: { tab?: string; r
   const expLocked = useLockedNow('expense_management')   // (pending modules S19) on Free, Money out › Expenses is the lock
   /* (S42 C-27) the header's door to the numbers — *Reports ›* (finance-frame.tsx), for whoever sees the books */
   const at = financeTabsFor(runs).findIndex((t) => t.key === tab)   // (S42 audit A-10) the ghost's strip opens on the page's own tab
-  const frame = (body: React.ReactNode) => <CompanyGhostFrame title={74} tabs={labels} active={at} label="Loading Finance" actions={runs ? [REPORTS_DOOR_W] : []}>{body}</CompanyGhostFrame>
+  /* (REG-6372 · 6373) the header: the tab's "+ New ▾" (To do · Money out · Vendors), then Reports for whoever sees the books */
+  const newW = create === false || !(tab === 'todo' || tab === 'money-out' || tab === 'vendors') ? 0 : tab === 'vendors' ? NEW_VENDOR_W : NEW_W
+  const frame = (body: React.ReactNode) => <CompanyGhostFrame title={74} tabs={labels} active={at} label="Loading Finance" actions={[...(newW ? [{ fold: newW }] : []), ...(runs ? [{ fold: REPORTS_DOOR_W }] : [])]}>{body}</CompanyGhostFrame>
   /* (gaps build F2) the books' tabs draw their own shapes */
   if (BOOKS_TABS.includes(tab)) return frame(<div className={books.page}><BooksGhost tab={tab} runs={runs} asks={asks} /></div>)   // (S43D, F2-01) `asks` from the page's reveal
   /* (pending modules S17) the tab's chips are the house chips (32, 44 with a finger), its search the 36 search bar — the ghost drew 20 tall tags and a 48 field */
@@ -162,7 +167,7 @@ export function FinanceGhost({ tab: given, runs: told, asks }: { tab?: string; r
   /* a phone's toolbar (finance.module.css phoneTools): the search and the "+" on one row, the chips on the next (then Money out's Status pill) */
   const phoneTools = (chips: number[], pill = false, labels?: string[]) => (
     <div className={`${fin.phoneTools} ${fin.ghostPhone}`}>
-      <div className={fin.phoneBar}><span className={fin.phoneSearch} style={{ display: 'flex' }}><Slot kind="btn" w="100%" /></span><Slot kind="icon" /></div>
+      <div className={fin.phoneBar}><span className={fin.phoneSearch} style={{ display: 'flex' }}><Slot kind="btn" w="100%" /></span></div>   {/* (REG-6372) the "+" went up to the header */}
       <div className={fin.kindRail}>{labels ? <GhostChips labels={labels} rail /> : chipRow(chips, true)}</div>
       {pill ? <span className={fin.inlineRow}><Slot kind="btn" w={127} /></span> : null}   {/* (the calm UI build, 5-10) the scope pill keeps its name on a phone — "Status: All ▾" */}
     </div>
@@ -171,13 +176,13 @@ export function FinanceGhost({ tab: given, runs: told, asks }: { tab?: string; r
   const todoChips = runs ? (keeper ? [64, 80, 96, 64, 168] : [64, 108, 82, 100, 74]) : [64, 104, 92, 136, 100]
   /* (pending modules S17) an Owner's or an Admin's groups as the demo has them — the chips' own words (with their counts), so a phone's wider
      chips are drawn as wide; the other viewers' chips keep their desk widths */
-  const todoLabels = runs && !keeper ? ['All · 18', 'Approvals · 4', 'To pay · 8', 'To collect · 4', 'Waiting on others · 2'] : undefined   // (the restore 2026-10-31, R-270) the chips' counts again
+  const todoLabels = runs && !keeper ? ['All', 'Approvals · 4', 'To pay · 8', 'To collect · 4', 'Waiting on others · 2'] : undefined   // (the restore 2026-10-31, R-270) the chips' counts again — (REG-6374) All's said by the tab
   if (tab === 'todo') return frame(
     <div className={todo.page}>
+      {/* (REG-6375) the chips on the left, the search on the right (New is the header's) */}
       <div className={`${fin.toolbar} ${fin.ghostDesk}`}>
-        <span className={fin.search} style={{ display: 'flex' }}><Slot kind="btn" w="100%" /></span>
         {todoLabels ? <GhostChips labels={todoLabels} /> : chipRow(todoChips)}
-        <span className={fin.toolEnd}><Slot kind="btn" w={110} /></span>
+        <span className={fin.toolEnd}><span className={fin.search} style={{ display: 'flex' }}><Slot kind="btn" w="100%" /></span></span>
       </div>
       {phoneTools(todoChips, false, todoLabels)}
       {(runs ? (keeper ? BOOKS_TODO : RUNNER_TODO) : MEMBER_TODO).map((g) => <Section key={g.title} title={g.title} help={g.help} cols={TODO_SHAPES[g.shape]} rows={g.rows} card={TODO_CARD.card} lines={TODO_CARD.lines} tablet={TODO_TABLET[g.shape]} />)}
@@ -187,10 +192,9 @@ export function FinanceGhost({ tab: given, runs: told, asks }: { tab?: string; r
   if (tab === 'vendors') return frame(
     <div className={fin.page}>
       <div className={fin.toolbar}>
-        <span className={fin.search} style={{ display: 'flex' }}><Slot kind="btn" w="100%" /></span>
         <GhostChips widths={crews ? [85, 112] : [85]} />   {/* (the calm UI build, 5-27) Active · Contractors; Inactive and All only while a vendor is inactive — (Vicky 2026-10-29: brought back) each with its count, data, so their desk widths */}
         <Slot kind="icon" />   {/* (UAT round 4, row 409) what the chips show — the house InfoTip */}
-        <span className={fin.toolEnd}><Slot kind="btn" w={138} /></span>
+        <span className={fin.toolEnd}><span className={fin.search} style={{ display: 'flex' }}><Slot kind="btn" w="100%" /></span></span>   {/* (REG-6375) the search on the right; New vendor is the header's */}
       </div>
       <Section title="Vendors" help="The studio’s sub-contractors and suppliers. Merge a duplicate into the one that stays; deactivate one you no longer use." cols={VENDOR_COLS} rows={7} card={170} lines={3} />
     </div>,
@@ -206,10 +210,9 @@ export function FinanceGhost({ tab: given, runs: told, asks }: { tab?: string; r
   return frame(
     <div className={fin.page}>
       <div className={`${fin.toolbar} ${fin.ghostDesk}`}>
-        <span className={fin.search} style={{ display: 'flex' }}><Slot kind="btn" w="100%" /></span>
         <GhostChips labels={kindLabels} />
         <Slot kind="btn" w={127} />   {/* (pending modules S17) the Status scope pill: 36 */}
-        <span className={fin.toolEnd}><Slot kind="btn" w={110} /></span>
+        <span className={fin.toolEnd}><span className={fin.search} style={{ display: 'flex' }}><Slot kind="btn" w="100%" /></span></span>   {/* (REG-6375) the search on the right; New is the header's */}
       </div>
       {phoneTools(kindChips, true, kindLabels)}
       <div className={fin.kindBody}>{kind === 'expenses' && expLocked ? <ProLockedGhost feature="expense_management" /> : <Section title={g.title} help={g.help} cols={g.cols} rows={7} card={210} lines={4} tool={kind === 'bills' && runs ? 'Ask for checks' : undefined} />}</div>   {/* (the calm UI build, 5-10) a phone's card on the Leads model · (UAT round 4, row 561) Supplier bills' Ask for checks */}

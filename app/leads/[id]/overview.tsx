@@ -73,7 +73,7 @@ import { returnTags } from '@/lib/leads/return-tags'
 import { type Stage } from '@/lib/leads/enums'
 import { OPEN_PROJECT, briefsFor } from '@/lib/leads/briefs'
 import { dueBucketOf } from '@/lib/leads/task-groups'   // (the calm lists 2026-11-21) the to-do card's groups, for the loader's ghost
-import { EMPTY, displayDue, isOverdue, moneyCard, phoneDigits, phoneDisplay, phoneLocal } from '@/lib/format'
+import { EMPTY, displayWhenNear, isOverdue, moneyCard, phoneDigits, phoneDisplay, phoneLocal } from '@/lib/format'
 import { DETAIL_TABS, blockedReason, canReturnLead, convertBlock, detailHref, headHasPrimary, heldMeetingStep, isActiveStage, journeyIdx, leadTabItems, nextStageOf, projectHoldsDelete, resumeStageOf, roleStageBlock, stageIntent, type DetailTabSlug } from '@/lib/leads/stage-policy'
 import { carriesLeadTab, projectTabHref } from '@/lib/projects/tabs'   // (one-home N-10)
 import { useRememberLeadShape } from '@/components/leads/detail/tab-ghost-for'
@@ -719,7 +719,8 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
                     then the lead's rows as before */}
                 {createInMenu ? <QuickLinkItems tabOpen={(t) => opensPath(role, detailHref(lead.id, t as DetailTabSlug))} busy={openingDesign ? 'AI Visualizer' : null} set={desk ? 'desk' : undefined} onPicked={() => setKebabOpen(false)}
                                               onTask={onQuickTask} onQuote={onNewQuote} onCallLog={onNewContactLog} onNote={onNewNote} onOther={onQuickOther} /> : null}
-                <DropdownItem onSelect={() => { setKebabOpen(false); setLeadForm({ mode: 'edit', lead }) }} shortcut="edit">Edit</DropdownItem>
+                {/* (the consistency round 2026-11-25, A1-29) one name for the one editor — "Edit details", as the project's ⋮, the pencil's tooltip on a project and the popup's foot say it */}
+                <DropdownItem onSelect={() => { setKebabOpen(false); setLeadForm({ mode: 'edit', lead }) }} shortcut="edit">Edit details</DropdownItem>
                 {/* (the calm lead Overview 2026-11-21) the locked Convert to Project, out of the header: its reason under it, its press the refusal */}
                 {!desk && !convertPrimary && wonBlock ? (
                   <DropdownItem testId="convert-locked" help={wonBlock} onSelect={() => { setKebabOpen(false); refuse(wonBlock) }}>Convert to Project</DropdownItem>
@@ -922,7 +923,7 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
               /* (UX audit 2026-09-30, Q1) The move marks its system quote sent to the client — the snackbar says which one. */
               /* (Dane's UAT 5.19) Moved from another tab, the reader stays where they are; View takes them to the Overview with the LEAD STAGES
                  card pulsing once. A move with Undo keeps Undo — the snackbar carries one action. */
-              else snackbar({ message: stamped ? `Moved to ${toStage} · ${stamped} marked sent to the client` : moved.planned ? `Moved to ${toStage} · a meeting is planned for ${displayDue(new Date(moved.planned.at))}` : `Moved to ${toStage}`, key: STAGE_MOVE_KEY, ...viewStages })   // (pending modules S23) the in-person next step planned it
+              else snackbar({ message: stamped ? `Moved to ${toStage} · ${stamped} marked sent to the client` : moved.planned ? `Moved to ${toStage} · a meeting is planned for ${displayWhenNear(new Date(moved.planned.at), now)}` : `Moved to ${toStage}`, key: STAGE_MOVE_KEY, ...viewStages })   // (pending modules S23) the in-person next step planned it
               refresh()
               return null
             } catch (e) { return couldnt('move the lead', refusalOf(e)) }
@@ -1080,7 +1081,7 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
           setFollowUpOpen(false)
           void run(async () => {
             await setFollowUp(lead.id, { title, dueAt: dueAt.toISOString() })
-            snackbar({ message: `Follow-up set for ${displayDue(dueAt)}` })
+            snackbar({ message: `Follow-up set for ${displayWhenNear(dueAt, now)}` })   // (the consistency round 2026-11-25, R1) the house words
             refresh()
           }, 'Couldn’t set the follow-up — please try again')
         }}

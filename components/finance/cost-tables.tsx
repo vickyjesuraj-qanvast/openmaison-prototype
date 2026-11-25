@@ -45,8 +45,10 @@ export function RowMenu({ label, title, items }: { label: string; title: string;
   const [open, setOpen] = useState(false)
   if (!items.length) return null
   return (
-    <span ref={anchor}>
-      <Tooltip label="More actions" disabled={open}><IconButton icon="more_vert" variant="primary" label={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)} /></Tooltip>
+    /* (the consistency round 2026-11-25, R5 · A4-07 · A1-14) the neutral ⋮ (never the primary box), waiting for its row's pointer at a desk — shown
+       on hover, on keyboard focus and while its menu is open (finance.module.css `.rowKebab`); under a finger it stays at rest */
+    <span ref={anchor} className={fin.rowKebab} data-open={open || undefined} data-testid="row-kebab">
+      <Tooltip label="More actions" disabled={open}><IconButton icon="more_vert" variant="bare" label={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)} /></Tooltip>
       <PortalMenu open={open} anchor={anchor} onClose={() => setOpen(false)} align="right" width={MENU_WIDTH.wide} role="menu" sheetTitle={title}>
         {items.map((a) => {
           const item = <DropdownItem key={a.label} onSelect={() => { setOpen(false); a.run() }} tone={a.tone} help={a.help} disabled={a.disabled} title={a.disabled ? a.help : undefined}>{a.label}</DropdownItem>
@@ -125,7 +127,7 @@ export function PoTable({ pos, vendors, projectName, projectOf, studio, open, ne
   const statusSub = (p: PoView) => poStatusWords(p, day)
   /* (simplify S-10 · F1 §6.9.8) one debt, one overdue flag: the bill on the PO carries it (its own row says overdue) — the PO says where */
   const billedWords = (p: PoView) => { const refs = p.billIds.map((id) => billRef?.(id)).filter(Boolean); return `Billed — see ${refs.length ? refs.join(', ') : p.billIds.length === 1 ? 'its bill' : 'its bills'}` }
-  const owedWords = (p: PoView) => (p.overdueMinor && p.billIds.length ? billedWords(p) : p.overdueMinor ? `${money2(p.overdueMinor)} overdue` : p.balanceMinor ? `${money2(p.balanceMinor)} to pay` : 'Nothing to pay')
+  const owedWords = (p: PoView) => (p.overdueMinor && p.billIds.length ? billedWords(p) : p.overdueMinor ? `${money2(p.overdueMinor)} late` : p.balanceMinor ? `${money2(p.balanceMinor)} to pay` : 'Nothing to pay')
   const owedSub = (p: PoView) => <span className={wrap} data-tone={p.overdueMinor && !p.billIds.length ? 'alert' : undefined}>{owedWords(p)}</span>
   const amountSub = (p: PoView) => (p.advanceMinor ? `${money2(p.advanceMinor)} advance` : p.gstMinor ? `incl. ${money2(p.gstMinor)} GST` : null)
   const projectCell = (id: string) => (projectOf ? <ProjectCell project={projectOf(id)} /> : <span className={`${money.text} ${fin.wrapLine}`}>{projectName?.(id) ?? ''}</span>)
@@ -192,7 +194,7 @@ export function BillTable({ bills, vendors, pos, projectName, projectOf, studio,
       case 'entity': return entityCell(entityOf?.(b))
       case 'po': return b.poId ? <span className={money.text}>{poNumber(b)}</span> : <span className={money.none}>On its own</span>
       case 'issued': return <span className={money.num}>{day(b.issuedOn)}</span>
-      case 'due': return <span className={money.stack}><span className={money.num}>{day(b.dueOn)}</span>{b.overdueMinor ? <span className={wrap} data-tone="alert">{money2(b.overdueMinor)} overdue</span> : null}</span>
+      case 'due': return <span className={money.stack}><span className={money.num}>{day(b.dueOn)}</span>{b.overdueMinor ? <span className={wrap} data-tone="alert">{money2(b.overdueMinor)} late</span> : null}</span>
       case 'amount': return <span className={money.stack}><span className={money.num}>{money2(b.totalMinor)}</span>{b.paidMinor && b.balanceMinor ? <span className={wrap}>{money2(b.balanceMinor)} to pay</span> : null}</span>
       case 'status': { const w = checkWords?.(b)   // (UAT round 4, row 561) on whom its check waits
         return w ? <span className={money.tagStack}>{tagOf(BILL_STATE_LABEL[b.state], BILL_STATE_TONE[b.state])}<span className={wrap} data-testid="bill-check-words">{w}</span></span> : tagOf(BILL_STATE_LABEL[b.state], BILL_STATE_TONE[b.state]) }
@@ -210,7 +212,7 @@ export function BillTable({ bills, vendors, pos, projectName, projectOf, studio,
                            /* (the restore 2026-10-31 — R-278) the day the bill was issued, as the row's Issued column says it */
                            line: cardLine(studio ? projectLines(projectOf?.(b.projectId) ?? (b.projectId ? { number: '', name: projectName?.(b.projectId) ?? '', client: null } : null)).first : null, entityOf?.(b),
                              b.issuedOn ? `issued ${day(b.issuedOn)}` : null,
-                             b.dueOn ? <span key="d" className={b.overdueMinor ? fin.late : undefined}>{`due ${day(b.dueOn)}${b.overdueMinor ? ` · ${money2(b.overdueMinor)} overdue` : ''}`}</span> : null,
+                             b.dueOn ? <span key="d" className={b.overdueMinor ? fin.late : undefined}>{`due ${day(b.dueOn)}${b.overdueMinor ? ` · ${money2(b.overdueMinor)} late` : ''}`}</span> : null,
                              b.paidMinor && b.balanceMinor ? `${money2(b.balanceMinor)} to pay` : null),
                            status: <>{tagOf(BILL_STATE_LABEL[b.state], BILL_STATE_TONE[b.state])}{checkWords?.(b) ? <span data-testid="bill-check-words">{checkWords(b)}</span> : null}</>,   // (UAT round 4, row 561)
                            next: next(b), menu: <RowMenu label={`More actions for bill ${b.reference}`} title={`Bill ${b.reference}`} items={menu(b)} />,

@@ -16,8 +16,8 @@ import { EMPTY_FILTERS, QUICK_FILTERS, type AttentionScope, type DatePreset, typ
  */
 export type ListingSort<K extends string = string> = { key: K; dir: 'asc' | 'desc' } | null
 /** (the calm Leads follow-ups 2026-11-21) `whole` — the pill's Open leads / All leads row when it was picked or landed on (`?scope=open` ·
- *  `?scope=all`); none of the three = the view's default (Open leads in the List view and on a phone, All leads on the Kanban), written as no
- *  scope at all — so `/leads` and every door that carries no scope land where the view starts. */
+ *  `?scope=all`); none of the three = the default, written as no scope at all — so `/leads` and every door that carries no scope land where the
+ *  listing starts: (round 9 2026-11-24 — lane PL, P17) All leads in every view (it was Open leads in the List view and on a phone). */
 export type ListingState<K extends string = string> = { stage: Stage | null; attention: AttentionScope | null; whole?: WholeScope | null
   /** (the bug-hunt 2026-11-21, R2-2) `?hangout=<event>` — one Hangout's leads, its How it went door's (by address only; the pill's picks let it go) */
   hangout?: string | null; query: string; filters: LeadFilters; sort: ListingSort<K> }

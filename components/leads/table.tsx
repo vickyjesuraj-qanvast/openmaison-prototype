@@ -12,7 +12,7 @@ import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
 import { Tooltip } from '@/components/om/tooltip'
 import { Avatar } from '@/components/om/avatar'
-import { displayDate, displayDateLong, displayDue, displayTime, dueDistance, isOverdue, money, phoneLocal } from '@/lib/format'
+import { displayDateNear, displayDayNear, displayDue, displayTime, dueDistance, isOverdue, money, phoneLocal } from '@/lib/format'
 import { dueChip, pastDay, pastWhen } from '@/components/leads/tasks/task-card-words'   // (the calm Leads listing 2026-11-21, L7) the dates as people say them
 import type { LeadRow } from '@/lib/leads/queries'
 import { BLANK, daysInStage, stageAge, stageSinceText } from '@/lib/leads/row-text'
@@ -21,6 +21,7 @@ import { channelLabel } from '@/lib/leads/enums'
 import { TOUCH_TABLET, useMediaQuery } from '@/lib/breakpoint'
 import styles from './table.module.css'
 import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
+import type { ListDivider } from '@/lib/listing-divider'   // (round 9 2026-11-24 — lane PL, P17)
 
 export type ColumnKey =
   | 'name' | 'stage' | 'inStage' | 'tasks' | 'assignees' | 'source' | 'budget' | 'propertyType' | 'created' | 'address' | 'lastContact' | 'district' | 'nextFollowUp'
@@ -176,6 +177,7 @@ function sortValue(row: LeadRow, key: ColumnKey): string | number {
 }
 
 export function LeadsTable({
+  divider = null,
   openStageId = null,
   openTaskId = null,
   openAssignId = null,
@@ -207,6 +209,9 @@ export function LeadsTable({
 }: {
   /** (Leads on the move, L3 — P-06 · A-12 · A-13) A touch tablet: its own floors, Edit and ⋮ frozen at the right edge of every row. */
   touchTablet?: boolean
+  /** (round 9 2026-11-24 — lane PL, P17) The quiet row before the closed leads in the list's own order ("Won, on hold and lost · 31", the workspace's
+      `openFirst`); drawn only while no head sorts — a head's sort orders every lead together. */
+  divider?: ListDivider | null
   /** Row whose stage menu is open — its stage cell shows the 2px primary outline (780:86452). */
   openStageId?: string | null
   /** (the simplify pass 2026-11-02 — REG-4581) Row whose tasks popover is open: its "+ Add task" stays in sight while the popover hangs from it. */
@@ -388,7 +393,8 @@ export function LeadsTable({
             {row.stage === 'On Hold' && row.onHoldFollowUp ? (
               /* (Cut 8 2026-11-05 — rwd-c1, his answer A on the Cut 7 page) on a touch tablet the weekday goes — "Till 22 Nov ’26", the short date Last
                  contact already uses — so a two-digit day stays whole in the Name column; the desk keeps "Till Sun, 22 Nov ’26" */
-              <span className={styles.holdLine} data-testid="hold-line"><span className="visually-hidden">On hold </span>Till {hit(touchTablet ? displayDate(new Date(row.onHoldFollowUp)) : displayDateLong(new Date(row.onHoldFollowUp)))}</span>
+              /* (the consistency round 2026-11-25 — R1, REG-6350) no comma after the weekday and no year this year: "Till Fri 11 Dec" (a touch tablet "Till 11 Dec") */
+              <span className={styles.holdLine} data-testid="hold-line"><span className="visually-hidden">On hold </span>Till {hit(touchTablet ? displayDateNear(new Date(row.onHoldFollowUp), now) : displayDayNear(new Date(row.onHoldFollowUp), now))}</span>
             ) : null}
           </div>
         )
@@ -400,7 +406,7 @@ export function LeadsTable({
                data-stage-anchor={row.id === openStageId || undefined}
                onClick={(e) => onStageClick(row, e.currentTarget)}>
             {/* (REG-329) An On Hold row names its follow-up in the DS tooltip; it used to be the browser's own title bubble. */}
-            <Tooltip label={row.onHoldFollowUp ? `Next follow up: ${displayDateLong(new Date(row.onHoldFollowUp))}` : ''}
+            <Tooltip label={row.onHoldFollowUp ? `Next follow up: ${displayDayNear(new Date(row.onHoldFollowUp), now)}` : ''}
                      disabled={!row.onHoldFollowUp || row.id === openStageId}>
             <button type="button" className={styles.stageBtn} aria-haspopup="menu" aria-expanded={row.id === openStageId}>
               {hit(row.stage)}
@@ -437,12 +443,13 @@ export function LeadsTable({
                  list. The two share one place (table.module.css .addSlot), so nothing moves; a finger keeps the button on every row. */
               <span className={styles.addSlot}>
                 <span className={styles.restBlank} aria-hidden data-testid="lead-task-blank">{BLANK}</span>
+                {/* (the consistency round 2026-11-25 — R10, REG-6356) one name for the create: "+ New to-do" */}
                 <button type="button" className={`${styles.assignLink} ${styles.addTask}`}
-                        aria-label={`Add ${wordsFor('todo').a} for ${row.name}`}
+                        aria-label={`New ${wordsFor('todo').one} for ${row.name}`}
                         aria-haspopup="dialog" aria-expanded={row.id === openTaskId} data-open={row.id === openTaskId || undefined}
                         onClick={(e) => onTaskClick(row, e.currentTarget)}>
                   <Icon name="add" size={20} />
-                  {`Add ${wordsFor('todo').a}`}
+                  {`New ${wordsFor('todo').one}`}
                 </button>
               </span>
             )}
@@ -530,7 +537,7 @@ export function LeadsTable({
           <div key={col.key} {...cellProps(col, styles.cell)} data-days={daysInStage(row, now)}>
             <span className={styles.twoLine}>
               <span className={styles.plain}>{stageAge(row, now)}</span>
-              <span className={styles.sub}>{stageSinceText(row)}</span>
+              <span className={styles.sub}>{stageSinceText(row, now)}</span>
             </span>
           </div>
         )
@@ -587,9 +594,16 @@ export function LeadsTable({
               </div>
             ))}
           </div>
-          {sorted.map((row) => (
+          {sorted.map((row, i) => (
+            <Fragment key={row.id}>
+            {/* (round 9 2026-11-24 — lane PL, P17) the quiet divider before the closed leads: a row of the table across it, its words held at the
+                card's left edge while the rows scroll sideways (the house table core's `.divider`); no keyboard row, nothing to press */}
+            {!sort && divider && divider.at === i ? (
+              <div className={styles.divider} role="row" data-testid="list-divider">
+                <span className={styles.dividerLabel} role="cell" aria-colspan={visible.length} data-testid="list-divider-label">{divider.label}</span>
+              </div>
+            ) : null}
             <div
-              key={row.id}
               className={styles.row}
               role="row"
               data-kb-row data-kb-id={row.id} data-kb-href={`/leads/${row.id}`}
@@ -616,6 +630,7 @@ export function LeadsTable({
                 </span>
               </span>
             </div>
+            </Fragment>
           ))}
         </div>
       </div>

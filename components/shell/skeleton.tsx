@@ -1,10 +1,14 @@
 'use client'
 
-import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react'
+import { Fragment, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import pageStyles from '@/app/leads/leads.module.css'
 import styles from './skeleton.module.css'
 import emptyCard from '@/components/om/empty-card.module.css'
 import kit from './ghost-kit.module.css'   // (the calm UI build 2026-10-27) the ToolbarSearch box's own width per pointer, a desk-only tool
+import core from '@/components/om/table-core.module.css'   // (round 9 2026-11-24 — lane PL, P17) the listings' divider row
+import leadCards from '@/components/leads/lead-cards.module.css'
+import type { ListDivider } from '@/lib/listing-divider'
+import { listsOpenOnOf } from '@/lib/menu/model'   // (the standard page 2026-11-25) where the listing opens — the studio's setting
 
 /**
  * Ghost loader — shown on every load / refresh of every page (user rule,
@@ -83,6 +87,9 @@ const ERR_W = [72, 210, 72, 168, 72, 240]
 /** 20 rows of 64 from TABLE_TOP (217) run past a 1440-tall screen; 6 cards of 199 + 16 from CARDS_TOP (188) past a tall phone. */
 const SHEET_ROWS = 20
 const SHEET_CARDS = 6
+/** (round 9 2026-11-24 — lane PL, P17) The scope pill's bone: "All leads · 50" — (the standard page 2026-11-25) on a studio whose listings open on
+    the open ones (OpenMaison's standard, Settings › Menu), "Open leads · 19", as before 24 Nov */
+const pillWidth = (): number => (listsOpenOnOf() === 'open' ? 160 : 145)
 
 /**
  * Leads listing (779:19690 table variant): header · toolbar · table with the default columns — and, ≤767, the mock's
@@ -123,12 +130,19 @@ function LeadsFirstSkeleton({ label }: { label: string }) {
   )
 }
 
-export function LeadsSkeleton({ label = 'Loading leads', l1 = true, first = false }: { label?: string; /** (wave E, gallery-5) the listing, Tasks, Tools › Quotes and Contracts are level-1; Insights (level 2) passes false */ l1?: boolean
+export function LeadsSkeleton({ label = 'Loading leads', l1 = true, first = false, divider = null }: { label?: string; /** (wave E, gallery-5) the listing, Tasks, Tools › Quotes and Contracts are level-1; Insights (level 2) passes false */ l1?: boolean
   /** (UX audit build) the listing's first run — no lead yet */
-  first?: boolean } = {}) {
+  first?: boolean
+  /** (round 9 2026-11-24 — lane PL, P17) where All leads' quiet divider falls and its words — drawn among the bones where it falls (on the demo's
+      base, 19 open leads come first, so not on the first screen) */
+  divider?: ListDivider | null } = {}) {
   if (first) return <LeadsFirstSkeleton label={label} />   /* (sweep S2 #22) Tools › Quotes and Contracts draw this list too — the ghost names what is loading */
   const rows = SHEET_ROWS
   const cards = SHEET_CARDS
+  /* (round 9 2026-11-24, P17) the divider's ghost: the page's row (the house table core's) with its words as a bar (the kit's Words, in place) */
+  const ghostDivider = (i: number) => (divider && divider.at === i ? (
+    <div className={core.divider} data-ghost-divider><span className={`${core.dividerLabel} ${kit.words}`} aria-hidden><span className={kit.wordBars}>{divider.label}</span></span></div>
+  ) : null)
   return (
     <GhostSheet label={label} l1={l1}>
       <div className={`${styles.header} ${styles.headerPlate}`}>
@@ -149,7 +163,7 @@ export function LeadsSkeleton({ label = 'Loading leads', l1 = true, first = fals
         {/* (parity P-26, B-17) the page's row: the pill · the 280 search · Filters · Column settings (`tune`, it was missing — the search bone
             sat 48 right of the field) · the view toggle */}
         <div className={`${styles.toolbar} ${styles.notMobile}`}>
-          <Bone w={160} h={36} r="var(--om-radius-1)" />   {/* (the calm Leads follow-ups 2026-11-21) the pill opens on "Open leads · n" (161 at two figures) */}
+          <Bone w={pillWidth()} h={36} r="var(--om-radius-1)" />   {/* (round 9 2026-11-24, P17) the pill opens on "All leads · n" — (the standard page 2026-11-25) "Open leads · n" on the standard */}
           <div className={styles.toolbarRight}>
             <Bone w={280} h={36} r="var(--om-radius-1)" />
             <Bone w={36} h={36} r="var(--om-radius-1)" />
@@ -160,7 +174,7 @@ export function LeadsSkeleton({ label = 'Loading leads', l1 = true, first = fals
         {/* ≤767 the toolbar is the pill, the search glyph and the filter glyph (1082:25269, toolbar.module.css — (parity P-19) the house
             ToolbarSearch's glyph before Filters). */}
         <div className={`${styles.toolbar} ${styles.mobileOnly}`}>
-          <Bone w={160} h={36} r="var(--om-radius-1)" />   {/* (the calm Leads follow-ups) "Open leads · n" on a phone too */}
+          <Bone w={pillWidth()} h={36} r="var(--om-radius-1)" />   {/* (round 9, P17) the same on a phone */}
           <Bone w={36} h={36} r="var(--om-radius-1)" />
           <Bone w={36} h={36} r="var(--om-radius-1)" />
           {/* (leads on the move, P-05) the "n to call today" pill on its own line under the row */}
@@ -181,7 +195,9 @@ export function LeadsSkeleton({ label = 'Loading leads', l1 = true, first = fals
           {Array.from({ length: rows }, (_, i) => {
             const j = i % NAME_W.length
             return (
-            <div key={i} className={styles.row}>
+            <Fragment key={i}>
+            {ghostDivider(i)}
+            <div className={styles.row}>
               <span className={`${styles.col} ${styles.nameCol} ${styles.pinCol} ${styles.selCol}`} style={{ flex: '167 0 167px' }}>
                 <Bone w={18} h={18} className={styles.selSlot} />
                 <Bone w={NAME_W[j] ?? 128} h={14} /><Bone w={72} h={12} />
@@ -194,6 +210,7 @@ export function LeadsSkeleton({ label = 'Loading leads', l1 = true, first = fals
               </span>
               <span className={styles.frozenEnd}><Bone w={64} h={36} r="var(--om-radius-1)" /><Bone w={36} h={36} r="var(--om-radius-1)" /></span>
             </div>
+            </Fragment>
             )
           })}
           </div>
@@ -221,7 +238,9 @@ export function LeadsSkeleton({ label = 'Loading leads', l1 = true, first = fals
             const j = i % NAME_W.length   /* the mock's eight bone widths, cycled, so a taller sheet still reads as data */
             const [last, how] = LAST_W[j] ?? [142, 112]
             return (
-            <div key={i} className={styles.row}>
+            <Fragment key={i}>
+            {ghostDivider(i)}
+            <div className={styles.row}>
               <span className={`${styles.col} ${styles.nameCol} ${styles.pinCol} ${styles.selCol}`} style={{ flex: '240 0 240px' }}>
                 {/* (parity P-26) the name lands at 52 — (the calm Leads listing 2026-11-21, L1 · L2) with a mouse a row's tick box and its stage's
                     chevron wait for the pointer, so the ghost draws neither; a touch tablet's ghost (above) keeps both */}
@@ -237,6 +256,7 @@ export function LeadsSkeleton({ label = 'Loading leads', l1 = true, first = fals
               <span className={styles.col} style={{ flex: '138 0 138px' }}><Bone w={64} h={14} /></span>
               <span className={styles.deskBand} />
             </div>
+            </Fragment>
             )
           })}
           </div>
@@ -249,7 +269,9 @@ export function LeadsSkeleton({ label = 'Loading leads', l1 = true, first = fals
             then the task box, the rule, and the foot led by the stage pill with the members after it. */}
         <div className={`${styles.cards} ${styles.mobileOnly}`}>
           {Array.from({ length: cards }, (_, i) => (
-            <div key={i} className={styles.card}>
+            <Fragment key={i}>
+            {divider && divider.at === i ? <p className={leadCards.divider} data-ghost-divider><span className={kit.words} aria-hidden><span className={kit.wordBars}>{divider.label}</span></span></p> : null}
+            <div className={styles.card}>
               <div className={styles.cardIdentity}>
                 <div className={styles.cardHead}><Bone w={NAME_W[i % NAME_W.length] ?? 128} h={16} /><Bone w={48} h={14} /></div>
                 <div className={styles.cardInfo}><Bone w={220} h={14} /></div>
@@ -265,6 +287,7 @@ export function LeadsSkeleton({ label = 'Loading leads', l1 = true, first = fals
                 <span className={styles.cardMembers}><Bone w={24} h={24} r="50%" /><Bone w={24} h={24} r="var(--om-radius-1)" /></span>
               </div>
             </div>
+            </Fragment>
           ))}
         </div>
       </div>

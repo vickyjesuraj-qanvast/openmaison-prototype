@@ -31,6 +31,8 @@ import { YourNotifications } from './your-notifications'   // (pending modules S
 import { NEWS, mutedLine, summaryLine } from '@/lib/notifications/personal'
 import profile from '@/components/company/profile-view.module.css'
 import styles from './your-profile.module.css'
+import { useOpens } from '@/components/shell/access-gate'   // (the consistency round 2026-11-25 — REG-6382) a door only where it opens
+import { commissionDoor, COMMISSION_HREF, COMMISSION_LINK } from './your-profile-ghost'   // (REG-6385) nothing lost: your commission
 
 /** "an Owner" · "a Designer" · "in Accounting" (the Members page's words for the role) */
 const asRole = (role: string) => (role === 'Accounting' || role === 'Marketing' ? `in ${role}` : `${/^[AEIOU]/.test(role) ? 'an' : 'a'} ${role}`)
@@ -67,6 +69,12 @@ export function YourProfileView({ data, from, accepting: acceptingIn }: { data: 
   }
   useHashLanding()   // ⌘K's Your signature lands on #signature
   const me = data.me
+  /* (the consistency round 2026-11-25 — REG-6382, A2-02) a door is drawn only where it opens for you: a studio that keeps Company off your menu
+     takes Your public profile and Lead preferences with it (both live in Company › Members); (REG-6385, A2-08) and then your own commission —
+     Company › Finance › My commission, theirs whatever the menu shows — is one press from Your PayNow */
+  const opens = useOpens()
+  const publicDoor = opens(`/company/members/${me.id}/profile`)
+  const commission = commissionDoor(opens, data.signs)
   const [seed, setSeed] = useState(data)
   const [draft, setDraft] = useState<DetailsDraft>(() => draftOf(me))
   const [tried, setTried] = useState(false)
@@ -223,11 +231,16 @@ export function YourProfileView({ data, from, accepting: acceptingIn }: { data: 
               <span className={styles.paynowValue} data-empty={paynow ? undefined : ''} data-testid="profile-paynow-value">{paynow ? payNowShown(paynow) : 'Not set yet'}</span>
               <Button appearance="text" iconStart={<Icon name={paynow ? 'edit' : 'add'} size={20} />} onPress={() => setPayNowOpen(true)} data-testid="profile-paynow-edit">{paynow ? 'Change' : 'Add PayNow'}</Button>
             </span>
+            {commission ? (
+              <span className={styles.paynow}>
+                <Button appearance="text" iconEnd={<Icon name="chevron_right" size={20} />} onPress={() => router.push(withFrom(COMMISSION_HREF, '/profile'))} data-testid="profile-commission">{COMMISSION_LINK}</Button>
+              </span>
+            ) : null}
           </section>
           {/* (pending modules S18 — Leads Q-42 · Q-43) what reaches you and how: a daily summary, a personal mute — every member's own */}
           <YourNotifications data={data.notices} hasEmail={!!me.email?.trim()} />
           {/* (pending modules S27 — api:designer-portfolio-profiles) what clients read about you — your card and your work — is its own page */}
-          {data.signs ? (
+          {data.signs && publicDoor ? (
             <Link id="public" href={withFrom(`/company/members/${me.id}/profile`, '/profile')} className={profile.kitLink} data-testid="profile-public-link">
               <span className={profile.kitLinkIcon}><Icon name="badge" size={24} weight={300} /></span>
               <span className={profile.kitLinkText}><span className={profile.kitLinkTitle}>Your public profile</span><span className={profile.cardHelp}>{PUBLIC_LINK_HELP}</span></span>

@@ -158,7 +158,9 @@ export const INBOX_SHOWN_PHONE = 4
     T-01 · 1-01 · 1-02, one vocabulary) **Approvals** (was "To approve" — the group's one name everywhere), **Clients waiting** (was "Clients":
     it holds the follow-ups and reminders too, not only replies — his correction 3), **Overdue** (was "Late" — the house word for past its day).
     The keys (`ok` · `client` · `late`) stay. */
-export const CHIP_LABEL: Record<InboxChip, string> = { all: 'All', ok: 'Approvals', client: 'Clients waiting', late: 'Overdue' }
+/* (the consistency round 2026-11-25 — R2 · A4-13) **Late** — the house's one word for past its day, as the To-dos' Late group, the bell and every
+   row say it (the calm UI build had made it "Overdue"; the key `late` stays) */
+export const CHIP_LABEL: Record<InboxChip, string> = { all: 'All', ok: 'Approvals', client: 'Clients waiting', late: 'Late' }
 const CHIP_ORDER: InboxChip[] = ['all', 'ok', 'client', 'late']
 
 /* ── a row's caption: one short line (the calm pass 2026-10-26) ───────────────────────────────────────────────────────────────────────── */

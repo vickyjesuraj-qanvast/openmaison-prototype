@@ -1,7 +1,7 @@
 'use client'
 
 import { titleCaseName } from '@/lib/format'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { backLabel as backLabelFor, readFrom, withFrom } from '@/lib/nav'
@@ -34,7 +34,7 @@ import { MoveDialog } from '@/components/om/folders/move-dialog'
 import { addFileComment, createFolder, deleteFileComment, duplicateFiles, editFileComment, moveFiles, renameFile, restoreFiles, trashFiles } from '@/app/leads/files-actions'
 import { downloadBlob } from '@/lib/leads/export'
 import type { FileViewData } from '@/lib/leads/files'
-import { downloadName, fileGlyph, fileShowRow, folderPath, isMarked, paperKindOf } from '@/lib/leads/file-model'
+import { downloadName, fileGlyph, fileShowRow, folderPath, isMarked, paperKindOf, withShownFolderNames } from '@/lib/leads/file-model'
 import { FILE_VIEWER_KEYS } from '@/lib/keys/registry'
 import { Sheet } from '@/components/om/sheet'
 import { useMediaQuery } from '@/lib/breakpoint'
@@ -66,7 +66,11 @@ type Panel = 'comments' | 'info' | null
  */
 /** `base` (REG-913): whose page the file belongs to — `/projects/<id>` when opened from a project's Files; the lead's by default. */
 export function FileViewer({ data, base: baseProp }: { data: FileViewData; base?: string }) {
-  const { lead, file, folder, siblings, files, comments, me, now, render, bytes = null } = data
+  const { lead, file, siblings, comments, me, now, render, bytes = null } = data
+  /* (the consistency round 2026-11-25 — A1-43 · A4-30, R10) the folders as the studio reads them today ("Tickets" reads "Issues"): the strip's
+     label, Location, Move's tree and its snackbar */
+  const files = useMemo(() => withShownFolderNames(data.files), [data.files])
+  const folder = useMemo(() => (data.folder ? withShownFolderNames([data.folder])[0]! : null), [data.folder])
   const readOnly = data.readOnly   // (pending modules S06) Accounting reads it: Download, the comments to read — nothing to change
   const base = baseProp ?? `/leads/${lead.id}`
   const router = useRouter()
@@ -375,14 +379,14 @@ export function FileViewer({ data, base: baseProp }: { data: FileViewData; base?
             </aside>
           ) : panel === 'info' && !sheet ? (
             <aside ref={panelRef} className={styles.panel} aria-label="Information" tabIndex={-1}>
-              <FileInfoPanel file={file} folder={folder} me={me} onClose={() => setPanel(null)} client={clientFirst}
+              <FileInfoPanel file={file} folder={folder} me={me} onClose={() => setPanel(null)} client={clientFirst} now={now}
                              origin={render ? { render, href: liveOrigin(render) ? withFrom(renderHref(render), here()) : null } : null} />
             </aside>
           ) : null}
           {/* (Leads on the move, L4 — C-23) a phone's Information is a short sheet, as tall as its six lines — not a screen of air */}
           {sheet ? (
             <Sheet open={panel === 'info'} title="Information" subtitle={file.name} onClose={() => setPanel(null)}>
-              <FileInfoPanel file={file} folder={folder} me={me} onClose={() => setPanel(null)} headless client={clientFirst}
+              <FileInfoPanel file={file} folder={folder} me={me} onClose={() => setPanel(null)} headless client={clientFirst} now={now}
                              origin={render ? { render, href: liveOrigin(render) ? withFrom(renderHref(render), here()) : null } : null} />
             </Sheet>
           ) : null}

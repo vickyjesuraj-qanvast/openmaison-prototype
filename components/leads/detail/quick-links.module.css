@@ -150,3 +150,10 @@
 .glyph[aria-busy='true']:hover { background: transparent; }
 .tile[aria-busy='true']:hover { background-image: none; }
 @media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
+
+/* (the project page 2026-11-24, P8 — and, the consistency round 2026-11-25, A1-28, the lead's too) The collapsed strip: each glyph with its short word under it (To-do · Note · Log · Meeting · Update ·
+   VO · Visualizer · 3D) — the button reaches into the strip's side padding so the longest word has its line, the strip keeps its 72. Only a
+   link that carries a word (the project's set) is marked; the lead's strip is unchanged. */
+.glyph.glyph[data-word] { width: 64px; height: auto; padding: var(--om-spacing-1) 0; flex-direction: column; gap: var(--om-spacing-1); }
+.aside[data-set] .glyphs { gap: var(--om-spacing-4); margin: -2px calc(-1 * var(--om-spacing-6)); padding: 2px var(--om-spacing-1); align-items: center; }   /* the list spans the strip's 72, so a word isn't cut by its scroller — (the consistency round 2026-11-25, A1-28) every set's strip: the lead's carries its words too */
+.word { font: var(--om-type-caption-s); color: var(--om-color-on-surface-secondary); white-space: nowrap; }

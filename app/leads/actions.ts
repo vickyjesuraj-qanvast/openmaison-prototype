@@ -1241,11 +1241,24 @@ export async function prototypeStudioCount(): Promise<number> {
   const { madeStudioKeys } = await import('@/lib/studios/registry')
   return (await madeStudioKeys()).length
 }
+/** (the studio switch 2026-11-24) The studios Reset puts back — the demo and its personas, by name, once a persona is here — so the
+    confirmation says both go back, for everyone looking at them; and how many started here go. */
+export async function resetReach(): Promise<{ made: number; base: string[] }> {
+  const { madeStudioKeys, prototypeStudios } = await import('@/lib/studios/registry')
+  const { isPersonaKey } = await import('@/lib/studios/personas')
+  const all = await prototypeStudios()
+  const base = all.filter((s) => s.key === 'demo' || isPersonaKey(s.key)).map((s) => s.name)
+  return { made: (await madeStudioKeys()).length, base: base.length > 1 ? base : [] }
+}
 
 /** Maison AI › "Reset prototype": every table back to fixtures/baseline.json (user 2026-08-29). */
 export async function resetPrototype(): Promise<{ rows: number }> {
-  /* (pending modules S31) the base is the demo studio alone: the demo opens again and the studios started on this prototype go */
-  const { clearPrototypeStudios } = await import('@/lib/studios/registry')
+  /* (pending modules S31) the base is the demo studio alone: the demo opens again and the studios started on this prototype go
+     (the studio switch 2026-11-24) …and its personas: Urban Home Design comes back with the demo (restoreBaseline), and a browser that had it
+     open stays in it — Reset puts both back; only a studio started here closes, and that browser is in the demo again */
+  const { clearPrototypeStudios, openStudio, openStudioKey } = await import('@/lib/studios/registry')
+  const { isPersonaKey } = await import('@/lib/studios/personas')
+  const was = openStudioKey()
   await clearPrototypeStudios()
   /* (pending modules S41b-3) …and keeps no visitor's free-trial work: the website's no-account workspaces go, with this browser's name for one */
   const { trialStore } = await import('@/lib/trial/store')
@@ -1258,6 +1271,7 @@ export async function resetPrototype(): Promise<{ rows: number }> {
      went with the reset) and is the demo's own session again */
   const { clearStudioCookies } = await import('@/lib/auth/session')
   await clearStudioCookies()
+  if (isPersonaKey(was)) await openStudio(was)   // (the studio switch 2026-11-24) a persona this browser had open stays open, back at its base
   // (REG-286) Every table changed, so every cached page is wrong — including the lead detail routes, which the old
   // three paths never named and `staleTimes.dynamic = 300` then served for five minutes after a reset.
   revalidatePath('/', 'layout')

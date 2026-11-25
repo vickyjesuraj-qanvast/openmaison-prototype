@@ -28,6 +28,7 @@ import { INSIGHT_RANGES, daysWords, projectsReport, projectsSheet, type Insights
 import { stateOf, stateWords } from '@/lib/projects/workload'
 import type { ProjectInsightsData } from '@/lib/projects/insights'
 import styles from './insights.module.css'
+import { GateNotice } from '@/components/shell/access-gate'   // (the consistency round 2026-11-25 — REG-6381) one gate look
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 const TONE = { room: 'green', full: 'yellow', over: 'red' } as const
@@ -83,11 +84,8 @@ export function ProjectInsightsView({ data, initialRange = DEFAULT_RANGE }: { da
     <>
           {!data || !report ? (
             /* The gate (I-Q6: Owners, Admins and Managers). Invented copy — (REG-1361) "Project reports", the tab's own word. */
-            <div className={styles.gate} data-testid="project-insights-gate">
-              <Icon name="lock" size={32} weight={300} />
-              <span className={styles.gateTitle}>Project reports are for Owners, Admins and Managers</span>
-              <span className={styles.gateBody}>Ask your studio’s owner for the projects’ numbers.</span>
-            </div>
+            /* (the consistency round 2026-11-25 — REG-6381) the house gate's look */
+            <GateNotice testId="project-insights-gate" title="Project reports are for Owners, Admins and Managers" help="Ask your studio’s owner for the projects’ numbers." />
           ) : (
             <>
               {/* (the restore 2026-10-31 — R-298 · R-310) the range chips, then what the range filters on with the count in it beside Export — a

@@ -214,7 +214,9 @@ const FEE_SPLIT = '{"template":null,"rows":[{"name":"Design fee","pct":0,"fixedM
     const mk = await desk(); await stubWa(mk)
     const m = await page(mk, 'marketing')
     await go(m, '/')
-    ok(/\/leads$/.test(m.url()), 'the front door is Leads (Marketing looks after the leads)')   // (the menu 2026-11-19, a deliberate change) REG-5462: Owners and Admins land on the Dashboard, the other roles on Leads
+    /* (the standard page 2026-11-25, a deliberate change) the demo shows OpenMaison's menu (R203, 24 Nov), where the Dashboard sits above Leads and is
+       every role's front door (REG-6114) — Marketing's too; a Leads-first menu (Urban Home Design's) lands them on Leads (REG-5462) */
+    ok(/\/dashboard$/.test(m.url()), 'the front door is the Dashboard on OpenMaison’s menu (the standard page 2026-11-25, a deliberate change)')
     const dash = await text(m)
     ok(/Leads/.test(dash) && !/Open projects|Owed to you|Profit this month/.test(dash), 'Where it stands: the Leads figure alone — no projects, no money')
     ok(await m.locator('a[href="/projects"]').count() === 0 && await m.locator('a[href="/marketplace"]').count() === 0 && await m.locator('a[href="/chat"]').count() === 0, 'the rail: no Projects, Marketplace or Messages')

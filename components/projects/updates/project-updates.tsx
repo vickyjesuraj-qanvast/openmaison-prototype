@@ -1,10 +1,12 @@
 'use client'
+import { projectPageOf } from '@/lib/menu/model'   // (the standard page 2026-11-25) the tab's top is Schedule first's
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ds'
-import { Chips } from '@/components/om/chips'
-import { ChipRail } from '@/components/om/chip-rail'
+import { ScopePill } from '@/components/om/scope-pill'   // (the project page 2026-11-24, P10) the states as one "Show: All ▾" pill, as Activity's
+import { PortalMenu } from '@/components/om/portal-menu'
+import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
 import { Dialog } from '@/components/om/dialog'
 import { EmptyState } from '@/components/om/empty-state'
 import { Icon } from '@/components/om/icon'
@@ -23,13 +25,15 @@ import {
   sendBackProjectUpdate, undoWithdrawProjectUpdate, withdrawProjectUpdate,
 } from '@/app/projects/updates-actions'
 import { draftWeekUpdate } from '@/app/projects/maison-actions'   // (simplify round 2 · Q-09) the weekly update's draft, no credits
-import { displayDateWeekday, startOfDay } from '@/lib/format'
+import { displayDayNear, startOfDay } from '@/lib/format'
 import { filterByQuery } from '@/lib/search'
 import { UPDATE_SHOW, clientReach, feedAt, publishesAtOnce, updateSearchFields, type ProjectUpdatesData, type UpdatePendingRecord, type UpdateShow, type UpdateStatus, type UpdateView } from '@/lib/projects/updates-model'
 import { ClientUpdateCard } from './client-card'
 import { UpdateCard, type UpdateAction } from './update-card'
 import { UpdateComposer } from './update-composer'
 import { UpdateSendBackDialog } from './update-send-back'
+import { ClientTop } from './client-top'   // (the project page 2026-11-24, P1) the Overview's With {client}, on the Client tab
+import type { ProjectDetail } from '@/lib/projects/queries'
 import styles from './updates.module.css'
 
 /** Brings a post into view and pulses it once — a new update, or the one a bell row or the Overview opened (the report's motion, REG-570's
@@ -64,7 +68,13 @@ function editOf(u: UpdateView): UpdateView {
  * header, the brief, Maison AI) — first drafts the week from the records (Maison AI's weekly draft, no credits), saves it as a draft (never
  * sent) and opens it the same way. Nothing reaches the client without Post.
  */
-export function ProjectUpdates({ data, views }: { data: ProjectUpdatesData; /** (simplify S-03) the Client group's view switch, in the title's place */ views?: ReactNode }) {
+export function ProjectUpdates({ data, views, detail = null }: { data: ProjectUpdatesData; /** (simplify S-03) the Client group's view switch, in the title's place */ views?: ReactNode
+  /** (the project page 2026-11-24, P1) the project's page record — the Client tab's top (With {client} and the client's Needs rows) reads it;
+      without it the view is as it was */
+  detail?: ProjectDetail | null }) {
+  /* (the standard page 2026-11-25 — REG-6457) the Client tab's top is Schedule first's alone — on OpenMaison's standard page the Overview's With
+     {client} card says it, and Updates keeps its own Invite (as before 24 Nov) */
+  const tops = projectPageOf() === 'schedule'
   const { project, updates, viewer, reviewOn, now, client } = data
   const router = useRouter()
   const pathname = usePathname()
@@ -75,6 +85,10 @@ export function ProjectUpdates({ data, views }: { data: ProjectUpdatesData; /** 
   const atOnce = publishesAtOnce(reviewOn, viewer.role, { id: viewer.id, reviewers: data.reviewers })   // (gaps build D, item 10) a named reviewer posts at once
   const [query, setQuery] = useState('')
   const [show, setShow] = useState<UpdateShow>('all')
+  /* (the project page 2026-11-24, P10) the states' "Show: All ▾" pill — the house ScopePill over PortalMenu, as Activity's: the view switch above
+     it (Updates · Messages · …) and the filter no longer look alike */
+  const [showOpen, setShowOpen] = useState(false)
+  const showRef = useRef<HTMLButtonElement | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
 
   /* the composer: a new update (`'new'`) or the one being edited */
@@ -172,8 +186,9 @@ export function ProjectUpdates({ data, views }: { data: ProjectUpdatesData; /** 
   const days = useMemo(() => {
     const map = new Map<number, UpdateView[]>()
     for (const u of [...found].sort((a, b) => feedAt(b) - feedAt(a))) { const d = startOfDay(new Date(feedAt(u))); const l = map.get(d); if (l) l.push(u); else map.set(d, [u]) }
-    return [...map.entries()].map(([day, list]) => ({ day, label: displayDateWeekday(new Date(day)), list }))
-  }, [found])
+    /* (the consistency round 2026-11-25, R1 · A4-12) a day head as the house says it: "Wed 28 Oct" — never "Wednesday, 28 Oct ’26" */
+    return [...map.entries()].map(([day, list]) => ({ day, label: displayDayNear(new Date(day), now), list }))
+  }, [found, now])
   const first = updates.length === 0
   useRememberShape(`lead.${project.id}.updates`, first)   // (REG-817) the tab's ghost opens on the shape it last had (project-ghost.tsx reads it)
 
@@ -239,15 +254,34 @@ export function ProjectUpdates({ data, views }: { data: ProjectUpdatesData; /** 
           </div>
         )}
       </div>
+      {tops && detail ? <ClientTop d={detail} onInvite={() => setInviting(true)} onPost={() => setComposing('new')} /> : null}
       {first ? (
-        <EmptyState icon="photo_camera" title="No updates yet" testId="updates-empty"
+        /* (the consistency round 2026-11-25, A1-03 · A1-37 · A4-16) inside a record page the empty state's first action is outlined (the header keeps
+           the one filled button); Invite {first} only where no With {client} card above offers it; a completed project says what happened, with no
+           way to start one */
+        project.stage === 'completed'
+          ? <EmptyState icon="photo_camera" tone="plain" title="No updates were posted" testId="updates-empty" />
+          : <EmptyState icon="photo_camera" title="No updates yet" testId="updates-empty" primaryLook="outlined"
                     help={`Tell ${client.firstName} what happened on site — a line, a few words and the photos. ${!reach.reaches ? reach.line : atOnce ? `${client.firstName} sees each update once it’s posted.` : `An Owner or an Admin checks each one before ${client.firstName} sees it.`}`}
                     primary={viewer.mayPost ? { label: 'New update', icon: 'add', onPress: () => setComposing('new') } : null}
-                    secondary={!client.invited && viewer.mayPost ? { label: `Invite ${client.firstName}`, icon: 'person_add', onPress: () => setInviting(true), testId: 'updates-invite' } : null} />
+                    secondary={!client.invited && viewer.mayPost && !tops ? { label: `Invite ${client.firstName}`, icon: 'person_add', onPress: () => setInviting(true), testId: 'updates-invite' } : null} />
       ) : (
         <>
-          {/* (REG-614) the house chips, on the house rail so a phone scrolls them in one row (the studio search's scopes) */}
-          {chips.length > 2 ? <div><ChipRail label="Show"><Chips label="Show" options={chips} value={shown} onChange={(v) => setShow(v as UpdateShow)} testId="update-chips" /></ChipRail></div> : null}
+          {/* (the project page 2026-11-24, P10) the states as the house "Show: All ▾" pill — its menu each state with its count; was the house chips
+              on their rail (REG-614), which read like the Client tab's view switch right above them. The hook `update-chips` stays on the pill's box. */}
+          {chips.length > 2 ? (
+            <div className={styles.showRow}>
+              <span className={styles.show} data-testid="update-chips">
+                <ScopePill ref={showRef} label={`Show: ${chips.find((c) => c.value === shown)?.label ?? 'All'}`} open={showOpen} scoped={shown !== 'all'} onClick={() => setShowOpen((o) => !o)} />
+              </span>
+              <PortalMenu open={showOpen} anchor={showRef} onClose={() => setShowOpen(false)} align="left" width={MENU_WIDTH.wide} role="menu" sheetTitle="Show">
+                {chips.map((c) => (
+                  <DropdownItem key={c.value} role="menuitemradio" checked={shown === c.value} testId={`update-show-${c.value}`}
+                                onSelect={() => { setShowOpen(false); setShow(c.value as UpdateShow) }}>{`${c.label} · ${c.value === 'all' ? updates.length : counts[c.value as UpdateStatus] ?? 0}`}</DropdownItem>
+                ))}
+              </PortalMenu>
+            </div>
+          ) : null}
           {found.length === 0 ? (
             <TabSearchEmpty noun="updates" searching={!!query.trim()} onClearAll={() => { setQuery(''); setShow('all') }} />
           ) : (

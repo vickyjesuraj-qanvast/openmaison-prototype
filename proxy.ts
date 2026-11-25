@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server'
-import { COOKIE_SECURE, PATH_HEADER, REMEMBER_DAYS, SEEN_COOKIE, SEEN_DAYS, SESSION_COOKIE, SIGN_IN_PATH, SIGN_UP_PATH, STUDIO_VISIT_COOKIE, cookieState, isPublicPath, safeStudioNext, signInHref } from '@/lib/auth/paths'
+import { COOKIE_SECURE, PATH_HEADER, REMEMBER_DAYS, SEEN_COOKIE, SEEN_DAYS, SESSION_COOKIE, SIGN_IN_PATH, SIGN_IN_STUDIO_PARAM, SIGN_UP_PATH, STUDIO_VISIT_COOKIE, cookieState, isPublicPath, safeStudioNext, signInHref } from '@/lib/auth/paths'
 import { oldQueryTarget, oldToolTarget } from '@/lib/links/old-addresses'
 import { devPreviewsOpen } from '@/lib/services/dev-previews'
 import { trialEnabled } from '@/lib/visualizer/trial/policy'   // (S46A — D3) the website's AI Visualizer trial — on or off
@@ -48,8 +48,10 @@ export function proxy(req: NextRequest) {
   /* already signed in (1.0's "already-signed-in guard"): sign-in is never shown — straight to the page asked for, else home (the front door
      picks it by role). With a reason the page decides: what only the record knows (a session that ended, an account deactivated) shows there,
      and the Qanvast line's "session expired" asks to sign in again over a live session (1.0's escape). */
-  /* (pending modules S31) …and so is signing up: someone signed in already has a studio — signing up is for a browser that signed out */
-  if ((pathname === SIGN_IN_PATH || pathname === SIGN_UP_PATH) && page && (state.kind === 'standing' || state.kind === 'session') && !searchParams.has('reason')) {
+  /* (pending modules S31) …and so is signing up: someone signed in already has a studio — signing up is for a browser that signed out
+     (the studio switch 2026-11-24) A studio's own sign-in address (`/sign-in?studio=urban-home`) is the page's to decide: signed in to that
+     studio already, it goes on; in another (the demo's own session, every browser's first), it signs in to that one */
+  if ((pathname === SIGN_IN_PATH || pathname === SIGN_UP_PATH) && page && (state.kind === 'standing' || state.kind === 'session') && !searchParams.has('reason') && !(pathname === SIGN_IN_PATH && searchParams.has(SIGN_IN_STUDIO_PARAM))) {
     /* (S46D — D4, joined at the landing) a plan picked on the website's Pricing rides along: someone signed in already has a studio, so the
        plan opens Plans there (`/upgrade?plan=` honours it), never a bare home */
     if (pathname === SIGN_UP_PATH && searchParams.has('plan')) {

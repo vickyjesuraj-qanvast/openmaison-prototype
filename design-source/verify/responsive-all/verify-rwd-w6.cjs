@@ -235,10 +235,12 @@ const LAYOUT = sql(`select id from space_layouts where deleted_at is null and co
       await c.close()
     }
     {
-      const { c, p } = await page(768, `/projects/${PROJECT}/tasks`)
+      /* (the consistency round 2026-11-25, a deliberate change) REG-6369 · 6370: held upright (768) the Milestone column rests in Column settings, so
+         its press is read at 1024 held sideways — and the button fills its cell now (44 under a finger), so the press is the button itself */
+      const { c, p } = await page(1024, `/projects/${PROJECT}/tasks`)
       const ms = p.locator('[class*="tasks-table-module__"][class*="__milestoneBtn"]')
-      if (await ms.count()) { const m = await reach(ms); ok(m.up && m.down && m.h <= 24, `768 · a project task's milestone takes a press 21 above and below its ${m.h} line (W3)`, JSON.stringify(m)) }
-      else ok(false, '768 · a milestone button on a project task')
+      if (await ms.count()) { const m = await reach(ms); ok(m.up && m.down && m.h >= 44, `1024 · a project task's milestone takes a press 21 above and below its centre — the whole cell, ${m.h} tall (W3)`, JSON.stringify(m)) }
+      else ok(false, '1024 · a milestone button on a project task')
       await c.close()
     }
     if (VIZ) {
@@ -282,6 +284,7 @@ const LAYOUT = sql(`select id from space_layouts where deleted_at is null and co
     }
     /* found by the closing sweep: a project's document links, a review's Read more, the Visualizer's Compare · mic · the client's notes badge */
     {
+      /* (the standard page 2026-11-25, a deliberate change) the demo's Overview is back: the links are the info column's Project info rows again */
       const { c, p } = await page(768, `/projects/${PROJECT}`)
       /* (Projects on the move wave 2's landing 2026-11-02, a deliberate change) REG-4276: held upright the info column is the phone's form, its
          sections in View details' sheet — the link is measured there */
@@ -297,7 +300,7 @@ const LAYOUT = sql(`select id from space_layouts where deleted_at is null and co
         return { up: own(a, ra.top + ra.height / 2 - 21), aToMid: own(a, mid - 1), bFromMid: own(b, mid + 1), down: own(b, rb.top + rb.height / 2 + 21),
           meet: ra.bottom - parseFloat(aa.bottom) <= rb.top - parseFloat(ab.top) + 0.5, h: Math.round(ra.height) }
       })
-      ok(!m.none && m.up && m.aToMid && m.bFromMid && m.down && m.meet, `768 · a project's Signed quote and Contract links take a press 21 past their outer edges and meet halfway between their ${m.h} lines, never overlapping`, JSON.stringify(m))   // (Projects on the move wave 2's landing 2026-11-02, a deliberate change)
+      ok(!m.none && m.up && m.aToMid && m.bFromMid && m.down && m.meet, `768 · a project's Signed quote and Contract links take a press 21 past their outer edges and meet halfway between their ${m.h} lines, never overlapping (the standard page 2026-11-25, a deliberate change)`, JSON.stringify(m))   // (Projects on the move wave 2's landing 2026-11-02, a deliberate change)
       await c.close()
     }
     {
@@ -334,16 +337,17 @@ const LAYOUT = sql(`select id from space_layouts where deleted_at is null and co
     console.log('4 · words that read')
     for (const w of [768, 1024]) {
       const { c, p } = await page(w, `/projects/${PROJECT}`)
-      /* (Projects on the move wave 2's landing 2026-11-02, a deliberate change) REG-4276: upright (768) the members are in View details' sheet */
+      /* (Projects on the move wave 2's landing 2026-11-02, a deliberate change) REG-4276: upright (768) the members are in View details' sheet —
+         (the standard page 2026-11-25, a deliberate change) the Overview's info column again, 1024 inline */
       if (w === 768) await tap(p, p.getByRole('button', { name: 'View details', exact: true }))
       const m = await p.evaluate(() => [...document.querySelectorAll('[class*="info-column-module__"][class*="__assigneeName"]')].filter((e) => e.getBoundingClientRect().width > 0).map((e) => ({ h: e.getBoundingClientRect().height, fits: e.scrollWidth <= e.clientWidth || getComputedStyle(e).textOverflow === 'ellipsis' })))
       ok(m.length > 0 && m.every((x) => x.h <= 21 && x.fits), `${w} · a member's name keeps its line — whole or with an ellipsis, never broken (W3)`, JSON.stringify(m))
       await c.close()
     }
     {
-      const { c, p } = await page(1280, `/projects/${PROJECT}`)
+      const { c, p } = await page(1280, `/projects/${PROJECT}`)   // (the standard page 2026-11-25, a deliberate change) the demo's Overview is back with its cards
       const m = await p.evaluate(() => [...document.querySelectorAll('[class*="card-module__"][class*="__headText"]')].filter((e) => e.offsetParent).map((e) => ({ t: e.innerText.slice(0, 30), over: e.scrollWidth - e.clientWidth })))
-      ok(m.length > 0 && m.every((x) => x.over <= 1), '1280 · W3 every card head\'s words stay inside its card (the Money card\'s "From the signed quote · n lines" wraps under its title)', JSON.stringify(m.filter((x) => x.over > 1)))
+      ok(m.length > 0 && m.every((x) => x.over <= 1), '1280 · W3 every card head\'s words stay inside its card (the Money card\'s "From the signed quote · n lines" wraps under its title) (the standard page 2026-11-25, a deliberate change)', JSON.stringify(m.filter((x) => x.over > 1)))
       await c.close()
     }
     {

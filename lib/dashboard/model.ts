@@ -145,7 +145,7 @@ export function dashboardBrief(o: { greeting: string; first: string; dayLabel: s
   else if (n && top) text.push({ t: `${n} things need you`, bold: true }, { t: ' — first, ' }, { t: first, bold: true }, { t: '.' })
   else text.push({ t: 'Nothing waits on you', bold: true }, { t: '.' })
   const day: string[] = []
-  if (o.overdue) day.push(`${countOf(o.overdue, 'todo')} ${o.overdue === 1 ? 'is' : 'are'} overdue`)
+  if (o.overdue) day.push(`${countOf(o.overdue, 'todo')} ${o.overdue === 1 ? 'is' : 'are'} late`)   // (the consistency round 2026-11-25, R2)
   if (o.dueToday) day.push(`${countOf(o.dueToday, 'todo')} ${o.dueToday === 1 ? 'is' : 'are'} due today`)
   if (o.meetingsToday) day.push(o.meetingsToday === 1 ? '1 meeting today' : `${o.meetingsToday} meetings today`)
   if (day.length) text.push({ t: ' ' }, { t: day.join(' · '), bold: false }, { t: '.' })

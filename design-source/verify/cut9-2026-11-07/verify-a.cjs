@@ -134,7 +134,9 @@ const WAITER = 'michelle', SENDER = 'sarah', STRANGER = 'germaine'
       ok(/OM-10008/.test(await words(row)), '…named by its number', await words(row))
       const badge = await p.evaluate(() => [...document.querySelectorAll('nav a, nav button, aside a, aside button')].map((e) => e.textContent ?? '').join(' | '))
       /* (the menu 2026-11-19, a deliberate change) REG-5468: Quotes is a place on the menu and carries the count Tools wore — in its name */
-      ok(/^Quotes \(\d+ waiting for your approval\)$/.test(await p.locator('nav[aria-label="Workspace"] a[data-place="quotes"]').first().getAttribute('aria-label').catch(() => '') ?? ''), 'the rail’s Quotes carries the count', await p.locator('nav[aria-label="Workspace"] a[data-place="quotes"]').first().getAttribute('aria-label').catch(() => ''))
+      /* (the studio switch 2026-11-24, a deliberate change) the demo is on OpenMaison's menu (R203): Quotes sits in Apps, so the rail's Apps carries the
+         count while Quotes is off the menu (REG-6116) */
+      ok(/^Apps \(\d+ quotes? (is|are) waiting for your approval\)$/.test(await p.locator('nav[aria-label="Workspace"] [data-place="tools"]').first().getAttribute('aria-label').catch(() => '') ?? ''), 'the rail’s Apps carries the count', await p.locator('nav[aria-label="Workspace"] [data-place="tools"]').first().getAttribute('aria-label').catch(() => ''))
       const listed = await go(p, '/quotes?todo=approval')
       ok(listed.status() === 200, 'Tools › Quotes opens')
       const qr = p.locator('[data-kb-row]', { hasText: 'OM-10008' })
@@ -428,7 +430,11 @@ const WAITER = 'michelle', SENDER = 'sarah', STRANGER = 'germaine'
       for (const r of feedRows) {
         if (r.closed) { closedRows++; if (r.href) broken.push(`closed with a link: ${r.kind}`); continue }
         if (!r.href || r.href.startsWith('#')) continue
-        const res = await p.goto(BASE + r.href, { waitUntil: 'domcontentloaded' })
+        /* a row whose address is the page's own but for its hash (a project's popup door after the frame cleaned `?panel=`) navigates in place and
+           goto answers null: read that address's status by loading it again (the project page 2026-11-24, a deliberate change) */
+        const went = await p.goto(BASE + r.href, { waitUntil: 'domcontentloaded' })
+        if (!went) console.log(`  · ${r.kind} navigated in place: ${r.href} (from ${p.url()})`)
+        const res = went ?? (await p.reload({ waitUntil: 'domcontentloaded' }))
         opened++
         if (res.status() >= 400) broken.push(`${r.kind} ${r.href} → ${res.status()}`)
       }

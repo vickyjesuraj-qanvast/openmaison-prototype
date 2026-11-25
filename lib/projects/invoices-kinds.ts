@@ -139,7 +139,7 @@ export function dueIn(dueAt: number | null, now: number): { words: string; late:
   const d = days(now, dueAt)
   if (d > 0) return { words: `due in ${n(d, 'day')}`, late: false }
   if (d === 0) return { words: 'due today', late: false }
-  return { words: `${n(-d, 'day')} overdue`, late: true }
+  return { words: `${n(-d, 'day')} late`, late: true }   // (the consistency round 2026-11-25, R2) "late", never "overdue", wherever an invoice's age is said
 }
 /** (parity map, MI-068 — 1.0 raised an escalation from the third logged reminder) After this many reminders an overdue invoice's step is a call:
     its row says so and offers Call {client}; Owners and Admins hear `invoice_reminded` once, on the third. */

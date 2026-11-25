@@ -27,6 +27,7 @@ import {
 } from '@/lib/studio-health/model'
 import { ReportTable } from './report-table'
 import styles from './studio-health-report.module.css'
+import { GateNotice } from '@/components/shell/access-gate'   // (the consistency round 2026-11-25 — REG-6381) one gate look
 
 /*
  * (pending modules S39 — card studio:studio-health: 1.0's Accounts › Studio › Studio Health, "how your team is using OpenMaison"; his "build all
@@ -123,11 +124,7 @@ export function StudioHealthReport({ data, initialRange = DEFAULT_RANGE }: { dat
   if (!data || !report) {
     return (
       /* The gate — 1.0's Studio Health was the Owner's; 2.0's reports are the Owners' and Admins'. (invented copy) the tab's own word */
-      <div className={styles.gate} data-testid="health-gate">
-        <Icon name="lock" size={32} weight={300} />
-        <span className={styles.gateTitle}>Studio health is for Owners and Admins</span>
-        <span className={styles.gateBody}>Ask your studio’s owner for it.</span>
-      </div>
+      <GateNotice testId="health-gate" title="Studio health is for Owners and Admins" help="Ask your studio’s owner for it." />   /* (the consistency round 2026-11-25 — REG-6381) */
     )
   }
   const tile = (t: Tile) => {

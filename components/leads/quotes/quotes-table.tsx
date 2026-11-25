@@ -188,7 +188,8 @@ export function QuotesTable({ quotes, graded: listGraded, now, approval, canAppr
       {/* Head row — selection head = a real select-all checkbox (check_box_outline_blank 24/Light in the mock). */}
       <div ref={headRow} className={styles.head} role="row">
         <div className={`${styles.hCell} ${styles.colSel} ${styles.pin}`} role="columnheader" data-col="sel" data-kb-select-all data-pin-edge={L.edge('sel') || undefined} style={L.style('sel')}>
-          <Checkbox isSelected={allSelected} isIndeterminate={!allSelected && quotes.some((q) => selected.has(q.id))} isDisabled={quotes.length === 0} onChange={toggleAll} aria-label="Select all quotes" />
+          {/* (the consistency round 2026-11-25, REG-6340) the box in the table core's resting wrapper — it waits for the head's pointer */}
+          <span className={styles.headSelBox}><Checkbox isSelected={allSelected} isIndeterminate={!allSelected && quotes.some((q) => selected.has(q.id))} isDisabled={quotes.length === 0} onChange={toggleAll} aria-label="Select all quotes" /></span>
         </div>
         {/* (P-11) the ⋮ column's head on a touch tablet — frozen right with the rows' cell, so the column reads as one */}
         {touchTablet ? <div className={`${styles.hCell} ${styles.hActions}`} role="columnheader" aria-label="Actions" data-col="actions" data-testid="quotes-actions-head" /> : null}
@@ -336,7 +337,8 @@ function QuoteRowView({
          onClick={phone ? cardPress : undefined} onContextMenu={phone ? (e) => e.preventDefault() : undefined} {...(phone ? hold.handlers : {})}>
       {/* Selection cell 40: checkbox 24/Light secondary → check_box 24 primary when selected. */}
       <div className={`${styles.cell} ${styles.colSel} ${styles.pin}`} role="cell" data-col="sel" data-kb-select data-pin-edge={L.edge('sel') || undefined} style={L.style('sel')}>
-        {reviewOnly ? <Tooltip label={REVIEW_RULE}><span data-testid="quote-select-rest"><Checkbox isSelected={false} isDisabled aria-label={`${quote.title} — ${REVIEW_RULE}`} /></span></Tooltip> : <Checkbox isSelected={selected} onChange={onToggleSelect} aria-label={`Select ${rowName ?? quote.title}`} />}
+        {/* (the consistency round 2026-11-25, REG-6340) the box in the table core's resting wrapper — it waits for the row's pointer */}
+        <span className={styles.selBox}>{reviewOnly ? <Tooltip label={REVIEW_RULE}><span data-testid="quote-select-rest"><Checkbox isSelected={false} isDisabled aria-label={`${quote.title} — ${REVIEW_RULE}`} /></span></Tooltip> : <Checkbox isSelected={selected} onChange={onToggleSelect} aria-label={`Select ${rowName ?? quote.title}`} />}</span>
       </div>
 
       {/* Title cell "Cell / Two line" (V g4): Name 14/Bold + "OM-10001 · Private" 12/Regular secondary (H g8). */}
@@ -443,7 +445,7 @@ function QuoteRowView({
         {reviewOnly ? (quote.dueAt ? dayLong(quote.dueAt) : '-') : quote.dueAt ? (
           /* (the calm Quotes list 2026-11-21) a set follow-up shows its date at rest, as before — at a desk "Wed 28 May" (this year's without its year) */
           <button type="button" className={styles.dueBtn} data-overdue={overdue || undefined}
-                  aria-label={`Follow up ${displayDateLong(quote.dueAt)}${overdue ? ', overdue' : ''} — change the follow-up date`}
+                  aria-label={`Follow up ${displayDateLong(quote.dueAt)}${overdue ? ', late' : ''} — change the follow-up date`}
                   onClick={(e) => onDue(quote, e.currentTarget)}>
             {dayLong(quote.dueAt)}
           </button>

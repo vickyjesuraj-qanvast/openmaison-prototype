@@ -118,6 +118,12 @@ function sourceGuard() {
     await p.getByTestId('sign-in-digit').first().click(); await p.keyboard.type('123456'); await settle(p, 200)
     const from = p.url()
     await p.getByTestId('sign-in-go').click()
+    /* (the consistency round 2026-11-25, a deliberate change) the regression carries Urban Home Design beside the demo now (run.cjs copies
+       `<db>.studios/`) and every demo member is in it too — a person in two studios meets "Choose a studio" after the code (row 648, the studio
+       switch 2026-11-24): open Demo Studio there, the studio these lines are about */
+    const choose = p.getByTestId('sign-in-studios')
+    await Promise.race([p.waitForURL((u) => String(u) !== from && !/\/sign-in/.test(String(u)), { timeout: 15000 }).catch(() => {}), choose.waitFor({ timeout: 15000 }).catch(() => {})])
+    if (await choose.isVisible().catch(() => false)) { await p.getByTestId('sign-in-studio-demo').click(); await settle(p, 200); await p.getByTestId('sign-in-open').click() }
     await p.waitForURL((u) => String(u) !== from && !/\/sign-in/.test(String(u)), { timeout: 15000 }).catch(() => {})
     await settle(p, 1400)
   }
@@ -162,7 +168,7 @@ function sourceGuard() {
       ok(!!sess && sess.via === 'join' && flag() === 'dane', `her browser has a session of its own (via join) — and the standing session’s flag stays on Dane (${flag()})`)
       /* (the menu 2026-11-19, a deliberate change) REG-5462: a Designer's front door is Leads — the greeting is read on her Dashboard (still on her menu) */
       await go(bb, '/dashboard', 1500)
-      ok(/, Nora Probe\.$/.test(await greeting(bb)) && await blockLabel(bb) === `Demo Studio, viewing as ${INV_NAME}. View as`, `her browser is hers — “${await greeting(bb)}”`)
+      ok(/, Nora Probe\.$/.test(await greeting(bb)) && await blockLabel(bb) === 'Demo Studio. View as' && (await block(bb).first().innerText()).includes(`${INV_NAME} · Designer`), `her browser is hers — “${await greeting(bb)}”`)   // (the consistency round 2026-11-25, a deliberate change) REG-6390: a browser signed in by itself (here by Join) IS its member — "{name} · {role}", never "viewing as"
       await go(a, '/dashboard', 1600)
       ok(/, Dane\.$/.test(await greeting(a)) && await blockLabel(a) === 'Demo Studio. View as' && await a.getByTestId('first-visit-welcome').count() === 0, `the Owner’s open window is still Dane — no invitee greeting, no welcome (“${await greeting(a)}”)`)
       await shot(a, '03-owner-still-dane-1440')
@@ -173,7 +179,7 @@ function sourceGuard() {
         await Promise.all([go(a, u, 900), go(bb, u, 900)])
         const [la, lb] = [await blockLabel(a), await blockLabel(bb)]
         if (la !== 'Demo Studio. View as') bad.push(`owner ${u}: ${la}`)
-        if (lb !== `Demo Studio, viewing as ${INV_NAME}. View as`) bad.push(`invitee ${u}: ${lb}`)
+        if (lb !== 'Demo Studio. View as' || !(await block(bb).first().innerText()).includes(`${INV_NAME} · Designer`)) bad.push(`invitee ${u}: ${lb}`)   // (the consistency round 2026-11-25, a deliberate change) REG-6390: her joined browser reads "Nora Probe · Designer", no "viewing as"
         if (u === '/profile') {
           const [pa, pb] = [await nameField(a), await nameField(bb)]
           if (!pa.includes('Dane') || pa.includes(INV_NAME)) bad.push(`owner /profile is not Dane’s (${pa.join(', ')})`)
@@ -236,7 +242,7 @@ function sourceGuard() {
       C = await desk(); await C.addCookies([{ name: 'om_seen', value: 'out', url: BASE }]); c = await page(C, 'sarah')
       await signIn(c, '98837542')
       await dismissWelcome(c)
-      ok(!!liveSessionOf('sarah') && flag() === 'dane' && await blockLabel(c) === 'Demo Studio, viewing as Sarah. View as', `Sarah signs in by a code on a third browser — hers alone; the flag stays on Dane (${flag()})`)
+      ok(!!liveSessionOf('sarah') && flag() === 'dane' && await blockLabel(c) === 'Demo Studio. View as' && /Sarah · Designer/.test(await c.getByTestId('studio-block').innerText()), `Sarah signs in by a code on a third browser — hers alone; the flag stays on Dane (${flag()})`)   // (the consistency round 2026-11-25, a deliberate change) REG-6390: a code-signed browser reads as its member, no "viewing as"
       if (!A) { A = await desk(); a = await page(A, 'owner') }
       await Promise.all([go(a, '/leads', 1600), go(c, '/leads', 1600)])
       const [ha, hc] = [await a.content(), await c.content()]
@@ -315,7 +321,7 @@ function sourceGuard() {
       ok(/\/sign-in\?reason=out/.test(pathOf(bb)) && ended?.r === 'signed-out', `Nora’s browser signs out (${pathOf(bb)}, its record ${ended?.r})`)
       await Promise.all([go(a, '/dashboard', 1400), go(c, '/dashboard', 1400)])
       ok(/, Dane\.$/.test(await greeting(a)) && await blockLabel(a) === 'Demo Studio. View as', 'the Owner’s window is still in, as Dane')
-      ok(await blockLabel(c) === 'Demo Studio, viewing as Sarah. View as' && !!liveSessionOf('sarah'), 'Sarah’s browser is still in, as Sarah')
+      ok(await blockLabel(c) === 'Demo Studio. View as' && /Sarah · Designer/.test(await c.getByTestId('studio-block').innerText()) && !!liveSessionOf('sarah'), 'Sarah’s browser is still in, as Sarah')   // (the consistency round 2026-11-25, a deliberate change) REG-6390: a code-signed browser reads as its member, no "viewing as"
     }
 
     // ── 6 · View as from the standing window still moves the prototype; Reset returns it to Dane ─────────────────────────────────────
@@ -330,7 +336,7 @@ function sourceGuard() {
       ok(await blockLabel(a2) === 'Demo Studio, viewing as Hui Min. View as', 'another standing window follows the whole prototype — Hui Min')
       await A2.close()
       await go(c, '/dashboard', 1400)
-      ok(await blockLabel(c) === 'Demo Studio, viewing as Sarah. View as', 'a browser signed in by a code stays its own member — Sarah')
+      ok(await blockLabel(c) === 'Demo Studio. View as' && /Sarah · Designer/.test(await c.getByTestId('studio-block').innerText()), 'a browser signed in by a code stays its own member — Sarah')   // (the consistency round 2026-11-25, a deliberate change) REG-6390: a code-signed browser reads as its member, no "viewing as"
       await go(a, '/tasks', 1200)   // (Dashboard redesign 2026-10-26, a deliberate change) the floating button — and its sheet's reset — are on every page but the Dashboard (Q-02)
       await a.getByRole('button', { name: 'Maison AI', exact: true }).first().click(); await settle(a, 800)
       await a.getByRole('button', { name: /Reset prototype to base/ }).click(); await settle(a, 500)

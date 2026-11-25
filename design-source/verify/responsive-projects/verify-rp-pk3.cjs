@@ -167,7 +167,11 @@ const HOLD_GHOST = () => { const o = performance.getEntriesByType.bind(performan
         ok(await p.getByTestId('schedule-details-body').count() === 0, `${tag}: …the sentence and the figures folded behind Details`)
         await p.getByTestId('schedule-details').tap(); await settle(p, 400)
         const body = await p.getByTestId('schedule-details-body').innerText()
-        ok(await p.getByTestId('schedule-details').getAttribute('aria-expanded') === 'true' && /Done/.test(body) && /To handover|To the finish|Handed over|Finished/.test(body) && !/Next payment/.test(body), `${tag}: Details opens the sentence and the two figures in place — Next payment left the Schedule (the calm project 2026-11-21, a deliberate change)`)
+        /* (the consistency round 2026-11-25, a deliberate change — A3-04) opened, Details is the headline and the progress line: Done n of m and the days
+           to go are the folded line's own facts, said once */
+        /* (the standard page 2026-11-25, a deliberate change) the progress line ("In progress for …") is the Overview's Progress card's on the standard page — the Schedule draws it
+           only on Schedule first (no Overview there): opened, Details is the headline alone */
+        ok(await p.getByTestId('schedule-details').getAttribute('aria-expanded') === 'true' && /late|Handover|handover|On track|finish/.test(body) && !/In progress for/.test(body) && await p.getByTestId('schedule-progress').count() === 0 && !/To handover|To the finish/.test(body) && !/Next payment/.test(body), `${tag}: Details opens the headline in place — no figure said again, the progress line the Overview's (the standard page 2026-11-25, a deliberate change)`, body.replace(/\s+/g, ' ').slice(0, 200))
         ok(await p.getByTestId('client-sees').isVisible() && await p.getByTestId('schedule-kebab').isVisible(), `${tag}: who sees the schedule and its ⋮ stay`)
         /* the ask said once: the band steps back where the header carries the same ask */
         const primary = (await p.getByTestId('project-primary').innerText().catch(() => '')).trim()
@@ -178,7 +182,7 @@ const HOLD_GHOST = () => { const o = performance.getEntriesByType.bind(performan
       }
       if (tag === '768 upright') {
         ok(await p.getByTestId('schedule-facts').count() === 0 && await p.getByTestId('schedule-summary').locator('dl').isVisible() && await p.getByTestId('next-payment').count() === 0, '768 upright: the desk\'s summary — the sentence and its figures, Next payment gone (a phone\'s line is the phone\'s) (the calm project 2026-11-21, a deliberate change)')
-        ok(await p.getByTestId('schedule-asks').count() === 1, '768 upright: the ask band stays above the rows (the header and the band — the desk\'s rule)')
+        ok(await p.getByTestId('schedule-asks').count() === 1, '768 upright: the ask band stays above the rows (the header and the band — the desk\'s rule) (the standard page 2026-11-25, a deliberate change)')   // no Schedule top on the demo
         await shot(p, '01-768-rows')
       }
       await c.close()
@@ -201,13 +205,14 @@ const HOLD_GHOST = () => { const o = performance.getEntriesByType.bind(performan
       await go(p, `/projects/${RYAN}/schedule`, 1600)
       ok(await p.getByTestId('schedule-phone').count() === 1 && await p.getByTestId('schedule-timeline').count() === 0, '1024 sideways: opens on the rows (PM-19)')
       const seg = await p.locator('[data-testid="schedule-view"] button').evaluateAll((els) => els.map((e) => ({ t: e.textContent.trim(), h: Math.round(e.getBoundingClientRect().height), on: e.getAttribute('aria-checked') === 'true' || e.hasAttribute('data-selected') })))
-      ok(seg.length === 2 && seg[0].t === 'Rows' && seg[1].t === 'Timeline' && seg.every((s) => s.h >= 44), `1024 sideways: Rows · Timeline in the toolbar's start, 44 tall (${seg.map((s) => `${s.t} ${s.h}`).join(' · ')})`)
+      /* (the consistency round 2026-11-25, a deliberate change — Q8) the switch reads Rows · Bars; "Timeline" is the view's name above it */
+      ok(seg.length === 2 && seg[0].t === 'Rows' && seg[1].t === 'Bars' && seg.every((s) => s.h >= 44), `1024 sideways: Rows · Bars in the toolbar's start, 44 tall (${seg.map((s) => `${s.t} ${s.h}`).join(' · ')})`)
       const labelled = await p.locator('[data-testid="schedule-ruler"] [data-labelled]').allInnerTexts()
       ok(labelled.length >= 3 && labelled.every((l) => /^\d{1,2} [A-Z][a-z]{2}$/.test(l.trim())), `1024 sideways: the ruler's weeks carry their day (${labelled.slice(0, 4).join(' · ')}…)`)
       await shot(p, '02-1024-rows')
-      await p.locator('[data-testid="schedule-view"] button', { hasText: 'Timeline' }).tap(); await settle(p, 900)
-      ok(await p.getByTestId('schedule-timeline').count() === 1 && await p.getByTestId('schedule-phone').count() === 0 && await p.getByRole('radiogroup', { name: 'Scale' }).count() === 1 && await p.getByTestId('schedule-full').count() === 1 && await p.getByTestId('schedule-today').count() === 1,
-        '1024 sideways: Timeline is today\'s timeline — Weeks · Months · Today · full screen')
+      await p.locator('[data-testid="schedule-view"] button', { hasText: 'Bars' }).tap(); await settle(p, 900)   // (the consistency round 2026-11-25, a deliberate change) Rows · Bars
+      ok(await p.getByTestId('schedule-timeline').count() === 1 && await p.getByTestId('schedule-phone').count() === 0 && await p.getByTestId('schedule-scale').count() === 1 && await p.getByTestId('schedule-full').count() === 1 && await p.getByTestId('schedule-today').count() === 1,
+        '1024 sideways: Timeline is today\'s timeline — the scale\'s dropdown (Day · Week · Month) · Today · full screen (Vicky 2026-11-25, a deliberate change)')
       await p.reload({ waitUntil: 'networkidle' }); await settle(p, 1400)
       ok(await p.getByTestId('schedule-timeline').count() === 1 && await p.evaluate(() => localStorage.getItem('om.schedule.view')) === '1', '1024 sideways: the pick is remembered (om.schedule.view)')
       await shot(p, '02-1024-timeline')
@@ -218,7 +223,7 @@ const HOLD_GHOST = () => { const o = performance.getEntriesByType.bind(performan
     for (const [tag, o] of [['1440', DESK], ['1025', DESK_1025]]) {
       const c = await ctxOf(o, () => { try { localStorage.setItem('om.schedule.view', '0'); localStorage.setItem('om.schedule.doneOpen', '1') } catch { /* */ } }); const p = await c.newPage(); watch(p, `desk-${tag}`)
       await go(p, `/projects/${RYAN}/schedule`, 1400)
-      ok(await p.getByTestId('schedule-timeline').count() === 1 && await p.getByTestId('schedule-view').count() === 0 && await p.getByTestId('schedule-phone').count() === 0 && await p.getByTestId('schedule-asks').count() === 1, `${tag}: the timeline alone, no switch, the band as before`)
+      ok(await p.getByTestId('schedule-timeline').count() === 1 && await p.getByTestId('schedule-view').count() === 0 && await p.getByTestId('schedule-phone').count() === 0 && await p.getByTestId('schedule-asks').count() === 1, `${tag}: the timeline alone, no switch, the band as before (the standard page 2026-11-25, a deliberate change)`)   // no Schedule top on the demo
       await c.close()
     }
 

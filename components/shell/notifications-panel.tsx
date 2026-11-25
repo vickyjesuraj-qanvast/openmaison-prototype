@@ -30,7 +30,9 @@ import { sendBackPo } from '@/app/finance/po-actions'
 import { answerExpense, undoExpenseAnswer } from '@/app/finance/cost-actions'
 import { answerMoreTime, approveMilestoneDone, reopenShareAsk, sendBackMilestoneDone, sendBackShareAsk, shareSchedule, undoMarkDone, undoMilestoneStatus, undoMoreTimeAnswer } from '@/app/projects/schedule-actions'
 import { approveHandover, sendBackHandover, undoCompleteHandover } from '@/app/projects/ending-actions'
-import { relativeTime } from '@/lib/format'
+import { displayDate, displayDateNear, relativeTime } from '@/lib/format'
+/** (the consistency round 2026-11-25 — REG-6386, R1) a notice's time: "3 days ago" … then its day — this year's without the year ("24 Oct") */
+const ago = (at: number, now: number): string => { const d = new Date(at); const r = relativeTime(d, new Date(now)); return r === displayDate(d) ? displayDateNear(d, now) : r }
 import { DASHBOARD } from '@/lib/dashboard/model'
 import { reviewKeyOf } from '@/lib/dashboard/inbox'
 import styles from './notifications-panel.module.css'
@@ -120,9 +122,15 @@ export function NotificationsPanel() {
     return () => { clearTimeout(t); document.removeEventListener('pointerdown', onDown); window.removeEventListener('keydown', onKey); window.removeEventListener('resize', onResize) }
   }, [open, sheet, close, noting])
   /* (UX audit V8) what counts as unread is a notice nobody has opened — a follow-up that is due is work, listed apart ("Due") and never in the count */
-  const unread = rows?.filter((r) => r.readAt === null && !r.derived).length ?? 0
+  const unread = rows?.filter((r) => r.readAt === null && !r.derived && r.closed !== 'menu').length ?? 0   // (REG-6386) a folded notice is never "unread"
   const due = rows?.filter((r) => r.derived) ?? []
-  const notices = rows?.filter((r) => !r.derived) ?? []
+  /* (the consistency round 2026-11-25 — REG-6386, A2-09: a Urban Home Designer's bell was half "it's not yours to open now") a notice about a place
+     the studio's MENU keeps from this member's role opens nothing: they fold into one quiet line at the foot of the notices — "n notices about places
+     {studio} keeps from {Designers}" — and a tap opens them (nothing lost); a row Who sees leads keeps from them, or a deleted record's, stays in
+     the list saying so. An approval answered in its row never folds. */
+  const folded = rows?.filter((r) => !r.derived && r.closed === 'menu' && !r.act) ?? []
+  const notices = rows?.filter((r) => !r.derived && !folded.includes(r)) ?? []
+  const [foldOpen, setFoldOpen] = useState(false)
   /* (Dane UAT 11.06) Work that is late leads: while any Due row is overdue — its red "late" part showing (`late` below) — Due comes first; otherwise
      the Updates the badge counts. The two groups and the badge stay REG-810's. */
   /* (round 6 2026-11-22) late = what the row's words say: "· late" from the day after it was due (the to-dos' one overdue clock) — a bill, an invoice
@@ -260,7 +268,7 @@ export function NotificationsPanel() {
   }
   const openRow = (r: FeedRow) => {
     if (r.offer) { answerOffer(r, r.offer.primary); return }   // (pending modules S41b-4) the offer's words press its one way on
-    if (r.act) { toReview(r, r.act); return }   // (the calm UI build 2026-10-27, 1-03) an approval's words open the Dashboard's Review pane
+    if (r.act && r.act.pane !== false) { toReview(r, r.act); return }   // (the calm UI build 2026-10-27, 1-03) an approval's words open the Dashboard's Review pane — (REG-6382) where the member's menu opens the Dashboard; else its record, below
     /* (Cut 9 2026-11-07 — G1) what it opened is out of reach or gone: the row says so, reads as read, and stays where it is — never a 404 */
     if (r.closed) {
       if (r.readAt === null) { setRows((rs) => rs?.map((x) => (x.id === r.id ? { ...x, readAt: Date.now() } : x)) ?? rs); void markNotificationRead(r.id).then(() => router.refresh(), () => setRows((rs) => rs?.map((x) => (x.id === r.id ? { ...x, readAt: null } : x)) ?? rs))}
@@ -290,28 +298,11 @@ export function NotificationsPanel() {
   const actions = unread > 0 ? (
     <Tooltip label="Mark all as read"><IconButton icon="check_circle" label="Mark all as read" size={36} variant="bare" iconSize={24} iconWeight={300} onClick={readAll} /></Tooltip>
   ) : undefined
-  const content = (
-    <div className={styles.body} data-testid="notifications-panel">
-        {rows === null ? (
-          failed ? <p className={styles.empty} role="status">Couldn’t load the notifications — <button type="button" className={styles.retry} onClick={() => { void load() }}>try again</button></p>
-            : <p className={styles.empty}>Loading…</p>
-        ) : rows.length === 0 ? (
-          <div className={styles.emptyState}>
-            <span className={styles.emptyGlyph}><Icon name="notifications" size={40} weight={300} /></span>
-            <span className={styles.emptyTitle}>Nothing to catch up on</span>
-            <span className={styles.emptyHelp}>{inStudioWords('New leads, assignments, stage changes, tasks, approvals, confirmations, signatures and the follow-ups due land here.')}</span>
-          </div>
-        ) : (
-          /* (UX audit V8) two groups: the notices (what the badge counts) and what is due (work that stays until it's done, out of the count), each newest first */
-          <>
-            {groups.filter((g) => g.list.length).map((g) => (
-              <section key={g.key} className={styles.group} aria-label={g.label} data-testid={`notifications-${g.key}`}>
-                {due.length && notices.length ? <h3 className={styles.groupHead} data-menu-label="">{g.label}<span className={styles.groupCount}>{g.list.length}</span></h3> : null}
-                <ul className={styles.list}>
-                  {g.list.map((r) => {
+  /** One row of the feed — (REG-6386) shared by the lists and the folded line's rows */
+  const rowOf = (r: FeedRow) => {
                     const def = eventDef(r.kind)
                     const sent = r.channels.filter((c) => c !== 'in_app').map((c) => CHANNEL_WORD[c] ?? c)
-                    const when = r.derived ? <span className={styles.due} data-late={late(r) || undefined}>{dueLine(r, now || r.at)}</span> : relativeTime(new Date(r.at), new Date(now || r.at))
+                    const when = r.derived ? <span className={styles.due} data-late={late(r) || undefined}>{dueLine(r, now || r.at)}</span> : ago(r.at, now || r.at)
                     return (
                       <li key={r.id} className={styles.row} data-unread={(r.readAt === null && !r.derived) || undefined} data-derived={r.derived || undefined} data-closed={r.closed} data-testid="notification-row">
                         <button type="button" className={styles.rowBtn} onClick={() => openRow(r)}>
@@ -322,7 +313,7 @@ export function NotificationsPanel() {
                             {r.body ? <span className={styles.sub}>{inStudioWords(r.body)}</span> : null}
                             {/* (the restore 2026-10-31 — R-10) what else it went by is the row's own words again (the calm UI build had put it in the time's
                                 tooltip, which a finger never opens) — (pending modules S18) its email waits for the member's summary */}
-                            <span className={styles.meta}>{when}{sent.length ? ` · also by ${sent.join(' and ')}` : ''}{r.summary ? ' · in your daily summary' : ''}{r.closed === 'gone' ? ' · it was deleted' : r.closed ? ' · it’s not yours to open now' : ''}</span>
+                            <span className={styles.meta}>{when}{sent.length ? ` · also by ${sent.join(' and ')}` : ''}{r.summary ? ' · in your daily summary' : ''}{r.closed === 'gone' ? ' · it was deleted' : r.closed === 'menu' ? ` · ${r.menuNote?.studio ?? 'the studio'} keeps it off your menu` : r.closed ? ' · it’s not yours to open now' : ''}</span>
                           </span>
                           {r.readAt === null && !r.derived ? <span className={styles.dot} aria-label="Unread" /> : null}
                         </button>
@@ -343,8 +334,37 @@ export function NotificationsPanel() {
                         ) : null}
                       </li>
                     )
-                  })}
+                  }
+  const content = (
+    <div className={styles.body} data-testid="notifications-panel">
+        {rows === null ? (
+          failed ? <p className={styles.empty} role="status">Couldn’t load the notifications — <button type="button" className={styles.retry} onClick={() => { void load() }}>try again</button></p>
+            : <p className={styles.empty}>Loading…</p>
+        ) : rows.length === 0 ? (
+          <div className={styles.emptyState}>
+            <span className={styles.emptyGlyph}><Icon name="notifications" size={40} weight={300} /></span>
+            <span className={styles.emptyTitle}>Nothing to catch up on</span>
+            <span className={styles.emptyHelp}>{inStudioWords('New leads, assignments, stage changes, tasks, approvals, confirmations, signatures and the follow-ups due land here.')}</span>
+          </div>
+        ) : (
+          /* (UX audit V8) two groups: the notices (what the badge counts) and what is due (work that stays until it's done, out of the count), each newest first */
+          <>
+            {groups.filter((g) => g.list.length || (g.key === 'notices' && folded.length)).map((g) => (
+              <section key={g.key} className={styles.group} aria-label={g.label} data-testid={`notifications-${g.key}`}>
+                {due.length && notices.length ? <h3 className={styles.groupHead} data-menu-label="">{g.label}<span className={styles.groupCount}>{g.list.length}</span></h3> : null}
+                <ul className={styles.list}>
+                  {g.list.map(rowOf)}
                 </ul>
+                {/* (REG-6386) the notices the studio's menu keeps from this member, folded under one quiet line — a tap opens them */}
+                {g.key === 'notices' && folded.length ? (
+                  <>
+                    <button type="button" className={styles.foldLine} aria-expanded={foldOpen} onClick={() => setFoldOpen((o) => !o)} data-testid="notifications-menu-fold">
+                      <span>{`${folded.length} ${folded.length === 1 ? 'notice' : 'notices'} about places ${folded[0]!.menuNote?.studio ?? 'the studio'} keeps from ${folded[0]!.menuNote?.who ?? 'your role'}`}</span>
+                      <Icon name={foldOpen ? 'expand_less' : 'expand_more'} size={20} weight={300} />
+                    </button>
+                    {foldOpen ? <ul className={styles.list} data-testid="notifications-menu-folded">{folded.map(rowOf)}</ul> : null}
+                  </>
+                ) : null}
               </section>
             ))}
           </>

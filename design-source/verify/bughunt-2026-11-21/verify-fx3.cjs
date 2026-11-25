@@ -293,8 +293,9 @@ const P = 'a3f655a3-c603-42b0-af12-2767a0500138'   // P-2026-002, Benjamin Han
     await step('R6 · a milestone’s photos under a finger: a 44 box each, two side by side never take each other’s taps', async () => {
       const ctx = await b.newContext({ viewport: { width: 1024, height: 768 }, isMobile: true, hasTouch: true }); const p = await page(ctx, 'r6')
       await go(p, `/projects/${P}/schedule`, 1500)
-      const tl = p.locator('[data-testid="schedule-view"] button, [data-testid="schedule-view"] [role="radio"]', { hasText: 'Timeline' }).first()
+      const tl = p.locator('[data-testid="schedule-view"] button, [data-testid="schedule-view"] [role="radio"]', { hasText: 'Bars' }).first()   // (the consistency round 2026-11-25, a deliberate change — F2, Q8) the switch reads "Rows · Bars"; the bars are the timeline
       if (await tl.count()) { await tl.click(); await settle(p, 1200) }
+      /* (the standard page 2026-11-25, a deliberate change) back to the pre-24-Nov reading: the demo's Schedule has no top above its summary again */
       const groups = await p.locator('[data-testid="milestone-photos"]').evaluateAll((gs) => gs.map((g) => {
         const links = [...g.querySelectorAll('a[data-testid="milestone-photo"]')]
         const at = (x, y) => { const el = document.elementFromPoint(x, y); const a = el && el.closest('a[data-testid="milestone-photo"]'); return a ? links.indexOf(a) : -1 }

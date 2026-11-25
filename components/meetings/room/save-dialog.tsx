@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react'
 import { Button, Checkbox, TextArea } from '@/components/ds'
 import { Dialog } from '@/components/om/dialog'
 import { TextField } from '@/components/om/text-field'
-import { displayDue, groupDigits, moneyCard } from '@/lib/format'
+import { displayWhenNear, groupDigits, moneyCard } from '@/lib/format'
 import { KEY_COLLECTION_OPTIONS, STYLE_OPTIONS } from '@/lib/leads/enums'
 import type { MeetingBrief } from '@/lib/meetings/model'
 import styles from './room.module.css'
@@ -76,9 +76,9 @@ export function SaveToLeadDialog({ open, onClose, onSave, brief, lead, client, n
         </div>
         <div className={styles.group}>
           <span className={styles.groupLabel}>Follow-up</span>
-          <div className={styles.checkRow}><Checkbox isSelected={follow} onChange={(on: boolean) => setFollow(on)} data-testid="save-follow">Add a follow-up {T.one} — {displayDue(new Date(due))}</Checkbox></div>
+          <div className={styles.checkRow}><Checkbox isSelected={follow} onChange={(on: boolean) => setFollow(on)} data-testid="save-follow">Add a follow-up {T.one} — {displayWhenNear(new Date(due), now)}</Checkbox></div>
           {follow ? <TextField label={`The ${T.one}`} value={title} onChange={setTitle} maxLength={200} /> : null}
-          {existingFollowUp ? <p className={styles.note} data-testid="save-follow-exists">{client} has a follow-up already: “{existingFollowUp.title}”{existingFollowUp.dueAt ? ` · ${displayDue(new Date(existingFollowUp.dueAt))}` : ''}.</p> : null}
+          {existingFollowUp ? <p className={styles.note} data-testid="save-follow-exists">{client} has a follow-up already: “{existingFollowUp.title}”{existingFollowUp.dueAt ? ` · ${displayWhenNear(new Date(existingFollowUp.dueAt), now)}` : ''}.</p> : null}
         </div>
         {others.length ? (
           <div className={styles.group}>

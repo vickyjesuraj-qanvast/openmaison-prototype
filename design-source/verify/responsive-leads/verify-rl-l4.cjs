@@ -407,7 +407,7 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
     const day = tile.locator('[data-testid="note-attachment-day"]')
     const dr = await rect(day), kr = await rect(tile.locator('button[aria-haspopup="menu"]'))
     ok(dr.r <= kr.x + 1 || dr.b <= kr.y + 1, `${w}: the attachment’s day never runs under its ⋮ (C-10)`)
-    ok(/^\d{1,2} [A-Z][a-z]{2} ’\d{2}$/.test((await day.innerText()).trim()), `${w}: it says the day ("30 Aug ’26"), the time a hover away`)
+    ok(/^\d{1,2} [A-Z][a-z]{2}( ’\d{2})?$/.test((await day.innerText()).trim()), `${w}: it says the day ("30 Aug" — (the consistency round 2026-11-25, a deliberate change) R1: this year's year goes), the time a hover away`)
     if (w === 390) ok(await fontPx(day) === 14 && await fontPx(tile.locator('span[class*="tileName"]')) === 16, '390: a list row — the name at 16, its day at 14')
     await shot(p, `${w}-11-notes-attachment`)
     await ctx.close()
@@ -549,7 +549,7 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
       ok(await add.locator('[data-col="due"] button[aria-label="Set due date"]').count() === 1 && !(await add.locator('[data-col="status"]').isVisible().catch(() => false)) && /Add tags/.test(await add.locator('[data-col="tags"]').innerText()), '1440: the add row’s inert calendar and "+ Add tags" — R-98; its OPEN rests with the Status column')   // (To-dos round 2 2026-11-20, a deliberate change) D7
       await p.keyboard.press('Escape'); await settle(p, 400)
       await go(p, `/leads/${OLIVIA}`)
-      ok(/^·\s*(Mon|Tue|Wed|Thu|Fri|Sat|Sun), \d{1,2} \w{3}$/.test((await p.locator('[data-testid="my-work-date"]').innerText().catch(() => '')).replace(/\s+/g, ' ').trim()), '1440: Open tasks says today’s date in its head — R-101')
+      ok(/* (the consistency round 2026-11-25, a deliberate change) R1: no comma after the day */ /^·\s*(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2} \w{3}$/.test((await p.locator('[data-testid="my-work-date"]').innerText().catch(() => '')).replace(/\s+/g, ' ').trim()), '1440: Open tasks says today’s date in its head — R-101')
       const none = sql(`select l.id from leads l where l.deleted_at is null and ifnull(l.direct, 0) = 0 and not exists (select 1 from lead_tasks t where t.lead_id = l.id) and not exists (select 1 from projects j where j.lead_id = l.id) limit 1`)
       if (none) {
         await go(p, `/leads/${none}/tasks`)

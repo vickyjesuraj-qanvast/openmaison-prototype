@@ -8,7 +8,9 @@ import { Tooltip } from '@/components/om/tooltip'
 import type { TableColumnDef } from '@/components/om/table-columns'
 import type { StatementSpec } from '@/lib/leads/export'
 import { IconButton } from '@/components/om/icon-button'
-import { displayDate, displayDateLong, displayDateTime, moneyCard, relativeTime } from '@/lib/format'
+import { useMediaQuery } from '@/lib/breakpoint'
+const NO_HOVER = '(hover: none)'   // (REG-6341) the Leads listing's own query (components/leads/table.tsx): the person-plus's ink
+import { calendarDaysBetween, displayDate, displayDateNear, displayDateTime, displayDayNear, moneyCard, relativeTime } from '@/lib/format'
 import { money2 } from '@/lib/quotes/math'
 import { holdSummary } from '@/lib/projects/hold'   // (gaps build, package A — M-01)
 import { marginCell } from '@/lib/finance/profit'   // (gaps build F2)
@@ -34,7 +36,11 @@ export type ProjectColumn = TableColumnDef & {
   money?: boolean
 }
 
-const dateCell = (d: Date | null) => (d ? <Tooltip label={displayDateTime(d)}><span>{displayDate(d)}</span></Tooltip> : <span className={styles.none}>—</span>)
+/* (the consistency round 2026-11-25 — R1, REG-6350) a day without this year's year ("3 Dec"), the full day and time one hover away; the export keeps
+   the year (`text`) */
+const dateCell = (d: Date | null, now: number) => (d ? <Tooltip label={displayDateTime(d)}><span>{displayDateNear(d, now)}</span></Tooltip> : <span className={styles.none}>—</span>)
+/** (REG-6350) "2 days ago" for a month, then the day without this year's year — `relativeTime`'s words, never "23 Jun ’26" for this year's day */
+export const agoNear = (d: Date, now: number) => (calendarDaysBetween(d, now) >= 30 ? displayDateNear(d, now) : relativeTime(d, new Date(now)))
 const byDate = (k: 'startDate' | 'targetEndDate' | 'lastActivity' | 'createdAt') => (a: ProjectRow, b: ProjectRow) => (a[k]?.getTime() ?? Infinity) - (b[k]?.getTime() ?? Infinity)
 
 export function StageTag({ stage, hold, now }: { stage: ProjectRow['stage']; /** (gaps build, package A — M-01) the mark beside the stage */ hold?: ProjectRow['hold']; now?: number }) {
@@ -50,7 +56,8 @@ export function StageTag({ stage, hold, now }: { stage: ProjectRow['stage']; /**
 }
 /** (gaps build, package A — M-01) The row's words for a hold — the Leads listing's "On hold till: …" (REG-329's place: the row's second line).
     (parity P-14, B-11) Its words to the letter: the colon and the day ("On hold till: Sat, 24 Oct ’26", Dane UAT 5.13). */
-export const holdWords = (hold: NonNullable<ProjectRow['hold']>) => (hold.until ? `On hold till: ${displayDateLong(new Date(hold.until))}` : 'On hold')
+/* (the consistency round 2026-11-25 — R1, REG-6350) the day without its comma or this year's year: "On hold till: Sun 27 Dec" (the Leads row's "Till Fri 11 Dec") */
+export const holdWords = (hold: NonNullable<ProjectRow['hold']>, now: number) => (hold.until ? `On hold till: ${displayDayNear(new Date(hold.until), now)}` : 'On hold')
 
 /**
  * (parity P-17, B-05 · REG-290) The project's people are its lead's members, and the cell is the Leads listing's Members cell
@@ -59,16 +66,26 @@ export const holdWords = (hold: NonNullable<ProjectRow['hold']>) => (hold.until 
  * classes, its "Assign" the card's link. `onAssign` absent: the avatars alone (a read-only place).
  */
 export function MembersCell({ row, onAssign, kb = false, card = false }: { row: Pick<ProjectRow, 'name' | 'team'>; onAssign?: (anchor: HTMLElement) => void; /** the row's A key (REG-713), as the listing's cell */ kb?: boolean; card?: boolean }) {
+  /* (the consistency round 2026-11-25 — A4-06, REG-6341) the Leads listing's person-plus to the letter (calm round 3, L6): grey with a mouse (the
+     house IconButton's secondary look — purple is the page's one action), purple under a finger; beside the faces it waits for the row's pointer
+     (`lead.addMember` composes the table core's resting tool); with nobody on the project it rests in sight — nobody owns it, that is its state.
+     The phone's card keeps its purple "Assign" link and person-plus (the lead card's foot, parity P-23). */
+  const touch = useMediaQuery(NO_HOVER)
   const team = row.team
   if (!team.length) {
-    return onAssign ? (
-      <button type="button" className={card ? leadCard.link : lead.assignLink} onClick={(e) => onAssign(e.currentTarget)} data-kb={kb ? 'assign' : undefined} data-testid="members-assign">
+    if (!onAssign) return <span className={styles.none}>—</span>
+    return card ? (
+      <button type="button" className={leadCard.link} onClick={(e) => onAssign(e.currentTarget)} data-testid="members-assign">
         <Icon name="person_add" size={20} />
         Assign
       </button>
-    ) : <span className={styles.none}>—</span>
+    ) : (
+      <Tooltip label="Assign members">
+        <IconButton icon="person_add" variant={touch ? 'primary' : 'secondary'} label={`Assign members to ${row.name}`} size={24} onClick={(e) => onAssign(e.currentTarget)} data-kb={kb ? 'assign' : undefined} data-testid="members-assign" />
+      </Tooltip>
+    )
   }
-  const add = onAssign ? <IconButton icon="person_add" label={`Assign members to ${row.name}`} size={24} variant="primary" onClick={(e) => onAssign(e.currentTarget)} /> : null
+  const add = onAssign ? <IconButton icon="person_add" label={`Assign members to ${row.name}`} size={24} variant={card || touch ? 'primary' : 'secondary'} className={card ? undefined : lead.addMember} onClick={(e) => onAssign(e.currentTarget)} data-testid="members-assign-more" /> : null
   return (
     <span className={card ? styles.cardMembers : lead.memberStack} data-kb={kb && onAssign ? 'assign' : undefined} data-testid="members-cell">
       {team.slice(0, 2).map((m) => <Avatar key={m.id} name={m.name} color={m.color} size={24} />)}
@@ -98,11 +115,11 @@ export const PROJECT_COLUMNS: ProjectColumn[] = [
      (a money column). Its tooltip says what it stands on, so it never reads as Contract value less GST (which carries the variation orders). */
   { key: 'valueNet', tabletHidden: true, label: 'Value before GST', track: '188px', money: true, hidden: true, cell: (r) => valueNetCell(r), sort: (a, b) => (a.signedValue?.netMinor ?? -1) - (b.signedValue?.netMinor ?? -1), text: (r) => (r.signedValue ? (r.signedValue.netMinor / 100).toFixed(2) : '') },
   /* (S45A — UHD's "Sign Date") the day the client signed — the signed quote's or the contract's signature, else the Won day; off at first */
-  { key: 'signedOn', tabletHidden: true, label: 'Signed on', track: '136px', hidden: true, cell: (r) => signedOnCell(r), sort: (a, b) => (a.signedOn?.at ?? Infinity) - (b.signedOn?.at ?? Infinity), text: (r) => (r.signedOn ? displayDate(new Date(r.signedOn.at)) : '') },
+  { key: 'signedOn', tabletHidden: true, label: 'Signed on', track: '136px', hidden: true, cell: (r, { now }) => signedOnCell(r, now), sort: (a, b) => (a.signedOn?.at ?? Infinity) - (b.signedOn?.at ?? Infinity), text: (r) => (r.signedOn ? displayDate(new Date(r.signedOn.at)) : '') },
   /* (parity P-22, B-09) 136, Target end's track: the head holds its label and its glyph (REG-723) */
-  { key: 'started', tabletHidden: true, label: 'Start date', track: '136px', cell: (r) => dateCell(r.startDate), sort: byDate('startDate'), text: (r) => (r.startDate ? displayDate(r.startDate) : '') },
-  { key: 'targetEnd', tabletHidden: true, label: 'Target end', track: '136px', cell: (r) => dateCell(r.targetEndDate), sort: byDate('targetEndDate'), text: (r) => (r.targetEndDate ? displayDate(r.targetEndDate) : '') },
-  { key: 'activity', tabletHidden: true, label: 'Last activity', track: '156px', cell: (r, { now }) => <Tooltip label={displayDateTime(r.lastActivity)}><span className={styles.oneLine}>{relativeTime(r.lastActivity, new Date(now))}</span></Tooltip>, sort: byDate('lastActivity'), text: (r) => displayDateTime(r.lastActivity) },
+  { key: 'started', tabletHidden: true, label: 'Start date', track: '136px', cell: (r, { now }) => dateCell(r.startDate, now), sort: byDate('startDate'), text: (r) => (r.startDate ? displayDate(r.startDate) : '') },
+  { key: 'targetEnd', tabletHidden: true, label: 'Target end', track: '136px', cell: (r, { now }) => dateCell(r.targetEndDate, now), sort: byDate('targetEndDate'), text: (r) => (r.targetEndDate ? displayDate(r.targetEndDate) : '') },
+  { key: 'activity', tabletHidden: true, label: 'Last activity', track: '156px', cell: (r, { now }) => <Tooltip label={displayDateTime(r.lastActivity)}><span className={styles.oneLine}>{agoNear(r.lastActivity, now)}</span></Tooltip>, sort: byDate('lastActivity'), text: (r) => displayDateTime(r.lastActivity) },
   /* (Projects round 2) the schedule's: the next unfinished milestone with its day count (late ones first when sorted), and done of all */
   { key: 'nextMilestone', label: 'Next milestone', track: '220px', cell: (r) => <NextMilestoneCell s={r.schedule} />, sort: (a, b) => nextKey(a) - nextKey(b), text: (r) => nextMilestoneText(r.schedule) },
   { key: 'progress', label: 'Progress', track: '168px', cell: (r) => <ProgressCell s={r.schedule} />, sort: (a, b) => (a.schedule?.progress.pct ?? -1) - (b.schedule?.progress.pct ?? -1), text: (r) => progressText(r.schedule) },
@@ -112,7 +129,7 @@ export const PROJECT_COLUMNS: ProjectColumn[] = [
   { key: 'projectType', tabletHidden: true, label: 'Project type', track: '200px', hidden: true, cell: (r) => (r.projectType ? <span className={styles.oneLine}>{r.projectType}</span> : <span className={styles.none}>—</span>), text: (r) => r.projectType ?? '' },
   /* (S45A — UHD's "Lead Type") the lead's source, as the Leads listing's Source column shows it (132, no sort — a category, REG-468); off at first */
   { key: 'source', tabletHidden: true, label: 'Source', track: '132px', hidden: true, cell: (r) => (r.source ? <span className={styles.oneLine}>{r.source}</span> : <span className={styles.none}>—</span>), text: (r) => r.source ?? '' },
-  { key: 'lastUpdate', tabletHidden: true, label: 'Last update', track: '144px', cell: (r, { now }) => (r.lastUpdate ? <Tooltip label={displayDateTime(r.lastUpdate)}><span className={styles.oneLine}>{relativeTime(r.lastUpdate, new Date(now))}</span></Tooltip> : <span className={styles.none}>—</span>), sort: (a, b) => (a.lastUpdate?.getTime() ?? 0) - (b.lastUpdate?.getTime() ?? 0), text: (r) => (r.lastUpdate ? displayDateTime(r.lastUpdate) : '') },
+  { key: 'lastUpdate', tabletHidden: true, label: 'Last update', track: '144px', cell: (r, { now }) => (r.lastUpdate ? <Tooltip label={displayDateTime(r.lastUpdate)}><span className={styles.oneLine}>{agoNear(r.lastUpdate, now)}</span></Tooltip> : <span className={styles.none}>—</span>), sort: (a, b) => (a.lastUpdate?.getTime() ?? 0) - (b.lastUpdate?.getTime() ?? 0), text: (r) => (r.lastUpdate ? displayDateTime(r.lastUpdate) : '') },
   /* (gaps build F2 — F2-Q1 · Q2) profit's margin with its tier, in Column settings — off at first; Owners and Admins (a money column) */
   { key: 'margin', tabletHidden: true, label: 'Margin', track: '176px', money: true, hidden: true, cell: (r) => marginTag(r), sort: (a, b) => marginKey(a) - marginKey(b), text: (r) => (r.profit ? marginCell(r.profit).text : '') },
 ]
@@ -125,12 +142,12 @@ function valueNetCell(r: ProjectRow) {
   return <Tooltip label={label}><span className={styles.oneLine}>{moneyCard(v.netMinor)}</span></Tooltip>
 }
 /** (S45A) Signed on's cell: the day, its tooltip naming the signature (or the Won day when none is on record). *(invented copy)* */
-function signedOnCell(r: ProjectRow) {
+function signedOnCell(r: ProjectRow, now: number) {
   const s = r.signedOn
   if (!s) return <span className={styles.none}>—</span>
   const at = new Date(s.at)
   const label = s.by === 'quote' ? `Quote ${s.ref ?? ''} signed · ${displayDateTime(at)}` : s.by === 'contract' ? `${s.ref ?? 'The contract'} signed · ${displayDateTime(at)}` : `Won · ${displayDateTime(at)} — no signature on record`
-  return <Tooltip label={label}><span className={styles.oneLine}>{displayDate(at)}</span></Tooltip>
+  return <Tooltip label={label}><span className={styles.oneLine}>{displayDateNear(at, now)}</span></Tooltip>
 }
 /** (gaps build F2) the margin as the Pipeline prints it — a tier's tag, else its words ("Early estimate", "No costs yet", "--") */
 const marginTag = (r: ProjectRow) => { if (!r.profit) return <span className={styles.none}>—</span>; const c = marginCell(r.profit); return c.tone === 'default' ? <span className={styles.none}>{c.text}</span> : <Tag appearance="outlined" color={c.tone}>{c.text}</Tag> }

@@ -148,8 +148,9 @@ const ROOT_SOFTWARE = '864bccd2-fe15-4b0a-abf2-9a63cf3c67b0'   // R83's design s
       await Promise.all([go(p, '/company/finance/money-out?kind=expenses'), go(p2, `/projects/${ryan}/money`)])
       await p2.close()
       ok(Number(sql(`select count(*) from expenses where repeat_of = '${cleanRoot}'`)) === 2, 'more reads, two at once, log no day twice')
-      await go(p, `/projects/${ryan}/activity`)
-      ok(/The repeating expense “Weekly site cleaning \(probe S06\)” was logged for/.test(await p.locator('main').innerText()), 'the project’s Activity reads the logged ones')
+      await go(p, `/projects/${ryan}/activity`)   // (the project page 2026-11-24, a deliberate change) the Activity popup, opened to the start — (the standard page 2026-11-25, a deliberate change) the ⋮'s popup, over the demo's Overview
+      for (let i = 0; i < 20 && await p.getByTestId('activity-popup-older').count(); i++) { await p.getByTestId('activity-popup-older').click(); await p.waitForTimeout(300) }
+      ok(/The repeating expense “Weekly site cleaning \(probe S06\)” was logged for/.test(await p.locator('[data-testid="activity-popup"]').innerText()), 'the project’s Activity reads the logged ones')
       await shot(p, '03-activity-1440')
     }
 

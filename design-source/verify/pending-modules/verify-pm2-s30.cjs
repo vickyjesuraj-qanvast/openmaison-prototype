@@ -89,13 +89,28 @@ const P = 'pm2s30'   // the probe's own rows
   const askCode = async (p, contact) => { await ready(p); await field(p).fill(contact); await p.getByTestId('sign-in-send').click(); await settle(p, 1000) }
   const typeCode = async (p, testId, code = '123456') => { await p.getByTestId(testId).first().click(); await p.keyboard.type(code); await settle(p, 200) }
   const remember = (p) => p.getByTestId('sign-in-remember').locator('input[type="checkbox"]')
+  /* (the consistency round 2026-11-25, a deliberate change) the regression carries Urban Home Design beside the demo now (run.cjs copies
+     `<db>.studios/`), and every demo member is one of its members too — a person in two studios meets "Choose a studio" after the code (row
+     648, the studio switch 2026-11-24): the probe opens Demo Studio there, the studio these lines are about */
+  const pickDemo = async (p) => {
+    const choose = p.getByTestId('sign-in-studios')
+    await Promise.race([p.waitForURL((u) => !/\/sign-in/.test(String(u)), { timeout: 15000 }).catch(() => {}), choose.waitFor({ timeout: 15000 }).catch(() => {})])
+    if (!(await choose.isVisible().catch(() => false))) return false
+    await p.getByTestId('sign-in-studio-demo').click(); await settle(p, 200); await p.getByTestId('sign-in-open').click()
+    await p.waitForURL((u) => !/\/sign-in/.test(String(u)), { timeout: 15000 }).catch(() => {})
+    return true
+  }
+  /* (the consistency round 2026-11-25, a deliberate change) a member's row in Urban Home Design's copy, so "deactivated" means deactivated in every
+     studio they're in — the demo alone lets the code through to Urban Home Design (sign-in refuses only when no studio lets them in) */
+  const UH_DB = `${DB}.studios/urban-home.db`
+  const uhSql = (q) => (fs.existsSync(UH_DB) ? execSync(`sqlite3 -cmd ".timeout 30000" "${UH_DB}" "${shq(q)}"`).toString().trim() : '')
   const signIn = async (p, contact, o = {}) => {
     await askCode(p, contact)
     if (o.remember === false && await remember(p).isChecked()) { await p.getByTestId('sign-in-remember').getByText('Keep me signed in for 30 days').click(); await settle(p, 200) }
     await typeCode(p, 'sign-in-digit')
     const from = p.url()
     await p.getByTestId('sign-in-go').click()
-    await p.waitForURL((u) => String(u) !== from && !/\/sign-in/.test(String(u)), { timeout: 15000 }).catch(() => {})
+    if (!(await pickDemo(p))) await p.waitForURL((u) => String(u) !== from && !/\/sign-in/.test(String(u)), { timeout: 15000 }).catch(() => {})   // (the consistency round 2026-11-25, a deliberate change) Choose a studio · Demo Studio when it asks
     await settle(p, 1200)
   }
   const studioBlock = (p) => p.locator('button[aria-haspopup="menu"][aria-label^="Demo Studio"]')
@@ -202,10 +217,10 @@ const P = 'pm2s30'   // the probe's own rows
       await shot(c, '03-no-account-1440')
       await field(c).fill('nobody@probe.example'); await c.getByTestId('sign-in-send').click(); await settle(c, 900)
       ok(/No account found with this email/.test(await fieldError(c)), '…or this email')
-      sql(`update members set is_active = 0 where id = 'alex'`)
+      sql(`update members set is_active = 0 where id = 'alex'`); uhSql(`update members set is_active = 0 where id = 'alex'`)   // (the consistency round 2026-11-25, a deliberate change) deactivated in both studios she's in (Urban Home Design rides with the base now)
       await field(c).fill('alex@demostudio.sg'); await c.getByTestId('sign-in-send').click(); await settle(c, 900)
       ok(/This account is deactivated — ask your studio’s Owner to reactivate it/.test(await fieldError(c)), 'a deactivated member: their account is deactivated, ask the Owner — never a code')
-      sql(`update members set is_active = 1 where id = 'alex'`)
+      sql(`update members set is_active = 1 where id = 'alex'`); uhSql(`update members set is_active = 1 where id = 'alex'`)
       const tries = []
       for (let i = 0; i < 6; i++) { await field(c).fill('82345678'); await c.getByTestId('sign-in-send').click(); await settle(c, 600); tries.push(await fieldError(c)) }
       ok(tries.slice(0, 5).every((t) => /No account found/.test(t)) && /Too many tries — wait a minute and try again/.test(tries[5]), 'five tries a minute (1.0’s), then “Too many tries — wait a minute and try again”')
@@ -235,10 +250,11 @@ const P = 'pm2s30'   // the probe's own rows
       await shot(c, '04-code-1440')
       const t0 = Date.now()
       await c.getByTestId('sign-in-go').click()
+      await pickDemo(c)   // (the consistency round 2026-11-25, a deliberate change) Sarah is in Demo Studio and Urban Home Design: Choose a studio · Demo Studio
       await c.waitForURL((u) => !/\/sign-in/.test(String(u)), { timeout: 15000 }).catch(() => {}); await settle(c, 1400)
       ok(pathOf(c) === '/tasks', `any six digits sign her in — back on the page she asked for (${pathOf(c)})`)
       /* (pending modules S43A, a deliberate change of this rule — a code signs in THIS browser alone: the standing session's flag stays put) */
-      ok(sql(`select id from members where is_you = 1`) === 'dane' && await studioBlock(c).getAttribute('aria-label') === 'Demo Studio, viewing as Sarah. View as', 'and the app is hers on this browser — the standing session’s flag stays on Dane (S43A)')
+      ok(sql(`select id from members where is_you = 1`) === 'dane' && await studioBlock(c).getAttribute('aria-label') === 'Demo Studio. View as' && /Sarah · Designer/.test(await studioBlock(c).innerText()), 'and the app is hers on this browser — the standing session’s flag stays on Dane (S43A)')   // (the consistency round 2026-11-25, a deliberate change) REG-6390: a browser signed in by itself IS its member — "{name} · {role}", never "Viewing as"
       const s = sessionsOf('sarah')[0]
       ok(!!s && s.remember === 1 && s.via === 'code' && s.channel === 'phone' && !s.ended_at && near(s.expires_at, t0 + 30 * DAY, HOUR) && /Chrome|Headless/.test(s.user_agent ?? ''), `the record: Sarah, by a code to her phone, kept for 30 days (${s ? new Date(s.expires_at).toISOString().slice(0, 10) : '?'})`)
       const ck = await cookie(C, 'om_session')
@@ -247,7 +263,7 @@ const P = 'pm2s30'   // the probe's own rows
       ok(/Sarah/.test(await text(menu.getByTestId('open-profile'))), 'the studio block’s menu leads with her')
       await c.keyboard.press('Escape'); await settle(c, 300)
       await go(c, '/sign-in', 400)
-      ok(pathOf(c) === '/leads', `signed in, sign-in is never shown — home (${pathOf(c)})`)   // (S22's front door, a deliberate change) (the menu 2026-11-19, a deliberate change) REG-5462: a Designer's front door is Leads — the Dashboard is Owners' and Admins' home (Sarah)
+      ok(pathOf(c) === '/dashboard', `signed in, sign-in is never shown — home (${pathOf(c)})`)   // (S22's front door, a deliberate change) (the menu 2026-11-19, a deliberate change) REG-5462 · (the studio switch 2026-11-24, a deliberate change) the demo is on OpenMaison's menu (R203): the Dashboard is every role's front door (REG-6114) — a Designer on Leads is Urban Home Design's menu
       /* renewed on each visit: a remembered session's record moves on when it is an hour old */
       sql(`update studio_sessions set last_seen_at = ${Date.now() - 2 * HOUR}, expires_at = ${Date.now() + DAY} where id = '${s.id}'`)
       const t1 = Date.now(); await go(c, '/leads', 800)
@@ -275,7 +291,7 @@ const P = 'pm2s30'   // the probe's own rows
       await signIn(c, 'Michelle@DemoStudio.sg', { remember: false })
       /* (S42 audit A-04, a deliberate change of this rule) a sign-in's home is the front door — the Dashboard (REG-2002), no longer the Leads listing */
       /* (pending modules S43A, a deliberate change of this rule) her browser is hers — the flag is the standing session's, not hers */
-      ok(pathOf(c) === '/leads' /* (the menu 2026-11-19, a deliberate change) REG-5462: a Designer's front door is Leads — the Dashboard is Owners' and Admins' home */ && await studioBlock(c).getAttribute('aria-label') === 'Demo Studio, viewing as Michelle. View as', 'Michelle signs in with her email (any case) — home is the front door, as her')
+      ok(pathOf(c) === '/dashboard' /* (the menu 2026-11-19, a deliberate change) REG-5462 · (the studio switch 2026-11-24, a deliberate change) OpenMaison's menu: the Dashboard is every role's front door (REG-6114) */ && await studioBlock(c).getAttribute('aria-label') === 'Demo Studio. View as' && /Michelle · /.test(await studioBlock(c).innerText()), 'Michelle signs in with her email (any case) — home is the front door, as her')   // (the consistency round 2026-11-25, a deliberate change) REG-6390: a browser signed in by itself IS its member — "{name} · {role}", never "Viewing as"
       const s = sessionsOf('michelle').at(-1)
       ok(!!s && s.remember === 0 && s.channel === 'email' && near(s.expires_at, t0 + DAY, 10 * 60_000), 'not kept: the record lasts 24 hours')
       const ck = await cookie(C, 'om_session')
@@ -342,7 +358,7 @@ const P = 'pm2s30'   // the probe's own rows
       await typeCode(c, 'join-digit'); await c.getByTestId('join-go').click()
       await c.waitForURL(/\/dashboard/, { timeout: 15000 }).catch(() => {}); await settle(c, 1800)   // (S42 audit A-04, a deliberate change of this rule)
       const s = sessionsOf(`${P}-omar`)[0]
-      ok(pathOf(c) === '/leads' /* (the menu 2026-11-19, a deliberate change) REG-5462: a Designer's front door is Leads — the Dashboard is Owners' and Admins' home (Omar joins as a Designer) */ && sql(`select status from studio_invitations where id = '${P}-omar-inv'`) === 'accepted' && s?.via === 'join' && s?.remember === 1, 'the code joins him: accepted, signed in on this browser (via join, kept 30 days), on the front door')
+      ok(pathOf(c) === '/dashboard' /* (the menu 2026-11-19, a deliberate change) REG-5462 · (the studio switch 2026-11-24, a deliberate change) OpenMaison's menu: the Dashboard is every role's front door (REG-6114) — Omar joins as a Designer */ && sql(`select status from studio_invitations where id = '${P}-omar-inv'`) === 'accepted' && s?.via === 'join' && s?.remember === 1, 'the code joins him: accepted, signed in on this browser (via join, kept 30 days), on the front door')
       await go(c, `/join/${tok}`, 900)
       ok(await c.getByTestId('join-page').getAttribute('data-state') === 'joined' && await c.getByTestId('join-go').innerText() === 'Open OpenMaison', 'his link again, on his browser: “Open OpenMaison”')
       const D = await desk(); await D.addCookies([{ name: 'om_seen', value: 'out', url: BASE }]); const d = await page(D, 'join-again')
@@ -353,7 +369,7 @@ const P = 'pm2s30'   // the probe's own rows
       ok(/Enter it to sign in\.$/.test(await text(d.getByTestId('join-sent'))), '…its code step')
       await typeCode(d, 'join-digit'); await d.getByTestId('join-go').click()
       await d.waitForURL(/\/leads/, { timeout: 15000 }).catch(() => {}); await settle(d, 1200)
-      ok(await studioBlock(d).getAttribute('aria-label') === 'Demo Studio, viewing as Omar Probe. View as' && sessionsOf(`${P}-omar`).length === 2, 'and signs him in there too (a second record) — that browser is his (pending modules S43A, a deliberate change of this rule: never the flag)')
+      ok(await studioBlock(d).getAttribute('aria-label') === 'Demo Studio. View as' && /Omar Probe · /.test(await studioBlock(d).innerText()) && sessionsOf(`${P}-omar`).length === 2,   /* (the consistency round 2026-11-25, a deliberate change) REG-6390 */ 'and signs him in there too (a second record) — that browser is his (pending modules S43A, a deliberate change of this rule: never the flag)')
       await go(d, `/join/${tokE}`, 900)
       ok(/your email e•••@probe\.example/.test(await text(d.getByTestId('join-demo'))), 'a member invited by email only: the code goes to their email, shown masked')
       await D.close(); await C.close()
@@ -378,8 +394,10 @@ const P = 'pm2s30'   // the probe's own rows
       await go(g, '/leads', 600); await ready(g)
       ok(pathOf(g) === '/sign-in?next=%2Fleads&reason=deactivated' && await notice(g) === 'Your account is deactivated. Ask your studio’s Owner to reactivate it.', `her next page: sign-in, saying her account is deactivated (${pathOf(g)})`)
       await shot(g, '08-deactivated-1440')
+      uhSql(`update members set is_active = 0 where id = 'germaine'`)   // (the consistency round 2026-11-25, a deliberate change) and in Urban Home Design's copy — else her code opens that studio, the one that still has her
       await askCode(g, '96614208')
       ok(/This account is deactivated/.test(await fieldError(g)), 'and she can’t sign in again')
+      uhSql(`update members set is_active = 1 where id = 'germaine'`)
       await d.locator('[data-om-snackbar]').getByRole('button', { name: 'Undo' }).click().catch(() => {}); await settle(d, 1200)
       ok(sql(`select is_active from members where id = 'germaine'`) === '1' && sessionsOf('germaine').every((s) => !!s.ended_at), 'Undo brings Germaine back — not her sessions: she signs in again')
       await D.close(); await G.close()

@@ -45,7 +45,9 @@ import { StageDropdown, type NextMove } from '@/components/leads/stage-dropdown'
 import { StageFilterDropdown } from '@/components/leads/stage-filter-dropdown'
 import { FiltersModal } from '@/components/leads/filters-modal'
 import { SearchEmpty } from '@/components/leads/search-empty'
-import { ATTENTION_LABEL, EMPTY_FILTERS, WHOLE_LABEL, activeFilterCount, applyFilters, inAttention, isOpenLead, type AttentionScope, type LeadFilters, type WholeScope } from '@/lib/leads/filters'
+import { ATTENTION_LABEL, CLOSED_LEADS_WORDS, EMPTY_FILTERS, WHOLE_LABEL, activeFilterCount, applyFilters, inAttention, isOpenLead, type AttentionScope, type LeadFilters, type WholeScope } from '@/lib/leads/filters'
+import { openFirst } from '@/lib/listing-divider'   // (round 9 2026-11-24 — lane PL, P17) open leads first, the divider, the closed ones
+import { listsOpenOnOf } from '@/lib/menu/model'   // (the standard page 2026-11-25) where the listing opens — the studio's setting
 import { useJourney } from '@/components/leads/journey-context'   // (the calm Leads follow-ups 2026-11-21) Open leads = the studio's journey before Won
 import { KanbanBoard, type PendingDrop } from '@/components/leads/kanban/board'
 import { DeleteLeadDialog } from '@/components/leads/delete-dialog'
@@ -59,7 +61,7 @@ import { MoveStageWizard } from '@/components/leads/move-stage/wizard'
 import { OnHoldDialog, LostDialog } from '@/components/leads/move-stage/dialogs'
 import { ReturnLeadWizard } from '@/components/leads/return/return-lead-wizard'
 import { fetchAppealDraft, fetchLeadFilesForReturn, returnLead, undoReturn, type AppealDraft, type ReturnInput } from './return-actions'
-import { displayDate, displayDateLong, displayDue, isSgPhone, money, phoneDisplay, phoneLocal } from '@/lib/format'
+import { displayDate, displayDateLong, displayDayNear, displayDue, isSgPhone, money, phoneDisplay, phoneLocal } from '@/lib/format'
 import { filterByQuery, phoneNeedles } from '@/lib/search'
 import { type Stage } from '@/lib/leads/enums'
 import { deletesLeads, isMarketing, readsLeadReports } from '@/lib/settings/roles'   // (S44O — call C6) · (p1-b1) the keyed rules
@@ -134,7 +136,7 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
   /* (UX audit L3) The pill's other kind of scope — Mine or one of the to-dos; a stage and these exclude each other. */
   const [attention, setAttention] = useState<AttentionScope | null>(landed.attention)
   /* (the calm Leads follow-ups 2026-11-21) …or one of the pill's whole-list rows, Open leads · All leads, when it was picked away from the view's
-     default (or landed on, `?scope=open` · `?scope=all`); null = the view's default (`wholeDefault` below). A stage or a to-do scope wins over it. */
+     default (or landed on, `?scope=open` · `?scope=all`); null = the default (`wholeDefault` below — round 9: All leads). A stage or a to-do scope wins over it. */
   const [whole, setWhole] = useState<WholeScope | null>(landed.whole ?? null)
   /* (the bug-hunt 2026-11-21, R2-2) …narrowed to one Hangout's leads by its How it went door (`?hangout=<event>`, by address only): the pill's dot
      says the list is narrowed, and any pick from the pill or Clear all lets it go */
@@ -328,17 +330,22 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
   // Pipeline: stage scope (pill) → Filters modal → live search.
   /* (UX audit L3) …or the pill's attention scope: Mine, Overdue follow-ups (parked and Lost leads left out), Unassigned, Unseen (the band's own rule). */
   const scopeCtx = useMemo(() => ({ now: nowTick, viewerId: viewer.id, unseen: (r: LeadRow) => unseenIds.has(r.id) }), [nowTick, viewer.id, unseenIds])
-  /* (the calm Leads follow-ups 2026-11-21 — Vicky: "go with your recommendations and land them") The List view and a phone's cards open on Open
-     leads — every lead not Won, On Hold or Lost, by the studio's journey — for every role; the Kanban keeps All leads (its columns are the
-     stages). A search typed on Open leads looks across every lead, so a Won or Lost lead is still found (its Stage says where it is); on any
-     other scope a search narrows within it, as before. The pill's dot shows off the view's default. */
+  /* (the calm Leads follow-ups 2026-11-21) The pill's two whole-list rows, Open leads — every lead not Won, On Hold or Lost, by the studio's
+     journey — and All leads. (round 9 2026-11-24 — lane PL, P17; reverses the 21 Nov "Open leads by default", REG-5720 · REG-5721 · and the
+     bug-hunt's R2-6, which it makes moot) All leads is the default of every view for every studio — the List view and a phone's cards with the
+     open leads first and the closed ones after a quiet divider (`ordered` below); the Kanban as before. Open leads is one press away and, now
+     that nothing hides a lead by default, a search on it narrows within it as on every other scope. The pill's dot shows off the default. */
   const { stages: journey } = useJourney()
-  /* (the bug-hunt 2026-11-21, R2-6) …unless no lead is open — a studio whose leads are all Won, On Hold or Lost opens on All leads, never on an
-     empty Open leads that reads as a filter nobody picked */
   const openCount = useMemo(() => effectiveRows.filter((r) => isOpenLead(r, journey)).length, [effectiveRows, journey])
-  const wholeDefault: WholeScope = (mobile || view === 'table') && openCount > 0 ? 'open' : 'all'
+  /* (the standard page 2026-11-25 — REG-6464, Vicky's pick "Demo back to earlier") where the listing opens is a studio setting (Settings › Menu ›
+     Leads and Projects open on): **the open ones** — OpenMaison's standard, as 21 Nov built it (REG-5720 · REG-5721 · R2-6): the List view and a
+     phone's cards open on Open leads (the Kanban on All leads, its columns are the stages; a studio with no open lead on All leads), and a search
+     typed on Open leads looks across every lead, so a Won or Lost lead is still found — or **all of them** (Urban Home's option, round 9's P17,
+     where Open leads narrows a search like every scope). Either way an All list reads open first, the closed after a quiet divider (`ordered`). */
+  const openOn = listsOpenOnOf() === 'open'
+  const wholeDefault: WholeScope = openOn && (mobile || view === 'table') && openCount > 0 ? 'open' : 'all'
   const scopeWhole: WholeScope = whole ?? wholeDefault
-  const searching = query.trim() !== ''
+  const searching = query.trim() !== '' && openOn
   const scoped = useMemo(() => (stageScope ? effectiveRows.filter((r) => r.stage === stageScope)
     : attention ? effectiveRows.filter((r) => inAttention(r, attention, scopeCtx))
     : scopeWhole === 'open' && !searching ? effectiveRows.filter((r) => isOpenLead(r, journey))
@@ -369,13 +376,18 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
         r.area,   /* (pending modules S46C · H4 — 1.0's "Search name, area, phone, email") the District, as the District column (REG-607) prints it */
         r.budgetMinor > 0 ? money(r.budgetMinor) : null, displayDate(r.createdAt),   /* (UX audit L8) an unknown budget shows "--", so "0" finds nothing */
         pastDay(r.createdAt, nowTick),   /* (the calm Leads follow-ups 2026-11-21) Created as the desk prints it now ("Mon 16 Nov"); the old "16 Nov ’26" above still finds it */
-        r.onHoldFollowUp ? displayDateLong(new Date(r.onHoldFollowUp)) : null,   /* (Dane UAT 5.13) as the row prints it, with its day */
+        r.onHoldFollowUp ? displayDateLong(new Date(r.onHoldFollowUp)) : null,   /* (Dane UAT 5.13) as the row printed it, with its day — still finds it */
+        r.onHoldFollowUp ? displayDayNear(new Date(r.onHoldFollowUp), nowTick) : null,   /* (the consistency round 2026-11-25, REG-6350) as the row prints it now ("Fri 11 Dec") */
         ...r.tasks.map((t) => t.title),
         ...r.assignees.map((m) => m.name),
       ],
       phones: [r.phone],
     }))
   }, [scoped, filters, query, nowTick, hangoutIds])
+  /* (round 9 2026-11-24 — lane PL, P17) In the list's own order (no head sorted) the open leads come first, each part as it came, and one quiet divider
+     row — "Won, on hold and lost · n" — stands before the closed ones, on the table and on a phone's cards; a head's sort sorts every lead together
+     (the table sorts, the divider goes). A list of one kind has none. The Kanban reads `filtered` (its columns are the stages). */
+  const ordered = useMemo(() => (sort ? { rows: filtered, divider: null } : openFirst(filtered, (r) => isOpenLead(r, journey), CLOSED_LEADS_WORDS)), [filtered, sort, journey])
   /* (REG-610, parity Q-31) Row selection on the listing's table — the Deleted sheet's pattern; the bulk bar offers Assign (adds
      members) and Delete. A selection survives a filter change only for the rows still shown. */
   const [selected, setSelected] = useState<Set<string>>(new Set())
@@ -460,8 +472,8 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
     for (const r of effectiveRows) c[r.stage] = (c[r.stage] ?? 0) + 1
     return c
   }, [effectiveRows])
-  /* (the calm Leads follow-ups) Clear all lands on the view's default — on All leads when the default, Open leads, would still show nothing */
-  const clearAll = () => { setQuery(''); setStageScope(null); setAttention(null); setHangoutScope(null); setWhole(null); setFilters(EMPTY_FILTERS) }   // (the bug-hunt 2026-11-21, R2-6) the default is All leads already when none is open
+  /* (the calm Leads follow-ups) Clear all lands on the default — (round 9 2026-11-24, P17) All leads */
+  const clearAll = () => { setQuery(''); setStageScope(null); setAttention(null); setHangoutScope(null); setWhole(null); setFilters(EMPTY_FILTERS) }
   const nothingMatches = rows.length > 0 && filtered.length === 0 && (query.trim() !== '' || activeFilterCount(filters) > 0 || stageScope !== null || attention !== null || scopeWhole === 'open' || hangoutScope !== null)
   /* (UX audit L11) A search that is a Singapore number ("+65 9123 4599", caller ID's way) and finds nobody offers to add the lead with it. */
   const phoneQuery = (() => { if (/[a-z@]/i.test(query)) return null; const local = phoneNeedles(query).at(-1) ?? ''; return isSgPhone(local) ? local : null })()
@@ -573,7 +585,7 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
   )
 
   return (
-    <PageReveal skeleton={<GhostShape first={rows.length === 0}><ListingGhost /></GhostShape>}>   {/* (REG-708) the view's ghost, the one loading.tsx drew */}
+    <PageReveal skeleton={<GhostShape first={rows.length === 0}><ListingGhost divider={ordered.divider} /></GhostShape>}>   {/* (REG-708) the view's ghost, the one loading.tsx drew — (round 9, P17) its divider where the page's falls */}
         {/* (REG-401) The listing is the one surface that asked for it: ≤767 the chrome slides away as the list
             scrolls down and comes back on the way up. Renders nothing; inert at every wider width. */}
         <AutoHideChrome />
@@ -633,10 +645,10 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
           />
           <div className={styles.content}>
             <LeadsToolbar bare={rows.length === 0}
-              chipLabel={rows.length === 0 ? 'All leads' : `${attention ? ATTENTION_LABEL[attention] : stageScope ?? WHOLE_LABEL[scopeWhole]} · ${filtered.length}`}   /* (UX audit L3) the pill names the scope it holds · (the calm UI build — W-479, T-07) "Label · n" · (the calm Leads follow-ups) Open leads by default */
+              chipLabel={rows.length === 0 ? 'All leads' : `${attention ? ATTENTION_LABEL[attention] : stageScope ?? WHOLE_LABEL[scopeWhole]} · ${filtered.length}`}   /* (UX audit L3) the pill names the scope it holds · (the calm UI build — W-479, T-07) "Label · n" · (round 9 2026-11-24, P17) All leads by default */
               onChipClick={() => { setNowTick(Date.now()); setStageMenuOpen((o) => !o) }}   /* the counts' clock: Overdue is "before today" */
               chipOpen={stageMenuOpen}
-              chipScoped={stageScope !== null || attention !== null || scopeWhole !== wholeDefault || hangoutScope !== null}   // (REG-295) a stage scope is a filter — say so; (UX audit L3) so is an attention scope; (the calm Leads follow-ups) the dot shows off the view's default (Open leads · the Kanban's All leads)
+              chipScoped={stageScope !== null || attention !== null || scopeWhole !== wholeDefault || hangoutScope !== null}   // (REG-295) a stage scope is a filter — say so; (UX audit L3) so is an attention scope; (the calm Leads follow-ups) the dot shows off the default — (round 9 2026-11-24, P17) All leads, so Open leads wears it
               /* (Leads on the move, L3 — P-05) a phone's "n to call today": the follow-ups due today or late, one press from the list */
               todo={mobile && rows.length > 0 && (attentionCounts.today > 0 || attention === 'today') ? {
                 label: `${attentionCounts.today} to call today`, selected: attention === 'today',
@@ -648,7 +660,7 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
                                      onSelect={(s) => { setStageScope(s); setAttention(null); setHangoutScope(null) }} onManage={() => router.push(`${withFrom('/settings?section=leads', here())}#lead-stages`)}   /* (pending modules S05) Manage Stages › Settings › Lead management › Lead stages */
                                      phone={mobile}   /* (leads on the move, P-05) To call today leads the phone's To do group */
                                      attention={{ counts: attentionCounts, value: attention, onSelect: (k) => { setAttention(k); setStageScope(null); setHangoutScope(null) } }}
-                                     whole={{ value: scopeWhole, open: openCount, onSelect: pickWhole }}   /* (the calm Leads follow-ups) Open leads · All leads, the first two rows */
+                                     whole={{ value: scopeWhole, open: openCount, onSelect: pickWhole }}   /* (the calm Leads follow-ups) the first two rows — (round 9 2026-11-24, P17) All leads · Open leads */
                                      review={review.length ? { count: review.length, onOpen: () => { setNowTick(Date.now()); setReviewOpen(true) } } : undefined}   /* (the calm UI build — 2-16) the import queue — (Vicky 2026-10-29) a second way in beside the docked bar, which is back */ />
               }
               query={query}
@@ -668,7 +680,7 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
             ) : mobile ? (
               /* (REG-299) The mock's cards — the table's anchors and popovers, one code path for every action. */
               <LeadCards
-                rows={filtered}
+                rows={ordered.rows} divider={ordered.divider}   /* (round 9 2026-11-24, P17) open leads first, the divider, the closed ones */
                 now={nowTick}
                 query={query}
                 openStageId={stageMenu?.id ?? null}
@@ -714,7 +726,7 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
             ) : (
               <LeadsTable
                 canDelete={canDelete}
-                rows={filtered}
+                rows={ordered.rows} divider={ordered.divider}   /* (round 9 2026-11-24, P17) open leads first, the divider, the closed ones — none while a head sorts */
                 columns={columns}
                 onReorder={(keys) => saveColumnPrefs(columnsKey, reorderColumns(columns, keys))}
                 touchTablet={touchTablet}   /* (leads on the move, P-06) the tablet's tracks, Edit and ⋮ frozen at the right */

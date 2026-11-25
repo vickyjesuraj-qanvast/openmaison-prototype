@@ -47,6 +47,14 @@
 /* A tab's left: the project's views and / or the group pill; it fills, as the title did, so the tools keep the right end */
 .tabLeft { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--om-spacing-2); }
 .tabLeft > .groupLine { margin-left: 0; }
+/* (the consistency round 2026-11-25 — A3-07, REG-6367) a project's "View: To-dos ▾" pill keeps its own width — "Grouped by …" never sits over it
+   (at 768 it covered the pill's chevron); where the two don't fit beside the tools, "Grouped by …" wraps under the pill and the row grows */
+@media (min-width: 768px) {
+  .tabLeft.tabLeft { flex-wrap: wrap; row-gap: var(--om-spacing-2); }
+  .tabLeft > :not(.groupLine):not(.title) { flex: none; }
+  .tabLeft > .groupLine.groupLine { flex: none; }
+  .bar:has(> .tabLeft) { height: auto; min-height: 36px; }
+}
 /* (responsive audit 2026-10-23, W2-04) ≤767 the chips take a line of their own under the pill and the tools — as the Quotes tab's to-do pills
    (quotes-toolbar.module.css .todos) and the listing's "to call today" (toolbar.module.css .todo) sit: squeezed beside the pill into a sideways
    scroller they showed one chip and a sliver at 390 and only a 14px sliver at 320. The scope box steps aside (its pill and its line become

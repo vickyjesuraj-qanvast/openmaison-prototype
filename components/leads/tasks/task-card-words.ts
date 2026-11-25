@@ -1,4 +1,5 @@
 import { displayTime, hasTime, isDueToday, isOverdue, startOfDay } from '@/lib/format'
+import { viaTodoPlace } from '@/lib/menu/todo-door'   // (the consistency round 2026-11-25 — A2-18, REG-6364)
 
 /*
  * (Leads on the move, L4 — P-10 · C-05 · C-06 · C-20 · A-09, his marks 2026-10-23 "continue the leads") The words a task says on the move, pure:
@@ -84,4 +85,15 @@ export function presetOf(due: Date | null | undefined, now: number): DuePreset |
 export function pickedLabel(due: Date | null | undefined, now: number): string {
   if (!due || presetOf(due, now)) return PICK_A_DAY
   return `${shortDay(due, now)}${hasTime(due) ? ` · ${displayTime(due)}` : ''}`
+}
+
+/**
+ * (the consistency round 2026-11-25 — A2-18, REG-6364; the two-studios audit) Where a to-do's For opens from the To-dos place: the record's To-dos
+ * tab — or, when the studio's menu closes that tab for this role and the To-dos place takes it over (`viaTodoPlace`: an Urban Home Design
+ * Designer), the record itself, so the press still reaches the project or the lead: a project opens on the role's own tab (Schedule, whose column
+ * holds the same to-dos — `projectOpenSlug`), a lead on its page. The tab's address narrowed this very list to the lead and never got there.
+ */
+export function forDoorOf(rec: { kind: 'project' | 'lead'; id: string }, role: string | null | undefined): string {
+  const base = `/${rec.kind === 'project' ? 'projects' : 'leads'}/${rec.id}`
+  return viaTodoPlace(role, rec.kind) ? base : `${base}/tasks`
 }

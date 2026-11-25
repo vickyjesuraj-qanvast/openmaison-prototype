@@ -128,7 +128,9 @@ const minorOf = (s) => { const neg = /^[−-]/.test(String(s).trim()); const n =
       const c = await ctxOf(); const p = await c.newPage(); watch(p, `door-${who}`)
       await p.goto(BASE + '/', { waitUntil: 'networkidle' }); await settle(p, 1200)
       /* (the menu 2026-11-19, a deliberate change) REG-5462: Owners and Admins land on the Dashboard, Accounting keeps it (Finance's front door), Marketing lands on Leads */
-      ok(new URL(p.url()).pathname === (who === 'nurul' ? '/leads' : '/dashboard'), `${who}: \`/\` lands on ${who === 'nurul' ? 'Leads' : 'the Dashboard'} (${new URL(p.url()).pathname})`)
+      /* (the studio switch 2026-11-24, a deliberate change) the demo is on OpenMaison's menu (R203): the Dashboard is every role's front door there
+         (REG-6114) — Marketing on Leads was the Leads-first menu's, Urban Home Design's now */
+      ok(new URL(p.url()).pathname === '/dashboard', `${who}: \`/\` lands on the Dashboard (${new URL(p.url()).pathname})`)
       if (who === 'priya') {
         const rail = p.locator('nav[aria-label="Workspace"]')
         ok(await rail.locator('a[data-place="dashboard"]').count() === 1 /* (the menu 2026-11-19, a deliberate change) REG-5479: the logo links home too */ && await rail.getByRole('button', { name: /^Company/ }).count() === 1, 'priya: her rail keeps the Dashboard and Company (Finance’s door)')

@@ -4,6 +4,10 @@ import { createContext, useContext, type ReactNode } from 'react'
 import type { Viewer } from '@/lib/leads/assign-policy'
 import type { NeedRow } from '@/lib/projects/needs-you'
 import type { PrimaryRun } from '@/lib/projects/next-step'
+import type { ProjectDetail, StatusItem } from '@/lib/projects/queries'
+import type { SetupAction } from '@/lib/projects/getting-started'
+import type { ProjectPanel } from '@/lib/projects/tabs'
+import type { ProjectMaison } from './use-project-maison'
 
 /**
  * (simplify S-01 · S-02 · S-03, the build's contract B) What a project's page knows, for every tab's body: the ranked Needs you rows
@@ -29,6 +33,24 @@ export type ProjectContextValue = {
   run: (a: ProjectAction, el?: HTMLElement | null) => void
   openVisualizer: () => void
   openPlanner: () => void
+  /** (the project page 2026-11-24 — the seam for what the Overview held, now in each tab's top: lane PC's Schedule / Client / Design / Payments)
+      The page's record as the Overview read it (its Needs rows, With {client}, Coming up, the closing summary…), null outside a project. */
+  detail?: ProjectDetail | null
+  /** The page's own flows the Overview's cards pressed into — the same functions the frame runs (the header, Stage ▾, the ⋮). */
+  flows?: {
+    /** Getting started's dialogs and the setup Needs rows: the dates, the value, Invite, Assign (`el` anchors the popover), the Contract step */
+    setup: (run: SetupAction | 'invite', el?: HTMLElement) => void
+    /** a Progress stage's step: Start the project · Complete handover (Review) · Reopen · Resume */
+    step: (step: 'start' | 'handover' | 'reopen' | 'resume') => void
+    resume: () => void
+    hold: () => void
+    /** a waiting line with no address (Invite · the target end · the AI Visualizer · the hold) */
+    runItem: (run: NonNullable<StatusItem['run']>) => void
+  }
+  /** The page's Maison AI (its briefs and its suggestions' doors) — the brief's buttons resolve through it. */
+  maison?: ProjectMaison | null
+  /** Open one of the tab row's popups — Client details · Notes & logs · Activity (a Recent activity's "See all", a note's door). */
+  openPanel?: (panel: ProjectPanel, opts?: { openId?: string | null }) => void
 }
 
 const EMPTY: ProjectContextValue = {

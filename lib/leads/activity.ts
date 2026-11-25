@@ -17,7 +17,7 @@ import { parseComments, parseSnapshot, parseVariants } from '@/lib/visualizer/qu
 import { SHARE_DAYS } from '@/lib/visualizer/policy'
 import { SESSION_MEMBER_ID, withYou } from '@/lib/db/session'
 import { isWizardPayload } from '@/lib/leads/stage-data'
-import { displayDateNear, displayDateTimeDotNear, maskNric, parseInputDateTime, phoneLocal } from '@/lib/format'   // (the calm lead Overview 2026-11-21) a sentence's day without this year's year
+import { displayDateNear, displayDateTimeDotNear, maskNric, nearText, parseInputDateTime, phoneLocal } from '@/lib/format'   // (the calm lead Overview 2026-11-21) a sentence's day without this year's year
 import { titleCaseName } from '@/lib/format'   // (fix-B, B-40)
 import { fieldWords, listWords } from '@/lib/projects/schedule-model'   // (fix-B, B-40) a milestone save's fields in the house voice
 import { contractLine } from '@/lib/projects/choices-model'   // (REG-1068) a pick's change to the contract, GST included
@@ -26,7 +26,7 @@ import { areasEventWords } from '@/lib/areas/words'   // (UAT round 2026-11-01, 
 import { projectTabHref } from '@/lib/projects/tabs'
 import { openPhrase } from '@/lib/projects/handover-model'   // (fix-E, E-03)
 import { projects } from '@/lib/db/schema'   // (fix-E, E-06) the projects still on record, for the links
-import { CLIENT_STARTER_FOLDER, STARTER_FOLDERS, fileGlyph } from '@/lib/leads/file-model'   // (gaps build E, items 1 · 4)
+import { CLIENT_STARTER_FOLDER, STARTER_FOLDERS, fileGlyph, folderDisplayName } from '@/lib/leads/file-model'   // (gaps build E, items 1 · 4)
 import { hiddenMoneyFiles, isMoneyEventKind, seesLeadMoney } from '@/lib/projects/money-visibility'   // (fix-D, D-04)
 import { fetchViewer as viewerForBooks } from '@/lib/leads/visibility'   // (gaps build F2 — F2-Q8)
 import { runsStudio as runsBooks } from '@/lib/leads/assign-policy'   // (gaps build F2 — F2-Q8)
@@ -1220,8 +1220,8 @@ export async function fetchLeadActivity(leadId: string, opts: { projectId?: stri
     const nobody = actor === 'System'
     // The glyph follows the record's kind (the mock's files were all images, so "image" was written in).
     push({ id: `file-${f.id}`, at: f.createdAt, icon: render ? 'wand_shine' : fileGlyph(f),   // (gaps build E, item 1) every kind its own glyph
-      text: rendersFolder ? `${actor} created the folder ${q(f.name)} for versions from the AI Visualizer.` : f.kind === 'folder' ? (nobody ? `The folder ${q(f.name)} was created.` : `${actor} created the folder ${q(f.name)}.`) : render ? `${actor} saved ${q(f.name)} from the AI Visualizer to Files.` : nobody ? `The file ${q(f.name)} was added to Files.` : `${actor} uploaded the file ${q(f.name)}.`, link: fileLink(f), actor, group: 'files' })
-    if (f.deletedAt) push({ id: `file-d-${f.id}`, at: f.deletedAt, icon: 'delete', text: nobody ? `${q(f.name)} was moved to the Trash Folder.` : `${actor} moved ${q(f.name)} to the Trash Folder.`, link: { label: 'See Files', href: `${base}/files` }, actor, group: 'files' })
+      text: rendersFolder ? `${actor} created the folder ${q(f.name)} for versions from the AI Visualizer.` : f.kind === 'folder' ? (nobody ? `The folder ${q(folderDisplayName(f.name, f.parentId))} was created.` : `${actor} created the folder ${q(folderDisplayName(f.name, f.parentId))}.`) : render ? `${actor} saved ${q(f.name)} from the AI Visualizer to Files.` : nobody ? `The file ${q(f.name)} was added to Files.` : `${actor} uploaded the file ${q(f.name)}.`, link: fileLink(f), actor, group: 'files' })
+    if (f.deletedAt) push({ id: `file-d-${f.id}`, at: f.deletedAt, icon: 'delete', text: nobody ? `${q(folderDisplayName(f.name, f.kind === 'folder' ? f.parentId : 'file'))} was moved to the Trash Folder.` : `${actor} moved ${q(folderDisplayName(f.name, f.kind === 'folder' ? f.parentId : 'file'))} to the Trash Folder.`, link: { label: 'See Files', href: `${base}/files` }, actor, group: 'files' })
   }
   for (const c of fComments) { const f = files.find((x) => x.id === c.fileId); if (f) push({ id: `fc-${c.id}`, at: c.createdAt, icon: 'comment', text: `${who(c.authorId)} commented on the file ${q(f.name)}.`, link: f.deletedAt || f.kind === 'folder' ? fileLink(f) : { label: 'See File', href: `${base}/files/${f.id}?panel=comments` }, actor: who(c.authorId), group: 'files' }) }
   for (const n of notes) {
@@ -1289,6 +1289,12 @@ export async function fetchLeadActivity(leadId: string, opts: { projectId?: stri
       const qx = seg === 'quotes' ? quoteOf(e) : null
       e.link = qx ? { label: 'Open Quote', href: back(`/quotes/${qx.id}`) } : undefined
     }
+  }
+  /* (the consistency round 2026-11-25, R1 — A4-12) a line whose words were stored when it happened ("…, due 4 Dec ’26", "set the start date to
+     3 Dec ’26") says its day as every other line does: this year's year goes, a weekday takes no comma; words in quotation marks stay */
+  for (const e of ev) {
+    e.text = nearText(e.text, clock)
+    if (e.card) e.card = { ...e.card, lines: e.card.lines.map((l) => nearText(l, clock)) }
   }
   return { events: ev, now: clock }
 }

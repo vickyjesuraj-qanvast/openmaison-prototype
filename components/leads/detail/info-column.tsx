@@ -1,6 +1,7 @@
 'use client'
 
 import { useId, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { MetaChip } from '@/components/om/meta-chip'   // (the standard page 2026-11-25 — REG-6496) a project header's phone chip
 import { HomeRooms } from './home-rooms'   // (UAT round 2026-11-01, wave B — item 2)
 import type { HomeAreas } from '@/lib/areas/model'
 import { displayCustomValue, type CustomFieldDef, type CustomValues } from '@/lib/leads/custom-fields-model'
@@ -13,6 +14,7 @@ import type { LeadRow } from '@/lib/leads/queries'
 import type { LeadFormField } from '@/components/leads/lead-form'
 import { EMPTY, displayDate, displayDateNear, groupDigits, maskNric, moneyCard, phoneDigits, phoneLocal } from '@/lib/format'
 import { runsStudio } from '@/lib/leads/assign-policy'
+import { opensPath } from '@/lib/settings/roles'   // (the consistency round 2026-11-25, A2-02) a door the viewer's menu closes is left out
 import { usePropertyTypes } from '@/components/leads/property-types-context'   // (UAT round 2026-11-02, row 655)
 import { conditionLabel, isCommercialType } from '@/lib/leads/enums'   // (pending modules S05) · (the calm UI build) the condition's words
 import { Avatar } from '@/components/om/avatar'
@@ -123,6 +125,12 @@ export type InfoColumnProps = {
   /** (the calm lead Overview 2026-11-21) The members' menu (the page's Assign popover) is open — the member whose ⋮ opened it keeps its ⋮ in
    *  view while it is (at a desk the ⋮ waits for the row's pointer). */
   memberMenuOpen?: boolean
+  /** (the project page 2026-11-24, P5 — additive, opt-in) `'popup'`: the project's Client details popup (components/projects/record-popups.tsx) —
+   *  the column's content without its frame: the identity block (no pencil — the popup's foot is Edit details — and no fold), then Members,
+   *  Property info and Other info (with the project's Scope) and Custom fields, every section shown (no phone sheet: the popup is the sheet).
+   *  Project info's other rows live elsewhere on the page (number and type in the header, the stage in Stage ▾, the dates on the Schedule, the
+   *  signed quote and contract on Payments). The lead page passes nothing — the column as ever. */
+  variant?: 'column' | 'popup'
 }
 
 /** (parity P-01) A project's own facts, as words — the page formats them. (simplify S-01) …and its documents: the signed quote and the contract
@@ -141,8 +149,9 @@ const has = (v: string | null | undefined) => v != null && v.trim() !== ''
 
 export function InfoColumn({
   lead, team = [], onEdit, onAssign, onAssigneeMenu, onCopy, onWhatsApp, onDirections, portal = null, customFields = [], customValues = {}, project, teamChatHref = null, home = null, compactAt = 'phone',
-  now, memberMenuOpen = false,
+  now, memberMenuOpen = false, variant = 'column',
 }: InfoColumnProps) {
+  const popup = variant === 'popup'
   /* (the calm lead Overview 2026-11-21) a day as people say it on the page that hands the clock — "13 Nov", "13 Nov ’25" another year */
   const day = (d: Date) => (now !== undefined ? displayDateNear(d, now) : displayDate(d))
   /* (the calm lead Overview 2026-11-21) the member whose ⋮ opened the members' menu — its ⋮ stays in view while that menu is open (render-phase
@@ -156,12 +165,16 @@ export function InfoColumn({
      its twin for the team: the client never sees it) */
   /* (the calm UI build 2026-10-27 — audit 2-37 · 3-13, W-620 · W-589) the two conversations side by side, one word each: "Team chat · Open"
      (the team's own — the client never sees it) and, once the client is on the portal, "Client chat · Open" (it sat on the Portal row) */
-  const teamChatRow = teamChatHref && lead.assignees.length ? (
+  /* (the consistency round 2026-11-25 — lane F1, A2-02 · A3-15) a conversation's door shows only where it opens for who is looking: the studio's menu
+     may close Chat (Urban Home's Designers) or a project's Messages — "Open" then bounced to the role's home. The viewer is the team's `isYou`. */
+  const viewerRole = team.find((m) => m.isYou)?.role ?? null
+  const doorOpens = (to: string) => opensPath(viewerRole, to)
+  const teamChatRow = teamChatHref && lead.assignees.length && doorOpens(teamChatHref) ? (
     <Row k="Team chat">
       <span className={styles.text}>Only the team reads it{' · '}<Link className={styles.headLink} href={teamChatHref} data-testid="info-team-chat">Open</Link></span>   {/* (the restore 2026-10-31 — R-47) the helper again */}
     </Row>
   ) : null
-  const clientChatRow = !project && portal?.invitedAt && !portal.withdrawnAt ? (
+  const clientChatRow = !project && portal?.invitedAt && !portal.withdrawnAt && doorOpens('/chat') ? (
     <Row k="Client chat">
       <span className={styles.text}><Link className={styles.headLink} href={`/chat?open=${encodeURIComponent(`lead:${lead.id}`)}&from=${encodeURIComponent(`/leads/${lead.id}`)}`} data-testid="lead-portal-messages">Open</Link></span>   {/* (S42 audit C-23, call C·5) the client's conversation */}
     </Row>
@@ -202,8 +215,10 @@ export function InfoColumn({
   /* (UX audit 2026-09-30, L7) The Owner is the record's first assigned member — "You" only when that is the signed-in member — and blank until
      someone is assigned. (the restore 2026-10-31 — R-44) its row is back above the Members list; the list's "· in charge" mark, which stood in
      for it, went (the same fact twice); "(you)" stays. */
+  /* (the consistency round 2026-11-25 — lane F1, A1-21 · A4-18: "Michelle twice" — the Owner row and the list) the owner is said once, in the one list:
+     the first assigned member reads "Michelle · Owner" (the restore's R-44 row and the calm build's "· in charge" mark were the same fact twice);
+     with nobody assigned the list's "Assign members" says it. */
   const first = assignees[0]
-  const owner = first ? (first.isYou ? 'You' : first.name) : EMPTY
   /* (REG-903, Dane UAT 5.06 — PDPA) The client's NRIC / FIN reads masked, as a signed document shows it (REG-563: •••••567A); an Owner
      or an Admin (the signed-in member, `isYou` on the team) may Show it in full on this lead for this view. The stored value, the
      export and the quote's print are unchanged. */
@@ -228,12 +243,12 @@ export function InfoColumn({
   /* (P-08) the phone's form also held upright, where the page asks — `compact` stands for `mobile` in every choice below; `data-compact` marks
      the wider shapes for the stylesheet (≤767 keeps its own rules) */
   const upright = useMediaQuery(UPRIGHT)
-  const compact = mobile || (compactAt === 'upright' && upright)
+  const compact = !popup && (mobile || (compactAt === 'upright' && upright))   // (the project page 2026-11-24) the popup shows every section
   const wideCompact = compact && !mobile
   const [infoOpen, setInfoOpen] = useState(false)   // (REG-366) the phone's details sheet
   const state = useSyncExternalStore(subscribe, read, serverSnapshot)
   const animate = useSyncExternalStore(subscribe, () => cached !== null, () => false)
-  const expanded = state === 'expanded'
+  const expanded = popup || state === 'expanded'
   const toggle = () => write(expanded ? 'collapsed' : 'expanded')
   /** A strip glyph: expand, open that section, and land on it (the checklist's "opens ON that row"). */
   const reveal = (section: string | null) => {
@@ -249,14 +264,16 @@ export function InfoColumn({
      the sheet's Lead info had no NRIC, Customer ID or Portal) ── */
   const membersSection = (
     <Section title="Members" storeKey="Collaborators" link={assignees.length ? { label: 'Add', onClick: (el) => { setMenuFor(null); onAssign(el) }, kb: 'assign' } : undefined}>
-      <KVList><Row k="Owner" text={owner} testId="info-owner" /></KVList>
-      {/* the members themselves, full width — a "Members" key beside them repeated the section's title */}
+      {/* the members themselves, full width — a "Members" key beside them repeated the section's title; the first is the Owner, said in its row */}
       {assignees.length ? (
         <div className={`${styles.assignees} ${styles.memberList}`} data-testid="info-members">
           {assignees.map((m) => (
             <div key={m.id} className={styles.assignee}>
               <Avatar name={m.name} color={m.color} size={20} tooltip={false} />
-              <span className={styles.assigneeName}>{m.isYou ? `${m.name} (you)` : m.name}</span>
+              <span className={styles.assigneeName}>
+                <span data-testid={m === first ? 'info-owner' : undefined}>{m.isYou ? `${m.name} (you)` : m.name}</span>
+                {m === first ? <span className={styles.ownerMark} data-testid="info-owner-mark">{' · Owner'}</span> : null}
+              </span>
               {/* (the calm lead Overview 2026-11-21) at a desk the ⋮ waits for the row's pointer, its keyboard focus or its open menu
                   (info-column.module.css `.memberMore`); touch keeps it at rest */}
               <Tooltip label="Member actions">
@@ -294,7 +311,9 @@ export function InfoColumn({
     { k: 'District', value: has(lead.area) ? lead.area! : null, field: 'district' },   /* (REG-607, parity Q-12) */
     { k: 'Condition', value: has(lead.condition) ? conditionLabel(lead.condition) : null, field: 'condition' },
     { k: 'Style', value: has(lead.style) ? lead.style! : null, field: 'style' },
-    { k: 'Area size (sq ft)', value: lead.areaSqft != null ? groupDigits(String(lead.areaSqft)) : null, field: 'areaSize' },
+    /* (the consistency round 2026-11-25, A4-18) while the home has rooms, Measurements below says their floor total ("6 rooms · 1,227 ft²") — Area size
+       steps aside so the figure is said once, in one unit spelling; with no rooms it reads as ever */
+    ...(home?.rooms.length ? [] : [{ k: 'Area size (sq ft)', value: lead.areaSqft != null ? groupDigits(String(lead.areaSqft)) : null, field: 'areaSize' as const }]),
     /* (UAT round 2026-11-01, wave B — item 2) the home's rooms — the Area size above is their floor total while there are any (his answer b) */
     { k: 'Measurements', value: home?.rooms.length ? <HomeRooms home={home} /> : null, optional: true },
     { k: 'Key collection', value: has(lead.keyCollection) ? lead.keyCollection! : null, field: 'keyCollection' },
@@ -307,6 +326,8 @@ export function InfoColumn({
     </span>
   ) : null
   const otherRows: InfoRow[] = [
+    /* (the project page 2026-11-24, P5) the project's scope, moved in from Project info — the popup's one project row */
+    ...(popup && project ? [{ k: 'Scope', value: project.scope ?? null, field: 'project' as const, testId: 'info-project-scope' }] : []),
     /* "Remarks" (user 2026-08-31) — the mock types "Notes", which collided with the Notes tab, a different record entirely. */
     { k: 'Remarks', value: has(lead.notes) ? lead.notes! : null, field: 'notes' },
     /* (REG-607, parity Q-35) 1.0's client IC and customer reference, printed on the quotes — (S05) a commercial lead's IC steps back for the UEN */
@@ -317,12 +338,14 @@ export function InfoColumn({
     <>
       {membersSection}
       <div className={styles.rule} />
+      {popup ? null : <>
       {projectSection ?? (
         <Section title="Lead info">
           <KVList>{rowsOf(leadRows)}</KVList>
         </Section>
       )}
       <div className={styles.rule} />
+      </>}
       <Section title="Property info">
         <KVList gap={16}>{rowsOf(propertyRows)}</KVList>
       </Section>
@@ -357,13 +380,14 @@ export function InfoColumn({
   }
 
   const toggleLabel = expanded ? `Collapse ${noun} details` : `Expand ${noun} details`
+  const Frame = popup ? 'div' : 'aside'
   return (
-    <aside className={styles.column} aria-label={project ? 'Project info' : 'Lead info'} data-state={expanded ? 'expanded' : 'collapsed'} data-animate={animate || undefined} data-compact={wideCompact ? '' : undefined}>
+    <Frame className={popup ? styles.popup : styles.column} aria-label={popup ? undefined : project ? 'Project info' : 'Lead info'} data-state={popup ? undefined : expanded ? 'expanded' : 'collapsed'} data-animate={!popup && animate ? '' : undefined} data-compact={wideCompact ? '' : undefined} data-testid={popup ? 'client-details-body' : undefined}>
       {/* Identity block (858:24788): name row · phone · email · address, 4 apart */}
       <div className={styles.identity}>
         <div className={styles.nameRow}>
           <p className={styles.name}>{lead.name}</p>
-          <span className={styles.nameActions}>
+          {popup ? null : <span className={styles.nameActions}>
             <Tooltip label={project ? 'Edit details' : 'Edit lead'} shortcut="edit">
               <button type="button" className={styles.iconBtn} aria-label={project ? 'Edit details' : 'Edit lead'} data-kb="edit" onClick={onEdit}>
                 <Icon name="edit" size={20} weight={300} />
@@ -379,28 +403,10 @@ export function InfoColumn({
                 </button>
               </Tooltip>
             )}
-          </span>
+          </span>}
         </div>
         <div className={styles.contact}>
-          <div className={styles.contactRow}>
-            {/* eight unbroken digits (REG-162) */}
-            {touch && phoneDigits(lead.phone)
-              ? <a className={`${styles.contactText} ${styles.callLink}`} href={`tel:+65${phoneDigits(lead.phone)}`} aria-label={`Call ${phoneLocal(lead.phone)}`}>{phoneLocal(lead.phone)}</a>
-              : <span className={styles.contactText}>{phoneLocal(lead.phone)}</span>}
-            <Tooltip label="Copy phone number">
-              <button type="button" className={styles.iconBtn} data-size="16" aria-label="Copy phone number"
-                      onClick={() => onCopy('phone', lead.phone)}>
-                <Icon name="content_copy" size={16} weight={300} />
-              </button>
-            </Tooltip>
-            <Tooltip label="Open WhatsApp">
-              <button type="button" className={styles.iconBtn} data-size="16" aria-label="Open WhatsApp" onClick={onWhatsApp}>
-                {/* WhatsApp Shape=Default Color=Grey, 14×14 inside the 16 slot (858:24788) */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/figma-assets/whatsapp-grey.svg" width={14} height={14} alt="" className={styles.whatsapp} />
-              </button>
-            </Tooltip>
-          </div>
+          <ContactPhone phone={lead.phone} touch={touch} onCopy={() => onCopy('phone', lead.phone)} onWhatsApp={onWhatsApp} />
           {lead.email ? (
             <div className={styles.contactRow}>
               {/* (pending modules S46C · H4 — 1.0's drawer: the email was a mailto: link on every screen) a desk has mail too, so the email writes
@@ -445,7 +451,40 @@ export function InfoColumn({
           </Sheet>
         </>
       ) : null}
-    </aside>
+    </Frame>
+  )
+}
+
+/**
+ * The identity block's phone row (858:24788): the number (eight unbroken digits, REG-162 — a tel: link on a touch screen, REG-746), Copy and
+ * WhatsApp. (the project page 2026-11-24, P5) One piece, so the project's header draws the client's number with the column's own row — the same
+ * glyphs, sizes, tooltips and presses — beside its chips (`testId` names that copy).
+ */
+export function ContactPhone({ phone, touch, onCopy, onWhatsApp, testId, chip = false }: { phone: string; touch: boolean; onCopy: () => void; onWhatsApp: () => void; testId?: string
+  /** (the standard page 2026-11-25 — REG-6496, Vicky: "why is the phone number not a tag? It looks odd next to a tag component without a tag" — his
+      pick "Chip plus the two icons") the number as the lead header's own chip (`MetaChip kind="fact" icon="call"`), Copy and WhatsApp after it — a
+      project's header, beside its other chips; the info column keeps its row of words */
+  chip?: boolean }) {
+  const words = chip ? <MetaChip kind="fact" icon="call">{phoneLocal(phone)}</MetaChip> : phoneLocal(phone)
+  return (
+    <div className={chip ? `${styles.contactRow} ${styles.chipRow}` : styles.contactRow} data-testid={testId}>
+      {/* eight unbroken digits (REG-162) */}
+      {touch && phoneDigits(phone)
+        ? <a className={chip ? styles.chipCall : `${styles.contactText} ${styles.callLink}`} href={`tel:+65${phoneDigits(phone)}`} aria-label={`Call ${phoneLocal(phone)}`}>{words}</a>
+        : chip ? words : <span className={styles.contactText}>{phoneLocal(phone)}</span>}
+      <Tooltip label="Copy phone number">
+        <button type="button" className={styles.iconBtn} data-size="16" aria-label="Copy phone number" onClick={onCopy}>
+          <Icon name="content_copy" size={16} weight={300} />
+        </button>
+      </Tooltip>
+      <Tooltip label="Open WhatsApp">
+        <button type="button" className={styles.iconBtn} data-size="16" aria-label="Open WhatsApp" onClick={onWhatsApp}>
+          {/* WhatsApp Shape=Default Color=Grey, 14×14 inside the 16 slot (858:24788) */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/figma-assets/whatsapp-grey.svg" width={14} height={14} alt="" className={styles.whatsapp} />
+        </button>
+      </Tooltip>
+    </div>
   )
 }
 

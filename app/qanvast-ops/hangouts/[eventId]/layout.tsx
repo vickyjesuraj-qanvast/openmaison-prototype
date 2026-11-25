@@ -8,5 +8,5 @@ import { GhostSeedMore } from '@/lib/ghost-shape'
 export default async function HangoutRecordLayout({ children, params }: { children: ReactNode; params: Promise<{ eventId: string }> }) {
   const { eventId } = await params
   const seed = await fetchHangoutGhostSeed(eventId).catch(() => null)
-  return seed && Object.keys(seed.counts).length ? <GhostSeedMore shapes={{}} counts={seed.counts}>{children}</GhostSeedMore> : <>{children}</>
+  return seed && (Object.keys(seed.counts).length || Object.keys(seed.words).length) ? <GhostSeedMore shapes={{}} counts={seed.counts} words={seed.words}>{children}</GhostSeedMore> : <>{children}</>
 }

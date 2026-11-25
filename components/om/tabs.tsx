@@ -1,9 +1,9 @@
 'use client'
 
-import { useEffect, useRef, type KeyboardEvent } from 'react'
+import { useEffect, useRef, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import Link from 'next/link'
 import { Badge } from '@/components/ds'
-import { Tooltip } from './tooltip'
+import { Tooltip, showTooltipFor } from './tooltip'
 import styles from './tabs.module.css'
 
 /**
@@ -25,7 +25,10 @@ export function Tabs({
   items: { label: string; href: string; soon?: boolean; count?: number
     /** (the calm UI build 2026-10-27 — the audit's 2-22 · T-07, additive) the count's look: a quiet grey number by default; `late` — the DS
         Badge's red — only when what it counts is overdue and yours */
-    countTone?: 'late' }[]
+    countTone?: 'late'
+    /** (the project page 2026-11-24, P9 — additive) what the count counts, said by the tab's tooltip under a pointer ("6 need your attention") and
+        by a finger's tap on the count itself (the tab's own tap still opens the tab); none — the tab's name, as before */
+    countLabel?: string }[]
   activeHref: string
   'aria-label'?: string
   className?: string
@@ -70,7 +73,7 @@ export function Tabs({
         return (
           /* (parity P-06) every tab names itself on hover — a tab past the ninth used to have no tooltip at all; its number shows where the key
              layer answers one (1–9, components/shell/shortcuts/shortcuts-layer.tsx) */
-          <Tooltip key={t.href} label={t.label} keys={i < 9 ? `#${i + 1}` : undefined}>
+          <Tooltip key={t.href} label={t.count && t.countLabel ? t.countLabel : t.label} keys={i < 9 ? `#${i + 1}` : undefined}>
           <Link
             key={t.href}
             href={t.href}
@@ -84,12 +87,27 @@ export function Tabs({
                prefetch only fetches the loading boundary — which is precisely the flash we are trying to remove. */
             prefetch
           >
-            {t.count ? <span className={styles.withCount}>{t.label}<Badge variant="count" count={t.count} aria-label={`${t.count} to do`} className={t.countTone === 'late' ? undefined : styles.quietCount} /></span> : t.label}
+            {t.count ? <span className={styles.withCount}>{t.label}{t.countLabel
+              ? <CountTap label={t.countLabel}><Badge variant="count" count={t.count} aria-label={t.countLabel} className={t.countTone === 'late' ? undefined : styles.quietCount} /></CountTap>
+              : <Badge variant="count" count={t.count} aria-label={`${t.count} to do`} className={t.countTone === 'late' ? undefined : styles.quietCount} />}</span> : t.label}
             {selected ? <span className={styles.ink} aria-hidden /> : null}
           </Link>
           </Tooltip>
         )
       })}
     </div>
+  )
+}
+
+/** (the project page 2026-11-24, P9) A finger's tap on a tab's count says what it counts in the house bubble, instead of opening the tab (a tap
+    beside it still does); a mouse's press opens the tab as ever — its tooltip already said it. */
+function CountTap({ label, children }: { label: string; children: ReactNode }) {
+  const touched = useRef(false)
+  return (
+    <span className={styles.countTap} data-testid="tab-count"
+          onPointerDown={(e: PointerEvent<HTMLSpanElement>) => { touched.current = e.pointerType === 'touch' }}
+          onClick={(e: MouseEvent<HTMLSpanElement>) => { if (!touched.current) return; e.preventDefault(); e.stopPropagation(); showTooltipFor(e.currentTarget, label, 'bottom') }}>
+      {children}
+    </span>
   )
 }

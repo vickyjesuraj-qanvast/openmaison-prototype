@@ -29,6 +29,7 @@ import { DOCS, TICKET_DOC } from '@/lib/settings/document-numbers'
 import { ACCOUNTING, MARKETING, opensPath } from '@/lib/settings/roles'
 import styles from './settings.module.css'
 import { YOURS_LINE } from './module-head'   // (pending modules S46C · M2)
+import { useOpens } from '@/components/shell/access-gate'   // (the consistency round 2026-11-25 — REG-6382)
 import choice from '@/components/om/choice-card.module.css'
 import updateReview from '@/components/projects/updates/update-review-setting.module.css'
 import own from './studio-settings.module.css'   // (parity P-38) Who may do what's group bands
@@ -39,7 +40,7 @@ import { SETUP_GROUPS, SETUP_ITEMS } from '@/lib/studio-setup/model'   // (pendi
 import ov from '@/components/projects/project-overview.module.css'
 import menuCss from './menu-settings.module.css'   // (the menu, 2026-11-19 — REG-5460…)
 import { leadTabRows, projectTabRows } from '@/lib/menu/tabs'   // (the menu's tabs, REG-5470)
-import { MENU_ROLE_ROWS, PLACES, ROLE_PLURAL, TICKED_ROLES, currentMenu, isLineKey, menuHome } from '@/lib/menu/model'
+import { MENU_ROLE_ROWS, PLACES, ROLE_PLURAL, TICKED_ROLES, currentMenu, isLineKey, menuHome, projectPageOf } from '@/lib/menu/model'
 import setupCard from './studio-setup-card.module.css'
 import note from '@/components/company/read-only-note.module.css'   // (pending modules S14) the read-only line
 import costCard from './cost-visibility-card.module.css'   // (pending modules S41b-1)
@@ -102,8 +103,8 @@ const SwitchWords = ({ label, help, className }: { label: string; help?: string;
 )
 
 /** (pending modules S17) A card table's row name: its glyph (when it has one), the name over its help. */
-const EventName = ({ icon = true, label, help }: { icon?: boolean; label: string; help?: string }) => (
-  <span className={styles.eventName}>{icon ? <Bone w={20} h={20} r={4} /> : null}<span><Words>{label}</Words>{help ? <Words className={styles.eventHelp}>{help}</Words> : null}</span></span>
+const EventName = ({ icon = true, label, help, inset }: { icon?: boolean; label: string; help?: string; /** (the project page 2026-11-24) set in, as a tab's view row */ inset?: string }) => (
+  <span className={styles.eventName}>{icon ? <Bone w={20} h={20} r={4} /> : null}<span className={inset}><Words>{label}</Words>{help ? <Words className={styles.eventHelp}>{help}</Words> : null}</span></span>
 )
 
 /** (pending modules S08) Set up your studio, as the card draws it for a studio that has not started: its head with the count and Hide, the two
@@ -140,7 +141,9 @@ function SetupGhost() {
 /** The module's head as ModuleHead draws it: the title, the help, (the calm UI build) Notifications' Sent messages door, the read-only line for
     whoever may only read it, the *Kept in Company:* links (the buttons they are), the Your profile line; then, for a module that sets them under
     its head, the pointers — in the head's own block, as the page nests it. */
-function ModuleHeadGhost({ head, links, readOnly }: { head: Head; links: readonly ModuleLink[]; readOnly: boolean }) {
+function ModuleHeadGhost({ head, links: all, readOnly }: { head: Head; links: readonly ModuleLink[]; readOnly: boolean }) {
+  const opens = useOpens()   // (the consistency round 2026-11-25 — REG-6382) the doors the page draws: only where they open
+  const links = all.filter((l) => opens(l.path))
   const inner = (
     <div className={styles.sectionHead}>
       <Words as="h2" className={styles.sectionTitle}>{head.title}</Words>
@@ -204,6 +207,7 @@ export function SettingsGhost() {
     menu, its places in order with their lines — beside See it as. The page's own words and rows. */
 function MenuCards({ runs }: { runs: boolean }) {
   const s = currentMenu()   // (the menu default, 2026-11-23) the studio's own menu, as the page draws it — OpenMaison's for a new studio, the demo's Leads-first
+  const page = projectPageOf(s)   // (the standard page 2026-11-25) its project page: the rows, the Overview's row, where a project opens
   return (
     <>
       <Setting title={MENU_CARDS.home.title} help={MENU_CARDS.home.help}>
@@ -214,11 +218,13 @@ function MenuCards({ runs }: { runs: boolean }) {
               <EventName icon={false} label={`${ROLE_PLURAL[r]} · 1`} help={r === 'Marketing' ? 'From the pages their work opens' : r === 'Accounting' ? 'Set by OpenMaison: Accounting works in the books' : undefined} />
               {r === 'Accounting' ? <Words className={menuCss.fixedHome}>Dashboard</Words> : <GhostField say={Object.values(PLACES).find((p) => p.href === menuHome(r, s))?.label ?? 'Leads'} />}
               {r === 'Accounting' ? <Words className={menuCss.fixedHome}>—</Words> : <GhostField say="Overview" />}
-              {r === 'Accounting' ? <Words className={menuCss.fixedHome}>Payments</Words> : r === 'Marketing' ? <Words className={menuCss.fixedHome}>—</Words> : <GhostField say="Overview" />}
+              {r === 'Accounting' ? <Words className={menuCss.fixedHome}>Payments</Words> : r === 'Marketing' ? <Words className={menuCss.fixedHome}>—</Words> : <GhostField say={page === 'schedule' ? 'Schedule' : 'Overview'} />}
             </div>
           ))}
         </div>
         <SwitchWords label={MENU_CARDS.dashboard.label} help={`· ${dashboardSwitchLine(s.config.on.dashboard, s.facts.hasProject)}`} />
+        {/* (the standard page 2026-11-25) Leads and Projects open on: Open ones · All */}
+        <div className={styles.switchGroup}><Words className={styles.reasonLabel}>{MENU_CARDS.lists.label}</Words><GhostChips labels={[MENU_CARDS.lists.open, MENU_CARDS.lists.all]} /><Words className={styles.settingHelp}>{MENU_CARDS.lists.help}</Words></div>
       </Setting>
       <Setting title={MENU_CARDS.menu.title} help={MENU_CARDS.menu.help}>
         <div className={menuCss.layout}>
@@ -241,12 +247,22 @@ function MenuCards({ runs }: { runs: boolean }) {
       </Setting>
       {/* (the menu's tabs, REG-5470) a project's tabs, then the lead's folded caption */}
       <Setting title={MENU_CARDS.tabs.title} help={MENU_CARDS.tabs.help}>
+        {/* (the standard page 2026-11-25) A project's page: OpenMaison's standard · Schedule first */}
+        <div className={styles.reasonGroup}><Words className={styles.reasonLabel}>{MENU_CARDS.projectPage.label}</Words><Choices options={[MENU_CARDS.projectPage.standard, MENU_CARDS.projectPage.schedule]} /></div>
         <div className={`${styles.eventTable} ${menuCss.table}`}>
           <div className={`${styles.eventHead} ${menuCss.tabTrack}`}><Words>Tab</Words>{['Owners · 1', ...TICKED_ROLES.map((r) => `${ROLE_PLURAL[r]} · 1`)].map((r) => <span key={r} className={styles.eventCol}><Words>{r}</Words></span>)}</div>
           <div className={menuCss.caption}><Words>A project’s tabs</Words></div>
-          {['Overview', ...projectTabRows().map((t) => t.label)].map((label) => (
-            <div key={label} className={`${styles.eventRow} ${menuCss.tabTrack}`}>
-              <EventName icon={false} label={label} />
+          {/* (the project page 2026-11-24) Schedule first's rows: Schedule (always there) · To-dos (set in) · Payments · Files · Design · Client · Notes &
+              logs — (the standard page 2026-11-25) the standard page's: Overview (always there) · To-dos · Schedule · Client · Design · Payments · Files & notes */}
+          {page === 'standard' ? (
+            <div className={`${styles.eventRow} ${menuCss.tabTrack}`}>
+              <EventName icon={false} label="Overview" help="Always there" />
+              {['Owners', ...TICKED_ROLES.map((r) => ROLE_PLURAL[r])].map((r) => <span key={r} {...labelled(styles.eventCol, r)}><Bone w={20} h={20} r={4} /></span>)}
+            </div>
+          ) : null}
+          {projectTabRows(page).map((t) => (
+            <div key={t.key} className={`${styles.eventRow} ${menuCss.tabTrack}`}>
+              <EventName icon={false} label={t.label} inset={t.view ? menuCss.viewName : undefined} help={t.always ? (t.help ? `${t.help} · always there` : 'Always there') : t.help} />
               {['Owners', ...TICKED_ROLES.map((r) => ROLE_PLURAL[r])].map((r) => <span key={r} {...labelled(styles.eventCol, r)}><Bone w={20} h={20} r={4} /></span>)}
             </div>
           ))}

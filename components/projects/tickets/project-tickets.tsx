@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ds'
 import { Chips } from '@/components/om/chips'
+import { ShowPill } from '@/components/projects/overview/show-pill'   // (the consistency round 2026-11-25, R9)
 import { ScopePill } from '@/components/om/scope-pill'
 import { useSheetLayout } from '@/components/om/sheet'
 import { Dropdown, DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
@@ -129,12 +130,16 @@ export function ProjectTickets({ data, views }: { data: ProjectTicketsData; /** 
             </span>
           ) : null}
           {/* (the calm UI build 2026-10-27, 3-12 · 1-11 · T-03) "New issue", outlined — a tab body's create; the page's one filled button is the header's */}
-          {data.mayChange && data.tickets.length ? <Button variant="secondary" appearance="outlined" iconStart={<Icon name="add" size={20} />} onPress={() => setAdding(true)} data-testid="new-ticket">{`New ${wordsFor('issues').one}`}</Button> : null}
+          {/* (the consistency round 2026-11-25, R8 · A4-08) a record tab's create is "+ New {thing}" outlined primary at the toolbar's right end */}
+          {data.mayChange && data.tickets.length ? <Button variant="primary" appearance="outlined" iconStart={<Icon name="add" size={20} />} onPress={() => setAdding(true)} data-testid="new-ticket">{`New ${wordsFor('issues').one}`}</Button> : null}
         </div>
       </div>
       {data.tickets.length ? (
         <>
-          <TicketScopeControl tickets={data.tickets} scope={scope} onPick={pickScope} />
+          {/* (the consistency round 2026-11-25, R9 · A1-11) which issues the list shows: the house "Show: Open ▾" pill, each row with its count — the
+              rail's Issues keeps its own control (TicketScopeControl, lane L's page) */}
+          <div><ShowPill testId="ticket-scope" value={scope} defaultValue="open" sheetTitle="Issue status" onChange={(v) => pickScope(v as TicketScope)}
+                         options={scopeCounts(data.tickets).map((o) => ({ value: o.value, label: o.name, count: o.count }))} /></div>
           {list.length ? (
             <div className={styles.list} data-testid="ticket-list">
               {list.map((t) => <TicketCard key={t.id} t={t} now={data.now} onOpen={() => setOpenId(t.id)} />)}
@@ -146,7 +151,7 @@ export function ProjectTickets({ data, views }: { data: ProjectTicketsData; /** 
           )}
         </>
       ) : (
-        <EmptyState icon="handyman" testId="tickets-empty" title="No issues yet"
+        <EmptyState icon="handyman" testId="tickets-empty" title="No issues yet" primaryLook="outlined"
                     help={`When ${first} reports a problem on their page — a leak, a scratch, a door that sticks — it lands here with their photos, and you answer it here. You can add one for them too.`}
                     primary={data.mayChange ? { label: `New ${wordsFor('issues').one}`, icon: 'add', onPress: () => setAdding(true) } : null} />
       )}

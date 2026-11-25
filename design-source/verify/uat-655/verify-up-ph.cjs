@@ -211,35 +211,34 @@ const DESK = { viewport: { width: 1440, height: 1024 } }
       const c = await ctxOf(PHONE); const p = await page(c, 'views-390')
       await go(p, `/projects/${RYAN}/tasks`, 1600)
       const t = await views(p)
-      ok(!!t && t.pill && t.radios === 0 && /^View: All to-dos/.test(t.words) /* (the menu 2026-11-19, a deliberate change) REG-5478 */, '390: To-dos’ two views don’t fit beside the tools — one “View: All to-dos ▾” pill (Compliance sat under the fade)', JSON.stringify(t))
-      await shot(p, 'views-tasks-pill-390')
-      await p.locator('[data-testid="project-views"] button').first().tap(); await settle(p, 700)
-      const rows = await p.locator('[data-testid^="project-view-"][role="menuitemradio"]').allInnerTexts()
-      ok(rows.length === 2 && /All to-dos/.test(rows[0] ?? '') && /Compliance/.test(rows[1] ?? ''), '390: its sheet lists All to-dos and Compliance', JSON.stringify(rows))
-      await shot(p, 'views-tasks-sheet-390')
-      await p.locator('[data-testid="project-view-compliance"]').tap(); await settle(p, 1800)
+      /* (the standard page 2026-11-25, a deliberate change) the To-dos tab's two views again — and since round 10 (the consistency round 2026-11-25, F1) a grouped tab's view
+         switch stands on a row of its own above the tools, so at 390 the two fit whole: whether they fit decides (REG-4665), so the switch, nothing cut */
+      ok(!!t && !t.pill && t.radios === 2 && t.cut <= 1 && /All to-dos/.test(t.words) && /Compliance/.test(t.words), '390: To-dos’ two views fit their own row — the switch, nothing under a fade ' + '(the standard page 2026-11-25, a deliberate change)', JSON.stringify(t))
+      await shot(p, 'views-tasks-switch-390')
+      await p.locator('[data-testid="project-views"] [role="radio"]', { hasText: 'Compliance' }).tap(); await settle(p, 1800)
       ok(/\/compliance(\?|$)/.test(p.url()), '390: a pick goes to the view’s own address', p.url())
       const cv = await views(p)
-      ok(!!cv && cv.pill && /^View: Compliance/.test(cv.words), '390: on Compliance the pill names it', JSON.stringify(cv))
+      ok(!!cv && !cv.pill && cv.radios === 2 && await p.locator('[data-testid="project-views"] [role="radio"]:is([aria-checked="true"], [data-selected])', { hasText: 'Compliance' }).count() === 1, '390: on Compliance the switch marks it ' + '(the standard page 2026-11-25, a deliberate change)', JSON.stringify(cv))
       ok(await sideways(p) <= 1, '390: nothing scrolls sideways')
       await go(p, `/projects/${RYAN}/messages`, 1500)
       const m = await views(p)
       ok(!!m && m.pill, '390: three or more views (Client’s) keep their pill (P-06)', JSON.stringify(m))
-      await go(p, `/projects/${RYAN}/activity`, 1500)
+      await go(p, `/projects/${RYAN}/choices`, 1500)   // (the standard page 2026-11-25, a deliberate change) Activity is the ⋮'s popup, no longer a view — Design's three views stand in
       const a = await views(p)
-      ok(!!a && a.pill && a.radios === 0, '390: three views stay the pill even on a roomy row (Activity) — P-06 unchanged', JSON.stringify(a))
+      ok(!!a && a.pill && a.radios === 0, '390: three views stay the pill even on a roomy row (Design) — P-06 unchanged', JSON.stringify(a))
       await c.close()
       const w = await ctxOf(PHONE_430); const q = await page(w, 'views-430')
       await go(q, `/projects/${RYAN}/tasks`, 1600)
       const wide = await views(q)
-      /* (the menu 2026-11-19, a deliberate change) REG-5478: “All to-dos” is wider than “All tasks” — at 430 the two views no longer fit beside the tools, so the house rule takes the pill (REG-4704) */
-      ok(!!wide && wide.pill && !wide.measuring && wide.radios === 0 && /^View: All to-dos/.test(wide.words), '430: To-dos’ two views don’t fit beside the tools either — the pill, nothing under a fade', JSON.stringify(wide))
+      /* (the menu 2026-11-19, a deliberate change) REG-5478: “All to-dos” is wider than “All tasks” — at 430 the two views no longer fit beside the tools, so the house rule takes the pill (REG-4704) —
+         (the standard page 2026-11-25, a deliberate change) on their own row (round 10) they fit at 430 too: the switch */
+      ok(!!wide && !wide.pill && !wide.measuring && wide.radios === 2 && wide.cut <= 1, '430: To-dos’ two views fit their own row — the switch, nothing under a fade ' + '(the standard page 2026-11-25, a deliberate change)', JSON.stringify(wide))
       await shot(q, 'views-tasks-switch-430')
       await w.close()
       const d = await ctxOf(DESK); const r = await page(d, 'views-1440')
       await go(r, `/projects/${RYAN}/tasks`, 1500)
       const desk = await views(r)
-      ok(!!desk && !desk.pill && desk.radios === 2, '1440: the desk keeps the switch', JSON.stringify(desk))
+      ok(!!desk && !desk.pill && desk.radios === 2, '1440: the desk keeps the switch', JSON.stringify(desk))   // (the standard page 2026-11-25, a deliberate change) All to-dos · Compliance
       await shot(r, 'views-tasks-switch-1440')
       await d.close()
     }

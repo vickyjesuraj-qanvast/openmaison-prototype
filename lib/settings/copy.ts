@@ -47,6 +47,15 @@ export const MENU_CARDS = {
   preview: { title: 'See it as', help: 'The menu as each role sees it, with every change you make.' },
   tabs: { title: 'Tabs', help: 'Which of a project’s and a lead’s tabs each role sees. A hidden tab’s page, its cards, its quick links and its search results close for that role; what waits there reaches an Owner or an Admin.' },
   tabsFixed: 'Owners see every tab. Marketing and Accounting see the tabs their work needs, as OpenMaison sets them.',
+  /* (the standard page 2026-11-25 — REG-6462 · 6463, Vicky's pick "Demo back to earlier": a studio's own ask is an option behind its setting, REG-6453)
+     the two studio settings and what each change says *(invented copy)* */
+  lists: { label: 'Leads and Projects open on', open: 'Open ones', all: 'All',
+    help: 'Open ones: leads before Won and projects not yet completed — the others are one press away in the list’s menu.',
+    saidOpen: 'Leads and Projects open on the open ones', saidAll: 'Leads and Projects open on all of them' },
+  projectPage: { label: 'A project’s page',
+    standard: { title: 'OpenMaison’s standard', help: 'Opens on its Overview — Overview · To-dos · Schedule · Client · Design · Payments · Files & notes.' },
+    schedule: { title: 'Schedule first', help: 'No Overview: opens on its Schedule, its to-dos beside the timeline — Schedule · Payments · Files · Design · Client · Notes & logs.' },
+    saidStandard: 'A project opens on its Overview — OpenMaison’s standard', saidSchedule: 'A project opens on its Schedule' },
   reports: { title: 'Reports and the Workload view', help: 'Kept here from Roles & access. Tick who sees each — the Owner always does.', readHelp: 'Kept here from Roles & access. Only the Owner changes these.' },
 } as const
 /** (the menu default, 2026-11-23 — REG-6111) a place that sits in Apps when it's off the menu (Quotes): its row's line and press, its ⋮ and what the

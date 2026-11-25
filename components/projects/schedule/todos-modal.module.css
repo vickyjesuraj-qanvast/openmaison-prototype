@@ -1,0 +1,4 @@
+/* (the standard page 2026-11-25 — REG-6473) Schedule first's To-dos modal: the To-dos · Compliance switch in the head, before the close; the body the
+   views as their tabs draw them, at the modal's width (the house xxl's padding — the Dialog's own) */
+.switch { display: inline-flex; align-items: center; }
+.body { min-width: 0; display: flex; flex-direction: column; }

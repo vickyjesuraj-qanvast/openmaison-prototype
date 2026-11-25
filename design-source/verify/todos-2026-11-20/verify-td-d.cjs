@@ -156,7 +156,7 @@ const tasksOn = (lead) => Number(one(`select count(*) from lead_tasks where lead
       await p.keyboard.press('Escape').catch(() => {}); await go(p, `/leads/${LIM}/tasks`)
       const empty = p.getByTestId('tasks-empty')
       ok(await empty.getByTestId('tasks-empty-usual').isVisible() && /Add your usual to-dos/.test(await words(empty.getByTestId('tasks-empty-usual'))), 'the empty card offers “Add your usual to-dos”')
-      ok(await empty.getByRole('button', { name: 'From a template' }).isVisible() && await empty.getByRole('button', { name: /Add a to-do/ }).isVisible(), 'its two others stay')
+      ok(await empty.getByRole('button', { name: 'From a template' }).isVisible() && await empty.getByRole('button', { name: /New to-do/ }).isVisible(), 'its two others stay')   // (the consistency round 2026-11-25, a deliberate change) "New to-do", R10
       ok(!(await sideways(p)), 'nothing goes sideways at 390')
       const boxes = await empty.locator('button').evaluateAll((bs) => bs.map((b) => { const r = b.getBoundingClientRect(); return { top: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) } }))
       ok(new Set(boxes.map((b) => b.top)).size === 3 && new Set(boxes.map((b) => b.w)).size === 1 && boxes[0].w > 280, 'the three stack full width (the house rule for an empty card’s three ways in, REG-377)', JSON.stringify(boxes))
@@ -221,7 +221,7 @@ const tasksOn = (lead) => Number(one(`select count(*) from lead_tasks where lead
       await go(d, `/leads/${LIM}/tasks`)
       const empty = d.getByTestId('tasks-empty')
       const labels = await empty.locator('button').allInnerTexts()
-      ok(labels.length === 3 && /Add your usual to-dos/.test(labels[0] ?? '') && /From a template/.test(labels[1] ?? '') && /Add a to-do/.test(labels[2] ?? ''), 'Add your usual to-dos · From a template · Add a to-do', labels.join(' | '))
+      ok(labels.length === 3 && /Add your usual to-dos/.test(labels[0] ?? '') && /From a template/.test(labels[1] ?? '') && /New to-do/.test(labels[2] ?? ''), 'Add your usual to-dos · From a template · Add a to-do', labels.join(' | '))
       const tops = await empty.locator('button').evaluateAll((bs) => bs.map((b) => Math.round(b.getBoundingClientRect().top)))
       ok(new Set(tops).size === 1, 'one row at a desk')
       const gap = await empty.locator('button').evaluateAll((bs) => { const r = bs.map((b) => b.getBoundingClientRect()); return [Math.round(r[1].left - r[0].right), Math.round(r[2].left - r[1].right)] })

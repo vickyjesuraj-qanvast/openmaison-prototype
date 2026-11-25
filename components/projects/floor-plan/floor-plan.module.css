@@ -152,3 +152,5 @@
   .ghostRead.ghostRead { display: flex; }
   .ghostDesk.ghostDesk { display: none; }
 }
+/* (the consistency round 2026-11-25, A1-15 · R6) "Layout confirmed" is content: the neutral surface with ink words, as every band */
+.banner.banner[data-tone='confirmed'] { background: var(--om-color-surface-bg); color: var(--om-color-on-surface-default); box-shadow: inset 0 0 0 var(--om-border-1) var(--om-color-surface-variant); }

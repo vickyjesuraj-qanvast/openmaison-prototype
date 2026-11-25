@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { ConfirmDialog } from '@/components/om/confirm-dialog'
-import { prototypeStudioCount, resetPrototype } from '@/app/leads/actions'
+import { resetPrototype, resetReach } from '@/app/leads/actions'
 import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos
 
 /**
@@ -16,7 +16,9 @@ export function useResetPrototype(): { open: boolean; ask: () => void; dialog: R
   const [resetting, setResetting] = useState(false)
   /* (S42 audit A-17) the studios started here go with a reset — the confirmation names them when there are any */
   const [studios, setStudios] = useState(0)
-  const ask = () => { setConfirmReset(true); void prototypeStudioCount().then(setStudios, () => setStudios(0)) }
+  /* (the studio switch 2026-11-24) …and the base's two studios both go back — for everyone looking at them (each browser holds its own) */
+  const [both, setBoth] = useState<string[]>([])
+  const ask = () => { setConfirmReset(true); void resetReach().then((r) => { setStudios(r.made); setBoth(r.base) }, () => { setStudios(0); setBoth([]) }) }
   const doReset = async () => {
     setResetting(true)
     try {
@@ -29,7 +31,7 @@ export function useResetPrototype(): { open: boolean; ask: () => void; dialog: R
   }
   const dialog = (
     <ConfirmDialog open={confirmReset} title="Reset the prototype?" tone="danger"
-                   message={`Leads, imports, ${wordsFor('todo').many} and settings go back to the base state${studios ? ` — and the ${studios === 1 ? 'studio' : `${studios} studios`} started here ${studios === 1 ? 'is' : 'are'} removed` : ''}. Anything you tried in this session is lost.`}
+                   message={`Leads, imports, ${wordsFor('todo').many} and settings go back to the base state${both.length ? ` in ${both.join(' and ')}, for everyone using them` : ''}${studios ? ` — and the ${studios === 1 ? 'studio' : `${studios} studios`} started here ${studios === 1 ? 'is' : 'are'} removed` : ''}. Anything you tried in this session is lost.`}
                    confirmLabel={resetting ? 'Resetting…' : 'Reset'} onCancel={() => { if (!resetting) setConfirmReset(false) }} onConfirm={() => { if (!resetting) void doReset() }} />
   )
   return { open: confirmReset, ask, dialog }

@@ -4,7 +4,8 @@ import type { ParkedStep, StageStep } from '@/lib/leads/detail'
 import type { LastContact } from '@/lib/leads/queries'
 import { Icon } from '@/components/om/icon'
 import { Tooltip } from '@/components/om/tooltip'
-import { EMPTY, dayWords, displayDate, displayDateLong, displayDateNear, displayDayNear, displayDue, displayDueNear } from '@/lib/format'
+import { EMPTY, dayWords, displayDate, displayDateLong, displayDateNear, displayDayNear, displayDue, displayDueNear, onStudioClock } from '@/lib/format'
+import { dueChip } from '@/components/leads/tasks/task-card-words'   // (the consistency round 2026-11-25 — A4-18) the to-dos' own words for a due
 import { channelLabel } from '@/lib/leads/enums'
 import { Card, CardRule } from './card'
 import styles from './stages-card.module.css'
@@ -30,7 +31,9 @@ export function LeadStagesCard({ timeline, parked, daysInPipeline, blocked, onOp
   nextFollowUp?: { id: string; title: string; dueAt: Date; overdue: boolean } | null
   onOpenFollowUp?: () => void
   onSetFollowUp?: () => void
-  /** (REG-611, parity R-03) 1.0's Response time card as one line — "Assigned in 30m · First contact in 1.2h · Won in 12 days"; a press opens Insights (Owners and Admins). */
+  /** (REG-611, parity R-03) 1.0's Response time card as one line — "Assigned in 30m · First contact in 1.2h · Won in 12 days"; a press opens Insights (Owners and Admins).
+      (the consistency round 2026-11-25 — A4-30, one name for one figure) the line is named for its figure, "Time to first contact", as Reports
+      and the Dashboard name it, and says that figure first (`responseLine`) */
   responseTime?: string | null
   onOpenInsights?: () => void
   timeline: StageStep[]
@@ -166,8 +169,14 @@ export function LeadStagesCard({ timeline, parked, daysInPipeline, blocked, onOp
                 <span className={styles.till}>{nextFollowUp ? nextFollowUp.title : 'None — add one'}</span>   {/* (the calm UI build — W-570) the row's press sets one */}
               </span>
               <span className={styles.meta}>
-                {nextFollowUp?.overdue ? <><span className={styles.overdue} data-overdue="">overdue</span><span className={styles.dot}>·</span></> : null}
-                {nextFollowUp ? <span>{due(nextFollowUp.dueAt)}</span> : null}   {/* (Dane UAT 5.05 · 5.13) date · time, as REG-608 has it: "Sat, 3 Oct ’26 · 10:00 AM" */}
+                {/* (Dane UAT 5.05 · 5.13) date · time, as REG-608 has it. (the consistency round 2026-11-25 — A4-18) In the to-dos' own words (`dueChip`), on
+                    the studio's day as Open to-dos says it: "Today · 10:00 AM" — the same to-do read "Today · 10:00 AM" in Open to-dos and "Tue 24 Nov ·
+                    10:00 AM" here; past its day "Mon 23 Nov · 10:00 AM · late" in red (the word "overdue" in front of it went) */}
+                {nextFollowUp ? (() => {
+                  const chip = now !== undefined ? dueChip(nextFollowUp.dueAt, false, onStudioClock(now)) : null
+                  const late = chip ? chip.tone === 'late' : nextFollowUp.overdue
+                  return <span className={late ? styles.overdue : undefined} data-overdue={late ? '' : undefined}>{chip ? chip.text : due(nextFollowUp.dueAt)}</span>
+                })() : null}
               </span>
             </span>
             <Icon name="keyboard_arrow_right" size={20} className={styles.chevron} />
@@ -178,7 +187,7 @@ export function LeadStagesCard({ timeline, parked, daysInPipeline, blocked, onOp
                 <Icon name="hourglass_top" size={20} weight={300} className={styles.icon} />
                 <span className={styles.label}>
                   <span className={styles.nameGroup}>
-                    <span className={styles.name}>Response time</span>
+                    <span className={styles.name}>Time to first contact</span>
                     <span className={styles.till}>{responseTime}</span>
                   </span>
                 </span>
@@ -189,7 +198,7 @@ export function LeadStagesCard({ timeline, parked, daysInPipeline, blocked, onOp
                 <Icon name="hourglass_top" size={20} weight={300} className={styles.icon} />
                 <span className={styles.label}>
                   <span className={styles.nameGroup}>
-                    <span className={styles.name}>Response time</span>
+                    <span className={styles.name}>Time to first contact</span>
                     <span className={styles.till}>{responseTime}</span>
                   </span>
                 </span>

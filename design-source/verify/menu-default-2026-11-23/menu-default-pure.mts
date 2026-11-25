@@ -36,7 +36,7 @@ ok(!placeShows({ ...fresh, config: withOn(fresh.config, 'dashboard', false) }, '
 ok(placeShows({ ...fresh, config: withDashboardAuto(withOn(fresh.config, 'dashboard', false), false) }, 'dashboard', 'Owner'), 'and its switch, pressed, brings it back — the switch decides when it is there')
 ok(JSON.stringify(parseMenu(JSON.parse(JSON.stringify(parseMenu(DEFAULT_MENU))))) === JSON.stringify(parseMenu(DEFAULT_MENU)), 'OpenMaison’s menu saved and read back is itself')
 
-console.log('The demo — its Leads-first menu saved (R202)')
+console.log('The Leads-first menu saved (R202’s — Urban Home Design’s since 2026-11-24, the studio switch, a deliberate change)')
 const demo = state(JSON.parse(JSON.stringify(parseMenu(LEADS_FIRST_MENU))), true)
 ok(top(demo, 'Owner') === 'leads quotes projects todo | dashboard issues | company marketplace qanvast-ops', `the Owner's: B2 as before (${top(demo, 'Owner')})`)
 ok(top(demo, 'Designer') === 'leads quotes projects todo | dashboard | company', `a Designer's: B2 as before (${top(demo, 'Designer')})`)

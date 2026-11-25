@@ -261,7 +261,7 @@ const dueCells = (page) => page.evaluate(() => [...document.querySelectorAll('[r
     const arjun = (await page.locator('[data-kb-row]', { hasText: 'Arjun Mehta' }).first().innerText()).replace(/\s+/g, ' ')
     /* (pending modules, a deliberate change of this rule) S05 settled REG-891's open call: the day sits on its own line under the phone,
        "Till Sat, 24 Oct ’26" ("On hold" said to a screen reader, the Stage cell beside it says it) — so it reads whole at the column's floor */
-    ok('g-weekday the listing’s On hold till wears its day', /On hold Till (Sun|Mon|Tue|Wed|Thu|Fri|Sat), \d{1,2} \w{3} ’\d\d/.test(arjun), arjun.slice(0, 80))
+    ok('g-weekday the listing’s On hold till wears its day', /On hold Till (Sun|Mon|Tue|Wed|Thu|Fri|Sat) \d{1,2} \w{3}/.test(arjun), arjun.slice(0, 80))   // (the consistency round 2026-11-25, a deliberate change) R1: "Till Sat 24 Oct", no comma, no year this year
     /* NOT a check — reported for Vicky: the Lead Name column's 240 floor never held an On Hold lead's phone line ("9800 4172 · On hold till:
        24 Oct ’26" + the copy glyph ran ~12 px + the glyph past the cell before this round); the day adds ~26 px. Fitting it is his call. */
     const over = await page.locator('[data-kb-row]', { hasText: 'Arjun Mehta' }).first().locator('span[class*="__phone"]').first().evaluate((s) => Math.round(s.getBoundingClientRect().right - s.closest('[role="cell"]').getBoundingClientRect().right))
@@ -278,7 +278,7 @@ const dueCells = (page) => page.evaluate(() => [...document.querySelectorAll('[r
     await page.goto(`${BASE}/leads?view=kanban`); await ready(page)
     const kanEl = page.getByText(/On hold till: /).first()
     const kan = await kanEl.innerText().catch(() => '')
-    ok('g-weekday the kanban card’s On hold till matches the table’s', /On hold till: (Sun|Mon|Tue|Wed|Thu|Fri|Sat), /.test(kan), kan)
+    ok('g-weekday the kanban card’s On hold till wears its day — no comma, no this year’s year (the consistency round 2026-11-25, a deliberate change) R1', /On hold till: (Sun|Mon|Tue|Wed|Thu|Fri|Sat) \d{1,2} \w{3}/.test(kan) && !kan.includes(`’${String(new Date().getFullYear()).slice(2)}`), kan)
     await kanEl.scrollIntoViewIfNeeded()
     const kanCut = await kanEl.evaluate((s) => { const line = s.parentElement; return line.scrollWidth > line.clientWidth + 1 })
     ok('g-weekday the kanban card’s line is not cut', !kanCut)

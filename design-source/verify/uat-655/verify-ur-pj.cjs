@@ -221,8 +221,9 @@ const studio = () => { try { return JSON.parse(one(`select value from settings w
       if (await desk.getByTestId('needs-more').count() && !(await need.count())) { await desk.getByTestId('needs-more').click(); await desk.waitForTimeout(300) }
       ok(await need.count() === 1 && new RegExp(`${VO_NUMBER} adds work — update the schedule\\?`).test(await need.innerText()), `Needs you: “${VO_NUMBER} adds work — update the schedule?”`, await need.innerText().catch(() => ''))
       await desk.goto(`${BASE}/projects/${RYAN}/schedule`); await settle(desk, 1500)
-      ok(new RegExp(`${VO_NUMBER}’s work to put on the schedule`).test(await desk.getByTestId('vo-days').innerText()), `the Schedule: “${VO_NUMBER}’s work to put on the schedule”`)
-      await desk.getByTestId('vo-days').click(); await desk.waitForTimeout(700)
+      /* (the standard page 2026-11-25, a deliberate change) the demo's Schedule has no top again (the Overview's Needs card holds the row): its summary says it */
+      ok(new RegExp(`${VO_NUMBER}’s work to put on the schedule`).test(await desk.getByTestId('vo-days').innerText()), `the Schedule: “${VO_NUMBER}’s work to put on the schedule”`)   // (the standard page 2026-11-25, a deliberate change)
+      await desk.getByTestId('vo-days').click(); await desk.waitForTimeout(700)   // (the standard page 2026-11-25, a deliberate change)
       ok(await dialog(desk).getByTestId('vo-days-way-move').count() === 0 && await dialog(desk).getByTestId('vo-days-add').isVisible(), 'with no days of its own, its dialog opens on Add its work')
       await dialog(desk).getByRole('button', { name: 'Cancel' }).click(); await desk.waitForTimeout(400)
       sql(`update quotes set timeline_days = 3 where id = '${VO}'`)

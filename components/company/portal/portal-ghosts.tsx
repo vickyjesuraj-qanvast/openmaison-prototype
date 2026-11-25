@@ -4,6 +4,7 @@ import { Bone } from '@/components/shell/skeleton'
 import { GhostField, GhostTable, GhostTextButton, Line, Slot, Words } from '@/components/shell/ghost-kit'
 import { CompanyGhostFrame } from '@/components/company/company-ghost-frame'
 import { useSeedStudio } from '@/lib/ghost-shape'   // (pending modules S31)
+import { PERSONAS } from '@/lib/studios/personas'   // (the studio switch 2026-11-24) Urban Home Design keeps the demo's bank
 import { slugFromName } from '@/lib/portal/model'
 import { CLIENT_PORTAL_TABS } from '@/lib/company/sections'
 import { useFlagPref } from '@/lib/prefs'
@@ -52,7 +53,8 @@ type StepGhost = { title: string; line?: string; tools?: boolean; action?: strin
 const stepGhosts = (mayRun: boolean, studio: string): StepGhost[] => [
   { title: 'Address', line: `app.openmaison.sg/my/${slugFromName(studio)} · made from your studio’s name. An old address keeps working after a change.`, tools: true, action: mayRun ? 'Change' : null },
   { title: 'Logo and colour', line: 'Taken from your brand kit. Nothing to enter again.', action: 'Open brand kit' },
-  { title: 'How clients pay', line: studio === 'Demo Studio' ? 'Demo Studio Pte Ltd · bank transfer and PayNow, from Company › Profile.' : `Add the bank and PayNow your clients pay into, under ${studio} in Company › Profile.`, action: 'Open Profile' },
+  /* (the studio switch 2026-11-24) the demo and its persona carry the demo's bank and PayNow — under their own entity's name */
+  { title: 'How clients pay', line: studio === 'Demo Studio' ? 'Demo Studio Pte Ltd · bank transfer and PayNow, from Company › Profile.' : PERSONAS.some((p) => p.name === studio) ? `${studio} · bank transfer and PayNow, from Company › Profile.` : `Add the bank and PayNow your clients pay into, under ${studio} in Company › Profile.`, action: 'Open Profile' },
   { title: 'Privacy notice', line: privacyStepLine({ privacy: '', terms: '', contact: '' }), action: mayRun ? 'Add the link' : null },   // (the restore 2026-10-31, R-267) as the page says it
   { title: 'Try it yourself', line: 'Open Ryan D’Souza’s page as they see it — read-only, nothing you do there is recorded.', action: 'See it as Ryan' },
 ]

@@ -13,6 +13,7 @@ import { LinkNotice } from './link-notice'
 import { QuoteTotalCard } from './quote-total-card'
 import styles from './signing-page.module.css'
 import ph from './sign-phone.module.css'
+import { StudioMarkTile } from '@/components/portal/studio-mark-tile'   // (the consistency round 2026-11-25 — REG-6388) the studio's mark, one piece
 
 /**
  * (REG-633, contracts parity Q-20) The quote an agreement signs, as the client view prints it — the confirmation page's document
@@ -36,7 +37,7 @@ export function SignQuoteView({ token, issuer, logo, data, state, phone = null, 
       <header className={styles.top}>
         <span className={styles.brand}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {logo ? <img className={styles.logo} src={logo} alt="" /> : null}
+          {logo ? <img className={styles.logo} src={logo} alt="" /> : <StudioMarkTile name={issuer} size={28} testId="studio-mark" />}
           <span className={styles.studio}>{issuer}</span>
         </span>
         <Link href={`/sign/${token}`} className={styles.quoteLink} data-testid="sign-quote-back"><Icon name="arrow_back" size={20} /><span className={ph.backLong}>Back to the contract</span><span className={ph.backShort}>Contract</span></Link>

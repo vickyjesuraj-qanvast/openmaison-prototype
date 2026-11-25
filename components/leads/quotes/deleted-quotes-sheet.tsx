@@ -61,7 +61,7 @@ export function DeletedQuotesSheet({ open, onClose, load, crumb, showLead, onRes
   const purgeable = live.filter((r) => r.mine && !r.heldBy).map((r) => r.id)
   const pickable = (rows ?? []).filter((r) => r.mine)
   const allOn = pickable.length > 0 && pickable.every((r) => selected.has(r.id))
-  const N = variation ? { one: 'variation order', many: 'variation orders', title: 'Deleted variation orders', home: 'its project’s Money tab' } : { one: 'quote', many: 'quotes', title: 'Deleted quotes', home: 'its lead' }
+  const N = variation ? { one: 'variation order', many: 'variation orders', title: 'Deleted variation orders', home: 'its project’s Payments tab' } : { one: 'quote', many: 'quotes', title: 'Deleted quotes', home: 'its lead' }
   const toggle = (id: string) => setSelected((cur) => { const n = new Set(cur); if (n.has(id)) n.delete(id); else n.add(id); return n })
   return (
     <>

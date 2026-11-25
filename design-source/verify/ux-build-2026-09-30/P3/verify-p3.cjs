@@ -44,14 +44,19 @@ const taskId = (title, lead) => one(`select id from lead_tasks where title = '${
 
   /* ── T5 · the rail's badge is the viewer's own overdue, and lands on My Tasks + Overdue ── */
   console.log('T5 — the rail badge and the to-do chips')
-  const overdue = one(`select t.id from lead_tasks t where t.done = 0 and t.due_at is not null and t.due_at < strftime('%s','now','start of day') and t.lead_id is not null and not exists (select 1 from task_assignees a where a.task_id = t.id and a.member_id = 'dane') limit 1`)
+  /* (the consistency round 2026-11-25 triage — a clock fix, not a change of the app) "late" is a day before today in the server's own day (`isOverdue`,
+     lib/format.ts: local midnight) — the probe's day was UTC's, a day behind between 00:00 and 05:30 IST, so it counted fewer than the rail */
+  const TODAY0 = `strftime('%s','now','localtime','start of day','utc')`
+  const overdue = one(`select t.id from lead_tasks t where t.done = 0 and t.due_at is not null and t.due_at < ${TODAY0} and t.lead_id is not null and not exists (select 1 from task_assignees a where a.task_id = t.id and a.member_id = 'dane') limit 1`)
   sql(`insert into task_assignees (task_id, member_id) values ('${overdue}', 'dane')`)
-  const mineOverdue = Number(one(`select count(*) from lead_tasks t join task_assignees a on a.task_id = t.id and a.member_id = 'dane' where t.done = 0 and t.due_at is not null and t.due_at < strftime('%s','now','start of day')`))
+  const mineOverdue = Number(one(`select count(*) from lead_tasks t join task_assignees a on a.task_id = t.id and a.member_id = 'dane' where t.done = 0 and t.due_at is not null and t.due_at < ${TODAY0}`))
   await go('/leads')
   const railLink = p.locator('nav[aria-label="Workspace"] a[aria-label^="To-dos"]').first()   // (the menu 2026-11-19, a deliberate change) REG-5473 · 5478: the place is To-dos
-  ok((await railLink.getAttribute('href')) === '/tasks?scope=mine&due=overdue', 'rail: Tasks with a badge links to /tasks?scope=mine&due=overdue')
-  ok((await railLink.getAttribute('aria-label')) === `To-dos (${mineOverdue} overdue)`, `rail: the badge counts the viewer's own overdue tasks (${mineOverdue})`)
-  await railLink.click(); await p.waitForURL(/\/tasks\?scope=mine&due=overdue/); await p.waitForTimeout(900)
+  ok((await railLink.getAttribute('href')) === '/tasks', 'rail: To-dos with a badge opens the place itself — /tasks')   // (the consistency round 2026-11-25, a deliberate change) REG-6395: the menu opens the place, never a filter
+  ok((await railLink.getAttribute('aria-label')) === `To-dos (${mineOverdue} late)`, `rail: the badge counts the viewer's own late to-dos (${mineOverdue})`)   // (the consistency round 2026-11-25, a deliberate change) REG-6395: "late", never "overdue"
+  await railLink.click(); await p.waitForURL(/\/tasks/); await p.waitForTimeout(600)
+  ok(new URL(p.url()).search === '', 'the press opens /tasks as it is', p.url())   // (the consistency round 2026-11-25, a deliberate change) REG-6395
+  await go('/tasks?scope=mine&due=overdue'); await p.waitForTimeout(900)   // (the consistency round 2026-11-25, a deliberate change) REG-6395: the old landing is still an address — the rest reads it as before
   await p.getByRole('button', { name: /^My to-dos/ }).first().waitFor({ timeout: 8000 }).catch(() => {})   // a loaded machine paints the pill after the list
   ok((await p.locator('[data-kb-list="task"]').count()) === 1 && (await p.getByRole('button', { name: /^My to-dos/ }).count()) === 1, 'landing: the scope pill reads My tasks')   // (the calm UI build 2026-10-27, a deliberate change)
   /* (the due-date landing 2026-11-21, a deliberate change) REG-5659: grouped by due date (the default) the landing narrows nothing and shows no chip — the Overdue group comes first and

@@ -385,7 +385,57 @@ add('mb', 'members-calm-2026-11-22/verify-mb.cjs', { args: ['$PORT', '$DB', '$L/
 add('td-door', 'todo-doors-2026-11-23/verify-td-door.cjs', { args: ['$PORT', '$DB', '$L/shots'], patch: ROOTED })
 // The menu default (2026-11-23 — Vicky: "let our old menu be for the new studio by default" · "let the quotes be inside the tool … change the Tools
 // to Apps"): a studio with no saved menu on the old rail (Dane and Germaine, the order, no lines, the Dashboard from the first day and as home,
-// Quotes in Apps, Contractors off), the demo on its saved Leads-first menu (repair R202), "Apps" on the rail, the panel and a crumb, ⌘K still
+// Quotes in Apps, Contractors off), Urban Home Design on the Leads-first menu (R202's — the demo's until the studio switch 2026-11-24), "Apps" on the rail, the panel and a crumb, ⌘K still
 // finding "tools", the phone's dock for both menus, Settings › Menu and its ghost (puts back what it writes; REG-6110…)
 add('menu-default', 'menu-default-2026-11-23/verify-menu-default.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
+// (the studio switch 2026-11-24 — lane PU, REG-6220…) Urban Home Design, the prototype's second studio: made beside the demo (scripts/make-personas.ts),
+// switched from the studio block's menu per browser (two browsers at once), its own sign-in address, Germaine's menu and tabs there, Reminders only,
+// the demo on OpenMaison's menu, Reset putting both back (puts back what it writes)
+add('pu', 'studio-switch-2026-11-24/verify-pu.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
+// Leads and Projects open on All (2026-11-24 — round 9, lane PL, P16 · P17; Vicky: "go with your recommendations and build it"): both listings land
+// on All with the open ones first, a quiet divider row ("Completed · n" · "Won, on hold and lost · n"), then the closed ones; a head's sort sorts
+// everything together and the divider goes; `?scope=open` still lists only open ones; the menus' first row is All; the Kanban unchanged; the
+// phone's cards and the touch tablets' tables show the divider; the ghosts' pills and the Projects ghost's divider row (changes nothing in the DB)
+add('pl', 'lists-all-2026-11-24/verify-pl.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
+// The project page — what the Overview said, in its own tab (2026-11-24, lane PC — Vicky: "go with your recommendations and build it", P1 · P10 ·
+// P11 · P12's moved items · P13 · P14 · P15): Maison AI's one line on the Schedule (an offer, never a row's fact), the summary's progress line,
+// Needs your attention on the Schedule (each ask once, Approve in place with Undo), Before work starts while set up, the hold said in the summary
+// (never "On track"), the closing words, With {client} on Updates, the "Show: All ▾" pill, Payments' contract line, Design's top (puts back
+// every table)
+add('pc9', 'project-tabs-2026-11-24/verify-pc9.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
+// (the project page 2026-11-24, lane PG — Vicky: "go with your recommendations and build it") no Overview (a project opens on Schedule, Accounting
+// on Payments), five tabs, Schedule's three views, the header's phone, the tab row's three popups (Client details · Notes & logs · Activity) and
+// /notes · /activity opening them, the strip's words, a count's words, the grouped ⋮, Settings › Menu's project rows, Urban Home's ticks, 390 · 768
+// · 1024 · 1280, the loader and the reveal (puts back what it writes; REG-6130…)
+add('pg', 'project-page-2026-11-24/verify-pg.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
+// The consistency round (2026-11-25, lane F1 — Vicky: "fix all of them without any issues"): the project page's frame and the record pages' shared
+// parts — one door a screen (the header's step steps back where its row carries the verb), one count set (a view counts the rows its top lists),
+// the open group's badge steps back, the tab row's Notes & logs counts nothing (its popup's title the total), "Client details", sheets held
+// sideways, no lit note at rest, the view switch's one home, the title owns its line, Client details' 44s and the owner once, Stage ▾'s ticks, the
+// lead's strip words and Edit details, Maison AI's list, and Urban Home's Designer (A2-05 · A2-07 · A2-24 · A2-02) (writes only is_you, put back)
+add('cf1', 'consistency-2026-11-25/verify-cf1.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
+// The consistency round (2026-11-25, lane L — Vicky: "fix all of them without any issues"): the calm rest once in the table core (Projects' tools
+// wait, To-dos' DUE DATE arrow), Finance › To do's ⋮ / New in the header / chips left / All without its count / Reports outlined, Apps › Contracts'
+// header New and selection column, Quotes' "+" and the parked pair over its own band, Issues on All issues with the pill, Members' pill left, the
+// Projects listing's pill count, capped reasons and dates, one "Added" rule, the Timeline's caption head and studio day, Workload once, a tab's New
+// to-do at the right end, Urban Home Design's Designer's For door and no Templates door (REG-6340…6377)
+add('cl10', 'consistency-2026-11-25/verify-cl10.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
+// The consistency round (2026-11-25 — lane W, words, dates and the lead's own pages; Vicky: "fix all of them without any issues"): no this-year year
+// and no weekday comma on Notes, Meetings, Activity, Files, the lead's cards, the Kanban's hold line and the Dashboard; the To-dos' Late group; the
+// Dashboard's "See all" and Late tab; "Time to first contact"; the "Issues" folder; a project's Files toolbar as the lead's; the lead's empty
+// Quotes / Contracts outlined + copy; Next follow-up in the to-dos' words; a won lead's brief; Deal score resting on a project (puts back every table)
+add('cw', 'consistency-2026-11-25/verify-cw.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
+// (the consistency round 2026-11-25, lane S — Vicky: "fix all of them without any issues … and also check the default studio vs Urban Home studio
+// views") the shell, the menu and the two studios: the menu's gate words, a door only where it opens, G then … and ⌘K by the role, Your commission,
+// the bell's fold, the phone's dock / More / studio mark, Apps' Quotes tile, "Viewing as" only for View as, the paper's name, /my/demo-studio, Urban
+// Home's sign-in, the Studio plan group, the menu opening the place (puts back the sessions, sends and notices it makes; REG-6380…)
+add('cs', 'consistency-2026-11-25/verify-cs.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
+// (the consistency round 2026-11-25 — lane F2) the project's tab bodies: the Schedule's summary says its headline once, Payments' Needs card is the
+// tops' with one verb a row, band verbs as text, empty states outlined, one filter grammar, row tools on the pointer, ink bands and names, Rows ·
+// Bars, the ruler's labels apart, the studio day, dates without this year's year, "late", "—" (read-only; puts the signed-in member back)
+add('cf2', 'consistency-2026-11-25/verify-cf2.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
+// (the standard page 2026-11-25 — Vicky's pick "Demo back to earlier", and his five additions the same day) a project's page and where the lists open
+// are studio settings: the demo's standard (the Overview, seven tabs, Open ones) and Urban Home Design's Schedule first (six tabs, the To-dos modal,
+// All); the client's name opens Client details, Activity in the ⋮, the phone chip — both studios (puts back the menu and the signed-in member)
+add('std', 'standard-page-2026-11-25/verify-std.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
 module.exports = P

@@ -150,7 +150,7 @@ export async function fetchPulse(ctx: DashCtx): Promise<PulseData | null> {
       trend: weeks((w) => median(facts.filter((f) => inWeek(f.createdAt, w)).map((f) => legMs(f, 'outreach')).filter((x): x is number => x !== null))),
       trendWords: 'the median each week, the last 8 weeks', target: RESPONSE_TARGET_MS,
       href: opens ? ctx.from(`/company/reports/leads?range=${rangeParam(DEFAULT_RANGE)}`) : '',
-      aria: `First response: ${value} median${g ? `, ${GRADE_WORDS[g].toLowerCase()}` : ''}, the target ${target}${delta ? `, ${delta.text}` : ''} — ${opens ? 'open the Response time report' : 'see it by member'}`,
+      aria: `Time to first contact: ${value} median${g ? `, ${GRADE_WORDS[g].toLowerCase()}` : ''}, the target ${target}${delta ? `, ${delta.text}` : ''} — ${opens ? 'open the Response time report' : 'see it by member'}`,
       breakdownTitle: 'By member · median', breakdown: rep.members.filter((m) => m.outreachMedian !== null).sort((a, b) => (a.outreachMedian ?? 0) - (b.outreachMedian ?? 0)).slice(0, 6).map((m) => ({ label: m.name, value: durationWords(m.outreachMedian), href: `/leads?scope=all&member=${encodeURIComponent(m.id)}` }))   /* (the bug-hunt 2026-11-21, R2-4) on All leads: the median counts their Won and Lost leads too (REG-5722's rule) */,
     })
   }
@@ -191,12 +191,12 @@ export async function fetchPulse(ctx: DashCtx): Promise<PulseData | null> {
          house word is "overdue" */
       const caption: PulsePart[] = !rows.length ? [{ t: 'Every sent invoice is paid' }]
         : old ? [{ t: `${keep(plural(rows.length, 'invoice'))} · ` }, { t: `${short(old)} over 60${NB}days`, tone: 'theirs' }]
-        : late ? [{ t: `${plural(rows.length, 'invoice')} · ${short(late)} overdue` }]
-        : [{ t: `${plural(rows.length, 'invoice')} · nothing overdue` }]
+        : late ? [{ t: `${plural(rows.length, 'invoice')} · ${short(late)} late` }]   /* (the consistency round 2026-11-25, R2) "late" */
+        : [{ t: `${plural(rows.length, 'invoice')} · nothing late` }]
       out.push({
         key: 'owed', label: PULSE_LABEL.owed, openLabel: 'Open the report', value: short(owed), caption,
         aging: bands(ar.tables.find((t) => t.key === 'buckets'), 'theirs'), href: reportHref('ar'),
-        aria: `To collect: ${moneyCard(owed)}${late ? `, ${moneyCard(late)} overdue` : ''}${old ? `, ${moneyCard(old)} of it over 60 days` : ''} — open the report`,
+        aria: `To collect: ${moneyCard(owed)}${late ? `, ${moneyCard(late)} late` : ''}${old ? `, ${moneyCard(old)} of it over 60 days` : ''} — open the report`,
         breakdownTitle: 'By how late', breakdown: (ar.tables.find((t) => t.key === 'buckets')?.rows ?? []).filter((r) => Number(r.cells.amount)).map((r) => ({ label: String(r.cells.bucket), value: card(Number(r.cells.amount)), href: reportHref('ar') })),
       })
     }
@@ -221,10 +221,10 @@ export async function fetchPulse(ctx: DashCtx): Promise<PulseData | null> {
       const owe = figureOf(ap.tiles[0]), late = figureOf(ap.tiles[1])
       /* (the calm pass) what the studio owes past its day is ours and late — red (S-05); the rest of the line is the report's own words */
       const words = ap.tiles[0]!.help ?? ''
-      const caption: PulsePart[] = !owe ? [{ t: 'Nothing to pay' }] : late ? [{ t: `${short(late)} overdue`, tone: 'late' }, ...(words ? [{ t: ` · ${words}` }] : [])] : [{ t: words }]
+      const caption: PulsePart[] = !owe ? [{ t: 'Nothing to pay' }] : late ? [{ t: `${short(late)} late`, tone: 'late' }, ...(words ? [{ t: ` · ${words}` }] : [])] : [{ t: words }]
       out.push({
         key: 'owe', label: PULSE_LABEL.owe, openLabel: 'Open the report', value: short(owe), caption,
-        aging: bands(ap.tables.find((t) => t.key === 'buckets'), 'late'), href: reportHref('ap'), aria: `To pay: ${moneyCard(owe)}${late ? `, ${moneyCard(late)} overdue` : ''} — open the report`,
+        aging: bands(ap.tables.find((t) => t.key === 'buckets'), 'late'), href: reportHref('ap'), aria: `To pay: ${moneyCard(owe)}${late ? `, ${moneyCard(late)} late` : ''} — open the report`,
         breakdownTitle: 'By how late', breakdown: (ap.tables.find((t) => t.key === 'buckets')?.rows ?? []).filter((r) => Number(r.cells.amount)).map((r) => ({ label: String(r.cells.bucket), value: moneyCard(Number(r.cells.amount)), href: reportHref('ap') })),
       })
     }

@@ -58,3 +58,6 @@
 /* (S44R — UAT row 359, call C9) the completion letter's defects period and who signs it, under its tick */
 .letterFields { display: flex; flex-wrap: wrap; align-items: center; gap: var(--om-spacing-3); margin-top: var(--om-spacing-3); padding-left: var(--om-spacing-8); min-width: 0; }
 .months { width: 200px; max-width: 100%; flex: none; }
+/* (the consistency round 2026-11-25, A1-15 · A3-32 · R6 · R7) the handover bar is content: the neutral surface with ink words in every state, its
+   verbs text buttons (the page's one filled button is the header's) */
+.banner.banner[data-tone='await'], .banner.banner[data-tone='sent'] { background: var(--om-color-surface-bg); color: var(--om-color-on-surface-default); }

@@ -356,7 +356,8 @@ function oneRowAMilestone(rows: NeedRow[], f: NeedFacts): NeedRow[] {
       if (!l || l.kind !== 'milestone-start' || taken.has(l.key)) return r
       taken.add(l.key)
       const m = f.milestones.find((x) => x.id === r.ref)
-      const lateMeta = l.meta ? ` · ${l.meta.replace(/^./, (c) => c.toLowerCase())}` : ''
+      /* (the consistency round 2026-11-25, A1-06) the caption never restates the title's date — "was to start Sat 21 Nov" is the title's own */
+      const lateMeta = l.meta && !(m && l.meta.includes(dayLabel(m.start))) ? ` · ${l.meta.replace(/^./, (c) => c.toLowerCase())}` : ''
       return { ...r, title: m ? `${m.title} should have started ${dayLabel(m.start)}` : r.title, meta: `No contractor booked yet${lateMeta}`,
         tone: l.tone === 'late' ? 'late' : r.tone, also: [...(r.also ?? []), l.action] }
     }
@@ -476,4 +477,171 @@ export function tabCountsOf(c: CountFacts, rows: NeedRow[]): Record<string, numb
     money: rows.filter((r) => r.tab === 'money').length,
     files: 0, notes: 0, activity: 0,
   }
+}
+
+/* ── (the project page 2026-11-24, P1 · P10 · P13 — additive) each Needs row in the tab where it is fixed ─────────────────────── */
+
+/** The Client tab's views and the Design tab's — each group's Needs rows sit at the top of the view the tab opens on (Updates · Choices). */
+export const CLIENT_VIEWS: readonly string[] = ['updates', 'messages', 'tickets', 'meetings', 'questionnaire']
+export const DESIGN_VIEWS: readonly string[] = ['choices', 'floor-plan', 'designs']
+export type TabTop = 'schedule' | 'client' | 'design'
+
+/**
+ * (the project page 2026-11-24 — Vicky's "go with your recommendations and build it") A project has no Overview: its Needs your attention rows are
+ * said once each, at the top of the tab where they are fixed, and never where the tab's own controls already put the same step in front of you.
+ *   schedule → the rows with no view of their own ('') and the Schedule's; while the project is set up, its money rows too ("Before work starts":
+ *              the deposit invoice). Not: *Share n changes* (the toolbar's Share is its door, the summary says how many), the hold (the summary
+ *              says it; Resume is the header's button, Change the Stage ▾'s), *Invite the client* (the Client tab's With {client} card asks it),
+ *              *Set up the schedule* while the Start card is the page.
+ *   client   → the Client views' rows, but an update waiting for review (its own card in the feed, newest first, answers it: Approve · Send back).
+ *   design   → Floor plan's and Designs' rows — a choice the client said no to is not here: its own card in Choices, under this, asks it (its
+ *              banner's *Share again*).
+ * Payments keeps its own list (`r.tab === 'money'`, components/projects/money/needs-list.tsx). Pure.
+ */
+export function tabNeedsOf(rows: readonly NeedRow[], tab: TabTop, o: { stage: ProjectStage; /** the Schedule's summary is drawn */ summary?: boolean
+  /** the Schedule's Start card is the page (no milestones yet) */ startCard?: boolean } = { stage: 'in_progress' }): NeedRow[] {
+  if (tab === 'client') return rows.filter((r) => CLIENT_VIEWS.includes(r.tab) && r.kind !== 'review-update')
+  if (tab === 'design') return rows.filter((r) => DESIGN_VIEWS.includes(r.tab) && r.kind !== 'choice-declined')
+  const settingUp = o.stage === 'setting_up'
+  return rows.filter((r) => (r.tab === '' || r.tab === 'schedule' || (settingUp && r.tab === 'money'))
+    && r.kind !== 'share' && r.kind !== 'setup-portal'
+    && !(r.kind === 'hold' && o.summary)
+    && !(r.kind === 'setup-schedule' && o.startCard))
+}
+
+/* ── (the consistency round 2026-11-25 — Vicky: "fix all of them without any issues"; lane F1, A1-01 · A1-02 · A3-02 · A3-29 · A3-47 · A2-05)
+   ONE count set and ONE door a screen — additive ─────────────────────────────────────────────────────────────────────────────────── */
+
+/** What a tab's top is drawn with: the project's stage and hold, and whether the Schedule's Start card is the page (no milestones yet). */
+export type TopFacts = { stage: ProjectStage; hold: Hold | null; startCard: boolean }
+
+/** The Needs rows a tab's top lists at rest — `tabNeedsOf` with the hold's pause applied (`holdSplit` › kept), as `TopNeeds` and `ClientTop` draw
+    them. Pure. */
+export function topNeedsOf(rows: readonly NeedRow[], top: TabTop, f: TopFacts): NeedRow[] {
+  const o = top === 'schedule' ? { stage: f.stage, summary: !f.startCard, startCard: f.startCard } : { stage: f.stage }
+  return holdSplit(tabNeedsOf(rows, top, o), f.hold).kept
+}
+/** **The card head's count** — "Needs your attention · n" / "Before work starts · n": the rows a tab's top lists. The strip's counts are built from
+    the same rows (`viewCountsOf`), so the tab's tooltip and the card never disagree. Pure. */
+export const topNeedsCount = (rows: readonly NeedRow[], top: TabTop, f: TopFacts): number => topNeedsOf(rows, top, f).length
+
+/** What a project's view counts are read from — the page's own record (`ProjectDetail`), nothing fetched for them. */
+export type ViewCountFacts = TopFacts & {
+  rows: readonly NeedRow[]
+  /** The client can see the schedule — invited to their portal, and the portal not paused: only then is a share something that waits. */
+  clientSees: boolean
+  /** Each view's own items the server counts (`tabCountsOf`): the to-dos late or due today (`tasks`), the meetings waiting (`meetings`). */
+  own: Readonly<Record<string, number>>
+  /** The views this viewer opens (Settings › Menu). */
+  opens: (slug: string) => boolean
+  /** (A2-05) The Schedule's to-dos column shows (`opensProjectView(tasks)` or the To-dos place's door) — while the To-dos view itself is closed,
+      the column's late and today to-dos count on the Timeline, where they sit. */
+  todosColumn: boolean
+}
+
+/**
+ * **One count set** (the consistency round 2026-11-25, A1-01 · A3-29 · A3-47): each view counts exactly the Needs rows a top lists that wait on this
+ * viewer, by the view where the row is fixed (a row with no view of its own is the Schedule's), plus the view's own counted items — the to-dos
+ * late or due today, the meetings waiting. So:
+ *   - Timeline = the Schedule's top (Needs your attention · n, or Before work starts · n while set up — the deposit invoice included, as the card
+ *     lists it) + the changes to share, once the client can see the schedule (the toolbar's Share is that row's door) + (A2-05) the to-dos column's
+ *     due to-dos while the To-dos view is closed;
+ *   - Updates · Messages · Issues = the Client top's rows (the week's update — red at 14 days — included) and an update waiting for this viewer's
+ *     review (its own card in the feed); Meetings its own;
+ *   - Choices · Floor plan · Designs = the Design top's rows and the client's "no" (its own card in Choices);
+ *   - Payments = its own list (every money row); Compliance, Questionnaire and Files nothing (S-06).
+ * A tab's count is the sum of its views'. Pure.
+ */
+export function viewCountsOf(f: ViewCountFacts): Record<string, number> {
+  const out: Record<string, number> = {}
+  const add = (slug: string, n = 1) => { out[slug] = (out[slug] ?? 0) + n }
+  for (const r of topNeedsOf(f.rows, 'schedule', f)) add(r.tab === '' || r.tab === 'money' ? 'schedule' : r.tab)
+  const kept = holdSplit([...f.rows], f.hold).kept
+  if (f.clientSees && kept.some((r) => r.kind === 'share')) add('schedule')
+  if (f.todosColumn && !f.opens('tasks')) add('schedule', f.own.tasks ?? 0)
+  else add('tasks', f.own.tasks ?? 0)
+  for (const r of topNeedsOf(f.rows, 'client', f)) add(r.tab)
+  for (const r of kept) if (r.kind === 'review-update') add('updates')
+  add('meetings', f.own.meetings ?? 0)
+  for (const r of topNeedsOf(f.rows, 'design', f)) add(r.tab)
+  for (const r of kept) if (r.kind === 'choice-declined') add('choices')
+  for (const r of kept) if (r.tab === 'money') add('money')
+  for (const k of Object.keys(out)) if (!out[k]) delete out[k]
+  return out
+}
+
+/**
+ * **One door a screen** (the consistency round 2026-11-25, A1-02 · A3-02 · A4-03 · A4-04): the views whose top, feed or list draws the header's
+ * filled step's own row, with its verb — there the header's button steps back and the row carries it (Marcus's Schedule was the rule: its Start
+ * row, no second Start above it). Every other view keeps the header's button (S-02). `shown` is how many rows a top shows before "Show n more"
+ * (the card's own fold — three at a desk, two on a phone): a row folded away is not on screen, so the header keeps it. Empty when the header's
+ * step is no Needs row (the stage's registry, lib/projects/next-step.ts). Pure.
+ */
+export function primaryDrawnOn(rows: readonly NeedRow[], key: string | null | undefined, f: TopFacts & { shown: number }): string[] {
+  const row = key ? rows.find((r) => r.key === key) : undefined
+  if (!row) return []
+  if (row.kind === 'review-update') return ['updates']      // its own card in the Updates feed (Approve · Send back)
+  if (row.kind === 'choice-declined') return ['choices']    // its own card in Choices (Share again)
+  if (row.kind === 'share') return ['schedule']             // the Timeline toolbar's Share is its door
+  const out: string[] = []
+  const at = (top: TabTop, slug: string) => {
+    const listed = topNeedsOf(rows, top, f)
+    /* while set up, the card lists the hold, the set-up rows and Start before the rest (`NeedsCard`'s order) */
+    const ordered = top === 'schedule' && f.stage === 'setting_up'
+      ? [...listed.filter((r) => r.kind === 'hold'), ...listed.filter((r) => r.group === 'setup'), ...listed.filter((r) => r.kind === 'start'),
+         ...listed.filter((r) => r.group !== 'setup' && r.kind !== 'start' && r.kind !== 'hold')]
+      : listed
+    const i = ordered.findIndex((r) => r.key === row.key)
+    if (i >= 0 && i < f.shown) out.push(slug)
+  }
+  at('schedule', 'schedule'); at('client', 'updates'); at('design', 'choices')
+  if (row.tab === 'money') out.push('money')                // Payments' own list
+  return out
+}
+
+/* ── (the standard page 2026-11-25 — REG-6458, Vicky's pick "Demo back to earlier") OpenMaison's standard page: the Overview's Needs card lists every
+   row, so the counts and the one-door rule read it there — additive ──────────────────────────────────────────────────────────────────────────── */
+
+/**
+ * **The standard page's counts** — S-04's per-view counts as the strip read them before 24 Nov (`tabCountsOf`, the server's `own`): what waits on
+ * you in each view (the Overview's Needs card says the rest with its own count). (A2-05, the consistency round 2026-11-25) While the To-dos view is
+ * closed and the Schedule's to-dos column shows, its due to-dos count on the Schedule, where they sit. Pure.
+ */
+export function standardViewCountsOf(f: Pick<ViewCountFacts, 'own' | 'opens' | 'todosColumn'>): Record<string, number> {
+  const out: Record<string, number> = { ...f.own }
+  if (f.todosColumn && !f.opens('tasks')) { out.schedule = (out.schedule ?? 0) + (out.tasks ?? 0); out.tasks = 0 }
+  for (const k of Object.keys(out)) if (!out[k]) delete out[k]
+  return out
+}
+
+/**
+ * **One door a screen on the standard page** (round 10's A1-02, wherever the piece exists): the views whose card, feed or list draws the header's
+ * filled step's own row with its verb — the Overview's Needs your attention card (its rows at rest: six at a desk, four on a phone — `shown`; the
+ * hold's pause and the set-up order applied, as `NeedsCard` draws them), an update's review card in Updates, a declined choice's card in Choices,
+ * the Schedule's Share n changes, Payments' own list. There the header's button steps back and the row carries it. Pure.
+ */
+export function primaryDrawnOnStandard(rows: readonly NeedRow[], key: string | null | undefined, f: TopFacts & { shown: number }): string[] {
+  const row = key ? rows.find((r) => r.key === key) : undefined
+  if (!row) return []
+  const out: string[] = []
+  const kept = holdSplit([...rows], f.hold).kept
+  const ordered = f.stage === 'setting_up'
+    ? [...kept.filter((r) => r.kind === 'hold'), ...kept.filter((r) => r.group === 'setup'), ...kept.filter((r) => r.kind === 'start'),
+       ...kept.filter((r) => r.group !== 'setup' && r.kind !== 'start' && r.kind !== 'hold')]
+    : kept
+  const i = ordered.findIndex((r) => r.key === row.key)
+  if (i >= 0 && i < f.shown) out.push('')
+  if (row.kind === 'review-update') out.push('updates')
+  if (row.kind === 'choice-declined') out.push('choices')
+  if (row.kind === 'share') out.push('schedule')
+  if (row.tab === 'money') out.push('money')
+  return out
+}
+
+/** (the standard page 2026-11-25 — REG-6470, Vicky's addition) Schedule first has no To-dos view: its to-dos are the Schedule's Open to-dos card and
+    the modal it opens, so their count (late or due today) is the Schedule's — the strip's Schedule badge carries it, as any one-view tab's. Pure. */
+export function scheduleHoldsTodos(counts: Record<string, number>): Record<string, number> {
+  const out = { ...counts }
+  if (out.tasks) { out.schedule = (out.schedule ?? 0) + out.tasks; delete out.tasks }
+  return out
 }

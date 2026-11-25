@@ -155,6 +155,8 @@ export function CookiesView() {
             <tr><td><code>om_pick</code></td><td>When your mobile or email belongs to more than one studio, holds the code you just checked while you choose the studio to open, so you aren’t asked for a second code — a random token; it holds nothing else</td><td>10 minutes</td></tr>
             {/* (S42, REG-2249) S42B's mark — a studio member's own visit to a client's link is never the client's "Viewed" */}
             <tr><td><code>om_studio</code></td><td>Remembers that this browser has opened a studio page, so a studio member checking a client’s link isn’t counted as the client opening it</td><td>400 days</td></tr>
+            {/* (the studio switch 2026-11-24 — lane PU) the demo's two studios, one per browser — the prototype's own; the developers' tenancy replaces it */}
+            <tr><td><code>om_open_studio</code></td><td>On OpenMaison’s demo, remembers which of its studios this browser has open — the studio’s key; it holds nothing else</td><td>400 days</td></tr>
             <tr><td><code>om_portal</code></td><td>Keeps a client signed in to their studio’s client portal</td><td>30 days</td></tr>
             <tr><td><code>om_qcode</code></td><td>Opens a studio’s quote for a client who typed the 6-digit code sent to their mobile, so the quote’s link doesn’t ask again — a random token; it holds nothing else</td><td>30 days</td></tr>
             <tr><td><code>om_pv_…</code></td><td>Lets a studio member open their client portal as a test client</td><td>60 minutes</td></tr>

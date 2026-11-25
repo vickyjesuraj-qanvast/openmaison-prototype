@@ -87,6 +87,7 @@ const dayNum = (ms) => { const d = new Date(ms); return Math.round(Date.UTC(d.ge
     const go = async (url, page = p) => { await page.goto(BASE + url, { waitUntil: 'networkidle' }); await page.waitForTimeout(1000) }
     const shot = (n, full = false, page = p) => page.screenshot({ path: path.join(dir, `${n}.png`), fullPage: full })
     const snack = (page = p) => page.locator('[data-om-snackbar]')   // the house host — other live regions on the page are not it
+    /* (the standard page 2026-11-25, a deliberate change) the demo's project opens on its Overview, at its own address, as before 24 Nov */
     const onProject = (u, id) => new URL(String(u)).pathname.replace(/\/$/, '') === `/projects/${id}`
     const offProject = (u, id) => { const path = new URL(String(u)).pathname; return /^\/projects\/[0-9a-f-]{36}$/.test(path) && !path.includes(id) }
     const undo = async (page = p) => { await snack(page).getByRole('button', { name: 'Undo' }).last().click(); await page.waitForTimeout(1800) }
@@ -117,7 +118,7 @@ const dayNum = (ms) => { const d = new Date(ms); return Math.round(Date.UTC(d.ge
     await p.waitForURL((u) => offProject(u, ben), { timeout: 15000 }); await p.waitForTimeout(1500)   // its `?from=` names the source — the path is the copy's
     const dup = sql(`select id from projects where created_at >= ${T0} and id not in (${ids}) order by created_at desc limit 1`)
     const dupLead = dup ? leadOf(dup) : ''
-    ok(!!dup && onProject(p.url(), dup) && new URL(p.url()).searchParams.get('from') === `/projects/${ben}`, 'it lands on the new project — Back returns to the source (?from=)')
+    ok(!!dup && onProject(p.url(), dup) && new URL(p.url()).searchParams.get('from') === `/projects/${ben}`, 'it lands on the new project — Back returns to the source (?from=) (the standard page 2026-11-25, a deliberate change)')
     ok(/Project P-\d{4}-\d+ created/.test(await snack().innerText()) && await snack().getByRole('button', { name: 'Undo' }).count() >= 1, '“Project P-… created” with Undo')
     ok(sql(`select stage from projects where id='${dup}'`) === 'setting_up' && sql(`select direct || '|' || name || '|' || phone from leads where id='${dupLead}'`) === '1|Probe Client|91234567', 'Setting up, on its own client record (direct) — the name title-cased, the phone as digits')
     const dms = json(`select status, start_date from project_milestones where project_id='${dup}' and deleted_at is null`)
@@ -170,11 +171,12 @@ const dayNum = (ms) => { const d = new Date(ms); return Math.round(Date.UTC(d.ge
     ok(/still owed\./.test(await p.locator('[data-testid="check-vendors"]').innerText()) && !/S\$/.test(await p.locator('[data-testid="check-vendors"]').innerText()), 'a Designer reads the count, never the sum (F1-Q2)')
     ok(await p.locator('[data-testid="summary-costs"]').count() === 0 && await p.locator('[data-testid="summary-margin"]').count() === 0, 'no Costs or Margin for a Designer')
     await p.keyboard.press('Escape'); await p.waitForTimeout(300)
+    /* (the standard page 2026-11-25, a deliberate change) the demo's completed project opens on its Overview, its Closing summary card again */
     await go(`/projects/${shalini}`)
-    ok(await p.locator('[data-testid="closing-costs"]').count() === 0, 'a completed project’s card shows a Designer no costs')
+    ok(await p.locator('[data-testid="closing-costs"]').count() === 0, 'a completed project’s card shows a Designer no costs (the standard page 2026-11-25, a deliberate change)')
     as('dane')
     await go(`/projects/${shalini}`)
-    ok(await p.locator('[data-testid="closing-costs"]').count() === 1 && await p.locator('[data-testid="closing-margin"]').count() === 1, 'the completed project’s Closing summary card: Costs and Margin for an Owner')
+    ok(await p.locator('[data-testid="closing-costs"]').count() === 1 && await p.locator('[data-testid="closing-margin"]').count() === 1, 'the completed project’s Closing summary card: Costs and Margin for an Owner (the standard page 2026-11-25, a deliberate change)')
     await shot('pm-e-closing-card-1440', true)
 
     // ── FB-055 · the commission task at completion ──────────────────────────────────────────────────────────────────────────────────────
@@ -227,7 +229,9 @@ const dayNum = (ms) => { const d = new Date(ms); return Math.round(Date.UTC(d.ge
     ok(/approved by Ryan/.test(await needRow.innerText()), 'its caption says which change adds the days — “{VO title} · approved by Ryan” (R-115)')   // (the restore 2026-10-31, a deliberate change)
     await go(`/projects/${ryan}/schedule`)
     const chip = p.locator('[data-testid="vo-days"]')
-    ok(await chip.count() === 1 && /\+3 days from changes/i.test(await chip.innerText()), 'the Schedule’s toolbar: “+3 days from changes”')
+    /* (the standard page 2026-11-25, a deliberate change) the demo's Schedule has no top: the toolbar's chip says it and opens the dialog, as before 24 Nov
+       (round 10's A1-06 steps the chip back only while Schedule first's top says it) */
+    ok(await chip.count() === 1 && /\+3 days from changes/i.test(await chip.innerText()) && await p.locator('[data-testid="schedule-top"]').count() === 0, 'the Schedule’s toolbar: “+3 days from changes” (the standard page 2026-11-25, a deliberate change)')
     await chip.click(); await p.waitForTimeout(700)
     ok(await p.locator('[data-testid="vo-days-dialog"]').isVisible() && /runs 3 days longer/.test(await dialog().innerText()), 'its dialog says what the move does before the press')
     await shot('pm-e-vo-days-1440')

@@ -20,7 +20,7 @@ import { IN_APPS_WORDS, MENU_CARDS, dashboardSwitchLine, menuModuleHelp } from '
 import { moduleLinks, settingsHref } from '@/lib/settings/modules'
 import { opensPath } from '@/lib/settings/roles'
 import {
-  IN_APPS, IN_STUDIO_MENU, MAX_LINES, inApps, MENU_ROLES, NAME_CHOICES, PLACES, isNamed, withName, type NamedPlace, opensOnFor, tabShows, withOpensOn, withTab, type TabKind, ROLE_PLURAL, TICKED_ROLES, footPlaces, homeChoices, homeable, isDefaultMenu, isLineKey, isPlaceKey, lineCount, menuHome,
+  IN_APPS, IN_STUDIO_MENU, MAX_LINES, inApps, MENU_ROLES, NAME_CHOICES, PLACES, projectHomeKey, projectPageOf, listsOpenOnOf, withProjectPage, withListsOpenOn, type ProjectPage, type ListsOpenOn, isNamed, withName, type NamedPlace, opensOnFor, tabShows, withOpensOn, withTab, type TabKind, ROLE_PLURAL, TICKED_ROLES, footPlaces, homeChoices, homeable, isDefaultMenu, isLineKey, isPlaceKey, lineCount, menuHome,
   menuRefusal, menuRows, movable, parseMenu, placeOn, placeShows, roleTick, withDashboardAuto, withDot, withHome, withLine, withOn, withOrder,
   withTick, withZone, withoutLine, DEFAULT_MENU, type LineKey, type MenuConfig, type MenuRole, type MenuState, type PlaceKey, type Slot, type TickedRole,
 } from '@/lib/menu/model'
@@ -115,14 +115,21 @@ export function MenuSettings({ state, team, canManage, studio, roleTable, editsR
   const addLine = () => commit(withLine(cfg), 'Line added at the end — drag it into place')
   const dropLine = (key: LineKey) => commit(withoutLine(cfg, key), 'Line removed')
   const auto = (v: boolean) => commit(withDashboardAuto(cfg, v), v ? MENU_CARDS.dashboard.autoOn : MENU_CARDS.dashboard.autoOff)   // (the menu default, 2026-11-23 — REG-6120) off = from the first day
-  const reset = () => commit(parseMenu(DEFAULT_MENU), `OpenMaison’s menu is back for ${members(active.length)}`)
+  const reset = () => commit(parseMenu(DEFAULT_MENU), `OpenMaison’s menu is back for ${members(active.length)}`)   // (the standard page 2026-11-25) its project page and lists too: the standard, the open ones
   /* (the menu's tabs, REG-5470) a tab per role, and where a record opens */
-  const tabLabel = (kind: TabKind, key: string) => key ? ((kind === 'lead' ? leadTabRows() : projectTabRows()).find((t) => t.key === key)?.label ?? key) : 'Overview'
+  /* (the standard page 2026-11-25) the studio's project page — the one on this page, changing with its choice before it is saved */
+  const page = projectPageOf(s)
+  const tabLabel = (kind: TabKind, key: string) => key ? ((kind === 'lead' ? leadTabRows() : projectTabRows(page)).find((t) => t.key === key)?.label ?? key) : kind === 'project' && page === 'schedule' ? 'Schedule' : 'Overview'
   const tickTab = (kind: TabKind, key: string, r: TickedRole, v: boolean) =>
     commit(withTab(cfg, kind, key, r, v), `${kind === 'lead' ? 'A lead’s' : 'A project’s'} ${tabLabel(kind, key)} tab ${v ? 'shown to' : 'hidden from'} ${who(r)}`, false)
-  const setOpensOn = (kind: TabKind, r: MenuRole, key: string) =>
-    commit(withOpensOn(cfg, kind, r, key || null), `${ROLE_PLURAL[r]}’ ${kind === 'lead' ? 'leads' : 'projects'} open on ${tabLabel(kind, key)}`, false)
+  const setOpensOn = (kind: TabKind, r: MenuRole, key: string) =>   /* (the project page 2026-11-24) a project's home is its default — nothing kept (the Overview on the standard page, the Schedule on Schedule first) */
+    commit(withOpensOn(cfg, kind, r, key && !(kind === 'project' && key === projectHomeKey(s)) ? key : null), `${ROLE_PLURAL[r]}’ ${kind === 'lead' ? 'leads' : 'projects'} open on ${tabLabel(kind, key)}`, false)
   const [leadTabsOpen, setLeadTabsOpen] = useState(false)
+  /* (the standard page 2026-11-25 — REG-6462 · 6463) the two studio settings: where the Leads and Projects listings open, and a project's page —
+     OpenMaison's standard by default, a studio's own ask behind them (REG-6453); Owners and Admins, the server checks it again, Undo as every change */
+  const lists = listsOpenOnOf(s)
+  const setLists = (v: ListsOpenOn) => { if (v !== lists) void commit(withListsOpenOn(cfg, v), v === 'open' ? MENU_CARDS.lists.saidOpen : MENU_CARDS.lists.saidAll, false) }
+  const setPage = (v: ProjectPage) => { if (v !== page) void commit(withProjectPage(cfg, v), v === 'standard' ? MENU_CARDS.projectPage.saidStandard : MENU_CARDS.projectPage.saidSchedule, false) }
   /* Call it…: one of OpenMaison's words for the place (REG-5469) */
   const [calling, setCalling] = useState<NamedPlace | null>(null)
   const callIt = (k: NamedPlace, key: string) => {
@@ -201,6 +208,13 @@ export function MenuSettings({ state, team, canManage, studio, roleTable, editsR
             <Switch size="sm" isSelected={cfg.dashboardAuto} isDisabled={!canManage} onChange={(v: boolean) => { void auto(v) }} aria-label={MENU_CARDS.dashboard.label} />
             <span><span>{MENU_CARDS.dashboard.label}</span> <span className={styles.settingHelp}>· {dashboardSwitchLine(cfg.on.dashboard, facts.hasProject)}</span></span>
           </label>
+          {/* (the standard page 2026-11-25 — REG-6463) where the Leads and Projects listings open: the open ones (OpenMaison's standard) or all of them */}
+          <div className={styles.switchGroup} data-testid="menu-lists-open-on" data-value={lists}>
+            <span className={styles.reasonLabel}>{MENU_CARDS.lists.label}</span>
+            <Chips label={MENU_CARDS.lists.label} value={lists} onChange={(v) => setLists(v as ListsOpenOn)} disabled={!canManage}
+                   options={[{ value: 'open', label: MENU_CARDS.lists.open }, { value: 'all', label: MENU_CARDS.lists.all }]} testId="menu-lists-open-on-chips" />
+            <span className={styles.settingHelp}>{MENU_CARDS.lists.help}</span>
+          </div>
         </ReadOnlyScope>
       </div>
 
@@ -268,6 +282,17 @@ export function MenuSettings({ state, team, canManage, studio, roleTable, editsR
           <span className={styles.settingHelp}>{MENU_CARDS.tabs.help}</span>
         </div>
         <ReadOnlyScope readOnly={!canManage}>
+          {/* (the standard page 2026-11-25 — REG-6462) a project's page: OpenMaison's standard (the Overview first) or Schedule first (Urban Home's ask) —
+              the house choice cards, as How leads move; the tabs below follow it */}
+          <div className={styles.reasonGroup} data-testid="menu-project-page" data-value={page}>
+            <span className={styles.reasonLabel} id="menu-project-page-label">{MENU_CARDS.projectPage.label}</span>
+            <div className={styles.choices} role="radiogroup" aria-labelledby="menu-project-page-label">
+              {(['standard', 'schedule'] as const).map((k) => (
+                <ChoiceCard key={k} title={MENU_CARDS.projectPage[k].title} help={MENU_CARDS.projectPage[k].help} selected={page === k} disabled={!canManage}
+                            onSelect={() => setPage(k)} testId={`menu-project-page-${k}`} />
+              ))}
+            </div>
+          </div>
           <div className={own.scroll}>
             <div className={`${styles.eventTable} ${own.table}`} role="table" aria-label={MENU_CARDS.tabs.title} data-card-table="">
               <div className={`${styles.eventHead} ${own.tabTrack}`} role="row">
@@ -277,7 +302,7 @@ export function MenuSettings({ state, team, canManage, studio, roleTable, editsR
               </div>
               {(['project', 'lead'] as const).map((kind) => {
                 const open = kind === 'project' || leadTabsOpen
-                const list = kind === 'lead' ? leadTabRows() : projectTabRows()
+                const list = kind === 'lead' ? leadTabRows() : projectTabRows(page)
                 return (
                   <div key={kind} role="rowgroup" aria-label={kind === 'lead' ? 'A lead’s tabs' : 'A project’s tabs'} data-testid={`menu-tabs-${kind}`} data-open={open || undefined}>
                     <div className={own.caption} role="row" data-card-caption="">
@@ -291,20 +316,28 @@ export function MenuSettings({ state, team, canManage, studio, roleTable, editsR
                     </div>
                     {open ? (
                       <>
-                        <div className={`${styles.eventRow} ${own.tabTrack}`} role="row" data-testid={`menu-tab-${kind}-overview`}>
-                          <span role="cell" className={styles.eventName}><span><span>Overview</span><span className={styles.eventHelp}>Always there</span></span></span>
-                          {['Owners', ...TICKED_ROLES.map((r) => ROLE_PLURAL[r])].map((r) => <span key={r} role="cell" className={styles.eventCol} data-label={r}><Mark yes label="Always there" /></span>)}
-                        </div>
+                        {/* a lead's Overview is always there — and a project's on OpenMaison's standard page; (the project page 2026-11-24, P1 · P2) Schedule
+                            first has none: its Schedule is its home, always there, and its To-dos keep the To-dos tab's own tick as a row under it */}
+                        {kind === 'lead' || page === 'standard' ? (
+                          <div className={`${styles.eventRow} ${own.tabTrack}`} role="row" data-testid={`menu-tab-${kind}-overview`}>
+                            <span role="cell" className={styles.eventName}><span><span>Overview</span><span className={styles.eventHelp}>Always there</span></span></span>
+                            {['Owners', ...TICKED_ROLES.map((r) => ROLE_PLURAL[r])].map((r) => <span key={r} role="cell" className={styles.eventCol} data-label={r}><Mark yes label="Always there" /></span>)}
+                          </div>
+                        ) : null}
                         {list.map((t) => (
-                          <div key={t.key} className={`${styles.eventRow} ${own.tabTrack}`} role="row" data-testid={`menu-tab-${kind}-${t.key}`}>
-                            <span role="cell" className={styles.eventName}><span><span>{t.label}</span>{t.help ? <span className={styles.eventHelp}>{t.help}</span> : null}</span></span>
+                          <div key={t.key} className={`${styles.eventRow} ${own.tabTrack}`} role="row" data-testid={`menu-tab-${kind}-${t.key}`} data-view={'view' in t && t.view ? '' : undefined}>
+                            <span role="cell" className={styles.eventName}><span className={'view' in t && t.view ? own.viewName : undefined}><span>{t.label}</span>{'always' in t && t.always ? <span className={styles.eventHelp}>{t.help ? `${t.help} · always there` : 'Always there'}</span> : t.help ? <span className={styles.eventHelp}>{t.help}</span> : null}</span></span>
+                            {'always' in t && t.always ? (
+                              ['Owners', ...TICKED_ROLES.map((r) => ROLE_PLURAL[r])].map((r) => <span key={r} role="cell" className={styles.eventCol} data-label={r}><Mark yes label="Always there" /></span>)
+                            ) : <>
                             <span role="cell" className={styles.eventCol} data-label="Owners"><Mark yes label="Owners always see it" /></span>
                             {TICKED_ROLES.map((r) => (
                               <span key={r} role="cell" className={styles.eventCol} data-label={ROLE_PLURAL[r]}>
                                 <Checkbox isSelected={tabShows(s, kind, t.key, r)} isDisabled={!canManage} onChange={(x: boolean) => { void tickTab(kind, t.key, r, x) }}
-                                          aria-label={`${ROLE_PLURAL[r]} see ${kind === 'lead' ? 'a lead’s' : 'a project’s'} ${t.label} tab`} data-testid={`menu-tab-tick-${kind}-${t.key}-${r}`} />
+                                          aria-label={`${ROLE_PLURAL[r]} see ${kind === 'lead' ? 'a lead’s' : 'a project’s'} ${t.label} ${'view' in t && t.view ? 'view' : 'tab'}`} data-testid={`menu-tab-tick-${kind}-${t.key}-${r}`} />
                               </span>
                             ))}
+                            </>}
                           </div>
                         ))}
                       </>
@@ -336,7 +369,12 @@ export function MenuSettings({ state, team, canManage, studio, roleTable, editsR
 /** A role's opening tab for a lead or a project — the tabs it sees (Marketing never opens a project; Accounting's are OpenMaison's). */
 function OpensOn({ kind, r, s, label, onPick }: { kind: TabKind; r: MenuRole; s: MenuState; label: (kind: TabKind, key: string) => string; onPick: (key: string) => void }) {
   if (kind === 'project' && r === 'Marketing') return <span role="cell" className={own.fixedHome} data-label="A project opens on">—</span>
-  const keys = ['', ...(kind === 'lead' ? leadTabRows() : projectTabRows()).map((t) => t.key).filter((k) => tabShows(s, kind, k, r) && (kind === 'project' || opensPath(r, `/leads/_/${k}`)))]
+  /* (the project page 2026-11-24, P1) on Schedule first a project opens on one of its tabs — Schedule by default; its To-dos isn't a tab to open on;
+     (the standard page 2026-11-25) on OpenMaison's standard page on its Overview by default, or one of its tabs */
+  const page = projectPageOf(s)
+  const keys = kind === 'project'
+    ? [...(page === 'standard' ? [''] : []), ...projectTabRows(page).filter((t) => !t.view && tabShows(s, kind, t.key, r)).map((t) => t.key as string)]
+    : ['', ...leadTabRows().map((t) => t.key).filter((k) => tabShows(s, kind, k, r) && opensPath(r, `/leads/_/${k}`))]
   const now = opensOnFor(s, kind, r)
   return (
     <span role="cell" className={own.homeCell} data-label={kind === 'lead' ? 'A lead opens on' : 'A project opens on'}>

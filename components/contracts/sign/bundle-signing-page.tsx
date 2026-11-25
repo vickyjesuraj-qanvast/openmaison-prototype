@@ -37,6 +37,7 @@ import ph from './sign-phone.module.css'
 import { GradeChoice, type GradeChoiceData } from '@/components/quotes/grades/grade-choice'   // (UAT round 2026-11-01, wave C — item 1) two grades
 import { chooseWords, gradeLabel, PICK_RULE, type GradeNo } from '@/lib/quotes/grades'
 import { DepositPay, depositAhead } from './deposit-pay'   // (S44R, C7)
+import { StudioMarkTile } from '@/components/portal/studio-mark-tile'   // (the consistency round 2026-11-25 — REG-6388) the studio's mark, one piece
 
 type Step = 'review' | 'code' | 'sign' | 'done'
 
@@ -174,7 +175,7 @@ export function BundleSigningPage({ data, caseTrust = false, codeDemo = false, g
         <header className={styles.top}>
           <span className={styles.brand}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            {brand.logo ? <img className={styles.logo} src={brand.logo} alt="" /> : null}
+            {brand.logo ? <img className={styles.logo} src={brand.logo} alt="" /> : <StudioMarkTile name={studioName} size={28} testId="studio-mark" />}
             <span className={styles.studio}>{studioName}</span>
           </span>
         </header>
@@ -204,7 +205,7 @@ export function BundleSigningPage({ data, caseTrust = false, codeDemo = false, g
       <header className={styles.top}>
         <span className={styles.brand}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {brand.logo ? <img className={styles.logo} src={brand.logo} alt="" /> : null}
+          {brand.logo ? <img className={styles.logo} src={brand.logo} alt="" /> : <StudioMarkTile name={studioName} size={28} testId="studio-mark" />}
           <span className={styles.studio}>{studioName}</span>
         </span>
         <PrivateLinkBadge />   {/* (the calm UI build 2026-10-27, 4-09 · W-028) one badge on every client page — "Secure signing" was this page's own */}

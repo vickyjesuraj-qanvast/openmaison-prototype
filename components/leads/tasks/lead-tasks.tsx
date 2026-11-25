@@ -133,19 +133,23 @@ const rowText = (t: TaskRow, now: number): (string | null | undefined)[] => [
  * tooltips, coming-soon on inert affordances, picker-only dates, unseen band). Specs: design-source/context/lead-tasks/.
  */
 /** `leadId` null = the rail's Tasks page (REG-466): every lead's tasks and the studio's own, with a Lead column, a scope chip and Lead / Stage filters. */
-export function LeadTasks({ leadId, data, header, base: baseProp, views, notice }: { leadId: string | null; data: LeadTasksData & { leads?: TaskLead[]; projectLeads?: TaskLead[] }; /** (REG-466) The rail page's L1 header, given Add Task and the kebab to carry as the Leads header carries Add Lead. */ header?: (controls: { add: ReactNode; more: ReactNode }) => ReactNode
+export function LeadTasks({ leadId, data, header, base: baseProp, views, notice, listHref: listHrefProp }: { leadId: string | null; data: LeadTasksData & { leads?: TaskLead[]; projectLeads?: TaskLead[] }; /** (REG-466) The rail page's L1 header, given Add Task and the kebab to carry as the Leads header carries Add Lead. */ header?: (controls: { add: ReactNode; more: ReactNode }) => ReactNode
   /** (REG-913) Whose page the tab sits on — `/projects/<id>` when a project carries the lead's tasks on; the lead's own page by default. */
   base?: string
   /** (simplify S-03 · S-06) On a project: the Tasks group's view switch in the toolbar's title place; the lead's own tab passes none. */
   views?: ReactNode
   /** (pending modules S46C · M3) The rail page's line above the toolbar — the approvals that wait on the Dashboard; nothing when none. */
-  notice?: ReactNode }) {
+  notice?: ReactNode
+  /** (the standard page 2026-11-25 — REG-6474, additive) the address that holds this list, where a landing's `?new=1` · `?add=1` is tidied to — the
+      Schedule's To-dos modal on Schedule first (`/projects/<id>/schedule?todos=1`); the tab's own address by default */
+  listHref?: string }) {
   const studio = leadId === null
   const base = baseProp ?? `/leads/${leadId}`
   const T = wordsFor('todo')
   const router = useRouter()
   /* (REG-538) Manage Templates lands on Company › Templates › Tasks, which comes back here. */
-  const manageTemplates = () => router.push(withFrom('/company/templates/tasks', studio ? '/tasks' : `${base}/tasks`))
+  const listHref = listHrefProp ?? (studio ? '/tasks' : `${base}/tasks`)
+  const manageTemplates = () => router.push(withFrom('/company/templates/tasks', listHref))
   const { tasks: serverTasks, tags, files, templates, team, now } = data
   const usualOffer = useUsualOffer(leadId, data.usual)   // (D12, lane D) New to-do ▾'s first row, the empty card's button, the dialogs' marks
   const snackbar = useSnackbar()
@@ -167,6 +171,9 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice 
   const params = useSearchParams()
   const [query, setQuery] = useState('')
   const signedRole = useSignedInRole()
+  /* (the consistency round 2026-11-25 — A2-02, REG-6365; the two-studios audit) the doors to Company › Templates › To-dos show only where the viewer's
+     menu opens it (`opensPath` — the shell's own rule): an Urban Home Design Designer's "Manage templates" and ⋮ › Templates landed on a gate */
+  const mayManageTemplates = opensPath(signedRole ?? me.role, '/company/templates/tasks')
   /* (REG-466) the rail page's chip; 'all' on a lead's tab. (UX audit 2026-09-30, T5) the rail's badge lands with `?scope=mine&due=overdue`:
      My Tasks, Overdue on — the list the red number counted.
      (To-dos round 2, D5 — his word 2026-11-20) A Designer opens on My to-dos — the role's default; every other role keeps All. A choice made in
@@ -231,7 +238,10 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice 
   /* (D4) A group someone folds stays folded for the visit (never remembered); nothing is folded at first */
   const [folded, setFolded] = useState<Set<string>>(() => new Set())
   const fold = (key: string) => setFolded((f) => { const n = new Set(f); if (n.has(key)) n.delete(key); else n.add(key); return n })
-  const columnPrefs = useTableColumns(studio ? 'studio-tasks' : milestones.length ? 'project-tasks' : 'lead-tasks', studio ? STUDIO_TASK_COLUMN_DEFS : milestones.length ? PROJECT_TASK_COLUMN_DEFS : TASK_COLUMN_DEFS, phone, touchTablet)
+  /* (the consistency round 2026-11-25 — A3-26, REG-6369) held upright (768) a project's to-do titles get the room: the Milestone column opens in Column
+     settings (one switch away, the group heads and the panel still say it), remembered apart from the tablet held sideways */
+  const projectDefs = useMemo(() => (upright ? PROJECT_TASK_COLUMN_DEFS.map((c) => (c.key === 'milestone' ? { ...c, tabletHidden: true } : c)) : PROJECT_TASK_COLUMN_DEFS), [upright])
+  const columnPrefs = useTableColumns(studio ? 'studio-tasks' : milestones.length ? (upright ? 'project-tasks.upright' : 'project-tasks') : 'lead-tasks', studio ? STUDIO_TASK_COLUMN_DEFS : milestones.length ? projectDefs : TASK_COLUMN_DEFS, phone, touchTablet)
   const [selected, setSelected] = useState<Set<string>>(() => new Set())
   /* (UX audit 2026-09-30, T4) `?add=1` — a saved log's "Add tasks" (the Notes tab, the Move stage window) lands on the add row */
   const [adding, setAdding] = useState(() => params.get('add') === '1')
@@ -437,11 +447,11 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice 
   useEffect(() => {
     if (params.get('add') !== '1') return
     const next = new URLSearchParams(params.toString()); next.delete('add')
-    router.replace(`${studio ? '/tasks' : `${base}/tasks`}${next.size ? `?${next}` : ''}`, { scroll: false })
-  }, [params, router, studio, base])
+    router.replace(`${listHref.split('?')[0]}${next.size ? `?${next}` : ''}`, { scroll: false })
+  }, [params, router, listHref])
   // Create quick links › Task (858:26317) starts the inline add row: in place on this tab, or on landing from
   // another tab with `?new=1` (the landing the Quotes / Notes / Questionnaire tabs already accept).
-  useCreateIntent({ event: CREATE_EVENTS.tasks, landing: { href: studio ? '/tasks' : `${base}/tasks` }, onIntent: startAdd })
+  useCreateIntent({ event: CREATE_EVENTS.tasks, landing: { href: listHref }, onIntent: startAdd })
   // Anchored popovers follow their trigger while the page scrolls and close once it leaves the viewport (REG-129).
   const anyAnchored = !!(assign || tagsFor)
   useEffect(() => {
@@ -609,7 +619,7 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice 
     {/* (REG-735) with no task yet the header's Add Task steps back too — the empty card carries both ways in */}
     {/* (the restore 2026-10-31, R-97) the rail page's ⋮ keeps Delete all again, as the lead tab's (the calm UI build, 1-42, had dropped it there) —
         select all + the bulk bar's Delete all stays the second way */}
-    {header ? header({ add: tasks.length === 0 && !adding ? null : <AddTaskButton header onAdd={(kind) => (kind === 'new' ? startAdd() : setChooseTemplate(true))} />, more: <TasksMoreButton onMenu={menuAction} /> }) : null}
+    {header ? header({ add: tasks.length === 0 && !adding ? null : <AddTaskButton header onAdd={(kind) => (kind === 'new' ? startAdd() : setChooseTemplate(true))} />, more: <TasksMoreButton onMenu={menuAction} templates={mayManageTemplates} /> }) : null}
     <div className={styles.tab} data-open={openId ? '' : undefined} data-studio={studio || undefined}>
       {notice}
       <TasksToolbar onColumns={phone || listView === 'kanban' ? undefined : () => setColumnsOpen(true)}   /* (D2) the Kanban has no columns to set */
@@ -621,7 +631,7 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice 
         query={query} onQuery={setQuery}
         onAdd={(kind) => (kind === 'new' ? startAdd() : setChooseTemplate(true))}
         onFilter={() => setFiltersOpen(true)} filterCount={filterCount}
-        onMenu={menuAction} inHeader={!!header} bare={tasks.length === 0 && !adding}
+        onMenu={menuAction} inHeader={!!header} bare={tasks.length === 0 && !adding} templates={mayManageTemplates}
         views={views}
         group={{ value: shownGroup, choices: listView === 'kanban' ? choices.filter((c) => c !== 'none') : choices, onChange: setGroup }}   /* (D3) */
         view={kanbanOffered ? { value: listView, onChange: setView } : undefined}   /* (D2) */
@@ -639,7 +649,7 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice 
           onOpen={(t) => open(t)} onToggleDone={(t) => { void toggleDone(t) }} onAssign={openAssign} onRowMenu={rowMenu}
           onAdd={addToGroup} canDrop={canDrop} onMove={onMove} />
       ) : (
-        <TasksTable columns={tableColumns} onReorder={reorderColumns}
+        <TasksTable columns={tableColumns} onReorder={reorderColumns} viewerRole={signedRole ?? me.role}   /* (REG-6364) where a row's For opens */
           groups={listGroups} onFold={fold} onAddToGroup={addToGroup} kept={kept} picking={picking}   /* (To-dos round 2, D4 · D7 · D8) */
           addAt={addAt} addPreset={addPreset ? { due: addPreset.dueAt, milestone: addPreset.milestoneId ? milestones.find((m) => m.id === addPreset.milestoneId)?.title ?? null : null } : null}
           showFor={!forRests}
@@ -816,7 +826,7 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice 
       <ChooseTemplateDialog
         open={chooseTemplate} templates={templates} folders={data.templateFolders}
         onSelect={(id) => { setChooseTemplate(false); usualOffer.applyTemplate(id) }}   /* (the to-do consistency round 2026-11-20 — D1) the offer's apply: its snackbar and one Undo */
-        onManage={() => { setChooseTemplate(false); manageTemplates() }}
+        onManage={mayManageTemplates ? () => { setChooseTemplate(false); manageTemplates() } : undefined}   /* (REG-6365) only where it opens */
         onClose={() => setChooseTemplate(false)}
       />
       {/* (the bug-hunt 2026-11-21, R1-6 — FX1's question 2) Existing template lists only the templates this member may change — their own, or every

@@ -107,7 +107,8 @@ export function StartSchedule({ data, onCreate, onManageTemplates, draftAi = fal
   draftAi?: boolean
   /** Resolves true once the schedule is made. */
   onCreate: (start: string, source: ScheduleSource) => Promise<boolean>
-  onManageTemplates: () => void
+  /** (the consistency round 2026-11-25, A2-02) absent when Company › Templates doesn't open for this member — the door isn't drawn */
+  onManageTemplates?: () => void
 }) {
   const { start: s } = data
   const today = useMemo(() => dateOfDay(dayOf(new Date(data.now))), [data.now])
@@ -145,7 +146,7 @@ export function StartSchedule({ data, onCreate, onManageTemplates, draftAi = fal
         <div className={styles.startDate}><DateField label="Works start on" value={date} onChange={setDate} today={today} disabled={!can} /></div>
         <SourcePicker value={src} onChange={setSrc} quotes={quotes} templates={s.templates} disabled={!can} blank templateHelp={preselectWords(data, src.templateId)} testId="start-sources" ai={ai} />
         <div><Button type="submit" {...(headerFilled ? { variant: 'secondary' as const, appearance: 'outlined' as const } : {})} isDisabled={!can || busy || startDay === null || !source || (src.pick !== 'blank' && !drafts.length)} data-kb="create" data-testid="create-schedule">Create schedule</Button></div>
-        <span><Button appearance="text" onPress={onManageTemplates}>Manage schedule templates</Button></span>
+        {onManageTemplates ? <span><Button appearance="text" onPress={onManageTemplates}>Manage schedule templates</Button></span> : null}
       </form>
       <aside className={styles.startAside} aria-label="What you will get">
         <span className={styles.legendLabel}>What you will get</span>

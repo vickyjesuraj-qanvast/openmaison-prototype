@@ -66,7 +66,9 @@ const later = (q) => undo.push(q)
     /* (simplify S-07, a deliberate change of this rule) Invoices sent folded into the stage's row: its Invoice cell's line is "INV · sent · due · late · chased" */
     const midRow = s.locator(`[data-testid="money-stages"] [data-invoice="${mid}"]`)
     ok(/reminded 2×/i.test(await midRow.innerText()), '10 the overdue invoice says how often it was chased (reminded 2×), from its Activity lines')
-    ok(/days overdue/.test(await midRow.locator('[data-testid="invoice-age"]').innerText()), '10 … and its age against its due day ("n days overdue")')
+    /* (the consistency round 2026-11-25, a deliberate change — A4-04) the row keeps its Late status; its days late are said once, by its Needs row */
+    await allNeeds(s)   // (the consistency round 2026-11-25, a deliberate change) Payments' one Needs card shows three rows, then "Show n more" — the late invoice's row may sit under it
+    ok(await midRow.locator('[data-testid="invoice-age"]').count() === 0 && /days? late/.test(await s.locator('[data-testid="money-needs"] [data-testid="invoice-overdue"]').first().innerText().catch(() => '')), '10 … and its age against its due day — the Needs row\'s "n days late"')
     ok(/sent \d+ \w+/.test(await midRow.locator('[data-testid="invoice-sent-age"]').innerText()), '10 … and when it went (how long ago on its hover)')
     await shot(s, 'b01-ben-money-chasing')
 
@@ -227,7 +229,11 @@ const later = (q) => undo.push(q)
         sql(`update projects set on_hold_at = null, on_hold_reason = null, on_hold_until = null, on_hold_by = null where id='${aisha}'`)
       }
     }
+    /* (the standard page 2026-11-25, a deliberate change) REG-6458 — round 10's one door a screen on the standard page: the Overview's Needs card carries the
+       step (its row), so the header's filled button steps back there; it is the project's one filled action on every other tab */
     await go(s, `/projects/${aisha}`)
+    ok(await s.locator('[data-testid="project-primary"]').count() === 0 && /Commencement/.test(await s.locator('[data-card="needs"]').first().innerText().catch(() => '')), '5 the Overview: its Needs card carries the stage to bill, the header steps back (the standard page 2026-11-25, a deliberate change)')
+    await go(s, `/projects/${aisha}/files`)
     const primary = await s.locator('[data-testid="project-primary"]').innerText().catch(() => '')
     ok(/Send the Commencement invoice/.test(primary), `5 a stage ready to bill is the project’s one filled action (${primary.trim()})`)
     await s.locator('[data-testid="project-primary"] button').click()

@@ -1,6 +1,6 @@
 'use client'
 
-import { Fragment, useState } from 'react'
+import { Fragment, useState, type ReactNode } from 'react'
 import { Card, CardRule } from '@/components/leads/detail/card'
 import { useSheetLayout } from '@/components/om/sheet'
 import { moneyCard } from '@/lib/format'
@@ -32,7 +32,9 @@ const recordOf = (href: string) => href.replace(/&(?:do=[^&#]*|send=1)/g, '')
 /** One Needs you row: its words open the record when it is an approval (read it before you approve), its buttons act — the inline approval
     first, then the row's second step: (simplify round 2) an approval's Send back / Decline, answered here (`h.sendBack`); else the row's own
     (Change · Remind · Open). */
-export function NeedRowView({ r, h, red = r.tone === 'late' }: { r: NeedRow; h: NeedHandlers; /** (3-07) the card's one red row — the worst late one */ red?: boolean }) {
+export function NeedRowView({ r, h, red = r.tone === 'late', noVerb = false }: { r: NeedRow; h: NeedHandlers; /** (3-07) the card's one red row — the worst late one */ red?: boolean
+  /** (the consistency round 2026-11-25) the row's own verb rests — the page's own door to it stands beside the card; its other steps stay in its ⋮ */
+  noVerb?: boolean }) {
   const buttons: RowButton[] = []
   /* (the calm UI build 2026-10-27, 1-09 · 5-13) an approval's verb is "Approve" — one that also sends opens its send, which says so */
   if (r.inline) {
@@ -58,6 +60,7 @@ export function NeedRowView({ r, h, red = r.tone === 'late' }: { r: NeedRow; h: 
   /* (the calm project 2026-11-21, P6 — the Dashboard's rule, REG-3065, now at every width) a row keeps ONE verb, its own step, first; the others wait
      in its ⋮ — at a desk the ⋮ shows under the row's pointer or focus (project-overview.module.css), at rest under a finger. Was: the second verb
      beside the first at a desk (the restore 2026-10-31, R-110…R-112), folded only on a phone and held upright. */
+  if (noVerb) buttons.shift()
   const fold: PhoneFold = { primary: 0, title: r.title, testId: 'need-more' }
   const folded = buttons.length >= 2
   const menu = folded ? (
@@ -81,7 +84,17 @@ export function NeedRowView({ r, h, red = r.tone === 'late' }: { r: NeedRow; h: 
  * project is set up the card is **Before work starts** — what the Start step does not ask for, then Start — and "Setting up for n days" is its
  * head's meta, never a red row. Nothing waiting: "Nothing waits on you".
  */
-export function NeedsCard({ rows, hold, settingUp, setupDays, h }: { rows: NeedRow[]; hold: Hold | null; settingUp: boolean; setupDays: number | null; h: NeedHandlers }) {
+export function NeedsCard({ rows, hold, settingUp, setupDays, h, shown: atRest, metaRight, draw, testId = 'needs', moreTestId = 'needs-more' }: { rows: NeedRow[]; hold: Hold | null; settingUp: boolean; setupDays: number | null; h: NeedHandlers
+  /** (the consistency round 2026-11-25, A1-08 · A4-22 — additive) a row drawn by its host — Payments' rows press its own tables' controls; the
+      card (title, count, Approvals, the one red row, Show n more, the hold's fold) stays this one */
+  draw?: (r: NeedRow, red: boolean) => ReactNode
+  /** the card's and its Show n more's handles (Payments keeps `money-needs` · `money-needs-more`) */
+  testId?: string; moreTestId?: string
+  /** (the project page 2026-11-24 — additive) how many rows show before "Show n more" — a tab's top shows three, as Payments' list does; the
+      Overview's six (four on a phone) when not given */
+  shown?: readonly [desk: number, phone: number]
+  /** (the project page 2026-11-24 — additive) the card head's right words — Before work starts says how long the project has been set up */
+  metaRight?: ReactNode }) {
   const [more, setMore] = useState(false)
   const [pausedOpen, setPausedOpen] = useState(false)
   const phone = useSheetLayout()
@@ -89,7 +102,8 @@ export function NeedsCard({ rows, hold, settingUp, setupDays, h }: { rows: NeedR
   /* Before work starts: its set-up rows, then Start, then whatever else waits */
   const ordered = settingUp ? [...kept.filter((r) => r.kind === 'hold'), ...kept.filter((r) => r.group === 'setup'), ...kept.filter((r) => r.kind === 'start'),
     ...kept.filter((r) => r.group !== 'setup' && r.kind !== 'start' && r.kind !== 'hold')] : kept
-  const shown = more ? ordered : ordered.slice(0, phone ? NEEDS_SHOWN_PHONE : NEEDS_SHOWN)
+  const limit = atRest ? atRest[phone ? 1 : 0] : phone ? NEEDS_SHOWN_PHONE : NEEDS_SHOWN
+  const shown = more ? ordered : ordered.slice(0, limit)
   const hidden = ordered.length - shown.length
   const okCount = ordered.filter((r) => r.group === 'ok').length
   const firstOk = shown.findIndex((r) => r.group === 'ok')
@@ -100,19 +114,20 @@ export function NeedsCard({ rows, hold, settingUp, setupDays, h }: { rows: NeedR
   return (
     <div data-card="needs">
       {/* (W-490) Before work starts keeps its name; how long it has been setting up is the brief's sentence, said once */}
-      <Card title={settingUp ? 'Before work starts' : 'Needs your attention'} headGap={8} meta={ordered.length ? `· ${ordered.length}` : undefined} testId="needs">
+      <Card title={settingUp ? 'Before work starts' : 'Needs your attention'} headGap={8} meta={ordered.length ? `· ${ordered.length}` : undefined} metaRight={metaRight} testId={testId}>
         <div className={styles.body}>
           {!ordered.length ? <p className={styles.line} data-testid="needs-empty">You’re all caught up</p> : (
             <div className={styles.group}>
               {shown.map((r, i) => (
                 <Fragment key={r.key}>
-                  {i === firstOk && !settingUp ? <div className={styles.groupLabel} data-tone="approve" data-testid="needs-ok"><span className={styles.groupText}><span>Approvals</span><span>·</span><span>{okCount}</span></span></div> : null}
-                  <NeedRowView r={r} h={h} red={r.key === redKey} />
+                  {/* (the consistency round 2026-11-25, A3-39 · A4-29 · R6) the group's caption in ink — purple is for the action, the place and what's on */}
+                  {i === firstOk && !settingUp ? <div className={styles.groupLabel} data-testid="needs-ok"><span className={styles.groupText}><span>Approvals</span><span>·</span><span>{okCount}</span></span></div> : null}
+                  {draw ? draw(r, r.key === redKey) : <NeedRowView r={r} h={h} red={r.key === redKey} />}
                   {i === lastOk && firstOk >= 0 && i < shown.length - 1 && !settingUp ? <CardRule inset={0} /> : null}
                 </Fragment>
               ))}
               {hidden > 0 || more ? (
-                <Row icon={more ? 'keyboard_arrow_up' : 'expand_more'} name={more ? 'Show less' : `Show ${hidden} more`} onPress={() => setMore((m) => !m)} testId="needs-more" toggle />
+                <Row icon={more ? 'keyboard_arrow_up' : 'expand_more'} name={more ? 'Show less' : `Show ${hidden} more`} onPress={() => setMore((m) => !m)} testId={moreTestId} toggle />
               ) : null}
             </div>
           )}
@@ -121,7 +136,7 @@ export function NeedsCard({ rows, hold, settingUp, setupDays, h }: { rows: NeedR
               <CardRule inset={0} />
               <div className={styles.group} data-testid="needs-paused">
                 <Row icon={pausedOpen ? 'keyboard_arrow_up' : 'expand_more'} name={`Paused while on hold · ${paused.length}`} onPress={() => setPausedOpen((o) => !o)} testId="needs-paused-toggle" toggle />
-                {pausedOpen ? paused.map((r) => <NeedRowView key={r.key} r={r} h={h} red={false} />) : null}
+                {pausedOpen ? paused.map((r) => (draw ? <Fragment key={r.key}>{draw(r, false)}</Fragment> : <NeedRowView key={r.key} r={r} h={h} red={false} />)) : null}
               </div>
             </>
           ) : null}

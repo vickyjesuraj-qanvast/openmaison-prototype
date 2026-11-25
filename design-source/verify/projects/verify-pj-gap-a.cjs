@@ -51,7 +51,7 @@ const reOf = (s) => new RegExp(s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
   /* (S45C) Aisha's hold as her record holds it — since, until, and the day her hold's Activity line names */
   const [HOLD_AT, HOLD_UNTIL] = sql(`select on_hold_at || '|' || on_hold_until from projects where id='${aisha}'`).split('|')
   const HOLD_WHEN = sql(`select json_extract(detail,'$.when') from lead_events where project_id='${aisha}' and kind='project_put_on_hold' order by at desc limit 1`)
-  const holdTill = `On hold till: ${WD3[new Date(toMs(HOLD_UNTIL)).getDay()]}, ${displayDateOf(HOLD_UNTIL)}`   // lib/format.ts displayDateLong
+  const holdTill = `On hold till: ${WD3[new Date(toMs(HOLD_UNTIL)).getDay()]} ${new Date(toMs(HOLD_UNTIL)).getFullYear() === new Date().getFullYear() ? dayMonthOf(HOLD_UNTIL) : displayDateOf(HOLD_UNTIL)}`   // (the consistency round 2026-11-25, a deliberate change) R1: lib/format.ts displayDayNear — no comma, no year this year
   /* throwaway direct projects on Dane's team for the handover: one with an open milestone (deferred), one over-collected (refund due) */
   const tA = { lead: 'probe-ga-lead-a', pid: 'probe-ga-a', name: 'Bathroom refit — Probe Ong', number: 'P-2026-961' }
   const tB = { lead: 'probe-ga-lead-b', pid: 'probe-ga-b', name: 'Study nook — Probe Koh', number: 'P-2026-962' }

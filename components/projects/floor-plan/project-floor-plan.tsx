@@ -9,7 +9,6 @@ import { Dialog } from '@/components/om/dialog'
 import { EmptyState } from '@/components/om/empty-state'
 import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
-import { MetaChip } from '@/components/om/meta-chip'
 import { PortalMenu } from '@/components/om/portal-menu'
 import { TextField } from '@/components/om/text-field'
 import { Tooltip } from '@/components/om/tooltip'
@@ -23,7 +22,7 @@ import { ClientAccessPanel } from '@/components/portal/client-access-panel'
 import { GHOST_MIN_MS } from '@/components/shell/page-reveal'
 import { useRememberShape } from '@/lib/ghost-shape'
 import { PHONE_SIDEWAYS, useMediaQuery } from '@/lib/breakpoint'
-import { displayDate } from '@/lib/format'
+import { displayDateNear } from '@/lib/format'
 import { withFrom } from '@/lib/nav'
 import {
   addFloorPlan, addFloorPlanMark, commentOnFloorPlanMark, deleteFloorPlanMark, floorPlanFolder, floorPlanMarkToTask, floorPlanMarkToVariation, moveFloorPlanMark, putAwayFloorPlan, renameFloorPlan,
@@ -322,8 +321,8 @@ export function ProjectFloorPlan({ data, views }: { data: FloorPlanData; /** (si
   /* ── the banner: the client's confirmation (G-Q11) ── */
   const latest = confirmations[0] ?? null
   const banner = !plan ? null
-    : latest && latest.planId === plan.id ? { tone: 'confirmed' as const, icon: 'verified', text: `Layout confirmed by ${latest.name} · ${displayDate(new Date(latest.at))}`, sub: [latest.note ? `“${latest.note}”` : null, latest.changedSince ? `Changed since ${latest.name.split(' ')[0]} confirmed it` : null, CONFIRM_NATURE].filter(Boolean).join(' · '), action: null }
-      : latest ? { tone: 'changes' as const, icon: 'info', text: `${latest.name} confirmed a different layout on ${displayDate(new Date(latest.at))}`, sub: plans.find((p) => p.id === latest.planId)?.name ?? 'A plan put away since', action: plans.some((p) => p.id === latest.planId) ? { label: 'Open it', run: () => openPlan(latest.planId) } : null }
+    : latest && latest.planId === plan.id ? { tone: 'confirmed' as const, icon: 'verified', text: `Layout confirmed by ${latest.name} · ${displayDateNear(new Date(latest.at), data.now)}`, sub: [latest.note ? `“${latest.note}”` : null, latest.changedSince ? `Changed since ${latest.name.split(' ')[0]} confirmed it` : null, CONFIRM_NATURE].filter(Boolean).join(' · '), action: null }
+      : latest ? { tone: 'changes' as const, icon: 'info', text: `${latest.name} confirmed a different layout on ${displayDateNear(new Date(latest.at), data.now)}`, sub: plans.find((p) => p.id === latest.planId)?.name ?? 'A plan put away since', action: plans.some((p) => p.id === latest.planId) ? { label: 'Open it', run: () => openPlan(latest.planId) } : null }
         : !client.portal ? { tone: 'changes' as const, icon: 'info', text: `${client.first} isn’t on the portal yet — invite them to mark up the plan with you and confirm the layout`, sub: null, action: mayAct ? { label: `Invite ${client.first}`, run: () => setInviting(true) } : null }
           : plans.length > 1 ? { tone: 'changes' as const, icon: 'pending', text: `Waiting on ${client.first} to confirm which layout to build`, sub: null, action: null }
             : { tone: 'changes' as const, icon: 'pending', text: `Waiting on ${client.first} to confirm the layout on their portal`, sub: null, action: null }
@@ -334,12 +333,12 @@ export function ProjectFloorPlan({ data, views }: { data: FloorPlanData; /** (si
 
   return (
     <div className={styles.tab} data-testid="project-floor-plan">
-      <div className={styles.bar} data-views={views ? '' : undefined} data-main={!first && plan?.isMain ? '' : undefined}>   {/* (W3-13) ≤374 the views take the first line, the tools the second — (the restore 2026-10-31) on a phone too when the Main plan tag would squeeze them */}
+      <div className={styles.bar} data-views={views ? '' : undefined}>   {/* (W3-13) ≤374 the views take the first line, the tools the second — (the restore 2026-10-31) on a phone too when the Main plan tag would squeeze them */}
         {views ?? <h2 className={styles.title}>{plan ? plan.name : 'Floor plan'}</h2>}
         {first ? null : (
           <div className={styles.actions}>
-            {/* (the restore 2026-10-31, R-140) the "Main plan" tag beside the actions again */}
-            {plan?.isMain ? <MetaChip icon="star">Main plan</MetaChip> : null}
+            {/* (the consistency round 2026-11-25, A1-16) no "Main plan" tag at rest — the plan chips say "· Main" when there is a choice, and the ⋮'s
+                "Make it the main plan" says it (disabled, with why) on the main one */}
             {mayAct ? (phone
               /* (the calm UI build 2026-10-27, 3-12 · W-474) one create grammar on every tab: "New plan" */
               ? <Tooltip label="New plan" shortcut="create"><IconButton icon="add" label="New plan" variant="primary" onClick={() => setAdding('upload')} data-kb="create" data-testid="plan-add" /></Tooltip>
@@ -363,8 +362,8 @@ export function ProjectFloorPlan({ data, views }: { data: FloorPlanData; /** (si
       </div>
 
       {first ? (
-        <EmptyState icon="space_dashboard" title="No floor plan yet" testId="plan-empty"
-                    help={`Add the plan and mark it up with ${client.first} — pins, boxes, sockets and lights, each with its own conversation. A PDF’s first page is what you mark up; the original is kept in Files.${client.portal && client.asked ? ` Asked ${client.first} for theirs on ${displayDate(new Date(client.asked.at))}${client.asked.by ? ` (${client.asked.by})` : ''} — it waits on their page until a plan arrives.` : ''}`}
+        <EmptyState icon="space_dashboard" title="No floor plan yet" testId="plan-empty" primaryLook="outlined"
+                    help={`Add the plan and mark it up with ${client.first} — pins, boxes, sockets and lights, each with its own conversation. A PDF’s first page is what you mark up; the original is kept in Files.${client.portal && client.asked ? ` Asked ${client.first} for theirs on ${displayDateNear(new Date(client.asked.at), data.now)}${client.asked.by ? ` (${client.asked.by})` : ''} — it waits on their page until a plan arrives.` : ''}`}
                     primary={mayAct ? { label: 'New plan', icon: 'upload_file', onPress: () => setAdding('upload'), testId: 'plan-empty-add' } : null}
                     secondary={mayAct && data.files.length ? { label: 'Use a file from Files', icon: 'folder_open', onPress: () => setAdding('files'), testId: 'plan-empty-files' } : null}
                     /* (parity map, TD-049) not on the portal → invite them; on it → ask them for their plan (again, once asked) */
@@ -438,7 +437,7 @@ export function ProjectFloorPlan({ data, views }: { data: FloorPlanData; /** (si
                   ) : shown.length === 0 ? (
                     <div className={styles.listEmpty}><span>Nothing matches the filter.</span><Button variant="secondary" appearance="text" size="sm" onPress={() => setFilter(ALL_MARKS)}>Show all marks</Button></div>
                   ) : [...shown].sort((a, b) => b.at - a.at).map((m) => (
-                    <MarkCard key={m.id} m={m} name={nameOf(m)} open={selected === m.id} studio mayAct={mayAct && !m.id.startsWith('tmp-')} money={viewer.money} busy={busy === m.id} actions={actions} />
+                    <MarkCard key={m.id} m={m} name={nameOf(m)} open={selected === m.id} studio mayAct={mayAct && !m.id.startsWith('tmp-')} money={viewer.money} busy={busy === m.id} actions={actions} now={data.now} />
                   ))}
                 </div>
               </aside>
@@ -479,7 +478,7 @@ export function ProjectFloorPlan({ data, views }: { data: FloorPlanData; /** (si
         <div className={styles.fileList}>
           {data.putAway.length ? data.putAway.map((p) => (
             <div key={p.id} className={styles.fileRow} data-static="">
-              <span className={styles.fileName}>{p.name}<span className={styles.markLine}>{` · put away ${displayDate(new Date(p.at))}`}</span></span>
+              <span className={styles.fileName}>{p.name}<span className={styles.markLine}>{` · put away ${displayDateNear(new Date(p.at), data.now)}`}</span></span>
               {mayAct ? <Button variant="secondary" appearance="text" size="sm" onPress={() => { setPutAwayOpen(false); void run('put the plan back', () => restoreFloorPlan({ planId: p.id, mainWas: null }), `${p.name} is back`, { refresh: true }).then((ok) => { if (ok) openPlan(p.id) }) }}>Put back</Button> : null}
             </div>
           )) : <p className={styles.listEmpty}>No plans put away.</p>}

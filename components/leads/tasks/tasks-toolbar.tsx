@@ -56,6 +56,8 @@ export type TasksToolbarProps = {
   /** (To-dos round 2, D2) List · Kanban — the Leads listing's control, at the end after Column settings; omitted where the Kanban isn't offered
       (a phone, a tablet held upright). */
   view?: { value: TodoView; onChange: (v: TodoView) => void }
+  /** (REG-6365) whether ⋮ › Templates opens for the viewer — passed on to `TasksMoreButton` */
+  templates?: boolean
 }
 
 /**
@@ -96,9 +98,11 @@ export function AddTaskButton({ onAdd, header = false }: { onAdd: (kind: 'new' |
       ) : header ? (
         <Button iconStart={<Icon name="add" size={20} />} aria-haspopup="menu" aria-expanded={open} data-kb="create" data-kb-label={`New ${T.one}`} onPress={() => setOpen((o) => !o)}>{`New ${T.one}`}</Button>
       ) : (
-        /* (Leads on the move, L4 — C-02) no overlay of ours: the DS button keeps its own box, the icon buttons the house 44 */
+        /* (Leads on the move, L4 — C-02) no overlay of ours: the DS button keeps its own box, the icon buttons the house 44 — (the consistency round
+           2026-11-25 — A4-08 · R8, REG-6366) a record's tab: "+ New to-do ▾" outlined, its plus first, the chevron because it holds kinds */
         <Button
           variant="primary" appearance="outlined"
+          iconStart={<Icon name="add" size={20} />}
           iconEnd={<span className={styles.chev} data-open={open || undefined}><Icon name="keyboard_arrow_down" size={20} /></span>}
           aria-haspopup="menu" aria-expanded={open} data-kb="create" data-kb-label={`New ${T.one}`}
           onPress={() => setOpen((o) => !o)}
@@ -122,7 +126,9 @@ export function AddTaskButton({ onAdd, header = false }: { onAdd: (kind: 'new' |
     caller again — the rail's Tasks page too (the calm build's 1-42 had dropped it there); `deleteAll={false}` stays for a caller that wants it out.
     (To-dos round 2, D3) Its "Group by project" (gaps build, package C — 16) is retired: the "Grouped by …" pill at the top of the list holds
     every grouping, Client among them; a browser that had it on opens Grouped by client (lib/leads/todo-prefs.ts). */
-export function TasksMoreButton({ onMenu, deleteAll = true }: { onMenu: (action: TasksMenuAction) => void; deleteAll?: boolean }) {
+export function TasksMoreButton({ onMenu, deleteAll = true, templates = true }: { onMenu: (action: TasksMenuAction) => void; deleteAll?: boolean
+  /** (the consistency round 2026-11-25 — A2-02, REG-6365) false: the viewer's menu doesn't open Company › Templates — no Templates row (a door to a gate) */
+  templates?: boolean }) {
   const [open, setOpen] = useState(false)
   const pick = (fn: () => void) => () => { setOpen(false); fn() }
   return (
@@ -132,7 +138,7 @@ export function TasksMoreButton({ onMenu, deleteAll = true }: { onMenu: (action:
       </Tooltip>
       <Dropdown open={open} onClose={() => setOpen(false)} align="right" sheetTitle={`All ${wordsFor('todo').many}`}>
         <DropdownItem onSelect={pick(() => onMenu('saveAll'))}>Save as a template</DropdownItem>
-        <DropdownItem onSelect={pick(() => onMenu('manage'))}>Templates</DropdownItem>
+        {templates ? <DropdownItem onSelect={pick(() => onMenu('manage'))}>Templates</DropdownItem> : null}
         <DropdownItem onSelect={pick(() => onMenu('export'))}>Export all…</DropdownItem>
         {deleteAll ? <DropdownItem tone="danger" onSelect={pick(() => onMenu('deleteAll'))}>Delete all</DropdownItem> : null}   {/* (REG-728) the row's own tone */}
       </Dropdown>
@@ -165,7 +171,7 @@ function GroupPill({ group }: { group: NonNullable<TasksToolbarProps['group']> }
  * on a tab the "Grouped by …" pill stands first in the left, where "All to-dos" stood (the heading stays for a screen reader, and on a phone,
  * where the pill takes a line of its own).
  */
-export function TasksToolbar({ query, onQuery, onAdd, onFilter, onColumns, filterCount, onMenu, scope, todos, searchPlaceholder, inHeader = false, bare = false, views, group, view }: TasksToolbarProps) {
+export function TasksToolbar({ query, onQuery, onAdd, onFilter, onColumns, filterCount, onMenu, scope, todos, searchPlaceholder, inHeader = false, bare = false, views, group, view, templates = true }: TasksToolbarProps) {
   const [scopeOpen, setScopeOpen] = useState(false)
   const sheet = useSheetLayout()
   /* (Dane's Tasks review, 2026-10-27) a finger can't hover a chip to read its tooltip: on a phone and a touch tablet the to-do chips say their
@@ -249,7 +255,6 @@ export function TasksToolbar({ query, onQuery, onAdd, onFilter, onColumns, filte
       )}
       <div className={styles.actions}>
         {bare ? null : (<>
-        {inHeader ? null : <AddTaskButton onAdd={onAdd} />}
         <ToolbarSearch query={query} onQuery={onQuery} placeholder={searchPlaceholder ?? 'Search title, member, tag…'} label={`Search ${wordsFor('todo').many}`} />
         <span className={styles.filterWrap}>
           <Tooltip label="Filters" shortcut="filters">
@@ -271,8 +276,11 @@ export function TasksToolbar({ query, onQuery, onAdd, onFilter, onColumns, filte
               options={[{ value: 'list', icon: 'view_list', label: 'List view' }, { value: 'kanban', icon: 'view_kanban', label: 'Kanban view' }]} />
           </span>
         ) : null}
+        {/* (the consistency round 2026-11-25 — A4-08 · R8, REG-6366) a record's tab carries its create at the right end of the toolbar — after
+            search, Filters, Column settings and the view — then ⋮; it stood first, before the search */}
+        {inHeader ? null : <AddTaskButton onAdd={onAdd} />}
         </>)}
-        {inHeader ? null : <TasksMoreButton onMenu={onMenu} />}
+        {inHeader ? null : <TasksMoreButton onMenu={onMenu} templates={templates} />}
       </div>
     </div>
   )

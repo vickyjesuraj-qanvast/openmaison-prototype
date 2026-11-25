@@ -94,3 +94,5 @@
   .homeTrack.homeTrack > [data-label]::before { content: attr(data-label); font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
   .homeTrack.homeTrack > [data-label] { flex-direction: column; align-items: stretch; gap: var(--om-spacing-1); }
 }
+/* (the project page 2026-11-24, P2) a project's To-dos row is its Schedule's view: set in under the Schedule row it belongs to */
+.viewName { padding-left: var(--om-spacing-6); }

@@ -83,7 +83,7 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
     for (const [url, name, testid, twin] of lists) {
       await go(url)
       if (testid) ok(await p.locator(`[data-testid="${testid}"]`).isVisible(), `${name}: the empty card shows`)
-      ok(await p.getByRole('button', { name: twin, exact: true }).count() === 0, `${name}: no toolbar “${twin}”`)
+      ok(await p.getByRole('button', { name: twin, exact: true }).evaluateAll((els) => els.filter((e) => !e.closest('section[data-tone], [data-testid$="-empty"]')).length) === 0, `${name}: no toolbar “${twin}”`)   // (the consistency round 2026-11-25, a deliberate change) R10 · REG-6356: the empty card's own first action says "New to-do" now — the twin is one OUTSIDE the empty card (`tasks-empty` · `quotes-empty` · `contracts-empty`, or the house EmptyState)
       ok(await p.locator('input[aria-label^="Search"]').count() === 0, `${name}: no search on an empty list`)
       ok(await p.locator('[aria-label="More options"]').count() >= 1, `${name}: ⋮ stays`)
       ok(await p.locator('[data-kb="create"]').count() === 1, `${name}: one C target`)

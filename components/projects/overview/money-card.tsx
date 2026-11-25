@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { Card, CardRule } from '@/components/leads/detail/card'
-import { displayDateNear, moneyCard } from '@/lib/format'   // (the calm project 2026-11-21, P7) this year's dates without their year
+import { displayDateNear, moneyCard, EMPTY } from '@/lib/format'   // (the calm project 2026-11-21, P7) this year's dates without their year
 import { INVOICE_STATE_LABEL, linesWord } from '@/lib/projects/money'
 import { PROFIT_EARLY, PROFIT_NO_COSTS, marginCell, profitGrade } from '@/lib/finance/profit'   // (gaps build F2 · simplify S-09, contract E: one rule for "--")
 import type { ProjectDetail } from '@/lib/projects/queries'
@@ -42,7 +42,7 @@ export function MoneyCard({ d, onOpenMoney, stageHref, onChangeValue }: { d: Pro
         <div className={styles.body}>
           <div className={styles.value}>
             <span className={styles.valueLabel}>Contract value</span>
-            <span className={styles.valueFigure} data-testid="contract-value">{ms.contractMinor ? moneyCard(ms.contractMinor) : m.valueMinor ? moneyCard(m.valueMinor) : '--'}</span>
+            <span className={styles.valueFigure} data-testid="contract-value">{ms.contractMinor ? moneyCard(ms.contractMinor) : m.valueMinor ? moneyCard(m.valueMinor) : EMPTY}</span>
           </div>
           {ms.contractMinor ? (
             <div className={styles.group} data-testid="money-figures">
@@ -52,7 +52,7 @@ export function MoneyCard({ d, onOpenMoney, stageHref, onChangeValue }: { d: Pro
                                           meta={moneyCard(ms.outstandingMinor)} onPress={onOpenMoney} testId="money-outstanding" /> : null}
               {/* (simplify S-09 · Q-08) graded, or "--" with the reason — Owners and Admins only (F2-Q1) */}
               {profit ? <Row icon="trending_up" name="Profit" caption={graded ? marginCell(profit).text : profitGrade(profit) === 'early' ? PROFIT_EARLY : PROFIT_NO_COSTS}
-                             state={graded && profit.tier === 'at_risk' ? 'alert' : undefined} meta={graded ? minusCard(profit.profitMinor) : '--'} onPress={onOpenMoney} testId="money-profit" /> : null}
+                             state={graded && profit.tier === 'at_risk' ? 'alert' : undefined} meta={graded ? minusCard(profit.profitMinor) : EMPTY} onPress={onOpenMoney} testId="money-profit" /> : null}
             </div>
           ) : null}
           {/* (simplify S-01 · each fact once) the next money step is Needs you's row on this page — the card stays a glance */}

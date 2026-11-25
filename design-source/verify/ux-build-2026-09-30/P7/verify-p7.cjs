@@ -29,9 +29,11 @@ const step = async (name, fn) => { console.log(name); try { await fn() } catch (
   await step('V7 · the rail lights Tools on Tools pages', async () => {
     for (const url of ['/quotes', '/contracts', '/quote-x-ray', '/visualizer']) {
       await page.goto(`${B}${url}`); await page.waitForTimeout(900)
-      /* (the menu 2026-11-19, a deliberate change) REG-5460: Quotes is a place on the menu — /quotes lights it; the other tools light Tools */
-      const tools = url === '/quotes' ? page.locator('nav[aria-label="Workspace"] a[data-place="quotes"]') : page.locator('nav[aria-label="Workspace"] button[aria-label="Apps"]')   // (the menu default 2026-11-23, a deliberate change) REG-6112: the panel is called Apps
-      check(`${url === '/quotes' ? 'Quotes' : 'Tools'} is lit on ${url}`, (await tools.getAttribute('data-active')) === 'true' && (await tools.getAttribute('aria-current')) === 'page')
+      /* (the menu 2026-11-19, a deliberate change) REG-5460: Quotes is a place on the menu — /quotes lights it; the other tools light Tools
+         (the studio switch 2026-11-24, a deliberate change) the demo is on OpenMaison's menu (R203): Quotes sits in Apps (REG-6111), so Apps is lit on
+         /quotes too — Quotes on the rail is Urban Home Design's Leads-first menu */
+      const tools = page.locator('nav[aria-label="Workspace"] button[data-place="tools"]')   // (the menu default 2026-11-23, a deliberate change) REG-6112: the panel is called Apps
+      check(`Apps is lit on ${url}`, (await tools.getAttribute('data-active')) === 'true' && (await tools.getAttribute('aria-current')) === 'page')
     }
     await shot(page, 'v7-visualizer-rail')
     await page.goto(`${B}/leads`); await page.waitForTimeout(900)
@@ -378,18 +380,20 @@ const step = async (name, fn) => { console.log(name); try { await fn() } catch (
     check('More wears a dot when a row inside counts', /^More \(/.test(moreLabel) && (await more.locator('[class*="moreDot"]').count()) === 1, moreLabel)
     // (pending modules S22, a deliberate change of this rule) the dock's Dashboard is a link now
     /* (the menu 2026-11-19, a deliberate change) REG-5463: the dock is the menu's first four (Leads · Quotes · Projects · To-dos); the Dashboard is a live row in More */
+    /* (the studio switch 2026-11-24, a deliberate change) the demo is on OpenMaison's menu (R203): its dock is the old one — Dashboard · Leads · Apps ·
+       Projects · More (REG-6113), To-dos a row in More with its count; the Leads-first dock (Leads · Quotes · Projects · To-dos) is Urban Home Design's */
     const dash = p.locator('nav[aria-label="Primary"] a[href="/dashboard"]')
-    check('the dock is the menu’s first four, no Dashboard in it', (await dash.count()) === 0 && (await p.locator('nav[aria-label="Primary"] a').evaluateAll((els) => els.map((e) => e.getAttribute('href')?.split('?')[0]))).join(' ') === '/leads /quotes /projects /tasks')
-    const todos = p.locator('nav[aria-label="Primary"]').getByRole('link', { name: /^To-dos \(\d+ overdue\)/ })
-    check('the dock’s To-dos shows its count in its name', (await todos.count()) === 1)
+    check('the dock is OpenMaison’s: Dashboard · Leads · Apps · Projects', (await dash.count()) === 1 && (await p.locator('nav[aria-label="Primary"] a').evaluateAll((els) => els.map((e) => e.getAttribute('href')?.split('?')[0]))).join(' ') === '/dashboard /leads /projects' && (await p.locator('nav[aria-label="Primary"] button', { hasText: 'Apps' }).count()) === 1)
     await shot(p, 'v3-phone-bar')
     await more.click(); await p.waitForTimeout(600)
-    check('the More sheet’s Dashboard is a live row (S22)', (await p.getByRole('dialog', { name: 'More' }).getByRole('link', { name: 'Dashboard' }).count()) === 1)   // (the menu 2026-11-19, a deliberate change)
+    const todos = p.getByRole('dialog', { name: 'More' }).getByRole('link', { name: /^To-dos \(\d+ late\)/ })   // (the consistency round 2026-11-25, a deliberate change) REG-6395: the menu opens the place; the dot's set is one pill row away; "late", never "overdue"
+    check('More’s To-dos shows its count in its name', (await todos.count()) === 1)   // (the studio switch 2026-11-24, a deliberate change)
+    check('the dock’s Dashboard is a live link (S22)', (await dash.count()) === 1)   // (the studio switch 2026-11-24, a deliberate change) on the dock, not in More
     // (pending modules S24, a deliberate change of this rule) the Marketplace is built — More's row is a live link, no Soon
     check('…and Marketplace is a live row', (await p.getByRole('dialog', { name: 'More' }).getByRole('link', { name: 'Marketplace' }).count()) === 1)
     await shot(p, 'v3-phone-more')
     await p.goto(`${B}/quotes`); await p.waitForTimeout(1500)
-    check('V7 · the dock lights Quotes on /quotes', (await p.locator('nav[aria-label="Primary"] a[href^="/quotes"]').first().getAttribute('data-active')) === 'true')   // (the menu 2026-11-19, a deliberate change) REG-5463
+    check('V7 · the dock lights Apps on /quotes (Quotes sits in Apps)', (await p.locator('nav[aria-label="Primary"] button', { hasText: 'Apps' }).first().getAttribute('data-active')) === 'true')   // (the studio switch 2026-11-24, a deliberate change) OpenMaison's menu: Quotes in Apps (REG-6111)
     await ph.close()
   })
 

@@ -3,7 +3,7 @@
 import type { CSSProperties } from 'react'
 import { Bone } from '@/components/shell/skeleton'
 import { Line, Slot, Words, cycle } from '@/components/shell/ghost-kit'
-import { useMediaQuery, MOBILE, PHONE_SIDEWAYS } from '@/lib/breakpoint'
+import { useMediaQuery, MOBILE } from '@/lib/breakpoint'
 import { useFlagPref } from '@/lib/prefs'
 import { CRITICAL_KEY, SCHEDULE_ROWS, SCHEDULE_SWITCH, SCHEDULE_UPRIGHT, VIEW_KEY } from './schedule-phone'
 import styles from './schedule.module.css'
@@ -11,7 +11,12 @@ import card from '@/components/leads/detail/card.module.css'
 import { CardRule } from '@/components/leads/detail/card'
 import mw from '@/components/leads/detail/my-work-card.module.css'
 import todoStyles from './schedule-todos.module.css'
+import { projectPageOf } from '@/lib/menu/model'   // (the standard page 2026-11-25) Schedule first's card head
 import { wordsFor } from '@/lib/menu/model'
+import { usePathname } from 'next/navigation'
+import { TopGhost } from '@/components/projects/overview/tab-top'   // (the project page 2026-11-24) the Schedule's top, as this project drew it last
+import { useFirstRunShape } from '@/lib/ghost-shape'
+import es from '@/components/om/empty-state.module.css'   // (the landing 2026-11-24) a completed project with no schedule
 
 /** (simplify S-24) Whether the last schedule this browser opened showed its Share N changes button — the ghost draws its slot (REG-708). */
 export const SHARE_SHAPE_KEY = 'om.shape.schedule.share'
@@ -19,23 +24,35 @@ export const SHARE_SHAPE_KEY = 'om.shape.schedule.share'
 export const TODOS_SHAPE_KEY = 'om.shape.schedule.todos'
 /** (the calm project 2026-11-21, P1) …and its toolbar's Contractors — with the column beside it the toolbar wraps, so the ghost draws the button too. */
 export const CREW_SHAPE_KEY = 'om.shape.schedule.crew'
-/** (round 6 2026-11-22, Q10) …and its toolbar's See every project — the door shows for whoever the Projects listing opens to. */
-export const EVERY_SHAPE_KEY = 'om.shape.schedule.every'
+/** (the standard page 2026-11-25 — REG-6473) …and, on Schedule first, the Open to-dos card's "Compliance · n to do" line. */
+export const COMPLIANCE_SHAPE_KEY = 'om.shape.schedule.compliance'
+/** (Vicky's Schedule layout 2026-11-25) …and Maison AI's offer of a to-do beside the To-dos column's "+ New to-do". */
+export const SUGGEST_SHAPE_KEY = 'om.shape.schedule.suggest'
 
-/** (round 6 2026-11-22, Q10) See every project's width as the toolbar draws it (the glyph, its gap and the words). */
-const EVERY_W = 155
+/** (Vicky's Schedule layout 2026-11-25) The door at the views row's end — Contractors — as this browser last drew it; a phone has it in ⋮, so none
+    there (See every project left the Schedule the same day, REG-6501). The project ghost puts it in its views row (components/projects/project-ghost.tsx). */
+export function ScheduleDoorsGhost() {
+  const [crew] = useFlagPref(CREW_SHAPE_KEY, false)
+  if (!crew) return null
+  return <span className={`${styles.gDoors} ${styles.gDeskOnly}`}><Slot kind="btn" w={137} /></span>
+}
 
 /** (the calm project 2026-11-21, P1) The To-dos column's ghost — the Open to-dos card's own (overview-ghost's `MyWorkGhost`): the head in its words,
     "+ New to-do", a group's label, the lines (the ring 24, the title over its due, the faces). */
 function TodosGhost({ phone }: { phone: boolean }) {
+  const [suggest] = useFlagPref(SUGGEST_SHAPE_KEY, false)   // (Vicky's Schedule layout 2026-11-25) Maison AI's offer on the add row
+  /* (the standard page 2026-11-25 — REG-6473) Schedule first: the head's open_in_full, and the compliance line at the card's foot as this browser last
+     saw it (`om.shape.schedule.compliance`) */
+  const modal = projectPageOf() === 'schedule'
+  const [complianceLine] = useFlagPref(COMPLIANCE_SHAPE_KEY, false)
   return (
     <section className={card.card}>
-      <div className={card.head}><div className={card.headText}><Words className={card.title}>{wordsFor('todo').Many}</Words><Line w={48} lh={20} h={10} /></div></div>
-      <div className={todoStyles.add}><Line w={112} lh={24} h={12} /></div>
+      <div className={card.head}><div className={card.headText}><Words className={card.title}>{`Open ${wordsFor('todo').many}`}</Words></div>{modal ? <span className={card.open}><Bone w={16} h={16} r={4} /></span> : null}</div>   {/* (Vicky 2026-11-25) no count beside the title */}
+      <div className={todoStyles.add} data-suggest={suggest ? '' : undefined}><Line w={112} lh={24} h={12} />{suggest ? <Line w={150} lh={24} h={12} /> : null}</div>
       {/* the due groups as a running project has them — the first eight lines across them, then "n more in Later" */}
       {[[176, 132], [204], [150, 188], [120, 172, 140]].map((g, gi, all) => (
         <div key={gi}>
-          <div className={mw.groupLabel} data-tone={gi === 0 ? 'red' : undefined}><Line w={[72, 56, 92, 52][gi]!} lh={20} h={12} /></div>
+          <div className={todoStyles.groupHead} data-first={gi === 0 || undefined}><Line w={[44, 44, 92, 44][gi]!} lh={20} h={12} /><Line w={12} lh={20} h={10} /></div>
           <div className={mw.list} data-ruled={gi < all.length - 1 || undefined}>
             {g.map((w, i) => (
               <div key={i} className={mw.row}>
@@ -49,6 +66,7 @@ function TodosGhost({ phone }: { phone: boolean }) {
           {gi < all.length - 1 ? <CardRule /> : null}
         </div>
       ))}
+      {modal && complianceLine ? <><CardRule /><span className={`${todoStyles.more} ${todoStyles.complianceLine}`}><Line w={132} lh={20} h={12} /></span></> : null}
     </section>
   )
 }
@@ -62,20 +80,21 @@ function TodosGhost({ phone }: { phone: boolean }) {
  * one track, Mark done as words; a phone's summary is one line and Details; a phone held sideways reads the rows; a tablet held sideways
  * opens on the rows with Rows · Timeline first in the toolbar (the timeline when this browser picked it).
  */
+/** a tablet held upright that picked the timeline shows it; the rows' own widths (a phone, a phone held sideways) never do */
+const rowsAlwaysOnly = (rowsAlways: boolean, upright: boolean) => rowsAlways && !upright
+
 export function ScheduleGhost({ first = false }: { first?: boolean }) {
+  const projectId = usePathname()?.split('/')[2] ?? ''
   const phone = useMediaQuery(MOBILE)
-  const sideways = useMediaQuery(PHONE_SIDEWAYS)
   const rowsAlways = useMediaQuery(SCHEDULE_ROWS)
   const switchable = useMediaQuery(SCHEDULE_SWITCH)
   const [timelinePick] = useFlagPref(VIEW_KEY, false)
   const upright = useMediaQuery(SCHEDULE_UPRIGHT)   // (the pending calls build 2026-11-03, card c10) upright, the timeline when ⋮ picked it
-  const asRows = (rowsAlways && !(upright && timelinePick)) || (switchable && !timelinePick)
-  const factsLine = phone || sideways
   const [share] = useFlagPref(SHARE_SHAPE_KEY, false)   // (simplify S-24) the toolbar's Share N changes
   const [critical] = useFlagPref(CRITICAL_KEY, false)   // (p1-d7) the critical path's line under the legend
   const [todos] = useFlagPref(TODOS_SHAPE_KEY, true)   // (the calm project 2026-11-21, P1) the To-dos column
-  const [crew] = useFlagPref(CREW_SHAPE_KEY, false)   // …and the toolbar's Contractors
-  const [every] = useFlagPref(EVERY_SHAPE_KEY, true)   // (round 6 2026-11-22, Q10) …and its See every project (most roles open Projects)
+  /* (Vicky 2026-11-25, REG-6512) Contractors at the toolbar's end on both studios' pages — `ScheduleDoorsGhost` (See every project went, REG-6501) */
+  const none = useFirstRunShape(projectId ? `lead.${projectId}.schedule-none` : null)   // (the landing 2026-11-24) completed, handed over with no schedule
   const bars = [[2, 10], [12, 26], [22, 36], [34, 56], [58, 70], [71, 76], [77, 81]] as const
   /* (P-12) the rows: the ruler, the done ones folded into one row, then each row's words and its bar on the one track */
   const phoneRows = (
@@ -97,8 +116,21 @@ export function ScheduleGhost({ first = false }: { first?: boolean }) {
   )
   /* (B-46, REG-817) a project with no schedule opens on the Start card — the ghost draws that card: the form (title, help, works start, the
      three ways in, Create schedule) and "What you will get" beside it */
+  /* (the landing 2026-11-24) a completed project handed over with no schedule: its top (the closing words), then the page's empty state */
+  if (first && none) return (
+    <div className={styles.tab} aria-hidden>
+      <TopGhost projectId={projectId} needs="schedule" className={styles.startTop} />
+      <section className={es.empty} data-tone="plain">
+        <span className={es.glyph}><Bone w={40} h={40} r="var(--om-radius-2)" /></span>
+        <Words as="h3" className={es.title}>No schedule was kept for this project</Words>
+        <Words as="p" className={es.help}>It was handed over without one in OpenMaison. Reopen it to set one up.</Words>
+      </section>
+    </div>
+  )
   if (first) return (
     <div className={styles.tab} aria-hidden>
+      {/* (the project page 2026-11-24, P13) Before work starts above the Start card, its width */}
+      <TopGhost projectId={projectId} needs="schedule" className={styles.startTop} />
       <section className={styles.start}>
         <div className={styles.startInner}>
           <div className={styles.startForm}>
@@ -116,69 +148,73 @@ export function ScheduleGhost({ first = false }: { first?: boolean }) {
     </div>
   )
   /* (P-13) a tablet held sideways: Rows · Timeline first in the toolbar's start */
-  const viewSlot = switchable ? <Slot kind="btn" w={176} /> : null
+  const viewSlot = <span className={styles.gSwitchOnly}><Slot kind="btn" w={176} /></span>
+  /* (the consistency round 2026-11-25, A3-19 · A3-21) the ghost follows the page's width rules in its CSS, so the loader the server draws — before the
+     browser can say how wide it is — is already the right shape: the timeline at a desk; the rows on a phone, a phone held sideways, a tablet held
+     upright and (by default) sideways — the timeline there only once this browser picked it (`data-view`); the summary's one line and the New
+     milestone dock on a phone */
+  const forceTimeline = timelinePick && (upright || switchable) && !rowsAlwaysOnly(rowsAlways, upright)
   return (
     <div className={styles.tab} aria-hidden>
       {/* (the calm project 2026-11-21, P1) the schedule and its To-dos column, as the page lays them */}
       <div className={styles.withTodos} data-todos={todos ? '' : undefined}>
       <div className={styles.main}>
+      {/* (the project page 2026-11-24, P1 · P11) Maison AI's one line and Needs your attention, as this project drew them last */}
+      <TopGhost projectId={projectId} line needs="schedule" />
       <section className={styles.summary}>
-        {factsLine ? (
-          /* (P-12 (5)) a phone's one line of facts and its Details; a phone held sideways keeps who sees it under the line */
-          <div className={styles.summaryInner} data-line="">
-            <div className={styles.factsRow}><span className={styles.facts}><Line w={phone ? 250 : 360} lh={24} h={14} /></span><Slot kind="btn" w={84} /></div>
-            {phone ? null : <Line w={260} lh={28} h={10} />}
-          </div>
-        ) : (
-          <div className={styles.summaryInner}>
-            {/* (the calm UI build 2026-10-27, 3-23) the headline with its paragraph folded in; on a desk the line of who sees it under it */}
-            <div className={styles.summaryText}><Line w={300} lh={28} h={16} /><Line w={280} lh={20} h={12} /><Line w={260} lh={28} h={10} /></div>
-            {/* (the calm project 2026-11-21, P3) two figures — Next payment left the Schedule */}
-            <dl className={styles.stats}>
-              {['Done', 'To handover'].map((l, i) => <div key={l} className={styles.stat}><Words>{l}</Words><Line w={cycle([44, 56], i)} lh={24} h={14} /></div>)}
-            </dl>
-          </div>
-        )}
+        {/* a phone's (and a phone held sideways') one line of facts and its Details — a phone held sideways keeps who sees it under the line */}
+        <div className={`${styles.summaryInner} ${styles.gFacts}`} data-line="">
+          <div className={styles.factsRow}><span className={styles.facts}><Line w={phone ? 250 : 360} lh={24} h={14} /></span><Slot kind="btn" w={84} /></div>
+          <span className={styles.gSidewaysOnly}><Line w={260} lh={28} h={10} /></span>
+        </div>
+        {/* the desk's: the headline, the progress line, then who sees it — (the consistency round 2026-11-25, A1-06) no sentence retelling the rows */}
+        <div className={`${styles.summaryInner} ${styles.gSummaryDesk}`}>
+          <div className={styles.summaryText}><Line w={300} lh={28} h={16} /><Line w={360} lh={20} h={12} /></div>
+          {/* (the calm project 2026-11-21, P3) two figures — Next payment left the Schedule */}
+          <dl className={styles.stats}>
+            {['Done', 'To handover'].map((l, i) => <div key={l} className={styles.stat}><Words>{l}</Words><Line w={cycle([44, 56], i)} lh={24} h={14} /></div>)}
+          </dl>
+        </div>
+        {/* (Vicky's Schedule layout 2026-11-25) who sees it on its own line under a rule, Share n changes at its end */}
+        <div className={`${styles.summaryBand} ${styles.gSummaryDesk}`}><Line w={260} lh={28} h={10} />{share ? <Slot kind="btn" w={146} /> : null}</div>
       </section>
-      {phone ? (
-        <>
-          <div className={styles.phoneBar}><Line w={share ? 150 : 240} lh={28} h={10} /><span className={styles.toolActs}>{share ? <Slot kind="btn" w={124} /> : null}<Slot kind="icon" /></span></div>
-          {phoneRows}
-        </>
-      ) : (
-        <>
-          <div className={styles.toolbar} data-rows={asRows || undefined}>
-            {/* (the restore 2026-10-31, R-127) Weeks · Months, Today, full screen — no "?" (the legend is under the chart again) */}
-            {/* (the pending calls build 2026-11-03, card p1-d7) the Critical path chip after Today */}
-            {asRows ? (viewSlot ? <div className={styles.toolStart}>{viewSlot}</div> : null) : <div className={styles.toolStart}>{viewSlot}<Slot kind="btn" w={168} /><Slot kind="btn" w={64} /><Slot kind="chip" w={104} /><Slot kind="icon" /></div>}
-            <div className={styles.toolEnd}>{every ? <Slot kind="btn" w={EVERY_W} /> : null}{crew ? <Slot kind="btn" w={132} /> : null}{share ? <Slot kind="btn" w={140} /> : null}<span className={styles.toolActs}><Slot kind="btn" w={140} /><Slot kind="icon" /></span></div>
-          </div>
-          {asRows ? phoneRows : (
-          <section className={styles.frame}>
-            <div className={styles.grid}>
-              <div className={styles.headRow}>
-                <div className={styles.nameHead}><Words className={styles.hLabel}>Milestone</Words></div>
-                <div className={styles.scale}><Line w="60%" lh={16} h={10} /><Line w="90%" lh={20} h={8} /></div>
-                <div className={styles.actHead} />
-              </div>
-              {bars.map(([a, b], i) => (
-                <div key={i} className={styles.row}>
-                  <div className={styles.nameCell}><Bone w={24} h={24} r="50%" /><span className={styles.nameBtn}><Line w={cycle([170, 130, 150, 180, 90, 140, 190], i)} lh={20} h={12} /><Line w={cycle([120, 140, 130, 170], i)} lh={16} h={10} /></span></div>
-                  <div className={styles.track}><span className={styles.ghostBar} style={{ left: `${a}%`, width: `${b - a}%` }} /></div>
-                  <div className={styles.actCell}><span className={styles.rowKebab}><Slot kind="icon" /></span></div>   {/* (P4) the ⋮ waits for the pointer at a desk */}
-                </div>
-              ))}
+      <div className={`${styles.phoneBar} ${styles.gPhoneOnly}`}><Line w={share ? 150 : 240} lh={28} h={10} /><span className={styles.toolActs}>{share ? <Slot kind="btn" w={124} /> : null}<Slot kind="icon" /></span></div>
+      {/* (Vicky's Schedule layout 2026-11-25) the scale, Today and New milestone, the chart and its legend in one card (a phone keeps its own flow) */}
+      <div className={styles.chartCard}>
+      <div className={`${styles.toolbar} ${styles.gDeskOnly}`} data-view={forceTimeline ? 'timeline' : undefined}>
+        {/* (the restore 2026-10-31, R-127) the scale (Vicky 2026-11-25: the Day · Week · Month dropdown, 96), Today (Critical path went to the ⋮; full screen to the end, before ⋮) — the
+            scale's slots go with the timeline */}
+        <div className={styles.toolStart}>{viewSlot}<span className={styles.gTimelineTools}><Slot kind="btn" w={96} /><Slot kind="btn" w={64} /></span></div>
+        {/* a phone held sideways keeps Share n changes here (its summary is the one line of facts) */}
+        <div className={styles.toolEnd}><ScheduleDoorsGhost />{share ? <span className={styles.gSidewaysOnly}><Slot kind="btn" w={146} /></span> : null}<span className={styles.toolActs}><Slot kind="btn" w={156} /><span className={styles.gTimelineTools}><Slot kind="icon" /></span><Slot kind="icon" /></span></div>
+      </div>
+      <div className={styles.gRows} data-view={forceTimeline ? 'timeline' : undefined}>{phoneRows}</div>
+      <div className={styles.gTimeline} data-view={forceTimeline ? 'timeline' : undefined}>
+        <section className={styles.frame}>
+          <div className={styles.grid}>
+            <div className={styles.headRow}>
+              <div className={styles.nameHead}><Words className={styles.hLabel}>Milestone</Words></div>
+              <div className={styles.scale}><Line w="60%" lh={16} h={10} /><Line w="90%" lh={20} h={8} /></div>
+              <div className={styles.actHead} />
             </div>
-          </section>
-          )}
-          {asRows ? null : <div className={styles.legend}><Line w="72%" lh={20} h={10} />{critical ? <Line w="64%" lh={20} h={10} /> : null}</div>}   {/* (the restore 2026-10-31, R-127) the legend under the chart */}
-        </>
-      )}
+            {bars.map(([a, b], i) => (
+              <div key={i} className={styles.row}>
+                <div className={styles.nameCell}><Bone w={24} h={24} r="50%" /><span className={styles.nameBtn}><Line w={cycle([170, 130, 150, 180, 90, 140, 190], i)} lh={20} h={12} /><Line w={cycle([120, 140, 130, 170], i)} lh={16} h={10} /></span></div>
+                <div className={styles.track}><span className={styles.ghostBar} style={{ left: `${a}%`, width: `${b - a}%` }} /></div>
+                <div className={styles.actCell}><span className={styles.rowKebab}><Slot kind="icon" /></span></div>   {/* (P4) the ⋮ waits for the pointer at a desk */}
+              </div>
+            ))}
+          </div>
+        </section>
+        {/* (the restore 2026-10-31, R-127) the legend under the chart — (the consistency round 2026-11-25, A4-24) its swatch key, then the sentence */}
+        <div className={styles.legend}><Line w="72%" lh={20} h={10} />{critical ? <Line w="64%" lh={20} h={10} /> : null}</div>
+      </div>
+      </div>
       </div>
       {todos ? <TodosGhost phone={phone} /> : null}
       </div>
-      {/* (B-46) the phone's Add milestone dock */}
-      {phone ? <div className={styles.dock}><Slot kind="btn" w="100%" /></div> : null}
+      {/* (B-46) the phone's New milestone dock */}
+      <div className={`${styles.dock} ${styles.gPhoneOnly}`}><Slot kind="btn" w="100%" /></div>
     </div>
   )
 }

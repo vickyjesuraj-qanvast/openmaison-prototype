@@ -13,6 +13,10 @@ import { MENU_ROLE_ROWS } from '@/lib/menu/model'
 import { setRoleTick } from './actions'
 import styles from './settings.module.css'
 import own from './studio-settings.module.css'   // the roles table's own tracks and cells — this is two of its rows
+import { MENU_ROLES, ROLE_PLURAL, type MenuRole } from '@/lib/menu/model'
+/** (the consistency round 2026-11-25 — REG-6398, A4-32) one word per role on Settings › Menu: a built-in role's column is its plural ("Owners ·
+    1"), as The menu's and Tabs' heads are; a studio's own role keeps its own name */
+const headOf = (c: { key: string; label: string }): string => ((MENU_ROLES as readonly string[]).includes(c.key) ? ROLE_PLURAL[c.key as MenuRole] : c.label)
 
 /**
  * (the menu, REG-5471 — Vicky 19 Nov: "two rows in What each role can do are about places rather than actions; they move to Settings › Menu, so
@@ -61,7 +65,7 @@ export function MenuRoleRows({ roleTable = EMPTY_ROLE_TABLE, team, rules, editsR
            style={{ ['--role-cols' as string]: String(cols.length) }} data-many={cols.length > 6 || undefined} data-testid="menu-role-rows">
         <div className={styles.eventHead} role="row">
           <span role="columnheader">Page</span>
-          {cols.map((c) => <span key={c.key} role="columnheader" className={`${styles.eventCol} ${own.colHead}`} data-col={c.key}><span>{c.label}{c.count ? ` · ${c.count}` : ''}</span></span>)}
+          {cols.map((c) => <span key={c.key} role="columnheader" className={`${styles.eventCol} ${own.colHead}`} data-col={c.key}><span>{headOf(c)}{c.count ? ` · ${c.count}` : ''}</span></span>)}
         </div>
         <div role="rowgroup">
           {rows.map((row) => (

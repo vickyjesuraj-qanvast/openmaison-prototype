@@ -271,8 +271,11 @@ const restore = (d) => {
       await p.keyboard.press('Escape'); await settle(p, 300)
     }
     /* the Activity */
+    /* (the project page 2026-11-24, a deliberate change) Activity is a popup now (14 days a window): `/activity` opens it — read it opened to the start */
     await go(p, `/projects/${RYAN}/activity`)
-    ok(/put .+ on .+ for /.test(await p.locator('body').innerText()), 'the project’s Activity says who put whom on')
+    await p.getByTestId('activity-feed').waitFor({ timeout: 15000 }).catch(() => {})
+    for (let i = 0; i < 20 && await p.getByTestId('activity-popup-older').count(); i++) { await p.getByTestId('activity-popup-older').click(); await settle(p, 300) }
+    ok(/put .+ on .+ for /.test(await p.getByTestId('activity-feed').innerText().catch(() => '')), 'the project’s Activity says who put whom on')   // (the project page 2026-11-24, a deliberate change)
 
     // ── a Designer on the team: the status, never the check ─────────────────────────────────────────────────────────────────────────
     as('michelle')

@@ -159,9 +159,10 @@ export function TasksBoard({ groups, tasks, now, unseen, kept, showClient, miles
                 {g.add && onAdd ? (
                   /* (D10) "Add a to-do" where a column ends — quiet (secondary words, primary under the pointer); it starts one already set to the
                      column's day, client or milestone (the host's preset, task-groups.ts `add`) */
-                  <button type="button" className={styles.add} onClick={() => onAdd(g)} data-testid="task-board-add" aria-label={`Add ${T.a} to ${name}`}>
+                  /* (the consistency round 2026-11-25 — R10, REG-6356) one name for the create: "New to-do" */
+                  <button type="button" className={styles.add} onClick={() => onAdd(g)} data-testid="task-board-add" aria-label={`New ${T.one} in ${name}`}>
                     <Icon name="add" size={20} />
-                    <span>{`Add ${T.a}`}</span>
+                    <span>{`New ${T.one}`}</span>
                   </button>
                 ) : null}
               </motion.div>

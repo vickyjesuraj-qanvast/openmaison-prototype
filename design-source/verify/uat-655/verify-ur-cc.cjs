@@ -40,6 +40,11 @@ const sqlFile = (text) => { const f = path.join(os.tmpdir(), `ur-cc-${process.pi
 let pass = 0, fail = 0
 const ok = (cond, name, more) => { if (cond) { pass++; console.log('  ✓', name) } else { fail++; console.log('  ✗', name, more ?? '') } }
 const made = () => { try { return fs.readdirSync(HOME).filter((f) => /^[a-z0-9-]+-[a-f0-9]{8}\.db$/.test(f)).sort() } catch { return [] } }
+/* (the consistency round 2026-11-25, a deliberate change) the regression now copies Urban Home Design (the demo's persona studio, `<db>.studios/
+   urban-home.db`, every demo member a member there too) beside each probe's DB: it was found there, so it counts among a person's studios and stays */
+const FOUND = (() => { try { return fs.readdirSync(HOME) } catch { return [] } })()
+const UH = FOUND.includes('urban-home.db') ? (() => { try { return execSync(`sqlite3 -cmd ".timeout 30000" "${path.join(HOME, 'urban-home.db')}" "select role from members where lower(email) = 'huimin@demostudio.sg' and is_active = 1"`).toString().trim() } catch { return '' } })() : ''
+const foundStudio = (f) => FOUND.some((k) => f === k || (/\.db$/.test(k) && f.startsWith(k)))   // a found studio and its -wal / -shm
 
 /* the server's action ids (the build's manifest) — a crafted call, as a request made by hand would be */
 const MANIFEST = JSON.parse(fs.readFileSync(path.join(REPO, '.next/server/server-reference-manifest.json'), 'utf8')).node
@@ -196,7 +201,7 @@ const folderId = (name) => one(`select id from lead_files where lead_id = '${BEN
       await row.click(); await waitSnack(s, /no longer shown/)
       ok(!one(`select shown_to_client_at from lead_files where id = '${QB}'`) && !(await serves(pp, added)) && !(await serves(pp, inside[0].id)), 'stopped: the folder’s files leave the portal')
       await go(s, `/projects/${PID}/activity`, 1200)
-      const act = await text(s.locator('main'))
+      const act = await text(s.locator('[data-testid="activity-popup"]'))   // (the project page 2026-11-24, a deliberate change) the Activity popup over the Schedule
       ok(/showed the folder “Quotes & BOQ” and everything in it to Benjamin Han/.test(act) && /stopped showing the folder “Quotes & BOQ” to Benjamin Han/.test(act), 'Activity names the folder shown and stopped')
 
       /* a project's own folder is never shown whole — the row says why; the server refuses a crafted call */
@@ -282,7 +287,7 @@ const folderId = (name) => one(`select id from lead_files where lead_id = '${BEN
       if (plead) {
         const ppid = one(`select id from projects where lead_id = '${plead}'`)
         await go(s, `/projects/${ppid}/activity`, 1200)
-        ok(/started the project’s Files with the folders .*Shared with client\. Probe Starter Folder sees what goes in “Shared with client”\./.test(await text(s.locator('main'))), 'Activity names it with the starters, and that the client sees what goes in it')
+        ok(/started the project’s Files with the folders .*Shared with client\. Probe Starter Folder sees what goes in “Shared with client”\./.test(await text(s.locator('[data-testid="activity-popup"]'))), 'Activity names it with the starters, and that the client sees what goes in it')
       }
       await C.close(); await PC.close()
     }
@@ -344,13 +349,14 @@ const folderId = (name) => one(`select id from lead_files where lead_id = '${BEN
       await add.getByLabel(/^Name/).first().fill('Hui Min')
       await add.getByLabel('Email', { exact: true }).fill(HUI); await settle(a, 1600)
       const note = await text(a.locator('[data-testid="add-member-elsewhere"]'))
-      ok(note.replace(/^storefront\s*/, '') === 'Hui already uses OpenMaison with Demo Studio — they’ll pick your studio when they sign in.', `Add member says she already uses OpenMaison with Demo Studio — by its name only (“${note.slice(0, 90)}”)`)
+      const elsewhere = UH ? 'Demo Studio and Urban Home Design' : 'Demo Studio'   // (the consistency round 2026-11-25, a deliberate change) Urban Home Design has her too
+      ok(note.replace(/^storefront\s*/, '') === `Hui already uses OpenMaison with ${elsewhere} — they’ll pick your studio when they sign in.`, `Add member says she already uses OpenMaison with ${elsewhere} — by their names only (“${note.slice(0, 90)}”) (the consistency round 2026-11-25, a deliberate change)`)
       await shot(a, '648-add-member-1440')
       await a.getByRole('dialog').getByRole('button', { name: 'Add member' }).click(); await settle(a, 2000)
       ok(!!other && sqlOn(other, `select role from members where lower(email) = '${HUI}' and is_active = 1`) === 'Designer', 'and adds her — the same email, a Designer here')
       ok(sql(`select role from members where lower(email) = '${HUI}'`) === 'Admin', '…while Demo Studio keeps her as its Admin')
       /* the server: nothing for someone who doesn't add members; another studio's names only */
-      { const r = await call('app/company/members-actions.ts', 'contactElsewhere', '/company/members', [{ phone: '', email: HUI }]); ok(/"studios":\["Demo Studio"\]/.test(r.value), 'the server answers names only (“Demo Studio”)') }
+      { const r = await call('app/company/members-actions.ts', 'contactElsewhere', '/company/members', [{ phone: '', email: HUI }]); ok(r.value.includes(`"studios":${JSON.stringify(UH ? ['Demo Studio', 'Urban Home Design'] : ['Demo Studio'])}`), `the server answers names only (“${elsewhere}”) (the consistency round 2026-11-25, a deliberate change)`) }
       await A.close()
 
       /* sign in as her: the code, then Choose a studio — the names and her role in each */
@@ -360,8 +366,10 @@ const folderId = (name) => one(`select id from lead_files where lead_id = '${BEN
       await typeCode(s, 'sign-in-digit'); await s.getByTestId('sign-in-go').click(); await settle(s, 1500)
       ok((await s.getByTestId('sign-in').getAttribute('data-step')) === 'studio' && /Choose a studio/.test(await text(s.locator('h1'))), 'after the code: “Choose a studio”')
       const cards = await s.locator('[data-testid="sign-in-studios"] [role="radio"]').allInnerTexts()
-      ok(cards.length === 2 && cards.some((c) => /Demo Studio\s+Admin/.test(c)) && cards.some((c) => /Probe Two Studio\s+Designer · your invitation is waiting/.test(c)), `the studios by name and her role in each (${cards.map((c) => c.replace(/\s+/g, ' ')).join(' | ')})`)
-      ok(/You’re in 2 studios on OpenMaison/.test(await text(s.getByTestId('sign-in-lede'))) && /next time on this browser/.test(await text(s.getByTestId('sign-in-studio-remember'))), 'it says so, and that the pick is remembered here')
+      /* (the consistency round 2026-11-25, a deliberate change) Urban Home Design, found beside the base, is one of her studios too — her role there its own */
+      const nStudios = UH ? 3 : 2
+      ok(cards.length === nStudios && cards.some((c) => /Demo Studio\s+Admin/.test(c)) && cards.some((c) => /Probe Two Studio\s+Designer · your invitation is waiting/.test(c)) && (!UH || cards.some((c) => new RegExp(`Urban Home Design\\s+${UH}`).test(c))), `the studios by name and her role in each (${cards.map((c) => c.replace(/\s+/g, ' ')).join(' | ')}) (the consistency round 2026-11-25, a deliberate change)`)
+      ok(new RegExp(`You’re in ${nStudios} studios on OpenMaison`).test(await text(s.getByTestId('sign-in-lede'))) && /next time on this browser/.test(await text(s.getByTestId('sign-in-studio-remember'))), `it says so (${nStudios} studios), and that the pick is remembered here (the consistency round 2026-11-25, a deliberate change)`)
       await shot(s, '648-choose-1440')
       await s.getByTestId(`sign-in-studio-${KEY}`).click(); await s.getByTestId('sign-in-open').click()
       await s.waitForURL((u) => !/\/sign-in/.test(String(u)), { timeout: 20000 }).catch(() => {}); await s.waitForLoadState('networkidle').catch(() => {}); await settle(s, 1800)
@@ -430,7 +438,9 @@ const folderId = (name) => one(`select id from lead_files where lead_id = '${BEN
         await C.close()
       } catch (e) { console.log('  ! could not switch the server back to the demo — restart it:', String(e).slice(0, 120)) }
     }
-    fs.rmSync(HOME, { recursive: true, force: true })
+    /* (the consistency round 2026-11-25, a deliberate change) the studios it started go; a studio found beside the base (Urban Home Design) stays */
+    if (FOUND.length) { for (const f of (() => { try { return fs.readdirSync(HOME) } catch { return [] } })()) if (!foundStudio(f)) fs.rmSync(path.join(HOME, f), { recursive: true, force: true }) }
+    else fs.rmSync(HOME, { recursive: true, force: true })
     const changed = putBack()
     console.log(`\nput back: ${changed.length ? changed.join(', ') : 'nothing changed'}`)
     const still = TABLES.filter((t) => hashOf(t) !== before.get(t))

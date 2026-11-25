@@ -75,7 +75,7 @@ const COMMENT_WORDS = 'Probe QS2 — check the cabinet hinges on site'
     {
       const ctx = await b.newContext({ viewport: { width: 1440, height: 1024 } })
       const p = await ctx.newPage(); p.on('pageerror', (e) => errors.push(`367: ${e.message}`))
-      await p.goto(`${BASE}/projects/${PROJECT[0]}`, { waitUntil: 'networkidle' })
+      await p.goto(`${BASE}/projects/${PROJECT[0]}`, { waitUntil: 'networkidle' })   // (the standard page 2026-11-25, a deliberate change) the demo's Overview again — Members' Add is in its info column
       const trigger = p.locator('[data-kb="assign"]').filter({ visible: true }).first()
       await trigger.click()
       const pick = p.getByRole('checkbox', { name: /^Assign /, checked: false }).first()

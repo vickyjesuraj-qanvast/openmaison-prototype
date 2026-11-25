@@ -41,3 +41,9 @@
 @media (max-width: 767px), (hover: none) and (max-width: 1024px) {
   .title { padding-block: 10px; margin-block: -10px; }   /* 24 drawn, 44 under a finger, paid back so nothing moves (REG-273) */
 }
+
+/* (the consistency round 2026-11-25 — A4-07 · R5, REG-6376) a row's ⋮ waits for the pointer, keyboard focus in the row or its open menu (the table
+   core's resting tool — the Leads listing's rule); the row's verb stays at rest; under a finger and on a phone's card it is always there */
+.rowMenu { composes: restTool from '../../om/table-core.module.css'; display: inline-flex; }
+/* the header's New ▾: the house menu anchor */
+.newAnchor { position: relative; display: inline-flex; }

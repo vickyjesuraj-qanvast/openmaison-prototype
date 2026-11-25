@@ -1,7 +1,7 @@
 'use client'
 
 import { useParams, useSearchParams } from 'next/navigation'
-import { useSeedCount } from '@/lib/ghost-shape'
+import { useSeedCount, useSeedWords } from '@/lib/ghost-shape'
 import { LEADS_LINK, leadsLine } from './results-words'
 import cardStyles from '@/components/leads/detail/card.module.css'
 import tileStyles from '@/components/om/stat-tile.module.css'
@@ -28,9 +28,10 @@ export function HangoutGhost() {
   /* (round 6 2026-11-22 — pm2-s27) how many booked a chat, as the Hangout's own layout seeds it (lib/ghost-shapes.server.ts `fetchHangoutGhostSeed`) */
   const id = useParams<{ eventId?: string }>()?.eventId
   const leads = useSeedCount(`hangout.${id ?? ''}.leads`, -1)
+  const titleWords = useSeedWords(`hangout.${id ?? ''}.title`)   // (the consistency round 2026-11-25) the header's title as the page sets it
   return (
     <GhostSheet label="Loading the Hangout">
-      <GhostHead2 crumb={150} title={300} chips={[52, 58]} actions={view === 'plan' || view === 'meetings' ? [206] : []} />   {/* Your booking page ▾ — an ended Hangout (How it went's) has none · (REG-4867) the Demo chip, 58 */}
+      <GhostHead2 crumb={150} title={300} titleWords={titleWords} chips={[52, 58]} actions={view === 'plan' || view === 'meetings' ? [206] : []} />   {/* Your booking page ▾ — an ended Hangout (How it went's) has none · (REG-4867) the Demo chip, 58 */}
       {view ? <GhostTabs labels={LABELS} active={(['plan', 'meetings', 'results'] as const).indexOf(view)} /> : null}   {/* (S43E, F3-03 W3-04) the open view’s place */}
       <div className={styles.content}>
         <div className={styles.stack}>

@@ -20,6 +20,7 @@
 //  F1 · Open leads          the List view's and the phone's default for every role, its count against the DB, no dot; All leads the second row
 //                           (dot, `?scope=all` lands on it); a search on Open leads finds a Lost lead (its Stage says Lost); a search on a
 //                           stage narrows within it; the Kanban keeps All leads; `?scope=unseen` and a bare `/leads` still land
+//                           the standard page 2026-11-25, a deliberate change: the demo is OpenMaison's standard again — Open leads its default (round 9's All is a studio's option)
 //  F2 · "· late"            the phone card and the Leads Kanban card say "· late" in the table's red words, no "Overdue" tag
 //  F3 · another year        a last contact from another year drops its weekday ("30 Dec ’25 · 6:00 PM"), whole at 1440
 //  F4 · Created             "Mon 16 Nov" (another year "30 Dec ’25"); the search finds a lead by those words and by the old "16 Nov ’26"
@@ -62,7 +63,7 @@ const READ_ROW = (row) => {
   const eff = (el) => { if (!el) return null; let o = 1; for (let e = el; e && e.nodeType === 1; e = e.parentElement) o *= Number(getComputedStyle(e).opacity); return Math.round(o * 100) / 100 }
   const q = (s) => row.querySelector(s)
   const box = q('[class*="__taskBox"]'), lone = q('[data-testid="lead-row-assign"]'), more = q('[data-testid="lead-row-assign-more"]')
-  const blank = q('[data-testid="lead-task-blank"]'), add = q('button[aria-label^="Add a to-do for"]')
+  const blank = q('[data-testid="lead-task-blank"]'), add = q('button[aria-label^="New to-do for"]')   // (the consistency round 2026-11-25, a deliberate change) "+ New to-do", R10
   return {
     sel: eff(q('[class*="__selBox"]')), chev: eff(q('[class*="__chev"]')),
     box: box ? { border: getComputedStyle(box).borderTopColor, bg: getComputedStyle(box).backgroundColor } : null,
@@ -245,14 +246,14 @@ const DUE_RX = /^(Today|Tomorrow|(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2} (Jan|Feb|
       ok(r.sel === 1 && r.chev === 1 && r.more?.o === 1 && !clear(r.box.border), 'focus within the row: the box, the chevron, the person-plus and the to-do\'s box', r)
       await away(d)
       const gavin = rowOf(d, GAVIN)
-      const add = gavin.locator('button[aria-label^="Add a to-do for"]')
+      const add = gavin.locator('button[aria-label^="New to-do for"]')   // (the consistency round 2026-11-25, a deliberate change)
       await gavin.locator('[data-kb="move-stage"] button').focus()
       let reached = false
       for (let i = 0; i < 6 && !reached; i++) { await d.keyboard.press('Tab'); reached = await add.evaluate((el) => document.activeElement === el) }
       await d.waitForTimeout(400)
       const g = await readRow(gavin)
       ok(reached && g.add === 1 && g.blank.o === 0, 'L5 · Tab reaches "+ Add a to-do" itself, in sight, the blank gone', { reached, g })
-      ok(await d.getByRole('button', { name: /^Add a to-do for Gavin See$/ }).count() === 1, 'L5 · its name is unchanged ("Add a to-do for {name}")')
+      ok(await d.getByRole('button', { name: /^New to-do for Gavin See$/ }).count() === 1, 'L5 · its name ("New to-do for {name}")')   // (the consistency round 2026-11-25, a deliberate change)
       await away(d)
     })
 
@@ -279,7 +280,7 @@ const DUE_RX = /^(Today|Tomorrow|(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2} (Jan|Feb|
       // "+ Add a to-do"'s popover
       const gavin = rowOf(d, GAVIN)
       await gavin.locator('[role="cell"]').nth(4).hover()
-      await gavin.locator('button[aria-label^="Add a to-do for"]').click(); await settle(d, 600)
+      await gavin.locator('button[aria-label^="New to-do for"]').click(); await settle(d, 600)   // (the consistency round 2026-11-25, a deliberate change)
       const gpop = d.getByRole('dialog', { name: /^To-dos for Gavin See/ })
       ok(await gpop.count() === 1, 'L5 · "+ Add a to-do" opens the same popover')
       await d.mouse.move(720, 12); await d.waitForTimeout(450)
@@ -345,57 +346,59 @@ const DUE_RX = /^(Today|Tomorrow|(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2} (Jan|Feb|
     const pointerAway = async (p) => { await p.mouse.move(720, 12); await p.waitForTimeout(450) }   // the pointer only — the focus stays where the press left it
     const searchBox = (p) => p.locator('input[aria-label="Search leads"]').first()
 
+    /* (the standard page 2026-11-25, a deliberate change) OpenMaison's standard again: the demo's listing opens on Open leads (round 9's All leads is Urban Home Design's option,
+       Settings › Menu › the lists open on — its probe is pl); b190504d's F1 lines put back */
     await step('F1 · Open leads is the List view\'s default: its count, its rows, no dot', async () => {
       await go(d, '/leads'); await away(d)
       ok(openN > 0 && openN < allN, `the base has open and closed leads (${openN} of ${allN})`)
-      ok(await pillWords(d) === `Open leads · ${openN}`, `the pill reads "Open leads · ${openN}" (the DB's count: not Won, On Hold or Lost)`, await pillWords(d))
+      ok(await pillWords(d) === `Open leads · ${openN}`, `the pill reads "Open leads · ${openN}" (the DB's count: not Won, On Hold or Lost)`, await pillWords(d))   // (the standard page 2026-11-25, a deliberate change)
       ok(!(await dotted(d)), '…without the applied dot (it is the default)')
-      ok(await d.locator(`${TABLE} [role="row"][data-kb-id]`).count() === openN, `the table holds exactly those ${openN} leads`)
+      ok(await d.locator(`${TABLE} [role="row"][data-kb-id]`).count() === openN, `the table holds exactly those ${openN} leads`)   // (the standard page 2026-11-25, a deliberate change)
       const st = await stagesShown(d)
-      ok(st.length === openN && st.every((x) => /^(New|Contacted|Met|Quote Sent)$/.test(x)), 'every one New, Contacted, Met or Quote Sent — no Won, On Hold or Lost', [...new Set(st)])
+      ok(st.length === openN && st.every((x) => /^(New|Contacted|Met|Quote Sent)$/.test(x)), 'every one New, Contacted, Met or Quote Sent — no Won, On Hold or Lost', [...new Set(st)])   // (the standard page 2026-11-25, a deliberate change)
       ok(!/[?&]scope=/.test(d.url()), 'the default writes no scope into the address', d.url())
       await shot(d, 'f1-1440-open-leads-rest')
       await pill(d).click(); await d.waitForTimeout(350)
       const radios = d.getByRole('menuitemradio')
       const first = (await radios.nth(0).innerText()).trim(), second = (await radios.nth(1).innerText()).trim()
-      ok(/^Open leads\s*\n?\s*\d+$/.test(first) && first.endsWith(String(openN)), 'the menu\'s first row: "Open leads" with its count', first)
+      ok(/^Open leads\s*\n?\s*\d+$/.test(first) && first.endsWith(String(openN)), 'the menu\'s first row: "Open leads" with its count', first)   // (the standard page 2026-11-25, a deliberate change)
       ok(await radios.nth(0).getAttribute('aria-checked') === 'true', '…checked')
-      ok(/^All leads/.test(second) && second.endsWith(String(allN)), 'the second row: "All leads" with its count', second)
+      ok(/^All leads/.test(second) && second.endsWith(String(allN)), 'the second row: "All leads" with its count', second)   // (the standard page 2026-11-25, a deliberate change)
       ok(/Mine/.test((await radios.nth(2).innerText()).trim()), 'Mine after them, then the rest as before')
       await radios.nth(1).click(); await settle(d, 500)
-      ok(await pillWords(d) === `All leads · ${allN}` && await dotted(d), `All leads: "All leads · ${allN}", with the dot (off the default)`, await pillWords(d))
-      ok(await d.locator(`${TABLE} [role="row"][data-kb-id]`).count() === allN, '…every lead in the table')
+      ok(await pillWords(d) === `All leads · ${allN}` && await dotted(d), `All leads: "All leads · ${allN}", with the dot (off the default)`, await pillWords(d))   // (the standard page 2026-11-25, a deliberate change)
+      ok(await d.locator(`${TABLE} [role="row"][data-kb-id]`).count() === allN, '…every lead in the table')   // (the standard page 2026-11-25, a deliberate change)
       await d.waitForTimeout(300)
-      ok(/[?&]scope=all\b/.test(d.url()), 'All leads lives in the address (?scope=all)', d.url())
+      ok(/[?&]scope=all\b/.test(d.url()), 'All leads lives in the address (?scope=all)', d.url())   // (the standard page 2026-11-25, a deliberate change)
       await pill(d).click(); await d.waitForTimeout(350)
       await d.getByRole('menuitemradio').nth(0).click(); await settle(d, 500); await d.waitForTimeout(300)
-      ok(await pillWords(d) === `Open leads · ${openN}` && !(await dotted(d)) && !/[?&]scope=/.test(d.url()), 'Open leads again: no dot, no scope in the address', d.url())
+      ok(await pillWords(d) === `Open leads · ${openN}` && !(await dotted(d)) && !/[?&]scope=/.test(d.url()), 'Open leads again: no dot, no scope in the address', d.url())   // (the standard page 2026-11-25, a deliberate change)
     })
 
     await step('F1 · the address: ?scope=all lands on All leads; ?scope=unseen and a bare /leads still land', async () => {
       await go(d, '/leads?scope=all'); await away(d)
-      ok(await pillWords(d) === `All leads · ${allN}` && await dotted(d), '?scope=all lands on All leads (the dot says the list isn\'t the default)', await pillWords(d))
+      ok(await pillWords(d) === `All leads · ${allN}` && await dotted(d), '?scope=all lands on All leads (the dot says the list isn\'t the default)', await pillWords(d))   // (the standard page 2026-11-25, a deliberate change)
       ok(await d.locator(`${TABLE} [role="row"][data-kb-id]`).count() === allN, '…with every lead')
       await go(d, '/leads?scope=unseen'); await away(d)
       ok(/^Not opened yet · \d+$/.test(await pillWords(d)) && await dotted(d), '?scope=unseen (the rail\'s dot) lands on Not opened yet, as before', await pillWords(d))
       await go(d, '/leads?scope=lost'); await away(d)
       ok(/^Lost · \d+$/.test(await pillWords(d)), '?scope=lost (⌘K\'s Lost leads) lands on Lost, as before', await pillWords(d))
       await go(d, '/leads?scope=open'); await away(d)
-      ok(await pillWords(d) === `Open leads · ${openN}` && !(await dotted(d)), '?scope=open lands on Open leads', await pillWords(d))
+      ok(await pillWords(d) === `Open leads · ${openN}` && !(await dotted(d)), '?scope=open lands on Open leads', await pillWords(d))   // (the standard page 2026-11-25, a deliberate change)
     })
 
     await step('F1 · a search on Open leads looks across every lead; on a stage it narrows within it', async () => {
       await go(d, '/leads'); await away(d)
       const [lostId, lostName] = LOST
-      ok(!!lostId && await rowOf(d, lostId).count() === 0, `the Lost lead (${lostName}) is not on Open leads at rest`)
+      ok(!!lostId && await rowOf(d, lostId).count() === 0, `the Lost lead (${lostName}) is not on Open leads at rest`)   // (the standard page 2026-11-25, a deliberate change)
       await searchBox(d).fill(lostName); await settle(d, 700)
       const row = rowOf(d, lostId)
-      ok(await row.count() === 1, `a search for "${lostName}" on Open leads finds the Lost lead`)
+      ok(await row.count() === 1, `a search for "${lostName}" on Open leads finds the Lost lead`)   // (the standard page 2026-11-25, a deliberate change)
       const lostWord = await row.locator('[data-kb="move-stage"]').evaluate((e) => e.textContent.replace(/keyboard_arrow_\w+/g, '').trim()).catch(() => '')
       ok(lostWord === 'Lost', '…and its Stage says where it is (Lost)', lostWord)
       await shot(d, 'f1-1440-search-finds-lost')
       await searchBox(d).fill(''); await settle(d, 500)
-      ok(await rowOf(d, lostId).count() === 0 && await pillWords(d) === `Open leads · ${openN}`, 'cleared, Open leads again')
+      ok(await rowOf(d, lostId).count() === 0 && await pillWords(d) === `Open leads · ${openN}`, 'cleared, Open leads again')   // (the standard page 2026-11-25, a deliberate change)
       await go(d, '/leads?scope=contacted'); await away(d)
       await searchBox(d).fill(lostName); await settle(d, 700)
       ok(await rowOf(d, lostId).count() === 0, 'a search on a stage (Contacted) narrows within it — the Lost lead isn\'t found there (as before)')
@@ -406,7 +409,7 @@ const DUE_RX = /^(Today|Tomorrow|(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2} (Jan|Feb|
       await go(d, '/leads?view=kanban'); await away(d)
       ok(await pillWords(d) === `All leads · ${allN}` && !(await dotted(d)), `the Kanban opens on "All leads · ${allN}", no dot`, await pillWords(d))
       await pill(d).click(); await d.waitForTimeout(350)
-      ok(await d.getByRole('menuitemradio').nth(1).getAttribute('aria-checked') === 'true', '…its menu checks All leads')
+      ok(await d.getByRole('menuitemradio').nth(1).getAttribute('aria-checked') === 'true', '…its menu checks All leads')   // (the standard page 2026-11-25, a deliberate change)
       await d.getByRole('menuitemradio').nth(0).click(); await settle(d, 500); await d.waitForTimeout(300)
       ok(await pillWords(d) === `Open leads · ${openN}` && await dotted(d) && /[?&]scope=open\b/.test(d.url()), 'Open leads on the Kanban: the dot, ?scope=open', d.url())
       await go(d, '/leads?view=table'); await away(d)
@@ -577,18 +580,22 @@ const DUE_RX = /^(Today|Tomorrow|(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2} (Jan|Feb|
       const m = await M.newPage(); m.on('pageerror', (e) => errors.push(`390: ${e.message}`))
       await go(m, '/leads')
       ok(await m.locator(TABLE).count() === 0 && await m.getByTestId('card-lines').count() > 0, '390 touch: the phone\'s cards, no table (unchanged)')
-      /* (the calm Leads follow-ups 2026-11-21) F1 the phone opens on Open leads too · F2 its card says "· late" */
+      /* (the calm Leads follow-ups 2026-11-21) F1 the phone opens on Open leads too · F2 its card says "· late" — (the standard page 2026-11-25, a deliberate change) the demo's default again */
       const openPhone = Number(sql(`select count(*) from leads where deleted_at is null and direct = 0 and stage not in ('Won', 'On Hold', 'Lost')`))
       const pw = (await m.locator('button[aria-haspopup="menu"]').filter({ hasText: / · \d+/ }).first().locator('[class*="__label"]').innerText()).trim()
-      ok(pw === `Open leads · ${openPhone}`, `390: the pill reads "Open leads · ${openPhone}"`, pw)
-      ok(await m.getByTestId('card-lines').count() === openPhone, `390: ${openPhone} cards, the open leads`)
+      ok(pw === `Open leads · ${openPhone}`, `390: the pill reads "Open leads · ${openPhone}" (the standard page 2026-11-25, a deliberate change)`, pw)
+      ok(await m.getByTestId('card-lines').count() === openPhone, `390: ${openPhone} cards, the open leads (the standard page 2026-11-25, a deliberate change)`)
+      /* (the consistency round 2026-11-25, a deliberate change) A3-35 · R11: a card says "late" ONCE — its Next line in red when that line is late, else the box's "· late" right after the title */
+      const lateCards = await m.locator('article[data-lead-card]').evaluateAll((els) => els.map((a) => ({ box: !!a.querySelector('[data-testid="lead-task-late"]'), next: !!a.querySelector('[data-line="next"][data-late]') })))
+      ok(lateCards.some((c) => c.box || c.next) && lateCards.every((c) => !(c.box && c.next)), `390: a late card says "late" once (the Next line, or the box) — ${lateCards.filter((c) => c.next).length} by the Next line, ${lateCards.filter((c) => c.box).length} by the box`)
       const pl = m.getByTestId('lead-task-late')
-      ok(await pl.count() >= 1, `390: late to-dos on the cards say "· late" (${await pl.count()})`)
-      const pLook = await pl.first().evaluate((el) => { const s = getComputedStyle(el); const t = el.parentElement.querySelector('[class*="__taskText"]').getBoundingClientRect(); const b = el.getBoundingClientRect(); return { text: el.textContent.trim(), color: s.color, size: s.fontSize, border: s.borderTopWidth, gap: Math.round(b.left - t.right) } })
-      const RED390 = await token(m, '--om-color-tertiary-red-default')
-      ok(pLook.text === '· late' && pLook.color === RED390 && pLook.border === '0px' && pLook.gap >= 0 && pLook.gap <= 12, '390: …in red words right after the title, no tag', pLook)
+      if (await pl.count()) {
+        const pLook = await pl.first().evaluate((el) => { const s = getComputedStyle(el); const t = el.parentElement.querySelector('[class*="__taskText"]').getBoundingClientRect(); const b = el.getBoundingClientRect(); return { text: el.textContent.trim(), color: s.color, size: s.fontSize, border: s.borderTopWidth, gap: Math.round(b.left - t.right) } })
+        const RED390 = await token(m, '--om-color-tertiary-red-default')
+        ok(pLook.text === '· late' && pLook.color === RED390 && pLook.border === '0px' && pLook.gap >= 0 && pLook.gap <= 12, '390: …in red words right after the title, no tag', pLook)
+      }
       ok(!/\bOverdue\b/.test(await m.locator('main').innerText()), '390: no "Overdue" tag on the cards')
-      await pl.first().evaluate((el) => el.scrollIntoView({ block: 'center' })); await m.waitForTimeout(300)
+      if (await pl.count()) await pl.first().evaluate((el) => el.scrollIntoView({ block: 'center' })); await m.waitForTimeout(300)
       await shot(m, 'f2-390-phone-card')
       await m.evaluate(() => window.scrollTo(0, 0))
       ok(!(await sideways(m)), '390 touch: nothing runs sideways')

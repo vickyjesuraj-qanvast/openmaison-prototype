@@ -1,10 +1,10 @@
 'use client'
+import { projectPageOf } from '@/lib/menu/model'   // (the standard page 2026-11-25) the tab's top is Schedule first's
 
 import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ds'
-import { Chips } from '@/components/om/chips'
-import { ChipRail } from '@/components/om/chip-rail'
+import { ShowPill } from '@/components/projects/overview/show-pill'   // (the consistency round 2026-11-25, R9)
 import { Dialog } from '@/components/om/dialog'
 import { EmptyState } from '@/components/om/empty-state'
 import { Icon } from '@/components/om/icon'
@@ -34,6 +34,10 @@ import { ChoiceDialog } from './choice-dialog'
 import { ChooseDialog } from './choose-dialog'
 import { OptionDialog } from './option-dialog'
 import { screenOnly } from '@/lib/breakpoint'   // (the pending pass 2026-11-03, B-H3)
+import { TopNeeds, useRememberTop } from '@/components/projects/overview/tab-top'   // (the project page 2026-11-24) Design's top
+import ov from '@/components/projects/project-overview.module.css'
+import { tabNeedsOf } from '@/lib/projects/needs-you'
+import type { ProjectDetail } from '@/lib/projects/queries'
 import styles from './choices.module.css'
 
 /** Brings a choice into view and pulses it once — a new one, or the one a bell row or Activity opened (the Updates tab's way). */
@@ -55,7 +59,21 @@ const subscribeStorage = (cb: () => void) => { window.addEventListener('storage'
  * waits on the client first, then drafts, then chosen ones. An empty project shows the first-run card with its button (REG-735), the
  * toolbar bare. Address: `?open=<id>` lands on a choice (the bell, Activity).
  */
-export function ProjectChoices({ data, views }: { data: ChoicesData; /** (simplify S-03) the Design group's view switch, in the title's place */ views?: ReactNode }) {
+/**
+ * (the project page 2026-11-24 — Vicky's "go with your recommendations and build it") **Design's top**: the Design views' Needs your attention rows
+ * (a choice the client said no to, marks on the floor plan to answer) — the Overview's card, its rows and their verbs — on Choices, the view the
+ * Design tab opens on. Nothing waits → nothing drawn.
+ */
+function DesignTop({ d }: { d: ProjectDetail }) {
+  const rows = tabNeedsOf(d.needs, 'design', { stage: d.project.stage })
+  useRememberTop(d.project.id, 'design', rows.length)
+  if (!rows.length) return null
+  return <div className={ov.tabTop} data-testid="design-top"><TopNeeds d={d} rows={rows} slug="choices" /></div>
+}
+
+export function ProjectChoices({ data, views, detail = null }: { data: ChoicesData; /** (simplify S-03) the Design group's view switch, in the title's place */ views?: ReactNode
+  /** (the project page 2026-11-24) the project's page record — Design's top reads its Needs rows; without it the view is as it was */
+  detail?: ProjectDetail | null }) {
   const { project, choices, client, viewer, now, milestones } = data
   const router = useRouter()
   const pathname = usePathname()
@@ -197,16 +215,21 @@ export function ProjectChoices({ data, views }: { data: ChoicesData; /** (simpli
           </div>
         )}
       </div>
+      {detail && projectPageOf() === 'schedule' ? <DesignTop d={detail} /> : null}   {/* (the standard page 2026-11-25 — REG-6457) Schedule first's top; the standard page's Overview lists the marks */}
       {first ? (
-        <EmptyState icon="palette" title="No choices yet" testId="choices-empty"
+        /* (the consistency round 2026-11-25, A1-03 · A1-37 · A4-16) the first action outlined inside a record page; a completed project says "No choices"
+           and offers nothing to start; Invite {first} only where no card above asks it (the With card lives on Client) */
+        <EmptyState icon="palette" title={done ? 'No choices' : 'No choices yet'} testId="choices-empty" primaryLook="outlined" tone={done ? 'plain' : undefined}
                     help={done ? `No choices were put to ${client.firstName} on this project.`   /* (fix-C, C-16) a completed project reads only */
                       : `Put a choice to ${client.firstName} — the paint colours, a countertop, the tiles. Add the options from Materials, the Price book, a render or a photo, then share it: ${reaches ? `${client.firstName} picks one on the portal.` : client.invited ? 'the portal’s Choices are switched off, so choose it with them.' : `${client.firstName} picks one once invited to the portal.`}`}
-                    primary={viewer.mayChange ? { label: 'New choice', icon: 'add', onPress: () => setEditing('new') } : null}
-                    secondary={viewer.mayChange && !client.invited ? { label: `Invite ${client.firstName}`, icon: 'person_add', onPress: () => setInviting(true), testId: 'choices-invite' } : null} />
+                    primary={viewer.mayChange && !done ? { label: 'New choice', icon: 'add', onPress: () => setEditing('new') } : null}
+                    secondary={viewer.mayChange && !client.invited && !done ? { label: `Invite ${client.firstName}`, icon: 'person_add', onPress: () => setInviting(true), testId: 'choices-invite' } : null} />
       ) : (
         <>
-          {/* (the restore 2026-10-31, R-135) By room · By milestone as chips again (the calm build's "Group: … ▾" pill is gone) */}
-          {milestones.length ? <div><ChipRail label="Group"><Chips label="Group" options={GROUP_OPTIONS} value={by} onChange={(v) => pickGroup(v as ChoiceGroupBy)} testId="choices-group" /></ChipRail></div> : null}
+          {/* (the consistency round 2026-11-25, R9 · A1-11) grouping says "Grouped by: Room ▾" — the house pill, as the to-do lists group (the restore's
+              chips, R-135, read as a filter); its rows are the same two, remembered per browser as before */}
+          {milestones.length ? <div><ShowPill prefix="Grouped by" sheetTitle="Grouped by" value={by} onChange={(v) => pickGroup(v as ChoiceGroupBy)} testId="choices-group"
+                                              options={GROUP_OPTIONS.map((o) => ({ value: o.value, label: o.label.replace(/^By (\w)/, (_, c: string) => c.toUpperCase()) }))} /></div> : null}
           {found.length === 0 ? (
             <TabSearchEmpty noun="choices" searching={!!query.trim()} onClearAll={() => setQuery('')} />
           ) : (

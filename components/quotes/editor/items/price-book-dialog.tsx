@@ -18,6 +18,7 @@ import { useFolderBrowse } from '@/components/om/folders/use-folder-browse'
 import type { FolderNode } from '@/lib/folders'
 import styles from './price-book-dialog.module.css'
 import { PlaceFoot, type PlaceControl } from './paste-items-dialog'
+import { useOpens } from '@/components/shell/access-gate'   // (the consistency round 2026-11-25 — REG-6382) a door only where it opens
 
 export type PriceBookTab = 'items' | 'sections'
 /** Everything ticked, in the order it was ticked — across both tabs, so the quote gets it in that order. */
@@ -60,6 +61,7 @@ export function PriceBookDialog({ open, tab, onTab, items, sections, propertyTyp
   sectionFolders?: FolderNode[]
 }) {
   const sectionsLocked = usePlanLock('package_creation').locked   // (pending modules S19)
+  const opensBook = useOpens()('/company/price-book')
   const [picked, setPicked] = useState<PriceBookPick>([])
   const [query, setQuery] = useState('')
   const [kind, setKind] = useState<string>('all')
@@ -108,7 +110,8 @@ export function PriceBookDialog({ open, tab, onTab, items, sections, propertyTyp
             <SegmentedButtonItem id="sections">Sections · {sections.length}{m ? ` (${m} ticked)` : ''}{sectionsLocked ? ' · Pro' : ''}</SegmentedButtonItem>
           </SegmentedButton>
           {/* The Templates modal's way (REG-528): Manage … opens the Company page, with this quote as the way back (REG-465). */}
-          <Button appearance="text" iconStart={<Icon name="list_alt" size={20} weight={300} />} onPress={onManage}>Manage Price book</Button>
+          {/* (the consistency round 2026-11-25 — REG-6382, A2-02) only where Company › Price book opens for the member */}
+          {opensBook ? <Button appearance="text" iconStart={<Icon name="list_alt" size={20} weight={300} />} onPress={onManage}>Manage Price book</Button> : null}
           <span className={styles.search}><SearchBar appearance="outlined" size="md" placeholder={tab === 'items' ? 'Search items, vendors, categories' : 'Search sections and tags'} aria-label={tab === 'items' ? 'Search items' : 'Search sections'} value={query} onChange={setQuery} /></span>
         </div>
         {tab === 'items' && kinds.length > 1 ? (

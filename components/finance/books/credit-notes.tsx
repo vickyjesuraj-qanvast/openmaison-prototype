@@ -13,7 +13,7 @@ import { CreditsTable } from '@/components/company/plan/credits-table'
 import { NoteDialog } from '@/components/templates/editor/review-bar'
 import { couldnt, refusalOf } from '@/components/leads/tasks/use-run'
 import type { TableColumnDef } from '@/components/om/table-columns'
-import { displayDate, inputDate, parseInputDate } from '@/lib/format'
+import { displayDate, inputDate, parseInputDate, EMPTY } from '@/lib/format'
 import { money2 } from '@/lib/quotes/math'
 import { PAY_OUT_METHODS, methodInLine } from '@/lib/finance/model'
 import { CREDIT_REASONS, CREDIT_REASON_MAX, creditGstOf, creditOfPct, creditableOf, heldNow, usableOn } from '@/lib/finance/credit-model'
@@ -112,7 +112,7 @@ export function useCreditNotes({ projectId, books, m, people, focus, records = f
     if (key === 'invoice') return <span className={b.stack}><span>{c.invoiceLabel}</span><span className={b.sub}>{c.stageName}</span></span>
     if (key === 'reason') return <span className={b.stack}><span>{c.reason}</span>{gone ? <span className={b.sub}>Void — {c.voidReason}</span> : isHeld(c) ? <span className={b.sub}>{heldLine(c)}</span> : null}</span>
     if (key === 'amount') return <span className={`${b.num}${gone ? ` ${b.void}` : ''}`}>{money2(c.amountMinor)}</span>
-    if (key === 'gst') return <span className={b.num}>{c.gstMinor ? money2(c.gstMinor) : '--'}</span>
+    if (key === 'gst') return <span className={b.num}>{c.gstMinor ? money2(c.gstMinor) : EMPTY}</span>
     if (key === 'issued') return <span className={b.num}>{displayDate(new Date(c.issuedAt))}</span>
     if (key === 'status') return <span className={b.stack}>{gone ? tagOf('Void', 'default') : isHeld(c) && heldOf(c) > 0 ? tagOf('Credit held', 'blue') : isHeld(c) && !c.refundMinor ? tagOf('Used', 'green') : c.refundMinor ? tagOf('Refunded', 'green') : tagOf('Issued', 'blue')}{c.refundMinor ? <span className={b.sub}>{money2(c.refundMinor)} by {methodInLine(c.refundMethod ?? '')}</span> : null}</span>
     if (key === 'next') {

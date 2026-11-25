@@ -100,9 +100,8 @@
    thing). Needs you shows four rows and Coming up three before their "Show n more" (needs-card.tsx · coming-up-card.tsx). */
 @media (max-width: 767px) {
   .row[data-two] { padding-top: var(--om-spacing-2); padding-bottom: var(--om-spacing-2); }
-  [data-card='with-client'] .row[data-two] { flex-wrap: nowrap; }
-  [data-card='with-client'] .row[data-two] > .label, [data-card='with-client'] .row[data-two] > .rowMain { flex: 1 1 0; }
-  [data-card='with-client'] .two .name, [data-card='with-client'] .two .till { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+  /* (the consistency round 2026-11-25, A3-27 · A3-29) With {client} on a phone takes the Needs card's phone rows — the words whole, the verb on its own
+     44 line under them (the rules below); nothing ellipsised (was: one line each, cut at 320) */
 }
 
 /* (simplify round 3, the owner's "you decide" 2026-10-10) The phone folds what is said elsewhere, nothing lost: Progress's stage rows (the header's
@@ -124,7 +123,7 @@
 .menuRow { display: contents; }
 /* (3-06) the title takes the row's room first: the amount, the verb and the ⋮ sit at its end and take their own line only when the title would
    fall under ~60% of the row */
-:is(.grid [data-card='needs'], [data-card='money-needs']) .row.row[data-two] > .label, :is(.grid [data-card='needs'], [data-card='money-needs']) .row.row[data-two] > .rowMain { flex: 1 1 60%; }   /* the Needs rows only — the Dashboard's rows keep theirs */
+:is(.grid [data-card='needs'], .tabTop [data-card='needs'], [data-card='money-needs']) .row.row[data-two] > .label, :is(.grid [data-card='needs'], .tabTop [data-card='needs'], [data-card='money-needs']) .row.row[data-two] > .rowMain { flex: 1 1 60%; }   /* the Needs rows only — the Dashboard's rows keep theirs */
 
 /* ── (Projects on the move 2026-11-02, P-10 — PM-11; Urban Home's rows 604 · 627) Needs your attention on a phone and held upright: the words first.
    The row reads icon · the title across the row (16) · its detail (14) · the amount at the title line's end (14, tabular) — then ONE text verb at
@@ -133,28 +132,47 @@
    Payments' and the meeting room's keep theirs), the live rows (`[data-testid]`; the ghost's rows below); doubled over the 3-06 rule above (the
    same weight would tie — this one sheet keeps the order). A row whose words open the record (`.rowMain`, an approval) holds its icon inside;
    a row that only acts lays the icon beside its words. ── */
-@media (max-width: 767px), (min-width: 768px) and (max-width: 1024px) and (orientation: portrait), (min-width: 768px) and (max-width: 1024px) and (orientation: landscape) and (max-height: 500px) {
-  .grid.grid [data-card='needs'] .row.row[data-two][data-testid] { flex-wrap: wrap; row-gap: 0; align-items: flex-start; }
-  .grid.grid [data-card='needs'] .row.row[data-two][data-testid] > .rowMain { flex: 1 1 100%; align-items: flex-start; }
-  .grid.grid [data-card='needs'] .row.row[data-two][data-testid] > .label { flex: 1 1 calc(100% - 20px - var(--om-spacing-2)); align-items: flex-start; }
-  .grid.grid [data-card='needs'] .row.row[data-two][data-testid] > .rowMain > .label { align-items: flex-start; }
-  .grid.grid [data-card='needs'] .row.row[data-two][data-testid] .icon { margin-top: 2px; }   /* the 20 glyph on the title's 24 line */
-  .grid.grid [data-card='needs'] .row.row[data-two][data-testid] .two .name { font: var(--om-type-subtitle-l); }
-  .grid.grid [data-card='needs'] .row.row[data-two][data-testid] .two .till { font: var(--om-type-body-m); }
-  .grid.grid [data-card='needs'] .row.row[data-two][data-testid] .label > .meta { align-self: flex-start; font: var(--om-type-body-m); font-variant-numeric: tabular-nums; margin-top: 2px; }   /* its 20 line centred on the title's 24 */
+/* (the consistency round 2026-11-25, A3-28) from 768 up the verb keeps the row's right end — a phone (and a phone held sideways) folds it under the words */
+@media (max-width: 767px), (min-width: 768px) and (max-width: 1024px) and (orientation: landscape) and (max-height: 500px) {
+  :is(.grid.grid, .tabTop.tabTop) :is([data-card='needs'], [data-card='with-client']) .row.row[data-two][data-testid] { flex-wrap: wrap; row-gap: 0; align-items: flex-start; }
+  :is(.grid.grid, .tabTop.tabTop) :is([data-card='needs'], [data-card='with-client']) .row.row[data-two][data-testid] > .rowMain { flex: 1 1 100%; align-items: flex-start; }
+  :is(.grid.grid, .tabTop.tabTop) :is([data-card='needs'], [data-card='with-client']) .row.row[data-two][data-testid] > .label { flex: 1 1 calc(100% - 20px - var(--om-spacing-2)); align-items: flex-start; }
+  :is(.grid.grid, .tabTop.tabTop) :is([data-card='needs'], [data-card='with-client']) .row.row[data-two][data-testid] > .rowMain > .label { align-items: flex-start; }
+  :is(.grid.grid, .tabTop.tabTop) :is([data-card='needs'], [data-card='with-client']) .row.row[data-two][data-testid] .icon { margin-top: 2px; }   /* the 20 glyph on the title's 24 line */
+  :is(.grid.grid, .tabTop.tabTop) :is([data-card='needs'], [data-card='with-client']) .row.row[data-two][data-testid] .two .name { font: var(--om-type-subtitle-l); }
+  :is(.grid.grid, .tabTop.tabTop) :is([data-card='needs'], [data-card='with-client']) .row.row[data-two][data-testid] .two .till { font: var(--om-type-body-m); }
+  :is(.grid.grid, .tabTop.tabTop) :is([data-card='needs'], [data-card='with-client']) .row.row[data-two][data-testid] .label > .meta { align-self: flex-start; font: var(--om-type-body-m); font-variant-numeric: tabular-nums; margin-top: 2px; }   /* its 20 line centred on the title's 24 */
   /* the verb's own line: its words start under the title's (the 20 glyph + 8), the ⋮ at the line's end; 44 tall, the DS text button centred in it */
-  .grid.grid [data-card='needs'] .row.row[data-two][data-testid] > .rowActions { flex: 1 1 100%; min-height: 44px; margin: 0; padding-left: calc(20px + var(--om-spacing-2)); justify-content: flex-start; }
-  .grid.grid [data-card='needs'] .row.row[data-two][data-testid] > .rowActions > .rowAction { margin: 0 0 0 calc(-1 * var(--om-spacing-3)); }
-  .grid.grid [data-card='needs'] .row.row[data-two][data-testid] > .rowActions > .rowMore { margin: 0 calc(-1 * var(--om-spacing-2)) 0 auto; }
+  :is(.grid.grid, .tabTop.tabTop) :is([data-card='needs'], [data-card='with-client']) .row.row[data-two][data-testid] > .rowActions { flex: 1 1 100%; min-height: 44px; margin: 0; padding-left: calc(20px + var(--om-spacing-2)); justify-content: flex-start; }
+  :is(.grid.grid, .tabTop.tabTop) :is([data-card='needs'], [data-card='with-client']) .row.row[data-two][data-testid] > .rowActions > .rowAction { margin: 0 0 0 calc(-1 * var(--om-spacing-3)); }
+  :is(.grid.grid, .tabTop.tabTop) :is([data-card='needs'], [data-card='with-client']) .row.row[data-two][data-testid] > .rowActions > .rowMore { margin: 0 calc(-1 * var(--om-spacing-2)) 0 auto; }
   /* the ghost's Needs rows: their verb on its own line under the words, as the page's */
-  .grid.grid [data-card='needs'] .row[data-two]:has(> .ghostVerb) { flex-wrap: wrap; row-gap: 0; }
+  :is(.grid.grid, .tabTop.tabTop) :is([data-card='needs'], [data-card='with-client']) .row[data-two]:has(> .ghostVerb) { flex-wrap: wrap; row-gap: 0; }
   .ghostVerb.ghostVerb { display: flex; flex: 1 1 100%; align-items: center; min-height: 44px; padding-left: calc(20px + var(--om-spacing-2)); }
 }
 .ghostVerb { display: none; }
+/* (the consistency round 2026-11-25, the landing) held upright the verb keeps the row's end (A3-28), but the words keep the phone's type — the
+   title 16, its detail 14, the amount 14 (Urban Home's rows 604 · 627, P-10) */
+@media (min-width: 768px) and (max-width: 1024px) and (orientation: portrait) {
+  :is(.grid.grid, .tabTop.tabTop) :is([data-card='needs'], [data-card='with-client']) .row.row[data-two][data-testid] .two .name { font: var(--om-type-subtitle-l); }
+  :is(.grid.grid, .tabTop.tabTop) :is([data-card='needs'], [data-card='with-client']) .row.row[data-two][data-testid] .two .till { font: var(--om-type-body-m); }
+  :is(.grid.grid, .tabTop.tabTop) :is([data-card='needs'], [data-card='with-client']) .row.row[data-two][data-testid] .label > .meta { font: var(--om-type-body-m); font-variant-numeric: tabular-nums; }
+}
 
 /* (the calm project 2026-11-21, P6 — the Dashboard inbox's rule, REG-3065) a Needs your attention row keeps one verb; its second step waits in the
    row's ⋮, which at a desk shows under the row's pointer or focus — and stays while its menu is open; under a finger it rests on the row */
 @media (hover: hover) {
   .grid [data-card='needs'] .row.row .rowMore { opacity: 0; transition: opacity var(--motion-hover); }
   .grid [data-card='needs'] .row.row:hover .rowMore, .grid [data-card='needs'] .row.row:focus-within .rowMore, .grid [data-card='needs'] .rowMore.rowMore:has([aria-expanded='true']) { opacity: 1; }
+  /* (the project page 2026-11-24) the tabs' tops — Schedule's, Client's, Design's — keep the rule, the ⋮ shown on KEYBOARD focus only (the calm
+     rounds' rule: a press with a pointer never leaves it lit) */
+  .tabTop :is([data-card='needs'], [data-card='with-client']) .row.row .rowMore { opacity: 0; transition: opacity var(--motion-hover); }
+  .tabTop :is([data-card='needs'], [data-card='with-client']) .row.row:hover .rowMore,
+  .tabTop :is([data-card='needs'], [data-card='with-client']) .row.row:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible]) .rowMore,
+  .tabTop :is([data-card='needs'], [data-card='with-client']) .rowMore.rowMore:has([aria-expanded='true']) { opacity: 1; }
 }
+
+/* (the project page 2026-11-24 — P1 · P10 · P13) A tab's top: what the Overview said, in the tab where it is fixed — Maison AI's one line, Needs
+   your attention (Before work starts while set up), With {client} — stacked as the tab's first block, 16 apart, the tab's own content after it. */
+.tabTop { display: flex; flex-direction: column; gap: var(--om-spacing-4); min-width: 0; }
+.tabTop:empty { display: none; }

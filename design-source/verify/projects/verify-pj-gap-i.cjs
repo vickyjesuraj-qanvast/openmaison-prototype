@@ -141,18 +141,24 @@ const P = (n) => sql(`select id from projects where number='${n}'`)
     await go(d, `/projects/${ben}/compliance`)
     /* (simplify S-06 · S-03, a deliberate change of this rule) Compliance is Tasks' second view: the checklist's kind rides in the view's grey line */
     ok(await d.locator('[data-testid="project-compliance"]').count() === 1 && /HDB flat/.test(await d.locator('[data-testid="project-compliance"]').innerText()), 'Benjamin’s HDB 5-Room reads the HDB flat’s checklist')
-    ok(/^To-dos/.test(await d.locator('[role="tab"][aria-selected="true"]').innerText()) /* (the menu 2026-11-19, a deliberate change) REG-5473 · 5478 */ && /^Compliance/.test(await d.locator('[data-testid="project-view-chips"] [aria-checked="true"]').innerText()), 'the strip lights To-dos; the view switch marks Compliance')
+    ok(/^To-dos/.test(await d.locator('[role="tab"][aria-selected="true"]').innerText()) /* (the menu 2026-11-19, a deliberate change) REG-5473 · 5478 — (the standard page 2026-11-25, a deliberate change) Compliance is the To-dos tab's view again */ && /^Compliance/.test(await d.locator('[data-testid="project-view-chips"] [aria-checked="true"]').innerText()), 'the strip lights To-dos; the view switch marks Compliance (the standard page 2026-11-25, a deliberate change)')
     /* (simplify S-04 · S-06, a deliberate change of this rule) Compliance stops counting on the strip: its chip carries no count, and its view
        says in grey what is still to do in the phase the project is in — the number the phase's own chip says */
     /* (the restore 2026-10-31, a deliberate change — R-132) the phases are chips again, each saying its "n to do"; (the calm UI build 2026-10-27) the
        view's grey line says "n to do now" */
-    const execChip = await d.locator('[data-testid="compliance-phases"] [role="radio"]').filter({ hasText: /^Execution/ }).innerText()
+    /* (the consistency round 2026-11-25, a deliberate change — F2 REG-6334, R9) the phases are the house "Show: Execution ▾" pill — its menu rows say
+       each phase's "n to do" (compliance-phases-<phase>), the checked row is the phase on screen */
+    await d.locator('[data-testid="compliance-phases"] button').click(); await settle(d, 400)
+    const execChip = await d.getByTestId('compliance-phases-execution').innerText()
+    const checkedPhase = await d.locator('[role="menu"] [role="menuitemradio"][aria-checked="true"]').innerText()
+    await d.keyboard.press('Escape'); await settle(d, 300)
     const execOpen = (/(\d+) to do/.exec(execChip) ?? [])[1] ?? null
     const note = await d.locator('[data-testid="project-view-note"]').innerText()
     ok(!/\d/.test(await d.locator('[data-testid="project-view-chips"] [role="radio"]').filter({ hasText: 'Compliance' }).innerText()) && (execOpen ? note.includes(`${execOpen} to do now`) : /nothing to do now/.test(note)),
        `the strip doesn’t count Compliance; the view’s grey line says ${execOpen ?? 'nothing'} to do now`)
-    ok(await d.locator('[data-testid="compliance-phases"] [aria-checked="true"]').innerText().then((t) => t.startsWith('Execution')), 'it opens on the project’s own phase')
-    ok(/the phase this project is in/.test(await d.locator('[data-testid="compliance-progress"]').innerText()) && await d.locator('[data-testid="project-compliance"] [role="columnheader"]').filter({ hasText: /^Item$/ }).count() > 0, 'the progress line says it is the project’s phase; each list wears its Item head')   // (the restore 2026-10-31, a deliberate change — R-133 · R-134)
+    ok(checkedPhase.startsWith('Execution') && /^Show: Execution/.test(await d.locator('[data-testid="compliance-phases"]').innerText()), 'it opens on the project’s own phase — the pill names it, its menu ticks it (the consistency round 2026-11-25, a deliberate change)')
+    /* (the consistency round 2026-11-25, a deliberate change — F2 REG-6334) the ITEM head went: each list is named by its group's own head (the table's aria-label) */
+    ok(/the phase this project is in/.test(await d.locator('[data-testid="compliance-progress"]').innerText()) && await d.locator('[data-testid="project-compliance"] [role="columnheader"]').filter({ hasText: /^Item$/ }).count() === 0 && await d.locator('[data-testid="project-compliance"] [role="table"][aria-label="Wet works and waterproofing"]').count() === 1, 'the progress line says it is the project’s phase; each list is named by its group’s head (the consistency round 2026-11-25, a deliberate change)')   // (the restore 2026-10-31, a deliberate change — R-133 · R-134)
     const item = d.locator('[data-testid="compliance-item"][data-item="HDB_WATER_TEST"]')
     await item.locator('[data-testid="compliance-details"]').click(); await settle(d, 300)
     ok(/Source: HDB/.test(await item.locator('[data-testid="compliance-detail"]').innerText()), 'Details opens what to do and the official source in place')
@@ -168,7 +174,7 @@ const P = (n) => sql(`select id from projects where number='${n}'`)
     ok(sql(`select state from project_compliance where project_id='${ben}' and item_id='HDB_WATER_TEST'`) === 'not_needed', 'Not needed from the row’s menu')
     await undo(d)
     /* (the restore 2026-10-31, a deliberate change — R-132) the phase from its chip */
-    await d.locator('[data-testid="compliance-phases"]').getByRole('radio', { name: /^Design/ }).click(); await settle(d, 400)
+    await d.locator('[data-testid="compliance-phases"] button').click(); await settle(d, 400); await d.getByTestId('compliance-phases-design').click(); await settle(d, 400)   // (the consistency round 2026-11-25, a deliberate change) the phase from the Show pill's row
     ok(/all answered/.test(await d.locator('[data-testid="compliance-phases"]').innerText()) && await d.locator('[data-testid="compliance-done"]').count() === 0, 'Design: every item answered, as the works began')
     await go(d, `/projects/${ben}/compliance?item=HDB_RENO_PERMIT`)
     ok(await d.locator('[data-testid="compliance-item"][data-item="HDB_RENO_PERMIT"] [data-testid="compliance-detail"]').count() === 1, 'a deep link opens its item on its phase')
@@ -176,7 +182,7 @@ const P = (n) => sql(`select id from projects where number='${n}'`)
     ok(await d.locator('[data-testid="compliance-done"]').count() === 0, 'someone not on the team reads the list, with no Mark done')
     as('dane')
     await go(d, `/projects/${P('P-2025-001')}/compliance`)
-    ok(await d.locator('[data-testid="compliance-phases"] [aria-checked="true"]').innerText().then((t) => t.startsWith('Handover')), 'a completed project opens on Handover')   // (the restore 2026-10-31, a deliberate change — R-132) the checked chip names the phase
+    ok(await d.locator('[data-testid="compliance-phases"]').getAttribute('data-value') === 'handover' && /^Show: Handover/.test(await d.locator('[data-testid="compliance-phases"]').innerText()), 'a completed project opens on Handover — the Show pill names it (the consistency round 2026-11-25, a deliberate change)')   // (the restore 2026-10-31, a deliberate change — R-132) the checked chip names the phase
 
     // ── 4 · Starter tasks ────────────────────────────────────────────────────────────────────────────────────────────────────────────
     console.log('4 · Starter tasks')
@@ -300,13 +306,15 @@ const P = (n) => sql(`select id from projects where number='${n}'`)
     await fab(d)
     await sheet(d).getByRole('button', { name: 'Find late milestones' }).click(); await settle(d, 1500)
     const ans = sheet(d).locator('[data-testid="maison-answer"]')
-    ok(await ans.count() === 1 && /overdue|running late|Nothing is late|Nothing is overdue/.test(await ans.innerText()), 'Find late milestones answers in the sheet, from the records')   // (parity P-34, a deliberate change of this rule: "overdue" is the one word once the listing takes it)
+    ok(await ans.count() === 1 && /overdue|running late|milestones? late|Nothing is late|Nothing is overdue/.test(await ans.innerText()), 'Find late milestones answers in the sheet, from the records')   // (parity P-34, a deliberate change of this rule: "overdue" is the one word once the listing takes it) · (the consistency round 2026-11-25, a deliberate change) R2: "n milestones late"
     await shot(d, '09-maison-answer-1440')
     if (await ans.locator('[data-testid="maison-row"]').count()) {
       await ans.locator('[data-testid="maison-row"]').first().click(); await settle(d, 1600)
       ok(/\/schedule\?open=/.test(d.url()), 'a row opens the milestone’s panel on its schedule')
     } else ok(true, 'nothing late to open')
-    await go(d, `/projects/${ben}`)
+    /* (the consistency round 2026-11-25, a deliberate change — F1 item 14, A1-09) a suggestion leaves the FAB while the page shows it: on the Schedule
+       Maison AI's own line offers "Suggest a to-do", so the FAB's "Add a to-do for the next step" is asked from another tab (Files keeps it) */
+    await go(d, `/projects/${ben}/files`)
     await fab(d)
     await sheet(d).getByRole('button', { name: 'Add a to-do for the next step' }).click(); await settle(d, 1500)
     const prop = sheet(d).locator('[data-testid="maison-proposal"]')
@@ -316,11 +324,15 @@ const P = (n) => sql(`select id from projects where number='${n}'`)
     await prop.locator('[data-testid="maison-confirm"]').click(); await settle(d, 1600)
     ok(Number(sql(`select count(*) from lead_tasks where lead_id='${benLead}'`)) === before + 1 && sql(`select count(*) from lead_tasks where lead_id='${benLead}' and description='Added by Maison AI from the schedule.'`) === '1', 'the press adds the task through the Tasks tab’s action')
     ok(Number(sql(`select count(*) from task_assignees where task_id = (select id from lead_tasks where lead_id='${benLead}' and description='Added by Maison AI from the schedule.')`)) === Number(sql(`select count(*) from lead_assignees where lead_id='${benLead}'`)), '…for the project’s team')
+    /* (the consistency round 2026-11-25, a deliberate change — F1 item 14, A1-10) no week's draft while an update already waits for review — Benjamin's
+       does (Germaine's, in review), so the draft is asked on Ryan's project, whose last update is published */
+    ok(await (async () => { await fab(d); const n = await sheet(d).getByRole('button', { name: 'Draft an update about this week' }).count(); await d.keyboard.press('Escape'); await settle(d, 400); return n === 0 })(), 'no week’s draft offered while Benjamin’s update waits for review (the consistency round 2026-11-25, a deliberate change)')
+    await go(d, `/projects/${ryan}/files`)
     await fab(d)
     await sheet(d).getByRole('button', { name: 'Draft an update about this week' }).click(); await settle(d, 1500)
     await sheet(d).locator('[data-testid="maison-confirm"]').click(); await settle(d, 1600)
-    ok(sql(`select status from project_updates where project_id='${ben}' order by created_at desc limit 1`) === 'draft' && /isn’t sent/.test(await snackText(d)), 'Draft an update saves a draft — never sent, the review rule untouched')
-    as('alex'); await go(d, `/projects/${ben}`)
+    ok(sql(`select status from project_updates where project_id='${ryan}' order by created_at desc limit 1`) === 'draft' && /isn’t sent/.test(await snackText(d)), 'Draft an update saves a draft — never sent, the review rule untouched (the consistency round 2026-11-25, a deliberate change)')
+    as('alex'); await go(d, `/projects/${ben}/files`)   // (the consistency round 2026-11-25, a deliberate change) the FAB's to-do is another tab's than the Schedule's
     await fab(d)
     await sheet(d).getByRole('button', { name: 'Add a to-do for the next step' }).click(); await settle(d, 1500)
     ok(await sheet(d).locator('[data-testid="maison-proposal"]').count() === 0 && /Only the project’s members/.test(await sheet(d).innerText()), 'someone not on the team is told the rule, with nothing to press')   // (parity P-17 · Q-05, a deliberate change of this rule) "Members" for a project's people

@@ -15,14 +15,14 @@ import { PhotoViewer } from '@/components/portal/project/photo-viewer'
 import { ClientAccessPanel } from '@/components/portal/client-access-panel'
 import { useRememberShape } from '@/lib/ghost-shape'
 import { SECTION_OFF_STATE } from '@/lib/portal/sections'
-import { displayDate } from '@/lib/format'
+import { displayDateNear } from '@/lib/format'
+import { TABLET_DOWN, useMediaQuery } from '@/lib/breakpoint'
 import { withFrom } from '@/lib/nav'
 import type { DesignShare, DesignsReach, ProjectDesignsData } from '@/lib/projects/designs'
 import { useProjectContext } from '../project-context'
 import styles from './designs.module.css'
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
-const day = (ms: number) => displayDate(new Date(ms))
 const opened = (n: number) => (n === 1 ? 'Opened once' : n === 2 ? 'Opened twice' : `Opened ${n} times`)
 
 /**
@@ -41,11 +41,16 @@ export function ProjectDesigns({ data, views }: { data: ProjectDesignsData; /** 
   const { openVisualizer, openPlanner, href } = useProjectContext()
   const router = useRouter()
   const phone = useSheetLayout()
+  /* (the consistency round 2026-11-25, A1-10 · A4-19) at a desk the page's Create strip holds Visualizer and 3D — the toolbar's two doors step back
+     there; at 1024 and under (no strip) they stay */
+  const strip = !useMediaQuery(TABLET_DOWN)
+  const day = (ms: number) => displayDateNear(new Date(ms), data.now)   // (R1) without this year's year
   const [viewing, setViewing] = useState<{ s: DesignShare; i: number } | null>(null)
   const [inviting, setInviting] = useState(false)
   const here = () => `${window.location.pathname}${window.location.search}`
   const client = project.client
   const first = shares.length === 0 && layouts.length === 0 && saved.length === 0
+  const anyShared = layouts.some((l) => !!l.share)
   useRememberShape(`lead.${project.id}.designs`, first)   // (REG-817) the view's ghost opens on the shape it last had
   useRememberShape(`lead.${project.id}.designs.reach`, !!data.reach)   // …and with the reach line when it had one (designs-ghost.tsx)
   const openDesign = (designId: string) => router.push(withFrom(`/visualizer/${designId}`, here()))
@@ -67,11 +72,11 @@ export function ProjectDesigns({ data, views }: { data: ProjectDesignsData; /** 
     <div className={styles.tab} data-testid="project-designs">
       <div className={styles.bar}>
         {views ?? null}
-        {first ? null : <div className={styles.actions}>{tools}</div>}
+        {first || strip ? null : <div className={styles.actions}>{tools}</div>}
       </div>
       {data.reach ? <ReachLine reach={data.reach} client={client} onInvite={() => setInviting(true)} portalHref={withFrom('/company/portal', `/projects/${project.id}/designs`)} /> : null}
       {first ? (
-        <EmptyState icon="wand_shine" title="No designs yet" testId="designs-empty"
+        <EmptyState icon="wand_shine" title="No designs yet" testId="designs-empty" primaryLook="outlined"
                     help={`The renders you share from the AI Visualizer and the 3D layouts you share from the 3D Space Planner show here — what ${client} sees under Designs on their page, and whether they opened it.`}
                     primary={{ label: 'Open the AI Visualizer', icon: 'wand_shine', onPress: openVisualizer, testId: 'designs-empty-visualizer' }}
                     secondary={{ label: 'Plan the space in 3D', icon: 'space_dashboard', onPress: openPlanner, testId: 'designs-empty-planner' }} />
@@ -125,7 +130,9 @@ export function ProjectDesigns({ data, views }: { data: ProjectDesignsData; /** 
                           l.share ? (l.share.firstViewedAt ? `${client} opened it ${day(l.share.lastViewedAt ?? l.share.firstViewedAt)}` : `${client} hasn’t opened it yet`) : null].filter(Boolean).join(' · ')}</span>
                       </span>
                       <span className={styles.chips}>
-                        {!l.share ? <MetaChip>Not shared</MetaChip> : l.share.changes ? <MetaChip color="yellow">Changes not shared</MetaChip> : <MetaChip color="green">Shared</MetaChip>}
+                        {/* (the consistency round 2026-11-25, A1-16) its line says "Shared 14 Nov" — the tag says only what the line doesn't: changes not
+                            shared yet, or Not shared while some of the project's layouts are */}
+                        {!l.share ? (anyShared ? <MetaChip>Not shared</MetaChip> : null) : l.share.changes ? <MetaChip color="yellow">Changes not shared</MetaChip> : null}
                       </span>
                       <Icon name="chevron_right" size={20} weight={300} />
                     </button>

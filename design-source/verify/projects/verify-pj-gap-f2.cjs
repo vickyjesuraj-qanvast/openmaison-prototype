@@ -46,7 +46,10 @@ const PHONE = { ben: '97731968' }
   /* (simplify S-07 · S-08 · Q-05) Needs you shows three rows; the Credit notes list is the admin's view of Billing (its chips); every invoice opens
      its panel, its payments and credit notes in it */
   const allNeeds = async (p) => { const more = p.locator('[data-testid="money-needs-more"]'); if (await more.count() && /more/.test(await more.innerText())) { await more.click(); await settle(p, 400) } }
-  const billingView = async (p, name) => { await p.locator('[data-testid="money-billing-view"]').getByRole('radio', { name }).click(); await settle(p, 500) }
+  /* (the consistency round 2026-11-25, a deliberate change — R9 · A1-11) Client payments' views are the house "Show: All ▾" pill: its button, then the
+     view's row (money-billing-view-<all|invoices|payments|credits>) */
+  const BILLING_VIEW = { All: 'all', Invoices: 'invoices', Collected: 'payments', 'Credit notes': 'credits' }
+  const billingView = async (p, name) => { await p.locator('[data-testid="money-billing-view"] button').first().click(); await settle(p, 300); await p.getByTestId(`money-billing-view-${BILLING_VIEW[name]}`).click(); await settle(p, 500) }
   const startAt = Math.floor(Date.now() / 1000) - 5
   const before = { cn: sql('select count(*) from credit_notes'), payouts: sql('select count(*) from commission_payouts'), asks: sql('select count(*) from commission_requests'), rules: sql('select count(*) from commission_rules'),
     files: sql('select count(*) from lead_files'), events: sql('select count(*) from lead_events'), bell: sql("select count(*) from notifications where kind not like 'credit%'")   /* (parity map, a deliberate change of this rule) the server's own monthly credits rows (a demo month rolling on the real clock) are not the probe's */ }
@@ -90,10 +93,10 @@ const PHONE = { ben: '97731968' }
     await go(s, `/projects/${ben}/money`)
     /* (simplify S-09 · Q-08, a deliberate change of this rule) the figure waits too: "--" with Early estimate until costs pass a tenth of the
        contract; the Margin tile folded into it; What the numbers say left the tab (its overdue fact is the Needs you row) */
-    ok(/Profit/i.test(await text(s.getByTestId('tile-profit'))) && /Early estimate/i.test(await text(s.getByTestId('tile-profit')))   /* the chip is set in capitals */ && /--/.test(await text(s.getByTestId('tile-profit'))), 'Profit tile: "--" with Early estimate (costs under a tenth of the contract)')
+    ok(/Profit/i.test(await text(s.getByTestId('tile-profit'))) && /Early estimate/i.test(await text(s.getByTestId('tile-profit')))   /* the chip is set in capitals */ && /—/.test(await text(s.getByTestId('tile-profit'))), 'Profit tile: "—" with Early estimate (costs under a tenth of the contract)')   // (the consistency round 2026-11-25, a deliberate change) the one empty mark "—"
     await allNeeds(s)
     ok((await s.getByTestId('profit-insights').count()) === 0 && /INV-2026-006 · Mid-Project/.test(await text(s.getByTestId('invoice-overdue'))), 'no What the numbers say on the tab — the overdue invoice is its Needs you row')
-    ok(/S\$1,090\.00 credited/.test(await text(s.locator(`[data-testid="money-stages"] [data-invoice="${INV('INV-2026-004')}"]`).last())), 'the invoice row says what is credited')
+    ok(/S\$\s?1,090 credited/.test(await text(s.locator(`[data-testid="money-stages"] [data-invoice="${INV('INV-2026-004')}"]`).last())), 'the invoice row says what is credited')   // (the consistency round 2026-11-25, a deliberate change) Payments' whole-dollar card money, "S$ 1,090"
     ok(/Refund S\$1,090\.00 to |S\$1,090\.00 to refund/.test( /* (the calm UI build 2026-10-27, a deliberate change) 1-08 */await text(s.getByTestId('money-to-refund'))) && (await s.getByTestId('money-record-refund').count()) === 1, 'paid in full before the credit: the to-refund row — with its button now')
     await billingView(s, 'Credit notes')
     ok(/CN-2026-002/.test(await text(s.getByTestId('money-credits'))) && /S\$90\.00/.test(await text(s.getByTestId('money-credits'))), 'the Credit notes view: CN-2026-002 with its GST at the invoice’s rate')
@@ -238,8 +241,8 @@ const PHONE = { ben: '97731968' }
     console.log('8 · Listing, Overview, Activity, bell, search')
     await go(s, '/projects')
     ok(!/MARGIN|Margin/.test(await text(s.locator('[role="columnheader"]').filter({ hasText: /^Margin$/i }))), 'the listing’s Margin column is off at first (Column settings)')
-    await go(s, `/projects/${ben}`)
-    ok((await s.getByTestId('money-profit').count()) === 1, 'the Overview’s Money card has a Profit row (Owner)')
+    await go(s, `/projects/${ben}`)   // (the standard page 2026-11-25, a deliberate change) the Overview's Money card again, as before 24 Nov
+    ok((await s.getByTestId('money-profit').count()) === 1, 'the Overview’s Money card has a Profit row (Owner) (the standard page 2026-11-25, a deliberate change)')
     await go(s, `/projects/${shalini}/activity`)
     const act = await s.locator('body').innerText()
     ok(/issued the credit note CN-2026-001/.test(act) && /refund of S\$545\.00 on CN-2026-001 by PayNow/.test(act), 'Activity: the credit note issued and refunded')
@@ -279,8 +282,9 @@ const PHONE = { ben: '97731968' }
     await row6.scrollIntoViewIfNeeded(); await row6.getByRole('button', { name: /More actions/ }).click(); await settle(g, 400)
     ok((await menuItem(g, /^Issue a credit note/).count()) === 0, 'a Designer is not offered Issue a credit note')
     await g.keyboard.press('Escape')
+    /* (the standard page 2026-11-25, a deliberate change) the demo's project opens on its Overview again, as before 24 Nov */
     await go(g, `/projects/${ben}`)
-    ok((await g.getByTestId('money-profit').count()) === 0, 'no Profit row on the Overview for a Designer')
+    ok(new URL(g.url()).pathname === `/projects/${ben}` && (await g.getByTestId('money-profit').count()) === 0, 'no Profit row on the Overview for a Designer (the standard page 2026-11-25, a deliberate change)')
     await G.close()
 
     // ── 10 · Phone 390 ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────

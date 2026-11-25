@@ -2,9 +2,8 @@
 
 import { useEffect } from 'react'
 import { CompanyShell } from '@/components/company/company-shell'
-import { Icon } from '@/components/om/icon'
 import { REPORTS_TABS, type ReportsTab } from '@/lib/company/sections'
-import { useSignedInRole } from '@/components/shell/access-gate'   // (S44O — C6)
+import { GateNotice, useSignedInRole } from '@/components/shell/access-gate'   // (S44O — C6) · (the consistency round 2026-11-25 — REG-6381) one gate look
 import { opensPath } from '@/lib/settings/roles'
 import type { InsightsData } from '@/lib/leads/insights'
 import type { SalesData } from '@/lib/leads/sales'
@@ -21,7 +20,6 @@ import { StudioHealthReport } from './studio-health-report'
 import { ReportsGhost } from './reports-ghost'
 import { REPORTS_TAB_COOKIE, rememberReport } from '@/lib/finance/report-memory'
 import b from '@/components/finance/books/books.module.css'
-import gate from '@/components/leads/insights/insights-view.module.css'
 
 /**
  * (REG-1361, owner 2026-10-08) Company › Reports — every report the studio reads, in one place, on Company's frame: **Leads** (turnaround by
@@ -66,11 +64,7 @@ export function ReportsWorkspace({ tab, from, origin, backLabel, range, leads, s
     <div className={b.page} data-testid="finance-reports"><ReportsView books={books} report={report ?? null} period={period ?? null} project={project ?? null} entity={entity ?? null} /></div>
   ) : (
     /* (REG-1361) The Finance tab's gate — Finance › Reports was the Owners' and Admins' (F2-Q1). Invented copy. */
-    <div className={gate.gate} data-testid="finance-reports-gate">
-      <Icon name="lock" size={32} weight={300} />
-      <span className={gate.gateTitle}>Finance reports are for Owners and Admins</span>
-      <span className={gate.gateBody}>Ask your studio’s owner for the money reports.</span>
-    </div>
+    <GateNotice testId="finance-reports-gate" title="Finance reports are for Owners and Admins" help="Ask your studio’s owner for the money reports." />   /* (the consistency round 2026-11-25 — REG-6381) the house gate's look */
   )
   return (
     <CompanyShell title="Reports" tabs={tabs} from={from} origin={origin} backLabel={backLabel} skeleton={<ReportsGhost tab={tab} money={projects ? projects.withMoney : undefined} />}>

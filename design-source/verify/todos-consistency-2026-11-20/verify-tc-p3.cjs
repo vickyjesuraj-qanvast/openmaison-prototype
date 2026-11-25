@@ -158,7 +158,7 @@ async function countIn(loc) {
   }
   const openQuoteSuggest = async (p) => {
     await go(p, `/projects/${BEN_P}/tasks`, 1800)
-    await p.getByRole('button', { name: /^New to-do/ }).last().click(); await settle(p, 400)
+    await p.locator('main button[aria-haspopup="menu"]').filter({ hasText: /New to-do/ }).last().click(); await settle(p, 400)   // (the consistency round 2026-11-25, a deliberate change) the group heads' adds say "New to-do" now (R10) — the toolbar's is the one with a menu, its words after the plus glyph's ligature ("add"), so no ^
     await p.getByRole('menuitem', { name: /Suggest to-dos from the quote/ }).click(); await settle(p, 400)
     const d = p.locator('[role="dialog"]').filter({ has: p.getByTestId('quote-tasks-dialog') }).last()
     await d.getByTestId('quote-tasks-row').first().waitFor({ timeout: 10000 }); await p.mouse.move(2, 2); await settle(p, 400)

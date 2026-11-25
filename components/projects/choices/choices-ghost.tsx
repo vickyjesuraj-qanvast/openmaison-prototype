@@ -1,9 +1,13 @@
+'use client'
+
 import type { ReactNode } from 'react'
 import { Bone } from '@/components/shell/skeleton'
 import { Line, Para, Slot, Words, cycle } from '@/components/shell/ghost-kit'
 import chipRow from '@/components/om/chips.module.css'
 import rail from '@/components/om/chip-rail.module.css'
 import empty from '@/components/om/empty-state.module.css'
+import { usePathname } from 'next/navigation'
+import { TopGhost } from '@/components/projects/overview/tab-top'
 import styles from './choices.module.css'
 
 /** One choice's ghost on the card's own classes: the band, the title over its chips, ⋮, a line, the options' squares. */
@@ -34,10 +38,12 @@ function ChoiceGhost({ i }: { i: number }) {
  * PageReveal draw it through components/projects/project-ghost.tsx.
  */
 export function ChoicesGhost({ first = false, title }: { first?: boolean; /** (simplify S-03) the group's view switch's ghost, in the title's place on a project */ title?: ReactNode }) {
+  const projectId = usePathname()?.split('/')[2] ?? ''
   if (first) {
     return (
       <div className={styles.tab} aria-hidden>
         <div className={styles.bar}>{title ?? <Words as="h2" className={styles.title}>All Choices</Words>}</div>
+        <TopGhost projectId={projectId} needs="design" />
         <section className={empty.empty} data-tone="first">
           <span className={empty.glyph} />
           <Words as="h3" className={empty.title}>No choices yet</Words>
@@ -53,6 +59,8 @@ export function ChoicesGhost({ first = false, title }: { first?: boolean; /** (s
         {title ?? <Words as="h2" className={styles.title}>All Choices</Words>}
         <span className={styles.actions}><Slot kind="search" /><Slot kind="btnFold" w={140} /></span>
       </div>
+      {/* (the project page 2026-11-24) Design's top, as this project drew it last */}
+      <TopGhost projectId={projectId} needs="design" />
       {/* (the restore 2026-10-31, R-135) the Group chips */}
       <div><div className={rail.wrap}><div className={rail.rail}><div className={rail.track}><div className={chipRow.chips}>{[82, 112].map((w, k) => <Slot key={k} kind="pill" w={w} />)}</div></div></div></div></div>
       <div className={styles.groups}>

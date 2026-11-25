@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
 import { SegmentedButton, SegmentedButtonItem } from '@/components/ds'
 import { ChipRail } from '@/components/om/chip-rail'
@@ -35,7 +36,38 @@ export function viewsFor(slug: string, money: boolean, role?: string | null) {
  * stood one over the other. Each view keeps its own address, its count ("Messages · 1", T-07) and the radio semantics the key layer and the
  * probes read (role radio · aria-checked); the rail still scrolls on a short row.
  */
-export function ProjectViews({ slug, note }: { slug: string; /** a grey line after the chips — Compliance's "n to do this phase" */ note?: ReactNode }) {
+/**
+ * (the consistency round 2026-11-25 — lane F1, A3-08: "the view switch has one home") The frame draws a grouped tab's switch on its own row above
+ * EVERY view — Schedule's To-dos and Compliance, Client's Messages and Issues… — as it drew the Timeline's; a view's own toolbar then starts with its
+ * own tools (at 320 the switch read "Vi…" beside Compliance Navigator, at 1024 To-dos' tools clipped it). The bodies still hand a `ProjectViews` into
+ * their title's place (the project's look of their toolbar keys off it): inside the frame's body (`ViewsHosted`) that one draws only its grey note
+ * (Compliance's "Executive Condo · 4 to do now"), never a second switch.
+ */
+const Hosted = createContext(false)
+export function ViewsHosted({ children }: { children: ReactNode }) { return <Hosted.Provider value>{children}</Hosted.Provider> }
+
+/**
+ * (Vicky's Schedule layout 2026-11-25) A view's doors out of the tab sit at the views row's right end — the Schedule's See every project and
+ * Contractors, beside Timeline · To-dos · Compliance (they had wrapped the timeline's toolbar to a second row). The frame draws the slot while its
+ * views row stands (`present`, known at render) and hands its element once mounted; a body portals its doors in with `ViewsEnd`, and keeps them in
+ * its own toolbar when the row isn't there.
+ */
+export type ViewsEndSlot = { present: boolean; el: HTMLElement | null }
+const EndSlot = createContext<ViewsEndSlot>({ present: false, el: null })
+export const ViewsEndProvider = EndSlot.Provider
+export function useViewsEnd(): ViewsEndSlot { return useContext(EndSlot) }
+export function ViewsEnd({ children }: { children: ReactNode }) {
+  const { el } = useContext(EndSlot)
+  return el ? createPortal(children, el) : null
+}
+
+export function ProjectViews(props: { slug: string; /** a grey line after the chips — Compliance's "n to do this phase" */ note?: ReactNode }) {
+  const hosted = useContext(Hosted)
+  if (hosted) return <div className={styles.views} data-testid="project-views-slot" data-hosted="">{props.note ? <span className={styles.note} data-testid="project-view-note">{props.note}</span> : null}</div>
+  return <ProjectViewsSwitch {...props} />
+}
+
+function ProjectViewsSwitch({ slug, note }: { slug: string; note?: ReactNode }) {
   const { href, counts, money, viewer } = useProjectContext()
   const router = useRouter()
   const group = groupOf(slug)
@@ -113,9 +145,12 @@ export function ProjectViews({ slug, note }: { slug: string; /** a grey line aft
   if (views.length < 2) return null   // (parity map, PR-022) a group of one view (Accounting's Files) needs no switch
   if (pill) {
     const current = options.find((o) => o.value === picked) ?? options[0]!
+    /* (the consistency round 2026-11-25, A3-47) nothing hidden without a count: the pill says what waits in the views it folds away — "View:
+       Timeline · 2 more" — as the switch's segments did; the view you are on says its own in its top. *(invented copy: "n more")* */
+    const others = options.reduce((n, o) => n + (o.value === current.value ? 0 : o.n), 0)
     return (
       <div ref={root} className={styles.views} data-testid="project-views" data-pill="">
-        <ScopePill ref={pillRef} label={`View: ${current.name}`} open={menuOpen} onClick={() => setMenuOpen((o) => !o)} />
+        <ScopePill ref={pillRef} label={others ? `View: ${current.name} · ${others} more` : `View: ${current.name}`} open={menuOpen} onClick={() => setMenuOpen((o) => !o)} />
         <PortalMenu open={menuOpen} anchor={pillRef} onClose={() => setMenuOpen(false)} align="left" width={MENU_WIDTH.wide} role="menu" sheetTitle={group.label}>
           {options.map((o) => (
             <DropdownItem key={o.value} role="menuitemradio" checked={o.value === picked} testId={`project-view-${o.value}`}

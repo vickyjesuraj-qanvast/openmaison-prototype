@@ -18,6 +18,7 @@ import { Avatar } from '@/components/om/avatar'
 import type { SessionMember } from '@/lib/db/session'
 import type { CreditsChrome } from '@/lib/credits/chrome'
 import { RailCredits } from './rail-credits'
+import { StudioMarkTile } from '@/components/portal/studio-mark-tile'   // (the consistency round 2026-11-25 — REG-6388)
 import { usePlatform } from '@/components/om/keys'
 import { keysPlain } from '@/lib/keys/spec'
 import { homeOfRole, opensPath, opensWorkspace } from '@/lib/settings/roles'
@@ -49,18 +50,20 @@ const GO_BY_HREF: Record<string, string> = { '/dashboard': 'go.dashboard', '/tas
 /** (UX audit V6) The rail's dead ends say so where they are pointed at — the tooltip, the name a screen reader reads — as the Company panel's
     "Soon" does; the press still answers "Coming soon in OpenMaison 2.0". */
 export const SOON = ' · coming soon'
-/** (UX audit 2026-09-30, T5) Where an item lands while it wears its badge: Tasks' red number is the viewer's own overdue tasks, so it opens them.
-    (pending modules S46C · H2) Leads' number is the leads nobody has opened yet, so it opens the listing's Unseen scope — the band it counts. */
-const BADGE_LANDING: Record<string, string> = { '/tasks': '/tasks?scope=mine&due=overdue', '/projects': '/projects?scope=attention', '/leads': '/leads?scope=unseen' }   /* (REG-919) the Needs attention tile it counts */
-/** (REG-919) What an item's count says to a screen reader — the Tasks item's overdue tasks, the Projects item's projects that need attention,
-    (S46C · H2) the Leads item's new leads ("Leads (2 new)"). */
-const BADGE_WORDS: Record<string, string> = { '/tasks': 'overdue', '/tickets': 'waiting', '/projects': 'need attention', '/chat': 'unread', '/leads': 'new', contractors: 'waiting on you' }   // (gaps build H) · (the menu) Contractors
+/* (UX audit 2026-09-30, T5 · REG-919 · S46C H2) An item wearing its count used to land on the set it counted — To-dos on My to-dos · late, Projects on
+   Needs attention, Leads on Not opened yet. (the consistency round 2026-11-25 — REG-6395, A4-01: "a menu place opens the same way every time", as
+   Issues and Chat do; round 9 made the lists open on All — this reverses REG-919's and S46C's landing) The menu opens the place's own default now;
+   the counted set is one press away as the place's scope pill row (with its count), and the item's tooltip names it ("Leads · 2 not opened yet"). */
+/** (REG-919) What an item's count says — its tooltip and its name for a screen reader: the To-dos item's late to-dos, the Projects item's projects
+    that need attention, (S46C · H2) the Leads item's leads nobody has opened yet ("Leads (2 not opened yet)"). (REG-6395) "late", never "overdue" (R2);
+    the leads' set in its scope row's own words, "not opened yet" (was "new"). */
+const BADGE_WORDS: Record<string, string> = { '/tasks': 'late', '/tickets': 'waiting', '/projects': 'need attention', '/chat': 'unread', '/leads': 'not opened yet', contractors: 'waiting on you' }   // (gaps build H) · (the menu) Contractors
 /** (parity map, PR-022 · FR-040) The rail's items this member opens: every one for the studio's roles; for Accounting the places their
     work is — Tasks, Company (its panel lists Finance and Reports), the bell and Settings — never a dead end, never the workspace. */
 export const railItemOpens = (role: string | null | undefined, it: { label: string; href?: string; panel?: string }) =>
   opensWorkspace(role) || it.label === 'Notifications' || !!it.panel || (!!it.href && opensPath(role, it.href))
 /** (fix-A, A-38) "1 needs attention", "2 need attention". */
-const badgeWords = (href: string, n: number) => (href === '/projects' && n === 1 ? 'needs attention' : BADGE_WORDS[href] ?? 'overdue')
+const badgeWords = (href: string, n: number) => (href === '/projects' && n === 1 ? 'needs attention' : href === 'tools' ? 'waiting for your approval' : BADGE_WORDS[href] ?? 'waiting')   // (REG-6395) Quotes' dot is the approvals waiting on you; never "overdue" (R2)
 /**
  * (Vicky 2026-10-29: "bring back most of it and only change is for count badge just show the red dot instead of numbers which looked too much")
  * What each item's count looks like on the rail and the phone's dock and More sheet: **count** — the red number, for the two inboxes only (the
@@ -76,8 +79,10 @@ export const BADGE_LOOK: Record<string, BadgeLook> = { notifications: 'dot', '/c
 export const badgeLook = (key: string): BadgeLook => BADGE_LOOK[key] ?? 'dot'
 /** (pending modules S46C · H2) The rail's badge rule, shared with the phone's dock and More sheet so one count reads and lands alike everywhere:
     where an item goes while it wears its count, and the name it says ("Leads (2 new)", "Tasks (3 overdue)"). */
-export const badgeHref = (href: string, n: number): string => (n > 0 ? BADGE_LANDING[href] ?? href : href)
+export const badgeHref = (href: string, _n: number): string => href   // (REG-6395) the place's own default, counted or not
 export const badgeLabel = (label: string, href: string, n: number): string | undefined => (n > 0 ? `${label} (${n} ${badgeWords(href, n)})` : undefined)
+/** (REG-6395) The tooltip of a counted item: its name, then what its dot counts — "Leads · 2 not opened yet". */
+export const badgeTip = (label: string, href: string, n: number): string => (n > 0 ? `${label} · ${n} ${badgeWords(href, n)}` : label)
 /** An item's mark as drawn: the red number (an inbox) or the red dot (every other count); nothing at 0. */
 function BadgeMark({ look, n, className, dotClass }: { look: BadgeLook; n: number; className?: string; dotClass?: string }) {
   if (n <= 0) return null
@@ -112,7 +117,9 @@ export function AppRail({ badges, team = [], credits = null, studio = DEMO_CHROM
   const [viewAsOpen, setViewAsOpen] = useState(false)   // (REG-667) Demo Studio › View as, beside the rail
   const studioRef = useRef<HTMLButtonElement>(null)
   const viewer = team.find((m) => m.isYou) ?? null
-  const viewingOther = !!viewer && viewer.id !== studio.baseId   // Dane is who the studio is in the base state (a new studio: its Owner); anyone else is "Viewing as"
+  /* Dane is who the studio is in the base state (a new studio: its Owner); anyone else is "Viewing as" — (the consistency round 2026-11-25 —
+     REG-6390, A2-13) only on the demo's standing session (View as): a browser that signed in by itself is its member ("Germaine · Designer") */
+  const viewingOther = !!viewer && !studio.ownSession && viewer.id !== studio.baseId
   const role = viewer?.role ?? null   // (parity map, PR-022) the rail shows what this member opens
   /* (the menu) what this member's menu holds — the studio's menu, then the app's own reach for Marketing and Accounting (`railItemOpens`) */
   const state = menu ?? currentMenu() ?? DEFAULT_STATE
@@ -198,7 +205,7 @@ export function AppRail({ badges, team = [], credits = null, studio = DEMO_CHROM
       )
     }
     return (
-      <Tooltip key={it.label} label={soon ? `${it.label}${SOON}` : it.label} side="right" disabled={expanded && !shortcut && !soon} shortcut={shortcut}>
+      <Tooltip key={it.label} label={soon ? `${it.label}${SOON}` : it.href ? badgeTip(it.label, badgeKeyOf(it) ?? it.href, countOf(it.key, badgeKeyOf(it))) : it.label} side="right" disabled={expanded && !shortcut && !soon && !countOf(it.key, badgeKeyOf(it))} shortcut={shortcut}>
         {it.href ? (
           <Link href={badgeHref(it.href, countOf(it.key, badgeKeyOf(it)))} className={className} data-kb={shortcut} data-place={it.key} data-active={active || undefined}
                 aria-label={it.key === 'quotes' && countOf('quotes', 'tools') ? `${it.label} (${countOf('quotes', 'tools')} waiting for your approval)` /* (the menu, 2026-11-19 — a bug fix) the place's own word: Quotations too */ : badgeLabel(it.label, badgeKeyOf(it) ?? it.href, countOf(it.key, badgeKeyOf(it))) ?? it.label}
@@ -282,8 +289,9 @@ export function AppRail({ badges, team = [], credits = null, studio = DEMO_CHROM
                   aria-label={viewingOther ? `${studio.name}, viewing as ${viewer.name}. View as` : `${studio.name}. View as`} onClick={() => setViewAsOpen((o) => !o)} data-testid="studio-block">
             <span className={styles.avatarWrap}>
               {/* (pending modules S31) the demo's avatar; a new studio's logo, else its initial on the house tint */}
+              {/* (the consistency round 2026-11-25 — REG-6388) the studio's mark, one piece (components/portal/studio-mark.tsx) — the demo keeps its mocked picture */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              {studio.mark ? <img className={styles.avatar} src={studio.mark} alt="" /> : <span className={`${styles.avatar} ${styles.studioInitial}`} aria-hidden>{studio.name.charAt(0).toUpperCase()}</span>}
+              {studio.mark ? <img className={styles.avatar} src={studio.mark} alt="" /> : <StudioMarkTile name={studio.name} className={`${styles.avatar} ${styles.studioInitial}`} testId="studio-mark" />}
               {viewingOther ? <span className={styles.viewerMark}><Avatar name={viewer.name} color={viewer.color} size={20} tooltip={false} /></span> : null}
             </span>
             <span className={styles.studio}>

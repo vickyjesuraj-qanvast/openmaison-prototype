@@ -17,7 +17,7 @@ import { badgeCount } from '@/lib/format'   // (pending modules S16) 99+
 import { useCredits } from '@/components/credits/credits-client'
 import { ProTag } from '@/components/credits/pro-tag'
 import type { ProFeature } from '@/lib/credits/features'
-import { PLACES, wordsFor } from '@/lib/menu/model'
+import { PLACES, currentMenu, inApps, wordsFor } from '@/lib/menu/model'
 
 /** The 1.0 tools in their order (owner 2026-09-11); the first is the way into Quotes and is labelled so (REG-413).
     (S46A — the findability audit's T-1 · M4, his "fix everything" 2026-10-19) `help` — what a tile holds, said on hover and keyboard focus (the
@@ -67,9 +67,12 @@ export function ToolsPopover({ open, anchor, onClose, counts = {} }: { open: boo
   /* (pending modules S19 — 1.0's plan gating: "the sidebar Tools entry" wears the Pro badge) the tool still opens — its page shows the lock */
   const locked = useCredits(null)?.locked ?? []
   const isPro = (t: (typeof TOOLS)[number]) => !!t.pro && locked.includes(t.pro)
+  /* (the consistency round 2026-11-25 — REG-6394, A2-17) the Quotes tile only while Quotes isn't on the menu (`inApps`, REG-6111) — a studio that
+     puts Quotes on its menu had the same place twice, the rail's item and this tile */
+  const shown = TOOLS.filter((t) => t.key !== 'quotes' || inApps(currentMenu(), 'quotes'))
   const tiles = (
     <div className={styles.grid} role="group" aria-label={APPS}>
-      {TOOLS.map((t) => (
+      {shown.map((t) => (
         /* (UX audit V6) a tool that isn't built wears the Company panel's "Soon" tag and says so in its name; its press still answers "Coming soon"
            (S46A) its help on hover and keyboard focus — a phone's sheet shows none (no hover), its ⌘K finds the same words */
         <Tooltip key={t.key} label={t.help ?? t.label} disabled={!t.help || sheet}>

@@ -11,6 +11,7 @@ import { ScopePill } from '@/components/om/scope-pill'
 import { useSheetLayout } from '@/components/om/sheet'
 import { TOUCH_TABLET, useMediaQuery } from '@/lib/breakpoint'
 import styles from './contracts-toolbar.module.css'
+import { useOpens } from '@/components/shell/access-gate'   // (the consistency round 2026-11-25 — REG-6382) a door only where it opens
 
 export type ContractsToolbarProps = {
   /** (REG-735) The list is empty (not filtered): only the title and ⋮ — the empty card carries the ways in, and search, Filters and
@@ -38,6 +39,9 @@ export type ContractsToolbarProps = {
   /** (UX audit C5) The to-do chip "Awaiting signature (n)" — shown only while something is out for signature; a press narrows the list to
       it, a second press lets go (REG-666's to-do twin). */
   awaiting?: { count: number; on: boolean; onToggle: () => void }
+  /** (the consistency round 2026-11-25 — A4-08 · A-09, REG-6344; additive) Apps › Contracts at a desk carries "+ New contract ▾" filled in its page
+      header, as Apps › Quotes does (QuotesToolbar `createInHeader`): the toolbar then draws no New. A lead's tab passes none — unchanged. */
+  createInHeader?: boolean
 }
 
 /**
@@ -47,9 +51,10 @@ export type ContractsToolbarProps = {
  * Copied from components/leads/quotes/quotes-toolbar.tsx — same geometry, the contracts' copy.
  * Menus toggle on their own trigger (REG-153); every icon-only control carries a Tooltip (REG-75).
  */
-export function ContractsToolbar({ query, onQuery, onNew, onWho, onFilter, onColumns, filterCount, onMenu, bundleCount = 0, bundleBlock, awaiting, bare = false }: ContractsToolbarProps) {
+export function ContractsToolbar({ query, onQuery, onNew, onWho, onFilter, onColumns, filterCount, onMenu, bundleCount = 0, bundleBlock, awaiting, bare = false, createInHeader = false }: ContractsToolbarProps) {
   const noBundle = bundleBlock !== undefined ? bundleBlock : bundleCount < 2 ? 'needs two documents ready to go' : null
   const [menu, setMenu] = useState<'new' | 'more' | null>(null)
+  const opens = useOpens()
   const sheet = useSheetLayout()   // (REG-354) the mobile canvas' one-row toolbar
   /* (Contracts on the move, C4 — A-07 · P-08; the Quotes toolbar's rule, K4 — A-04) A touch tablet folds New Contract into its glyph as the
      phone does (the row is one line there, and the labelled button alone cost the to-do chip its words at 768); the chip keeps its words. */
@@ -94,7 +99,7 @@ export function ContractsToolbar({ query, onQuery, onNew, onWho, onFilter, onCol
       ) : null}
       <div className={styles.actions}>
         {bare ? null : (<>
-        <span className={styles.menuWrap}>
+        {createInHeader ? null : <span className={styles.menuWrap}>
           {/* (REG-354) ≤767 the canvas' toolbar is one row of glyphs, so the labelled primary is its icon — (C4) and on a touch tablet;
               the menu, its title and every action behind it are the same. (P-09) Tools' phone + asks who it is for first. */}
           {folded ? (
@@ -118,7 +123,7 @@ export function ContractsToolbar({ query, onQuery, onNew, onWho, onFilter, onCol
             <DropdownItem onSelect={pick(() => onNew('template'))}>From a template</DropdownItem>   {/* (the calm UI build 2026-10-27, W-199 · T-13) sentence case, parallel */}
             <DropdownItem onSelect={pick(() => onNew('import'))}>Import a file</DropdownItem>
           </Dropdown>
-        </span>
+        </span>}
         <ToolbarSearch query={query} onQuery={onQuery} placeholder="Search client, title, quote number…" label="Search contracts" />
         <span className={styles.filterWrap}>
           <Tooltip label="Filters" shortcut="filters">
@@ -148,7 +153,7 @@ export function ContractsToolbar({ query, onQuery, onNew, onWho, onFilter, onCol
             {/* (sweep S2 #23) greyed with its reason — (REG-728) in the row's own reason line, under its words */}
             {/* (UX audit C4) the reason names the document that holds it back */}
             <DropdownItem disabled={!!noBundle} title={noBundle ?? undefined} onSelect={pick(() => onMenu('bundle'))}>Send together for signature</DropdownItem>
-            <DropdownItem onSelect={pick(() => onMenu('templates'))}>Manage templates</DropdownItem>
+            {opens('/company/templates/contracts') ? <DropdownItem onSelect={pick(() => onMenu('templates'))}>Manage templates</DropdownItem> : null}   {/* (the consistency round 2026-11-25 — REG-6382) only where it opens */}
             {/* (pending modules S03, as the card recommends) Settings › Quotes & pricing › Contracts — the signing links' window */}
             <DropdownItem onSelect={pick(() => onMenu('settings'))}>Contract settings</DropdownItem>
             <DropdownItem onSelect={pick(() => onMenu('archived'))}>Archived contracts</DropdownItem>   {/* (sweep S2 · U-07) */}

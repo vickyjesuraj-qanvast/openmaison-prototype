@@ -129,20 +129,20 @@ const away = async (p) => { await p.mouse.move(720, 12); await settle(p, 450) }
        takes its place on the row under the pointer, the row holding focus (a Tab onto it) and while its popover is open — never an empty cell */
     console.log('2 · "+ Add a to-do": the blank "—" at rest on every task-less row; the pointer, the focus and the popover show the link')
     await go(d, '/leads?view=table')
-    const rowSel = `${TABLE} [role="row"][data-kb-id]:not([data-highlight]):has(button[aria-label^="Add a to-do for"])`
+    const rowSel = `${TABLE} [role="row"][data-kb-id]:not([data-highlight]):has(button[aria-label^="New to-do for"])`   // (the consistency round 2026-11-25, a deliberate change)
     const rows = d.locator(rowSel)
     ok(await rows.count() >= 2, `the base has task-less leads already seen (${await rows.count()})`)
     const row = rows.nth(1)
-    const add = row.locator('button[aria-label^="Add a to-do for"]')
-    const name = (await add.getAttribute('aria-label')).replace('Add a to-do for ', '')
+    const add = row.locator('button[aria-label^="New to-do for"]')   // (the consistency round 2026-11-25, a deliberate change)
+    const name = (await add.getAttribute('aria-label')).replace('New to-do for ', '')   // (the consistency round 2026-11-25, a deliberate change)
     await row.evaluate((r) => r.scrollIntoView({ block: 'center' })); await away(d)
     const rest = await add.evaluate((el) => { const cs = getComputedStyle(el); const r = el.getBoundingClientRect(); return { o: Number(cs.opacity), display: cs.display, pe: cs.pointerEvents, w: r.width, h: r.height, text: el.textContent.trim() } })
     ok(rest.o === 0, `at rest with a mouse it waits, out of sight (opacity ${rest.o})`)   // (the calm Leads listing 2026-11-21, a deliberate change) REG-5666
     const blankOf = (r) => r.getByTestId('lead-task-blank').evaluate((el) => ({ o: Number(getComputedStyle(el).opacity), t: el.textContent }))
     ok(JSON.stringify(await blankOf(row)) === JSON.stringify({ o: 1, t: '—' }), 'the cell rests on the listing\'s blank "—" — never empty')   // (the calm Leads listing 2026-11-21, a deliberate change) REG-5666
     ok(rest.display !== 'none' && rest.w > 0 && rest.h > 0 && rest.pe !== 'none', 'in the layout, its box kept, pressable', rest)
-    ok(await d.getByRole('button', { name: `Add a to-do for ${name}`, exact: true }).count() === 1 && rest.text === 'addAdd a to-do', 'its label and words ("Add a to-do for {name}" · "Add a to-do")', rest.text)
-    ok(await d.locator(`${TABLE} button[aria-label^="Add a to-do for"]`).evaluateAll((els) => els.every((e) => Number(getComputedStyle(e).opacity) === 0 && Number(getComputedStyle(e.parentElement.querySelector('[data-testid="lead-task-blank"]')).opacity) === 1)), 'every task-less row rests on "—" — no cell reads empty')   // (the calm Leads listing 2026-11-21, a deliberate change) REG-5666
+    ok(await d.getByRole('button', { name: `New to-do for ${name}`, exact: true }).count() === 1 && rest.text === 'addNew to-do', 'its label and words ("New to-do for {name}" · "New to-do")', rest.text)   // (the consistency round 2026-11-25, a deliberate change)
+    ok(await d.locator(`${TABLE} button[aria-label^="New to-do for"]`).evaluateAll((els) => els.every((e) => Number(getComputedStyle(e).opacity) === 0 && Number(getComputedStyle(e.parentElement.querySelector('[data-testid="lead-task-blank"]')).opacity) === 1)), 'every task-less row rests on "—" — no cell reads empty')   // (the calm Leads listing 2026-11-21, a deliberate change) REG-5666
     await d.screenshot({ path: path.join(dir, '2-rest-1440.png') })
     await row.locator('[role="cell"]').nth(2).hover(); await settle(d, 450)
     ok(await opacityOf(add) === 1, 'the row under the pointer shows it')
@@ -178,7 +178,7 @@ const away = async (p) => { await p.mouse.move(720, 12); await settle(p, 450) }
     ok(await d.locator('[role="toolbar"][aria-label="1 selected"]').count() === 1, 'a ticked row raises the bulk bar')
     await row.getByRole('checkbox', { name: /^Select / }).click({ force: true }); await settle(d, 400)
     await go(d, '/leads?view=kanban')
-    const kAdd = d.locator('button[aria-label^="Add a to-do for"]').first()
+    const kAdd = d.locator('button[aria-label^="New to-do for"]').first()   // (the consistency round 2026-11-25, a deliberate change) the Kanban card says it too
     ok(await kAdd.count() === 1 && await opacityOf(kAdd) === 1, 'the kanban keeps its "+ Add a to-do" at rest')
     await d.screenshot({ path: path.join(dir, '3-kanban-1440.png') })
     await go(d, '/leads?view=table')
@@ -221,7 +221,7 @@ const away = async (p) => { await p.mouse.move(720, 12); await settle(p, 450) }
       // the tablet with its Tasks column switched on: every task-less row shows "+ Add task" at rest
       await t.evaluate((set) => localStorage.setItem('om.columns.leads.tablet', JSON.stringify(set)), [...TABLET_SET, 'tasks'].map((k) => ({ key: k, visible: true, pinned: k === 'name' })))
       await go(t, '/leads?view=table')
-      const tAdds = t.locator(`${TABLE} button[aria-label^="Add a to-do for"]`)
+      const tAdds = t.locator(`${TABLE} button[aria-label^="New to-do for"]`)   // (the consistency round 2026-11-25, a deliberate change)
       const allOn = await tAdds.evaluateAll((els) => els.length > 0 && els.every((e) => Number(getComputedStyle(e).opacity) === 1))
       ok(allOn, `${w} touch: with Tasks on, "+ Add task" stands on every task-less row at rest (${await tAdds.count()})`)
       if (w === 768) await t.screenshot({ path: path.join(dir, '2-tablet-tasks-768-touch.png') })
@@ -232,7 +232,7 @@ const away = async (p) => { await p.mouse.move(720, 12); await settle(p, 450) }
     const m = await M.newPage(); m.on('pageerror', (e) => errors.push(`390: ${e.message}`))
     await go(m, '/leads')
     ok(await m.locator(TABLE).count() === 0 && await m.getByTestId('card-lines').count() > 0, '390 touch: the phone\'s cards, no table (unchanged)')
-    const mAdd = m.locator('button[aria-label^="Add a to-do for"]').first()
+    const mAdd = m.locator('button[aria-label^="New to-do for"]').first()   // (the consistency round 2026-11-25, a deliberate change)
     ok(await mAdd.count() === 1 && await opacityOf(mAdd) === 1, '390 touch: a card\'s "+ Add task" in sight at rest (unchanged)')
     ok(await m.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), '390 touch: nothing runs sideways')
     await m.screenshot({ path: path.join(dir, '3-cards-390-touch.png') })

@@ -325,7 +325,10 @@ function makePdf(text) {
     console.log('7 · The contract value frozen at signing')
     const signedTotal = Number(sql(`select signed_amount_minor from quotes where id = '${Q_P1}'`))
     ok(signedTotal > 0 && signedTotal === Number(sql(`select amount_minor from quotes where id = '${Q_P1}'`)), 'a signed quote carries its signed total')
-    const contractLine = async () => { await go(p, `/projects/${P1}/money`); const m = /collected of (S\$[\d,.]+)/.exec(await p.locator('main').innerText()); return m ? m[1] : null }
+    /* (the consistency round 2026-11-25, a deliberate change) A1-26: the contract's figure is said once, on the contract line under the title
+       ("Contract value S$ 77,900", `money-contract-value`) — To collect says "S$ n collected of the contract" without it */
+    /* (the standard page 2026-11-25, a deliberate change) the demo's standard page has no contract line (Schedule first's) — To collect says the figure again: "S$ n collected of S$ X" */
+    const contractLine = async () => { await go(p, `/projects/${P1}/money`); const m = /collected of (S\$\s?[\d,.]+)/.exec(await p.locator('[data-testid="money-collected"]').first().innerText().catch(() => '')); return m ? m[1] : null }
     const before = await contractLine()
     /* an edit to the signed quote itself: one more of a line, its total moved (as the editor's own save would) */
     sql(`update quote_items set qty = qty + 10 where id = '${LINE}'`); sql(`update quotes set amount_minor = amount_minor + 123400 where id = '${Q_P1}'`)

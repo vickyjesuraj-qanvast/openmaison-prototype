@@ -184,7 +184,7 @@ export function todoRows(i: TodoInput): TodoRow[] {
   }
   const push = (r: Draft, into: TodoRow[] = out) => {
     const row: TodoRow = { about: null, asker: null, askedAt: null, due: null, dueWords: null, late: false, when: null, amountSub: null, know: null, entity: entityOfRow(r), ...r, hay: '' }
-    row.hay = [row.title, row.sub, row.about, row.project, row.asker, row.know, row.amountMinor === null ? '' : money2(row.amountMinor)].filter(Boolean).join(' ').toLowerCase()
+    row.hay = [row.title, row.sub, row.about, row.project, row.asker, row.know, row.amountMinor === null ? '' : money2(row.amountMinor), row.amountMinor === null ? '' : moneyCard(row.amountMinor)].filter(Boolean).join(' ').toLowerCase()
     into.push(row)
   }
   const me = i.viewer
@@ -200,9 +200,9 @@ export function todoRows(i: TodoInput): TodoRow[] {
     for (const po of s.pos) {
       if (po.state !== 'awaiting') continue
       const know = [
-        i.rules.poApproval && po.totalMinor > i.rules.poLimitMinor ? `Over ${money2(i.rules.poLimitMinor)}` : null,
-        po.advanceMinor > 0 ? `Asks for a ${money2(po.advanceMinor)} advance` : null,
-        po.againstQuote ? (po.againstQuote.leftMinor >= 0 ? `Leaves ${po.againstQuote.pct}% against the quote` : `${money2(-po.againstQuote.leftMinor)} over what the client pays for its lines`) : null,
+        i.rules.poApproval && po.totalMinor > i.rules.poLimitMinor ? `Over ${moneyCard(i.rules.poLimitMinor)}` : null,
+        po.advanceMinor > 0 ? `Asks for a ${moneyCard(po.advanceMinor)} advance` : null,
+        po.againstQuote ? (po.againstQuote.leftMinor >= 0 ? `Leaves ${po.againstQuote.pct}% against the quote` : `${moneyCard(-po.againstQuote.leftMinor)} over what the client pays for its lines`) : null,
       ].filter(Boolean).join(' · ')
       push(waitingRow('po', { key: `po-${po.id}`, group: 'approve', kind: 'po', ref: po.id, title: `${po.number} to ${vname(po.vendorId)}`, sub: po.title, projectId: po.projectId, project: pname(po.projectId),
         asker: first(po.submittedBy ?? po.createdBy), askedAt: po.submittedAt ?? po.createdAt, amountMinor: po.totalMinor, know: know || null }))
@@ -219,7 +219,7 @@ export function todoRows(i: TodoInput): TodoRow[] {
     for (const b of s.bills) {
       if (!b.waits) continue
       const po = b.poId ? s.pos.find((x) => x.id === b.poId) ?? null : null
-      const know = billWaitWords(b.approvalWhy ?? 'limit', { limitMinor: i.rules.poLimitMinor, po: po ? { number: po.number, totalMinor: po.totalMinor, billedMinor: po.billedMinor } : null }, money2)
+      const know = billWaitWords(b.approvalWhy ?? 'limit', { limitMinor: i.rules.poLimitMinor, po: po ? { number: po.number, totalMinor: po.totalMinor, billedMinor: po.billedMinor } : null }, moneyCard)
       push(waitingRow('bill', { key: `billok-${b.id}`, group: 'approve', kind: 'bill', ref: b.id, title: `Bill ${b.reference} from ${vname(b.vendorId)}`, sub: po ? `On ${po.number}` : null,   /* (the calm UI build 2026-10-27, B3's ask) the project's rows' words */
         projectId: b.projectId, project: pname(b.projectId), asker: first(b.createdBy), askedAt: b.createdAt, amountMinor: b.totalMinor, know: [know, checkKnow(b)].filter(Boolean).join(' · ') }))
     }
@@ -232,7 +232,7 @@ export function todoRows(i: TodoInput): TodoRow[] {
     /* (the calm UI build 2026-10-27 — B1's request, W-260) what a member asks for, said as commission — "Michelle asks for 5% commission" (it read
        "5% of what the client pays", as if the client's money were asked for); the project is the row's caption, so the title doesn't say it again (T-04) */
     const askWords = (a: CommissionAsk) => (a.basis === 'payments' ? `${pctWords(a.rateBp)} commission` : a.basis === 'profit' ? `${pctWords(a.rateBp)} commission on the profit`
-      : a.basis === 'fixed' ? `${money2(a.fixedMinor)} commission` : 'no commission')
+      : a.basis === 'fixed' ? `${moneyCard(a.fixedMinor)} commission` : 'no commission')
     for (const a of i.commission?.asks ?? []) {
       if (a.status !== 'open') continue
       const line = i.commission?.lines.find((l) => l.projectId === a.projectId && l.memberId === a.memberId)
@@ -263,7 +263,7 @@ export function todoRows(i: TodoInput): TodoRow[] {
         into({ key: `pob-${po.id}`, group: 'pay', kind: 'po_balance', ref: po.id, title: vname(po.vendorId), sub: null,
           about: `${po.number} ${advance ? 'advance' : po.billIds.length ? 'not billed yet' : 'balance'}`, projectId: po.projectId, project: pname(po.projectId),
           due: advance ? po.sentAt : po.billIds.length ? null : po.dueOn, dueWords: advance ? 'On sending' : po.billIds.length ? 'On its next bill' : d?.words ?? termsLabel(po.terms, po.termsText),
-          late: !!d?.late && po.overdueMinor > 0, amountMinor: rest, amountSub: advance ? `${money2(owed.advanceDueMinor)} advance first` : null })
+          late: !!d?.late && po.overdueMinor > 0, amountMinor: rest, amountSub: advance ? `${moneyCard(owed.advanceDueMinor)} advance first` : null })
       }
       for (const b of s.bills) {
         if (b.poId || b.balanceMinor <= 0 || b.waits) continue   // (S44R, C8) waiting for its OK — To approve's
@@ -365,12 +365,12 @@ export function groupLine(key: TodoGroupKey, rows: TodoRow[]): string {
   const total = rows.reduce((x, r) => x + (r.amountMinor ?? 0), 0)
   if (key === 'approve') return `${n} waiting for your approval${total ? ` · ${moneyCard(total)}` : ''}`
   if (key === 'waiting') return `${n} for an Owner or an Admin${total ? ` · ${moneyCard(total)}` : ''}`   // (parity map, MO-098) invented copy
-  if (key === 'pay') { const late = rows.filter((r) => r.late).reduce((x, r) => x + (r.amountMinor ?? 0), 0); return `${moneyCard(total)} to pay${late ? ` · ${moneyCard(late)} overdue` : ''}` }
+  if (key === 'pay') { const late = rows.filter((r) => r.late).reduce((x, r) => x + (r.amountMinor ?? 0), 0); return `${moneyCard(total)} to pay${late ? ` · ${moneyCard(late)} late` : ''}` }   // (the consistency round 2026-11-25 — R2 · R3, REG-6371) "late", and one money shape a row
   if (key === 'collect') {
     const invoices = new Set(rows.map((r) => r.invoiceId ?? r.ref)).size
     const past = rows.filter((r) => r.pastDue).reduce((x, r) => x + (r.amountMinor ?? 0), 0)
     /* (the calm UI build 2026-10-27, W-603 · 5-06) "to collect", the section's own word — never "owed" */
-    return `${moneyCard(total)} to collect on ${invoices} invoice${invoices === 1 ? '' : 's'}${past ? ` · ${moneyCard(past)} overdue` : ''}`
+    return `${moneyCard(total)} to collect on ${invoices} invoice${invoices === 1 ? '' : 's'}${past ? ` · ${moneyCard(past)} late` : ''}`
   }
   if (key === 'stuck') return `${n} waiting on someone else`
   if (key === 'claims') return `${n} · ${moneyCard(total)}`

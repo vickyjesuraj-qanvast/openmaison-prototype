@@ -100,7 +100,7 @@ const KEPT = ['project_updates', 'project_update_files', 'expenses', 'project_pa
   const rowOf = (p, prefix) => card(p).locator(`[data-inbox-row^="${prefix}"]`).first()
   /* (the calm pass 2026-10-26, a deliberate change) "Show all n" (was "Show n more") — (the calm UI build 2026-10-27, a deliberate change) "See all n", opening the drawer */
   const expand = async (p) => {
-    const m = p.locator('section[data-card="needs"] [data-testid="needs-more"]'); if (await m.count() && /See all \d+/.test(await m.innerText())) { await m.click(); await settle(p, 600) }
+    const m = p.locator('section[data-card="needs"] [data-testid="needs-more"]'); if (await m.count() && /^See all/.test(await m.innerText())) { await m.click(); await settle(p, 600) }   /* (the consistency round 2026-11-25, a deliberate change) A4-05: "See all" says no number */
     /* (the pending calls build 2026-11-03, a deliberate change) c02-r05: See all's All view gathers the projects' to-dos at its end, the first three shown — the rest open in place */
     const s = p.getByTestId('needs-standing-more'); if (await s.count() && (await s.getAttribute('aria-expanded')) !== 'true') { await s.click(); await settle(p, 400) }
   }
@@ -134,21 +134,22 @@ const KEPT = ['project_updates', 'project_update_files', 'expenses', 'project_pa
     const all = await keys(p)
     ok(all.length > 0, `Needs you lists what waits (${all.length} rows)`)
     /* every project's rows: each project's row count = its own Overview's Needs you count */
-    const projects = json(`select p.id, p.name from projects p join leads l on l.id = p.lead_id where p.deleted_at is null and p.stage <> 'completed' order by p.number`)
+    const projects = json(`select p.id, p.name from projects p join leads l on l.id = p.lead_id where p.deleted_at is null and p.stage <> 'completed' order by p.number`)   // (the standard page 2026-11-25, a deliberate change) as before 24 Nov
     /* (the restore 2026-10-31, a deliberate change — R-05) a project's standing to-dos are rows of their own again (the calm UI build had folded them
        into one "n things to do" row): each project's rows here are its own Overview's count, row for row, none folded */
     ok(await card(p).locator('[data-inbox-row][data-folded]').count() === 0 && !all.some((k) => /:to-do$/.test(k)), 'no project’s to-dos are folded into one row — each is a row of its own')
     for (const pj of projects) {
       const here = all.filter((k) => k.startsWith(`project:${pj.id}:`)).length
       const q = await ctx.newPage(); watch(q, 'overview')
+      /* (the standard page 2026-11-25, a deliberate change) the demo's Overview is back: its Needs your attention card's head count ("· 7") — its own
+         meta, never the head's right-hand words */
       await go(q, `/projects/${pj.id}`, 1500)
-      /* the Overview card's head count ("· 7") — its own meta, never the head's right-hand words */
       const meta = await q.locator('section[data-card="needs"]').first().evaluate((el) => {
         const m = Array.from(el.querySelectorAll('span')).find((s) => Array.from(s.classList).some((c) => /__meta$/.test(c)))
         return m?.textContent ?? ''
       }).catch(() => '')
       const theirs = Number((meta.match(/\d+/) ?? ['0'])[0])
-      ok(here === theirs, `${pj.name}: every one of its Needs you rows is here (${here} = its Overview's ${theirs})`)
+      ok(here === theirs, `${pj.name}: every one of its Needs you rows is here (${here} = its Overview's ${theirs}) (the standard page 2026-11-25, a deliberate change)`)
       await q.close()
     }
     /* Your OK first */
@@ -159,7 +160,7 @@ const KEPT = ['project_updates', 'project_update_files', 'expenses', 'project_pa
     /* (the calm pass 2026-10-26, a deliberate change) the option's text tabs: All · Approve n · Clients n · Late n — only those with rows */
     const chips = (await card(p).locator('[data-testid="needs-chips"] [role="radio"]').allInnerTexts()).map((c) => c.trim())
     ok(chips.length >= 2 && chips[0] === 'All', `the tabs lead with All (${chips.join(' / ')})`)
-    ok(chips.slice(1).every((c) => /^(Approvals|Clients waiting|Overdue) [1-9]\d*$/.test(c)), 'the other tabs are Approvals · Clients waiting · Overdue, each with rows under it')   // (the calm UI build 2026-10-27, a deliberate change) one vocabulary (T-01)   // (2026-10-27, a deliberate change) Finance › To do's word
+    ok(chips.slice(1).every((c) => /^(Approvals|Clients waiting|Late) [1-9]\d*$/.test(c)), 'the other tabs are Approvals · Clients waiting · Late, each with rows under it')   /* (the consistency round 2026-11-25, a deliberate change) R2 */   // (the calm UI build 2026-10-27, a deliberate change) one vocabulary (T-01)   // (2026-10-27, a deliberate change) Finance › To do's word
     ok(await card(p).locator('[data-testid="needs-chips"] [role="radio"][aria-checked="true"]').evaluate((e) => getComputedStyle(e).backgroundColor !== 'rgba(0, 0, 0, 0)').catch(() => false)
       && await card(p).locator('[data-testid="needs-chips"] [role="radio"][aria-checked="false"]').first().evaluate((e) => getComputedStyle(e).backgroundColor === 'rgba(0, 0, 0, 0)' && getComputedStyle(e).borderTopColor === 'rgba(0, 0, 0, 0)').catch(() => false), 'the selected tab is the tinted pill, the others plain words')
     for (const c of chips.slice(1)) {
@@ -224,7 +225,7 @@ const KEPT = ['project_updates', 'project_update_files', 'expenses', 'project_pa
     ok(await rows(p).count() === Math.min(5, total), `five rows at a desk before "See all" (${await rows(p).count()} of ${total})`)
     if (total > 5) {
       const more1 = card(p).locator('[data-testid="needs-more"]')
-      ok((await more1.innerText()).trim() === `See all ${total}`, `"See all ${total}" — a text link (${(await more1.innerText()).trim()})`)   // (the calm UI build 2026-10-27, a deliberate change) it opens the drawer
+      ok((await more1.innerText()).trim() === 'See all', `"See all" — a text link, its number on the head (${(await more1.innerText()).trim()})`)   /* (the consistency round 2026-11-25, a deliberate change) A4-05 */   // (the calm UI build 2026-10-27, a deliberate change) it opens the drawer
       ok(await more1.evaluate((e) => getComputedStyle(e).borderTopWidth === '0px' && getComputedStyle(e).backgroundColor === 'rgba(0, 0, 0, 0)'), 'the link has no box')
     }
     ok(await card(p).locator('[data-testid="needs-ring"], [data-testid="needs-caught-ring"]').count() === 0, 'no cleared ring (his correction 4 — the head’s count says it)')

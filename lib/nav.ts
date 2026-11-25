@@ -1,4 +1,5 @@
 import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the place in the studio's word
+import { PROJECT_TABS } from '@/lib/projects/tabs'   // (the project page 2026-11-24) a project tab's name for Back
 /**
  * Where a page came from (REG-465, owner 2026-09-16: "closed the quote editor and it is not going back to All Quotes").
  * A link that leaves a list for a record carries `?from=<the list's own path>`; the record's Back / close returns exactly
@@ -11,6 +12,7 @@ export function readFrom(raw: string | string[] | null | undefined): string | un
   if (v === 'qanvast') return '/qanvast-ops'   // the token REG-193 introduced
   return v.startsWith('/') && !v.startsWith('//') ? v : undefined
 }
+
 
 /** `href` with `from` riding along (nothing when there is no origin to keep). */
 export function withFrom(href: string, from: string | undefined): string {
@@ -88,6 +90,11 @@ export function backLabel(from: string | undefined, o: { leadName?: string | nul
   /* (REG-931) a project's own pages */
   if (/^\/projects\/[^/]+\/files\/[^/]+$/.test(p)) return 'Back to the file'
   if (/^\/projects\/[^/]+\/files$/.test(p)) return 'Back to Files'
+  /* (the project page 2026-11-24 — the doors) a project's tab names itself: "Back to Payments", "Back to Schedule", "Back to Notes & logs" (its popup) —
+     its own address, which opens the role's tab, stays "the project" */
+  const tab = /^\/projects\/[^/]+\/([^/]+)$/.exec(p)?.[1]
+  const tabLabel = tab ? PROJECT_TABS.find((t) => t.slug === tab)?.label : undefined
+  if (tabLabel) return `Back to ${tabLabel}`
   if (/^\/projects\/[^/]+(\/.*)?$/.test(p)) return 'Back to the project'
   if (/^\/quotes\/[^/]+/.test(p)) return 'Back to the quote'
   if (/^\/contracts\/[^/]+/.test(p)) return 'Back to the contract'

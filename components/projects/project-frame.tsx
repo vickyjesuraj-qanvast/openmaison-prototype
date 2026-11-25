@@ -2,7 +2,7 @@
 
 import { tickRefusal } from '@/lib/settings/role-resolve'   // (ro2) installed in the browser by the shell
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
@@ -37,12 +37,17 @@ import { backLabel as backLabelFor, fromLabel, withFrom } from '@/lib/nav'
 import { copyText } from '@/lib/clipboard'
 import { useMaisonAi } from '@/lib/maison-ai'
 import { useProjectMaison } from './use-project-maison'   // (gaps build I)
-import { overviewShapeOf } from './overview/shape'   // (simplify S-01) the Overview ghost's shape — K-N's
-import { projectInfoDocuments } from './overview/documents'   // (simplify S-01) Key documents → the info column's Project info rows — K-N's
+import { overviewShapeOf } from './overview/shape'   // (simplify S-01) the page's shape for its ghost — the money tab and the type chip — K-N's
+import { projectInfoDocuments } from './overview/documents'   // (simplify S-01) Key documents → the info column's Project info rows — K-N's · (the standard page 2026-11-25) the Overview's column
 import { MOBILE, PHONE_SIDEWAYS, TOUCH_TABLET, useMediaQuery } from '@/lib/breakpoint'
 import { primaryTabOf } from './overview/upright'   // (Projects on the move 2026-11-02, P-05) the view the header's action works on
+import { ActivityPopup, ClientDetailsPopup, closeGuarded } from './record-popups'   // (the project page 2026-11-24, P5 · P7) — (the standard page 2026-11-25) Client details and Activity, on both pages
 import { STAGE_LABEL, defaultProjectName } from '@/lib/projects/model'
-import { PROJECT_TAB_GROUPS, UNCOUNTED_VIEWS, groupOf, projectBase, projectHref, type ProjectTabGroup } from '@/lib/projects/tabs'
+import { PROJECT_TABS, UNCOUNTED_VIEWS, countWords, groupOf, isProjectPanel, projectBase, projectHref, projectTabGroups, type ProjectPanel, type ProjectTabGroup } from '@/lib/projects/tabs'
+import { primaryDrawnOn, primaryDrawnOnStandard, scheduleHoldsTodos, standardViewCountsOf, viewCountsOf } from '@/lib/projects/needs-you'   // (the consistency round 2026-11-25) one count set · one door a screen — (the standard page 2026-11-25) on both pages
+import { ProjectViews, ViewsEndProvider, ViewsHosted } from './project-views'   // (the consistency round 2026-11-25, A3-08) the view switch's one home
+import { ROLE_PLURAL, menuRoleOf, projectPageOf } from '@/lib/menu/model'   // (the consistency round 2026-11-25, A2-24) a closed tab says why — (the standard page 2026-11-25) the studio's page
+import { useSeedStudio } from '@/lib/ghost-shape'
 import type { ProjectDetail } from '@/lib/projects/queries'
 import { tellClientText, waLink } from '@/lib/projects/tell-client'   // (simplify P2 §6.8, contract D) Resume's "Tell {client}"
 import { unsentWords } from '@/lib/notifications/held'   // (simplify round 2, R2-C) Resume's Undo takes the held email back
@@ -52,14 +57,14 @@ import { ProjectContextProvider, type ProjectAction, type ProjectContextValue } 
 import type { SetupAction } from '@/lib/projects/getting-started'
 import { ProjectMenuItems, PROJECT_MENU_WIDTH, type ProjectMenuAction } from './project-menu'
 import { ProjectLayoutsDialog } from '@/components/planner/project-layouts-dialog'
-import { ProjectOverview, type ProjectStep } from './project-overview'
-import { InfoColumn } from '@/components/leads/detail/info-column'   // (parity P-01) the lead's column on the project's left
+import { ProjectOverview, type ProjectStep } from './project-overview'   // (the standard page 2026-11-25) OpenMaison's standard page draws the Overview again
+import { ContactPhone, InfoColumn } from '@/components/leads/detail/info-column'   // (parity P-01) the lead's column — (the project page 2026-11-24, P5) in Client details; its phone row in the header
 import { suggestMember } from '@/lib/leads/suggest'   // (parity P-17) REG-612's suggestion when nobody is on it
 import { phoneDigits, phoneDisplay, titleCaseName } from '@/lib/format'
-import { scopeWords } from '@/lib/projects/model'
+import { scopeWords } from '@/lib/projects/model'   // (the project page 2026-11-24, P5) the scope, in Client details › Other info
 import type { StatusItem } from '@/lib/projects/queries'
 import { ProjectDatesDialog, ProjectValueDialog, StartProjectDialog } from './project-dialogs'
-import { ProjectGhost, useRememberPrimaryHere, useRememberProjectShape, useRememberSiteBar, type ProjectShape } from './project-ghost'
+import { ProjectGhost, useRememberPrimaryHere, useRememberPrimaryOff, useRememberProjectShape, useRememberSiteBar, type ProjectShape } from './project-ghost'
 import { ClientAccessPanel } from '@/components/portal/client-access-panel'
 import { useProjectEnding } from './ending/use-project-ending'   // (Projects round 7)
 import { HandoverBar } from './ending/handover-bar'
@@ -67,6 +72,7 @@ import { isAccounting, opensPath, opensProjectView, projectsHome } from '@/lib/s
 import { todoPlaceHref, viaTodoPlace } from '@/lib/menu/todo-door'   // (the to-do doors, REG-6109)
 import styles from './project-frame.module.css'
 import { MEMBERS_SAVED } from '@/lib/leads/assign-policy'   // (UAT round 2026-11-01, row 367) one wording for the assign snackbar
+import { leaveThen } from '@/components/company/leave-guard'   // (the project page 2026-11-24) a popup's draft asks before it is lost
 
 /** (simplify S-03) A group's tab opens its first view this viewer may open — Money only for whoever sees money (F-17), and on its own address
     over its refusal (fix-G, G-37). */
@@ -86,11 +92,18 @@ const assignAt = (el: HTMLElement) => {
  * (parity P-03 · P-08 · P-09 · P-11, 2026-10-08) The lead page's pieces: the "Stage: X ▾" button and stage menu (components/projects/stage-menu),
  * the Create strip with the project's set, ONE Edit details (the lead's form, the project's section after it), the ⋮ in the lead's voice.
  */
-export function ProjectFrame({ d, tab, body, origin }: { d: ProjectDetail; tab: string; body?: ReactNode; origin?: string }) {
+export function ProjectFrame({ d, tab, body, origin, views }: { d: ProjectDetail; tab: string; body?: ReactNode; origin?: string
+  /** (the project page 2026-11-24, P2 · P3) a view switch the frame draws above the body — the Schedule's Timeline (its own top has no title line) */
+  views?: ReactNode }) {
   const { project: p, lead } = d
   /* (parity map, PR-022 · FR-040) Accounting opens a project for its Money and Files: no stage, no Create strip, no ⋮, no Maison AI
      suggestions and no filled button of the team's — the strip holds Money · Files */
   const books = isAccounting(d.viewer.role)
+  /* (the standard page 2026-11-25 — REG-6456, Vicky: "our default should have default what we had earlier" — his pick "Demo back to earlier") the
+     studio's project page, a setting the shell installs with the menu: **OpenMaison's standard** (the default studio's and every new studio's — the
+     Overview first, seven tabs, Notes & logs a view) or **Schedule first** (Urban Home's option, round 9 and today's additions: no Overview, six
+     tabs, the Schedule's To-dos modal, each tab's top). One frame draws both; what differs reads `standard`. */
+  const standard = projectPageOf() === 'standard'
   const router = useRouter()
   const snackbar = useSnackbar()
   const { run } = useRun()
@@ -102,6 +115,7 @@ export function ProjectFrame({ d, tab, body, origin }: { d: ProjectDetail; tab: 
   }
   const here = () => `${window.location.pathname}${window.location.search}`
   const [kebab, setKebab] = useState(false)
+  const [viewsEnd, setViewsEnd] = useState<HTMLElement | null>(null)   // (Vicky's Schedule layout 2026-11-25) the views row's right end, for a view's doors
   const kebabRef = useRef<HTMLSpanElement>(null)
   /* (parity P-08) the header's Stage ▾ — the lead's button and its stage menu */
   const [stageOpen, setStageOpen] = useState(false)
@@ -124,7 +138,8 @@ export function ProjectFrame({ d, tab, body, origin }: { d: ProjectDetail; tab: 
   /* (fix-A, A-22) the Overview's own shape, for the ghost that stands in for it: told to the reveal, remembered for the loader */
   /* (simplify S-01) K-N's Overview shape (Before work starts while set up, Coming up, Money / Closing, one brief) — the header's type chip and the
      column's Custom fields are the frame's */
-  const shape: ProjectShape = { ...overviewShapeOf(d), typeChip: !!p.projectType, customFields: d.record.customFields.length > 0 }
+  const shape: ProjectShape = { ...overviewShapeOf(d), typeChip: !!p.projectType, customFields: d.record.customFields.length > 0,
+    ...(standard ? {} : { myWork: false }) }   // (the project page 2026-11-24) Schedule first draws no Overview's Open to-dos card — its loader remembers none; the standard page's Overview does
   useRememberProjectShape(p.id, shape)
 
   /* (parity P-11) the ⋮ in the lead's voice: Edit details · the record links · Invite to Portal · Copy Link · Delete — on a phone also the Create
@@ -151,8 +166,20 @@ export function ProjectFrame({ d, tab, body, origin }: { d: ProjectDetail; tab: 
   /* (S46B, M7) See it as {client} in ⋮ — the panel's own rule: whoever works on the client (its team, their Managers, Owners, Admins), and not
      once their access is withdrawn (the panel offers it then neither); the row says why in its second line (REG-728) */
   const portal = d.withClient.portal
+  /** (the consistency round 2026-11-25) what the tabs' tops are drawn with — the stage, the hold, the Schedule's Start card (no milestones yet) */
+  const topFacts = { stage: p.stage, hold: p.hold ?? null, startCard: !d.schedule }
   const clientFirst = titleCaseName(lead.name).split(/\s+/)[0] ?? lead.name
   const seeAs = portal.home ? { first: clientFirst, why: !portal.mayAct ? TEAM_RULE : portal.state === 'withdrawn' ? `${clientFirst} can no longer open the portal` : null } : undefined
+  /* (the project page 2026-11-24, P5) the client's number — the header's and Client details' — copied and opened in WhatsApp as the info column
+     does (REG-287's one copy format; the house wa.me link) */
+  const touchNow = useMediaQuery(TOUCH_TABLET)
+  const copyPhone = () => { void copyText(phoneDisplay(lead.phone)).then(() => snackbar({ message: 'Copied to clipboard' }), () => snackbar({ message: 'Couldn’t copy — please try again' })) }
+  const openWhatsApp = () => { window.open(`https://wa.me/65${phoneDigits(lead.phone)}`, '_blank', 'noopener') }
+  /* (the standard page 2026-11-25 — REG-6480, Vicky: "since there is a client name in the header we can make it clickable so that it opens the client
+     details in the modal window") the client's name at the title's end ("HDB 5-Room — Benjamin Han", the name a project takes by default — Q-05) is
+     the door to Client details, on both pages and every tab; a project named by hand without it carries the name as a door on the chips' line
+     instead, and the ⋮ keeps a Client details row (the chips step aside under 1025). Never Accounting's (their frame is the books'). */
+  const clientWords = books ? null : [lead.name, titleCaseName(lead.name)].find((w) => !!w && (p.name === w || p.name.endsWith(` — ${w}`))) ?? null
   const stageFacts: ProjectStageFacts = { stage: p.stage, held: !!p.hold, startedAt: p.startedAt ? p.startedAt.getTime() : null, mayChange: d.mayChange, mayHold: d.may['project-hold'], changeWhy: tickRefusal(d.viewer, 'project-change'), holdWhy: tickRefusal(d.viewer, 'project-hold'),   // (ro2) the tick's words when the tick refused
     mayHandover: d.ending.mayHandover, runs: d.ending.runs, requested: !!d.ending.request }
   const runStage = (m: ProjectStageMove) => {
@@ -215,6 +242,58 @@ export function ProjectFrame({ d, tab, body, origin }: { d: ProjectDetail; tab: 
     router.replace(`${window.location.pathname}${q.size ? `?${q}` : ''}`, { scroll: false })
     snackbar({ message: `Project ${p.number} created` })
   }, [landCreated, router, snackbar, p.number])
+  /* (the consistency round 2026-11-25 — A2-24) a tab the studio's menu closes for this role redirects here with `?closed=<tab>`: the page says why in
+     one line — "Client is closed for Designers at Urban Home Design — opened Schedule" *(invented copy)* — and the address keeps nothing */
+  const studioName = useSeedStudio()
+  const [landClosed] = useState(() => params.get('closed'))
+  const closedLine = useMemo(() => {
+    if (!landClosed) return null
+    const g = groupOf(landClosed)
+    const whole = g.views.every((v) => !opensProjectView(d.viewer.role, v.slug))
+    const what = whole ? g.label : PROJECT_TABS.find((t) => t.slug === landClosed)?.label ?? g.label
+    const who = (ROLE_PLURAL as Record<string, string>)[menuRoleOf(d.viewer.role)] ?? 'this role'
+    return `${what} is closed for ${who} at ${studioName} — opened ${groupOf(tab).label}`
+  }, [landClosed, d.viewer.role, studioName, tab])
+  useEffect(() => {
+    if (!closedLine) return
+    const q = new URLSearchParams(window.location.search); q.delete('closed')
+    router.replace(`${window.location.pathname}${q.size ? `?${q}` : ''}`, { scroll: false })
+    snackbar({ key: 'project-closed-tab', message: closedLine })
+  }, [closedLine, router, snackbar])
+  /* (the project page 2026-11-24, P5 · P6 · P7 — Vicky: "go with your recommendations and build it") The tab row's three popups — Client details ·
+     Notes & logs · Activity —, one at a time. `?panel=client|notes|activity` opens one on arrival (the old Notes & logs and Activity addresses
+     redirect here with it, the bell, ⌘K and Activity's own links use it), `?open=` naming the note it opens on; the address then keeps neither
+     (the `?edit=1` landing's way). Notes & logs and Activity follow the role's Files tick (Settings › Menu); Client details is everyone's on the
+     project but Accounting's (their frame is the books'). */
+  /* (the standard page 2026-11-25 — REG-6480 · 6490 · 6492) two popups, on both pages: Client details (the header's client name) and Activity (the
+     header's ⋮). Notes & logs is a view again everywhere — Files & notes' on the standard page, its own tab on Schedule first — never a popup */
+  const panelOpens = (k: ProjectPanel) => !books && (k === 'client' || (k === 'activity' && opensProjectView(d.viewer.role, k)))
+  const [panel, setPanel] = useState<{ kind: ProjectPanel } | null>(null)
+  const arrivedPanel = params.get('panel')
+  const [panelSeen, setPanelSeen] = useState<string | null>(null)
+  const panelArrival = `${arrivedPanel ?? ''}|${params.get('open') ?? ''}`
+  if (isProjectPanel(arrivedPanel) && panelArrival !== panelSeen) {   // render-phase adjust — also when the page is already open (a door from the popup itself)
+    setPanelSeen(panelArrival)
+    if (panelOpens(arrivedPanel)) setPanel({ kind: arrivedPanel })
+  } else if (!isProjectPanel(arrivedPanel) && panelSeen !== null) setPanelSeen(null)   // the address let it go — the same door may open it again
+  useEffect(() => {
+    if (!isProjectPanel(arrivedPanel)) return
+    const q = new URLSearchParams(window.location.search); q.delete('panel')
+    router.replace(`${window.location.pathname}${q.size ? `?${q}` : ''}`, { scroll: false })
+  }, [arrivedPanel, router])
+  const closePanel = useCallback(() => setPanel(null), [])
+  const guardedClose = useMemo(() => closeGuarded(closePanel), [closePanel])
+  const togglePanel = (k: ProjectPanel) => { if (panel?.kind === k) guardedClose(); else leaveThen(() => setPanel({ kind: k })) }
+  const openPanel = (k: ProjectPanel, o?: { openId?: string | null }) => {
+    /* (the standard page 2026-11-25 — REG-6492) Notes & logs is a view on both pages — a door to it opens the view, the note named */
+    if (k === 'notes') { if (opensProjectView(d.viewer.role, 'notes')) router.push(href('notes', o?.openId ? `open=${encodeURIComponent(o.openId)}` : undefined)); return }
+    if (panelOpens(k)) leaveThen(() => setPanel({ kind: k }))
+  }
+  const pathname = usePathname()
+  const [panelPath, setPanelPath] = useState(pathname)
+  if (panelPath !== pathname) { setPanelPath(pathname); if (panel && !isProjectPanel(arrivedPanel)) setPanel(null) }   // a new view closes it
+  const clientRef = useRef<HTMLButtonElement>(null)   // (the standard page 2026-11-25 — REG-6480) the header's client name, the popup's anchor
+
   /* (gaps build, package A — M-01) a hold and a resume answer with one sentence and an Undo that puts the project back as it was */
   const holdUndo = (u: HoldUndo, back: string) => () => { void run('put it back', async () => { const x = await undoHoldChange(u); if (!('error' in x)) snackbar({ message: `${back}${unsentWords(x.unsent)}` }); return x }, undefined, { refresh: true }) }   // (simplify round 2) the Undo says when it kept the client's message from going
   /* (simplify P2 §6.8 · Q-12, contract D) …and a resume offers to tell the client: under its Undo, "Tell {client}" opens the WhatsApp draft
@@ -356,6 +435,8 @@ export function ProjectFrame({ d, tab, body, origin }: { d: ProjectDetail; tab: 
   const todosVia = viaTodoPlace(d.viewer.role, 'project')
   const linkOpen = (t: string) => opensProjectView(d.viewer.role, t) || (t === 'tasks' && todosVia)
   const onNewTask = () => { if (todosVia) router.push(todoPlaceHref({ leadId: d.record.lead.id, add: true })); else if (tab === 'tasks') window.dispatchEvent(new CustomEvent(CREATE_EVENTS.tasks)); else router.push(href('tasks', 'new=1')) }
+  /* Note and Log open on the Notes & logs view, in place there, else the view with its `?new=` — (the standard page 2026-11-25, REG-6492) on both pages
+     again (round 9 had opened the popup with the draft started) */
   const onNewNote = (kind: 'note' | 'contact') => { if (tab === 'notes') window.dispatchEvent(new CustomEvent(CREATE_EVENTS.notes, { detail: { kind } })); else router.push(href('notes', `new=${kind}`)) }
 
   /* (REG-507) Maison AI, scripted from this project's own records — (REG-1061) raised over the Schedule's phone dock (Add milestone), as the
@@ -372,12 +453,41 @@ export function ProjectFrame({ d, tab, body, origin }: { d: ProjectDetail; tab: 
      YOU there — K-N's `tabCounts`), Compliance's never (S-06: its view says "n to do this phase"). (Projects round 5, F-17) Money is the team's,
      Owners' and Admins' — (fix-G, G-37) on its own address it stays, selected, over its refusal. Keys 1–7 reach the seven (REG-713). */
   const viewOpen = (slug: string) => opensProjectView(d.viewer.role, slug) && (slug !== 'money' || !!d.money || tab === 'money')   // (parity map, PR-022) Accounting: Money · Files
-  const counts = d.tabCounts ?? {}
-  const groupCount = (g: ProjectTabGroup) => g.views.reduce((n, v) => n + (UNCOUNTED_VIEWS.includes(v.slug) ? 0 : counts[v.slug] ?? 0), 0)
-  const tabItems = PROJECT_TAB_GROUPS.flatMap((g) => { const v = firstView(g, viewOpen); return v === null ? [] : [{ label: books && g.key === 'files' ? 'Files' : g.label, href: href(v), count: groupCount(g) }] })   // (parity map, PR-022) its one view's name
+  /* (the consistency round 2026-11-25 — lane F1, A1-01 · A3-29 · A3-47 · A2-05) ONE count set: every view counts exactly the Needs rows its top lists
+     (the card head's "· n" — `topNeedsCount`), plus its own counted items (the to-dos late or due today, the meetings waiting) — Before work starts
+     counts on the Schedule, a share only once the client can see the schedule, the week's update on Client, and the Schedule's to-dos column's due
+     to-dos while the To-dos view is closed (lib/projects/needs-you.ts `viewCountsOf`). The server's `tabCounts` hands the views' own items. */
+  const todosColumn = opensProjectView(d.viewer.role, 'tasks') || viaTodoPlace(d.viewer.role, 'project')
+  /* (REG-6497) the Schedule's Open to-dos card is drawn with its "+ New to-do" — the strip's To-do steps back there */
+  const todosCardHere = tab === 'schedule' && todosColumn && !!d.schedule && p.stage !== 'completed'
+  const clientSees = (portal.state === 'invited' || portal.state === 'opened') && !portal.paused
+  /* (the standard page 2026-11-25) OpenMaison's standard page has no tabs' tops: its strip counts what waits in each view (S-04, as before 24 Nov) — the
+     Overview's Needs card counts the rest itself */
+  const counts = standard ? standardViewCountsOf({ own: d.tabCounts ?? {}, opens: viewOpen, todosColumn })
+    : scheduleHoldsTodos(viewCountsOf({ ...topFacts, rows: d.needs, clientSees, own: d.tabCounts ?? {}, opens: viewOpen, todosColumn }))
+  /* (the project page 2026-11-24, P1 · P2 · P4 · P9) the FIVE tabs, one order for everyone — Schedule · Client · Design · Payments · Files —; a count
+     is what waits on you in its views (Schedule = Timeline + To-dos; Compliance counts nothing on the strip, S-06), and the tab says so on a
+     pointer and on a tap of its count ("6 need your attention"). Keys 1–5 reach them (the house Tabs, REG-713). */
+  const viewCounted = (v: { slug: string }) => !UNCOUNTED_VIEWS.includes(v.slug) && viewOpen(v.slug)
+  /* (the consistency round 2026-11-25, A1-04) one number said once: in the OPEN group its view switch carries the split ("Timeline · 2 · To-dos · 1"),
+     so the strip's badge steps back there; a closed group keeps its sum. A group of one view (Payments, Files) keeps its badge — no switch says it.
+     (A2-05) The Schedule's own count is the Timeline's, which may hold the to-dos column's while the To-dos view is closed. */
+  const openGroup = groupOf(tab)
+  const switchHere = openGroup.views.filter((v) => viewOpen(v.slug)).length >= 2
+  /* (the standard page 2026-11-25 — REG-6470) Schedule first's Schedule is one view now — (Vicky 2026-11-25, REG-6512) so it draws no row above the
+     timeline: Contractors sits in the chart card's toolbar, as on OpenMaison's standard page */
+  const rowHere = switchHere
+  const tabItems = projectTabGroups().flatMap((g) => {
+    const v = firstView(g, viewOpen); if (v === null) return []
+    const sum = g.views.reduce((n, x) => n + (viewCounted(x) ? counts[x.slug] ?? 0 : 0), 0)
+    const count = g.key === openGroup.key && switchHere ? 0 : sum
+    return [{ label: g.label, href: href(v), count, countLabel: count ? countWords(count) : undefined }]
+  })
   const activeTab = href(firstView(groupOf(tab), viewOpen) ?? tab)
   /* (simplify contract B) what every tab's body may read: the Needs you rows (K-N's), the counts, the viewer, and the page's own doors */
-  const context: ProjectContextValue = { projectId: p.id, origin, needs: d.needs, counts, viewer: d.viewer, money: !!d.money, href, run: runAction, openVisualizer, openPlanner: () => setPlannerOpen(true) }
+  const context: ProjectContextValue = { projectId: p.id, origin, needs: d.needs, counts, viewer: d.viewer, money: !!d.money, href, run: runAction, openVisualizer, openPlanner: () => setPlannerOpen(true),
+    /* (the project page 2026-11-24) the Overview's record and its doors, for the tabs' tops that took its pieces in (lane PC) */
+    detail: d, flows: { setup: onSetup, step: openStep, resume, hold: () => setHoldOpen(true), runItem }, maison, openPanel }
   /* (simplify Q-04 · P2 §6.4) The phone's site bar, while the work runs and this viewer may post and change it: Photos · Done · Note · Message —
      the four on-site jobs one press away, on the house dock frame. Done marks the running milestone done (K-T's Mark done sheet, Schedule
      `?done=`); with several running it asks which first; with none it says why. */
@@ -408,11 +518,20 @@ export function ProjectFrame({ d, tab, body, origin }: { d: ProjectDetail; tab: 
   /* (Projects on the move 2026-11-02, P-05 — PM-05 · PM-17) On a phone (and one held sideways) the header's filled action shows only on the view
      where its work is done — its Needs you row's `tab`; "Review the ask for more time" belongs to the Schedule, not to Tasks, Payments or Files.
      Elsewhere it is one tap away on the Overview's Needs your attention card. Tablets and the desk keep it on every tab. */
-  const primaryHere = primaryTabOf(d) === tab
+  const primaryHere = (standard ? primaryTabOf(d) : primaryTabOf(d) || 'schedule') === tab   // (the project page 2026-11-24) Schedule first: a step that was the Overview's is the Schedule's — (the standard page 2026-11-25) the Overview's on the standard page
   useRememberPrimaryHere(p.id, tab, primaryHere)   // the loader's ghost draws it where it showed last
+  /* (the consistency round 2026-11-25 — lane F1, A1-02 · A3-02 · A4-03 · A4-04) ONE door a screen, Marcus's Schedule the rule: on the view whose top,
+     feed or list draws the header's step's own row with its verb — Ryan's Schedule (Approve in the row), Benjamin's Updates (the review card's
+     Approve), a Designer's Payments (Record a payment in the list) — the header's filled button steps back and the row carries it; every other view
+     keeps it (S-02). A row folded under "Show n more" is not on screen — the header keeps it there. */
+  /* (the standard page 2026-11-25 — REG-6458) the same rule on OpenMaison's standard page, where the Overview's Needs card lists the rows (six at rest
+     at a desk, four on a phone) and the feeds and lists keep theirs */
+  const primaryOff = (standard ? primaryDrawnOnStandard(d.needs, d.primary?.key, { ...topFacts, shown: phone ? 4 : 6 })
+    : primaryDrawnOn(d.needs, d.primary?.key, { ...topFacts, shown: phone ? 2 : 3 })).includes(tab)
+  useRememberPrimaryOff(p.id, tab, primaryOff)
 
   return (
-    <PageReveal skeleton={<ProjectGhost tab={tab} shape={shape} siteBar={siteBar} primaryHere={primaryHere} />}>
+    <PageReveal skeleton={<ProjectGhost tab={tab} shape={shape} siteBar={siteBar} primaryHere={primaryHere} primaryOff={primaryOff || !d.primary} />}>
       <div className={`${styles.body} ${styles.projectPage}`} data-testid="project-page">   {/* (held calls 2026-10-24, K-10) the header steps out of the sticky pair on a phone held sideways */}
         <PageHeaderL2
           scrollShadow={false}
@@ -420,6 +539,9 @@ export function ProjectFrame({ d, tab, body, origin }: { d: ProjectDetail; tab: 
           backLabel={backLabelFor(from, { leadName: lead.name, fallback: `Back to ${home.label}` })}
           crumbs={crumbs}
           title={p.name}
+          titleDoor={clientWords ? { words: clientWords, label: 'Client details', open: panel?.kind === 'client', onPress: () => togglePanel('client'), testId: 'project-client-door' } : undefined}
+          titleDoorRef={clientRef}
+          chipsNote={p.number}   /* (the consistency round 2026-11-25, A1-22) the number never leaves with the chips: "Projects / P-2026-001" while they're off */
           chips={
             <>
               {/* (parity P-08 · A-04) the stage and its On hold mark left the chips: the Stage button names them, as the lead's does —
@@ -429,6 +551,13 @@ export function ProjectFrame({ d, tab, body, origin }: { d: ProjectDetail; tab: 
               {p.projectType ? <MetaChip kind="fact" icon="business_center">{p.projectType}</MetaChip> : null}
               {/* (fix-A, A-34) the property type rides in the name it defaults to (Q-05) — said once, the name keeps its line */}
               {p.name.includes(lead.propertyType) ? null : <MetaChip kind="fact" icon="home">{lead.propertyType}</MetaChip>}
+              {/* (the project page 2026-11-24, P5) the client's number after the chips, on every tab — the info column's own phone row (Copy ·
+                  WhatsApp; a call on a touch screen). The header's chips show from 1025 (REG-383 · REG-359 drop them on a tablet and a phone),
+                  so there the number is in Client details — on a phone the ⋮'s Client details sheet, whose number calls on a tap. */}
+              {/* (the consistency round 2026-11-25, A1-22) the first chip to step aside where the title would be cut — the number is in Client details */}
+              {/* (the standard page 2026-11-25 — REG-6480) a title without the client's name: the name rides here as the door to Client details */}
+              {!books && !clientWords ? <span className={styles.headPhone} data-chip-drop="first"><button ref={clientRef} type="button" className={styles.clientDoor} aria-haspopup="dialog" aria-expanded={panel?.kind === 'client'} onClick={() => togglePanel('client')} data-testid="project-client-door">{titleCaseName(lead.name)}</button></span> : null}
+              {lead.phone ? <span className={styles.headPhone} data-chip-drop="first"><ContactPhone chip phone={lead.phone} touch={touchNow} onCopy={copyPhone} onWhatsApp={openWhatsApp} testId="project-head-phone" /></span> : null}
             </>
           }
           actions={
@@ -436,10 +565,10 @@ export function ProjectFrame({ d, tab, body, origin }: { d: ProjectDetail; tab: 
               {/* (parity P-08 · A-04 · D-01, the owner's pick 2026-10-08) the lead's "Stage: X ▾" at every width (it replaces fix-A A-25's chip in
                   the ≤1024 action row): the stage menu, key M; the one filled primary stays beside it */}
               {books ? null : <ProjectStageButton word={stageWord(stageFacts)} open={stageOpen} anchor={stageRef} onPress={() => setStageOpen((o) => !o)} />}
-              {d.primary && !books && !(tab === 'schedule' && !d.schedule) ? (   /* (parity map, PR-022) Accounting's next steps are the Money tab's own rows */   /* (fix-B, B-16) on the Schedule's Start card (no milestones), Create schedule is the page's one filled button — (simplify S-02) whatever the top row's run */
+              {d.primary && !books && !(tab === 'schedule' && !d.schedule) && !primaryOff ? (   /* (parity map, PR-022) Accounting's next steps are the Money tab's own rows */   /* (fix-B, B-16) on the Schedule's Start card (no milestones), Create schedule is the page's one filled button — (simplify S-02) whatever the top row's run */
                 /* (the calm UI build 2026-10-27, 3-09) on a phone's Overview the brief leads with this step (lib/projects/briefs.ts — its first button), so
                    the header draws no button there; on the other tabs its words wrap rather than being cut */
-                <span ref={primaryRef} className={`${styles.anchor} ${styles.primary}`} data-testid="project-primary" data-on-overview={tab === '' || undefined} data-elsewhere={primaryHere ? undefined : ''}>
+                <span ref={primaryRef} className={`${styles.anchor} ${styles.primary}`} data-testid="project-primary" data-on-overview={(standard && tab === '') || undefined} data-elsewhere={primaryHere ? undefined : ''}>
                   <Button variant="primary" onPress={pressPrimary}><span className={styles.primaryLabel}>{d.primary.label}</span></Button>
                 </span>
               ) : null}
@@ -455,26 +584,44 @@ export function ProjectFrame({ d, tab, body, origin }: { d: ProjectDetail; tab: 
                     strip's own handlers — then the record rows (the two it used to carry, AI Visualizer and 3D Space Planner, are in the group) */}
                 {createInMenu ? <QuickLinkItems tabOpen={linkOpen} set="project" busy={openingDesign ? 'AI Visualizer' : startingVo ? 'Variation order' : null} onPicked={() => setKebab(false)}
                                               onTask={onNewTask} onNote={() => onNewNote('note')} onCallLog={() => onNewNote('contact')} onOther={onCreate} /> : null}
+                {/* (the project page 2026-11-24, P12) the ⋮ in captioned groups — Project · Client · Money · then Complete handover · Delete — (the consistency
+                    round 2026-11-25, A3-39) ≤767, where the tab row has no room for its buttons, the three popups head the Client group, each a bottom
+                    sheet; Notes & logs counts nothing here either (its sheet's title says the total) */}
                 <ProjectMenuItems project={{ direct: lead.direct, quoteId: d.quote?.id ?? null, contractId: d.contract?.id ?? null, stage: p.stage, hold: p.hold ? holdSummary(p.hold, d.now) : null }} canRename={d.mayChange} onPick={onMenu}
-                                  edit ends={{ mayHandover: d.ending.mayHandover, runs: d.ending.runs, requested: !!d.ending.request, requestedBy: d.ending.request?.by.name ?? null, requestedAt: d.ending.request?.at ?? null }}
-                                  seeAs={seeAs} />
+                                  edit grouped documents={standard} ends={{ mayHandover: d.ending.mayHandover, runs: d.ending.runs, requested: !!d.ending.request, requestedBy: d.ending.request?.by.name ?? null, requestedAt: d.ending.request?.at ?? null }}
+                                  seeAs={seeAs}
+                                  /* (the standard page 2026-11-25 — REG-6490, Vicky: "activity is the least thing anyone will check — only if they need to — this can be
+                                     under the contextual menu in the three dots in the header") Activity, the Project group's last row on both pages — its popup
+                                     anchored to the ⋮ (a sheet on a phone) */
+                                  recordRows={panelOpens('activity') ? <DropdownItem onSelect={() => { setKebab(false); openPanel('activity') }} testId="menu-panel-activity">Activity</DropdownItem> : undefined}
+                                  clientRows={phoneSheet || !clientWords ? (
+                                    <>
+                                      {/* (the consistency round 2026-11-25, A3-39) ≤767 the record's popups head the Client group, each a bottom sheet — (the standard page
+                                          2026-11-25) Client details beside the header's client name (and wherever the title doesn't carry it); Activity is the Project
+                                          group's row above */}
+                                      <DropdownItem onSelect={() => { setKebab(false); openPanel('client') }} testId="menu-panel-client">Client details</DropdownItem>
+                                    </>
+                                  ) : undefined} />
               </PortalMenu>
             </span>
           }
         />
+        {/* (the project page 2026-11-24, P2 · P5 · P6 · P7) the tab row held three popups' buttons on Schedule first — (the standard page 2026-11-25) they all
+            left it: Client details is the header's client name (REG-6480), Activity the ⋮'s row (REG-6490), Notes & logs a tab again (REG-6492). The
+            house strip alone on both pages: the standard page's seven tabs, Schedule first's six */}
         <Tabs items={tabItems} activeHref={activeTab} aria-label="Project sections" className={styles.stickyTabs} />
         {/* (Projects round 7) the ending under the tabs, on every tab: a handover waiting for review, sent back, or the project completed */}
         <HandoverBar e={d.ending} now={d.now} onReview={() => ending.open('review', target)} onSendBack={() => ending.open('sendBack', target)}
                      onWithdraw={() => ending.open('withdraw', target)} onReopen={() => ending.open('reopen', target)} onComplete={() => ending.open('complete', target)} />
-        <div className={styles.row} data-info={tab === '' || undefined}>   {/* (Projects on the move 2026-11-02, P-08) the Overview's row: its info column stacks above the cards held upright */}
+        <div className={styles.row} data-info={(standard && tab === '') || undefined}>   {/* (Projects on the move 2026-11-02, P-08) the Overview's row: its info column stacks above the cards held upright */}
           {/* (parity P-01 · A-01, the owner's pick 2026-10-08) the lead's info column on the Overview's left, as on the lead's own Overview (its
               other tabs are wide): the client's identity block, Collaborators, Project info, Property info, Other info, Custom fields; the strip
-              fold (REG-304); on a phone the identity block and View Client Info (REG-366) */}
-          {tab === '' ? (
+              fold (REG-304); on a phone the identity block and View Client Info (REG-366) — (the standard page 2026-11-25) OpenMaison's standard page */}
+          {standard && tab === '' ? (
             <InfoColumn
               compactAt="upright"   /* (Projects on the move 2026-11-02, P-08 — PM-08 · PM-09) held upright, or a phone held sideways: the phone's form (identity + View details) */
               lead={{ ...d.record.lead, name: lead.name }} team={d.studio} portal={d.record.portal}
-              teamChatHref={href('messages', 'channel=team')}   /* (pending modules S26) the Team conversation's door, the lead's twin */
+              teamChatHref={opensProjectView(d.viewer.role, 'messages') ? href('messages', 'channel=team') : null}   /* (pending modules S26) the Team conversation's door, the lead's twin — (the consistency round 2026-11-25, A3-15) where the role opens Messages */
               customFields={d.record.customFields} customValues={d.record.customValues}
               home={d.record.home ?? null}   /* (UAT round 2026-11-01, wave B — item 2) the home's rooms, read-only — the same key, for the site team */
               project={{ number: p.number, stage: `${STAGE_LABEL[p.stage]}${p.hold ? ' · On hold' : ''}`, projectType: p.projectType, scope: p.scope?.length ? scopeWords(p.scope) : null, start: p.startDate, end: p.targetEndDate, now: d.now,   /* (the calm project 2026-11-21, P7) */
@@ -487,21 +634,31 @@ export function ProjectFrame({ d, tab, body, origin }: { d: ProjectDetail; tab: 
                 try { await copyText(what === 'phone' ? phoneDisplay(value) : value); snackbar({ message: 'Copied to clipboard' }) }
                 catch { snackbar({ message: 'Couldn’t copy — please try again' }) }
               }}
-              onWhatsApp={() => window.open(`https://wa.me/65${phoneDigits(lead.phone)}`, '_blank', 'noopener')}
+              onWhatsApp={openWhatsApp}
               onDirections={() => window.open(`https://www.google.com/maps/search/${encodeURIComponent(lead.leadAddress ?? '')}`, '_blank', 'noopener')}
+              now={d.now}
             />
           ) : null}
           <div className={styles.centre} data-tab={tab || 'overview'}>
-            {/* (simplify contract B) every tab's body — and the Overview — reads the page's Needs you rows, counts and doors from here */}
+            {/* (simplify contract B) every tab's body reads the page's Needs you rows, counts and doors from here — (the project page 2026-11-24) and
+                the Overview's record and flows, for the tops that took its pieces in */}
             <ProjectContextProvider value={context}>
-              {tab === '' ? <ProjectOverview d={d} href={href} onSetup={onSetup} onOpenTab={(slug) => router.push(href(slug))} onVisualizer={openVisualizer}
-                                             onHold={() => setHoldOpen(true)} onResume={resume} onStep={openStep} onRunItem={runItem} maison={maison} /> : body}
+              {/* (the consistency round 2026-11-25, A3-08) the view switch's one home: on its own row above EVERY view of a grouped tab (the Timeline's
+                  was the model) — the bodies' own title slot draws its note alone (`ViewsHosted`, components/projects/project-views.tsx) */}
+              {/* (Vicky's Schedule layout 2026-11-25) …and its right end holds the view's doors out of the tab (the Schedule's See every project · Contractors) */}
+              {rowHere ? <div className={styles.viewsRow}>{switchHere ? views ?? <ProjectViews key="views" slug={tab} /> : null}<span ref={setViewsEnd} className={styles.viewsEnd} data-testid="project-views-end" /></div> : null}
+              {/* (the standard page 2026-11-25) OpenMaison's standard page's Overview — its cards, the brief, Needs your attention, as before 24 Nov */}
+              {standard && tab === '' ? <ProjectOverview d={d} href={href} onSetup={onSetup} onOpenTab={(slug) => (slug === 'activity' ? openPanel('activity') : router.push(href(slug)))} onVisualizer={openVisualizer}
+                                                         onHold={() => setHoldOpen(true)} onResume={resume} onStep={openStep} onRunItem={runItem} maison={maison} />
+                : <ViewsEndProvider value={{ present: rowHere, el: rowHere ? viewsEnd : null }}><ViewsHosted>{body}</ViewsHosted></ViewsEndProvider>}
             </ProjectContextProvider>
           </div>
           {/* (parity P-03 · D-02) the Create strip on the row's right, on every tab, as on a lead — the project's set (Q-21); (Projects on the move
               2026-11-02, P-07) not under a finger up to 1024 — Create is the ⋮'s first group there (project-frame.module.css hides it from the
               first paint, before the width is read) */}
-          {books || createInMenu ? null : <QuickLinks tabOpen={linkOpen} set="project" busy={openingDesign ? 'AI Visualizer' : startingVo ? 'Variation order' : null}
+          {/* (the standard page 2026-11-25 — REG-6497, Vicky's yes to "one way to create a to-do on the Schedule") on the Schedule, while its Open to-dos
+              card is drawn with its "+ New to-do" (a schedule, the role opens the to-dos, the project not completed), the strip's To-do steps back */}
+          {books || createInMenu ? null : <QuickLinks tabOpen={linkOpen} set="project" busy={openingDesign ? 'AI Visualizer' : startingVo ? 'Variation order' : null} omit={todosCardHere ? ['task'] : undefined}
                       onTask={onNewTask} onNote={() => onNewNote('note')} onCallLog={() => onNewNote('contact')} onOther={onCreate} />}
         </div>
         {/* (simplify Q-04 · P2 §6.4) the phone's site bar — drawn ≤767 only (the dock frame's own rule); Maison AI and the snackbar ride above it */}
@@ -530,7 +687,7 @@ export function ProjectFrame({ d, tab, body, origin }: { d: ProjectDetail; tab: 
           ))}
         </PortalMenu>
       </div>
-      <ProjectStageMenu open={stageOpen} anchor={stageRef} onClose={() => setStageOpen(false)} facts={stageFacts} onPick={runStage} />
+      <ProjectStageMenu open={stageOpen} anchor={stageRef} onClose={() => setStageOpen(false)} facts={stageFacts} onPick={runStage} now={d.now} />
 
       <ProjectLayoutsDialog project={plannerOpen ? { id: p.id, name: p.name } : null} onClose={() => setPlannerOpen(false)} />
       <StartProjectDialog open={starting} name={p.name} start={p.startDate} end={p.targetEndDate} today={today} projectId={p.id} onClose={() => setStarting(false)}
@@ -571,6 +728,30 @@ export function ProjectFrame({ d, tab, body, origin }: { d: ProjectDetail; tab: 
                              }, undefined, { refresh: true })}
                              onOpenFile={(id) => { setContractOpen(false); router.push(href(`files/${id}`)) }} />
       {ending.node}
+      {/* (the project page 2026-11-24, P5 · P6 · P7) the tab row's popups, one at a time — ≤767 each a bottom sheet from the ⋮ */}
+      <ClientDetailsPopup open={panel?.kind === 'client'} anchor={clientRef} onClose={guardedClose}
+                          onEdit={d.mayChange || (d.record.lead.direct && d.may['project-client']) ? () => { closePanel(); editDetails() } : null}>
+        <InfoColumn
+          variant="popup"
+          lead={{ ...d.record.lead, name: lead.name }} team={d.studio} portal={d.record.portal}
+          teamChatHref={opensProjectView(d.viewer.role, 'messages') ? href('messages', 'channel=team') : null}   /* (pending modules S26) the Team conversation's door, the lead's twin — (the consistency round 2026-11-25, A3-15) left out where this role's menu closes Messages */
+          customFields={d.record.customFields} customValues={d.record.customValues}
+          home={d.record.home ?? null}   /* (UAT round 2026-11-01, wave B — item 2) the home's rooms, read-only — the same key, for the site team */
+          project={{ number: p.number, stage: '', projectType: p.projectType, scope: p.scope?.length ? scopeWords(p.scope) : null, start: p.startDate, end: p.targetEndDate, now: d.now }}   /* the popup reads the scope alone (Other info) */
+          onEdit={editRecord}
+          onEditField={(focus) => editDetails(focus)}
+          onAssign={openAssign} onAssigneeMenu={(anchor) => openAssign(anchor)}
+          memberMenuOpen={!!assign}   /* (the calm lead Overview 2026-11-21) a member's ⋮ stays in view while the menu it opened is */
+          onCopy={async (what, value) => {   // (REG-287) one copy format — the lead page's
+            try { await copyText(what === 'phone' ? phoneDisplay(value) : value); snackbar({ message: 'Copied to clipboard' }) }
+            catch { snackbar({ message: 'Couldn’t copy — please try again' }) }
+          }}
+          onWhatsApp={openWhatsApp}
+          onDirections={() => window.open(`https://www.google.com/maps/search/${encodeURIComponent(lead.leadAddress ?? '')}`, '_blank', 'noopener')}
+          now={d.now}
+        />
+      </ClientDetailsPopup>
+      {panelOpens('activity') ? <ActivityPopup open={panel?.kind === 'activity'} anchor={kebabRef} projectId={p.id} money={!!d.money} onClose={guardedClose} /> : null}   {/* (the standard page 2026-11-25 — REG-6490) under the header's ⋮ */}
     </PageReveal>
   )
 }

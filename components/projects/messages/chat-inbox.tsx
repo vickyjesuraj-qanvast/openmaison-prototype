@@ -34,7 +34,8 @@ import styles from './messages.module.css'
     back as it was — Direct · Group · Studio on a members' one, Team on a team's, a lead's blue Client (the calm build's one "Team" tag went). */
 function KindChip({ r }: { r: Pick<InboxRow, 'kind' | 'chatType'> }) {
   if (r.kind === 'team' || r.kind === 'lead-team') return <MetaChip>Team</MetaChip>
-  if (r.kind === 'lead') return <MetaChip color="blue">Client</MetaChip>   // (S42 audit C-23, call C·5) a lead's conversation with its client — "Team" is the other
+  /* (the consistency round 2026-11-25, A4-31) every conversation with a client is tagged Client — a lead's and a project's alike */
+  if (r.kind === 'lead' || r.kind === 'client') return <MetaChip color="blue">Client</MetaChip>   // (S42 audit C-23, call C·5) a lead's conversation with its client — "Team" is the other
   if (r.kind === 'chat') return <MetaChip>{r.chatType === 'group' ? 'Group' : r.chatType === 'studio' ? 'Studio' : 'Direct'}</MetaChip>
   return null
 }
@@ -159,7 +160,7 @@ export function ChatInbox({ rows: initial, now, start, initialOpen = null, initi
         : names.length ? `You, ${names.slice(0, 2).join(', ')}${names.length > 2 ? ` and ${names.length - 2} more` : ''}` : 'Just you'
       return <><KindChip r={{ kind: 'chat', chatType: o.chat.type }} /><span className={styles.convMeta} data-testid="conversation-who">{who}</span></>
     }
-    return <>{o.kind === 'team' || o.kind === 'lead-team' ? <MetaChip>Team</MetaChip> : o.kind === 'lead' ? <MetaChip color="blue">Client</MetaChip> : null}
+    return <>{o.kind === 'team' || o.kind === 'lead-team' ? <MetaChip>Team</MetaChip> : o.kind === 'lead' || o.kind === 'client' ? <MetaChip color="blue">Client</MetaChip> : null}
       <span className={styles.convMeta} data-testid="conversation-who">{o.kind === 'team' ? `The team on ${o.title} — ${o.lead?.client ?? 'the client'} never sees it` : o.kind === 'lead-team' ? `The team on ${o.title}’s lead — they never see it` : readersLine(o.people)}</span></>
   }
   const door = (o: ConversationData) => {
@@ -187,8 +188,9 @@ export function ChatInbox({ rows: initial, now, start, initialOpen = null, initi
               <div className={styles.pane} data-slot="list">
                 <ToolbarSearch query={query} onQuery={setQuery} placeholder="Search messages" label="Search conversations" />   {/* (the calm UI build 2026-10-27, W-611) */}
                 <div className={styles.filters}>
+                  {/* (the consistency round 2026-11-25, A4-11) nothing hidden without a count: each chip says how many it holds ("Unread · 1") */}
                   <Chips label="Show" value={filter} onChange={(v) => setFilter(v as InboxFilter)} testId="chat-filters"
-                         options={INBOX_FILTERS} />   {/* no counts in the chips: a row's own count says it, and the ghost draws the same words */}
+                         options={INBOX_FILTERS.map((f) => ({ ...f, label: `${f.label} · ${rows.filter((r) => keepsRow(f.value, r)).length}` }))} />
                 </div>
                 <div className={styles.list} role="list" data-testid="chat-list">
                   {list.length ? list.map((r) => (
@@ -215,7 +217,7 @@ export function ChatInbox({ rows: initial, now, start, initialOpen = null, initi
                       {/* a project's conversation opens its project; a lead's, its lead (the Portal row on its Overview leads back here); a members' one has none */}
                       {door(open)}
                     </div>
-                    <Conversation key={open.key} data={open} onRead={onRead} headStart={head(open)} onLeft={onLeft} onStartGroup={(ids) => setGrouping(ids)} />
+                    <Conversation key={open.key} data={open} onRead={onRead} headStart={head(open)} headReaders onLeft={onLeft} onStartGroup={(ids) => setGrouping(ids)} />
                   </>
                 ) : (
                   <EmptyState icon="comment" tone="plain" testId="chat-pick" title={PICK_TITLE} help={PICK_HELP} />   /* (S42 audit C-25) plain words; the ghost reads the same · (the restore 2026-10-31, R-154) its help line back */

@@ -123,3 +123,49 @@
 @media (hover: none) {
   .back { width: 44px; height: 44px; margin: -10px; }
 }
+
+/* ── (the consistency round 2026-11-25 — lane F1, A1-22 · A3-06) The title owns its line (page-header-l2.tsx `useTitleFit`, measured) ───────────
+   ≥1025 the chips step aside before the title is cut — the ones a page marks `data-chip-drop="first"` first (a project's phone: it is in Client
+   details), then all; 768–1024 the action row moves under the title (`data-stack`) and the header leaves the sticky pair (the strip docks at the
+   screen's top, as on a phone held sideways); ≤767 the title wraps to two lines. A title that fits changes nothing. Doubled where a page's own
+   sticky rule (the same weight, `.stickyTabs.stickyTabs`) must lose whatever the order the sheets land in. */
+@media (min-width: 1025px) {
+  .header[data-chips='some'] .chips [data-chip-drop='first'] { display: none; }
+  .header[data-chips='none'] .chips { display: none; }
+}
+@media (min-width: 768px) and (max-width: 1024px) {
+  .header.header[data-stack] { position: relative; top: auto; height: auto; flex-wrap: wrap; row-gap: var(--om-spacing-3); }
+  .header[data-stack] .titleBlock { flex: 1 1 0; }
+  .header[data-stack] .titleActions { order: 1; }
+  .header[data-stack] .actions { order: 2; flex: 1 1 100%; justify-content: flex-start; padding-left: calc(24px + var(--om-spacing-3)); }
+  .header.header[data-stack] + * { top: 0; }
+  :global(*):has(> .header[data-stack]) { --detail-pinned: 48px; }
+}
+@media (max-width: 767px) {
+  .title.title { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+}
+/* (the consistency round 2026-11-25, A1-22) the chips' one fact that never leaves (a project's number) rides on the crumb line while the chips are off:
+   after "Projects / ", in the crumb's own type — hidden while the chips show it */
+.crumbRow { display: flex; align-items: baseline; min-width: 0; white-space: nowrap; }
+.chipsNote { display: none; font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
+@media (min-width: 1025px) {
+  .header[data-chips='none'] .chipsNote { display: inline; }
+}
+@media (min-width: 768px) and (max-width: 1024px) {
+  .chipsNote { display: inline; }
+}
+
+/* ── (the standard page 2026-11-25 — REG-6480, Vicky: "since there is a client name in the header we can make it clickable") A title that holds a door
+   (`titleContent` — a project's client's name, Client details): the heading keeps the title's type and ink; the door is its own words, an underline
+   and the pointer under a pointer, the house focus ring, and a 44 box under a finger. The heading's padding holds the door's box and its ring
+   inside the heading's clip (the ellipsis needs `overflow: hidden`), given back as margin so the header doesn't move. ── */
+.title[data-door] { padding: 4px; margin: -4px; pointer-events: none; }   /* room for the focus ring; the heading's own box takes no press, so it never covers the crumb above (only the door does) */
+.door { font: inherit; color: inherit; background: none; border: 0; margin: 0; padding: 0; cursor: pointer; border-radius: var(--om-radius-1); text-align: inherit; pointer-events: auto; }
+@media (hover: none) {
+  .title[data-door] { padding: 10px 4px; margin: -10px -4px; }
+  .door { padding: 10px 0; margin: -10px 0; }   /* 44 under a finger — its margin gives the padding back, so the title's lines never grow (a button is an inline block) */
+}
+.door:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
+@media (hover: hover) {
+  .door:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+}

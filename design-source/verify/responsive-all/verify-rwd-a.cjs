@@ -208,6 +208,8 @@ const minutes = (t) => { const m = TIME.exec(t) ? /^(\d{1,2}):(\d{2}) ([AP])M$/.
   console.log('C · 1440, a project’s Activity')
   if (BEN_P) {
     const { ctx, p } = await page(1440, `/projects/${BEN_P}/activity`)
+    /* (the project page 2026-11-24, a deliberate change) Activity is a popup, its last 14 days first — opened to the project's start — (the standard page 2026-11-25, a deliberate change) the ⋮'s popup: `/activity` opens it over the demo's Overview */
+    for (let i = 0; i < 20 && await p.getByTestId('activity-popup-older').count(); i++) { await p.getByTestId('activity-popup-older').click(); await p.waitForTimeout(300) }
     const now = await p.evaluate(() => Date.now())
     const rows = await readDesk(p, '[data-testid="activity-timeline"] ol')
     timelineRules(rows ?? [], 'Benjamin’s project', now)

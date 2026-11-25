@@ -13,7 +13,7 @@ import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
 import { PortalMenu } from '@/components/om/portal-menu'
 import { INACTIVE_STAGES, type Stage } from '@/lib/leads/enums'
 import { useJourney } from '@/components/leads/journey-context'   // (lead stages 2026-11-04 — REG-5008)
-import { displayDateLong, isOverdue, moneySGD, phoneLocal } from '@/lib/format'
+import { displayDayNear, isOverdue, moneySGD, phoneLocal } from '@/lib/format'
 import { ScopePill } from '@/components/om/scope-pill'
 import { EDGE_ZONE, edgeStep, useLiftDrag } from '@/components/om/use-lift-drag'
 import { TOUCH_TABLET, useMediaQuery } from '@/lib/breakpoint'
@@ -232,7 +232,7 @@ function KanbanCard({
         <span>{hitPhone(phoneLocal(lead.phone))}</span>   {/* (leads on the move, A-16 · REG-456) grouped, "9665 2018", as the table and the cards print it */}
         {lead.budgetMinor > 0 ? <><span>·</span><span>{hit(moneySGD(lead.budgetMinor))}</span></> : null}   {/* (UX audit L8) no budget known: nothing */}
         <span>·</span><span>{hit(lead.source)}</span>
-        {lead.stage === 'On Hold' && lead.onHoldFollowUp ? <><span>·</span><span>On hold till: {hit(displayDateLong(new Date(lead.onHoldFollowUp)))}</span></> : null}
+        {lead.stage === 'On Hold' && lead.onHoldFollowUp ? <><span>·</span><span>On hold till: {hit(displayDayNear(new Date(lead.onHoldFollowUp), now))}</span>   {/* (the consistency round 2026-11-25, R1) "Fri 11 Dec" — no comma, no this year's year */}</> : null}
         {/* (UX audit L3) how long the lead has sat in this column */}
         <span>·</span><span data-testid="card-stage-age">{stageAge(lead, now)}</span>
       </div>
@@ -248,11 +248,11 @@ function KanbanCard({
         </button>
       ) : (
         /* Same affordance as the table's TASKS cell (REG-44 → REG-90): a task-less lead can still receive tasks from the board — (the restore
-           2026-10-31 — R-31) at rest again */
-        <button type="button" className={styles.assignLink} aria-label={`Add ${wordsFor('todo').a} for ${lead.name}`}
+           2026-10-31 — R-31) at rest again — (the consistency round 2026-11-25 — R10, REG-6356) the table's and the card's one name, "+ New to-do" */
+        <button type="button" className={styles.assignLink} aria-label={`New ${wordsFor('todo').one} for ${lead.name}`}
                 onClick={(e) => onTaskClick(lead, e.currentTarget)}>
           <Icon name="add" size={20} />
-          {`Add ${wordsFor('todo').a}`}
+          {`New ${wordsFor('todo').one}`}
         </button>
       )}
       <div className={styles.cardDivider} />

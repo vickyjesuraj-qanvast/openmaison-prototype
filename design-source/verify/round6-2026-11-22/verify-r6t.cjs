@@ -114,7 +114,7 @@ function expectedClashes() {
     await D.addInitScript(() => { try { if (!localStorage.getItem('r6t.cleared')) { localStorage.clear(); localStorage.setItem('r6t.cleared', '1') } } catch {} })
     const d = await D.newPage(); d.on('pageerror', (e) => errors.push(`1440: ${e.message}`))
 
-    /* the shown projects (Open projects: not completed), in the list's order — read from the table, then the records */
+    /* the shown projects (Open projects: not completed — (the standard page 2026-11-25, a deliberate change) the demo's default again, as before 24 Nov), in the list's order — read from the table, then the records */
     let listIds = []
     await step('1 · the view switch: Table · Timeline · Workload, the Timeline between', async () => {
       await go(d, '/projects?view=list')
@@ -135,7 +135,8 @@ function expectedClashes() {
     await step('2 · the rows: the list’s, in its order; a bar per milestone; "No schedule yet"', async () => {
       const ids = await timelineIds(d)
       ok(ids.length === listIds.length && ids.every((id, i) => id === listIds[i]), `a row per listed project, in the list's order (${ids.length})`, { ids, listIds })
-      const pill = norm(await d.getByRole('button', { name: /^Open projects/ }).first().getAttribute('aria-label'))
+      const pillBtn = d.getByRole('button', { name: /^Open projects/ /* (the standard page 2026-11-25, a deliberate change) the demo opens on Open projects again */ }).first()
+      const pill = norm(await pillBtn.getAttribute('aria-label') ?? await pillBtn.locator('[class*="__label"]').innerText())   // (the consistency round 2026-11-25, a deliberate change) REG-6362: the pill keeps its count at every width, so it carries no short form nor the aria-label that named it
       ok(pill === `Open projects · ${ids.length}`, `the scope pill counts them ("${pill}")`)
       for (const id of ids) {
         const [name, number, stage, hold] = sql(`select name || '|' || number || '|' || stage || '|' || coalesce(on_hold_at, '') from projects where id = '${id}'`).split('|')
@@ -222,7 +223,7 @@ function expectedClashes() {
       const first = d.locator('[data-testid="timeline-project"]').first()
       const fid = await d.locator(SEL.row).first().getAttribute('data-project')
       await first.click(); await settle(d, 1800)
-      ok(new URL(d.url()).pathname === `/projects/${fid}` && /view=timeline/.test(new URL(d.url()).searchParams.get('from') ?? ''), `a project's name opens it, with the way back (${d.url().replace(BASE, '').slice(0, 80)})`)
+      ok(new URL(d.url()).pathname === `/projects/${fid}` /* (the standard page 2026-11-25, a deliberate change) the demo's project address is its Overview again */ && /view=timeline/.test(new URL(d.url()).searchParams.get('from') ?? ''), `a project's name opens it, with the way back (${d.url().replace(BASE, '').slice(0, 80)})`)
       await d.locator('[data-kb="back"]').first().click(); await settle(d, 1800)
       ok(await d.locator(SEL.tl).count() === 1, 'and Back returns to the Timeline')
     })
@@ -236,7 +237,7 @@ function expectedClashes() {
       const u = new URL(d.url())
       ok(u.searchParams.get('view') === 'timeline' && u.searchParams.get('q') === 'Benjamin' && (await timelineIds(d)).length === 1, `a reload keeps the Timeline and the search (${d.url().replace(BASE, '')})`)
       await d.getByPlaceholder('Search project, client, number…').first().fill(''); await settle(d, 1000)
-      await d.getByRole('button', { name: /^Open projects/ }).first().click(); await d.waitForTimeout(400)
+      await d.getByRole('button', { name: /^Open projects/ }).first().click(); await d.waitForTimeout(400)   // (the standard page 2026-11-25, a deliberate change) the demo opens on Open projects again — All projects is the widening
       await d.getByRole('menuitemradio', { name: /^All projects/ }).first().click(); await settle(d, 1000)
       ids = await timelineIds(d)
       const all = Number(sql(`select count(*) from projects p join leads l on l.id = p.lead_id where p.deleted_at is null and l.deleted_at is null`))
@@ -308,7 +309,7 @@ function expectedClashes() {
       const segs = await g.locator(`${SEL.view} button`).evaluateAll((bs) => bs.map((x) => x.getAttribute('aria-label')))
       ok(segs.includes('Timeline view'), `her switch offers the Timeline (${segs.join(' · ')})`)
       await g.locator(SEL.view).getByRole('button', { name: 'Timeline view' }).click(); await settle(g, 1200)
-      const visible = sql(`select count(*) from projects p join leads l on l.id = p.lead_id where p.deleted_at is null and l.deleted_at is null and p.stage <> 'completed'`)
+      const visible = sql(`select count(*) from projects p join leads l on l.id = p.lead_id where p.deleted_at is null and l.deleted_at is null and p.stage <> 'completed'`)   // (the standard page 2026-11-25, a deliberate change) Open projects, the demo's default again
       ok((await timelineIds(g)).length === Number(visible), `her rows are the projects she sees (${(await timelineIds(g)).length})`)
       ok(/Woodcraft Carpentry runs one site at a time/.test(await g.locator(SEL.clash).innerText().catch(() => '')), 'the clash line names Woodcraft')
       ok(await g.locator(SEL.door).count() === (segs.includes('Workload view') ? 1 : 0), 'Open Contractors as she sees Workload › Contractors')
@@ -369,7 +370,7 @@ function expectedClashes() {
       await go(n, '/projects?view=timeline')
       ok(!(await sideways(n)), '320: no sideways scroll')
       const clear = await n.evaluate(() => {
-        const pill = [...document.querySelectorAll('[data-testid="projects-workspace"] button')].find((x) => /^Open projects/.test(x.getAttribute('aria-label') ?? x.textContent.trim()))?.getBoundingClientRect()
+        const pill = [...document.querySelectorAll('[data-testid="projects-workspace"] button')].find((x) => /^Open projects/ /* (the standard page 2026-11-25, a deliberate change) */.test(x.getAttribute('aria-label') ?? x.textContent.trim()))?.getBoundingClientRect()
         const glyph = [...document.querySelectorAll('[data-testid="projects-workspace"] button')].find((x) => /Search projects/i.test(x.getAttribute('aria-label') ?? ''))?.getBoundingClientRect()
         if (!pill || !glyph) return null
         return pill.right <= glyph.left + 0.5 || pill.bottom <= glyph.top + 0.5
@@ -400,84 +401,24 @@ function expectedClashes() {
     const benjamin = sql(`select p.id from projects p join leads l on l.id = p.lead_id where l.name = 'Benjamin Han' and p.deleted_at is null limit 1`)
     const schedule = `/projects/${benjamin}/schedule`
     const DOOR = '[data-testid="schedule-every-project"]'
-    await step('10 · Q10: the Schedule’s quiet door "See every project" — the Timeline with the way back', async () => {
-      const S = await b.newContext({ viewport: { width: 1440, height: 1024 } }); const s = await S.newPage(); s.on('pageerror', (e) => errors.push(`schedule: ${e.message}`))
-      await s.addInitScript(() => { const o = history.pushState; history.pushState = function (...a) { (window.__pushed ||= []).push(String(a[2])); return o.apply(this, a) } })
-      await go(s, schedule, 2000)
-      const door = s.locator(`[data-testid="project-schedule"] ${DOOR}`)
-      ok(await door.count() === 1 && norm(await door.innerText().catch(() => '')).endsWith('See every project'), `Dane: "See every project" in the Schedule's toolbar (${norm(await door.innerText().catch(() => ''))})`)
-      const look = await door.evaluate((e) => { const c = getComputedStyle(e); return { bg: c.backgroundColor, ink: c.color, bw: c.borderTopWidth, w: Math.round(e.getBoundingClientRect().width), h: Math.round(e.getBoundingClientRect().height) } })
-      ok(clear(look.bg) && look.bw === '0px' && !purple(look.ink), `the house text button: no fill, no outline, not purple (${JSON.stringify(look)})`)
-      const toolbar = await s.evaluate(() => { const end = document.querySelector('[data-testid="project-schedule"] [data-testid="schedule-every-project"]').parentElement; return [...end.children].map((e) => e.getAttribute('data-testid') ?? e.textContent.trim().slice(0, 20)) })
-      ok(toolbar[0] === 'schedule-every-project', `first in the toolbar's end, before Contractors (${toolbar.join(' · ')})`)
-      /* the Calm count: with the door and without it (the same page, the door taken out) */
-      const withDoor = await measure(s)
-      if (withDoor) {
-        await s.evaluate(() => document.querySelector('[data-testid="project-schedule"] [data-testid="schedule-every-project"]')?.remove())
-        const without = await measure(s)
-        calm.scheduleDaneBefore = without; calm.scheduleDane = withDoor
-        ok(withDoor.press - without.press <= 1 && withDoor.purple === without.purple, `the Schedule's Calm count within one press, no purple (${without.press} · ${without.purple} · ${without.words} → ${withDoor.press} · ${withDoor.purple} · ${withDoor.words})`)
+    /* (Vicky 2026-11-25, REG-6501 — a deliberate change) "See every project" left the Schedule: "since we have the projects in the breadcrumbs we can
+       remove this from here" — the crumb's Projects is the way to every project (the listing, its Timeline view one press on) */
+    await step('10 · Q10, restated: no "See every project" on the Schedule — the crumb’s Projects opens every project', async () => {
+      for (const [w, hgt, touch] of [[1440, 1024, false], [1024, 768, true], [390, 844, true]]) {
+        const C = await b.newContext({ viewport: { width: w, height: hgt }, ...(touch ? { isMobile: true, hasTouch: true } : {}) }); const s = await C.newPage(); s.on('pageerror', (e) => errors.push(`${w} schedule: ${e.message}`))
         await go(s, schedule, 2000)
-      }
-      await shot(s, '10-1440-schedule-door')
-      /* the Schedule's ghost as remembered draws the door where the page does (the toolbar's end, its rows) */
-      /* the toolbar's height (it wraps the same) and the door's own slot: first in the toolbar's end, the door's width */
-      const pageBar = await s.evaluate(() => { const d = document.querySelector('[data-testid="project-schedule"] [data-testid="schedule-every-project"]'); const t = d.closest('[class*="__toolbar"]'); const r = t.getBoundingClientRect(); const e = d.getBoundingClientRect(); return { h: Math.round(r.height), doorL: Math.round(e.left), doorW: Math.round(e.width) } })
-      const gs = await heldGhost(S, schedule)
-      const ghostBar = await gs.evaluate(() => { const t = [...document.querySelectorAll('[role="status"] [class*="__toolbar"]')].find((x) => x.getClientRects().length); if (!t) return null; const r = t.getBoundingClientRect(); const e = t.lastElementChild.firstElementChild.getBoundingClientRect(); return { h: Math.round(r.height), doorL: Math.round(e.left), doorW: Math.round(e.width) } })
-      await shot(gs, '10-1440-schedule-ghost'); await gs.close()
-      ok(!!ghostBar && Math.abs(ghostBar.h - pageBar.h) <= 2 && Math.abs(ghostBar.doorL - pageBar.doorL) <= 2 && Math.abs(ghostBar.doorW - pageBar.doorW) <= 2, `the Schedule's ghost draws the door where the page does, the toolbar as tall (ghost ${JSON.stringify(ghostBar)} · page ${JSON.stringify(pageBar)})`)
-      /* the press: the Timeline, the way back in the address it was sent, the browser's Back returns */
-      await s.locator(`[data-testid="project-schedule"] ${DOOR}`).click(); await settle(s, 2400)
-      const u = new URL(s.url())
-      ok(u.pathname === '/projects' && u.searchParams.get('view') === 'timeline' && await s.locator(SEL.tl).count() === 1, `it opens Projects › Timeline (${s.url().replace(BASE, '')})`)
-      const pushed = await s.evaluate(() => window.__pushed ?? [])
-      ok(pushed.some((x) => { const q = new URL(x, BASE); return q.pathname === '/projects' && q.searchParams.get('view') === 'timeline' && q.searchParams.get('from') === schedule }), `…sent with ?from= the schedule (${pushed.join(' ').slice(0, 140)})`)
-      await s.goBack(); await settle(s, 1600)
-      ok(new URL(s.url()).pathname === schedule, `the browser's Back returns to the schedule (${s.url().replace(BASE, '')})`)
-      await S.close()
-
-      /* Germaine (Designer) opens Projects: she has the door; the studio's menu hides Projects from Designers: no door, the schedule still opens */
-      const menu0 = sql(`select value from settings where key='menu'`)
-      youAre('germaine')
-      try {
-        const G = await b.newContext({ viewport: { width: 1440, height: 1024 } }); const g = await G.newPage(); g.on('pageerror', (e) => errors.push(`germaine schedule: ${e.message}`))
-        await go(g, schedule, 2000)
-        ok(await g.locator(`[data-testid="project-schedule"] ${DOOR}`).count() === 1, 'Germaine (Designer): the door, as Projects opens to her')
-        const gw = await measure(g)
-        if (gw) { await g.evaluate(() => document.querySelector('[data-testid="project-schedule"] [data-testid="schedule-every-project"]')?.remove()); const gwo = await measure(g); calm.scheduleGermaineBefore = gwo; calm.scheduleGermaine = gw; ok(gw.press - gwo.press <= 1 && gw.purple === gwo.purple, `her Schedule's Calm count within one press (${gwo.press} · ${gwo.purple} · ${gwo.words} → ${gw.press} · ${gw.purple} · ${gw.words})`) }
-        sql(`insert into settings (key, value, updated_at) values ('menu', '{"roles":{"projects":{"Designer":false}}}', strftime('%s','now')) on conflict(key) do update set value = excluded.value`)
-        await go(g, schedule, 2000)
-        ok(await g.locator('[data-testid="project-schedule"]').count() === 1 && await g.locator(DOOR).count() === 0, 'the menu hides Projects from Designers: the schedule opens, no door (nor in its ⋮)')
-        await g.locator('[data-testid="schedule-kebab"]').click(); await g.waitForTimeout(400)
-        ok(await g.locator(DOOR).count() === 0, '…none in the Schedule ⋮ either')
-        await G.close()
-      } finally {
-        if (menu0) sql(`update settings set value = '${menu0.replace(/'/g, "''")}' where key = 'menu'`); else sql(`delete from settings where key = 'menu'`)
-        youAre('dane')
-      }
-
-      /* a phone: the Schedule ⋮'s row; under a finger, the toolbar's 44 press */
-      const P = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }); const ph = await P.newPage(); ph.on('pageerror', (e) => errors.push(`390 schedule: ${e.message}`))
-      await go(ph, schedule, 2000)
-      ok(await ph.locator(DOOR).count() === 0, '390: not in the toolbar at rest')
-      await ph.locator('[data-testid="schedule-kebab"]').click(); await ph.waitForTimeout(600)
-      const row = ph.locator(DOOR)
-      ok(await row.count() === 1 && /See every project/.test(norm(await row.innerText().catch(() => ''))), `390: the Schedule ⋮'s row (${norm(await row.innerText().catch(() => '')).slice(0, 80)})`)
-      await shot(ph, '10-390-schedule-menu')
-      await row.click(); await settle(ph, 2400)
-      ok(new URL(ph.url()).pathname === '/projects' && new URL(ph.url()).searchParams.get('view') === 'timeline' && await ph.locator(SEL.tl).getAttribute('data-model') === 'rows', `390: it opens the Timeline's rows (${ph.url().replace(BASE, '')})`)
-      await P.close()
-      for (const [w, hgt] of [[1024, 768], [768, 1024]]) {
-        const C = await b.newContext({ viewport: { width: w, height: hgt }, isMobile: true, hasTouch: true }); const c = await C.newPage()
-        await go(c, schedule, 2000)
-        /* the house touch target (globals.css, REG-344): the DS button keeps its drawn 36 and a centred 44 overlay carries the finger */
-        const r = await c.locator(DOOR).first().evaluate((e) => { const x = e.getBoundingClientRect(); const a = getComputedStyle(e, '::after'); const on = a.content !== 'none' && a.position === 'absolute'; return { w: Math.round(x.width), h: Math.round(x.height), tw: on ? Math.max(x.width, parseFloat(a.width)) : x.width, th: on ? Math.max(x.height, parseFloat(a.height)) : x.height } }).catch(() => null)
-        ok(!!r && r.th >= 44 && r.tw >= 44, `${w} (touch): in the toolbar, a 44 press (${JSON.stringify(r)})`)
-        ok(!(await sideways(c)), `${w}: no sideways scroll`)
-        await shot(c, `10-${w}-schedule-door`)
+        ok(await s.locator(DOOR).count() === 0, `${w}: no "See every project" on the Schedule`)
+        if (w === 390) { await s.locator('[data-testid="schedule-kebab"]').click(); await s.waitForTimeout(600); ok(await s.locator(DOOR).count() === 0, '390: …nor in the Schedule ⋮') }
+        await shot(s, `10-${w}-schedule-no-door`)
         await C.close()
       }
+      const C = await b.newContext({ viewport: { width: 1440, height: 1024 } }); const s = await C.newPage()
+      await go(s, schedule, 2000)
+      const crumb = s.locator('[data-testid="project-page"] header a, [data-testid="project-page"] nav a').filter({ hasText: /^Projects$/ }).first()
+      ok(await crumb.count() === 1, 'the crumb’s "Projects" is a link on the project’s page')
+      await crumb.click(); await settle(s, 2400)
+      ok(new URL(s.url()).pathname === '/projects', `…it opens Projects (${s.url().replace(BASE, '')})`)
+      await C.close()
     })
 
     await step('11 · Q11: the listing ghost’s tiles stand where the page’s do at 1440 — on the list’s ghost and the Timeline’s', async () => {

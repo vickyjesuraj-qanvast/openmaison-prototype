@@ -101,8 +101,8 @@ const putBrand = () => { if (hadBrand) execSync(`sqlite3 -cmd ".timeout 30000" "
     ok(rule.includes(lastStage) && /"rateBp":600/.test(rule) && /\|500\|payments$/.test(rule), `saved: 5% on the ${lastStageName} stage at 6% (${rule})`)
     ok(/Undo/.test(await text(snack(p))), 'Save answers with Undo')
     ok(sql(`select count(*) from lead_events where kind='parity_c_commission_rule' and project_id='${ben}' and at >= ${startAt}`) === '1', 'its Activity line is written (FB-057)')
-    await go(p, `/projects/${ben}/activity`)
-    ok(/set the project’s commission to 5% of what the client pays/.test(await p.locator('main').innerText()), 'the project’s Activity reads the change')
+    await go(p, `/projects/${ben}/activity`)   // (the standard page 2026-11-25, a deliberate change) /activity opens the ⋮'s Activity popup over the Overview
+    ok(/set the project’s commission to 5% of what the client pays/.test(await p.locator('[data-testid="activity-popup"]').innerText()), 'the project’s Activity reads the change')
     await shot(p, 'c-03-activity')
     /* No commission, then back to the studio's rule — each from today */
     await go(p, '/company/finance/commissions')

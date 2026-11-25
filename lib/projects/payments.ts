@@ -406,7 +406,7 @@ export async function derivedPaymentRows(memberId: string, role: string, rules: 
     const due = i.dueAt!
     /* (fix-D, C's note) the row's day is the invoice's due day — the bell's "Due {day} · n days late" and the body's "due {day}" name one date */
     const at = new Date(due.getFullYear(), due.getMonth(), due.getDate()).getTime()   // (REG-1072's rule) its due day's local midnight: "n days late" counts as the Money tab's "n days overdue"
-    out.push({ id: `pay-late-${i.id}`, kind: 'payment_overdue', title: `Overdue: ${i.number ?? `the ${i.stageName} invoice`} · ${money2(owed)}`, body: `${p.name} · ${i.stageName}, due ${due.getDate()} ${due.toLocaleString('en-SG', { month: 'short' })}`, href: `/projects/${p.id}/money?open=${encodeURIComponent(i.id)}`, at, readAt: null, channels, derived: true, fields: { '{invoice}': i.stageName } })   // (S42 audit A-09)
+    out.push({ id: `pay-late-${i.id}`, kind: 'payment_overdue', title: `Late: ${i.number ?? `the ${i.stageName} invoice`} · ${money2(owed)}`, body: `${p.name} · ${i.stageName}, due ${due.getDate()} ${due.toLocaleString('en-SG', { month: 'short' })}`, href: `/projects/${p.id}/money?open=${encodeURIComponent(i.id)}`, at, readAt: null, channels, derived: true, fields: { '{invoice}': i.stageName } })   // (S42 audit A-09)
   }
   return out
 }

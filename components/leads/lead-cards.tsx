@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, type MouseEvent } from 'react'
+import { Fragment, useRef, type MouseEvent } from 'react'
 import { Tag } from '@/components/ds'
 import { Avatar } from '@/components/om/avatar'
 import { Icon } from '@/components/om/icon'
@@ -8,12 +8,13 @@ import { IconButton } from '@/components/om/icon-button'
 import { ScopePill } from '@/components/om/scope-pill'
 import { highlightMatch, highlightPhone } from '@/components/leads/highlight'
 import type { LeadRow } from '@/lib/leads/queries'
-import { isOverdue, phoneDisplay, phoneLocal } from '@/lib/format'
+import { calendarDaysBetween, displayDateNear, isOverdue, phoneDisplay, phoneLocal } from '@/lib/format'
 import { agoWords, budgetCard } from '@/lib/leads/row-text'
 import { cardLines, parked, waHref } from './lead-card-words'
 import { useLongPress } from '@/components/leads/quotes/use-long-press'   // (UAT round 2026-11-02 — row 458) hold to select, the Quotes / Tasks cards' way
 import styles from './lead-cards.module.css'
 import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
+import type { ListDivider } from '@/lib/listing-divider'   // (round 9 2026-11-24 — lane PL, P17)
 
 export type LeadCardsProps = {
   rows: LeadRow[]
@@ -34,6 +35,8 @@ export type LeadCardsProps = {
    *  them. Absent: no selection. */
   selected?: Set<string>
   onToggleSelect?: (row: LeadRow) => void
+  /** (round 9 2026-11-24 — lane PL, P17) The quiet line before the closed leads ("Won, on hold and lost · 31") — the table's divider, on the cards. */
+  divider?: ListDivider | null
 }
 
 /**
@@ -66,17 +69,30 @@ function StagePill({ row, open, onStageClick }: { row: LeadRow; open: boolean; o
   return <ScopePill ref={pill} label={row.stage} open={open} onClick={() => { if (pill.current) onStageClick(row, pill.current) }} />
 }
 
-export function LeadCards({ rows, now, query, openStageId, unseenIds, onSeen, onOpen, onStageClick, onTaskClick, onAssignClick, selected, onToggleSelect }: LeadCardsProps) {
+export function LeadCards({ rows, now, query, openStageId, unseenIds, onSeen, onOpen, onStageClick, onTaskClick, onAssignClick, selected, onToggleSelect, divider = null }: LeadCardsProps) {
   const selecting = !!selected && selected.size > 0
   return (
     <div className={styles.list}>
-      {rows.map((row) => (
-        <LeadCard key={row.id} row={row} now={now} query={query} stageOpen={row.id === openStageId} unseen={!!unseenIds?.has(row.id)} onSeen={onSeen}
-                  onOpen={onOpen} onStageClick={onStageClick} onTaskClick={onTaskClick} onAssignClick={onAssignClick}
-                  selected={!!selected?.has(row.id)} selecting={selecting} onToggleSelect={onToggleSelect} />
+      {rows.map((row, i) => (
+        <Fragment key={row.id}>
+          {divider && divider.at === i ? <CardsDivider label={divider.label} /> : null}
+          <LeadCard row={row} now={now} query={query} stageOpen={row.id === openStageId} unseen={!!unseenIds?.has(row.id)} onSeen={onSeen}
+                    onOpen={onOpen} onStageClick={onStageClick} onTaskClick={onTaskClick} onAssignClick={onAssignClick}
+                    selected={!!selected?.has(row.id)} selecting={selecting} onToggleSelect={onToggleSelect} />
+        </Fragment>
       ))}
     </div>
   )
+}
+
+/** (round 9 2026-11-24 — lane PL, P16 · P17) The listings' divider on a phone's cards: the table's quiet words ("Won, on hold and lost · 31",
+ *  "Completed · 3"), the head's caption on the canvas between the open cards and the closed ones. The Projects cards draw it too. */
+/** (the consistency round 2026-11-25 — A3-35, REG-6353) A card's age, ONE rule for the lead card and the project card: words for a week ("today",
+    "yesterday", "3 days ago"), then the day without this year's year ("13 Oct", "30 Dec ’25") — never "69 days ago", never this year's year. */
+export const addedWords = (at: Date, now: number): string => (calendarDaysBetween(at, now) <= 6 ? agoWords(at, now) : displayDateNear(at, now))
+
+export function CardsDivider({ label }: { label: string }) {
+  return <p className={styles.divider} data-testid="list-divider"><span data-testid="list-divider-label">{label}</span></p>
 }
 
 function LeadCard({ row, now, query, stageOpen, unseen, onSeen, onOpen, onStageClick, onTaskClick, onAssignClick, selected, selecting, onToggleSelect }: {
@@ -114,7 +130,7 @@ function LeadCard({ row, now, query, stageOpen, unseen, onSeen, onOpen, onStageC
         </span>
         <span className={styles.meta}>
           {/* The mock's "1d ago": the lead's age — (the calm UI build — 2-35, W-067) named and in words, "Added 2 days ago", as the kanban's Updated */}
-          <span>Added {agoWords(row.createdAt, now)}</span>
+          <span>Added {addedWords(row.createdAt, now)}</span>   {/* (REG-6353) the shared rule */}
           <Icon name="keyboard_arrow_right" size={20} weight={300} />
         </span>
       </button>
@@ -150,14 +166,16 @@ function LeadCard({ row, now, query, stageOpen, unseen, onSeen, onOpen, onStageC
           <span className={styles.taskText}>{highlightMatch(first.title, query)}</span>
           {/* (the calm Leads follow-ups 2026-11-21) the table's words: "· late" in red words right after the title, no "Overdue" tag (lane L's L4,
               the to-do consistency round's K1); the grey "+n" at the box's end */}
-          {overdue ? <span className={styles.late} data-testid="lead-task-late">· late</span> : null}
+          {/* (the consistency round 2026-11-25 — A3-35 · R11, REG-6355) said once: a Next line that already reads late in red keeps the word */}
+          {overdue && !lines.some((l) => l.late) ? <span className={styles.late} data-testid="lead-task-late">· late</span> : null}
           {extra > 0 ? <span className={styles.taskMore}><Tag appearance="outlined">{`+${extra}`}</Tag></span> : null}
         </button>
       ) : (
-        <button type="button" className={styles.link} aria-label={`Add ${wordsFor('todo').a} for ${row.name}`}
+        /* (the consistency round 2026-11-25 — R10, REG-6356) one name for the create: "New to-do" */
+        <button type="button" className={styles.link} aria-label={`New ${wordsFor('todo').one} for ${row.name}`}
                 onClick={(e) => onTaskClick(row, e.currentTarget)}>
           <Icon name="add" size={20} />
-          {`Add ${wordsFor('todo').a}`}
+          {`New ${wordsFor('todo').one}`}
         </button>
       )}
       <hr className={styles.rule} />

@@ -1,10 +1,13 @@
 import type { ProjectRow } from '@/lib/projects/model'
-import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos
+import { listsOpenOnOf, wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos
 
 /**
  * (REG-924 · REG-926) The listing's scopes — what the scope pill picks and the tiles press, kept in the address (`?scope=`). The stage scopes
- * (Open is the default: Setting up and In progress; Completed hidden until asked, Q-25) and the to-do scopes the tiles name (Needs attention ·
- * Waiting on client · Completing this month). Client-safe and pure.
+ * (Open: Setting up and In progress) and the to-do scopes the tiles name (Needs attention · Waiting on client · Completing this month).
+ * Client-safe and pure.
+ * (round 9 2026-11-24 — lane PL, P16; reverses Q-25's "Completed hidden until asked") **All projects** is the default for every studio: the
+ * open projects first, then a quiet "Completed · n" divider and the completed ones (lib/listing-divider.ts); Open projects is the menu's
+ * second row, one press away (`?scope=open`). The menu's first row is the way back (REG-5658), so it is the default's.
  *
  * (parity P-20, Q-07) The Leads listing's menu order and its groups: the default · All projects · Mine · the "To do" group · the stages under
  * the lead's Active / Inactive labels (Completed is the journey's last stage, as Won is the lead's; On hold is the inactive one, as On Hold).
@@ -20,8 +23,8 @@ export type ScopeGroup = 'top' | 'todo' | 'active' | 'inactive'
    they were) — (the restore 2026-10-31, R-105) the row's second line says every reason it counts again (3-24 had shortened it to a line, the
    full list in a tooltip that a finger never opens) */
 export const SCOPES: { key: ProjectScope; label: string; group: ScopeGroup; help?: string; test: (r: ProjectRow, ctx: ScopeContext) => boolean }[] = [
+  { key: 'all', label: 'All projects', group: 'top', test: () => true },   // (round 9 2026-11-24, P16) the default, first
   { key: 'open', label: 'Open projects', group: 'top', test: (r) => r.stage !== 'completed' },
-  { key: 'all', label: 'All projects', group: 'top', test: () => true },
   /* (parity P-20) the lead's Mine: a project the viewer is a member of (its lead's members, `lead_assignees`) */
   { key: 'mine', label: 'Mine', group: 'top', test: (r, { me }) => !!me && r.team.some((m) => m.id === me) },
   { key: 'attention', label: 'Needs your attention', group: 'todo', get help() { return `Overdue ${wordsFor('todo').many}, milestones, choices or payments; a client who says something is not right; a long wait; no recent update; a set-up that stalled` },   /* (REG-1058) every reason it counts (lib/projects/attention.ts) */ test: (r) => r.attention.length > 0 },
@@ -37,6 +40,15 @@ export const SCOPES: { key: ProjectScope; label: string; group: ScopeGroup; help
   { key: 'on_hold', label: 'On hold', group: 'inactive', test: (r) => !!r.hold && r.stage !== 'completed' },
 ]
 export const isScope = (v: string | null | undefined): v is ProjectScope => !!v && SCOPES.some((s) => s.key === v)
+/** (round 9 2026-11-24 — lane PL, P16) The listing's default scope — what `/projects` with no `?scope=` opens on, and where a tile pressed twice,
+    Clear all and the menu's first row come back to. (the standard page 2026-11-25 — REG-6465) A studio setting (Settings › Menu › Leads and Projects
+    open on): **Open projects** on OpenMaison's standard, as before 24 Nov (Q-25: Completed one press away); **All projects** on a studio that chose
+    All (Urban Home's option, round 9). */
+export const defaultScope = (): ProjectScope => (listsOpenOnOf() === 'open' ? 'open' : 'all')
+/** The menu's top group with the default first — its first row is the way back (REG-5658). */
+export const topScopesFirst = <T extends { key: ProjectScope }>(list: readonly T[]): T[] => { const d = defaultScope(); return [...list.filter((s) => s.key === d), ...list.filter((s) => s.key !== d)] }
+/** (round 9 2026-11-24, P16) A project still being worked — before the divider in All projects' own order (Open projects' own test). */
+export const isOpenProject = (r: Pick<ProjectRow, 'stage'>) => r.stage !== 'completed'
 export function completingThisMonth(r: ProjectRow, now: number): boolean {
   if (r.stage === 'completed' || !r.targetEndDate) return false
   const d = new Date(now), t = r.targetEndDate

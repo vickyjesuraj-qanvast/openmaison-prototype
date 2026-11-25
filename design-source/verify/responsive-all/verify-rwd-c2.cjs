@@ -101,7 +101,7 @@ const HOLD_GHOST = () => { const o = performance.getEntriesByType.bind(performan
       const c = await ctxOf(o); const p = await c.newPage(); watch(p, `sched-${tag}`)
       await go(p, `/projects/${BEN}/schedule`, 1600)
       ok(await p.getByTestId('schedule-phone').count() === 1, `${tag}: the phone's rows`)
-      ok(await p.getByTestId('schedule-full').count() === 0 && await p.getByRole('radiogroup', { name: 'Scale' }).count() === 0 && await p.locator('[data-testid="project-schedule"] [data-rows]').count() === 1, `${tag}: no timeline — no scale, no full screen; the toolbar is the rows' (data-rows)`)
+      ok(await p.getByTestId('schedule-full').count() === 0 && await p.getByTestId('schedule-scale').count() === 0 /* (Vicky 2026-11-25, a deliberate change) the scale is a dropdown */ && await p.locator('[data-testid="project-schedule"] [data-rows]').count() === 1, `${tag}: no timeline — no scale, no full screen; the toolbar is the rows' (data-rows)`)
       ok(await p.getByTestId('add-milestone').count() === 1 && await p.getByTestId('schedule-kebab').count() === 1 && await p.getByTestId('client-sees').count() === 1, `${tag}: the toolbar keeps Add milestone, who sees it and ⋮`)
       /* (Projects on the move 2026-11-02, a deliberate change — P-12 (4)) the done milestones fold into one row: opened, every name is read */
       if (await p.getByTestId('phone-done-fold').count()) { await p.getByTestId('phone-done-fold').tap(); await settle(p, 400) }
@@ -123,7 +123,7 @@ const HOLD_GHOST = () => { const o = performance.getEntriesByType.bind(performan
          Timeline); the desk keeps the timeline alone */
       if (tag === '1024 sideways') {
         ok(await p.getByTestId('schedule-phone').count() === 1 && await p.getByTestId('schedule-view').count() === 1, `${tag}: opens on the rows, Rows · Timeline in the toolbar`)
-        await p.locator('[data-testid="schedule-view"] button', { hasText: 'Timeline' }).tap(); await settle(p, 900)
+        await p.locator('[data-testid="schedule-view"] button', { hasText: 'Bars' }).tap(); await settle(p, 900)   // (the consistency round 2026-11-25, a deliberate change) Rows · Bars
       }
       ok(await p.getByTestId('schedule-phone').count() === 0 && await p.getByTestId('schedule-full').count() === 1 && await p.locator('[data-testid="project-schedule"] [data-rows]').count() === 0, `${tag}: the timeline${tag === '1440' ? ' stays' : ', one press away'} (its full screen there)`)
       await c.close()
@@ -135,9 +135,12 @@ const HOLD_GHOST = () => { const o = performance.getEntriesByType.bind(performan
         const reveal = [...document.querySelectorAll('[class*="page-reveal-module__"]')].find((e) => [...e.classList].some((c) => /__reveal$/.test(c)))
         const ghost = reveal && [...reveal.children].find((e) => [...e.classList].some((c) => /__ghost$/.test(c)))
         if (!ghost) return null
-        return { rows: !!ghost.querySelector('[class*="schedule-module__"][class*="__phoneList"]'), grid: !!ghost.querySelector('[class*="schedule-module__"][class*="__grid"]') }
+        /* (the consistency round 2026-11-25, a deliberate change — F2 item 14) the Schedule's ghost carries both shapes and its CSS draws the width's
+           one (so the server's paint is right before any script) — "draws" is read as on screen, not in the DOM */
+        const drawn = (sel) => { const e = ghost.querySelector(sel); if (!e) return false; const r = e.getBoundingClientRect(); return e.getClientRects().length > 0 && r.width > 0 && r.height > 0 }
+        return { rows: drawn('[class*="schedule-module__"][class*="__phoneList"]'), grid: drawn('[class*="schedule-module__"][class*="__grid"]') }
       })
-      ok(g && g.rows && !g.grid, '768 upright: the held ghost draws the rows, not the timeline', JSON.stringify(g))
+      ok(g && g.rows && !g.grid, '768 upright: the held ghost draws the rows, not the timeline (the consistency round 2026-11-25, a deliberate change)', JSON.stringify(g))
       await c.close()
     }
 
@@ -403,7 +406,7 @@ const HOLD_GHOST = () => { const o = performance.getEntriesByType.bind(performan
     // ── 10 · K-10 — a project's page on a phone held sideways ─────────────────────────────────────────────────────────────────────────
     console.log('10 · K-10 — a project’s page held sideways pins the tab strip alone')
     const pinned = (p) => p.evaluate(() => {
-      const page = document.querySelector('[data-testid="project-page"]'), head = page.querySelector(':scope > header'), tabs = page.querySelector(':scope > [role="tablist"]'), aside = page.querySelector('aside[aria-label="Create"]')
+      const page = document.querySelector('[data-testid="project-page"]'), head = page.querySelector(':scope > header'), tabs = page.querySelector(':scope > [role="tablist"]') /* (the standard page 2026-11-25, a deliberate change) the house strip alone again — no tab row, no popup buttons */, aside = page.querySelector('aside[aria-label="Create"]')
       const r = (e) => (e ? e.getBoundingClientRect() : null)
       const h = r(head), t = r(tabs), a = r(aside)
       return { headBottom: h && Math.round(h.bottom), headTop: h && Math.round(h.top), tabsTop: t && Math.round(t.top), tabsBottom: t && Math.round(t.bottom), asideTop: a && a.width ? Math.round(a.top) : null, scrolled: Math.round(scrollY) }
@@ -419,7 +422,7 @@ const HOLD_GHOST = () => { const o = performance.getEntriesByType.bind(performan
       if (m.asideTop !== null) ok(Math.abs(m.asideTop - m.tabsBottom) <= 1, `${tag}: the Create strip docks under the tab strip (${m.asideTop})`, JSON.stringify(m))
       ok(await sideways(p) <= 1, `${tag}: no sideways scroll`)
       if (tag === '844×390') await shot(p, '10-project-sideways-844')
-      await p.locator('[data-testid="project-page"] > [role="tablist"] [role="tab"]', { hasText: /^(Payments|Money)/ }).tap() /* (the calm UI build 2026-10-27, a deliberate change) the tab reads "Payments" — its slug stays money (3-02) */
+      await p.locator('[data-testid="project-page"] > [role="tablist"] [role="tab"]', { hasText: /^(Payments|Money)/ }).tap()   // (the standard page 2026-11-25, a deliberate change) /* (the calm UI build 2026-10-27, a deliberate change) the tab reads "Payments" — its slug stays money (3-02) */
       await p.waitForURL(/\/money/, { timeout: 15000 }).catch(() => {}); await settle(p, 1200)
       ok(/\/money/.test(p.url()), `${tag}: a tap on the pinned strip's Money goes there`)
       await c.close()

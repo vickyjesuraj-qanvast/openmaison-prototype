@@ -18,6 +18,7 @@ import { FolderPickRow } from '@/components/om/folders/folder-pick-row'
 import { useFolderBrowse } from '@/components/om/folders/use-folder-browse'
 import { displayDate } from '@/lib/format'
 import styles from './contract-template-picker.module.css'
+import { useOpens } from '@/components/shell/access-gate'   // (the consistency round 2026-11-25 — REG-6382) a door only where it opens
 
 /** (quotes on the move 2026-10-22, B-18) The phone list's first row — the studio agreement, picked by its own value. */
 const STARTER = 'starter'
@@ -46,6 +47,7 @@ export function ContractTemplatePicker({ open, onClose, load, onUse, onStarter, 
       once the contract exists (the editor opens). A refusal leaves it open to try again. */
   busy?: boolean
 }) {
+  const opens = useOpens()
   const [items, setItems] = useState<ContractTemplateOption[] | null>(null)
   const [folders, setFolders] = useState<ContractPickerData['folders']>([])
   const [paper, setPaper] = useState<ContractPickerData['paper'] | null>(null)
@@ -90,7 +92,7 @@ export function ContractTemplatePicker({ open, onClose, load, onUse, onStarter, 
   return (
     <Dialog open={open} onClose={onClose} title="Which agreement should they sign?" size="modal" width={phone ? 600 : 1200} portal   /* (C4 — C-20) a list needs no 1200 frame on a tablet · (the calm UI build 2026-10-27, 4-21 · W-136) the title answers the press that opened it */
             /* (the restore 2026-10-31, R-218) the subtitle's sentence before Manage templates, as before the calm build */
-            subtitle={<span className={styles.sub}>Pick a template to start the contract from. <Link href={withFrom('/company/templates/contracts', pathname)} className={styles.manage}>Manage templates</Link></span>}
+            subtitle={<span className={styles.sub}>Pick a template to start the contract from.{opens('/company/templates/contracts') ? <> <Link href={withFrom('/company/templates/contracts', pathname)} className={styles.manage}>Manage templates</Link></> : null}</span>}   /* (the consistency round 2026-11-25 — REG-6382) the link only where it opens */
             footer={phone ? (
               <Button isDisabled={!pick || busy} onPress={go} data-testid="contract-template-use">{busy ? 'Creating…' : pick === STARTER ? 'Start from the studio agreement' : 'Continue'}</Button>
             ) : <>

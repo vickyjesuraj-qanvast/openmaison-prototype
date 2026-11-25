@@ -148,7 +148,7 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
     ok(/^Waiting for signature$/.test((await sentCard.locator('[class*="cardChip"]').innerText()).trim()) && /sent 2d ago\s*·\s*not opened/.test((await since.innerText()).replace(/\n/g, ' ')) && fSi.size === 14, `(the calm UI build 2026-10-27, a deliberate change — W-363) the chip and its since: "Waiting for signature · ${(await since.innerText()).replace(/\s+/g, ' ').trim()}" at 14`)
     ok(!(await sentCard.locator('button[aria-label^="Status "]').isVisible().catch(() => false)), 'the status is a READ-ONLY chip on the card — no live status button (A-03, Q-03)')
     const expCard = card(m, ids.expired)
-    ok(/^Link expired \d+ \w+ ’\d\d$/.test((await expCard.locator('[class*="cardChip"]').innerText()).trim()) && /sent \d+d ago\s*·\s*not opened/.test((await expCard.getByTestId('contract-card-since').innerText()).replace(/\n/g, ' ')), `an expired link’s chip says "${(await expCard.locator('[class*="cardChip"]').innerText()).trim()}", its since when it went`)
+    ok(/* (the consistency round 2026-11-25, a deliberate change) R1: this year's year goes */ /^Link expired \d+ \w+( ’\d\d)?$/.test((await expCard.locator('[class*="cardChip"]').innerText()).trim()) && /sent \d+d ago\s*·\s*not opened/.test((await expCard.getByTestId('contract-card-since').innerText()).replace(/\n/g, ' ')), `an expired link’s chip says "${(await expCard.locator('[class*="cardChip"]').innerText()).trim()}", its since when it went`)
     const sc = await box(sentCard)
     ok(sc.h >= 88 && sc.h <= 144, `the card stands ${Math.round(sc.h)} tall — three lines`)   // (the calm UI build 2026-10-27, a deliberate change) W-363: “Waiting for signature · sent … · not opened” is longer than “Sent to Client” — its line wraps rather than cuts (T-12), one more line at most
     { /* (REG-708) the loader's ghost draws the card as it now is: the streamed page with its scripts left out, its first card's box beside the page's */
@@ -357,22 +357,25 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
     await tap(m, crb.cx, crb.cy)
     ok(await urlIs(m, new RegExp(`/contracts/${OLIVIA.contract}`)), '…and opens the contract')
     if (RYAN_PROJECT) {
+      /* (the standard page 2026-11-25, a deliberate change) the demo's project opens on its Overview again: its ≤1024 Documents card, as before 24 Nov */
       await go(m, `/projects/${RYAN_PROJECT}`, 2200)
       const docs = m.getByTestId('project-documents')
       await docs.scrollIntoViewIfNeeded(); await settle(m, 400)
-      ok(await docs.isVisible(), 'the project Overview has its Documents (C-23)')
+      ok(await docs.isVisible(), 'the project Overview has its Documents (C-23) (the standard page 2026-11-25, a deliberate change)')
       const dq = docs.getByTestId('project-doc-quote'), dc = docs.getByTestId('project-doc-contract')
-      ok((await box(dq)).h >= 48 && (await box(dc)).h >= 48, 'the signed quote and the contract are 48 rows')
-      ok(/Signed \d+ \w+( ’\d\d)?/.test(await dq.innerText()) && /Signed \d+ \w+( ’\d\d)?/.test(await dc.innerText()) && ![await dq.innerText(), await dc.innerText()].some((t) => t.includes(`’${String(new Date().getFullYear()).slice(2)}`)), 'each says its date — this year’s without its year (the calm project 2026-11-21, a deliberate change)')
+      ok((await box(dq)).h >= 48 && (await box(dc)).h >= 48, 'the signed quote and the contract are 48 rows (the standard page 2026-11-25, a deliberate change)')
+      ok(/Signed \d+ \w+( ’\d\d)?/.test(await dq.innerText()) && /Signed \d+ \w+( ’\d\d)?/.test(await dc.innerText()) && ![await dq.innerText(), await dc.innerText()].some((t) => t.includes(`’${String(new Date().getFullYear()).slice(2)}`)), 'each says its date — this year’s without its year (the calm project 2026-11-21, a deliberate change) (the standard page 2026-11-25, a deliberate change)')
       const href = await dc.evaluate((el) => (el.closest('a') || el.querySelector('a') || el).getAttribute('href'))
       ok(href && href.includes(`/contracts/${RYAN_CONTRACT}`) && href.includes('from='), `the contract’s row opens it with the way back (${href})`)
       await shot(m, '14-m390-project-documents')
       await tapEl(m, dc)
       ok(await urlIs(m, new RegExp(`/contracts/${RYAN_CONTRACT}`)), 'a tap opens the contract')
       await go(m, `/projects/${RYAN_PROJECT}/money`, 2200)
+      /* (the standard page 2026-11-25, a deliberate change) the demo's Payments has no contract line (Schedule first's): ≤1024 the To collect tile's own line
+         says the total and its source again, as before 24 Nov */
       const line = m.getByTestId('money-contract-line')
       await line.scrollIntoViewIfNeeded(); await settle(m, 300)
-      ok(await line.isVisible() && (await fontOf(line)).size === 14 && /^Contract S\$[\d,]+\.\d\d · /.test((await line.innerText()).trim()), `the To collect tile says the contract total and its source at 14 ("${(await line.innerText()).trim()}") (C-24)`)
+      ok(await line.isVisible() && await m.getByTestId('money-contract').count() === 0 && (await fontOf(line)).size === 14 && /^Contract S\$[\d,]+\.\d\d · /.test((await line.innerText()).trim()), `the To collect tile says the contract total and its source at 14 ("${(await line.innerText()).trim()}") (C-24) (the standard page 2026-11-25, a deliberate change)`)
       ok((await fontOf(m.getByTestId('money-collected'))).size === 14, 'the tile’s help lines read 14 on touch')
       await shot(m, '15-m390-money-line')
     } else ok(false, 'a project with a signed quote and a contract is in the demo')
@@ -591,7 +594,7 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
     console.log('8 · 1440 (a mouse): the desk as it was')
     const DK = await mouseCtx(1440, 1024); const d = await page(DK, '1440')
     { const bare = sql(`select l.id from leads l where l.deleted_at is null and coalesce(l.direct, 0) = 0 and not exists (select 1 from contracts c where c.lead_id = l.id) limit 1`)   // (the restore 2026-10-31, a deliberate change) R-221
-      if (bare) { await go(d, `/leads/${bare}/contracts`); ok(/No contract yet\s*Create contracts and share it with your clients/.test(await d.locator('body').innerText()), 'a lead with no contract: the empty card says what to do under its title again') } }
+      if (bare) { await go(d, `/leads/${bare}/contracts`); ok(/No contract yet\s*Create a contract and share it with your client/ /* (the consistency round 2026-11-25, a deliberate change) A4-38 */.test(await d.locator('body').innerText()), 'a lead with no contract: the empty card says what to do under its title again') } }
     await go(d, '/contracts')
     ok(await d.getByTestId('contract-card-name').first().isVisible() === false && await d.locator('[aria-label="Contracts"] [role="columnheader"]').filter({ hasText: 'Created' }).count() === 1, 'the table as the mock: every column, no card lines')
     const row = card(d, ids.sent); await row.hover(); await settle(d, 400)
@@ -614,8 +617,10 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
     ok(await d.getByText('Upload the contract PDF').count() >= 1 && await d.getByTestId('import-take-photo').count() === 0, 'Import keeps "Upload the contract PDF"')
     await d.keyboard.press('Escape')
     if (RYAN_PROJECT) {
+      /* (the standard page 2026-11-25, a deliberate change) the demo's Overview again: no Documents card on the desk — the info column's Project info rows
+         keep the signed quote and the contract, as before 24 Nov */
       await go(d, `/projects/${RYAN_PROJECT}`, 2000)
-      ok(!(await d.getByTestId('project-documents').isVisible().catch(() => false)), 'no Documents card on the desk (the info column keeps its rows)')
+      ok(!(await d.getByTestId('project-documents').isVisible().catch(() => false)) && await d.getByTestId('doc-quote').isVisible().catch(() => false) && await d.getByTestId('doc-contract').isVisible().catch(() => false), 'no Documents card on the desk (the info column keeps its rows) (the standard page 2026-11-25, a deliberate change)')
       await go(d, `/projects/${RYAN_PROJECT}/money`, 2000)
       ok(!(await d.getByTestId('money-contract-line').isVisible().catch(() => false)) && (await fontOf(d.getByTestId('money-collected'))).size === 12, 'no contract line and the help at 12 on the desk')
     }

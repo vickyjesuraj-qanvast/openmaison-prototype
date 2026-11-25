@@ -9,12 +9,14 @@ import { dayLabel, plural } from '@/lib/projects/schedule-model'
 import { suggestionLabel, type MaisonAnswer, type MaisonProposal, type MaisonSuggestion } from '@/lib/maison-ai'
 import { addNextStepTask, complianceToDo, draftWeekUpdate, lateMilestones, nextStepTask, teamNames } from '@/app/projects/maison-actions'
 import { saveProjectUpdate } from '@/app/projects/updates-actions'
-import { BRIEF_ACTIONS, projectBriefs, type ProjectBriefFacts } from '@/lib/projects/briefs'
+import { BRIEF_ACTIONS, offeredByNeeds, projectBriefs, projectLine, type ProjectBriefFacts } from '@/lib/projects/briefs'
 import { closingLines } from '@/lib/projects/handover-model'
 import type { Brief } from '@/lib/leads/briefs'
 import type { ProjectDetail, StatusItem } from '@/lib/projects/queries'
 import type { SetupAction } from '@/lib/projects/getting-started'
-import { headerLabel, type NeedRow } from '@/lib/projects/needs-you'   // (simplify S-01 · S-02)
+import { headerLabel, primaryDrawnOn, primaryDrawnOnStandard, type NeedRow } from '@/lib/projects/needs-you'   // (simplify S-01 · S-02) · (the consistency round 2026-11-25) where the top row is drawn
+import { moneyCard } from '@/lib/format'
+import { projectPageOf } from '@/lib/menu/model'   // (the standard page 2026-11-25) the studio's page
 import { reviewAsk } from '@/lib/maison-ai/review-ask'   // (pending modules S14)
 import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos
 
@@ -84,9 +86,9 @@ export function useProjectMaison(o: { projectId: string; name: string; client: s
       const r = await lateMilestones(projectId)
       if ('error' in r) return { title: 'Nothing to show', text: r.error }
       return r.rows.length
-        ? { title: `${plural(r.rows.length, 'milestone')} overdue`, text: 'Open one to move its dates, mark it done or ask for more time.',
+        ? { title: `${plural(r.rows.length, 'milestone')} late`, text: 'Open one to move its dates, mark it done or ask for more time.',   // (the consistency round 2026-11-25, R2) late, never overdue
             rows: r.rows.map((x) => ({ id: x.milestoneId, label: x.title, meta: `Ended ${dayLabel(x.end)} · ${plural(x.days, 'day')} late`, href: withFrom(`${base}/schedule?open=${encodeURIComponent(x.milestoneId)}`, here()) })) }
-        : { title: 'Nothing is overdue', text: hasSchedule ? 'Every milestone is on time or done.' : 'This project has no schedule yet.' }
+        : { title: 'Nothing is late', text: hasSchedule ? 'Every milestone is on time or done.' : 'This project has no schedule yet.' }
     } }
     const task: MaisonSuggestion = { label: BRIEF_ACTIONS.task, propose: async (): Promise<MaisonProposal | MaisonAnswer> => {
       const [r, team] = await Promise.all([nextStepTask(projectId), teamNames(projectId)])
@@ -192,20 +194,70 @@ export function useProjectMaison(o: { projectId: string; name: string; client: s
     const review: MaisonSuggestion | null = d && stage === 'completed' ? { label: BRIEF_ACTIONS.review, propose: () => reviewAsk({
       lead: { name: d.lead.name, propertyType: d.lead.propertyType, stage: 'Won', onProject: true }, phone: d.lead.phone, first: client, done: true, here: here() }) } : null
     const briefs = d ? projectBriefs(briefFactsOf(d)) : []   // (the restore 2026-10-31, R-116) the brief leads with the top step at every width
-    const pool: MaisonSuggestion[] = [...(top ? [top] : []), late, task, update, compliance, setup, attention, summary, ...(review ? [review] : [])]
+    /* (the consistency round 2026-11-25 — lane F1, A1-09) Payments' own: what is still to collect, each sent invoice with a balance opening in
+       Payments — read from the page's one set of numbers (lib/projects/money.ts), nothing fetched. *(invented copy)* */
+    const owed = d?.money ? d.money.summary.invoices.filter((i) => i.balanceMinor > 0 && i.state !== 'void' && i.state !== 'draft' && i.state !== 'ready') : []
+    const collect: MaisonSuggestion | null = d?.money ? { label: 'What is still to collect?', answer: (): Promise<MaisonAnswer> => Promise.resolve(owed.length
+      ? { title: `${moneyCard(owed.reduce((n, i) => n + i.balanceMinor, 0))} to collect`, text: `From ${client} — open one to remind, record a payment or confirm one.`,
+          rows: owed.map((i) => ({ id: i.id, label: i.label ?? `${i.stageName} invoice`, meta: `${moneyCard(i.balanceMinor)}${i.overdueMinor > 0 ? ' · late' : ''}`, href: withFrom(`${base}/money?open=${encodeURIComponent(i.id)}`, here()) })) }
+      : { title: 'Nothing to collect', text: `Every invoice sent to ${client} is paid.` }) } : null
+    const pool: MaisonSuggestion[] = [...(top ? [top] : []), late, task, update, compliance, setup, attention, summary, ...(review ? [review] : []), ...(collect ? [collect] : [])]
     const resolve = (label: string) => pool.find((s) => suggestionLabel(s) === label)
+    /* (the consistency round 2026-11-25 — lane F1, A1-09 · A1-10) the suggestions read the page's facts, and a suggestion leaves while the page shows
+       its row or its line: the top Needs row's step where that view's top, feed or list draws it with its verb (`primaryDrawnOn` — the header's own
+       rule); the Schedule's Maison AI line's offer (and the one in its ⋮) on the Schedule; nothing late to ask about while the project is set up; no
+       week's draft while it is set up or an update already waits for review; Draft a schedule only with no schedule and a quote to draft it from;
+       Tell {client} about the new dates only with changes to share and a client who can see them. */
+    const settingUp = stage === 'setting_up'
+    /* (the standard page 2026-11-25) on OpenMaison's standard page the Overview's Needs card is where the top row is drawn (its own rule) */
+    const standard = projectPageOf() === 'standard'
+    const drawnHere = !!d && (standard ? primaryDrawnOnStandard(d.needs, d.primary?.key, { stage: d.project.stage, hold: d.project.hold ?? null, startCard: !hasSchedule, shown: 6 })
+      : primaryDrawnOn(d.needs, d.primary?.key, { stage: d.project.stage, hold: d.project.hold ?? null, startCard: !hasSchedule, shown: 3 })).includes(tab)
+    const lineOffers = (() => {
+      if (!d || tab !== 'schedule' || standard) return [] as string[]   // (the standard page 2026-11-25) the line is Schedule first's
+      const words = d.needs.map((r) => ({ kind: r.kind, words: headerLabel(r, client) }))
+      const line = projectLine(briefFactsOf(d), (label) => offeredByNeeds(label, words))
+      /* (Vicky's Schedule layout 2026-11-25) the week's update is no longer drawn on the Schedule (the line keeps to its card), so the button offers it */
+      return line && line.action.does !== BRIEF_ACTIONS.update ? [line.action.does, ...line.more.map((m) => m.does)] : []
+    })()
+    const updateWaits = !!d && (d.updates.waiting > 0 || d.needs.some((r) => r.kind === 'review-update'))
+    const portalSees = !!d && (d.withClient.portal.state === 'invited' || d.withClient.portal.state === 'opened') && !d.withClient.portal.paused
+    const unshared = d?.schedule?.facts.unshared ?? 0
+    const shown = (x: MaisonSuggestion) => {
+      if (x === top && drawnHere) return false
+      if (lineOffers.includes(suggestionLabel(x))) return false
+      if (x === late && settingUp) return false
+      if (x === update && (settingUp || updateWaits)) return false
+      return true
+    }
     let suggestions: MaisonSuggestion[]
-    if (tab === 'schedule') suggestions = [
-      late,
-      ...(mayChange && stage !== 'completed' ? [{ label: 'Draft a schedule from the quote', run: () => router.push(`${base}/schedule?draft=ai`) } as MaisonSuggestion] : []),
-      ...(hasSchedule ? [{ label: `Tell ${client} about the new dates`, run: () => router.push(`${base}/schedule?share=1`) } as MaisonSuggestion] : []),
-    ]
+    /* (the project page 2026-11-24, P1) the Schedule is the project's home now: its own three, then everything the Overview's button offered — the
+       brief's two buttons and its others (a to-do for the next step, the week's update, compliance; a completed project's review) — none lost
+       with the Overview. "What needs attention?" stays the other tabs' (the Schedule lists its Needs rows itself, as the Overview did). */
+    if (tab === 'schedule') {
+      const own: MaisonSuggestion[] = [
+        late,
+        ...(mayChange && stage !== 'completed' && !hasSchedule && (!d || !!d.quote) ? [{ label: 'Draft a schedule from the quote', run: () => router.push(`${base}/schedule?draft=ai`) } as MaisonSuggestion] : []),
+        ...(hasSchedule && (!d || (unshared > 0 && portalSees)) ? [{ label: `Tell ${client} about the new dates`, run: () => router.push(`${base}/schedule?share=1`) } as MaisonSuggestion] : []),
+      ]
+      /* (the standard page 2026-11-25) OpenMaison's standard page keeps the Overview — and its brief's buttons there: the Schedule offers its own three */
+      const brief = standard ? [] : (briefs[0]?.actions ?? []).map(resolve).filter((x): x is MaisonSuggestion => !!x)
+      const overview = standard ? [] : stage === 'completed' ? [compliance, ...(review ? [review] : [])] : [task, update, compliance]
+      suggestions = [...own, ...brief, ...overview].filter((x, i, all) => all.indexOf(x) === i).filter(shown)
+    }
+    /* (the consistency round 2026-11-25, A1-09) Payments' own: what is still to collect, then what needs attention on the project and a to-do — the
+       Schedule's late milestones, the week's update and compliance aren't this page's (the FAB on another tab keeps them) */
+    else if (tab === 'money') {
+      const first = (briefs[0]?.actions ?? []).map(resolve).filter((x): x is MaisonSuggestion => !!x && x === top)
+      const own = stage === 'completed' ? [...(collect ? [collect] : []), summary, ...(review ? [review] : [])] : [...(collect ? [collect] : []), attention, task]
+      suggestions = [...first, ...own].filter((x, i, all) => all.indexOf(x) === i).filter(shown)
+    }
     else {
       /* (parity P-02 · Q-02) the primary brief's two buttons first — the FAB's own — then the page's others */
       const first = (briefs[0]?.actions ?? []).map(resolve).filter((s): s is MaisonSuggestion => !!s)
       /* (simplify S-01) on the other tabs "What needs attention?" lists Needs you — the Overview already shows it */
       const rest = stage === 'completed' ? [late, compliance, ...(review ? [review] : [])] : [late, task, update, compliance, ...(tab ? [attention] : [])]
-      suggestions = [...first, ...rest.filter((s) => !first.includes(s))]
+      suggestions = [...first, ...rest.filter((s) => !first.includes(s))].filter(shown)
     }
     return { suggestions, resolve: (label: string) => suggestions.find((s) => suggestionLabel(s) === label) ?? resolve(label), briefs, draftWeek }
   }, [projectId, client, tab, stage, mayChange, hasSchedule, d, doors, router, snackbar, run])

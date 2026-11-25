@@ -76,7 +76,7 @@ const num = (s) => Number(String(s ?? '').replace(/[^0-9.]/g, '') || NaN)
   const cards = async (p) => [...new Set(await p.locator('[data-testid="dashboard"] [data-card]').evaluateAll((els, list) => els.map((e) => e.getAttribute('data-card')).filter((c) => list.includes(c)), CARDS))]
   /* (the calm pass 2026-10-26, a deliberate change — lane C1) an Owner's and an Admin's Pulse: four white cards, Profit naming its month */
   /* (the calm UI build 2026-10-27, a deliberate change) (the audit's 1-17 · 3-03 · T-01) the figures' labels are sentences in sentence case — compared upper-cased as before */
-  const OWNER_FIGURES = ['WON IN THE LAST 90 DAYS', 'TO COLLECT', `PROFIT IN ${new Intl.DateTimeFormat('en-GB', { month: 'long', timeZone: 'Asia/Singapore' }).format(new Date()).toUpperCase()}`, 'FIRST REPLY TO NEW LEADS']
+  const OWNER_FIGURES = ['WON IN THE LAST 90 DAYS', 'TO COLLECT', `PROFIT IN ${new Intl.DateTimeFormat('en-GB', { month: 'long', timeZone: 'Asia/Singapore' }).format(new Date()).toUpperCase()}`, 'TIME TO FIRST CONTACT']   // (the consistency round 2026-11-25, a deliberate change) A4-30
   const tileLabels = (p) => p.locator('[data-testid="stands-tiles"] > *').evaluateAll((els) => els.map((e) => (e.querySelector('[class*="__label"]')?.textContent ?? '').trim()))
 
   /* the record as it was — put back in `finally` */
@@ -163,9 +163,9 @@ const num = (s) => Number(String(s ?? '').replace(/[^0-9.]/g, '') || NaN)
       ok(/[?&]from=%2Fdashboard/.test(p.url()), 'a row’s words open its project with the way back (?from=/dashboard)')
       const crumb = (await p.locator('header:not([class*="mobile-nav"])').allInnerTexts()).join(' ')
       ok(/Dashboard/.test(crumb), 'the project’s crumb names the Dashboard')
-      await go(p, `/projects/${pid}`, 2200)   // its Overview's own Needs you count (the row's words opened the record it is about)
+      await go(p, `/projects/${pid}`, 2200)   // its Overview's own Needs you count (the row's words opened the record it is about) — (the standard page 2026-11-25, a deliberate change) the demo's Overview is back
       const pCount = Number((await p.locator('section[data-card="needs"]').first().evaluate((el) => Array.from(el.querySelectorAll('span')).find((x) => Array.from(x.classList).some((c) => /__meta$/.test(c)))?.textContent ?? '').catch(() => '')).replace(/[^0-9]/g, '') || 0)
-      ok(here === pCount, `every one of the project’s own Needs you rows is on the Dashboard (${here} = ${pCount})`)
+      ok(here === pCount, `every one of the project’s own Needs you rows is on the Dashboard (${here} = ${pCount}) (the standard page 2026-11-25, a deliberate change)`)
       await go(p, '/dashboard', 1500)
     } else ok(false, 'a project row for Benjamin’s home')
     /* a run lands on the project's own step: Start opens the Start sheet; nothing is written until it is saved */
@@ -201,7 +201,7 @@ const num = (s) => Number(String(s ?? '').replace(/[^0-9.]/g, '') || NaN)
     ok(todoDoors.every((h) => /^\/(company\/finance|projects\/[^/]+\/money)/.test(h) && /from=%2Fdashboard/.test(h)), `To do’s own rows open Finance or the project’s Money with the way back (${todoDoors.length})`)
     await go(p, '/dashboard', 1500)
     /* the Leads listing's own to-do scopes, with the same number */
-    for (const [tid, scope, word] of [['need-leads-overdue', 'overdue', 'Overdue follow-ups'], ['need-leads-unassigned', 'unassigned', 'Unassigned']]) {
+    for (const [tid, scope, word] of [['need-leads-overdue', 'overdue', 'Late follow-ups' /* (the consistency round 2026-11-25, a deliberate change) R2 */], ['need-leads-unassigned', 'unassigned', 'Unassigned']]) {
       await openAll(p)
       const r = needs(p).getByTestId(tid)
       if (!(await r.count())) continue
@@ -309,7 +309,7 @@ const num = (s) => Number(String(s ?? '').replace(/[^0-9.]/g, '') || NaN)
       ['dane', OWNER_FIGURES, true],
       ['huimin', OWNER_FIGURES, true],
       /* (the calm UI build 2026-10-27, a deliberate change) the same figures in the one vocabulary (Won in the last 90 days · First reply to new leads · To collect · To pay · Coming in the next 30 days) */
-      ['james', ['LEADS THIS WEEK', 'WON IN THE LAST 90 DAYS', 'FIRST REPLY TO NEW LEADS'], true],
+      ['james', ['LEADS THIS WEEK', 'WON IN THE LAST 90 DAYS', 'TIME TO FIRST CONTACT'], true],   // (the consistency round 2026-11-25, a deliberate change) A4-30
       ['germaine', ['MY LEADS', 'MY PROJECTS', 'YOUR COMMISSION TO BE PAID'], false],
       ['priya', ['TO COLLECT', 'COMING IN THE NEXT 30 DAYS', 'TO PAY', 'GST THIS QUARTER'], false],
     ]

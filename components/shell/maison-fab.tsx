@@ -270,6 +270,26 @@ function useStepAside(wrap: RefObject<HTMLDivElement | null>, edge = true) {
       const w = Math.min(r.right, box.left + box.w) - Math.max(r.left, box.left), h = Math.min(r.bottom, box.top + box.h) - Math.max(r.top, box.top)
       return w > 0 && h > 0 && (w * h) / area >= 0.25
     }
+    /* (the consistency round 2026-11-25 — REG-6400, A3-37: at 320 / 390 it rested on the Schedule's share-row ⋮, a milestone row's ›, Payments'
+       "Show 4 more" — a big row or a wide button, so a quarter of the CONTROL was never hidden, while the one thing to press in it was) under a
+       finger the control's own ink counts too: its ⋮ or › glyph, or a button's words, when the button hides a quarter or more of them — a lead
+       card's words stay under it as REG-4049 wants (a card is a link, not a button, and its row's glyph is no ⋮ or ›) */
+    const AFFORDANCE = new Set(['more_vert', 'more_horiz', 'chevron_right', 'keyboard_arrow_right', 'arrow_forward_ios', 'navigate_next'])
+    const inkHides = (ctl: Element, top: Element, box: { left: number; top: number; w: number; h: number }) => {
+      const glyph = top.closest('.msr, .mso')
+      if (glyph && ctl.contains(glyph) && AFFORDANCE.has((glyph.textContent ?? '').trim()) && hides(glyph, box)) return true
+      const button = ctl.tagName === 'BUTTON' || ctl.getAttribute('role') === 'button'
+      if (!button || ctl.getBoundingClientRect().height > 64) return false
+      for (const c of Array.from(top.childNodes)) {
+        if (c.nodeType !== 3 || !c.textContent?.trim()) continue
+        const r = document.createRange(); r.selectNodeContents(c)
+        const q = r.getBoundingClientRect()
+        const area = q.width * q.height
+        const w = Math.min(q.right, box.left + box.w) - Math.max(q.left, box.left), h = Math.min(q.bottom, box.top + box.h) - Math.max(q.top, box.top)
+        if (area > 0 && w > 0 && h > 0 && (w * h) / area >= 0.25) return true
+      }
+      return false
+    }
     /* (To-dos round 2's landing 2026-11-20 — a bug fix) a control that waits for the pointer (a row's ⋮, "+ Add tags", the person-plus: present,
        opacity 0 at rest — the Calm screens rule 2, REG-4580s) is nobody's to see, so the button resting on it hides nothing: it is passed over
        until the pointer shows it */
@@ -284,7 +304,7 @@ function useStepAside(wrap: RefObject<HTMLDivElement | null>, edge = true) {
         if (top.closest(OVERLAY)) return false   // something over the page is where the button is — the page isn't under it
         if (!seen(top)) continue
         /* under a finger: a control it would hide (P-02), a filled button (6-28), an open conversation's composer (1-43) */
-        if (!desk.matches) { const ctl = top.closest(CONTROL); if ((ctl && hides(ctl, box)) || top.closest(FILLED) || top.closest(CONVERSATION)) return true; continue }
+        if (!desk.matches) { const ctl = top.closest(CONTROL); if ((ctl && (hides(ctl, box) || inkHides(ctl, top, box))) || top.closest(FILLED) || top.closest(CONVERSATION)) return true; continue }
         if (top.closest(CONTROL)) return true
         if (top.tagName === 'IMG' || textUnder(top, box)) return true
       }

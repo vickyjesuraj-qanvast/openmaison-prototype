@@ -11,7 +11,7 @@ import styles from './card.module.css'
  * Spec: design-source/context/lead-overview/03-brief-grid.txt.
  */
 export function Card({
-  title, meta, metaRight, link, onOpen, openLabel, headGap = 8, children, className, testId,
+  title, meta, metaRight, link, onOpen, openLabel, openIcon = 'arrow_outward', openTestId, headGap = 8, children, className, testId,
 }: {
   title: string
   /** Text right after the title, in the head's flow ("· 13", "· Wed, 26 Aug"). */
@@ -23,6 +23,10 @@ export function Card({
   /** The arrow_outward target; omit to hide the arrow. */
   onOpen?: () => void
   openLabel?: string
+  /** (the standard page 2026-11-25 — REG-6472, additive) the head's door glyph — `open_in_full` where it opens the whole list over the page (the
+      Schedule's Open to-dos), the arrow where it goes to the list's page */
+  openIcon?: string
+  openTestId?: string
   /** Head gap: 8 (Lead stages, My work, Activity) or 12 (Files, Quotes, Questionnaire, Lead returned). */
   headGap?: 8 | 12
   children: ReactNode
@@ -40,8 +44,8 @@ export function Card({
         {link ? <button type="button" className={styles.link} onClick={link.onClick}>{link.label}</button> : null}
         {onOpen ? (
           <Tooltip label={openLabel ?? `Open ${title.toLowerCase()}`}>
-            <button type="button" className={styles.open} aria-label={openLabel ?? `Open ${title.toLowerCase()}`} onClick={onOpen}>
-              <Icon name="arrow_outward" size={16} />
+            <button type="button" className={styles.open} aria-label={openLabel ?? `Open ${title.toLowerCase()}`} onClick={onOpen} data-testid={openTestId}>
+              <Icon name={openIcon} size={16} />
             </button>
           </Tooltip>
         ) : null}

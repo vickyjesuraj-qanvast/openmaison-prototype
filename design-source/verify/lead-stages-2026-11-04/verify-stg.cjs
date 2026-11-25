@@ -441,7 +441,9 @@ const inputLater = () => { const d = new Date(Date.now() + 3 * 86_400_000); retu
       await go(p, '/leads')
       putMarks()   // the kanban's visit read nothing, but the listing's own load stamps nothing either — kept for the next screen
       ok(JSON.stringify(await pillMenu()) === JSON.stringify(before.pill), 'the pill menu, as it was')
-      ok(Buffer.compare(await p.locator('main').screenshot(), before.listing) === 0, 'the listing, pixel for pixel')
+      { const now = await p.locator('main').screenshot(); const same = Buffer.compare(now, before.listing) === 0
+        if (!same) { fs.writeFileSync(path.join(dir, '16-listing-before.png'), before.listing); fs.writeFileSync(path.join(dir, '16-listing-after.png'), now) }   // (the consistency round 2026-11-25 triage) a red keeps both pictures to compare
+        ok(same, 'the listing, pixel for pixel') }
       await go(p, `/leads/${FARAH}`)
       ok(JSON.stringify(await leadStageRows()) === JSON.stringify(before.timeline), 'LEAD STAGES: five rows again')
       ok(Buffer.compare(await stagesCard().screenshot(), before.stagesCard) === 0, 'the LEAD STAGES card, pixel for pixel')

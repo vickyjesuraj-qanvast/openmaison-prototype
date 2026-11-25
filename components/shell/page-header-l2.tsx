@@ -1,6 +1,6 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react'
 import Link from 'next/link'
 import { Crumbs, type CrumbItem } from '@/components/om/crumbs'
 import { Icon } from '@/components/om/icon'
@@ -23,6 +23,9 @@ export function PageHeaderL2({
   actions,
   titleActions,
   backLabel,
+  chipsNote,
+  titleDoor,
+  titleDoorRef,
 }: {
   /** (REG-331 · REG-369) This header owns its block's shadow. Off where a sticky tab strip follows it: the mock draws
    *  ONE level-1 under the header + tabs block (1186:2554), carried by whichever piece is at its bottom edge — the
@@ -45,12 +48,25 @@ export function PageHeaderL2({
   /** (Dane's UAT 11.09) What Back says when it returns somewhere the crumb does not name — Insights opened from a lead goes back to the
    *  lead ("Back to Kevin Ng") while its crumb stays "Leads". Default: "Back to {crumb}". */
   backLabel?: string
+  /** (the consistency round 2026-11-25, A1-22 — additive) the one fact a page's chips carry that must never leave the screen with them (a project's
+   *  number): read on the crumb line while the chips are off — when they step aside for the title at a desk, and at 768–1024 where REG-383 drops
+   *  them — "Projects / P-2026-001". ≤767 the crumb line is off too (REG-359), as before. */
+  chipsNote?: string
+  /** (the standard page 2026-11-25 — REG-6480, additive) a door in the title's own words — a project's title ends with its client's name, and that
+   *  name opens Client details ("HDB 5-Room — **Benjamin Han**"). `title` stays the words (measured, and named); `words` is the part that is the
+   *  door, at the title's end. The title's type and ink at rest; the underline and the pointer under a pointer, the house focus ring, a 44 box under
+   *  a finger (`data-door`: the heading's padding holds it inside its clip, given back as margin, so nothing moves). */
+  titleDoor?: { words: string; label: string; open: boolean; onPress: () => void; testId?: string }
+  /** the door's element, for a popup that hangs from it (its own prop: a ref inside an object reads as a ref read during render) */
+  titleDoorRef?: RefObject<HTMLButtonElement | null>
 }) {
   const scrolled = useWindowScrolled()
+  const { header: headerRef, title: titleRef, chips: chipsRef, actions: actionsRef, kebab: kebabRef } = useTitleFit(`${title ?? ''}|${!!chips}|${!!actions}|${!!titleActions}`)
   const crumbText = crumb ?? (crumbs ?? []).map((c) => c.label).join(' / ')
+  const door = !!titleDoor && !!title && title.endsWith(titleDoor.words)   // a door is the title's own last words, or none
   const backText = backLabel ?? `Back to ${crumbText}`
   return (
-    <header className={styles.header} data-scrolled={(scrollShadow && scrolled) || undefined}
+    <header ref={headerRef} className={styles.header} data-scrolled={(scrollShadow && scrolled) || undefined}
             data-owns-shadow={scrollShadow || undefined}>
       <Tooltip label={backText} shortcut="back">
         {/* (REG-713) Esc goes back here once nothing is open — the key layer presses this link */}
@@ -59,16 +75,76 @@ export function PageHeaderL2({
         </Link>
       </Tooltip>
       <div className={styles.titleBlock} data-pinned={titleActions ? '' : undefined} data-crumb-only={title === undefined ? '' : undefined}>
-        {crumbs ? <Crumbs items={crumbs} className={styles.crumb} trailingSlash={title !== undefined} /> : <span className={styles.crumb}>{title === undefined ? crumb : `${crumb} / `}</span>}
+        {chipsNote && title !== undefined
+          ? <span className={styles.crumbRow}>{crumbs ? <Crumbs items={crumbs} className={styles.crumb} trailingSlash /> : <span className={styles.crumb}>{`${crumb} / `}</span>}<span className={styles.chipsNote} data-testid="header-chips-note">{chipsNote}</span></span>
+          : crumbs ? <Crumbs items={crumbs} className={styles.crumb} trailingSlash={title !== undefined} /> : <span className={styles.crumb}>{title === undefined ? crumb : `${crumb} / `}</span>}
         {title !== undefined ? (
           <div className={styles.titleRow}>
-            <h1 className={styles.title}>{title}</h1>
-            {chips ? <div className={styles.chips}>{chips}</div> : null}
+            <h1 ref={titleRef} className={styles.title} data-door={door ? '' : undefined}>
+              {door && titleDoor ? <>{title.slice(0, title.length - titleDoor.words.length)}<Tooltip label={titleDoor.label} disabled={titleDoor.open}>
+                <button ref={titleDoorRef} type="button" className={styles.door} aria-haspopup="dialog" aria-expanded={titleDoor.open} onClick={titleDoor.onPress} data-testid={titleDoor.testId}>{titleDoor.words}</button>
+              </Tooltip></> : title}
+            </h1>
+            {chips ? <div ref={chipsRef} className={styles.chips}>{chips}</div> : null}
           </div>
         ) : chips ? <div className={styles.titleRow}><div className={styles.chips}>{chips}</div></div> : null}
       </div>
-      {actions ? <div className={styles.actions}>{actions}</div> : null}
-      {titleActions ? <div className={styles.titleActions}>{titleActions}</div> : null}
+      {actions ? <div ref={actionsRef} className={styles.actions}>{actions}</div> : null}
+      {titleActions ? <div ref={kebabRef} className={styles.titleActions}>{titleActions}</div> : null}
     </header>
   )
+}
+
+/**
+ * (the consistency round 2026-11-25 — lane F1, A1-22 · A3-06: "Executive Condo — Ry…" at 1280, "Executive …" at 768) **The title owns its line**:
+ * the header gives way before the title is cut — measured against the title's own width, so a title that fits keeps everything it has today (the
+ * lead's "Vivien Lee" and its chips never move):
+ *   - ≥1025 the chips step aside, the ones marked `data-chip-drop="first"` first (a project's phone — it is in Client details), then the rest
+ *     (`data-chips="some" | "none"` on the header);
+ *   - 768–1024 (the chips are already off there, REG-383) the action row moves under the title (`data-stack`): the header grows to its two rows and
+ *     leaves the sticky pair, as on a phone held sideways (K-10), the tab strip docking at the screen's top;
+ *   - ≤767 the title wraps to two lines (the stylesheet alone).
+ * Every width read is a natural one (the title's scrollWidth, the buttons', the chips' as last drawn in full), so the answer never depends on the
+ * state it sets — no flicker between the two. Read again on every size change of the header or its title.
+ */
+const FIXED = 24 * 2 + 24 + 12 + 12   // the header's side padding, Back, and the gaps Back · title block · actions
+function useTitleFit(shape: string) {
+  const header = useRef<HTMLElement | null>(null)
+  const title = useRef<HTMLHeadingElement | null>(null)
+  const chips = useRef<HTMLDivElement | null>(null)
+  const actions = useRef<HTMLDivElement | null>(null)
+  const kebab = useRef<HTMLDivElement | null>(null)
+  const chipW = useRef<{ all: number; first: number } | null>(null)
+  useLayoutEffect(() => {
+    const h = header.current, t = title.current
+    if (!h || !t || typeof ResizeObserver === 'undefined') return
+    const set = (k: string, v: string | null) => { if (v === null) { if (h.hasAttribute(k)) h.removeAttribute(k) } else if (h.getAttribute(k) !== v) h.setAttribute(k, v) }
+    const natural = (el: HTMLElement | null) => {
+      if (!el) return 0
+      const kids = Array.from(el.children).filter((k) => (k as HTMLElement).getClientRects().length > 0) as HTMLElement[]
+      return kids.reduce((n, k) => n + k.getBoundingClientRect().width, 0) + Math.max(0, kids.length - 1) * 12
+    }
+    const read = () => {
+      const w = window.innerWidth
+      if (w < 768) { set('data-chips', null); set('data-stack', null); return }
+      const need = t.scrollWidth
+      const side = natural(actions.current) + (kebab.current ? kebab.current.getBoundingClientRect().width + 12 : 0)
+      const room = h.getBoundingClientRect().width - FIXED - side
+      if (w <= 1024) { set('data-chips', null); set('data-stack', need > room + 1 ? '' : null); return }
+      set('data-stack', null)
+      const c = chips.current
+      if (!c) { set('data-chips', null); return }
+      if (!h.hasAttribute('data-chips')) {   // the chips as drawn in full — kept for when they step aside
+        const first = Array.from(c.querySelectorAll<HTMLElement>('[data-chip-drop="first"]')).reduce((n, el) => n + el.getBoundingClientRect().width + 8, 0)
+        chipW.current = { all: c.getBoundingClientRect().width + 12, first }
+      }
+      const m = chipW.current ?? { all: 0, first: 0 }
+      set('data-chips', need + m.all <= room + 1 ? null : m.first > 0 && need + m.all - m.first <= room + 1 ? 'some' : 'none')
+    }
+    read()
+    const ro = new ResizeObserver(read)
+    ro.observe(h); ro.observe(t)
+    return () => ro.disconnect()
+  }, [shape])
+  return { header, title, chips, actions, kebab }
 }

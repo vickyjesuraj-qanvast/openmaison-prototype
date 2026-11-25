@@ -9,6 +9,7 @@ import { PortalMenu } from '@/components/om/portal-menu'
 import { Tooltip } from '@/components/om/tooltip'
 import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
 import { ago } from '@/lib/templates/ago'
+import { displayDateNear } from '@/lib/format'
 import { answerOf } from '@/lib/projects/decline'
 import {
   CHOICE_SOURCES, SOURCE_WORD, STUDIO_NOTE_DEFAULT, contractLine, deleteBlock, isChoiceOverdue, neededLine, optionsBlock, pickBlock, priceText, shareBlock, unshareBlock,
@@ -76,7 +77,8 @@ export function ChoiceCard({ c, clientFirst, invited, section = true, stage, tod
   const reaches = invited && section
   const overdue = isChoiceOverdue(c, today) && reaches && !done   // (fix-C, C-18) never late on a client who can't see it
   /** "2d ago" · "3h ago" — and a date with its "on": "on 24 Sep ’26". */
-  const when = (at: number) => { const a = ago(at, now); return /ago$|now$/.test(a) ? a : `on ${a}` }
+  /* (the consistency round 2026-11-25, R1) a date without this year's year — "on 4 Nov" */
+  const when = (at: number) => { const a = ago(at, now); return /ago$|now$/.test(a) ? a : `on ${displayDateNear(new Date(at), now)}` }
 
   const band = c.status === 'draft' ? (
     <div className={styles.band} role="status" data-tone="changes" data-testid="choice-band">
@@ -85,7 +87,7 @@ export function ChoiceCard({ c, clientFirst, invited, section = true, stage, tod
       {mayChange ? (
         <span className={styles.bandActions}>
           {/* (the calm UI build 2026-10-27, 3-27 · T-03) outlined — the page's one filled button is the project header's */}
-          <Button variant="primary" appearance="outlined" onPress={() => onAction('share', c)} isDisabled={busy || !!shareWhy} data-testid="choice-share">{`Share with ${clientFirst}`}</Button>
+          <Button appearance="text" onPress={() => onAction('share', c)} isDisabled={busy || !!shareWhy} data-testid="choice-share">{`Share with ${clientFirst}`}</Button>
         </span>
       ) : null}
     </div>
@@ -102,8 +104,9 @@ export function ChoiceCard({ c, clientFirst, invited, section = true, stage, tod
       {mayChange ? (
         <span className={styles.bandActions}>
           {/* (the calm UI build 2026-10-27, 3-27 · T-03) Share again outlined — (the restore 2026-10-31, R-136) Choose with {client} beside it again */}
-          <Button variant="primary" appearance="outlined" onPress={() => onAction('share', c)} isDisabled={busy || !!shareWhy} data-testid="choice-share-again">Share again</Button>
-          <Button variant="secondary" appearance="outlined" onPress={() => onAction('choose', c)} isDisabled={busy || !!pickWhy} data-testid="choice-choose">{`Choose with ${clientFirst}`}</Button>
+          {/* (the consistency round 2026-11-25, R7) a band's verbs are text buttons */}
+          <Button appearance="text" onPress={() => onAction('share', c)} isDisabled={busy || !!shareWhy} data-testid="choice-share-again">Share again</Button>
+          <Button appearance="text" onPress={() => onAction('choose', c)} isDisabled={busy || !!pickWhy} data-testid="choice-choose">{`Choose with ${clientFirst}`}</Button>
         </span>
       ) : null}
     </div>
@@ -125,7 +128,7 @@ export function ChoiceCard({ c, clientFirst, invited, section = true, stage, tod
         <span className={styles.bandActions}>
           {/* (the restore 2026-10-31, R-136) Choose with {client} in the band again, after Invite {client} while they can't see it */}
           {!invited ? <Button appearance="text" onPress={() => onAction('invite', c)} isDisabled={busy} data-testid="choice-invite">{`Invite ${clientFirst}`}</Button> : null}
-          <Button variant="secondary" appearance="outlined" onPress={() => onAction('choose', c)} isDisabled={busy || !!pickWhy} data-testid="choice-choose">{`Choose with ${clientFirst}`}</Button>
+          <Button appearance="text" onPress={() => onAction('choose', c)} isDisabled={busy || !!pickWhy} data-testid="choice-choose">{`Choose with ${clientFirst}`}</Button>
         </span>
       ) : null}
     </div>
@@ -167,8 +170,10 @@ export function ChoiceCard({ c, clientFirst, invited, section = true, stage, tod
                   </span>
                 ) : null
               })()}
-              {c.status === 'chosen' ? <span data-testid="choice-state"><MetaChip color="green">Chosen</MetaChip></span> : null}   {/* (REG-1060) the row's own chip, as the portal draws "Chosen" */}
-              {c.status === 'declined' && c.answer ? <span data-testid="choice-state"><MetaChip color="red">{answerOf(c.answer.kind).chip}</MetaChip></span> : null}   {/* (gaps build D, item 2) */}
+              {/* (the consistency round 2026-11-25, A1-16) the band above says the state ("Benjamin chose …", "Ryan asked for other options") — its tag
+                  steps back while it does; a card with no band keeps it */}
+              {c.status === 'chosen' && !band ? <span data-testid="choice-state"><MetaChip color="green">Chosen</MetaChip></span> : null}   {/* (REG-1060) the row's own chip, as the portal draws "Chosen" */}
+              {c.status === 'declined' && c.answer && !band ? <span data-testid="choice-state"><MetaChip color="red">{answerOf(c.answer.kind).chip}</MetaChip></span> : null}   {/* (gaps build D, item 2) */}
             </span>
           </div>
           <span ref={anchor}>
@@ -250,7 +255,7 @@ function OptionTile({ o, c, first, last, chosen, mayChange, gstPct, onOption }: 
       <OptionSquare o={o} className={styles.optionThumb} />
       {chosen ? <span className={styles.pickMark} aria-label="The pick"><Icon name="check" size={16} /></span> : null}
       {mayChange ? (
-        <span className={styles.optionMenu} ref={anchor}>
+        <span className={styles.optionMenu} ref={anchor} data-open={menu || undefined}>
           <IconButton icon="more_vert" label={`More options for ${o.name}`} size={24} iconSize={18} aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((x) => !x)} data-testid="option-kebab" />
           <PortalMenu open={menu} anchor={anchor} onClose={() => setMenu(false)} align="right" width={MENU_WIDTH.standard} role="menu" sheetTitle={o.name}>
             <DropdownItem onSelect={() => act('edit')}>Edit</DropdownItem>

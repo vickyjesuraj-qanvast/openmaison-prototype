@@ -59,9 +59,9 @@ export const daysWord = (n: number): string => `${n} ${Math.abs(n) === 1 ? 'day'
 /** A shift in days: 7 → "7 days", 1 → "1 day". (Urban Home's sheet 2026-11-21 — Vicky: "go with your recommendations") calendar days, never weeks
     — the Lead ↔ Project parity rule (lib/format.ts `dayWords`); the canvas's "1 week" / "2 weeks" went with it. */
 export const spanWord = (n: number): string => daysWord(Math.abs(n))
-/** The summary's, in words up to ten: 7 → "seven days", 1 → "one day", 21 → "21 days" (never weeks, as `spanWord`). */
-const NUM = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
-const spanWords = (n: number): string => { const a = Math.abs(n); return a <= 10 ? `${NUM[a]} ${a === 1 ? 'day' : 'days'}` : daysWord(a) }
+/** The summary's span: "7 days" — (the consistency round 2026-11-25, A1-06) numbers as digits, as every other figure on the page ("seven days later"
+    beside "37 days" read as two facts); never weeks, as `spanWord`. */
+const spanWords = (n: number): string => daysWord(Math.abs(n))
 
 /* ── A milestone ────────────────────────────────────────────────────────────────────────────────────────────────────────────── */
 
@@ -347,12 +347,20 @@ export function clientLayerLine(m: Pick<Milestone, 'status' | 'confirm' | 'resol
     unfinished milestone past its end "was due" (it never "ended"); a not-started one past its start "should have started" (`warn`, amber). */
 export function rowLine(m: Milestone, today: number, o: { was?: { start: number; end: number } | null; waitingWho?: string | null; client?: ClientLayer | null; /** (gaps build, package C — 5) the last day more time is asked for */ moreTo?: number | null
   /** (S45B · H-UHD-2) who works on it — "Woodcraft Carpentry on site" — or its gap, "No Electrical contractor yet" (`warn`); said last, a name kept as written */
-  crew?: { text: string; warn: boolean } | null } = {}): { text: string; alert: boolean; warn?: boolean } {
+  crew?: { text: string; warn: boolean } | null
+  /** (the project page 2026-11-24, P14) the project is on hold: nothing counts as late — a milestone past its end says when it was due, never "n days late" */
+  held?: boolean } = {}): { text: string; alert: boolean; warn?: boolean } {
   const layer = clientLayerLine(m, o.client)
   if (layer) return layer
   /* (UAT round 4, row 559) a milestone a variation order's work made says so, last: "… · From VO-1" */
   const vo = m.variation ? ` · From ${m.variation.number}` : ''
   if (m.status === 'done') return { text: `Done · ${rangeLabel(m.start, m.end)}${m.confirm.answer === 'confirmed' ? ' · confirmed' : ''}${vo}`, alert: false }
+  if (o.held && isLate(m, today)) return { text: `Was due ${dayLabel(m.end)}${o.crew ? ` · ${o.crew.text}` : ''}${vo}`, alert: false }
+  /* (the consistency round 2026-11-25, A1-39) on hold a running milestone is paused — nobody is "on site" while the works pause */
+  if (o.held && (m.status === 'in_progress' || m.status === 'blocked')) {
+    const crew = o.crew ? o.crew.text.replace(/\s+on site$/, '') : ''
+    return { text: `Paused · ends ${dayLabel(m.end)}${crew ? ` · ${crew}` : ''}${vo}`, alert: false }
+  }
   const late = isLate(m, today)
   const was = o.was
   const parts: string[] = []
@@ -369,7 +377,8 @@ export function rowLine(m: Milestone, today: number, o: { was?: { start: number;
   else if (m.status === 'in_progress' || m.status === 'blocked') {
     parts.push(`Ends ${dayLabel(m.end)}${was && was.end !== m.end ? ` · was ${dayLabel(was.end)}` : ''}`)
     if (m.tasks.total) parts.push(`${m.tasks.done} of ${countOf(m.tasks.total, 'todo')} done`)
-  } else if (m.start < today) { parts.push(`Should have started ${dayLabel(m.start)}`); warn = true }
+  } else if (m.start < today && o.held) parts.push(`Was to start ${dayLabel(m.start)}`)   // (the project page 2026-11-24, P14) paused, not late
+  else if (m.start < today) { parts.push(`Should have started ${dayLabel(m.start)}`); warn = true }
   else parts.push(was && was.start !== m.start ? `Starts ${dayLabel(m.start)} · was ${dayLabel(was.start)}` : `Starts ${dayLabel(m.start)} · ${daysWord(length(m))}`)
   const text = parts.map((p, i) => (i ? lower(p) : p)).join(' · ')
   if (o.crew) { if (o.crew.warn) warn = true; return { text: `${text} · ${o.crew.text}${vo}`, alert: late, ...(warn ? { warn } : {}) } }   // (S45B)
@@ -468,13 +477,28 @@ export function changeWords(c: ScheduleChange, handoverId: string | null): { was
 
 /* ── The summary card (Where the job stands) ────────────────────────────────────────────────────────────────────────────────── */
 
-export function summaryOf(list: Milestone[], snap: ScheduleSnapshot | null, today: number, o: { waitingWho?: (m: Milestone) => string | null } = {}): { headline: string; line: string } {
+export function summaryOf(list: Milestone[], snap: ScheduleSnapshot | null, today: number, o: { waitingWho?: (m: Milestone) => string | null
+  /** (the project page 2026-11-24, P14) the project's hold — while it holds, the summary says the hold and nothing counts as late (it used to
+      say "On track for handover …" over paused works) */
+  hold?: { since: number; reason: string; until: number | null } | null
+  /** (the consistency round 2026-11-25, A3-05) the day the project was completed — a completed project says ONE handover date, this one, everywhere
+      (the banner, the summary, the facts line); its last milestone's end is the plan's, not the handover */
+  completedDay?: number | null
+  /** the sentences about each row (what is blocked, under way, starting) — off by default since the rows say them */
+  withRows?: boolean } = {}): { headline: string; line: string } {
   const live = [...list].sort(byPos)
   const h = handoverOf(live)
   if (!h) return { headline: 'No milestones yet.', line: '' }
+  if (o.hold && !live.every((m) => m.status === 'done')) {
+    const until = o.hold.until !== null ? dayOf(new Date(o.hold.until)) : null
+    const resumes = until === null ? 'no resume date yet' : until < today ? `was to resume ${dayLabel(until)}` : `resumes ${dayLabel(until)}`
+    const reason = o.hold.reason.trim().replace(/[.!?]+$/, '')
+    return { headline: `On hold since ${dayMonth(dayOf(new Date(o.hold.since)))}, ${resumes}.`, line: `${reason ? `${reason.replace(/^./, (c) => c.toUpperCase())}. ` : ''}Nothing counts as late while the project is on hold.` }
+  }
   /* (B-39) "handover" only when the last milestone is named so; else the schedule's finish */
   const named = namedHandover(h)
-  if (live.every((m) => m.status === 'done')) return { headline: named ? `Handed over on ${dayLabel(h.end)}.` : `Finished on ${dayLabel(h.end)}.`, line: `Every milestone is done.` }
+  /* (the consistency round 2026-11-25, A3-05) one handover date — the completion's when there is one — and no "Every milestone is done." (Done n of n says it) */
+  if (live.every((m) => m.status === 'done')) { const on = o.completedDay ?? h.end; return { headline: named || o.completedDay != null ? `Handed over on ${dayLabel(on)}.` : `Finished on ${dayLabel(on)}.`, line: '' } }
   /* the handover moved since the client last saw it — what moved, and what moved with it */
   const sharedH = snap?.handover ? dayOfIso(snap.handover) : null
   if (sharedH !== null && sharedH !== h.end) {
@@ -489,7 +513,9 @@ export function summaryOf(list: Milestone[], snap: ScheduleSnapshot | null, toda
       line = `${shortTitle(first.title)} now ${dayOfIso(firstWas.end) !== first.end ? `ends ${dayLabel(first.end)}` : `starts ${dayLabel(first.start)}`}.${rest.length ? ` ${listWords(rest).replace(/^./, (c) => c.toUpperCase())} moved with it.` : ''}`
     }
     const span = `${spanWords(d)} ${d > 0 ? 'later' : 'earlier'}`
-    return { headline: named ? `Handover moves to ${dayLabel(h.end)}, ${span}.` : `The schedule now ends ${dayLabel(h.end)}, ${span}.`, line }
+    /* (the consistency round 2026-11-25, A1-06 · A4-03) the summary keeps its headline; what moved is each row's own ("Ends Thu 10 Dec · was Thu 3 Dec",
+       "+7 days") — `line` is kept for a reader that wants the sentence (`withRows`) */
+    return { headline: named ? `Handover moves to ${dayLabel(h.end)}, ${span}.` : `The schedule now ends ${dayLabel(h.end)}, ${span}.`, line: o.withRows ? line : '' }
   }
   const late = live.filter((m) => isLate(m, today))
   /* (B-05) a blocked milestone is not under way: it has its own clause, with what it waits on */
@@ -508,8 +534,11 @@ export function summaryOf(list: Milestone[], snap: ScheduleSnapshot | null, toda
     coming ? `${shortTitle(coming.title)} starts ${dayLabel(coming.start)}.` : '',
   ].filter(Boolean).join(' ')
   const set = named ? `Handover is set for ${dayLabel(h.end)}.` : `The schedule ends ${dayLabel(h.end)}.`
-  if (late.length) return { headline: `${late.length === 1 ? `${shortTitle(late[0]!.title)} is ${plural(lateBy(late[0]!, today), 'day')} late` : `${late.length} milestones are late`}. ${set}`, line }
-  return { headline: named ? `On track for handover on ${dayLabel(h.end)}.` : `On track to finish on ${dayLabel(h.end)}.`, line }
+  /* (the consistency round 2026-11-25, A1-06 · A4-03) the headline and its figures stay; the sentences that re-listed a blocked, late or waiting
+     milestone (its row, the Needs row and the milestone's own line say it) are left to a reader that asks for them (`withRows`) */
+  const said = o.withRows ? line : ''
+  if (late.length) return { headline: `${late.length === 1 ? `${shortTitle(late[0]!.title)} is ${plural(lateBy(late[0]!, today), 'day')} late` : `${late.length} milestones are late`}. ${set}`, line: said }
+  return { headline: named ? `On track for handover on ${dayLabel(h.end)}.` : `On track to finish on ${dayLabel(h.end)}.`, line: said }
 }
 
 /* ── Payments (Q-13) ────────────────────────────────────────────────────────────────────────────────────────────────────────── */

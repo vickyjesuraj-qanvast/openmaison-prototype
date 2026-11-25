@@ -1,5 +1,7 @@
 'use client'
 
+import { listsOpenOnOf } from '@/lib/menu/model'   // (the standard page 2026-11-25) the default row first
+
 import { Icon } from '@/components/om/icon'
 import { Dropdown, DropdownDivider, DropdownItem, DropdownLabel, MENU_WIDTH } from '@/components/leads/dropdown'
 import { INACTIVE_STAGES, type Stage } from '@/lib/leads/enums'
@@ -25,9 +27,9 @@ const TO_DO_PHONE: AttentionScope[] = ['today', 'overdue', 'unassigned', 'unseen
 export function StageFilterDropdown({
   open, onClose, counts, value, onSelect, onManage, attention, whole, phone = false, review,
 }: {
-  /** (the calm Leads follow-ups 2026-11-21) the whole-list rows: "Open leads · n" first — the List view's and the phone's default — then
-   *  "All leads · n"; `value` is the one the list holds when no stage and no to-do scope is picked (the view's default when none was). Without
-   *  it the menu opens on All leads alone, as before. */
+  /** (the calm Leads follow-ups 2026-11-21) the whole-list rows — (round 9 2026-11-24, P17) "All leads · n" first, the default of every view,
+   *  then "Open leads · n" (it was the other way round while Open leads was the default); `value` is the one the list holds when no stage and no
+   *  to-do scope is picked (the default when none was). Without it the menu opens on All leads alone, as before. */
   whole?: { value: WholeScope; open: number; onSelect: (key: WholeScope) => void }
   /** (the calm UI build 2026-10-27 — audit 2-16, W-600) the import queue, as a row of the group that needs the member; it opens the review
    *  sheet (not a scope). (Vicky 2026-10-29: brought back) the docked "Review imported leads · n" bar is back too — this row is the second way in */
@@ -66,7 +68,7 @@ export function StageFilterDropdown({
   ) : null
   return (
     <Dropdown open={open} onClose={onClose} align="left" width={attention ? MENU_WIDTH.wide : MENU_WIDTH.standard} sheetTitle="Lead status">
-      {whole ? <>{wholeItem('open')}{wholeItem('all')}</> : item('All leads', counts.all, null)}
+      {whole ? (listsOpenOnOf() === 'open' ? <>{wholeItem('open')}{wholeItem('all')}</> : <>{wholeItem('all')}{wholeItem('open')}</>) : item('All leads', counts.all, null)}   {/* (round 9, P17) the default first: the way back (REG-5658) — (the standard page 2026-11-25) Open leads first on a studio whose listings open on them */}
       {scopeItem('mine')}
       {attention ? (
         <>

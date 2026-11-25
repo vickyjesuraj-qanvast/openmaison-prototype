@@ -254,7 +254,7 @@ const later = (q) => undo.push(q)
     ok(sql(`select count(*) from payments_out where expense_id='${exp}' and kind='claim' and member_id='germaine'`) === '1', 'it is paid back to Germaine')
     ok(/Paid back/i.test(await exRow.innerText()), 'the row reads Paid back')
     ok(sql(`select count(*) from notifications where kind='claim_paid' and member_id='germaine' and href like '%${exp}%'`) === '1', 'Germaine hears her claim is paid back')
-    later(`delete from lead_events where kind='project_payout_recorded' and created_at >= 0 and json_extract(detail,'$.title') like '%Probe tape%'`)
+    later(`delete from lead_events where kind='project_payout_recorded' and at >= 0 and json_extract(detail,'$.title') like '%Probe tape%'`)
 
     // ── Vendors: merge the duplicate, then Undo ─────────────────────────────────────────────────────────────────────────────────────────
     console.log('Vendors')
@@ -319,10 +319,13 @@ const later = (q) => undo.push(q)
     await shot(s, 'f1-09-po-page')
     await go(s, `/po/${sql(`select vendor_token from purchase_orders where number='PO-2026-007'`)}`)
     ok(/You asked for changes/.test(await s.locator('[data-testid="vendor-po-answer"]').innerText()), 'a PO answered with changes says so on its link')
-    await go(s, `/projects/${ryan}/activity`)
-    ok(/accepted the purchase order “PO-2026-003” on its link/.test(await s.locator('body').innerText()), 'Activity carries the vendor’s own line')
+    /* (the standard page 2026-11-25, a deliberate change) Activity is the ⋮'s popup: `/activity` opens it over the Overview — read it opened to the start */
+    const actText = await (async () => { await go(s, `/projects/${ryan}/activity`); await s.getByTestId('activity-feed').waitFor({ timeout: 15000 }).catch(() => {}); for (let i = 0; i < 20 && await s.getByTestId('activity-popup-older').count(); i++) { await s.getByTestId('activity-popup-older').click(); await settle(s, 300) }; return s.getByTestId('activity-feed').innerText().catch(() => '') })()
+    ok(/accepted the purchase order “PO-2026-003” on its link/.test(actText), 'Activity carries the vendor’s own line')   // (the standard page 2026-11-25, a deliberate change)
+    /* (the standard page 2026-11-25, a deliberate change) the demo's project opens on its Overview again: its Needs card names it, as before 24 Nov */
     await go(s, `/projects/${ryan}`)
-    ok(/Bright Spark Electrical asked for changes to PO-2026-007/.test(await s.locator('body').innerText()), 'Needs attention (the Overview’s Status card) names the vendor’s changes')
+    { const more = s.locator('[data-testid="needs-more"]'); if (await more.count() && /Show \d+ more/.test(await more.innerText())) { await more.click(); await settle(s, 400) } }   // (simplify round 2) past the first six rows
+    ok(/Bright Spark Electrical asked for changes to PO-2026-007/.test(await s.locator('section[data-card="needs"]').first().innerText().catch(() => '')), 'Needs attention (the Overview’s Needs card) names the vendor’s changes (the standard page 2026-11-25, a deliberate change)')
     /* (simplify round 3) "coming due" is a window on the real clock (three days, lib/finance/bell.ts) — a baseline copy read on a later day
        finds WC-2391 already past it, so the probe puts it two days out for this read and puts it back after */
     const wcDue = sql(`select due_on from supplier_bills where reference='WC-2391'`)

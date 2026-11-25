@@ -140,3 +140,10 @@
 .compareBox { width: 100%; aspect-ratio: 4 / 3; border-radius: var(--om-radius-2); }
 .compareRow { display: flex; align-items: center; gap: var(--om-spacing-2); }
 @media (max-width: 767px) { .compareFields { grid-template-columns: minmax(0, 1fr); } }
+
+/* (the project page 2026-11-24, P10) the states' "Show: All ▾" pill on a row of its own, under the client's card, over the feed */
+.showRow { display: flex; align-items: center; min-width: 0; }
+.show { display: inline-flex; }
+/* (the consistency round 2026-11-25, A1-15 · A4-29 · R6) a band is the neutral surface with ink words — "waiting" read as purple content; the action
+   inside keeps its purple. The data-tone stays (a handle). */
+.band.band[data-tone='await'] { background: var(--om-color-surface-bg); color: var(--om-color-on-surface-default); box-shadow: inset 0 calc(-1 * var(--om-border-1)) 0 var(--om-color-surface-variant); }

@@ -82,3 +82,8 @@
 
 /* (L4 — P-13 · C-17) the chips above the feed read at 14 on a finger — (the close-out round 2026-10-31, C-43) gone with the chips: the
    Show pill is the house ScopePill, 14 at every width */
+
+/* (the project page 2026-11-24, P7) The project's Activity popup (components/projects/record-popups.tsx, `variant="popup"`): the Show pill over
+   the feed, 16 apart — the popup's own body keeps the gutters. Scoped by the variant; the lead's tab never carries the mark. */
+.tab[data-variant='popup'] { gap: var(--om-spacing-4); flex: 0 0 auto; }
+.tab[data-variant='popup'] .show.show { margin-left: 0; order: 0; flex: 0 0 auto; }   /* the Show pill leads the row (no title, no search beside it), as the drawing has it */

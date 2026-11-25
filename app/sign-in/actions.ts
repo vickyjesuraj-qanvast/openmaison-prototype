@@ -97,7 +97,10 @@ type Landed = { to: string; /** (S31) another studio opened — the page loads i
  * (UAT round 2026-11-02, rows 648 + 344) A person in several studios lands in the one this browser opened for them last; else the answer is
  * the studios to choose from, and `chooseSignInStudio` takes the pick — the code is not asked again.
  */
-export async function signInWithCode(input: { contact: string; code: string; remember: boolean; next?: string | null }): Promise<Refusal | Landed | { /** (row 648) several studios: which one */ choose: StudioChoice[] }> {
+export async function signInWithCode(input: { contact: string; code: string; remember: boolean; next?: string | null
+  /** (the studio switch 2026-11-24 — lane PU) a studio's own sign-in address (`/sign-in?studio=urban-home`): the person goes straight to it when
+      they belong there — remembered on this browser as a pick of theirs is — else as any sign-in */
+  studio?: string | null }): Promise<Refusal | Landed | { /** (row 648) several studios: which one */ choose: StudioChoice[] }> {
   const c = readContact(input?.contact)
   if (!isContact(c)) return c
   const code = typeof input?.code === 'string' ? input.code.replace(/\D/g, '') : ''
@@ -123,6 +126,8 @@ export async function signInWithCode(input: { contact: string; code: string; rem
   /* (UAT round 2026-11-02, rows 648 + 344) one studio: straight in. Several: the one this browser opened for them last, else they choose —
      the checked code is held for the pick (lib/auth/studio-pick.ts); nothing of the other studios is said but their names */
   const places = who.places
+  const wanted = typeof input?.studio === 'string' ? places.find((p) => p.key === input.studio) ?? null : null
+  if (wanted) { await rememberStudio(c, wanted.key); return enterStudio(wanted, c, { remember, next: input?.next }) }
   const kept = places.length > 1 ? await rememberedStudio(c) : null
   const place = places.length === 1 ? places[0]! : places.find((p) => p.key === kept) ?? null
   if (!place) { await holdPick(c, remember); return { choose: places.map(choiceOf).sort((a, b) => a.name.localeCompare(b.name)) } }   // by name — which studio the server has open means nothing to them

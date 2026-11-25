@@ -5,38 +5,29 @@ import { usePathname } from 'next/navigation'
 import { Bone, GhostSheet } from '@/components/shell/skeleton'
 import { GhostTabs, Line, Slot } from '@/components/shell/ghost-kit'
 import hdr from '@/components/shell/page-header-l2.module.css'
-import ic from '@/components/leads/detail/info-column.module.css'   // (Projects on the move 2026-11-02, P-08) the column's phone form, held upright
 import lead from '@/components/shell/detail-skeleton.module.css'
+import ic from '@/components/leads/detail/info-column.module.css'   // (Projects on the move 2026-11-02, P-08) the column's phone form, held upright
 import { InfoColumnGhost, QuickLinksGhost } from '@/components/shell/detail-skeleton'   // (parity P-07) one ghost family with the lead's
+import { projectStripWords } from '@/components/leads/detail/quick-links'   // (the project page 2026-11-24, P8) the strip's words
 import { tabGhost } from '@/components/leads/detail/tab-ghosts'
-import { useFirstRunShape, useSeedCount, useSeedFlags, useViewerShape } from '@/lib/ghost-shape'
+import { useFirstRunShape, useSeedCount, useSeedFlags, useSeedWords, useViewerShape } from '@/lib/ghost-shape'
 import { opensProjectView } from '@/lib/settings/roles'
+import { viaTodoPlace } from '@/lib/menu/todo-door'   // (the consistency round 2026-11-25, A2-07) the strip's To-do, as the frame keeps it
 import { setCountPref, setFlagPref, useCountPref, useFlagPref } from '@/lib/prefs'
-import { PROJECT_TAB_GROUPS, groupOf } from '@/lib/projects/tabs'
-import { ProjectViewsGhost } from './project-views-ghost'   // (simplify S-03) a grouped view's title line
+import { groupOf, projectTabGroups } from '@/lib/projects/tabs'
+import { projectPageOf } from '@/lib/menu/model'   // (the standard page 2026-11-25) the studio's project page, as the shell installed it
+import { ProjectViewsGhost, ProjectViewsSlotGhost } from './project-views-ghost'   // (simplify S-03) a grouped view's title line — (the consistency round 2026-11-25) on its own row
 import { DesignsGhost } from './designs/designs-ghost'   // (simplify S-03) Design › Designs
 import { UpdatesGhost } from './updates/updates-ghost'
-import { ScheduleGhost } from './schedule/schedule-ghost'
+import { ScheduleGhost, TODOS_SHAPE_KEY } from './schedule/schedule-ghost'
 import { ChoicesGhost } from './choices/choices-ghost'
 import { MoneyGhost } from './money/money-ghost'
 import { FloorPlanGhost } from './floor-plan/floor-plan-ghost'   // (gaps build G)
 import { MessagesGhost, TicketsGhost } from './tickets/thread-ghosts'   // (gaps build H)
 import { ComplianceGhost } from './compliance/compliance-ghost'   // (gaps build I)
 import frame from './project-frame.module.css'
-import { OverviewGhost } from './overview/overview-ghost'   // (simplify S-01) the Overview body's ghost
+import { OverviewGhost } from './overview/overview-ghost'   // (simplify S-01) the Overview body's ghost — (the standard page 2026-11-25) OpenMaison's standard page
 import type { TodoShape } from '@/components/leads/detail/tab-ghost-for'   // (the bug-hunt 2026-11-21, R2-8)
-
-/** (parity P-01 · P-07) The project's info column sections for the lead's column ghost — Collaborators (Owner · Members), Project info (number,
-    stage, project type, scope, start, target end), Property info, Other info, and Custom fields when the studio has them; widths as K-B1's. */
-const PROJECT_SECTIONS: { title: number; rows: [number, number | string][] }[] = [
-  { title: 96, rows: [[44, 60], [64, 112]] },
-  { title: 84, rows: [[56, 96], [40, 80], [84, 132], [40, '80%'], [64, 88], [72, 88]] },
-  { title: 92, rows: [[36, 96], [52, 64], [64, 72], [36, 80], [104, 48], [92, 72], [108, '80%']] },
-  { title: 72, rows: [[56, '70%']] },
-]
-const CUSTOM_SECTION = { title: 96, rows: [[72, 96], [88, 64]] as [number, number | string][] }
-/** The project's Create strip: Task · Note · Contact Log · Update · Variation order · AI Visualizer · 3D Space Planner (Q-21). */
-const STRIP_LINKS = 7
 
 /** (fix-A, A-22) What the project's page draws, for its ghost: Getting started while it is set up, the Schedule and Money cards when they
     show, the Money tab for whoever sees money, the project-type chip. The reveal is told; the loader reads what this browser saw last.
@@ -46,6 +37,18 @@ export type ProjectShape = { setup: boolean; schedule: boolean; money: boolean; 
   /** (Contracts on the move, C4 — P-11 · C-23) the Overview's Documents card (≤1024) */ documents?: boolean
   /** (the calm project 2026-11-21, P5) the brief's buttons the page draws */ briefActions?: number
   /** (the bug-hunt 2026-11-21, R2-8) the Overview's Open to-dos card, and its rows by the card's due groups */ myWork?: boolean; todos?: TodoShape }
+/** (parity P-01 · P-07) The project's info column sections for the lead's column ghost — Collaborators (Owner · Members), Project info (number,
+    stage, project type, scope, start, target end), Property info, Other info, and Custom fields when the studio has them; widths as K-B1's.
+    (the standard page 2026-11-25) OpenMaison's standard page's Overview, as before 24 Nov. */
+const PROJECT_SECTIONS: { title: number; rows: [number, number | string][] }[] = [
+  { title: 96, rows: [[44, 60], [64, 112]] },
+  { title: 84, rows: [[56, 96], [40, 80], [84, 132], [40, '80%'], [64, 88], [72, 88]] },
+  { title: 92, rows: [[36, 96], [52, 64], [64, 72], [36, 80], [104, 48], [92, 72], [108, '80%']] },
+  { title: 72, rows: [[56, '70%']] },
+]
+/** (the standard page 2026-11-25 — REG-6496) the header's phone chip ("9123 4567" with its glyph), as the page draws it */
+const PHONE_CHIP_W = 96
+const CUSTOM_SECTION = { title: 96, rows: [[72, 96], [88, 64]] as [number, number | string][] }
 const SHAPE_KEYS = ['setup', 'schedule', 'money', 'typeChip', 'closing', 'briefMore', 'customFields', 'documents', 'myWork'] as const
 const TODO_GROUPS = ['overdue', 'today', 'week', 'later'] as const satisfies readonly (keyof TodoShape)[]
 /** A project never seen here: the old ghost's card — one overdue group, three rows. */
@@ -118,6 +121,12 @@ const primaryKey = (projectId: string, slug: string) => `om.shape.project.${proj
 export function useRememberPrimaryHere(projectId: string, slug: string, here: boolean) {
   useEffect(() => { setFlagPref(primaryKey(projectId, slug), here) }, [projectId, slug, here])
 }
+/* (the consistency round 2026-11-25, A1-02) whether the header's filled step stepped back on this view (its row carries the verb here, or there was
+   none) — per view, as this browser last saw it; a view never seen here draws the button, as before */
+const primaryOffKey = (projectId: string, slug: string) => `om.shape.project.${projectId || '_'}.primaryOff.${slug || 'schedule'}`
+export function useRememberPrimaryOff(projectId: string, slug: string, off: boolean) {
+  useEffect(() => { setFlagPref(primaryOffKey(projectId, slug), off) }, [projectId, slug, off])
+}
 /** (P-08) The info column's phone form, held upright: the identity block (the name and its pencil, the number with Copy and WhatsApp, the email)
     and View details across — the live column's own classes with its `data-compact` mark (info-column.module.css). */
 function InfoUprightGhost() {
@@ -143,27 +152,54 @@ function SiteBarGhost() {
   )
 }
 
-export function ProjectGhost({ tab, shape, siteBar, primaryHere }: { tab?: string; shape?: ProjectShape; /** (simplify Q-04) the phone's site bar is up */ siteBar?: boolean
-  /** (Projects on the move 2026-11-02, P-05) the header's filled action is this view's — on a phone it shows only there */ primaryHere?: boolean }) {
+export function ProjectGhost({ tab, shape, siteBar, primaryHere, primaryOff }: { tab?: string; shape?: ProjectShape; /** (simplify Q-04) the phone's site bar is up */ siteBar?: boolean
+  /** (Projects on the move 2026-11-02, P-05) the header's filled action is this view's — on a phone it shows only there */ primaryHere?: boolean
+  /** (the consistency round 2026-11-25, A1-02) the header draws no filled step here — its row carries the verb on this view, or there is none */ primaryOff?: boolean }) {
   const path = usePathname()?.split('/') ?? []
-  const slug = tab ?? path[3] ?? ''
+  const asked = tab ?? path[3] ?? ''
   const projectId = path[2] ?? ''
-  const first = useFirstRunShape(slug && projectId ? `lead.${projectId}.${slug}` : null)
-  const remembered = useRememberedShape(projectId)
-  const s = shape ?? remembered
   /* (parity map, PR-022) Accounting's project: the strip Money · Files, no Stage, no filled button, no ⋮, no Create strip; its address opens on
      Money; a view they don't open keeps the frame with nothing in it but its gate's notice (drawn bare) */
   const books = useViewerShape('role.accounting')
-  /* (simplify S-03) a view inside a group of more than one draws the group's view switch in its title's place, as the page does */
-  const title = slug && !books && groupOf(slug).views.length > 1 ? <ProjectViewsGhost slug={slug} /> : undefined
-  const booksBody = books ? (slug === '' || slug === 'money' ? <MoneyGhost band={first} /> : opensProjectView('Accounting', slug) ? null : <span />) : null
+  /* (the consistency round 2026-11-25, A2-07) who is looking, as the project's own layout seeds it (`viewer.role`) — the tabs, the views and the
+     Create links the studio's menu opens for that role, as the page draws them (an Urban Home Designer's three tabs and six links); not known
+     (outside the layout), everything as before */
+  const role = useSeedWords('viewer.role')
+  const opens = role === null ? null : (slug: string) => opensProjectView(role, slug)
+  /* (the standard page 2026-11-25 — REG-6461) the studio's page: OpenMaison's standard draws the Overview at a project's own address (Accounting's
+     Payments), Notes & logs as its view and Activity's address as the role's tab with the ⋮'s popup over it; Schedule first (round 9) lands that
+     address and Activity's on the Schedule (Accounting's Payments), its To-dos and Compliance on the Schedule's modal */
+  const page = projectPageOf()
+  const standard = page === 'standard'
+  const home = books ? 'money' : standard ? '' : 'schedule'
+  const slug = !asked || asked === 'activity' || (!standard && (asked === 'tasks' || asked === 'compliance')) ? home : asked
+  const first = useFirstRunShape(slug && projectId ? `lead.${projectId}.${slug}` : null)
+  /* (A2-07) the strip's tabs this role opens — a group whose views are all closed leaves it; Payments only for whoever sees money */
+  const remembered = useRememberedShape(projectId)
+  const s = shape ?? remembered
+  const groups = projectTabGroups(page).filter((g) => (g.key !== 'money' || s.money) && (!opens || g.views.some((v) => opens(v.slug))))
+  /* (simplify S-03) a view inside a group of more than one draws the group's view switch — (the consistency round 2026-11-25, A3-08) on its own row
+     above the view, as the page does; the view's toolbar keeps its title's place empty (Compliance its grey note) — (Vicky 2026-11-25, REG-6512)
+     Schedule first's Schedule (one view) draws no row: Contractors is in its toolbar, as on the standard page */
+  const grouped = !books && !!slug && groupOf(slug, page).views.filter((v) => !opens || opens(v.slug)).length > 1
+  const title = books ? undefined : <ProjectViewsSlotGhost note={slug === 'compliance'} />   // every view the route hands its `ProjectViews` (Accounting's Files keeps its own title)
+  const booksBody = books ? (slug === 'money' ? <MoneyGhost band={first} /> : opensProjectView('Accounting', slug) ? null : <span />) : null
   const body = booksBody ?? (slug === 'updates' ? <UpdatesGhost first={first} title={title} /> : slug === 'schedule' ? <ScheduleGhost first={first} /> : slug === 'money' ? <MoneyGhost band={first} /> : slug === 'choices' ? <ChoicesGhost first={first} title={title} /> : slug === 'floor-plan' ? <FloorPlanGhost first={first} title={title} /> : slug === 'messages' ? <MessagesGhost title={title} /> : slug === 'tickets' ? <TicketsGhost first={first} title={title} /> : slug === 'compliance' ? <ComplianceGhost title={title} /> : slug === 'designs' ? <DesignsGhost first={first} title={title} /> : slug ? tabGhost(slug, first, title) : null)   // (REG-951 · Projects rounds 2 · 8) the project's own Updates, Schedule and Choices
+  /* (the standard page 2026-11-25 — REG-6497) on the Schedule, while its Open to-dos card is drawn (as this browser last saw it, not the Start card, not a
+     completed project), the strip's To-do steps back — as the page */
+  const [todosCol] = useFlagPref(TODOS_SHAPE_KEY, true)
+  const todosCard = slug === 'schedule' && todosCol && !first && !s.closing
   const [rememberedBar] = useFlagPref(siteBarKey(projectId), false)
+  /* (the consistency round 2026-11-25, A3-21) the server's word first — the project's own layout seeds whether the page draws the site bar now
+     (`project.<id>.site-bar`); else what this browser saw last */
+  const seededBar = useSeedFlags()[`project.${projectId || '_'}.site-bar`]
   /* the Schedule keeps its own dock (the frame's rule) · (parity map, PR-022) never Accounting's · (Projects on the move 2026-11-02, P-09) nor
      Messages, whose composer owns the foot — read off the view the ghost draws, so the loader agrees with the page */
-  const bar = (siteBar ?? rememberedBar) && slug !== 'schedule' && slug !== 'messages' && !books
+  const bar = (siteBar ?? seededBar ?? rememberedBar) && slug !== 'schedule' && slug !== 'messages' && !books
   const [rememberedHere] = useFlagPref(primaryKey(projectId, slug), false)
   const here = primaryHere ?? rememberedHere
+  const [rememberedOff] = useFlagPref(primaryOffKey(projectId, slug), false)
+  const off = primaryOff ?? rememberedOff
   return (
     <GhostSheet label="Loading project">
       {/* the L2 header on its own classes (page-header-l2.module.css), as the lead's ghost draws it: the crumb over the name and its chips (the
@@ -172,35 +208,39 @@ export function ProjectGhost({ tab, shape, siteBar, primaryHere }: { tab?: strin
       <div className={`${hdr.header} ${lead.head}`}>
         <span className={hdr.back}><Bone w={24} h={24} r={4} /></span>
         <div className={hdr.titleBlock}>
-          <span className={hdr.crumb}><Line w={56} lh={16} h={10} /></span>
+          {/* (the consistency round 2026-11-25, A1-22) the crumb line carries the project's number while the chips are off (768–1024), as the header's */}
+          <span className={hdr.crumbRow}><span className={hdr.crumb}><Line w={56} lh={16} h={10} /></span><span className={hdr.chipsNote}><Line w={64} lh={16} h={10} /></span></span>
           <div className={hdr.titleRow}>
             <span className={hdr.title}><Line w={220} lh={24} h={20} /></span>
-            <span className={hdr.chips}>{(s.typeChip ? [72, 132] : [72]).map((w, i) => <Slot key={i} kind="chip" w={w} />)}</span>   {/* (the restore 2026-10-31, R-107) the header's chips, as the page */}
+            <span className={hdr.chips}>{(s.typeChip ? [72, 132] : [72]).map((w, i) => <Slot key={i} kind="chip" w={w} />)}<span className={frame.headPhone}><Slot kind="chip" w={PHONE_CHIP_W} /><Bone w={16} h={16} r={4} /><Bone w={16} h={16} r={4} /></span></span>   {/* (the restore 2026-10-31, R-107) the header's chips, as the page — (the project page 2026-11-24, P5) and the client's number after them — (the standard page 2026-11-25, REG-6496) its chip, Copy and WhatsApp */}
           </div>
         </div>
         {books ? null : <>
         <div className={hdr.actions}>
           <span className={frame.anchor}><Slot kind="btn" w={176} /></span>
-          <span className={`${frame.anchor} ${frame.primary}`} data-on-overview={slug === '' || undefined} data-elsewhere={here ? undefined : ''}><Slot kind="btn" w={132} fill /></span>   {/* (the calm UI build 2026-10-27, 3-09) as the header: no button on a phone's Overview */}
+          {off ? null : <span className={`${frame.anchor} ${frame.primary}`} data-on-overview={(standard && slug === '') || undefined} data-elsewhere={here ? undefined : ''}><Slot kind="btn" w={132} fill /></span>}   {/* (the calm UI build 2026-10-27, 3-09) as the header: no button on a phone's Overview — (the consistency round 2026-11-25) none where its row carries the verb */}
         </div>
         <div className={hdr.titleActions}><Slot kind="icon" /></div>
         </>}
       </div>
-      {/* (simplify S-03) the strip's seven groups — Money only for whoever sees money */}
+      {/* (the standard page 2026-11-25 — REG-6480 · 6490 · 6492) the house strip alone on both pages — the standard page's seven tabs, Schedule first's six
+          (Payments only for whoever sees money); the popups' buttons left the row */}
       {/* (S43E, F3-03 W3-04) the open tab’s place, so the strip never jumps sideways at the hand-over (S42 A-10’s rule, here too) */}
-      <GhostTabs labels={books ? ['Payments', 'Files'] : PROJECT_TAB_GROUPS.filter((g) => g.key !== 'money' || s.money).map((g) => g.label)}
-                 active={books ? (slug === 'files' ? 1 : 0) : Math.max(0, PROJECT_TAB_GROUPS.filter((g) => g.key !== 'money' || s.money).findIndex((g) => g.key === groupOf(slug).key))} />
+      <GhostTabs labels={books ? ['Payments', 'Files'] : groups.map((g) => g.label)}
+                 active={books ? (slug === 'files' ? 1 : 0) : Math.max(0, groups.findIndex((g) => g.key === groupOf(slug, page).key))} />
       <div className={frame.row} data-info={body ? undefined : ''} aria-hidden>
+        {/* (the standard page 2026-11-25) OpenMaison's standard page's Overview: the lead's info column on its left (its phone form held upright) */}
         {body ? null : <>
           <span className={frame.infoDeskGhost}><InfoColumnGhost sections={s.customFields ? [...PROJECT_SECTIONS, CUSTOM_SECTION] : PROJECT_SECTIONS} /></span>
-          <span className={frame.infoUprightGhost}><InfoUprightGhost /></span>   {/* (Projects on the move 2026-11-02, P-08) held upright */}
+          <span className={frame.infoUprightGhost}><InfoUprightGhost /></span>
         </>}
         <div className={frame.centre}>
+          {grouped ? <div className={frame.viewsRow}><ProjectViewsGhost slug={slug} opens={opens ?? undefined} /></div> : null}
           {/* (simplify S-01) the Overview's body from its own layout: the brief, then act (Needs you · My tasks · With {client} · Coming up)
               and glance (Progress · Money · Recent activity) — components/projects/overview/overview-ghost.tsx */}
           {body ?? <OverviewGhost shape={s} />}
         </div>
-        {books ? null : <span className={frame.createGhost}><QuickLinksGhost count={STRIP_LINKS} /></span>}   {/* (P-07) none under a finger up to 1024 */}
+        {books ? null : <span className={frame.createGhost}><QuickLinksGhost words={projectStripWords(opens ? (t) => opens(t) || (t === 'tasks' && viaTodoPlace(role, 'project')) : undefined, todosCard ? ['task'] : [])} /></span>}   {/* (P-07) none under a finger up to 1024 · (P8) the strip's words · (A2-07) the role's links */}
       </div>
       {bar ? <SiteBarGhost /> : null}
     </GhostSheet>

@@ -1,5 +1,6 @@
 'use client'
 
+import { EMPTY } from '@/lib/format'   // (the consistency round 2026-11-25, R4) the house's one empty mark
 import { Tooltip } from '@/components/om/tooltip'
 import { dayLabel, dueWords, type ScheduleFacts } from '@/lib/projects/schedule-model'
 import styles from './schedule.module.css'
@@ -9,7 +10,7 @@ import styles from './schedule.module.css'
 
 export function NextMilestoneCell({ s }: { s: ScheduleFacts | null }) {
   const n = s?.next
-  if (!n) return <span className={styles.cellNextDays}>{s?.milestones ? 'All done' : '--'}</span>
+  if (!n) return <span className={styles.cellNextDays}>{s?.milestones ? 'All done' : EMPTY}</span>
   return (
     <Tooltip label={`${n.title} · ends ${dayLabel(n.end)}`}>
       <span className={styles.cellNext}>
@@ -21,7 +22,7 @@ export function NextMilestoneCell({ s }: { s: ScheduleFacts | null }) {
 }
 
 export function ProgressCell({ s }: { s: ScheduleFacts | null }) {
-  if (!s?.milestones) return <span className={styles.cellNextDays}>--</span>
+  if (!s?.milestones) return <span className={styles.cellNextDays}>{EMPTY}</span>
   return (
     <span className={styles.cellProgress}>
       <span className={styles.progress} role="progressbar" aria-label="Milestones done" aria-valuenow={s.progress.pct} aria-valuemin={0} aria-valuemax={100}><span className={styles.progressFill} style={{ width: `${s.progress.pct}%` }} /></span>

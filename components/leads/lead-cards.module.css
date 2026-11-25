@@ -123,3 +123,8 @@
 .lineLabel { flex: 0 0 auto; min-width: 36px; color: var(--om-color-on-surface-secondary); }
 .lineText { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--om-color-on-surface-default); }
 .line[data-late] .lineText { color: var(--om-color-tertiary-red-default); }
+
+/* (round 9 2026-11-24 — lane PL, P16 · P17) The listings' divider between the open cards and the closed ones — the table core's words (caption,
+   capitals, the secondary ink), on the canvas, 16 in as the cards' own words; 8 more above it than the cards' 16 apart. The Projects cards compose it. */
+.divider { composes: dividerLabel from '../om/table-core.module.css'; }
+.divider.divider { position: static; margin: 0; padding: var(--om-spacing-2) var(--om-spacing-4) 0; }

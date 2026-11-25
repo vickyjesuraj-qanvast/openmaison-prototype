@@ -123,6 +123,16 @@ export function SocialMark({ kind, size }: { kind: SocialKey; size: number }) {
   }
 }
 
+/** (the consistency round 2026-11-25 — REG-6389, A2-10: a studio with no logo printed nothing on page 1 — the paper never named the studio) The
+    logo element's place on the paper, for a studio with no logo: the studio's name in the kit's heading face and ink, sized to stay inside the
+    element's box (its longest word on one line). The template editor keeps its "Logo" placeholder. */
+function LogoName({ name, w, h, brand }: { name: string; w: number; h?: number; brand: BrandKit }) {
+  const shown = name.replace(/[\s,]+(pte\.?\s*ltd\.?|private limited|llp|ltd\.?)$/i, '').trim() || name
+  const longest = Math.max(4, ...shown.split(/\s+/).map((x) => x.length))
+  const size = Math.max(8, Math.min(18, w / (longest * 0.62), (h ?? w) * 0.3))
+  return <span data-testid="paper-logo-name" style={{ ...textCss({ role: 'heading', weight: 700 }, brand), fontSize: `${size}px`, lineHeight: 1.1, overflowWrap: 'anywhere' }}>{shown}</span>
+}
+
 function imageSrc(src: string, brand: BrandKit): string | null {
   if (src === 'logo') return brand.logo
   if (src === 'logo-dark') return brand.logoDark ?? brand.logo
@@ -170,7 +180,8 @@ function Element({ el, block, ctx, width, shift = 0 }: { el: CanvasElement; bloc
       const src = imageSrc(el.src, brand)
       inner = (
         <div className={styles.imgBox} style={{ background: el.box ? resolveColor(el.box, brand) : undefined }}>
-          {src ? <img src={src} alt="" draggable={false} style={{ objectFit: el.fit }} /> : interactive ? <span className={styles.imgEmpty}>{el.src === 'logo' || el.src === 'logo-dark' ? 'Logo' : el.src === 'stamp' ? 'Stamp' : 'Image'}</span> : null}
+          {src ? <img src={src} alt="" draggable={false} style={{ objectFit: el.fit }} /> : interactive ? <span className={styles.imgEmpty}>{el.src === 'logo' || el.src === 'logo-dark' ? 'Logo' : el.src === 'stamp' ? 'Stamp' : 'Image'}</span>
+            : el.src === 'logo' || el.src === 'logo-dark' ? <LogoName name={docLetterhead(ctx.data).name} w={mm(el.w)} h={el.h !== undefined ? mm(el.h) : undefined} brand={brand} /> : null}
         </div>
       )
       break

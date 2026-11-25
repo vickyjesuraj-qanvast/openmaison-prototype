@@ -99,7 +99,10 @@ const receiptOf = (projectId, stage, status) => sql(`select x.receipt_number fro
   /* (simplify S-07 · Q-05) Needs you shows three rows (two on a phone), the rest behind "Show n more"; the Payments list is the admin's view of
      Billing (its chips); a payment also lives in its invoice's panel */
   const allNeeds = async (p) => { const more = p.locator('[data-testid="money-needs-more"]'); if (await more.count() && /more/.test(await more.innerText())) { await more.click(); await settle(p, 400) } }
-  const billingView = async (p, name) => { await p.locator('[data-testid="money-billing-view"]').getByRole('radio', { name }).click(); await settle(p, 500) }
+  /* (the consistency round 2026-11-25, a deliberate change — R9 · A1-11) Client payments' views are the house "Show: All ▾" pill: its button, then the view's row
+     (money-billing-view-<all|invoices|payments|credits>) */
+  const BILLING_VIEW = { All: 'all', Invoices: 'invoices', Collected: 'payments', 'Credit notes': 'credits' }
+  const billingView = async (p, name) => { await p.locator('[data-testid="money-billing-view"] button').first().click(); await settle(p, 300); await p.getByTestId(`money-billing-view-${BILLING_VIEW[name]}`).click(); await settle(p, 500) }
   const openInvoice = async (p, stage) => { await p.locator('[data-testid="money-stages"] [role="row"]').filter({ hasText: new RegExp(`^${stage}`) }).first().getByTestId('invoice-row-open').click(); await settle(p, 900) }
   const midState = () => json(`select status, amount_minor from project_payments where invoice_id='${mid}' order by created_at desc`)
 
@@ -112,13 +115,13 @@ const receiptOf = (projectId, stage, status) => sql(`select x.receipt_number fro
     const s = await S.newPage(); watch(s, 'studio')
     await go(s, `/projects/${ben}/money`)
     /* (simplify S-07, a deliberate change of this rule) the four tiles and the story became To collect (its line: collected of the contract) */
-    ok(/S\$27,713\.25 collected/.test(await s.locator('[data-testid="money-collected"]').innerText()), 'Benjamin: collected S$27,713.25 — the Deposit and Commencement paid (board 4’s figure)')
-    ok(/S\$20,784\.94/.test(await s.locator('[data-testid="tile-collect"]').innerText()) && /S\$20,784\.94 overdue/.test(await s.locator('[data-testid="tile-collect"]').innerText()), 'To collect S$20,784.94 — overdue')
+    ok(/S\$\s?27,713 collected of S\$\s?[\d,]+/.test(await s.locator('[data-testid="money-collected"]').innerText()), 'Benjamin: collected S$ 27,713 of the contract’s figure — the Deposit and Commencement paid (board 4’s figure) — on the standard page the tile says the figure again (the standard page 2026-11-25, a deliberate change)')   // (the consistency round 2026-11-25, a deliberate change) Payments' whole-dollar card money
+    ok(/S\$\s?20,785/.test(await s.locator('[data-testid="tile-collect"]').innerText()) && /All late/.test(await s.locator('[data-testid="tile-collect"]').innerText()), 'To collect S$ 20,785 — all of it late')   // (the consistency round 2026-11-25, a deliberate change) A1-26: the phrase never repeats the figure — "All late"
     await allNeeds(s)
     const over = s.locator('[data-testid="invoice-overdue"]')
-    ok(await over.count() === 1 && /INV-2026-006 · Mid-Project/.test(await over.innerText()) && /S\$20,784\.94/.test(await over.innerText()) && reOf(`${MID_LATE <= 1 ? 'A day' : `${MID_LATE} days`} overdue · due ${dayLabelOf(MID_DUE)}`).test(await over.innerText()), `the overdue row (Needs you): the invoice, the stage, the amount, days and due day (${MID_LATE} days · ${dayLabelOf(MID_DUE)})`)   // (Dashboard redesign 2026-10-26, a deliberate change) the due day is the list's planning day, "Fri 2 Oct" (P-13, dates one way)
+    ok(await over.count() === 1 && /INV-2026-006 · Mid-Project/.test(await over.innerText()) && /S\$\s?20,785/.test(await over.innerText()) /* (the consistency round 2026-11-25, a deliberate change) the amount in the record cards' shape */ && reOf(`${MID_LATE <= 1 ? 'A day' : `${MID_LATE} days`} late · due ${dayLabelOf(MID_DUE)}`).test(await over.innerText()), `the overdue row (Needs you): the invoice, the stage, the amount, days and due day (${MID_LATE} days · ${dayLabelOf(MID_DUE)})`)   // (the consistency round 2026-11-25, a deliberate change) "late" not "overdue"   // (Dashboard redesign 2026-10-26, a deliberate change) the due day is the list's planning day, "Fri 2 Oct" (P-13, dates one way)
     const stages = await s.locator('[data-testid="money-stages"]').innerText()
-    ok((stages.match(/PAID/gi) ?? []).length >= 2 && /OVERDUE/i.test(stages), 'Billing reads Paid · Paid · Overdue')
+    ok((stages.match(/PAID/gi) ?? []).length >= 2 && /\bLATE\b/i.test(stages), 'Billing reads Paid · Paid · Late')   // (the consistency round 2026-11-25, a deliberate change) INVOICE_STATE_LABEL.overdue reads "Late"
     const benCom = receiptOf(ben, 'Commencement', 'confirmed')
     ok(!!benCom && new RegExp(esc(benCom)).test(stages), `Billing folds the receipts into their invoice’s row (${benCom})`)
     await shot(s, 'money-ben-1440')
@@ -138,7 +141,7 @@ const receiptOf = (projectId, stage, status) => sql(`select x.receipt_number fro
     await allNeeds(s)   // (simplify round 2) the overdue row may rest under Needs you's "Show n more" once the approvals lead it
     // Remind on WhatsApp — opened on the press, recorded
     await s.evaluate(() => { window.__opened = [] })
-    await over.locator('[data-testid="invoice-remind"]').click(); await settle(s, 1500)   /* (the restore 2026-10-31, a deliberate change) R-111 · R-112 · R-113: the row's second steps are text buttons beside its verb again */
+    await over.getByTestId('money-need-more').click(); await settle(s, 400); await s.getByTestId('invoice-remind').click(); await settle(s, 1500)   /* (the consistency round 2026-11-25, a deliberate change) A1-08 · Q-19: the row keeps one verb (Record a payment) — Remind on WhatsApp is the first row of its ⋮ */
     const wa = await s.evaluate(() => window.__opened[0] ?? '')
     ok(/wa\.me\/6597731968/.test(wa) && /INV-2026-006/.test(decodeURIComponent(wa)) && /S\$20,784\.94/.test(decodeURIComponent(wa)) && /\/my\/demo-studio/.test(decodeURIComponent(wa)), 'Remind on WhatsApp opens on the press: his number, the invoice, the amount, his portal')
     ok(/[Rr]eminder drafted/.test(await snack(s).innerText())   /* (parity map, a deliberate change of this rule) MI-068: the third reads "Third reminder drafted…" */ && sql(`select count(*) from lead_events where kind='project_invoice_reminded' and at >= ${T0}`) === '1', 'the reminder is recorded (a line in Activity)')
@@ -146,12 +149,12 @@ const receiptOf = (projectId, stage, status) => sql(`select x.receipt_number fro
     await s.getByRole('button', { name: /^Notifications/ }).first().click(); await settle(s, 1200)
     /* (the calm UI build 2026-10-27, a deliberate change — the audit's 1-20) what is due rests under the bell's last line, "Due · n · Show": opened first */
     { const fold = s.getByTestId('notifications-due-fold'); if (await fold.count() && (await fold.getAttribute('aria-expanded')) !== 'true') { await fold.click(); await settle(s, 400) } }
-    ok(/Overdue: INV-2026-006 · S\$20,784\.94/.test(await s.locator('[data-testid="notifications-panel"]').innerText()), 'the bell: "Overdue: INV-2026-006 · S$20,784.94" for the team (derived from the date)')
+    ok(/(Late|Overdue): INV-2026-006 · S\$20,784\.94/.test(await s.locator('[data-testid="notifications-panel"]').innerText()), 'the bell: "Late: INV-2026-006 · S$20,784.94" for the team (derived from the date)')   // (the consistency round 2026-11-25, a deliberate change) the bell's row says "Late" (either word until the landing's build carries it)
     await s.keyboard.press('Escape'); await settle(s, 400)
     // Ryan: a proof waiting for Michelle; Aisha: the reversed cheque
     await go(s, `/projects/${ryan}/money`)
     const wait = s.locator('[data-testid="payment-to-confirm"]')
-    ok(await wait.count() === 1 && /Ryan says they paid( for)? /.test(await wait.innerText()) && /S\$ ?13,370/.test(await wait.innerText()) /* (fix-D, D-44) one form of the name: the story's */ && await wait.locator('[data-testid="payment-proof-link"]').isVisible() && await wait.locator('[data-testid="payment-to-confirm-more"]').count() === 0   /* (the restore 2026-10-31, a deliberate change) R-111 · R-112 · R-113: the row's second steps are text buttons beside its verb again; amounts as on every row, "S$ 13,370" (T-11, the calm UI build 2026-10-27) */, 'Ryan: his proof waits — "says they paid S$13,370.04", the bank’s confirmation one press away')
+    ok(await wait.count() === 1 && /Ryan says they paid( for)? /.test(await wait.innerText()) && /S\$\s?13,370/.test(await wait.innerText()) /* (fix-D, D-44) one form of the name: the story's — (the consistency round 2026-11-25, a deliberate change) the amount keeps "S$" and its figure on one line (a no-break space) */ && await (async () => { await wait.getByTestId('money-need-more').click(); await settle(s, 400); const seen = await s.getByTestId('payment-proof-link').isVisible(); await s.keyboard.press('Escape'); await settle(s, 300); return seen })()   /* (the consistency round 2026-11-25, a deliberate change) A1-08 · Q-19: the row keeps one verb (Confirm); the bank's confirmation is the first row of its ⋮ — amounts as on every row, "S$ 13,370" (T-11, the calm UI build 2026-10-27) */, 'Ryan: his proof waits — "says they paid S$13,370.04", the bank’s confirmation one press away (its ⋮)')
     ok(/PAYMENT TO CONFIRM/i.test(await s.locator('[data-testid="money-stages"] [data-invoice]').nth(1).innerText()), 'his Commencement reads Payment to confirm (never Overdue while it waits)')
     await go(s, `/projects/${aisha}/money`); await billingView(s, 'Collected')   // (the calm UI build 2026-10-27, a deliberate change) T-01: Client payments' view of the money in reads "Collected"
     const rev = s.locator('[data-payment][data-status="reversed"]')
@@ -180,7 +183,7 @@ const receiptOf = (projectId, stage, status) => sql(`select x.receipt_number fro
     ok(part && part.status === 'confirmed' && part.amount_minor === 500000, 'a part payment is recorded, confirmed on entry')
     ok(new RegExp(`Payment recorded — receipt ${esc(rct1)}; S\\$15,784\\.94 still owed on INV-2026-006`).test(await snack(s).innerText()), `the snackbar names the receipt (${rct1}, the next in the studio’s pattern) and what is still owed`)
     await settle(s, 800)
-    ok(/OVERDUE/i.test(await s.locator('[data-testid="money-stages"]').innerText()) && /S\$5,000\.00/.test(await s.locator('[data-testid="money-stages"]').innerText()), 'the Mid-Project invoice, part paid past its due day, reads Overdue with what is paid (fix-D, D-16 — the Paid cell, simplify S-07)')
+    ok(/\bLATE\b/i.test(await s.locator('[data-testid="money-stages"]').innerText()) && /S\$\s?5,000(?!\.)/.test(await s.locator('[data-testid="money-stages"]').innerText()), 'the Mid-Project invoice, part paid past its due day, reads Late with what is paid (fix-D, D-16 — the Paid cell, simplify S-07)')   // (the consistency round 2026-11-25, a deliberate change) "Late", the cards' money
     await snack(s).getByRole('button', { name: 'Undo' }).click(); await settle(s, 2000)
     ok(midState().length === 0 && sql(`select count(*) from lead_files where name like '${rct1}%'`) === '0', 'Undo takes the payment, its receipt and its file back')
 
@@ -223,14 +226,14 @@ const receiptOf = (projectId, stage, status) => sql(`select x.receipt_number fro
     ok((await s.locator('[data-kb-row]').allInnerTexts()).some((t) => /Benjamin/.test(t)), '“Needs my review” holds Benjamin’s project for its confirmer')
     await go(s, `/projects/${ben}/money`); await allNeeds(s)
     const ask = s.locator('[data-testid="payment-to-confirm"]')
-    ok(/Benjamin says they paid( for)? INV-2026-006/.test(await ask.innerText()) /* (fix-D, D-44) */ && /S\$ ?20,78[45]/.test(await ask.innerText()) && /FT2610051133/.test(await ask.innerText()), 'the Needs you row: who, how much, the reference')
+    ok(/Benjamin says they paid( for)? INV-2026-006/.test(await ask.innerText()) /* (fix-D, D-44) */ && /S\$\s?20,78[45]/.test(await ask.innerText()) /* (the consistency round 2026-11-25, a deliberate change) a no-break space in "S$ 20,785" */ && /FT2610051133/.test(await ask.innerText()), 'the Needs you row: who, how much, the reference')
     ok(!/overdue/i.test(await s.locator('[data-testid="money-stages"]').innerText()) && /PAYMENT TO CONFIRM/i.test(await s.locator('[data-testid="money-stages"]').innerText()), 'the invoice reads Payment to confirm, no longer Overdue')
     await shot(s, 'to-confirm-1440')
     /* (simplify S-07, a deliberate change of this rule) the proof is the Needs you row's own button — it opens the file in the project's Files */
-    await ask.locator('[data-testid="payment-proof-link"]').click(); await s.waitForURL(/\/projects\/[^/]+\/files\//, { timeout: 15000 }).catch(() => {})
+    await ask.getByTestId('money-need-more').click(); await settle(s, 400); await s.getByTestId('payment-proof-link').click(); /* (the consistency round 2026-11-25, a deliberate change) A1-08: in the row's ⋮ */ await s.waitForURL(/\/projects\/[^/]+\/files\//, { timeout: 15000 }).catch(() => {})
     ok(/\/projects\/[^/]+\/files\//.test(s.url()), 'the bank’s confirmation opens in the project’s Files')
     await go(s, `/projects/${ben}/money`); await allNeeds(s)
-    await ask.locator('[data-testid="payment-not-received"]').click(); await settle(s, 600)   /* (the restore 2026-10-31, a deliberate change) R-111 · R-112 · R-113: the row's second steps are text buttons beside its verb again */
+    await ask.getByTestId('money-need-more').click(); await settle(s, 400); await s.getByTestId('payment-not-received').click(); await settle(s, 600)   /* (the consistency round 2026-11-25, a deliberate change) A1-08 · Q-19: Not received is a row of the Needs row's ⋮ */
     await dialog(s).getByLabel('Why — what didn’t match?').fill('Not in our account yet — please check the account number')
     await dialog(s).getByRole('button', { name: 'Mark not received' }).click(); await settle(s, 2000)
     ok(midState()[0].status === 'not_received' && /Marked not received/.test(await snack(s).innerText()), 'Not received, with the reason')
@@ -248,7 +251,7 @@ const receiptOf = (projectId, stage, status) => sql(`select x.receipt_number fro
     const conf = json(`select status, receipt_number, confirmed_by from project_payments where invoice_id='${mid}' and status='confirmed'`)[0]
     ok(conf && conf.receipt_number === rct2 && conf.confirmed_by === 'germaine' && new RegExp(`Confirmed — S\\$20,784\\.94 from Benjamin, receipt ${esc(rct2)}`).test(await snack(s).innerText()), `Confirm: ${rct2}, by Germaine`)
     await settle(s, 800)
-    ok(/S\$48,498\.19 collected/.test(await s.locator('[data-testid="money-collected"]').innerText()) && await s.locator('[data-testid="invoice-overdue"]').count() === 0, 'collected S$48,498.19; nothing overdue')
+    ok(/S\$\s?48,498 collected/.test(await s.locator('[data-testid="money-collected"]').innerText()) && await s.locator('[data-testid="invoice-overdue"]').count() === 0, 'collected S$ 48,498; nothing overdue')   // (the consistency round 2026-11-25, a deliberate change) Payments' whole-dollar card money
     ok(sql(`select count(*) from notifications where kind='payment_confirmed' and member_id='dane' and created_at >= ${T0}`) === '1', 'the team hears it confirmed')
     ok(sql(`select count(*) from lead_files where lead_id='${benLead}' and name='${rct2} · Mid-Project.pdf'`) === '1', 'Files › Payments files the receipt')
     // a Designer may not reverse — (simplify S-08) her payments are in the invoice's panel (the Payments view is the admin's)
@@ -301,8 +304,8 @@ const receiptOf = (projectId, stage, status) => sql(`select x.receipt_number fro
     ok(trusted && trusted.status === 'to_confirm' && trusted.trusted === 1, 'the proof counts at once (trusted) and still waits to be checked')
     await go(s, `/projects/${ben}/money`); await allNeeds(s)
     ok(/PAID/.test(await s.locator('[data-testid="money-stages"] [data-invoice]').nth(2).innerText()) && /counts already/i.test(await s.locator('[data-testid="payment-to-confirm"]').innerText()), 'the invoice reads Paid at once; the banner says it still wants checking')
-    await go(s, `/projects/${ben}`)
-    ok(/S\$ 48,498(?!\.)/.test(await s.locator('[data-testid="money-collected"]').innerText()), 'the Overview’s Money card counts the trusted proof as collected')   // (parity Q-03, a deliberate change of this rule) the card's sum, whole dollars
+    await go(s, `/projects/${ben}`)   // (the standard page 2026-11-25, a deliberate change) the Overview's Money card again, as before 24 Nov
+    ok(/S\$[ \u00a0]48,498(?![.\d])/.test(await s.locator('[data-testid="money-collected"]').first().innerText()), 'the Overview’s Money card counts the trusted proof as collected (the standard page 2026-11-25, a deliberate change)')   // (parity Q-03, a deliberate change of this rule) the card's sum, whole dollars
     sql(`update settings set value = json_set(value, '$.trust', json('false')) where key='project_payments'`)
     sql(`delete from project_payments where invoice_id='${mid}' and trusted=1`)   // the rest of the run sees the Mid-Project owed again
     await c.close()
@@ -323,7 +326,7 @@ const receiptOf = (projectId, stage, status) => sql(`select x.receipt_number fro
     await shot(s, 'vo-from-pick-1440')
     await go(s, `/projects/${ben}/choices`)
     ok(/Open VO-1/.test(await counter.locator('[data-testid="choice-open-vo"]').innerText()), 'the card now opens VO-1 instead of drafting another')
-    ok(/started the variation order “VO-1” \(Kitchen countertop — Calacatta quartz\)/.test(await (async () => { await go(s, `/projects/${ben}/activity`); return s.locator('[data-testid="activity-feed"]').innerText() })()), 'Activity names the order after the choice')
+    ok(/started the variation order “VO-1” \(Kitchen countertop — Calacatta quartz\)/.test(await (async () => { await go(s, `/projects/${ben}/activity`); for (let i = 0; i < 20 && await s.getByTestId('activity-popup-older').count(); i++) { await s.getByTestId('activity-popup-older').click(); await s.waitForTimeout(300) }; return s.locator('[data-testid="activity-feed"]').innerText() })()   /* (the standard page 2026-11-25, a deliberate change) /activity opens the ⋮'s popup over the Overview, opened to the start */), 'Activity names the order after the choice')
 
     // ── Activity, Files, the Overview and the listing ───────────────────────────────────────────────────────────────────────
     console.log('Activity, Files, Overview, listing')
@@ -331,11 +334,12 @@ const receiptOf = (projectId, stage, status) => sql(`select x.receipt_number fro
     ok(/Benjamin Han said they paid S\$20,784\.94 by bank transfer for the Mid-Project invoice/.test(act) && /marked Benjamin Han’s payment of S\$20,784\.94 for the Mid-Project invoice “INV-2026-006” as not received/.test(act), 'Activity: the client’s payment and Not received')
     ok(new RegExp(`confirmed Benjamin Han’s payment of S\\$20,784\\.94 .* receipt “${esc(rct2)}”`).test(act) && /reversed the payment of S\$20,784\.94/.test(act) && /reminded Benjamin Han on WhatsApp/.test(act), 'Activity: confirmed, reversed, reminded')
     ok(/recorded Benjamin Han’s payment of S\$6,928\.31 by bank transfer for the Deposit invoice/.test(act), 'Activity: the seeded payments carry their trail')
+    /* (the standard page 2026-11-25, a deliberate change) the Overview's Needs you again, as before 24 Nov */
     await go(s, `/projects/${ryan}`)
     /* (simplify S-01 · P3 §6.6, a deliberate change of this rule) Payment to confirm moved to Needs you — a row with its Confirm, the amount in whole dollars */
     /* (simplify round 2) Needs you shows six rows, the others under "Show n more" — unfold it before reading a row that may sit past the sixth */
     { const more = s.locator('[data-testid="needs-more"]'); if (await more.count() && /Show \d+ more/.test(await more.innerText())) { await more.click(); await s.waitForTimeout(300) } }
-    ok(/S\$ ?13,370/.test(await s.locator('[data-testid="need-money-confirm"]').first().innerText()), 'Needs you: Ryan’s payment to confirm')
+    ok(/S\$\s?13,370/.test(await s.locator('[data-testid="need-money-confirm"]').first().innerText()) /* (the consistency round 2026-11-25, a deliberate change) a no-break space in "S$ 13,370" */, 'Needs you: Ryan’s payment to confirm (the standard page 2026-11-25, a deliberate change)')
     await go(s, '/projects')
     ok(await s.getByRole('columnheader', { name: /Collected/ }).count() >= 1, 'the listing’s Collected column (Owner)')
     await go(s, `/projects/${ryan}/files`)

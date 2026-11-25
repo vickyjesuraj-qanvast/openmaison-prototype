@@ -138,7 +138,9 @@ const NEW_PHONE = '88123456'
         const gap = merged.find((x) => x.gap)?.r
         if (gap) {
           const t = await words(gap)
-          ok(/should have started/.test(t) && /No contractor booked yet · was to start|No contractor booked yet · was due/.test(t), `the gap row reads its calm-build words: ${t.slice(0, 110)}`)
+          /* (the consistency round 2026-11-25, a deliberate change — F2 `oneRowAMilestone`) the caption never restates its title's date: the day is the
+             title's ("should have started Sat 21 Nov"), the caption says the gap alone ("No contractor booked yet") */
+          ok(/should have started \w{3} \d{1,2} \w{3}/.test(t) && /No contractor booked yet/.test(t) && !/No contractor booked yet · (was to start|was due)/.test(t), `the gap row reads its calm-build words, its date said once (the consistency round 2026-11-25, a deliberate change): ${t.slice(0, 110)}`)
         }
         await desk.locator('[data-card="needs"]').first().screenshot({ path: path.join(dir, 'c02-r114-1440.png') }).catch(() => {})
         await phone.goto(`${BASE}/projects/${pid}`); await settle(phone)
@@ -197,12 +199,14 @@ const NEW_PHONE = '88123456'
       sql(`insert into project_milestone_links (id, project_id, milestone_id, after_id, gap_days, created_at) values ('probe-pc-px-link', '${AISHA}', '${paint.id}', '${elec.id}', ${Math.round((paint.start - carpEnd) / day)}, ${START})`)
       await desk.goto(`${BASE}/projects/${AISHA}/schedule`); await settle(desk)
       await desk.evaluate(() => { try { localStorage.removeItem('om.schedule.critical') } catch {} }); await desk.reload(); await settle(desk)
-      const chip = desk.locator('[data-testid="schedule-critical"] button')
-      ok(await chip.count() === 1, 'a Critical path chip in the toolbar')
-      const order = await desk.evaluate(() => { const t = document.querySelector('[data-testid="schedule-today"]'); const c = document.querySelector('[data-testid="schedule-critical"]'); return !!(t && c && (t.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING)) })
-      ok(order, '…after Today')
+      /* (Vicky 2026-11-25, a deliberate change — REG-6503's frequency rule) the critical path is a tick row in the Schedule's ⋮, no toggle in the toolbar */
+      const toggle = async () => { await desk.getByTestId('schedule-kebab').click(); await desk.waitForTimeout(400); await desk.getByTestId('schedule-critical').click(); await settle(desk, 500) }
+      ok(await desk.locator('[data-testid="schedule-critical"]').count() === 0, 'no Critical path toggle in the toolbar (it is in the ⋮)')
+      await desk.getByTestId('schedule-kebab').click(); await desk.waitForTimeout(400)
+      ok(await desk.getByTestId('schedule-critical').count() === 1 && /Show the critical path/.test((await desk.getByTestId('schedule-critical').textContent()) ?? ''), 'the ⋮ has “Show the critical path”')
+      await desk.keyboard.press('Escape'); await desk.waitForTimeout(300)
       ok(await desk.locator('.bar, [data-testid="milestone-bar"][data-critical]').locator('xpath=self::*[@data-critical]').count() === 0, 'off, no outline')
-      await chip.click(); await settle(desk, 500)
+      await toggle()
       const rowOf = (id) => desk.locator(`[data-kb-row][data-kb-id="${id}"]`)
       ok(await rowOf(carp.id).locator('[data-testid="milestone-bar"][data-critical]').count() === 1, 'Carpentry sets the handover — outlined')
       ok(await rowOf(ms[ms.length - 1].id).locator('[data-testid="milestone-bar"][data-critical]').count() === 1, 'so does the handover itself')
@@ -217,12 +221,13 @@ const NEW_PHONE = '88123456'
       await shot(desk, 'p1-d7-1440-page')
       await desk.reload(); await settle(desk)
       ok(await desk.locator('[data-testid="schedule-critical-legend"]').count() === 1, 'remembered per browser')
-      await chip.click(); await settle(desk, 300)
+      await toggle()
       ok(await desk.locator('[data-testid="schedule-critical-legend"]').count() === 0, 'off again, the timeline as it was')
       /* the client's schedule never shows it */
       ok(await desk.locator('[data-testid="client-pane"] [data-critical]').count() === 0, 'the client’s copy carries no critical marks')
       await phone.goto(`${BASE}/projects/${AISHA}/schedule`); await settle(phone)
-      ok(await phone.locator('[data-testid="schedule-critical"]').count() === 0, 'a phone’s rows have no chip (the timeline’s)')
+      await phone.getByTestId('schedule-kebab').click().catch(() => {}); await phone.waitForTimeout(400)
+      ok(await phone.locator('[data-testid="schedule-critical"]').count() === 0, 'a phone’s rows have no critical path (its ⋮ offers none — the timeline’s)')
       await shot(phone, 'p1-d7-390')
     })
 

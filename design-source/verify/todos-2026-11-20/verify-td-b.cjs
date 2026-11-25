@@ -90,7 +90,7 @@ async function main() {
       const keys = await page.locator('[data-testid="task-board-column"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-group')))
       ok(JSON.stringify(keys) === JSON.stringify(['overdue', 'today', 'week', 'later']), 'Overdue · Today · Next 7 days · Later, in order', keys.join(','))
       const names = await page.locator('[data-testid="task-board-column"] h3').allInnerTexts()
-      ok(names.join('|') === 'Overdue|Today|Next 7 days|Later', 'the heads name them', names.join('|'))
+      ok(names.join('|') === 'Late|Today|Next 7 days|Later', 'the heads name them', names.join('|'))   // (the consistency round 2026-11-25, a deliberate change) R2: Late
       /* every card in the column its date says; the counts are the cards */
       let wrong = 0, total = 0
       for (const k of keys) {
@@ -116,7 +116,7 @@ async function main() {
       ok(look.overdue === look.red && look.today !== look.red, 'Overdue in red words, the others not')
       const adds = await page.locator('[data-testid="task-board-add"]').evaluateAll((els) => els.map((e) => e.closest('[data-group]').getAttribute('data-group')))
       ok(adds.join(',') === 'today,week,later', '"Add a to-do" ends every column but Overdue', adds.join(','))
-      ok((await words(page.locator('[data-testid="task-board-add"]').first().locator('span').last())) === 'Add a to-do', 'its words: "Add a to-do"')
+      ok((await words(page.locator('[data-testid="task-board-add"]').first().locator('span').last())) === 'New to-do', 'its words: "New to-do"')   // (the consistency round 2026-11-25, a deliberate change) R10
       /* a project card: the client line, the ring, the title, the due words, the faces */
       const pid = one(`select t.id from lead_tasks t where t.lead_id = '2b6d6bfc-5d25-48c8-904a-6f7a7c85cec3' and t.done = 0 and t.due_at is not null order by t.due_at desc limit 1`)
       const c = card(page, pid)

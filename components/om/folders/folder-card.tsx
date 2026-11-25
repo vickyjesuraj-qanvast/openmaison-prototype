@@ -40,8 +40,10 @@ export function FolderGroup({ label = 'Folders', head = true, ids, selected, onS
   return (
     <div className={styles.group} role="group" aria-label={label}>
       {head ? (
-        <div className={styles.groupHead}>
-          {onSelect ? <Checkbox isSelected={all} isIndeterminate={on > 0 && !all} onChange={toggle} aria-label={`Select all ${label.toLowerCase()}`} /> : null}
+        /* (the consistency round 2026-11-25 — A4-07 · R5, REG-6377) the head's tick box waits for the pointer on the group, keyboard focus or a selection
+           (it keeps its room, so "Folders" never moves) — every list's tick boxes do */
+        <div className={styles.groupHead} data-some={on > 0 || undefined}>
+          {onSelect ? <span className={styles.headPick}><Checkbox isSelected={all} isIndeterminate={on > 0 && !all} onChange={toggle} aria-label={`Select all ${label.toLowerCase()}`} /></span> : null}
           <span className={styles.groupTitle}>{label}</span>
         </div>
       ) : null}

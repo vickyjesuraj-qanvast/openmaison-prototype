@@ -7,7 +7,9 @@
 //     day (the studio's projects soft-deleted for a moment, then put back); Quotes in Apps (its tile opens /quotes); Settings › Menu reads it as
 //     OpenMaison's (Put back can't be pressed, Quotes "Off for the studio", the Dashboard's line) and its ghost draws the same rows
 //   · the demo's saved Leads-first menu (R202): Leads · Quotes · Projects · To-dos | Dashboard · Issues | Company › · Marketplace · Qanvast Ops for
-//     Dane, Germaine on Leads, the dashboard behind its switch, Put back pressable
+//     Dane, Germaine on Leads, the dashboard behind its switch, Put back pressable — (the studio switch 2026-11-24, a deliberate change) the
+//     Leads-first menu is Urban Home Design's now (REG-6220…; the demo shows OpenMaison's — R203): these lines open Urban Home Design, made
+//     beside the scratch database by scripts/make-personas.ts, through this browser's `om_open_studio` cookie
 //   · "Apps" in the rail, the panel's head and name, a page's crumb; ⌘K finds "tools" and says Apps; the phone's dock at 390 for both menus
 //     (OpenMaison's: Dashboard · Leads · Apps · Projects · More, Apps opening its sheet; the demo's: Leads · Quotes · Projects · To-dos · More)
 //   · Quotes off the menu sits in Apps: its page opens from its tile (never the gate) for every role ticked; Settings › Menu says "In Apps"
@@ -22,6 +24,11 @@ const REPO = path.resolve(__dirname, '../../..')
 fs.mkdirSync(OUT, { recursive: true })
 const sql = (q) => execSync(`sqlite3 -cmd ".timeout 30000" "${DB}"`, { input: q }).toString().trim()
 const asMember = (id) => sql(`update members set is_you = case when id='${id}' then 1 else 0 end;`)
+/* (the studio switch 2026-11-24, a deliberate change) Urban Home Design — the Leads-first menu's studio now — beside the scratch database */
+const UH = `${path.resolve(DB)}.studios/urban-home.db`
+const uhSql = (q) => execSync(`sqlite3 -cmd ".timeout 30000" "${UH}"`, { input: q }).toString().trim()
+const uhAs = (id) => uhSql(`update members set is_you = case when id='${id}' then 1 else 0 end;`)
+const inUH = (c) => c.addCookies([{ name: 'om_open_studio', value: 'urban-home', url: BASE }])
 let pass = 0, fail = 0
 const ok = (c, m, d) => { if (c) { pass++; console.log('  ✓', m) } else { fail++; console.log('  ✗', m, d === undefined ? '' : `— ${typeof d === 'string' ? d : JSON.stringify(d)}`) } }
 const settle = (p, ms = 900) => p.waitForTimeout(ms)
@@ -42,13 +49,16 @@ const shot = (p, n, full = false) => p.screenshot({ path: path.join(OUT, `${n}.p
 ;(async () => {
   const menu0 = sql(`select value from settings where key='menu';`)
   const you0 = sql(`select id from members where is_you = 1 limit 1;`) || 'dane'
+  execSync(`npx tsx scripts/make-personas.ts`, { cwd: REPO, env: { ...process.env, DATABASE_URL: `file:${path.resolve(DB)}` }, stdio: 'ignore' })   // (the studio switch 2026-11-24)
+  const uhMenu0 = uhSql(`select value from settings where key='menu';`)
   const live = sql(`select id from projects where deleted_at is null;`).split('\n').filter(Boolean)
   const Q1 = sql(`select id from quotes where number = 'OM-10001' and deleted_at is null limit 1;`)
   const q1 = Q1 ? (([status, by, at]) => ({ status, by, at }))(sql(`select quote(status), quote(submitted_by), quote(submitted_at) from quotes where id = '${Q1}';`).split('|')) : null
+  const uhQ1 = Q1 ? uhSql(`select quote(status) || '|' || quote(submitted_by) || '|' || quote(submitted_at) from quotes where id = '${Q1}';`) : ''
   const b = await chromium.launch()
   const errs = []
-  const desk = async () => { const c = await b.newContext({ viewport: { width: 1440, height: 1024 } }); await c.addInitScript(() => { try { localStorage.setItem('om.rail.expanded', '1'); localStorage.setItem('om.kb.tipsSeen', '1') } catch {} }); const p = await c.newPage(); p.on('pageerror', (e) => errs.push(String(e).slice(0, 200))); return p }
-  const phone = async () => { const c = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }); const p = await c.newPage(); p.on('pageerror', (e) => errs.push(String(e).slice(0, 200))); return p }
+  const desk = async (uh = false) => { const c = await b.newContext({ viewport: { width: 1440, height: 1024 } }); if (uh) await inUH(c); await c.addInitScript(() => { try { localStorage.setItem('om.rail.expanded', '1'); localStorage.setItem('om.kb.tipsSeen', '1') } catch {} }); const p = await c.newPage(); p.on('pageerror', (e) => errs.push(String(e).slice(0, 200))); return p }
+  const phone = async (uh = false) => { const c = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }); if (uh) await inUH(c); const p = await c.newPage(); p.on('pageerror', (e) => errs.push(String(e).slice(0, 200))); return p }
   try {
     // ── 0 · The model's rules, pure (menu-default-pure.mts through tsx) ───────────────────────────────────────────────────────────────────
     console.log('0 · The rules, pure')
@@ -56,32 +66,34 @@ const shot = (p, n, full = false) => p.screenshot({ path: path.join(OUT, `${n}.p
     try { out = execSync(`npx tsx "${path.join(REPO, 'design-source/verify/menu-default-2026-11-23/menu-default-pure.mts')}"`, { cwd: REPO, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }) } catch (e) { out = String(e.stdout ?? '') + String(e.stderr ?? '') }
     const pm = out.match(/(\d+) passed, (\d+) failed/)
     ok(!!pm && pm[2] === '0', `menu-default-pure.mts: ${pm ? pm[0] : out.slice(-300)}`)
-    // ── 1 · The demo: its own saved Leads-first menu (R202) ──────────────────────────────────────────────────────────────────────────────
-    console.log('1 · The demo keeps its Leads-first menu (R202)')
-    ok(!!menu0 && JSON.parse(menu0).top?.[0] === 'leads' && JSON.parse(menu0).dashboardAuto === true, 'the base carries R202’s saved menu, Leads first, the Dashboard behind its switch', menu0.slice(0, 120))
-    asMember('dane')
-    const d = await desk()
-    await go(d, '/leads')
-    let all = await places(d)
-    ok(topOf(all).join(' ') === 'leads quotes projects todo | dashboard issues | company marketplace qanvast-ops', 'Dane’s rail: Leads · Quotes · Projects · To-dos | Dashboard · Issues | Company · Marketplace · Qanvast Ops, as before', all.join(' '))
-    ok(all.includes('tools') && (await rail(d).locator('[data-place="tools"]').innerText()).includes('Apps'), 'the foot’s Apps (was Tools)')
-    await shot(d, '01-demo-rail')
-    await go(d, '/'); ok(new URL(d.url()).pathname === '/dashboard', `Dane lands on the Dashboard (${new URL(d.url()).pathname})`)
-    asMember('germaine'); await go(d, '/'); ok(new URL(d.url()).pathname === '/leads', `Germaine (Designer) lands on Leads, as before (${new URL(d.url()).pathname})`)
-    asMember('dane')
-    await go(d, '/settings?section=menu')
-    ok(!(await d.getByTestId('menu-reset').isDisabled()), 'Settings › Menu: Put back OpenMaison’s menu can be pressed — the demo’s menu is its own')
+    // ── 1 · Urban Home Design: the Leads-first menu, its own saved menu (R202's, since 2026-11-24 — a deliberate change) ─────────────────────
+    console.log('1 · Urban Home Design keeps the Leads-first menu (R202’s, moved there 2026-11-24)')
+    ok(!menu0, 'the demo carries no saved menu — OpenMaison’s (R203, the studio switch 2026-11-24, a deliberate change)', menu0.slice(0, 120))
+    ok(!!uhMenu0 && JSON.parse(uhMenu0).top?.[0] === 'leads' && JSON.parse(uhMenu0).dashboardAuto === true, 'Urban Home Design carries the Leads-first menu, Leads first, the Dashboard behind its switch', uhMenu0.slice(0, 120))
+    uhAs('dane')
+    const du = await desk(true)
+    await go(du, '/leads')
+    let all = await places(du)
+    ok(topOf(all).join(' ') === 'leads quotes projects todo | dashboard issues | company marketplace qanvast-ops', 'Dane’s rail in Urban Home Design: Leads · Quotes · Projects · To-dos | Dashboard · Issues | Company · Marketplace · Qanvast Ops, as the demo’s was', all.join(' '))
+    ok(all.includes('tools') && (await rail(du).locator('[data-place="tools"]').innerText()).includes('Apps'), 'the foot’s Apps (was Tools)')
+    await shot(du, '01-demo-rail')
+    await go(du, '/'); ok(new URL(du.url()).pathname === '/dashboard', `Dane lands on the Dashboard (${new URL(du.url()).pathname})`)
+    uhAs('germaine'); await go(du, '/'); ok(new URL(du.url()).pathname === '/leads', `Germaine (Designer) lands on Leads, as before (${new URL(du.url()).pathname})`)
+    uhAs('dane')
+    await go(du, '/settings?section=menu')
+    ok(!(await du.getByTestId('menu-reset').isDisabled()), 'Settings › Menu: Put back OpenMaison’s menu can be pressed — Urban Home Design’s menu is its own')
     {
-      const c = await b.newContext({ viewport: { width: 1440, height: 1024 }, javaScriptEnabled: false })
+      const c = await b.newContext({ viewport: { width: 1440, height: 1024 }, javaScriptEnabled: false }); await inUH(c)
       const g = await c.newPage(); await g.goto(BASE + '/settings?section=menu', { waitUntil: 'load' }).catch(() => {})
       const w = await ghostWords(g); await c.close()
       const at = w.indexOf('Top of the menu')
-      ok(w.slice(at).startsWith('Top of the menu Leads Quotes Projects To-dos Line Dashboard Contractors Issues Line Company Marketplace Qanvast Ops'), 'its loader’s ghost draws the demo’s rows (it drew OpenMaison’s before)', w.slice(at, at + 140))
+      ok(w.slice(at).startsWith('Top of the menu Leads Quotes Projects To-dos Line Dashboard Contractors Issues Line Company Marketplace Qanvast Ops'), 'its loader’s ghost draws Urban Home Design’s rows', w.slice(at, at + 140))
     }
-    const p1 = await phone(); await go(p1, '/leads')
-    ok((await dockWords(p1)).join(' · ') === 'Leads · Quotes · Projects · To-dos · More', 'phone 390: the demo’s dock is its first four, as before', (await dockWords(p1)).join(' · '))
+    const p1 = await phone(true); await go(p1, '/leads')
+    ok((await dockWords(p1)).join(' · ') === 'Dashboard · Leads · Quotes · Projects · More', 'phone 390: Urban Home Design’s dock is its Owner’s home, then its first three', (await dockWords(p1)).join(' · '))   // (the consistency round 2026-11-25, a deliberate change) REG-6396: the role's home (the Dashboard) leads the dock when the menu's first four miss it
     await shot(p1, '02-demo-phone')
 
+    const d = await desk()
     // ── 2 · A studio with no saved menu: OpenMaison's, the old rail ──────────────────────────────────────────────────────────────────────
     console.log('2 · No saved menu — OpenMaison’s menu is the old rail')
     sql(`delete from settings where key='menu';`)
@@ -198,11 +210,11 @@ const shot = (p, n, full = false) => p.screenshot({ path: path.join(OUT, `${n}.p
     await shot(p2, '10-default-phone-more')
     ok(!/Apps/.test(more), 'Apps isn’t repeated in More — it is on the dock')
     ok(await p2.evaluate(() => document.documentElement.scrollWidth) <= 390, 'no sideways scroll at 390')
-    console.log('   the demo’s phone, the same quote waiting')
-    sql(`insert into settings (key, value, updated_at) values ('menu', '${menu0.replace(/'/g, "''")}', strftime('%s','now')) on conflict(key) do update set value = excluded.value;`)
-    const p3 = await phone(); await go(p3, '/leads')
+    console.log('   Urban Home Design’s phone, the same quote waiting (the studio switch 2026-11-24, a deliberate change — was the demo’s)')
+    uhSql(`update quotes set status = 'Sent for Approval', submitted_by = 'sarah', submitted_at = strftime('%s','now') where id = '${Q1}';`)
+    const p3 = await phone(true); await go(p3, '/leads')
     const dockQuotes = p3.locator('nav[aria-label="Primary"] a[href^="/quotes"]')
-    ok(await dockQuotes.locator('[data-badge="dot"]').count() === 1, 'the demo’s dock: Quotes wears the dot (it is on the menu)')
+    ok(await dockQuotes.locator('[data-badge="dot"]').count() === 1, 'Urban Home Design’s dock: Quotes wears the dot (it is on its menu)')
     await p3.locator('nav[aria-label="Primary"] button', { hasText: 'More' }).tap(); await settle(p3, 800)
     const appsRow = p3.getByRole('dialog').last().locator('button', { hasText: 'Apps' })
     ok(await appsRow.count() === 1 && await appsRow.locator('[data-badge]').count() === 0, '…and Apps in More wears none — the count isn’t said twice')
@@ -214,6 +226,7 @@ const shot = (p, n, full = false) => p.screenshot({ path: path.join(OUT, `${n}.p
     if (live.length) sql(`update projects set deleted_at = null where id in (${live.map((x) => `'${x}'`).join(',')});`)
     if (q1) sql(`update quotes set status = ${q1.status}, submitted_by = ${q1.by}, submitted_at = ${q1.at} where id = '${Q1}';`)
     asMember(you0)
+    try { if (uhQ1) { const [st, by, at] = uhQ1.split('|'); uhSql(`update quotes set status = ${st}, submitted_by = ${by}, submitted_at = ${at} where id = '${Q1}';`) } uhAs('dane') } catch {}
     await b.close()
   }
   console.log(`\n${pass} passed, ${fail} failed`)

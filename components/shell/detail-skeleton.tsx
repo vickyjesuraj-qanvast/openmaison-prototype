@@ -11,7 +11,7 @@ import { TabGhostFor, useLeadShape, type EmptyCards, type LeadGhostShape, type T
 import { useFlagPref } from '@/lib/prefs'   // (the calm lists 2026-11-21) the Open to-dos card's Later fold, as the card remembers it
 import { AiBriefGhost } from '@/components/leads/detail/ai-brief'
 import { CardRule } from '@/components/leads/detail/card'
-import { quickLinkCount } from '@/components/leads/detail/quick-links'   // (S44O — C6)
+import { stripWords } from '@/components/leads/detail/quick-links'   // (S44O — C6) · (the consistency round 2026-11-25, A1-28) the strip's words
 import { useViewerShape } from '@/lib/ghost-shape'
 import { MARKETING, opensPath } from '@/lib/settings/roles'
 import styles from './detail-skeleton.module.css'
@@ -67,7 +67,7 @@ export function DetailSkeleton({ wide = false, tab, tabs, shape }: { wide?: bool
             </>
           ) : <OverviewGhost onProject={s.onProject} quotes={!desk} empty={s.empty} briefMore={s.briefMore ?? true} todos={s.todos} />)}
         </div>
-        <QuickLinksGhost count={quickLinkCount(desk ? 'desk' : 'lead')} />
+        <QuickLinksGhost words={stripWords(desk ? 'desk' : 'lead')} />
       </div>
     </GhostSheet>
   )
@@ -162,12 +162,15 @@ const LEAD_SECTIONS: { title: number; rows: [number, number | string][] }[] = [
 ]
 
 /** (parity P-07) The Create strip at its collapsed geometry (quick-links.module.css): the toggle, the 24×1 rule, eight glyphs 24 apart. */
-export function QuickLinksGhost({ count = 8 }: { count?: number }) {
+export function QuickLinksGhost({ count = 8, words }: { count?: number
+  /** (the project page 2026-11-24, P8) the project strip's short words under its glyphs — each as wide as its word reads */ words?: readonly string[] }) {
   return (
     <div className={styles.tools} aria-hidden>
       <Bone w={24} h={24} r={4} />
       <span className={styles.toolsRule} />
-      <span className={styles.toolsGlyphs}>{Array.from({ length: count }, (_, i) => <Bone key={i} w={24} h={24} r={4} />)}</span>
+      {words ? (
+        <span className={`${styles.toolsGlyphs} ${styles.toolsWords}`}>{words.map((w, i) => <span key={i} className={styles.toolWord}><Bone w={24} h={24} r={4} /><Bone w={Math.max(14, Math.round(w.length * 6.4))} h={10} /></span>)}</span>
+      ) : <span className={styles.toolsGlyphs}>{Array.from({ length: count }, (_, i) => <Bone key={i} w={24} h={24} r={4} />)}</span>}
     </div>
   )
 }

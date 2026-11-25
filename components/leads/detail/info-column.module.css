@@ -35,6 +35,11 @@
   overflow-wrap: anywhere;   /* wraps rather than truncating — the detail page shows the whole value (user 2026-08-30) */
 }
 .whatsapp { display: block; width: 14px; height: 14px; }
+/* (the standard page 2026-11-25 — REG-6496) a project header's phone: the lead header's chip, its Copy and WhatsApp after it, centred on the chip's
+   line; on a touch screen the chip is the call (a plain link around it — the chip keeps its own ink) */
+.chipRow.chipRow { align-items: center; min-height: 0; }
+.chipCall { display: inline-flex; text-decoration: none; color: inherit; border-radius: var(--om-radius-1); }
+.chipCall:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
 /* (UX audit 2026-09-30, L11) The tap-to-call number on a touch screen: the link ink, so it reads as something to press. */
 .callLink { color: var(--om-color-primary-default); text-decoration: none; }
 /* (pending modules S46C · H4) The email writes to the client at every width (1.0's mailto): the call link's ink, and — for the desk's pointer —
@@ -284,4 +289,25 @@
   }
   /* View details under the identity block — its own width at a tablet's (a phone runs it across, REG-366) */
   .column[data-compact] .viewInfo { display: flex; }
+}
+
+/* (the project page 2026-11-24, P5) The project's Client details popup (`variant="popup"`): the column's content without its frame — the
+   popup's body keeps the gutters and scrolls; the sections keep the column's own 24 rhythm. Never on the lead page. */
+.popup { display: flex; flex-direction: column; gap: var(--om-spacing-6); min-width: 0; }
+
+/* (the consistency round 2026-11-25 — lane F1, A1-21 · A4-18) the owner said once, in the Members list: "Michelle · Owner" — the mark in the
+   secondary ink beside the name, on the name's own line */
+.ownerMark { color: var(--om-color-on-surface-secondary); white-space: nowrap; }
+
+/* (the consistency round 2026-11-25 — lane F1, A3-10) Client details (the popup, a phone's sheet) under a finger: the number (it calls), Copy and
+   WhatsApp are 44 targets, as REG-273 asks — the popup is its own small screen with nothing 8 below the phone row to collide with, so its contact
+   rows take a 44 line and their marks sit 28 apart, target to target (the lead's own column keeps REG-365's 8, the owner's call there). Doubled
+   classes: over the column's touch rules (`.identity .iconBtn`), whatever the order the sheets land in. */
+@media (max-width: 767px), (hover: none) and (max-width: 1024px), (max-width: 1024px) and (orientation: landscape) and (max-height: 500px) {
+  .popup.popup .contactRow { min-height: 44px; align-items: center; gap: 28px; }
+  .popup.popup .identity .iconBtn { width: 20px; height: 20px; margin: 0; }
+  .popup.popup .identity .iconBtn::after { inset: -12px; width: auto; height: auto; transform: none; }
+  .popup.popup .identity .iconBtn[data-size='16'] { width: 16px; height: 16px; }
+  .popup.popup .identity .iconBtn[data-size='16']::after { inset: -14px; }
+  .popup.popup .callLink, .popup.popup .mailLink { display: inline-flex; align-items: center; min-height: 44px; }
 }

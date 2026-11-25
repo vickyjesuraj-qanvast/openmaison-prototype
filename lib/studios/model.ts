@@ -104,13 +104,17 @@ export type StudioChrome = {
   name: string
   /** the block's second line while nobody is being viewed as: the demo's mock words, a new studio's Owner */
   owner: string
-  /** the member who is the studio in its base state — anyone else signed in or viewed as reads "Viewing as …" */
+  /** the member who is the studio in its base state — anyone else viewed as reads "Viewing as …" */
   baseId: string
+  /** (the consistency round 2026-11-25 — REG-6390, A2-13) this browser signed in by itself (a code, a join): it IS its member, so the block reads
+      "{name} · {role}" — "Viewing as" is View as's alone (a browser on the demo's standing session) */
+  ownSession?: boolean
   /** the block's picture: the demo's avatar, a new studio's logo, else null (its initial) */
   mark: string | null
   /** a studio of one ("I work on my own") — Set up your studio and its ghost ask for no team */
   solo: boolean
-  /** the studios on this prototype — the demo first — with the open one marked; empty while no studio was started here */
+  /** the studios on this prototype — the demo first — with the open one marked; empty while no studio was started here. (the studio switch
+      2026-11-24) Urban Home Design, the demo's persona (lib/studios/personas.ts), is always one of them once it is made */
   studios: { key: string; name: string; line: string; open: boolean
     /** (UAT round 2026-11-02, row 648) the signed-in person's role in that studio — they belong there by the same mobile or email — else null */
     role?: string | null }[]

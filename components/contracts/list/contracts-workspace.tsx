@@ -4,6 +4,9 @@ import { useRememberShape } from '@/lib/ghost-shape'
 import { rememberContractPdf, useRememberContractPdfs } from '@/components/contracts/editor/contract-route-ghost'   // (S42 B-17)
 import { copyText } from '@/lib/clipboard'
 import { useCallback, useMemo, useState } from 'react'
+import { Button } from '@/components/ds'
+import { Icon } from '@/components/om/icon'
+import { Dropdown, DropdownItem } from '@/components/leads/dropdown'
 import { useRouter } from 'next/navigation'
 import { withFrom } from '@/lib/nav'
 import { PageReveal } from '@/components/shell/page-reveal'
@@ -48,6 +51,7 @@ import { PickLeadDialog } from '@/components/contracts/pick-lead-dialog'
 import { NewContractSheet, type NewContractKind } from '@/components/contracts/new-contract-sheet'
 import pageStyles from '@/app/leads/leads.module.css'
 import styles from '@/components/quotes/list/quotes-workspace.module.css'
+import toolbarStyles from '@/components/om/tab-toolbar.module.css'   // (REG-6344) the house menu anchor for the header's New contract
 import { usePaperDownload } from '@/components/om/use-paper-download'   // (UAT round 2026-11-01, row 612)
 
 type Pending = { kind: 'blank' } | { kind: 'template'; templateId: string | null } | ({ kind: 'import' } & ImportPick)   /* (pending modules S03) the PDF itself — (S46D) or a file of the lead's Files */
@@ -92,7 +96,10 @@ export function ContractsWorkspace({ data }: { data: StudioContractsData }) {
   /* (Contracts on the move, C4 — P-07) a phone's selection: a hold on a card selects it, the bulk bar deletes; what leaves the view leaves it */
   const [selected, setSelected] = useState<Set<string>>(() => new Set())
   const visibleIds = useMemo(() => new Set(visible.map((c) => c.id)), [visible])
-  if (selected.size && (!phone || [...selected].some((id) => !visibleIds.has(id)))) setSelected(new Set(phone ? [...selected].filter((id) => visibleIds.has(id)) : []))   // render-phase adjust
+  /* (the consistency round 2026-11-25 — A4-09, REG-6345) …and at a desk and a tablet too, as its twin Apps › Quotes: the table's tick boxes, the same
+     bulk bar (Delete through the same confirm); what leaves the view leaves the selection */
+  if (selected.size && [...selected].some((id) => !visibleIds.has(id))) setSelected(new Set([...selected].filter((id) => visibleIds.has(id))))   // render-phase adjust
+  const toggleAll = useCallback(() => setSelected((s) => (visible.length && visible.every((c) => s.has(c.id)) ? new Set() : new Set(visible.map((c) => c.id)))), [visible])
   const toggleSelect = useCallback((id: string) => setSelected((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n }), [])
   const [deleting, setDeleting] = useState<string[] | null>(null)
   const [pickerOpen, setPickerOpen] = useState(false)
@@ -212,20 +219,22 @@ export function ContractsWorkspace({ data }: { data: StudioContractsData }) {
   return (
     <PageReveal skeleton={<ContractsListGhost />}>   {/* (REG-708) the page's own ghost, as its loading.tsx */}
       <div className={pageStyles.body} style={{ position: 'relative' }} data-testid="contracts-workspace">
-        <PageHeader title="Contracts" />
+        {/* (the consistency round 2026-11-25 — A4-08 · A4-09, REG-6344) Apps › Contracts takes its twin's frame: the page header's one filled button,
+            "+ New contract ▾" (its three ways in, the toolbar's menu moved up); a phone keeps the toolbar's "+" that asks who first (C4 — P-09) */}
+        <PageHeader title="Contracts" actions={phone || contracts.length === 0 ? undefined : <NewContractButton onNew={onNew} />} />
         <div className={styles.frame}>
-          <ContractsToolbar onColumns={phone ? undefined : () => setColumnsOpen(true)} bare={contracts.length === 0} query={query} onQuery={setQuery} onNew={onNew} onWho={() => setWhoOpen(true)} onFilter={() => setFiltersOpen(true)} filterCount={filterCount}
+          <ContractsToolbar createInHeader={!phone} onColumns={phone ? undefined : () => setColumnsOpen(true)} bare={contracts.length === 0} query={query} onQuery={setQuery} onNew={onNew} onWho={() => setWhoOpen(true)} onFilter={() => setFiltersOpen(true)} filterCount={filterCount}
                             onMenu={(a) => (a === 'templates' ? router.push(withFrom('/company/templates/contracts', from)) : a === 'archived' ? setArchivedOpen(true) : a === 'deleted' ? setDeletedOpen(true) : a === 'bundle' ? setBundlePick(true) : a === 'settings' ? router.push(`${withFrom('/settings?section=quotes', from)}#contracts`) : comingSoon())}
                             bundleBlock={bundleBlock}   /* (UX audit C4) */
                             awaiting={{ count: awaitingCount, on: awaitingOn, onToggle: () => setFilters((f) => ({ ...f, status: awaitingOn ? [] : ['Sent to Client'] })) }} />
           {contracts.length === 0 ? (
-            <ContractsEmpty onFromScratch={() => setPending({ kind: 'blank' })} onFromTemplate={() => setPickerOpen(true)} onImport={() => onNew('import')} />
+            <ContractsEmpty primaryLook="outlined" onFromScratch={() => setPending({ kind: 'blank' })} onFromTemplate={() => setPickerOpen(true)} onImport={() => onNew('import')} />
           ) : nothingMatches ? (
             <TabSearchEmpty noun="contracts" searching={query.trim() !== ''} onClearAll={() => { setQuery(''); setFilters(EMPTY_CONTRACT_FILTERS) }} />
           ) : (
             <ContractsTable columns={columnPrefs.columns} onReorder={columnPrefs.reorder} contracts={visible} quoteOf={quoteOf} onStatus={onStatus} onView={(c) => openEditor(c.id)} onRowMenu={rowMenu} statusBlock={statusBlock} deleteBlock={deleteBlock} now={now} sort={headSort} onSort={onSort}
                             leadOf={(c) => ({ name: leadName.get(c.id) ?? '', href: withFrom(`/leads/${c.leadId}/contracts`, from) })}
-                            selected={selected} onToggleSelect={phone ? toggleSelect : undefined} />
+                            selected={selected} onToggleSelect={toggleSelect} onToggleAll={phone ? undefined : toggleAll} />
           )}
         </div>
         <PickLeadDialog open={bundlePick} onClose={() => setBundlePick(false)} leads={bundleLeads} title="Send together — which lead?" whoList={{ recent: recentLeads }} onPick={(leadId) => { setBundlePick(false); setBundleLead(leadId) }} />
@@ -271,7 +280,7 @@ export function ContractsWorkspace({ data }: { data: StudioContractsData }) {
         <ContractsFiltersModal open={filtersOpen} value={filters} now={now} onApply={applyFilters} onClose={() => setFiltersOpen(false)}
                                headSort={headSort ? ({ status: 'Status', created: 'Created', sent: 'Sent', updated: 'Updated' } as const)[headSort.key] : null} onClearHead={() => setHeadSort(null)} />
         {/* (C4 — P-07) the phone's bulk bar: the Quotes cards' — Delete through the same confirm */}
-        <DetailBulkBar count={phone ? selected.size : 0} actions={[{ label: 'Delete', tone: 'danger', onClick: () => setDeleting([...selected]) }]} onClear={() => setSelected(new Set())} />
+        <DetailBulkBar count={selected.size} actions={[{ label: 'Delete', tone: 'danger', onClick: () => setDeleting([...selected]) }]} onClear={() => setSelected(new Set())} />
         <DeleteContractsDialog open={!!deleting} count={deleting?.length ?? 1} onNo={() => setDeleting(null)}
                                onYes={() => { const ids = deleting; setDeleting(null); setSelected(new Set()); if (ids) void run('delete', async () => { const r = await orThrow(deleteContracts(ids)); snackbar({ message: contractsDeletedLine(r) }) }) }} />
         <ContractTemplatePicker open={pickerOpen} onClose={() => { setPickerOpen(false); setWhoLead(null) }} load={loadTemplates} busy={creating}
@@ -287,5 +296,24 @@ export function ContractsWorkspace({ data }: { data: StudioContractsData }) {
                                onEmptyTrash={() => run('empty the trash', () => emptyContractTrash(null), 'Trash emptied')} />
       </div>
     </PageReveal>
+  )
+}
+
+/** (the consistency round 2026-11-25 — A4-08 · A4-09, REG-6344) The page header's "+ New contract ▾" — the house create button, filled, the plus
+    first and the chevron that says it holds kinds (R8), its menu the toolbar's three rows word for word (From the studio agreement · From a template ·
+    Import a file). C presses it (REG-713). */
+function NewContractButton({ onNew }: { onNew: (kind: 'blank' | 'template' | 'import') => void }) {
+  const [open, setOpen] = useState(false)
+  const pick = (kind: 'blank' | 'template' | 'import') => () => { setOpen(false); onNew(kind) }
+  return (
+    <span className={toolbarStyles.menuWrap}>
+      <Button iconStart={<Icon name="add" size={20} />} iconEnd={<Icon name="keyboard_arrow_down" size={20} />} aria-haspopup="menu" aria-expanded={open}
+              data-kb="create" data-kb-label="New contract" data-testid="contracts-new" onPress={() => setOpen((o) => !o)}>New contract</Button>
+      <Dropdown open={open} onClose={() => setOpen(false)} align="right" sheetTitle="New contract">
+        <DropdownItem onSelect={pick('blank')}>From the studio agreement</DropdownItem>
+        <DropdownItem onSelect={pick('template')}>From a template</DropdownItem>
+        <DropdownItem onSelect={pick('import')}>Import a file</DropdownItem>
+      </Dropdown>
+    </span>
   )
 }

@@ -1,12 +1,13 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { Fragment, useRef, useState } from 'react'
 import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
 import { PortalMenu } from '@/components/om/portal-menu'
 import { highlightMatch } from '@/components/leads/highlight'
 import { highlightPhone } from '@/components/leads/highlight'
-import { displayDate, phoneDisplay, phoneLocal, relativeTime } from '@/lib/format'
+import { displayDateNear, phoneDisplay, phoneLocal } from '@/lib/format'
+import { isOursLate } from '@/lib/projects/attention'   // (the consistency round 2026-11-25, REG-6352) red only for ours-and-late
 import type { ProjectRow } from '@/lib/projects/model'
 import { MembersCell, StageTag, holdWords } from './project-columns'
 import { PROJECT_MENU_WIDTH, ProjectMenuItems, type ProjectMenuAction } from './project-menu'
@@ -16,6 +17,8 @@ import { waHref } from '@/components/leads/lead-card-words'   // (Projects on th
 import { dayLabel, dayOf, dueWords, type ScheduleFacts } from '@/lib/projects/schedule-model'
 import styles from './project-cards.module.css'
 import lead from '@/components/leads/lead-cards.module.css'   // (parity P-23) the lead card's tel line and its foot's links, composed
+import { CardsDivider, addedWords } from '@/components/leads/lead-cards'   // (round 9 2026-11-24 — lane PL, P16) the listings' divider on the cards
+import type { ListDivider } from '@/lib/listing-divider'
 
 /**
  * (Projects on the move 2026-11-02, P-11 — PM-35; Urban Home's rows 604 · 627) Where the job stands, from `ProjectRow.schedule`: done of all, then the
@@ -39,18 +42,21 @@ export function scheduleLine(s: ScheduleFacts | null, now: number): string {
  * (parity P-23, B-07) The lead card's grammar: the corner is the record's age (Q-09 — the lead card's "1d ago"), the client · property line
  * leads with the client's phone as the lead card's `tel` link (UX audit L11), and the foot's members assign from the card (P-17).
  */
-export function ProjectCards({ rows, query, now, onOpen, onMenu, onAssign, reason }: { rows: ProjectRow[]; query: string; now: number; onOpen: (r: ProjectRow) => void; onMenu: (r: ProjectRow, a: ProjectMenuAction) => void; /** (parity P-17) the foot's person_add / Assign */ onAssign?: (r: ProjectRow, anchor: HTMLElement) => void; /** (fix-E, E-21) a scope's own reason line */ reason?: (r: ProjectRow) => string | null }) {
+export function ProjectCards({ rows, query, now, onOpen, onMenu, onAssign, reason, divider = null }: { rows: ProjectRow[]; /** (round 9 2026-11-24, P16) "Completed · 3" before the completed projects */ divider?: ListDivider | null; query: string; now: number; onOpen: (r: ProjectRow) => void; onMenu: (r: ProjectRow, a: ProjectMenuAction) => void; /** (parity P-17) the foot's person_add / Assign */ onAssign?: (r: ProjectRow, anchor: HTMLElement) => void; /** (fix-E, E-21) a scope's own reason line */ reason?: (r: ProjectRow) => string | null }) {
   const q = query.trim()
   const hit = (t: string) => (q ? highlightMatch(t, q) : t)
   return (
     <div className={styles.list} data-kb-list="project">
-      {rows.map((r) => (
-        <article key={r.id} className={styles.card} data-kb-row data-kb-id={r.id}>
+      {rows.map((r, i) => (
+        <Fragment key={r.id}>
+        {divider && divider.at === i ? <CardsDivider label={divider.label} /> : null}
+        <article className={styles.card} data-kb-row data-kb-id={r.id}>
           <div className={styles.identity}>
             <button type="button" className={styles.head} onClick={() => onOpen(r)} data-kb-open>
               <span className={styles.name}>{hit(r.name)}</span>
               {/* (parity P-23, Q-09) the corner is the record's age, as the lead card's — (the calm UI build 2026-10-27, 3-11) said as what it is */}
-              <span className={styles.meta}><span data-testid="card-age">{`Added ${relativeTime(r.createdAt, new Date(now))}`}</span><Icon name="keyboard_arrow_right" size={20} weight={300} /></span>
+              {/* (the consistency round 2026-11-25 — A3-35, REG-6353) one "Added" rule with the lead card's (`addedWords`): words for a week, then the day */}
+              <span className={styles.meta}><span data-testid="card-age">{`Added ${addedWords(r.createdAt, now)}`}</span><Icon name="keyboard_arrow_right" size={20} weight={300} /></span>
             </button>
             <p className={styles.info}>
               {/* (parity P-23) the client's number dials, as the lead card's first fact (UX audit L11) */}
@@ -69,17 +75,20 @@ export function ProjectCards({ rows, query, now, onOpen, onMenu, onAssign, reaso
           <p className={styles.info}>
             <span>{r.number}</span>
             <span className={styles.dot} aria-hidden>·</span>
-            <span>{r.startDate ? `${r.startDate.getTime() <= now ? 'Started' : 'Starts'} ${displayDate(r.startDate)}` : 'No start date'}</span>   {/* (fix-A, A-30) tense by the date */}
-            {r.targetEndDate ? <><span className={styles.dot} aria-hidden>·</span><span>Ends {displayDate(r.targetEndDate)}</span></> : null}
-            {r.hold ? <><span className={styles.dot} aria-hidden>·</span><span data-testid="card-hold">{holdWords(r.hold)}</span></> : null}{/* (gaps build, package A — M-01) */}
+            {/* (the consistency round 2026-11-25 — R1, REG-6350) the days without this year's year */}
+            <span>{r.startDate ? `${r.startDate.getTime() <= now ? 'Started' : 'Starts'} ${displayDateNear(r.startDate, now)}` : 'No start date'}</span>   {/* (fix-A, A-30) tense by the date */}
+            {r.targetEndDate ? <><span className={styles.dot} aria-hidden>·</span><span>Ends {displayDateNear(r.targetEndDate, now)}</span></> : null}
+            {r.hold ? <><span className={styles.dot} aria-hidden>·</span><span data-testid="card-hold">{holdWords(r.hold, now)}</span></> : null}{/* (gaps build, package A — M-01) */}
           </p>
           {/* (Projects on the move 2026-11-02, P-11 — PM-35) where it stands: done of all, the next milestone and its day, over the Progress card's bar */}
           <div className={styles.progressLine} data-testid="card-schedule">
             <p className={styles.schedule}>{scheduleLine(r.schedule, now)}</p>
             {r.schedule?.milestones ? <span className={styles.bar} role="progressbar" aria-label="Milestones done" aria-valuenow={r.schedule.progress.pct} aria-valuemin={0} aria-valuemax={100}><span className={styles.barFill} style={{ width: `${r.schedule.progress.pct}%` }} /></span> : null}
           </div>
-          {/* (the restore 2026-10-31, R-104) every reason it needs attention, in red, on the card — as before the calm build (no "+n more") */}
-          {((w) => (w ? <p className={styles.why} data-testid="card-attention">{w}</p> : null))(reason ? reason(r) : r.attention.join(' · ') || null)}
+          {/* (the restore 2026-10-31, R-104) every reason it needs attention on the card — (the consistency round 2026-11-25 — A3-36, REG-6352) calm: two
+              at most, then "+ n more" that opens the rest in place (nothing lost); red only for the first that is ours and late (a milestone, our
+              to-dos, the target end), the others in the card's grey */}
+          {reason ? ((w) => (w ? <p className={styles.why} data-testid="card-attention">{w}</p> : null))(reason(r)) : r.attention.length ? <Reasons reasons={r.attention} /> : null}
           <hr className={styles.rule} />
           <div className={styles.foot}>
             <div className={styles.members}><MembersCell row={r} onAssign={onAssign ? (el) => onAssign(r, el) : undefined} card /></div>   {/* (parity P-17) the lead card's foot */}
@@ -87,6 +96,7 @@ export function ProjectCards({ rows, query, now, onOpen, onMenu, onAssign, reaso
             <CardMenu row={r} onPick={(a) => onMenu(r, a)} now={now} />
           </div>
         </article>
+        </Fragment>
       ))}
     </div>
   )
@@ -97,10 +107,34 @@ function CardMenu({ row, onPick, now }: { row: ProjectRow; onPick: (a: ProjectMe
   const anchor = useRef<HTMLSpanElement>(null)
   return (
     <span ref={anchor} className={styles.menuWrap}>
-      <IconButton icon="more_vert" variant="primary" label={`More actions for ${row.name}`} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)} />
+      {/* (the consistency round 2026-11-25 — R5, REG-6354) a ⋮ is the house's neutral IconButton, never the purple-outlined box (the lead card's foot) */}
+      <IconButton icon="more_vert" label={`More actions for ${row.name}`} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)} />
       <PortalMenu open={open} anchor={anchor} onClose={() => setOpen(false)} align="right" width={PROJECT_MENU_WIDTH} role="menu" sheetTitle={row.name}>   {/* (parity P-11) the project menu's one width, K-A2's */}
         <ProjectMenuItems project={{ direct: row.direct, quoteId: row.quoteId, contractId: row.contractId, stage: row.stage, hold: row.hold ? holdSummary(row.hold, now) : null }} ends={row.ends} canRename={row.ends?.mayHandover ?? true} edit onPick={(a) => { setOpen(false); onPick(a) }} />
       </PortalMenu>
     </span>
+  )
+}
+
+/** (the consistency round 2026-11-25 — A3-36, REG-6352) A card's reasons, calm: the first two, then "+ n more" — a press that opens the rest in place
+    (the restore's R-104: every reason on the card, nothing lost). Red only for the first reason that is ours and late; the rest read grey.
+    *(invented copy: "+ n more", "Show less")* */
+function Reasons({ reasons }: { reasons: string[] }) {
+  const [open, setOpen] = useState(false)
+  const red = reasons.findIndex((x) => isOursLate(x))
+  const shown = open ? reasons : reasons.slice(0, 2)
+  const more = reasons.length - shown.length
+  return (
+    <p className={styles.why} data-testid="card-attention">
+      {shown.map((x, i) => (
+        <Fragment key={x}>
+          {i ? <span className={styles.whyDot} aria-hidden>{' · '}</span> : null}
+          <span className={styles.reason} data-late={i === red || undefined}>{x}</span>
+        </Fragment>
+      ))}
+      {more > 0 || open ? (
+        <>{' '}<button type="button" className={styles.whyMore} aria-expanded={open} onClick={() => setOpen((o) => !o)} data-testid="card-attention-more">{open ? 'Show less' : `+ ${more} more`}</button></>
+      ) : null}
+    </p>
   )
 }

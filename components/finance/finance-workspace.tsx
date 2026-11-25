@@ -162,14 +162,15 @@ export function FinanceWorkspace({ tab, data, todoCount, crew = null }: { tab: '
       ...(offerInactive ? [{ value: 'inactive', label: count('Inactive', inactive.length) }, { value: 'everyone', label: count('All', vendors.length) }] : [])]
     const counts = (id: string) => { const b = s.byVendor.find((x) => x.vendorId === id); return { pos: s.pos.filter((p) => p.vendorId === id).length, committed: b?.committedMinor ?? 0, owed: b?.owedMinor ?? 0, overdue: b?.overdueMinor ?? 0 } }
     return (
-      <FinanceFrame tab="vendors" runs={runs} todoCount={todoCount}>
+      /* (the consistency round 2026-11-25 — A4-08 · A4-26, REG-6372 · 6375) Finance's every tab: its create is the page header's filled button, and
+         the toolbar reads as every list's — which rows on the left (the chips and what they show), the search on the right */
+      <FinanceFrame tab="vendors" runs={runs} todoCount={todoCount} create={phone ? <Tooltip label="New vendor" shortcut="create"><IconButton icon="add" label="New vendor" variant="filled" onClick={() => setAdding(true)} data-kb="create" data-kb-label="New vendor" data-testid="finance-new-vendor" /></Tooltip> : newBtn('New vendor', () => setAdding(true), 'finance-new-vendor')}>
         <div className={fin.page} data-testid="finance-vendors">
           <div className={fin.toolbar}>
-            <span className={fin.search}><SearchBar appearance="outlined" size="md" placeholder="Search vendors, trades, people" aria-label="Search vendors, trades, people" value={query} onChange={setQuery} /></span>
             <Chips label="Show" options={chipOptions} value={chip} onChange={setChip} testId="finance-chips" />
             {/* (UAT round 4, row 409 — "Vendors, Suppliers and Contractors … overlapping categories") what each chip lists, said once beside them */}
             <InfoTip label="What these show" text={VENDOR_CHIPS_TIP} testId="vendor-chips-tip" />
-            <span className={fin.toolEnd}>{newBtn('New vendor', () => setAdding(true), 'finance-new-vendor')}</span>
+            <span className={fin.toolEnd}><span className={fin.search}><SearchBar appearance="outlined" size="md" placeholder="Search vendors, trades, people" aria-label="Search vendors, trades, people" value={query} onChange={setQuery} /></span></span>
           </div>
           <div className={fin.grows}><VendorTable table="finance-vendors" vendors={shown} counts={counts} figures={data.viewer.seesFigures} open={vp.open} menu={vp.menu} focus={c.focus}
                        help={data.viewer.changesVendor ? 'The studio’s sub-contractors and suppliers. Merge a duplicate into the one that stays; deactivate one you no longer use.' : 'The studio’s sub-contractors and suppliers — add one when you need it.'}
@@ -234,10 +235,11 @@ export function FinanceWorkspace({ tab, data, todoCount, crew = null }: { tab: '
     </>
   ) : null
   const newMenu = newRows.length ? (
-    <span className={phone ? undefined : fin.toolEnd} ref={newAnchor}>
+    /* (the consistency round 2026-11-25 — A4-08, REG-6372) the page header's "+ New ▾", filled (a phone's filled square), as To do's */
+    <span className={fin.newAnchor} ref={newAnchor}>
       {phone
-        ? <Tooltip label="New" disabled={newOpen}><IconButton icon="add" label="New" variant="primary" onClick={() => setNewOpen((o) => !o)} aria-haspopup="menu" aria-expanded={newOpen} data-testid="finance-new" data-kb="create" data-kb-label="New" /></Tooltip>
-        : <Button iconStart={<Icon name="add" size={20} />} iconEnd={<Icon name="arrow_drop_down" size={20} />} onPress={() => setNewOpen((o) => !o)} aria-haspopup="menu" aria-expanded={newOpen} data-testid="finance-new" data-kb="create" data-kb-label="New">New</Button>}
+        ? <Tooltip label="New" disabled={newOpen}><IconButton icon="add" label="New" variant="filled" onClick={() => setNewOpen((o) => !o)} aria-haspopup="menu" aria-expanded={newOpen} data-testid="finance-new" data-kb="create" data-kb-label="New" /></Tooltip>
+        : <Button iconStart={<Icon name="add" size={20} />} iconEnd={<Icon name="keyboard_arrow_down" size={20} />} onPress={() => setNewOpen((o) => !o)} aria-haspopup="menu" aria-expanded={newOpen} data-testid="finance-new" data-kb="create" data-kb-label="New">New</Button>}
       <PortalMenu open={newOpen} anchor={newAnchor} onClose={() => setNewOpen(false)} align="right" width={MENU_WIDTH.wide} role="menu" sheetTitle="New">
         {newRows.map((x) => <DropdownItem key={x.key} onSelect={() => { setNewOpen(false); x.run() }} help={x.help} meta={x.key === 'expense' && expLocked ? <ProTag /> : undefined}><span data-testid={x.testId}>{x.label}</span></DropdownItem>)}
       </PortalMenu>
@@ -280,21 +282,22 @@ export function FinanceWorkspace({ tab, data, todoCount, crew = null }: { tab: '
                          empty={q ? 'No payment matches.' : 'Nothing paid out yet — pay from a PO, a bill or a claim.'} />
   }
   return (
-    <FinanceFrame tab="money-out" runs={runs} todoCount={todoCount}>
+    <FinanceFrame tab="money-out" runs={runs} todoCount={todoCount} create={newMenu}>
       <div className={fin.page} data-testid="finance-money-out">
+        {/* (the consistency round 2026-11-25 — A4-26, REG-6375) every list's order: the kinds and the pills on the left, the search on the right;
+            New went up to the header */}
         {phone ? (
           <div className={fin.phoneTools}>
-            <div className={fin.phoneBar}><span className={fin.phoneSearch}>{search}</span>{newMenu}</div>
+            <div className={fin.phoneBar}><span className={fin.phoneSearch}>{search}</span></div>
             <ChipRail label="Kind" className={fin.kindRail}>{kindChips}</ChipRail>
             {entityPill ? <span className={fin.inlineRow}>{statusPill}{entityPill}</span> : <span>{statusPill}</span>}
           </div>
         ) : (
           <div className={fin.toolbar}>
-            <span className={fin.search}>{search}</span>
             {kindChips}
             {statusPill}
             {entityPill}
-            {newMenu}
+            <span className={fin.toolEnd}><span className={fin.search}>{search}</span></span>
           </div>
         )}
         <div className={`${fin.kindBody} ${fin.grows}`} data-testid={`finance-${legacy}`}>{table}</div>

@@ -24,3 +24,8 @@
   .left.left { min-width: min-content; }
   .viewWrap.viewWrap { margin-left: auto; }
 }
+/* (the consistency round 2026-11-25 — A3-20, REG-6362) the pill keeps its count at every width now ("All projects · 7"): on a tablet the search box
+   gives the room back (240, it was the Leads listing's 280 — this row also holds a third view), so the pill never runs into it */
+@media (min-width: 768px) and (max-width: 1024px) {
+  .searchSlot.searchSlot.searchSlot [data-size='md'] { width: 240px; }
+}

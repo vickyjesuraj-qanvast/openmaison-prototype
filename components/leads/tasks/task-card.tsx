@@ -12,7 +12,7 @@ import { withFrom } from '@/lib/nav'
 import { outsideOf } from '@/lib/leads/outside'
 import type { TaskRow } from '@/lib/leads/tasks'
 import { OutsideBadge } from './outside-person'
-import { dueChip } from './task-card-words'
+import { dueChip, forDoorOf } from './task-card-words'
 import type { TaskRowAction } from './tasks-table'
 import styles from './task-card.module.css'
 import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
@@ -25,7 +25,9 @@ import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-d
  * to aim at, C-03) and, once something is selected, a tap toggles. The desk's columns (Creator, Status, Tags) live in the task itself.
  */
 export function TaskCard({ task, now, unseen, fresh, kept = false, selected, selectMode, descriptionMatch, studio, milestone, menuOpen, onMenuToggle, onMenuClose,
-  onToggleSelect, onOpen, onOpenComments, onToggleDone, onAssign, onRowMenu }: {
+  onToggleSelect, onOpen, onOpenComments, onToggleDone, onAssign, onRowMenu, viewerRole }: {
+  /** (the consistency round 2026-11-25, REG-6364) who is looking — where the For line opens (`forDoorOf`) */
+  viewerRole?: string | null
   task: TaskRow
   now: number
   unseen: boolean
@@ -80,7 +82,7 @@ export function TaskCard({ task, now, unseen, fresh, kept = false, selected, sel
         {studio ? (
           <span className={styles.for} data-testid="task-card-for">
             {task.lead ? (
-              <NextLink href={withFrom(task.lead.project ? `/projects/${task.lead.project.id}/tasks` : `/leads/${task.lead.id}/tasks`, '/tasks')} className={styles.forLink}>
+              <NextLink href={withFrom(forDoorOf(task.lead.project ? { kind: 'project', id: task.lead.project.id } : { kind: 'lead', id: task.lead.id }, viewerRole), '/tasks')} className={styles.forLink}>   {/* (REG-6364) the record, even where its To-dos tab is closed */}
                 {/* (To-dos round 2, D13) the client's name first, as the list's For column: "Benjamin Han · P-2026-002" */}
                 {task.lead.project ? `${task.lead.name} · ${task.lead.project.number}` : task.lead.name}
               </NextLink>

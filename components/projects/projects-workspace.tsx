@@ -25,7 +25,9 @@ import { useShortcut } from '@/lib/keys/store'
 import { useMaisonAi, type MaisonSuggestion } from '@/lib/maison-ai'
 import { lateMilestones } from '@/app/projects/maison-actions'   // (gaps build I)
 import { answerQuestion } from '@/lib/maison-ai/answer'   // (parity map, PR-059)
-import { MOBILE, TOUCH_TABLET, usableViewportHeight, useMediaQuery } from '@/lib/breakpoint'
+import { MOBILE, TABLET_LANDSCAPE, TOUCH_TABLET, usableViewportHeight, useMediaQuery } from '@/lib/breakpoint'
+import { isOursLate } from '@/lib/projects/attention'   // (the consistency round 2026-11-25, REG-6352) red only for ours-and-late
+import { studioDay } from '@/lib/dashboard/since'   // (the consistency round 2026-11-25 — A4-25, REG-6359) today is the studio's day
 import { ChipRail } from '@/components/om/chip-rail'   // (Projects on the move 2026-11-02, P-11) the phone's summary as one row of chips
 import { copyText } from '@/lib/clipboard'
 import { withFrom } from '@/lib/nav'
@@ -51,7 +53,8 @@ import type { ProjectMenuAction } from './project-menu'
 import { ClientAccessPanel } from '@/components/portal/client-access-panel'
 import { useProjectEnding } from './ending/use-project-ending'   // (Projects round 7)
 import { DeletedProjectsSheet } from './deleted-projects-sheet'
-import { SCOPES, inScope, isScope, reviewLine, type ProjectScope, type ScopeContext } from './scopes'
+import { SCOPES, defaultScope, inScope, isOpenProject, isScope, reviewLine, type ProjectScope, type ScopeContext } from './scopes'
+import { openFirst } from '@/lib/listing-divider'   // (round 9 2026-11-24 — lane PL, P16) open projects first, the divider, the completed ones
 import { mayReviewUpdate } from '@/lib/projects/updates-model'
 import { EMPTY_PROJECT_FILTERS, activeProjectFilterCount, applyProjectFilters, isSortKey, type ProjectFilters } from './filters'
 import pageStyles from '@/app/leads/leads.module.css'
@@ -105,7 +108,8 @@ export function ProjectsWorkspace({ data, url }: { data: ProjectsListData; url: 
   useRememberShape('projects', data.rows.length === 0)
 
   /* ── the view, read from the address once, written back as it changes ── */
-  const [scope, setScope] = useState<ProjectScope>(isScope(url.scope) ? url.scope : 'open')
+  /* (round 9 2026-11-24 — lane PL, P16) All projects when the address names none (it was Open projects) */
+  const [scope, setScope] = useState<ProjectScope>(isScope(url.scope) ? url.scope : defaultScope())
   const [query, setQuery] = useState(url.q ?? '')
   const [filters, setFilters] = useState<ProjectFilters>({ sort: isSortKey(url.sort) ? url.sort : 'newest', types: list(url.type), team: list(url.team) })
   /* (parity P-22) only a column that sorts: an old address naming Members or Project type (labels now, REG-468) sorts nothing */
@@ -135,7 +139,7 @@ export function ProjectsWorkspace({ data, url }: { data: ProjectsListData; url: 
     if (workload) p.set('view', 'workload')   // (gaps build I)
     else if (timeline) p.set('view', 'timeline')   // (round 6 2026-11-22, U-37)
     if (workload && of === 'contractors' && wl) p.set('of', 'contractors')   // (S45B)
-    if (scope !== 'open') p.set('scope', scope)
+    if (scope !== defaultScope()) p.set('scope', scope)   // (round 9, P16) the default writes none; `?scope=open` is Open projects
     if (query.trim()) p.set('q', query.trim())
     if (filters.sort !== 'newest') p.set('sort', filters.sort)
     if (filters.types.length) p.set('type', filters.types.join(','))
@@ -151,8 +155,12 @@ export function ProjectsWorkspace({ data, url }: { data: ProjectsListData; url: 
   const registry = useMemo(() => projectColumns(data.totalValueMinor !== null, data.margins !== false && data.totalValueMinor !== null), [data.totalValueMinor, data.margins])   // (pending modules S41b-1)
   /* (Projects on the move 2026-11-02, P-11 — PM-34) a touch tablet opens the table on its own five columns, in its own order, remembered apart */
   const touchTablet = useMediaQuery(TOUCH_TABLET) && !phone
-  const tabletRegistry = useMemo(() => tabletColumns(registry), [registry])
-  const columnPrefs = useTableColumns('projects', touchTablet ? tabletRegistry : registry, phone, touchTablet)
+  /* (the consistency round 2026-11-25 — A3-25, REG-6357) held upright (768) the project's name gets the room — it wraps, never cut — and Next
+     milestone opens in Column settings (one switch away), remembered apart from the tablet held sideways, where the five still stand */
+  const landscape = useMediaQuery(TABLET_LANDSCAPE)
+  const upright = touchTablet && !landscape
+  const tabletRegistry = useMemo(() => tabletColumns(registry).map((c) => (upright && c.key === 'nextMilestone' ? { ...c, tabletHidden: true } : c)), [registry, upright])
+  const columnPrefs = useTableColumns(upright ? 'projects.upright' : 'projects', touchTablet ? tabletRegistry : registry, phone, touchTablet)
   /* (parity P-17) a row's members as just picked, until the server's rows arrive (the Leads listing's optimistic assignees) */
   const [optimisticTeam, setOptimisticTeam] = useState<Record<string, string[]>>({})
   const [seenRows, setSeenRows] = useState(data.rows)
@@ -170,8 +178,12 @@ export function ProjectsWorkspace({ data, url }: { data: ProjectsListData; url: 
     const def = registry.find((c) => c.key === sort.key)
     return def?.sort ? [...found].sort((a, b) => (sort.dir === 'asc' ? 1 : -1) * def.sort!(a, b)) : found
   }, [rows, scope, filters, query, sort, registry, ctx])
+  /* (round 9 2026-11-24 — lane PL, P16) In the list's own order — no head sorted (Filters' order is the list's own) — the open projects come first,
+     each part in that order, and one quiet divider row, "Completed · n", stands before the completed ones (the table and the phone's cards); a
+     head's sort sorts every project together and the divider goes. A list of one kind has none. The Timeline reads the same order. */
+  const ordered = useMemo(() => (sort ? { rows: filtered, divider: null } : openFirst(filtered, isOpenProject, STAGE_LABEL.completed)), [filtered, sort])
   /* (round 6 2026-11-22, U-37) the Timeline's rows: the list's own, in its order — the client's first name for the clash line */
-  const timelineProjects = useMemo<TimelineProject[]>(() => filtered.map((r) => ({ id: r.id, name: r.name, number: r.number, stageLabel: `${STAGE_LABEL[r.stage]}${r.hold ? ' · On hold' : ''}`, client: r.client.split(/\s+/)[0] ?? r.client })), [filtered])
+  const timelineProjects = useMemo<TimelineProject[]>(() => ordered.rows.map((r) => ({ id: r.id, name: r.name, number: r.number, stageLabel: `${STAGE_LABEL[r.stage]}${r.hold ? ' · On hold' : ''}`, client: r.client.split(/\s+/)[0] ?? r.client })), [ordered])
   const filterCount = activeProjectFilterCount(filters)
   const nothingMatches = rows.length > 0 && filtered.length === 0
   /* (fix-A, A-24) ONE sort, as the Leads listing's "the two never fight": a heading's sort sets the base order back to the default, an order
@@ -283,9 +295,9 @@ export function ProjectsWorkspace({ data, url }: { data: ProjectsListData; url: 
       const r = await lateMilestones()
       if ('error' in r) return { title: 'Nothing to show', text: r.error }
       return r.rows.length
-        ? { title: `${r.rows.length} ${r.rows.length === 1 ? 'milestone' : 'milestones'} overdue`, text: 'Across every running project you see — open one on its schedule.',   // (parity P-34) "overdue": past its day now
+        ? { title: `${r.rows.length} ${r.rows.length === 1 ? 'milestone' : 'milestones'} late`, text: 'Across every running project you see — open one on its schedule.',   // (the consistency round 2026-11-25 — R2) "late": past its day now
             rows: r.rows.map((x) => ({ id: x.milestoneId, label: `${x.title} · ${x.project}`, meta: `${x.number} · ${x.days} ${x.days === 1 ? 'day' : 'days'} late`, href: withFrom(`/projects/${x.projectId}/schedule?open=${encodeURIComponent(x.milestoneId)}`, here()) })) }
-        : { title: 'Nothing is overdue', text: 'Every running milestone is on time or done.' }
+        : { title: 'Nothing is late', text: 'Every running milestone is on time or done.' }
     } },
     late ? { label: `Open ${late.name}`, run: () => open(late) } : { label: 'Which projects need attention this week?', run: () => setScope('attention') },
     { label: 'Which updates are waiting for review?', run: () => setScope('review') },   // (REG-958, Q-30) a question, not a metered AI press
@@ -317,10 +329,12 @@ export function ProjectsWorkspace({ data, url }: { data: ProjectsListData; url: 
   const total = data.totalValueMinor
   useEffect(() => { setFlagPref(VALUE_SHAPE_KEY, total !== null) }, [total])   // (round 6 2026-11-22, Q11) the ghost draws the fifth tile for whoever sees it
   const tileValue = (l: (typeof TILE_LABELS)[number]) => counts[TILE_SCOPE[l]]
+  /* (REG-6352) whether a project that needs attention needs it for our own late work — the tile's and the phone chip's red */
+  const oursLate = useMemo(() => rows.some((r) => inScope(r, 'attention', ctx) && r.attention.some(isOursLate)), [rows, ctx])
   const first = rows.length === 0
 
   return (
-    <PageReveal skeleton={<GhostShape first={first}><ProjectsGhost /></GhostShape>}>
+    <PageReveal skeleton={<GhostShape first={first}><ProjectsGhost divider={workload || timeline ? null : ordered.divider} /></GhostShape>}>   {/* (round 9, P16) its divider where the page's falls */}
       <div className={pageStyles.body} style={{ position: 'relative' }} data-view={phone ? 'cards' : 'table'} data-testid="projects-workspace">
         <PageHeader title="Projects" actions={
           <>
@@ -359,8 +373,9 @@ export function ProjectsWorkspace({ data, url }: { data: ProjectsListData; url: 
                 const s = TILE_SCOPE[l]
                 const n = tileValue(l)
                 return (
-                  <button key={l} type="button" className={styles.tileBtn} aria-pressed={scope === s} onClick={() => setScope(scope === s ? 'open' : s)} data-testid={`tile-${s}`}>
-                    <StatTile look="card" label={l} value={n} grade={s === 'attention' && n > 0 ? 'bad' : undefined} wrap />
+                  <button key={l} type="button" className={styles.tileBtn} aria-pressed={scope === s} onClick={() => setScope(scope === s ? defaultScope() : s)} data-testid={`tile-${s}`}>   {/* (round 9, P16) pressed again: back to All projects */}
+                    {/* (the consistency round 2026-11-25 — A4-33, REG-6352) the figure in ink, red only while one of them is ours and late */}
+                    <StatTile look="card" label={l} value={n} grade={s === 'attention' && oursLate ? 'bad' : undefined} wrap />
                   </button>
                 )
               })}
@@ -378,7 +393,7 @@ export function ProjectsWorkspace({ data, url }: { data: ProjectsListData; url: 
             <div className={styles.phoneTiles} data-testid="project-tiles">
               <ChipRail label="Projects at a glance" className={styles.phoneRail}>
                 {PHONE_ORDER.filter((s) => counts[s] > 0).map((s) => (
-                  <button key={s} type="button" className={styles.phoneChip} aria-pressed={scope === s} data-selected={scope === s || undefined} data-alert={s === 'attention' || undefined} onClick={() => setScope(scope === s ? 'open' : s)} data-testid={`tile-${s}`}>{PHONE_WORDS[s]!(counts[s])}</button>
+                  <button key={s} type="button" className={styles.phoneChip} aria-pressed={scope === s} data-selected={scope === s || undefined} data-alert={(s === 'attention' && oursLate) || undefined} onClick={() => setScope(scope === s ? defaultScope() : s)} data-testid={`tile-${s}`}>{PHONE_WORDS[s]!(counts[s])}</button>
                 ))}
                 {total !== null ? <span className={styles.phoneValue} data-testid="tile-value">{`${moneyCompact(total)} open`}</span> : null}
               </ChipRail>
@@ -403,14 +418,14 @@ export function ProjectsWorkspace({ data, url }: { data: ProjectsListData; url: 
                                      onOpen={open} onSetCapacity={() => setCapacityOpen(true)} onInsights={openInsights} /> : null}
             </>
           ) : nothingMatches ? (
-            <TabSearchEmpty noun="projects" searching={query.trim() !== ''} onClearAll={() => { setQuery(''); setFilters(EMPTY_PROJECT_FILTERS); setSort(null); setScope('open') }} />
+            <TabSearchEmpty noun="projects" searching={query.trim() !== ''} onClearAll={() => { setQuery(''); setFilters(EMPTY_PROJECT_FILTERS); setSort(null); setScope(defaultScope()) }} />
           ) : timeline ? (   /* (round 6 2026-11-22, U-37) every project the list shows, on one time scale — the clash line's door is Workload › Contractors' */
-            <ProjectsTimeline projects={timelineProjects} milestones={data.timeline ?? {}} crew={cb} today={dayOf(new Date(now))}
+            <ProjectsTimeline projects={timelineProjects} milestones={data.timeline ?? {}} crew={cb} today={studioDay(now)}   /* (REG-6359) the studio's day (the Dashboard's), never the browser's clock */
                               onOpenContractors={cb ? () => { setOf('contractors'); setView('workload') } : undefined} />
           ) : phone ? (
-            <ProjectCards rows={filtered} query={query} now={now} onOpen={open} onMenu={onMenu} onAssign={openAssign} reason={scope === 'review' ? reviewLine : undefined} />
+            <ProjectCards rows={ordered.rows} divider={ordered.divider} query={query} now={now} onOpen={open} onMenu={onMenu} onAssign={openAssign} reason={scope === 'review' ? reviewLine : undefined} />
           ) : (
-            <ProjectsTable rows={filtered} columns={columnPrefs.columns} registry={registry} sort={sort} onSort={cycleSort} onReorder={columnPrefs.reorder} tablet={touchTablet}
+            <ProjectsTable rows={ordered.rows} divider={ordered.divider} columns={columnPrefs.columns} registry={registry} sort={sort} onSort={cycleSort} onReorder={columnPrefs.reorder} tablet={touchTablet} upright={upright} pickingId={assign?.id ?? null}
                            selected={live} onToggle={toggle} onToggleAll={toggleAll} onOpen={open} onMenu={onMenu} onAssign={openAssign} query={query} now={now} reason={scope === 'review' ? reviewLine : undefined} />
           )}
         </div>

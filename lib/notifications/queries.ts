@@ -221,6 +221,14 @@ export async function fetchFeed(memberId: string, role: string): Promise<{ rows:
     ...(muted?.size ? due.filter((r) => !muted.has(r.kind)) : due).map(derivedRow),
   ].sort((a, b) => b.at - a.at)
   await approvalActs(rows, memberId, role)   // (simplify round 2 · P2 §6.7)
+  /* (the consistency round 2026-11-25 — REG-6382, A2-02) an approval's words open the Dashboard's Review pane — only where the member's menu opens
+     the Dashboard; else its own record, where that opens (`closeMenuDoors` reads it like any row) */
+  if (rows.some((r) => r.act)) {
+    const { loadMenu } = await import('@/lib/menu/queries')
+    const { menuOpens } = await import('@/lib/menu/model')
+    await loadMenu()
+    if (!menuOpens(role, '/dashboard')) for (const r of rows) if (r.act) r.act = { ...r.act, pane: false }
+  }
   await closeUnreachable(rows, new Map(stored.map((n) => [n.id, n.leadId])), memberId).catch((e: unknown) => { console.error('[bell] what a row opens could not be read —', e instanceof Error ? e.message : e) })   // (Cut 9 2026-11-07 — G1) a row never opens a 404; a read that fails leaves the feed as it was
   /* (pending modules S41b-4) an upgrade offer shows only while it is the Owner's live one (on Free, unanswered) — its one way on rides the row;
      a row its record no longer stands behind never shows */
@@ -234,8 +242,9 @@ export async function fetchFeed(memberId: string, role: string): Promise<{ rows:
       else rows.splice(i, 1)
     }
   }
-  /* (UX audit V8) unread = the notices nobody has opened; a follow-up that is due is work, listed apart, and never in the count */
-  return { rows, unread: rows.filter((r) => r.readAt === null && !r.derived).length }
+  /* (UX audit V8) unread = the notices nobody has opened; a follow-up that is due is work, listed apart, and never in the count
+     (the consistency round 2026-11-25 — REG-6386) nor a notice about a place the studio's menu keeps from the member — it opens nothing, folded */
+  return { rows, unread: rows.filter((r) => r.readAt === null && !r.derived && r.closed !== 'menu').length }
 }
 
 /* ── (Cut 9 2026-11-07 — G1, 1.0's `9dd03a16d`) A bell row never opens a 404 ─────────────────────────────────────────────────────────────
@@ -276,6 +285,7 @@ async function closeRecordDoors(rows: FeedRow[], leadOf: Map<string, string | nu
   const payRules = await fetchPaymentRules()
   const named = payRules.confirmer === 'member' && payRules.memberId === memberId
   const { seesMoney } = await import('@/lib/projects/policy')
+  const dashboardOpens = (await import('@/lib/menu/model')).menuOpens(viewer.role, '/dashboard')   // the menu is in place (`closeMenuDoors` ran first)
   for (const { r, kind, id } of aimed) {
     let closed: FeedRow['closed'] = undefined
     if (kind === 'quotes') { const q = qs.find((x) => x.id === id); closed = !q || q.deletedAt ? 'gone' : sees(q.leadId) || waitsForAnswer(av, q) ? undefined : 'reach' }
@@ -287,7 +297,8 @@ async function closeRecordDoors(rows: FeedRow[], leadOf: Map<string, string | nu
       if (p && !p.deletedAt && named && r.kind === 'payment_to_confirm') {
         const team = (await db.select({ memberId: leadAssignees.memberId }).from(leadAssignees).where(eq(leadAssignees.leadId, p.leadId))).map((x) => x.memberId)
         const open = addressOf(r.href!)?.open
-        if (open && (closed || !seesMoney(viewer, team))) { r.href = `/dashboard?review=${encodeURIComponent(open)}`; closed = undefined }
+        /* (the consistency round 2026-11-25 — REG-6382) the Dashboard's pane only where the member's menu opens the Dashboard */
+        if (open && (closed || !seesMoney(viewer, team)) && dashboardOpens) { r.href = `/dashboard?review=${encodeURIComponent(open)}`; closed = undefined }
       }
     } else closed = sees(leadOf.get(r.id)) ? undefined : 'reach'   // a meeting, a design, a layout: their pages ask the record's lead
     if (closed) { r.closed = closed; r.href = null }
@@ -301,15 +312,29 @@ async function closeRecordDoors(rows: FeedRow[], leadOf: Map<string, string | nu
    it moves there, returned, take their new address once the record checks have passed. */
 async function closeMenuDoors(rows: FeedRow[], memberId: string): Promise<Map<FeedRow, string>> {
   const moved = new Map<FeedRow, string>()
-  const open = rows.filter((r) => r.href && !r.closed && !r.act)
+  const open = rows.filter((r) => r.href && !r.closed && (!r.act || r.act.pane === false))   // (REG-6382) an approval whose pane is closed opens its record — if that opens
   if (!open.length) return moved
   const { viewerOfMember } = await import('@/lib/leads/visibility')
   const [viewer] = await Promise.all([viewerOfMember(memberId), (await import('@/lib/menu/queries')).loadMenu()])
   const { doorsOf } = await import('@/lib/menu/todo-door-server')
   const doors = await doorsOf(viewer.role, open.map((r) => r.href!))
+  /* (the consistency round 2026-11-25 — REG-6386, A2-09) a place the studio's MENU keeps from the role: folded at the bell's foot, in the menu's
+     words — "n notices about places Urban Home Design keeps from Designers" — never half the list saying "it's not yours to open now" */
+  let note: FeedRow['menuNote'] | null = null
+  const noteOf = async (): Promise<NonNullable<FeedRow['menuNote']>> => {
+    if (note) return note
+    const { menuRoleOf, ROLE_PLURAL } = await import('@/lib/menu/model')
+    const { parseStudio, shortStudioName } = await import('@/lib/settings/types')
+    const [row] = await db.select({ value: settings.value }).from(settings).where(eq(settings.key, 'studio')).limit(1)
+    let stored: unknown = null
+    try { stored = row ? JSON.parse(row.value) : null } catch { stored = null }
+    const r = menuRoleOf(viewer.role)
+    note = { studio: shortStudioName(parseStudio(stored).name), who: r === 'Owner' ? 'everyone' : ROLE_PLURAL[r] }
+    return note
+  }
   for (const r of open) {
     const to = doors.get(r.href!) ?? null
-    if (to === null) { r.closed = 'reach'; r.href = null }
+    if (to === null) { r.closed = 'menu'; r.href = null; r.menuNote = await noteOf() }
     else if (to !== r.href) moved.set(r, to)
   }
   return moved

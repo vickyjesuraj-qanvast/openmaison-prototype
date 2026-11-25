@@ -91,7 +91,7 @@ function putBack() {
       const lines = (await row.innerText()).split('\n').map((x) => x.trim()).filter(Boolean)
       ok(lines[0] === 'Convert to Project' && lines.length === 2 && lines[1].length > 8, `its reason is the row’s second line (“${lines[1] ?? ''}”)`)
       const items = (await p.locator('[role="menu"] [role="menuitem"]').allInnerTexts()).map((t) => t.split('\n')[0].trim())
-      ok(items[0] === 'Edit' && items[1] === 'Convert to Project', `right after Edit (${items.join(' · ')})`)
+      ok(items[0] === 'Edit details' && items[1] === 'Convert to Project', `right after Edit details (${items.join(' · ')})`)   // (the consistency round 2026-11-25, a deliberate change) R10: the lead's ⋮ says "Edit details", the project's word
       ok(await row.getAttribute('aria-disabled') === null, 'a row you can press (its press says why)')
       await shot(p, 'cd-kelvin-kebab-open')
       await row.click(); await p.waitForTimeout(500)
@@ -153,7 +153,7 @@ function putBack() {
       const st = await card(p, 'lead-stages').innerText()
       const last = Number(one(`select coalesce(max(contacted_at), 0) from lead_notes where lead_id = '${KELVIN}' and kind = 'contact'`)) * 1000
       if (last) ok(st.includes(near(last)), `Last contact “${near(last)}”`)
-      ok(new RegExp(`(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \\d{1,2} ${MON}( · \\d{1,2}:\\d{2} (AM|PM))?`).test(st) && !/(Mon|Tue|Wed|Thu|Fri|Sat|Sun), \d/.test(st), 'Next follow-up as the to-do lists say it (“Fri 27 Nov · 10:00 AM”)')
+      ok(new RegExp(`(Today|Tomorrow|(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \\d{1,2} ${MON})( · \\d{1,2}:\\d{2} (AM|PM))?`).test(st) && !/(Mon|Tue|Wed|Thu|Fri|Sat|Sun), \d/.test(st), 'Next follow-up as the to-do lists say it (“Fri 27 Nov · 10:00 AM”, today and tomorrow named — (the consistency round 2026-11-25, a deliberate change) A4-18)')
       const act = await card(p, 'recent-activity').locator('[class*="date"]').allInnerTexts()
       ok(act.length > 0 && act.every((d) => d === 'Today' || new RegExp(`^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \\d{1,2} ${MON}( ’\\d\\d)?$`).test(d.trim())), `Recent activity’s days (${act.join(' | ')})`)
       const brief = await words(p.locator('section[aria-label="Maison AI brief"]'))
@@ -223,18 +223,18 @@ function putBack() {
     })
 
     await step('7 · the Members ⋮ on a project (Benjamin, 1440)', async () => {
-      await go(p, `/projects/${P}`)
+      await go(p, `/projects/${P}`)   // (the standard page 2026-11-25, a deliberate change) the demo's Overview again — its info column holds the Members
       await p.mouse.move(700, 1010); await p.waitForTimeout(300)
       const more = memberMore(p).first()
-      ok(await memberMore(p).count() >= 1, 'the project’s Members list')
+      ok(await memberMore(p).count() >= 1, 'the project’s Members list')   // (the standard page 2026-11-25, a deliberate change)
       ok(await opacity(more) === 0, 'its ⋮ rests hidden at a desk')
       await more.locator('xpath=ancestor::div[1]').hover(); await p.waitForTimeout(300)
       ok(await opacity(more) === 1, 'under the row’s pointer it shows')
-      const box = await p.locator('aside[aria-label="Project info"]').boundingBox()
+      const box = await p.locator('aside[aria-label="Project info"]').boundingBox()   // (the standard page 2026-11-25, a deliberate change)
       await shot(p, 'cd-benjamin-info-hover', { clip: { x: box.x, y: box.y, width: box.width, height: Math.min(560, box.height) } })
       await more.click(); await p.waitForTimeout(400); await p.mouse.move(700, 1010); await p.waitForTimeout(300)
       ok(await opacity(more) === 1, 'it stays while its menu is open')
-      await p.mouse.click(1100, 102); await p.waitForTimeout(400)
+      await p.mouse.click(1100, 102); await p.waitForTimeout(400)   // (the standard page 2026-11-25, a deliberate change)
       ok(await opacity(more) === 0, 'and rests once it closes')
       ok(!(await sideways(p)), 'no sideways scroll on the project at 1440')
     })

@@ -7,9 +7,24 @@
 /* "+ New to-do" under the head, on the card's 20 inset; the add row (the list's TitleField) takes the same place once pressed */
 .add { display: flex; flex-direction: column; padding: 0 var(--om-spacing-5) var(--om-spacing-1); }
 .addLink { align-self: flex-start; display: inline-flex; }
+/* (Vicky's Schedule layout 2026-11-25) Maison AI's offer of a to-do for the next step, beside "+ New to-do" on the add row (it had been a band above the
+   schedule — "part of the to-dos"); its proposal or answer opens under the row, across the card */
+.add[data-suggest] { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: var(--om-spacing-3); row-gap: var(--om-spacing-2); }
+.suggest { display: inline-flex; flex: none; }
+.suggestAnswer { flex: 1 0 100%; min-width: 0; padding-bottom: var(--om-spacing-2); }
 /* the door to the rest: a quiet line under the group it cuts short (secondary ink; the primary only under the pointer) — 8 in, as a line's words */
 .more { composes: link from '../../om/text-link.module.css'; align-self: flex-start; margin: var(--om-spacing-1) var(--om-spacing-2) 0; font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); }
 .more.more:hover { color: var(--om-color-primary-default); }
 .empty { margin: 0; padding: 0 var(--om-spacing-5) var(--om-spacing-5); font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); }
 /* under a finger the door is a 44 line (REG-273) */
 @media (hover: none) and (max-width: 1024px) { .more { display: inline-flex; align-items: center; min-height: 44px; margin-block: 0; } }
+/* (the consistency round 2026-11-25, A1-17) a group's head in the To-dos table's look (components/leads/tasks/tasks-table.module.css `.groupLabel` ·
+   `.groupCount`): the name in subheading, the count beside it in secondary ink — never "· n"; late in red words */
+.groupHead { display: flex; align-items: baseline; gap: var(--om-spacing-3); padding: var(--om-spacing-3) var(--om-spacing-5) 0; }
+.groupHead[data-first] { padding-top: var(--om-spacing-2); }
+.groupName { font: var(--om-type-subheading-m); color: var(--om-color-on-surface-default); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.groupHead[data-tone='red'] .groupName { color: var(--om-color-tertiary-red-default); }
+.groupCount { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); white-space: nowrap; }
+/* (the standard page 2026-11-25 — REG-6472) the compliance line (a button, as "n more in …" is on Schedule first: the house link's reset) under the
+   card's last rule */
+.complianceLine.complianceLine { margin: var(--om-spacing-2) var(--om-spacing-5) var(--om-spacing-4); }

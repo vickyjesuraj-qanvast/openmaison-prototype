@@ -184,11 +184,11 @@ const OLIVIA = '2bc08444-0409-47c3-9675-0750977c5838'         // Olivia Martinez
       if (inv) {
         const { c, p } = await desk('dane'); watch(p, 'dane-3')
         await go(p, '/quotes')
-        ok((await bellRows(p)).some((r) => r.title.startsWith(`Overdue: ${inv.number}`)), `before: "Overdue: ${inv.number}" rings`)
+        ok((await bellRows(p)).some((r) => r.title.startsWith(`Late: ${inv.number}`)), `before: "Late: ${inv.number}" rings (the consistency round 2026-11-25, a deliberate change — R2, REG-6441)`)
         sql(`insert into credit_notes (id, project_id, invoice_id, number, reason, amount_minor, gst_minor, status, issued_by, issued_at, created_at, kind) values ('d5-cn', '${inv.project_id}', '${inv.id}', 'CN-D5-PROBE', 'D5 probe', ${inv.owed}, 0, 'issued', 'dane', ${Math.floor(Date.now() / 1000)}, ${Math.floor(Date.now() / 1000)}, 'credit')`)
         try {
           await go(p, '/quotes')
-          ok(!(await bellRows(p)).some((r) => r.title.startsWith(`Overdue: ${inv.number}`)), `credited in full, ${inv.number} no longer rings "Overdue" (the Money tab's own overdueOf)`)
+          ok(!(await bellRows(p)).some((r) => r.title.startsWith(`Late: ${inv.number}`)), `credited in full, ${inv.number} no longer rings "Late" (the Money tab's own overdueOf) (the consistency round 2026-11-25, a deliberate change — R2, REG-6441)`)
         } finally { sql(`delete from credit_notes where id = 'd5-cn'`); await c.close() }
       }
     }
@@ -298,12 +298,13 @@ const OLIVIA = '2bc08444-0409-47c3-9675-0750977c5838'         // Olivia Martinez
             await go(p, '/quotes')
             counts[m] = await railBadge(p, '/tickets')
             if (m === 'michelle') {
+              /* (the standard page 2026-11-25, a deliberate change) the demo's Overview is back: the issue's row is its Needs your attention card's */
               await go(p, `/projects/${RYAN_PROJECT}`, 2400)
               const more = p.locator('[data-card="needs"] [data-testid="needs-more"]')
               if (await more.count() && /Show \d+ more/.test(await more.innerText())) { await more.click(); await p.waitForTimeout(400) }
               const row = await p.locator('[data-card="needs"] [data-testid="need-ticket"]').filter({ hasText: t.number }).first().innerText().catch(() => '')
               /* (the calm UI build 2026-10-27, a deliberate change — 3-37 · W-427) the issue's own words: "Your turn" (was "waiting on you") */
-              ok(/your turn/i.test(row), `Michelle's Needs you lists ${t.number} "Your turn" — the row the rail now counts`, row.replace(/\s+/g, ' '))
+              ok(/your turn/i.test(row), `Michelle's Needs you lists ${t.number} "Your turn" — the row the rail now counts (the standard page 2026-11-25, a deliberate change: the Overview's card)`, row.replace(/\s+/g, ' '))
             }
             await c.close()
           }
@@ -378,15 +379,16 @@ const OLIVIA = '2bc08444-0409-47c3-9675-0750977c5838'         // Olivia Martinez
       await go(p, `/leads/${KEVIN}`, 2200)
       /* (the calm UI build 2026-10-27, a deliberate change — 2-28 · W-269) the card reads "Open tasks" (was "MY TASKS"): read by its own mark */
       const card = await p.locator('[data-card="my-work"]').first().innerText().catch(() => '')
-      ok(/\b1 to-do overdue\b|\b\d+ to-dos overdue\b/.test(card) /* (the menu 2026-11-19, a deliberate change) REG-5473 */ && !/needs? attention/.test(card), 'MY TASKS’ head names what it counts: “1 to-do overdue”', card.slice(0, 200))
+      ok(/\b1 to-do late\b|\b\d+ to-dos late\b/.test(card) /* (the consistency round 2026-11-25, a deliberate change) R2 */ /* (the menu 2026-11-19, a deliberate change) REG-5473 */ && !/needs? attention/.test(card), 'MY TASKS’ head names what it counts: “1 to-do overdue”', card.slice(0, 200))
       ok(/\b(Sun|Mon|Tue|Wed|Thu|Fri|Sat) \d{1,2} \w{3}( ’\d\d)?( · \d{1,2}:\d\d (AM|PM))? · late\b/.test(card) && !/\(\d+d overdue\)/.test(card), 'its row says the day and “late”, never “(1d overdue)”', card.slice(0, 260))   // (the to-do consistency round 2026-11-20, a deliberate change) K1: one way to say late
       await p.screenshot({ path: path.join(dir, '8-lead-overview-1440.png') })
+      /* (the standard page 2026-11-25, a deliberate change) the demo's Overview is back: its Needs your attention card holds the money row */
       await go(p, `/projects/${BEN_PROJECT}`, 2400)
       /* (the calm UI build 2026-10-27, a deliberate change — 3-07, T-14) Needs your attention shows three rows, then "Show n more": opened first */
-      { const more = p.locator('[data-card="needs"] [data-testid="needs-more"]'); if (await more.count() && /Show \d+ more/.test(await more.innerText())) { await more.click(); await p.waitForTimeout(400) } }
+      { const more = p.locator('[data-card="needs"] [data-testid="needs-more"]'); if (await more.count() && /Show \d+ more/.test(await more.innerText())) { await more.click(); await p.waitForTimeout(400) } }   // (the standard page 2026-11-25, a deliberate change) the Overview's card
       const inv = json(`select i.number, i.due_at from project_invoices i where i.project_id = '${BEN_PROJECT}' and i.status = 'sent' and i.due_at < ${Math.floor(startOfDay(Date.now()) / 1000)}
         and i.amount_minor > coalesce((select sum(amount_minor) from project_payments p where p.invoice_id = i.id and p.status in ('confirmed', 'to_confirm')), 0) order by i.due_at limit 1`)[0]
-      const main = await p.locator('main').innerText()
+      const main = await p.locator('main').innerText()   // (the standard page 2026-11-25, a deliberate change) the Overview again
       if (inv) ok(main.includes(`due ${dayLabelOf(toMs(inv.due_at))}`), `Needs you's money row: "due ${dayLabelOf(toMs(inv.due_at))}" — the list's planning day, as its milestones read`)
       ok(!/overdue · due \d{1,2} [A-Z][a-z]{2}\b/.test(main), 'no money row reads a due day without its weekday')
       await p.screenshot({ path: path.join(dir, '8-project-overview-1440.png'), fullPage: true })

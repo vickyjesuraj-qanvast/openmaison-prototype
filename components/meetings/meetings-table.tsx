@@ -12,7 +12,7 @@ import { useOverflowX } from '@/components/om/use-overflow-x'
 import { Avatar } from '@/components/om/avatar'
 import { IconButton } from '@/components/om/icon-button'
 import { Tooltip } from '@/components/om/tooltip'
-import { displayDue } from '@/lib/format'
+import { displayWhenNear } from '@/lib/format'
 import { TOUCH_TABLET, useMediaQuery } from '@/lib/breakpoint'
 import { useSheetLayout } from '@/components/om/sheet'
 import { standingOf, tierLabel } from '@/lib/meetings/model'
@@ -44,7 +44,10 @@ export const MEETING_COLUMN_DEFS: readonly TableColumnDef[] = [
 ]
 /** (L4, C-07) A touch tablet's tracks: the meeting from 200, its day at 200 — Meeting · When · Status and the ⋮ fit a 570 frame. */
 const TABLET_TRACKS: Record<string, string> = { title: 'minmax(200px, 1fr)', lead: '150px', when: '200px', where: '150px', people: '104px', status: '160px', score: '112px' }
-export const meetingColumnDefs = (withLead: boolean) => MEETING_COLUMN_DEFS.filter((d) => d.key !== 'lead' || withLead)
+/** (the consistency round 2026-11-25 — A1-36) On a project the deal is won: Deal score (a lead's figure) rests in Column settings — one tick away —
+    instead of opening as a column; a lead's Meetings and Meeting Copilot keep it. */
+export const meetingColumnDefs = (withLead: boolean, onProject = false) =>
+  MEETING_COLUMN_DEFS.filter((d) => d.key !== 'lead' || withLead).map((d) => (onProject && d.key === 'score' ? { ...d, hidden: true } : d))
 const COL_CLASS: Record<string, string | undefined> = { title: styles.colTitle, lead: styles.colLead, when: styles.colWhen, where: styles.colWhere, people: styles.colPeople, status: styles.colStatus, score: styles.colScore }
 
 /** The row's second line: how the meeting was recorded. (the calm UI build 2026-10-27, 2-20 · W-012) in a studio's words — "From the Met step",
@@ -136,7 +139,7 @@ export function MeetingsTable({ rows, team, columns, onReorder, onOpen, onAction
               </div>
             ) : null}
             <div className={cell('when')} role="cell" data-col="when" data-pin-edge={L.edge('when') || undefined} style={L.style('when')}>
-              <span className={styles.oneLine} data-testid="meeting-when">{r.startsAt ? displayDue(new Date(r.startsAt)) : '—'}</span>
+              <span className={styles.oneLine} data-testid="meeting-when">{r.startsAt ? displayWhenNear(new Date(r.startsAt), now) : '—'}</span>
             </div>
             <div className={cell('where')} role="cell" data-col="where" data-pin-edge={L.edge('where') || undefined} style={L.style('where')}>
               <span className={styles.titleStack}>

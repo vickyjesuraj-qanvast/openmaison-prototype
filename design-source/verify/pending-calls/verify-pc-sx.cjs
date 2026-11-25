@@ -52,7 +52,11 @@ const lit = (v) => (v === null || v === undefined ? 'NULL' : typeof v === 'numbe
 const sqlFile = (text) => { const f = path.join(os.tmpdir(), `pc-sx-${process.pid}.sql`); fs.writeFileSync(f, text); try { execSync(`sqlite3 -cmd ".timeout 30000" "${DB}" < "${f}"`, { maxBuffer: 256 * 1024 * 1024 }) } finally { fs.unlinkSync(f) } }
 let pass = 0, fail = 0
 const ok = (cond, name, more = '') => { if (cond) { pass++; console.log('  ✓', name) } else { fail++; console.log('  ✗', name, more) } }
-const made = () => { try { return fs.readdirSync(HOME).filter((f) => /\.db$/.test(f)) } catch { return [] } }
+/* (the consistency round 2026-11-25, a deliberate change) the regression now copies Urban Home Design (the demo's persona studio, `<db>.studios/urban-home.db`) beside each
+   probe's DB: a studio found there is the base's, not one this probe started — it is never counted as made, and it stays */
+const FOUND = (() => { try { return fs.readdirSync(HOME) } catch { return [] } })()
+const foundStudio = (f) => FOUND.some((k) => f === k || (/\.db$/.test(k) && f.startsWith(k)))   // a found studio and its -wal / -shm
+const made = () => { try { return fs.readdirSync(HOME).filter((f) => /\.db$/.test(f) && !foundStudio(f)) } catch { return [] } }
 
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }
 const DESK = { viewport: { width: 1440, height: 1024 } }
@@ -190,7 +194,7 @@ const ROOM = 524   // a 390 × 844 phone with a 320 px keyboard up, on a page th
         await go(p, '/dashboard', 2500)
         const more = p.locator('[data-card="needs"] [data-testid="needs-more"]')
         if (!(await more.count())) { ok(true, `${tag}: no See all (the list fits the card)`); await c.close(); continue }
-        const n = Number(/See all (\d+)/.exec(await text(more))?.[1] ?? 0)
+        const n = Number((await text(p.locator('[data-card="needs"] [data-testid="needs-count"]'))).replace(/[^0-9]/g, '') || 0)   // (the consistency round 2026-11-25, a deliberate change) A4-05: "See all" says no number — the head's count is what it opens
         const cardRows = await p.locator('[data-card="needs"] [data-inbox-row]').count()
         if (tag === '390') await more.tap(); else await more.click()
         await settle(p, 900)
@@ -215,8 +219,8 @@ const ROOM = 524   // a 390 × 844 phone with a 320 px keyboard up, on a page th
           ok(await standing.locator('[data-inbox-row]').count() === total, `${tag}: …which opens the rest in place`)
         } else await shot(p, `c02-r05-see-all-${tag}`)
         const all = await list.locator('[data-inbox-row]').count()
-        ok(all === n, `${tag}: every one of "See all ${n}" is in the drawer (${all})`)
-        ok(cardRows > 0 && cardRows <= 5 && cardRows < n, `${tag}: the card itself is as it was — its first ${cardRows} rows, then See all ${n}`)
+        ok(all === n, `${tag}: every one of the head's ${n} is in the drawer (${all})`)
+        ok(cardRows > 0 && cardRows <= 5 && cardRows < n, `${tag}: the card itself is as it was — its first ${cardRows} rows, then See all (${n})`)
         /* a tab other than All lists as before — no gathering */
         const tab = p.getByTestId('needs-all').locator('[data-testid="needs-chips"] [role="radio"]').nth(1)
         if (await tab.count()) {
@@ -237,18 +241,27 @@ const ROOM = 524   // a 390 × 844 phone with a 320 px keyboard up, on a page th
       await go(p, '/company/finance/vendors', 2200)
       await p.mouse.move(4, 4); await settle(p, 1600)
       const fab = p.locator('[data-maison-fab]').first()
-      const st = await fab.evaluate((e) => { const cs = getComputedStyle(e); const r = e.getBoundingClientRect(); return { aside: e.getAttribute('data-aside'), t: cs.transform, op: cs.opacity, left: Math.round(r.left), right: Math.round(r.right), restLeft: Math.round(parseFloat(cs.left)), top: Math.round(parseFloat(cs.top)), w: e.offsetWidth, h: e.offsetHeight, vw: innerWidth } })
+      const read = () => fab.evaluate((e) => { const cs = getComputedStyle(e); const r = e.getBoundingClientRect(); return { aside: e.getAttribute('data-aside'), t: cs.transform, op: cs.opacity, left: Math.round(r.left), right: Math.round(r.right), restLeft: Math.round(parseFloat(cs.left)), top: Math.round(parseFloat(cs.top)), w: e.offsetWidth, h: e.offsetHeight, vw: innerWidth } })
+      /* (the consistency round 2026-11-25, a deliberate change — F2 REG-6317, R5) Finance's row ⋮ now waits for the pointer, and a control nobody can
+         see is passed over (the FAB's `seen`, To-dos round 2's landing): at rest the button stays whole over the hidden ⋮; the moment the row is pointed at, the ⋮
+         shows and the button slides 28 px into the margin so the ⋮ takes its press — the same rule, read on the row's hover */
+      const st0 = await read()
+      ok(st0.aside === null && st0.t === 'none', `Company › Finance › Vendors: at rest the row's ⋮ under its corner waits for the pointer — the button rests whole (the consistency round 2026-11-25, a deliberate change)`, JSON.stringify(st0))
+      const rowAt = await p.evaluate(({ l, t, w, h }) => { const n = document.elementsFromPoint(l + w / 2, t + h / 2).find((x) => !x.closest('[data-maison-fab]') && x.closest('[role="row"]')); const r = n && n.closest('[role="row"]').getBoundingClientRect(); return r ? { x: Math.round(r.left + 100), y: Math.round(r.top + r.height / 2) } : null }, { l: st0.restLeft, t: st0.top, w: st0.w, h: st0.h })
+      if (rowAt) { await p.mouse.move(rowAt.x, rowAt.y); await settle(p, 1400) }
+      const st = await read()
       /* something of the page under its resting corner — the rule's condition, read from the page */
       const under = await p.evaluate(({ l, t, w, h }) => { const el = document.elementsFromPoint(l + w / 2, t + h / 2).find((n) => !n.closest('[data-maison-fab]')); return el ? (el.textContent || '').trim().slice(0, 40) : '' }, { l: st.restLeft, t: st.top, w: st.w, h: st.h })
-      ok(st.aside === 'edge' && /matrix\(1, 0, 0, 1, 28, 0\)/.test(st.t) && st.op === '1', 'Company › Finance › Vendors: with words under its corner it slides 28 px out, in full colour', JSON.stringify(st))   // (Members calm 2026-11-22, a deliberate change)
+      ok(!!rowAt && st.aside === 'edge' && /matrix\(1, 0, 0, 1, 28, 0\)/.test(st.t) && st.op === '1', 'Company › Finance › Vendors: the row pointed at, its ⋮ under the corner shows and the button slides 28 px out, in full colour (the consistency round 2026-11-25, a deliberate change)', JSON.stringify(st))   // (Members calm 2026-11-22, a deliberate change)
       ok(st.left < st.vw && st.left + 32 <= st.vw, '…in sight: two thirds of it on the screen, the spark pressable', `${st.left} of ${st.vw}`)
       const hit = await p.evaluate(({ l, t, h }) => { const el = document.elementFromPoint(l + 8, t + h / 2); return el ? !!el.closest('[data-maison-fab]') : true }, { l: st.restLeft, t: st.top, h: st.h })
       ok(!hit, `…and what sat under its corner is reached by the pointer there ("${under}")`)
       await shot(p, 'c02-r16-vendors-1440', { clip: { x: 760, y: 700, width: 680, height: 324 } })
       await p.mouse.move(st.vw - 16, st.top + st.h / 2); await settle(p, 700)
       ok(await fab.evaluate((e) => e.getAttribute('data-aside')) === null, 'the pointer on it: it slides back whole')
+      if (rowAt) { await p.mouse.move(rowAt.x, rowAt.y); await settle(p, 1400) }
+      ok(await fab.evaluate((e) => e.getAttribute('data-aside')) === 'edge', '…and out again when the pointer leaves it for the row (the consistency round 2026-11-25, a deliberate change)')
       await p.mouse.move(4, 4); await settle(p, 1400)
-      ok(await fab.evaluate((e) => e.getAttribute('data-aside')) === 'edge', '…and out again when the pointer leaves')
       await fab.locator('button').focus(); await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Tab'); await settle(p, 500)
       const kb = await fab.evaluate((e) => ({ focus: e.querySelector('button')?.matches(':focus-visible'), t: getComputedStyle(e).transform }))
       ok(kb.focus && kb.t === 'none', 'a keyboard focus holds it whole in its corner', JSON.stringify(kb))
@@ -630,7 +643,8 @@ const ROOM = 524   // a 390 × 844 phone with a 320 px keyboard up, on a page th
         await C.close()
       } catch (e) { console.log('  ! could not switch the server back to the demo — restart it:', String(e).slice(0, 120)) }
     }
-    fs.rmSync(HOME, { recursive: true, force: true })
+    if (FOUND.length) { for (const f of (() => { try { return fs.readdirSync(HOME) } catch { return [] } })()) if (!foundStudio(f)) fs.rmSync(path.join(HOME, f), { recursive: true, force: true }) }   // (the consistency round 2026-11-25, a deliberate change) only the studios it started
+    else fs.rmSync(HOME, { recursive: true, force: true })
     const changed = putBack()
     console.log(`\nput back: ${changed.length ? changed.join(', ') : 'nothing changed'}`)
     const still = TABLES.filter((t) => hashOf(t) !== before.get(t))

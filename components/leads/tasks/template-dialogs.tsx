@@ -77,7 +77,9 @@ export function ChooseTemplateDialog({
   /** (REG-664) Templates › Tasks' folders — browsed as the gallery files them; a search looks in every folder. */
   folders?: FolderNode[]
   onSelect: (id: string) => void
-  onManage: () => void
+  /** (the consistency round 2026-11-25 — A2-02, REG-6365) absent: the viewer's menu doesn't open Company › Templates (an Urban Home Design
+      Designer) — no door that lands on a gate */
+  onManage?: () => void
   onClose: () => void
 }) {
   const [picked, setPicked] = useState<string | null>(null)
@@ -112,9 +114,11 @@ export function ChooseTemplateDialog({
   return (
     <TemplateShell open={open} kind="choose" title="Choose a template" onClose={onClose}
                    footer={<>
-                     <FootStart>
-                       <Button variant="secondary" appearance="outlined" onPress={onManage}>Manage templates</Button>
-                     </FootStart>
+                     {onManage ? (
+                       <FootStart>
+                         <Button variant="secondary" appearance="outlined" onPress={onManage}>Manage templates</Button>
+                       </FootStart>
+                     ) : null}
                      <Button variant="secondary" appearance="outlined" onPress={onClose}>Cancel</Button>
                      <Button isDisabled={!picked} onPress={() => { if (picked) onSelect(picked) }}>Select</Button>
                    </>}>

@@ -23,7 +23,11 @@
  * its red dots and Settings in the studio menu kept. The Dashboard is there from the first day and is every role's home page again; Quotes lives in
  * Apps (off the menu until a studio turns it on, as Contractors); "Tools" reads "Apps". B2's Leads-first menu is a studio's own choice now (the
  * demo's, saved by repair R202; Urban Home's on their Settings › Menu). The roles' defaults are B2's, unchanged.
+ * (the studio switch 2026-11-24 — lane PU, Vicky: "Demo Studio = OpenMaison's default; Urban Home Design = their settings") The demo studio shows
+ * OpenMaison's menu again (repair R203 takes R202's row away); the Leads-first menu is Urban Home Design's, the prototype's second studio
+ * (lib/studios/personas.ts).
  */
+import { studioSlot } from '@/lib/studios/scope'
 
 export const MENU_KEY = 'menu'
 
@@ -140,21 +144,46 @@ export type MenuConfig = {
   tabs: { lead: Partial<Record<LeadTabKey, Partial<Record<TickedRole, boolean>>>>; project: Partial<Record<ProjectTabKey, Partial<Record<TickedRole, boolean>>>> }
   /** the tab a lead and a project open on for a role, where it isn't the Overview */
   opensOn: { lead: Partial<Record<MenuRole, LeadTabKey>>; project: Partial<Record<MenuRole, ProjectTabKey>> }
+  /** (the standard page 2026-11-25 — REG-6454) a project's page: OpenMaison's standard (the Overview first, seven tabs) or Schedule first (Urban
+      Home's ask: no Overview, five tabs, the tab row's popups, each tab's top) */
+  projectPage: ProjectPage
+  /** (the standard page 2026-11-25 — REG-6455) where the Leads and Projects listings open: on the open ones (OpenMaison's standard) or on all of them */
+  listsOpenOn: ListsOpenOn
 }
+
+/* ── (the standard page 2026-11-25 — REG-6453 · 6454 · 6455, Vicky: "our default should have default what we had earlier" — his pick "Demo back to
+   earlier") Two studio settings, kept in the menu's value (no migration). The default studio — and every new one — shows OpenMaison's standard: a
+   project opens on its Overview with the seven tabs (Overview · To-dos · Schedule · Client · Design · Payments · Files & notes), Notes & logs and
+   Activity are views, and the Leads and Projects listings open on the open ones. Urban Home Design's ask is an option behind them: Schedule first
+   (round 9's page, REG-6130…6254) and the listings on All. Missing reads as the standard. ── */
+export type ProjectPage = 'standard' | 'schedule'
+export type ListsOpenOn = 'open' | 'all'
+export const PROJECT_PAGES: readonly ProjectPage[] = ['standard', 'schedule']
+export const LISTS_OPEN_ON: readonly ListsOpenOn[] = ['open', 'all']
 
 /* ── A lead's and a project's tabs per role (Vicky 19 Nov, way A: Settings › Menu holds which places AND which tabs each role sees) ── */
 
 /** A lead's tabs after its Overview, by slug (lib/leads/stage-policy.ts DETAIL_TABS) — the Overview is always there. */
 export const LEAD_TAB_KEYS = ['tasks', 'quotes', 'contracts', 'files', 'notes', 'meetings', 'questionnaire', 'activity'] as const
 export type LeadTabKey = (typeof LEAD_TAB_KEYS)[number]
-/** A project's tabs after its Overview, by group (lib/projects/tabs.ts PROJECT_TAB_GROUPS) — a group's views follow it. */
-export const PROJECT_TAB_KEYS = ['tasks', 'schedule', 'client', 'design', 'money', 'files'] as const
+/** A project's tabs, by group (lib/projects/tabs.ts PROJECT_TAB_GROUPS) — a group's views follow it. (the project page 2026-11-24, P1 · P2) The
+    stored keys are unchanged: `schedule` is the project's home now (always there, as the Overview was), and `tasks` is the tick of Schedule's
+    To-dos view (and the to-dos column beside the timeline); `files` also governs the Notes & logs and Activity popups. */
+export const PROJECT_TAB_KEYS = ['tasks', 'schedule', 'client', 'design', 'money', 'files', 'notes'] as const   // (the standard page 2026-11-25 — REG-6493) + Schedule first's Notes & logs tab
 export type ProjectTabKey = (typeof PROJECT_TAB_KEYS)[number]
 /** Each project view's tab (the strip's groups) — kept in step with PROJECT_TAB_GROUPS (lib/menu/tabs.ts checks it). */
 export const PROJECT_VIEW_TAB: Record<string, ProjectTabKey> = {
+  /* Compliance follows the To-dos tick on both pages: the To-dos tab's second view on OpenMaison's standard page (simplify S-06), and on Schedule
+     first (the standard page 2026-11-25 — Vicky's addition) the full To-dos' second view, opened from the Schedule's Open to-dos card (it followed
+     the Schedule's tick in round 9, P3) */
   tasks: 'tasks', compliance: 'tasks', schedule: 'schedule', updates: 'client', messages: 'client', tickets: 'client', meetings: 'client', questionnaire: 'client',
   choices: 'design', 'floor-plan': 'design', designs: 'design', money: 'money', files: 'files', notes: 'files', activity: 'files',
 }
+/** (the standard page 2026-11-25) A project view's tab on the studio's page. Two differ: on Schedule first Notes & logs is a tab of its own with its
+    own tick (REG-6493), and Activity — the header ⋮'s popup — follows the project's own reach (none: every role that opens the project); on
+    OpenMaison's standard page both follow Files & notes' tick, as before. */
+export const projectViewTab = (slug: string, s: MenuState = installed()): ProjectTabKey | undefined =>
+  projectPageOf(s) === 'schedule' && (slug === 'notes' || slug === 'activity') ? (slug === 'notes' ? 'notes' : undefined) : PROJECT_VIEW_TAB[slug]
 export type TabKind = 'lead' | 'project'
 /** (REG-5471) The two rows of Roles & access' What each role can do that are about places — kept on Settings › Menu now, enforced as before. */
 export const MENU_ROLE_ROWS = ['insights', 'project-workload'] as const
@@ -165,7 +194,7 @@ const isProjectTab = (v: unknown): v is ProjectTabKey => typeof v === 'string' &
    not waiting for the studio's first project; a studio that wants it to wait turns Bring in the Dashboard with the first project on) and **Quotes
    off — it lives in Apps** (REG-6111; one press in Settings › Menu puts it on the menu). Both are the default's own `on`, not the places' own
    defaults, so a menu a studio has already saved (it carries its own `on`, saveMenu writes the whole of it) keeps Quotes where it was. */
-export const DEFAULT_MENU: MenuConfig = { top: [...DEFAULT_TOP], foot: [...DEFAULT_FOOT], roles: {}, on: { dashboard: true, quotes: false }, dashboardAuto: false, homes: {}, noDot: [], names: {}, tabs: { lead: {}, project: {} }, opensOn: { lead: {}, project: {} } }
+export const DEFAULT_MENU: MenuConfig = { top: [...DEFAULT_TOP], foot: [...DEFAULT_FOOT], roles: {}, on: { dashboard: true, quotes: false }, dashboardAuto: false, homes: {}, noDot: [], names: {}, tabs: { lead: {}, project: {} }, opensOn: { lead: {}, project: {} }, projectPage: 'standard', listsOpenOn: 'open' }
 
 /** Facts about the studio the menu reads: whether it has a project yet (the Dashboard's switch). */
 export type MenuFacts = { hasProject: boolean }
@@ -228,7 +257,10 @@ export function parseMenu(v: unknown): MenuConfig {
        page shows those as OpenMaison's; only a crafted save could send them */
     for (const [r, k] of Object.entries(t)) if ((MENU_ROLES as readonly string[]).includes(r) && r !== 'Accounting' && !(kind === 'project' && r === 'Marketing') && (kind === 'lead' ? isLeadTab(k) : isProjectTab(k))) (opensOn[kind] as Record<string, string>)[r] = k as string
   }
-  return { top, foot, roles, on, dashboardAuto: typeof o.dashboardAuto === 'boolean' ? o.dashboardAuto : DEFAULT_MENU.dashboardAuto, homes, noDot: [...new Set(noDot)], names, tabs, opensOn }
+  /* (the standard page 2026-11-25) anything but Urban Home's option reads as OpenMaison's standard */
+  const projectPage: ProjectPage = o.projectPage === 'schedule' ? 'schedule' : 'standard'
+  const listsOpenOn: ListsOpenOn = o.listsOpenOn === 'all' ? 'all' : 'open'
+  return { top, foot, roles, on, dashboardAuto: typeof o.dashboardAuto === 'boolean' ? o.dashboardAuto : DEFAULT_MENU.dashboardAuto, homes, noDot: [...new Set(noDot)], names, tabs, opensOn, projectPage, listsOpenOn }
 }
 
 /** A place can be a home page when it is a page (not a panel, not the bell or the credits slot). */
@@ -301,8 +333,10 @@ export function placeOfPath(path: string): PlaceKey | null {
      Qanvast Ops closed it for them); its page keeps its own role rules */
   if (/^\/qanvast-ops\/hangouts\/[^/]+/.test(p)) return null
   if (p === '/qanvast-ops' || p.startsWith('/qanvast-ops/')) return 'qanvast-ops'
-  /* Company's sections — but a member's own commission, which is theirs whatever the menu shows */
-  if ((p === '/company' || p.startsWith('/company/')) && !/^\/company\/finance\/commission(\/|$)/.test(p)) return 'company'
+  /* Company's sections — but a member's own commission, which is theirs whatever the menu shows (the consistency round 2026-11-25 — REG-6385, a
+     bug fix: the page is `/company/finance/commissions`, which the rule's `commission(/|$)` never matched, so a studio that hides Company from
+     Designers closed their own commission too) */
+  if ((p === '/company' || p.startsWith('/company/')) && !/^\/company\/finance\/commissions?(\/|$)/.test(p)) return 'company'
   return null
 }
 
@@ -310,33 +344,43 @@ export function placeOfPath(path: string): PlaceKey | null {
 export const placeHref = (k: PlaceKey): string | null => PLACES[k].href ?? null
 
 /* ── installed state: the server puts the studio's menu in place for each request (lib/menu/queries.ts), the browser at the shell's render ── */
-let installed: MenuState = DEFAULT_STATE
-export function installMenu(s: MenuState | null | undefined): void { installed = s ?? DEFAULT_STATE }
-export const currentMenu = (): MenuState => installed
+/* (the studio switch 2026-11-24 — lane PU) one menu per studio on the server, as each browser holds its own studio (lib/studios/scope.ts) */
+const slot = studioSlot<MenuState>(DEFAULT_STATE)
+const installed = (): MenuState => slot.get()
+export function installMenu(s: MenuState | null | undefined): void { slot.set(s ?? DEFAULT_STATE) }
+export const currentMenu = (): MenuState => installed()
+
+/** (the standard page 2026-11-25 — REG-6454) The studio's project page — read wherever a project's page, its ghost, its doors or Settings › Menu
+    draw it: OpenMaison's standard unless the studio chose Schedule first. */
+export const projectPageOf = (s: MenuState = installed()): ProjectPage => (s.config.projectPage === 'schedule' ? 'schedule' : 'standard')
+/** (the standard page 2026-11-25 — REG-6455) Where the Leads and Projects listings open — on the open ones unless the studio chose All. */
+export const listsOpenOnOf = (s: MenuState = installed()): ListsOpenOn => (s.config.listsOpenOn === 'all' ? 'all' : 'open')
+export const withProjectPage = (c: MenuConfig, v: ProjectPage): MenuConfig => ({ ...c, projectPage: v })
+export const withListsOpenOn = (c: MenuConfig, v: ListsOpenOn): MenuConfig => ({ ...c, listsOpenOn: v })
 
 /** What the studio calls a place, in every form — read wherever the place is named: the menu, its page, a lead's and a project's tab, buttons,
     ⌘K and the bell. OpenMaison's own word until the studio chooses another. */
-export function wordsFor(k: NamedPlace, s: MenuState = installed): Noun {
+export function wordsFor(k: NamedPlace, s: MenuState = installed()): Noun {
   const set = s.config.names?.[k]
   return NAME_CHOICES[k].find((n) => n.key === set) ?? NAME_CHOICES[k][0]
 }
 /** "1 to-do" · "3 to-dos" — in the studio's word. */
-export const countOf = (n: number, k: NamedPlace, s: MenuState = installed): string => { const w = wordsFor(k, s); return `${n} ${n === 1 ? w.one : w.many}` }
+export const countOf = (n: number, k: NamedPlace, s: MenuState = installed()): string => { const w = wordsFor(k, s); return `${n} ${n === 1 ? w.one : w.many}` }
 
 /** Whether the studio's menu lets this role open an address — a hidden place's own page is closed (Owners: only what's off for everyone).
     (the menu default, 2026-11-23 — REG-6111) A place that lives in Apps too (`IN_APPS`) keeps its page off the menu: its tile is its door, so only
     a role the studio unticked loses it. */
-export function menuOpens(role: string | null | undefined, path: string, s: MenuState = installed): boolean {
+export function menuOpens(role: string | null | undefined, path: string, s: MenuState = installed()): boolean {
   const k = placeOfPath(path)
   if (k) return placeShows(s, k, role) || (inApps(s, k) && appsShows(s, k, role))
-  const t = tabOfPath(path)   // a lead's or a project's tab the studio's menu closes for the role
+  const t = tabOfPath(path, s)   // a lead's or a project's tab the studio's menu closes for the role
   return t ? tabShows(s, t.kind, t.key, role) : true
 }
 
 /** Where a role lands: the studio's choice if the role sees it, else the Dashboard for Owners and Admins when it's on, else Leads, else the first place it sees.
     (the menu default, 2026-11-23 — REG-6114) …and the Dashboard for every role that sees it while it sits above Leads on the menu — OpenMaison's
     menu, as before the menu round, when the Dashboard was every role's front door (`homeOfRole`); a Leads-first menu lands the team on Leads. */
-export function menuHome(role: string | null | undefined, s: MenuState = installed): string {
+export function menuHome(role: string | null | undefined, s: MenuState = installed()): string {
   const r = menuRoleOf(role)
   const set = s.config.homes[r]
   if (set && homeable(set) && placeShows(s, set, role)) return PLACES[set].href!
@@ -367,24 +411,34 @@ export const dotOn = (s: MenuState, k: PlaceKey): boolean => !s.config.noDot.inc
 export function tabShows(s: MenuState, kind: TabKind, key: string, role: string | null | undefined): boolean {
   const r = menuRoleOf(role)
   if (!key || r === 'Owner' || r === 'Marketing' || r === 'Accounting') return true
+  if (kind === 'project' && key === projectHomeKey(s)) return true   // (the project page 2026-11-24, P1) Schedule first: the project's home is always there, as the Overview was
   const set = (s.config.tabs?.[kind] as Record<string, Partial<Record<TickedRole, boolean>>> | undefined)?.[key]?.[r]
   return set !== false
 }
 /** Whether a role sees a project's view (by its slug — '' is the Overview): its tab's answer. */
-export const projectViewShows = (s: MenuState, slug: string, role: string | null | undefined): boolean => tabShows(s, 'project', PROJECT_VIEW_TAB[slug] ?? '', role)
-/** The tab a role opens a lead or a project on: the studio's choice while the role sees it, else the Overview (''). */
+export const projectViewShows = (s: MenuState, slug: string, role: string | null | undefined): boolean => tabShows(s, 'project', projectViewTab(slug, s) ?? '', role)
+/** (the project page 2026-11-24, P1) A project's home on Schedule first — the tab it opens on unless the studio chose another for the role. */
+export const PROJECT_HOME: ProjectTabKey = 'schedule'
+/** (the standard page 2026-11-25) The tab a project opens on when the studio chose none for the role: its Overview ('') on OpenMaison's standard
+    page, the Schedule on Schedule first. */
+export const projectHomeKey = (s: MenuState = installed()): '' | ProjectTabKey => (projectPageOf(s) === 'schedule' ? PROJECT_HOME : '')
+/** The tab a role opens a lead or a project on: the studio's choice while the role sees it, else a lead's Overview ('') — and a project's home
+    (`projectHomeKey`: its Overview on OpenMaison's standard page; on Schedule first — the project page 2026-11-24, P1 — the Schedule, where a
+    stored `'tasks'`, the To-dos tab, reads as the Schedule it is a view of there). */
 export function opensOnFor(s: MenuState, kind: TabKind, role: string | null | undefined): string {
   const k = (s.config.opensOn?.[kind] as Record<string, string> | undefined)?.[menuRoleOf(role)]
+  if (kind === 'project' && projectPageOf(s) === 'schedule') return k && k !== 'tasks' && tabShows(s, kind, k, role) ? k : PROJECT_HOME
   return k && tabShows(s, kind, k, role) ? k : ''
 }
 /** A record's tab address the menu closes for a role — a lead's `/leads/<id>/<tab>` or a project's `/projects/<id>/<view>` page itself, never
     a record inside it (a file, a meeting). Null when the address is not a tab page. */
-export function tabOfPath(path: string): { kind: TabKind; key: string } | null {
+export function tabOfPath(path: string, s: MenuState = installed()): { kind: TabKind; key: string } | null {
   const p = path.split('?')[0]!.split('#')[0]!.replace(/\/+$/, '')
   const lead = /^\/leads\/[^/]+\/([^/]+)$/.exec(p)
   if (lead && isLeadTab(lead[1])) return { kind: 'lead', key: lead[1] }
   const proj = /^\/projects\/[^/]+\/([^/]+)$/.exec(p)
-  if (proj && PROJECT_VIEW_TAB[proj[1]!]) return { kind: 'project', key: PROJECT_VIEW_TAB[proj[1]!]! }
+  const projTab = proj ? projectViewTab(proj[1]!, s) : undefined   // (the standard page 2026-11-25) the studio's page reads Notes & logs' and Activity's
+  if (projTab) return { kind: 'project', key: projTab }
   return null
 }
 
@@ -495,6 +549,7 @@ export function menuRefusal(c: MenuConfig, facts: MenuFacts, reaches?: (role: Me
     if (!homeChoices(s, r).length) return r === 'Owner' ? 'The menu needs at least one page' : `${ROLE_PLURAL[r]} would have no page on the menu — keep one for them`
     for (const kind of ['lead', 'project'] as const) {
       const on = (c.opensOn[kind] as Record<string, string>)[r]
+      if (kind === 'project' && on === 'tasks' && projectPageOf(s) === 'schedule') continue   // (the project page 2026-11-24) Schedule first: a stored To-dos reads as the Schedule — always there
       if (on && !tabShows(s, kind, on, r)) return `${ROLE_PLURAL[r]}’ ${kind === 'lead' ? 'leads' : 'projects'} open on that tab — choose another tab for them to open on first`
     }
   }
@@ -515,9 +570,12 @@ export const keepsDefaultOrder = (c: MenuConfig): boolean =>
  * Dashboard · Leads · Apps · Projects the role sees, the rest of its pages in the menu's order after them — so a new studio's phone reads as it did
  * before the menu round; a studio that orders its own menu gets its first four pages (the menu round's rule, REG-5463).
  */
-export function phoneDock(s: MenuState, shown: readonly Place[]): Place[] {
+export function phoneDock(s: MenuState, shown: readonly Place[], home?: string): Place[] {
   const pages = shown.filter((p) => !!p.href || p.key === 'tools')
-  if (!keepsDefaultOrder(s.config)) return pages.filter((p) => !!p.href).slice(0, 4)
-  const first = PHONE_DOCK.flatMap((k) => pages.filter((p) => p.key === k))
-  return [...first, ...pages.filter((p) => !!p.href && !first.includes(p))].slice(0, 4)
+  const dock = !keepsDefaultOrder(s.config) ? pages.filter((p) => !!p.href).slice(0, 4)
+    : (() => { const first = PHONE_DOCK.flatMap((k) => pages.filter((p) => p.key === k)); return [...first, ...pages.filter((p) => !!p.href && !first.includes(p))].slice(0, 4) })()
+  /* (the consistency round 2026-11-25 — REG-6396, A2-13 · A3-16) the role's home is always on the dock, first when the menu's first four miss it —
+     Urban Home's Owner lands on the Dashboard, fifth on their Leads-first menu: Dashboard · Leads · Quotes · Projects */
+  const own = home ? pages.find((p) => p.href === home) : undefined
+  return own && !dock.includes(own) ? [own, ...dock.slice(0, 3)] : dock
 }

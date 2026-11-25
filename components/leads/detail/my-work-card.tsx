@@ -5,7 +5,7 @@ import { useFlagPref } from '@/lib/prefs'
 import { Button } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
 import type { LeadTask } from '@/lib/db/schema'
-import { displayDayMonth, isOverdue } from '@/lib/format'
+import { displayDayNear, isOverdue, onStudioClock } from '@/lib/format'
 import { DUE_BUCKET_LABEL, groupTasks, type DueBucket, type TaskGroup } from '@/lib/leads/task-groups'   // (the to-do consistency round) the list's one rule
 import type { TaskRow } from '@/lib/leads/tasks'
 import { outsideOf } from '@/lib/leads/outside'
@@ -39,7 +39,7 @@ export const byDue = (a: LeadTask, b: LeadTask) =>
 /** A LeadTask as the shared rule reads it — `groupTasks` by due date reads its day, its done and its id only. */
 const asRow = (t: LeadTask): TaskRow => ({ ...t, lead: null, assignees: [], tags: [], creator: null, comments: [], attachments: [] })
 
-export function MyWorkCard({ tasks, now, onCreate, onComplete, onReopen, onOpenTask, onOpenTab, whereOf, quietEmpty, membersOf }: {
+export function MyWorkCard({ tasks, now: clock, onCreate, onComplete, onReopen, onOpenTask, onOpenTab, whereOf, quietEmpty, membersOf }: {
   tasks: LeadTask[]
   now: number
   /** (S42 audit A-06) The Dashboard's empty: one quiet row in place of the mock's first-run state (858:24171), which belongs to a lead or a
@@ -60,6 +60,9 @@ export function MyWorkCard({ tasks, now, onCreate, onComplete, onReopen, onOpenT
       project's Overview read the To-dos tab's loader); none — the lines show no faces. */
   membersOf?: (taskId: string) => readonly TodoFace[]
 }) {
+  /* (the consistency round 2026-11-25 — A4-25) the card's today is the studio's day, as the Dashboard's: its head, its Late / Today groups and each
+     line's words read the studio's wall clock (Singapore), never the viewer's own — after 21:30 in India the head said yesterday */
+  const now = onStudioClock(clock)
   // Later is folded by default (858:24989 showed Upcoming as its 52px label row — Later is that fold now) — and once the user opens or closes it,
   // that choice is remembered per browser like every other remembered state (lib/prefs.ts; the pref keeps its name).
   const [upcomingOpen, setUpcomingOpen] = useFlagPref('om.detail.myWork.upcoming', false)
@@ -105,7 +108,7 @@ export function MyWorkCard({ tasks, now, onCreate, onComplete, onReopen, onOpenT
   const late = open.filter((t) => isOverdue(t.dueAt, now)).length
   const T = wordsFor('todo')
   const metaRight = late > 0
-    ? `${countOf(late, 'todo')} overdue`
+    ? `${countOf(late, 'todo')} late`   // (the consistency round 2026-11-25, R2) "late", never "overdue"
     : undefined
 
   /* (the calm UI build 2026-10-27, 2-28 · W-269) "Open tasks": the card lists every open task on the record, not the viewer's (it read "MY TASKS"
@@ -120,7 +123,7 @@ export function MyWorkCard({ tasks, now, onCreate, onComplete, onReopen, onOpenT
       meta={(
         <span className={styles.headMeta} data-testid="my-work-date">
           <span>·</span>
-          <span>{displayDayMonth(new Date(now))}</span>
+          <span>{displayDayNear(new Date(now), now)}</span>   {/* (the consistency round 2026-11-25, R1 · A1-32) "Tue 24 Nov" — no comma, as the lines under it */}
         </span>
       )}
       metaRight={metaRight}
@@ -135,7 +138,7 @@ export function MyWorkCard({ tasks, now, onCreate, onComplete, onReopen, onOpenT
           title={`No ${T.many} yet`}
           actions={(
             <Button variant="primary" appearance="outlined" iconStart={<Icon name="add" size={20} />} onPress={(e) => onCreate(e.target as HTMLElement)}>
-              {`Add ${T.a}`}
+              {`New ${T.one}`}   {/* (the consistency round 2026-11-25 — A4-30, R10) one create word: "New to-do", as the tab's toolbar says it */}
             </Button>
           )}
         />

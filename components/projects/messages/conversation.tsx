@@ -103,7 +103,10 @@ export function conversationHref(d: Pick<ConversationData, 'key' | 'kind' | 'pro
  * Messages — lands on one) and ⋮ Pin to top · Mute · Copy link. The composer's "+" (Photo · File · Voice note · The site's location · A
  * contact) and the emoji button; under the client's newest unanswered message, two suggested replies by rule — a tap fills the box.
  */
-export function Conversation({ data: initial, onRead, headStart, onLeft, onStartGroup }: { data: ConversationData; onRead?: () => void; /** the head's start — the project tab's Team chat link */ headStart?: ReactNode
+export function Conversation({ data: initial, onRead, headStart, onLeft, onStartGroup, headReaders = false }: { data: ConversationData; onRead?: () => void; /** the head's start — the project tab's Team chat link */ headStart?: ReactNode
+  /** (the consistency round 2026-11-25, A4-20) the head already says who reads it (/chat's "{client} reads this on their page") — the composer's hint
+      then speaks only while the client isn't on their page yet */
+  headReaders?: boolean
   /** (pending modules S26) a group this member left from its Details — Messages closes it and offers Undo */ onLeft?: (o: { id: string; lineId: string; title: string }) => void
   /** (S26) two people's conversation → New group with them (Messages' own dialog) */ onStartGroup?: (memberIds: string[]) => void }) {
   const snackbar = useSnackbar()
@@ -208,8 +211,11 @@ export function Conversation({ data: initial, onRead, headStart, onLeft, onStart
     const el = scroller.current
     if (!el || !phone) return
     let atEnd = true
-    const onScroll = () => { atEnd = el.scrollHeight - el.clientHeight - el.scrollTop <= 4 }
-    const ro = new ResizeObserver(() => { if (atEnd && !holdingRef.current) el.scrollTop = el.scrollHeight })
+    /* (the consistency round 2026-11-25, the landing) the pane's own re-pin fires a scroll event too — read it as staying at the newest line, never as
+       the reader scrolling up (under an easing height the next resize lands before that event, and the gap it measures is the ease's, not theirs) */
+    let pinned = false
+    const onScroll = () => { if (pinned) { pinned = false; atEnd = true; return } atEnd = el.scrollHeight - el.clientHeight - el.scrollTop <= 4 }
+    const ro = new ResizeObserver(() => { if (!atEnd || holdingRef.current) return; const before = el.scrollTop; el.scrollTop = el.scrollHeight; if (el.scrollTop !== before) pinned = true })
     el.addEventListener('scroll', onScroll, { passive: true })
     ro.observe(el)
     return () => { el.removeEventListener('scroll', onScroll); ro.disconnect() }
@@ -360,7 +366,7 @@ export function Conversation({ data: initial, onRead, headStart, onLeft, onStart
       <div className={styles.foot}>
         {data.mayWrite ? (
           <ThreadComposer label={composerLabel(data)} maxPhotos={MESSAGE_PHOTOS_MAX} onSend={send} focusKey={focusKey} testId="conversation-composer"
-                          hint={!internal && !data.people.invited && data.lead ? <>{`${firstOf(data.lead.client)} isn’t on their page yet`}{' · '}<button type="button" className={styles.inviteLink} onClick={() => setInviting(true)} data-testid="conversation-invite">Invite to Portal</button></> : hintOf(data)}
+                          hint={headReaders && !internal && data.people.invited && !data.chat && data.kind !== 'team' && data.kind !== 'lead-team' ? undefined : !internal && !data.people.invited && data.lead ? <>{`${firstOf(data.lead.client)} isn’t on their page yet`}{' · '}<button type="button" className={styles.inviteLink} onClick={() => setInviting(true)} data-testid="conversation-invite">Invite to Portal</button></> : hintOf(data)}
                           emoji fill={fill}
                           attach={{ file: (f, onProgress) => sendInPieces(f, (p) => uploadMessageFile(key, p), onProgress), voice: true, place: data.chat ? undefined : data.place, contacts: data.contacts }} />
         ) : <p className={styles.note} data-testid="conversation-cant-write">{data.chat?.type === 'direct' && data.chat.other && !data.chat.other.active ? `${data.chat.other.name} is no longer in the studio — the messages stay here.`

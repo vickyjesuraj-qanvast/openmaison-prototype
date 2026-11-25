@@ -16,10 +16,10 @@ import { LibraryDeletedSheet } from '@/components/company/templates/library-dele
 import { useRememberShape } from '@/lib/ghost-shape'
 import { MOBILE, TOUCH_TABLET, useMediaQuery } from '@/lib/breakpoint'
 import { withFrom } from '@/lib/nav'
-import { displayDate, displayDue, parseInputDateTime, startOfDay, titleCaseName } from '@/lib/format'
+import { displayDateNear, displayDue, displayWhenNear, parseInputDateTime, startOfDay, titleCaseName } from '@/lib/format'
 import { meetingStepHref, meetingStepLabel } from '@/lib/meetings/next-step'   // (S42G) the stage the studio's rule allows
 import { clientMeetingPath, firstOf, standingOf, meetingHref } from '@/lib/meetings/model'
-import { inviteMessage, whenWords } from '@/lib/meetings/words'
+import { inviteMessage } from '@/lib/meetings/words'
 import type { MeetingRow, TeamMember } from '@/lib/meetings/queries'
 import {
   cancelMeeting, deleteMeeting, deleteMeetingsForever, emptyMeetingTrash, inviteClient, listDeletedMeetings, meetingLink, openMetLog, planMeeting, restoreMeeting,
@@ -79,8 +79,10 @@ export function LeadMeetings({ leadId, lead, leads, rows, team, viewer, mayChang
   const [todo, setTodo] = useState<MeetingTodo | null>(null)
   const phone = useMediaQuery(MOBILE)
   const touchTablet = useMediaQuery(TOUCH_TABLET) && !phone   /* (Leads on the move, L4 — C-07) the tablet's own default set, remembered apart */
-  const defs = useMemo(() => meetingColumnDefs(studio), [studio])
-  const columns = useTableColumns(studio ? 'studio-meetings' : 'meetings', defs, phone, touchTablet)
+  /* (the consistency round 2026-11-25 — A1-36) a project's Meetings keep their own remembered layout, Deal score resting in Column settings */
+  const onProject = !!base?.startsWith('/projects/')
+  const defs = useMemo(() => meetingColumnDefs(studio, onProject), [studio, onProject])
+  const columns = useTableColumns(studio ? 'studio-meetings' : onProject ? 'project-meetings' : 'meetings', defs, phone, touchTablet)
   const [columnsOpen, setColumnsOpen] = useState(false)
   const counts = useMemo(() => ({ save: rows.filter((r) => standingOf(r, now).waits === 'save').length, write: rows.filter((r) => standingOf(r, now).waits === 'write').length }), [rows, now])
   if (todo && counts[todo] === 0) setTodo(null)   // render-phase adjust: a chip with nothing left lets go
@@ -88,7 +90,7 @@ export function LeadMeetings({ leadId, lead, leads, rows, team, viewer, mayChang
   useRememberShape(`${shapeOf}.write`, counts.write > 0)
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase()
-    return rows.filter((r) => !todo || standingOf(r, now).waits === todo).filter((r) => !q || [r.title, r.leadName, r.whereKind, r.place ?? '', standingOf(r, now).word, r.startsAt ? displayDue(new Date(r.startsAt)) : ''].some((x) => x.toLowerCase().includes(q)))
+    return rows.filter((r) => !todo || standingOf(r, now).waits === todo).filter((r) => !q || [r.title, r.leadName, r.whereKind, r.place ?? '', standingOf(r, now).word, r.startsAt ? displayWhenNear(new Date(r.startsAt), now) : '', r.startsAt ? displayDue(new Date(r.startsAt)) : ''].some((x) => x.toLowerCase().includes(q)))
   }, [rows, todo, query, now])
   const nothingMatches = rows.length > 0 && visible.length === 0
 
@@ -142,13 +144,13 @@ export function LeadMeetings({ leadId, lead, leads, rows, team, viewer, mayChang
       if (editing) {
         const r = await updateMeetingPlan(editing.id, { aim: v.aim, aimNote: v.aimNote, whereKind: v.whereKind, place: v.place, startsAt: at.getTime(), lengthMin: v.lengthMin, memberIds: v.memberIds })
         if ('error' in r) { fail('change the plan', refusalOf(r.error)); return false }
-        snackbar({ message: `Meeting moved to ${displayDue(at)}` })
+        snackbar({ message: `Meeting moved to ${displayWhenNear(at, now)}` })   // (the consistency round 2026-11-25, R1) the house words
         refresh(); return true
       }
       const r = await planMeeting({ leadId: l!.id, aim: v.aim, aimNote: v.aimNote, whereKind: v.whereKind, place: v.place, startsAt: at.getTime(), lengthMin: v.lengthMin, memberIds: v.memberIds, remind: v.remind })
       if ('error' in r) { fail('plan the meeting', refusalOf(r.error)); return false }
       const row: MeetingRow = { id: r.id, fromLog: false, leadId: l!.id, leadName: l!.name, projectId: null, aim: v.aim, title: '', whereKind: v.whereKind, place: v.place || null, startsAt: at.getTime(), endsAt: null, status: 'planned', memberIds: v.memberIds, briefAt: null, briefSavedAt: null, score: null, source: null, notes: false, sharedAt: null, clientAnswer: null, createdBy: viewer.id, log: null }
-      snackbar({ message: `Meeting planned for ${displayDue(at)}${r.taskId ? ` — a reminder ${wordsFor('todo').one} is on it` : ''}`, actionLabel: 'Send the invitation', onAction: () => { void openInvite(row) } })
+      snackbar({ message: `Meeting planned for ${displayWhenNear(at, now)}${r.taskId ? ` — a reminder ${wordsFor('todo').one} is on it` : ''}`, actionLabel: 'Send the invitation', onAction: () => { void openInvite(row) } })
       refresh(); return true
     } catch { fail(editing ? 'change the plan' : 'plan the meeting'); return false } finally { setBusy(false) }
   }
@@ -202,7 +204,7 @@ export function LeadMeetings({ leadId, lead, leads, rows, team, viewer, mayChang
       void deleteMeeting(r.id).then((x) => {
         if ('error' in x) { fail('delete the meeting', refusalOf(x.error)); return }
         refresh()
-        snackbar({ message: `${r.title} on ${displayDate(new Date(r.startsAt))} deleted`, actionLabel: 'Undo', onAction: () => { void run('restore the meeting', () => restoreMeeting(r.id, x.undo), 'Meeting restored', { refresh: true }) } })
+        snackbar({ message: `${r.title} on ${displayDateNear(new Date(r.startsAt), Date.now())} deleted`, actionLabel: 'Undo', onAction: () => { void run('restore the meeting', () => restoreMeeting(r.id, x.undo), 'Meeting restored', { refresh: true }) } })
       }, () => fail('delete the meeting'))
     }
   }
@@ -263,7 +265,7 @@ export function LeadMeetings({ leadId, lead, leads, rows, team, viewer, mayChang
           draft={(name) => inviteMessage({ client: name, studio: studioName, aim: invite.row.aim, startsAt: invite.row.startsAt, whereKind: invite.row.whereKind, place: invite.row.place, link: absolute(clientMeetingPath(invite.token)) })}
           extra={leadFor(invite.row.leadId)?.email ? (
             <div className={styles.emailRow}><span className={styles.muted}>Or send it to {leadFor(invite.row.leadId)!.email} — the email carries the same link.</span>
-              <Button appearance="text" onPress={() => { const row = invite.row; setInvite(null); void inviteClient(row.id, 'email').then((x) => { if ('error' in x) fail('email the invitation', refusalOf(x.error)); else snackbar({ message: x.emailed === 'off' ? 'Your studio has the meeting email switched off — Settings › Studio notifications' : x.emailed === 'no_address' ? 'The lead has no email' : x.emailed === 'failed' ? couldnt('email the invitation') : `Invitation emailed for ${whenWords(row.startsAt)}` }); refresh() }, () => fail('email the invitation')) }} data-testid="invite-email">Send by email</Button></div>
+              <Button appearance="text" onPress={() => { const row = invite.row; setInvite(null); void inviteClient(row.id, 'email').then((x) => { if ('error' in x) fail('email the invitation', refusalOf(x.error)); else snackbar({ message: x.emailed === 'off' ? 'Your studio has the meeting email switched off — Settings › Studio notifications' : x.emailed === 'no_address' ? 'The lead has no email' : x.emailed === 'failed' ? couldnt('email the invitation') : `Invitation emailed for ${displayWhenNear(new Date(row.startsAt), Date.now())}` }); refresh() }, () => fail('email the invitation')) }} data-testid="invite-email">Send by email</Button></div>
           ) : null}
           onSend={({ phone, message }) => {
             window.open(`https://wa.me/65${phone}?text=${encodeURIComponent(message)}`, '_blank', 'noopener')   // on the press (REG-534)
@@ -273,7 +275,7 @@ export function LeadMeetings({ leadId, lead, leads, rows, team, viewer, mayChang
           }} />
       ) : null}
       <LibraryDeletedSheet open={deletedOpen} rows={deletedItems} crumb={studio ? 'Meetings' : `${lead?.name ?? 'Lead'} / Meetings`} ariaLabel="Deleted meetings" title="Deleted meetings" noun={{ one: 'meeting', many: 'meetings' }} nameLabel="Meeting" byLabel="Deleted by" usageLabel="When"
-        glyph={() => null} meta={{ label: 'Planned', value: (t) => displayDate(t.createdAt) }} usage={(t) => displayDue(t.createdAt)}
+        glyph={() => null} meta={{ label: 'Planned', value: (t) => displayDateNear(t.createdAt, now) }} usage={(t) => displayWhenNear(t.createdAt, now)}
         purgeRule={(t) => (viewer.role === 'Owner' || viewer.role === 'Admin' || (t as { createdBy?: string | null }).createdBy === viewer.id ? null : 'whoever planned it, Owner or Admin')}
         onClose={() => setDeletedOpen(false)}
         onRestore={async (ids) => { const r = await restoreMeetings(ids); if ('error' in r) { fail('restore', refusalOf(r.error)); return } snackbar({ message: r.restored === 1 ? 'Meeting restored' : `${r.restored} meetings restored` }); await loadDeleted(); refresh() }}

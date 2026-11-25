@@ -19,7 +19,7 @@ import { TabSearchEmpty } from '@/components/leads/tasks/tab-search-empty'
 import { CreditsTable } from '@/components/company/plan/credits-table'
 import type { TableColumnDef } from '@/components/om/table-columns'
 import { withFrom } from '@/lib/nav'
-import { displayDate } from '@/lib/format'
+import { displayDate, displayDateNear } from '@/lib/format'
 import { money2 } from '@/lib/quotes/math'
 import { buildTable, downloadBlob, type ExportFormat } from '@/lib/leads/export'
 import { MONEY_IN_KINDS, moneyInHref, moneyInKindOf, type MoneyInKind } from '@/lib/finance/sections'
@@ -49,7 +49,8 @@ import money from '@/components/projects/money/money.module.css'
  * day) — each a door to the project's Money on that step, and only for whoever runs the books; "Open" and "View receipt" moved into the row's ⋮
  * (with their testids); "To collect", never "Owed"; one Project cell; one sentence of help with the rule behind *How this works*; a phone's cards.
  */
-const day = (ms: number | null | undefined) => (ms ? displayDate(new Date(ms)) : '—')
+/* (the consistency round 2026-11-25, R1) a day in the house words — this year's without its year ("1 Dec"), the workspace's clock */
+const dayNear = (ms: number | null | undefined, now: number) => (ms ? displayDateNear(new Date(ms), now) : '—')
 const shortDay = (ms: number | null | undefined) => (ms ? displayDate(new Date(ms)).replace(/ ’\d\d$/, '') : '—')
 
 const PROJECT_COL: TableColumnDef = { key: 'project', label: 'Project', track: 'minmax(200px, 240fr)' }
@@ -192,6 +193,7 @@ export function MoneyInWorkspace({ data, todoCount }: { data: MoneyInData; todoC
      Admins and Accounting; Confirm to whoever confirms (Settings › Projects › Payments), Owners, Admins and Accounting. Anyone else sees Open,
      which every row already carries — never a press that lands on a panel with no step and no reason */
   const may = (projectId: string) => projectOf(projectId)?.may ?? { sends: false, confirms: false }
+  const day = (ms: number | null | undefined) => dayNear(ms, data.now)
   const invoiceVerb = (x: MoneyInInvoice): Next => {
     if (x.status === 'ready') return may(x.projectId).sends ? { label: 'Send', run: () => onMoney(x.projectId, x.id, '&send=1'), testId: 'money-in-send' } : null
     if (x.status === 'to_confirm') return may(x.projectId).confirms ? { label: 'Confirm', run: () => onMoney(x.projectId, x.id, '&do=confirm'), testId: 'money-in-confirm' } : null
@@ -306,7 +308,7 @@ export function MoneyInWorkspace({ data, todoCount }: { data: MoneyInData; todoC
 
   /* the table's one line: what the kind adds up to, as shown (Owners and Admins and the team read the same figures the Money tab gives them) */
   const help = (() => {
-    if (kind === 'invoices') { const xs = shown as MoneyInInvoice[]; const owed = xs.reduce((s, x) => s + x.owedMinor, 0), late = xs.reduce((s, x) => s + x.overdueMinor, 0); return owed ? `${money2(owed)} to collect on ${xs.filter((x) => x.owedMinor > 0).length} invoice${xs.filter((x) => x.owedMinor > 0).length === 1 ? '' : 's'}${late ? ` · ${money2(late)} overdue` : ''}. ${HELP.invoices}` : HELP.invoices }
+    if (kind === 'invoices') { const xs = shown as MoneyInInvoice[]; const owed = xs.reduce((s, x) => s + x.owedMinor, 0), late = xs.reduce((s, x) => s + x.overdueMinor, 0); return owed ? `${money2(owed)} to collect on ${xs.filter((x) => x.owedMinor > 0).length} invoice${xs.filter((x) => x.owedMinor > 0).length === 1 ? '' : 's'}${late ? ` · ${money2(late)} late` : ''}. ${HELP.invoices}` : HELP.invoices }
     if (kind === 'payments') { const xs = (shown as MoneyInPayment[]).filter((x) => x.status === 'confirmed'); const sum = xs.reduce((s, x) => s + x.amountMinor, 0); return sum ? `${money2(sum)} confirmed. ${HELP.payments}` : HELP.payments }
     return HELP[kind]
   })()
@@ -358,12 +360,13 @@ export function MoneyInWorkspace({ data, todoCount }: { data: MoneyInData; todoC
             <span className={fin.inlineRow}>{statusPill}{entityPill}</span>
           </div>
         ) : (
+          /* (the consistency round 2026-11-25 — A4-26, REG-6375) Finance's every list in the listing's order: the kinds and the pills on the left, the
+             search and Export on the right */
           <div className={fin.toolbar}>
-            <span className={fin.search}>{search}</span>
             {kindChips}
             {statusPill}
             {entityPill}
-            {exportBtn}
+            <span className={fin.toolEnd}><span className={fin.search}>{search}</span><Button variant="secondary" appearance="outlined" iconStart={<Icon name="download" size={20} />} onPress={() => setExporting(true)} data-testid="money-in-export">Export</Button></span>
           </div>
         )}
         <div className={`${fin.kindBody} ${fin.grows}`} data-testid={`money-in-${kind}`}>

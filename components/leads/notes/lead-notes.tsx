@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { Button, Link } from '@/components/ds'
+import { Button, Link, SearchBar } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
 import { Sheet, useSheetLayout } from '@/components/om/sheet'
 import { useMediaQuery } from '@/lib/breakpoint'
@@ -24,7 +24,7 @@ import { FILL_ORDER, fillWords, readContactFile, type ContactFill } from '@/lib/
 import { withFrom } from '@/lib/nav'
 import { CREATE_EVENTS, useCreateIntent } from '@/components/leads/tasks/use-create-intent'
 import type { LeadFile } from '@/lib/db/schema'
-import { displayDue, parseInputDateTime } from '@/lib/format'
+import { displayWhenNear, parseInputDateTime } from '@/lib/format'
 import { bodyHtml, bodyText, draftFrom, emptyDraft, filterNotes, listSecondary, listTitle, openNoteId, validateDraft, type NoteDraft, type NoteFilter, type NoteKind } from '@/lib/leads/note-model'
 import { refineNoteHtml, refineTitle } from '@/lib/leads/note-refine'   // (pending modules S05)
 import type { LeadNotesData, NoteRow } from '@/lib/leads/notes'
@@ -40,6 +40,7 @@ import { NotesToolbar } from './notes-toolbar'
 import { AttachmentsColumn } from './attachments-column'
 import { DeleteNoteDialog } from './delete-dialog'
 import { LogSheet, type LogAskIn } from '@/components/leads/log/log-sheet'   // (Leads on the move, L2 — P-03 · C-21)
+import { LeaveGuard } from '@/components/company/leave-guard'   // (the project page 2026-11-24, P6) the popup asks before a log is lost
 import styles from './lead-notes.module.css'
 import { countOf, wordsFor } from '@/lib/menu/model'
 
@@ -70,7 +71,7 @@ const DRAFT_ID = 'draft'
 /** (pending modules S23) A next step to meet in person, on a day ahead, plans the meeting (lib/meetings/plan-from-log.ts) — the save's snackbar says so. */
 function logSavedWords(d?: NoteDraft): string {
   const at = d && d.nextStepMode === 'In person' ? parseInputDateTime(d.nextStepWhen) : null
-  return at && at.getTime() > Date.now() ? `Contact log saved · a meeting is planned for ${displayDue(at)}` : 'Contact log saved'
+  return at && at.getTime() > Date.now() ? `Contact log saved · a meeting is planned for ${displayWhenNear(at, Date.now())}` : 'Contact log saved'   // (the consistency round 2026-11-25, R1) the house words
 }
 type DraftItem = NoteDraft & { id: typeof DRAFT_ID; fileIds: string[]; createdAt: number; editing: boolean; showErrors: boolean }
 const freshDraft = (kind: NoteKind, at: number): DraftItem => ({ ...emptyDraft(kind), id: DRAFT_ID, fileIds: [], createdAt: at, editing: kind === 'contact', showErrors: false })
@@ -101,10 +102,20 @@ const secondaryOf = (n: NoteRow, cur: NoteDraft) => {
 /** `stage` (UX audit 2026-09-30, L2): the lead's stage — a contact log saved on a New lead offers the move to Contacted. */
 /** `base` (gaps build, package A — M-02): the address its links are built on — a project carries the lead's Notes & Logs on (`/projects/<id>`),
     as Tasks and Files do; the lead's own page by default. */
-export function LeadNotes({ leadId, data, stage = null, base: baseIn, noun = 'lead', views }: { leadId: string; data: LeadNotesData; stage?: string | null; base?: string
+export function LeadNotes({ leadId, data, stage = null, base: baseIn, noun = 'lead', views, variant = 'tab', openId: openIdIn = null, ask = null, onChanged }: { leadId: string; data: LeadNotesData; stage?: string | null; base?: string
   /** (parity P-12) the host's record — a project passes "project", so the empty kind's line says "this project" */ noun?: 'lead' | 'project'
-  /** (simplify S-03 · Q-02) on a project: the Files & notes view switch in the toolbar's title place */ views?: ReactNode }) {
+  /** (simplify S-03 · Q-02) on a project: the Files & notes view switch in the toolbar's title place */ views?: ReactNode
+  /** (the project page 2026-11-24, P6 — additive, opt-in) `'popup'`: the project's tab-row popup (components/projects/record-popups.tsx) — 400
+      wide at every width, so the phone's master-detail push at every width (the list, then a note or a log in place with its back arrow), the
+      search over the list, no title and no New ▾ (the popup's foot holds it), never the docked composer or a sheet over the popup. The lead's own
+      tab (the default) is unchanged. */
+  variant?: 'tab' | 'popup'
+  /** (popup) the note or log to open on — the address's `?open=` the frame handed over (`openNoteId`'s forms) */ openId?: string | null
+  /** (popup) a new note or contact log asked for (the foot's New ▾, the Create strip's Note and Log) — `n` counts the asks */ ask?: { kind: NoteKind; n: number } | null
+  /** (popup) a write landed — the host reads the list again (the popup holds no page data the route refreshes) */ onChanged?: () => void }) {
   const base = baseIn ?? `/leads/${leadId}`
+  const popup = variant === 'popup'
+  const changed = () => { onChanged?.() }
   const { notes, files, now } = data
   const router = useRouter()
   const snackbar = useSnackbar()
@@ -115,7 +126,8 @@ export function LeadNotes({ leadId, data, stage = null, base: baseIn, noun = 'le
   const [draft, setDraft] = useState<DraftItem | null>(() => (notes.length ? null : freshDraft('note', now)))
   /* (REG-709) `?open=<id>` — a note or a log the global search found — opens on it; otherwise the top item, newest first (REG-262) */
   /* (UAT round 2026-11-02, row 393) …or a log the Move stage window's "Notes & logs" link names by its place in the step (`log:contacted:<n>`) */
-  const opening = openNoteId(useSearchParams().get('open'), notes)
+  const openParam = useSearchParams().get('open')
+  const opening = openNoteId(popup ? openIdIn : openParam, notes)
   const [selectedId, setSelectedId] = useState<string | null>(() => (opening && notes.some((n) => n.id === opening) ? opening : notes.length ? notes[0]!.id : DRAFT_ID))
   const [filter, setFilter] = useState<NoteFilter>('all')
   const [query, setQuery] = useState('')   // the list's search (REG-275) — matched against what an item shows, below
@@ -136,7 +148,7 @@ export function LeadNotes({ leadId, data, stage = null, base: baseIn, noun = 'le
   /* (Leads on the move, L4 — C-14 · Q-01) a tablet held upright follows the phone: the list, the note and the log in sheets, the composer */
   const phoneNow = useSheetLayout()
   const upright = useMediaQuery(TABLET_UPRIGHT)
-  const sheetLayout = phoneNow || upright
+  const sheetLayout = !popup && (phoneNow || upright)   // (the project page 2026-11-24) the popup is its own small screen — never a sheet over it
   /* (REG-294, user 2026-09-02: "when i start typing within search bar ... it moves to note editor automatically")
      Whether the editor about to mount may take the caret. The editor is keyed on the item, so a new selection
      REMOUNTS it and its first field's autoFocus fires. That is right when the user chose the item (clicked a row,
@@ -196,7 +208,7 @@ export function LeadNotes({ leadId, data, stage = null, base: baseIn, noun = 'le
     setShowErrors((s) => without(s, retired))
   }
   // 3. Nothing left at all → the blank note draft again (frame 79).
-  if (!draft && !savedDraftId && (notes.length === 0 || sheetLayout)) setDraft(freshDraft('note', now))
+  if (!popup && !draft && !savedDraftId && (notes.length === 0 || sheetLayout)) setDraft(freshDraft('note', now))   // (the project page 2026-11-24) the popup's empty list offers New instead
 
   /* Search (REG-275, lib/search.ts): a row matches what it SHOWS — its title, its secondary line and the date the
      list prints (`displayDateTimeDot`, the list's own formatter, never the raw timestamp) — plus the note's BODY as
@@ -205,7 +217,7 @@ export function LeadNotes({ leadId, data, stage = null, base: baseIn, noun = 'le
      included) so the search reads the same words the item shows. No phone column here — notes hold no numbers. */
   const rows = filterNotes(notes, filter).map((n) => ({ note: n, cur: edits[n.id] ?? draftFrom(n) }))
   const matched = filterByQuery(rows, query, ({ note, cur }) => ({
-    fields: [titleOf(note, cur), secondaryOf(note, cur), bodyText(cur.body), noteWhen(shownAt(note, cur))],
+    fields: [titleOf(note, cur), secondaryOf(note, cur), bodyText(cur.body), noteWhen(shownAt(note, cur), now), noteWhen(shownAt(note, cur))],   // (the consistency round 2026-11-25) the row's words, and the long form a search may still type
   }))
   // The list, newest first (REG-262): the draft on top — it is the item being written, the newest of all, and it is
   // never filtered out (no chip and no query hides the thing you are typing) — then the matched notes (created desc).
@@ -243,9 +255,12 @@ export function LeadNotes({ leadId, data, stage = null, base: baseIn, noun = 'le
      and a tablet held sideways keep the pane's contact log as it was. */
   const [logAsk, setLogAsk] = useState<LogAskIn | null>(null)
   const newItem = (kind: NoteKind) => {
-    if (kind === 'contact' && logOnTheMove()) { setLogAsk((a) => ({ channel: 'Call', n: (a?.n ?? 0) + 1 })); return }
+    if (kind === 'contact' && !popup && logOnTheMove()) { setLogAsk((a) => ({ channel: 'Call', n: (a?.n ?? 0) + 1 })); return }
     startDraft(kind)
   }
+  /* (the project page 2026-11-24, P6) the popup's New ▾ and the Create strip's Note / Log: each ask starts its draft once (render-phase adjust) */
+  const [askSeen, setAskSeen] = useState(0)
+  if (popup && ask && ask.n !== askSeen) { setAskSeen(ask.n); newItem(ask.kind) }
 
   // Create quick links › Note lands here with ?new=note|contact (one draft, then the param is dropped — as lead-quotes.tsx);
   // on this tab the quick link raises `om:notes:new` with { kind }.
@@ -303,15 +318,15 @@ export function LeadNotes({ leadId, data, stage = null, base: baseIn, noun = 'le
     if (d.kind !== 'contact' || !d.nextStepWhen) return
     setTasksFor({ id, autoAdded: reminderTaskTitle(d.nextStepWhen, d.nextStepMode), when: d.nextStepWhen, picked: new Set() })
   }
-  const save = async (id: string) => {
-    if (inflight.current.has(id)) return
-    const cur = currentOf(id); if (!cur) return
+  const save = async (id: string): Promise<boolean> => {   // (the project page 2026-11-24) true once it landed — the popup's leave guard waits on it
+    if (inflight.current.has(id)) return false
+    const cur = currentOf(id); if (!cur) return false
     const d = normalise(cur)
     /* (UAT round 2026-11-02, rows 390 · 433) a log's When is checked against the press's own clock — the errors under it keep that clock */
     const at = new Date().getTime(); setCheckedAt(at)
     if (Object.keys(validateDraft(d, new Date(at))).length) {
       if (id === DRAFT_ID) setDraft((prev) => (prev ? { ...prev, showErrors: true } : prev)); else setShowErrors((s) => withId(s, id))
-      return
+      return false
     }
     const noun = d.kind === 'contact' ? 'contact log' : 'note'
     /* A note saves ITSELF (REG-263, autosave) — announcing every pause would be noise, so only the contact
@@ -323,29 +338,30 @@ export function LeadNotes({ leadId, data, stage = null, base: baseIn, noun = 'le
          not yet carry the new row (a read replica behind the write, split read/write services, a dropped
          revalidation), the 900ms debounce fired createNote again, and again. `savedDraftId` is set for the rest
          of the draft's life, so it is the durable guard the in-flight flag cannot be. */
-      if (savedDraftId) return
+      if (savedDraftId) return true
       const fileIds = draft?.fileIds ?? []
       inflight.current.add(id); setSavingId(id)
       try {
         const newId = await createNote(leadId, d, fileIds)
-        if (typeof newId !== 'string') { fail(`save the ${noun}`, refusalOf(newId.error)); return }   // (UAT 2026-11-02) the server's own word
-        setSavedDraftId(newId); if (contact) snackbar(logSaved(newId, d)); offerReminder(id, d)
+        if (typeof newId !== 'string') { fail(`save the ${noun}`, refusalOf(newId.error)); return false }   // (UAT 2026-11-02) the server's own word
+        setSavedDraftId(newId); if (contact) snackbar(logSaved(newId, d)); offerReminder(id, d); changed()
+        return true
       }
-      catch { fail(`save the ${noun}`) }
+      catch { fail(`save the ${noun}`); return false }
       finally { inflight.current.delete(id); setSavingId(null) }
-      return
     }
-    const n = byId.get(id); if (!n) return
-    if (same(d, draftFrom(n))) { clearEdit(id); return }   // nothing changed — just leave editing
+    const n = byId.get(id); if (!n) return false
+    if (same(d, draftFrom(n))) { clearEdit(id); return true }   // nothing changed — just leave editing
     inflight.current.add(id); setSavingId(id)
     /* (pending modules S05, found) what changed while the save was in flight — typing, Refine, Refine's Undo — stays the edit: the saved
        snapshot only stands in where nothing newer is there, or the newer change was thrown away (an Undo that "did nothing") */
     try {
       const r = await updateNote(id, d)
-      if (r && 'error' in r) { fail(`save the ${noun}`, refusalOf(r.error)); return }   // (UAT 2026-11-02) the server's own word
-      setEdits((e) => (e[id] && !same(e[id], d) ? e : { ...e, [id]: d })); setPending((p) => ({ ...p, [id]: d })); if (contact) snackbar(logSaved(id, d)); offerReminder(id, d)
+      if (r && 'error' in r) { fail(`save the ${noun}`, refusalOf(r.error)); return false }   // (UAT 2026-11-02) the server's own word
+      setEdits((e) => (e[id] && !same(e[id], d) ? e : { ...e, [id]: d })); setPending((p) => ({ ...p, [id]: d })); if (contact) snackbar(logSaved(id, d)); offerReminder(id, d); changed()
+      return true
     }
-    catch { fail(`save the ${noun}`) }
+    catch { fail(`save the ${noun}`); return false }
     finally { inflight.current.delete(id); setSavingId(null) }
   }
 
@@ -378,7 +394,7 @@ export function LeadNotes({ leadId, data, stage = null, base: baseIn, noun = 'le
     try {
       const r = await uploadPickedFile(leadId, file)
       if (r && 'error' in r) fail(`upload ${file.name}`, r.error)
-      else router.refresh()
+      else { router.refresh(); changed() }
       return r
     } catch (e) { fail(`upload ${file.name}`, refusalOf(e)); return null }
   }
@@ -387,7 +403,7 @@ export function LeadNotes({ leadId, data, stage = null, base: baseIn, noun = 'le
   const attachedIds = (id: string): string[] => (id === DRAFT_ID ? (draft?.fileIds ?? []) : (byId.get(id)?.attachments.map((f) => f.id) ?? []))
   const setAttached = (id: string, fileIds: string[], what: string, done?: string) => {
     if (id === DRAFT_ID) { setDraft((prev) => (prev ? { ...prev, fileIds } : prev)); if (done) snackbar({ message: done }); return }
-    void run(what, () => setNoteAttachments(id, fileIds), done)
+    void run(what, () => setNoteAttachments(id, fileIds), done).then((ok) => { if (ok) changed() })
   }
 
   /* ── Auto Fill → Add tasks (plan › Rules) ── */
@@ -545,6 +561,9 @@ export function LeadNotes({ leadId, data, stage = null, base: baseIn, noun = 'le
      already exists opens it in a sheet instead (below) — the composer used to take it, which put the note's text
      in a 190px strip while the row it came from sat above it, unchanged. That is the "opens the details in a
      weird way" the owner hit (2026-09-08). */
+  /* (the project page 2026-11-24, P6) the popup asks before a contact log being written is lost — closing it, a tab, a link (the house leave guard,
+     components/company/leave-guard.tsx; a note saves itself and is saved on the way out) */
+  const logDirty = popup && !!contactId && isEditing(contactId) && (contactId === DRAFT_ID ? !!draft && draftDirty(draft) : !!edits[contactId])
   const composerDraft = sheetLayout && draft?.kind === 'note' ? draft : null   /* (the restore 2026-10-31 — R-63) docked at rest again */
   /* An EXISTING note, opened as a sheet — the contact log's treatment (REG-380), for the same reason. */
   const noteInSheet = sheetLayout && selectedId !== null && selectedId !== DRAFT_ID && selected?.kind === 'note' && mobilePane
@@ -581,22 +600,31 @@ export function LeadNotes({ leadId, data, stage = null, base: baseIn, noun = 'le
     /* data-pane drives the ≤767 master-detail push (REG-269): the list is the screen until an item is
        chosen, then the pane is. Both halves stay mounted — CSS swaps which one shows — so nothing
        remounts and the editor keeps its state. */
-    <div className={styles.tab}>
+    <div className={styles.tab} data-variant={popup ? 'popup' : undefined} data-testid={popup ? 'notes-popup-body' : undefined}>
       {/* (REG-293) The tab's own row, as every sibling has: the "All Notes & Logs (n) ▾" scope pill (the kind chips'
-          successor) and the search on the left, New ▾ on the right — the lead listing's bar over one list. */}
-      <NotesToolbar
-        query={query} onQuery={setQuery} views={views}
-        /* (REG-286) New ▾ leaves the current item without going through `select` — flush what it owes first. */
-        onNew={(kind) => { flushLeft(DRAFT_ID); newItem(kind) }}
-      />
+          successor) and the search on the left, New ▾ on the right — the lead listing's bar over one list.
+          (the project page 2026-11-24, P6) In the popup: the search alone over the list (the popup's head names it, its foot holds New ▾). */}
+      {popup ? (
+        <div className={styles.popupSearch} data-pane-hidden={(mobilePane && !!selectedId) || undefined}>
+          <SearchBar appearance="outlined" size="md" placeholder="Search title, note, outcome…" aria-label="Search notes" value={query} onChange={setQuery} className={styles.popupField} />
+        </div>
+      ) : (
+        <NotesToolbar
+          query={query} onQuery={setQuery} views={views}
+          /* (REG-286) New ▾ leaves the current item without going through `select` — flush what it owes first. */
+          onNew={(kind) => { flushLeft(DRAFT_ID); newItem(kind) }}
+        />
+      )}
       <div className={styles.card} data-pane={(mobilePane && !logInSheet && !noteInSheet) || undefined} data-composer={(composerDraft !== null) || undefined}>
       <div className={styles.list}>
         <NotesList
-          items={items}
+          items={items} now={now}
           searching={query.trim() !== ''}
           /* (REG-275) Clear All = the sibling tabs' — the query goes and the scope goes back to All Notes & Logs. */
           onClearAll={() => { setQuery(''); setFilter('all') }}
-          selectedId={selectedId} onSelect={select}
+          /* (the consistency round 2026-11-25, A1-20) in the project's popup the list is the screen until a row is opened — nothing lights at rest
+             (the tab's master-detail keeps its selected row, as before) */
+          selectedId={popup && !mobilePane ? null : selectedId} onSelect={select}
           onItemMenu={itemMenu}
           filter={filter} onFilter={setFilter}
           onNew={newItem}   /* (REG-546) · (Leads on the move, L2) a contact log on the move is the log sheet */
@@ -671,7 +699,7 @@ export function LeadNotes({ leadId, data, stage = null, base: baseIn, noun = 'le
           </div>
           {selectedId && attachments.length > 0 ? (
             <AttachmentsColumn
-              files={attachments}
+              files={attachments} now={now}
               onRemove={(fileId: string) => setAttached(selectedId, attachedIds(selectedId).filter((id) => id !== fileId), 'remove the file')}
               onOpen={(file: LeadFile) => router.push(`${base}/files/${file.id}`)}
             />
@@ -778,7 +806,7 @@ export function LeadNotes({ leadId, data, stage = null, base: baseIn, noun = 'le
             />
             {attachments.length > 0 ? (
               <AttachmentsColumn
-                files={attachments}
+                files={attachments} now={now}
                 onRemove={(fileId: string) => setAttached(noteSheetId, attachedIds(noteSheetId).filter((id) => id !== fileId), 'remove the file')}
                 onOpen={(file: LeadFile) => router.push(`${base}/files/${file.id}`)}
               />
@@ -833,7 +861,7 @@ export function LeadNotes({ leadId, data, stage = null, base: baseIn, noun = 'le
             />
             {attachments.length > 0 ? (
               <AttachmentsColumn
-                files={attachments}
+                files={attachments} now={now}
                 onRemove={(fileId: string) => setAttached(contactId, attachedIds(contactId).filter((id) => id !== fileId), 'remove the file')}
                 onOpen={(file: LeadFile) => router.push(`${base}/files/${file.id}`)}
               />
@@ -875,11 +903,13 @@ export function LeadNotes({ leadId, data, stage = null, base: baseIn, noun = 'le
           const d = deleting; setDeleting(null); if (!d) return
           if (d.id === DRAFT_ID) { setDraft(null); return }   // a confirmed dirty draft is dropped, no row exists yet (REG-264)
           clearEdit(d.id)
-          void run('delete', () => deleteNote(d.id), d.kind === 'contact' ? 'Contact log deleted' : 'Note deleted')
+          void run('delete', () => deleteNote(d.id), d.kind === 'contact' ? 'Contact log deleted' : 'Note deleted').then((ok) => { if (ok) changed() })
         }}
       />
       {/* (Leads on the move, L2 — P-03) the log sheet, on a phone and a tablet held upright; the list re-reads once the log lands */}
-      <LogSheet leadId={leadId} ask={logAsk} onClose={() => setLogAsk(null)} onSaved={() => router.refresh()} />
+      <LogSheet leadId={leadId} ask={logAsk} onClose={() => setLogAsk(null)} onSaved={() => { router.refresh(); changed() }} />
+      {/* (the project page 2026-11-24, P6) the popup's question before a log is lost — Save · Discard · Keep editing */}
+      {popup && contactId ? <LeaveGuard dirty={logDirty} nested what="the contact log" onSave={() => save(contactId)} onDiscard={() => cancel(contactId)} /> : null}
     </div>
   )
 }

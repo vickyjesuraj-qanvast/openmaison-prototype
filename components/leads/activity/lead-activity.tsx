@@ -3,7 +3,7 @@
 import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Button } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
-import { TABLET_DOWN, useMediaQuery } from '@/lib/breakpoint'
+import { MOBILE, TABLET_DOWN, useMediaQuery } from '@/lib/breakpoint'
 import { feedDays } from './activity-days'
 import type { ActivityEvent } from '@/lib/leads/activity'
 import Link from 'next/link'
@@ -82,8 +82,12 @@ const SHOW: { value: Show; label: string }[] = [
  * its time ("4:42 PM") and its sentence; every row stays (no folding at a desk: the room is there, and a name is what a reader scans for). On a
  * phone or a tablet L4's day cards keep their runs and Show older, each row led by the same glyph.
  */
-export function LeadActivity({ data, chips = SHOW, views }: { data: LeadActivityData; /** (fix-A, A-16) the kinds a reader keeps — a project passes its own (`PROJECT_ACTIVITY_CHIPS`); (C-43) the Show pill's menu rows */ chips?: readonly { value: string; label: string }[]
-  /** (simplify S-03 · Q-02) on a project: the Files & notes view switch in the title's place; (C-43) the Show pill sits after it */ views?: ReactNode }) {
+export function LeadActivity({ data, chips = SHOW, views, variant = 'tab' }: { data: LeadActivityData; /** (fix-A, A-16) the kinds a reader keeps — a project passes its own (`PROJECT_ACTIVITY_CHIPS`); (C-43) the Show pill's menu rows */ chips?: readonly { value: string; label: string }[]
+  /** (simplify S-03 · Q-02) on a project: the Files & notes view switch in the title's place; (C-43) the Show pill sits after it */ views?: ReactNode
+  /** (the project page 2026-11-24, P7 — additive, opt-in) `'popup'`: the project's tab-row popup — the Show pill alone (the popup's head names it),
+      the house timeline by day from a tablet up and the day cards on a phone, every line the host hands it (the host keeps the last 14 days and
+      its foot's Show older adds the rest). The lead's own tab (the default) is unchanged. */
+  variant?: 'tab' | 'popup' }) {
   const [query, setQuery] = useState('')
   const [show, setShow] = useState<Show>('all')
   /* (the close-out round 2026-10-31, C-43 · the UI audit's 3-08) one "Show: All ▾" pill for the kinds — fourteen chips on a project were a wall.
@@ -107,16 +111,20 @@ export function LeadActivity({ data, chips = SHOW, views }: { data: LeadActivity
      on each — a run of the same thing is one line that opens on a tap ("James uploaded 10 files."), a row that leads somewhere is the whole 44
      press with its chevron, and the newest 20 come first with Show older after them. The desk keeps the one continuous timeline (REG-245) —
      (activity by date 2026-10-24) by day too, its rows unfolded. */
-  const compact = useMediaQuery(TABLET_DOWN)
-  const [limit, setLimit] = useState(PAGE)
+  const popup = variant === 'popup'
+  const tabletDown = useMediaQuery(TABLET_DOWN)
+  const phone = useMediaQuery(MOBILE)
+  const compact = popup ? phone : tabletDown
+  const [limitIn, setLimit] = useState(PAGE)
+  const limit = popup ? Infinity : limitIn   // (the project page 2026-11-24) the popup's foot pages the feed, by days
   const [open, setOpen] = useState<Set<string>>(() => new Set())
   /* (activity by date 2026-10-24) one grouping for both: the desk's every row (no fold, no page), the phone's and tablet's runs and pages */
   const feed = compact ? feedDays(events, data.now, limit) : feedDays(events, data.now, Infinity, { fold: false })
 
   return (
-    <div className={styles.tab} data-testid="activity-feed">
+    <div className={styles.tab} data-testid="activity-feed" data-variant={popup ? 'popup' : undefined}>
       <div className={styles.bar}>
-        {views ?? <h2 className={styles.title}>All activities</h2>}   {/* (the calm UI build 2026-10-27 — T-13) */}
+        {popup ? null : views ?? <h2 className={styles.title}>All activities</h2>}   {/* (the calm UI build 2026-10-27 — T-13) */}
         {/* (the close-out round 2026-10-31, C-43 · 3-08) the kinds as one pill in the toolbar, before the search (a gallery's order: what narrows
             the list, then the search); on a phone it takes the row under the toolbar, where the chips were. Was: the house Chips on a ChipRail
             of their own row (parity P-15). The hook `activity-chips` stays on the pill's box. */}
@@ -125,9 +133,11 @@ export function LeadActivity({ data, chips = SHOW, views }: { data: LeadActivity
         </span>
         {/* (REG-729) The house toolbar search (the rail's search tile and "/" still reach it). (REG-275) The box matches the sentence
             each row prints, so what a reader actually types is a person, a task or a file name — the placeholder says so. */}
-        <div className={styles.actions}>
-          <ToolbarSearch query={query} onQuery={setQuery} placeholder={`Search people, ${wordsFor('todo').many}, files…`} label="Search activities" />
-        </div>
+        {popup ? null : (
+          <div className={styles.actions}>
+            <ToolbarSearch query={query} onQuery={setQuery} placeholder={`Search people, ${wordsFor('todo').many}, files…`} label="Search activities" />
+          </div>
+        )}
       </div>
       {/* (REG-728) a kinds list: the width scale's 240; a bottom sheet on a phone */}
       <PortalMenu open={showOpen} anchor={showRef} onClose={() => setShowOpen(false)} align="left" width={MENU_WIDTH.wide} role="menu" sheetTitle="Show">

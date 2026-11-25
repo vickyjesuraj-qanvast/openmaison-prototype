@@ -27,6 +27,24 @@
 .headline .headlineMore.headlineMore { font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); }
 .summaryMeta { margin: var(--om-spacing-1) 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--om-spacing-2); min-width: 0; }
 .summaryMeta .sees.sees { margin-left: calc(-1 * var(--om-spacing-2)); }
+/* (Vicky's Schedule layout 2026-11-25) who sees the schedule on its own line under the summary, a rule inset to the card's padding above it, and
+   Share n changes at its end — the reason and its action on one line */
+.summaryBand { display: flex; align-items: center; justify-content: space-between; gap: var(--om-spacing-4); min-width: 0; margin: 0 var(--om-spacing-6); padding: var(--om-spacing-3) 0; border-top: var(--om-border-1) solid var(--om-color-surface-variant); }
+.summaryBand .sees.sees { margin-left: calc(-1 * var(--om-spacing-2)); min-width: 0; }
+.summaryBand > :not(.sees) { flex: none; }
+/* …and the chart's card: the scale, Today and New milestone on its first row, the list that is also the timeline under a rule, the legend at its
+   foot — the timeline's own frame (the table core's) gives the card its two rules and leaves the card its edge. A phone keeps its own flow. */
+.chartCard { composes: card from '../../leads/detail/card.module.css'; min-width: 0; }
+@media (min-width: 768px) {
+  .chartCard.chartCard { overflow: clip; box-shadow: none; border: var(--om-border-1) solid var(--om-color-surface-variant); box-sizing: border-box; }
+  .chartCard .toolbar { padding: var(--om-spacing-3) var(--om-spacing-4); }
+  .chartCard .frame.frame { border-width: var(--om-border-1) 0; border-radius: 0; }
+  .chartCard .frame.frame::after { content: none; }
+  .chartCard .phoneList.phoneList { box-shadow: inset 0 var(--om-border-1) 0 0 var(--om-color-surface-variant); border-radius: 0; }   /* a tablet's rows: the card's, under one rule */
+  .chartCard .legend { padding: var(--om-spacing-3) var(--om-spacing-6) var(--om-spacing-4); }
+  .chartCard .legend + .legend { padding-top: 0; margin-top: calc(-1 * var(--om-spacing-2)); }
+}
+@media (max-width: 767px) { .chartCard.chartCard { display: contents; } }
 .voWords { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
 .stats { display: flex; flex-wrap: wrap; gap: var(--om-spacing-8); margin: 0; }
 .stat { display: flex; flex-direction: column; gap: var(--om-spacing-0-5); }
@@ -55,7 +73,7 @@
    viewport's foot while the list runs on below it */
 .frame { composes: frame from '../../om/table-core.module.css'; overflow: clip; }
 .scroller { overflow-x: auto; overscroll-behavior-x: contain; }
-.grid { display: grid; grid-template-columns: var(--name-w, 360px) minmax(var(--tl-min, 600px), 1fr) 176px; min-width: calc(var(--name-w, 360px) + 176px + var(--tl-min, 600px)); }   /* (gaps build, package C — 13) the name column takes its dragged width · (REG-6123) the actions column 176 (was 140): the current milestone's Mark done (~103) + its ⋮ (44) + the cell's padding fit inside it — at 140 the button spilled over the column's edge onto the timeline; `ACT_W` in schedule-timeline.tsx says the same */
+.grid { display: grid; grid-template-columns: var(--name-w, 360px) minmax(var(--tl-min, 600px), 1fr) 104px; min-width: calc(var(--name-w, 360px) + 104px + var(--tl-min, 600px)); }   /* (Vicky 2026-11-25) the actions column 104: Mark done is a tick (see ACT_W) */   /* (gaps build, package C — 13) the name column takes its dragged width · (REG-6123) the actions column 176 (was 140): the current milestone's Mark done (~103) + its ⋮ (44) + the cell's padding fit inside it — at 140 the button spilled over the column's edge onto the timeline; `ACT_W` in schedule-timeline.tsx says the same */
 .headRow { display: contents; }
 /* (B-13) each milestone's row is a real box across the grid (a subgrid on the grid's three columns), so the list cursor (J / K / ↵) finds it
    and draws across the whole row — `display: contents` left it no box to find */
@@ -236,7 +254,7 @@ a.msPhoto:focus-visible { outline: var(--om-border-2) solid var(--om-color-prima
 .answerNote { margin: 0; padding: var(--om-spacing-2) var(--om-spacing-3); border-radius: var(--om-radius-1); background: var(--om-color-surface-bg); font: var(--om-type-body-m); color: var(--om-color-on-surface-default); white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* ── Starting a schedule ── */
-.start { composes: card from '../../leads/detail/card.module.css'; overflow: hidden; max-width: 1080px; margin: 0 auto; }
+.start { composes: card from '../../leads/detail/card.module.css'; overflow: hidden; }   /* (the consistency round 2026-11-25, A1-23) the column's full width, its left edge the view switch's (was 1080, centred) */
 .startInner { display: flex; flex-direction: row; flex-wrap: wrap; }
 .startForm { flex: 1 1 400px; min-width: 0; display: flex; flex-direction: column; gap: var(--om-spacing-5); padding: var(--om-spacing-8); box-sizing: border-box; }
 .startTitle { margin: 0; font: var(--om-type-heading-h3); color: var(--om-color-on-surface-default); }
@@ -426,6 +444,9 @@ a.msPhoto:focus-visible { outline: var(--om-border-2) solid var(--om-color-prima
 .full { position: fixed; inset: 0; z-index: 95; display: flex; flex-direction: column; gap: var(--om-spacing-3); padding: var(--om-spacing-4) var(--om-spacing-6); background: var(--om-color-surface-bg); overflow: auto; }
 .fullBar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--om-spacing-3); }
 .fullTitle { font: var(--om-type-subheading-l); color: var(--om-color-on-surface-default); }
+/* (Vicky 2026-11-25) the bar's tools at its right, the Leave full screen button last — as the toolbar puts full screen at its end */
+.fullBar > .toolStart { margin-left: auto; }
+.fullEnd { display: inline-flex; }
 /* the start's and the end's prompt, and the asks that wait (5 · 8 · 10) */
 .nudge { composes: banner from '../../quotes/editor/template-bar.module.css'; flex-wrap: wrap; border-radius: var(--om-radius-2); padding: var(--om-spacing-3) var(--om-spacing-4); box-shadow: none; }
 .nudgeText { flex: 1 1 260px; min-width: 0; overflow-wrap: anywhere; }
@@ -469,3 +490,48 @@ a.msPhoto:focus-visible { outline: var(--om-border-2) solid var(--om-color-prima
 /* (P-13) Rows · Timeline on a tablet held sideways: the house switch, its items 44 under a finger (the DS item is 36) */
 .viewSwitch { display: inline-flex; }
 @media (hover: none) and (max-width: 1024px) { .viewSwitch.viewSwitch [data-size] button { height: auto; min-height: 44px; } }
+
+/* (the project page 2026-11-24, P1) the summary's progress line — the Overview's Progress card in one quiet line: how long the work has run, how
+   long it was set up, the day it started, the target end; the dates open their dialogs for whoever may change them (the who-sees line's look) */
+.progressLine { margin: 0; font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); overflow-wrap: anywhere; }
+.dateDoor { composes: sees; padding: 0 var(--om-spacing-1); margin: 0 calc(-1 * var(--om-spacing-1)); font: inherit; color: inherit; }
+/* (P13) while the Start card is the page, Before work starts takes its width, centred above it */
+.startTop { width: 100%; }   /* (the consistency round 2026-11-25, A1-23) the tops take the full column, as on every other view */
+
+/* (the consistency round 2026-11-25, A4-24) the foot's swatch key — Projects › Timeline's (components/projects/timeline/timeline.module.css), then the
+   sentence; (A1-24) the toolbar's tools keep the right edge when the row wraps, one layout for every role and state */
+.legendKeys.legendKeys { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--om-spacing-4); row-gap: var(--om-spacing-1); }
+.key { display: inline-flex; align-items: center; gap: var(--om-spacing-1); white-space: nowrap; }
+.swatch { composes: bar; }
+.swatch.swatch { position: relative; top: auto; display: inline-block; width: 20px; height: 12px; cursor: default; touch-action: auto; z-index: auto; flex-shrink: 0; }
+.swatch.swatch[data-late] { border-color: var(--om-color-tertiary-red-default); box-shadow: inset 0 0 0 var(--om-border-1) var(--om-color-tertiary-red-default); }
+.toolEnd.toolEnd { margin-left: auto; justify-content: flex-end; }
+/* (the consistency round 2026-11-25, A3-27) today's line passes behind the rows' words, as it does behind the verb: each word block carries the
+   row's own ground (never a band across the whole row — the line still shows through the empty width) */
+.phoneRow > .name.name, .phoneRow > .line.line { justify-self: start; width: fit-content; max-width: 100%; background: var(--om-color-surface-default); }
+.phoneItem[data-moved] > .phoneRow > .name.name, .phoneItem[data-moved] > .phoneRow > .line.line { background: var(--om-color-tertiary-blue-variant2); }
+/* (the consistency round 2026-11-25, A1-15 · R6) the Schedule's bands (the start's and the end's prompt, the asks, the contractors on dates of their own)
+   are content: the neutral surface with ink words; their verbs are text buttons */
+.nudge.nudge { background: var(--om-color-surface-bg); color: var(--om-color-on-surface-default); box-shadow: inset 0 0 0 var(--om-border-1) var(--om-color-surface-variant); }
+/* (the consistency round 2026-11-25, A3-19 · A3-21) the Schedule ghost's width rules in CSS (schedule-ghost.tsx) — the page's own rules
+   (SCHEDULE_ROWS · SCHEDULE_SWITCH · PHONE_SIDEWAYS in schedule-phone.tsx / lib/breakpoint.ts) written out, so the server's first paint is the
+   right shape before the browser says its width */
+.gFacts.gFacts, .gSidewaysOnly, .gPhoneOnly.gPhoneOnly, .gRows, .gSwitchOnly { display: none; }
+@media (max-width: 767px), (max-width: 1024px) and (orientation: landscape) and (max-height: 500px) {
+  .gFacts.gFacts { display: flex; }
+  .gSummaryDesk.gSummaryDesk { display: none; }
+}
+@media (max-width: 1024px) and (orientation: landscape) and (max-height: 500px) { .gSidewaysOnly { display: block; } }
+@media (max-width: 767px) {
+  .gPhoneOnly.gPhoneOnly { display: flex; }
+  .gDeskOnly.gDeskOnly { display: none; }
+}
+@media (max-width: 767px), (min-width: 768px) and (max-width: 1024px) and (orientation: portrait), (max-width: 1024px) and (orientation: landscape) and (max-height: 500px), (min-width: 768px) and (max-width: 1024px) and (orientation: landscape) and (min-height: 501px) {
+  .gTimeline:not([data-view='timeline']) { display: none; }
+  .gRows:not([data-view='timeline']) { display: block; }
+  .gDeskOnly:not([data-view='timeline']) .gTimelineTools { display: none; }
+}
+@media (min-width: 768px) and (max-width: 1024px) and (orientation: landscape) and (min-height: 501px) { .gSwitchOnly { display: inline-flex; } }
+.gTimelineTools { display: contents; }
+/* (Vicky's Schedule layout 2026-11-25) the ghost of the doors at the views row's end (`ScheduleDoorsGhost`) — the toolbar's gap between them */
+.gDoors { display: inline-flex; align-items: center; gap: var(--om-spacing-4); }

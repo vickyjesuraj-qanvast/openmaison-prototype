@@ -700,7 +700,9 @@ export const SAMPLE_FIELDS: Record<string, string> = { '{lead_name}': 'Farah Ahm
 export type FeedActKind = 'update' | 'po' | 'expense' | 'invoice' | 'done' | 'more_time' | 'share' | 'handover'
 export type FeedAct = { kind: FeedActKind; id: string; projectId: string | null; door?: string; title: string; by: string | null; client: string | null
   /** a share ask: what it asked to share (Approve shares exactly that) and its note */ only?: string[]; note?: string | null
-  /** more time: the last day it keeps when declined (schedule-model's day number, `dayOf`) */ end?: number }
+  /** more time: the last day it keeps when declined (schedule-model's day number, `dayOf`) */ end?: number
+  /** (the consistency round 2026-11-25 — REG-6382, A2-02) false when the studio's menu keeps the Dashboard from this member: the row's words
+      open its record (where it opens), never the Dashboard's Review pane — its Approve and Send back still answer in the row */ pane?: boolean }
 /** A feed row — a stored notification or a derived one (a due follow-up). */
 export type FeedRow = { id: string; kind: EventKey; title: string; body: string | null; href: string | null; at: number; readAt: number | null; channels: Channel[]; derived: boolean
   /** (S42 audit A-09) a derived reminder's own fields for the studio's message wording ({task}, {when}, {milestone} …) — its WhatsApp and email
@@ -708,6 +710,9 @@ export type FeedRow = { id: string; kind: EventKey; title: string; body: string 
   /** (pending modules S18) a reminder ahead of its work: when the work itself is due (ms) — a task due soon, or a project's task due in days */ due?: number
   /** (pending modules S18) its email waits for the member's daily summary (they take their emails that way) — the bell says so, never "also by email" */ summary?: boolean
   /** (simplify round 2 · P2 §6.7) the approval this member answers in the row */ act?: FeedAct
-  /** (Cut 9 2026-11-07 — G1) what it opened is not this member's to open now ('reach' — Who sees leads) or was deleted ('gone'): the row says so and opens nothing, never a 404 */ closed?: 'reach' | 'gone'
+  /** (Cut 9 2026-11-07 — G1) what it opened is not this member's to open now ('reach' — Who sees leads) or was deleted ('gone'): the row says so and opens nothing, never a 404
+      (the consistency round 2026-11-25 — REG-6386, A2-09) 'menu' — a place the studio's menu keeps from the member's role (Settings › Menu): the
+      bell folds these into one quiet line at the foot of its notices, `menuNote` naming the studio and the role */ closed?: 'reach' | 'gone' | 'menu'
+  /** (REG-6386) a row the menu closed: who keeps it from whom — "Urban Home Design" · "Designers" */ menuNote?: { studio: string; who: string }
   /** (pending modules S41b-4) the Owner's live upgrade offer: its moment (1.0's T-number) and its one way on — Plans, or Buy AI credits */
   offer?: { trigger: string; primary: 'plans' | 'topup'; label: string } }

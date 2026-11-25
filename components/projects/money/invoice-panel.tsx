@@ -6,7 +6,7 @@ import { Tag } from '@/components/ds'
 import { useSheetLayout } from '@/components/om/sheet'
 import { CostPanel, type PanelHistory, type PanelList } from '@/components/finance/cost-panel'
 import { tagOf, type RowAction } from '@/components/finance/cost-tables'
-import { displayDate } from '@/lib/format'
+import { EMPTY, displayDateNear } from '@/lib/format'
 import { money2 } from '@/lib/quotes/math'
 import { INVOICE_STATE_LABEL, INVOICE_STATE_TONE, type InvoiceView, type StageView } from '@/lib/projects/money'
 import { CREDIT_METHOD, PAYMENT_STATUS_LABEL, PAYMENT_STATUS_TONE, methodLabel } from '@/lib/projects/payments-model'
@@ -18,7 +18,8 @@ import type { usePayments } from './payments-section'
 import type { useCreditNotes } from '@/components/finance/books/credit-notes'
 import styles from './money.module.css'
 
-const day = (ms: number | null | undefined) => (ms ? displayDate(new Date(ms)) : '--')
+/* (the consistency round 2026-11-25, R1 · R4) a day without this year's year on the record's clock; an empty one the house "—" */
+const dayAt = (now: number) => (ms: number | null | undefined) => (ms ? displayDateNear(new Date(ms), now) : EMPTY)
 const pctWords = (n: number) => `${Number.isInteger(n) ? n : n.toFixed(1)}%`
 export const invoiceTag = (s: InvoiceView['state']) => { const t = INVOICE_STATE_TONE[s]; return t === 'default' ? <Tag appearance="outlined">{INVOICE_STATE_LABEL[s]}</Tag> : <Tag appearance="outlined" color={t}>{INVOICE_STATE_LABEL[s]}</Tag> }
 
@@ -40,6 +41,7 @@ export function InvoicePanel({ focus, data, inv, payments, cn, onClose }: {
   cn: ReturnType<typeof useCreditNotes>
   onClose: () => void
 }) {
+  const day = dayAt(data.now)
   const router = useRouter()
   const phone = useSheetLayout()   // (Projects on the move 2026-11-02, P-20)
   const m = data.money
@@ -75,7 +77,7 @@ export function InvoicePanel({ focus, data, inv, payments, cn, onClose }: {
       : !outside && stage?.onSigning ? [{ label: 'Milestone', value: 'Due on signing' }] : []),
     ...(i.state === 'awaiting' ? [{ label: 'Submitted', value: `${i.submittedBy === data.viewer.id ? 'You' : inv.nameOf(i.submittedBy)} · ${day(i.submittedAt)}` }] : []),
     ...(i.sentAt ? [{ label: 'Sent', value: `${day(i.sentAt)} by ${inv.nameOf(i.sentBy)}` }] : []),
-    ...(sent && i.status !== 'void' ? [{ label: 'Due', value: <>{day(i.dueAt)}{age ? <span className={styles.sub} data-tone={age.late ? 'alert' : undefined}> · {age.words}</span> : null}</> }]
+    ...(sent && i.status !== 'void' ? [{ label: 'Due', value: <>{day(i.dueAt)}{age ? <span className={styles.sub} data-tone={age.late ? 'alert' : undefined}> · {age.words.replace(/\boverdue\b/, 'late')}</span> : null}</> }]
       : i.status === 'draft' ? [{ label: 'Falls due', value: dueModeWords(i, { termsDays: data.rules.termsDays, handoverDay: data.handoverDay ?? null }) }] : []),
     ...(chased && sent ? [{ label: 'Reminded', value: chased.replace(/^Reminded /, '') }] : []),
     ...(i.kind === 'external' && i.externalRef ? [{ label: 'Recorded from', value: i.externalRef }] : []),

@@ -3,7 +3,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import NextLink from 'next/link'
 import { motion } from 'motion/react'
-import { Button } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
 import { Tooltip } from '@/components/om/tooltip'
@@ -15,12 +14,12 @@ import { spring } from '@/lib/motion'
 import { SCHEDULE_KEYS } from '@/lib/keys/registry'
 import { useShortcutsHere } from '@/lib/keys/store'
 import {
-  MILESTONE_STATUSES, STATUS_LABEL, colorOf, criticalPath, dayLabel, isLate, linkLines, moveWith, rangeLabel, rowLine, spanWord,
+  MILESTONE_STATUSES, STATUS_LABEL, colorOf, criticalPath, dayLabel, isLate, linkLines, moveWith, predsOf, rangeLabel, rowLine, spanWord,
   type ClientLayer, type Milestone, type MilestoneStatus,
 } from '@/lib/projects/schedule-model'
 import type { MilestonePhoto } from '@/lib/projects/updates'   // the type only — the read is the page's
 import { dayWords } from '@/lib/format'
-import { DAY_PX, ScheduleScale, marksShown, scaleOf, type Zoom } from './schedule-scale'   // (round 6 2026-11-22) the ruler, shared with Projects › Timeline
+import { DAY_PX, ScheduleScale, TICK_DAYS, marksShown, scaleOf, type Zoom } from './schedule-scale'   // (round 6 2026-11-22) the ruler, shared with Projects › Timeline
 import styles from './schedule.module.css'
 import thumbs from '@/components/om/thumb.module.css'
 
@@ -34,7 +33,7 @@ const STATUS_ICON: Record<MilestoneStatus, string> = { done: 'check_circle', in_
 const LIFT_MS = 350
 /** (B-32) Near the scroller's visible edge a drag scrolls the timeline (px from the frozen columns, px per frame at most). */
 const EDGE_PX = 48, EDGE_STEP = 14
-const NAME_W = 360, ACT_W = 176   // (REG-6123) the actions column — the `.grid` track in schedule.module.css
+const NAME_W = 360, ACT_W = 104   // (REG-6123) the actions column — the `.grid` track in schedule.module.css; (Vicky 2026-11-25) 104 now Mark done is a tick: 12 + 36 + 4 + ⋮ 36 + 12
 /** (gaps build, package C — 13) The name column's width: dragged between these (1.0's 180–400); REG-430 keeps a dragged width while the
     schedule is on screen, never across a reload. */
 const NAME_MIN = 180, NAME_MAX = 400
@@ -57,7 +56,9 @@ function datesOf(m: Milestone, mode: Mode, days: number): { start: number; end: 
  * lifts after a long press, so a swipe scrolls. The arrow keys move a focused bar a day (Shift: a week; Alt: its end). A dashed outline is where
  * the client last saw it. Each row is a real box across the grid (a subgrid), so J / K and ↵ walk the milestones as on every list.
  */
-export function ScheduleTimeline({ list, zoom, today, was, decider, waitingWho, client, mayChange, fresh, todayTick, onOpen, onMove, onAction, moreTo, onReorderTo, crewLine, critical = false, photos = {}, photoHref }: {
+export function ScheduleTimeline({ list, zoom, today, was, decider, waitingWho, client, mayChange, fresh, todayTick, onOpen, onMove, onAction, moreTo, onReorderTo, crewLine, critical = false, photos = {}, photoHref, held = false }: {
+  /** (the project page 2026-11-24, P14) the project is on hold — nothing counts as late: no warning glyph, no red bar, no "n days late" */
+  held?: boolean
   /** (the calm project 2026-11-21, P2) by milestone: the first photos its published updates carried and how many in all — up to two on its row,
       then "+n"; a press opens the house file viewer on that photo (`photoHref`) */
   photos?: Record<string, { photos: MilestonePhoto[]; total: number }>
@@ -239,6 +240,19 @@ export function ScheduleTimeline({ list, zoom, today, was, decider, waitingWho, 
   }, [])
   /* a month label is dropped when the next one starts too close; week labels thin out when the weeks are narrow (the shared ruler's rule) */
   const { months: monthsShown, weeks: weeksShown } = marksShown({ from, n, months, weeks }, trackW, zoom)
+  /* (the consistency round 2026-11-25, A1-35) the first day the scroller shows past the frozen name column — the ruler leaves out a week label the
+     column half covers (a sliver "/" at its edge); read on scroll, once a frame */
+  const [scrollX, setScrollX] = useState(0)
+  useEffect(() => {
+    const el = scroller.current
+    if (!el) return
+    let raf = 0
+    const on = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => setScrollX(el.scrollLeft)) }
+    on()
+    el.addEventListener('scroll', on, { passive: true })
+    return () => { cancelAnimationFrame(raf); el.removeEventListener('scroll', on) }
+  }, [])
+  const hideBefore = trackW && scrollX > 0 ? from + scrollX / (trackW / n) : null
 
   /* ── Today, and a fresh row brought into view ── */
   const scrollToday = (smooth: boolean) => {
@@ -320,6 +334,8 @@ export function ScheduleTimeline({ list, zoom, today, was, decider, waitingWho, 
   const shownList = list.map((m0) => kbOf.get(m0.id) ?? shownOf.get(m0.id) ?? m0)
   const lines = linkLines(shownList)
   const cp = critical ? criticalPath(shownList) : null   // (p1-d7) a view only — nothing stored
+  /* (Vicky 2026-11-25) each milestone's move since the client last saw the schedule, by id — read by a row to tell a slip from one carried along */
+  const shiftById = new Map(list.map((x) => { const w = was.get(x.id); return [x.id, w ? (x.end !== w.end ? x.end - w.end : x.start - w.start) : 0] as const }))
   const lit = useMemo(() => new Set([...(preview?.followed ?? []), ...(kbPreview?.followed ?? []), ...(drag ? [drag.id] : []), ...(kb ? [kb.id] : [])]), [preview, kbPreview, drag, kb])
   const xOf = (d: number) => ((d - from) / n) * trackW
   const linkPaths = trackW && rowTops.length === list.length ? lines.flatMap((ln) => {
@@ -342,7 +358,7 @@ export function ScheduleTimeline({ list, zoom, today, was, decider, waitingWho, 
         <div ref={gridRef} className={styles.grid} style={vars} role="table" aria-label="Milestones">
           <div className={styles.headRow} role="row">
             <div className={styles.nameHead} role="columnheader"><span className={styles.hLabel}>Milestone</span><ColumnResizer table="schedule" column="name" label="Milestone" min={NAME_MIN} max={NAME_MAX} /></div>
-            <ScheduleScale from={from} n={n} months={monthsShown} weeks={weeksShown} today={today} />
+            <ScheduleScale from={from} n={n} months={monthsShown} weeks={weeksShown} today={today} hideBefore={hideBefore} tick={TICK_DAYS[zoom]} />
             <div className={styles.actHead} role="columnheader" aria-label="Actions" />
           </div>
 
@@ -360,14 +376,17 @@ export function ScheduleTimeline({ list, zoom, today, was, decider, waitingWho, 
             const raw = isDragging && drag ? (() => { const d = drag.dx; return drag.mode === 'move' ? { start: m0.start + d, end: m0.end + d } : drag.mode === 'start' ? { start: Math.min(m0.start + d, m0.end), end: m0.end } : { start: m0.start, end: Math.max(m0.end + d, m0.start) } })() : null
             const at = raw ?? m
             const w = was.get(m0.id) ?? null
-            const late = isLate(m, today)
-            const line = rowLine(m, today, { was: w, waitingWho: waitingWho(m), client: client?.(m), moreTo: moreTo?.(m0) ?? null, crew: crewLine?.(m0.id) ?? null })
+            const late = !held && isLate(m, today)
+            const line = rowLine(m, today, { was: w, waitingWho: waitingWho(m), client: client?.(m), moreTo: moreTo?.(m0) ?? null, crew: crewLine?.(m0.id) ?? null, held })
             const asked = m.status !== 'done' && (!!m.doneAsked || (moreTo?.(m0) ?? null) !== null)   // (the calm UI build 2026-10-27, 3-01)
             const col = colorOf(m.color)   // (gaps build, package C — 12)
             const lifting = lift?.id === m0.id
             const pics = photos[m0.id] ?? null
             const fill = m.tasks.total ? Math.round((m.tasks.done / m.tasks.total) * 100) : 0
             const shift = w ? (m.end !== w.end ? m.end - w.end : m.start - w.start) : 0
+            /* (Vicky 2026-11-25 — the slip said once) the "+n days" chip only on a milestone that moved by itself: one that moved by the same days as
+               what it waits on was carried, so the chip stays with that one (its dashed outline and its "was …" still say where the client saw it) */
+            const carried = shift !== 0 && predsOf(m0).some((p) => shiftById.get(p.id) === shift)
             const statusWord = late ? `Late (${STATUS_LABEL[m.status].toLowerCase()})` : STATUS_LABEL[m.status]
             /* the drag's date tip stays inside the track: centred on the bar, pulled in at either end */
             const tipAt = isDragging && target ? Math.max(4, Math.min(96, (((target.start + target.end + 1) / 2 - from) / n) * 100)) : 0
@@ -396,7 +415,7 @@ export function ScheduleTimeline({ list, zoom, today, was, decider, waitingWho, 
                   </button>
                   {/* (the calm UI build 2026-10-27, 3-23 · W-464) "+3 days" in sentence case — capitals are for a status. (the calm project 2026-11-21,
                       P3 · P4) the payment's words ("30% · 27 Sep") left the Schedule — Payments says them —, and a move not yet shared reads in secondary ink */}
-                  {shift ? <span className={styles.shiftWord} data-testid="milestone-shift">{shift > 0 ? '+' : '−'}{spanWord(shift)}</span> : null}
+                  {shift && !carried ? <span className={styles.shiftWord} data-testid="milestone-shift">{shift > 0 ? '+' : '−'}{spanWord(shift)}</span> : null}
                   {/* (P2) the photos the site's updates carried for it — two, then how many more; each opens in the house file viewer */}
                   {pics && pics.photos.length ? (
                     <span className={styles.msPhotos} data-testid="milestone-photos">
@@ -447,8 +466,11 @@ export function ScheduleTimeline({ list, zoom, today, was, decider, waitingWho, 
                   {isDragging && target ? <span className={styles.dragTip} style={{ left: `${tipAt}%` }} data-edge={tipAt <= 4 ? 'start' : tipAt >= 96 ? 'end' : undefined} data-testid="drag-tip">{target.start === target.end ? dayLabel(target.start) : `${dayLabel(target.start)} – ${dayLabel(target.end)}`}</span> : null}
                 </div>
                 <div className={styles.actCell} role="cell">
-                  {mayChange && (m.status === 'in_progress' || m.status === 'blocked') ? <Button variant="primary" appearance="outlined" onPress={() => onAction(m0, { kind: 'status', status: 'done' })} data-testid="mark-done">Mark done</Button> : null}
-                  <RowMenu m={m0} first={list[0]?.id === m0.id} last={list[list.length - 1]?.id === m0.id} mayChange={mayChange} asked={asked} onAction={(a) => onAction(m0, a)} />
+                  {/* (the consistency round 2026-11-25, A1-39) on hold a running row's Mark done waits in its ⋮ — the row reads Paused */}
+                  {/* (Vicky 2026-11-25) Mark done is a tick in the house icon button's primary box — the listing's ⋮ look — its words on hover */}
+                  {mayChange && !held && (m.status === 'in_progress' || m.status === 'blocked') ? <Tooltip label="Mark done"><IconButton icon="check" variant="primary" label={`Mark ${m.title} done`} onClick={() => onAction(m0, { kind: 'status', status: 'done' })} data-testid="mark-done" /></Tooltip> : null}
+                  <RowMenu m={m0} first={list[0]?.id === m0.id} last={list[list.length - 1]?.id === m0.id} mayChange={mayChange} asked={asked} onAction={(a) => onAction(m0, a)}
+                           markDone={mayChange && held && (m.status === 'in_progress' || m.status === 'blocked')} />
                 </div>
               </div>
             )
@@ -461,9 +483,10 @@ export function ScheduleTimeline({ list, zoom, today, was, decider, waitingWho, 
 }
 
 /** A row's ⋮: Open · Rename · the four statuses · Move up / down · Add a milestone after · Delete. */
-function MilestoneMenuItems({ m, first, last, mayChange, asked, pick }: { m: Milestone; first: boolean; last: boolean; mayChange: boolean; asked?: boolean; pick: (a: RowAction) => () => void }) {
+function MilestoneMenuItems({ m, first, last, mayChange, asked, markDone, pick }: { m: Milestone; first: boolean; last: boolean; mayChange: boolean; asked?: boolean; markDone?: boolean; pick: (a: RowAction) => () => void }) {
   return (
     <>
+      {markDone ? <DropdownItem onSelect={pick({ kind: 'status', status: 'done' })} testId="mark-done-menu">Mark done</DropdownItem> : null}
       {/* (the calm UI build 2026-10-27, 3-01) the milestone's panel, its ask and its answers on top — (the restore 2026-10-31, R-126) a second door: the
           band's "Open it" above the list is back and has its handle again */}
       {asked ? <DropdownItem onSelect={pick({ kind: 'open' })} help="Its panel answers it">Open the ask</DropdownItem> : null}
@@ -486,7 +509,7 @@ function MilestoneMenuItems({ m, first, last, mayChange, asked, pick }: { m: Mil
   )
 }
 
-function RowMenu({ m, first, last, mayChange, asked, onAction }: { m: Milestone; first: boolean; last: boolean; mayChange: boolean; asked?: boolean; onAction: (a: RowAction) => void }) {
+function RowMenu({ m, first, last, mayChange, asked, markDone, onAction }: { m: Milestone; first: boolean; last: boolean; mayChange: boolean; asked?: boolean; markDone?: boolean; onAction: (a: RowAction) => void }) {
   const [open, setOpen] = useState(false)
   const anchor = useRef<HTMLSpanElement>(null)
   const pick = (a: RowAction) => () => { setOpen(false); onAction(a) }
@@ -497,7 +520,7 @@ function RowMenu({ m, first, last, mayChange, asked, onAction }: { m: Milestone;
         <IconButton icon="more_vert" label={`More for ${m.title}`} variant="bare" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)} data-testid="milestone-kebab" />
       </Tooltip>
       <PortalMenu open={open} anchor={anchor} onClose={() => setOpen(false)} align="right" width={MENU_WIDTH.wide} role="menu" sheetTitle={m.title}>
-        <MilestoneMenuItems m={m} first={first} last={last} mayChange={mayChange} asked={asked} pick={pick} />
+        <MilestoneMenuItems m={m} first={first} last={last} mayChange={mayChange} asked={asked} markDone={markDone} pick={pick} />
       </PortalMenu>
     </span>
   )

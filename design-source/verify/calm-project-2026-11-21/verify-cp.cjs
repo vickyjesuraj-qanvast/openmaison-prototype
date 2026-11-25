@@ -63,11 +63,11 @@ const sod = (ms) => { const d = new Date(ms); d.setHours(0, 0, 0, 0); return d.g
 function expectedGroups() {
   const rows = sql(`select id, coalesce(due_at, '') from lead_tasks where lead_id = '${LEAD}' and done = 0`).split('\n').filter(Boolean).map((l) => { const [id, due] = l.split('|'); return { id, due: due ? Number(due) * 1000 : null } })
   const now = Date.now(), today = sod(now)
-  const g = { Overdue: 0, Today: 0, 'Next 7 days': 0, Later: 0 }
+  const g = { Late: 0, Today: 0, 'Next 7 days': 0, Later: 0 }   // (the consistency round 2026-11-25, a deliberate change — W, R2) the to-dos' "Late" group (its key stays `overdue`)
   for (const r of rows) {
     if (r.due === null) { g.Later++; continue }
     const d = sod(r.due)
-    if (d < today) g.Overdue++
+    if (d < today) g.Late++
     else if (d === today) g.Today++
     else if (Math.round((d - today) / DAY) <= 7) g['Next 7 days']++
     else g.Later++
@@ -109,15 +109,17 @@ const photosOf = () => {
       await go(p, `/projects/${P}/schedule`)
       await p.mouse.move(5, 1000)
       ok(await col(p).count() === 1, 'the Schedule draws the project’s To-dos column')
-      const cb = await col(p).boundingBox(), tl = await p.locator('[data-testid="schedule-timeline"]').boundingBox(), sm = await p.locator('[data-testid="schedule-summary"]').boundingBox()
+      const cb = await col(p).boundingBox(), tl = await p.locator('[data-testid="schedule-timeline"]').boundingBox(), sm = await p.locator('[data-testid="schedule-summary"]').boundingBox()   // (the standard page 2026-11-25, a deliberate change) the demo's Schedule has no top again
       ok(cb && Math.abs(cb.width - 320) <= 1, `the column is 320 wide (${cb && Math.round(cb.width)})`)
       ok(cb && tl && cb.x >= tl.x + tl.width + 16 && Math.abs(cb.y - (sm?.y ?? 0)) <= 2, 'beside the schedule, at the right, its top on the summary’s', JSON.stringify({ cb, tl, sm }))
       const exp = expectedGroups()
       const head = await words(col(p).locator('[data-card="schedule-todos-card"] > div').first())
-      ok(head.startsWith('To-dos') && head.includes(`· ${exp.total} open`), `the head says “To-dos · ${exp.total} open” (${head})`)
+      /* (the consistency round 2026-11-25, a deliberate change) the lead's card words "Open to-dos · 13", and the group heads in the To-dos table's look
+         — the name, then its count in secondary ink (no "·") */
+      ok(head.startsWith('Open to-dos') && !/·\s*\d/.test(head), `the head says “Open to-dos” — no sum: every group counts itself (Vicky 2026-11-25, a deliberate change — main's patch 4; the standard page 2026-11-25) (${head})`)
       const heads = (await col(p).locator('[data-testid="schedule-todos-group"]').allInnerTexts()).map((h) => h.replace(/\s+/g, ' ').trim())
-      ok(JSON.stringify(heads) === JSON.stringify(exp.groups.map(([g, n]) => `${g} · ${n}`)), `the groups and their counts are the list’s, against the DB: ${heads.join(' | ')}`, JSON.stringify(exp.groups))
-      const overdueHead = col(p).locator('[data-testid="schedule-todos-group"][data-group="overdue"]')
+      ok(JSON.stringify(heads) === JSON.stringify(exp.groups.map(([g, n]) => `${g} ${n}`)), `the groups and their counts are the list’s, against the DB: ${heads.join(' | ')}`, JSON.stringify(exp.groups))
+      const overdueHead = col(p).locator('[data-testid="schedule-todos-group"][data-group="overdue"] > span').first()
       if (await overdueHead.count()) ok(/rgb\(2\d\d, \d+, \d+\)/.test(await overdueHead.evaluate((el) => getComputedStyle(el).color)), 'Overdue in red words')
       const lines = col(p).locator('[data-testid="schedule-todo"]')
       const n = await lines.count()
@@ -176,7 +178,8 @@ const photosOf = () => {
       await p.keyboard.press('Escape'); await settle(p, 1200)
       ok(await col(p).locator('[data-testid="schedule-todo"]', { hasText: 'Probe — check the site photos' }).count() === 1, 'the new to-do shows in the column, even past the first eight')
       const exp = expectedGroups()
-      ok((await words(col(p).locator('[data-card="schedule-todos-card"] > div').first())).includes(`· ${exp.total} open`), `the count follows (${exp.total} open)`)
+      { const g = (await col(p).locator('[data-testid="schedule-todos-group"]').allInnerTexts()).reduce((n, h) => n + Number((/(\d+)\s*$/.exec(h.trim()) ?? [0, 0])[1]), 0)
+        ok(g === exp.total, `the groups' counts follow (${g} of ${exp.total} open) (Vicky 2026-11-25, a deliberate change — the head has no sum; the standard page 2026-11-25)`) }
     })
 
     await step('P2 · a milestone’s photos on its row', async () => {
@@ -205,8 +208,10 @@ const photosOf = () => {
     await step('P3 · the payment marks leave the Schedule', async () => {
       await go(p, `/projects/${P}/schedule`)
       for (const id of ['milestone-pay', 'payment-diamond', 'next-payment', 'phone-payment']) ok(await p.locator(`[data-testid="${id}"]`).count() === 0, `no ${id}`)
-      const leg = await words(p.locator('[data-testid="schedule-legend"]'))
-      ok(/The line marks today/.test(leg) && !/diamond/i.test(leg), 'the legend says nothing of diamonds')
+      /* (Vicky 2026-11-25, a deliberate change) the legend's sentence waits behind its ⓘ — a press says it */
+      await p.getByTestId('schedule-legend-info').click(); await p.waitForTimeout(500)
+      const leg = await words(p.getByText(/The line marks today/).first())
+      ok(/The line marks today/.test(leg) && !/diamond/i.test(leg), 'the legend (behind its ⓘ) says nothing of diamonds')
       ok(!/Next payment/.test(await words(p.locator('[data-testid="schedule-summary"]'))), 'the summary has no Next payment')
       await go(p, `/projects/${P}/money`)
       ok(/30%|Mid-Project|payment/i.test(await words(p.locator('main'))), 'Payments still has the payments')
@@ -220,7 +225,7 @@ const photosOf = () => {
       ok(!purple(today.c), `Today in the secondary look (${today.c})`)
       if (await p.locator('[data-testid="schedule-crew"]').count()) { const k = await colorOf('[data-testid="schedule-crew"]'); ok(!purple(k.c), `Contractors in the secondary look (${k.c})`) }
       const nm = await colorOf('[data-testid="add-milestone"]')
-      ok(!purple(nm.c) && !purple(nm.b), `New milestone in the secondary look (${nm.c} · ${nm.b})`)
+      ok(purple(nm.c) && purple(nm.b), `New milestone outlined primary — a record tab's create, R8 (${nm.c} · ${nm.b}) (the consistency round 2026-11-25, a deliberate change)`)
       if (await p.locator('[data-testid="schedule-share"]').count()) { const s = await colorOf('[data-testid="schedule-share"]'); ok(purple(s.c) && purple(s.b), `Share n changes keeps the outlined primary (${s.c})`) }
       const kebabs = p.locator('[data-kb-row] [data-testid="milestone-kebab"]')
       const rest = await kebabs.evaluateAll((ks) => ks.map((k) => Number(getComputedStyle(k.closest('[class*="rowKebab"]') ?? k).opacity)))
@@ -240,6 +245,8 @@ const photosOf = () => {
     })
 
     await step('P5 · P6 · P7 · the Overview', async () => {
+      /* (the standard page 2026-11-25, a deliberate change) back to the pre-24-Nov reading: the demo's project has its Overview again — the brief, Needs your attention, the info column,
+         Progress and Recent activity (Schedule first's tops are read by the project page's own probes) */
       await go(p, `/projects/${P}`)
       await p.mouse.move(5, 1000); await settle(p, 300)
       const needs = p.locator('[data-card="needs"]')
@@ -274,7 +281,7 @@ const photosOf = () => {
       ok(!(await words(p.locator('[data-testid="status-start"]'))).includes(`’${YEAR_NOW}`) && !(await words(p.locator('[data-testid="status-end"]'))).includes(`’${YEAR_NOW}`), 'Progress’s dates too')
       ok(!(await words(brief)).includes(`’${YEAR_NOW}`), 'the brief’s dates too')
       const act = await p.locator('[data-card="recent-activity"] [class*="date"]').allInnerTexts()
-      ok(act.length > 0 && act.every((d) => d === 'Today' || /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)( ’\d\d)?$/.test(d.trim())), `Recent activity’s days as people say them (${act.join(' | ')})`)
+      ok(act.length > 0 && act.every((d) => d === 'Today' || d === 'Yesterday' /* (the standard page 2026-11-25, a deliberate change) the house timeline's own word, as round 9 read it */ || /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)( ’\d\d)?$/.test(d.trim())), `Recent activity’s days as people say them (${act.join(' | ')})`)
       void text
     })
 

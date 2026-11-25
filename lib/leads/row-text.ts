@@ -1,4 +1,4 @@
-import { calendarDaysBetween, dayWords, displayDate, money, moneySGD } from '@/lib/format'
+import { calendarDaysBetween, dayWords, displayDate, displayDateNear, money, moneySGD } from '@/lib/format'
 import type { LeadRow } from '@/lib/leads/queries'
 
 /**
@@ -15,7 +15,7 @@ export const agoWords = (at: Date, now: number): string => {
   return d === 0 ? 'today' : d === 1 ? 'yesterday' : `${dayWords(d)} ago`
 }
 /** (the calm UI build 2026-10-27 — T-11) A date the house way: relative words for the last seven days ("today", "2 days ago"), else the date. */
-export const whenWords = (at: Date, now: number): string => (calendarDaysBetween(at, now) <= 6 ? agoWords(at, now) : displayDate(at))
+export const whenWords = (at: Date, now: number): string => (calendarDaysBetween(at, now) <= 6 ? agoWords(at, now) : displayDateNear(at, now))   // (the consistency round 2026-11-25, R1) "13 Oct", the year only when it isn't this one
 
 /** (UX audit L8) A budget of 0 is "not known" — a blank budget is stored as 0 (`leads.budget_minor` is not nullable) — so it reads "--",
  *  never "0" or "S$0". The table's column carries the S$ in its head; a card's line carries it on the figure. */
@@ -31,5 +31,6 @@ export const daysInStage = (row: Pick<LeadRow, 'stageSince'>, now: number): numb
  *  words, never "5d". */
 export const stageAge = (row: Pick<LeadRow, 'stageSince' | 'stage'>, now: number): string => `${dayWords(daysInStage(row, now))} in ${row.stage}`
 
-/** The In stage column's second line: "since 25 Sep ’26". */
-export const stageSinceText = (row: Pick<LeadRow, 'stageSince'>): string => `since ${displayDate(row.stageSince)}`
+/** The In stage column's second line: "since 25 Sep ’26". (the consistency round 2026-11-25, R1) Given the page's clock: "since 25 Sep" — the year
+    only when it isn't this one (lane L's table passes it). */
+export const stageSinceText = (row: Pick<LeadRow, 'stageSince'>, now?: number): string => `since ${now !== undefined ? displayDateNear(row.stageSince, now) : displayDate(row.stageSince)}`

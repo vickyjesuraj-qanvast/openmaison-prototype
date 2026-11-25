@@ -51,7 +51,8 @@ import { PAST_ASSIGN_AFTER, PAST_KEYS, pastLeadId, pastRecordChecks, repairPastR
 import { oneWoodcraftChecks, repairOneWoodcraft } from './repair-r199-one-woodcraft'   // (Cut 3 follow-ups 2026-11-03 — question qe5, R199)
 import { SUBS_KEY as R200_SUBS_KEY, repairSubCategories, subCategoryChecks, subCategoryTrades } from './repair-r200-subcategories'   // (sub-categories 2026-11-04, R200)
 import { repairVolumeTiers, volumeTierChecks } from './repair-r201-volume-tiers'   // (Cut 8 — Yash's INV-111, R201)
-import { demoMenuChecks, repairDemoMenu } from './repair-r202-demo-menu'   // (the menu default 2026-11-23, R202)
+import { demoMenuChecks, dropDemoLeadsFirst, makeUrbanHomeWhenMissing, repairDemoMenu, storedMenu } from './repair-r202-demo-menu'   // (the menu default 2026-11-23, R202 · the studio switch 2026-11-24, R203 · R204)
+import { urbanHomeKeepsItsPage } from './repair-r205-urban-home-page'   // (the standard page 2026-11-25, R205)
 import { livePrepared, withClient } from '../lib/quotes/prepared'   // (pending modules S04, R106)
 import { DEFAULT_TEMPLATES, eventDef, parseTemplates, templateFor } from '../lib/notifications/model'
 import { compose, waNumber } from '../lib/notifications/outbox'
@@ -7411,10 +7412,27 @@ async function main() {
   console.log('\nR202 the demo’s Leads-first menu')
   await repairDemoMenu({ client, note })
 
+  /* ── R203 · The demo shows OpenMaison's menu (the studio switch, 2026-11-24 — Vicky: "Demo Studio = OpenMaison's default; Urban Home Design = their
+        settings") — R202's Leads-first menu goes from the demo only when it is exactly R202's; a menu changed by hand is kept ── */
+  console.log('\nR203 the demo shows OpenMaison’s menu')
+  await dropDemoLeadsFirst({ client, note })
+
+  /* ── R204 · Urban Home Design, the prototype's second studio (the studio switch, 2026-11-24) — made beside the demo's database from it, with
+        Urban Home's settings, when it is missing (lib/studios/personas-make.ts); one already there is kept. Last of the rules: it copies the
+        demo as this run left it ── */
+  console.log('\nR204 Urban Home Design beside the demo')
+  await makeUrbanHomeWhenMissing({ client, note, url: DATABASE_URL })
+
+  /* ── R205 · Urban Home Design keeps Schedule first and its lists on All (the standard page, 2026-11-25 — REG-6460) — a persona made before the two
+        settings gets them in its saved menu; the demo shows OpenMaison's standard (no saved menu) — scripts/repair-r205-urban-home-page.ts ── */
+  console.log('\nR205 Urban Home Design keeps its project page and lists')
+  await urbanHomeKeepsItsPage({ note, url: DATABASE_URL })
+
   /* (pending modules S43C, R162) the labels each sample room has now — a version on it lists only those */
   const SAMPLE_LABEL_CHECK = SAMPLE_ROOMS.map((r) => `SELECT j.id FROM render_jobs j JOIN project_rooms pr ON pr.id = j.room_id, json_each(j.variants_json) v, json_each(json_extract(v.value, '$.applied.surfaces')) s WHERE pr.sample_key = '${r.key}' AND json_extract(s.value, '$.id') LIKE '${r.key}-s%' AND json_extract(s.value, '$.label') NOT IN (${r.surfaces.map((x) => `'${x.label.replace(/'/g, "''")}'`).join(', ')})`).join(' UNION ALL ')
 
   /* (sub-categories 2026-11-04, R200) the setting and the trades, read for the checks */
+  const DEMO_MENU = await storedMenu(client)   // (the studio switch 2026-11-24, R203) the demo's saved menu, read for its check
   const R200_SUBS = { value: rows<{ value: string }>(await client.execute({ sql: `SELECT value FROM settings WHERE key = ?`, args: [R200_SUBS_KEY] }))[0]?.value ?? null, trades: await subCategoryTrades(client) }
   /* (the close-out round 2026-10-31 — C-04, R180) a day as the app prints it on a contract (lib/contracts/model.ts `longDate`, "22 July 2026", the
      process's own zone as the app's), and the signed copies whose fingerprint is not their copy's — SQLite has no SHA-256, so it is worked out
@@ -8141,8 +8159,8 @@ async function main() {
     ...subCategoryChecks(R200_SUBS.value, R200_SUBS.trades),
     /* (Cut 8 — Yash's INV-111, R201) the tiers read as one list, the demo tiles carry theirs with History, no hand mark without a link */
     ...volumeTierChecks(),
-    /* (the menu default 2026-11-23, R202) the studio's saved menu reads as a menu */
-    ...demoMenuChecks(),
+    /* (the menu default 2026-11-23, R202) the studio's saved menu reads as a menu — (the studio switch 2026-11-24, R203) and is never R202's */
+    ...demoMenuChecks(DEMO_MENU),
   ]
   let failed = 0
   for (const [label, sql] of checks) {

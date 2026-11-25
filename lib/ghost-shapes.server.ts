@@ -5,7 +5,7 @@ import { startOfDay } from '@/lib/format'
 import {
   contractTemplates, contracts, leadFiles, leadTasks, leads, libraryFolders, paymentTemplates, priceBookItems, priceBookSections, quoteTemplates,
   quoteTextTemplates, quotes, studioMaterials, taskTemplates, visualizerDesigns, projects, marketplaceBanners, marketplaceBrands, marketInsights, members,
-  commissionRequests, vendors, projectTickets, leadAssignees, meetings, hangoutEvents, questions,
+  commissionRequests, vendors, projectTickets, leadAssignees, meetings, hangoutEvents, questions, projectMilestones,
 } from '@/lib/db/schema'
 import { canOpenLead, fetchViewer, visibleLeadIds } from '@/lib/leads/visibility'
 import { isAccounting, isMarketing, opensProjectView, runsStudio, seesBooks } from '@/lib/settings/roles'
@@ -130,14 +130,16 @@ export async function fetchProjectGhostSeed(projectId: string): Promise<{ shapes
   if (!p) return none
   const [viewer] = await Promise.all([fetchViewer(), loadMenu()])   // the menu's tabs per role (`opensProjectView`), put in place for this request
   if (!(await canOpenLead(viewer, p.leadId))) return none
-  const [taskRows, fileRows] = await Promise.all([
+  const [taskRows, fileRows, milestoneRows] = await Promise.all([
     db.select({ done: leadTasks.done, dueAt: leadTasks.dueAt }).from(leadTasks).where(eq(leadTasks.leadId, p.leadId)),
     db.select({ id: leadFiles.id }).from(leadFiles).where(and(eq(leadFiles.leadId, p.leadId), isNull(leadFiles.deletedAt))).limit(1),
+    p.stage === 'completed' ? db.select({ id: projectMilestones.id }).from(projectMilestones).where(eq(projectMilestones.projectId, p.id)).limit(1) : Promise.resolve([{ id: '' }]),
   ])
   const open = taskRows.filter((t) => !t.done)
   const shapes: Record<string, boolean> = {
     [`lead.${p.id}.tasks`]: taskRows.length === 0, [`lead.${p.id}.files`]: fileRows.length === 0,
     [`lead.${p.id}.money`]: p.stage !== 'completed',
+    [`lead.${p.id}.schedule-none`]: p.stage === 'completed' && milestoneRows.length === 0,   // (the landing 2026-11-24) the Schedule's empty state, not its Start card
     [`project.${p.id}.my-work`]: (p.stage !== 'completed' || open.length > 0) && (opensProjectView(viewer.role, 'tasks') || viaTodoPlace(viewer.role, 'project')),   // (the to-do doors, REG-6104) the page's own rule
   }
   const now = Date.now()
@@ -343,12 +345,14 @@ async function insightsShape(): Promise<Record<string, boolean>> {
  * at every width (it drew two lines on a phone, where the shorter sentence now takes one at 390). The count is `hangoutLeadIds`', the line's own.
  * Nothing for a member the page refuses.
  */
-export async function fetchHangoutGhostSeed(eventId: string): Promise<{ counts: Record<string, number> }> {
+export async function fetchHangoutGhostSeed(eventId: string): Promise<{ counts: Record<string, number>; words: Record<string, string> }> {
   const { refusesPath } = await import('@/lib/leads/visibility')
-  if (await refusesPath(`/qanvast-ops/hangouts/${eventId}`)) return { counts: {} }
+  if (await refusesPath(`/qanvast-ops/hangouts/${eventId}`)) return { counts: {}, words: {} }
   const { hangoutLeadIds } = await import('@/lib/hangouts/queries')
-  const ids = await hangoutLeadIds(eventId)
-  return { counts: ids ? { [`hangout.${eventId}.leads`]: ids.size } : {} }
+  const [ids, ev] = await Promise.all([hangoutLeadIds(eventId), db.select({ name: hangoutEvents.name }).from(hangoutEvents).where(eq(hangoutEvents.id, eventId)).limit(1)])
+  /* (the consistency round 2026-11-25, the landing) its name — the header's title, which wraps to two lines on a phone (F1, A3-06), so the ghost wraps
+     where the page does */
+  return { counts: ids ? { [`hangout.${eventId}.leads`]: ids.size } : {}, words: ev[0]?.name ? { [`hangout.${eventId}.title`]: ev[0].name } : {} }
 }
 
 /**

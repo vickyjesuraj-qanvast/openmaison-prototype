@@ -208,7 +208,7 @@ const money = (minor) => `S$${(minor / 100).toLocaleString('en-SG', { minimumFra
     ok(res.status() === 404, 'D-04 the client\'s bank proof answers 404 to Sarah')
     await go(r, `/projects/${ben}`)
     const benOv = await r.locator('main, body').first().innerText()
-    ok(!/Payment overdue/.test(benOv) && !/awaits payment/.test(benOv), 'D-04 Benjamin\'s Overview names no payment to Sarah')
+    ok(!/Payment (overdue|late)/.test(benOv) && !/awaits payment/.test(benOv), 'D-04 Benjamin\'s Overview names no payment to Sarah')   // (the consistency round 2026-11-25, a deliberate change) the reason says "late" now
     await go(r, `/projects/${ben}/invoices/${mid}`)
     ok(await r.locator('[data-testid="money-hidden-page"]').count() === 1, 'D-35 an invoice\'s address shows the Money tab\'s words, never a bare 404')
     await shot(r, 'd04-sarah-invoice-hidden')

@@ -188,7 +188,7 @@ const projectSeeds = (html) => {
         await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 })
         ok(loader !== null, `${label}: the loader streamed on the client-side visit`)
         if (want === 'none') ok(loader && loader.card === false, `${label}: the loader draws no Open to-dos card, as the page (it drew three overdue rows)`, loader)
-        else ok(loader && loader.card && loader.rows === 1, `${label}: the loader draws its one open to-do (it drew three)`, loader)
+        else ok(loader && loader.card && loader.rows === 1, `${label}: the loader draws its one open to-do (it drew three)`, loader)   // (the standard page 2026-11-25, a deliberate change) back to the pre-24-Nov reading: the demo's project address is its Overview again
         await c.close()
       }
     })

@@ -21,6 +21,7 @@ import { Keys } from '@/components/om/keys'
 import { useFlagPref } from '@/lib/prefs'
 import { hasHandler, markUsed, openShortcuts, runHandler, SINGLE_KEYS } from '@/lib/keys/store'
 import { openMaisonAi } from '@/lib/maison-ai'
+import { opensPath } from '@/lib/settings/roles'   // (the consistency round 2026-11-25 — REG-6384) the empty search's Go to follows the role
 import { ACCOUNTING_JUMP_TO, CREATE, JUMP_TO, MARKETING_JUMP_TO, PAGES, SCOPES, accountingPage, createHits, marketingPage, marks, pageHits, scopeOf, scopesFor, type SearchHit, type SearchResult, type SearchScope } from '@/lib/global-search/model'
 import { isVisible, layerOpen, marked, press } from '@/components/shell/shortcuts/dom'
 import styles from './global-search.module.css'
@@ -191,7 +192,7 @@ export function GlobalSearch({ member = false, accounting = false, marketing = f
   const q = query.trim()
   const shown = q && result ? result : null   // while a newer answer loads, the last one stays (dimmed)
   const pages = useMemo(() => (q && scope === 'all' ? pageHits(q, { role, accounting, marketing, member, owner }).slice(0, 4) : []), [q, scope, role, accounting, marketing, member, owner])
-  const creates = useMemo(() => (q && scope === 'all' ? createHits(q, { accounting, marketing, member }) : []), [q, scope, accounting, marketing, member])
+  const creates = useMemo(() => (q && scope === 'all' ? createHits(q, { accounting, marketing, member, role }) : []), [q, scope, accounting, marketing, member, role])   // (REG-6384) the role's menu
   const sections: { key: string; label: string; count?: number; items: Item[] }[] = useMemo(() => {
     if (!q) {
       const out: { key: string; label: string; items: Item[] }[] = []
@@ -199,8 +200,8 @@ export function GlobalSearch({ member = false, accounting = false, marketing = f
       /* (parity map, FB-114) what this browser opened before, only where Accounting may go */
       const reopen = accounting ? opened.filter((h) => accountingPage(h.href)) : marketing ? opened.filter((h) => marketingPage(h.href)) : opened   // (S44O — C6)
       if (reopen.length) out.push({ key: 'opened', label: 'Recently opened', items: reopen.map((hit) => ({ type: 'hit' as const, hit })) })
-      out.push({ key: 'go', label: 'Go to', items: (accounting ? ACCOUNTING_JUMP_TO : marketing ? MARKETING_JUMP_TO : JUMP_TO).map((id) => PAGES.find((p) => p.id === id)!).filter(Boolean).map((p) => ({ type: 'hit' as const, hit: { kind: 'page' as const, id: p.id, title: p.title, sub: p.sub, href: p.href, icon: p.icon, rank: 0 } })) })
-      out.push({ key: 'create', label: 'Create', items: createHits('', { member, accounting, marketing }).map((hit) => ({ type: 'hit' as const, hit })) })   // (UX audit V9)
+      out.push({ key: 'go', label: 'Go to', items: (accounting ? ACCOUNTING_JUMP_TO : marketing ? MARKETING_JUMP_TO : JUMP_TO).map((id) => PAGES.find((p) => p.id === id)!).filter(Boolean).filter((p) => role === undefined || p.href.startsWith('#') || opensPath(role, p.href)).map((p) => ({ type: 'hit' as const, hit: { kind: 'page' as const, id: p.id, title: p.title, sub: p.sub, href: p.href, icon: p.icon, rank: 0 } })) })
+      out.push({ key: 'create', label: 'Create', items: createHits('', { member, accounting, marketing, role }).map((hit) => ({ type: 'hit' as const, hit })) })   // (UX audit V9) · (REG-6384) the role's menu
       return out
     }
     const groups = (shown?.groups ?? []).map((g) => ({
@@ -221,7 +222,7 @@ export function GlobalSearch({ member = false, accounting = false, marketing = f
     const at = tailBest === null ? groups.length : (() => { const i = bests.findIndex((b) => b <= tailBest); return i < 0 ? groups.length : i })()
     const closing = tail.map((g) => ({ key: g.key, label: g.label, count: g.count, items: g.items }))
     return [...groups.slice(0, at), ...closing, ...groups.slice(at)]
-  }, [q, recent, opened, shown, scope, pages, creates, member, accounting, marketing])
+  }, [q, recent, opened, shown, scope, pages, creates, member, accounting, marketing, role])
   const items = sections.flatMap((s) => s.items)
   const at = Math.min(active, Math.max(0, items.length - 1))
   /* each section's first row's place in the keyboard's walk */

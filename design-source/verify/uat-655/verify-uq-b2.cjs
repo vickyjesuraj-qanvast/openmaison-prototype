@@ -337,7 +337,7 @@ const HACK = 'Hacking of existing floor and wall tiles', VINYL = 'Vinyl flooring
       const now = Math.floor(Date.now() / 1000)
       sql(`insert into lead_rooms (id, lead_id, position, name, level, floor_m2, wall_m2, extra_json, created_at, updated_at) values ('uq-b2-room', '${PLEAD}', 0, 'Living room', null, 20, 30, null, ${now}, ${now})`)
       sql(`update leads set area_rooms = 1, area_sqft = 215 where id = '${PLEAD}'`)
-      await desk.goto(`${BASE}/projects/${PROJECT}`); await settle(desk, 1500)
+      await desk.goto(`${BASE}/projects/${PROJECT}`); await settle(desk, 1500)   // (the standard page 2026-11-25, a deliberate change) the demo's Overview again — the home's rooms are in its info column
       const home = desk.getByTestId('info-home-areas')
       ok(await home.count() === 1 && /Living room/.test(await home.innerText()), 'Project info reads the home’s rooms, read-only, for the site team')
     })

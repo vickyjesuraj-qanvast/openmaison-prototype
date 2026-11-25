@@ -11,7 +11,7 @@ import { DangerButton, Dialog, SurfaceHead, surfaceClasses } from '@/components/
 import { useScrollLock } from '@/components/om/use-scroll-lock'
 import { useDialogFocus, useEscapeLayer } from '@/components/om/surface'
 import { modalPanel, overlayFade } from '@/lib/motion'
-import { displayDate, fileSize } from '@/lib/format'
+import { displayDate, displayDateNear, fileSize } from '@/lib/format'
 import { fileGlyph, fileTypeLabel, isFolder, type FileRow } from '@/lib/leads/file-model'
 import styles from './deleted-files-sheet.module.css'
 
@@ -31,8 +31,10 @@ import styles from './deleted-files-sheet.module.css'
  * are the Deleted Leads sheet's dialogs with "file" / "folder" copy — destructive actions must confirm.
  */
 export function DeletedFilesSheet({
-  open, trashed, files, onClose, onRestore, onDeleteForever, onEmptyTrash,
+  open, trashed, files, onClose, onRestore, onDeleteForever, onEmptyTrash, now,
 }: {
+  /** (the consistency round 2026-11-25, R1) the loader's clock — Updated without this year's year */
+  now?: number
   open: boolean
   /** Every trashed file / folder of the lead. */
   trashed: FileRow[]
@@ -168,7 +170,7 @@ export function DeletedFilesSheet({
                           </>
                         ) : <span className={styles.plain}>—</span>}
                       </div>
-                      <div className={`${styles.cell} ${styles.colUpdated}`} role="cell"><span className={styles.plain}>{displayDate(f.updatedAt ?? f.createdAt)}</span></div>
+                      <div className={`${styles.cell} ${styles.colUpdated}`} role="cell"><span className={styles.plain}>{now !== undefined ? displayDateNear(f.updatedAt ?? f.createdAt, now) : displayDate(f.updatedAt ?? f.createdAt)}</span></div>
                       <div className={`${styles.cell} ${styles.colType}`} role="cell"><span className={styles.plain}>{fileTypeLabel(f)}</span></div>
                       <div className={`${styles.cell} ${styles.colSize}`} role="cell"><span className={styles.plain}>{fileSize(f.sizeBytes)}</span></div>
                       <div className={`${styles.cell} ${styles.colLocation}`} role="cell">

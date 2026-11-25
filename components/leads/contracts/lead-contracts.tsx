@@ -215,7 +215,7 @@ export function LeadContracts({ leadId, data }: { leadId: string; data: LeadCont
         awaiting={{ count: awaitingCount, on: awaitingOn, onToggle: () => setFilters((f) => ({ ...f, status: awaitingOn ? [] : ['Sent to Client'] })) }}
       />
       {contracts.length === 0 ? (
-        <ContractsEmpty onFromScratch={newBlank} onFromTemplate={() => setPickerOpen(true)} onImport={() => setImportOpen(true)} names={data.nextQuote} />
+        <ContractsEmpty onFromScratch={newBlank} onFromTemplate={() => setPickerOpen(true)} onImport={() => setImportOpen(true)} names={data.nextQuote} primaryLook="outlined" />
       ) : nothingMatches ? (
         <TabSearchEmpty noun="contracts" searching={query.trim() !== ''} onClearAll={() => { setQuery(''); setFilters(EMPTY_CONTRACT_FILTERS) }} />
       ) : (

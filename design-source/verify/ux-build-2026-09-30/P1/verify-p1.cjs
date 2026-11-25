@@ -282,7 +282,7 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
   ok((await ownerOf()) === 'James', `L7: a lead assigned to James and Sarah — Owner reads James, not "You" (${await ownerOf()})`)
   await shot('l7-owner-first-assignee')
   await go(`/leads/${L.olivia}`)
-  ok(/^(--|—)$/.test(await ownerOf()) && await p.locator('aside[aria-label="Lead info"]').getByRole('button', { name: 'Assign members' }).count() >= 1, 'L7: nobody assigned — Owner reads the house blank, and the Members section offers "Assign members"')
+  ok(await p.locator('aside[aria-label="Lead info"] [data-testid="info-owner"]').count() === 0 && await p.locator('aside[aria-label="Lead info"]').getByRole('button', { name: 'Assign members' }).count() >= 1, 'L7: nobody assigned — nobody is marked Owner, and the Members section offers "Assign members"')   // (the consistency round 2026-11-25, a deliberate change) F1: the Owner row became the first member's "· Owner" mark (`info-owner` on that name) — with nobody assigned there is no mark, the list offers Assign members
   // ── L8 · an unknown budget ────────────────────────────────────────────────────────────────────────────────────────────
   await go(`/leads/${L.cheryl}`)
   const headerText = await p.locator('header').first().innerText()

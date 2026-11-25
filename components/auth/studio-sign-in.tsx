@@ -23,19 +23,23 @@ import { digitsOnly, phoneTyped } from '@/lib/format'
 import portal from '@/components/portal/portal.module.css'
 import { TermsLine, TermsLineGhost } from './terms-line'
 import { site } from '@/lib/site/model'
+import { PERSONAS, personaOf } from '@/lib/studios/personas'   // (the studio switch 2026-11-24) a studio's own sign-in, named
 import styles from './sign-in.module.css'
 
 const NOTICE_ICON: Record<SignInReason, string> = { out: 'logout', ended: 'schedule', deactivated: 'lock', qanvast: 'link_off' }
 /** (UAT round 2026-11-02, rows 648 + 344) the Choose a studio step's words *(invented copy)* */
 const STUDIO_LEDE = (n: number) => `You’re in ${n} studios on OpenMaison. Which one do you want to open?`
-const STUDIO_REMEMBER = 'We’ll open it for you next time on this browser — switch any time from your name in the studio menu.'
+const STUDIO_REMEMBER = 'We’ll open it for you next time on this browser — switch any time from the studio menu (your studio’s name, bottom left).'   // (the consistency round 2026-11-25 — REG-6392, A2-22) where the studio menu is
 const noticeText = (r: SignInReason) => { const n = SIGN_IN_NOTICE[r]; return n.line ? `${n.title}. ${n.line}` : `${n.title}.` }
+/** (the studio switch 2026-11-24) the page's heading — a studio's own sign-in address names it *(invented copy: "Sign in to {studio}")* */
+const headingOf = (studio: string | null | undefined) => (studio ? `Sign in to ${studio}` : 'Sign in to OpenMaison')
 /* (REG-708) the demo's who-to-try line is the studio's data: the page tells this browser's ghosts its words, so the loader that paints before
    the page wraps it as the page will; before any visit, the base demo's own line */
 const HINT_KEY = 'om.ghost.sign-in.hint'
 const BASE_HINT = 'Dane, the studio’s Owner, signs in with dane@demostudio.sg.'   // (the restore 2026-10-31, R-27) the demo's second line, whole
 const noStore = () => () => {}
-const readHint = () => { try { return localStorage.getItem(HINT_KEY) ?? BASE_HINT } catch { return BASE_HINT } }
+/* (the consistency round 2026-11-25 — REG-6392) a studio's own sign-in keeps its own line — its member by mobile — under its own key */
+const hintKeyOf = (studio: string | null | undefined) => (studio ? `${HINT_KEY}.${studio}` : HINT_KEY)
 /** Only digits and spaces so far: a mobile number — it shows grouped ("9123 4567") after its +65. */
 const typingNumber = (raw: string) => /^[\d\s]+$/.test(raw)
 
@@ -46,8 +50,11 @@ const typingNumber = (raw: string) => /^[\d\s]+$/.test(raw)
  * mark. A number nobody in the studio has says so with who to ask; the stand-in says plainly that no message is sent and any six digits work.
  * Already signed in, the page is never shown (the server sends you home); signed out, every studio page comes here and returns after.
  */
-export function StudioSignIn({ next, notice, hint, demo, signUps = 'open' }: {
+export function StudioSignIn({ next, notice, hint, demo, signUps = 'open', studio = null }: {
   next: string | null; notice: SignInReason | null
+  /** (the studio switch 2026-11-24 — lane PU) a studio's own sign-in address (`/sign-in?studio=urban-home`): the page names it, and the code
+      opens it for anyone who belongs there — no Choose a studio step */
+  studio?: { key: string; name: string } | null
   /** the demo's line: who to try (the Owner's email) */ hint: string | null
   /** the stand-in provider — the page says so */ demo: boolean
   /** (pending modules S31) a new studio may sign up — the door under the form; paused, "No account found" says 1.0's "Contact support for
@@ -74,7 +81,7 @@ export function StudioSignIn({ next, notice, hint, demo, signUps = 'open' }: {
   const first = useRef<HTMLInputElement | null>(null)
   const form = useRef<HTMLFormElement | null>(null)
   useEffect(() => focusWhenLive(() => (step === 'code' ? first.current : form.current?.querySelector('input'))), [step, sent])
-  useEffect(() => { try { if (hint) localStorage.setItem(HINT_KEY, hint); else localStorage.removeItem(HINT_KEY) } catch { /* the ghost keeps the base line */ } }, [hint])
+  useEffect(() => { const k = hintKeyOf(studio?.key); try { if (hint) localStorage.setItem(k, hint); else localStorage.removeItem(k) } catch { /* the ghost keeps the base line */ } }, [hint, studio?.key])
   /* the resend clock (1.0's 30 seconds): "You can ask for a new one in 24 seconds" */
   useEffect(() => {
     if (!sent) return
@@ -104,7 +111,7 @@ export function StudioSignIn({ next, notice, hint, demo, signUps = 'open' }: {
     setBusy(true)
     let landed = false
     try {
-      const r = await signInWithCode({ contact: raw, code: value, remember, next })
+      const r = await signInWithCode({ contact: raw, code: value, remember, next, studio: studio?.key ?? null })
       if ('error' in r) { setCodeError(r.error); return }
       if ('choose' in r) { setChoices(r.choose); setPicked(r.choose[0]?.key ?? null); setPickError(null); setStep('studio'); return }   // (row 648)
       landed = true
@@ -135,7 +142,9 @@ export function StudioSignIn({ next, notice, hint, demo, signUps = 'open' }: {
   /* (pending modules S31) the number or email nobody has rides to sign-up in this tab, so it isn't typed twice */
   const handOver = () => { try { if (noAccount && raw.trim()) sessionStorage.setItem(HANDOFF_KEY, raw.trim()); else sessionStorage.removeItem(HANDOFF_KEY) } catch { /* typed again */ } }
   /* paused (the platform's switch): 1.0's "Contact support for account setup", once a number has no account — shown only when it applies */
-  const door = signUps === 'open'
+  /* (the consistency round 2026-11-25 — REG-6392, A2-19) a studio's own sign-in (Urban Home Design's link) is for that studio's people: no "New to
+     OpenMaison? Start your studio" under it */
+  const door = studio ? null : signUps === 'open'
     ? <p className={portal.line} data-testid="sign-in-sign-up">{SIGN_UP.door} <Link className={portal.link} href={SIGN_UP_PATH} onClick={handOver}>{SIGN_UP.doorLink}</Link></p>
     : noAccount ? <p className={portal.line} data-testid="sign-in-sign-up-paused">{`${SIGN_UP.door} ${SIGN_UP.paused}.`}</p> : null
 
@@ -144,7 +153,7 @@ export function StudioSignIn({ next, notice, hint, demo, signUps = 'open' }: {
     : step === 'studio' ? STUDIO_LEDE(choices.length)
     : `We sent a 6-digit code to ${sent?.to ?? ''}. ${sent?.joining ? 'Enter it to join your studio’s team.' : 'Enter it to sign in.'}`
   return (
-    <PageReveal skeleton={<StudioSignInGhost demo={demo} hint={hint ?? ''} signUps={signUps} />}>
+    <PageReveal skeleton={<StudioSignInGhost demo={demo} hint={hint ?? ''} signUps={signUps} studio={studio?.name ?? null} />}>
       <div className={`${portal.page} ${portal.signinPage}`} data-testid="sign-in" data-step={step}>
         <div className={portal.signin}>
           <div className={portal.signinHead}>
@@ -156,7 +165,7 @@ export function StudioSignIn({ next, notice, hint, demo, signUps = 'open' }: {
               <img className={styles.wordmark} src="/figma-assets/logo-wordmark.svg" alt="OpenMaison" />
             </Link>
             <div className={portal.signinText}>
-              <h1 className={portal.h1s}>{step === 'studio' ? 'Choose a studio' : 'Sign in to OpenMaison'}</h1>
+              <h1 className={portal.h1s} data-testid="sign-in-heading">{step === 'studio' ? 'Choose a studio' : headingOf(studio?.name)}</h1>
               <p className={portal.lede16} data-testid="sign-in-lede">{lede}</p>
             </div>
           </div>
@@ -212,9 +221,14 @@ export function StudioSignIn({ next, notice, hint, demo, signUps = 'open' }: {
 
 /** (REG-708) Sign-in's ghost — drawn by its loading.tsx and handed to its PageReveal: the mark, the title and lede, the notice the address
     names, the field and the button, the foot's demo line. */
-export function StudioSignInGhost({ demo = true, hint, signUps = 'open' }: { demo?: boolean; /** the page's own line (its reveal); the loader reads this browser's */ hint?: string; /** (S31) the door under the form */ signUps?: 'open' | 'paused' }) {
-  const reason = useSearchParams().get('reason')
-  const kept = useSyncExternalStore(noStore, readHint, () => BASE_HINT)
+export function StudioSignInGhost({ demo = true, hint, signUps = 'open', studio }: { demo?: boolean; /** the page's own line (its reveal); the loader reads this browser's */ hint?: string; /** (S31) the door under the form */ signUps?: 'open' | 'paused'
+  /** (the studio switch 2026-11-24) the studio a studio's own sign-in names — the page hands it; the loader reads it from the address */ studio?: string | null }) {
+  const params = useSearchParams()
+  const reason = params.get('reason')
+  const named = studio === undefined ? personaOf(params.get('studio'))?.name ?? null : studio
+  const persona = studio === undefined ? personaOf(params.get('studio')) : PERSONAS.find((p) => p.name === studio) ?? null
+  const base = persona ? persona.signInHint ?? '' : BASE_HINT
+  const kept = useSyncExternalStore(noStore, () => { try { return localStorage.getItem(hintKeyOf(persona?.key)) ?? base } catch { return base } }, () => base)
   const line = hint ?? kept
   return (
     <GhostSheet label="Loading">
@@ -222,13 +236,13 @@ export function StudioSignInGhost({ demo = true, hint, signUps = 'open' }: { dem
         <div className={portal.signin}>
           <div className={portal.signinHead}>
             <span className={styles.brand}><Bone w={40} h={40} r={8} /><Bone w={136} h={22} r={4} /></span>
-            <div className={portal.signinText}><Words as="h2" className={portal.h1s}>Sign in to OpenMaison</Words><Words as="p" className={portal.lede16}>Enter your mobile number or work email. We’ll send you a 6-digit code.</Words></div>
+            <div className={portal.signinText}><Words as="h2" className={portal.h1s}>{headingOf(named)}</Words><Words as="p" className={portal.lede16}>Enter your mobile number or work email. We’ll send you a 6-digit code.</Words></div>
           </div>
           {isSignInReason(reason) ? <span className={styles.notice}><Bone w={20} h={20} r={4} /><Words>{noticeText(reason)}</Words></span> : null}
           <div className={portal.form}><Bone w="100%" h={48} r={4} /><Bone w="100%" h={52} r={4} /></div>
           {/* (S31) the way to sign up, then the demo's two lines: the stand-in's own words, then who to try */}
           <div className={styles.foot}>
-            {signUps === 'open' ? <Words as="p" className={portal.line}>{`${SIGN_UP.door} ${SIGN_UP.doorLink}`}</Words> : null}
+            {signUps === 'open' && !named ? <Words as="p" className={portal.line}>{`${SIGN_UP.door} ${SIGN_UP.doorLink}`}</Words> : null}   {/* (REG-6392) none on a studio's own sign-in */}
             {demo ? <Words as="p" className={styles.fine}>{SIGN_IN.demo}</Words> : null}{demo && line ? <Words as="p" className={styles.fine}>{line}</Words> : null}
             <TermsLineGhost />
           </div>

@@ -42,7 +42,12 @@ const lit = (v) => (v === null || v === undefined ? 'NULL' : typeof v === 'numbe
 const as = (member) => sql(`update members set is_you = (id = '${member}')`)
 let pass = 0, fail = 0
 const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } else { fail++; console.log('  ✗', name) } }
-const made = () => { try { return fs.readdirSync(HOME).filter((f) => /\.db$/.test(f)) } catch { return [] } }
+/* (the consistency round 2026-11-25, a deliberate change) the regression's base carries Urban Home Design beside it now (run.cjs copies
+   `<db>.studios/`, the studio switch 2026-11-24's persona): the studios THIS probe makes are the files that weren't there when it started, and
+   only those go at the end — the persona stays as found */
+const FOUND = (() => { try { return fs.readdirSync(HOME) } catch { return [] } })()
+const PERSONAS = ['urban-home.db']
+const made = () => { try { return fs.readdirSync(HOME).filter((f) => /\.db$/.test(f) && !FOUND.includes(f)) } catch { return [] } }
 
 /* the one source, read from the code itself — the page must say these */
 const SRC = JSON.parse(execSync(`npx tsx -e "Promise.all([import('./lib/credits/plans.ts'), import('./lib/credits/schedule.ts')]).then(([p, s]) => console.log(JSON.stringify({ rows: p.PLAN_ROWS, schedule: s.CREDIT_SCHEDULE, topup: { min: p.TOPUP_MIN, max: p.TOPUP_MAX, cents: p.TOPUP_CENTS_PER_CREDIT, picks: p.TOPUP_PICKS } })))"`, { cwd: REPO }).toString().trim().split('\n').pop())
@@ -59,7 +64,7 @@ const INPLACE = 'ffffd46d-0000-4000-8000-000000000002'   // one put straight int
 ;(async () => {
   const b = await chromium.launch()
   const errors = []
-  if (fs.existsSync(HOME) && made().length) { console.log(`  ✗ ${HOME} already holds studios — start from a clean scratch copy`); process.exit(1) }
+  if (FOUND.some((f) => /\.db$/.test(f) && !PERSONAS.includes(f))) { console.log(`  ✗ ${HOME} already holds studios — start from a clean scratch copy`); process.exit(1) }   // (the consistency round 2026-11-25, a deliberate change) a persona's copy isn't a leftover
   /* the app's own lazy writes first (the credits' month roll), so the snapshot is what the app keeps */
   { const w = await b.newPage(); await w.goto(BASE + '/leads', { waitUntil: 'networkidle' }); await w.waitForTimeout(2000); await w.close() }
   const you0 = sql(`select id from members where is_you = 1`)
@@ -400,7 +405,7 @@ const INPLACE = 'ffffd46d-0000-4000-8000-000000000002'   // one put straight int
         await C.close()
       } catch (e) { console.log('  ! could not switch the server back to the demo — restart it:', String(e).slice(0, 120)) }
     }
-    fs.rmSync(HOME, { recursive: true, force: true })
+    if (FOUND.length) { for (const f of fs.readdirSync(HOME)) if (!FOUND.includes(f)) fs.rmSync(path.join(HOME, f), { recursive: true, force: true }) } else fs.rmSync(HOME, { recursive: true, force: true })   // (the consistency round 2026-11-25, a deliberate change) only what this probe made
     const changed = putBack()
     console.log(`\nput back: ${changed.length ? changed.join(', ') : 'nothing changed'}`)
     const still = TABLES.filter((t) => hashOf(t) !== before.get(t))

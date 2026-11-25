@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useSnackbar } from '@/components/om/snackbar'
 import { couldnt, refusalOf } from '@/components/leads/tasks/use-run'
 import { withFrom } from '@/lib/nav'
-import { displayDate, displayDue, moneyCard, parseInputDateTime } from '@/lib/format'
+import { EMPTY, displayDateNear, displayWhenNear, moneyCard, parseInputDateTime } from '@/lib/format'
 import { firstName, waLink } from '@/lib/portal/model'
 import { STAGE_LABEL, isProjectStage } from '@/lib/projects/model'
 import { briefBudget } from '@/lib/leads/briefs'
@@ -93,7 +93,7 @@ export function useLeadMaison(o: LeadMaisonInput): (label: string) => MaisonSugg
       const at = due()
       return {
         title, text: why, confirm: `Add the ${T.one}`,
-        lines: [`For ${members}`, `Due ${displayDue(at)}`],
+        lines: [`For ${members}`, `Due ${displayWhenNear(at, Date.now())}`],   // (the consistency round 2026-11-25, R1) the house words, read on the press
         run: async () => {
           try {
             const id = await setFollowUp(lead.id, { title, dueAt: at.toISOString() })
@@ -122,7 +122,7 @@ export function useLeadMaison(o: LeadMaisonInput): (label: string) => MaisonSugg
       const rows: MaisonRow[] = []
       if (lead.budgetMinor <= 0) rows.push({ id: 'budget', label: 'Ask for a budget range', meta: 'Budget not stated', ...edit })
       else rows.push({ id: 'budget', label: `Confirm the ${briefBudget(lead.budgetMinor)} budget`, meta: 'Budget on record', ...edit })
-      if (lead.keyCollection !== 'Collected') rows.push({ id: 'keys', label: 'Ask when the keys are collected', meta: `Key collection: ${lead.keyCollection ?? '--'}`, ...edit })
+      if (lead.keyCollection !== 'Collected') rows.push({ id: 'keys', label: 'Ask when the keys are collected', meta: `Key collection: ${lead.keyCollection ?? EMPTY}`, ...edit })
       if (lead.areaSqft == null) rows.push({ id: 'area', label: 'Ask for the floor area', meta: 'Area size not recorded', ...edit })
       if (!lead.condition) rows.push({ id: 'condition', label: 'Ask about the condition of the home', meta: 'Condition not recorded', ...edit })
       if (!lead.style) rows.push({ id: 'style', label: 'Ask which style they like', meta: 'Style not recorded', ...edit })
@@ -193,7 +193,7 @@ export function useLeadMaison(o: LeadMaisonInput): (label: string) => MaisonSugg
           text: 'Their outcome and remarks, newest first. Open one in Notes & logs.',
           rows: logs.map((l, i) => {
             const at = l.when ? parseInputDateTime(l.when) : null
-            return { id: `log-${i}`, label: [channelLabel(l.channel), l.outcome].filter(Boolean).join(' · ') || 'Contact', meta: [at ? displayDate(at) : null, l.notes || 'No remarks'].filter(Boolean).join(' — '), href: doors.tab('notes') }
+            return { id: `log-${i}`, label: [channelLabel(l.channel), l.outcome].filter(Boolean).join(' · ') || 'Contact', meta: [at ? displayDateNear(at, Date.now()) : null, l.notes || 'No remarks'].filter(Boolean).join(' — '), href: doors.tab('notes') }
           }),
         }
       })

@@ -44,6 +44,7 @@ import { PayMemberDialog, RuleDialog, type PayMemberTarget } from '../books/comm
 import money from '@/components/projects/money/money.module.css'
 import plan from '@/components/company/plan/plan.module.css'
 import fin from '../finance.module.css'
+import { FinanceFrame } from '../finance-frame'   // (REG-6372) the frame drawn here, so the header carries this tab's New
 import t from './todo.module.css'
 import { useRefreshOnReturn } from '@/components/om/use-refresh-on-return'
 
@@ -115,7 +116,7 @@ const HERE = todoHref()
 const DAY = 86_400_000
 type Act = { label: string; run: () => void; testId?: string; channel?: boolean } | null
 
-export function TodoWorkspace({ data, open }: { data: TodoData; open: string | null }) {
+export function TodoWorkspace({ data, open, todoCount }: { data: TodoData; open: string | null; /** (REG-6372) the strip's count — the workspace draws Finance's frame, its New in the header */ todoCount: number }) {
   const f = data.finance
   const s = f.summary
   const runs = f.viewer.runs
@@ -320,7 +321,9 @@ export function TodoWorkspace({ data, open }: { data: TodoData; open: string | n
     return (
       <span className={money.rowActions}>
         {a ? <Button appearance="text" onPress={a.run} isDisabled={busy === r.key} data-testid={a.testId} iconStart={a.channel ? <WhatsAppGlyph /> : undefined}>{a.label}</Button> : null}
-        <RowMenu label={`More for ${r.title}`} title={r.title} items={menu(r)} />
+        {/* (the consistency round 2026-11-25 — A4-07 · R5, REG-6376) the ⋮ waits for the row's pointer, keyboard focus or its open menu — the table
+            core's resting tool; the verb (Approve · Pay · Confirm …) stays at rest */}
+        <span className={t.rowMenu}><RowMenu label={`More for ${r.title}`} title={r.title} items={menu(r)} /></span>
       </span>
     )
   }
@@ -356,11 +359,13 @@ export function TodoWorkspace({ data, open }: { data: TodoData; open: string | n
   ]
   /* (simplify S-14) a member's weekly job on site is a claim — Expense leads their New */
   const newItems = (runs ? newRows : [newRows[2]!, newRows[0]!, newRows[1]!, newRows[3]!]).filter((x) => x.show)
+  /* (the consistency round 2026-11-25 — A4-08 · R8, REG-6372) "+ New ▾" is the page header's one filled button, as every place's create (it stood in
+     the toolbar under the tabs): the plus, the chevron that says it holds kinds; on a phone the header's filled square (the Leads and Projects way) */
   const newMenu = (
-    <span ref={newAnchor}>
+    <span ref={newAnchor} className={t.newAnchor}>
       {phone
-        ? <Tooltip label="New" disabled={newOpen}><IconButton icon="add" label="New" variant="primary" onClick={() => setNewOpen((o) => !o)} aria-haspopup="menu" aria-expanded={newOpen} data-testid="todo-new" data-kb="create" data-kb-label="New" /></Tooltip>
-        : <Button iconStart={<Icon name="add" size={20} />} iconEnd={<Icon name="arrow_drop_down" size={20} />} onPress={() => setNewOpen((o) => !o)} aria-haspopup="menu" aria-expanded={newOpen} data-testid="todo-new" data-kb="create" data-kb-label="New">New</Button>}
+        ? <Tooltip label="New" disabled={newOpen}><IconButton icon="add" label="New" variant="filled" onClick={() => setNewOpen((o) => !o)} aria-haspopup="menu" aria-expanded={newOpen} data-testid="todo-new" data-kb="create" data-kb-label="New" /></Tooltip>
+        : <Button iconStart={<Icon name="add" size={20} />} iconEnd={<Icon name="keyboard_arrow_down" size={20} />} onPress={() => setNewOpen((o) => !o)} aria-haspopup="menu" aria-expanded={newOpen} data-testid="todo-new" data-kb="create" data-kb-label="New">New</Button>}
       <PortalMenu open={newOpen} anchor={newAnchor} onClose={() => setNewOpen(false)} align="right" width={MENU_WIDTH.wide} role="menu" sheetTitle="New">
         {newItems.map((x) => <DropdownItem key={x.key} onSelect={() => { setNewOpen(false); x.run() }} help={x.help} meta={x.key === 'expense' && expLocked ? <ProTag /> : undefined}>{x.label}</DropdownItem>)}
       </PortalMenu>
@@ -369,7 +374,9 @@ export function TodoWorkspace({ data, open }: { data: TodoData; open: string | n
   /* (the restore 2026-10-31 — R-270) each chip says how many it shows again, "All · 18" · "Approvals · 4", in the house count form — none on an
      empty chip (Vendors' REG-3418, the same call) */
   const count = (label: string, n: number) => (n > 0 ? `${label} · ${n}` : label)
-  const chipOptions = [{ value: 'all', label: count('All', rows.length) }, ...groups.map((g) => ({ value: g, label: count(TODO_GROUP[g].chip, counts[g]) }))]
+  /* (the consistency round 2026-11-25 — A4-19, REG-6374) All says no count: the tab beside it ("Needs your attention 18") already does — the groups'
+     chips keep theirs */
+  const chipOptions = [{ value: 'all', label: 'All' }, ...groups.map((g) => ({ value: g, label: count(TODO_GROUP[g].chip, counts[g]) }))]
   const chips = <Chips label="Show" options={chipOptions} value={chip} onChange={(v) => setChip(v as 'all' | TodoGroupKey)} testId="todo-chips" />
   /* (MO-079) the scope pill — a studio with one entity never sees it */
   const entityPill = options.length ? (
@@ -431,19 +438,21 @@ export function TodoWorkspace({ data, open }: { data: TodoData; open: string | n
   const noMatch = !nothing && q && visible.every((g) => of(g).length === 0)
 
   return (
+    <FinanceFrame tab="todo" runs={runs} todoCount={todoCount} create={newMenu}>
     <div className={t.page} data-testid="finance-todo">
+      {/* (the consistency round 2026-11-25 — A4-26, REG-6375) every list's order: which rows (the chips, Issued by) on the left, the search on the
+          right; New went up to the header */}
       {phone ? (
         <div className={fin.phoneTools}>
-          <div className={fin.phoneBar}><span className={fin.phoneSearch}>{search}</span>{newMenu}</div>
+          <div className={fin.phoneBar}><span className={fin.phoneSearch}>{search}</span></div>
           <ChipRail label="Show" className={t.rail}>{chips}</ChipRail>
           {entityPill ? <span>{entityPill}</span> : null}
         </div>
       ) : (
         <div className={fin.toolbar}>
-          <span className={fin.search}>{search}</span>
           {chips}
           {entityPill}
-          <span className={fin.toolEnd}>{newMenu}</span>
+          <span className={fin.toolEnd}><span className={fin.search}>{search}</span></span>
         </div>
       )}
       {nothing ? (
@@ -484,6 +493,7 @@ export function TodoWorkspace({ data, open }: { data: TodoData; open: string | n
                   onSubmit={(note) => { const a = declining; if (!a) return; setBusy('decline'); void run('decline it', async () => { const x = await answerCommissionAsk(a.id, { approve: false, note }); if (!('error' in x)) setDeclining(null); return x }, 'Declined — they read your note').finally(() => setBusy(null)) }} />
       <PayMemberDialog open={!!payingMember} target={payingMember} busy={busy === 'pay-member'} onClose={() => setPayingMember(null)} onSave={(o) => { if (payingMember) payMemberNow(payingMember, o) }} />
     </div>
+    </FinanceFrame>
   )
 }
 

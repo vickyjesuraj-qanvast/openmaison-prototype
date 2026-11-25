@@ -47,6 +47,7 @@ let pass = 0, fail = 0
 const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } else { fail++; console.log('  ✗', name) } }
 const made = () => { try { return fs.readdirSync(HOME).filter((f) => /^[a-z0-9-]+-[a-f0-9]{8}\.db$/.test(f)).sort() } catch { return [] } }
 const fileOf = (f) => path.join(HOME, f)
+const FOUND = (() => { try { return fs.readdirSync(HOME) } catch { return [] } })()   // (the consistency round 2026-11-25) the base's own studios (Urban Home Design), kept at the end
 
 ;(async () => {
   const b = await chromium.launch()
@@ -116,6 +117,11 @@ const fileOf = (f) => path.join(HOME, f)
   const signIn = async (p, contact) => {
     await ready(p, 'sign-in'); await p.getByLabel(/^Mobile number or (work )?email/).fill(contact); await p.getByTestId('sign-in-send').click(); await settle(p, 1000)
     await typeCode(p, 'sign-in-digit'); await p.getByTestId('sign-in-go').click()
+    /* (the consistency round 2026-11-25, a deliberate change) the regression carries Urban Home Design beside the demo now (run.cjs copies
+       `<db>.studios/`) and every demo member is in it too — Dane meets "Choose a studio" after the code (row 648): the probe opens Demo Studio */
+    const choose = p.getByTestId('sign-in-studios')
+    await Promise.race([p.waitForURL((u) => !/\/sign-in/.test(String(u)), { timeout: 20000 }).catch(() => {}), choose.waitFor({ timeout: 20000 }).catch(() => {})])
+    if (await choose.isVisible().catch(() => false)) { await p.getByTestId('sign-in-studio-demo').click(); await settle(p, 200); await p.getByTestId('sign-in-open').click() }
     await p.waitForURL((u) => !/\/sign-in/.test(String(u)), { timeout: 20000 }).catch(() => {})
     await p.waitForLoadState('networkidle').catch(() => {}); await settle(p, 1500)
   }
@@ -327,8 +333,13 @@ const fileOf = (f) => path.join(HOME, f)
       await go(c, '/leads', 900); await closeWelcome(c)
       const m = await openMenu(c)
       const rows = await m.getByTestId('demo-studios').getByRole('menuitemradio').evaluateAll((els) => els.map((e) => [e.querySelector('[class*="__label"]')?.textContent, e.querySelector('[class*="__help"]')?.textContent, e.getAttribute('aria-checked')]))
-      ok(rows.length === 2 && rows[0][0] === 'Demo Studio' && rows[0][1] === 'The demo’s studio' && rows[1][0] === 'Lim & Co Interiors' && /^Started \d+ \w+ ’\d\d · Lim Wei Ming$/.test(rows[1][1] ?? ''), `“Studios · demo only”: the demo’s, then the one started here (${JSON.stringify(rows)})`)
-      ok(rows[1][2] === 'true' && rows[0][2] === 'false', 'the open one is ticked')
+      /* (the studio switch 2026-11-24, a deliberate change) the group is "Studio · Demo only" above View as, the demo "OpenMaison's standard"
+         (REG-6220…); Urban Home Design isn't beside this scratch copy (nothing made it), so the demo and the one started here */
+      /* (the consistency round 2026-11-25, a deliberate change) …and Urban Home Design IS beside it now (run.cjs carries the base's
+         `.studios/`): the demo, Urban Home Design ("Their settings"), then the one started here — the started line keeps its year optional (R1) */
+      const lim = rows.findIndex((r) => r[0] === 'Lim & Co Interiors')
+      ok(rows.length === 3 && rows[0][0] === 'Demo Studio' && rows[0][1] === 'OpenMaison’s standard' && rows[1][0] === 'Urban Home Design' && lim === 2 && /^Started \d+ \w+( ’\d\d)? · Lim Wei Ming$/.test(rows[2][1] ?? ''), `“Studio · Demo only”: the demo’s, Urban Home Design, then the one started here (${JSON.stringify(rows)})`)
+      ok(rows[2]?.[2] === 'true' && rows[0][2] === 'false' && rows[1][2] === 'false', 'the open one is ticked')
       await shot(c, '08-studios-menu-1440')
       await c.keyboard.press('Escape'); await settle(c, 300)
       await switchTo(c, 'Demo Studio')
@@ -454,7 +465,7 @@ const fileOf = (f) => path.join(HOME, f)
       await go(p, '/leads', 1200); await closeWelcome(p)
       ok(await sideways(p) <= 0, 'the new studio’s Leads at 390: no sideways scroll')
       await p.getByTestId('phone-avatar').click(); await settle(p, 800)
-      ok(/Studios · demo only/i.test(await text((await openDemo(p)).getByTestId('demo-studios'))) && /Aisha Rahman Design|Lim & Co Interiors/.test(await text((await openDemo(p)).getByTestId('demo-studios'))), 'the phone’s You sheet carries the Studios group')
+      ok(/^Studio\s*Demo only/i.test(await text((await openDemo(p)).getByTestId('demo-studios'))) && /Aisha Rahman Design|Lim & Co Interiors/.test(await text((await openDemo(p)).getByTestId('demo-studios'))), 'the phone’s You sheet carries the Studio group')   // (the studio switch 2026-11-24, a deliberate change) its title "Studio · Demo only"
       await shot(p, '16-you-sheet-390')
       await P.close()
     }
@@ -471,9 +482,12 @@ const fileOf = (f) => path.join(HOME, f)
       await c.waitForLoadState('networkidle').catch(() => {}); await settle(c, 4000)
       await go(c, '/leads', 1200)
       ok(await text(c.getByTestId('studio-name')) === 'Demo Studio' && !/Add your first lead/.test(await text(c.locator('main'))), 'the demo studio opens again, with its leads')
-      ok(!fs.existsSync(HOME), 'and the studios started here are gone with their folder (the base is the demo alone)')
+      /* (the studio switch 2026-11-24, a deliberate change) the base is the demo and Urban Home Design now: Reset makes Urban Home Design beside the
+         demo (REG-6220…) — the studios started here are gone, and the Studio group lists the base's two */
+      ok(made().length === 0 && (!fs.existsSync(HOME) || fs.readdirSync(HOME).filter((f) => f.endsWith('.db')).join(',') === 'urban-home.db'), `and the studios started here are gone — only Urban Home Design, the base’s, beside the demo (${fs.existsSync(HOME) ? fs.readdirSync(HOME).join(',') : 'none'})`)
       const m = await openMenu(c)
-      ok(await m.getByTestId('demo-studios').count() === 0, 'the Studios group goes too — shown only while a studio was started here')
+      const left = await m.getByTestId('demo-studios').getByRole('menuitemradio').allInnerTexts().catch(() => [])
+      ok(left.length === 2 && /Demo Studio/.test(left[0] ?? '') && /Urban Home Design/.test(left[1] ?? ''), 'the Studio group lists the base’s two: Demo Studio · Urban Home Design', left)
       await C.close()
     }
 
@@ -508,7 +522,7 @@ const fileOf = (f) => path.join(HOME, f)
         await C.close()
       } catch (e) { console.log('  ! could not switch the server back to the demo — restart it:', String(e).slice(0, 120)) }
     }
-    fs.rmSync(HOME, { recursive: true, force: true })
+    if (FOUND.length) { for (const f of (fs.existsSync(HOME) ? fs.readdirSync(HOME) : [])) if (!FOUND.includes(f)) fs.rmSync(path.join(HOME, f), { recursive: true, force: true }) } else fs.rmSync(HOME, { recursive: true, force: true })   // (the consistency round 2026-11-25, a deliberate change) only what this run made — the base's Urban Home Design stays
     const changed = putBack()
     console.log(`\nput back: ${changed.length ? changed.join(', ') : 'nothing changed'}`)
     const still = TABLES.filter((t) => hashOf(t) !== before.get(t))

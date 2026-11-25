@@ -55,7 +55,7 @@ const idFromUrl = (u) => (u.match(/\/contracts\/([0-9a-f-]{36})/) || [])[1]
   /* ── C6 · Q9 · C10: the empty state names the quote; the picker opens on the last-used agreement, templates before folders ── */
   await step('C6 empty state + picker', async () => {
     await page.goto(`${BASE}/leads/${HARPREET}/contracts`); await ready(page)
-    ok('C6 the empty state names the quote a new contract will use', /Names OM-10006 · S\$67,393/.test(await page.getByTestId('contracts-empty-quote').innerText()))
+    ok('C6 the empty state names the quote a new contract will use', /For OM-10006 · S\$ 67,393/.test(await page.getByTestId('contracts-empty-quote').innerText()) /* (the consistency round 2026-11-25, a deliberate change) A4-38 */)
     await shot(page, 'c6-empty-names-quote')
     await page.getByRole('button', { name: 'From a template' }).click(); await page.getByTestId('contract-template-option').first().waitFor(); await page.waitForTimeout(500)
     const picked = page.locator('[data-testid="contract-template-option"][aria-checked="true"]')

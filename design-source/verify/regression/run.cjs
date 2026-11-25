@@ -23,6 +23,9 @@ async function up() {
     fs.rmSync(L, { recursive: true, force: true }); fs.mkdirSync(`${L}/shots`, { recursive: true })
     const db = `${L}/test.db`
     fs.copyFileSync(`${R}/${c.db || 'base.db'}`, db)
+    /* (the consistency round 2026-11-25) a studio made beside the base (Urban Home Design, `<db>.studios/`) rides with its copy, so a probe's
+       second-studio steps run instead of skipping */
+    { const st = `${R}/${c.db || 'base.db'}.studios`; if (fs.existsSync(st)) fs.cpSync(fs.realpathSync(st), `${db}.studios`, { recursive: true }) }   // a linked folder is copied as the folder, never as the link
     if (c.prep) execSync(`sqlite3 "${db}" < "${HERE}/${c.prep}"`)
     const src = `${V}/${c.file}`
     // side files (inputs) next to the probe

@@ -67,8 +67,9 @@ const sample = (n) => fs.readFileSync(path.join(ROOT, 'public', 'uat-files', n))
     const folderText = await s.locator('main').innerText()
     ok(['Contract & VOs', 'Floor plans', 'Renders', 'Quotes & BOQ', 'Site photos'].every((n) => folderText.includes(n)), '4 a project’s Files opens with Contract & VOs · Floor plans · Renders · Quotes & BOQ · Site photos')
     ok(sql(`select count(*) from lead_files where kind='folder' and parent_id is null and deleted_at is null group by lead_id, lower(name) having count(*) > 1`) === '', '4 no lead holds two root folders of one name')
-    await go(s, `/projects/${marcus}/activity`)
-    ok(/started the project’s Files with the folders Contract & VOs · Floor plans · Renders · Quotes & BOQ · Site photos/.test(await s.locator('main').innerText()), '4 Activity names the set once')
+    await go(s, `/projects/${marcus}/activity`)   // (the standard page 2026-11-25, a deliberate change) /activity opens the ⋮'s Activity popup over the Overview, opened to the project's start
+    for (let i = 0; i < 20 && await s.getByTestId('activity-popup-older').count(); i++) { await s.getByTestId('activity-popup-older').click(); await s.waitForTimeout(300) }
+    ok(/started the project’s Files with the folders Contract & VOs · Floor plans · Renders · Quotes & BOQ · Site photos/.test(await s.locator('[data-testid="activity-popup"]').innerText()), '4 Activity names the set once')
     ok(!/created the folder “Floor plans”/.test(await s.locator('main').innerText()), '4 … not a line per folder')
 
     // ── 1 · every file kept ───────────────────────────────────────────────────────────────────────────────────────────────────────────

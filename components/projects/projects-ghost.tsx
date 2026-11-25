@@ -1,9 +1,16 @@
 'use client'
 
+import { Fragment } from 'react'
 import { Bone, GhostSheet } from '@/components/shell/skeleton'
 import { GhostHead, GhostTable, Line, Slot, Words } from '@/components/shell/ghost-kit'
 import { FirstRunCardGhost } from '@/components/company/templates/library-gallery.skeleton'
-import { useFirstRunShape } from '@/lib/ghost-shape'
+import { useFirstRunShape, useSeedCount } from '@/lib/ghost-shape'
+import { LISTING_SEED, dividerAt, type ListDivider } from '@/lib/listing-divider'   // (round 9 2026-11-24 — lane PL, P16)
+import { STAGE_LABEL } from '@/lib/projects/model'
+import { listsOpenOnOf } from '@/lib/menu/model'   // (the standard page 2026-11-25) where the listing opens
+import { defaultScope } from './scopes'
+import tableStyles from './projects-table.module.css'
+import leadCards from '@/components/leads/lead-cards.module.css'
 import { useSearchParams } from 'next/navigation'
 import { useFlagPref } from '@/lib/prefs'
 import { WorkloadGhost } from './workload/workload-ghost'   // (gaps build I)
@@ -18,6 +25,7 @@ import { StatTiles } from '@/components/om/stat-tile'
 import toolbar from './projects-toolbar.module.css'
 import cardStyles from './project-cards.module.css'
 import styles from './projects-workspace.module.css'
+import core from '@/components/om/table-core.module.css'   // (the consistency round 2026-11-25, REG-6340) `ghostRest`: the resting tools aren't drawn at a desk
 
 /** The tiles the listing always shows, in their own words (the fifth, the total, is the Owners' and Admins'). */
 export const TILE_LABELS = ['In progress', 'Needs your attention', 'Waiting on client', 'Completing this month'] as const   // (the calm UI build 2026-10-27, T-01)
@@ -25,6 +33,13 @@ export const TILE_LABELS = ['In progress', 'Needs your attention', 'Waiting on c
 /** (round 6 2026-11-22, Q11) Whether the listing last showed its fifth tile, Contract value (the Owners' and Admins') — the ghost draws four or five. */
 export const VALUE_SHAPE_KEY = 'om.shape.projects.value'
 
+/** (round 9 2026-11-24 — lane PL, P16) The scope pill's bone: "All projects · 7" — (the standard page 2026-11-25) on a studio whose listings open on
+    the open ones (OpenMaison's standard), "Open projects · 4", as before 24 Nov */
+const pillWidth = (): number => (listsOpenOnOf() === 'open' ? 176 : 154)
+/** (the consistency round 2026-11-25 — A3-24, REG-6363) a touch tablet's rows as the page draws them (measured, 768 · 820 · 1024): the name wraps to
+    two lines over its line of two — 117 (the ghost drew the desk's 64) */
+const TABLET_ROW = 117
+const UPRIGHT_ROW = 117
 /** The phone cards' name bones — the listing ghost's widths, cycled. */
 const CARD_NAME_W = [176, 152, 196, 164]
 
@@ -38,7 +53,8 @@ const CARD_NAME_W = [176, 152, 196, 164]
  * search glyph, Filters and the view toggle. (parity P-21) Insights after New project for whoever runs the reports — Tickets went into ⋮;
  * (parity P-22) the selection track as the page's, so the names land at 52; (parity P-17) the Members column the lead's.
  */
-export function ProjectsGhost() {
+export function ProjectsGhost({ divider }: { /** (round 9 2026-11-24 — lane PL, P16) where All projects' "Completed · n" falls — the page hands its own;
+    the loader reads the listing layout's seed on an address that holds the default list, and draws none otherwise */ divider?: ListDivider | null } = {}) {
   const first = useFirstRunShape('projects')
   /* (gaps build I, I-Q1) the List · Workload toggle (and, parity P-21, Insights — the same people) for whoever saw it last here; before
      the first visit it is drawn, as for the Owners and Admins who run the studio. `?view=workload` — or (parity P-24) the view last chosen
@@ -52,6 +68,13 @@ export function ProjectsGhost() {
   const [bySite] = useFlagPref(BY_SITE_KEY, false)
   const params = useSearchParams()
   const asked = params.get('view')
+  /* (round 9 2026-11-24, P16) All projects' divider: the page's, else the seed's on the default list (no scope but All, no search, no Project type or
+     Members filter, no head sort — a Filters order keeps the open ones first) */
+  const openN = useSeedCount(LISTING_SEED.projectsOpen, -1), closedN = useSeedCount(LISTING_SEED.projectsClosed, -1)
+  const plain = (params.get('scope') ?? defaultScope()) === 'all' && !params.get('q') && !params.get('type') && !params.get('team') && !params.get('col')
+  const line = divider !== undefined ? divider : plain && openN >= 0 && closedN >= 0 ? dividerAt(openN, closedN, STAGE_LABEL.completed) : null
+  /* the divider's ghost: the page's row (the house table core's, composed by the table) with its words as bars */
+  const ghostDivider = (r: number) => (line && line.at === r ? <div className={tableStyles.divider} data-ghost-divider><Words className={tableStyles.dividerLabel}>{line.label}</Words></div> : null)
   /* (round 6 2026-11-22 — U-37) `?view=timeline` — or the Timeline last chosen here — draws the Timeline (everyone's view); the page's order: the
      address, then a remembered Timeline, then a remembered Workload */
   const timeline = asked === 'timeline' || (asked !== 'list' && asked !== 'workload' && storedTimeline)
@@ -85,20 +108,21 @@ export function ProjectsGhost() {
               {value ? <div className={styles.valueTile}><div className={tile.tile} data-look="card"><Words className={tile.label}>Contract value</Words><Line w={96} lh={36} h={24} /><Words className={tile.help}>Open projects</Words></div></div> : null}
             </StatTiles>
             <div className={toolbar.bar}>
-              <span className={toolbar.left}><Slot kind="pill" w={176} /></span>
-              <span className={toolbar.right}>{/* (parity Q-08) the 280 box from 768 up — 44 on a touch pointer, as the page's — the glyph on a phone */}<Slot kind="fieldS" w={280} className={sk.notMobile} /><Slot kind="icon" className={sk.mobileOnly} /><Slot kind="icon" />{workload || timeline ? null : <Slot kind="icon" desk />}<Slot kind="btn" w={views ? 106 : 71} /></span>   {/* (round 6 2026-11-22) the view switch for everyone: Table · Timeline (· Workload), 36 a segment */}
+              <span className={toolbar.left}><Slot kind="pill" w={pillWidth()} /></span>   {/* (round 9, P16) "All projects · n" */}
+              <span className={toolbar.right}>{/* (parity Q-08) the 280 box from 768 up — 44 on a touch pointer, as the page's — the glyph on a phone */}<Slot kind="fieldS" w={280} className={sk.notMobile} /><Slot kind="icon" className={sk.mobileOnly} /><Slot kind="icon" />{workload || timeline ? null : <Slot kind="icon" desk />}<span className={toolbar.viewWrap}><Slot kind="btn" w={views ? 106 : 71} /></span></span>   {/* (the consistency round 2026-11-25 — A3-22, REG-6363) the switch in the page's own box: where the row can't hold it (a phone, the pill with its count) it takes the next line at the right, as the page's */}   {/* (round 6 2026-11-22) the view switch for everyone: Table · Timeline (· Workload), 36 a segment */}
             </div>
             {/* (the restore 2026-10-31) under the pill, where the page draws it — (Projects on the move 2026-11-02, P-11) one row of 44 chips */}
             <div className={`${styles.phoneTiles} ${sk.mobileOnly}`}><span className={styles.phoneChipGhost}>{[172, 152, 148].map((w, i) => <Bone key={i} w={w} h={44} r="var(--om-radius-1)" />)}</span></div>
             {timeline ? <TimelineGhost /> : contractors ? <ContractorsGhost chips={insights} bySite={bySite} /> : workload ? <><Slot kind="btn" w={204} /><WorkloadGhost /></> : (
               <>
-                <GhostTable head={56} row={64} rows={6} className={`${sk.notMobile} ${styles.deskTableGhost}`} cols={[
+                <GhostTable head={56} row={64} rows={6} className={`${sk.notMobile} ${styles.deskTableGhost}`} groupBefore={ghostDivider} cols={[
                   /* (parity P-22) the page's 40 track and its first column's 12 (REG-820): the kit pads 16, so the track gives the 4 back — the name lands at 52 */
-                  { basis: 36, head: 18, cell: { slot: 'check' } },
+                  /* (the consistency round 2026-11-25 — A4-06, REG-6340) at rest a desk draws no tick box (they wait for the pointer): the room is kept */
+                  { basis: 36, head: null, cell: { node: <Slot kind="check" className={core.ghostRest} /> } },
                   { basis: 240, grow: 1, head: 56, cell: (r) => [[176, 152, 196, 164][r % 4]!, [212, 188, 236, 170][r % 4]!] },
                   { basis: 132, head: 52, cell: 84 },
                   { basis: 128, head: 40, cell: { slot: 'chip', w: 84 } },
-                  { basis: 160, head: 56, cell: { node: <><Slot kind="avatar" /><Slot kind="avatar" /><Bone w={24} h={24} r="var(--om-radius-1)" /></> } },   // (parity P-17) Members, the lead's cell
+                  { basis: 160, head: 56, cell: { node: <><Slot kind="avatar" /><Slot kind="avatar" /><Bone w={24} h={24} r="var(--om-radius-1)" className={core.ghostRest} /></> } },   // (parity P-17) Members, the lead's cell — (REG-6341) its person-plus waits
                   { basis: 172, head: 104, cell: 72 },
                   { basis: 136, head: 64, cell: 72 },   // (parity P-22) Start date at 136
                   { basis: 136, head: 64, cell: 72 },
@@ -108,12 +132,22 @@ export function ProjectsGhost() {
                   { basis: 144, head: 76, cell: 56 },   // (REG-956) Last update
                   { basis: 48, head: null, cell: null },
                 ]} />
-                {/* (Projects on the move 2026-11-02, P-11) a touch tablet's table: Project · Stage · Next milestone · Progress · Members, the ⋮ at the end */}
-                <GhostTable head={56} row={64} rows={6} className={styles.tabletTableGhost} cols={[
+                {/* (Projects on the move 2026-11-02, P-11) a touch tablet's table: Project · Stage · Next milestone · Progress · Members, the ⋮ at the end —
+                    (the consistency round 2026-11-25 — A3-24, REG-6363) held sideways, at the page's own row (its 44 name and the line under it: 85) */}
+                <GhostTable head={56} row={TABLET_ROW} rows={6} className={styles.tabletTableGhost} groupBefore={ghostDivider} cols={[
                   { basis: 36, head: 18, cell: { slot: 'check' } },
-                  { basis: 200, grow: 1, head: 56, cell: (r) => [[148, 128, 160, 136][r % 4]!, [164, 140, 168, 132][r % 4]!] },
+                  { basis: 200, grow: 1, head: 56, cell: (r) => ({ node: <span className={styles.ghostName}><Line w={[148, 128, 160, 136][r % 4]!} lh={20} h={14} /><Line w={[96, 72, 88, 64][r % 4]!} lh={20} h={14} /><Line w={[164, 140, 168, 132][r % 4]!} lh={16} h={10} /></span> }) },   /* (REG-6363) the name wraps */
                   { basis: 128, head: 40, cell: { slot: 'chip', w: 84 } },
                   { basis: 168, grow: 1, head: 100, cell: (r) => [[136, 112, 132, 108][r % 4]!, [60, 72, 56, 64][r % 4]!] },
+                  { basis: 128, head: 64, cell: 96 },
+                  { basis: 144, head: 56, cell: { node: <><Slot kind="avatar" /><Slot kind="avatar" /><Bone w={24} h={24} r="var(--om-radius-1)" /></> } },
+                  { basis: 48, head: null, cell: { node: <Bone w={16} h={24} r="var(--om-radius-1)" /> } },
+                ]} />
+                {/* (REG-6357 · 6363) …held upright the name has the room (Next milestone rests in Column settings) and wraps — two lines and the line under */}
+                <GhostTable head={56} row={UPRIGHT_ROW} rows={6} className={styles.uprightTableGhost} groupBefore={ghostDivider} cols={[
+                  { basis: 36, head: 18, cell: { slot: 'check' } },
+                  { basis: 156, grow: 1, head: 56, cell: (r) => ({ node: <span className={styles.ghostName}><Line w={[148, 128, 160, 136][r % 4]!} lh={20} h={14} /><Line w={[96, 72, 88, 64][r % 4]!} lh={20} h={14} /><Line w={[164, 140, 168, 132][r % 4]!} lh={16} h={10} /></span> }) },
+                  { basis: 128, head: 40, cell: { slot: 'chip', w: 84 } },
                   { basis: 128, head: 64, cell: 96 },
                   { basis: 144, head: 56, cell: { node: <><Slot kind="avatar" /><Slot kind="avatar" /><Bone w={24} h={24} r="var(--om-radius-1)" /></> } },
                   { basis: 48, head: null, cell: { node: <Bone w={16} h={24} r="var(--om-radius-1)" /> } },
@@ -122,7 +156,9 @@ export function ProjectsGhost() {
                     its age, the phone · client · property line, the number and dates, a rule, then the members, the stage tag and ⋮ */}
                 <div className={`${cardStyles.list} ${sk.mobileOnly}`}>
                   {CARD_NAME_W.map((w, i) => (
-                    <div key={i} className={cardStyles.card}>
+                    <Fragment key={i}>
+                    {line && line.at === i ? <Words as="p" className={leadCards.divider}>{line.label}</Words> : null}
+                    <div className={cardStyles.card}>
                       <div className={cardStyles.identity}>
                         <div className={sk.cardHead}><Bone w={w} h={16} /><Bone w={48} h={12} /></div>
                         <div className={sk.cardInfo}><Bone w={[236, 212, 248, 224][i]!} h={14} /></div>
@@ -137,6 +173,7 @@ export function ProjectsGhost() {
                         <Bone w={36} h={36} r="var(--om-radius-1)" />
                       </div>
                     </div>
+                    </Fragment>
                   ))}
                 </div>
               </>

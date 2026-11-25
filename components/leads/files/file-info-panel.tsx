@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { SurfaceHead } from '@/components/om/dialog'
-import { EMPTY, displayDate, fileSize } from '@/lib/format'
+import { EMPTY, displayDate, displayDateNear, fileSize } from '@/lib/format'
 import { fileTypeLabel, reachLines, type FileRow } from '@/lib/leads/file-model'
 import type { Member } from '@/lib/db/schema'
 import type { RenderOrigin } from '@/lib/visualizer/queries'
@@ -17,7 +17,9 @@ import styles from './file-info-panel.module.css'
  * Spec: design-source/context/lead-files/03-viewer-panels.txt.
  * (F113, audit 2026-09-26) A render filed from the AI Visualizer adds one row, From, naming its design version — a link that opens it.
  */
-export function FileInfoPanel({ file, folder, me, onClose, origin = null, headless = false, client = null }: { file: FileRow; folder: FileRow | null; me: Member; onClose: () => void
+export function FileInfoPanel({ file, folder, me, onClose, origin = null, headless = false, client = null, now }: { file: FileRow; folder: FileRow | null; me: Member; onClose: () => void
+  /** (the consistency round 2026-11-25, R1) the loader's clock — the days without this year's year */
+  now?: number
   /** (UAT round 2026-11-02, row 639) the client's first name — the Who sees it row (left out, the row is not drawn) */
   client?: string | null
   /** `href` null: the render's design was deleted forever — the From line stays, as words. */
@@ -26,8 +28,8 @@ export function FileInfoPanel({ file, folder, me, onClose, origin = null, headle
   headless?: boolean }) {
   const rows: [string, ReactNode][] = [
     ['Owner', file.owner ? (file.owner.id === me.id ? 'You' : file.owner.name) : EMPTY],   /* no owner is not mocked → the house's blank — (the restore 2026-10-31 — R-64) the row at rest again */
-    ['Uploaded', displayDate(file.createdAt)],
-    ['Modified', displayDate(file.updatedAt ?? file.createdAt)],
+    ['Uploaded', now !== undefined ? displayDateNear(file.createdAt, now) : displayDate(file.createdAt)],
+    ['Modified', now !== undefined ? displayDateNear(file.updatedAt ?? file.createdAt, now) : displayDate(file.updatedAt ?? file.createdAt)],
     ['File type', fileTypeLabel(file)],
     ['File size', fileSize(file.sizeBytes)],
     ['Location', folder ? folder.name : 'Files'],

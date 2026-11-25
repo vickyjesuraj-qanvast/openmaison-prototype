@@ -7,7 +7,7 @@ import { GhostChip, GhostChips, GhostField, GhostHead2, GhostTextButton, Line, S
 import card from '@/components/leads/detail/card.module.css'
 import overview from '@/components/projects/project-overview.module.css'
 import { setFlagPref, useFlagPref } from '@/lib/prefs'
-import { displayDate, displayDue, groupDigits, moneyCard, titleCaseName } from '@/lib/format'
+import { displayDate, displayDateNear, displayDue, displayWhenNear, groupDigits, moneyCard, titleCaseName } from '@/lib/format'
 import { AIMS, DISCLOSURE, LISTENING_STAND_IN, TIER_LABEL, TIER_LINES, consentLabel, firstOf, heldMinutes, tierOf, type Profile } from '@/lib/meetings/model'
 import { meetingStepLabel, meetingStepWords } from '@/lib/meetings/next-step'   // (S42G)
 import { CATEGORIES, checklistFor } from '@/lib/meetings/checklists'
@@ -104,6 +104,9 @@ export function MeetingRoomGhost({ status, data }: { status?: Status; data?: Mee
   const [wasInvited] = useFlagPref(key(id, 'invited'), false)
   const s: Status = status ?? (wasLive ? 'live' : wasHeld ? 'held' : 'planned')
   const m = data?.meeting
+  /* (the consistency round 2026-11-25, R1) the page's day words — no comma, no this year's year, today named — on the page's clock */
+  const day = (t: number) => (data ? displayDateNear(new Date(t), data.now) : displayDate(new Date(t)))
+  const when = (t: number) => (data ? displayWhenNear(new Date(t), data.now) : displayDue(new Date(t)))
   const may = data ? data.mayChange : true
   const first = data ? firstOf(titleCaseName(data.lead.name)) : null
   const brief = m?.brief ?? null
@@ -125,7 +128,7 @@ export function MeetingRoomGhost({ status, data }: { status?: Status; data?: Mee
           <div className={styles.cardBody}>
             <div className={styles.group}>{prep ? (prep.know.length ? prep.know.map((k) => <GRow key={k.label} name={k.label} meta={k.value} wrap />) : <Words as="p" className={styles.line}>Nothing on record yet about the home or the budget.</Words>) : [0, 1, 2, 3].map((i) => <GRow key={i} meta={null} wrap />)}</div>
             {(prep ? prep.unknown : ['Property type & size', 'Who decides']).length ? <div className={styles.group}><GLabel>Still to find out</GLabel><p className={styles.chipsRow}>{(prep ? prep.unknown : ['Property type & size', 'Who decides']).map((u) => <Words key={u} className={styles.unknown}>{u}</Words>)}</p></div> : null}
-            {prep?.last ? <div className={styles.group}><GLabel>{`Last meeting · ${displayDate(new Date(prep.last.at))}${prep.last.count > 1 ? ` · ${prep.last.count} so far` : ''}`}</GLabel><Words as="p" className={styles.prose}>{prep.last.summary}</Words></div> : null}
+            {prep?.last ? <div className={styles.group}><GLabel>{`Last meeting · ${day(prep.last.at)}${prep.last.count > 1 ? ` · ${prep.last.count} so far` : ''}`}</GLabel><Words as="p" className={styles.prose}>{prep.last.summary}</Words></div> : null}
             {prep && (prep.concerns.length || prep.competitors.length) ? <div className={styles.group}><GLabel>To address</GLabel>{prep.concerns.map((c) => <GRow key={c} name={`${c} concern`} />)}{prep.competitors.map((c) => <GRow key={c} name={`Also talking to ${c}`} />)}</div> : null}
             <div className={styles.group}><GLabel>Focus on</GLabel><ol className={styles.steps}>{(prep ? prep.focus : ['', '', '']).map((x, i) => <li key={i}>{x ? <Words>{x}</Words> : <Line w={[260, 220, 240][i % 3]!} />}</li>)}</ol></div>
             {prep?.temperature ? <div className={styles.group}><GLabel>How warm, at the last meeting</GLabel><GRow name={`${TIER_LABEL[prep.temperature.tier]} · ${prep.temperature.score}`} caption={prep.temperature.line} two /></div> : null}
@@ -159,8 +162,8 @@ export function MeetingRoomGhost({ status, data }: { status?: Status; data?: Mee
         )}
         {due && !invited ? null : <GCard title="Invitation">
           <div className={styles.cardBody}>
-            <GRow name={m ? displayDue(new Date(m.startsAt)) : null} caption={m ? (m.place ?? m.whereKind) : null} two />
-            <GRow name={m ? (m.invitedAt ? `Sent ${displayDate(new Date(m.invitedAt))}${m.invitedVia === 'email' ? ' by email' : m.invitedVia === 'whatsapp' ? ' on WhatsApp' : ''}` : 'Not sent yet') : null} caption={m && first ? (m.clientAnswer === 'yes' ? `${first} is coming` : m.clientAnswer === 'no' ? 'The time doesn’t suit them' : m.clientViewedAt ? `${first} opened it` : undefined) : undefined} two />
+            <GRow name={m ? when(m.startsAt) : null} caption={m ? (m.place ?? m.whereKind) : null} two />
+            <GRow name={m ? (m.invitedAt ? `Sent ${day(m.invitedAt)}${m.invitedVia === 'email' ? ' by email' : m.invitedVia === 'whatsapp' ? ' on WhatsApp' : ''}` : 'Not sent yet') : null} caption={m && first ? (m.clientAnswer === 'yes' ? `${first} is coming` : m.clientAnswer === 'no' ? 'The time doesn’t suit them' : m.clientViewedAt ? `${first} opened it` : undefined) : undefined} two />
           </div>
         </GCard>}
       </div>
@@ -245,8 +248,8 @@ export function MeetingRoomGhost({ status, data }: { status?: Status; data?: Mee
       <div className={`${styles.column} ${styles.glance}`}>
         <GCard title="On the lead">
           <div className={styles.cardBody}>
-            {m?.briefSavedAt ? <GRow name={`Saved to the lead ${displayDate(new Date(m.briefSavedAt))}`} caption="The details and the follow-up are on it" two /> : <GRow name="Not saved to the lead yet" caption={`Save it — the details heard and a follow-up ${wordsFor('todo').one}`} two />}
-            {m?.sharedAt && !m.shareStoppedAt ? <GRow name={`Shared with ${first} ${displayDate(new Date(m.sharedAt))}`} caption={m.clientViewedAt ? `${first} opened it` : 'Not opened yet'} two /> : null}
+            {m?.briefSavedAt ? <GRow name={`Saved to the lead ${day(m.briefSavedAt)}`} caption="The details and the follow-up are on it" two /> : <GRow name="Not saved to the lead yet" caption={`Save it — the details heard and a follow-up ${wordsFor('todo').one}`} two />}
+            {m?.sharedAt && !m.shareStoppedAt ? <GRow name={`Shared with ${first} ${day(m.sharedAt)}`} caption={m.clientViewedAt ? `${first} opened it` : 'Not opened yet'} two /> : null}
           </div>
         </GCard>
         {brief ? (brief.score !== null && brief.dims && data?.copilot.features.deal_scoring ? (
@@ -268,7 +271,7 @@ export function MeetingRoomGhost({ status, data }: { status?: Status; data?: Mee
         </GCard>
         <GCard title="The meeting">
           <div className={styles.cardBody}>
-            <GRow name={m ? displayDue(new Date(m.startsAt)) : null} caption={m ? m.whereKind : null} two />
+            <GRow name={m ? when(m.startsAt) : null} caption={m ? m.whereKind : null} two />
             <GRow name={m && data ? (m.memberIds.map((id) => data.team.find((t) => t.id === id)?.name).filter(Boolean).join(', ') || 'The studio') : null} />
             <GRow name={brief && m ? (brief.madeFrom === 'live' ? `With Meeting Copilot${m.blocks ? ` · ${heldMinutes(m)} min` : ''}` : brief.madeFrom === 'recording' ? 'From a recording' : 'From notes') : null} caption={brief && m && brief.madeFrom === 'live' && m.blocks ? (m.blocks - m.freeBlocks ? `${(m.blocks - m.freeBlocks) * 25} AI credits` : 'Your free meeting') : brief ? undefined : null} two />
             <GRow name={brief ? `Checklist ${brief.checklist.done} of ${brief.checklist.total}` : null} caption={brief ? (brief.checklist.missed.length ? `Not covered: ${brief.checklist.missed.join(', ')}` : 'Every must-ask covered') : null} two />

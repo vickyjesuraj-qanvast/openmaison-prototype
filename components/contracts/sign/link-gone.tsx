@@ -2,6 +2,7 @@ import type { BrandKit } from '@/lib/templates/model'
 import { LinkNotice } from './link-notice'
 import type { LinkClosure } from '@/lib/quotes/confirm'
 import styles from './signing-page.module.css'
+import { StudioMarkTile } from '@/components/portal/studio-mark-tile'   // (the consistency round 2026-11-25 — REG-6388) the studio's mark, one piece
 
 /**
  * (sweep S2 #14) A signing link whose contract was deleted for good: the studio's letterhead bar and the house notice that the link no
@@ -16,7 +17,7 @@ export function LinkGone({ studio, brand, phone = null, closed = null }: { studi
       <header className={styles.top}>
         <span className={styles.brand}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {brand.logo ? <img className={styles.logo} src={brand.logo} alt="" /> : null}
+          {brand.logo ? <img className={styles.logo} src={brand.logo} alt="" /> : <StudioMarkTile name={studio} size={28} testId="studio-mark" />}
           <span className={styles.studio}>{studio}</span>
         </span>
       </header>

@@ -12,6 +12,8 @@ import { keysPlain } from '@/lib/keys/spec'
 import { closeShortcuts, FIRED, SINGLE_KEYS, TIPS, useKeysVersion, useShortcutsOpen, usedKeys } from '@/lib/keys/store'
 import { allGroups, liveGroups, type Group } from './dom'
 import styles from './shortcuts.module.css'
+import { GO } from '@/lib/keys/registry'   // (the consistency round 2026-11-25 — REG-6383)
+import { goListed } from './go-listed'
 
 /**
  * (REG-711 · Q-01…Q-04 · Q-09 · Q-20) The ? panel — the one home for every key. ? or ⌘/ opens it beside the page (the house non-modal
@@ -51,7 +53,9 @@ export function ShortcutsPanel({ editor }: { editor: boolean }) {
 
   const groups = useMemo<Group[]>(() => {
     void version; void tick; void pathname; void single
-    return open ? (scope === 'all' ? allGroups() : liveGroups(editor)) : []
+    /* (the consistency round 2026-11-25 — REG-6383) the G then … rows the hint lists — the places this member opens */
+    const listed = (id: string) => { const g = GO.find((x) => x.id === id); return !g || goListed(g) }
+    return open ? (scope === 'all' ? allGroups() : liveGroups(editor)).map((g) => ({ ...g, rows: g.rows.filter((r) => listed(r.id)) })).filter((g) => g.rows.length) : []
   }, [open, scope, editor, version, tick, pathname, single])
   const needle = q.trim().toLowerCase()
   const shown = needle

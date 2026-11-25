@@ -131,7 +131,7 @@ export function YourDayCard({ data }: { data: DayData | null }) {
         {weekQuiet ? (
           <div className={styles.quiet} data-testid="day-quiet">
             <p className={styles.quietLine}>Nothing planned this week</p>
-            <Button appearance="text" onPress={() => router.push(data.addHref)} data-testid="day-add" className={styles.verb}>Add {T.a}</Button>
+            <Button appearance="text" onPress={() => router.push(data.addHref)} data-testid="day-add" className={styles.verb}>New {T.one}</Button>   {/* (the consistency round 2026-11-25 — A4-30, R10) the one create word */}
           </div>
         ) : !list.length ? (
           <p className={styles.quietLine} data-testid="day-empty">{day === today ? 'Nothing planned today' : `Nothing planned on ${dayName?.full.split(' ')[0] ?? 'this day'}`}</p>

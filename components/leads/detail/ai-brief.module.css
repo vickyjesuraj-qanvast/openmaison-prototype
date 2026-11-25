@@ -104,3 +104,17 @@
 /* (pending modules S22 — 1.0's chat-first home) The Dashboard's Ask box on the brief: the house TextField, between the brief and its two
    buttons, as wide as a question reads (the FAB sheet's box is 320; a page has the room for 640). */
 .ask { width: 100%; max-width: 640px; min-width: 0; }
+
+/* (the project page 2026-11-24, P11 · P15) Maison AI, one line — the card's own gradient and stroke, one row: the sparkle, the sentence (body-m,
+   it wraps rather than cuts), then its one text action and the ⋮ when there is a second. An answer or a proposal opens under the line, in the card. */
+.lineCard { gap: 0; }
+.line { display: flex; align-items: center; flex-wrap: wrap; column-gap: var(--om-spacing-3); row-gap: 0; padding: var(--om-spacing-1) var(--om-spacing-3) var(--om-spacing-1) var(--om-spacing-4); min-height: 48px; }
+.lineText { flex: 1 1 240px; min-width: 0; margin: 0; padding: var(--om-spacing-2) 0; font: var(--om-type-body-m); color: var(--om-color-on-surface-default); }
+.lineActions { display: inline-flex; align-items: center; gap: var(--om-spacing-1); flex-shrink: 0; margin-left: auto; }
+.lineMore { display: inline-flex; }
+.lineAnswer { padding: 0 var(--om-spacing-1) var(--om-spacing-1); min-width: 0; border-top: var(--om-border-1) solid var(--om-color-surface-variant); }
+/* under a finger the action is a 44 target (the house floor, REG-273) — the DS text button grows by its min-height */
+@media (max-width: 767px), (hover: none) and (max-width: 1024px) {
+  .lineActions { min-height: 44px; }
+  .lineActions :global(button) { min-height: 44px; }
+}

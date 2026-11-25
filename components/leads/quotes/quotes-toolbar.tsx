@@ -11,6 +11,7 @@ import { useSheetLayout } from '@/components/om/sheet'
 import { TOUCH_TABLET, useMediaQuery } from '@/lib/breakpoint'
 import { ScopePill } from '@/components/om/scope-pill'
 import styles from './quotes-toolbar.module.css'
+import { useOpens } from '@/components/shell/access-gate'   // (the consistency round 2026-11-25 — REG-6382) a door only where it opens
 
 export type QuotesToolbarProps = {
   /** (REG-735) The list is empty (not filtered): only the title and ⋮ — the empty card carries the ways in, and search, Filters and
@@ -47,6 +48,7 @@ export type QuotesToolbarProps = {
  */
 export function QuotesToolbar({ query, onQuery, searchPlaceholder = 'Search', onCreate, onFilter, onColumns, filterCount, onMenu, bare = false, todos = [], createInHeader = false }: QuotesToolbarProps) {
   const [menu, setMenu] = useState<'more' | null>(null)
+  const opens = useOpens()
   const sheet = useSheetLayout()   // (REG-354) the mobile canvas' one-row toolbar
   /* (Quotes on the move, K4 — A-04 · P-11) A touch tablet folds Create Quote into its glyph as the phone does (the row is one line there, and the
      labelled button alone cost the to-do chips their words at 768); the chips keep their words. */
@@ -128,7 +130,7 @@ export function QuotesToolbar({ query, onQuery, searchPlaceholder = 'Search', on
           </Tooltip>
           <Dropdown open={menu === 'more'} onClose={() => setMenu(null)} align="right" sheetTitle="All quotes">
             {/* (the calm UI build 2026-10-27, W-250 · T-13) sentence case */}
-            <DropdownItem onSelect={pick(() => onMenu('templates'))}>Manage templates</DropdownItem>
+            {opens('/company/templates') ? <DropdownItem onSelect={pick(() => onMenu('templates'))}>Manage templates</DropdownItem> : null}   {/* (the consistency round 2026-11-25 — REG-6382) only where it opens */}
             <DropdownItem onSelect={pick(() => onMenu('settings'))}>Quote settings</DropdownItem>
             <DropdownItem onSelect={pick(() => onMenu('archived'))}>Archived quotes</DropdownItem>
             <DropdownItem onSelect={pick(() => onMenu('deleted'))}>Deleted quotes</DropdownItem>

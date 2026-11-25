@@ -6,7 +6,7 @@ import { Icon } from '@/components/om/icon'
 import { PortalMenu } from '@/components/om/portal-menu'
 import { Tooltip } from '@/components/om/tooltip'
 import type { LeadFile } from '@/lib/db/schema'
-import { displayDate } from '@/lib/format'
+import { displayDate, displayDateNear } from '@/lib/format'
 import { noteWhen } from './notes-list'   // (the calm UI build 2026-10-27 — T-11) the list's own date and clock, one format
 import styles from './attachments-column.module.css'
 
@@ -16,6 +16,8 @@ export type AttachmentsColumnProps = {
   onRemove: (fileId: string) => void
   /** Tile click — the parent routes to /leads/<id>/files/<fileId>. */
   onOpen: (file: LeadFile) => void
+  /** (the consistency round 2026-11-25, R1) the loader's clock — a tile's day without this year's year */
+  now?: number
 }
 
 /** The tile's kind glyph: "picture_as_pdf" for a PDF, "image" otherwise (931:45548 caption) — files-grid.tsx kindIcon. */
@@ -30,7 +32,7 @@ const kindIcon = (f: LeadFile) => (f.kind === 'pdf' || f.mime === 'application/p
  * click opens (build plan: "tile click → /leads/<id>/files/<fileId>"). Kebabs toggle on their own trigger (REG-153)
  * and carry a Tooltip (REG-75).
  */
-export function AttachmentsColumn({ files, onRemove, onOpen }: AttachmentsColumnProps) {
+export function AttachmentsColumn({ files, onRemove, onOpen, now }: AttachmentsColumnProps) {
   const [menu, setMenu] = useState<string | null>(null)
   /* (REG-728) One menu at a time, through the body portal, anchored to the pressed kebab — inline, it hung inside this scrolling column. */
   const kebab = useRef<HTMLElement | null>(null)
@@ -44,7 +46,7 @@ export function AttachmentsColumn({ files, onRemove, onOpen }: AttachmentsColumn
         const open = menu === f.id
         return (
           <div key={f.id} className={styles.tile} data-testid="note-attachment">
-            <button type="button" className={styles.tileMain} aria-label={`Open ${f.name}, uploaded ${noteWhen(f.createdAt)}`} onClick={() => onOpen(f)}>
+            <button type="button" className={styles.tileMain} aria-label={`Open ${f.name}, uploaded ${noteWhen(f.createdAt, now)}`} onClick={() => onOpen(f)}>
               {f.thumb ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={f.thumb} alt="" className={styles.tileImg} width={142} height={108} />
@@ -58,7 +60,7 @@ export function AttachmentsColumn({ files, onRemove, onOpen }: AttachmentsColumn
                   <span className={styles.tileName}>{f.name}</span>
                   {/* (REG-600) when it was uploaded, at a glance — (Leads on the move, L4 — C-10, a bug fix at every width) the day only, ellipsised: the
                       whole stamp ran under the tile's ⋮ ("11⋮30 AM"); the time stays one hover away and in the tile's name for a reader */}
-                  <Tooltip label={noteWhen(f.createdAt)}><span className={styles.tileTime} data-testid="note-attachment-day">{displayDate(f.createdAt)}</span></Tooltip>
+                  <Tooltip label={noteWhen(f.createdAt, now)}><span className={styles.tileTime} data-testid="note-attachment-day">{now !== undefined ? displayDateNear(f.createdAt, now) : displayDate(f.createdAt)}</span></Tooltip>
                 </span>
               </span>
             </button>

@@ -187,8 +187,9 @@ export function MembersGhost() {
         {runs ? null : <ReadOnlyGhost text={MEMBERS_READ_ONLY} />}
         <div className={members.list}>
         <div className={members.bar}>
-          <Words as="h2" className={members.barTitle}>{MEMBER_LIST.title}</Words>
-          <span className={members.barEnd}><Slot kind="btn" w={104} /><Slot kind="icon" desk /></span>
+          {/* (the consistency round 2026-11-25, REG-6349) the title and the scope pill on the left, Column settings at the right — as the page */}
+          <span className={members.barStart}><Words as="h2" className={members.barTitle}>{MEMBER_LIST.title}</Words><Slot kind="btn" w={122} /></span>
+          <span className={members.barEnd}><Slot kind="icon" desk /></span>
         </div>
         <GhostTable className={deskOnly} rows={MEMBER_GHOST.length} cols={[
           { basis: 260, grow: 260, head: 52, cell: (r) => ({ node: <><Bone w={36} h={36} r={4} /><span className={members.whoText}><Line w={MEMBER_GHOST[r]!.name} lh={20} h={12} /><Line w={MEMBER_GHOST[r]!.email} lh={16} h={10} /></span></> }) },

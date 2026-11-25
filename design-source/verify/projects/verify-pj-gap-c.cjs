@@ -205,7 +205,8 @@ const TODAY = dayNum(Date.now())
       const carp = M(ryan, 'Carpentry fabrication'), paint = M(ryan, 'Painting')
       await go(`/projects/${ryan}/schedule`)
       /* (the restore 2026-10-31, a deliberate change — R-126) the band above the list says what waits on an Owner again, with its Open it */
-      ok(/Michelle asks for more time on Carpentry fabrication/.test(await p.locator('[data-testid="schedule-asks"]').innerText()) && await p.locator('[data-testid="schedule-asks"] [data-testid="asks-open"]').count() === 1, 'the tab says what waits on an Owner: Michelle’s ask, with Open it')
+      /* (the standard page 2026-11-25, a deliberate change) the demo's Schedule has no top: the band says it again, as before 24 Nov */
+      ok(/Michelle asks for more time on Carpentry fabrication/.test(await p.locator('[data-testid="schedule-asks"]').innerText()) && await p.locator('[data-testid="schedule-asks"] [data-testid="asks-open"]').count() === 1, 'the tab says what waits on an Owner: Michelle’s ask, with Open it (the standard page 2026-11-25, a deliberate change)')
       ok(/More time asked, to /.test(await row('Carpentry').innerText()), 'the row says it')
       await go('/projects')
       await go(`/projects/${ryan}`)
@@ -253,11 +254,12 @@ const TODAY = dayNum(Date.now())
       /* (simplify round 2, S-20 · P2 §6.7 — a deliberate change of this rule) the Needs your OK row's Decline answers in place: the Schedule's own
          dialog opens on the Overview, with the tab's sentence and Undo */
       await go(`/projects/${ryan}`)
+      /* (the standard page 2026-11-25, a deliberate change) the demo's project opens on its Overview again — the row is its Needs card's, as before 24 Nov */
       { const more = p.locator('[data-testid="needs-more"]'); if (await more.count() && /Show \d+ more/.test(await more.innerText())) { await more.click(); await p.waitForTimeout(300) } }
       /* (the calm project 2026-11-21, a deliberate change) P6: a Needs row keeps one verb — Decline waits in the row's ⋮ (its handle kept on the menu row) */
-      await p.locator('[data-testid="need-approve-more-time"] [data-testid="need-more"]').click(); await p.waitForTimeout(400)
+      await p.locator('[data-testid="need-approve-more-time"] [data-testid="need-more"]').click(); await p.waitForTimeout(400)   // (the standard page 2026-11-25, a deliberate change) the Overview's Needs card
       await p.locator('[data-testid="need-send-back"] [role="menuitem"]').click(); await p.waitForTimeout(500)
-      ok(await dialog().locator('[data-testid="decline-more-dialog"]').isVisible() && !p.url().includes('/schedule'), 'the row’s Decline opens the Schedule’s own dialog on the Overview')
+      ok(await dialog().locator('[data-testid="decline-more-dialog"]').isVisible() && !p.url().includes('/schedule'), 'the row’s Decline opens the Schedule’s own dialog on the Overview (the standard page 2026-11-25, a deliberate change)')
       await dialog().getByLabel('A note (optional)').fill('Not this week')
       await dialog().locator('[data-testid="decline-more-dialog-go"]').click(); await p.waitForTimeout(1800)
       ok(/More time on Carpentry declined — Michelle hears it/.test(await snack().innerText()) && sql(`select status||'|'||answer_note from project_milestone_extensions where milestone_id='${carp}'`) === 'declined|Not this week', 'Decline from the row — the tab’s sentence, the note kept')
@@ -329,7 +331,8 @@ const TODAY = dayNum(Date.now())
       ok(sql(`select count(*) from project_share_requests where project_id='${ben}' and status='pending'`) === '1' && /Asked an Owner or an Admin to share/.test(await snack().innerText()), 'the ask is stored — nothing reaches Benjamin')
       as('dane')
       await go(`/projects/${ben}/schedule`)
-      ok(/Germaine asked to share \d+ changes with Benjamin/.test(await p.locator('[data-testid="share-ask-band"]').innerText()), 'Dane reads the ask on the Schedule')
+      /* (the standard page 2026-11-25, a deliberate change) the demo's Schedule has no top: the band says the ask again, with its Review, as before 24 Nov */
+      ok(/Germaine asked to share \d+ changes with Benjamin/.test(await p.locator('[data-testid="share-ask-band"]').innerText()), 'Dane reads the ask on the Schedule (the standard page 2026-11-25, a deliberate change)')
       await p.locator('[data-testid="share-ask-review"]').click(); await p.waitForTimeout(800)
       ok(/Germaine asked on .* to share \d+ changes/.test(await p.locator('[data-testid="share-ask"]').innerText()), 'Share changes shows who asked and what')
       await p.locator('[data-testid="share-send-back"]').click(); await p.waitForTimeout(300)
@@ -538,7 +541,7 @@ const TODAY = dayNum(Date.now())
       await go(`/projects/${ryan}/schedule`, m)
       /* (the restore 2026-10-31, a deliberate change — R-126) the ask above the rows again, and on Carpentry's row. (Projects on the move 2026-11-02, a
          deliberate change — P-12 (5)) on a phone the ask is said once: where the header's button carries it, the band steps back */
-      const said = await m.locator('[data-testid="schedule-asks"]').isVisible() || /more time/i.test(await m.locator('[data-testid="project-primary"]').innerText().catch(() => ''))
+      const said = await m.locator('[data-testid="schedule-asks"]').isVisible() || /more time/i.test(await m.locator('[data-testid="project-primary"]').innerText().catch(() => ''))   // (the standard page 2026-11-25, a deliberate change) no Schedule top on the demo
       ok(said && /More time asked/.test(await m.locator('[data-testid="phone-milestone"]').filter({ hasText: 'Carpentry' }).first().innerText()), '390: the ask above the rows (the band, or the header’s button) and on Carpentry’s row')
       ok(await m.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'no sideways scroll at 390')
       await shot('phone-schedule-390', true, m)

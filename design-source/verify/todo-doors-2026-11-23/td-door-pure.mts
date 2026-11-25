@@ -38,6 +38,7 @@ ok(doorOf('Designer', `/projects/${P}/tasks`, uh) === `/projects/${P}/tasks`, 'D
 ok(doorOf('Designer', ltab, uh) === ltab, 'Designer: a lead’s to-do keeps the lead’s tab')
 ok(todoListDoor('Designer', { kind: 'project', id: P, leadId: L }, { from: '/x' }, uh) === `/tasks?scope=all&lead=${L}`, 'Designer: the project’s to-dos — the place narrowed to its lead (no way back: a place has none)')
 ok(todoDoor('Designer', { kind: 'project', id: P }, T, { from: '/x' }, uh) === `/tasks?open=${T}`, 'Designer: one to-do — the place, open')
+/* (the standard page 2026-11-25, a deliberate change) back to the pre-24-Nov reading: Compliance follows the To-dos tick again, on both pages (REG-6471) */
 ok(doorOf('Designer', `/projects/${P}/messages`, uh) === null && doorOf('Designer', `/projects/${P}/floor-plan?plan=x`, uh) === null && doorOf('Designer', `/projects/${P}/compliance`, uh) === null, 'Designer: Client, Design and Compliance stay closed — the 19 Nov rule')
 ok(doorOf('Designer', `/projects/${P}/schedule?open=m`, uh) === `/projects/${P}/schedule?open=m` && doorOf('Designer', '/dashboard', uh) === null, 'Designer: an open tab stays; a hidden place stays closed')
 for (const r of ['Owner', 'Admin', 'Manager', 'Marketing', 'Accounting'] as const) ok(doorOf(r, ptab, uh) === ptab && !viaTodoPlace(r, 'project', uh), `${r}: unchanged under Urban Home’s menu`)

@@ -130,7 +130,7 @@
 .toolbar { display: flex; align-items: center; gap: var(--om-spacing-3); flex-wrap: wrap; }
 .search { width: 280px; max-width: 100%; }
 .toolEnd { margin-left: auto; display: flex; align-items: center; gap: var(--om-spacing-2); }
-@media (max-width: 767px) { .search { width: 100%; } .toolEnd { margin-left: 0; } }
+@media (max-width: 767px) { .search { width: 100%; } .toolEnd { margin-left: 0; flex: 1 1 100%; } }   /* (the consistency round 2026-11-25, the landing) on a phone the search (right at a desk, REG-6375) takes its own full row — page and ghost alike, its words whole */
 
 /* the read file's band in the bill dialog */
 .readBand { display: flex; align-items: flex-start; gap: var(--om-spacing-2); padding: var(--om-spacing-3) var(--om-spacing-4); border-radius: var(--om-radius-2); background: var(--om-color-surface-bg); font: var(--om-type-body-m); color: var(--om-color-on-surface-default); }
@@ -170,3 +170,12 @@
   .checkWho { grid-column: 2 / -1; }
 }
 /* end FN */
+
+/* (the consistency round 2026-11-25 — A4-08, REG-6372) the header's New ▾ on Finance's tabs: the house menu anchor */
+.newAnchor { position: relative; display: inline-flex; }
+/* (the consistency round 2026-11-25, R5 · A4-07 · A1-14) a row's ⋮ waits for the pointer at a desk — on the row's hover, its keyboard focus or while
+   its menu is open; the row's one verb stays at rest. Under a finger it stays at rest (no hover there). */
+.rowKebab { display: inline-flex; transition: opacity var(--motion-hover); }
+@media (hover: hover) {
+  [role='row']:not(:hover):not(:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible])) .rowKebab:not([data-open]) { opacity: 0; }
+}

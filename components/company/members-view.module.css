@@ -10,6 +10,10 @@
 .bar { composes: bar from '../om/tab-toolbar.module.css'; }
 .barTitle { composes: title from '../om/tab-toolbar.module.css'; }
 .barEnd { composes: actions from '../om/tab-toolbar.module.css'; }
+/* (the consistency round 2026-11-25 — A4-11, REG-6349) the left: the list's title (its own width) and the scope pill right after it — every list's
+   scope sits on the left; it fills, as the title did, so Column settings keeps the right end */
+.barStart { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--om-spacing-4); }
+.barStart > .barTitle.barTitle { flex: 0 1 auto; }
 .scopeAnchor { position: relative; display: inline-flex; }
 .scopeHelp { margin: 0; font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); }
 .empty { margin: 0; padding: var(--om-spacing-6); font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); border: var(--om-border-1) solid var(--om-color-surface-variant); border-radius: var(--om-radius-2); background: var(--om-color-surface-default); }

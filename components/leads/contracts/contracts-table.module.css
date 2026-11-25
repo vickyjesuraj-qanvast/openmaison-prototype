@@ -30,6 +30,15 @@
 /* ---- Columns: widths live on the card's grid-template-columns above; each class pins its cell to its track ---- */
 /* Title 557 fluid — NO right rule: the head has none and the row cell's stroke is w1/0/0/0 (top only), spec 01. */
 .colTitle { grid-column: 1; }
+/* (the consistency round 2026-11-25 — A4-09, REG-6345) Apps › Contracts' selection column — the Quotes twin's (quotes-table.module.css .colSel):
+   a 40 track, the box 16 in, frozen first; the first column after it pads 12, so the client's name lands at 52 as every table's (REG-820). A lead's
+   tab draws none (REG-177). */
+.colSel { grid-column: 1; padding: var(--om-spacing-3) 0 var(--om-spacing-3) var(--om-spacing-4); }
+.head .colSel { padding: var(--om-spacing-4) 0 var(--om-spacing-4) var(--om-spacing-4); }
+.cell.colSel { padding: var(--om-spacing-3) 0 var(--om-spacing-3) var(--om-spacing-4); }
+.selBox { composes: selBox from '../../om/table-core.module.css'; display: inline-flex; }
+.headSelBox { composes: headSelBox from '../../om/table-core.module.css'; display: inline-flex; }
+@media (min-width: 768px) { .cell.colSel + .cell, .head .colSel + .hCell, .head .colSel ~ .hCell.colTitle { padding-left: var(--om-spacing-3); } }
 /* (Cut 9 f1, REG-5372) The track holds the longest word (contracts-table.tsx); head and rows share it (REG-180). */
 .colLead { }   /* (REG-534) placed by the layout hook's inline style; the tab never shows it */
 .colStatus { grid-column: 2; }
@@ -69,7 +78,7 @@
 }
 .statusBtn:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
 /* Chevron points up while the menu is open — every menu trigger does this (tasks-toolbar.module.css .chev). */
-.chev { display: inline-flex; transition: transform var(--motion-toggle); }
+.chev { composes: restTool from '../../om/table-core.module.css'; display: inline-flex; transition: transform var(--motion-toggle); }
 .chev[data-open] { transform: rotate(180deg); }
 
 /* ---- Row hover actions (Quotes "Hover button" 910:36644 / 910:36709 copied): View + kebab, H g12, level-1 shadow, right 24. ----
@@ -249,11 +258,12 @@
    Signed copy's file name. Opacity only,
    so nothing moves when they come; Tab still reaches each. This table has no tick boxes at a desk (REG-177). `hover: none` never reaches this
    block: under a finger everything stays at rest, as before (REG-273). */
+.sortGlyph { composes: sortGlyph from '../../om/table-core.module.css'; }
 .sortGlyph.sortGlyph { transition: opacity var(--motion-hover); }
 .chev.chev { transition: transform var(--motion-toggle), opacity var(--motion-hover); }
+/* (the consistency round 2026-11-25 — A4-06, REG-6340) the status's chevron and a head's sort arrow wait by the table core's ONE rule
+   (components/om/table-core.module.css `.restTool` · `.sortGlyph`), composed here; the copy that stood here is gone. */
 @media (hover: hover) and (min-width: 768px) {
-  .row:not(:hover):not(:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible])):not([data-picking]) .chev,
-  .head:not(:hover) .hSort:not([data-sorted]):not(:focus-visible) .sortGlyph { opacity: 0; }
   .leadLink.leadLink { color: var(--om-color-on-surface-default); }
   .row:hover .leadLink.leadLink, .leadLink.leadLink:hover { color: var(--om-color-on-surface-default); text-decoration: underline; }
   /* (the calm lists 2026-11-21 — lane C's question 7) the Signed copy's file name the same: ink at rest, underlined in ink on the row's hover and its
@@ -270,3 +280,15 @@
   .cell.colTitle[data-two] { flex-direction: column; align-items: flex-start; justify-content: center; gap: var(--om-spacing-1); padding-top: var(--om-spacing-3); padding-bottom: var(--om-spacing-3); }
 }
 @media (max-width: 767px) { .rowSub.rowSub { display: none; } }
+
+/* (the consistency round 2026-11-25 — A4-34, REG-6347) The parked View · ⋮ float over an empty band, never over a value — the Leads listing's spacer
+   (REG-733). The trail track is that band, and with a mouse it holds the visible right edge (sticky) while the table scrolls sideways under it: the
+   row's fill and its top rule, the head's band above it, the mirrored frozen shadow while columns still hide under it (`data-at-end` off) — so the
+   last value in sight (Updated "13 Oct") is never under the pair. Where the table fits, the band is the trail at its end, as before. */
+@media (hover: hover) and (min-width: 768px) {
+  .row::after { position: sticky; right: 0; z-index: 3; background: var(--om-color-surface-default); }
+  .row:hover::after, .row[data-selected]::after { background: var(--om-color-primary-variant); }
+  .row[data-selected]:hover::after { background: var(--om-color-primary-variant-hover); }
+  .head::after { content: ''; grid-column: -2 / -1; grid-row: 1; position: sticky; right: 0; z-index: 3; background: var(--om-color-surface-default); }
+  .card[data-overflow]:not([data-at-end]) .row::after, .card[data-overflow]:not([data-at-end]) .head::after { box-shadow: var(--om-shadow-frozen-column-mirrored); }
+}

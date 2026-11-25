@@ -51,8 +51,19 @@
 .workloadOf.workloadOf { align-self: flex-start; }   /* the switch hugs its words, as the Leads listing's view switch */
 /* the listing ghost's two tables: the desk's columns, and a touch tablet's five (P-11) — each drawn where its table is */
 @media not all and (hover: none) and (min-width: 768px) and (max-width: 1024px) {
+  .tabletTableGhost.tabletTableGhost, .uprightTableGhost.uprightTableGhost { display: none; }
+}
+/* (the consistency round 2026-11-25 — REG-6357 · 6363) a touch tablet held upright draws its own (the name wraps, Next milestone rests in Column
+   settings); held sideways the five */
+@media (hover: none) and (min-width: 768px) and (max-width: 1024px) and (orientation: portrait) {
   .tabletTableGhost.tabletTableGhost { display: none; }
+}
+@media (hover: none) and (min-width: 768px) and (max-width: 1024px) and (orientation: landscape) {
+  .uprightTableGhost.uprightTableGhost { display: none; }
 }
 @media (hover: none) and (min-width: 768px) and (max-width: 1024px) {
   .deskTableGhost.deskTableGhost { display: none; }
 }
+
+/* (REG-6363) the upright ghost's wrapped name: two lines of the name over its line, as the page's cell */
+.ghostName { display: flex; flex-direction: column; min-width: 0; }

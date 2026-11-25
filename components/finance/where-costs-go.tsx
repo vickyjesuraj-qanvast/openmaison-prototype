@@ -1,6 +1,9 @@
 'use client'
 
 import { money2 } from '@/lib/quotes/math'
+import { moneyCard as moneyCardSpaced } from '@/lib/format'
+/** (the consistency round 2026-11-25, R3) the record cards' shape with a no-break space — a figure never splits across two lines */
+const moneyCard = (minor: number) => moneyCardSpaced(minor).replace(' ', '\u00a0')
 import { CATEGORY_SLOTS, slotOf } from '@/lib/chart-palette'
 import palette from '@/components/om/category-palette.module.css'
 import styles from './where-costs-go.module.css'
@@ -31,7 +34,7 @@ export function WhereCostsGo({ rows }: { rows: { category: string; committedMino
     <section className={styles.card} aria-labelledby="where-costs-go" data-testid="where-costs-go">
       <div className={styles.head}>
         <h3 id="where-costs-go" className={styles.title}>Where costs go</h3>
-        <span className={styles.meta}>{money2(total)} committed</span>
+        <span className={styles.meta}>{moneyCard(total)} committed</span>
       </div>
       <div className={styles.bar} role="img" aria-label={`Committed costs by category: ${parts.map((p) => `${p.label} ${pctWords(p.minor)}`).join(', ')}`}>
         {parts.map((p) => <span key={p.key} className={`${styles.seg} ${palette[p.tone]}`} data-tone={p.tone} style={{ flexGrow: p.minor }} title={`${p.label} · ${money2(p.minor)} · ${pctWords(p.minor)}`} data-testid="where-costs-seg" />)}
@@ -42,7 +45,7 @@ export function WhereCostsGo({ rows }: { rows: { category: string; committedMino
             <span className={`${styles.swatch} ${palette[p.tone]}`} data-tone={p.tone} aria-hidden />
             <span className={styles.name} title={p.label}>{p.label}</span>
             <span className={styles.share}>{pctWords(p.minor)}</span>
-            <span className={styles.amount}>{money2(p.minor)}</span>
+            <span className={styles.amount}>{moneyCard(p.minor)}</span>   {/* (the consistency round 2026-11-25, R3 · A4-14) one money shape on Payments: the record cards' */}
           </li>
         ))}
       </ul>

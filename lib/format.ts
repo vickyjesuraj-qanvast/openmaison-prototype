@@ -95,6 +95,43 @@ export function displayDateTimeDotNear(d: Date, now: number): string {
   return `${displayDateNear(d, now)}・${displayTime(d)}`
 }
 
+/* ── (the consistency round 2026-11-25 — Vicky: "fix all of them without any issues"; R1, additive: other lanes may call these) ─────────── */
+
+/** A moment planned on a day, as the To-dos say it (`dueChip`): "Today · 10:00 AM" · "Tomorrow · 3:00 PM" · "Thu 26 Nov · 3:00 PM" · "Thu 7 Jan ’27"
+    — `displayDueNear` with today and tomorrow named. A meeting's When and its snackbars. */
+export function displayWhenNear(d: Date, now: number): string {
+  const days = Math.round((startOfDay(d) - startOfDay(new Date(now))) / 86_400_000)
+  const time = hasTime(d) ? ` · ${displayTime(d)}` : ''
+  if (days === 0) return `Today${time}`
+  if (days === 1) return `Tomorrow${time}`
+  return displayDueNear(d, now)
+}
+
+/** A moment already past, said with its day and time: "Sat 26 Sep · 12:00 PM" this year, "Sat 26 Sep ’25 · 12:00 PM" another — the time always
+    kept (a note or a log always has one, midnight too). The Notes list and the Notes & logs popup. */
+export function displayDayTimeNear(d: Date, now: number): string {
+  return `${displayDayNear(d, now)} · ${displayTime(d)}`
+}
+
+const MONTH_RX = MONTHS.join('|')
+/** A sentence written with a date inside it — an Activity line whose words were stored when it happened ("due 4 Dec ’26", "Till Fri, 11 Dec ’26"),
+    a row from another module — said in the house words: this year's ’yy goes and the weekday takes no comma ("due 4 Dec", "Till Fri 11 Dec");
+    another year's stays. Words in quotation marks (a name, a client's own message) are left exactly as written. */
+export function nearText(text: string, now: number): string {
+  const yy = String(new Date(now).getFullYear()).slice(2)
+  const dated = new RegExp(`(\\d{1,2} (?:${MONTH_RX})) ’(\\d\\d)(?!\\d)`, 'g')
+  const comma = new RegExp(`\\b(${DAYS.join('|')}), (\\d{1,2} (?:${MONTH_RX}))`, 'g')
+  return text.split(/(“[^”]*”?)/).map((part) => (part.startsWith('“') ? part
+    : part.replace(dated, (m, day: string, y: string) => (y === yy ? day : m)).replace(comma, '$1 $2'))).join('')
+}
+
+/** The studio's offset from UTC, in minutes — Singapore, no daylight saving (the Dashboard's `studioDay` reads the same clock). */
+export const STUDIO_UTC_OFFSET_MIN = 480
+/** (A4-25) The studio's wall clock as a moment on this machine's clock: whatever zone the browser or the server is in, its local day and hour read
+    as the studio's — so "today" (a card's head, its Today group) is the studio's day, as the Dashboard says it, never the viewer's own after 21:30
+    in India. Pure: the same answer on the server and in the browser. */
+export const onStudioClock = (now: number): number => now + (STUDIO_UTC_OFFSET_MIN + new Date(now).getTimezoneOffset()) * 60_000
+
 /** Lead returned card (858:24095): "28 Aug ’26, 4:30PM" — no space before the meridiem, as the mock types it. */
 export function displayDateTimeTight(d: Date): string {
   let h = d.getHours()

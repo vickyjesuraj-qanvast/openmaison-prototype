@@ -24,6 +24,7 @@ import { FolderCrumbs } from '@/components/om/folders/folder-crumbs'
 import { FolderPickRow } from '@/components/om/folders/folder-pick-row'
 import { useFolderBrowse } from '@/components/om/folders/use-folder-browse'
 import type { FolderNode } from '@/lib/folders'
+import { useOpens } from '@/components/shell/access-gate'   // (the consistency round 2026-11-25 — REG-6382) a door only where it opens
 
 /**
  * My Templates (1238:33084 empty · 1238:33258 list · 1238:33173 New Template; REG-420): the L 800 modal titled
@@ -56,6 +57,7 @@ export function TemplatesModal({ open, kind, templates, onClose, onAdd, onTempla
 }) {
   const { run } = useRun()
   const router = useRouter()
+  const opens = useOpens()
   const pathname = usePathname()
   const [query, setQuery] = useState('')
   const [editing, setEditing] = useState<{ id: string | null; title: string; body: string } | null>(null)
@@ -124,7 +126,7 @@ export function TemplatesModal({ open, kind, templates, onClose, onAdd, onTempla
                   <SearchBar appearance="outlined" size="md" placeholder="Search" aria-label="Search templates" value={query} onChange={setQuery} className={styles.search} />
                   <span className={styles.spacer} />
                   {/* (REG-538) The library has a page now — Company › Templates › T&Cs & Notes — which comes back here. */}
-                  <Button variant="secondary" appearance="text" iconStart={<Icon name="style" size={18} weight={300} />} onPress={() => { close(); router.push(withFrom('/company/templates/terms', pathname)) }}>Manage templates</Button>
+                  {opens('/company/templates/terms') ? <Button variant="secondary" appearance="text" iconStart={<Icon name="style" size={18} weight={300} />} onPress={() => { close(); router.push(withFrom('/company/templates/terms', pathname)) }}>Manage templates</Button> : null}   {/* (the consistency round 2026-11-25 — REG-6382) only where it opens */}
                   <Button variant="secondary" appearance="outlined" onPress={() => setEditing({ id: null, title: '', body: '' })}>New template</Button>   {/* (the calm UI build 2026-10-27, 4-39 · W-399) outlined — each card's Add is the job here */}
                 </div>
               }>

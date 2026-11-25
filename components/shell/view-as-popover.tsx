@@ -31,11 +31,13 @@ import type { StudioChrome } from '@/lib/studios/model'
 import { YourStudios } from '@/components/auth/your-studios'   // (UAT round 2026-11-02, row 648)
 
 /** (REG-705, AI credits Q-41) The studio's plan, for a demo — Upgrade and the upgrade moment, a trial, a failed payment, a studio not counted yet. */
+/* (the consistency round 2026-11-25 — REG-6393, A2-21 · A3-17) the lines say what the plan is, never "in the rail" (a phone has none), and fit the
+   menu's 288 — "Upgrade in the rail · 30 AI credits a …" was cut */
 const DEMO_PLANS: { key: DemoPlan; label: string; help: string }[] = [
-  { key: 'free', label: 'Free', help: 'Upgrade in the rail · 30 AI credits a month' },
+  { key: 'free', label: 'Free', help: '30 AI credits a month · Upgrade' },
   { key: 'trial', label: 'Pro — Studio · trial', help: '14 days free, then monthly' },
-  { key: 'pro', label: 'Pro — Studio', help: 'The base plan · AI credits in the rail' },
-  { key: 'low', label: 'Almost out', help: 'Pro with 15 AI credits left · the warnings' },
+  { key: 'pro', label: 'Pro — Studio', help: 'The base plan · your AI credits' },
+  { key: 'low', label: 'Almost out', help: '15 AI credits left · the warnings' },
   { key: 'past_due', label: 'Payment failed', help: 'Pro in its 14 days of grace' },
   { key: 'not_counting', label: 'Not counted yet', help: 'AI tools free for a month’s notice' },
 ]
@@ -161,8 +163,11 @@ export function ViewAsPopover({ open, anchor, onClose, onBack, team, profile = f
     })
   }
   const plans = (
+    <>
+    <div className={menuStyles.divider} role="separator" />   {/* (REG-6393) a rule before its group, as before View as */}
     <div className={panel.group} role="group" aria-label="Studio plan (demo only)" data-testid="demo-plan">
-      <span className={panel.eyebrow} data-menu-label="" role="presentation">Studio plan · demo only</span>   {/* (REG-728) the house group title */}
+      {/* (the consistency round 2026-11-25 — REG-6393) the Studio and View as groups' own title: its name and the house "Demo only" tag */}
+      <span className={styles.titleRow} data-testid="demo-plan-title"><span className={panel.title}>Studio plan</span><span className={panel.soon}>Demo only</span></span>
       {DEMO_PLANS.map((p) => (
         <button key={p.key} type="button" role="menuitemradio" aria-checked={plan === p.key} className={panel.row} data-on={plan === p.key || undefined} onClick={() => pickPlan(p.key)}>
           <span className={panel.glyph}><Icon name="diamond" size={20} weight={300} /></span>
@@ -174,6 +179,7 @@ export function ViewAsPopover({ open, anchor, onClose, onBack, team, profile = f
         </button>
       ))}
     </div>
+    </>
   )
 
   /* (pending modules S31 — his "build all of them" 2026-10-11; card onboarding:studio-sign-up) the studios on this prototype, demo only as View
@@ -186,7 +192,8 @@ export function ViewAsPopover({ open, anchor, onClose, onBack, team, profile = f
     if (!s || s.open || switching) return
     leaveThen(() => {
       setSwitching(key)
-      void openPrototypeStudio(key).then((r) => {
+      /* (the studio switch 2026-11-24) the page you're on rides along: between the demo and Urban Home Design you land on it in the other */
+      void openPrototypeStudio({ key, from: `${window.location.pathname}${window.location.search}` }).then((r) => {
         if ('error' in r) { setSwitching(null); snackbar({ message: couldnt('switch studios', r.error) }); return }
         forgetStudio()
         keepNote({ message: `Switched to ${r.name}`, back: null })
@@ -194,9 +201,14 @@ export function ViewAsPopover({ open, anchor, onClose, onBack, team, profile = f
       }, () => { setSwitching(null); snackbar({ message: couldnt('switch studios') }) })
     })
   }
+  /* (the studio switch 2026-11-24 — lane PU, Vicky: "Demo Studio = OpenMaison's default; Urban Home Design = their settings", switched from the
+     studio block's menu) the group leads the demo's tools, above View as, under its own title as View as is — the demo ("OpenMaison's standard")
+     and Urban Home Design ("Their settings") always, a studio started here after them */
+  const studioTitle = <span className={styles.titleRow}><span className={panel.title}>Studio</span><span className={panel.soon}>Demo only</span></span>
   const studioGroup = studios.length ? (
-    <div className={panel.group} role="group" aria-label="Studios (demo only)" data-testid="demo-studios">
-      <span className={panel.eyebrow} data-menu-label="" role="presentation">Studios · demo only</span>
+    <>
+    <div className={panel.group} role="group" aria-label="Studio (demo only)" data-testid="demo-studios">
+      {studioTitle}
       {studios.map((st) => (
         <button key={st.key} type="button" role="menuitemradio" aria-checked={st.open} className={panel.row} data-on={st.open || undefined} onClick={() => pickStudio(st.key)} disabled={!!switching} data-studio={st.key}>
           <span className={panel.glyph}><Icon name="storefront" size={20} weight={300} /></span>
@@ -208,6 +220,8 @@ export function ViewAsPopover({ open, anchor, onClose, onBack, team, profile = f
         </button>
       ))}
     </div>
+    <div className={menuStyles.divider} role="separator" />   {/* View as's own group follows */}
+    </>
   ) : null
 
   const list = (
@@ -279,7 +293,7 @@ export function ViewAsPopover({ open, anchor, onClose, onBack, team, profile = f
     return (
       <Sheet open={open} onClose={onClose} onBack={onBack} title={you ? 'You' : 'View as'} label={you ? 'You' : 'View as'} role="menu">
         {/* (pending modules S01) from the phone's avatar: you first, then View as under its own title */}
-        <div className={panel.sheetBody}>{you}{you ? viewAsTitle : null}{head}{list}{plans}{studioGroup}</div>
+        <div className={panel.sheetBody}>{you}{studioGroup}{you || studioGroup ? viewAsTitle : null}{head}{list}{plans}</div>
       </Sheet>
     )
   }
@@ -289,11 +303,11 @@ export function ViewAsPopover({ open, anchor, onClose, onBack, team, profile = f
         <motion.div ref={place} className={`${menuStyles.menu} ${panel.popover} ${styles.fits}`} role="menu" aria-label="View as" data-om-menu
                     variants={anchoredSurface} initial="initial" animate="animate" exit="exit" style={{ position: 'fixed', zIndex: 130 }}>
           {you}
+          {studioGroup}
           {viewAsTitle}
           {head}
           {list}
           {plans}
-          {studioGroup}
         </motion.div>
       ) : null}
     </AnimatePresence>,

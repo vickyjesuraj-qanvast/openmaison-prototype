@@ -477,7 +477,7 @@ const today = (() => { const d = new Date(); return `${d.getDate()}/${d.getMonth
     if (want(9)) {
       console.log('9 · The Attach files dialog: type, sort, list, folders')
       const bproj = sql(`select id from projects where lead_id = '${BENJAMIN}'`)   // a Won lead's Notes are its project's (REG-1360…): PDFs, pictures and folders
-      await go(p, `/projects/${bproj}/notes`)
+      await go(p, `/projects/${bproj}/notes`)   // (the standard page 2026-11-25, a deliberate change) Notes & logs is a view again (the popup is gone): its New ▾, as before 24 Nov
       await p.getByRole('button', { name: /^New/ }).first().click(); await settle(p, 300)
       await p.getByRole('menuitem', { name: 'Note' }).first().click().catch(() => {}); await settle(p, 600)
       await p.getByRole('toolbar', { name: 'Note tools' }).getByRole('button', { name: 'Attach file' }).click(); await settle(p, 800)
@@ -536,7 +536,7 @@ const today = (() => { const d = new Date(); return `${d.getDate()}/${d.getMonth
       console.log('11 · The On Hold day reads whole')
       await go(p, '/leads?scope=on-hold')
       const line = p.locator('[class*="nameCell"]').filter({ hasText: 'Mei Ling Tan' }).locator('[data-testid="hold-line"]')
-      ok(await line.count() === 1 && /^On hold Till \w{3}, \d{1,2} \w{3} ’\d{2}$/.test((await line.innerText().catch(() => '')).replace(/\s+/g, ' ').trim()) || /^Till \w{3}, \d{1,2} \w{3} ’\d{2}$/.test((await line.innerText().catch(() => '')).trim()), 'Mei Ling Tan’s row says till when, with its day')
+      ok(await line.count() === 1 && /^(On hold )?Till \w{3} \d{1,2} \w{3}( ’\d{2})?$/.test((await line.innerText().catch(() => '')).replace(/\s+/g, ' ').trim()),   /* (the consistency round 2026-11-25, a deliberate change) R1: no comma, no year this year */ 'Mei Ling Tan’s row says till when, with its day')
       ok(await line.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), '…whole, never cut (REG-891’s open call)')
       ok(await p.locator('[class*="nameCell"]').filter({ hasText: 'Mei Ling Tan' }).locator('[class*="phone"]').first().evaluate((el) => el.scrollWidth <= el.clientWidth + 1), 'the phone line fits again')
       await p.locator('[class*="nameCell"]').filter({ hasText: 'Mei Ling Tan' }).first().screenshot({ path: path.join(dir, '14-hold-line-1440.png') })

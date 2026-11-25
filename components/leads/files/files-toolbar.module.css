@@ -76,3 +76,8 @@
 /* (REG-708) the phone toolbar's own glyph in the ghost (tab-ghosts.tsx): Take a photo, only where the page draws it */
 .ghostPhone { display: none !important; }
 @media (max-width: 767px) { .ghostPhone { display: inline-flex !important; } .ghostDesk { display: none !important; } }
+
+/* (the consistency round 2026-11-25 — A4-26) The tools sit at the row's right end whatever stands on its left: a project's Files has no title
+   (its tab says it — the view switch draws nothing for one view), so the cluster was the row's first child and sat at the left. The listing's
+   order: what scopes the list on the left, the tools on the right — as the lead's own Files draws it (its title fills; nothing moves there). */
+.actions:first-child { margin-left: auto; }

@@ -18,7 +18,7 @@ const c = (o: Partial<C> & { status: string }): C => ({ ...base, ...o } as C)
 // ── the card's chip: read-only, the house tones ──
 ok(contractCardChip(c({ status: 'Draft' }), NOW).label === 'Draft' && contractCardChip(c({ status: 'Draft' }), NOW).color === 'default', 'a Draft reads "Draft", plain')
 ok(contractCardChip(c({ status: 'Sent to Client', sentAt: new Date(NOW - 2 * DAY), signExpiresAt: new Date(NOW + 5 * DAY) }), NOW).color === 'blue', 'out with the client is blue')
-ok(/^Link expired \d+ \w+ ’\d\d$/.test(contractCardChip(c({ status: 'Sent to Client', sentAt: new Date(NOW - 9 * DAY), signExpiresAt: new Date(NOW - DAY) }), NOW).label) && contractCardChip(c({ status: 'Sent to Client', sentAt: new Date(NOW - 9 * DAY), signExpiresAt: new Date(NOW - DAY) }), NOW).color === 'yellow', 'a link past its window reads "Link expired {day}", yellow (the Quotes card’s "Expired {day}")')
+ok(/* (the consistency round 2026-11-25, a deliberate change) R1: this year's year goes */ /^Link expired \d+ \w+( ’\d\d)?$/.test(contractCardChip(c({ status: 'Sent to Client', sentAt: new Date(NOW - 9 * DAY), signExpiresAt: new Date(NOW - DAY) }), NOW).label) && contractCardChip(c({ status: 'Sent to Client', sentAt: new Date(NOW - 9 * DAY), signExpiresAt: new Date(NOW - DAY) }), NOW).color === 'yellow', 'a link past its window reads "Link expired {day}", yellow (the Quotes card’s "Expired {day}")')
 ok(contractCardChip(c({ status: 'Signed', signedAt: new Date(NOW - DAY) }), NOW).color === 'green', 'Signed is green')
 ok(contractCardChip(c({ status: 'Sent to Client', toRead: true, signExpiresAt: new Date(NOW - DAY) }), NOW).label === 'Sent to client', 'a letter to read never "expires" (it signs nothing)')
 
@@ -29,7 +29,7 @@ const opened = contractSinceWords(c({ status: 'Sent to Client', sentAt: new Date
 ok(opened.join(' · ') === 'sent 2d ago · opened 3h ago', `opened ("${opened.join(' · ')}")`)
 const expired = contractSinceWords(c({ status: 'Sent to Client', sentAt: new Date(NOW - 9 * DAY), signExpiresAt: new Date(NOW - DAY) }), NOW).map((w) => w.text)
 ok(expired.join(' · ') === 'sent 9d ago · not opened', `an expired link’s since is still when it went and whether it was opened — the chip says it expired ("${expired.join(' · ')}")`)
-ok(/^\d+ \w+ ’\d\d$/.test(contractSinceWords(c({ status: 'Signed', signedAt: new Date(NOW - 40 * DAY) }), NOW)[0]!.text), 'Signed says the day it was signed')   // (the calm UI build 2026-10-27, a deliberate change) 4-26: the chip says Signed, the since its day alone
+ok(/* (the consistency round 2026-11-25, a deliberate change) R1 */ /^\d+ \w+( ’\d\d)?$/.test(contractSinceWords(c({ status: 'Signed', signedAt: new Date(NOW - 40 * DAY) }), NOW)[0]!.text), 'Signed says the day it was signed')   // (the calm UI build 2026-10-27, a deliberate change) 4-26: the chip says Signed, the since its day alone
 ok(contractSinceWords(c({ status: 'Draft', updatedAt: new Date(NOW - 3_600_000) }), NOW)[0]!.text === 'edited today' && contractSinceWords(c({ status: 'Draft', updatedAt: new Date(NOW - DAY) }), NOW)[0]!.text === 'edited yesterday', 'a Draft says when it was last edited (today · yesterday)')
 ok(contractSinceWords(c({ status: 'Sent to Client', toRead: true, sentAt: new Date(NOW - DAY) }), NOW)[0]!.text === 'sent to read 1d ago', 'a letter to read says it went to be read')
 

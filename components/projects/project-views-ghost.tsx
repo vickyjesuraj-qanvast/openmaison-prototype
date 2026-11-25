@@ -1,6 +1,7 @@
 import { Slot } from '@/components/shell/ghost-kit'
 import rail from '@/components/om/chip-rail.module.css'
 import { groupOf } from '@/lib/projects/tabs'
+import { Line } from '@/components/shell/ghost-kit'
 import styles from './project-views.module.css'
 
 /** A segment's desk width from its words: the label at ~7.4 a letter, 16 + 16 padding. */
@@ -16,8 +17,11 @@ const segW = (label: string) => Math.round(label.length * 7.4) + 32
  * two: 201 in 162 at 390, 201 in 202 at 430) and as the switch from 430 to 767. (the follow-ups 2026-11-03 — REG-4720) Under a finger held upright
  * (and a phone held sideways from 768) three or more views draw the pill, as the page now does; two keep the switch (project-views.module.css).
  */
-export function ProjectViewsGhost({ slug }: { slug: string }) {
-  const views = groupOf(slug).views
+export function ProjectViewsGhost({ slug, opens }: { slug: string
+  /** (the consistency round 2026-11-25, A2-07) the views the viewer's menu opens — the page's switch lists only those; none known, all */
+  opens?: (slug: string) => boolean }) {
+  const views = groupOf(slug).views.filter((v) => !opens || opens(v.slug))
+  if (views.length < 2) return null
   const pill = views.length >= 3
   const current = views.find((v) => v.slug === slug)?.label ?? views[0]?.label ?? ''
   return (
@@ -30,4 +34,10 @@ export function ProjectViewsGhost({ slug }: { slug: string }) {
       {views.length >= 2 ? <span className={styles.ghostPill} data-two={pill ? undefined : ''}><Slot kind="btn" w={Math.round(`View: ${current}`.length * 7.8) + 64} /></span> : null}
     </div>
   )
+}
+
+/** (the consistency round 2026-11-25, A3-08) A view's toolbar title place on a project, now that the frame draws the switch above every view — empty
+    (the page's `ProjectViews` slot), or Compliance's grey note as a line (`note`). */
+export function ProjectViewsSlotGhost({ note = false }: { note?: boolean }) {
+  return <div className={styles.views} aria-hidden>{note ? <span className={styles.note}><Line w={180} lh={20} h={12} /></span> : null}</div>
 }

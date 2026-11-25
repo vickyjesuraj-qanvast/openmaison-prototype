@@ -1,4 +1,5 @@
 import { EVENTS, IN_APP_ONLY, type EventDef, type EventKey } from './model'
+import { wordsFor } from '@/lib/menu/model'   // (the consistency round 2026-11-25 — REG-6387) the studio's word for the to-dos' place
 
 /**
  * (REG-4874, his call 2 on c02-pages — the pending calls build 2026-11-03) **Settings › Studio notifications folds by area.** The 105 events
@@ -14,7 +15,8 @@ export type EventArea = { key: AreaKey; label: string; events: EventDef[] }
 const AREA_EVENTS: { key: AreaKey; label: string; events: EventKey[] }[] = [
   { key: 'leads', label: 'Leads', events: ['new_lead', 'assigned', 'untouched', 'stage_changed', 'hold_due', 'question_answered', 'meeting_answered', 'hangout_registered', 'hangout_meeting_assigned', 'render_feedback', 'layout_viewed'] },
   { key: 'quotes', label: 'Quotes and contracts', events: ['quote_approval', 'quote_approved', 'quote_changes', 'quote_confirmed', 'quote_change_asked', 'contract_sent', 'quote_signed', 'payment_change_asked', 'payment_change_answered', 'grade_chosen', 'countersign_due'] },
-  { key: 'tasks', label: 'Tasks and files', events: ['task_due', 'task_assigned', 'task_due_soon', 'task_comment', 'file_comment'] },
+  /* (REG-6387, A2-23) was "Tasks and files" — the place is To-dos (Call it…) */
+  { key: 'tasks', get label() { return `${wordsFor('todo').place} and files` }, events: ['task_due', 'task_assigned', 'task_due_soon', 'task_comment', 'file_comment'] },
   { key: 'price-book', label: 'Price book', events: ['price_book_proposed', 'price_book_answered'] },
   { key: 'credits', label: 'AI credits and plan', events: ['credits_low', 'credits_out', 'credit_request', 'credit_request_answered', 'credit_amount_reached', 'credits_renewed', 'payment_failed', 'credit_receipt', 'upgrade_offer'] },
   { key: 'projects', label: 'Projects', events: ['project_created', 'update_review', 'update_approved', 'update_sent_back', 'update_published', 'portal_opened', 'milestone_due', 'milestone_late', 'choice_made', 'choice_declined', 'stage_confirmed', 'stage_changes', 'schedule_ask', 'schedule_answer', 'schedule_shared', 'floor_plan_client', 'floor_plan_confirmed', 'handover_review', 'handover_approved', 'handover_sent_back', 'project_completed', 'project_reopened', 'project_hold_due'] },
@@ -30,7 +32,7 @@ export const EVENT_AREAS: EventArea[] = (() => {
   const byKey = new Map(EVENTS.map((e) => [e.key, e]))
   const placed = new Set<EventKey>()
   const areas = AREA_EVENTS.map((a) => ({
-    key: a.key, label: a.label,
+    key: a.key, get label() { return a.label },   // (REG-6387) read when drawn — the studio's word
     events: a.events.flatMap((k) => { const e = byKey.get(k); if (!e || placed.has(k)) return []; placed.add(k); return [e] }),
   }))
   const rest = EVENTS.filter((e) => !placed.has(e.key))

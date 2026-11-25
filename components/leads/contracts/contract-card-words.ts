@@ -1,4 +1,4 @@
-import { displayDate, startOfDay } from '@/lib/format'
+import { displayDateNear, startOfDay } from '@/lib/format'   // (the consistency round 2026-11-25, R1) the house's day words, no this year's year
 import { awaitsCountersign } from '@/lib/contracts/countersign'   // (UAT round 2026-11-01, rows 621 · 623)
 import type { Contract } from '@/lib/db/schema'
 import { linkExpired } from '@/lib/contracts/link'
@@ -20,7 +20,7 @@ export function whenWord(d: Date, now: number): string {
   const days = Math.round((startOfDay(new Date(now)) - startOfDay(d)) / DAY)
   if (days <= 0) return 'today'
   if (days === 1) return 'yesterday'
-  return displayDate(d)
+  return displayDateNear(d, now)
 }
 /** "2d ago" · "3h ago" · "just now" — the lists' span (lib/contracts/model.ts `awaitingLine`'s), lowercase. */
 export function agoWord(at: number, now: number): string {
@@ -35,7 +35,7 @@ export function contractCardChip(c: Pick<Contract, 'status' | 'signExpiresAt' | 
   if (c.status === 'Signed') return { label: 'Signed', color: 'green' }
   if (c.status === 'Sent to Client') {
     /* past its window the link no longer signs — the chip says so with its day, as the Quotes card's "Expired 21 Sep ’26" (its ⋮ offers Send the link again) */
-    if (!c.toRead && linkExpired(c, now)) return { label: c.signExpiresAt ? `Link expired ${displayDate(c.signExpiresAt)}` : 'Link expired', color: 'yellow' }
+    if (!c.toRead && linkExpired(c, now)) return { label: c.signExpiresAt ? `Link expired ${displayDateNear(c.signExpiresAt, now)}` : 'Link expired', color: 'yellow' }
     /* (the calm UI build 2026-10-27, W-363) out for signature reads as the state it is; a letter to read signs nothing, so it keeps "Sent to client" */
     return { label: c.toRead ? 'Sent to client' : contractStatusLabel(c.status), color: 'blue' }
   }
@@ -46,7 +46,7 @@ export function contractCardChip(c: Pick<Contract, 'status' | 'signExpiresAt' | 
 export function contractSinceWords(c: Pick<Contract, 'status' | 'sentAt' | 'viewedAt' | 'signedAt' | 'signExpiresAt' | 'updatedAt' | 'createdAt' | 'toRead' | 'signedBy'> & Partial<Pick<Contract, 'countersignDueAt' | 'countersignedAt'>>, now: number): ContractSinceWord[] {
   /* (the calm UI build 2026-10-27, 4-26 · W-376) the chip says Signed; the since is its day alone — "Signed · 15 Sep ’26", the word once */
   /* (UAT round 2026-11-01, rows 621 · 623) …and "to countersign" while the studio's countersign waits */
-  if (c.status === 'Signed') return [{ text: displayDate(c.signedAt ?? c.updatedAt ?? c.createdAt) }, ...(awaitsCountersign({ status: c.status, countersignDueAt: c.countersignDueAt ?? null, countersignedAt: c.countersignedAt ?? null }) ? [{ text: 'to countersign' }] : [])]
+  if (c.status === 'Signed') return [{ text: displayDateNear(c.signedAt ?? c.updatedAt ?? c.createdAt, now) }, ...(awaitsCountersign({ status: c.status, countersignDueAt: c.countersignDueAt ?? null, countersignedAt: c.countersignedAt ?? null }) ? [{ text: 'to countersign' }] : [])]
   if (c.status === 'Sent to Client') {
     const out: ContractSinceWord[] = []
     if (c.toRead) { out.push({ text: `sent to read${c.sentAt ? ` ${agoWord(c.sentAt.getTime(), now)}` : ''}` }); if (c.viewedAt) out.push({ text: `opened ${agoWord(c.viewedAt.getTime(), now)}` }); return out }

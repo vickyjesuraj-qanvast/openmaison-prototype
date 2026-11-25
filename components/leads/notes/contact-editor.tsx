@@ -7,7 +7,7 @@ import { TextField } from '@/components/om/text-field'
 import { CONTACT_CHANNELS_SHOWN, CONTACT_MODES, OUTCOMES, SCHEDULE, channelLabel } from '@/lib/leads/enums'
 import type { NoteDraft } from '@/lib/leads/note-model'
 import { attachLabel } from '@/lib/leads/stage-data'
-import { displayDue, parseInputDateTime } from '@/lib/format'
+import { displayDue, displayWhenNear, parseInputDateTime } from '@/lib/format'
 import styles from './contact-editor.module.css'
 
 /**
@@ -114,9 +114,9 @@ export function ContactEditor({
             </div>
             <div className={styles.values}>
               <span className={styles.value}>{meeting ? draft.channel ?? '' : channelLabel(draft.channel)}</span>
-              <span className={styles.value}>{viewDateTime(draft.when)}</span>
+              <span className={styles.value}>{viewDateTime(draft.when, today)}</span>
               {meeting ? null : <span className={styles.value}>{draft.outcome}</span>}
-              {scheduled ? <span className={styles.value}>{draft.nextStepWhen ? viewDateTime(draft.nextStepWhen) : '—'}</span> : null}
+              {scheduled ? <span className={styles.value}>{draft.nextStepWhen ? viewDateTime(draft.nextStepWhen, today) : '—'}</span> : null}
               {scheduled ? <span className={styles.value}>{channelLabel(draft.nextStepMode) || '—'}</span> : null}
               {remarks ? <span className={`${styles.value} ${styles.remarksValue}`}>{remarks}</span> : null}
             </div>
@@ -129,7 +129,8 @@ export function ContactEditor({
 
 /** View values read "Fri, 17 Jul ’26 · 3:00 PM" — the house date and clock (the calm UI build 2026-10-27, T-11 · 2-24); a saved log always
     parses — the raw string is the fallback. */
-function viewDateTime(input: string): string {
+function viewDateTime(input: string, today?: Date): string {
   const d = parseInputDateTime(input)
-  return d ? displayDue(d) : input
+  /* (the consistency round 2026-11-25, R1) on the page's day: "Today · 3:00 PM", "Fri 17 Jul · 3:00 PM" — no comma, no this year's year */
+  return d ? (today ? displayWhenNear(d, today.getTime()) : displayDue(d)) : input
 }

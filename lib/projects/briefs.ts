@@ -180,3 +180,54 @@ export function projectBriefs(f: ProjectBriefFacts): Brief[] {
   /* In progress: this week */
   return [weekBrief(f, today)]
 }
+
+/* ── (the project page 2026-11-24, P11 · P15 — Vicky's "go with your recommendations and build it") Maison AI's one line ─────────────── */
+
+/** A button on Maison AI's one line: what it says, and the suggestion it presses (`does` — a `BRIEF_ACTIONS` label, resolved by the page's
+    Maison AI exactly as the brief's buttons were). */
+export type LineAction = { label: string; does: string }
+/** Maison AI's one line on a project's Schedule: its sentence, its one text action, and what waits in its ⋮. */
+export type ProjectLine = { text: { t: string; bold?: boolean }[]; action: LineAction; more: LineAction[] }
+
+/**
+ * (the project page 2026-11-24, P11 · P15) **Maison AI, one line** — the Overview's brief on the Schedule, made an offer: it shows only when Maison
+ * AI can do something the page doesn't already offer, and says it as the offer, never as a fact a row below already states ("Maison AI can draft
+ * this week’s update for Benjamin." · *Draft the update*). `offered(label)` says whether the page already offers a suggestion's step — a Needs
+ * your attention row anywhere on the project, or the header's filled button (`offeredByNeeds` over the rows' header words). Pure.
+ *   In progress → this week's update (unless a row already offers the weekly update), else a to-do for the next step.
+ *   Completed   → the closing words (the days against the plan, the money as it ended, the milestones that finished late) with *Ask for a
+ *                 review*, *Summarise the project* in its ⋮ (every figure of the closing summary, the deferred items included).
+ *   Setting up · On hold → nothing: Before work starts and the hold's own summary say what the page needs, and the header's button acts on it.
+ * INVENTED COPY: the two offers' sentences and *Draft the update* · *Suggest {a to-do}*.
+ */
+export function projectLine(f: ProjectBriefFacts, offered: (label: string) => boolean, o: {
+  /** (the consistency round 2026-11-25, A3-12 · A1-09 · A2-06) whether the viewer opens a project view (`opensProjectView`): the line never offers a
+      step on a view the studio's menu closes to them (Urban Home's Designer has no Client tab — no "Draft the update") */
+  opens?: (slug: string) => boolean
+  /** an update already waits for review — no new draft is offered over it */
+  updateWaits?: boolean } = {}): ProjectLine | null {
+  if (f.stage === 'completed') {
+    const c = f.closing
+    const diff = c && c.days.actual !== null && c.days.planned !== null ? c.days.actual - c.days.planned : null
+    const days = diff === null ? null : diff === 0 ? 'as planned' : diff > 0 ? `${dayWords(diff)} later than planned` : `${dayWords(-diff)} earlier than planned`
+    const m = c?.money ?? null
+    const money = !m || !m.contractMinor ? null
+      : m.outstandingMinor > 0 ? `${moneyCard(m.outstandingMinor)} of the ${moneyCard(m.contractMinor)} is still to collect`
+      : m.refundMinor > 0 ? `${moneyCard(m.refundMinor)} was collected beyond the contract — it is owed back to ${f.client}`
+      : `all of the ${moneyCard(m.contractMinor)} is collected`
+    const handed = `Handed over${days ? ` ${days}` : ''}`
+    const late = c && c.milestones.late ? ` ${c.milestones.late} of ${c.milestones.done} ${c.milestones.done === 1 ? 'milestone' : 'milestones'} finished late.` : ''
+    const text = [{ t: `${handed}${money ? `, and ${money}` : ''}.${late}` }]
+    const action = offered(BRIEF_ACTIONS.review) ? null : { label: BRIEF_ACTIONS.review, does: BRIEF_ACTIONS.review }
+    const summary = { label: BRIEF_ACTIONS.summary, does: BRIEF_ACTIONS.summary }
+    return action ? { text, action, more: [summary] } : { text, action: summary, more: [] }
+  }
+  if (f.stage !== 'in_progress' || f.hold) return null
+  const opens = o.opens ?? (() => true)
+  if (!offered(BRIEF_ACTIONS.update) && !o.updateWaits && opens('updates')) {
+    return { text: [{ t: `Maison AI can draft this week’s update for ${f.client}.` }], action: { label: 'Draft the update', does: BRIEF_ACTIONS.update }, more: [] }
+  }
+  if (!opens('tasks')) return null
+  const T = wordsFor('todo')
+  return { text: [{ t: `Maison AI can suggest ${T.a} for the next step.` }], action: { label: `Suggest ${T.a}`, does: BRIEF_ACTIONS.task }, more: [] }
+}

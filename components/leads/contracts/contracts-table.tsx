@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'   // (the calm lists 2026-11-21) the
 import { clientFirst } from '@/lib/leads/question-model'
 import { awaitsCountersign } from '@/lib/contracts/countersign'   // (UAT round 2026-11-01, rows 621 · 623)
 import { useMemo, useState } from 'react'
-import { Button } from '@/components/ds'   // (the restore 2026-10-31, R-220) the row's hover View
+import { Button, Checkbox } from '@/components/ds'   // (the restore 2026-10-31, R-220) the row's hover View · (REG-6345) the desk's tick boxes
 import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
 import { PortalMenu } from '@/components/om/portal-menu'
 import { ColumnResizer, useColumnWidths } from '@/components/om/column-resize'
@@ -20,7 +20,7 @@ import { MetaChip } from '@/components/om/meta-chip'
 import { useSheetLayout } from '@/components/om/sheet'
 import { TOUCH_TABLET, useMediaQuery } from '@/lib/breakpoint'
 import type { Contract } from '@/lib/db/schema'
-import { displayDate, displayDateNear, displayDateTime, money } from '@/lib/format'
+import { EMPTY, displayDate, displayDateNear, displayDateTime, money } from '@/lib/format'
 import { CONTRACT_STATUSES, type ContractStatus } from '@/lib/leads/contract-filters'
 import { CLIENT_SIGNED_RULE, UNSIGN_ROLE_RULE } from '@/lib/contracts/policy'
 import { awaitingLine } from '@/lib/contracts/model'
@@ -68,6 +68,10 @@ export type ContractsTableProps = {
       toggles a card; the host's bulk bar carries Delete. The desk keeps no selection column (REG-177). */
   selected?: ReadonlySet<string>
   onToggleSelect?: (id: string) => void
+  /** (the consistency round 2026-11-25 — A4-09, REG-6345) Apps › Contracts takes its twin's frame: given, a desk and a tablet draw the Quotes table's
+      selection column (a 40 track, the box 16 in, frozen first; its head selects every row shown) — the tick boxes wait for the pointer by the
+      table core's rule. A lead's Contracts tab passes none and keeps the mock's table (REG-177). */
+  onToggleAll?: () => void
 }
 
 /* Column order + head copy — exactly as the mock types it (931:38691, spec 01-listing-empty.txt). Every head carries unfold_more 16. */
@@ -113,7 +117,7 @@ const COL_CLASS: Record<string, string | undefined> = { title: styles.colTitle, 
  * its since, the whole card a press); a touch tablet keeps the table with its default set and the row's ⋮ frozen at the right, View dropped
  * (the title opens). The server renders the desk; the CSS decides the first paint, these only what a press does and how wide the trail is.
  */
-export function ContractsTable({ contracts, onStatus, onView, onRowMenu, leadOf, quoteOf, columns, onReorder, statusBlock, deleteBlock, now, sort = null, onSort, selected, onToggleSelect }: ContractsTableProps) {
+export function ContractsTable({ contracts, onStatus, onView, onRowMenu, leadOf, quoteOf, columns, onReorder, statusBlock, deleteBlock, now, sort = null, onSort, selected, onToggleSelect, onToggleAll }: ContractsTableProps) {
   const [menuRow, setMenuRow] = useState<string | null>(null)
   const [statusRow, setStatusRow] = useState<string | null>(null)
   const colWidths = useColumnWidths('lead-contracts')
@@ -122,22 +126,29 @@ export function ContractsTable({ contracts, onStatus, onView, onRowMenu, leadOf,
   /* (P-08 · A-04) the tracks tighten on a touch tablet — the mock's 555 Title floor alone took most of a 768 frame; a dragged width still wins (REG-427) */
   const studio = !!leadOf   // (the calm lists 2026-11-21) Tools › Contracts: the client heads each row
   const tabletColumns = useMemo(() => (touchTablet ? columns.map((c) => ({ ...c, track: (studio && c.key === 'title' ? TABLET_TOOLS_TITLE : TABLET_TRACKS[c.key]) ?? c.track })) : columns), [columns, touchTablet, studio])
-  const tracks = gridTemplateFor(tabletColumns, colWidths, undefined, touchTablet ? ACTIONS_TRAIL.kebab : ACTIONS_TRAIL.pair)   // (the restore 2026-10-31, R-220) View + ⋮ at a desk again; a touch tablet keeps the ⋮ alone
+  const deskSelect = !phone && !!onToggleSelect && !!onToggleAll   // (REG-6345) Apps › Contracts: the Quotes twin's selection column
+  const tracks = gridTemplateFor(tabletColumns, colWidths, deskSelect ? '40px' : undefined, touchTablet ? ACTIONS_TRAIL.kebab : ACTIONS_TRAIL.pair)   // (the restore 2026-10-31, R-220) View + ⋮ at a desk again; a touch tablet keeps the ⋮ alone
   const headRow = useRef<HTMLDivElement>(null)
-  const L0 = useColumnLayout(columns, headRow)
+  const L0 = useColumnLayout(columns, headRow, deskSelect ? { leading: 40 } : undefined)
   const D = useColumnDrag(columns, onReorder)   /* drag a head to reorder (REG-462) */
   const L = { ...L0, style: (key: string) => ({ ...L0.style(key), ...D.style(key) }) }   /* (REG-614) every cell rides the drag's transform, so the whole column travels — the Items grid's rule (REG-572) */
   const [frame, overflowing] = useOverflowX()   // REG-430: the card scrolls sideways only once its tracks run past it
 
   return (
     <div ref={frame} className={styles.card} role="table" data-drag-root="" aria-label="Contracts" data-kb-list="contract" data-cols="lead-contracts" data-overflow={overflowing || undefined} data-lead={columns.some((c) => c.key === 'lead') || undefined}
-         data-select-mode={phone && !!selected && selected.size > 0 ? '' : undefined}
+         data-select-mode={phone && !!selected && selected.size > 0 ? '' : undefined} data-selecting={(selected?.size ?? 0) > 0 || undefined}
          style={{ '--tracks': tracks } as React.CSSProperties}
          onScroll={(e) => { const el = e.currentTarget; el.toggleAttribute('data-scrolled', el.scrollLeft > 0); el.toggleAttribute('data-at-end', el.scrollLeft + el.clientWidth >= el.scrollWidth - 1) }}>
       {/* Head row 56 (931:38691 "Table / Row / Contracts" Type=HD) — no selection head in this table. */}
       <div ref={headRow} className={styles.head} role="row">
         {/* (P-08) the ⋮ column's head on a touch tablet — frozen right with the rows' cell, so the column reads as one */}
         {touchTablet ? <div className={`${styles.hCell} ${styles.hActions}`} role="columnheader" aria-label="Actions" data-col="actions" data-testid="contracts-actions-head" /> : null}
+        {/* (the consistency round 2026-11-25 — A4-09, REG-6345) the twin's select-all, in the table core's resting wrapper */}
+        {deskSelect ? (
+          <div className={`${styles.hCell} ${styles.colSel} ${styles.pin}`} role="columnheader" data-col="sel" data-kb-select-all data-pin-edge={L.edge('sel') || undefined} style={L.style('sel')}>
+            <span className={styles.headSelBox}><Checkbox isSelected={contracts.length > 0 && contracts.every((c) => selected?.has(c.id))} isIndeterminate={contracts.some((c) => selected?.has(c.id)) && !contracts.every((c) => selected?.has(c.id))} isDisabled={contracts.length === 0} onChange={onToggleAll} aria-label="Select all contracts" /></span>
+          </div>
+        ) : null}
         {columns.map((c) => {
           const sorted = sort?.key === c.key
           return (
@@ -173,7 +184,7 @@ export function ContractsTable({ contracts, onStatus, onView, onRowMenu, leadOf,
           onStatus={onStatus} onView={onView} onRowMenu={onRowMenu} statusBlock={statusBlock} deleteBlock={deleteBlock} now={now}
           lead={leadOf ? leadOf(contract) : null} showLead={columns.some((c) => c.key === 'lead')} quote={quoteOf ? quoteOf(contract) : null}
           phone={phone} touch={phone || touchTablet}
-          selected={!!selected?.has(contract.id)} selectMode={phone && !!selected && selected.size > 0} onToggleSelect={onToggleSelect ? () => onToggleSelect(contract.id) : undefined}
+          selected={!!selected?.has(contract.id)} selectMode={phone && !!selected && selected.size > 0} onToggleSelect={onToggleSelect ? () => onToggleSelect(contract.id) : undefined} deskSelect={deskSelect}
         />
       ))}
     </div>
@@ -186,7 +197,7 @@ function ContractRowView({
   contract,
   statusOpen, onStatusToggle, onStatusClose,
   menuOpen, onMenuToggle, onMenuClose,
-  onStatus, onView, onRowMenu, L, lead, showLead, quote, statusBlock, deleteBlock, now, phone, touch, selected, selectMode, onToggleSelect,
+  onStatus, onView, onRowMenu, L, lead, showLead, quote, statusBlock, deleteBlock, now, phone, touch, selected, selectMode, onToggleSelect, deskSelect = false,
 }: {
   contract: Contract
   lead: { name: string; href: string } | null
@@ -200,6 +211,8 @@ function ContractRowView({
   selected: boolean
   selectMode: boolean
   onToggleSelect?: () => void
+  /** (REG-6345) the desk's selection cell (Apps › Contracts) */
+  deskSelect?: boolean
   statusOpen: boolean
   onStatusToggle: () => void
   onStatusClose: () => void
@@ -255,6 +268,12 @@ function ContractRowView({
     /* (the calm lists 2026-11-21) `data-picking`: the status menu or the ⋮ is open — the row's tools stay in sight while the pointer is away in it */
     <div className={styles.row} role="row" data-kb-row data-kb-id={contract.id} data-selected={selected || undefined} data-picking={statusOpen || menuOpen || undefined}
          onClick={phone ? cardPress : undefined} onContextMenu={phone ? (e) => e.preventDefault() : undefined} {...(phone ? hold.handlers : {})}>
+      {/* (the consistency round 2026-11-25 — A4-09, REG-6345) Apps › Contracts' tick box — the Quotes twin's 40 cell, waiting for the row's pointer */}
+      {deskSelect ? (
+        <div className={`${styles.cell} ${styles.colSel} ${styles.pin}`} role="cell" data-col="sel" data-kb-select data-pin-edge={L.edge('sel') || undefined} style={L.style('sel')}>
+          <span className={styles.selBox}><Checkbox isSelected={selected} onChange={() => onToggleSelect?.()} aria-label={`Select ${rowName ?? contract.title}`} /></span>
+        </div>
+      ) : null}
       {/* Title cell "Cell / Two line" 557×68 p24/24/24/16 (931:38692): ONE line — "General Contract Agreement" 14/Medium
           (subtitle-m); the mock's Two-line cell carries no secondary text. */}
       <div className={`${styles.cell} ${styles.colTitle} ${L.pinned('title') ? styles.pin : ''}`} role="cell" data-col="title" data-pin-edge={L.edge('title') || undefined} style={L.style('title')} data-two={lead ? '' : undefined}>
@@ -284,7 +303,7 @@ function ContractRowView({
       {showLead ? (
         <div className={`${styles.cell} ${styles.colLead} ${L.pinned('lead') ? styles.pin : ''}`} role="cell" data-col="lead" data-pin-edge={L.edge('lead') || undefined} style={L.style('lead')}>
           {/* (the calm lists 2026-11-21) with a mouse the name in ink, underlined on the row's hover — the same press opens the lead (contracts-table.module.css) */}
-          {lead ? <Link href={lead.href} className={styles.leadLink}>{lead.name}</Link> : <span>--</span>}
+          {lead ? <Link href={lead.href} className={styles.leadLink}>{lead.name}</Link> : <span>{EMPTY}</span>}
         </div>
       ) : null}
 
@@ -342,7 +361,8 @@ function ContractRowView({
       <div className={`${styles.cell} ${styles.colSignedCopy} ${L.pinned('signedCopy') ? styles.pin : ''}`} role="cell" data-col="signedCopy" data-pin-edge={L.edge('signedCopy') || undefined} style={L.style('signedCopy')}>
         {/* (pending modules S03) a signed contract's copy opens — the kept file, else the copy kept at signing */}
         {contract.status === 'Signed' && contract.signedCopy
-          ? <button type="button" className={`${styles.oneLine} ${styles.copyLink}`} onClick={() => onRowMenu(contract, 'signedCopy')} title={contract.signedCopy} data-testid="contract-signed-copy-cell">{contract.signedCopy}</button>
+          /* (the consistency round 2026-11-25 — A4-09, REG-6346) a name the column cuts says itself in the house tooltip (it was the browser's own title) */
+          ? <Tooltip label={contract.signedCopy} whenCut><button type="button" className={`${styles.oneLine} ${styles.copyLink}`} onClick={() => onRowMenu(contract, 'signedCopy')} data-testid="contract-signed-copy-cell">{contract.signedCopy}</button></Tooltip>
           : <span className={styles.oneLine}>{contract.signedCopy ?? '-'}</span>}
       </div>
       <div className={`${styles.cell} ${styles.colSent} ${L.pinned('sent') ? styles.pin : ''}`} role="cell" data-col="sent" data-pin-edge={L.edge('sent') || undefined} style={L.style('sent')}>

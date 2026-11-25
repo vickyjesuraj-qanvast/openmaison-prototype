@@ -1,4 +1,6 @@
 'use client'
+import { projectPageOf } from '@/lib/menu/model'   // (the standard page 2026-11-25) the contract line is Schedule first's top
+import { linesWord } from '@/lib/projects/money'
 
 import { usePlanLock } from '@/components/credits/credits-client'
 import { ProTag } from '@/components/credits/pro-tag'
@@ -17,16 +19,18 @@ import { DropdownDivider, DropdownItem, DropdownLabel, MENU_WIDTH } from '@/comp
 import { useCreditNotes } from '@/components/finance/books/credit-notes'
 import { ProfitTile } from '@/components/finance/books/project-profit'
 import { CostsSection, useProjectCosts } from '@/components/finance/project-costs'
-import { useProjectNeeds } from '@/components/projects/project-context'
+import { useProjectContext, useProjectNeeds } from '@/components/projects/project-context'
 import { GHOST_MIN_MS } from '@/components/shell/page-reveal'
 import { withFrom } from '@/lib/nav'
 import { useRememberShape } from '@/lib/ghost-shape'
 import { useFlagPref } from '@/lib/prefs'
 import { money2 } from '@/lib/quotes/math'
+import { moneyCard as moneyCardSpaced } from '@/lib/format'
+/** (the consistency round 2026-11-25, R3) the record cards' shape with a no-break space — a figure never splits across two lines ("S$" · "25,098") */
+const moneyCard = (minor: number) => moneyCardSpaced(minor).replace(' ', '\u00a0')
 import { seesBooks } from '@/lib/settings/roles'
 import { isAccounting } from '@/lib/settings/roles'
 import type { ProjectMoneyData } from '@/lib/projects/money-queries'
-import { linesWord } from '@/lib/projects/money'   // (pending modules S02 — MI-014)
 import type { ProjectCostsData } from '@/lib/finance/queries'
 import type { ProjectBooks } from '@/lib/finance/books'
 import { usePayments } from './payments-section'   // (Projects round 6) payments, receipts and reminders
@@ -35,6 +39,8 @@ import { MoneyNeeds } from './needs-list'
 import { BillingSection, type BillingView } from './billing-section'
 import { InvoicePanel, type InvoiceFocus } from './invoice-panel'
 import { OrderFromQuoteDialog } from './order-from-quote-dialog'
+import { ContractLine } from './contract-line'   // (the project page 2026-11-24)
+import type { ProjectDetail } from '@/lib/projects/queries'
 import tile from '@/components/om/stat-tile.module.css'
 import styles from './money.module.css'
 
@@ -50,19 +56,22 @@ import styles from './money.module.css'
  * `?open=<invoice|payment|credit|po|bill|expense|vo>` lights the row and opens its panel on the right line; `&do=remind|record|confirm|pay|approve`
  * (+ `sendback` since round 2, R2-A) opens that step (contract C); `&send=1` opens the invoice's Send (gaps build B, item 5); `#costs` · `#billing` · `#changes` are anchors.
  */
-export function ProjectMoney({ data, costs = null, books = null }: { data: ProjectMoneyData; /** (gaps build F1) money out — null when the viewer may not see it */ costs?: ProjectCostsData | null
-  /** (gaps build F2) profit for Owners and Admins, the credit notes and whether this viewer issues them */ books?: ProjectBooks | null }) {
+export function ProjectMoney({ data, costs = null, books = null, detail = null }: { data: ProjectMoneyData; /** (gaps build F1) money out — null when the viewer may not see it */ costs?: ProjectCostsData | null
+  /** (gaps build F2) profit for Owners and Admins, the credit notes and whether this viewer issues them */ books?: ProjectBooks | null
+  /** (the project page 2026-11-24) the project's page record — the contract line under the title reads its signed quote, its contract and its
+      other documents; without it the tab is as it was */
+  detail?: ProjectDetail | null }) {
   if (!data.money) {
     return (
       <div className={styles.tab} data-testid="project-money">
-        <div className={styles.bar}><h2 className={styles.title}>Payments</h2></div>   {/* (the calm UI build 2026-10-27, 3-02 · W-026) */}
+        {/* (the consistency round 2026-11-25, A1-22) no "Payments" title under the Payments tab — the empty state names what is kept */}
         <EmptyState icon="lock" tone="plain" title="Payments are the project team’s" testId="money-hidden"
                     help="The contract value, the invoices and what the client has paid are for the project’s team, Owners and Admins. Ask one of them to add you to the team." />
       </div>
     )
   }
   const d = data as MoneyData
-  return costs ? <WithCosts data={costs}>{(h) => <MoneyTab data={d} books={books} costs={h} />}</WithCosts> : <MoneyTab data={d} books={books} costs={null} />
+  return costs ? <WithCosts data={costs}>{(h) => <MoneyTab data={d} books={books} costs={h} detail={detail} />}</WithCosts> : <MoneyTab data={d} books={books} costs={null} detail={detail} />
 }
 
 /** The Costs orchestrator lives above the tab, so New ▾, Needs you and `?open=…&do=` reach the same steps as the Costs list. */
@@ -76,8 +85,12 @@ type Step = 'remind' | 'record' | 'confirm' | 'pay' | 'approve' | 'sendback' | '
   | 'check'   // (UAT round 4, row 561) a bill the viewer is asked to check: its Check opens
 const STEPS: readonly Step[] = ['remind', 'record', 'confirm', 'pay', 'approve', 'sendback', 'use', 'check']
 
-function MoneyTab({ data, books, costs }: { data: MoneyData; books: ProjectBooks | null; costs: ReturnType<typeof useProjectCosts> | null }) {
+function MoneyTab({ data, books, costs, detail }: { data: MoneyData; books: ProjectBooks | null; costs: ReturnType<typeof useProjectCosts> | null; detail: ProjectDetail | null }) {
+  /* (the standard page 2026-11-25 — REG-6457) the contract's line is Schedule first's top; OpenMaison's standard page keeps the Overview's Payments
+     card and Project info rows, and the To collect tile's contract line under 1025 (as before 24 Nov) */
+  const tops = projectPageOf() === 'schedule'
   const { project, client, money: m, viewer } = data
+  const ctx = useProjectContext()
   const router = useRouter()
   const pathname = usePathname()
   const params = useSearchParams()
@@ -231,8 +244,8 @@ function MoneyTab({ data, books, costs }: { data: MoneyData; books: ProjectBooks
   const overdue = m.invoices.filter((i) => i.overdueMinor > 0)
   const nextUp = m.stages.find((s) => s.invoice && s.invoice.status === 'draft' && s.invoice.amountMinor > 0)
   const nextLine = nextUp?.invoice
-    ? `Next: ${nextUp.name} ${money2(nextUp.invoice.amountMinor)} — ${nextUp.invoice.state === 'ready' ? 'ready to send' : nextUp.invoice.state === 'awaiting' ? 'waiting for approval' : nextUp.milestone ? `when ${nextUp.milestone.title} is ${nextUp.milestone.due === 'start' ? 'under way' : 'done'}` : 'on signing'}`
-    : m.leftMinor > 0 ? `${money2(m.leftMinor)} left to invoice` : 'Every stage is invoiced'
+    ? `Next: ${nextUp.name} ${moneyCard(nextUp.invoice.amountMinor)} — ${nextUp.invoice.state === 'ready' ? 'ready to send' : nextUp.invoice.state === 'awaiting' ? 'waiting for approval' : nextUp.milestone ? `when ${nextUp.milestone.title} is ${nextUp.milestone.due === 'start' ? 'under way' : 'done'}` : 'on signing'}`
+    : m.leftMinor > 0 ? `${moneyCard(m.leftMinor)} left to invoice` : 'Every stage is invoiced'
   const collectHow = [
     `Contract ${money2(m.contractMinor)}${m.variationsMinor ? ` (${m.source === 'quote' ? 'signed quote' : 'agreed value'} ${money2(m.baseMinor ?? 0)} ${m.variationsMinor < 0 ? '−' : '+'} variation orders ${money2(Math.abs(m.variationsMinor))})` : ''}`,
     `invoiced ${money2(m.contractInvoicedMinor ?? m.invoicedMinor)}`, `${money2(m.leftMinor)} left to invoice`,   // the contract's own — a one-off is "outside the contract" below
@@ -257,44 +270,72 @@ function MoneyTab({ data, books, costs }: { data: MoneyData; books: ProjectBooks
     requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById(list)?.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' })))   // after a phone's switch lands
   }
   const payHow = s ? `Committed ${money2(s.committedMinor)} — POs sent, bills and approved expenses · paid out ${money2(s.paidMinor)}${s.claimsOwedMinor ? ` · ${money2(s.claimsOwedMinor)} of it owed to the team (claims)` : ''}` : ''
+  /* (the consistency round 2026-11-25, A1-26 · A3-24 · A4-04) a tile's phrase never repeats its figure or a Needs row above it: "All late" when the late
+     money IS the figure; nothing when a Needs row says the late / to-confirm / approval money already */
+  const needKinds = new Set(needs.map((r) => r.kind))
+  const collectWords = overdue.length
+    ? (m.overdueMinor >= m.outstandingMinor ? 'All late' : needKinds.has('money-overdue') ? null : `${moneyCard(m.overdueMinor)} late`)
+    : m.toConfirmMinor ? (needKinds.has('money-confirm') ? null : `${moneyCard(m.toConfirmMinor)} to confirm`)
+      : m.outstandingMinor ? 'Sent and not yet paid' : 'Nothing to collect right now'
+  const payWords = s ? [
+    s.overdueMinor ? (s.overdueMinor >= s.owedMinor ? 'All late' : needKinds.has('cost-bill-overdue') || needKinds.has('cost-po-overdue') ? null : `${moneyCard(s.overdueMinor)} late`) : s.owedMinor ? 'To vendors, not yet due' : 'Nothing to pay right now',
+    waitingOk && !(needKinds.has('cost-po-approve') || needKinds.has('cost-expense-approve') || needKinds.has('cost-bill-approve')) ? `${moneyCard(waitingOk)} waiting for approval` : null,
+  ].filter(Boolean).join(' · ') : ''
   const tiles = first ? null : (
     /* (simplify round 2, R2-A — P3 §6.3) at 390: To collect takes the row (value, bar, next line); To pay · Profit side by side under it; a
        Designer's Contract value takes its own row (`moneyTiles`) */
     <StatTiles testId="money-tiles" className={styles.moneyTiles}>
-      <StatTile label="To collect" value={<Tooltip label={collectHow}><span className={styles.tileValue}>{money2(m.outstandingMinor)}</span></Tooltip>} figure={money2(m.outstandingMinor)} grade={overdue.length ? 'bad' : undefined} testId="tile-collect"
-                press={{ label: `To collect ${money2(m.outstandingMinor)}. ${collectHow}. Opens Client payments`, onPress: () => goList('billing') }}
-                help={<span className={styles.touchHelp}>{overdue.length ? `${money2(m.overdueMinor)} overdue` : m.toConfirmMinor ? `${money2(m.toConfirmMinor)} to confirm` : m.outstandingMinor ? 'Sent and not yet paid' : 'Nothing to collect right now'}</span>}>   {/* (the calm UI build 2026-10-27, 3-03 · T-01) */}
+      <StatTile label="To collect" value={<Tooltip label={collectHow}><span className={styles.tileValue}>{moneyCard(m.outstandingMinor)}</span></Tooltip>} figure={moneyCard(m.outstandingMinor)} grade={overdue.length ? 'bad' : undefined} testId="tile-collect"
+                press={{ label: `To collect ${moneyCard(m.outstandingMinor)}. ${collectHow}. Opens Client payments`, onPress: () => goList('billing') }}
+                help={collectWords ? <span className={styles.touchHelp}>{collectWords}</span> : undefined}>   {/* (the calm UI build 2026-10-27, 3-03 · T-01) */}
         <span className={styles.collectBar} role="progressbar" aria-label="Collected of the contract" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(paidPct)}><span className={styles.collectFill} style={{ width: `${paidPct}%` }} /></span>
-        <span className={`${tile.help} ${styles.touchHelp}`} data-testid="money-collected">{money2(m.collectedContractMinor)} collected of {money2(m.contractMinor)}</span>
+        {/* (the consistency round 2026-11-25, A1-26) the contract's figure is the line's (or a Designer's Contract value tile's) — said once */}
+        {/* (the standard page 2026-11-25 — REG-6457) on OpenMaison's standard page no contract line says the contract's figure, so this line says it again, as
+            before 24 Nov (in round 10's money look) */}
+        <span className={`${tile.help} ${styles.touchHelp}`} data-testid="money-collected">{moneyCard(m.collectedContractMinor)} collected of {tops ? 'the contract' : moneyCard(m.contractMinor)}</span>
         {/* (Contracts on the move, C4 — P-11 · C-24) ≤1024 the contract total and where it comes from, at 14 — on a desk it is the value's hover
             breakdown, which a finger never sees (money.module.css `.contractLine`, not drawn from 1025 up); a Designer's own Contract value tile says it */}
-        {seesCosts || books?.profit ? <span className={`${tile.help} ${styles.contractLine}`} data-testid="money-contract-line">{contractLine}</span> : null}
+        {/* (the project page 2026-11-24) …said once: the contract line under the title says it at every width now */}
+        {(seesCosts || books?.profit) && !tops ? <span className={`${tile.help} ${styles.contractLine}`} data-testid="money-contract-line">{contractLine}</span> : null}
         <span className={`${tile.help} ${styles.touchHelp}`} data-testid="money-next">{nextLine}</span>
       </StatTile>
       {seesCosts && s ? (
-        <StatTile label="To pay" value={<Tooltip label={payHow}><span className={styles.tileValue}>{money2(s.owedMinor)}</span></Tooltip>} figure={money2(s.owedMinor)}
-                  grade={s.overdueMinor ? 'bad' : undefined} testId="tile-pay" press={{ label: `To pay ${money2(s.owedMinor)}. ${payHow}. Opens Costs`, onPress: () => goList('costs') }}
-                  help={<span className={styles.touchHelp}>{[s.overdueMinor ? `${money2(s.overdueMinor)} overdue` : s.owedMinor ? 'To vendors, not yet due' : 'Nothing to pay right now', waitingOk ? `${money2(waitingOk)} waiting for approval` : null].filter(Boolean).join(' · ')}</span>} />
+        <StatTile label="To pay" value={<Tooltip label={payHow}><span className={styles.tileValue}>{moneyCard(s.owedMinor)}</span></Tooltip>} figure={moneyCard(s.owedMinor)}
+                  grade={s.overdueMinor ? 'bad' : undefined} testId="tile-pay" press={{ label: `To pay ${moneyCard(s.owedMinor)}. ${payHow}. Opens Costs`, onPress: () => goList('costs') }}
+                  help={payWords ? <span className={styles.touchHelp}>{payWords}</span> : undefined} />
       ) : null}
       {/* (simplify round 2) the Profit tile opens Costs, as To pay does */}
       {books?.profit ? <ProfitTile profit={books.profit} onPress={() => goList('costs')} /> : null}
       {/* a Designer: what the contract is beside what is owed (the server hands them no cost figures) */}
-      {!seesCosts && !books?.profit ? <StatTile label="Contract value" value={money2(m.contractMinor)} testId="tile-contract" help={<span className={styles.touchHelp}>{m.variationsMinor ? `${m.source === 'quote' ? 'Signed quote' : 'Agreed value'} ${money2(m.baseMinor ?? 0)} ${m.variationsMinor < 0 ? '−' : '+'} variation orders ${money2(Math.abs(m.variationsMinor))}` : m.source === 'quote' ? `From the signed quote${data.quote ? ` ${data.quote.number}${data.quote.lines ? ` · ${linesWord(data.quote.lines)}` : ''}` : ''}` : 'The value agreed for the project'}</span>} /> : null}
+      {/* (the consistency round 2026-11-25, A3-03 · A1-40) a Designer's figure; where it comes from is the contract line's above, with its doors — said once */}
+      {/* (the standard page 2026-11-25 — REG-6457) …on Schedule first; OpenMaison's standard page has no contract line, so the tile says where it comes from, as before 24 Nov */}
+      {!seesCosts && !books?.profit ? <StatTile label="Contract value" value={moneyCard(m.contractMinor)} testId="tile-contract"
+                                                help={m.variationsMinor ? <span className={styles.touchHelp}>{`${m.source === 'quote' ? 'Signed quote' : 'Agreed value'} ${moneyCard(m.baseMinor ?? 0)} ${m.variationsMinor < 0 ? '−' : '+'} variation orders ${moneyCard(Math.abs(m.variationsMinor))}`}</span>
+                                                  : tops ? undefined : <span className={styles.touchHelp}>{m.source === 'quote' ? `From the signed quote${data.quote ? ` ${data.quote.number}${data.quote.lines ? ` · ${linesWord(data.quote.lines)}` : ''}` : ''}` : 'The value agreed for the project'}</span>} /> : null}
     </StatTiles>
   )
 
+  /* (the consistency round 2026-11-25, A1-05 · A4-04) the records Needs your attention lists: their table rows keep their status and rest their verb at
+     the top of their ⋮ — the Needs row is the verb's one home */
+  const listed = new Set<string>(needs.flatMap((r) => {
+    if (!r.ref) return []
+    const ref = r.ref.replace(/^(?:po-late|check):/, '')
+    if (r.kind === 'money-confirm') { const p = data.payments?.list.find((x) => x.id === ref); return p?.invoiceId ? [p.invoiceId, ref] : [ref] }
+    return [ref]
+  }))
   /* ── Region 4: Billing (or its empty state) ── */
   const billing = first ? (
     <section id="billing" className={styles.list} data-list="billing">
       <EmptyState icon="payments" title="No payment schedule yet" testId="money-empty"
-                  help={data.quote ? `The schedule comes from the signed quote ${data.quote.number}’s Payment Schedule — add its stages there, and each becomes an invoice here.` : data.split ? `Pick the stages this project is billed in — each a share of the agreed value${m.contractMinor ? ` (${money2(m.contractMinor)})` : ', set on the Overview'} — and each becomes an invoice here.` : 'The schedule comes from the signed quote, or from the split agreed when the project began. Set the contract value on the Overview and pick a split.'}
+                  help={data.quote ? `The schedule comes from the signed quote ${data.quote.number}’s Payment Schedule — add its stages there, and each becomes an invoice here.` : data.split ? `Pick the stages this project is billed in — each a share of the agreed value${m.contractMinor ? ` (${money2(m.contractMinor)})` : ''} — and each becomes an invoice here.` : 'The schedule comes from the signed quote, or from the split agreed when the project began. Set the contract value and pick a split.'}
                   primary={data.quote ? { label: `Open ${data.quote.number}`, icon: 'request_quote', onPress: () => router.push(withFrom(`/quotes/${data.quote!.id}${keeper ? '/preview' : ''}`, inv.here)) }
                     : data.split && inv.splitEditable ? { label: 'Pick the payment split', icon: 'payments', onPress: inv.openSplit, testId: 'money-pick-split' }   /* (gaps build B, item 13) no longer a dead end */
-                      : { label: 'Open the Overview', icon: 'business_center', onPress: () => router.push(`/projects/${project.id}`) }}
-                  secondary={data.split && inv.splitEditable && !m.contractMinor ? { label: 'Set the value on the Overview', icon: 'business_center', onPress: () => router.push(`/projects/${project.id}`) } : null} />
+                      /* (the project page 2026-11-24) there is no Overview: the value is set where it is said — the page's own dialog (was: "Open the Overview") */
+                      : detail?.mayChange && project.stage !== 'completed' ? { label: 'Set the contract value', icon: 'payments', onPress: () => ctx.run({ run: 'value' }), testId: 'money-set-value' } : null}
+                  secondary={data.split && inv.splitEditable && !m.contractMinor ? { label: 'Set the contract value', icon: 'payments', onPress: () => ctx.run({ run: 'value' }), testId: 'money-set-value' } : null} />
     </section>
   ) : (
-    <BillingSection data={data} inv={inv} payments={payments} cn={cn} view={view} onView={setView} admin={admin} focus={focus} onOpen={(id) => openInvoice(id)} />
+    <BillingSection data={data} inv={inv} payments={payments} cn={cn} view={view} onView={setView} admin={admin} focus={focus} onOpen={(id) => openInvoice(id)} listed={listed} />
   )
 
   /* (simplify round 2, R2-A — P3 §6.8, J11) A bill's PDF or photo dropped anywhere on the tab opens today's Supplier bill dialog reading it — the
@@ -317,9 +358,14 @@ function MoneyTab({ data, books, costs }: { data: MoneyData; books: ProjectBooks
   return (
     <div className={styles.tab} data-testid="project-money" data-dropping={dropping || undefined} {...dropHandlers}>
       {dropping ? <div className={styles.drop} aria-hidden data-testid="money-drop"><span className={styles.dropLine}>Drop to record a supplier bill</span></div> : null}
-      <div className={styles.bar}>
-        <h2 className={styles.title}>Payments</h2>   {/* (the calm UI build 2026-10-27, 3-02 · W-026 · T-01) the tab's own word */}
-        <div className={styles.actions}>{newMenu}</div>
+      {/* (the consistency round 2026-11-25, A1-22) no "Payments" title under the Payments tab: the contract's line opens the tab, New ▾ at its right */}
+      <div className={styles.head}>
+        <div className={styles.bar}>
+          {/* (the project page 2026-11-24, P12's moved items) the contract's line: its value (where no tile says it), the signed quote, the contract and
+              its other quotes and contracts — the Overview's Project info rows and the ⋮'s record links */}
+          {tops && detail ? <ContractLine data={data} d={detail} showValue={seesCosts || !!books?.profit} /> : <span />}
+          <div className={styles.actions}>{newMenu}</div>
+        </div>
       </div>
       <MoneyNeeds rows={needs} data={data} inv={inv} payments={payments} cn={cn} costs={costs} onOpenInvoice={openInvoice} />
       {tiles}
@@ -334,9 +380,9 @@ function MoneyTab({ data, books, costs }: { data: MoneyData; books: ProjectBooks
           </SegmentedButton>
         </div>
       ) : null}
-      <div className={styles.lists} data-show={costs && costsFirst ? 'costs' : 'billing'}>
+      <div className={styles.lists} data-show={costs && costsFirst ? 'costs' : 'billing'} data-switch={costs ? '' : undefined}>
         {billing}
-        {costs ? <CostsSection h={costs} onOrder={() => setOrdering(true)} /> : null}
+        {costs ? <CostsSection h={costs} onOrder={() => setOrdering(true)} listed={listed} /> : null}
       </div>
       {payments.dialogs}
       {cn.dialogs}

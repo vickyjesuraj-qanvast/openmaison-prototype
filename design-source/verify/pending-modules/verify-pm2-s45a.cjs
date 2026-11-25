@@ -266,10 +266,10 @@ async function measure(b, opts, url, blocks, max = 30, screens = 1) {
       const short = (v) => { const m = cents(v) / 100; const t = (x) => x.toFixed(1).replace(/\.0$/, ''); return m >= 1e6 ? `S$ ${t(m / 1e6)}M` : m >= 1e3 ? `S$ ${t(m / 1e3)}K` : `S$ ${Math.round(m).toLocaleString('en-SG')}` }
       /* (the calm UI build 2026-10-27, a deliberate change — the audit's 1-17 · §2's vocabulary) Pulse's labels are sentences: "Won in the last 90
          days" · "To collect" (was Owed to you) · "Profit in October" · "First reply to new leads" (was First response) — the same four, in the same order */
-      const OWNER_FIGURES = ['WON IN THE LAST 90 DAYS', 'TO COLLECT', `PROFIT IN ${new Intl.DateTimeFormat('en-GB', { month: 'long', timeZone: 'Asia/Singapore' }).format(new Date()).toUpperCase()}`, 'FIRST REPLY TO NEW LEADS']
+      const OWNER_FIGURES = ['WON IN THE LAST 90 DAYS', 'TO COLLECT', `PROFIT IN ${new Intl.DateTimeFormat('en-GB', { month: 'long', timeZone: 'Asia/Singapore' }).format(new Date()).toUpperCase()}`, 'TIME TO FIRST CONTACT']   // (the consistency round 2026-11-25, a deliberate change) A4-30: one name for the figure, as Reports names it
       const labels = (await p.locator('[data-testid="stands-tiles"] > *').evaluateAll((els) => els.map((e) => (e.querySelector('[class*="__label"]')?.textContent ?? '').trim().toUpperCase())))
       /* (the calm pass 2026-10-26, a deliberate change — the Claude Design option he took, lane C1) an Owner's four: Won first, First response last */
-      ok(labels.join(' · ') === OWNER_FIGURES.join(' · '), 'an Owner’s figures: Won · To collect · Profit · First reply to new leads', labels.join(' · '))
+      ok(labels.join(' · ') === OWNER_FIGURES.join(' · '), 'an Owner’s figures: Won · To collect · Profit · Time to first contact', labels.join(' · '))
       ok(await tile(p, 'tile-sales') === short(wonValue), `Won is the report’s Won value on its 90 days (${await tile(p, 'tile-sales')} ⇐ ${wonValue})`)
       ok(new RegExp(`${wonCount} of ${inRange} leads?`).test(await tile(p, 'tile-sales', 'help')), '…its line the report’s Won of Leads', await tile(p, 'tile-sales', 'help'))
       ok(await tile(p, 'tile-response') === outreach, `First response is the report’s Assignment → First outreach median (${outreach})`)
@@ -286,7 +286,7 @@ async function measure(b, opts, url, blocks, max = 30, screens = 1) {
          two, a Designer's their own, a Manager's the leads' three over their team — Won a count, no money */
       /* (the calm pass 2026-10-26, a deliberate change) an Admin's are the Owner's four */
       /* (the calm UI build 2026-10-27, a deliberate change — 1-17) each role's same figures, in their sentence-case labels */
-      for (const [who, expect] of [['huimin', OWNER_FIGURES], ['nurul', ['LEADS THIS WEEK', 'FIRST REPLY TO NEW LEADS']], ['germaine', ['MY LEADS', 'MY PROJECTS', 'YOUR COMMISSION TO BE PAID']], ['james', ['LEADS THIS WEEK', 'WON IN THE LAST 90 DAYS', 'FIRST REPLY TO NEW LEADS']]]) {
+      for (const [who, expect] of [['huimin', OWNER_FIGURES], ['nurul', ['LEADS THIS WEEK', 'TIME TO FIRST CONTACT']], ['germaine', ['MY LEADS', 'MY PROJECTS', 'YOUR COMMISSION TO BE PAID']], ['james', ['LEADS THIS WEEK', 'WON IN THE LAST 90 DAYS', 'TIME TO FIRST CONTACT']]]) {   // (the consistency round 2026-11-25, a deliberate change) A4-30
         as(who)
         await go(p, '/dashboard', 1800)
         const got = (await p.locator('[data-testid="stands-tiles"] > *').evaluateAll((els) => els.map((e) => (e.querySelector('[class*="__label"]')?.textContent ?? '').trim().toUpperCase())))
@@ -336,7 +336,8 @@ async function measure(b, opts, url, blocks, max = 30, screens = 1) {
         /* (the calm UI build 2026-10-27, a deliberate change — T-08 · 5-48) a cell with nothing to say shows the one empty mark "—" (was "--") */
         const NONE = '—'
         ok(await cell('source') === (r.source || NONE), `${r.number}: Source is its lead’s (${r.source})`)
-        ok(await cell('signedOn') === (signed ? displayDate(signed) : NONE), `${r.number}: Signed on is the first signature, else the Won day${signed ? '' : ' — none: “—”'}`, await cell('signedOn'))
+        const near = (t) => new Date(t).getFullYear() === new Date().getFullYear() ? displayDate(t).replace(/ ’\d\d$/, '') : displayDate(t)   // (the consistency round 2026-11-25, a deliberate change) this year's day says no year ("18 Sep")
+        ok(await cell('signedOn') === (signed ? near(signed) : NONE), `${r.number}: Signed on is the first signature, else the Won day${signed ? '' : ' — none: “—”'}`, await cell('signedOn'))   // (the consistency round 2026-11-25, a deliberate change) the day without this year's year
         ok(n(await cell('valueNet')) === (net === null ? NaN : Math.round(net / 100)) || (net === null && await cell('valueNet') === NONE), `${r.number}: Value before GST is the sale as signed, before GST`, await cell('valueNet'))
         checked++
       }

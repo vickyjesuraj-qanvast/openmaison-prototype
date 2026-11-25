@@ -1,4 +1,4 @@
-import { displayDate, displayDateLong, startOfDay } from '@/lib/format'
+import { displayDateNear, displayDayNear, startOfDay } from '@/lib/format'   // (the consistency round 2026-11-25, R1) the house's day words, no this year's year
 import { clientValidityPassed, isQuoteOverdue, sentToClientOf, viewedSince, waitingOnClient, type QuoteListRow } from '@/lib/leads/quote-filters'
 import { isDecidedStatus } from '@/lib/quotes/confirm'
 import { quoteStatusLabel } from '@/lib/quotes/status-words'
@@ -20,14 +20,14 @@ export function whenWord(d: Date, now: number): string {
   const days = Math.round((startOfDay(new Date(now)) - startOfDay(d)) / DAY)
   if (days <= 0) return 'today'
   if (days === 1) return 'yesterday'
-  return displayDate(d)
+  return displayDateNear(d, now)
 }
 
 /** The chip: the status, in the house tag's tones — went out = blue, done = green, expired = yellow, the rest plain. */
 export function cardChip(q: QuoteListRow, now: number): CardChip {
   /* (UAT round 2026-11-01, rows 514 · 515) another quote on the lead was confirmed or signed since this one went out — its link is closed */
   if (q.linkClosed && !isDecidedStatus(q.status)) return { label: 'Link closed', color: 'yellow', expired: false }
-  if (clientValidityPassed(q, now) && q.validUntil) return { label: `Expired ${displayDate(q.validUntil)}`, color: 'yellow', expired: true }
+  if (clientValidityPassed(q, now) && q.validUntil) return { label: `Expired ${displayDateNear(q.validUntil, now)}`, color: 'yellow', expired: true }
   /* (the calm UI build 2026-10-27, T-01 · 4-04) the status set on screen — With client, Waiting for approval */
   if (q.status === 'Confirmed' || q.status === 'Signed') return { label: quoteStatusLabel(q.status), color: 'green', expired: false }
   if (q.status === 'Sent to Client') return { label: quoteStatusLabel(q.status), color: 'blue', expired: false }
@@ -42,29 +42,29 @@ export function sinceWords(q: QuoteListRow, now: number): SinceWord[] {
   /* (the calm UI build 2026-10-27, W-376) the chip already says Signed / Confirmed — the line says the day, once */
   /* (UAT round 2026-11-01, rows 621 · 623) the client said yes first — it waits for the studio's countersign: said after the day */
   const cs = awaitsCountersign(q) ? [{ text: 'to countersign' }] : []
-  if (q.status === 'Signed') { out.push({ text: displayDate(q.signedAt ?? q.updatedAt ?? q.createdAt) }, ...cs); return out }
-  if (q.status === 'Confirmed') { out.push({ text: displayDate(q.confirmedAt ?? q.updatedAt ?? q.createdAt) }, ...cs); return out }
+  if (q.status === 'Signed') { out.push({ text: displayDateNear(q.signedAt ?? q.updatedAt ?? q.createdAt, now) }, ...cs); return out }
+  if (q.status === 'Confirmed') { out.push({ text: displayDateNear(q.confirmedAt ?? q.updatedAt ?? q.createdAt, now) }, ...cs); return out }
   if (q.linkClosed) { out.push({ text: `${q.linkClosed.number} ${q.linkClosed.word}` }); return out }   // (rows 514 · 515) which quote closed it
   if (q.status === 'Draft') out.push({ text: `edited ${whenWord(q.updatedAt ?? q.createdAt, now)}` })
-  else if (q.status === 'Sent for Approval') out.push({ text: `since ${displayDate(q.submittedAt ?? q.sentAt ?? q.updatedAt ?? q.createdAt)}` })
+  else if (q.status === 'Sent for Approval') out.push({ text: `since ${displayDateNear(q.submittedAt ?? q.sentAt ?? q.updatedAt ?? q.createdAt, now)}` })
   else if (waitingOnClient(q) && sent) {
-    if (seen) out.push({ text: `opened ${displayDate(seen)}` })
-    else out.push({ text: `sent ${displayDate(sent)}` }, { text: 'not opened' })
-  } else if (q.status === 'Approved') out.push({ text: `approved ${displayDate(q.approvedAt ?? q.updatedAt ?? q.createdAt)}` }, { text: 'not sent' })
+    if (seen) out.push({ text: `opened ${displayDateNear(seen, now)}` })
+    else out.push({ text: `sent ${displayDateNear(sent, now)}` }, { text: 'not opened' })
+  } else if (q.status === 'Approved') out.push({ text: `approved ${displayDateNear(q.approvedAt ?? q.updatedAt ?? q.createdAt, now)}` }, { text: 'not sent' })
   /* the price's life, while the client holds the quote and it still stands — the chip already says "Expired" otherwise */
   let validity = false
   if (!expired && q.validUntil && (q.status === 'Sent to Client' || q.status === 'Approved')) {
     const left = Math.round((startOfDay(q.validUntil) - startOfDay(new Date(now))) / DAY)
     if (left === 0) out.push({ text: 'expires today' })
     else if (left > 0 && left <= 14) out.push({ text: `expires in ${left} ${left === 1 ? 'day' : 'days'}` })
-    else if (left > 14) out.push({ text: `valid until ${displayDate(q.validUntil)}` })
+    else if (left > 14) out.push({ text: `valid until ${displayDateNear(q.validUntil, now)}` })
     validity = left >= 0
   }
   /* the follow-up's day (REG-470): when it is late, always; otherwise only where no validity line says the next date */
   if (q.dueAt) {
     const late = isQuoteOverdue(q, now)
-    if (late) out.push({ text: `due ${displayDateLong(q.dueAt)}`, tone: 'red' })
-    else if (!validity) out.push({ text: `due ${displayDateLong(q.dueAt)}` })
+    if (late) out.push({ text: `due ${displayDayNear(q.dueAt, now)}`, tone: 'red' })
+    else if (!validity) out.push({ text: `due ${displayDayNear(q.dueAt, now)}` })
   }
   return out.slice(0, 3)
 }

@@ -3,7 +3,8 @@
 import type { MouseEvent, ReactNode } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Button, SegmentedButton, SegmentedButtonItem, Tag } from '@/components/ds'
+import { Button, Tag } from '@/components/ds'
+import { ShowPill } from '@/components/projects/overview/show-pill'   // (the consistency round 2026-11-25, R9)
 import { Tooltip } from '@/components/om/tooltip'
 import { MetaChip } from '@/components/om/meta-chip'
 import { CreditsTable } from '@/components/company/plan/credits-table'
@@ -14,10 +15,14 @@ import fin from '@/components/finance/finance.module.css'
 import textLink from '@/components/om/text-link.module.css'
 import type { TableColumnDef } from '@/components/om/table-columns'
 import { withFrom } from '@/lib/nav'
-import { displayDate } from '@/lib/format'
+import { EMPTY, displayDateNear, moneyCard as moneyCardSpaced } from '@/lib/format'
+/** (the consistency round 2026-11-25, R3) the record cards' shape with a no-break space — a figure never splits across two lines */
+const moneyCard = (minor: number) => moneyCardSpaced(minor).replace(' ', '\u00a0')
 import { money2 } from '@/lib/quotes/math'
-import { ago } from '@/lib/templates/ago'
-import { signedMoney, variationLabel, variationTone, viaLabel, type InvoiceView, type StageView, type VariationView } from '@/lib/projects/money'
+import { ago as agoFull } from '@/lib/templates/ago'
+/** (the consistency round 2026-11-25, R1) "3 days ago" within the week, then the day without this year's year */
+const ago = (at: number | null | undefined, now: number) => (at && now - at >= 7 * 86_400_000 ? displayDateNear(new Date(at), now) : agoFull(at, now))
+import { variationLabel, variationTone, viaLabel, type InvoiceView, type StageView, type VariationView } from '@/lib/projects/money'
 import { dueIn, dueModeWords, itemiseGap, itemiseWords, kindWords, remindedWords, sentAgo } from '@/lib/projects/invoices-kinds'
 import type { MoneyData, useInvoices } from './use-invoices'
 import type { usePayments } from './payments-section'
@@ -72,8 +77,9 @@ type Row =
   | { kind: 'extra'; key: string; i: InvoiceView }
 
 const pctWords = (n: number) => `${Number.isInteger(n) ? n : n.toFixed(1)}%`
-const day = (ms: number | null) => (ms ? displayDate(new Date(ms)) : '--')
-const shortDay = (ms: number | null) => (ms ? displayDate(new Date(ms)).replace(/ ’\d\d$/, '') : '--')
+/* (the consistency round 2026-11-25, R1) a day without this year's year — another year keeps it */
+/** (R3) a variation order's change in the record cards' shape: "+S$ 3,455" */
+const signedCard = (n: number) => `${n < 0 ? '−' : '+'}${moneyCard(Math.abs(n))}`
 
 /**
  * (simplify S-07 · Q-05, P3 §6.2 Region 4) **Billing** — one table on the listing's model in place of five: the payment stages in order (the
@@ -84,7 +90,7 @@ const shortDay = (ms: number | null) => (ms ? displayDate(new Date(ms)).replace(
  * sub-list (hidden with none and none deleted). For Owners and Admins who reconcile, the head's chips switch the one table to today's
  * Invoices · Payments · Credit notes columns (Q-05), so those lists stay as views, never as separate tables.
  */
-export function BillingSection({ data, inv, payments, cn, view, onView, admin, focus, onOpen }: {
+export function BillingSection({ data, inv, payments, cn, view, onView, admin, focus, onOpen, listed = new Set<string>() }: {
   data: MoneyData
   inv: ReturnType<typeof useInvoices>
   payments: ReturnType<typeof usePayments>
@@ -94,8 +100,15 @@ export function BillingSection({ data, inv, payments, cn, view, onView, admin, f
   admin: boolean
   focus: string | null
   onOpen: (id: string) => void
+  /** (the consistency round 2026-11-25, A1-05 · A4-04) the invoices Needs your attention lists — their row keeps its status and rests its verb at the
+      top of its ⋮; the late words are the Needs row's */
+  listed?: ReadonlySet<string>
 }) {
   const { money: m, client, viewer, rules, now } = data
+  const day = (ms: number | null) => (ms ? displayDateNear(new Date(ms), now) : EMPTY)
+  const shortDay = day
+  /** (R2) the late words: "13 days late" (the age's own words say "overdue") */
+  const lateWords = (w: string) => w.replace(/\boverdue\b/, 'late')
   const nameOf = inv.nameOf
   const router = useRouter()
   /* (Projects on the move 2026-11-02, P-16 · P-18) a phone's cards (Finance's FinanceCards — one grammar for one invoice wherever it shows), a
@@ -104,12 +117,11 @@ export function BillingSection({ data, inv, payments, cn, view, onView, admin, f
   const billT = tabletSet('project-money-billing', BILL_DEFS, tablet, BILL_TABLET)
   const invoiceT = tabletSet('project-money-invoices', INVOICE_DEFS, tablet, INVOICE_TABLET)
   const voT = tabletSet('project-money-variations', VO_DEFS, tablet, VO_TABLET)
-  /* (the calm UI build 2026-10-27, 3-08 · T-10) the one table's four views are a view switch — the design system's SegmentedButton, never chips */
+  /* (the consistency round 2026-11-25, R9 · A1-11 · A3-13) which records the list shows is the house "Show: All ▾" pill — Costs' too, one look on the
+     page (was a SegmentedButton here and chips on Costs; at 320 "Credit notes" ran off the screen) */
   const chips = admin ? (
-    <SegmentedButton aria-label="Client payments view" selectedKeys={[view]} data-testid="money-billing-view"
-                     onSelectionChange={(keys) => { const v = String([...keys][0] ?? ''); if (VIEWS.some((x) => x.value === v)) onView(v as BillingView) }}>
-      {VIEWS.map((x) => <SegmentedButtonItem key={x.value} id={x.value}>{x.label}</SegmentedButtonItem>)}
-    </SegmentedButton>
+    <ShowPill testId="money-billing-view" value={view} sheetTitle="Client payments" onChange={(v) => { if (VIEWS.some((x) => x.value === v)) onView(v as BillingView) }}
+              options={VIEWS.map((x) => ({ value: x.value, label: x.label }))} />
   ) : null
   const split = data.split && inv.splitEditable ? <button type="button" className={textLink.link} onClick={inv.openSplit} data-testid="money-change-split">Change the split</button> : null
   const tools = split || chips ? <>{split}{chips}</> : undefined
@@ -121,26 +133,28 @@ export function BillingSection({ data, inv, payments, cn, view, onView, admin, f
   /* ── the cells ── */
   const step = (i: InvoiceView) => {
     const s = inv.nextStep(i, (x) => onOpen(x.id))
+    /* (the consistency round 2026-11-25, A1-05 · A4-04) listed in Needs your attention: the Needs row is the verb's home — here it is the ⋮'s first row */
+    const rests = !!s && listed.has(i.id)
     return (
       <span className={styles.rowActions}>
-        {s ? <Button appearance="text" onPress={s.run} isDisabled={inv.busy === i.id} data-testid={s.testId}>{s.label}</Button> : null}
-        <RowMenu label={`More actions for the ${i.stageName} invoice`} title={i.number ?? `${i.stageName} invoice`} items={inv.menuItems(i)} />
+        {s && !rests ? <Button appearance="text" onPress={s.run} isDisabled={inv.busy === i.id} data-testid={s.testId}>{s.label}</Button> : null}
+        <RowMenu label={`More actions for the ${i.stageName} invoice`} title={i.number ?? `${i.stageName} invoice`} items={rests ? [{ label: s.label, run: s.run, testId: s.testId }, ...inv.menuItems(i)] : inv.menuItems(i)} />
       </span>
     )
   }
   const amountCell = (amount: number, gst: number, i: InvoiceView | null, share: string | null) => (
     <span className={styles.stack}>
       <span className={styles.amountLine}>
-        <span className={styles.num}>{money2(amount)}</span>
+        <span className={styles.num}>{moneyCard(amount)}</span>
         {/* (fix-D, D-34) an edit someone made, with its reason — a Draft off the schedule without a reason is out of step (Needs you), never "Differs" */}
         {i?.differsMinor ? <Tooltip label={`Differs from the schedule by ${money2(Math.abs(i.differsMinor))} — ${i.varianceReason ?? ''}`}><span data-testid="invoice-differs" tabIndex={0}><MetaChip>Differs</MetaChip></span></Tooltip> : null}
       </span>
-      <span className={styles.sub}>{[share, m.gstRate ? (gst ? `GST ${money2(gst)} inside` : null) : 'No GST'].filter(Boolean).join(' · ')}</span>
+      <span className={styles.sub}>{[share, m.gstRate ? (gst ? `GST ${moneyCard(gst)} inside` : null) : 'No GST'].filter(Boolean).join(' · ')}</span>
     </span>
   )
   /** The merged facts of *Invoices sent*: "INV-2026-006 · sent 25 Sep · due 2 Oct · 7 days overdue · reminded 2×".
       The invoice's facts as parts — the Invoice cell's sub-line at a desk, a phone card's facts line (`card`: the late words in the one red) */
-  const invoiceParts = (i: InvoiceView, s: StageView | null, card = false): ReactNode[] => {
+  const invoiceParts = (i: InvoiceView, s: StageView | null, _card = false): ReactNode[] => {
     const voided = i.status === 'void'
     const owes = !voided && i.balanceMinor - i.toConfirmMinor > 0
     const age = owes && i.status === 'sent' ? dueIn(i.dueAt, now) : null
@@ -151,7 +165,8 @@ export function BillingSection({ data, inv, payments, cn, view, onView, admin, f
       if (i.sentAt) parts.push(<Tooltip key="s" label={`${nameOf(i.sentBy)}${owes ? ` · ${sentAgo(i.sentAt, now)}` : ''}`} whenCut><span data-testid="invoice-sent-age">sent {shortDay(i.sentAt)}</span></Tooltip>)
       if (i.paidOn) parts.push(<span key="p">paid {shortDay(i.paidOn)}</span>)
       else if (i.dueAt) parts.push(<span key="d">due {shortDay(i.dueAt)}</span>)
-      if (age) parts.push(<span key="a" data-testid="invoice-age" data-tone={age.late ? 'alert' : undefined} className={card && age.late ? fin.late : undefined}>{age.words}</span>)
+      /* (the consistency round 2026-11-25, A4-04) the status says Overdue — its words are plain, and the days late are the Needs row's when it lists it */
+      if (age && !(age.late && listed.has(i.id))) parts.push(<span key="a" data-testid="invoice-age">{lateWords(age.words)}</span>)
       if (chased) parts.push(<span key="r" data-testid="invoice-reminded">{chased.replace(/^Reminded/, 'reminded')}</span>)
     } else if (i.state === 'awaiting') parts.push(<span key="w">{i.submittedBy === viewer.id ? 'You' : nameOf(i.submittedBy)} · {ago(i.submittedAt, now)}</span>)
     else if (i.status === 'draft' && i.reviewNote && i.reviewedAt) parts.push(<span key="b">Sent back by {nameOf(i.reviewedBy)}</span>)
@@ -162,12 +177,12 @@ export function BillingSection({ data, inv, payments, cn, view, onView, admin, f
     return parts
   }
   const invoiceCell = (i: InvoiceView | null, s: StageView | null) => {
-    if (!i) return <span className={styles.none}>--</span>
+    if (!i) return <span className={styles.none}>{EMPTY}</span>
     const parts = invoiceParts(i, s)
     return (
       <span className={styles.tagStack}>
         {invoiceTag(i.state)}
-        {parts.length ? <span className={`${styles.sub} ${styles.dots}`} data-tone={i.state === 'overdue' ? 'alert' : undefined}>{parts}</span> : null}
+        {parts.length ? <span className={`${styles.sub} ${styles.dots}`}>{parts}</span> : null}
       </span>
     )
   }
@@ -176,14 +191,14 @@ export function BillingSection({ data, inv, payments, cn, view, onView, admin, f
     const receipts = payments.list.filter((p) => p.invoiceId === i.id && p.receiptNumber && p.status === 'confirmed').map((p) => p.receiptNumber!)
     /* (pending modules S07 — D-14) what came beyond it, held as the client's credit, is said on the invoice it came with */
     const extra = (m.held ?? []).filter((h) => h.invoiceId === i.id).reduce((s, h) => s + h.amountMinor, 0)
-    return [...receipts, ...(i.creditedMinor ? [`${money2(i.creditedMinor)} credited`] : []), ...(extra ? [`${money2(extra)} kept as credit`] : []), ...(i.toConfirmMinor ? [`${money2(i.toConfirmMinor)} to confirm`] : [])]
+    return [...receipts, ...(i.creditedMinor ? [`${moneyCard(i.creditedMinor)} credited`] : []), ...(extra ? [`${moneyCard(extra)} kept as credit`] : []), ...(i.toConfirmMinor ? [`${moneyCard(i.toConfirmMinor)} to confirm`] : [])]
   }
   const paidCell = (i: InvoiceView | null) => {
-    if (!i || i.status === 'draft') return <span className={styles.none}>--</span>
+    if (!i || i.status === 'draft') return <span className={styles.none}>{EMPTY}</span>
     const bits = paidBits(i)
     return (
       <span className={styles.stack}>
-        {i.paidMinor ? <span className={styles.num}>{money2(i.paidMinor)}</span> : <span className={styles.none}>--</span>}
+        {i.paidMinor ? <span className={styles.num}>{moneyCard(i.paidMinor)}</span> : <span className={styles.none}>{EMPTY}</span>}
         {/* (pending modules S07) a cut line shows whole on hover — the house rule for a cut sub-line (REG-820) */}
         {bits.length ? <Tooltip label={bits.join(' · ')} whenCut><span className={styles.sub} data-testid={i.creditedMinor ? 'invoice-credited' : undefined}>{bits.join(' · ')}</span></Tooltip> : null}
       </span>
@@ -194,7 +209,7 @@ export function BillingSection({ data, inv, payments, cn, view, onView, admin, f
   const nameButton = (label: string, i: InvoiceView | null, sub: ReactNode, faint = false) => (
     <span className={styles.stack}>
       {i ? ((b) => (opensOnly(i) ? <span className={styles.menuRow} data-testid="invoice-open">{b}</span> : b))(<button type="button" className={`${styles.nameLink}${faint ? ` ${styles.void}` : ''}`} onClick={() => onOpen(i.id)} data-testid="invoice-row-open">{label}</button>) : <span className={styles.name}>{label}</span>}
-      {sub ? <span className={styles.sub}>{sub}</span> : null}
+      {sub ? (typeof sub === 'string' ? <Tooltip label={sub} whenCut><span className={styles.sub}>{sub}</span></Tooltip> : <span className={styles.sub}>{sub}</span>) : null}   {/* (the consistency round 2026-11-25, A1-33) a cut cell says itself whole */}
     </span>
   )
   const milestoneWords = (s: StageView) => (s.milestone
@@ -205,9 +220,9 @@ export function BillingSection({ data, inv, payments, cn, view, onView, admin, f
     if (r.kind === 'void') {
       const i = r.i
       if (key === 'stage') return nameButton(`${i.label ?? 'Invoice'} · Void`, i, i.voidReason ?? null, true)
-      if (key === 'amount') return <span className={`${styles.num} ${styles.void}`}>{money2(i.amountMinor)}</span>
+      if (key === 'amount') return <span className={`${styles.num} ${styles.void}`}>{moneyCard(i.amountMinor)}</span>
       if (key === 'invoice') return <span className={styles.sub}>{nameOf(i.voidedBy)} · {day(i.voidedAt)}</span>
-      if (key === 'paid') return <span className={styles.none}>--</span>
+      if (key === 'paid') return <span className={styles.none}>{EMPTY}</span>
       if (key === 'next') return <span className={styles.rowActions}><RowMenu label={`More actions for ${i.label ?? 'the void invoice'}`} title={i.label ?? 'Void invoice'} items={inv.menuItems(i)} /></span>
       return null
     }
@@ -225,7 +240,7 @@ export function BillingSection({ data, inv, payments, cn, view, onView, admin, f
     if (key === 'amount') return amountCell(i ? i.amountMinor : s.nominalMinor, i ? i.gstMinor : s.gstMinor, i, s.fixedMinor != null ? 'A fixed fee' : pctWords(s.pct))
     if (key === 'invoice') return invoiceCell(i, s)
     if (key === 'paid') return paidCell(i)
-    if (key === 'next') return i ? step(i) : <span className={styles.none}>--</span>
+    if (key === 'next') return i ? step(i) : <span className={styles.none}>{EMPTY}</span>
     return null
   }
 
@@ -259,43 +274,46 @@ export function BillingSection({ data, inv, payments, cn, view, onView, admin, f
      its invoice) and its amount, under it the milestone; the invoice's facts ("INV-2026-002 · sent 27 Aug · due 3 Sep"); its share and GST; the
      status chip with what was paid; ONE text verb and the ⋮. Every value the row's cells showed is on its card; a card keeps its row's marks
      (`data-invoice` · `data-open-invoice` · …) and the cells' testids. ── */
-  const amountWords = (gst: number, share: string | null) => [share, m.gstRate ? (gst ? `GST ${money2(gst)} inside` : null) : 'No GST'].filter(Boolean).join(' · ')
+  const amountWords = (gst: number, share: string | null) => [share, m.gstRate ? (gst ? `GST ${moneyCard(gst)} inside` : null) : 'No GST'].filter(Boolean).join(' · ')
   const differs = (i: InvoiceView | null) => (i?.differsMinor ? <Tooltip label={`Differs from the schedule by ${money2(Math.abs(i.differsMinor))} — ${i.varianceReason ?? ''}`}><span data-testid="invoice-differs" tabIndex={0}><MetaChip>Differs</MetaChip></span></Tooltip> : null)
   const paidStatus = (i: InvoiceView) => {
     if (i.status === 'draft') return null
-    const bits = [...(i.paidMinor ? [`${money2(i.paidMinor)} paid`] : []), ...paidBits(i)]
+    const bits = [...(i.paidMinor ? [`${moneyCard(i.paidMinor)} paid`] : []), ...paidBits(i)]
     return bits.length ? <span data-testid={i.creditedMinor ? 'invoice-credited' : undefined}>{bits.join(' · ')}</span> : null
   }
   const factsLine = (i: InvoiceView, s: StageView | null) => {
     const parts = invoiceParts(i, s, true)
-    return parts.length ? <span className={`${styles.dots}${i.state === 'overdue' ? ` ${fin.late}` : ''}`}>{parts}</span> : undefined
+    return parts.length ? <span className={styles.dots}>{parts}</span> : undefined
   }
   /* the row's step — and, on a payment the client says they sent, Confirm: the step its Needs row and its panel already run (P-16's card) */
-  const cardVerb = (i: InvoiceView): Next => {
+  const cardStep = (i: InvoiceView): Next => {
     const st = inv.nextStep(i, (x) => onOpen(x.id))
     if (st) return { label: st.label, run: st.run, testId: st.testId }
     const p = payments.viewer.confirms && i.status !== 'void' ? payments.list.find((x) => x.invoiceId === i.id && x.status === 'to_confirm') : undefined
     return p ? { label: 'Confirm', run: () => payments.confirm(p), testId: 'invoice-card-confirm' } : null
   }
-  const cardMenu = (i: InvoiceView, title: string) => <RowMenu label={`More actions for ${title}`} title={i.number ?? title} items={inv.menuItems(i)} />
+  /* (the consistency round 2026-11-25, A1-05) a card Needs your attention lists rests its verb — the Needs row's — at the top of its ⋮ */
+  const cardVerb = (i: InvoiceView): Next => (listed.has(i.id) ? null : cardStep(i))
+  const cardMenu = (i: InvoiceView, title: string) => { const st = listed.has(i.id) ? cardStep(i) : null
+    return <RowMenu label={`More actions for ${title}`} title={i.number ?? title} items={st ? [{ label: st.label, run: st.run, testId: st.testId }, ...inv.menuItems(i)] : inv.menuItems(i)} /> }
   const opensName = (i: InvoiceView, label: string) => (opensOnly(i) ? <span data-testid="invoice-open">{label}</span> : label)
   const cardOf = (r: Row): FinanceCard => {
     if (r.kind === 'void') {
       const i = r.i
-      return { title: opensName(i, `${i.label ?? 'Invoice'} · Void`), open: () => onOpen(i.id), openTestId: 'invoice-row-open', sub: i.voidReason ?? undefined, amount: money2(i.amountMinor), faint: true,
+      return { title: opensName(i, `${i.label ?? 'Invoice'} · Void`), open: () => onOpen(i.id), openTestId: 'invoice-row-open', sub: i.voidReason ?? undefined, amount: moneyCard(i.amountMinor), faint: true,
         line: `${nameOf(i.voidedBy)} · ${day(i.voidedAt)}`, menu: cardMenu(i, i.label ?? 'the void invoice') }
     }
     if (r.kind === 'extra') {
       const i = r.i
       return { title: opensName(i, i.stageName), open: () => onOpen(i.id), openTestId: 'invoice-row-open', sub: `${kindWords(i)}${i.kind === 'one_off' && i.lines?.length ? ` · ${i.lines.length} line${i.lines.length === 1 ? '' : 's'}` : ''}`,
-        amount: money2(i.amountMinor), line: factsLine(i, null), note: amountWords(i.gstMinor, i.outside ? 'Outside the contract' : 'In the contract'),
+        amount: moneyCard(i.amountMinor), line: factsLine(i, null), note: amountWords(i.gstMinor, i.outside ? 'Outside the contract' : 'In the contract'),
         status: <>{invoiceTag(i.state)}{differs(i)}{paidStatus(i)}</>, next: cardVerb(i), busy: inv.busy === i.id, menu: cardMenu(i, `the ${i.stageName} invoice`) }
     }
     if (r.kind === 'group') return { title: '' }
     const { s, i } = r
     return { title: i ? opensName(i, s.name) : s.name, open: i ? () => onOpen(i.id) : undefined, openTestId: 'invoice-row-open',
       sub: [milestoneWords(s), i?.lines?.length ? `${i.lines.length} line${i.lines.length === 1 ? '' : 's'}` : null].filter(Boolean).join(' · '),   // (parity map, MI-031) itemised
-      amount: money2(i ? i.amountMinor : s.nominalMinor), line: i ? factsLine(i, s) : undefined,
+      amount: moneyCard(i ? i.amountMinor : s.nominalMinor), line: i ? factsLine(i, s) : undefined,
       note: amountWords(i ? i.gstMinor : s.gstMinor, s.fixedMinor != null ? 'A fixed fee' : pctWords(s.pct)),
       status: i ? <>{invoiceTag(i.state)}{differs(i)}{paidStatus(i)}</> : undefined,
       next: i ? cardVerb(i) : null, busy: !!i && inv.busy === i.id, menu: i ? cardMenu(i, `the ${i.stageName} invoice`) : undefined }
@@ -304,11 +322,11 @@ export function BillingSection({ data, inv, payments, cn, view, onView, admin, f
   const sentCard = (i: InvoiceView): FinanceCard => {
     const voided = i.status === 'void'
     const age = !voided && i.balanceMinor - i.toConfirmMinor > 0 ? dueIn(i.dueAt, now) : null
-    return { title: i.label ?? `${i.stageName} invoice`, open: () => onOpen(i.id), faint: voided, amount: money2(i.amountMinor),
-      sub: [voided ? i.voidReason : i.kind === 'external' ? 'Recorded' : null, i.stageName, i.outside || i.kind === 'variation' ? kindWords(i) : i.fixedMinor != null ? 'A fixed fee' : `${pctWords(i.pct)} of ${i.basis.issued ? money2(i.basis.contractMinor) : 'the contract'}`].filter(Boolean).join(' · '),
-      line: cardLine(i.sentAt ? `sent ${day(i.sentAt)} by ${nameOf(i.sentBy)}` : null, voided ? null : i.dueAt ? `due ${day(i.dueAt)}` : null, age ? <span key="a" className={age.late ? fin.late : undefined}>{age.words}</span> : null),
-      note: i.gstMinor ? `GST ${money2(i.gstMinor)}` : undefined,
-      status: <>{invoiceTag(i.state)}{i.paidOn ? <span>Paid {day(i.paidOn)}</span> : null}{!voided && i.creditedMinor ? <span>{money2(i.creditedMinor)} credited</span> : null}</>,
+    return { title: i.label ?? `${i.stageName} invoice`, open: () => onOpen(i.id), faint: voided, amount: moneyCard(i.amountMinor),
+      sub: [voided ? i.voidReason : i.kind === 'external' ? 'Recorded' : null, i.stageName, i.outside || i.kind === 'variation' ? kindWords(i) : i.fixedMinor != null ? 'A fixed fee' : `${pctWords(i.pct)} of ${i.basis.issued ? moneyCard(i.basis.contractMinor) : 'the contract'}`].filter(Boolean).join(' · '),
+      line: cardLine(i.sentAt ? `sent ${day(i.sentAt)} by ${nameOf(i.sentBy)}` : null, voided ? null : i.dueAt ? `due ${day(i.dueAt)}` : null, age ? <span key="a" className={age.late ? fin.late : undefined}>{lateWords(age.words)}</span> : null),
+      note: i.gstMinor ? `GST ${moneyCard(i.gstMinor)}` : undefined,
+      status: <>{invoiceTag(i.state)}{i.paidOn ? <span>Paid {day(i.paidOn)}</span> : null}{!voided && i.creditedMinor ? <span>{moneyCard(i.creditedMinor)} credited</span> : null}</>,
       next: (() => { const st = inv.nextStep(i, (x) => onOpen(x.id)); return st ? { label: st.label, run: st.run, testId: st.testId } : null })(), busy: inv.busy === i.id, menu: cardMenu(i, `the ${i.stageName} invoice`) }
   }
 
@@ -325,7 +343,7 @@ export function BillingSection({ data, inv, payments, cn, view, onView, admin, f
   const voCard = (v: VariationView): FinanceCard => {
     const st = inv.voNext(v)
     return { title: st ? v.number : <span data-testid="vo-open">{v.number}</span>, open: () => router.push(voHref(v)), sub: v.title,
-      amount: <span className={v.amountMinor < 0 ? styles.neg : undefined}>{signedMoney(v.amountMinor)}</span>,
+      amount: <span className={v.amountMinor < 0 ? styles.neg : undefined}>{signedCard(v.amountMinor)}</span>,
       status: <>{voTag(v)}{voWords(v)}</>, next: st ? { label: st.label, run: st.run, testId: st.testId } : null, busy: inv.busy === v.id,
       menu: <RowMenu label={`More actions for ${v.number}`} title={v.number} items={inv.voMenu(v)} /> }
   }
@@ -334,7 +352,7 @@ export function BillingSection({ data, inv, payments, cn, view, onView, admin, f
       const link = <Link href={voHref(v)} className={styles.nameLink}>{v.number}</Link>
       return <span className={styles.stack}>{inv.voNext(v) ? link : <span className={styles.menuRow} data-testid="vo-open">{link}</span>}<span className={styles.sub}>{v.title}</span></span>
     }
-    if (key === 'change') return <span className={`${styles.num}${v.amountMinor < 0 ? ` ${styles.neg}` : ''}`}>{signedMoney(v.amountMinor)}</span>
+    if (key === 'change') return <span className={`${styles.num}${v.amountMinor < 0 ? ` ${styles.neg}` : ''}`}>{signedCard(v.amountMinor)}</span>
     if (key === 'status') return <span className={styles.tagStack}>{voTag(v)}{voWords(v, styles.sub)}</span>
 
     if (key === 'next') {
@@ -347,7 +365,8 @@ export function BillingSection({ data, inv, payments, cn, view, onView, admin, f
   const voAttrs = (v: VariationView) => ({ 'data-vo': v.number, 'data-vo-id': v.id, 'data-focus': focus === v.id ? '' : undefined })
   const voHelp = `${client.firstName} approves each on its link; once approved, the contract moves and the unsent invoices follow.`   /* (the restore 2026-10-31, R-123) the old line, less its "Variation orders —" lead-in: the title above now says those words */
   const voEmpty = inv.locked ? 'No variation orders were made on this project.' : 'No variation orders now — New ▾ starts one.'
-  const deletedVos = <button type="button" className={textLink.link} onClick={inv.openDeletedVos} data-testid="money-deleted-vos">Deleted variation orders</button>
+  /* (the consistency round 2026-11-25, A4-28) a door to the deleted lives in its section's ⋮, as every other Deleted … does */
+  const deletedVos = <RowMenu label="More for variation orders" title="Variation orders" items={[{ label: 'Deleted variation orders', run: inv.openDeletedVos, testId: 'money-deleted-vos' }]} />
   const sentRows = m.invoices.filter((i) => i.label && i.status !== 'draft')
   const sentAttrs = (i: InvoiceView) => ({ 'data-invoice': i.id, 'data-focus': focus === i.id ? '' : undefined })
   const sentHelp = `Every invoice sent — numbered when sent, due ${rules.termsDays === 0 ? 'on receipt' : `${rules.termsDays} day${rules.termsDays === 1 ? '' : 's'} after`}.`
@@ -396,12 +415,12 @@ export function BillingSection({ data, inv, payments, cn, view, onView, admin, f
   function sentCell(i: InvoiceView, key: string): ReactNode {
     const voided = i.status === 'void'
     if (key === 'invoice') return <span className={styles.stack}><button type="button" className={`${styles.nameLink}${voided ? ` ${styles.void}` : ''}`} onClick={() => onOpen(i.id)}>{i.label}</button>{voided ? <span className={styles.sub}>{i.voidReason}</span> : i.kind === 'external' ? <span className={styles.sub}>Recorded</span> : null}</span>
-    if (key === 'stage') return <span className={styles.stack}><span>{i.stageName}</span><span className={styles.sub}>{i.outside || i.kind === 'variation' ? kindWords(i) : i.fixedMinor != null ? 'A fixed fee' : `${pctWords(i.pct)} of ${i.basis.issued ? money2(i.basis.contractMinor) : 'the contract'}`}</span></span>
-    if (key === 'amount') return <span className={`${styles.num}${voided ? ` ${styles.void}` : ''}`}>{money2(i.amountMinor)}</span>
-    if (key === 'gst') return <span className={styles.num}>{i.gstMinor ? money2(i.gstMinor) : '--'}</span>
+    if (key === 'stage') return <span className={styles.stack}><span>{i.stageName}</span><span className={styles.sub}>{i.outside || i.kind === 'variation' ? kindWords(i) : i.fixedMinor != null ? 'A fixed fee' : `${pctWords(i.pct)} of ${i.basis.issued ? moneyCard(i.basis.contractMinor) : 'the contract'}`}</span></span>
+    if (key === 'amount') return <span className={`${styles.num}${voided ? ` ${styles.void}` : ''}`}>{moneyCard(i.amountMinor)}</span>
+    if (key === 'gst') return <span className={styles.num}>{i.gstMinor ? moneyCard(i.gstMinor) : EMPTY}</span>
     if (key === 'sent') return <span className={styles.stack}><span className={styles.num}>{day(i.sentAt)}</span><span className={styles.sub}>{nameOf(i.sentBy)}</span></span>
-    if (key === 'due') { const age = !voided && i.balanceMinor - i.toConfirmMinor > 0 ? dueIn(i.dueAt, now) : null; return <span className={styles.stack}><span className={styles.num}>{voided ? '--' : day(i.dueAt)}</span>{age ? <span className={styles.sub} data-tone={age.late ? 'alert' : undefined}>{age.words}</span> : null}</span> }
-    if (key === 'status') return <span className={styles.tagStack}>{invoiceTag(i.state)}{i.paidOn ? <span className={styles.sub}>Paid {day(i.paidOn)}</span> : null}{!voided && i.creditedMinor ? <span className={styles.sub}>{money2(i.creditedMinor)} credited</span> : null}</span>
+    if (key === 'due') { const age = !voided && i.balanceMinor - i.toConfirmMinor > 0 ? dueIn(i.dueAt, now) : null; return <span className={styles.stack}><span className={styles.num}>{voided ? EMPTY : day(i.dueAt)}</span>{age ? <span className={styles.sub} data-tone={age.late ? 'alert' : undefined}>{lateWords(age.words)}</span> : null}</span> }
+    if (key === 'status') return <span className={styles.tagStack}>{invoiceTag(i.state)}{i.paidOn ? <span className={styles.sub}>Paid {day(i.paidOn)}</span> : null}{!voided && i.creditedMinor ? <span className={styles.sub}>{moneyCard(i.creditedMinor)} credited</span> : null}</span>
     if (key === 'next') return step(i)
     return null
   }

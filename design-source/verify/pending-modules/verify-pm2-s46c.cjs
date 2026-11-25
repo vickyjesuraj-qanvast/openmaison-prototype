@@ -214,18 +214,19 @@ async function measure(b, opts, url, blocks) {
          number is its name, "Leads (n new)", and the press lands on the listing's "Not opened yet" scope, the n it counts */
       const unseenShown = async (pg) => { await go(pg, '/leads?scope=unseen', 1500); return pg.locator('[role="table"][aria-label="Leads"] [role="row"][data-kb-row]').count() }
       const link = railLeads(p)
-      ok((await link.getAttribute('aria-label')) === `Leads (${n} new)` && (await link.getAttribute('href')) === '/leads?scope=unseen', `the rail: “Leads (${n} new)”, landing on the Not opened yet scope`, [await link.getAttribute('aria-label'), await link.getAttribute('href')])   // (Vicky 2026-10-29: brought back)
+      ok((await link.getAttribute('aria-label')) === `Leads (${n} not opened yet)` && (await link.getAttribute('href')) === '/leads', `the rail: “Leads (${n} not opened yet)”, opening the listing`, [await link.getAttribute('aria-label'), await link.getAttribute('href')])   // (the consistency round 2026-11-25, a deliberate change) REG-6395: the menu opens the place; the dot's set is "not opened yet", one pill row away
       ok(await link.locator('[class*="app-rail-module__"][class*="__badgeDot"][data-badge="dot"]').count() === 1 && (await link.locator('[class*="app-rail-module__"][class*="__badge"]').innerText()).trim() === '', 'the badge is a red dot, no number')   // (Vicky 2026-10-29: brought back) — a dot in place of the number
       await p.locator('nav[aria-label="Workspace"]').screenshot({ path: path.join(dir, '05-rail-leads-count-1440.png') })
-      await link.click(); await p.waitForURL(/\/leads\?scope=unseen/, { timeout: 15000 }).catch(() => {}); await settle(p, 1500)
-      const shown = await p.locator('[role="table"][aria-label="Leads"] [role="row"][data-kb-row]').count()
-      ok(shown === n, `the press lands on the listing’s Not opened yet scope — the ${n} it counted`, `${shown} rows`)   // (Vicky 2026-10-29: brought back)
+      await link.click(); await p.waitForURL(/\/leads/, { timeout: 15000 }).catch(() => {}); await settle(p, 1500)
+      ok(new URL(p.url()).search === '', 'the press opens the listing as it is (All leads)', p.url())   // (the consistency round 2026-11-25, a deliberate change) REG-6395: the menu opens the place; the dot's set is "not opened yet", one pill row away
+      const shown = await unseenShown(p)
+      ok(shown === n, `…and its Not opened yet scope holds the ${n} it counted`, `${shown} rows`)   // (the consistency round 2026-11-25, a deliberate change) REG-6395: the menu opens the place; the dot's set is "not opened yet", one pill row away
       await ctx.close()
       /* Germaine (Designer), Nurul (Marketing), Priya (Accounting) — and Who sees leads */
       for (const [who, role, expect] of [['germaine', 'Designer', n], ['nurul', 'Marketing', n]]) {
         as(who); const c2 = await b.newContext(opts()); const q = await page(c2, `h2-${who}`)
         await go(q, '/tasks', 1300)
-        ok((await railLeads(q).getAttribute('aria-label')) === `Leads (${expect} new)`, `${role} (everyone sees every lead): Leads (${expect} new)`)   // (Vicky 2026-10-29: brought back)
+        ok((await railLeads(q).getAttribute('aria-label')) === `Leads (${expect} not opened yet)`, `${role} (everyone sees every lead): Leads (${expect} not opened yet)`)   // (the consistency round 2026-11-25, a deliberate change) REG-6395: the menu opens the place; the dot's set is "not opened yet", one pill row away
         await c2.close()
       }
       as('priya'); { const c2 = await b.newContext(opts()); const q = await page(c2, 'h2-priya'); await go(q, '/tasks', 1300); ok(await railLeads(q).count() === 0, 'Accounting: no Leads item, no count'); await c2.close() }
@@ -235,7 +236,7 @@ async function measure(b, opts, url, blocks) {
         as(who); const c2 = await b.newContext(opts()); const q = await page(c2, `h2-${who}-assigned`)
         await go(q, '/tasks', 1300)
         const label = await railLeads(q).getAttribute('aria-label')   // (Vicky 2026-10-29: brought back) the rail counts again
-        ok(sees ? label === `Leads (${sees} new)` : label === 'Leads' && (await railLeads(q).getAttribute('href')) === '/leads', `Only the leads assigned to them: ${role} ${who} counts the ${sees} they see`, label)
+        ok(sees ? label === `Leads (${sees} not opened yet)` : label === 'Leads' && (await railLeads(q).getAttribute('href')) === '/leads', `Only the leads assigned to them: ${role} ${who} counts the ${sees} they see`, label)   // (the consistency round 2026-11-25, a deliberate change) REG-6395: the menu opens the place; the dot's set is "not opened yet", one pill row away
         await c2.close()
       }
       if (vis0) sql(`update settings set value = '${vis0}' where key = 'lead_visibility'`); else sql(`delete from settings where key = 'lead_visibility'`)
@@ -245,7 +246,7 @@ async function measure(b, opts, url, blocks) {
       await go(q, '/tasks', 1500)
       const dock = dockLeads(q)
       /* (Vicky 2026-10-29: brought back) as the rail — its count a red dot on the glyph, the number in its name, landing on Not opened yet */
-      ok((await dock.getAttribute('aria-label')) === `Leads (${n} new)` && (await dock.getAttribute('href')) === '/leads?scope=unseen' && await dock.locator('[class*="__dockDot"][data-badge="dot"]').count() === 1, 'the phone’s dock: the same count (a dot), words and landing', [await dock.getAttribute('aria-label'), await dock.getAttribute('href')])
+      ok((await dock.getAttribute('aria-label')) === `Leads (${n} not opened yet)` && (await dock.getAttribute('href')) === '/leads' && await dock.locator('[class*="__dockDot"][data-badge="dot"]').count() === 1, 'the phone’s dock: the same count (a dot), words and the place', [await dock.getAttribute('aria-label'), await dock.getAttribute('href')])   // (the consistency round 2026-11-25, a deliberate change) REG-6395: the menu opens the place; the dot's set is "not opened yet", one pill row away
       await q.locator('nav[aria-label="Primary"]').screenshot({ path: path.join(dir, '06-dock-leads-count-390.png') })
       await ph.close()
       /* opening clears it: from anywhere (the lead's own address), then from the listing */
@@ -253,14 +254,14 @@ async function measure(b, opts, url, blocks) {
       await go(r, `/leads/${CHLOE}`, 2500)
       ok(sql(`select seen_at is not null from leads where id = '${CHLOE}'`) === '1', 'opening a new lead from its address marks it opened')
       await go(r, '/tasks', 1300)
-      ok((await railLeads(r).getAttribute('aria-label')) === `Leads (${n - 1} new)` && await unseenShown(r) === n - 1, `…and the count follows: Leads (${n - 1} new)`)   // (Vicky 2026-10-29: brought back)
+      ok((await railLeads(r).getAttribute('aria-label')) === `Leads (${n - 1} not opened yet)` && await unseenShown(r) === n - 1, `…and the count follows: Leads (${n - 1} not opened yet)`)   // (the consistency round 2026-11-25, a deliberate change) REG-6395: the menu opens the place; the dot's set is "not opened yet", one pill row away
       await go(r, '/leads?scope=unseen', 1500)
       await r.locator('[role="table"][aria-label="Leads"] [role="row"][data-kb-row]').filter({ hasText: 'Rahul Menon' }).first().locator('[role="cell"]').nth(1).click()
       await r.waitForURL(new RegExp(`/leads/${RAHUL}`), { timeout: 15000 }).catch(() => {}); await settle(r, 2000)
       ok(sql(`select seen_at is not null from leads where id = '${RAHUL}'`) === '1', 'a press on the listing’s row marks it opened (the band’s own rule)')
       await go(r, '/tasks', 1300)
       const after = unseenFor('')
-      ok(after === n - 2 && (after ? (await railLeads(r).getAttribute('aria-label')) === `Leads (${after} new)` : (await railLeads(r).getAttribute('aria-label')) === 'Leads' && (await railLeads(r).getAttribute('href')) === '/leads'), `with none left the item is plain Leads again, landing on the listing (${after} left)`)   // (Vicky 2026-10-29: brought back)
+      ok(after === n - 2 && (after ? (await railLeads(r).getAttribute('aria-label')) === `Leads (${after} not opened yet)` : (await railLeads(r).getAttribute('aria-label')) === 'Leads' && (await railLeads(r).getAttribute('href')) === '/leads'), `with none left the item is plain Leads again, landing on the listing (${after} left)`)   // (Vicky 2026-10-29: brought back) · (the consistency round 2026-11-25, a deliberate change) REG-6395: "not opened yet"
       await c3.close()
       sql(`update leads set seen_at = NULL where id in ('${CHLOE}', '${RAHUL}')`)
     }

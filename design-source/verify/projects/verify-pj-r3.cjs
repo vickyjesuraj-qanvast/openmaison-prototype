@@ -60,9 +60,10 @@ const pub = (f) => ({ name: path.basename(f), mimeType: MIME[f.split('.').pop()]
     ok(await post('Kitchen cabinets are in').locator('[data-testid="update-photo"]').count() === 2, 'a published post shows its photos as the house square')
     ok(await post('Kitchen cabinets are in').locator('[data-testid="update-state"]').innerText() === 'PUBLISHED' || /published/i.test(await post('Kitchen cabinets are in').locator('[data-testid="update-state"]').innerText()), 'a published post wears its tag; a band never repeats it as one')
     await shot('feed-1440', true)
-    await p.locator('[data-testid="update-chips"]').getByText('In review', { exact: true }).click(); await p.waitForTimeout(300)
+    /* (the project page 2026-11-24, a deliberate change) the states are one "Show: All ▾" pill — its menu's In review, then All */
+    await p.locator('[data-testid="update-chips"] button').click(); await p.getByTestId('update-show-in_review').click(); await p.waitForTimeout(300)
     ok(await posts().count() === 1, 'the In review chip keeps the one waiting')
-    await p.locator('[data-testid="update-chips"]').getByText('All', { exact: true }).click(); await p.waitForTimeout(300)
+    await p.locator('[data-testid="update-chips"] button').click(); await p.getByTestId('update-show-all').click(); await p.waitForTimeout(300)
     await p.locator('input[aria-label="Search updates"]').fill('laminate'); await p.waitForTimeout(400)
     ok(await posts().count() === 1, 'search reads the words of an update')
     await p.locator('input[aria-label="Search updates"]').fill(''); await p.waitForTimeout(300)

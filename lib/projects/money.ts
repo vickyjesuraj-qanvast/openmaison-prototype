@@ -200,7 +200,7 @@ export type InvoiceState = 'draft' | 'ready' | 'awaiting' | 'sent' | 'overdue' |
 /** (pending modules S02 — MI-014) "95 lines" — the signed quote's size where its value is quoted from. */
 export const linesWord = (n: number) => `${n} ${n === 1 ? 'line' : 'lines'}`
 export const INVOICE_STATE_LABEL: Record<InvoiceState, string> = {
-  draft: 'Draft', ready: 'Ready to send', awaiting: 'Waiting for approval', sent: 'Sent', overdue: 'Overdue', part_paid: 'Part paid', paid: 'Paid', void: 'Void',
+  draft: 'Draft', ready: 'Ready to send', awaiting: 'Waiting for approval', sent: 'Sent', overdue: 'Late', part_paid: 'Part paid', paid: 'Paid', void: 'Void',
   to_confirm: 'Payment to confirm',
   credited: 'Credited',
 }

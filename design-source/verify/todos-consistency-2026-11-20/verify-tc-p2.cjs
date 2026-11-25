@@ -1,6 +1,6 @@
 // The to-do consistency round · lane P2 — Overview & project to-dos (his word 2026-11-20: "please make sure all the task related are absolutely
 // consistent across the prototype" · "take care of them as it is recommended"). One block per finding:
-//  #8   the Open to-dos card (a lead's and a project's Overview): the list's due groups Overdue · Today · Next 7 days · Later (Later folded, its
+//  #8   the Open to-dos card (a lead's and a project's Overview — (the standard page 2026-11-25) the demo's project has its Overview again): the list's due groups Overdue · Today · Next 7 days · Later (Later folded, its
 //       count said), no amber; each to-do the list's line — ring 24 · title · the kind when it isn't General · the due in short words (late in
 //       red with its word) · faces; the chevron gone, a press anywhere on the line opens the to-do in place (the project's too — K5)
 //  #5   a milestone panel's to-dos: the same line, open first, the done ones folded into "Done n"; a press opens the to-do's own panel OVER the
@@ -77,7 +77,7 @@ const namesOf = (taskId) => sql(`select m.name from task_assignees a join member
       await go(p, `/leads/${FARAH}`)
       const heads = await card(p).locator('[class*="groupText"]').allInnerTexts()
       const names = heads.map((h) => h.replace(/\s+/g, ' ').replace(/ · \d+$/, '').trim())
-      ok(names.length > 0 && names.every((n) => ['Overdue', 'Today', 'Next 7 days', 'Later'].includes(n)), 'its groups are the list’s: Overdue · Today · Next 7 days · Later', JSON.stringify(heads))
+      ok(names.length > 0 && names.every((n) => ['Late', 'Today', 'Next 7 days', 'Later'].includes(n)), 'its groups are the list’s: Late · Today · Next 7 days · Later (the consistency round 2026-11-25, a deliberate change)', JSON.stringify(heads))
       ok(!/Due today|Upcoming/.test(await words(card(p))), 'no “Due today” / “Upcoming” left')
       const later = card(p).locator('[data-testid="my-work-later"]')
       if (await later.count()) {
@@ -111,7 +111,7 @@ const namesOf = (taskId) => sql(`select m.name from task_assignees a join member
 
     await step('#8 · D8 · the ring ticks and the line keeps its place', async () => {
       await go(p, `/leads/${SERENA}`)
-      const overdue = card(p).locator('[class*="groupLabel"]').filter({ hasText: /^Overdue/ })
+      const overdue = card(p).locator('[class*="groupLabel"]').filter({ hasText: /^Late/ })   // (the consistency round 2026-11-25, a deliberate change) R2
       ok(await overdue.count() === 1 && /rgb\((219|21\d), (5\d|56), (4\d|42)\)/.test(await overdue.evaluate((el) => getComputedStyle(el).color)), 'Overdue in red words')
       const late = card(p).locator('[data-testid="todo-line-due"][data-tone="late"]').first()
       ok(/ · late$/.test(await words(late)) && /rgb\(2\d\d, \d+, \d+\)/.test(await late.evaluate((el) => getComputedStyle(el).color)), `a late due says “· late”, in red (${await words(late)})`)
@@ -128,19 +128,19 @@ const namesOf = (taskId) => sql(`select m.name from task_assignees a join member
     })
 
     await step('#8 · K5 · the project’s Open to-dos open in place', async () => {
-      await go(p, `/projects/${BEN_P}`)
+      await go(p, `/projects/${BEN_P}`)   // (the standard page 2026-11-25, a deliberate change) the demo's project Overview again
       const rows = card(p).locator('[data-testid="my-work-row"]')
       ok(await rows.count() >= 2, `the project’s card has lines (${await rows.count()})`)
       ok(await rows.locator('[data-testid="todo-line-faces"]').count() >= 1, 'the faces are there (the page loads the to-dos’ members)')
       const txt = await words(card(p))
       ok(/Follow-up/.test(txt) && !/\bGeneral\b/.test(txt), 'a Follow-up says its kind; General says nothing (K6)')
-      ok(!/days? overdue/.test(txt.replace(/\d+ to-dos? overdue/, '')), 'no “n days overdue” on a line — “· late” says it', txt.slice(0, 200))
+      ok(!/days? overdue/.test(txt.replace(/\d+ to-dos? (overdue|late)/, '')), 'no “n days overdue” on a line — “· late” says it', txt.slice(0, 200))   // (the consistency round 2026-11-25) "n to-dos late"
       await card(p).screenshot({ path: path.join(dir, 'p2-1440-project-card.png') }).catch(() => {})
       await shot(p, 'p2-1440-project-overview', { fullPage: true })
       const first = rows.first()
       const title = (await first.locator('button[aria-label^="Open \\""]').first().innerText()).trim()
       await first.locator('[data-testid="todo-line-due"]').click(); await settle(p, 1200)
-      ok(await todoPanel(p).isVisible() && new URL(p.url()).pathname === `/projects/${BEN_P}`, 'a press opens the to-do’s own panel on the Overview — the address stays')
+      ok(await todoPanel(p).isVisible() && new URL(p.url()).pathname === `/projects/${BEN_P}`, 'a press opens the to-do’s own panel on the Overview — the address stays')   // (the standard page 2026-11-25, a deliberate change) the demo's project Overview again
       ok((await todoPanel(p).locator('textarea').first().inputValue().catch(() => '')) === title, `…the pressed one (${title})`)
       await shot(p, 'p2-1440-project-panel')
       await todoPanel(p).getByRole('button', { name: 'Open in To-dos' }).click()
@@ -274,7 +274,7 @@ const namesOf = (taskId) => sql(`select m.name from task_assignees a join member
     await step('Germaine (a Designer on the project) · the card and the panel', async () => {
       as('germaine')
       const { c: cg, p: g } = await ctx()
-      await go(g, `/projects/${BEN_P}`)
+      await go(g, `/projects/${BEN_P}`)   // (the standard page 2026-11-25, a deliberate change) the demo's project Overview again
       ok(await card(g).locator('[data-testid="my-work-row"] [data-testid="todo-line-faces"]').count() >= 1, 'her Overview’s lines carry their faces')
       await card(g).locator('[data-testid="my-work-row"]').first().click({ position: { x: 200, y: 30 } }); await settle(g, 1200)
       ok(await todoPanel(g).isVisible(), 'a press opens the to-do in place for her too')
@@ -288,11 +288,11 @@ const namesOf = (taskId) => sql(`select m.name from task_assignees a join member
 
     await step('390 touch · the card and the milestone sheet', async () => {
       const { c: cp, p: q } = await ctx({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 })
-      await go(q, `/projects/${BEN_P}`)
+      await go(q, `/projects/${BEN_P}`)   // (the standard page 2026-11-25, a deliberate change) the demo's project Overview again
       const rows = card(q).locator('[data-testid="my-work-row"]')
       await rows.first().scrollIntoViewIfNeeded()
       ok(await rows.count() >= 2 && !(await sideways(q)), 'the card’s lines fit 390')
-      const ring = await card(q).locator('[data-testid="my-work-tick"]').first().boundingBox()
+      const ring = await card(q).locator('[data-testid="my-work-tick"]').first().boundingBox()   // (the standard page 2026-11-25, a deliberate change) the demo's project Overview again
       ok(ring && ring.width >= 44 && ring.height >= 44, `the ring is a 44 target under a finger (${ring && `${Math.round(ring.width)}×${Math.round(ring.height)}`})`)
       await shot(q, 'p2-390-project-card', { fullPage: false })
       await rows.first().tap({ position: { x: 150, y: 20 } }); await settle(q, 1200)

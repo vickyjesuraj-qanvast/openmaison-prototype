@@ -36,6 +36,7 @@ import { LEAD_REPORTS, QUIET_DAYS, defaultGranularity, pctWords, readLeadReport,
 import { SalesReportBody } from '@/components/company/reports/sales-report'
 import { RESPONSE_FOOT } from './insights-ghost'
 import styles from './insights-view.module.css'
+import { GateNotice } from '@/components/shell/access-gate'   // (the consistency round 2026-11-25 — REG-6381) one gate look
 
 /*
  * (REG-611, parity Q-24 · R-01) Leads › Insights — 1.0's Performance view, no mock: built on 2.0's own pieces as the owner asked
@@ -202,11 +203,8 @@ export function InsightsView({ data, sales = null, initialRange = DEFAULT_RANGE,
     <>
           {!data || !report ? (
             /* The gate (Q-41: Insights are Owners' and Admins'). Invented copy — (REG-1361) "Lead reports", the tab's own word. */
-            <div className={styles.gate} data-testid="insights-gate">
-              <Icon name="lock" size={32} weight={300} />
-              <span className={styles.gateTitle}>Lead reports are for Owners and Admins</span>
-              <span className={styles.gateBody}>Ask your studio’s owner for the turnaround numbers.</span>
-            </div>
+            /* (the consistency round 2026-11-25 — REG-6381, A4-02) the house gate's look, one outlined press home */
+            <GateNotice testId="insights-gate" title="Lead reports are for Owners and Admins" help="Ask your studio’s owner for the turnaround numbers." />
           ) : (
             <>
               {/* (pending modules S45A — H-UHD-1) the tab's reports, picked as Reports › Finance picks its own — an Owner's and an Admin's (Marketing reads

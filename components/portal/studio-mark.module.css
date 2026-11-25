@@ -1,0 +1,8 @@
+/* (the consistency round 2026-11-25 — REG-6388) The studio's mark, one piece: the kit's logo, else the initial on the house tint. A host's class
+   sizes the tile (the rail's 36 avatar, the portal's 36 / 56); its values are the rail's own `.studioInitial`, so whichever sheet loads last draws
+   the same tile. */
+.tile { display: flex; align-items: center; justify-content: center; flex: none; overflow: hidden; border-radius: var(--om-radius-2); background: var(--om-color-primary-variant); color: var(--om-color-primary-default); font: var(--om-type-subtitle-m); }
+.tile[data-logo] { background: var(--om-color-surface-default); }
+.tile img { width: 100%; height: 100%; object-fit: contain; }
+/* the client's pages: the initial on the studio's tint (the portal's own primary-variant, from the brand kit), never a filled tile */
+.initial.initial { background: var(--om-color-primary-variant); color: var(--om-color-primary-default); }

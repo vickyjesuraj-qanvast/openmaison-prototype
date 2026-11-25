@@ -115,6 +115,45 @@
 /* The white plate + level-1 shadow sit on a wrapper, so the DS button and the icon button keep their own hover states. */
 .float { display: inline-flex; border-radius: var(--om-radius-1); background: var(--om-color-surface-default); box-shadow: var(--om-elevation-level-1); }
 
+/* ---- (the consistency round 2026-11-25 — A4-06, REG-6340; Vicky: "fix all of them without any issues") The calm rest, ONCE. With a mouse a row
+   at rest shows the thing, who, when and its state; its tools wait — the tick box, a stage's or a status's chevron, the person-plus beside the
+   faces, a row's second verb, a head's sort arrow. They show on the row under the pointer, on KEYBOARD focus inside it (react-aria's
+   `data-focus-visible` for the design system's pieces — they take focus by script on a mouse press — and `:focus-visible` for the rest, never
+   `:focus-within`), while one of its pickers or menus is open (`data-picking` on the row, or any trigger in it with `aria-expanded="true"`), and
+   a tick box on a selected row and on every row while anything is selected (`data-selecting` on the table). A head's arrow stays on the sorted
+   column. They keep their room and their place (opacity, never display), so nothing moves when they come. Under a finger (`hover: none`) this
+   block never applies: every tool stays at rest. The Leads listing's rules (calm round 3, L1–L6) and the To-dos list's (To-dos round 2, D7),
+   lifted here so every table rests the same — they were copied per table and drifted (Projects showed every tool at rest).
+   A table composes the class onto its own element: `.selBox` (a row's tick box's wrapper), `.headSelBox` (the head's), `.sortGlyph` (the
+   arrow inside a sort button that marks its column `data-sorted`), `.restTool` (any other tool that waits). Rows are found by `role="row"`, so a
+   flex table (the Leads listing) and a grid table (the core's) share the rule. From 768 up: below it a table that draws its rows as a phone's cards
+   (Quotes, Contracts) keeps its card's tools in sight even with a mouse, as before. ---- */
+.selBox, .headSelBox, .sortGlyph, .restTool { transition: opacity var(--motion-hover); }
+@media (hover: hover) and (min-width: 768px) {
+  [role='row']:not(:hover):not(:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible])):not([data-picking]):not(:has([aria-expanded='true'])):not([data-selected]):not([data-selecting] *) .selBox,
+  [role='row']:not(:hover):not(:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible])):not([data-selecting] *) .headSelBox,
+  [role='row']:not(:hover):not(:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible])):not([data-picking]):not(:has([aria-expanded='true'])) .restTool,
+  [role='row']:not(:hover) :not([data-sorted]):not(:focus-visible) > .sortGlyph { opacity: 0; }
+  /* a table's ghost (loading.tsx and its PageReveal): what waits for the pointer is not drawn — its room is kept, so the hand-over doesn't move */
+  .ghostRest { visibility: hidden; }
+}
+
+/* ---- (round 9 2026-11-24 — lane PL, P16 · P17) A list's quiet divider: one row of the table, across every track, before the closed records in the
+   list's own order — "Completed · 3", "Won, on hold and lost · 31" — on the page's grey with the head's caption words, its words held at the
+   frame's left edge while the rows scroll sideways (sticky). Nothing to press, no hover, never a keyboard row. Written once, for every table
+   that draws one (the Projects listing composes it; the Leads listing's table too). ---- */
+.divider {
+  grid-column: 1 / -1;   /* a grid table: across every track (a flex table's block child is already across) */
+  display: flex; align-items: center; min-height: 40px;
+  border-top: var(--om-border-1) solid var(--om-color-surface-variant);
+  background: var(--om-color-surface-bg);
+}
+.dividerLabel {
+  position: sticky; left: 0; flex: none; max-width: 100%;
+  padding: 0 var(--om-spacing-4);   /* 16 in: the selection box's edge */
+  font: var(--om-type-caption-s); text-transform: uppercase; color: var(--om-color-on-surface-secondary); white-space: nowrap;
+}
+
 /* ---- (parity P-22, B-10) Touch: the Leads listing's 44px targets (REG-273 · REG-307), once for every core table. Only where a finger drives
    a table at a tablet's width (`hover: none`), so a mouse never meets it. The head keeps its 56 — its padding gives a sort button its 44
    (16/16 → 6/6) — and a row grows past its 64 instead of slicing a control that stands up for a finger. A table whose own sheet sets a row

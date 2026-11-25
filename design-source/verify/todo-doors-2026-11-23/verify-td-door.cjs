@@ -125,7 +125,7 @@ const calm = async (page, label) => { if (!MEASURE) return; await page.mouse.mov
     })
 
     await step('1b · the Create strip’s To-do (REG-6109): it opens the To-dos place’s add row on the project', async () => {
-      await go(g, `/projects/${BEN}/schedule`, 1300)
+      await go(g, `/projects/${BEN}/files`, 1300)   // (the standard page 2026-11-25, a deliberate change) REG-6497: on the Schedule the card's "+ New to-do" is the one way — the strip keeps its To-do on every other tab
       const link = g.locator('aside[aria-label="Create"]').getByRole('button', { name: 'To-do', exact: true }).first()
       ok(await link.count() === 1, 'the Create strip keeps its To-do')
       if (!(await link.count())) return
@@ -150,13 +150,14 @@ const calm = async (page, label) => { if (!MEASURE) return; await page.mouse.mov
       h = here(g)
       const lead = await g.locator('[data-testid="task-add-lead"]').first().innerText().catch(() => '')
       ok(h.path === '/tasks' && h.q.get('add') === null && /Benjamin Han/.test(lead), `New to-do on the project → the place’s add row, on Benjamin Han (${lead.replace(/\s+/g, ' ')})`)
-      for (const v of ['compliance', 'messages', 'tickets', 'floor-plan']) {
+      for (const v of ['compliance', 'messages', 'tickets', 'floor-plan']) {   // (the standard page 2026-11-25, a deliberate change) back to the pre-24-Nov reading: the demo is OpenMaison's standard page again (Compliance is To-dos' second view, closed with it)
         await go(g, `/projects/${BEN}/${v}`, 900)
         ok(here(g).path === `/projects/${BEN}/schedule`, `${v} still lands where her project opens (${here(g).path})`)
       }
     })
 
     await step('3 · the Overview: the Open to-dos card', async () => {
+      /* (the standard page 2026-11-25, a deliberate change) the demo's project has its Overview again — its Open to-dos card is read as before 24 Nov */
       await go(g, `/projects/${BEN}/schedule`, 1200)
       await g.locator('[role="tablist"] a, [role="tablist"] [role="tab"]').filter({ hasText: 'Overview' }).first().click(); await g.waitForURL((u) => u.pathname === `/projects/${BEN}`, { timeout: 8000 }).catch(() => {}); await settle(g, 1800)
       const card = g.locator('[data-card="my-work"]').first()
@@ -172,11 +173,14 @@ const calm = async (page, label) => { if (!MEASURE) return; await page.mouse.mov
     await step('4 · the bell: her to-dos open on the To-dos place; a Client row stays closed', async () => {
       await go(g, '/leads', 1000)
       await openBell(g)
+      /* (the consistency round 2026-11-25, a deliberate change) REG-6386: the rows the menu closes fold under one line at the notices' foot — opened here */
+      const fold = g.getByTestId('notifications-menu-fold')
+      if (await fold.count()) { await fold.click(); await g.waitForTimeout(500) }
       const rows = await bellRows(g)
       const order = rows.find((r) => r.title === 'Order the kitchen cabinets')
-      ok(!!order && !order.closed && !/not yours/.test(order.meta), `“Order the kitchen cabinets” is open (${order ? order.meta : 'missing'})`)
+      ok(!!order && !order.closed && !/not yours|off your menu/.test(order.meta), `“Order the kitchen cabinets” is open (${order ? order.meta : 'missing'})`)
       const client = rows.find((r) => /replied on T-|reported an issue|sent a message/.test(r.title))
-      ok(!!client && client.closed === 'reach', `a Client tab’s row stays closed — the 19 Nov rule (“${client?.title}”: ${client?.meta})`)
+      ok(!!client && client.closed === 'menu' && await fold.count() === 1, `a Client tab’s row stays closed — the 19 Nov rule — folded under the menu’s line (“${client?.title}”: ${client?.meta})`)   // (the consistency round 2026-11-25, a deliberate change) REG-6386: 'menu', was 'reach'
       await shot(g, '4-germaine-bell-1440')
       if (!order) return
       await pressBellRow(g, order.i)
@@ -244,10 +248,11 @@ const calm = async (page, label) => { if (!MEASURE) return; await page.mouse.mov
       const { c: D, p: d } = await ctx()
       await go(d, `/projects/${BEN}/tasks?open=${ORDER}`, 1500)
       ok(here(d).path === `/projects/${BEN}/tasks` && await panelTitle(d) === 'Order the kitchen cabinets', `his project’s To-dos tab opens the to-do as before (${here(d).path})`)
-      ok(/To-dos/.test(await strip(d)) && /Client/.test(await strip(d)), 'his strip keeps every tab')
+      ok(/To-dos/.test(await strip(d)) && /Client/.test(await strip(d)), 'his strip keeps every tab')   // (the standard page 2026-11-25, a deliberate change) back to the pre-24-Nov reading: the demo is OpenMaison's standard page again
       await go(d, `/projects/${BEN}/schedule`, 1300)
       ok(await d.locator('[data-testid="schedule-todos-more"]').first().getAttribute('href').then((h) => h === null || h.startsWith(`/projects/${BEN}/tasks`)).catch(() => true), 'his Schedule column’s “n more” opens the project’s tab')
       await calm(d, 'Dane · Schedule · Urban Home’s menu')
+      await go(d, `/projects/${BEN}/files`, 1300)   // (the standard page 2026-11-25, a deliberate change) REG-6497: the strip's To-do on a tab other than the Schedule
       await d.locator('aside[aria-label="Create"]').getByRole('button', { name: 'To-do', exact: true }).first().click().catch(() => {}); await d.waitForURL((u) => u.pathname.endsWith('/tasks'), { timeout: 8000 }).catch(() => {}); await settle(d, 1200)
       ok(here(d).path === `/projects/${BEN}/tasks`, `his Create strip’s To-do opens the project’s tab, as before (${here(d).path})`)
       await go(d, '/leads', 1000); await openBell(d)
@@ -261,10 +266,10 @@ const calm = async (page, label) => { if (!MEASURE) return; await page.mouse.mov
       setMenu(null); as(GERMAINE)
       const { c: N, p: n } = await ctx()
       await go(n, `/projects/${BEN}`, 1500)
-      ok(here(n).path === `/projects/${BEN}` && await n.locator('[data-card="my-work"]').count() >= 1, `the project opens on its Overview with the Open to-dos card (${here(n).path})`)
+      ok(here(n).path === `/projects/${BEN}` && await n.locator('[data-card="my-work"]').count() >= 1, `the project opens on its Overview with the Open to-dos card (${here(n).path})`)   // (the standard page 2026-11-25, a deliberate change) back to the pre-24-Nov reading: the demo is OpenMaison's standard page again
       await go(n, `/projects/${BEN}/tasks`, 1300)
       ok(here(n).path === `/projects/${BEN}/tasks`, 'its To-dos tab is its own')
-      await go(n, `/projects/${BEN}/schedule`, 1300)
+      await go(n, `/projects/${BEN}/files`, 1300)   // (the standard page 2026-11-25, a deliberate change) REG-6497: the strip's To-do from a tab other than the Schedule (its card is the one way there)
       await n.locator('aside[aria-label="Create"]').getByRole('button', { name: 'To-do', exact: true }).first().click().catch(() => {}); await n.waitForURL((u) => u.pathname.endsWith('/tasks'), { timeout: 8000 }).catch(() => {}); await settle(n, 1200)
       ok(here(n).path === `/projects/${BEN}/tasks`, `the Create strip’s To-do opens the project’s tab (${here(n).path})`)
       await go(n, `/projects/${BEN}/schedule`, 1300)

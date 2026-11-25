@@ -178,7 +178,7 @@ const DAY_S = 86400, NOW_S = Math.floor(Date.now() / 1000)
         const menuText = (await pg.locator('[role="menu"]').first().innerText()).split('\n').map((t) => t.trim()).filter(Boolean)
         if (touch) {
           ok(!strip, `${tag}: no Create strip`)
-          ok(menuText[0] === 'Create' && CREATE.every((c, i) => menuText[i + 1] === c) && menuText[CREATE.length + 1] === 'Edit', `${tag}: ⋮ opens with Create · ${CREATE.join(' · ')} — then Edit and the record rows`, menuText.join(' · '))
+          ok(menuText[0] === 'Create' && CREATE.every((c, i) => menuText[i + 1] === c) && menuText[CREATE.length + 1] === 'Edit details', `${tag}: ⋮ opens with Create · ${CREATE.join(' · ')} — then Edit details and the record rows`, menuText.join(' · '))   // (the consistency round 2026-11-25, a deliberate change) R10: the lead's ⋮ says "Edit details"
           await shot(pg, `c14-${w}-touch-menu`)
           if (w === 768) {
             await pg.locator('[role="menu"] [role="menuitem"]', { hasText: /^To-do$/ }).first().click(); await settle(pg, 900)
@@ -186,7 +186,7 @@ const DAY_S = 86400, NOW_S = Math.floor(Date.now() / 1000)
           }
         } else {
           ok(strip, `${tag}: the strip stays`)
-          ok(!menuText.includes('Create') && menuText[0] === 'Edit', `${tag}: ⋮ as before — no Create group`, menuText.join(' · '))
+          ok(!menuText.includes('Create') && menuText[0] === 'Edit details', `${tag}: ⋮ as before — no Create group`, menuText.join(' · '))   // (the consistency round 2026-11-25, a deliberate change) R10: "Edit details"
         }
         void items
         await ctx.close()
@@ -266,7 +266,7 @@ const DAY_S = 86400, NOW_S = Math.floor(Date.now() / 1000)
         await shot(pg, `c21-${w}`, w === 390 ? { fullPage: true } : {})
       }
       await go(p, `/projects/${one(`select id from projects where lead_id in (${IN}) order by created_at limit 1`)}/money`)
-      ok(/S\$0\.00/.test(await p.locator('body').innerText()), 'a won one’s Payments: nothing to collect')
+      ok(/^To collect\s*S\$\s?0\s+Nothing to collect/.test((await p.getByTestId('tile-collect').innerText().catch(() => '')).replace(/\s+/g, ' ')), 'a won one’s Payments: nothing to collect')   // (the consistency round 2026-11-25, a deliberate change) R3: record cards in whole dollars — To collect "S$ 0 · Nothing to collect right now" (was "S$0.00")
       await shot(p, 'c21-project-1440')
     })
 

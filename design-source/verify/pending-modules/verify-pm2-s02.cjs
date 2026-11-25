@@ -373,6 +373,8 @@ const titleOf = (html) => { const m = /<title>([^<]*)<\/title>/.exec(html); retu
     console.log('10 · Money’s line count · the clean-up')
     const lines = sql(`select count(*) from quote_items where quote_id = (select quote_id from projects where id = '${P1}') and kind = 'item' and status <> 'Declined'`)
     const O = await desk(); const o = await page(O, 'dane-p1')
+    /* (the standard page 2026-11-25, a deliberate change) the demo is OpenMaison's standard page again: the Overview's Money card says it (Payments' contract
+       line is Schedule first's, Urban Home Design's option) */
     await go(o, `/projects/${P1}`)
     const head = await o.locator('[data-card="money"]').first().innerText().catch(() => '')
     ok(new RegExp(`From the signed quote · ${lines} lines`).test(head), `the Overview’s Money card: “From the signed quote · ${lines} lines”`)
@@ -383,6 +385,8 @@ const titleOf = (html) => { const m = /<title>([^<]*)<\/title>/.exec(html); retu
     await go(mi, `/projects/${P3}/money`)
     const tile = mi.getByTestId('tile-contract')
     const lines3 = sql(`select count(*) from quote_items where quote_id = (select quote_id from projects where id = '${P3}') and kind = 'item' and status <> 'Declined'`)
+    /* (the consistency round 2026-11-25 — A3-03, REG-6314) on Schedule first the line above the tiles says the source; (the standard page 2026-11-25, a
+       deliberate change) the demo's standard page has no contract line, so the Designer's Contract value tile says it, as before 24 Nov */
     ok(await tile.count() === 1 && new RegExp(`From the signed quote OM-\\d+ · ${lines3} lines`).test(await tile.innerText()), `Money’s Contract value says it too, for a member who sees no costs (${await tile.count() ? (await tile.innerText()).replace(/\s+/g, ' ') : 'tile not shown to this viewer'})`)
     await MI.close()
     as('dane')

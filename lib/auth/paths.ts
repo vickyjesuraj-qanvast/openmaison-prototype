@@ -24,6 +24,13 @@ export const SEEN_COOKIE = 'om_seen'
 /** (S42 B-02) This browser has opened a studio page — proxy.ts sets it on any studio page; a client link opened here is the studio checking it,
     never the client's "Viewed" (the demo's own session can't tell the two apart otherwise). httpOnly, the whole site, a browser's longest. */
 export const STUDIO_VISIT_COOKIE = 'om_studio'
+/** (the studio switch 2026-11-24 — lane PU) Which of this prototype's studios this browser has open: its key (no cookie = the demo studio).
+    Each studio is a database of its own here (lib/studios/registry.ts); lib/db/index.ts reads this cookie to pick the database a request reads
+    and writes, so two browsers can hold two studios at once. httpOnly, the whole site, a browser's longest. PRODUCTION: the developers'
+    tenancy names the studio in the session, and this cookie goes. */
+export const OPEN_STUDIO_COOKIE = 'om_open_studio'
+/** (the studio switch 2026-11-24) sign-in's address for one studio — `/sign-in?studio=<key>` signs in straight to it (Urban Home Design's link) */
+export const SIGN_IN_STUDIO_PARAM = 'studio'
 /** The address a page was asked for, passed by proxy.ts to the server so the shell can send a signed-out visit back to it after sign-in. */
 export const PATH_HEADER = 'x-om-path'
 
@@ -109,9 +116,10 @@ export type SignInReason = 'out' | 'ended' | 'deactivated' | 'qanvast'
 export const isSignInReason = (v: unknown): v is SignInReason => v === 'out' || v === 'ended' || v === 'deactivated' || v === 'qanvast'
 
 /** The sign-in address, with the page to come back to and why. */
-export function signInHref(o: { next?: string | null; reason?: SignInReason | null } = {}): string {
+export function signInHref(o: { next?: string | null; reason?: SignInReason | null; /** (the studio switch 2026-11-24) a studio's own sign-in */ studio?: string | null } = {}): string {
   const q = new URLSearchParams()
   const next = safeStudioNext(o.next)
+  if (o.studio) q.set(SIGN_IN_STUDIO_PARAM, o.studio)
   if (next && next !== '/') q.set('next', next)
   if (o.reason) q.set('reason', o.reason)
   const s = q.toString()

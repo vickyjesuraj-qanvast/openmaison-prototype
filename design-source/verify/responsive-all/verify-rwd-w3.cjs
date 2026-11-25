@@ -13,7 +13,7 @@
 //       are on is in the row on a phone held sideways (W3-12); a stage's two answers fit their buttons at 320 (W3-19); the home's loader
 //       holds a phone's width (W3-17)
 //   8 · the floor plan's 100% is a 44 press (W3-08); a ticket's photo is a 44 press (W3-10)
-//   9 · a completed project's Overview: at the page's end Maison AI's button is clear of the last card's ↗ (W3-11)
+//   9 · a completed project's Overview: at the page's end Maison AI's button is clear of the last card's ↗ (W3-11) — (the standard page 2026-11-25) the Overview again
 //  10 · no W3 page scrolls sideways at 320 or on a phone held sideways (844 × 390)
 // Run against `next start` on a scratch copy of the demo (DATABASE_URL on the same command) — never local.db. What a visit stamps (portal
 // sessions, opened / seen marks) is put back in `finally`. Usage: NODE_PATH=$PWD/node_modules node verify-rwd-w3.cjs <scratch.db> [shotDir] [base]
@@ -110,10 +110,11 @@ const DESK = { viewport: { width: 1440, height: 1024 } }
     console.log('1 · a grouped tab’s view switch shows the view you are on')
     for (const [tag, o] of [['320', PHONE_320], ['390', PHONE_390]]) {
       const c = await ctxOf(o); const p = await c.newPage(); watch(p, `views-${tag}`)
-      for (const t of ['tickets', 'messages', 'meetings', 'designs', 'activity', 'questionnaire']) {
+      for (const t of ['tickets', 'messages', 'meetings', 'designs', 'questionnaire']) {   // (the standard page 2026-11-25, a deliberate change) Activity is the ⋮'s popup, no longer a view
         await go(p, `/projects/${BEN}/${t}`)
         const m = await pillNames(p)   // (Projects on the move 2026-11-02, a deliberate change) the pill names it (P-06)
-        ok(m && m.whole && m.text === `View: ${VIEW_WORD[t]}`, `${tag}: on ${t} its own view is named, whole (the pill — Projects on the move 2026-11-02, a deliberate change)`, JSON.stringify(m))
+        /* (the consistency round 2026-11-25, a deliberate change — F1 A3-47) the pill also says what waits in the views it folds away: "View: Issues · 4 more" */
+        ok(m && m.whole && new RegExp(`^View: ${VIEW_WORD[t]}( · \\d+ more)?$`).test(m.text), `${tag}: on ${t} its own view is named, whole (the pill — Projects on the move 2026-11-02, a deliberate change) (the consistency round 2026-11-25, a deliberate change)`, JSON.stringify(m))
       }
       /* a pick of a neighbour goes there, and lands with that one named — (Projects on the move 2026-11-02, a deliberate change) through the pill's sheet */
       await go(p, `/projects/${BEN}/updates`)
@@ -121,7 +122,7 @@ const DESK = { viewport: { width: 1440, height: 1024 } }
       await p.getByRole('menuitemradio', { name: /^Issues/ }).tap()   // (the calm UI build 2026-10-27, a deliberate change) the view reads "Issues" (3-37)
       await p.waitForURL(/\/tickets/, { timeout: 15000 }); await settle(p, 1300)
       const m = await pillNames(p)
-      ok(m && m.whole && m.text === 'View: Issues', `${tag}: a pick of Tickets lands on Tickets with its view named`)
+      ok(m && m.whole && /^View: Issues( · \d+ more)?$/.test(m.text), `${tag}: a pick of Tickets lands on Tickets with its view named (the consistency round 2026-11-25, a deliberate change: "· n more")`, JSON.stringify(m))
       if (tag === '320') await shot(p, '01-views-tickets-320')
       await c.close()
     }
@@ -194,7 +195,7 @@ const DESK = { viewport: { width: 1440, height: 1024 } }
       ok(s.h >= 44, `1024 sideways touch: the who-sees line is a 44 press (${Math.round(s.h)})`)
       /* a press 9px above a bar's drawn top, on a bar inside the timeline's window (between the frozen name and actions columns): the bar
          takes it and opens its milestone */
-      await p.locator('[data-testid="milestone-bar"]').first().scrollIntoViewIfNeeded()
+      await p.locator('[data-testid="milestone-bar"]').first().scrollIntoViewIfNeeded()   // (the standard page 2026-11-25, a deliberate change) no Schedule top on the demo: as before 24 Nov
       const target = await p.evaluate(() => {
         const nameRight = document.querySelector('[data-testid="milestone-name"]').closest('[role="cell"]').getBoundingClientRect().right
         const actLeft = [...document.querySelectorAll('[role="row"] > [role="cell"]')].find((c) => c.querySelector('[aria-label^="More for"]'))?.getBoundingClientRect().left ?? innerWidth
@@ -321,8 +322,9 @@ const DESK = { viewport: { width: 1440, height: 1024 } }
       const c = await ctxOf(PHONE_390); const p = await c.newPage(); watch(p, 'shalini-390')
       await go(p, `/projects/${SHALINI}`)
       await p.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); await settle(p, 900)
+      /* (the standard page 2026-11-25, a deliberate change) the demo's Overview is back with its Recent activity card */
       const clear = await p.locator('[data-card="recent-activity"] button[aria-label="Open recent activity"]').evaluate((el) => { const r = el.getBoundingClientRect(); const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!hit && (el === hit || el.contains(hit)) })
-      ok(clear, '390: at the end the Recent activity card’s ↗ is not under the Maison AI button')
+      ok(clear, '390: at the end the Recent activity card’s ↗ is not under the Maison AI button (the standard page 2026-11-25, a deliberate change)')
       await shot(p, '09-completed-end-390')
       await c.close()
     }

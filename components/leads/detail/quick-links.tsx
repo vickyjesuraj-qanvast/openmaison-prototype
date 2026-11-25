@@ -50,24 +50,30 @@ type Link = { icon: string; label: string; kind: 'task' | 'quote' | 'callLog' | 
   /** (the menu's tabs, REG-5470) the tab its record lives on — a tab the studio's menu closes for the role closes this door too */
   tab?: string
   /** (pending modules S19 — 1.0's plan gating) the Pro feature the link starts: on Free it wears the Pro tag and its press opens the lock card */
-  pro?: ProFeature }
+  pro?: ProFeature
+  /** (the project page 2026-11-24, P8) the short word the project's collapsed strip writes under the glyph */
+  short?: string }
 /**
  * Glyphs as the mock lists them, and its order top → bottom — except that Note sits ABOVE Contact Log
  * (REG-289, owner 2026-09-02; the mock draws Contact Log first). One list drives both the expanded tiles
  * and the collapsed glyph strip, so the two can never disagree.
  */
+/* (the consistency round 2026-11-25 — lane F1, A1-28 · A4-17d: "the create strip is glyphs only on the lead, glyph + word on the project") the lead's
+   collapsed strip writes the same short words under its glyphs as the project's — To-do · Quote · Contract · Note · Log · Meeting · Visualizer · X-Ray ·
+   3D, the named places in the studio's word (Call it…) — at the same width, with the same toggle; the tooltips, the expanded tiles and the ⋮ rows keep
+   the full names. *(invented copy: "X-Ray", the rest are the project's)* */
 const LINKS: Link[] = [
-  { icon: 'task_alt', get label() { return wordsFor('todo').One }, kind: 'task', tab: 'tasks' },   // (the menu · Call it…, REG-5469) the studio's words
-  { icon: 'docs', get label() { return wordsFor('quotes').One }, kind: 'quote', tab: 'quotes' },
-  { icon: 'contract', label: 'Contract', kind: 'other', tab: 'contracts' },   /* (REG-534) a new contract on this lead, straight into the editor */
-  { icon: 'sticky_note_2', label: 'Note', kind: 'note', tab: 'notes' },
-  { icon: 'call_log', label: 'Contact log', kind: 'callLog', tab: 'notes' },   /* REG-279: the record it creates is a Contact log everywhere else (REG-278) */
+  { icon: 'task_alt', get label() { return wordsFor('todo').One }, get short() { return wordsFor('todo').One }, kind: 'task', tab: 'tasks' },   // (the menu · Call it…, REG-5469) the studio's words
+  { icon: 'docs', get label() { return wordsFor('quotes').One }, get short() { return wordsFor('quotes').One }, kind: 'quote', tab: 'quotes' },
+  { icon: 'contract', label: 'Contract', short: 'Contract', kind: 'other', tab: 'contracts' },   /* (REG-534) a new contract on this lead, straight into the editor */
+  { icon: 'sticky_note_2', label: 'Note', short: 'Note', kind: 'note', tab: 'notes' },
+  { icon: 'call_log', label: 'Contact log', short: 'Log', kind: 'callLog', tab: 'notes' },   /* REG-279: the record it creates is a Contact log everywhere else (REG-278) */
   /* (pending modules S23 — REG-552's hold lifted for this card) Meeting, where the mock drew it (`event`): plan one on the Meetings tab */
-  { icon: 'event', label: 'Meeting', kind: 'other', tab: 'meetings' },
-  { icon: 'wand_shine', label: 'AI Visualizer', kind: 'other' },   /* (REG-673, Q-01) one spelling everywhere — the product's name */
-  { icon: 'scan', label: 'Quote X-Ray', kind: 'other', pro: 'quote_xray' },
+  { icon: 'event', label: 'Meeting', short: 'Meeting', kind: 'other', tab: 'meetings' },
+  { icon: 'wand_shine', label: 'AI Visualizer', short: 'Visualizer', kind: 'other' },   /* (REG-673, Q-01) one spelling everywhere — the product's name */
+  { icon: 'scan', label: 'Quote X-Ray', short: 'X-Ray', kind: 'other', pro: 'quote_xray' },
   /* (one-home N-04) live: the lead's way into the 3D Space Planner — the Tools tile's name and glyph (components/shell/tools-popover.tsx) */
-  { icon: 'space_dashboard', label: '3D Space Planner', kind: 'other' },
+  { icon: 'space_dashboard', label: '3D Space Planner', short: '3D', kind: 'other' },
 ]
 /**
  * (parity P-03 · A-03 · D-02, the owner's pick 2026-10-08 — Q-21) A project's set: what a project makes day to day — Task · Note · Contact Log
@@ -75,16 +81,25 @@ const LINKS: Link[] = [
  * Visualizer · 3D Space Planner. Quote and Contract stay the lead's sales record; Quote X-Ray belongs to a quote. Glyphs: the lead's for the
  * shared links; an update's and a variation order's are the ones their Activity lines wear (lib/leads/activity.ts).
  */
+/* (the project page 2026-11-24, P8 — Vicky: "go with your recommendations and build it") each glyph says what it makes with a short word under it
+   in the collapsed strip — To-do · Note · Log · Meeting · Update · VO · Visualizer · 3D *(invented copy: the short words)*; the tooltip, the
+   expanded tiles and the ⋮ rows keep the full names. The lead's strip is unchanged. */
 const PROJECT_LINKS: Link[] = [
-  { icon: 'task_alt', get label() { return wordsFor('todo').One }, kind: 'task', tab: 'tasks' },
-  { icon: 'sticky_note_2', label: 'Note', kind: 'note', tab: 'notes' },
-  { icon: 'call_log', label: 'Contact log', kind: 'callLog', tab: 'notes' },
-  { icon: 'event', label: 'Meeting', kind: 'other', tab: 'meetings' },   // (pending modules S23) a site meeting, on Client › Meetings
-  { icon: 'photo_camera', label: 'Update', kind: 'other', tab: 'updates' },
-  { icon: 'request_quote', label: 'Variation order', kind: 'other', tab: 'money' },
-  { icon: 'wand_shine', label: 'AI Visualizer', kind: 'other' },
-  { icon: 'space_dashboard', label: '3D Space Planner', kind: 'other' },
+  { icon: 'task_alt', get label() { return wordsFor('todo').One }, get short() { return wordsFor('todo').One }, kind: 'task', tab: 'tasks' },
+  { icon: 'sticky_note_2', label: 'Note', short: 'Note', kind: 'note', tab: 'notes' },
+  { icon: 'call_log', label: 'Contact log', short: 'Log', kind: 'callLog', tab: 'notes' },
+  { icon: 'event', label: 'Meeting', short: 'Meeting', kind: 'other', tab: 'meetings' },   // (pending modules S23) a site meeting, on Client › Meetings
+  { icon: 'photo_camera', label: 'Update', short: 'Update', kind: 'other', tab: 'updates' },
+  { icon: 'request_quote', label: 'Variation order', short: 'VO', kind: 'other', tab: 'money' },
+  { icon: 'wand_shine', label: 'AI Visualizer', short: 'Visualizer', kind: 'other' },
+  { icon: 'space_dashboard', label: '3D Space Planner', short: '3D', kind: 'other' },
 ]
+/** (the project page 2026-11-24, P8) The project strip's short words, in its order — its ghost draws them. */
+export const projectStripWords = (tabOpen?: (slug: string) => boolean, omit: readonly Link['kind'][] = []): string[] => stripWords('project', tabOpen, omit)
+/** (the consistency round 2026-11-25, A1-28 · A2-07) A strip's short words, in its order — for a set, and (`tabOpen`) only the links whose tab the
+    viewer opens, as the strip itself filters them; the ghosts draw them. */
+export const stripWords = (set: 'lead' | 'project' | 'desk' = 'lead', tabOpen?: (slug: string) => boolean, omit: readonly Link['kind'][] = []): string[] =>
+  linksOf(set).filter((l) => (!l.tab || !tabOpen || tabOpen(l.tab)) && !omit.includes(l.kind)).map((l) => l.short ?? l.label)
 
 /** The strip's handlers — one shape for the strip and for its menu group (`QuickLinkItems`). */
 export type QuickLinksHandlers = {
@@ -103,6 +118,9 @@ export type QuickLinksHandlers = {
   onOther: (label: string) => void
   /** (the menu's tabs, REG-5470) whether the viewer opens a tab of the record (by slug) — a link to a closed tab leaves the strip */
   tabOpen?: (slug: string) => boolean
+  /** (the standard page 2026-11-25 — REG-6497, additive) links the page already offers in place leave the strip — a project's Schedule drops its To-do
+      while its Open to-dos card (with "+ New to-do") is drawn. The strip only; the ⋮'s Create group keeps every link. */
+  omit?: readonly Link['kind'][]
 }
 /** (S44O — call C6) Marketing's lead links: the lead's own records, in the strip's order. */
 const DESK_LINKS: Link[] = LINKS.filter((l) => l.kind === 'task' || l.kind === 'note' || l.kind === 'callLog')
@@ -149,7 +167,7 @@ export function QuickLinks(h: QuickLinksHandlers) {
   const locked = useMediaQuery(TABLET_DOWN)
   const expanded = state === 'expanded' && !locked
   const toggle = () => write(expanded ? 'collapsed' : 'expanded')
-  const links = linksOf(set).filter((l) => !l.tab || !h.tabOpen || h.tabOpen(l.tab))   // (the menu's tabs, REG-5470)
+  const links = linksOf(set).filter((l) => (!l.tab || !h.tabOpen || h.tabOpen(l.tab)) && !(h.omit ?? []).includes(l.kind))   // (the menu's tabs, REG-5470) · (REG-6497) what the page offers in place
   const lockedOn = useCredits(null)?.locked ?? []
   const isLocked = (link: Link) => !!link.pro && lockedOn.includes(link.pro)
 
@@ -192,8 +210,9 @@ export function QuickLinks(h: QuickLinksHandlers) {
             {links.map((link) => (
               <Tooltip key={link.label} label={isLocked(link) ? `${link.label} · Pro` : link.label} side="left">
                 <button type="button" className={styles.glyph} aria-label={isLocked(link) ? `${link.label}, Pro feature` : link.label} onClick={() => fire(link)}
-                        aria-busy={link.label === busy || undefined} aria-disabled={link.label === busy || undefined}>
+                        aria-busy={link.label === busy || undefined} aria-disabled={link.label === busy || undefined} data-word={link.short ? '' : undefined}>
                   <Glyph link={link} busy={link.label === busy} />
+                  {link.short ? <span className={styles.word} aria-hidden>{link.short}</span> : null}
                 </button>
               </Tooltip>
             ))}

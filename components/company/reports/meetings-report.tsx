@@ -38,6 +38,7 @@ import type { MeetingReportsData } from '@/lib/meetings/reports'
 import ov from '@/components/projects/project-overview.module.css'
 import { ReportTable } from './report-table'
 import styles from './meetings-report.module.css'
+import { GateNotice } from '@/components/shell/access-gate'   // (the consistency round 2026-11-25 — REG-6381) one gate look
 
 /*
  * (pending modules S23 — card studio:meetings-copilot: "for Owners and Admins Analytics with coaching and an Objections report"; his "build all
@@ -131,11 +132,7 @@ export function MeetingsReport({ data, initialRange = DEFAULT_RANGE }: { data: M
   if (!data || !report) {
     return (
       /* (pending modules S23) The gate — 1.0's Analytics and Objections report were the Owners' and Admins'. (invented copy) the tab's own word */
-      <div className={styles.gate} data-testid="meeting-report-gate">
-        <Icon name="lock" size={32} weight={300} />
-        <span className={styles.gateTitle}>Meeting reports are for Owners and Admins</span>
-        <span className={styles.gateBody}>Ask your studio’s owner for them.</span>
-      </div>
+      <GateNotice testId="meeting-report-gate" title="Meeting reports are for Owners and Admins" help="Ask your studio’s owner for them." />   /* (the consistency round 2026-11-25 — REG-6381) */
     )
   }
   const tiles = tileFigures(report)

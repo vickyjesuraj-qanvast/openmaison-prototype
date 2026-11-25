@@ -57,7 +57,7 @@ const as = (m) => sql(`update members set is_you = (id = '${m}')`)
     { const t = await p.getByTestId('tile-duration').innerText(); ok(/Usually · average \d+ days? · \d+ projects?|No project completed in this range/.test(t), `Projects: Project length says its average on its line (R-311) (${t.replace(/\n/g, ' · ')})`) }   // (the restore 2026-10-31)
     { const t = await p.getByTestId('tile-late').innerText(); ok(!/running late|done late/i.test(t), `Late milestones counts what finished late, the overdue ones are the chips’ (${t.replace(/\n/g, ' · ')})`) }
     const waiting = p.getByTestId('project-insights-waiting')
-    ok(!(await waiting.count()) || /(^|\n)\d+ milestones? overdue$/i.test((await waiting.innerText()).trim()), 'the waiting chip reads “n milestones overdue” (P-32 · P-34)')   // the chip's icon name and its capitals ride innerText
+    ok(!(await waiting.count()) || /(^|\n)\d+ milestones? (overdue|late)$/i.test((await waiting.innerText()).trim()), 'the waiting chip reads “n milestones late” (P-32 · P-34)')   // (the consistency round 2026-11-25, a deliberate change) R2 — wherever its words come from   // the chip's icon name and its capitals ride innerText
     /* (the calm UI build 2026-10-27, a deliberate change) 5-48 · T-08: the house's one empty mark is "—" now (lib/format EMPTY, BLANK) — the rule kept: "n days", never weeks, never a "— / med" pair */
     ok(!/weeks|—\s*\/\s*med/.test(await p.getByTestId('project-insights-tiles').innerText() + await p.getByTestId('project-insights-members').innerText()), 'no weeks, no em dash — "n days" and the house "--" (P-28 · P-35)')
     ok(await p.getByTestId('project-insights-export').count() === 1, 'Projects: the house Export (Q-20)')

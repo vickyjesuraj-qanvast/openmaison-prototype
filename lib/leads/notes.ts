@@ -39,6 +39,14 @@ export async function fetchLeadNotes(leadId: string): Promise<LeadNotesData> {
     author: n.authorId ? byMember.get(n.authorId) ?? null : null,
   }))
 
+  const { stageNotes, meetingNotes } = await stageLogNotes(leadId, new Set(rows.map((n) => n.id)), attachedOf)
+
+  const merged = [...notes, ...stageNotes, ...meetingNotes].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+  return { notes: merged, files, team, now: Date.now() }
+}
+
+/** The Contacted and Met steps' own logs, shown read-only beside the notes (REG-265 · UX audit T3) — one derivation for the list and its count. */
+async function stageLogNotes(leadId: string, noteIds: Set<string>, attachedOf: (ids: unknown) => LeadFile[]): Promise<{ stageNotes: NoteRow[]; meetingNotes: NoteRow[] }> {
   /* The Contacted stage's own logs appear here too (REG-265, user 2026-09-01: "it was part of contact stage
      log and not user added under notes") — derived read-only from the LATEST Contacted stage_log WRITTEN BY THE
      WIZARD (each save carries the full list, so only the newest such row counts; deriving every row would duplicate).
@@ -52,7 +60,6 @@ export async function fetchLeadNotes(leadId: string): Promise<LeadNotesData> {
   type PayloadLog = { channel?: string | null; when?: string; outcome?: string; nextStepWhen?: string; nextStepMode?: string; notes?: string; noteId?: string; /** (pending modules S05) */ fileIds?: string[] }
   /* (UX audit 2026-09-30, L2) A contact log saved here and then carried into the Contacted step (`?move=contacted&log=<id>`) is the
      same contact: it stays listed once, as the note it is, not again as a stage row. */
-  const noteIds = new Set(rows.map((n) => n.id))
   const stageNotes: NoteRow[] = ((stageRow?.payload as { logs?: PayloadLog[] } | null)?.logs ?? []).flatMap((l, i) => l.noteId && noteIds.has(l.noteId) ? [] : [{
     id: `stage-${stageRow!.id}-${i}`,
     leadId, kind: 'contact', title: '', body: l.notes ?? '',
@@ -82,6 +89,12 @@ export async function fetchLeadNotes(leadId: string): Promise<LeadNotesData> {
     attachments: attachedOf(m.fileIds), author: null, origin: 'stage' as const, stageKind: 'Met' as const,
   }))
 
-  const merged = [...notes, ...stageNotes, ...meetingNotes].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
-  return { notes: merged, files, team, now: Date.now() }
+  return { stageNotes, meetingNotes }
+}
+
+/** (the project page 2026-11-24, P6) How many notes and logs the list holds — the tab row's "Notes & logs · n" — without reading their files. */
+export async function countLeadNotes(leadId: string): Promise<number> {
+  const rows = await db.select({ id: leadNotes.id }).from(leadNotes).where(eq(leadNotes.leadId, leadId))
+  const { stageNotes, meetingNotes } = await stageLogNotes(leadId, new Set(rows.map((n) => n.id)), () => [])
+  return rows.length + stageNotes.length + meetingNotes.length
 }

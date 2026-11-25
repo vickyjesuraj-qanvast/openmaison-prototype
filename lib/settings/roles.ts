@@ -31,7 +31,7 @@
  */
 
 import { allows, roleOf, type Who } from '@/lib/settings/role-resolve'   // (the pending calls build 2026-11-03, card p1-b1)
-import { menuHome, menuOpens, placeShows, currentMenu, projectViewShows, type MenuState } from '@/lib/menu/model'   // (the menu, 2026-11-19 — REG-5460…)
+import { menuHome, menuOpens, menuRoleOf, placeShows, placeOfPath, currentMenu, projectViewShows, PLACES, ROLE_PLURAL, type MenuState } from '@/lib/menu/model'   // (the menu, 2026-11-19 — REG-5460…)
 
 export const ACCOUNTING = 'Accounting'
 /** A member in Accounting — the studio's bookkeeper. */
@@ -70,10 +70,29 @@ export const homeOfRole = (role: string | null | undefined, s: MenuState = curre
      while it's on (it comes in with the first project), else Leads. Accounting keeps its books' front door: the Dashboard while it's on, else
      Finance › To do (lib/menu/model.ts `menuHome`). */
   isAccounting(role) ? (placeShows(s, 'dashboard', role) ? '/dashboard' : ACCOUNTING_HOME) : menuHome(role, s)
-/** (S44O — C6) What the house gate says of a role that may not open an address — its sentence and its one press. *(invented copy)* */
-export function roleGate(role: string | null | undefined): { help: string; label: string; href: string } {
-  if (isMarketing(role)) return { help: 'Marketing looks after the studio’s leads — Leads, Reports › Leads, Settings › Lead management and Company › Integrations. An Owner or an Admin sets roles in Company › Members.', label: 'Go to Leads', href: '/leads' }
-  return { help: 'Accounting keeps the studio’s books — Finance, Reports › Finance and each project’s Money and Files. An Owner or an Admin sets roles in Company › Members.', label: 'Go to Finance', href: ACCOUNTING_HOME }
+/** (the consistency round 2026-11-25 — REG-6380) A home page's name for a gate's press — "Go to Leads", "Go to Dashboard", "Go to To-dos". */
+export function homeName(href: string): string {
+  if (href === ACCOUNTING_HOME) return 'Finance'
+  const k = placeOfPath(href)
+  return k ? PLACES[k].label : 'your home page'
+}
+/** (S44O — C6) What the house gate says of a role that may not open an address — its sentence and its one press. *(invented copy)*
+    (the consistency round 2026-11-25 — REG-6380, A2-01 · A4-02) Given the address, a place the studio's MENU closes (Settings › Menu — the role
+    itself reaches it) says so in the menu's words: "{Studio} keeps {Place} off the menu for {Role plural} — an Owner or an Admin changes it in
+    Settings › Menu", its one press the role's home. Accounting's and Marketing's own sentences stay theirs; any other role refused for another
+    reason reads the roles' own rule, never Accounting's words (a Designer met "Accounting keeps the studio's books" on Issues). */
+export function roleGate(role: string | null | undefined, at?: { path: string; place?: string; studio?: string }): { help: string; label: string; href: string; kind: 'menu' | 'role' } {
+  if (at && reachesPath(role, at.path) && !menuOpens(role, at.path)) {
+    const r = menuRoleOf(role)
+    const home = homeOfRole(role)
+    const k = placeOfPath(at.path)   // the menu's own name for the place (Company, not the section in it)
+    const place = k ? PLACES[k].label : at.place ?? 'this page'
+    return { kind: 'menu', help: `${at.studio ?? 'The studio'} keeps ${place} off the menu for ${r === 'Owner' ? 'everyone' : ROLE_PLURAL[r]} — an Owner or an Admin changes it in Settings › Menu.`, label: `Go to ${homeName(home)}`, href: home }
+  }
+  if (isMarketing(role)) return { kind: 'role', help: 'Marketing looks after the studio’s leads — Leads, Reports › Leads, Settings › Lead management and Company › Integrations. An Owner or an Admin sets roles in Company › Members.', label: 'Go to Leads', href: '/leads' }
+  if (isAccounting(role)) return { kind: 'role', help: 'Accounting keeps the studio’s books — Finance, Reports › Finance and each project’s Money and Files. An Owner or an Admin sets roles in Company › Members.', label: 'Go to Finance', href: ACCOUNTING_HOME }
+  const home = homeOfRole(role)
+  return { kind: 'role', help: 'An Owner or an Admin sets what each role opens in Settings › Roles & access.', label: `Go to ${homeName(home)}`, href: home }
 }
 /** (S44O — call C6) What Maison AI tells a Marketing member of the quotes, the projects and the books. *(invented copy)* */
 export const ON_DESK = 'Quotes, projects and the books are the designers’, the approvers’ and Accounting’s — Marketing looks after the leads.'

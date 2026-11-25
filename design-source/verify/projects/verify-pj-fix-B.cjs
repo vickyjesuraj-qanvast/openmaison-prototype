@@ -126,13 +126,16 @@ const dm = (n) => { const u = new Date(n * 864e5); return `${u.getUTCDate()} ${M
     await p.keyboard.press('j'); await p.waitForTimeout(300); await p.keyboard.press('Enter'); await p.waitForTimeout(700)
     ok(await panel().isVisible().catch(() => false), 'B-13 J then ↵ opens the first milestone')
     await p.keyboard.press('Escape'); await p.waitForTimeout(400)
-    await p.getByRole('radio', { name: 'Months' }).click().catch(async () => { await p.getByText('Months', { exact: true }).click() })
+    /* (Vicky 2026-11-25, a deliberate change) the scale is a dropdown — Day · Week · Month, Week by default */
+    await p.locator('[data-testid="schedule-scale"] button').first().click(); await p.waitForTimeout(300); await p.getByTestId('schedule-scale-months').click()
     await p.waitForTimeout(500)
     /* (the restore 2026-10-31, a deliberate change — R-127) the legend is the paragraph under the chart again (the "?" is gone) */
-    { const leg = await p.locator('[data-testid="schedule-legend"]').innerText().catch(() => ''); ok(/The line marks today/.test(leg) && !/Shaded columns are weekends/.test(leg) && await p.locator('[data-testid="schedule-legend"]').evaluate((e) => e.tagName === 'P'), 'B-30 Months: the legend drops the weekends') }
+    /* (Vicky 2026-11-25, a deliberate change) the legend's sentence is behind its ⓘ — a press says it */
+    await p.getByTestId('schedule-legend-info').click().catch(() => {}); await p.waitForTimeout(500)
+    { const leg = await p.getByText(/The line marks today/).first().innerText().catch(() => ''); ok(/The line marks today/.test(leg) && !/Shaded columns are weekends/.test(leg) && await p.locator('[data-testid="schedule-legend"]').evaluate((e) => e.tagName === 'P'), 'B-30 Month: the legend drops the weekends') }
     await go(`/projects/${ben}/schedule`)
-    ok(/true/.test(String(await p.getByRole('radio', { name: 'Months' }).isChecked().catch(() => false))) || (await p.locator('[aria-label="Scale"] [aria-checked="true"], [aria-label="Scale"] [data-selected="true"]').innerText().catch(() => '')).includes('Months'), 'B-30 Months is remembered on reload')
-    await p.getByRole('radio', { name: 'Weeks' }).click().catch(async () => { await p.getByText('Weeks', { exact: true }).click() })
+    ok((await p.locator('[data-testid="schedule-scale"]').innerText().catch(() => '')).includes('Month'), 'B-30 Month is remembered on reload (the dropdown says it — Vicky 2026-11-25, a deliberate change)')
+    await p.locator('[data-testid="schedule-scale"] button').first().click(); await p.waitForTimeout(300); await p.getByTestId('schedule-scale-weeks').click()
     await p.waitForTimeout(400)
 
     await row('Painting').locator('[data-testid="milestone-kebab"]').click(); await p.waitForTimeout(400)

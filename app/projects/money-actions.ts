@@ -419,7 +419,7 @@ type DueInput = { dueMode?: (typeof DUE_MODES)[number] | null; dueOn?: number | 
 function dueColumns(c: Ctx, o: DueInput): { dueMode: string | null; dueOn: Date | null } | Refusal {
   const mode = DUE_MODES.find((m) => m === o?.dueMode) ?? 'terms'
   if (mode === 'date') { const d = okDay(o.dueOn); if (!d) return { error: 'Pick the day it is due' }; return { dueMode: 'date', dueOn: d } }
-  if (mode === 'handover') { if (!c.p.targetEndDate) return { error: 'The project has no handover day yet — set its target end on the Overview' }; return { dueMode: 'handover', dueOn: null } }
+  if (mode === 'handover') { if (!c.p.targetEndDate) return { error: 'The project has no handover day yet — set its target end in Edit details' }; return { dueMode: 'handover', dueOn: null } }
   return { dueMode: null, dueOn: null }
 }
 const rebalanceLine = (c: Ctx, r: Awaited<ReturnType<typeof applyRebalance>>, at: Date) =>

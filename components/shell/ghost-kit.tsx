@@ -2,6 +2,7 @@ import { Fragment, type CSSProperties, type ReactNode } from 'react'
 import { Bone } from './skeleton'
 import { tabBones } from '@/lib/company/sections'
 import k from './ghost-kit.module.css'
+import hl2 from './page-header-l2.module.css'   // (the consistency round 2026-11-25) a known title wraps as the page's does
 import tf from '@/components/om/text-field.module.css'   // (pending modules S17) a helper's own line
 import ch from '@/components/om/chips.module.css'   // (pending modules S17) the house chips' boxes
 
@@ -133,13 +134,15 @@ export function GhostHead({ title, actions = [], after = [] }: { title: number; 
 }
 
 /** The L2 page header (PageHeaderL2): the back arrow, the crumb over the title, the actions. */
-export function GhostHead2({ crumb = 96, title, chips = [], actions = [] }: { crumb?: number; /** (the calm UI build 2026-10-27, 6-34) none: PageHeaderL2's crumb-only form */ title?: number; chips?: number[]; actions?: Action[] }) {
+export function GhostHead2({ crumb = 96, title, titleWords, chips = [], actions = [] }: { crumb?: number; /** (the calm UI build 2026-10-27, 6-34) none: PageHeaderL2's crumb-only form */ title?: number
+  /** (the consistency round 2026-11-25) the record's own title when the ghost knows it (its layout's seed): set in the header's own title class, so on
+      a phone it wraps to two lines where the page's does (page-header-l2.module.css ≤767) */ titleWords?: string | null; chips?: number[]; actions?: Action[] }) {
   return (
     <div className={k.head2}>
       <Bone w={24} h={24} r={4} />
       <span className={k.head2Title}>
         <span className={k.crumb}><Line w={crumb} lh={16} h={10} /></span>
-        {title !== undefined || chips.length ? <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>{title !== undefined ? <Line w={title} lh={24} h={20} /> : null}{chips.map((c, i) => <Slot key={i} kind="chip" w={c} className={k.crumb} />)}</span> : null}
+        {title !== undefined || titleWords || chips.length ? <span style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>{titleWords ? <Words className={hl2.title}>{titleWords}</Words> : title !== undefined ? <Line w={title} lh={24} h={20} /> : null}{chips.map((c, i) => <Slot key={i} kind="chip" w={c} className={k.crumb} />)}</span> : null}
       </span>
       {actions.length ? <span className={k.headActions}>{actions.map(act)}</span> : null}
     </div>

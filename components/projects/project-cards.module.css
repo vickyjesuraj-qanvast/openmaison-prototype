@@ -12,7 +12,15 @@
 .members { composes: members from '../leads/lead-cards.module.css'; }
 .menuWrap { position: relative; display: inline-flex; margin-right: calc(-1 * var(--om-spacing-2)); }
 /* (REG-914) the reasons it needs attention: the red of an overdue task, the info line's type */
-.why { margin: 0; font: var(--om-type-body-s); color: var(--om-color-tertiary-red-default); }
+.why { margin: 0; font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
+/* (the consistency round 2026-11-25 — A3-36, REG-6352) one reason red — the first that is ours and late — the rest the card's grey; "+ n more" the
+   house text link's look, a 44 press under a finger (its 24 drawn, the rest paid back as margin) */
+.reason[data-late] { color: var(--om-color-tertiary-red-default); }
+.whyDot { color: var(--om-color-on-surface-secondary); }
+.whyMore { composes: link from '../om/text-link.module.css'; font: inherit; white-space: nowrap; }
+@media (max-width: 767px), (hover: none) and (max-width: 1024px) {
+  .whyMore { padding-block: 10px; margin-block: -10px; }
+}
 
 /* ── (Projects on the move 2026-11-02, P-11 — PM-35; Urban Home's rows 604 · 627) The card says who and where it stands. Drawn ≤767 only (the
    listing's cards are the phone's). ── */

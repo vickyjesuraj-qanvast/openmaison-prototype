@@ -79,7 +79,8 @@ export function TasksTabGhost({ studio = false, rows = 5, title, sources = true 
     <div className={`${tasksTable.groupRow} ${tasksTable.ghostGroup}`} aria-hidden><span className={tasksTable.groupInner}><Bone w={16} h={16} r={4} /><Line w={cycle([64, 44, 84, 40], GROUP_AT.indexOf(r))} lh={20} h={12} /><Line w={14} lh={20} h={10} /></span></div>
   ) : null)
   const pill = <Slot kind="btn" w={GROUP_W[shown]} className={tasksBar.groupGhost} />
-  const tools = <span style={{ display: 'flex', alignItems: 'center', gap: 12 }}>{studio ? null : <Slot kind="btnFold" w={119} />}<Slot kind="search" /><Slot kind="icon" />{kanban ? null : <Slot kind="icon" desk />}<Slot kind="btn" w={71} desk className={tasksTable.ghostViewToggle} />{studio ? null : <Slot kind="icon" />}</span>
+  /* (the consistency round 2026-11-25 — A4-08 · R8, REG-6366) a tab's "+ New to-do ▾" at the right end, after the tools and before ⋮ (it stood first) */
+  const tools = <span style={{ display: 'flex', alignItems: 'center', gap: 12 }}><Slot kind="search" /><Slot kind="icon" />{kanban ? null : <Slot kind="icon" desk />}<Slot kind="btn" w={71} desk className={tasksTable.ghostViewToggle} />{studio ? null : <Slot kind="btnFold" w={147} />}{studio ? null : <Slot kind="icon" />}</span>
   return (
     <>
       {studio ? (
@@ -174,7 +175,7 @@ export function QuotesTabGhost({ studio = false, rows = 3 }: { studio?: boolean;
       {/* (the calm Quotes list 2026-11-21) at a desk the ghost draws the resting row: no tick box, the status's word without its chevron, no follow-up
           add, the days without this year's year ("5 Oct", "Sat 24 Oct") — each waiting piece keeps its room (`ghostRest`, hidden with a mouse only), so a
           touch tablet's ghost still draws its box, chevron and add */}
-      <GhostTable head={56} row={64} rows={rows} phone={{ card: 104, lines: 2 }} cols={[   /* (Quotes on the move, K4 — P-06) the phone card: name · number line · chip line, 104 tall — (W6, W5-33) the title and two lines, as the card's three (it drew four) */
+      <GhostTable head={56} row={64} rows={rows} phone={{ card: 104, lines: 2 }} className={studio ? quotesTable.ghostBand : undefined} cols={[   /* (Quotes on the move, K4 — P-06) the phone card: name · number line · chip line, 104 tall — (W6, W5-33) the title and two lines, as the card's three (it drew four) · (REG-6347) the Apps list's frozen band */
         { basis: 40, head: null, cell: { node: <Slot kind="check" className={quotesTable.ghostRest} /> } },
         /* (the calm lists 2026-11-21) Tools › Quotes: the client's name heads the row and the title leads the line under it ("Whole-home renovation ·
            OM-10009 · Shared"); its Client column rests in Column settings */
@@ -198,8 +199,11 @@ export function QuotesTabGhost({ studio = false, rows = 3 }: { studio?: boolean;
 export function ContractsTabGhost({ studio = false, rows = 3 }: { studio?: boolean; rows?: number }) {
   return (
     <>
-      <Bar bar={tasksBar.bar} title={tasksBar.title} words="All contracts"><Slot kind="btnFold" w={149} /><Slot kind="search" /><Slot kind="icon" /><Slot kind="icon" desk /><Slot kind="icon" /></Bar>
-      <GhostTable head={48} row={68} rows={rows} phone={{ card: 104, lines: 2 }} cols={[   /* (Contracts on the move, C4 — P-07) the phone card: the name and the amount · the signs line · the chip line, 104 tall — the Quotes card's */
+      {/* (the consistency round 2026-11-25 — A4-08 · A4-09, REG-6344 · 6345) Apps › Contracts (`studio`) takes its twin's frame: New contract in the page
+          header (list-ghosts' ContractsListGhost) — the toolbar keeps a phone's glyph only — and the selection column, its box waiting for the pointer */}
+      <Bar bar={tasksBar.bar} title={tasksBar.title} words="All contracts">{studio ? <Slot kind="icon" className={phoneOnly} /> : <Slot kind="btnFold" w={149} />}<Slot kind="search" /><Slot kind="icon" /><Slot kind="icon" desk /><Slot kind="icon" /></Bar>
+      <GhostTable head={48} row={68} rows={rows} phone={{ card: 104, lines: 2 }} className={studio ? quotesTable.ghostBand : undefined} cols={[   /* (Contracts on the move, C4 — P-07) the phone card: the name and the amount · the signs line · the chip line, 104 tall — the Quotes card's · (REG-6347) the Apps list's frozen band */
+        ...(studio ? [{ basis: 40, head: null, cell: { node: <Slot kind="check" className={quotesTable.ghostRest} /> } }] : []),
         /* (the calm lists 2026-11-21) Tools › Contracts: the client's name heads the row and the title with the quote it signs is the line under it;
            its Client column rests in Column settings. The status's word without its chevron (it waits for the pointer at a desk); the days without
            this year's year ("5 Oct") */
@@ -375,7 +379,9 @@ export function MeetingsTabGhost({ studio = false, rows = 4, title, first = fals
         { basis: 180, head: 44, cell: 72 },
         { basis: 120, head: 48, cell: { slot: 'avatar' } },
         { basis: 168, head: 46, cell: (r) => (cycle([1, 0, 1, 0], r) ? [cycle([32, 60], r), 128] : cycle([60, 32, 64], r)) },
-        { basis: 128, head: 76, cell: (r) => (cycle([1, 0, 1, 0], r) ? cycle([72, 64], r) : null) },   // (the restore 2026-10-31, R-68) Deal score on again — "Maybe · 57", none a quiet cell
+        /* (the restore 2026-10-31, R-68) Deal score on again — "Maybe · 57", none a quiet cell — (the consistency round 2026-11-25 — A1-36) not on a
+           project's Meetings, where it rests in Column settings */
+        ...(seg[1] === 'projects' ? [] : [{ basis: 128, head: 76, cell: (r: number) => (cycle([1, 0, 1, 0], r) ? cycle([72, 64], r) : null) }]),
         { basis: ACTIONS_TRAIL.pair, head: null, cell: null },   // (S42 audit C-19) the row's parked actions (meetings-table.tsx's trail) — (the restore 2026-10-31, R-69) Open beside the ⋮ again
       ]} />
     </>

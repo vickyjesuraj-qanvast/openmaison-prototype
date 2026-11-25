@@ -530,7 +530,7 @@ INSERT INTO conversation_messages (id, conversation_id, author_id, author_name, 
     // ── 12 · Where it reads elsewhere: the project's door, Settings › Notifications, Your notifications, the phone's Client Info ───────
     if (want(12)) {
       console.log('12 · The doors and the notices’ lists')
-      await go(d, `/projects/${ben}`)
+      await go(d, `/projects/${ben}`)   // (the standard page 2026-11-25, a deliberate change) the demo's Overview is back: its info column holds the Members
       const pdoor = d.getByTestId('info-team-chat')
       ok(await pdoor.count() === 1 && /\/projects\/.+\/messages\?channel=team/.test(await pdoor.getAttribute('href') ?? ''), 'a project’s Collaborators: Team chat · Messages (its Team conversation)')
       await go(d, `/projects/${ben}/messages?channel=team`)

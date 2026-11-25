@@ -145,7 +145,10 @@ const bucketOf = (dueSec, now) => {
       const head = norm(await d.locator(`${CTABLE} [role="columnheader"][data-col="title"]`).innerText()).replace(/unfold_more|arrow_\w+/g, '').trim()
       ok(/^Contract$/i.test(head), `the first head says Contract ("${head}")`)
       ok(await d.locator(`${CTABLE} [role="columnheader"][data-col="lead"]`).count() === 0, 'the Client column rests off by default')
-      ok(await d.locator(`${CTABLE} [role="columnheader"][data-col="sel"]`).count() === 0, 'no tick boxes at a desk — this table has none (REG-177)')
+      /* (the consistency round 2026-11-25, a deliberate change) REG-6345: Apps › Contracts takes its twin's selection column (a lead's tab keeps REG-177's
+         table) — its tick boxes wait for the pointer, as Quotes' */
+      await d.mouse.move(720, 8); await d.waitForTimeout(400)
+      ok(await d.locator(`${CTABLE} [role="columnheader"][data-col="sel"]`).count() === 1 && await d.locator(`${CTABLE} [role="row"][data-kb-row] [data-col="sel"] [class*="selBox"]`).first().evaluate((e) => getComputedStyle(e).opacity) === '0', 'Apps › Contracts: the selection column, its boxes resting at a desk')
       const rows = await d.locator(`${CTABLE} [role="row"][data-kb-id]`).evaluateAll((rs) => rs.map((r) => ({
         id: r.getAttribute('data-kb-id'), head: r.querySelector('[data-testid="contract-row-client"]')?.textContent.trim() ?? null,
         title: r.querySelector('[data-testid="contract-row-title"]')?.textContent.trim() ?? null, forQ: r.querySelector('[data-testid="contract-for-quote"]')?.textContent.trim() ?? null,

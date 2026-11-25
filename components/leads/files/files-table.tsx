@@ -13,7 +13,7 @@ import { useRef } from 'react'
 import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
 import { Tooltip } from '@/components/om/tooltip'
-import { displayDate, fileSize } from '@/lib/format'
+import { displayDate, displayDateNear, fileSize } from '@/lib/format'
 import { REACH_WORD, fileGlyph, fileHeadWords, fileShowRow, fileTypeLabel, folderShowRow, isFileSortKey, isFolder, reachLines, type FileHeadSort, type FileRow, type FileSortKey } from '@/lib/leads/file-model'
 import { FileMenu, FolderMenu, type FileAction, type FolderAction } from './files-grid'
 import type { SignRow } from '@/lib/contracts/file-signing'
@@ -49,6 +49,8 @@ export type FilesTableProps = {
   readOnly?: boolean
   /** (UAT round 2026-11-02, row 639) the client's first name — the Client cell's tooltip and the Show rows */
   client?: string
+  /** (the consistency round 2026-11-25, R1) the loader's clock — Updated without this year's year */
+  now?: number
 }
 
 /* Column order + head copy — exactly as the mock types it (931:40168, spec 01-toolbar-empty-list.txt "List view"). Every head carries unfold_more 16. */
@@ -80,7 +82,7 @@ const COL_CLASS: Record<string, string | undefined> = { title: styles.colTitle, 
  * No hover state is mocked: the row kebab (the tile's menu) sits at the row's right edge, visible on hover — the Quotes
  * hover pattern (.actions/.float) with the kebab only (build plan, logged). Title, Updated and File size sort (pending modules S05).
  */
-export function FilesTable({ rows, selected, onSelect, onOpenFolder, onOpenFile, onOpenComments, onRowMenu, columns, onReorder, placeOf, visualizeLabel, floorPlan, signRow, sort = null, onSort, readOnly = false, client = 'the client' }: FilesTableProps) {
+export function FilesTable({ rows, selected, onSelect, onOpenFolder, onOpenFile, onOpenComments, onRowMenu, columns, onReorder, placeOf, visualizeLabel, floorPlan, signRow, sort = null, onSort, readOnly = false, client = 'the client', now }: FilesTableProps) {
   const [menuRow, setMenuRow] = useState<string | null>(null)
 
   const ids = rows.map((r) => r.id)
@@ -148,7 +150,7 @@ export function FilesTable({ rows, selected, onSelect, onOpenFolder, onOpenFile,
       </div>
 
       {rows.map((row) => (
-        <FileRowView L={L}
+        <FileRowView L={L} now={now}
           key={row.id}
           row={row}
           isSelected={selected.has(row.id)}
@@ -169,8 +171,9 @@ export function FilesTable({ rows, selected, onSelect, onOpenFolder, onOpenFile,
 function FileRowView({
   row, isSelected, onToggle,
   menuOpen, onMenuToggle, onMenuClose,
-  onOpenFolder, onOpenFile, onOpenComments, onRowMenu, L, place, visualize, readOnly, picture3d, sign, client,
+  onOpenFolder, onOpenFile, onOpenComments, onRowMenu, L, place, visualize, readOnly, picture3d, sign, client, now,
 }: {
+  now?: number
   row: FileRow
   isSelected: boolean
   onToggle: () => void
@@ -250,7 +253,7 @@ function FileRowView({
       </div>
 
       {/* Updated "17 Jul ‘26" · File type "JPEG" / "Folder" · File size "711 KB" / "--" (frame 104 folder row). */}
-      <div className={`${styles.cell} ${styles.colUpdated} ${L.pinned('updated') ? styles.pin : ''}`} role="cell" data-col="updated" data-pin-edge={L.edge('updated') || undefined} style={L.style('updated')}>{displayDate(row.updatedAt ?? row.createdAt)}</div>
+      <div className={`${styles.cell} ${styles.colUpdated} ${L.pinned('updated') ? styles.pin : ''}`} role="cell" data-col="updated" data-pin-edge={L.edge('updated') || undefined} style={L.style('updated')}>{now !== undefined ? displayDateNear(row.updatedAt ?? row.createdAt, now) : displayDate(row.updatedAt ?? row.createdAt)}</div>
       <div className={`${styles.cell} ${styles.colType} ${L.pinned('type') ? styles.pin : ''}`} role="cell" data-col="type" data-pin-edge={L.edge('type') || undefined} style={L.style('type')}>{fileTypeLabel(row)}</div>
       <div className={`${styles.cell} ${styles.colSize} ${L.pinned('size') ? styles.pin : ''}`} role="cell" data-col="size" data-pin-edge={L.edge('size') || undefined} style={L.style('size')}>{folder ? '—' : fileSize(row.sizeBytes).replace(/^--$/, '—')}</div>
 

@@ -196,7 +196,8 @@ export function QuotesWorkspace({ data, newTemplateId, templateId, todo }: { dat
     <PageReveal skeleton={<QuotesListGhost />}>   {/* (REG-708) the page's own ghost, as its loading.tsx */}
       <div className={pageStyles.body} style={{ position: 'relative' }}>
         {/* (the calm UI build 2026-10-27, 1-11 · 1-30) the L1 header's one filled button — the toolbar keeps it on a phone only */}
-        <PageHeader title={wordsFor('quotes').place} actions={phone || quotes.length === 0 ? undefined : <Button onPress={() => setCreateOpen(true)} data-kb="create">{`New ${wordsFor('quotes').one}`}</Button>} />
+        {/* (the consistency round 2026-11-25 — A4-08, REG-6343) "+ New quote" — the house create button's plus, as every place's header (R8) */}
+        <PageHeader title={wordsFor('quotes').place} actions={phone || quotes.length === 0 ? undefined : <Button iconStart={<Icon name="add" size={20} />} onPress={() => setCreateOpen(true)} data-kb="create">{`New ${wordsFor('quotes').one}`}</Button>} />
         <div className={styles.frame}>
           <QuotesToolbar createInHeader onColumns={phone ? undefined : () => setColumnsOpen(true)} bare={quotes.length === 0} query={query} onQuery={setQuery} searchPlaceholder="Search title, number, client…" onCreate={() => setCreateOpen(true)} onFilter={() => setFiltersOpen(true)} filterCount={filterCount}
                          todos={QUOTE_TODOS.map((t) => ({ key: t.key, label: QUOTE_TODO_LABEL[t.key](todoCounts[t.key]), count: todoCounts[t.key], icon: t.icon, selected: quick === t.key, onClick: () => setQuick((q) => (q === t.key ? '' : t.key)) }))}
@@ -208,7 +209,7 @@ export function QuotesWorkspace({ data, newTemplateId, templateId, todo }: { dat
             </div>
           ) : null}
           {quotes.length === 0 ? (
-            <QuotesEmpty onFromScratch={() => setCreateOpen(true)} onFromTemplate={() => setCreateOpen(true)} onUpload={openUpload} />
+            <QuotesEmpty primaryLook="outlined" onFromScratch={() => setCreateOpen(true)} onFromTemplate={() => setCreateOpen(true)} onUpload={openUpload} />
           ) : templateFilter && visible.length === 0 && !nothingMatches ? (
             /* (sweep S1) no quote prints through this template — say so, with the way back to every quote */
             <TabSearchEmpty noun="quotes" searching={false} onClearAll={() => router.replace('/quotes')} />

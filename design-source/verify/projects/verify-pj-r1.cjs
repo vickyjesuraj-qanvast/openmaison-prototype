@@ -39,7 +39,8 @@ const VIVIEN = 'bb054aa5-7284-492e-b232-607bd4cfb0f6'   // Quote Sent · Won rea
     // ── The listing ───────────────────────────────────────────────────────────────────────────────────────────────────────
     console.log('Listing')
     await go('/projects')
-    ok(await rows().count() === 4, 'four open projects (three Won leads, one direct)')
+    /* (the standard page 2026-11-25, a deliberate change) the demo is OpenMaison's standard again: Projects opens on Open projects, as before 24 Nov */
+    ok(await rows().count() === 4, 'four open projects (three Won leads, one direct) — Open projects is the default (the standard page 2026-11-25, a deliberate change)')
     ok(/In progress\s*3/i.test(await tile('in_progress').innerText()), 'tile: In progress 3')
     const attentionN = Number((/Needs (?:your )?attention\s*(\d+)/i.exec(await tile('attention').innerText()) || [])[1] || 0)   /* (the calm UI build 2026-10-27, a deliberate change) T-01 words; the reports' door is the ⋮'s "Reports" row (1-30); rows say money as cards do, "S$ 81,355" (T-11) */   // later rounds add reasons (the schedule's, the update gap)
     ok(attentionN >= 1, 'tile: Needs attention counts at least the overdue cabinet order')
@@ -53,7 +54,7 @@ const VIVIEN = 'bb054aa5-7284-492e-b232-607bd4cfb0f6'   // Quote Sent · Won rea
     await tile('attention').click(); await p.waitForTimeout(500)
     ok(await rows().count() === attentionN && p.url().includes('scope=attention'), 'a tile filters when pressed — and the address keeps it')
     await tile('attention').click(); await p.waitForTimeout(500)
-    ok(await rows().count() === 4 && !p.url().includes('scope='), 'pressed again, it lets go')
+    ok(await rows().count() === 4 && !p.url().includes('scope='), 'pressed again, it lets go — back to Open projects (the standard page 2026-11-25, a deliberate change)')
     /* (Lead ↔ Project parity, package K-D2 — new rules) the Leads listing's header, scope menu and Members cell */
     /* (the restore 2026-10-31, a deliberate change) R-102: the outlined reports' button is back after New project — in today's word "Reports"
        (the calm build's vocabulary); the ⋮'s stand-in row is gone */
@@ -71,10 +72,10 @@ const VIVIEN = 'bb054aa5-7284-492e-b232-607bd4cfb0f6'   // Quote Sent · Won rea
       await sub.click(); await p.waitForTimeout(900)
       ok(/\/projects\/[^/?]+/.test(new URL(p.url()).pathname) && p.url() !== before, 'a press on the second line opens the project — the whole cell (REG-349, P-22)')
       await go('/projects') }
-    await p.getByRole('button', { name: /^Open projects/ }).click(); await p.waitForTimeout(300)
+    await p.getByRole('button', { name: /^Open projects/ /* (the standard page 2026-11-25, a deliberate change) Open projects is the default again */ }).click(); await p.waitForTimeout(300)
     { const radios = (await p.getByRole('menuitemradio').allInnerTexts()).map((t) => t.split('\n')[0].trim())
       const at = (w) => radios.findIndex((t) => t.startsWith(w))
-      ok(at('Open projects') === 0 && at('All projects') === 1 && at('Mine') === 2 && at('Needs your attention') === 3 && at('Setting up') > at('Approvals'), `the scope menu in the lead's order: the default · All · Mine · To do · the stages (${radios.slice(0, 4).join(' · ')}) (P-20)`)
+      ok(at('Open projects') === 0 && at('All projects') === 1 && at('Mine') === 2 /* (the standard page 2026-11-25, a deliberate change) the default — Open — first */ && at('Needs your attention') === 3 && at('Setting up') > at('Approvals'), `the scope menu in the lead's order: the default · All · Mine · To do · the stages (${radios.slice(0, 4).join(' · ')}) (P-20)`)
       ok(await p.getByText('To do', { exact: true }).count() >= 1 && await p.getByText('Active', { exact: true }).count() >= 1, 'the groups: To do, then the stages under Active (P-20 · Q-07)')
       /* (the restore 2026-10-31, a deliberate change) R-105: every reason a scope counts is the row's second line again — no tooltip */
       const attnRow = (await p.getByRole('menuitemradio', { name: /^Needs your attention/ }).innerText()).replace(/\s+/g, ' ')
@@ -99,7 +100,7 @@ const VIVIEN = 'bb054aa5-7284-492e-b232-607bd4cfb0f6'   // Quote Sent · Won rea
     ok(await rows().count() === 1, 'Filters apply live — Partial renovation: the direct project')
     await shot('filters-live-1440')
     await p.getByRole('button', { name: 'Clear All' }).click(); await p.getByRole('button', { name: 'Done' }).click(); await p.waitForTimeout(400)
-    ok(await rows().count() === 4, 'Clear All puts every open project back')
+    ok(await rows().count() === 4, 'Clear All puts every open project back (the standard page 2026-11-25, a deliberate change: Open projects, the default)')
     await p.locator('[role="columnheader"][data-col="number"] button').click(); await p.waitForTimeout(300)
     ok(/P-2026-001/.test(await rows().first().innerText()), 'a head sorts — Number ascending')
     await p.getByRole('button', { name: 'Column settings' }).click(); await p.waitForTimeout(500)
@@ -169,7 +170,10 @@ const VIVIEN = 'bb054aa5-7284-492e-b232-607bd4cfb0f6'   // Quote Sent · Won rea
     console.log('Project page')
     await go(`/projects/${marcus}?from=${encodeURIComponent('/projects')}`)
     const primary = p.locator('[data-testid="project-primary"] button')
-    ok((await primary.innerText()).trim() === 'Start the project', 'Setting up: the one filled action is "Start the project"')
+    /* (the standard page 2026-11-25, a deliberate change) the demo's project opens on its Overview again; round 10's one door a screen (A1-02): its Needs
+       card draws "Start the project" (Before work starts' Start row), so the header's filled button steps back there — it is the one filled action on
+       the other tabs (read below) */
+    ok(new URL(p.url()).pathname === `/projects/${marcus}` && await primary.count() === 0 && /Start the project/.test(await p.locator('[data-testid="need-start"]').innerText()), 'Setting up: the Overview — "Start the project" is Before work starts’ row, the header steps back (the standard page 2026-11-25, a deliberate change)')
     /* (simplify S-01 · S-17, a deliberate change of this rule) Getting started is Needs you while set up — "Before work starts": what the Start step
        does not ask for, then Start; the dates, the schedule and the invite are the Start step's own */
     ok(/Before work starts/i.test(await p.locator('section[data-card="needs"]').first().innerText()), 'Before work starts names what is missing')
@@ -178,12 +182,19 @@ const VIVIEN = 'bb054aa5-7284-492e-b232-607bd4cfb0f6'   // Quote Sent · Won rea
        own task / file cards joined the Overview */
     /* (simplify S-01, a deliberate change of this rule) Needs you · With {client} | Progress (still data-card "status") · Money · Recent activity; Key
        documents became Project info rows in the info column */
-    for (const c of ['needs', 'with-client', 'status', 'money', 'recent-activity']) ok(await p.locator(`[data-card="${c}"]`).first().isVisible(), `Overview card: ${c}`)
+    /* (the standard page 2026-11-25, a deliberate change) the Overview's cards are back (as before 24 Nov): Needs you · With {client} | Progress · Money ·
+       Recent activity, the info column on the left — Activity is also the ⋮'s row (read below) */
+    for (const c of ['needs', 'with-client', 'status', 'money', 'recent-activity']) ok(await p.locator(`[data-card="${c}"]`).first().isVisible(), `Overview card: ${c} (the standard page 2026-11-25, a deliberate change)`)
     ok(await p.locator('[data-card="client"], [data-card="team"]').count() === 0, 'no Client or Team card — the info column holds them')
-    ok(/Collaborators|Members/.test(await p.locator('aside, [class*="info"]').first().innerText().catch(() => '')) || await p.getByText(/^(Collaborators|Members)$/).count() > 0 /* (the calm UI build 2026-10-27, a deliberate change) B2: "Members" */, 'the info column on the left: Collaborators')
-    ok(/S\$ 48,600/.test(await p.locator('[data-testid="contract-value"]').innerText()), 'Money: the direct project\'s agreed value')   // (parity Q-03, a deliberate change of this rule) a card's sum reads "S$ 48,600"
+    ok(/Collaborators|Members/.test(await p.locator('aside, [class*="info"]').first().innerText().catch(() => '')) || await p.getByText(/^(Collaborators|Members)$/).count() > 0 /* (the calm UI build 2026-10-27, a deliberate change) B2: "Members" */, 'the info column on the left: Members (the standard page 2026-11-25, a deliberate change)')
+    /* (the standard page 2026-11-25, a deliberate change) the client's name in the title opens Client details — the client and the Members, on both pages */
+    await p.locator('h1 [data-testid="project-client-door"]').click(); await p.waitForTimeout(900)
+    { const details = p.getByTestId('client-details-body')
+      ok(await details.isVisible() && /Marcus Teo/.test(await details.innerText()) && await details.locator('section[aria-label="Members"]').count() === 1, 'the client’s name opens Client details: the client and the Members (the standard page 2026-11-25, a deliberate change)') }
+    await p.keyboard.press('Escape'); await p.waitForTimeout(400)
+    ok(/S\$[ \u00a0]?48,600/.test(await p.locator('[data-testid="contract-value"]').innerText()), 'Money: the direct project\'s agreed value (the standard page 2026-11-25, a deliberate change)')   // (parity Q-03, a deliberate change of this rule) a card's sum reads "S$ 48,600"
     await p.locator('[data-testid="payment-stages-toggle"]').click(); await p.waitForTimeout(300)   // (simplify S-01, a deliberate change of this rule) the stages fold under "Payment stages ▾"
-    ok(await p.locator('[data-testid="payment-stages"] > *').count() === 4, 'Money: the agreed split\'s four stages')
+    ok(await p.locator('[data-testid="payment-stages"] > *').count() === 4, 'Money: the agreed split\'s four stages (the standard page 2026-11-25, a deliberate change)')
     ok(/Projects/.test(await p.locator('[data-testid="project-page"] header').first().innerText()), 'the L2 crumb reads Projects')
     await shot('project-setting-up-1440', true)
     await p.locator('[data-testid="project-page"] header').getByRole('button', { name: 'More options' }).click(); await p.waitForTimeout(400)
@@ -194,6 +205,10 @@ const VIVIEN = 'bb054aa5-7284-492e-b232-607bd4cfb0f6'   // Quote Sent · Won rea
     await p.locator('[role="dialog"][aria-label="Edit details"]').getByLabel('Project name').fill('Condo 3-bedder — Marcus Teo, kitchen and baths')
     await p.locator('[role="dialog"][aria-label="Edit details"] [data-testid="details-save"]').click(); await p.waitForTimeout(1500)
     ok(/kitchen and baths/.test(await p.locator('h1').innerText()), 'the name saved in Edit details lands in the header')
+    /* (the standard page 2026-11-25, a deliberate change) round 10's one door a screen: on a tab whose view doesn't draw the row, the header's one filled
+       action is "Start the project" — it opens the Start sheet */
+    await go(`/projects/${marcus}/files`)
+    ok((await primary.innerText()).trim() === 'Start the project', 'Setting up: on the other tabs the one filled action is "Start the project" (the standard page 2026-11-25, a deliberate change)')
     await primary.click(); await p.waitForTimeout(1800)
     const start = p.locator('[role="dialog"][aria-label="Start the project"]')
     /* (simplify S-17, a deliberate change of this rule) the Start sheet: the date once, the schedule's picker beside its preview, ☑ invite,
@@ -215,42 +230,57 @@ const VIVIEN = 'bb054aa5-7284-492e-b232-607bd4cfb0f6'   // Quote Sent · Won rea
       const labels = await p.locator('[role="menu"] [data-menu-label]').allInnerTexts()
       ok(labels.map((t) => t.trim()).join(',') === 'Active,Inactive', 'Stage ▾: the Active and Inactive heads over their rows (R-108)', labels.join(','))
       await p.keyboard.press('Escape'); await p.waitForTimeout(300)
-      /* R-116 · R-117: the brief's "This week" tag, and its first button is the header's step at a desk too */
-      const brief = p.locator('[class*="ai-brief"][class*="card"]').first()
+      /* R-116 · R-117: the brief's "This week" tag, and its first button is the header's step at a desk too — (the standard page 2026-11-25, a deliberate
+         change) the Overview's AI brief again, as before 24 Nov; the header's step is read on a tab that draws it (one door a screen: the Overview's
+         Needs card may carry it) */
       const primaryWords = (await p.locator('[data-testid="project-primary"] button').innerText().catch(() => '')).trim()
-      ok(/This week/i.test(await brief.innerText().catch(() => '')), 'the brief wears its "This week" tag (R-117)')   // (the restore 2026-10-31) the yellow filled Tag draws its words in capitals, as before the calm build
+      await go(`/projects/${marcus}`)
+      const brief = p.locator('[class*="ai-brief"][class*="card"]').first()
+      ok(/This week/i.test(await brief.innerText().catch(() => '')), 'the brief wears its "This week" tag (R-117) (the standard page 2026-11-25, a deliberate change)')   // (the restore 2026-10-31) the yellow filled Tag draws its words in capitals, as before the calm build
       /* (the calm project 2026-11-21, a deliberate change) P5: the brief draws no step a Needs your attention row already offers — the header's step is
          the top row's, said there (and in the header); the brief keeps its sentence */
       ok(!primaryWords || await brief.getByRole('button', { name: primaryWords, exact: true }).count() === 0, `the brief no longer repeats the header's step — "${primaryWords}" is the top Needs row's (the calm project 2026-11-21, a deliberate change)`)
-      /* R-119: a completed project's brief says how long it took, Won to handover */
+      /* R-119: a completed project's brief says how long it took, Won to handover — (the standard page 2026-11-25, a deliberate change) the Overview's brief
+         tag again, as before 24 Nov */
       const done = sql(`select id from projects where stage='completed' and deleted_at is null order by completed_at limit 1`)
-      if (done) { await go(`/projects/${done}`); ok(/Completed · took \d+ days?/i.test(await p.locator('[class*="ai-brief"][class*="card"]').first().innerText().catch(() => '')), 'a completed project\'s brief: "Completed · took n days" (R-119)') ; await go(`/projects/${marcus}`) } }
+      if (done) { await go(`/projects/${done}`); ok(/Completed · took \d+ days?/i.test(await p.locator('[class*="ai-brief"][class*="card"]').first().innerText().catch(() => '')), 'a completed project\'s brief: "Completed · took n days" (R-119) (the standard page 2026-11-25, a deliberate change)') ; await go(`/projects/${marcus}`) } }
     /* (simplify S-02 · Q-03, a deliberate change of this rule) the header's action is Needs you's top row — the deposit (client money) before the
        set-up leftovers; Set up the schedule is a row of the list */
     /* (simplify round 2) Needs you shows six rows, the others under "Show n more" — unfold it before reading a row that may sit past the sixth */
     { const more = p.locator('[data-testid="needs-more"]'); if (await more.count() && /Show \d+ more/.test(await more.innerText())) { await more.click(); await p.waitForTimeout(300) } }
-    ok((await p.locator('[data-testid="project-primary"]').innerText()).trim() !== '' && /Set up/.test(await p.locator('[data-testid="need-setup-schedule"]').innerText()), 'once it runs, Needs you offers Set up the schedule (round 2), the header its top row')
+    /* (the standard page 2026-11-25, a deliberate change) the Overview's Needs you offers Set up the schedule again, as before 24 Nov */
+    ok(/Set up/.test(await p.locator('[data-testid="need-setup-schedule"]').innerText().catch(() => '')), 'once it runs, Needs you offers Set up the schedule (round 2) (the standard page 2026-11-25, a deliberate change)')
+    /* (the consistency round 2026-11-25, a deliberate change) the header keeps its step where the row isn't drawn — Payments lists a money row itself */
+    await go(`/projects/${marcus}/files`)
+    ok((await p.locator('[data-testid="project-primary"]').innerText()).trim() !== '', '…and the header its top row where the view doesn\'t draw it (the standard page 2026-11-25, a deliberate change)')
+    await go(`/projects/${marcus}`)
     ok(sql(`select stage from projects where id='${marcus}'`) === 'in_progress', 'the record moved to In progress')
-    await p.getByRole('tab', { name: 'To-dos' }).click(); await p.waitForURL(/\/tasks/); await p.waitForTimeout(900)
+    await p.getByRole('tab', { name: /^To-dos/ }).click(); await p.waitForURL(/\/tasks/); await p.waitForTimeout(900)   // (the standard page 2026-11-25, a deliberate change) To-dos is a tab again
     ok(/Confirm the site measurements/.test(await p.locator('main, body').first().innerText()) && p.url().includes(`/projects/${marcus}/tasks`), 'Tasks: the lead\'s own tab, on the project\'s address')
     ok(/P-\d{4}-\d{3}/.test(await p.locator('[data-testid="project-page"] header').first().innerText()), 'the number beside the title on another tab too (R-107)')   // (the restore 2026-10-31, a deliberate change)
     await shot('project-tasks-1440')
     /* (simplify S-03 · Q-02, a deliberate change of this rule) Activity is a view of Files & notes: its tab opens Files, the view switch reaches Activity */
-    await p.getByRole('tab', { name: /^Files & notes/ }).click(); await p.waitForURL(/\/files/); await p.waitForTimeout(900)
-    await p.locator('[data-testid="project-view-chips"] [role="radio"]').filter({ hasText: 'Activity' }).click(); await p.waitForURL(/\/activity/); await p.waitForTimeout(900)
-    const act = await p.locator('body').innerText()
+    /* (the standard page 2026-11-25, a deliberate change) Activity is the header's ⋮ row (REG-6490), its popup opened to the project's start */
+    await p.locator('[data-testid="project-page"] header').getByRole('button', { name: 'More options' }).click(); await p.waitForTimeout(400)
+    await p.locator('[data-testid="menu-panel-activity"]').click(); await p.waitForTimeout(1500)
+    for (let i = 0; i < 20 && await p.getByTestId('activity-popup-older').count(); i++) { await p.getByTestId('activity-popup-older').click(); await p.waitForTimeout(300) }
+    const act = await p.locator('[data-testid="activity-popup"]').innerText()
     ok(/started the project/.test(act) && /renamed the project/.test(act) && /created the project/.test(act), 'Activity carries the project\'s events')
     ok(!/Lead created from/.test(act), 'a direct project\'s Activity never says a lead was created')
     await shot('project-activity-1440')
-    await p.getByRole('tab', { name: /^Files & notes/ }).click(); await p.waitForURL(/\/files/); await p.waitForTimeout(900)
-    ok(p.url().includes(`/projects/${marcus}/files`), 'Files: on the project\'s address (the Files & notes tab opens its first view)')
+    await p.keyboard.press('Escape'); await p.waitForTimeout(300)
+    await p.getByRole('tab', { name: /^Files & notes/ }).click(); await p.waitForURL(/\/files/); await p.waitForTimeout(900)   // (the standard page 2026-11-25, a deliberate change) the Files & notes tab again
+    ok(p.url().includes(`/projects/${marcus}/files`), 'Files: on the project\'s address (the Files & notes tab opens its first view) (the standard page 2026-11-25, a deliberate change)')
     await go(`/projects/${benjamin}`)
-    /* (simplify S-01, a deliberate change of this rule) an overdue task is never a Needs you row — MY TASKS says it; Needs you lists the rest */
-    ok(/Overdue/.test(await p.locator('section[data-card="my-work"]').first().innerText()) && await p.locator('section[data-card="needs"] [data-testid^="need-"]').count() > 0, 'MY TASKS names the overdue task; Needs you lists what waits')
-    /* (simplify S-01, a deliberate change of this rule) the signed quote and the contract are Project info rows in the info column */
-    ok(/OM-10005/.test(await p.locator('[data-testid="doc-quote"]').innerText()) && await p.locator('[data-testid="doc-contract"]').isVisible(), 'Project info: the signed quote and the contract')
+    /* (simplify S-01, a deliberate change of this rule) an overdue task is never a Needs you row — MY TASKS says it; Needs you lists the rest —
+       (the standard page 2026-11-25, a deliberate change) the Overview's Open to-dos card again; (the consistency round 2026-11-25) "late", never "overdue":
+       its "Late" group, "· late" on its line */
+    ok(/\bLate\b/.test(await p.locator('section[data-card="my-work"]').first().innerText()) && /· late/.test(await p.locator('section[data-card="my-work"]').first().innerText()) && await p.locator('section[data-card="needs"] [data-testid^="need-"]').count() > 0, 'MY TASKS names the late to-do; Needs you lists what waits (the standard page 2026-11-25, a deliberate change)')
+    /* (simplify S-01, a deliberate change of this rule) the signed quote and the contract are Project info rows in the info column — (the standard page
+       2026-11-25, a deliberate change) again, as before 24 Nov */
+    ok(/OM-10005/.test(await p.locator('[data-testid="doc-quote"]').innerText()) && await p.locator('[data-testid="doc-contract"]').isVisible(), 'Project info: the signed quote and the contract (the standard page 2026-11-25, a deliberate change)')
     await p.locator('[data-testid="payment-stages-toggle"]').click(); await p.waitForTimeout(300)
-    ok(/From the signed quote/.test(await p.locator('[data-card="money"]').first().innerText()) && await p.locator('[data-testid="payment-stages"] > *').count() === 4, 'Money: the signed quote\'s Payment Schedule')
+    ok(/From the signed quote/.test(await p.locator('[data-card="money"]').first().innerText()) && await p.locator('[data-testid="payment-stages"] > *').count() === 4, 'Money: the signed quote\'s Payment Schedule (the standard page 2026-11-25, a deliberate change)')
     await shot('project-in-progress-1440', true)
 
     // ── Won creates the project — the Won step, then View ────────────────────────────────────────────────────────────────
@@ -293,7 +323,7 @@ const VIVIEN = 'bb054aa5-7284-492e-b232-607bd4cfb0f6'   // Quote Sent · Won rea
     /* (Vicky 2026-10-29: brought back) the rail's Projects wears its count again, as a red dot (no number on the glyph); the number is its name, and it lands on the listing's
        Needs your attention scope — the projects it counts */
     const attn = await railItem.getAttribute('aria-label') ?? ''
-    ok(await railItem.count() === 1 && (/needs? attention/.test(attn) ? (await railItem.getAttribute('href')) === '/projects?scope=attention' && await railItem.locator('[class*="__badgeDot"][data-badge="dot"]').count() === 1 && (await railItem.locator('[class*="__badge"]').innerText()).trim() === '' : attn === '' || attn === 'Projects'), 'the rail\'s Projects is a destination wearing its count — a red dot, the number in its name', attn)   // (Vicky 2026-10-29: brought back)
+    ok(await railItem.count() === 1 && (/needs? attention/.test(attn) ? (await railItem.getAttribute('href')) === '/projects' /* (the consistency round 2026-11-25, a deliberate change) REG-6395: the menu opens the place; the dot's set is one pill row away; "late", never "overdue" */ && await railItem.locator('[class*="__badgeDot"][data-badge="dot"]').count() === 1 && (await railItem.locator('[class*="__badge"]').innerText()).trim() === '' : attn === '' || attn === 'Projects'), 'the rail\'s Projects is a destination wearing its count — a red dot, the number in its name', attn)   // (Vicky 2026-10-29: brought back)
     await p.keyboard.press('g'); await p.waitForTimeout(150); await p.keyboard.press('p'); await p.waitForURL(/\/projects/); await p.waitForTimeout(1200)
     ok(new URL(p.url()).pathname === '/projects', 'G P goes to Projects')
     await p.keyboard.press('g'); await p.waitForTimeout(150); await p.keyboard.press('b'); await p.waitForURL(/price-book/); await p.waitForTimeout(600)
@@ -322,7 +352,7 @@ const VIVIEN = 'bb054aa5-7284-492e-b232-607bd4cfb0f6'   // Quote Sent · Won rea
     ok(await p.locator('[data-testid="projects-empty"]').isVisible(), '…and the listing shows none of them (the first-run card)')
     sql(`update members set is_you = (id = 'germaine')`)
     await go('/projects')
-    ok(await rows().count() === 2, 'Germaine sees her two — Benjamin\'s and the direct project')
+    ok(await rows().count() === 2, 'Germaine sees her two open ones — Benjamin\'s and the direct project (the standard page 2026-11-25, a deliberate change: Open projects)')
   } catch (e) {
     fail++; console.log('  ✗ threw:', String(e).split('\n')[0])
   } finally {
@@ -338,7 +368,12 @@ const VIVIEN = 'bb054aa5-7284-492e-b232-607bd4cfb0f6'   // Quote Sent · Won rea
     await m.goto(BASE + '/projects', { waitUntil: 'networkidle' }); await m.waitForTimeout(900)
     ok(await m.locator('[data-kb-list="project"] article').count() >= 4, 'a phone gets the cards')
     /* (the restore 2026-10-31, a deliberate change) R-104: a card says every reason it needs attention — no "+n more"; R-102: the reports' square */
-    ok(await m.locator('[data-testid="card-attention-more"]').count() === 0 && await m.locator('[data-testid="card-attention"]').count() >= 1, 'a card says every reason, no "+n more" (R-104)')
+    /* (the consistency round 2026-11-25, a deliberate change) A3-36 · REG-6352: a card names two reasons, then "+ n more" opens the rest in place — every
+       reason still on the card (R-104), one press away */
+    const moreBtn = m.locator('[data-testid="card-attention-more"]').first()
+    let everyReason = await m.locator('[data-testid="card-attention"]').count() >= 1
+    if (await moreBtn.count()) { const n = Number(((await moreBtn.innerText()).match(/\d+/) ?? ['0'])[0]); const box = moreBtn.locator('xpath=..'); await moreBtn.click(); await m.waitForTimeout(300); everyReason = everyReason && await box.locator('[class*="reason"]').count() === 2 + n }
+    ok(everyReason, 'a card names two reasons and "+ n more" opens the rest (R-104: every reason on the card)')
     ok(await m.locator('[data-testid="open-insights"]').isVisible(), 'the header\'s reports square on a phone (R-102)')
     const dock = m.locator('nav[aria-label="Primary"] a[href^="/projects"]')
     ok(await dock.count() === 1 && await dock.getAttribute('data-active') !== null, 'the dock\'s Projects is live and lit')
@@ -354,7 +389,11 @@ const VIVIEN = 'bb054aa5-7284-492e-b232-607bd4cfb0f6'   // Quote Sent · Won rea
     /* (simplify S-14 · Q-04) the sheet opens with the Create group — the strip's own seven — before the record rows */
     const sheetRows = (await m.getByRole('menuitem').allInnerTexts()).map((t) => t.split('\n')[0].trim())
     /* (pending modules S23, a deliberate change of this rule) Meeting is back after Contact Log — REG-552's hold lifted */
-    ok(['To-do' /* (the menu 2026-11-19, a deliberate change) REG-5473 */, 'Note', 'Contact log', 'Meeting', 'Update', 'Variation order', 'AI Visualizer', '3D Space Planner'].every((l, i) => sheetRows[i] === l) && sheetRows.indexOf('Edit details') === 8, 'the sheet’s Create group: Task · Note · Contact log · Meeting · Update · Variation order · AI Visualizer · 3D Space Planner, then Edit details')   /* (the calm UI build 2026-10-27, a deliberate change) "Contact log" in sentence case (T-13, B2's quick links) — every Create row kept, in the same order */   /* (pending modules S17, a deliberate change of this rule) one spelling: “3D”, the mock’s (Create links 732) and 1.0’s */
+    /* (the project page 2026-11-24, a deliberate change) then Edit details at the head of the Project group */
+    /* (the consistency round 2026-11-25, a deliberate change — A3-39) Client details heads the captioned Client group, just before Client portal —
+       (the standard page 2026-11-25, a deliberate change) Activity is the Project group's last row (REG-6490), Notes & logs a view, never a sheet */
+    ok(['To-do' /* (the menu 2026-11-19, a deliberate change) REG-5473 */, 'Note', 'Contact log', 'Meeting', 'Update', 'Variation order', 'AI Visualizer', '3D Space Planner', 'Edit details'].every((l, i) => sheetRows[i] === l)
+       && sheetRows[sheetRows.indexOf('Copy link') + 1] === 'Activity' && sheetRows.indexOf('Client details') >= 0 && sheetRows[sheetRows.indexOf('Client details') + 1] === 'Client portal' && !sheetRows.includes('Notes & logs'), 'the sheet’s Create group: Task · Note · Contact log · Meeting · Update · Variation order · AI Visualizer · 3D Space Planner, then Edit details; Activity after Copy link; Client details before Client portal (the standard page 2026-11-25, a deliberate change)')   /* (the calm UI build 2026-10-27, a deliberate change) "Contact log" in sentence case (T-13, B2's quick links) — every Create row kept, in the same order */   /* (pending modules S17, a deliberate change of this rule) one spelling: “3D”, the mock’s (Create links 732) and 1.0’s */
     await m.screenshot({ path: path.join(dir, 'project-kebab-390.png') })
     await m.goto(BASE + '/projects?new=1', { waitUntil: 'networkidle' }); await m.waitForTimeout(2000)
     ok(await m.locator('[role="dialog"][aria-label="New project"]').isVisible(), '⌘K\'s Create lands on New project (?new=1), a bottom sheet on a phone')

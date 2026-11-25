@@ -38,8 +38,8 @@ export const CARD_COUNT_KEYS = { day: 'om.count.dashboard.day', week: 'om.count.
 /** Each figure's words of the demo's lengths (never shown — the kit hides the letters), so a value and a caption wrap where the page's do. */
 const PULSE_VALUE: Record<PulseKey, string> = { leads: '4', sales: 'S$ 121.1K', response: '26 hours', owed: 'S$ 34.8K', coming: 'S$ 648', profit: 'S$ 47.5K', owe: 'S$ 9.1K', gst: 'S$ 362', projects: '3', commission: 'S$ 1.2K' }
 const PULSE_LINE: Record<PulseKey, string> = {
-  leads: '4 from Hangout · 1 from Website', sales: '2 of 30 leads · 7%\u00a0win\u00a0rate', response: 'Usually 26 hours · aim for 8 hours', owed: '3 invoices · S$ 34.2K overdue',
-  coming: '1 invoice due · 1 this week', profit: 'on S$ 50.8K billed · 2\u00a0projects still missing costs', owe: 'S$ 9K overdue · 5 balances to pay',
+  leads: '4 from Hangout · 1 from Website', sales: '2 of 30 leads · 7%\u00a0win\u00a0rate', response: 'Usually 26 hours · aim for 8 hours', owed: '3 invoices · S$ 34.2K late',
+  coming: '1 invoice due · 1 this week', profit: 'on S$ 50.8K billed · 2\u00a0projects still missing costs', owe: 'S$ 9K late · 5 balances to pay',
   gst: 'To pay', projects: '2 need your attention', commission: 'on 1 project',
 }
 /** Profit's label names its month by the studio's clock ("Profit · October") — the loader's server and the browser read the same clock. */
@@ -176,7 +176,7 @@ const NEEDS_AMOUNTS: (string | null)[] = [null, 'S$ 5,530', 'S$ 39', 'S$ 6,104',
 /** …and their verbs, the house Row's text buttons (2026-10-27): their words, at the slot's end */
 /* (the calm UI build 2026-10-27) the page's words: one verb for a yes, the tabs Approvals · Clients waiting · Overdue */
 const NEEDS_VERBS = ['Approve', 'Approve', 'Approve', 'Approve', 'Approve']
-const NEEDS_TABS = ['All', 'Approvals 8', 'Clients waiting 8', 'Overdue 7']
+const NEEDS_TABS = ['All', 'Approvals 8', 'Clients waiting 8', 'Late 7']   // (the consistency round 2026-11-25, R2) Late
 
 /**
  * (the calm pass 2026-10-26 — lane C2's Needs you, drawn on its own classes) Needs you's ghost, the page's markup with bones in it: lane C3's card
@@ -239,7 +239,7 @@ function NeedsGhost({ rows, menu = false }: { rows: number; /** (the calm Dashbo
               ) : (
                 <div className={inbox.caught}><Bone w={32} h={32} r={8} /><span className={inbox.caughtWords}><Words className={inbox.caughtTitle}>You’re all caught up</Words><Words className={inbox.caughtNext}>Next: Site visit · Benjamin Han</Words></span></div>
               )}
-              {rows > INBOX_SHOWN_PHONE ? <div className={rows > n ? inbox.foot : `${inbox.foot} ${phoneOnly}`}><Words className={inbox.link}>See all 27</Words></div> : null}
+              {rows > INBOX_SHOWN_PHONE ? <div className={rows > n ? inbox.foot : `${inbox.foot} ${phoneOnly}`}><Words className={inbox.link}>See all</Words></div> : null}
             </div>
           </div>
         </section>

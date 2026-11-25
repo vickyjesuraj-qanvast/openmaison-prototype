@@ -10,7 +10,7 @@ import { TextField } from '@/components/om/text-field'
 import { Tooltip } from '@/components/om/tooltip'
 import { DropdownItem, DropdownLabel, MENU_WIDTH } from '@/components/leads/dropdown'
 import { AskMenu } from '@/components/projects/threads/ask-menu'
-import { displayDate, displayDateTime } from '@/lib/format'
+import { displayDate, displayDateNear, displayDateTime } from '@/lib/format'
 import { COMMENT_MAX, LAYERS, PHOTOS_MAX, SIDE_LABEL, TOOL_ICON, layerOf, type MarkView, type Side } from '@/lib/projects/floor-plan-model'
 import styles from './floor-plan.module.css'
 import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos
@@ -34,8 +34,10 @@ export type MarkActions = {
   onPhoto?: (src: string, name: string) => void
 }
 
-export function MarkCard({ m, name, open, studio, mayAct, money, busy, actions }: {
+export function MarkCard({ m, name, open, studio, mayAct, money, busy, actions, now }: {
   m: MarkView; name: string; open: boolean; studio: boolean
+  /** (the consistency round 2026-11-25, R1 — additive) the page's clock: its days lose this year's year; without it they keep the year */
+  now?: number
   /** may comment, resolve, delete their own — false on a completed project and in a studio's preview */
   mayAct: boolean
   /** may raise a variation order (sees the project's money) */
@@ -66,7 +68,7 @@ export function MarkCard({ m, name, open, studio, mayAct, money, busy, actions }
         <span className={styles.markGlyph} data-side={m.side}><Icon name={TOOL_ICON[m.tool]} size={18} /></span>
         <span className={styles.markText}>
           <span className={styles.markName}>{name}{m.status === 'resolved' ? <MetaChip color="green">Resolved</MetaChip> : null}</span>
-          <span className={styles.markLine}>{[m.author, studio && m.layer !== 'general' ? layerOf(m.layer).label : null, displayDate(new Date(m.at))].filter(Boolean).join(' · ')}</span>
+          <span className={styles.markLine}>{[m.author, studio && m.layer !== 'general' ? layerOf(m.layer).label : null, (now ? displayDateNear(new Date(m.at), now) : displayDate(new Date(m.at)))].filter(Boolean).join(' · ')}</span>
           {words && !open ? <span className={styles.markWords}>{`“${words}”`}</span> : null}
         </span>
         <span className={styles.markCount}>{m.comments.length ? <><Icon name="comment" size={16} />{m.comments.length}</> : null}{m.photos.length ? <><Icon name="photo_camera" size={16} />{m.photos.length}</> : null}</span>
@@ -99,7 +101,7 @@ export function MarkCard({ m, name, open, studio, mayAct, money, busy, actions }
                   <img src={p.src} alt="" loading="lazy" />
                 </button>
               ))}
-              {m.shape.takenOn ? <span className={styles.markLine}>{`On site · ${displayDate(new Date(`${m.shape.takenOn}T12:00:00`))}`}</span> : null}
+              {m.shape.takenOn ? <span className={styles.markLine}>{`On site · ${(now ? displayDateNear(new Date(`${m.shape.takenOn}T12:00:00`), now) : displayDate(new Date(`${m.shape.takenOn}T12:00:00`)))}`}</span> : null}
             </div>
           ) : null}
           {m.comments.length ? (

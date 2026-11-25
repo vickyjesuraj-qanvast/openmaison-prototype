@@ -95,3 +95,39 @@
   .infoDeskGhost { display: none; }
   .infoUprightGhost { display: contents; }
 }
+
+/* ── (the project page 2026-11-24 — Vicky: "go with your recommendations and build it") ──────────────────────────────────────────────────
+   P2 · P5 · P6 · P7: the tab row — the house Tabs on its left, the three popups' labelled buttons at its right end (Client details · Notes & logs
+   · Activity). The row is the sticky strip now (`.stickyTabs` on it): one white band with the strip's level-1, the Tabs inside it without their
+   own shadow. Under a narrow row the buttons keep their glyphs and the count, their words step aside (the house tooltip names them under a
+   pointer, their accessible names always); ≤767 they are the ⋮'s own group, so the row is the strip alone. Doubled where the house Tabs' own
+   `.tabs` rule (the same weight) must lose whatever the order the sheets land in. */
+.tabRow { display: flex; align-items: center; min-width: 0; background: var(--om-color-surface-default); box-shadow: var(--om-elevation-level-1); container-type: inline-size; }
+.rowTabs.rowTabs { flex: 1 1 auto; min-width: 0; box-shadow: none; }
+.tabTools { display: flex; align-items: center; gap: var(--om-spacing-1); flex: none; padding-right: var(--om-spacing-5); }
+@container (max-width: 860px) {
+  .tabTools :global([data-panel-word]) { display: none; }
+}
+@media (max-width: 767px) {
+  .tabTools { display: none; }
+}
+/* P2 · P3: the Schedule's view switch above its timeline — a row of its own, as the other views' title lines are */
+.viewsRow { display: flex; align-items: center; min-width: 0; }
+/* (Vicky's Schedule layout 2026-11-25) a view's doors out of the tab at the row's right end — the Schedule's See every project · Contractors, the
+   toolbar's own text buttons and their gap; the slot weighs nothing while no view hands it anything */
+.viewsEnd { flex: none; display: inline-flex; align-items: center; gap: var(--om-spacing-4); margin-left: auto; padding-left: var(--om-spacing-4); }
+.viewsEnd:empty { display: none; }
+/* P5: the client's number after the header's chips — the info column's own phone row, on the title's line */
+.headPhone { display: inline-flex; align-items: center; gap: var(--om-spacing-2); white-space: nowrap; }   /* (the standard page 2026-11-25 — REG-6496) a chip now: the chips' own 8 before it */
+/* (the standard page 2026-11-25 — REG-6480) a title that doesn't end with the client's name: the name rides on the chips' line as the door to Client
+   details — the chip line's words, an underline and the pointer under a pointer, the house focus ring, 44 under a finger (given back as margin) */
+.clientDoor { font: var(--om-type-body-m); color: var(--om-color-on-surface-default); background: none; border: 0; margin: 0; padding: 0; cursor: pointer; border-radius: var(--om-radius-1); white-space: nowrap; }
+.clientDoor:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
+@media (hover: hover) { .clientDoor:hover { text-decoration: underline; text-underline-offset: 3px; } }
+@media (hover: none) { .clientDoor { padding: 12px 0; margin: -12px 0; } }
+/* The tab row's ghost: the house ghost strip inside the row (its own shadow is the row's), the buttons' boxes at the right end — their glyphs only
+   where the live row keeps only glyphs */
+.ghostTabRow > :first-child { flex: 1 1 auto; min-width: 0; box-shadow: none; }
+@container (max-width: 860px) {
+  .ghostPanelBtn.ghostPanelBtn { width: 40px; }
+}

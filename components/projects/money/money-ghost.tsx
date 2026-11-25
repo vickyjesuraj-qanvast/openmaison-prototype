@@ -1,3 +1,6 @@
+import { NeedsGhost } from '@/components/projects/overview/tab-top'   // (the consistency round 2026-11-25, A3-23) the Needs card's own ghost
+import { projectPageOf } from '@/lib/menu/model'   // (the standard page 2026-11-25)
+import ov from '@/components/projects/project-overview.module.css'
 import { Bone } from '@/components/shell/skeleton'
 import { useSeedFlag } from '@/lib/ghost-shape'   // (pending modules S41b-1)
 import { Line, Slot, Words, cycle, type Col, type PhoneRows } from '@/components/shell/ghost-kit'
@@ -44,18 +47,22 @@ export function MoneyGhost({ band = false }: { /** (fix-D, D-39) the tab opens w
   const books = runs || keeper
   const costs = useSeedFlag('role.costs', true)
   const tiles = books && costs ? [0, 1, 2] : [0, 1]
+  const tops = projectPageOf() === 'schedule'   // (the standard page 2026-11-25) the studio's page, as the shell installed it
   return (
     <div className={styles.tab} aria-hidden>
-      <div className={styles.bar}>
-        <Words as="h2" className={styles.title}>Payments</Words>
-        <span className={styles.actions}><Slot kind="btnFold" w={96} /></span>
+      {/* (the consistency round 2026-11-25, A1-22 · A3-23) no title — the contract's line opens the tab, New ▾ at its right; under a finger the line is
+          its short list of rows, as the page draws it; then the Needs card (the tops' card, its rows) */}
+      <div className={styles.head}>
+        <div className={styles.bar}>
+          {/* (the standard page 2026-11-25) the contract's line is Schedule first's top — OpenMaison's standard page has none (an empty start, as the page) */}
+          {tops ? <>
+          <p className={`${styles.contractHead} ${styles.ghostContractDesk}`}><Line w={costs || books ? 560 : 420} lh={20} h={12} /></p>
+          <p className={`${styles.contractHead} ${styles.ghostContractList}`}>{[160, 220, 150, 170].map((w, i) => <Line key={i} w={w} lh={44} h={12} />)}</p>
+          </> : <span />}
+          <span className={styles.actions}><Slot kind="btnFold" w={96} /></span>
+        </div>
       </div>
-      {band ? (
-        <section className={styles.needs}>
-          <div className={styles.needsHead}><Words as="h3" className={styles.needsTitle}>Needs your attention</Words></div>
-          <div className={styles.banners}>{[0, 1].map((i) => <Bone key={i} w="100%" h={64} r={8} />)}</div>
-        </section>
-      ) : null}
+      {band ? <div className={ov.tabTop}><NeedsGhost rows={3} title="Needs your attention" more /></div> : null}
       {/* (simplify round 2, R2-A) the tab's own row: at 390 To collect whole, the two others under it */}
       <StatTiles className={styles.moneyTiles}>
         {tiles.map((i) => (
@@ -66,7 +73,9 @@ export function MoneyGhost({ band = false }: { /** (fix-D, D-39) the tab opens w
             <Line w={cycle(['78%', '64%', '70%'], i)} lh={16} h={10} style={HELP_LH} />
             {i === 0 ? <Line w="86%" lh={16} h={10} style={HELP_LH} /> : null}
             {/* (Contracts on the move, C4 — C-24) the To collect tile's contract line, ≤1024 only — not for a Designer, whose Contract value tile says it */}
-            {i === 0 && (costs || books) ? <Line w="80%" lh={16} h={10} style={HELP_LH} className={styles.contractGhost} /> : null}
+            {/* (the project page 2026-11-24) on Schedule first the tile's contract line went to the line under the title — (the standard page 2026-11-25)
+                OpenMaison's standard page keeps it */}
+            {!tops && i === 0 && (costs || books) ? <Line w="80%" lh={16} h={10} style={HELP_LH} className={styles.contractGhost} /> : null}
           </div>
         ))}
       </StatTiles>

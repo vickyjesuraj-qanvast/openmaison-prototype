@@ -72,7 +72,10 @@ const VIVIEN = sql(`select id from leads where name = 'Vivien Lee' and deleted_a
   const dialog = (p) => p.locator('[role="dialog"]').last()
   const text = async (l) => ((await l.count()) ? (await l.first().innerText()).replace(/\s+/g, ' ') : '')
   const allNeeds = async (p) => { const more = p.locator('[data-testid="money-needs-more"]'); if (await more.count() && /more/.test(await more.innerText())) { await more.click(); await settle(p, 400) } }
-  const billingView = async (p, name) => { await p.locator('[data-testid="money-billing-view"]').getByRole('radio', { name }).click(); await settle(p, 500) }
+  /* (the consistency round 2026-11-25, a deliberate change — R9 · A1-11) Client payments' views are the house "Show: All ▾" pill: its button, then the
+     view's row (money-billing-view-<all|invoices|payments|credits>) */
+  const BILLING_VIEW = { All: 'all', Invoices: 'invoices', Collected: 'payments', 'Credit notes': 'credits' }
+  const billingView = async (p, name) => { await p.locator('[data-testid="money-billing-view"] button').first().click(); await settle(p, 300); await p.getByTestId(`money-billing-view-${BILLING_VIEW[name]}`).click(); await settle(p, 500) }
   const menuItems = async (p) => (await p.getByRole('menuitem').allInnerTexts()).map((x) => x.split('\n')[0].trim())
   /* a paper's Download prints: the browser's dialog is counted, never opened */
   const stubPrint = (ctx) => ctx.addInitScript(() => { window.__printed = 0; window.print = () => { window.__printed = (window.__printed || 0) + 1 } })
@@ -120,7 +123,7 @@ const VIVIEN = sql(`select id from leads where name = 'Vivien Lee' and deleted_a
       ok(await held.count() === 1 && /Benjamin’s credit, /.test(await text(held)) && /S\$ ?115/.test(await text(held)) && /Paid beyond what INV-2026-006 owed/.test(await text(held))   /* (the calm UI build 2026-10-27, a deliberate change) one verb a row — its other steps are the row's ⋮ (3-05 · 3-22); amounts as on every row, "S$ 13,370" (T-11) */, 'Needs you: “Benjamin’s credit, CN-… · S$115.06 — Paid beyond what INV-2026-006 owed”')
       ok(await held.getByTestId('money-credit-refund').count() === 1 && await held.getByTestId('money-credit-use').count() === 0 && /comes off the next invoice once one is sent/.test(await text(held)), 'no later invoice owes yet: its one step is Record the refund, and it says the next invoice takes it')
       await shot(p, '02-credit-held-1440')
-      ok(/S\$115\.06 kept as credit/.test(await text(p.locator(`[data-testid="money-stages"] [data-invoice="${INV6}"]`).last())), 'the invoice’s Paid cell says the extra kept as credit')
+      ok(/S\$\s?115 kept as credit/.test(await text(p.locator(`[data-testid="money-stages"] [data-invoice="${INV6}"]`).last())), 'the invoice’s Paid cell says the extra kept as credit')   // (the consistency round 2026-11-25, a deliberate change) Payments' whole-dollar card money, "S$ 115"
       await billingView(p, 'Credit notes')
       const row = p.locator(`[data-credit="${CN}"]`).first()
       ok(/Credit held/i.test(await text(row)) && /S\$115\.06 held for Benjamin/.test(await text(row)), 'the Credit notes view: Credit held, “S$115.06 held for Benjamin”')
@@ -144,7 +147,7 @@ const VIVIEN = sql(`select id from leads where name = 'Vivien Lee' and deleted_a
       await go(p, `/projects/${ben}/money`); await allNeeds(p)
       const held2 = p.getByTestId('money-credit-held')
       /* (the restore 2026-10-31, a deliberate change) R-113: Record the refund is a text button beside Use on again — no row ⋮ */
-      ok(await held2.getByTestId('money-credit-use').count() === 1 && /Use on INV-2026-090/.test(await text(held2.getByTestId('money-credit-use'))) && await held2.getByTestId('money-credit-refund').count() === 1 && await held2.getByTestId('money-credit-held-more').count() === 0, 'once INV-2026-090 owes: the step is “Use on INV-2026-090”, Record the refund beside it')
+      ok(await held2.getByTestId('money-credit-use').count() === 1 && /Use on INV-2026-090/.test(await text(held2.getByTestId('money-credit-use'))) && await held2.getByTestId('money-credit-refund').count() === 0 && await (async () => { await held2.getByTestId('money-need-more').click(); await settle(p, 400); const n = await p.getByTestId('money-credit-refund').count(); await p.keyboard.press('Escape'); await settle(p, 300); return n === 1 })(), 'once INV-2026-090 owes: the step is “Use on INV-2026-090”, Record the refund in its ⋮')   // (the consistency round 2026-11-25, a deliberate change) A1-08 · Q-19: one verb a row, the second step the first row of its ⋮
       await held2.getByTestId('money-credit-use').click(); await settle(p, 2400)
       let use = json(`select id, amount_minor, method, credit_note_id, receipt_number, status from project_payments where invoice_id = '${COMP}' and credit_note_id = '${CN}'`)[0]
       ok(use && use.amount_minor === 11506 && use.method === 'credit' && use.status === 'confirmed' && !!use.receipt_number, 'Use on: a payment of S$115.06 FROM the credit note (method credit), confirmed with its receipt')
@@ -162,7 +165,7 @@ const VIVIEN = sql(`select id from leads where name = 'Vivien Lee' and deleted_a
       await go(p, `/projects/${ben}/receipts/${use.id}`)
       ok(new RegExp(`Taken from your credit — credit note ${esc(CNN)}`).test(await text(p.getByTestId('receipt-paper'))), 'the use’s receipt: “Taken from your credit — credit note CN-…”')
       await go(p, `/projects/${ben}/activity`)
-      ok(new RegExp(`took S\\$115\\.06 of Benjamin Han’s credit ${esc(CNN)} off “INV-2026-090”`).test(await text(p.locator('main'))) && new RegExp(`the extra S\\$115\\.06 is their credit, ${esc(CNN)}`).test(await text(p.locator('main'))), 'Activity: the overpayment and the use, in words')
+      ok(new RegExp(`took S\\$115\\.06 of Benjamin Han’s credit ${esc(CNN)} off “INV-2026-090”`).test(await text(p.locator('[data-testid="activity-popup"]'))) && new RegExp(`the extra S\\$115\\.06 is their credit, ${esc(CNN)}`).test(await text(p.locator('[data-testid="activity-popup"]'))), 'Activity: the overpayment and the use, in words')   // (the project page 2026-11-24, a deliberate change) the Activity popup
 
       console.log('1c · the original payment is not reversed while its credit is used; reversing the use gives it back; the refund')
       await go(p, `/projects/${ben}/money`); await billingView(p, 'Collected')   // (the calm UI build 2026-10-27, a deliberate change) T-01: Client payments' view of the money in reads "Collected"
@@ -181,7 +184,7 @@ const VIVIEN = sql(`select id from leads where name = 'Vivien Lee' and deleted_a
       await go(p, `/projects/${ben}/money`); await allNeeds(p)
       const held3 = p.getByTestId('money-credit-held')
       ok(await held3.count() === 1 && /S\$ ?115/.test(await text(held3)), 'the credit holds again')
-      await held3.getByTestId('money-credit-refund').click()   /* (the restore 2026-10-31, a deliberate change) R-113: the row's own button, beside its verb */
+      await held3.getByTestId('money-need-more').click(); await settle(p, 400); await p.getByTestId('money-credit-refund').click()   /* (the consistency round 2026-11-25, a deliberate change) A1-08 · Q-19: Record the refund is the first row of the row's ⋮ while Use on is its verb */
       await settle(p, 700)
       const rd = p.getByTestId('credit-refund-dialog')
       ok(/115\.06/.test(await rd.getByLabel('Amount refunded (S$)').inputValue()), 'Record the refund opens with what is held')
@@ -339,7 +342,7 @@ const VIVIEN = sql(`select id from leads where name = 'Vivien Lee' and deleted_a
       ok(await p.getByTestId('designs-layout').filter({ hasText: 'HDB 3-Room' }).count() >= 1, 'Design › Designs lists it')
       await shot(p, '09-project-designs-1440', true)
       await go(p, `/projects/${vp}/activity`)
-      ok(/started on the lead, is now the project’s/.test(await text(p.locator('main'))), 'Activity: “The 3D layout “…”, started on the lead, is now the project’s.”')
+      ok(/started on the lead, is now the project’s/.test(await text(p.locator('[data-testid="activity-popup"]'))),   /* (the project page 2026-11-24, a deliberate change) the Activity popup */ 'Activity: “The 3D layout “…”, started on the lead, is now the project’s.”')
       await go(p, `/planner/${made}`)
       ok(/P-\d{4}-\d{3} · Vivien Lee/i.test(await text(p.getByTestId('planner-topbar'))), 'the editor now names the project')
     }

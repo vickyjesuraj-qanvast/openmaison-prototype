@@ -125,9 +125,12 @@ const rel = (u) => { const x = new URL(u); return x.pathname + x.search + x.hash
     await go(d, '/leads', 1800)
     /* (the menu 2026-11-19, a deliberate change) REG-5460: Issues is off the Designers' menu out of the box — ⌘K offers no page a role doesn't see */
     await search(d, 'escalations'); ok(await row(d, 'Go to', 'Issues').count() === 0, 'Germaine (Designer): “escalations” offers no Go to › Issues — not on her menu')
-    for (const [q, g, t] of [['settings', 'Go to', 'Your profile'], ['upload a quote', 'Create', 'Upload a quote'], ['new meeting', 'Create', 'Start a meeting'], ['log ticket', 'Create', 'New issue'], ['lead preferences', 'Go to', 'Open to new leads']]) {   // (the pending calls build 2026-11-03, a deliberate change) c03: the row is named as the switch is everywhere   // (the calm UI build 2026-10-27, a deliberate change) the switch's one home is Your profile › New leads (1-39); found by its old words
+    for (const [q, g, t] of [['settings', 'Go to', 'Your profile'], ['upload a quote', 'Create', 'Upload a quote'], ['new meeting', 'Create', 'Start a meeting'], ['lead preferences', 'Go to', 'Open to new leads']]) {   // (the pending calls build 2026-11-03, a deliberate change) c03: the row is named as the switch is everywhere   // (the calm UI build 2026-10-27, a deliberate change) the switch's one home is Your profile › New leads (1-39); found by its old words
       await search(d, q); ok(await row(d, g, t).count() === 1, `Germaine (Designer): “${q}” → ${g} › ${t}`)
     }
+    /* (the consistency round 2026-11-25, a deliberate change) REG-6384 · A2-04: a Create row whose page the studio's menu closes to the member isn't
+       offered either — Issues is off a Designer's menu, so 1.0's "log ticket" finds her no New issue (Dane's “new ticket” above still does) */
+    await search(d, 'log ticket'); ok(await row(d, 'Create', 'New issue').count() === 0, 'Germaine (Designer): “log ticket” offers no Create › New issue — Issues is not on her menu')
     await closeSearch(d)
     as('priya')
     await go(d, '/company/finance', 1800)

@@ -16,6 +16,7 @@
  * studio stage the journey IS `STAGES`: every rule and every screen reads exactly as before.
  */
 import { ALL_STAGES, STAGES, type Stage } from './enums'
+import { studioSlot } from '@/lib/studios/scope'   // (the studio switch 2026-11-24) the installed journey, one per studio
 
 /** The four built-in stages a studio stage may follow — never Won (it ends the journey), never On Hold / Lost (parked). */
 export const STAGE_ANCHORS = ['New', 'Contacted', 'Met', 'Quote Sent'] as const
@@ -60,19 +61,20 @@ export function parseLeadStages(v: unknown): LeadStagesSetting {
 }
 
 /* ── The studio's journey, in place for every rule (the roles table's pattern) ─────────────────────────────────────────────────────── */
-let installed: readonly StudioStage[] = []
-let installedJourney: readonly string[] = STAGES
+/* (the studio switch 2026-11-24 — lane PU) one journey per studio on the server, as each browser holds its own studio (lib/studios/scope.ts) */
+const slot = studioSlot<{ stages: readonly StudioStage[]; journey: readonly string[] }>({ stages: [], journey: STAGES })
+const installedNow = (): readonly StudioStage[] => slot.get().stages
+const journeyNow = (): readonly string[] => slot.get().journey
 /** Put the studio's stages in place — the server as it reads them, the browser as the shell renders (components/leads/journey-context.tsx). */
 export function installLeadStages(custom: readonly StudioStage[] | null | undefined): void {
   const next = custom ?? []
-  if (next === installed) return
-  installed = next
-  installedJourney = buildJourney(next)
+  if (next === installedNow()) return
+  slot.set({ stages: next, journey: buildJourney(next) })
 }
 /** Every studio stage the rules know — live and removed (history reads a removed one's name). */
-export const studioStages = (): readonly StudioStage[] => installed
+export const studioStages = (): readonly StudioStage[] => installedNow()
 /** The live studio stages, in journey order. */
-export const liveStudioStages = (custom: readonly StudioStage[] = installed): StudioStage[] => {
+export const liveStudioStages = (custom: readonly StudioStage[] = installedNow()): StudioStage[] => {
   const live = custom.filter((c) => !c.removedAt)
   return STAGE_ANCHORS.flatMap((a) => live.filter((c) => c.after === a))
 }
@@ -90,32 +92,32 @@ function buildJourney(custom: readonly StudioStage[]): readonly string[] {
 
 /** The ordered active journey — the seven's five active stages with the studio's own in place. No studio stage: `STAGES` itself. */
 export function journeyOf(custom?: readonly StudioStage[] | null): readonly string[] {
-  return custom === undefined || custom === installed ? installedJourney : buildJourney(custom ?? [])
+  return custom === undefined || custom === installedNow() ? journeyNow() : buildJourney(custom ?? [])
 }
 /** The installed journey (what every rule reads when it is handed none). */
-export const currentJourney = (): readonly string[] => installedJourney
+export const currentJourney = (): readonly string[] => journeyNow()
 
 /** A stage the studio added (live or removed) — never one of the seven. */
-export const isStudioStage = (stage: string | null | undefined, custom: readonly StudioStage[] = installed): boolean =>
+export const isStudioStage = (stage: string | null | undefined, custom: readonly StudioStage[] = installedNow()): boolean =>
   !!stage && custom.some((c) => c.name === stage)
-export const studioStageOf = (stage: string | null | undefined, custom: readonly StudioStage[] = installed): StudioStage | undefined =>
+export const studioStageOf = (stage: string | null | undefined, custom: readonly StudioStage[] = installedNow()): StudioStage | undefined =>
   stage ? custom.find((c) => c.name === stage) : undefined
-export const studioStageById = (id: string | null | undefined, custom: readonly StudioStage[] = installed): StudioStage | undefined =>
+export const studioStageById = (id: string | null | undefined, custom: readonly StudioStage[] = installedNow()): StudioStage | undefined =>
   id ? custom.find((c) => c.id === id) : undefined
 /** A live studio stage. */
-export const isLiveStudioStage = (stage: string | null | undefined, custom: readonly StudioStage[] = installed): boolean =>
+export const isLiveStudioStage = (stage: string | null | undefined, custom: readonly StudioStage[] = installedNow()): boolean =>
   !!stage && custom.some((c) => c.name === stage && !c.removedAt)
 
 /** Where a stage sits on the journey (-1 = not on it: parked, removed, unknown). */
-export const stageIndex = (stage: string | null | undefined, journey: readonly string[] = installedJourney): number =>
+export const stageIndex = (stage: string | null | undefined, journey: readonly string[] = journeyNow()): number =>
   stage ? journey.indexOf(stage) : -1
 /** An active stage — on the studio's journey (the seven's five, and its live own ones). */
-export const onJourney = (stage: string | null | undefined, journey: readonly string[] = installedJourney): boolean => stageIndex(stage, journey) >= 0
+export const onJourney = (stage: string | null | undefined, journey: readonly string[] = journeyNow()): boolean => stageIndex(stage, journey) >= 0
 /** Any stage a lead may sit in or a log may name: the seven and every live studio stage. */
-export const isKnownStage = (s: unknown, custom: readonly StudioStage[] = installed): s is string =>
+export const isKnownStage = (s: unknown, custom: readonly StudioStage[] = installedNow()): s is string =>
   typeof s === 'string' && ((ALL_STAGES as readonly string[]).includes(s) || isLiveStudioStage(s, custom))
 /** Any stage a record may already carry — the seven and every studio stage, removed ones too (an Undo, a correction of an old log). */
-export const isRecordedStage = (s: unknown, custom: readonly StudioStage[] = installed): s is string =>
+export const isRecordedStage = (s: unknown, custom: readonly StudioStage[] = installedNow()): s is string =>
   typeof s === 'string' && ((ALL_STAGES as readonly string[]).includes(s) || isStudioStage(s, custom))
 
 /**
@@ -123,19 +125,19 @@ export const isRecordedStage = (s: unknown, custom: readonly StudioStage[] = ins
  * figures, meetings): the last built-in stage at or before it. A built-in stage is itself; a studio stage (live or removed) is the built-in
  * stage it follows; anything else null. With no studio stage every figure reads as before.
  */
-export function milestoneOf(stage: string | null | undefined, custom: readonly StudioStage[] = installed): Stage | null {
+export function milestoneOf(stage: string | null | undefined, custom: readonly StudioStage[] = installedNow()): Stage | null {
   if (!stage) return null
   if ((ALL_STAGES as readonly string[]).includes(stage)) return stage as Stage
   return studioStageOf(stage, custom)?.after ?? null
 }
 /** The built-in milestone's place in the five (New 0 … Won 4) — a studio stage counts as the stage before it; -1 for parked or unknown. */
-export const milestoneIndex = (stage: string | null | undefined, custom: readonly StudioStage[] = installed): number => {
+export const milestoneIndex = (stage: string | null | undefined, custom: readonly StudioStage[] = installedNow()): number => {
   const m = milestoneOf(stage, custom)
   return m ? (STAGES as readonly string[]).indexOf(m) : -1
 }
 /** Where a parked lead's journey picks up from the stage it left: that stage while it is on the journey; a removed studio stage → the
     built-in stage it followed; anything else null. */
-export function resumeOn(stage: string | null | undefined, journey: readonly string[] = installedJourney, custom: readonly StudioStage[] = installed): string | null {
+export function resumeOn(stage: string | null | undefined, journey: readonly string[] = journeyNow(), custom: readonly StudioStage[] = installedNow()): string | null {
   if (!stage) return null
   if (journey.includes(stage)) return stage
   const own = studioStageOf(stage, custom)
@@ -150,7 +152,7 @@ export const RESERVED_STAGE_WORDS = ['all', 'open', 'mine', 'overdue', 'unassign
 const takenNames = (custom: readonly StudioStage[], exceptId?: string | null) => [...ALL_STAGES, ...custom.filter((c) => c.id !== exceptId).map((c) => c.name)]
 
 /** Why `raw` can't be a stage's name (null = it can) — REG-4992, the dialog's and the server's one rule. *(invented copy)* */
-export function stageNameRefusal(raw: string, custom: readonly StudioStage[] = installed, exceptId?: string | null): string | null {
+export function stageNameRefusal(raw: string, custom: readonly StudioStage[] = installedNow(), exceptId?: string | null): string | null {
   const name = cleanStageName(raw)
   if (name.length < STAGE_NAME_MIN || name.length > STAGE_NAME_MAX) return `Give the stage a name of ${STAGE_NAME_MIN} to ${STAGE_NAME_MAX} characters`
   if (/[\x00-\x1f]/.test(name)) return 'Use letters, numbers and spaces'
@@ -170,12 +172,12 @@ export function stageNameRefusal(raw: string, custom: readonly StudioStage[] = i
 
 /* ── Where a studio stage may go ("Comes after") ───────────────────────────────────────────────────────────────────────────────────── */
 /** The places a stage can follow, in journey order: the four anchors and the live studio stages between them (never `exceptId` itself). */
-export function placesFor(custom: readonly StudioStage[] = installed, exceptId?: string | null): string[] {
+export function placesFor(custom: readonly StudioStage[] = installedNow(), exceptId?: string | null): string[] {
   const live = liveStudioStages(custom).filter((c) => c.id !== exceptId)
   return STAGE_ANCHORS.flatMap((a) => [a as string, ...live.filter((c) => c.after === a).map((c) => c.name)])
 }
 /** What a stage follows now — its anchor, or the live studio stage just before it in its gap. */
-export function placeOf(stage: StudioStage, custom: readonly StudioStage[] = installed): string {
+export function placeOf(stage: StudioStage, custom: readonly StudioStage[] = installedNow()): string {
   const gap = liveStudioStages(custom).filter((c) => c.after === stage.after)
   const i = gap.findIndex((c) => c.id === stage.id)
   return i > 0 ? gap[i - 1]!.name : stage.after

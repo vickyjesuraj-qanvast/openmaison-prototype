@@ -662,17 +662,21 @@ export function MembersView({ data, from, roles }: { data: MembersData; from?: s
         {/* (the restore 2026-10-31, R-254) the list's title, "People and roles" — now the house list toolbar's (a lead's tabs, Tools: the title at the
             start, the list's tools at the end): which members it shows — every list with its count — and Column settings */}
         <section className={styles.list} aria-labelledby="members-title">
+        {/* (the consistency round 2026-11-25 — A4-11, REG-6349) which members the list shows is the scope pill on the LEFT, as every list's (Leads,
+            Projects, To-dos, Issues): the list's title, then the pill beside it; the tools (Column settings) keep the right end */}
         <div className={styles.bar}>
-          <h2 id="members-title" className={styles.barTitle}>{L.title}</h2>
-          <span className={styles.barEnd}>
+          <span className={styles.barStart}>
+            <h2 id="members-title" className={styles.barTitle}>{L.title}</h2>
             <span className={styles.scopeAnchor} ref={scopeAnchor} data-testid="members-scope">
               <ScopePill label={scopeLabel} open={scopeOpen} scoped={scope !== 'active'} onClick={() => setScopeOpen((o) => !o)} />
             </span>
-            <PortalMenu open={scopeOpen} anchor={scopeAnchor} onClose={() => setScopeOpen(false)} align="right" width={MENU_WIDTH.standard} role="menu" sheetTitle={L.scopeTitle}>
+            <PortalMenu open={scopeOpen} anchor={scopeAnchor} onClose={() => setScopeOpen(false)} align="left" width={MENU_WIDTH.standard} role="menu" sheetTitle={L.scopeTitle}>
               {(['active', 'invited', 'deactivated'] as const).map((k) => (
                 <DropdownItem key={k} role="menuitemradio" checked={scope === k} meta={String(counts[k])} testId={`members-scope-${k}`} onSelect={() => { setScopeOpen(false); setScope(k) }}>{L.scopes[k]}</DropdownItem>
               ))}
             </PortalMenu>
+          </span>
+          <span className={styles.barEnd}>
             {tune}
           </span>
         </div>

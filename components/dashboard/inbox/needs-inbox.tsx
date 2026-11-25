@@ -228,7 +228,8 @@ export function NeedsInbox({ data = EMPTY_INBOX, next = null }: { data: InboxDat
                 /* (the calm UI build 2026-10-27 — the audit's 1-01, T-14) "See all n" opens the whole list in the house Drawer (was "Show all n",
                    which unrolled every row inside the card) */
                 <button type="button" className={styles.link} aria-haspopup="dialog" aria-expanded={more} onClick={() => setMore(true)} data-testid="needs-more">
-                  {`See all ${listed.length}`}
+                  {/* (the consistency round 2026-11-25 — A4-05, R11 said once) the greeting and the head say how many; the link opens them */}
+                  {'See all'}
                 </button>
               ) : null}
               {set.length ? (

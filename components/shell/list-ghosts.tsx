@@ -60,10 +60,13 @@ export function QuotesListGhost() {
   const first = useFirstRunShape('tools.quotes')
   /* (the calm UI build 2026-10-27, 4-03 · 1-11 — B4's request) the page header carries New quote at a desk and a tablet (none on a phone, none
      before the first quote) */
-  return <ListGhost title={72} actions={first ? [] : [{ desk: 105 }]} label="Loading quotes">{first ? <FirstRunTabGhost tab="quotes" /> : <QuotesTabGhost studio rows={7} />}</ListGhost>
+  /* (the consistency round 2026-11-25 — A4-08, REG-6343) "+ New quote": the plus widens it */
+  return <ListGhost title={72} actions={first ? [] : [{ desk: 133 }]} label="Loading quotes">{first ? <FirstRunTabGhost tab="quotes" /> : <QuotesTabGhost studio rows={7} />}</ListGhost>
 }
 
 export function ContractsListGhost() {
   const first = useFirstRunShape('tools.contracts')
-  return <ListGhost title={96} label="Loading contracts">{first ? <FirstRunTabGhost tab="contracts" /> : <ContractsTabGhost studio rows={4} />}</ListGhost>
+  /* (the consistency round 2026-11-25 — A4-08 · A4-09, REG-6344) the page header carries "+ New contract ▾" at a desk and a tablet, as Quotes' (none on
+     a phone, none before the first contract) */
+  return <ListGhost title={96} actions={first ? [] : [{ desk: 176 }]} label="Loading contracts">{first ? <FirstRunTabGhost tab="contracts" /> : <ContractsTabGhost studio rows={4} />}</ListGhost>
 }

@@ -107,7 +107,7 @@
 }
 .statusBtn:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
 /* Chevron points up while the menu is open — every menu trigger does this (tasks-toolbar.module.css .chev). */
-.chev { display: inline-flex; transition: transform var(--motion-toggle); }
+.chev { composes: restTool from '../../om/table-core.module.css'; display: inline-flex; transition: transform var(--motion-toggle); }
 .chev[data-open] { transform: rotate(180deg); }
 
 /* Due cell: "17 Jul ’26" 14/Regular, underlined; #db382a when overdue — tasks-table.module.css .dueBtn verbatim. */
@@ -307,21 +307,17 @@
    on the head's hover. Opacity only — never display — so each keeps its room and its place and nothing moves when it comes; Tab still reaches
    it and a screen reader still reads it. View and ⋮ keep the table core's hover (unchanged). `hover: none` never reaches this block: under a
    finger (a touch tablet's table) everything stays at rest, as before (REG-273); a phone draws its cards (≤767, not this block). */
-.cell.colSel > *, .head .colSel > *, .sortGlyph.sortGlyph { transition: opacity var(--motion-hover); }
+.selBox { composes: selBox from '../../om/table-core.module.css'; display: inline-flex; }
+.headSelBox { composes: headSelBox from '../../om/table-core.module.css'; display: inline-flex; }
+.sortGlyph { composes: sortGlyph from '../../om/table-core.module.css'; }
+.dueAdd { composes: restTool from '../../om/table-core.module.css'; }
 .chev.chev { transition: transform var(--motion-toggle), opacity var(--motion-hover); }
 .dueAdd.dueAdd { transition: opacity var(--motion-hover), background-color var(--motion-hover), border-color var(--motion-hover), color var(--motion-hover); }   /* the house IconButton's own fades kept */
+/* (the consistency round 2026-11-25 — A4-06, REG-6340) (1) the tick boxes (`.selBox` · `.headSelBox` around the Checkbox), (3) the status's
+   chevron, (4) the follow-up add on a quote with none (partly reverses R-197 at a desk; a set follow-up's date stays at rest) and (5) a head's sort
+   arrow wait by the table core's ONE rule (components/om/table-core.module.css) — composed above; the copy that stood here is gone. The title keeps
+   its 52 in; the word stays and a press on it still opens the status menu. */
 @media (hover: hover) and (min-width: 768px) {
-  /* (1) the tick boxes — on the row's hover, its keyboard focus, a selected row and every row while anything is selected (`data-selecting`); the
-     head's on the head's own hover or keyboard focus, or while anything is selected. Reverses REG-614's "never hides" for this table at a desk,
-     as the Leads listing did. The title keeps its 52 in. */
-  .card:not([data-selecting]) .row:not(:hover):not(:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible])):not([data-picking]):not([data-selected]) .cell.colSel > *,
-  .card:not([data-selecting]) .head:not(:hover):not(:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible])) .colSel > *,
-  /* (3) the status's chevron — the word stays, and a press on it still opens the status menu */
-  .row:not(:hover):not(:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible])):not([data-picking]) .chev,
-  /* (4) the follow-up add on a quote with none (partly reverses R-197 at a desk); a set follow-up's date stays at rest */
-  .row:not(:hover):not(:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible])):not([data-picking]) .dueAdd,
-  /* (5) a head's sort arrow: always on the sorted column; the others on the head's hover or their button's keyboard focus — the words still sort */
-  .head:not(:hover) .hSort:not([data-sorted]):not(:focus-visible) .sortGlyph { opacity: 0; }
   /* (2) the client in ink, underlined on the row's hover — not purple (it was: REG-422's primary link); the same press opens the lead */
   .clientLink.clientLink { color: var(--om-color-on-surface-default); }
   .row:hover .clientLink.clientLink, .clientLink.clientLink:hover { color: var(--om-color-on-surface-default); text-decoration: underline; }
@@ -358,3 +354,21 @@
 .statusMarks { display: flex; flex-direction: column; min-width: 0; max-width: 100%; font: var(--om-type-body-s); white-space: nowrap; }
 .statusMarks .expired, .statusMarks .closedMark { overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 @media (max-width: 767px) { .subLead.subLead { display: none; } }
+
+/* (the consistency round 2026-11-25 — A4-34, REG-6347) The parked View · ⋮ float over an empty band, never over a value — the Leads listing's spacer
+   (REG-733). The trail track is that band, and with a mouse it holds the visible right edge (sticky) while the table scrolls sideways under it: the
+   row's fill and its top rule, the head's band above it, the mirrored frozen shadow while columns still hide under it (`data-at-end` off) — so the
+   last value in sight (Created "8 Oct" on Apps › Quotes) is never under the pair. Where the table fits, the band is the trail at its end, as before. */
+@media (hover: hover) and (min-width: 768px) {
+  .row::after { position: sticky; right: 0; z-index: 3; background: var(--om-color-surface-default); }
+  .row:hover::after, .row[data-selected]::after { background: var(--om-color-primary-variant); }
+  .row[data-selected]:hover::after { background: var(--om-color-primary-variant-hover); }
+  .head::after { content: ''; grid-column: -2 / -1; grid-row: 1; position: sticky; right: 0; z-index: 3; background: var(--om-color-surface-default); }
+  .frame[data-overflow]:not([data-at-end]) .row::after, .frame[data-overflow]:not([data-at-end]) .head::after { box-shadow: var(--om-shadow-frozen-column-mirrored); }
+}
+/* …and the Apps lists' ghosts draw the same band (components/leads/detail/tab-ghosts.tsx `studio`): the trail's 128 at the visible right edge, white,
+   its mirrored shadow — what scrolls under it at rest is not drawn, so the hand-over doesn't move */
+@media (hover: hover) and (min-width: 768px) {
+  .ghostBand.ghostBand { position: relative; }
+  .ghostBand.ghostBand::after { content: ''; position: absolute; top: 0; right: 0; bottom: 0; width: 128px; z-index: 2; background: var(--om-color-surface-default); box-shadow: var(--om-shadow-frozen-column-mirrored); border-top-right-radius: var(--om-radius-2); border-bottom-right-radius: var(--om-radius-2); }
+}

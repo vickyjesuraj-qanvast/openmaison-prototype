@@ -8,7 +8,7 @@
  */
 import { BLANK } from './row-text'
 import { milestoneOf } from './journey'   // (lead stages 2026-11-04)
-import { calendarDaysBetween, durationWords, fieldDateWords, inputDate } from '@/lib/format'
+import { EMPTY, calendarDaysBetween, durationWords, fieldDateWords, inputDate } from '@/lib/format'
 
 export type LeadFacts = {
   id: string; name: string; stage: string
@@ -148,7 +148,7 @@ export function responseTime(f: Pick<LeadFacts, 'stage' | 'createdAt' | 'assigne
 /** (the calm UI build 2026-10-27 — audit 2-17, W-520 · W-598) A span as a studio owner says it: "30 min", "2 hours", "about a day", "3 days" —
     never a stopwatch's "24.8h". Whole calendar days past two days, as the house counts them (`countedMs`). */
 export function aboutWords(ms: number | null): string {
-  if (ms === null) return '--'
+  if (ms === null) return EMPTY   // (the consistency round 2026-11-25, R4) the house's one empty mark
   if (ms < HOUR) { const m = Math.max(1, Math.round(ms / 60_000)); return `${m} min` }
   if (ms < 48 * HOUR) {
     const h = Math.round(ms / HOUR)
@@ -158,18 +158,24 @@ export function aboutWords(ms: number | null): string {
   const d = Math.round(ms / DAY)
   return d === 1 ? '1 day' : `${d} days`
 }
-/** The Overview's one line, in words: "Assigned in 2 hours · first reply in about a day · won in 12 days"; a leg still running reads
+/** The Overview's one line, in words: "About a day · assigned in 2 hours · won in 12 days" (the consistency round 2026-11-25: the first contact
+    first, under its name); a leg still running reads
     "Not assigned for 50 days" / "no reply for 3 days". (the calm UI build — 2-17) `stage` = the lead's: with it, the Won leg showed only once the
     lead had reached Quote Sent — (the restore 2026-10-31 — R-59) the Overview no longer passes it, so the running Won leg reads from the first
     reply on again. */
 export function responseLine(r: ResponseTime, stage?: string): string {
   const at = stage === undefined ? undefined : milestoneOf(stage) ?? stage   // (lead stages 2026-11-04 — REG-5022) a studio stage after Quote Sent counts as it
   const wonInSight = at === undefined || at === 'Quote Sent' || at === 'Won' || r.legs.some((l) => l.key === 'won' && l.state === 'done')
-  const parts = r.legs.filter((l) => l.state !== 'pending' && (l.key !== 'won' || wonInSight)).map((l) => {
+  /* (the consistency round 2026-11-25 — A4-30, one name for one figure) the line sits under its figure's name, "Time to first contact", as Reports
+     and the Dashboard name it: it says that figure first, in its words — "About a day · assigned in 30 min · won in 12 days", "No contact for
+     3 days · assigned in 2 hours" (was "Assigned in 30 min · first reply in about a day · …"); a lead nobody has been given yet still reads "Not
+     assigned for 50 days" */
+  const order = ['outreach', 'assignment', 'won']
+  const parts = r.legs.filter((l) => l.state !== 'pending' && (l.key !== 'won' || wonInSight)).sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key)).map((l) => {
     const t = aboutWords(l.ms)
     if (l.key === 'assignment') return l.state === 'done' ? `assigned in ${t}` : `not assigned for ${t}`
-    if (l.key === 'outreach') return l.state === 'done' ? `first reply in ${t}` : `no reply for ${t}`
-    return l.state === 'done' ? `won in ${t}` : `not won yet, ${t} after the first reply`
+    if (l.key === 'outreach') return l.state === 'done' ? t : `no contact for ${t}`
+    return l.state === 'done' ? `won in ${t}` : `not won yet, ${t} after the first contact`
   })
   if (!parts.length) return 'Nothing logged yet'
   const line = parts.join(' · ')

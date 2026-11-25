@@ -3,6 +3,24 @@
 Standing rule from the designer (2026-08-27): "whenever you build a screen remember these
 generic stuffs and never miss." Tick every line before a screen is reported as done.
 
+## Studios — OpenMaison's standard and a studio's own (Vicky 2026-11-25, REG-6453)
+- [ ] **The default studio (Demo Studio, and every new studio) shows OpenMaison's standard.** A studio's own ask (Urban Home's Schedule-first
+      project page, its lists opening on All, its menu) is an option behind a studio setting, on for that studio only — never a change to the standard.
+- [ ] **A better experience goes to every studio.** A change that is better for everyone (a consistency fix, a calmer grouping, a bug fix) is built
+      into the standard and reaches every studio; a studio's option that proves the better experience is moved into the standard on Vicky's word.
+- [ ] Before building, say which it is — the studio's ask (behind its setting) or a better experience (every studio) — and check both studios
+      (Settings › the studio switch) after.
+
+## Repeats — one door, not two (Vicky 2026-11-25, REG-6502)
+- [ ] **Look for what the screen says or offers twice** — a label and a button that go to the same place (the crumb's "Projects" and "See every
+      project"), a name on screen and a button that opens its details (the header's client name and "Client details"), an offer drawn apart from the
+      card it belongs to (Maison AI's "Suggest a to-do" above the summary, the to-dos on the right), a count or a fact said in two cards.
+- [ ] Make the piece already on screen the door and let the separate control go — less space, a cleaner screen, nothing lost (it stays one press
+      away). Propose these unasked whenever you touch or review a screen; they are Vicky's call before building.
+- [ ] **How often it's used decides where it sits** (Vicky 2026-11-25, REG-6503): daily work stays on screen; what a studio checks only now and then
+      (a project's Activity) goes one press away — the page's ⋮, a row's ⋮, a fold — still findable (⌘K, every link lands on it). Ask it of every
+      control on a screen you build or review.
+
 ## Load & refresh
 - Every route ships a `loading.tsx` ghost and wraps its view in `PageReveal` — **the same ghost in both** (REG-708).
 - [ ] **One ghost per page, drawn by `loading.tsx` AND handed to the page's `PageReveal`** — the same component, never a variant or a

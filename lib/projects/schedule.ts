@@ -10,6 +10,7 @@ import { fetchStudio } from '@/lib/settings/queries'
 import { titleCaseName } from '@/lib/format'
 import { mayChangeProject, seesMoney } from './policy'
 import { moneySummaryOf } from './money-queries'
+import { holdOf, type Hold } from './hold'   // (the project page 2026-11-24, P14)
 import { currentPortalSlug } from '@/lib/portal/queries'
 import { portalPath } from '@/lib/portal/model'
 import {
@@ -244,6 +245,8 @@ export type ScheduleData = {
   voDays?: VoDays
   /** (parity map, SC-056 · TD-022) the project's property type — the suggested tasks' rules read it (an HDB permit, an MCST's approval) */
   propertyType?: string | null
+  /** (the project page 2026-11-24, P14) the project's hold, when it is on hold — the summary says it, and nothing on the Schedule counts as late */
+  hold?: Hold | null
 }
 
 /** (Projects round 7) The default schedule template from Settings › Projects, when it is still in the library. */
@@ -467,6 +470,7 @@ export async function fetchScheduleData(projectId: string): Promise<ScheduleData
     shareWaits,
     voDays: (await voDaysOf([p.id])).get(p.id),   // (parity map, SC-094)
     propertyType: l.propertyType ?? null,   // (parity map, SC-056)
+    hold: holdOf(p),   // (the project page 2026-11-24, P14) the summary says the hold, and nothing counts as late while it holds
   }
 }
 

@@ -70,7 +70,7 @@ const T0 = Math.floor(Date.now() / 1000) - 2
     const listedSent = await s.locator('[data-testid="money-in-table-invoices"] [data-row]:not([data-status="ready"]):not([data-status="awaiting"]):not([data-status="sent_back"])').count()
     ok(listedSent === sentVoid, `Invoices lists every invoice sent or void on a live project (${listedSent}/${sentVoid}) — plain future Drafts wait on their project`)
     const inv006 = s.locator('[data-testid="money-in-table-invoices"] [data-row]', { hasText: 'INV-2026-006' }).first()
-    ok(await inv006.count() === 1 && /overdue/i.test(await inv006.innerText()) && /P-2026-002/.test(await inv006.innerText()), 'INV-2026-006 reads Overdue, on P-2026-002')
+    ok(await inv006.count() === 1 && /\blate\b/i.test(await inv006.innerText()) && /P-2026-002/.test(await inv006.innerText()), 'INV-2026-006 reads Late, on P-2026-002')   // (the consistency round 2026-11-25, a deliberate change) INVOICE_STATE_LABEL.overdue reads "Late"
     ok(await s.locator('[data-testid="money-in-entity"]').count() === 0, 'one issuing entity: no Issued by pill')
     /* (the restore 2026-10-31) R-276: the list's help says its rule again; R-273: every row carries Open, its ⋮ gone where it would only repeat it */
     ok(/a stage’s Draft joins once its milestone is reached/.test(await s.locator('[data-testid="money-in-table-invoices"]').innerText()), 'Invoices’ help says a stage’s Draft joins once its milestone is reached (R-276)')
@@ -78,9 +78,9 @@ const T0 = Math.floor(Date.now() / 1000) - 2
     await shot(s, 'a01-money-in-invoices-1440')
     await s.locator('[data-testid="money-in-status"] button').click(); await settle(s, 300)
     const statusRows = await s.getByRole('menuitemradio').allInnerTexts()
-    ok(statusRows[0]?.startsWith('All ·') && statusRows.some((r) => /^Overdue · \d+/.test(r)) && !statusRows.some((r) => / · 0$/.test(r)), `the Status pill lists only the statuses present, with counts (${statusRows.join(' | ')})`)
-    await s.getByRole('menuitemradio', { name: /^Overdue/ }).click(); await settle(s, 400)
-    ok((await invRows.count()) > 0 && (await s.locator('[data-testid="money-in-table-invoices"] [data-row]:not([data-status="overdue"])').count()) === 0, 'Status: Overdue narrows the list to it')
+    ok(statusRows[0]?.startsWith('All ·') && statusRows.some((r) => /^Late · \d+/.test(r)) && !statusRows.some((r) => / · 0$/.test(r)), `the Status pill lists only the statuses present, with counts (${statusRows.join(' | ')})`)   // (the consistency round 2026-11-25, a deliberate change) the status reads "Late"
+    await s.getByRole('menuitemradio', { name: /^Late/ }).click(); await settle(s, 400)   // (the consistency round 2026-11-25, a deliberate change) the "Late" row
+    ok((await invRows.count()) > 0 && (await s.locator('[data-testid="money-in-table-invoices"] [data-row]:not([data-status="overdue"])').count()) === 0, 'Status: Late narrows the list to it')
     await inv006.locator('[data-testid="money-in-open"]').click(); await settle(s, 1200)   // (the restore 2026-10-31, a deliberate change) R-273: Open is on the row again
     ok(new RegExp(`/projects/${ben}/money`).test(s.url()) && /from=%2Fcompany%2Ffinance%2Fmoney-in/.test(s.url()), 'Open lands on the project’s Money, the way back riding along')
     await go(s, '/company/finance/money-in?kind=payments')
@@ -122,15 +122,17 @@ const T0 = Math.floor(Date.now() / 1000) - 2
     as('germaine')
     await go(s, `/projects/${ben}/money`); await allNeeds(s)
     const over = s.locator('[data-testid="invoice-overdue"]', { hasText: 'INV-2026-006' }).first()
-    await over.locator('[data-testid="invoice-remind"]').click(); await settle(s, 1500)   /* (the restore 2026-10-31, a deliberate change) R-111: Remind on WhatsApp / Call {client} is a text button beside Record a payment again */
+    await over.getByTestId('money-need-more').click(); await settle(s, 400); await s.getByTestId('invoice-remind').click(); await settle(s, 1500)   /* (the consistency round 2026-11-25, a deliberate change) A1-08 · Q-19: the row keeps one verb (Record a payment) — Remind on WhatsApp / Call {client} is the first row of its ⋮ */
     ok(/Third reminder drafted on WhatsApp for Benjamin/.test(await snack(s).innerText()), 'the third reminder says the next step is a call')
     ok(sql(`select group_concat(member_id) from (select member_id from notifications where kind='invoice_reminded' and created_at >= ${T0} order by member_id)`) === 'dane,huimin,priya', 'Owners, Admins and Accounting hear invoice_reminded — once each') /* (parity map, FB-114 — a deliberate change of this rule) */
     await go(s, `/projects/${ben}/money`); await allNeeds(s)
     const call = s.locator('[data-testid="invoice-overdue"][data-call]', { hasText: 'INV-2026-006' }).first()
     ok(await call.count() === 1 && /reminded 3× · last \d+ \w+ — call Benjamin on \+65 9773 1968/.test(await call.innerText()), 'the row: "reminded 3× · last … — call Benjamin on +65 9773 1968"')
-    ok((await call.locator('[data-testid="invoice-call"]').innerText()).trim() === 'Call Benjamin' && await call.locator('[data-testid="invoice-remind"]').count() === 0, 'its second button is Call Benjamin (Remind stays in the invoice’s ⋮)')   /* (the restore 2026-10-31, a deliberate change) R-111: Remind on WhatsApp / Call {client} is a text button beside Record a payment again */
+    /* (the consistency round 2026-11-25, a deliberate change) A1-08 · Q-19: the row keeps one verb — its second step, Call Benjamin, is the first row of its ⋮ (Remind isn't there; it stays in the invoice's ⋮) */
+    await call.getByTestId('money-need-more').click(); await settle(s, 400)
+    ok((await s.getByTestId('invoice-call').innerText()).trim() === 'Call Benjamin' && await s.getByTestId('invoice-remind').count() === 0, 'its second step is Call Benjamin, in the row’s ⋮ (Remind stays in the invoice’s ⋮)')
     await shot(s, 'a03-overdue-call-row', false)
-    await call.locator('[data-testid="invoice-call"]').click(); await settle(s, 700)
+    await s.getByTestId('invoice-call').click(); await settle(s, 700)   // (the consistency round 2026-11-25, a deliberate change) the ⋮ opened above
     ok(/\+65 9773 1968/.test(await snack(s).innerText()), 'at a desk, Call copies the number (said in the snackbar)')
     ok(Number(sql(`select count(*) from notifications where kind='invoice_reminded' and created_at >= ${T0}`)) === 3, 'the bell was told once per Owner, Admin and Accounting member') /* (parity map, FB-114 — a deliberate change of this rule) */
     as('dane')
@@ -145,8 +147,9 @@ const T0 = Math.floor(Date.now() / 1000) - 2
     later(`delete from lead_events where project_id='${marcus}' and at >= ${T0}`)
     for (const id of waiting) later(`update project_milestones set status='not_started' where id='${id}'`)
     sql(`update project_milestones set status='in_progress' where project_id='${marcus}' and status='not_started' and payment_ref is not null`)
-    await go(s, `/projects/${marcus}/money`)
-    const send = s.locator(`[data-invoice="${dep}"] [data-testid="invoice-send"]`).first()
+    await go(s, `/projects/${marcus}/money`); await allNeeds(s)   // (the consistency round 2026-11-25, a deliberate change) its Needs row may rest under "Show n more"
+    /* (the consistency round 2026-11-25, a deliberate change) A1-05 · A4-04: an invoice ready to send that Needs your attention lists is sent from its Needs row (its one verb); the Billing row rests Send in its ⋮ */
+    const send = (await s.locator(`[data-invoice="${dep}"] [data-testid="invoice-send"]`).count()) ? s.locator(`[data-invoice="${dep}"] [data-testid="invoice-send"]`).first() : s.locator('[data-need="money-ready"]', { hasText: 'Deposit' }).getByTestId('needs-invoice-send').first()
     if (await send.count()) {
       await send.click(); await settle(s, 700)
       await dialog(s).getByRole('button', { name: /^Send (via|on) WhatsApp/ }).click(); await settle(s, 1800)   // (the calm UI build 2026-10-27, a deliberate change) W-058: "Send on WhatsApp"

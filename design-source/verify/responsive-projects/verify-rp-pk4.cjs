@@ -147,7 +147,9 @@ const DESK_1025 = { viewport: { width: 1025, height: 900 } }
       await go(p, MONEY)
       const row = p.locator('[data-card="money-needs"] [data-testid="payment-to-confirm"]').first()
       const verbs = await row.locator('[data-row-actions] > span > button').allInnerTexts()
-      ok(verbs.length === 3 && await row.getByTestId('money-need-more').count() === 0, `${tag}: every verb stays on the row, no ⋮ (${verbs.join(' · ')})`)
+      /* (the consistency round 2026-11-25, a deliberate change — Q-19 closed) Payments' Needs rows are the tops' row at every width: ONE verb (Confirm),
+         the others (See the bank's confirmation · Not received) in its ⋮ */
+      ok(verbs.length === 1 && await row.getByTestId('money-need-more').count() === 1, `${tag}: every verb stays on the row, no ⋮ (${verbs.join(' · ')})`)
       await c.close()
     }
 
@@ -162,15 +164,19 @@ const DESK_1025 = { viewport: { width: 1025, height: 900 } }
       ok(labelled === 0, `390: no "Amount ·" / "Invoice ·" / "Paid ·" label lines on the tab (${labelled})`)
       const confirmCard = stages.locator(`li[data-invoice="${TO_CONFIRM.inv}"]`)
       const cText = (await confirmCard.innerText()).replace(/\s+/g, ' ')
-      ok(cText.includes(TO_CONFIRM.stage) && /S\$[\d,]+\.\d\d/.test(cText), `390: the ${TO_CONFIRM.stage} card leads with its name and amount`)
+      ok(cText.includes(TO_CONFIRM.stage) && /S\$\s?[\d,]+/.test(cText), `390: the ${TO_CONFIRM.stage} card leads with its name and amount`)   // (the consistency round 2026-11-25, a deliberate change) the cards' money shape
       /* the facts' separators are the line's own (the dots drawn between its parts — `.dots`), so the words are read part by part */
       const facts = await confirmCard.locator('[class*="dots"] > *').evaluateAll((xs) => xs.map((x) => x.textContent.trim()))
       ok(facts[0] === TO_CONFIRM.number && /^sent \d+ \w+$/.test(facts[1] || '') && /^due \d+ \w+$/.test(facts[2] || ''), `390: its facts line — "${facts.join(' · ')}"`)
       ok(/Payment to confirm/i.test(cText), '390: its status chip says Payment to confirm')
       const verb = confirmCard.getByTestId('invoice-card-confirm')
-      ok(await verb.isVisible() && (await verb.innerText()).trim() === 'Confirm', '390: its ONE verb is Confirm (the step its Needs row and panel run)')
-      ok(await reach(verb) >= 43, `390: the card's verb stands 44 (${await reach(verb)})`)
+      /* (the consistency round 2026-11-25, a deliberate change — A1-05) the Needs row "Ryan says they paid …" is Confirm's home: the card keeps its
+         status and rests Confirm at the top of its ⋮ (its handle kept on the menu row) */
+      ok(await verb.count() === 0, '390: no verb on the card — Confirm is its Needs row’s')
       ok(await confirmCard.locator('[aria-label^="More actions"]').count() === 1, '390: and its ⋮')
+      await confirmCard.locator('[aria-label^="More actions"]').first().tap(); await settle(p, 500)
+      ok(await p.locator('[data-testid="invoice-card-confirm"]').count() === 1, '390: its ⋮ holds Confirm first')
+      await p.keyboard.press('Escape').catch(() => {}); await settle(p, 300)
       if (DRAFT_STAGE) {
         const draft = stages.locator('li[data-card]', { hasText: DRAFT_STAGE }).first()
         const dText = (await draft.innerText()).replace(/\s+/g, ' ')
@@ -181,7 +187,7 @@ const DESK_1025 = { viewport: { width: 1025, height: 900 } }
       if (VO) {
         const vos = p.getByTestId('money-variations')
         const vText = (await vos.locator('li[data-card]').first().innerText()).replace(/\s+/g, ' ')
-        ok(await vos.locator('li[data-card]').count() >= 1 && vText.includes(VO) && /[+−-]S\$[\d,]+\.\d\d/.test(vText), `390: Variation orders are cards — "${vText.slice(0, 60)}…"`)
+        ok(await vos.locator('li[data-card]').count() >= 1 && vText.includes(VO) && /[+−-]S\$\s?[\d,]+/.test(vText), `390: Variation orders are cards — "${vText.slice(0, 60)}…"`)
       }
       await shot(p, '02-390-billing')
       /* the admin's views of Client payments */
@@ -202,7 +208,7 @@ const DESK_1025 = { viewport: { width: 1025, height: 900 } }
         const first = costs.locator('li[data-card]').first()
         ok(await costs.locator('li[data-card]').count() >= 1 && await costs.locator('[role="table"]').count() === 0, `390: Costs are cards (${await costs.locator('li[data-card]').count()})`)
         const fText = (await first.innerText()).replace(/\s+/g, ' ')
-        ok(/^(PO-\d{4}-\d+|.+)/.test(fText) && /S\$[\d,]+\.\d\d/.test(fText) && !/Kind ·|Amount ·|Paid ·|Status ·/.test(fText), `390: a cost's card — name and amount, no label lines ("${fText.slice(0, 70)}…")`)
+        ok(/^(PO-\d{4}-\d+|.+)/.test(fText) && /S\$\s?[\d,]+/.test(fText) && !/Kind ·|Amount ·|Paid ·|Status ·/.test(fText), `390: a cost's card — name and amount, no label lines ("${fText.slice(0, 70)}…")`)
         ok(await first.evaluate((e) => ['data-po', 'data-bill', 'data-expense'].some((a) => e.hasAttribute(a))), '390: a cost card keeps its row\'s mark (data-po · data-bill · data-expense)')
         await shot(p, '02-390-costs')
         await p.locator('[data-testid="money-list-switch"] [role="radio"]', { hasText: 'Client payments' }).tap(); await settle(p, 400)

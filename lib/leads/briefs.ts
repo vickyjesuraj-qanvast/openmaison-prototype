@@ -27,8 +27,9 @@ export type Brief = {
   tag: string
   /** The brief, as runs; `bold` runs render Bold (the mock mixes Regular and Bold in one paragraph). */
   text: { t: string; bold?: boolean }[]
-  /** The two outlined-primary buttons under the text. */
-  actions: [string, string]
+  /** The two outlined-primary buttons under the text — (the consistency round 2026-11-25 — A1-31) or one, when the page's header is the other's
+      door (a won lead's "Open project") */
+  actions: [string, string] | [string]
 }
 
 export type BriefLead = {
@@ -265,7 +266,8 @@ export function briefsFor(stage: string, lead: BriefLead): Brief[] {
             { t: `Its schedule, money, ${wordsFor('todo').many}, files and notes live on the project:`, bold: true },   // (one-home N-10) the lead's carried tabs are the project's now
             { t: ' this lead keeps its quotes and contracts.' },
           ],
-          actions: [OPEN_PROJECT, 'Summarise the project'],
+          /* (the consistency round 2026-11-25 — A1-31, R11 said once) the header's filled "Open project" is the door; the brief keeps its own ask */
+          actions: ['Summarise the project'],
         } : {
           tag: 'Project kickoff',
           text: [

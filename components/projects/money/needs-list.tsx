@@ -1,20 +1,18 @@
 'use client'
 
-import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { AnimatePresence, motion } from 'motion/react'
-import { useSheetLayout } from '@/components/om/sheet'
-import { Card } from '@/components/leads/detail/card'
-import { duration, ease } from '@/lib/motion'
-import { phoneDisplay } from '@/lib/format'
-import { money2 } from '@/lib/quotes/math'
+import { moneyCard as moneyCardSpaced, phoneDisplay } from '@/lib/format'
+/** (the consistency round 2026-11-25, R3) the record cards' shape with a no-break space — a figure never splits across two lines */
+const moneyCard = (minor: number) => moneyCardSpaced(minor).replace(' ', '\u00a0')
 import { useSnackbar } from '@/components/om/snackbar'
 import type { NeedRow } from '@/lib/projects/needs-you'
 import type { MoneyData, useInvoices } from './use-invoices'
 import type { usePayments } from './payments-section'
 import type { useCreditNotes } from '@/components/finance/books/credit-notes'
 import type { useProjectCosts } from '@/components/finance/project-costs'
-import { Row } from '../overview/row'
+import { Row, RowMore } from '../overview/row'
+import { NeedsCard, type NeedHandlers } from '../overview/needs-card'
+import { needIcon } from '@/lib/projects/need-icon'
 import ov from '../project-overview.module.css'
 import styles from './money.module.css'
 
@@ -24,6 +22,8 @@ type Drawn = { icon: string; testId: string; primary: Btn | null; secondary: Btn
 /** How many rows show before "Show n more" — 3 at a desk, 2 on a phone (P3 §6.2 · §6.3). */
 const SHOWN = 3
 const SHOWN_PHONE = 2
+/** Payments' rows press their own controls (`draw`) — the card's handlers are never asked. */
+const NO_HANDLERS: NeedHandlers = { act: () => {}, approve: () => {}, sendBack: () => {}, busy: null, link: (to) => to }
 
 /**
  * (simplify S-07, P3 §6.2 Region 2) **Needs you** on the Money tab: every money step waiting on THIS viewer — the server's rows
@@ -44,7 +44,6 @@ export function MoneyNeeds({ rows, data, inv, payments, cn, costs, onOpenInvoice
   onOpenInvoice: (id: string, step?: 'remind' | 'confirm' | null, line?: string | null) => void
 }) {
   const router = useRouter()
-  const phone = useSheetLayout()
   const snackbar = useSnackbar()
   /* (parity map, MI-068) Call {client}: on a touch device the number dials; at a desk it is copied, to dial from a phone */
   const call = (href: string) => {
@@ -53,7 +52,6 @@ export function MoneyNeeds({ rows, data, inv, payments, cn, costs, onOpenInvoice
     const number = phoneDisplay(href.replace(/^tel:\+65/, ''))
     void (navigator.clipboard ? navigator.clipboard.writeText(number) : Promise.reject(new Error('no clipboard'))).then(() => snackbar({ message: `${data.client.firstName}’s number, ${number}, is copied — call from your phone` }), () => snackbar({ message: `Call ${data.client.firstName} on ${number}` }))   // (invented copy)
   }
-  const [open, setOpen] = useState(false)
   if (!rows.length) return null
   const m = data.money
   const invoice = (id?: string) => m.invoices.find((i) => i.id === id) ?? null
@@ -72,7 +70,7 @@ export function MoneyNeeds({ rows, data, inv, payments, cn, costs, onOpenInvoice
     router.push(href)
   }
 
-  const draw = (r: NeedRow): Drawn => {
+  const draw0 = (r: NeedRow): Drawn => {
     const c = costs?.c ?? null
     const s = costs?.summary ?? null
     switch (r.kind) {
@@ -205,55 +203,27 @@ export function MoneyNeeds({ rows, data, inv, payments, cn, costs, onOpenInvoice
     }
   }
 
-  const limit = phone ? SHOWN_PHONE : SHOWN
-  const first = rows.slice(0, limit)
-  const rest = rows.slice(limit)
-  /* (the calm UI build 2026-10-27, 3-07) red is for the one row most past its day and ours */
-  const redKey = rows.find((r) => r.tone === 'late')?.key ?? null
-  /* (the calm UI build 2026-10-27, 3-05 · 3-22 · 5-13 · T-02 · T-03) the Overview's own Needs your attention row, filtered to money: the icon,
-     the title and its caption, the amount, the verb (the house Row's text button — never a filled one: the page's one filled button is the
-     header's). The row keeps its band's mark (`invoice-overdue`, `payment-to-confirm`…). (the restore 2026-10-31, R-111 · R-112 · R-113) every
-     second step is a text button beside the verb again, where the banner had it (before it) — See the bank's confirmation · Not received,
-     Remind on WhatsApp / Call {client}, Send back, Open, Record a payment, Change the amount, Record the refund, Message {vendor} — each with its
-     own mark; the row's ⋮ that held them is gone (it would hold only what the row now shows). */
-  const row = (r: NeedRow) => {
-    const d = draw(r)
-    /* an approval's verb reads "Approve" — the one that also sends opens its send, which says so */
-    const verb = d.primary ? { label: r.tone === 'approve' && /^Approve/.test(d.primary.label) ? 'Approve' : d.primary.label, onPress: () => d.primary!.run(), busy: d.primary.busy, testId: d.primary.testId } : null
-    const second = d.secondary.map((b) => ({ label: b.label, onPress: () => b.run(), busy: b.busy, testId: b.testId }))
-    /* (Projects on the move 2026-11-02, P-17 — PM-25, the blocker: "Confirm" ran off the card at 390 and was gone at 320) on a phone the row keeps
-       its ONE verb — the row's own step (Confirm · Pay · Approve · Send · Record a payment …) — and folds the others, in their order, into its ⋮
-       (the house Row's `phoneFold`, PK1 · P-04; the Dashboard's rule, REG-3065); the words take the row's width — the title at 16, the detail at
-       14, the amount at the title line's end — and the verb its own line (money.module.css `.needRow`). Every width above a phone is as it was. */
+  /* (the consistency round 2026-11-25, A1-08 · A3-28 · A4-22 — closes Q-19) Payments' Needs list draws with the tops' card (`NeedsCard`: "Needs your
+     attention · n", Approvals in ink, red on the one worst late row, three shown then "Show n more") and the tops' row: the kind's glyph, the title
+     and its caption, the amount in the record cards' shape (`moneyCard`), ONE verb — the row's own step (Confirm · Pay · Approve and send · Record a
+     payment …), at the row's right from 768 up — and every other step in the row's ⋮, in its order, each keeping its handle. The row's step is
+     the very control its table row runs; the table row, listed here, rests its verb at the top of its own ⋮ (billing-section · cost-tables). */
+  const draw = (r: NeedRow, red: boolean) => {
+    const d = draw0(r)
+    const verb = d.primary ? { label: d.primary.label, onPress: () => d.primary!.run(), busy: d.primary.busy, testId: d.primary.testId } : null
+    const rest = d.secondary.map((b) => ({ label: b.label, onPress: () => b.run(), disabled: b.busy, testId: b.testId }))
+    const menu = rest.length ? <RowMore items={rest} label="More actions" title={r.title} testId="money-need-more" /> : undefined
     return (
-      <Row key={r.key} two icon={d.icon} name={<span className={styles.needWords}>{r.title}</span>} caption={r.meta ? <span className={styles.needDetail}>{r.meta}</span> : undefined}
-           meta={r.amountMinor ? <span className={styles.needAmount}>{money2(r.amountMinor)}</span> : undefined}   /* a money page keeps the cents its tables print (T-12) */
-           state={r.key === redKey ? 'alert' : undefined} tone={r.tone === 'approve' ? 'approve' : undefined} className={styles.needRow}
-           actions={[...second, ...(verb ? [verb] : [])]} phoneFold={{ primary: verb ? second.length : 0, title: r.title, testId: 'money-need-more' }}
+      <Row key={r.key} two icon={needIcon(r.kind, r.tab)} name={<span className={styles.needWords}>{r.title}</span>} caption={r.meta ? <span className={styles.needDetail}>{r.meta}</span> : undefined}
+           meta={r.amountMinor ? <span className={styles.needAmount}>{moneyCard(r.amountMinor)}</span> : undefined}
+           state={red ? 'alert' : undefined} tone={r.tone === 'approve' ? 'approve' : undefined} className={styles.needRow}
+           actions={verb ? [verb] : []} menu={menu}
            testId={d.testId} attrs={{ 'data-need': r.kind, ...(d.attrs ?? {}) }} />
     )
   }
   return (
-    <div className={styles.needs} data-testid="money-needs">
-      {/* (the calm UI build 2026-10-27, 3-07 · W-001 · W-561 · T-01 · T-07) "Needs your attention · n", the Overview's card */}
-      <Card title="Needs your attention" headGap={8} meta={`· ${rows.length}`} testId="money-needs">
-        <div className={ov.body}>
-          <div className={ov.group}>
-            {first.map(row)}
-            <AnimatePresence initial={false}>
-              {open && rest.length ? (
-                <motion.div key="rest" className={styles.needsRest} initial={{ height: 0, opacity: 0, overflow: 'hidden' }} animate={{ height: 'auto', opacity: 1, transitionEnd: { overflow: 'visible' } }}
-                            exit={{ height: 0, opacity: 0, overflow: 'hidden' }} transition={{ duration: duration.step, ease: ease.standard }}>
-                  {rest.map(row)}
-                </motion.div>
-              ) : null}
-            </AnimatePresence>
-            {rest.length ? (
-              <Row icon={open ? 'keyboard_arrow_up' : 'expand_more'} name={open ? 'Show less' : `Show ${rest.length} more`} onPress={() => setOpen((o) => !o)} testId="money-needs-more" toggle attrs={{ 'aria-expanded': open ? 'true' : 'false' }} />
-            ) : null}
-          </div>
-        </div>
-      </Card>
+    <div className={`${ov.tabTop} ${styles.needs}`} data-testid="money-needs">
+      <NeedsCard rows={rows} hold={null} settingUp={false} setupDays={null} h={NO_HANDLERS} shown={[SHOWN, SHOWN_PHONE]} draw={draw} testId="money-needs" moreTestId="money-needs-more" />
     </div>
   )
 }

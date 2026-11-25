@@ -24,7 +24,7 @@ const loadWords = (l: { state: 'room' | 'full' | 'over'; count: number; capacity
  * completed projects never count. One row per person (busiest first), their projects as blocks that open the project, a free slot for each
  * project they still have room for, a block past their capacity in red; the projects with no one on the team on a row of their own.
  */
-export function WorkloadView({ rows, people, viewer, studioDefault, sets, onOpen, onSetCapacity, onInsights }: {
+export function WorkloadView({ rows, people, viewer, studioDefault, sets, onOpen, onSetCapacity }: {
   rows: ProjectRow[]
   people: WorkloadPerson[]
   viewer: { id: string; role: string; teamIds: string[] }
@@ -32,7 +32,9 @@ export function WorkloadView({ rows, people, viewer, studioDefault, sets, onOpen
   sets: boolean
   onOpen: (r: ProjectRow) => void
   onSetCapacity: () => void
-  onInsights: () => void
+  /** (the consistency round 2026-11-25 — A4-19 · A4-27, REG-6360) no longer drawn: the page header's Reports (the outlined button with the chart) is
+      the one door to the numbers on this screen; kept so a caller that passes it still compiles */
+  onInsights?: () => void
 }) {
   const { lines, counted, completed } = workloadOf(rows, people, viewer, studioDefault)
   return (
@@ -43,8 +45,8 @@ export function WorkloadView({ rows, people, viewer, studioDefault, sets, onOpen
         <span>{`Counting ${plural(counted, 'running project')} the list shows${completed ? ` · ${plural(completed, 'completed one')} left out` : ''} · a person can run ${studioDefault} unless set otherwise`}</span>
         <span className={styles.captionActions}>
           {sets ? <Button variant="primary" appearance="text" iconStart={<Icon name="tune" size={20} />} onPress={onSetCapacity} data-testid="workload-set">Set capacity</Button> : null}
-          {/* (the calm UI build 2026-10-27, T-01) "Reports" — the place it opens (was Insights) */}
-          <Button variant="primary" appearance="text" iconStart={<Icon name="bar_chart_4_bars" size={20} />} onPress={onInsights} data-testid="workload-insights">Reports</Button>   {/* (parity P-21) the Leads listing's Insights glyph */}
+          {/* (the consistency round 2026-11-25 — A4-19 · A4-27, REG-6360) the body's "Reports" link is gone: the page header's Reports (the same door, the
+              Leads listing's outlined button with the chart) stands right above it */}
         </span>
       </p>
       <div className={styles.card} role="list" aria-label="Workload">
@@ -63,7 +65,8 @@ function Line({ line: l, onOpen }: { line: WorkloadLine<ProjectRow>; onOpen: (r:
         {l.person ? <Avatar name={l.person.name} color={l.person.color} size={36} tooltip={false} /> : <span className={styles.nobody}><Icon name="person_add" size={20} /></span>}
         <span className={styles.whoText}>
           <span className={styles.name}>{l.person ? l.person.name : 'No one yet'}</span>
-          <span className={styles.role}>{l.person ? `${l.person.role} · ${plural(l.count, 'project')}` : 'Projects with no one on the team'}</span>
+          {/* (the consistency round 2026-11-25 — A4-36, REG-6361) the name line says the role; how many they carry is said once, at the right ("2 of 2 · Full") */}
+          <span className={styles.role}>{l.person ? l.person.role : 'Projects with no one on the team'}</span>
         </span>
       </span>
       <span className={styles.bar} style={{ '--slots': slots } as CSSProperties} aria-label={l.person ? `${l.person.name}: ${l.count} of ${l.capacity}` : 'Projects with no one on the team'}>

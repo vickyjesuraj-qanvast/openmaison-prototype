@@ -15,7 +15,14 @@
 .actions { composes: actions from '../om/table-core.module.css'; }
 .actionsInner { composes: actionsInner from '../om/table-core.module.css'; }
 .float { composes: float from '../om/table-core.module.css'; }
+.divider { composes: divider from '../om/table-core.module.css'; }   /* (round 9 2026-11-24 — lane PL, P16) "Completed · 3" before the completed projects */
+.dividerLabel { composes: dividerLabel from '../om/table-core.module.css'; }
 .menuWrap { position: relative; display: inline-flex; }
+/* (the consistency round 2026-11-25 — A4-06, REG-6340) the tick boxes, the sort arrows and the person-plus beside the faces wait for the pointer by the
+   table core's ONE rule (components/om/table-core.module.css) — Projects showed every one at rest, the only table that did */
+.selBox { composes: selBox from '../om/table-core.module.css'; display: inline-flex; }
+.headSelBox { composes: headSelBox from '../om/table-core.module.css'; display: inline-flex; }
+.sortGlyph { composes: sortGlyph from '../om/table-core.module.css'; }
 
 /* The selection column (REG-614): always visible. (parity P-22, B-06) The Quotes table's — a 40 track, the box 16 in (p12/0/12/16, the head
    p16/0/16/16) — and the first column after it pads 12, so the name lands at 52 as every table's does (REG-820); it sat at 68. */
@@ -49,6 +56,16 @@
   .identity { gap: 0; }
   .name { padding-block: 12px; }
 }
+/* (the consistency round 2026-11-25 — A3-25, REG-6357) under a finger the project's name and its line are never cut: they wrap and the row grows
+   (the table core's touch rows) — held upright the name has the room, Next milestone resting in Column settings. Doubled over the desk's one line. */
+@media (hover: none) and (min-width: 768px) and (max-width: 1024px) {
+  .name.name { white-space: normal; overflow-wrap: anywhere; overflow: visible; }
+  .name.name { padding-block: 10px; }
+  .sub.sub { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }   /* its line two lines at most — the reason leads it, the place may cut */
+}
+/* (REG-6352) the reason leading the line: in the page's ink, red only for ours-and-late (`data-late`) */
+.why.why { color: var(--om-color-on-surface-default); }
+.why.why[data-late] { color: var(--om-color-tertiary-red-default); }
 
 /* Touch: the row's actions are permanent where there is no hover (REG-310 / REG-391). */
 @media (hover: none) and (max-width: 1024px) {

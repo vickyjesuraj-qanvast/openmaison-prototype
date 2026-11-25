@@ -134,7 +134,7 @@ const STUB = `(() => { window.__wa = []; const o = window.open.bind(window); win
     const S = await desk(); const s = await S.newPage(); watch(s, 'studio')
     await go(s, `/projects/${ryan}/choices`)
     const card = s.locator(`[data-choice-id="${TILES}"]`)
-    ok(/Ryan asked for other options/.test(await card.locator('[data-testid="choice-answer"]').innerText()) && /Other options asked/i.test(await card.locator('[data-testid="choice-state"]').innerText()), 'the studio card: who said no, the answer, the chip')
+    ok(/Ryan asked for other options/.test(await card.locator('[data-testid="choice-answer"]').innerText()) && await card.locator('[data-testid="choice-state"]').count() === 0, 'the studio card: who said no, the answer — its band says it, the chip steps back (the consistency round 2026-11-25, a deliberate change)')
     ok(/Hafary/.test(await card.locator('[data-testid="choice-option"]').first().innerText()), '11 · an option’s vendor on its tile')
     await shot(s, 'studio-choice-declined-1440')
     await card.locator('[data-testid="choice-share-again"]').click(); await settle(s, 1600)
@@ -154,10 +154,24 @@ const STUB = `(() => { window.__wa = []; const o = window.open.bind(window); win
     await dialog(bp).getByTestId('portal-choice-none-send').click(); await settle(bp, 1800)
     ok(sql(`select status || '|' || client_answer from project_selections where id='${PAINT}'`) === 'declined|reject', 'Benjamin’s Turn them down lands: declined, its answer')
     ok(Number(sql(`select count(*) from notifications where kind='choice_declined' and href like '%${PAINT}%'`)) >= 1 && Number(sql(`select count(*) from lead_events where kind='project_choice_declined' and json_extract(detail,'$.id')='${PAINT}'`)) === 1, 'his team is told (bell) and Activity files it')
+    /* (the standard page 2026-11-25, a deliberate change) the demo is OpenMaison's standard page again: the Overview's Needs you raises it (simplify S-01 —
+       past the first six it rests under "Show n more"), as before 24 Nov */
     await go(s, `/projects/${ben}`)
-    /* (simplify S-01, a deliberate change of this rule) a Needs you row — past the first six it rests under "Show n more" */
     { const more = s.locator('[data-testid="needs-more"]'); if (await more.count() && /Show \d+ more/.test(await more.innerText())) { await more.click(); await s.waitForTimeout(300) } }
     ok(/said no to Paint colours/.test(await s.locator('body').innerText()), 'the project is raised: “… said no to Paint colours”')
+    await go(s, `/projects/${ben}/choices`)
+    {
+      const paintCard = s.locator(`[data-choice-id="${PAINT}"]`)
+      const designTab = s.locator('[aria-label="Project sections"] [role="tab"]').filter({ hasText: /^Design/ }).first()   // (the standard page 2026-11-25, a deliberate change) the house strip — no tab row of popups
+      const said = await paintCard.locator('[data-testid="choice-answer"]').innerText().catch(() => '')
+      /* (the consistency round 2026-11-25, a deliberate change — F1 item 3, A1-04) on its own group the strip's badge steps back: the Choices view's
+         segment counts it ("Choices · n"); the Design tab keeps its count on every other group */
+      const choicesSeg = await s.locator('[data-testid="project-view-chips"] [role="radio"]').filter({ hasText: /^Choices/ }).innerText().catch(() => '')
+      ok(/Benjamin turned these down/.test(said) && await paintCard.locator('[data-testid="choice-share-again"]').count() === 1 && await designTab.locator('[data-testid="tab-count"]').count() === 0 && /^Choices · \d+/.test(choicesSeg),
+        `Design › Choices’ Paint colours card “Benjamin turned these down”, Share again, the Choices view counts it (${said.replace(/\s+/g, ' ').slice(0, 80)}) (the consistency round 2026-11-25, a deliberate change)`)
+      await go(s, `/projects/${ben}/updates`)
+      ok(await s.locator('[aria-label="Project sections"] [role="tab"]').filter({ hasText: /^Design/ }).first().locator('[data-testid="tab-count"]').count() === 1, '…and the Design tab counts it from another group (the consistency round 2026-11-25, a deliberate change)')
+    }
     // a variation order declined on its link — Ryan's VO-2 reads Declined; Aisha declines hers
     await go(s, `/confirm/${VO2}`)
     ok(/Declined/.test(await s.locator('[data-testid="vo-declined-title"]').innerText()) && /keep the study lights/.test(await s.locator('body').innerText()), 'Ryan’s VO-2 link reads Declined with his reason')

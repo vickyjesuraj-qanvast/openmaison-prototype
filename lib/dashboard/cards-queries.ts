@@ -268,10 +268,12 @@ export async function fetchProjectsHealth(ctx: DashCtx): Promise<ProjectsData | 
     return { id: r.id, name: r.name, client: r.client, health: h.health, healthWhy: h.reasons.join(' · '), line: h.line, state: state.replace(/^./, (c) => c.toUpperCase()), caption, captionFull, progress: h.progress.pct, progressWords: pw, href: ctx.from(projectHref(r.id)) }
   })
   lines.sort(byHealth)
-  return { lines, running: rows.length, late: lines.filter((l) => l.health === 'late').length, href: ctx.from(ownOnly ? '/projects?scope=mine' : '/projects') }
+  /* (round 9 2026-11-24 — lane PL, P16) "n running" opens the running ones: Projects opens on All now, so the door names Open projects (one fact,
+     one number — REG-5722's rule the other way round) */
+  return { lines, running: rows.length, late: lines.filter((l) => l.health === 'late').length, href: ctx.from(ownOnly ? '/projects?scope=mine' : '/projects?scope=open') }
 }
-/** "5 days overdue" · "A day overdue" — the days a Money row's own words name (0 when they name none). */
-const daysIn = (meta: string | undefined): number => { const m = /(\d+) days? overdue/.exec(meta ?? ''); return m ? Number(m[1]) : /a day overdue/i.test(meta ?? '') ? 1 : 0 }
+/** "5 days late" · "A day late" (once "overdue") — the days a Money row's own words name (0 when they name none). */
+const daysIn = (meta: string | undefined): number => { const m = /(\d+) days? (?:overdue|late)/.exec(meta ?? ''); return m ? Number(m[1]) : /a day (?:overdue|late)/i.test(meta ?? '') ? 1 : 0 }   // (the consistency round 2026-11-25) Payments' rows say "late" now
 
 /* ── Team ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── */
 

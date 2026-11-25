@@ -7,7 +7,7 @@ export type DatePreset = 'today' | '7d' | '30d' | 'month' | 'custom'   // (REG-6
 /** (REG-608, parity L-22) 1.0's quick filters, minus Hot (no temperature, Q-10) and Needs attention (no 2.0 meaning); every ticked one must hold. */
 export type QuickFilter = 'overdue' | 'unassigned' | 'unseen' | 'untouched'
 export const QUICK_FILTERS: { key: QuickFilter; label: string; help: string }[] = [
-  { key: 'overdue', label: 'Overdue follow-ups', get help() { return `An open ${wordsFor('todo').one} past its due date (not On Hold or Lost, and not yet a project)` } },
+  { key: 'overdue', label: 'Late follow-ups', get help() { return `An open ${wordsFor('todo').one} past its due date (not On Hold or Lost, and not yet a project)` } },
   { key: 'unassigned', label: 'Unassigned', help: 'No member yet (not Lost)' },
   { key: 'unseen', label: 'Not opened yet', help: 'Nobody has opened it' },   // (the calm UI build 2026-10-27 — W-418) not software's "Unseen"
   /* (UAT round 2026-11-02 — row 458, Urban Home: "all 2000+ leads are appearing under New") a migrated backlog in one press, for the bulk bar's
@@ -20,21 +20,28 @@ export const UNTOUCHED_DAYS = 90
 /**
  * (UX audit L3, supersedes the pane-only reach of REG-608) Morning triage where the eye is: the scope pill's menu carries these beside the
  * stages — "Mine", then the To do group (the three quick filters with their counts; it was "Needs attention" — a project's word, REG-914). One of them, or a stage, scopes the listing;
- * the pill names it ("Overdue follow-ups (4)") and wears the applied dot.
+ * the pill names it ("Late follow-ups (4)") and wears the applied dot.
  */
 export type AttentionScope = Exclude<QuickFilter, 'untouched'> | 'mine' | 'today'   // (row 458) the backlog filter is the Filters modal's, not the pill's
-export const ATTENTION_LABEL: Record<AttentionScope, string> = { mine: 'Mine', overdue: 'Overdue follow-ups', unassigned: 'Unassigned', unseen: 'Not opened yet', today: 'To call today' }
+/* (the consistency round 2026-11-25 — R2, "late" never "overdue") the scope's words are "Late follow-ups"; its key `overdue`, `?scope=overdue`, the
+   quick filter's stored value and ⌘K's "overdue" stay */
+export const ATTENTION_LABEL: Record<AttentionScope, string> = { mine: 'Mine', overdue: 'Late follow-ups', unassigned: 'Unassigned', unseen: 'Not opened yet', today: 'To call today' }
 
 /**
  * (the calm Leads follow-ups 2026-11-21 — Vicky: "go with your recommendations and land them", lane L's question 9) The pill's two whole-list
  * rows: **Open leads** — every lead still being worked: on the studio's journey before Won (New → Quote Sent and the studio's own stages in
  * between — lib/leads/journey.ts, never `STAGES`), so not Won, not On Hold, not Lost (a deleted lead is never in the rows) — and **All leads**.
- * Open leads is the List view's and the phone cards' default for every role; the Kanban keeps All leads (its columns are the stages). The
- * address spells them `?scope=open` · `?scope=all` (lib/leads/listing-url.ts); an address with neither lands on the view's default.
+ * The address spells them `?scope=open` · `?scope=all` (lib/leads/listing-url.ts); an address with neither lands on the default.
  * *(invented copy: "Open leads", after Projects' "Open projects")*
+ * (round 9 2026-11-24 — lane PL, P17; reverses the 21 Nov default) **All leads** is the default of every view now, for every studio — the List
+ * view and the phone's cards open on it, open leads first and the closed ones after a quiet divider (`CLOSED_LEADS_WORDS`, lib/listing-divider.ts);
+ * Open leads is the menu's second row, one press away, and narrows a search like every other scope.
  */
 export type WholeScope = 'open' | 'all'
 export const WHOLE_LABEL: Record<WholeScope, string> = { open: 'Open leads', all: 'All leads' }
+/** (round 9 2026-11-24 — lane PL, P17) The divider's words before the closed leads in All leads' default order: "Won, on hold and lost · 31"
+ *  — every lead past the studio's journey or parked (not `isOpenLead`). *(the drawing's words, P17)* */
+export const CLOSED_LEADS_WORDS = 'Won, on hold and lost'
 export const isOpenLead = (r: Pick<LeadRow, 'stage'>, journey: readonly string[]): boolean => {
   const at = journey.indexOf(r.stage)
   return at >= 0 && at < journey.indexOf('Won')

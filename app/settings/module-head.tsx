@@ -9,6 +9,7 @@ import { ReadOnlyNote } from '@/components/company/read-only-note'
 import { leaveThen } from '@/components/company/leave-guard'
 import { withFrom } from '@/lib/nav'
 import styles from './settings.module.css'
+import { useOpens } from '@/components/shell/access-gate'   // (the consistency round 2026-11-25 — REG-6382) a door only where it opens
 
 /**
  * (pending modules S46C · M2 — his "fix everything" 2026-10-19 after the findability audit, findings N-3 · L-6) 1.0's Settings was each
@@ -41,16 +42,20 @@ export function ModuleHead({ id, title, help, readOnly = false, links = [], kept
 }) {
   const router = useRouter()
   const here = useHere(usePathname(), [])   // the module as it is open (`?section=`, its own `?from=`) — Your profile's Back returns here
+  /* (the consistency round 2026-11-25 — REG-6382, A2-02) the *Kept in Company:* doors a member opens — a studio that keeps Company off a role's
+     menu drops them, and the line with them when none is left (it would lead only to the gate) */
+  const opens = useOpens()
+  const doors = links.filter((l) => opens(l.href))
   return (
     <div className={styles.sectionHead}>
       <h2 id={id} className={styles.sectionTitle}>{title}</h2>
       <p className={styles.sectionHelp}>{help}</p>
       {after}
       {readOnly ? <ReadOnlyNote /> : null}
-      {links.length ? (
+      {doors.length ? (
         <div className={styles.moduleLinks} data-testid="module-links">
           <span className={styles.settingHelp}>Kept in {kept}:</span>
-          {links.map((l) => <Button key={l.href} appearance="text" iconStart={<Icon name={l.icon} size={18} />} onPress={() => leaveThen(() => router.push(l.href))}>{l.label}</Button>)}
+          {doors.map((l) => <Button key={l.href} appearance="text" iconStart={<Icon name={l.icon} size={18} />} onPress={() => leaveThen(() => router.push(l.href))}>{l.label}</Button>)}
         </div>
       ) : null}
       <div className={styles.moduleLinks} data-testid="module-yours">

@@ -28,7 +28,9 @@ import { MOBILE, useMediaQuery } from '@/lib/breakpoint'
 import { duration, ease } from '@/lib/motion'
 import { badgeCount } from '@/lib/format'   // (pending modules S16) 99+, as 1.0's dock
 import { openMaisonAi, useFabHidden, useFabMounted } from '@/lib/maison-ai'   // (Projects on the move 2026-11-02, P-01)
-import { PLACES, currentMenu, footPlaces, menuRows, phoneDock, wordsFor, type MenuState, type Place } from '@/lib/menu/model'   // (the menu, 2026-11-19 — REG-5460…) · (the menu default, 2026-11-23) `phoneDock`
+import { PLACES, currentMenu, footPlaces, isPlaceKey, menuRows, phoneDock, placeOfPath, placeShows, wordsFor, type MenuState, type Place } from '@/lib/menu/model'   // (the menu, 2026-11-19 — REG-5460…) · (the menu default, 2026-11-23) `phoneDock`
+import { opensPath } from '@/lib/settings/roles'
+import { StudioMarkTile } from '@/components/portal/studio-mark-tile'   // (the consistency round 2026-11-25 — REG-6397) which studio you're in
 import styles from './mobile-nav.module.css'
 
 /** The dock's five (1082:24937). Only Leads is a destination; More opens the mocked sheet (REG-298 / REG-300). */
@@ -113,11 +115,19 @@ export function MobileChrome({ team = [], credits = null, badges, studio = DEMO_
   /* (the menu default, 2026-11-23 — REG-6115) on OpenMaison's order the dock is the mock's again — Dashboard · Leads · Apps · Projects, as before
      the menu round; a studio that orders its own menu gets its first four pages (`phoneDock`). Apps' tile panel still opens as its sheet. */
   const appsShown = footShown.filter((pl) => pl.key === 'tools')
-  const studioDock = phoneDock(state, [...menuPlaces, ...appsShown]).map(rowOf)
+  const studioDock = phoneDock(state, [...menuPlaces, ...appsShown], homeOfRole(role, state)).map(rowOf)   // (REG-6396) the role's home on the dock
   const studioMore = [...menuPlaces.filter((pl) => !studioDock.some((d) => d.key === pl.key)).map(rowOf), ...appsShown.filter((pl) => !studioDock.some((d) => d.key === pl.key)).map(rowOf)]
   const messagesShown = books ? false : desk ? true : [...topShown, ...footShown].some((pl) => pl.key === 'messages')
   void DOCK
-  const dock: readonly NavRow[] = desk ? MARKETING_DOCK : books ? ACCOUNTING_DOCK : studioDock
+  /* (the consistency round 2026-11-25 — REG-6396, A2-14) Marketing's and Accounting's docks keep their places — the ones the member opens — in the
+     studio's menu order with their home first (Urban Home's Marketing landed on Leads under a dock that began with the Dashboard) */
+  const slots = [...state.config.top, ...state.config.foot].filter(isPlaceKey)
+  const slotOf = (href?: string) => { const k = href ? placeOfPath(href) ?? (href.startsWith('/company') ? 'company' : null) : null; const i = k ? slots.indexOf(k) : -1; return i < 0 ? slots.length : i }
+  const fixedDock = (rows: readonly NavRow[]): NavRow[] => {
+    const home = homeOfRole(role, state)
+    return rows.filter((r) => !r.href || opensPath(role, r.href)).map((r, i) => ({ r, i, k: r.href === home ? -1 : slotOf(r.href) })).sort((a, b) => a.k - b.k || a.i - b.i).map((x) => x.r)
+  }
+  const dock: readonly NavRow[] = desk ? fixedDock(MARKETING_DOCK) : books ? fixedDock(ACCOUNTING_DOCK) : studioDock
   const moreTop: readonly NavRow[] = !books ? studioMore : (MORE_TOP as readonly NavRow[]).filter((it) => railItemOpens(role, it.label === 'Company' ? { ...it, panel: '/company' } : it) && !(books && dock.some((d) => d.href === it.href)))
   const pathname = usePathname()
   /* (Projects on the move 2026-11-02, P-01 — row 628) while the member has hidden the Maison AI button for the session, More carries Maison AI
@@ -143,7 +153,7 @@ export function MobileChrome({ team = [], credits = null, badges, studio = DEMO_
   /** (REG-6121) Apps' name while it counts — the rail's words */
   const appsWaiting = (n: number) => `${PLACES.tools.label} (${n} ${n === 1 ? `${wordsFor('quotes').one} is` : `${wordsFor('quotes').many} are`} waiting for your approval)`
   /* the rail's own words for each count: "3 overdue" · "2 waiting" · (§2) "4 approvals" */
-  const countWords = (label: string, n: number) => (label === PLACES.todo.label ? `${n} overdue` : label === 'Company' ? `${n} ${n === 1 ? 'approval' : 'approvals'}` : `${n} waiting`)
+  const countWords = (label: string, n: number) => (label === PLACES.todo.label ? `${n} late` : label === 'Company' ? `${n} ${n === 1 ? 'approval' : 'approvals'}` : `${n} waiting`)   // (REG-6395) "late", never "overdue" (R2)
   /** One Line row (1082:25102): glyph 20 secondary · body/m label. Destinations navigate and close; the rest are coming soon. */
   const moreItem = (it: NavRow) => {
     const n = it.badgeKey ? badges?.[it.badgeKey] ?? 0 : countOf(it.label)
@@ -200,8 +210,14 @@ export function MobileChrome({ team = [], credits = null, badges, studio = DEMO_
           </button>
           {/* (pending modules S01 — the held "Coming soon" avatar; 1.0's profile menu) the member you are, as every avatar draws them (their own photo,
               else their tinted initial); it opens the studio block's menu as a sheet: Your profile, then View as */}
-          <button type="button" className={styles.avatarBtn} aria-label={`You — ${viewer ? viewer.name : studio.owner}`} aria-haspopup="menu" aria-expanded={youOpen} onClick={() => setYouOpen(true)} data-testid="phone-avatar">
+          <button type="button" className={styles.avatarBtn} aria-label={`You — ${viewer ? viewer.name : studio.owner}, in ${studio.name}`} aria-haspopup="menu" aria-expanded={youOpen} onClick={() => setYouOpen(true)} data-testid="phone-avatar">
             {viewer ? <Avatar name={viewer.name} color={viewer.color} size={36} tooltip={false} /> : null}
+            {/* (the consistency round 2026-11-25 — REG-6397, A2-16 · A3-18: nothing on a phone said which studio was open) the open studio's mark on
+                the avatar's corner — the rail block's pairing, the other way round (you, in the studio) */}
+            <i className={styles.studioCorner} aria-hidden data-testid="phone-studio-mark">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {studio.mark ? <img src={studio.mark} alt="" className={styles.cornerTile} /> : <StudioMarkTile name={studio.name} size={18} className={styles.cornerTile} />}
+            </i>
           </button>
         </div>
       </header>
@@ -252,7 +268,7 @@ export function MobileChrome({ team = [], credits = null, badges, studio = DEMO_
 
       <MoreSheet open={open} onClose={close}>
         {/* (REG-701, Q-39) The rail's Upgrade slot on a phone: Upgrade on Free, the studio's AI credits once it pays. */}
-        {credits && !books ? (   /* (parity map, FB-114) Accounting has no AI tool — no AI credits */
+        {credits && !books && placeShows(state, 'credits', role) ? (   /* (parity map, FB-114) Accounting has no AI tool — no AI credits · (the consistency round 2026-11-25 — REG-6396, A2-15) the rail's rule: only where the studio's menu shows AI credits to the role (not Designers by default) */
           <div className={styles.sheetGroup}>
             <MoreCredits initial={credits.summary} onOpen={() => { close(); setCreditsOpen(true) }} onUpgrade={close}
                          rowClass={styles.sheetItem} iconClass={styles.sheetIcon} labelClass={styles.sheetLabel} metaClass={styles.sheetMeta} />

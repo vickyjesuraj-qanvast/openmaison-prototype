@@ -1,6 +1,6 @@
 import { wordsFor } from '@/lib/menu/model'
 import type { LeadFile, Member } from '@/lib/db/schema'
-import { displayDateLong, parseInputDate, startOfDay } from '@/lib/format'
+import { displayDateLong, displayDayNear, parseInputDate, startOfDay } from '@/lib/format'
 import { filterByQuery } from '@/lib/search'
 
 /* Lead Details › Files (931-39056) — pure model shared by the grid, the list, the move dialog and the viewer. */
@@ -207,6 +207,25 @@ export function missingStarters(rootFolders: { name: string }[]): string[] {
 
 export const isFolder = (f: Pick<LeadFile, 'kind'>) => f.kind === 'folder'
 
+/** (the consistency round 2026-11-25 — A1-43 · A3-45 · A4-30, R10 one name per thing) A top folder's name as the studio reads it today. The folder a
+    project files its issues' photos into was made as "Tickets" (lib/projects/thread-photos.ts `threadFolder` finds it by that stored name, so the
+    record keeps it) and reads as the place's own name — "Issues", or "Tickets" when the studio calls the place so (Settings › Menu › Call it…).
+    Display only: every list, crumb, picker and sentence reads it through here; a rename stores what is typed. A new project's starter folders
+    take today's words through the same map (`STARTER_FOLDERS` are today's words already). */
+const FOLDER_WORDS: Readonly<Record<string, () => string>> = { Tickets: () => wordsFor('issues').place }
+export function folderDisplayName(name: string, parentId: string | null = null): string {
+  const shown = parentId ? null : FOLDER_WORDS[name]
+  return shown ? shown() : name
+}
+/** A list with its top folders' names as shown (`folderDisplayName`) — files and nested folders keep theirs. The same objects when nothing changes. */
+export function withShownFolderNames<T extends Pick<LeadFile, 'kind' | 'name' | 'parentId'>>(rows: T[]): T[] {
+  return rows.map((f) => {
+    if (f.kind !== 'folder') return f
+    const name = folderDisplayName(f.name, f.parentId ?? null)
+    return name === f.name ? f : { ...f, name }
+  })
+}
+
 /** (fix-A, A-19) The folders a project files into by itself — found at the root of its Files by these names (lib/projects/payments.ts,
     updates.ts, choices.ts), so they keep their name and place: no Rename, Move, Duplicate or Delete, the rows say why. */
 export const SYSTEM_FOLDERS: Readonly<Record<string, string>> = {
@@ -249,11 +268,12 @@ export function folderPath<T extends LeadFile>(files: T[], folderId: string | nu
   return path
 }
 
-/** Grid date groups (931:39120): one per calendar day of `createdAt`, newest day first — "Friday, 17 Jul ’26". */
-export function groupByDay<T extends LeadFile>(files: T[]): { day: number; label: string; files: T[] }[] {
+/** Grid date groups (931:39120): one per calendar day of `createdAt`, newest day first — "Friday, 17 Jul ’26". (the consistency round
+    2026-11-25, R1 — A4-12) With the page's clock: "Wed 23 Sep" — no comma, this year's year left out ("Wed 23 Sep ’25" another year). */
+export function groupByDay<T extends LeadFile>(files: T[], now?: number): { day: number; label: string; files: T[] }[] {
   const map = new Map<number, T[]>()
   for (const f of files) { const d = startOfDay(f.createdAt); const list = map.get(d); if (list) list.push(f); else map.set(d, [f]) }
-  return [...map.entries()].sort((a, b) => b[0] - a[0]).map(([day, list]) => ({ day, label: displayDateLong(new Date(day)), files: list }))   // (the calm UI build 2026-10-27 — T-11 · 2-24) the house date, "Mon, 7 Sep ’26" — the long weekday ("Monday, 7 Sep ’26") was the grid’s alone
+  return [...map.entries()].sort((a, b) => b[0] - a[0]).map(([day, list]) => ({ day, label: now !== undefined ? displayDayNear(new Date(day), now) : displayDateLong(new Date(day)), files: list }))   // (the calm UI build 2026-10-27 — T-11 · 2-24) the house date, "Mon, 7 Sep ’26" — the long weekday ("Monday, 7 Sep ’26") was the grid’s alone
 }
 
 /**

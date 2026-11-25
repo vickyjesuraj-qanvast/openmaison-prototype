@@ -82,21 +82,25 @@ const nextInvoiceNo = () => {
     ok(await p.locator('[role="tab"], a').filter({ hasText: /^(Payments|Money)(\s*\d+)?$/ }) /* (the calm UI build 2026-10-27, a deliberate change) 3-02 */.count() > 0, 'the project has a Money tab, after Updates')   // (gaps build, package A — REG-a.15) a tab may carry its count
     /* (simplify S-07, a deliberate change of this rule) the four tiles and the story sentence became To collect · To pay · Profit: the contract is
        the To collect tile's "collected of" line, its make-up and what was invoiced are the tile's hover */
-    ok(/of S\$81,355\.42/.test(await p.locator('[data-testid="money-collected"]').innerText()), 'Ryan’s contract value (collected of S$81,355.42) = the signed quote + his approved VO-1')
+    /* (the consistency round 2026-11-25, a deliberate change) A1-26: the tile's line says "collected of the contract" — (the standard page 2026-11-25, a deliberate
+       change) the demo has no Payments contract line (Schedule first's): the contract's figure is the Overview's Money card's again (read below), its
+       make-up the tile's hover */
+    ok(/collected of S\$\s?81,355\b/.test(await p.locator('[data-testid="money-collected"]').innerText()) && await p.getByTestId('money-contract').count() === 0, 'Ryan’s contract value on To collect (collected of S$ 81,355) = the signed quote + his approved VO-1 — no contract line on the standard page, so the tile says the figure again (the standard page 2026-11-25, a deliberate change)')
     /* (simplify round 2, R2-A, a deliberate change of this rule) the tile presses to Billing, so its value is no longer a focus stop of its own — its hover stays */
     await p.locator('[data-testid="tile-collect"] [class*="tileValue"]').first().hover(); await p.waitForTimeout(700)
     const collectHow = await p.locator('[role="tooltip"]').last().innerText().catch(() => '')
     ok(/S\$77,900\.12 \+ variation orders S\$3,455\.30/.test(collectHow) && /invoiced S\$31,160\.05/.test(collectHow), 'the tile’s hover: the signed quote + VO-1, and what was invoiced — real figures only')
     await p.mouse.move(0, 0)
-    ok(/S\$25,097\.69/.test(await stageRow('Mid-Project').innerText()) && /S\$25,097\.68/.test(await stageRow('Completion').innerText()), 'his two unsent invoices carry the rebalance')
+    ok(/S\$\s?25,098/.test(await stageRow('Mid-Project').innerText()) && /S\$\s?25,098/.test(await stageRow('Completion').innerText()) && sql(`select group_concat(amount_minor, ',') from (select amount_minor from project_invoices where project_id='${ryan}' and stage_name in ('Mid-Project','Completion') order by stage_name desc)`) === '2509769,2509768', 'his two unsent invoices carry the rebalance')   // (the consistency round 2026-11-25, a deliberate change) the rows in whole dollars ("S$ 25,098"), the cents on the record
     ok(/Approved by the client/i.test(await p.locator('[data-testid="money-variations"]').innerText()), 'VO-1 reads Approved by the client, with who and how')
     await shot('money-ryan-1440', true)
+    /* (the standard page 2026-11-25, a deliberate change) the Overview's Money card again, as before 24 Nov */
     await go(`/projects/${ryan}`)
     /* (simplify S-01, a deliberate change of this rule) the Money glance says four figures — the VOs are inside the contract value (their rows live on Money) */
-    ok(/S\$ 81,355(?!\.)/.test(await p.locator('[data-testid="contract-value"]').innerText()), 'the Overview’s Money card reads the module — contract after VOs')   // (parity Q-03, a deliberate change of this rule) a card's sums in whole dollars, "S$ 81,355"; the Money tab keeps the cents
+    ok(/S\$[ \u00a0]81,355(?![.\d])/.test(await p.locator('[data-testid="contract-value"]').innerText()), 'Ryan’s contract value = the signed quote + his approved VO-1 — the Overview’s Money card reads the module, contract after VOs (the standard page 2026-11-25, a deliberate change)')   // (parity Q-03, a deliberate change of this rule) a card's sums in whole dollars, "S$ 81,355"; the Money tab keeps the cents
     await go('/projects')
     ok(/S\$ ?81,355/.test(await p.locator('[data-kb-row]').filter({ hasText: 'Ryan' }).first().innerText()), 'the listing’s Contract value includes the approved VO')   /* (the calm UI build 2026-10-27, a deliberate change) T-01 words; the reports' door is the ⋮'s "Reports" row (1-30); rows say money as cards do, "S$ 81,355" (T-11) */
-    const act = await (async () => { await go(`/projects/${ryan}/activity`); return p.locator('[data-testid="activity-feed"]').innerText() })()
+    const act = await (async () => { await go(`/projects/${ryan}/activity`); for (let i = 0; i < 20 && await p.getByTestId('activity-popup-older').count(); i++) { await p.getByTestId('activity-popup-older').click(); await p.waitForTimeout(300) }; return p.locator('[data-testid="activity-feed"]').innerText() })()   /* (the standard page 2026-11-25, a deliberate change) /activity opens the ⋮'s popup over the Overview, opened to the start */
     ok(/approved the variation order “VO-1” on its confirmation link — the contract went from S\$77,900\.12 to S\$81,355\.42/.test(act) && /re-sized to the S\$81,355\.42 contract/.test(act), 'Activity: the approval and the rebalance')
     ok(/sent the Deposit invoice “INV-2026-001”/.test(act) && /submitted the Deposit invoice/.test(act), 'Activity: a Designer’s invoice submitted, then sent by the Owner')
 
@@ -147,9 +151,9 @@ const nextInvoiceNo = () => {
     await p.waitForTimeout(1500)
     ok(/wa\.me\/65/.test(wa1) && /confirm/.test(decodeURIComponent(wa1)), 'WhatsApp opens on the press, with the confirmation link')
     ok(sql(`select status from quotes where id='${vo}'`) === 'Sent to Client', 'VO-1 is with Benjamin')
-    await go(`/projects/${ben}`)
+    await go(`/projects/${ben}`)   // (the standard page 2026-11-25, a deliberate change) the Overview's With {client} card again, as before 24 Nov
     /* (simplify S-01 · S-05, a deliberate change of this rule) what waits on the client is With Benjamin's — his own words on his page, with Remind */
-    ok(/VO-1/.test(await p.locator('section[data-card="with-client"]').innerText()), 'With Benjamin counts the variation order')
+    ok(/VO-1/.test(await p.locator('section[data-card="with-client"]').first().innerText()), 'With Benjamin counts the variation order (the standard page 2026-11-25, a deliberate change)')
     await go('/projects?scope=waiting')
     ok((await p.locator('[data-kb-row]').allInnerTexts()).some((t) => /Benjamin/.test(t)), 'the listing’s Waiting on client keeps Benjamin')
 
@@ -172,7 +176,10 @@ const nextInvoiceNo = () => {
     ok(Number(sql(`select count(*) from lead_events where project_id='${ben}' and kind in ('project_vo_approved','project_money_rebalanced') and at >= ${T0}`)) === 2, 'the approval and the rebalance wrote their events')
     ok(Number(sql(`select count(*) from notifications where kind='variation_approved' and member_id='germaine' and created_at >= ${T0}`)) === 1, 'the project’s team hears it (the bell)')
     await go(`/projects/${ben}/money`)
-    ok(/of S\$70,482\.13/.test(await p.locator('[data-testid="money-collected"]').innerText()) && /S\$21,983\.94/.test(await stageRow('Completion').innerText()), 'the Money tab reads the moved contract')   // (simplify S-07) the To collect tile's line
+    ok(/S\$\s?21,984/.test(await stageRow('Completion').innerText()), 'the Money tab reads the moved contract — its Completion stage re-sized')   // (the consistency round 2026-11-25, a deliberate change) in whole dollars
+    /* (the standard page 2026-11-25, a deliberate change) the contract's figure is the Overview's Money card's on the demo (no Payments contract line) */
+    await go(`/projects/${ben}`)
+    ok(/S\$[ \u00a0]70,482(?![.\d])/.test(await p.locator('[data-testid="contract-value"]').innerText()), '…and the Overview’s Money card the moved contract, S$ 70,482 (the standard page 2026-11-25, a deliberate change)')
 
     // ── Mark as approved by the client, given elsewhere (F-07): the sentence + Undo ───────────────────────────────────────────
     console.log('Mark as approved (Aisha’s VO-1)')
@@ -227,8 +234,8 @@ const nextInvoiceNo = () => {
     sql(`update quotes set status='Approved' where id='${aishaVo.id}'`)
     await go(`/projects/${aisha}/money`)
     ok(/Approved — not sent/i.test(await p.locator('[data-testid="money-variations"]').innerText()), 'Approved by the studio: "Approved — not sent"')   // (simplify S-07) the story sentence is gone
-    await go(`/projects/${aisha}`)
-    ok(!/Variation order VO-1 awaits approval|Approve a change to your contract/.test(await p.locator('section[data-card="with-client"]').innerText()), 'With Aisha does not count it')   // (simplify S-01, a deliberate change of this rule)
+    await go(`/projects/${aisha}`)   // (the standard page 2026-11-25, a deliberate change) the Overview's With {client} card again
+    ok(await p.locator('section[data-card="with-client"]').count() >= 1 && !/Variation order VO-1 awaits approval|Approve a change to your contract/.test(await p.locator('section[data-card="with-client"]').first().innerText()), 'With Aisha does not count it (the standard page 2026-11-25, a deliberate change)')   // (simplify S-01, a deliberate change of this rule)
     sql(`update quotes set status='Sent to Client' where id='${aishaVo.id}'`)
 
     // ── Drafts, Ready to send, a Designer's send waits (F-04 · F-05) ─────────────────────────────────────────────────────────
@@ -237,8 +244,12 @@ const nextInvoiceNo = () => {
     ok(/Ready to send/i.test(await stageRow('Commencement').innerText()) && /Draft/i.test(await stageRow('Mid-Project').innerText()), 'Commencement is Ready to send (Hacking & demolition began); Mid-project a Draft')
     as('michelle')
     await go(`/projects/${aisha}/money`)
-    ok(await stageRow('Commencement').locator('[data-testid="invoice-submit"]').isVisible(), 'her next step is Submit for approval')
-    await stageRow('Commencement').locator('[data-testid="invoice-submit"]').click(); await p.waitForTimeout(1600)
+    /* (the consistency round 2026-11-25, a deliberate change) A1-05 · A4-04: the Needs row "The Commencement invoice is ready to submit" is the step's home — its one verb; the Billing row rests it at
+       the top of its ⋮ */
+    await allNeeds()
+    const readyNeed = p.locator('[data-need="money-ready"]', { hasText: 'Commencement' }).first()
+    ok(await readyNeed.getByTestId('needs-invoice-submit').isVisible() && /Submit for approval/.test(await readyNeed.getByTestId('needs-invoice-submit').innerText()) && await stageRow('Commencement').locator('[data-testid="invoice-submit"]').count() === 0, 'her next step is Submit for approval (its Needs row)')
+    await readyNeed.getByTestId('needs-invoice-submit').click(); await p.waitForTimeout(1600)
     const com = sql(`select id from project_invoices where project_id='${aisha}' and stage_name='Commencement' and status='draft'`)
     ok(sql(`select submitted_by from project_invoices where id='${com}'`) === 'michelle' && sql(`select status from project_invoices where id='${com}'`) === 'draft', 'it waits — submitted, still a Draft')
     /* (simplify S-07 · S-04, a deliberate change of this rule) Needs you lists only what waits on the viewer: her submission waits on an Owner or an
@@ -315,7 +326,7 @@ const nextInvoiceNo = () => {
     /* (fix-D, D-34) the amount cell keeps its GST line; an edit with its reason wears a "Differs" chip whose hover says how far and why */
     const chip = stageRow('Completion').locator('[data-testid="invoice-differs"]')
     await chip.hover(); await p.waitForTimeout(700)
-    ok(await chip.count() === 1 && /GST S\$[\d,.]+ inside/.test(await stageRow('Completion').innerText()) && /Differs from the schedule by S\$983\.94/.test(await p.locator('[role="tooltip"]').last().innerText().catch(() => '')), 'the row shows how far it is off the schedule (its chip\'s hover), its GST line kept')
+    ok(await chip.count() === 1 && /GST S\$\s?[\d,.]+ inside/.test(await stageRow('Completion').innerText()) /* (the consistency round 2026-11-25, a deliberate change) the cards' money, "GST S$ 1,815 inside" */ && /Differs from the schedule by S\$983\.94/.test(await p.locator('[role="tooltip"]').last().innerText().catch(() => '')), 'the row shows how far it is off the schedule (its chip\'s hover), its GST line kept')
     await shot('variance-1440')
     await snack().getByRole('button', { name: 'Undo' }).click(); await p.waitForTimeout(1600)
     ok(sql(`select amount_minor || '·' || (variance_reason is null) from project_invoices where project_id='${ben}' and stage_name='Completion' and status='draft'`) === '2198394·1' && sql(`select count(*) from lead_events where project_id='${ben}' and kind='project_invoice_edited' and at >= ${T0}`) === '0', 'Undo: back on the schedule, its line gone (REG-1067)')

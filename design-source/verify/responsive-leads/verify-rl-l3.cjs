@@ -221,7 +221,7 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
     // the Tasks sheet: a task due tomorrow at ten in one press
     await go(m, '/leads')
     const tcard = card(m, OWNED_NEW)   // (the menu 2026-11-19, a deliberate change) REG-5473 · 5478: Add a to-do · Describe your to-do · Add to-do
-    const addTask = tcard.getByRole('button', { name: /^Add a to-do for/ })
+    const addTask = tcard.getByRole('button', { name: /^New to-do for/ })   // (the consistency round 2026-11-25, a deliberate change) "New to-do", R10
     const opener = await addTask.count() ? addTask : tcard.locator('[class*="taskBox"]')
     await tapEl(m, opener); await settle(m, 900)
     if (!(await m.getByLabel('Describe your to-do').count())) { await m.getByRole('button', { name: 'Add to-do', exact: true }).last().tap(); await settle(m, 500) }   // (the calm UI build 2026-10-27, a deliberate change) — sentence case
@@ -523,7 +523,7 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
     const dform = d.getByRole('dialog', { name: 'New lead', exact: true })
     ok(await dform.getByTestId('paste-message').count() === 0 && await dform.getByRole('button', { name: 'Add lead', exact: true }).isVisible() && await dform.getByRole('button', { name: 'Cancel' }).isVisible(), 'the form keeps Cancel · Add lead and its one Fill from a document')
     await d.keyboard.press('Escape'); await settle(d, 400)
-    const dtask = d.locator('[role="table"][aria-label="Leads"] button[aria-label^="Add a to-do for"]').first()
+    const dtask = d.locator('[role="table"][aria-label="Leads"] button[aria-label^="New to-do for"]').first()   // (the consistency round 2026-11-25, a deliberate change)
     await dtask.click(); await settle(d, 600)
     ok(await d.getByTestId('task-due-presets').count() === 0, 'the composer is the mock\'s one field')
     await D.close()

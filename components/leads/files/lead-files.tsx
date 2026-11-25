@@ -6,6 +6,7 @@ import { leadTabShape } from '@/components/leads/detail/tab-ghost-for'
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { readFrom, withFrom } from '@/lib/nav'
+import { groupOf } from '@/lib/projects/tabs'   // (the consistency round 2026-11-25) the Files group's size
 import { openLeadDesign } from '@/app/visualizer/actions'
 import { DetailBulkBar } from '@/components/leads/tasks/detail-bulk-bar'
 import { couldnt, useRun } from '@/components/leads/tasks/use-run'
@@ -13,7 +14,7 @@ import { setFilesShown } from '@/app/portal/studio-actions'
 import { shownLine } from '@/lib/portal/model'
 import { CREATE_EVENTS, useCreateIntent } from '@/components/leads/tasks/use-create-intent'
 import { useComingSoon, useSnackbar } from '@/components/om/snackbar'
-import { EMPTY_FILE_FILTERS, activeFileFilterCount, applyFileFilters, childrenOf, descendantIds, downloadName, fileTypesIn, folderPath, nextFileHeadSort, paperRule, sortFilesByHead, type FileHeadSort, groupByDay, isFolder, searchFiles, shownFolderOf, type FileFilters, type FileRow, folderShownLine, folderShowRow, isMarked } from '@/lib/leads/file-model'
+import { EMPTY_FILE_FILTERS, activeFileFilterCount, applyFileFilters, childrenOf, descendantIds, downloadName, fileTypesIn, folderPath, nextFileHeadSort, paperRule, sortFilesByHead, type FileHeadSort, groupByDay, isFolder, searchFiles, shownFolderOf, type FileFilters, type FileRow, folderShownLine, folderShowRow, isMarked, withShownFolderNames } from '@/lib/leads/file-model'
 import { usePdfPictures } from './use-pdf-pictures'
 import type { LeadFilesData } from '@/lib/leads/files'
 import { downloadBlob } from '@/lib/leads/export'
@@ -72,7 +73,15 @@ type Shown<T> = { payload: T; open: boolean }
  */
 /** `base` (REG-913): whose page the tab sits on — `/projects/<id>` when a project carries the lead's files on; the lead's own page by default. */
 export function LeadFiles({ leadId, data, base, views }: { leadId: string; data: LeadFilesData; base?: string; /** (simplify S-03) on a project: the Files & notes view switch in the title's place */ views?: ReactNode }) {
-  const { files, trashed, renders, team, lead, now } = data
+  const { renders, team, lead, now } = data
+  /* (the consistency round 2026-11-25 — A1-43 · A4-30, R10) the top folders' names as the studio reads them today ("Tickets" reads "Issues") —
+     every card, crumb, picker, snackbar and search below reads these; the records keep theirs (a rename stores what is typed) */
+  const files = useMemo(() => withShownFolderNames(data.files), [data.files])
+  /* (the consistency round 2026-11-25 — A4-26) a project's Files is a group of one view since the project page (2026-11-24): its switch draws
+     nothing, so the row's left stood empty and the tools sat at its left. It takes the lead's own Files row — "All files" on the left (the crumb's
+     root inside a folder), the tools on the right — as its ghost already draws it. A group of more views keeps its switch there. */
+  const titleViews = base?.startsWith('/projects/') && groupOf('files').views.length < 2 ? undefined : views
+  const trashed = useMemo(() => withShownFolderNames(data.trashed), [data.trashed])
   const clientFirst = titleCaseName(lead.name).split(/\s+/)[0] || 'The client'   // (fix-C, C-25) · (UAT round 2026-11-02, row 639) the eye's words
   const readOnly = data.readOnly   // (pending modules S06) Accounting reads a project's files — open and download; nothing to add or change
   useRememberShape(leadTabShape(leadId, 'files'), files.length === 0)   // (UX audit build) the shape this list opened on — its loading ghost draws the same one next time
@@ -147,7 +156,7 @@ export function LeadFiles({ leadId, data, base, views }: { leadId: string; data:
   const searching = query.trim() !== '' || filterCount > 0   // (T9) a filter reaches past the open folder, as a search does
   const hitPlace = searching ? (f: FileRow) => placeOf(folderNodes, f.parentId ?? null) || 'All files' : undefined
   const folders = useMemo(() => visible.filter(isFolder), [visible])
-  const groups = useMemo(() => groupByDay(visible.filter((f) => !isFolder(f))), [visible])
+  const groups = useMemo(() => groupByDay(visible.filter((f) => !isFolder(f)), now), [visible, now])   // (the consistency round 2026-11-25, R1) "Wed 23 Sep"
   // Selection follows the visible set (render-phase adjust).
   const visibleIds = useMemo(() => new Set(visible.map((f) => f.id)), [visible])
   if ([...selected].some((id) => !visibleIds.has(id))) setSelected(new Set([...selected].filter((id) => visibleIds.has(id))))
@@ -289,7 +298,7 @@ export function LeadFiles({ leadId, data, base, views }: { leadId: string; data:
   return (
     <div className={styles.tab} {...dropHandlers}>
       {dropping ? <div className={styles.drop} aria-hidden><span className={styles.dropLine}>{`Drop to upload to ${folder?.name ?? 'All files'}`}</span></div> : null}
-      <FilesToolbar onColumns={phone || view !== 'list' ? undefined : () => setColumnsOpen(true)} bare={files.length === 0} views={views}   /* (REG-735) the empty card carries Upload and Create Folder */
+      <FilesToolbar onColumns={phone || view !== 'list' ? undefined : () => setColumnsOpen(true)} bare={files.length === 0} views={titleViews}   /* (REG-735) the empty card carries Upload and Create Folder */
         trail={trail} onGo={goTo} onNewFolder={() => openName({ mode: 'create' })}
         onFolderMenu={(action: FolderMenuAction) => { if (folder) itemMenu(folder, action) }}
         query={query} onQuery={setQuery}
@@ -330,7 +339,7 @@ export function LeadFiles({ leadId, data, base, views }: { leadId: string; data:
           rows={sortFilesByHead(visible, headSort)} sort={headSort} onSort={(k) => setHeadSort((h) => nextFileHeadSort(h, k))}
           selected={selected} onSelect={setSelected}
           onOpenFolder={openFolder} onOpenFile={openFile} onOpenComments={openComments}
-          onRowMenu={itemMenu} placeOf={hitPlace} visualizeLabel={labelFor} readOnly={readOnly} floorPlan={floorPlanOf} signRow={signRow} client={clientFirst}
+          onRowMenu={itemMenu} placeOf={hitPlace} visualizeLabel={labelFor} readOnly={readOnly} floorPlan={floorPlanOf} signRow={signRow} client={clientFirst} now={now}
         />
       )}
       {/* Hidden picker behind New File › From Local Files and the empty state's Upload Files (REG-149: any file works). */}
@@ -368,6 +377,7 @@ export function LeadFiles({ leadId, data, base, views }: { leadId: string; data:
         onSave={(name: string) => {
           const d = nameDialog?.open ? nameDialog.payload : null; closeName(); if (!d) return
           if (d.mode === 'create') void run('create the folder', () => createFolder(leadId, name, currentId), 'Folder created')
+          else if (name.trim() === d.target.name && data.files.find((f) => f.id === d.target.id)?.name !== d.target.name) return   // (the consistency round 2026-11-25) a folder shown under today's word, saved as it reads: its record keeps its name
           else void run('rename', () => renameFile(d.target.id, name), 'Renamed')
         }}
         onClose={closeName}
@@ -401,7 +411,7 @@ export function LeadFiles({ leadId, data, base, views }: { leadId: string; data:
         onClose={closeMove}
       />
       <DeletedFilesSheet
-        open={deletedOpen} trashed={trashed} files={files}
+        open={deletedOpen} trashed={trashed} files={files} now={now}
         onClose={() => setDeletedOpen(false)}
         // The promises go back to the sheet so its ref-guarded runner / row pending state hold until the action settles.
         onRestore={(ids: string[]) => run('restore', () => restoreFiles(ids), 'Restored')}

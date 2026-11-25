@@ -4,6 +4,9 @@ import { StatTile } from '@/components/om/stat-tile'
 import { MetaChip } from '@/components/om/meta-chip'
 import { Tooltip } from '@/components/om/tooltip'
 import { money2 } from '@/lib/quotes/math'
+import { EMPTY, moneyCard as moneyCardSpaced } from '@/lib/format'
+/** (the consistency round 2026-11-25, R3) the record cards' shape with a no-break space — a figure never splits across two lines */
+const moneyCard = (minor: number) => moneyCardSpaced(minor).replace(' ', '\u00a0')
 import { contractWords, profitShown, type ProfitView } from '@/lib/finance/profit'
 import styles from '@/components/projects/money/money.module.css'
 
@@ -20,13 +23,17 @@ export function ProfitTile({ profit: p, onPress }: { profit: ProfitView
   /** (simplify round 2 — P3 §6.2, after R2-A's two tiles) pressing the tile goes to its list — Costs, where the figure comes from; the tile is then
       the one focus stop (its value's hover stays, un-focusable inside it) */
   onPress?: () => void }) {
-  const shown = profitShown(p)
+  const shown0 = profitShown(p)
+  /* (the consistency round 2026-11-25, R3 · R4) the tile's figure in the record cards' shape ("S$ 54,153"), an empty one the house "—" */
+  const shown = { ...shown0, value: shown0.graded === 'graded' ? moneyCard(p.profitMinor) : shown0.value === '--' ? EMPTY : shown0.value }
+  /* (A1-26 · A3-24) cash in hand only when it says something the To collect tile doesn't — while nothing is paid out it IS what was collected */
+  const cashSays = p.paidMinor > 0 || p.cashMinor < 0
   const how = p.state === 'no_contract' ? 'Profit needs a contract value'
     : `Contract ${money2(p.contractMinor)}${p.givenBackMinor ? ` − credit notes ${money2(p.givenBackMinor)}` : ''} − costs ${money2(p.committedMinor)}${shown.graded === 'graded' ? ` = ${money2(p.profitMinor)}, ${p.marginPct}% of ${contractWords(p)}` : ' — shown once costs pass a tenth of the contract'}`   // (UAT round 4, row 560) a goodwill discount lowers it
   return (
     <StatTile label="Profit" value={<Tooltip label={how}><span tabIndex={onPress ? undefined : 0} className={styles.tileValue}>{shown.value}</span></Tooltip>} figure={shown.value} grade={shown.grade} testId="tile-profit"
               press={onPress ? { label: `Profit ${shown.value}, ${shown.word}. ${how}. Opens Costs`, onPress } : undefined}
               help={<span className={styles.tileHelp}><span data-testid="tile-profit-word"><MetaChip color={shown.tone}>{shown.word}</MetaChip></span>{/* (the calm UI build 2026-10-27, 3-03 · W-132) "Cash in hand" says what it is; the sum it is lives in its tooltip */}
-                <Tooltip label={`Collected ${money2(p.collectedMinor)} − paid out ${money2(p.paidMinor)}`}><span tabIndex={onPress ? undefined : 0} data-testid="tile-profit-cash">{p.cashMinor < 0 ? `The studio is funding it — ${money2(-p.cashMinor)} more paid out than collected` : `Cash in hand ${money2(p.cashMinor)}`}</span></Tooltip></span>} />
+                {cashSays ? <Tooltip label={`Collected ${money2(p.collectedMinor)} − paid out ${money2(p.paidMinor)}`}><span tabIndex={onPress ? undefined : 0} data-testid="tile-profit-cash">{p.cashMinor < 0 ? `The studio is funding it — ${moneyCard(-p.cashMinor)} more paid out than collected` : `Cash in hand ${moneyCard(p.cashMinor)}`}</span></Tooltip> : null}</span>} />
   )
 }

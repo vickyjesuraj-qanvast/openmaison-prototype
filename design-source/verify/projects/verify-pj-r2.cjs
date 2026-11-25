@@ -80,7 +80,7 @@ const msDay = (col, title, num) => noOfIso(day(col, title, num))
     ok(/3 of 7/.test(bText), 'Benjamin: progress 3 of 7')
     const rText = await p.locator('[data-kb-list="project"] [data-kb-row]').filter({ hasText: 'Ryan' }).first().innerText()
     const rNext = nextOpenOf('P-2026-001')
-    ok(/\d+ milestones? overdue/.test(rText) && rText.includes(dueWords(rNext.end)) && rNext.end < TODAY, `Ryan: "1 milestone overdue" and its next milestone ${dueWords(rNext.end)}`)
+    ok(/\d+ milestones? late/.test(rText) && rText.includes(dueWords(rNext.end)) && rNext.end < TODAY, `Ryan: "1 milestone late" and its next milestone ${dueWords(rNext.end)}`)   // (the consistency round 2026-11-25, a deliberate change) R2: "late", the one word
     await p.locator('[data-testid="tile-attention"]').click(); await p.waitForTimeout(500)
     const attn = await p.locator('[data-kb-list="project"] [data-kb-row]').allInnerTexts()
     ok(attn.some((t) => /Benjamin/.test(t)) && attn.some((t) => /Ryan/.test(t)), 'Needs attention holds Benjamin (a task, a wait) and Ryan (a milestone overdue)')
@@ -93,10 +93,12 @@ const msDay = (col, title, num) => noOfIso(day(col, title, num))
     console.log('Schedule')
     await go(`/projects/${benjamin}/schedule`)
     ok(await rows().count() === 7, 'seven milestones, Hacking & demolition … Handover & defect check')
-    ok(handEnd - sharedHandover === 7 && new RegExp(`Handover moves to ${dayLabel(handEnd)}, seven days later\\.`).test(await p.locator('[data-testid="schedule-summary"]').innerText()), `the summary: "Handover moves to ${dayLabel(handEnd)}, seven days later."`)   /* (Urban Home's sheet 2026-11-21, a deliberate change) days, never weeks — lib/projects/schedule-model.ts `spanWord` */
-    ok(new RegExp(`Carpentry now ends ${dayLabel(carpEnd)}\\. Painting, cleaning and handover moved with it\\.`).test(await p.locator('[data-testid="schedule-summary"]').innerText()), '…and what moved with it')
+    ok(handEnd - sharedHandover === 7 && new RegExp(`Handover moves to ${dayLabel(handEnd)}, 7 days later\\.`).test(await p.locator('[data-testid="schedule-summary"]').innerText()), `the summary: "Handover moves to ${dayLabel(handEnd)}, 7 days later." (the consistency round 2026-11-25, a deliberate change: digits)`)   /* (Urban Home's sheet 2026-11-21, a deliberate change) days, never weeks — lib/projects/schedule-model.ts `spanWord` */
+    /* (the consistency round 2026-11-25, a deliberate change — A1-06) what moved is each row's own ("Ends Thu 10 Dec · was Thu 3 Dec", "+7 days"): the
+       summary keeps its headline */
+    ok(!/moved with it/.test(await p.locator('[data-testid="schedule-summary"]').innerText()) && new RegExp(`Ends ${dayLabel(carpEnd)}`).test(await p.locator('[data-testid="schedule-timeline"]').innerText()), '…and what moved is said by the rows (Carpentry’s “Ends …”)')
     /* (fix-B, routed from C) while the live handover differs, the line names the handover the client still reads */
-    ok(new RegExp(`Benjamin still sees the schedule shared on ${dayMonth(shareDay)}[.,]`).test(await p.locator('[data-testid="client-sees"]').innerText()) && /4 changes to share/.test(await p.locator('[data-testid="client-sees"]').innerText()), `"Benjamin still sees the schedule shared on ${dayMonth(shareDay)}." · 4 changes to share`)
+    ok(new RegExp(`Benjamin still sees the schedule shared on ${dayMonth(shareDay)}[.,]`).test(await p.locator('[data-testid="client-sees"]').innerText()) && !/changes to share/.test(await p.locator('[data-testid="client-sees"]').innerText()) && /Share 4 changes/.test(await p.getByTestId('schedule-share').innerText()), `(the consistency round 2026-11-25, a deliberate change: the count is the toolbar's Share 4 changes) "Benjamin still sees the schedule shared on ${dayMonth(shareDay)}." · 4 changes to share`)
     /* (simplify S-02 · Q-03, a deliberate change of this rule) the header's one filled button is Needs you's top row — Dane's approvals come before
        telling the client; the changes to share are a row of the list (and the Schedule's own Share, S-24) */
     ok((await p.locator('[data-testid="project-primary"]').innerText()).trim().length > 0, 'the one filled button: the top Needs you row')
@@ -251,14 +253,15 @@ const msDay = (col, title, num) => noOfIso(day(col, title, num))
     ok(!(await p.locator('[data-testid="project-primary"]').count()) || !(await p.locator('[data-testid="project-primary"]').innerText()).includes('Share changes'), 'the primary steps back once shared')
     ok(new RegExp(`On track for handover on ${dayLabel(handEnd)}\\.`).test(await p.locator('[data-testid="schedule-summary"]').innerText()), `the summary: "On track for handover on ${dayLabel(handEnd)}."`)
     await shot('schedule-shared-1440')
-    await go(`/projects/${benjamin}/activity`)
-    ok(/shared 4 changes to the schedule with Benjamin/.test(await p.locator('main').innerText()), 'Activity: the share\'s line, naming the client (fix-B, B-40)')
+    await go(`/projects/${benjamin}/activity`)   // (the standard page 2026-11-25, a deliberate change) /activity opens the ⋮'s Activity popup, over the Overview (REG-6490)
+    ok(/shared 4 changes to the schedule with Benjamin/.test(await p.locator('[data-testid="activity-popup"]').innerText()), 'Activity: the share\'s line, naming the client (fix-B, B-40) — the ⋮’s popup (the standard page 2026-11-25, a deliberate change)')
 
     // ── The Overview's Schedule card ──────────────────────────────────────────────────────────────────────────────────────
+    /* (the standard page 2026-11-25, a deliberate change) the demo's project opens on its Overview again, as before 24 Nov */
     await go(`/projects/${benjamin}`)
     /* (simplify S-01, a deliberate change of this rule) the Schedule card folded into Progress (the bar) and Coming up (what is next) */
     const card = p.locator('section[data-card="status"]').first()
-    ok(await card.isVisible() && /3 of 7 milestones/.test(await card.innerText()) && await p.locator('section[data-card="coming-up"] [data-testid="coming-up-row"]').count() >= 1, 'Overview: Progress — "3 of 7 milestones" — and Coming up')
+    ok(new URL(p.url()).pathname === `/projects/${benjamin}` && await card.isVisible() && /3 of 7 milestones/.test(await card.innerText()) && await p.locator('section[data-card="coming-up"] [data-testid="coming-up-row"]').count() >= 1, 'Overview: Progress — "3 of 7 milestones" — and Coming up (the standard page 2026-11-25, a deliberate change)')
     const waitDays = TODAY - dayNo(new Date(Number(sql(`select m.waiting_since from project_milestones m where m.project_id='${benjamin}' and m.waiting_on='client' and m.deleted_at is null order by m.waiting_since limit 1`)) * 1000))
     /* (simplify S-05, a deliberate change of this rule) the client's lateness is neutral, in With Benjamin, with Remind — never a red row */
     ok(new RegExp(`waits on (Benjamin|it)[\\s\\S]*${waitDays} days so far`)   /* (simplify S-21, a deliberate change of this rule) a wait set by a shared choice folds into the choice's row: "… · Painting waits on it, n days so far" */.test(await p.locator('section[data-card="with-client"]').first().innerText()), `With Benjamin: "… waits on Benjamin · ${waitDays} days so far" (since the day he was asked)`)

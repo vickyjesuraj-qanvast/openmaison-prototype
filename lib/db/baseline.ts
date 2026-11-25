@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
-import { client } from '@/lib/db'
+import { demoDatabase } from '@/lib/db'
+import { makePersonaStudios } from '@/lib/studios/personas-make'   // (the studio switch 2026-11-24) Urban Home Design comes back with the demo
 import { clampCreditBookkeeping, creditOwnership, reanchorDays, shiftCreditSnapshot, snapshotMonth, type SnapshotRows } from '@/lib/credits/demo-month'
 import { shiftDemoRows } from '@/lib/db/demo-day'
 import { refingerprint } from '@/lib/db/demo-fingerprints'
@@ -69,7 +70,7 @@ export function creditShiftDays(base: SnapshotRows, taskShift: number, now: Date
   return reanchorDays({ ...m, now: t }) ?? taskShift
 }
 
-export async function restoreBaseline(opts: { file?: string; now?: Date } = {}): Promise<{ tables: number; rows: number; demoDay: string | null; shiftedDays: number; creditDays: number }> {
+export async function restoreBaseline(opts: { file?: string; now?: Date } = {}): Promise<{ tables: number; rows: number; demoDay: string | null; shiftedDays: number; creditDays: number; personas: { key: string; did: string }[] }> {
   const base = JSON.parse(await readFile(opts.file ?? BASELINE_FILE, 'utf8')) as Baseline
   // (REG-341 → S42 audit A-03) The demo follows the calendar. Every stamp moves by whole days, so the hour a real pick wrote (10:00 by
   // default) reads the same, and every gap between two records is kept.
@@ -97,6 +98,12 @@ export async function restoreBaseline(opts: { file?: string; now?: Date } = {}):
   }
   /* (S42 audit A-03) open tasks (REG-341), planned meetings (S23), the Marketplace (S24), Market Insights (S25), Hangouts (S27) and live share
      links (fix-G) each had their own move here; they ride with everything else now (lib/db/demo-day.ts), by the same days */
+  /* (the studio switch 2026-11-24 — lane PU) the demo's own database, whichever studio the browser that pressed Reset has open (each browser
+     holds its own now, lib/db/index.ts) — the base is the demo's */
+  const client = demoDatabase.client
   await client.batch(stmts, 'write')   // one transaction: all or nothing
-  return { tables: BASELINE_TABLES.length, rows, demoDay, shiftedDays, creditDays }
+  /* …and the prototype's persona studios come back with it: Urban Home Design is the base with Urban Home's settings (lib/studios/personas.ts),
+     written into the file it has, so a browser holding it reads the base on its next page */
+  const personas = await makePersonaStudios({ demo: client, demoUrl: demoDatabase.url, mode: 'all', at: opts.now })
+  return { tables: BASELINE_TABLES.length, rows, demoDay, shiftedDays, creditDays, personas }
 }

@@ -6,7 +6,7 @@ import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
 import { Tooltip } from '@/components/om/tooltip'
 import { MetaChip } from '@/components/om/meta-chip'
-import { displayDate } from '@/lib/format'
+import { displayDate, displayDateNear } from '@/lib/format'
 import type { ComplianceAnswer, ComplianceItem, ComplianceState, ComplianceTask } from '@/lib/compliance/model'
 import { onRecordWords } from '@/lib/compliance/studio-proof'
 import type { RegistrationCertificate } from '@/lib/compliance/certificates'
@@ -22,8 +22,10 @@ export const TIMING: Record<ComplianceItem['timing'], string> = { before_permit:
  * with the authority and who answered and when, Details opening in place under it — what to do, the steps, the rule it comes from, the
  * penalty in the warning tone and the official source. A project's row adds Mark done and ⋮; the Navigator's reads only.
  */
-export function ItemRow({ item, answer, task, open, fresh, onToggle, onDone, onMenu, menuOpen, busy, mayChange, certificate }: {
+export function ItemRow({ item, answer, task, open, fresh, onToggle, onDone, onMenu, menuOpen, busy, mayChange, certificate, now }: {
   item: ComplianceItem
+  /** (the consistency round 2026-11-25, R1 — additive) the page's clock: who answered it and when, without this year's year */
+  now?: number
   /** The project's answer — none on the Navigator, none while to do. */
   answer?: ComplianceAnswer | null
   /** (REG-4721) the certificate of the registration that answers this item, when one is on record */
@@ -63,7 +65,7 @@ export function ItemRow({ item, answer, task, open, fresh, onToggle, onDone, onM
             <span>{item.authority}</span>
             {/* (UAT round 4, row 468) an item the studio's record answers says so — "On record since 3 Oct 2026 · Dane" — and where (the tooltip) */}
             {answer?.studio ? <Tooltip label={`${answer.studio.short} is on the studio’s record, on Company › Profile`}><span data-testid="compliance-who" data-record="">{onRecordWords(answer, displayDate(new Date(answer.at)))}</span></Tooltip>
-              : answer ? <span data-testid="compliance-who">{`${answer.by ? `${answer.by} · ` : ''}${displayDate(new Date(answer.at))}`}</span> : null}
+              : answer ? <span data-testid="compliance-who">{`${answer.by ? `${answer.by} · ` : ''}${now ? displayDateNear(new Date(answer.at), now) : displayDate(new Date(answer.at))}`}</span> : null}
             {/* (the follow-ups 2026-11-03 — REG-4721) the registration's certificate, as the Navigator's record shows it: its name opens it */}
             {answer?.studio && certificate ? <CertificateLink certificate={certificate} testId="compliance-certificate" /> : null}
             {task ? <span>{task.done ? `Its ${wordsFor('todo').one} is done` : `Has ${wordsFor('todo').a}`}</span> : null}
@@ -75,12 +77,14 @@ export function ItemRow({ item, answer, task, open, fresh, onToggle, onDone, onM
           <span className={styles.press} role="cell">
             {mayChange && state === 'todo' && onDone ? (
               /* (the calm UI build 2026-10-27, 3-19 · W-253) one Mark done look in every list — the Schedule's outlined "Mark done" */
-              <Button size="sm" variant="primary" appearance="outlined" isDisabled={busy} onPress={onDone} data-testid="compliance-done">Mark done</Button>
+              /* (the consistency round 2026-11-25, A1-25) one size — the Schedule's row's Mark done */
+              <Button variant="primary" appearance="outlined" isDisabled={busy} onPress={onDone} data-testid="compliance-done">Mark done</Button>
             ) : null}
           </span>
-          <span className={styles.menuWrap} role="cell">
+          <span className={styles.menuWrap} role="cell" data-open={menuOpen || undefined}>
+            {/* (the consistency round 2026-11-25, R5 · A1-14) the neutral ⋮, never the primary box */}
             <Tooltip label="More actions" disabled={menuOpen}>
-              <IconButton icon="more_vert" variant="primary" label={`More actions for ${item.title}`} aria-haspopup="menu" aria-expanded={menuOpen} onClick={onMenu} data-testid="compliance-menu" />
+              <IconButton icon="more_vert" variant="bare" label={`More actions for ${item.title}`} aria-haspopup="menu" aria-expanded={menuOpen} onClick={onMenu} data-testid="compliance-menu" />
             </Tooltip>
           </span>
         </>

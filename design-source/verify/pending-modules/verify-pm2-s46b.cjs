@@ -108,7 +108,9 @@ const TO_ANSWER = `select count(*) from project_tickets t join projects p on p.i
     ok(!row && await railItem.count() === 1 && rowCount === toAnswer && (toAnswer === 0 ? redDot === 0 : new RegExp(`^Issues \\(${toAnswer} waiting\\)`).test(railLabel) && redDot === 1), `the rail carries Tickets after Tasks, its count the tickets waiting on the studio (${rowCount} = ${toAnswer}); the Projects ⋮ has no Tickets row`, (await railItem.getAttribute('aria-label')) ?? '')
     /* (the menu 2026-11-19, a deliberate change) REG-5460 (B2): Issues opens the menu's second group, right after the Dashboard (Contractors, its neighbour, is off out of the box) */
     const railOrder = await p.locator('[class*="app-rail-module__"] a[data-place]').evaluateAll((as) => as.map((a) => a.getAttribute('data-place')))
-    ok(railOrder.indexOf('issues') === railOrder.indexOf('dashboard') + 1 && railOrder.indexOf('dashboard') === railOrder.indexOf('todo') + 1, 'Issues sits right after the Dashboard, which follows To-dos', railOrder.join(' · '))
+    /* (the studio switch 2026-11-24, a deliberate change) the demo is on OpenMaison's menu (R203; REG-6110's old rail): Dashboard · To-dos · Issues — B2's
+       order, Issues after the Dashboard, is Urban Home Design's now */
+    ok(railOrder.indexOf('issues') === railOrder.indexOf('todo') + 1 && railOrder.indexOf('todo') === railOrder.indexOf('dashboard') + 1, 'Issues sits right after To-dos, which follows the Dashboard (OpenMaison’s menu)', railOrder.join(' · '))
 
     await go(p, '/tickets')
     const newBtn = p.getByTestId('studio-new-ticket')
@@ -188,7 +190,7 @@ const TO_ANSWER = `select count(*) from project_tickets t join projects p on p.i
     const more = p.locator('[data-card="needs"] [data-testid="needs-more"]')
     /* (the calm UI build 2026-10-27, a deliberate change) 1-01: "See all n" opens every row in the house Drawer (was "Show all n" unrolling the card) */
     let needsRows = p.locator('[data-card="needs"]')
-    if (await more.count() && /See all \d+/.test(await more.innerText())) { await more.click(); await settle(p, 700); needsRows = p.getByTestId('needs-all-list') }
+    if (await more.count() && /^See all/.test(await more.innerText())) {   /* (the consistency round 2026-11-25, a deliberate change) A4-05 */ await more.click(); await settle(p, 700); needsRows = p.getByTestId('needs-all-list') }
     else if (await more.count() && /Show all \d+|Show \d+ more/.test(await more.innerText())) { await more.click(); await settle(p, 500) }   // (the calm pass 2026-10-26, a deliberate change) Needs you's "Show all n" (was "Show n more")
     const ticketRows = await needsRows.locator('[data-inbox-row*=":ticket:"]').count()
     ok(ticketRows === rowCount2 && rowCount2 <= toAnswer2, `Needs you holds a row per ticket waiting on you, the rail's Tickets count (${ticketRows} = ${rowCount2}; ${toAnswer2} wait in the studio)`)
@@ -435,11 +437,11 @@ const TO_ANSWER = `select count(*) from project_tickets t join projects p on p.i
        review's note fixed at the merge: the open search has the row, the pill steps aside, and comes back when the box folds */
     const qscope = q.getByTestId('ticket-scope')
     const pillWords = (await qscope.locator('[class*="label"]').first().innerText().catch(() => '')).trim()
-    ok(await qscope.getByRole('radio').count() === 0 && /^Open( · \d+)?$/.test(pillWords), `390: the scope is one pill, "${pillWords} ▾"`)   // (Dane's Tickets review, merged 2026-10-28)
+    ok(await qscope.getByRole('radio').count() === 0 && /^All issues( · \d+)?$/.test(pillWords), `390: the scope is one pill, "${pillWords} ▾"`)   // (Dane's Tickets review, merged 2026-10-28) · (the consistency round 2026-11-25, a deliberate change) it opens on All issues
     await qscope.getByRole('button').first().click(); await settle(q, 600)
     const scopeSheet = q.getByRole('menu', { name: 'Issue status' })   // the house Dropdown as a sheet (role menu)
     const scopeRows = (await scopeSheet.getByRole('menuitemradio').allInnerTexts()).map((x) => x.split('\n')[0].trim())
-    ok(await scopeSheet.isVisible() && scopeRows.join(' · ') === 'All · Open · Closed', '390: its sheet "Issue status" — All · Open · Closed', scopeRows.join(' · '))   // (Dane's Tickets review, merged 2026-10-28)
+    ok(await scopeSheet.isVisible() && scopeRows.join(' · ') === 'All issues · Open issues · Closed issues', '390: its sheet "Issue status" — All · Open · Closed', scopeRows.join(' · '))   // (Dane's Tickets review, merged 2026-10-28) · (the consistency round 2026-11-25, a deliberate change)
     await shot(q, 'm1-scope-390')
     await q.keyboard.press('Escape'); await settle(q, 500)
     await q.getByRole('button', { name: 'Search tickets' }).click(); await settle(q, 500)

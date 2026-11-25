@@ -37,7 +37,7 @@ export function KanbanSkeleton() {
       </div>
       <div className={styles.content}>
         <div className={shell.toolbar}>
-          <Bone w={132} h={36} r="var(--om-radius-1)" />
+          <Bone w={145} h={36} r="var(--om-radius-1)" />   {/* (round 9 2026-11-24 — lane PL) the pill as it reads, "All leads · 50" (the table ghost's width; it drew 132) */}
           <div className={shell.toolbarRight}>
             <Bone w={280} h={36} r="var(--om-radius-1)" />
             <Bone w={36} h={36} r="var(--om-radius-1)" />

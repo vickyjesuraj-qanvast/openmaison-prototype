@@ -38,7 +38,8 @@ export function TasksEmpty({ onCreate, onTemplate, quiet = false }: { onCreate: 
             </Tooltip>
           ) : null}
           <Button variant="secondary" appearance="outlined" onPress={onTemplate}>From a template</Button>
-          <Button variant="primary" appearance={quiet ? 'outlined' : 'filled'} iconStart={<Icon name="add" size={20} />} onPress={onCreate} data-kb="create" data-kb-label={`Add ${T.a}`}>{`Add ${T.a}`}</Button>   {/* (REG-735) C, while New task steps back */}
+          {/* (REG-735) C, while New task steps back — (the consistency round 2026-11-25 — R10, REG-6356) one name for the create: "New to-do" */}
+          <Button variant="primary" appearance={quiet ? 'outlined' : 'filled'} iconStart={<Icon name="add" size={20} />} onPress={onCreate} data-kb="create" data-kb-label={`New ${T.one}`}>{`New ${T.one}`}</Button>
         </div>
       </div>
     </div>

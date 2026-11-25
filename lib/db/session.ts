@@ -36,11 +36,14 @@ async function rethrowNext(e: unknown): Promise<void> {
 
 export const SESSION_MEMBER_ID = 'dane'   // who the standing session is when no member carries the flag
 
-/** The member the demo's standing session is — View as's pick (`members.is_you`), else Dane. */
-export const standingMemberId = cache(async (): Promise<string> => {
+/** The standing session's member read afresh — (the studio switch 2026-11-24) a switch between studios asks the studio it just opened, after
+    this request asked the one it left (app/studios/actions.ts); everything else asks `standingMemberId`, once a request. */
+export async function freshStandingMemberId(): Promise<string> {
   const [m] = await db.select({ id: members.id }).from(members).where(eq(members.standingYou, true)).limit(1)
   return m?.id ?? SESSION_MEMBER_ID
-})
+}
+/** The member the demo's standing session is — View as's pick (`members.is_you`), else Dane. */
+export const standingMemberId = cache(freshStandingMemberId)
 
 /** This browser's own session, as its record says. `none`: no session cookie — the demo's standing session, a signed-out browser, or no
     request at all. `dead`: the cookie names a record that ended (signed out, replaced, Reset), ran out, or whose member was deactivated. */

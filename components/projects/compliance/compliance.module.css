@@ -71,3 +71,10 @@
   .press { grid-column: 1 / -1; grid-row: 2; padding-left: calc(20px + var(--om-spacing-3)); }
   .detail { padding-left: 0; }
 }
+/* (the consistency round 2026-11-25, R5 · A1-14) a row's Mark done and ⋮ wait for the pointer at a desk — shown on hover, on keyboard focus and while
+   the ⋮'s menu is open; under a finger they stay at rest */
+@media (hover: hover) {
+  .row.row:not(:hover):not(:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible])) > .press,
+  .row.row:not(:hover):not(:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible])) > .menuWrap:not([data-open]) { opacity: 0; }
+  .row.row > .press, .row.row > .menuWrap { transition: opacity var(--motion-hover); }
+}

@@ -411,7 +411,8 @@ export function ThreadComposer({ label, maxPhotos, onSend, hint, extra, sendLabe
         {extra}
         {hint ? <span className={styles.hint}>{hint}</span> : null}
         <span className={styles.send}>
-          <Button onPress={() => { void send() }} isDisabled={disabled || busy || uploading || !!rec || empty} data-testid="thread-send">{busy ? 'Sending…' : uploading ? 'Sending files…' : sendLabel}</Button>
+          {/* (the consistency round 2026-11-25, R7 · A1-03) Send fills only once something is typed — the page keeps its one filled button at rest */}
+          <Button variant={empty ? 'secondary' : 'primary'} appearance={empty ? 'outlined' : 'filled'} onPress={() => { void send() }} isDisabled={disabled || busy || uploading || !!rec || empty} data-testid="thread-send">{busy ? 'Sending…' : uploading ? 'Sending files…' : sendLabel}</Button>
         </span>
       </div>
       {attach ? (

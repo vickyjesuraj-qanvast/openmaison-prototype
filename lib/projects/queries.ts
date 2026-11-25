@@ -18,6 +18,7 @@ import { assignHint, assignableIds, type Viewer } from '@/lib/leads/assign-polic
 import { isOverdue, titleCaseName } from '@/lib/format'
 import { parseSplitRows } from '@/lib/quotes/payments'
 import { fetchLeadActivity, type ActivityEvent } from '@/lib/leads/activity'
+import { countLeadNotes } from '@/lib/leads/notes'   // (the project page 2026-11-24, P6)
 import { attentionItems, attentionReasons, moneyAttention, type AttentionFacts } from './attention'
 import { scheduleFactsFor, milestonesOf, voDaysOf, firstName } from './schedule'
 import { timelineMilestoneOf } from './timeline-model'   // (round 6 2026-11-22 — U-37) the Timeline view's milestones
@@ -381,6 +382,9 @@ export type ProjectDetail = {
       project's left (identity · Collaborators · Property info · Other info · Custom fields), MY TASKS · FILES · QUESTIONNAIRE on its Overview,
       the Assign popover's suggestion when nobody is on it (REG-612) — and the lead form, for whoever edits the client in place (Q-04). */
   record: ProjectRecord
+  /** (the project page 2026-11-24, P6) how many notes and logs the project's lead holds — the tab row's "Notes & logs · n" (lib/leads/notes.ts
+      `countLeadNotes`, the popup's own list counted) */
+  notesCount?: number
 }
 
 /** (parity P-01 · P-04 · P-17) The project's lead, as the lead page reads it. `lead.name` is the stored name — the page title-cases it. */
@@ -701,6 +705,7 @@ async function fetchProjectDetailUncached(projectId: string): Promise<ProjectDet
     comingAll: events,   // (the Dashboard redesigned, P-14) the whole list, uncut — the Dashboard's Your day reads it; the card above keeps its six
     closing: stage === 'completed' ? await closingSummaryOf(p, { withMoney: seesMoney(viewer, teamIds), now }) : null,   // (gaps build, package A — 4)
     record,   // (parity P-01 · P-04 · P-17)
+    notesCount: await countLeadNotes(l.id),   // (the project page 2026-11-24, P6) the tab row's Notes & logs · n
   }
 }
 /** Per-request memo: the page and its metadata both read it. */

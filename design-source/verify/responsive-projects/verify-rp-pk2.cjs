@@ -99,7 +99,7 @@ const DESK_1025 = { viewport: { width: 1025, height: 900 } }
   try {
     // ── 1 · P-05 — the header's filled action on a phone ─────────────────────────────────────────────────────────────────────────────────
     console.log('1 · P-05 — on a phone the header’s filled action is only where its work is')
-    const VIEWS = ['', 'tasks', 'schedule', 'messages', 'money', 'files', 'updates', 'activity']
+    const VIEWS = ['', 'tasks', 'schedule', 'messages', 'money', 'files', 'updates']   // (the standard page 2026-11-25, a deliberate change) the Overview is back; Activity is the ⋮'s popup, no longer a view
     let homeOfPrimary = null
     {
       /* the desk names the action and shows it on every tab (unchanged) */
@@ -115,9 +115,11 @@ const DESK_1025 = { viewport: { width: 1025, height: 900 } }
     }
     {
       const c = await ctxOf(PHONE); const p = await c.newPage(); watch(p, 'p05-390')
+      /* (the standard page 2026-11-25, a deliberate change) on OpenMaison's standard page the Overview's Needs card draws Ryan's step with its verb (round 10's one door a screen:
+         no header button there); the Schedule draws no row of it, so on a phone its own view keeps the header's button, as before 24 Nov */
       const where = []
       for (const v of VIEWS) { await go(p, ryanHere(v), 1200); if (await shown(primary(p))) where.push(v) }
-      ok(where.length === 1 && where[0] !== '', `390: the action shows on exactly one view, not the Overview (${JSON.stringify(where)})`)
+      ok(where.length === 1 && where[0] !== '', `390: the action shows on exactly one view, not the Overview (${JSON.stringify(where)}) (the standard page 2026-11-25, a deliberate change)`)
       homeOfPrimary = where[0] ?? null
       if (homeOfPrimary !== null) {
         await go(p, ryanHere(homeOfPrimary))
@@ -181,9 +183,11 @@ const DESK_1025 = { viewport: { width: 1025, height: 900 } }
       const c = await ctxOf(UPRIGHT); const p = await c.newPage(); watch(p, 'p06-768 touch')
       await go(p, ryanHere('messages'))
       const pillWords = (await words(p.locator('[data-testid="project-views"][data-pill] button[aria-haspopup="menu"]')))[0] ?? ''
-      ok(await radios(p).count() === 0 && pillWords === 'View: Messages', `768 touch: Client's five views don't fit upright — one pill, "${pillWords}" (the pending pass 2026-11-03, a deliberate change)`)
-      await go(p, ryanHere('tasks'))
-      ok(await radios(p).count() === 2 && await hOf(p) === 44, `768 touch: Tasks' two views fit — the switch, 44 tall (${await hOf(p)})`)
+      /* (the consistency round 2026-11-25, a deliberate change — F1 A3-47) the pill also says what waits in the views it folds: "View: Messages · 1 more" */
+      const MORE = (v) => new RegExp(`^View: ${v}( · \\d+ more)?$`)
+      ok(await radios(p).count() === 0 && MORE('Messages').test(pillWords), `768 touch: Client's five views don't fit upright — one pill, "${pillWords}" (the pending pass 2026-11-03, a deliberate change) (the consistency round 2026-11-25, a deliberate change)`)
+      await go(p, ryanHere('tasks'))   // (the standard page 2026-11-25, a deliberate change) To-dos is its own tab again, with two views
+      ok(await radios(p).count() === 2 && await hOf(p) === 44, `768 touch: Tasks' two views fit — the switch, 44 tall (${await hOf(p)}) (the standard page 2026-11-25, a deliberate change)`)
       await c.close()
     }
     {
@@ -191,29 +195,35 @@ const DESK_1025 = { viewport: { width: 1025, height: 900 } }
       await go(p, ryanHere('messages'))
       const pill = p.locator('[data-testid="project-views"][data-pill] button[aria-haspopup="menu"]')
       const pillWords = (await words(pill))[0] ?? ''
-      ok(await radios(p).count() === 0 && pillWords === 'View: Messages', `390: Client's views are one pill — "${pillWords}"`)
+      const MORE = (v) => new RegExp(`^View: ${v}( · \\d+ more)?$`)   // (the consistency round 2026-11-25, a deliberate change — F1 A3-47) "View: Messages · 1 more"
+      ok(await radios(p).count() === 0 && MORE('Messages').test(pillWords), `390: Client's views are one pill — "${pillWords}" (the consistency round 2026-11-25, a deliberate change)`)
       const pb = await pill.evaluate((e) => { const r = e.getBoundingClientRect(), a = getComputedStyle(e, '::after'); return { h: r.height, after: a.content !== 'none' ? parseFloat(a.top) : null } })
       ok(pb.h >= 36 && pb.after !== null, '390: the pill is the house ScopePill (36 drawn, its 44 overlay)')
       await pill.tap(); await settle(p, 800)
       const items = p.getByRole('menuitemradio')
       const names = await words(items)
       const want = deskViews.map((t) => { const m = /^(.*?)(?:\s·\s(\d+))?$/.exec(t); return m[2] ? `${m[1]} ${m[2]}` : m[1] })
-      ok(names.length === deskViews.length && names.every((n, i) => n === want[i]), `390: the sheet names every view with its count, as the desk's switch (${names.join(' | ')})`, `want ${want.join(' | ')}`)
+      /* (the consistency round 2026-11-25, a deliberate change) the views now carry counts (F1's one count set — "Updates · 1"): a row's count is its own
+         meta span beside the name, so the words are read without the joining space */
+      const bare = (t) => t.replace(/\s+/g, '')
+      ok(names.length === deskViews.length && names.every((n, i) => bare(n) === bare(want[i])), `390: the sheet names every view with its count, as the desk's switch (${names.join(' | ')}) (the consistency round 2026-11-25, a deliberate change)`, `want ${want.join(' | ')}`)
       ok(await p.getByRole('menuitemradio', { checked: true }).count() === 1 && /^Messages/.test(await p.getByRole('menuitemradio', { checked: true }).innerText()), '390: the tick is on Messages, the view you are on')
       await shot(p, '02-views-sheet-390')
       await p.getByRole('menuitemradio', { name: /^Issues/ }).tap()
       await p.waitForURL(/\/tickets/, { timeout: 15000 }).catch(() => {}); await settle(p, 1300)
-      ok(/\/projects\/[^/]+\/tickets/.test(p.url()) && (await words(p.locator('[data-testid="project-views"] button').first()))[0] === 'View: Issues', '390: a pick goes to its own address, and the pill names it')
+      ok(/\/projects\/[^/]+\/tickets/.test(p.url()) && MORE('Issues').test((await words(p.locator('[data-testid="project-views"] button').first()))[0] ?? ''), '390: a pick goes to its own address, and the pill names it (the consistency round 2026-11-25, a deliberate change)')
       /* (the pending pass 2026-11-03, a deliberate change — REG-4665) whether the views fit decides, not how many: at 390 Tasks' two don't fit
          beside the tools (Compliance sat under the fade) — the pill; where they fit (430) they stay segmented, 44 tall */
       await go(p, ryanHere('tasks'))
-      ok(await radios(p).count() === 0 && ((await words(p.locator('[data-testid="project-views"][data-pill] button[aria-haspopup="menu"]')))[0] ?? '') === 'View: All to-dos' /* (the menu 2026-11-19, a deliberate change) REG-5478 */, '390: To-dos’ two views don’t fit beside the tools — the pill (the pending pass 2026-11-03, a deliberate change)')
+      /* (the standard page 2026-11-25, a deliberate change) the To-dos tab's two views again — and since round 10 (the consistency round 2026-11-25, F1) a grouped tab's view switch
+         stands on a row of its own above the tools, so at 390 the two fit whole: whether they fit decides (REG-4665) — the switch, 44 tall */
+      ok(await radios(p).count() === 2 && await p.locator('[data-testid="project-views"][data-pill]').count() === 0 && await hOf(p) === 44, `390: To-dos’ two views fit their own row — the switch, 44 tall (${await hOf(p)}) (the standard page 2026-11-25, a deliberate change)`)
       await c.close()
       /* (the menu 2026-11-19, a deliberate change) REG-5478: “All to-dos” is wider than “All tasks” — at 430 the two views no longer fit beside the tools (the pill, as at 390); where two views
          stay segmented — an upright touch tablet (REG-4720) — they are 44 tall */
       const w = await ctxOf({ viewport: { width: 768, height: 1024 }, isMobile: true, hasTouch: true }); const q = await w.newPage(); watch(q, 'p06-768')
       await go(q, ryanHere('tasks'))
-      ok(await radios(q).count() === 2 && await hOf(q) === 44, `768 upright: To-dos' two views stay segmented, 44 tall (${await hOf(q)}) (the pending pass 2026-11-03, a deliberate change)`)
+      ok(await radios(q).count() === 2 && await hOf(q) === 44, `768 upright: To-dos' two views stay segmented, 44 tall (${await hOf(q)}) (the pending pass 2026-11-03, a deliberate change) (the standard page 2026-11-25, a deliberate change)`)
       await w.close()
     }
 
@@ -244,7 +254,7 @@ const DESK_1025 = { viewport: { width: 1025, height: 900 } }
       if (tag === '768 touch') {
         await shot(p, '03-create-in-menu-768')
         await menu.getByRole('menuitem', { name: 'Note' }).first().tap(); await settle(p, 1400)
-        ok(/\/notes/.test(p.url()), `768 touch: Create › Note goes where the strip's Note went (${new URL(p.url()).pathname})`)
+        ok(/\/notes/.test(p.url()), `768 touch: Create › Note goes where the strip's Note went (${new URL(p.url()).pathname}) (the standard page 2026-11-25, a deliberate change)`)   // Notes & logs is a view again
       }
       await c.close()
     }
@@ -269,12 +279,13 @@ const DESK_1025 = { viewport: { width: 1025, height: 900 } }
 
     // ── 4 · P-08 — the Overview held upright ─────────────────────────────────────────────────────────────────────────────────────────────
     console.log('4 · P-08 — a tablet held upright reads the Overview like the phone')
+    /* (the standard page 2026-11-25, a deliberate change) the demo's Overview is back with its info column — held upright its phone form (REG-4276), as before 24 Nov */
     const column = (p) => p.locator('[data-testid="project-page"] aside[aria-label="Project info"]')
     for (const [tag, o] of [['768 touch', UPRIGHT], ['768 mouse', MOUSE_768], ['844×390', SIDEWAYS]]) {
       const c = await ctxOf(o); const p = await c.newPage(); watch(p, `p08-${tag}`)
       await go(p, ryanHere(''))
       const col = await box(column(p)), grid = await box(p.getByTestId('project-overview')), page = await box(p.getByTestId('project-page'))
-      ok(await column(p).getAttribute('data-compact') !== null, `${tag}: the column is in its phone form`)
+      ok(await column(p).getAttribute('data-compact') !== null, `${tag}: the column is in its phone form (the standard page 2026-11-25, a deliberate change)`)
       ok(col && page && col.w >= page.w - 2 && grid && grid.y >= col.b - 1, `${tag}: across the page, above the cards (${col && Math.round(col.w)} of ${page && Math.round(page.w)}; cards from ${grid && Math.round(grid.y)})`)
       const stripW = tag === '768 mouse' ? 72 : 0   // a mouse keeps the Create strip (P-07 is a finger's)
       ok(grid && grid.w >= page.w - 2 * 24 - stripW - 2, `${tag}: the cards take the width (${grid && Math.round(grid.w)})`)
@@ -283,7 +294,7 @@ const DESK_1025 = { viewport: { width: 1025, height: 900 } }
         await shot(p, '04-overview-768')
         await column(p).getByRole('button', { name: 'View details' }).tap(); await settle(p, 900)
         const sheet = p.getByRole('dialog', { name: 'Project details' })
-        ok(await shown(sheet) && await sheet.locator('section[aria-label="Project info"]').count() === 1 && await sheet.locator('section[aria-label="Members"]').count() === 1, '768 touch: View details opens the sheet with the sections (Members, Project info …)')
+        ok(await shown(sheet) && await sheet.locator('section[aria-label="Project info"]').count() === 1 && await sheet.locator('section[aria-label="Members"]').count() === 1, '768 touch: View details opens the sheet with the sections (Members, Project info …) (the standard page 2026-11-25, a deliberate change)')
         await shot(p, '04-details-sheet-768'); await p.keyboard.press('Escape'); await settle(p, 500)
         /* the Needs titles keep a reading width (PM-08: ~110 px, five lines) */
         const t = await p.locator('[data-card="needs"] [data-testid^="need-"] [class*="__name"]').first().evaluate((e) => ({ w: e.getBoundingClientRect().width, lines: Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight)) }))
@@ -295,7 +306,7 @@ const DESK_1025 = { viewport: { width: 1025, height: 900 } }
       const c = await ctxOf(TABLET_SIDE); const p = await c.newPage(); watch(p, 'p08-1024')
       await go(p, ryanHere(''))
       const col = await box(column(p))
-      ok(await column(p).getAttribute('data-compact') === null && col && Math.round(col.w) === 300, `1024 touch: a tablet held sideways keeps the 300 column (${col && Math.round(col.w)})`)
+      ok(await column(p).getAttribute('data-compact') === null && col && Math.round(col.w) === 300, `1024 touch: a tablet held sideways keeps the 300 column (${col && Math.round(col.w)}) (the standard page 2026-11-25, a deliberate change)`)
       await c.close()
     }
 
@@ -319,8 +330,12 @@ const DESK_1025 = { viewport: { width: 1025, height: 900 } }
       const nb = name.getBoundingClientRect(), row = e.getBoundingClientRect()
       return { id: e.getAttribute('data-testid'), verbs: verbs.map((v) => v.textContent.trim()), more: !!more, labelW: label.getBoundingClientRect().width, rowW: row.width,
         nameSize: parseFloat(getComputedStyle(name).fontSize), tillSize: till ? parseFloat(getComputedStyle(till).fontSize) : null,
-        metaSize: meta ? parseFloat(getComputedStyle(meta).fontSize) : null, metaTop: meta ? meta.getBoundingClientRect().top : null, nameTop: nb.top, nameBottom: nb.bottom,
-        verbTop: verbs[0] ? verbs[0].getBoundingClientRect().top : null, verbH: verbs[0] ? e.querySelector('[data-row-actions]').getBoundingClientRect().height : null }
+        metaSize: meta ? parseFloat(getComputedStyle(meta).fontSize) : null, metaTop: meta ? meta.getBoundingClientRect().top : null, metaMid: meta ? meta.getBoundingClientRect().top + meta.getBoundingClientRect().height / 2 : null /* (the standard page 2026-11-25, a deliberate change) */, nameTop: nb.top, nameBottom: nb.bottom,
+        verbTop: verbs[0] ? verbs[0].getBoundingClientRect().top : null, verbH: verbs[0] ? e.querySelector('[data-row-actions]').getBoundingClientRect().height : null,
+        /* (the consistency round 2026-11-25) where the verb sits beside the words (from 768 up), and its tap box under a finger (22 above and below its middle) */
+        labelR: label.getBoundingClientRect().right, verbL: verbs[0] ? verbs[0].getBoundingClientRect().left : null, verbW: verbs[0] ? verbs[0].getBoundingClientRect().width : 0,
+        rowMid: row.top + row.height / 2, verbMid: verbs[0] ? verbs[0].getBoundingClientRect().top + verbs[0].getBoundingClientRect().height / 2 : null,   // (the landing 2026-11-25) the verb centred on its row
+        hit44: verbs[0] ? (() => { const v = verbs[0], b = v.getBoundingClientRect(), x = b.left + b.width / 2, m = b.top + b.height / 2; return [-21, 21].every((dy) => { const at = document.elementFromPoint(x, m + dy); return !!at && (at === v || v.contains(at)) }) })() : false }
     }))
     let deskRows = []
     {
@@ -343,10 +358,18 @@ const DESK_1025 = { viewport: { width: 1025, height: 900 } }
       ok(rows.length > 0 && rows.every((r) => r.verbs.length === 1), `${tag}: every row shows ONE verb (${rows.map((r) => r.verbs.join('+')).join(' · ')})`)
       ok(folded.length > 0 && folded.every((r) => r.more), `${tag}: a row that had two keeps the other in its ⋮ (${folded.length})`)
       ok(rows.every((r, i) => { const d = deskRows.find((x) => x.id === r.id && x.verbs[0] === r.verbs[0]); return !!d || !twoKeys.has(r.id) }), `${tag}: the verb kept is the row's own step (the desk's first)`)
-      ok(rows.every((r) => r.labelW >= r.rowW - 20 - 8 - 16 - 2), `${tag}: the words run across the row (${rows.map((r) => Math.round(r.labelW)).join(' · ')} of ~${Math.round(rows[0]?.rowW ?? 0)})`)
+      /* (the consistency round 2026-11-25, a deliberate change — F2 REG-6325, A3-28) from 768 up the verb keeps the row's right end; a phone (and one held
+         sideways) folds it under the words: on a phone the words run across the row, held upright they run up to the verb */
+      if (tag === '390') ok(rows.every((r) => r.labelW >= r.rowW - 20 - 8 - 16 - 2), `${tag}: the words run across the row (${rows.map((r) => Math.round(r.labelW)).join(' · ')} of ~${Math.round(rows[0]?.rowW ?? 0)})`)
+      else ok(rows.every((r) => r.verbL !== null && r.labelR <= r.verbL + 1 && r.labelW >= r.rowW - r.verbW - 20 - 8 - 16 - 16 - 48 - 2), `${tag}: the words run up to the verb at the row's right (${rows.map((r) => `${Math.round(r.labelW)}+${Math.round(r.verbW)}`).join(' · ')} of ~${Math.round(rows[0]?.rowW ?? 0)}) (the consistency round 2026-11-25, a deliberate change)`)
       ok(rows.every((r) => r.nameSize === 16 && (r.tillSize === null || r.tillSize === 14)), `${tag}: title 16, detail 14`)
-      ok(rows.filter((r) => r.metaSize !== null).every((r) => r.metaSize === 14 && Math.abs(r.metaTop - r.nameTop) <= 4), `${tag}: the amount at 14 on the title's line`)
-      ok(rows.every((r) => r.verbTop >= r.nameBottom - 1 && r.verbH >= 44), `${tag}: the verb on a line of its own, 44 tall`)
+      /* (the standard page 2026-11-25, a deliberate change) the Overview's Needs card is back on the demo, with its money rows: held upright the verb keeps the row's right, centred on
+         the row as at a desk (round 10's A3-28 · REG-6325), and the amount sits with it — centred beside the verb, as at a desk; a phone keeps it on
+         the title's line (its verb folds under the words). Round 10's tops had no money row at 768, so this was first read here (a call for Vicky) */
+      if (tag === '390') ok(rows.filter((r) => r.metaSize !== null).every((r) => r.metaSize === 14 && Math.abs(r.metaTop - r.nameTop) <= 4), `${tag}: the amount at 14 on the title's line`)
+      else ok(rows.filter((r) => r.metaSize !== null).length > 0 && rows.filter((r) => r.metaSize !== null).every((r) => r.metaSize === 14 && r.verbMid !== null && Math.abs(r.metaMid - r.verbMid) <= 4), `${tag}: the amount at 14 beside the verb, centred on the row as at a desk (${rows.filter((r) => r.metaSize !== null).map((r) => Math.round(r.metaMid - r.verbMid)).join(' · ')}) (the standard page 2026-11-25, a deliberate change)`)
+      if (tag === '390') ok(rows.every((r) => r.verbTop >= r.nameBottom - 1 && r.verbH >= 44), `${tag}: the verb on a line of its own, 44 tall`)
+      else ok(rows.every((r) => r.verbMid !== null && Math.abs(r.verbMid - r.rowMid) <= 4 && r.hit44), `${tag}: the verb at the row's right, centred on the row as at a desk, a 44 press under a finger (${rows.map((r) => Math.round((r.verbMid ?? 0) - r.rowMid)).join(' · ')}) (the consistency round 2026-11-25, a deliberate change — the title 16 / detail 14 held upright, REG-6443)`)   // F2 REG-6325, A3-28
       if (tag === '390') {
         await p.locator('[data-card="needs"]').first().scrollIntoViewIfNeeded(); await shot(p, '06-needs-390')
         /* a folded verb presses as it did: an approval's Decline / Send back opens its answer, nothing written */
@@ -403,7 +426,9 @@ const DESK_1025 = { viewport: { width: 1025, height: 900 } }
       const c = await ctxOf(UPRIGHT); const p = await c.newPage(); watch(p, 'p11-768')
       await go(p, '/projects')
       const heads = (await words(p.locator('[role="table"][aria-label="Projects"] [role="columnheader"]'))).map((t) => t.toLowerCase()).filter(Boolean)
-      ok(JSON.stringify(heads) === JSON.stringify(['project', 'stage', 'next milestone', 'progress', 'members']), `768 touch: the tablet set — ${heads.join(' · ')}`)
+      /* (the consistency round 2026-11-25, a deliberate change — L REG-6357, A3-25) held upright the name takes the room (it wraps, never cut) and Next
+         milestone opens in Column settings, remembered apart from the tablet held sideways (`om.columns.projects.upright.tablet`) */
+      ok(JSON.stringify(heads) === JSON.stringify(['project', 'stage', 'progress', 'members']), `768 touch: the tablet set held upright — ${heads.join(' · ')} (the consistency round 2026-11-25, a deliberate change)`)
       const frame = p.locator('[role="table"][aria-label="Projects"]')
       const fb = await box(frame)
       const kebab = async () => box(frame.locator('[role="row"]').nth(1).getByRole('button', { name: /^More actions for/ }))
@@ -428,8 +453,8 @@ const DESK_1025 = { viewport: { width: 1025, height: 900 } }
       await drawer.getByRole('switch', { name: 'Show Number column' }).locator('xpath=ancestor::label[1]').tap(); await settle(p, 600)
       await p.keyboard.press('Escape'); await settle(p, 600)
       const heads2 = (await words(p.locator('[role="table"][aria-label="Projects"] [role="columnheader"]'))).map((t) => t.toLowerCase())
-      const saved = await p.evaluate(() => localStorage.getItem('om.columns.projects.tablet'))
-      ok(heads2.includes('number') && saved && (await p.evaluate(() => localStorage.getItem('om.columns.projects'))) === before, `768 touch: Column settings brings Number back, remembered for the tablet only (${saved ? 'om.columns.projects.tablet' : 'not saved'})`)
+      const saved = await p.evaluate(() => localStorage.getItem('om.columns.projects.upright.tablet'))   // (the consistency round 2026-11-25, a deliberate change — L REG-6357) the upright tablet's own set
+      ok(heads2.includes('number') && saved && (await p.evaluate(() => localStorage.getItem('om.columns.projects'))) === before, `768 touch: Column settings brings Number back, remembered for the tablet held upright only (${saved ? 'om.columns.projects.upright.tablet' : 'not saved'}) (the consistency round 2026-11-25, a deliberate change)`)
       await c.close()
     }
     {
@@ -491,7 +516,7 @@ const DESK_1025 = { viewport: { width: 1025, height: 900 } }
     {
       const { c, p } = await held(UPRIGHT, ryanHere(''))
       const g = await ghostOf(p)
-      if (g) { ok(g.compact && !g.strip, `768 touch: the Overview's ghost draws the column's phone form and no Create strip (${JSON.stringify(g)})`); await shot(p, '08-ghost-768') }
+      if (g) { ok(g.compact && !g.strip, `768 touch: the Overview's ghost draws the column's phone form and no Create strip (${JSON.stringify(g)}) (the standard page 2026-11-25, a deliberate change)`); await shot(p, '08-ghost-768') }
       else info('768: no held reveal caught — the ghost check is skipped')
       await c.close()
     }

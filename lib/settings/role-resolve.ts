@@ -16,8 +16,9 @@
  *
  * The table is the studio's (small: its roles, their ticks, the members' exceptions). The server installs it once a request
  * (lib/settings/role-table.ts `loadRoleTable`, from `sessionMemberId` — every gate asks who the member is first); the browser installs it from
- * the shell (lib/settings/role-install.tsx). Pure, client-safe; no imports, so every rule file may read it.
+ * the shell (lib/settings/role-install.tsx). Pure, client-safe; one import (the slot it is kept in, itself pure), so every rule file may read it.
  */
+import { studioSlot } from '@/lib/studios/scope'
 
 /** The roles the app ships, in Company › Members' order. */
 export const BUILTIN_ROLES = ['Owner', 'Admin', 'Manager', 'Designer', 'Marketing', 'Accounting'] as const
@@ -38,16 +39,18 @@ export type RoleTable = {
 }
 export const EMPTY_ROLE_TABLE: RoleTable = Object.freeze({ roles: [], grants: {}, exceptions: {}, memberRole: {} }) as RoleTable
 
-let current: RoleTable = EMPTY_ROLE_TABLE
+/* (the studio switch 2026-11-24 — lane PU) one table per studio on the server, as each browser holds its own studio (lib/studios/scope.ts) */
+const slot = studioSlot<RoleTable>(EMPTY_ROLE_TABLE)
+const current = (): RoleTable => slot.get()
 /** Put the studio's table in place — the server once a request, the browser from the shell. */
-export function installRoleTable(t: RoleTable | null | undefined): void { current = t ?? EMPTY_ROLE_TABLE }
-export const currentRoleTable = (): RoleTable => current
+export function installRoleTable(t: RoleTable | null | undefined): void { slot.set(t ?? EMPTY_ROLE_TABLE) }
+export const currentRoleTable = (): RoleTable => current()
 /** Run `fn` against `t` and put the installed table back — synchronous, so nothing else runs in between (the roles table's columns, each
     worked out as its own role would be). */
 export function withRoleTable<T>(t: RoleTable, fn: () => T): T {
-  const was = current
-  current = t
-  try { return fn() } finally { current = was }
+  const was = current()
+  slot.set(t)
+  try { return fn() } finally { slot.set(was) }
 }
 
 /** Who a rule is about: a member (their `id` and built-in `role`), or a bare role. */
@@ -56,7 +59,7 @@ export const roleOf = (w: Who): string | null => (typeof w === 'object' && w !==
 export const idOf = (w: Who): string | null => (typeof w === 'object' && w !== null ? w.id ?? null : null)
 
 /** The role a member's ticks are read under: the studio role they hold, else their built-in role. */
-export function roleKeyOf(w: Who, t: RoleTable = current): string | null {
+export function roleKeyOf(w: Who, t: RoleTable = current()): string | null {
   const id = idOf(w)
   const custom = id ? t.memberRole[id] : undefined
   if (custom && t.roles.some((r) => r.id === custom)) return custom
@@ -64,7 +67,7 @@ export function roleKeyOf(w: Who, t: RoleTable = current): string | null {
 }
 
 /** The studio's tick for this member and action, where it differs from the app's rule — undefined = the app's rule. Never the Owner's. */
-export function override(w: Who, key: string, t: RoleTable = current): boolean | undefined {
+export function override(w: Who, key: string, t: RoleTable = current()): boolean | undefined {
   if (roleOf(w) === 'Owner') return undefined   // the Owner keeps everything
   const id = idOf(w)
   if (id) { const e = t.exceptions[id]?.[key]; if (e !== undefined) return e }
@@ -73,16 +76,16 @@ export function override(w: Who, key: string, t: RoleTable = current): boolean |
 }
 
 /** Whether `who` may: the studio's tick where it set one, else the rule's own answer `builtin`. */
-export const allows = (w: Who, key: string, builtin: boolean, t: RoleTable = current): boolean => override(w, key, t) ?? builtin
+export const allows = (w: Who, key: string, builtin: boolean, t: RoleTable = current()): boolean => override(w, key, t) ?? builtin
 
 /** A refusal as the rules give it (null = allowed): the studio's tick decides first — allowed, or refused with `rule`. */
-export function blocks(w: Who, key: string, builtin: string | null, rule: string, t: RoleTable = current): string | null {
+export function blocks(w: Who, key: string, builtin: string | null, rule: string, t: RoleTable = current()): string | null {
   const o = override(w, key, t)
   return o === undefined ? builtin : o ? null : (builtin ?? rule)
 }
 
 /** The name a member's role reads under — their studio role's, else the built-in role. */
-export function roleNameOf(w: Who, t: RoleTable = current): string {
+export function roleNameOf(w: Who, t: RoleTable = current()): string {
   const rk = roleKeyOf(w, t)
   return t.roles.find((r) => r.id === rk)?.name ?? roleOf(w) ?? ''
 }
@@ -94,7 +97,7 @@ export function roleNameOf(w: Who, t: RoleTable = current): string {
  */
 export const ROLE_TICK_RULE = 'An Owner turned this off for your role in Settings › Roles & access'
 export const MEMBER_TICK_RULE = 'An Owner turned this off for you on Company › Members'
-export function tickRefusal(w: Who, key: string, t: RoleTable = current): string | null {
+export function tickRefusal(w: Who, key: string, t: RoleTable = current()): string | null {
   if (roleOf(w) === 'Owner') return null
   const id = idOf(w)
   const e = id ? t.exceptions[id]?.[key] : undefined

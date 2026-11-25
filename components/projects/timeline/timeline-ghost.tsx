@@ -4,7 +4,8 @@ import type { CSSProperties } from 'react'
 import { Bone } from '@/components/shell/skeleton'
 import { Line, Words } from '@/components/shell/ghost-kit'
 import { useCountPref, useFlagPref } from '@/lib/prefs'
-import { SHAPE_FALLBACK, TIMELINE_SHAPE_CLASH, TIMELINE_SHAPE_CLASH_H, TIMELINE_SHAPE_LANES, TIMELINE_SHAPE_ROWS, shapeOfCode } from './keys'
+import { listsOpenOnOf } from '@/lib/menu/model'   // (the standard page 2026-11-25) Open projects on the standard
+import { SHAPE_FALLBACK, SHAPE_ROWS_FALLBACK, SHAPE_ROWS_OPEN, TIMELINE_SHAPE_CLASH, TIMELINE_SHAPE_CLASH_H, TIMELINE_SHAPE_LANES, TIMELINE_SHAPE_ROWS, shapeOfCode } from './keys'
 import sch from '../schedule/schedule.module.css'
 import styles from './timeline.module.css'
 
@@ -29,8 +30,8 @@ const NAME_W = [180, 152, 164, 140]
 export function TimelineGhost() {
   const [clash] = useFlagPref(TIMELINE_SHAPE_CLASH, false)
   const clashH = Math.max(44, Math.min(200, useCountPref(TIMELINE_SHAPE_CLASH_H, 44)))
-  const rows = Math.max(1, Math.min(8, useCountPref(TIMELINE_SHAPE_ROWS, 4)))
-  /* each row's lanes and lines of words as the view drew them last (before any visit: the demo's open projects, `SHAPE_FALLBACK`) */
+  const rows = Math.max(1, Math.min(8, useCountPref(TIMELINE_SHAPE_ROWS, listsOpenOnOf() === 'open' ? SHAPE_ROWS_OPEN : SHAPE_ROWS_FALLBACK)))   // (round 9 2026-11-24, P16) All projects' seven before any visit
+  /* each row's lanes and lines of words as the view drew them last (before any visit: the demo's projects — All, round 9 — `SHAPE_FALLBACK`) */
   const rowShapes = shapeOfCode(useCountPref(TIMELINE_SHAPE_LANES, SHAPE_FALLBACK), rows)
   const lanes = rowShapes.map((r) => r.lanes)
   const shape = lanes.map((l, i) => barsFor(i, l))
@@ -41,7 +42,7 @@ export function TimelineGhost() {
         <div className={styles.scroller}>
           <div className={styles.grid} style={{ '--tl-min': '600px', '--week': '7.69%' } as CSSProperties}>
             <div className={styles.headRow}>
-              <div className={styles.projHead}><Words>Project</Words></div>
+              <div className={styles.projHead}><Words className={sch.hLabel}>Project</Words></div>   {/* (REG-6358) the caption head, as the page */}
               <div className={sch.scale}>
                 <div className={sch.months}>{[2, 26, 50, 74].map((x) => <Bone key={x} w={28} h={12} style={{ position: 'absolute', left: `${x}%`, top: 2 }} />)}</div>
                 <div className={sch.weeks}>{Array.from({ length: 16 }, (_, i) => <Bone key={i} w={28} h={10} style={{ position: 'absolute', left: `${i * 6.25 + 0.5}%`, top: 5 }} />)}</div>

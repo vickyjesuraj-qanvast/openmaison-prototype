@@ -83,3 +83,14 @@
   .folderName { font: var(--om-type-subheading-l); }
   .folderCount { font: var(--om-type-body-m); }
 }
+
+/* (the consistency round 2026-11-25 — A4-07 · R5, REG-6377) With a mouse a folder's ⋮ and the group's "Folders" tick box wait for the pointer, as
+   every list's row tools: the ⋮ on the card's hover, keyboard focus in it, while its menu is open (`aria-expanded`) and on a selected card; the head's
+   box on the group's hover, keyboard focus in it, or while any folder is ticked (`data-some`). Opacity only — each keeps its room. Under a finger and
+   on a phone both stay at rest. */
+.menuWrap, .headPick { transition: opacity var(--motion-hover); }
+.headPick { display: inline-flex; }
+@media (hover: hover) and (min-width: 768px) {
+  .folder:not(:hover):not(:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible])):not(:has([aria-expanded='true'])):not([data-selected]) .menuWrap,
+  .group:not(:hover):not(:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible])) .groupHead:not([data-some]) .headPick { opacity: 0; }
+}

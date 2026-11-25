@@ -1,8 +1,10 @@
+'use client'
+
 import type { ReactNode } from 'react'
 import { Bone } from '@/components/shell/skeleton'
 import { Line, Para, Slot, Words, cycle } from '@/components/shell/ghost-kit'
-import chipRow from '@/components/om/chips.module.css'
-import rail from '@/components/om/chip-rail.module.css'
+import { usePathname } from 'next/navigation'
+import { ClientTopGhost } from '@/components/projects/overview/tab-top'
 import empty from '@/components/om/empty-state.module.css'
 import styles from './updates.module.css'
 
@@ -32,10 +34,12 @@ function PostGhost({ i }: { i: number }) {
  * components/projects/project-ghost.tsx.
  */
 export function UpdatesGhost({ first = false, title }: { first?: boolean; /** (simplify S-03) the group's view switch's ghost, in the title's place on a project */ title?: ReactNode }) {
+  const projectId = usePathname()?.split('/')[2] ?? ''
   if (first) {
     return (
       <div className={styles.tab} aria-hidden>
         <div className={styles.bar}>{title ?? <Words as="h2" className={styles.title}>All Updates</Words>}</div>
+        <ClientTopGhost projectId={projectId} />
         <section className={empty.empty} data-tone="first">
           <span className={empty.glyph} />
           <Words as="h3" className={empty.title}>No updates yet</Words>
@@ -51,7 +55,9 @@ export function UpdatesGhost({ first = false, title }: { first?: boolean; /** (s
         {title ?? <Words as="h2" className={styles.title}>All Updates</Words>}
         <span className={styles.actions}><Slot kind="search" /><Slot kind="btnFold" w={152} /></span>
       </div>
-      <div><div className={rail.wrap}><div className={rail.rail}><div className={rail.track}><div className={chipRow.chips}>{[41, 88, 81, 85, 64].map((w, i) => <Slot key={i} kind="pill" w={w} />)}</div></div></div></div></div>
+      {/* (the project page 2026-11-24, P1 · P10) the client's card as this project drew it last, then the "Show: All ▾" pill */}
+      <ClientTopGhost projectId={projectId} />
+      <div className={styles.showRow}><Slot kind="btn" w={104} /></div>
       <div className={styles.feed}>
         <section className={styles.day}>
           <Line w={168} lh={24} h={14} />

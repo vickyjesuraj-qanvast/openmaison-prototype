@@ -10,7 +10,7 @@ import { MetaChip } from '@/components/om/meta-chip'
 import { PortalMenu } from '@/components/om/portal-menu'
 import { Tooltip } from '@/components/om/tooltip'
 import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
-import { displayDateTime, displayTime, fileSize } from '@/lib/format'
+import { displayDateNear, displayDateTime, displayTime, fileSize } from '@/lib/format'
 import { ago } from '@/lib/templates/ago'
 import { UPDATE_STATUS_LABEL, UPDATE_STATUS_TONE, clientDay, deleteBlock, feedAt, seenSince, withdrawBlock, type UpdateView } from '@/lib/projects/updates-model'
 import { PhotoCompare } from './photo-compare'
@@ -27,6 +27,10 @@ export type UpdateAction = 'edit' | 'preview' | 'approve' | 'sendBack' | 'resubm
  * it as the client · Withdraw · Delete — a refused one says why in its row, REG-656), the title, the words, the photos and videos as the house
  * square (each opens in the project's Files), the documents as rows. The foot says who approved it and whether the client has seen it.
  */
+/** (the consistency round 2026-11-25, R1) "3 days ago" within the week, then the day without this year's year — "9 Nov" (the house `ago` keeps
+    "9 Nov ’26") */
+const agoNear = (at: number | null | undefined, now: number) => (at && now - at >= 7 * 86_400_000 ? displayDateNear(new Date(at), now) : ago(at, now))
+
 export function UpdateCard({ u, projectId, clientFirst, mayPost, mayReview, atOnce, now, busy, from, onAction }: {
   u: UpdateView
   projectId: string
@@ -56,50 +60,52 @@ export function UpdateCard({ u, projectId, clientFirst, mayPost, mayReview, atOn
   const fileHref = (fileId: string) => `/projects/${projectId}/files/${fileId}?from=${encodeURIComponent(from)}`
 
   const since = u.publishedAt ? clientDay(u.publishedAt) : null
+  /* (the consistency round 2026-11-25, A1-03 · A4-16 · R7) a band's verbs are text buttons — the page keeps one filled button (the header's); its
+     ground is the neutral surface with ink words (updates.module.css) */
   const band = held && !held.sentBack ? (
     <div className={styles.band} role="status" data-tone="await" data-testid="update-band" data-held="">
       <span className={styles.bandIcon}><Icon name="approval" size={20} weight={300} /></span>
-      <span className={styles.bandText}><b>Changes wait for review</b>{held.by ? ` — ${held.by.name} ${ago(held.at, now)}` : ''}. {clientFirst} still sees the version from {since ?? 'before'}.</span>
+      <span className={styles.bandText}><b>Changes wait for review</b>{held.by ? ` — ${held.by.name} ${agoNear(held.at, now)}` : ''}. {clientFirst} still sees the version from {since ?? 'before'}.</span>
       {mayReview ? (
         <span className={styles.bandActions}>
           <Button appearance="text" onPress={() => onAction('sendBack', u)} isDisabled={busy} data-testid="update-send-back">Send back</Button>
-          <Button onPress={() => onAction('approve', u)} isDisabled={busy} data-testid="update-approve">Approve</Button>
+          <Button appearance="text" onPress={() => onAction('approve', u)} isDisabled={busy} data-testid="update-approve">Approve</Button>
         </span>
       ) : <span className={styles.bandWait}>Waiting for an Owner or an Admin</span>}
     </div>
   ) : held && held.sentBack ? (
     <div className={styles.band} role="status" data-tone="changes" data-testid="update-band" data-held="">
       <span className={styles.bandIcon}><Icon name="edit" size={20} weight={300} /></span>
-      <span className={styles.bandText}><b>Changes sent back</b>{held.sentBack.by ? ` by ${held.sentBack.by.name}` : ''}{held.sentBack.at ? ` ${ago(held.sentBack.at, now)}` : ''} — <i data-testid="update-reason">{held.sentBack.note}</i>. {clientFirst} still sees the version from {since ?? 'before'}.</span>
+      <span className={styles.bandText}><b>Changes sent back</b>{held.sentBack.by ? ` by ${held.sentBack.by.name}` : ''}{held.sentBack.at ? ` ${agoNear(held.sentBack.at, now)}` : ''} — <i data-testid="update-reason">{held.sentBack.note}</i>. {clientFirst} still sees the version from {since ?? 'before'}.</span>
       {mayPost ? (
         <span className={styles.bandActions}>
           <Button appearance="text" onPress={() => onAction('edit', u)} isDisabled={busy}>Edit</Button>
-          <Button onPress={() => onAction('resubmit', u)} isDisabled={busy} data-testid="update-resubmit">{atOnce ? 'Post' : 'Resubmit'}</Button>
+          <Button appearance="text" onPress={() => onAction('resubmit', u)} isDisabled={busy} data-testid="update-resubmit">{atOnce ? 'Post' : 'Resubmit'}</Button>
         </span>
       ) : null}
     </div>
   ) : u.status === 'in_review' ? (
     <div className={styles.band} role="status" data-tone="await" data-testid="update-band">
       <span className={styles.bandIcon}><Icon name="approval" size={20} weight={300} /></span>
-      <span className={styles.bandText}><b>{u.submittedBy?.name ?? 'A designer'}</b> sent this for review{u.submittedAt ? ` ${ago(u.submittedAt, now)}` : ''}.</span>
+      <span className={styles.bandText}><b>{u.submittedBy?.name ?? 'A designer'}</b> sent this for review{u.submittedAt ? ` ${agoNear(u.submittedAt, now)}` : ''}.</span>
       {mayReview ? (
         <span className={styles.bandActions}>
           <Button appearance="text" onPress={() => onAction('sendBack', u)} isDisabled={busy} data-testid="update-send-back">Send back</Button>
-          <Button onPress={() => onAction('approve', u)} isDisabled={busy} data-testid="update-approve">Approve</Button>
+          <Button appearance="text" onPress={() => onAction('approve', u)} isDisabled={busy} data-testid="update-approve">Approve</Button>
         </span>
       ) : mayPost && atOnce ? (
         /* (fix-C, C-09) review switched off since it was sent: off means every post publishes — its author posts it */
-        <span className={styles.bandActions}><Button onPress={() => onAction('post', u)} isDisabled={busy} data-testid="update-post-review-off">Post</Button></span>
+        <span className={styles.bandActions}><Button appearance="text" onPress={() => onAction('post', u)} isDisabled={busy} data-testid="update-post-review-off">Post</Button></span>
       ) : <span className={styles.bandWait}>Waiting for an Owner or an Admin</span>}
     </div>
   ) : u.status === 'sent_back' ? (
     <div className={styles.band} role="status" data-tone="changes" data-testid="update-band">
       <span className={styles.bandIcon}><Icon name="edit" size={20} weight={300} /></span>
-      <span className={styles.bandText}><b>Sent back</b>{u.reviewedBy ? ` by ${u.reviewedBy.name}` : ''}{u.reviewedAt ? ` ${ago(u.reviewedAt, now)}` : ''}{u.reviewNote ? <> — <i data-testid="update-reason">{u.reviewNote}</i></> : null}</span>
+      <span className={styles.bandText}><b>Sent back</b>{u.reviewedBy ? ` by ${u.reviewedBy.name}` : ''}{u.reviewedAt ? ` ${agoNear(u.reviewedAt, now)}` : ''}{u.reviewNote ? <> — <i data-testid="update-reason">{u.reviewNote}</i></> : null}</span>
       {mayPost ? (
         <span className={styles.bandActions}>
           <Button appearance="text" onPress={() => onAction('edit', u)} isDisabled={busy}>Edit</Button>
-          <Button onPress={() => onAction('resubmit', u)} isDisabled={busy} data-testid="update-resubmit">{atOnce ? 'Post' : 'Resubmit'}</Button>
+          <Button appearance="text" onPress={() => onAction('resubmit', u)} isDisabled={busy} data-testid="update-resubmit">{atOnce ? 'Post' : 'Resubmit'}</Button>
         </span>
       ) : null}
     </div>
@@ -107,21 +113,21 @@ export function UpdateCard({ u, projectId, clientFirst, mayPost, mayReview, atOn
     <div className={styles.band} role="status" data-tone="changes" data-testid="update-band">
       <span className={styles.bandIcon}><Icon name="draft" size={20} weight={300} /></span>
       <span className={styles.bandText}><b>Draft</b> — only the studio sees it.</span>
-      {mayPost ? <span className={styles.bandActions}><Button onPress={() => onAction('post', u)} isDisabled={busy} data-testid="update-post-draft">{atOnce ? 'Post' : 'Send for review'}</Button></span> : null}
+      {mayPost ? <span className={styles.bandActions}><Button appearance="text" onPress={() => onAction('post', u)} isDisabled={busy} data-testid="update-post-draft">{atOnce ? 'Post' : 'Send for review'}</Button></span> : null}
     </div>
   ) : u.status === 'withdrawn' ? (
     <div className={styles.band} role="status" data-tone="changes" data-testid="update-band">
       <span className={styles.bandIcon}><Icon name="visibility_off" size={20} weight={300} /></span>
-      <span className={styles.bandText}><b>Withdrawn</b>{u.withdrawnBy ? ` by ${u.withdrawnBy.name}` : ''}{u.withdrawnAt ? ` ${ago(u.withdrawnAt, now)}` : ''} — {clientFirst} no longer sees it.</span>
-      {mayPost ? <span className={styles.bandActions}><Button variant="secondary" appearance="outlined" onPress={() => onAction('republish', u)} isDisabled={busy} data-testid="update-republish">{atOnce ? 'Publish again' : 'Send for review again'}</Button></span> : null}
+      <span className={styles.bandText}><b>Withdrawn</b>{u.withdrawnBy ? ` by ${u.withdrawnBy.name}` : ''}{u.withdrawnAt ? ` ${agoNear(u.withdrawnAt, now)}` : ''} — {clientFirst} no longer sees it.</span>
+      {mayPost ? <span className={styles.bandActions}><Button appearance="text" onPress={() => onAction('republish', u)} isDisabled={busy} data-testid="update-republish">{atOnce ? 'Publish again' : 'Send for review again'}</Button></span> : null}
     </div>
   ) : null
 
-  const approvedBy = u.status === 'published' && u.reviewedBy && u.reviewedAt ? `Approved by ${u.reviewedBy.name} ${ago(u.reviewedAt, now)}` : null
-  const edited = u.editedAt && u.status !== 'draft' ? `Edited${u.editedBy && u.editedBy.id !== u.author?.id ? ` by ${u.editedBy.name}` : ''} ${ago(u.editedAt, now)}` : null
+  const approvedBy = u.status === 'published' && u.reviewedBy && u.reviewedAt ? `Approved by ${u.reviewedBy.name} ${agoNear(u.reviewedAt, now)}` : null
+  const edited = u.editedAt && u.status !== 'draft' ? `Edited${u.editedBy && u.editedBy.id !== u.author?.id ? ` by ${u.editedBy.name}` : ''} ${agoNear(u.editedAt, now)}` : null
   /* (r4b) the portal stamps the open — once for each publish (a withdrawn and republished update is new to them again); (fix-C, C-22) and once
      for each edit: words changed since they last looked are not "seen" until they open it again (the portal marks it Changed) */
-  const seen = u.clientOpenedAt && seenSince(u) ? `Seen by ${u.clientOpenedBy ?? clientFirst} ${ago(u.clientOpenedAt, now)}` : u.status === 'published' && u.editedAt && u.clientOpenedAt ? `${clientFirst} hasn’t seen the change yet` : null   // (fix-F, C-07) the person who opened it
+  const seen = u.clientOpenedAt && seenSince(u) ? `Seen by ${u.clientOpenedBy ?? clientFirst} ${agoNear(u.clientOpenedAt, now)}` : u.status === 'published' && u.editedAt && u.clientOpenedAt ? `${clientFirst} hasn’t seen the change yet` : null   // (fix-F, C-07) the person who opened it
   const foot = [approvedBy, edited, seen].filter(Boolean).join(' · ')
 
   return (

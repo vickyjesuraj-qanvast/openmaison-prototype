@@ -112,6 +112,12 @@ const except = (memberId, key, allowed_) => call(SETTINGS, 'setMemberException',
     await p.getByLabel(/^Mobile number or (work )?email/).fill(contact); await p.getByTestId('sign-in-send').click(); await settle(p, 1000)
     await p.getByTestId('sign-in-digit').first().click(); await p.keyboard.type('123456'); await settle(p, 200)
     await p.getByTestId('sign-in-go').click()
+    /* (the consistency round 2026-11-25, a deliberate change) the regression carries Urban Home Design beside the demo now (run.cjs copies
+       `<db>.studios/`) and every demo member is in it too — a person in two studios meets "Choose a studio" after the code (row 648, the studio
+       switch 2026-11-24): open Demo Studio there, the studio these lines are about */
+    const choose = p.getByTestId('sign-in-studios')
+    await Promise.race([p.waitForURL((u) => !/\/sign-in/.test(String(u)), { timeout: 20000 }).catch(() => {}), choose.waitFor({ timeout: 20000 }).catch(() => {})])
+    if (await choose.isVisible().catch(() => false)) { await p.getByTestId('sign-in-studio-demo').click(); await settle(p, 200); await p.getByTestId('sign-in-open').click() }
     await p.waitForURL((u) => !/\/sign-in/.test(String(u)), { timeout: 20000 }).catch(() => {}); await settle(p, 1200)
     const cookies = await ctx.cookies()
     let ph = null

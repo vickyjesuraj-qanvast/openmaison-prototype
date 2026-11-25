@@ -108,7 +108,7 @@ async function snack(page, text) { await page.getByText(text, { exact: false }).
     // REG-797 (UX audit S8): My Items opens as the list — the unit and the unit price sit in their own columns of the tiles' rows
     const tiles = await page.getByRole('row').filter({ hasText: 'Homogeneous tiles' }).allInnerTexts()
     ok('the tiles cost S$11.00 a square foot', tiles.length > 0 && tiles.every((t) => /\bsqft\b/.test(t) && /S\$\s?11\.00/.test(t)) && !/1,100\.00/.test(body), tiles.map((t) => t.replace(/\s+/g, ' ')).join(' | '))
-    ok('Cement screeding is not "edited" on 23 Sep', sql(`select updated_at < 1790000000 from price_book_items where name like 'Cement screeding%'`) === '1')
+    ok('Cement screeding is not "edited" by a repair (its change is weeks old, not stamped with the restore\'s day) (2026-11-25: read against today, not a fixed date — a restore moves every demo time with the day)', sql(`select updated_at < strftime('%s','now') - 7 * 86400 from price_book_items where name like 'Cement screeding%'`) === '1')
     ok('OM-10001 has no blank "Item" lines or empty sections', sql(`select count(*) from quote_items i join quotes q on q.id=i.quote_id where q.number='OM-10001' and i.name in ('Item','New section')`) === '0')
     await shot('04-book')
   })

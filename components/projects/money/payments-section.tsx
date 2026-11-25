@@ -15,7 +15,7 @@ import { tabletSet, useMoneyForm } from '@/components/finance/money-form'
 import fin from '@/components/finance/finance.module.css'
 import type { TableColumnDef } from '@/components/om/table-columns'
 import { withFrom } from '@/lib/nav'
-import { displayDate } from '@/lib/format'
+import { EMPTY, displayDate, displayDateNear, moneyCard } from '@/lib/format'
 import { money2 } from '@/lib/quotes/math'
 import { ago } from '@/lib/templates/ago'
 import { waLink } from '@/lib/portal/model'
@@ -39,7 +39,7 @@ const DEFS: readonly TableColumnDef[] = [
   { key: 'status', label: 'Status', track: 'minmax(220px, 220fr)' },
   { key: 'next', label: 'Next step', track: 'minmax(150px, 150fr)' },
 ]
-const day = (ms: number | null) => (ms ? displayDate(new Date(ms)) : '--')
+const dayAt = (now: number) => (ms: number | null) => (ms ? displayDateNear(new Date(ms), now) : EMPTY)   // (the consistency round 2026-11-25, R1 · R4)
 /* (Projects on the move 2026-11-02, P-18) the Collected view on a touch tablet: Receipt · Amount · Status, the verb and ⋮ frozen right */
 const TABLET = { receipt: 'minmax(150px, 170fr)', amount: 'minmax(112px, 130fr)', status: 'minmax(170px, 220fr)', next: 'minmax(150px, 150fr)' }
 
@@ -54,6 +54,7 @@ const TABLET = { receipt: 'minmax(150px, 170fr)', amount: 'minmax(112px, 130fr)'
  */
 export function usePayments(data: ProjectMoneyData, focus: string | null = null) {
   const { project, client, money: m, now } = data
+  const day = dayAt(now)
   const pay = data.payments ?? null
   const router = useRouter()
   const snackbar = useSnackbar()
@@ -148,9 +149,9 @@ export function usePayments(data: ProjectMoneyData, focus: string | null = null)
   const cell = (p: PaymentView, key: string): ReactNode => {
     if (key === 'receipt') return p.receiptNumber
       ? <span className={styles.stack}><Link href={receiptHref(p)} className={`${styles.nameLink}${p.status === 'reversed' ? ` ${styles.void}` : ''}`}>{p.receiptNumber}</Link><span className={styles.sub}>{`Issued ${day(p.confirmedAt)}`}</span></span>
-      : <span className={styles.stack}><span className={styles.none}>--</span><span className={styles.sub}>{p.status === 'to_confirm' ? 'Once confirmed' : 'None'}</span></span>
-    if (key === 'invoice') return <span className={styles.stack}><span>{p.invoiceNumber ?? '--'}</span><span className={styles.sub}>{p.stageName}</span></span>
-    if (key === 'amount') return <span className={`${styles.num}${p.status === 'reversed' || p.status === 'not_received' ? ` ${styles.void}` : ''}`}>{money2(p.amountMinor)}</span>
+      : <span className={styles.stack}><span className={styles.none}>{EMPTY}</span><span className={styles.sub}>{p.status === 'to_confirm' ? 'Once confirmed' : 'None'}</span></span>
+    if (key === 'invoice') return <span className={styles.stack}><span>{p.invoiceNumber ?? EMPTY}</span><span className={styles.sub}>{p.stageName}</span></span>
+    if (key === 'amount') return <span className={`${styles.num}${p.status === 'reversed' || p.status === 'not_received' ? ` ${styles.void}` : ''}`}>{moneyCard(p.amountMinor)}</span>
     /* (fix-D, D-46) a cut method · reference shows whole on hover */
     if (key === 'paid') { const how = `${methodLabel(p.method)}${p.reference ? ` · ${p.reference}` : ''}`; return <span className={styles.stack}><span className={styles.num}>{day(p.paidOn)}</span><Tooltip label={how} whenCut><span className={styles.sub}>{how}</span></Tooltip></span> }
     /* (fix-D, D-30) From = who paid — the client, always; who recorded it is the line under */
@@ -163,7 +164,7 @@ export function usePayments(data: ProjectMoneyData, focus: string | null = null)
     if (key === 'next') {
       const step = p.status === 'to_confirm' && pay.viewer.confirms ? <Button appearance="text" onPress={() => confirm(p)} isDisabled={busy === p.id} data-testid="payment-row-confirm">Confirm</Button>
         : p.receiptNumber ? <Button appearance="text" onPress={() => router.push(receiptHref(p))} data-testid="payment-open-receipt">Open</Button> : null
-      return <span className={styles.rowActions}>{step}<RowMenu label={`More actions for the payment of ${money2(p.amountMinor)}`} title={p.receiptNumber ?? `${money2(p.amountMinor)} · ${p.stageName}`} items={menuItems(p)} /></span>
+      return <span className={styles.rowActions}>{step}<RowMenu label={`More actions for the payment of ${moneyCard(p.amountMinor)}`} title={p.receiptNumber ?? `${moneyCard(p.amountMinor)} · ${p.stageName}`} items={menuItems(p)} /></span>
     }
     return null
   }
@@ -178,12 +179,12 @@ export function usePayments(data: ProjectMoneyData, focus: string | null = null)
     const confirms = p.status === 'to_confirm' && pay.viewer.confirms
     return {
       title: p.receiptNumber ?? (p.status === 'to_confirm' ? 'No receipt yet' : 'No receipt'), open: p.receiptNumber ? () => router.push(receiptHref(p)) : undefined,
-      sub: `${p.invoiceNumber ?? '--'} · ${p.stageName}`, amount: money2(p.amountMinor), faint: p.status === 'reversed' || p.status === 'not_received',
+      sub: `${p.invoiceNumber ?? EMPTY} · ${p.stageName}`, amount: moneyCard(p.amountMinor), faint: p.status === 'reversed' || p.status === 'not_received',
       line: cardLine(`paid ${day(p.paidOn)}`, `${methodLabel(p.method)}${p.reference ? ` · ${p.reference}` : ''}`, p.receiptNumber ? `issued ${day(p.confirmedAt)}` : p.status === 'to_confirm' ? 'receipt once confirmed' : null),
       note: `${client.name} · ${p.source === 'client' ? 'Sent from their portal' : `Recorded by ${p.by}`}`,
       status: <>{t === 'default' ? <Tag appearance="outlined">{PAYMENT_STATUS_LABEL[p.status]}</Tag> : <Tag appearance="outlined" color={t}>{PAYMENT_STATUS_LABEL[p.status]}</Tag>}<span>{statusLine(p)}</span></>,
       next: confirms ? { label: 'Confirm', run: () => confirm(p), testId: 'payment-row-confirm' } : p.receiptNumber ? { label: 'Open', run: () => router.push(receiptHref(p)), testId: 'payment-open-receipt' } : null,
-      busy: busy === p.id, menu: <RowMenu label={`More actions for the payment of ${money2(p.amountMinor)}`} title={p.receiptNumber ?? `${money2(p.amountMinor)} · ${p.stageName}`} items={menuItems(p)} />,
+      busy: busy === p.id, menu: <RowMenu label={`More actions for the payment of ${moneyCard(p.amountMinor)}`} title={p.receiptNumber ?? `${moneyCard(p.amountMinor)} · ${p.stageName}`} items={menuItems(p)} />,
     }
   }
   /** (Q-05) the admin's Payments view — `actions` carries Billing's view chips into its head; (Projects on the move 2026-11-02, P-16 · P-18) cards

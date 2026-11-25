@@ -191,3 +191,48 @@
 
 /* (the calm UI build 2026-10-27) a moved control's own test mark takes no box (a menu row, a name that opens) */
 .menuRow { display: contents; }
+
+/* (the project page 2026-11-24, P12's moved items) Payments' head: the title bar, then the contract's line under it — quiet words (body-m,
+   secondary), the figure and each record's name in ink with a small ↗; a record's name underlines under the pointer and on keyboard focus.
+   Purple stays the page's actions'. Under a finger each door is a 44 target. */
+.head { display: flex; flex-direction: column; gap: var(--om-spacing-1); min-width: 0; }
+.contractHead { margin: 0; display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--om-spacing-2); row-gap: 0; font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); }
+.docPart { display: inline-flex; align-items: center; gap: var(--om-spacing-2); min-width: 0; }
+.docDot { color: var(--om-color-on-surface-secondary); }
+.docValue { color: var(--om-color-on-surface-default); font: var(--om-type-subheading-m); font-variant-numeric: tabular-nums; }
+.docLink { display: inline-flex; align-items: center; gap: var(--om-spacing-0-5); color: var(--om-color-on-surface-default); text-decoration: none; border-radius: var(--om-radius-1); }
+.docLink:hover .docLinkText, .docLink:hover { text-decoration: underline; text-underline-offset: 2px; }
+.docLink:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
+.docArrow { color: var(--om-color-on-surface-secondary); }
+.docButton { display: inline-flex; align-items: center; gap: var(--om-spacing-0-5); padding: 0; border: 0; background: none; cursor: pointer; font: inherit; color: var(--om-color-on-surface-default); border-radius: var(--om-radius-1); }
+.docButton:hover { text-decoration: underline; text-underline-offset: 2px; }
+.docButton:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
+@media (max-width: 767px), (hover: none) and (max-width: 1024px) {
+  .docLink, .docButton { min-height: 44px; }
+}
+/* on a phone the line reads as a short list: the figure, then each door on its own 44 row — no dots leading a wrapped line; (the consistency round
+   2026-11-25, A3-22) under a finger up to 1024 the same — a wrapped line led by "·" with 44 tall doors read as broken */
+@media (max-width: 767px), (hover: none) and (max-width: 1024px) {
+  .contractHead.contractHead { flex-direction: column; align-items: flex-start; }
+  .contractHead .docDot { display: none; }
+}
+/* (the consistency round 2026-11-25, A3-33 · R11) on a phone the switch "Client payments · Costs" names the list it shows — the list's own title is
+   said once, by the switch (kept for a screen reader); its help line stays */
+@media (max-width: 767px) {
+  .lists[data-switch] :is([data-testid='money-stages'], [data-testid='costs-list']) > div:first-child h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+/* (the consistency round 2026-11-25, A4-29 · R6) a row's name is content: ink at rest, purple and underlined under the pointer (the Leads and Projects
+   listings' rule, REG-450) */
+.nameLink.nameLink { color: var(--om-color-on-surface-default); text-decoration: none; }
+.nameLink.nameLink:hover { color: var(--om-color-primary-default); text-decoration: underline; text-underline-offset: 2px; }
+/* (the consistency round 2026-11-25, A3-23) the ghost's contract line: one line at a desk, the page's short list of 44 rows under a finger */
+.ghostContractList.ghostContractList { display: none; }
+@media (max-width: 767px), (hover: none) and (max-width: 1024px) {
+  .ghostContractDesk.ghostContractDesk { display: none; }
+  .ghostContractList.ghostContractList { display: flex; }
+}
+/* (the consistency round 2026-11-25, A1-22) the head is one row: the contract's line takes the room, New ▾ keeps the right edge (on a phone the line
+   stacks under a finger and New's "+" stays at its top) */
+.head > .bar.bar { align-items: flex-start; flex-wrap: nowrap; height: auto; min-height: 36px; }
+.head > .bar > .contractHead { flex: 1 1 auto; min-width: 0; padding-top: var(--om-spacing-2); }   /* its 20 line centred on New's 36 */
+.head > .bar > .actions { margin-left: auto; flex: none; }

@@ -200,3 +200,7 @@
 /* (REG-4877, card c16) the dock frame — the studio's dock, the client portal's bar and a project's site bar, which compose it — steps away while a
    field holds the keys on a page the keyboard resized (Android; components/shell/keyboard-room.tsx) */
 :global(html[data-om-typing]) .dockFrame { visibility: hidden; pointer-events: none; }
+/* (the consistency round 2026-11-25 — REG-6397) the open studio's mark on the avatar's corner, as the rail block puts the member on the studio's:
+   18 square, a 2px ring of the bar's surface; it takes no press of its own (the avatar's 44 box does) */
+.studioCorner { position: absolute; right: -6px; bottom: -6px; display: block; width: 18px; height: 18px; border-radius: var(--om-radius-1); box-shadow: 0 0 0 2px var(--om-color-surface-default); pointer-events: none; }
+.cornerTile.cornerTile { width: 18px; height: 18px; border-radius: var(--om-radius-1); object-fit: cover; display: flex; }

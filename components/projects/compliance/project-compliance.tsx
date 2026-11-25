@@ -4,8 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
-import { Chips } from '@/components/om/chips'
-import { ChipRail } from '@/components/om/chip-rail'
+import { ShowPill } from '@/components/projects/overview/show-pill'   // (the consistency round 2026-11-25, R9)
 import { EmptyState } from '@/components/om/empty-state'
 import { PortalMenu } from '@/components/om/portal-menu'
 import { useSnackbar } from '@/components/om/snackbar'
@@ -16,7 +15,7 @@ import { COMPLIANCE_PHASES, groupByCategory, isCompliancePhase, tallyOf, type Co
 import type { ComplianceData } from '@/lib/compliance/queries'
 import { setComplianceItem, undoComplianceItem } from '@/app/projects/compliance-actions'
 import { recordRule } from '@/lib/compliance/studio-proof'   // (UAT round 4, row 468)
-import { ItemHead, ItemRow } from './item-row'
+import { ItemRow } from './item-row'
 import { ProjectViews } from '../project-views'
 import styles from './compliance.module.css'
 import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos
@@ -49,6 +48,7 @@ export function ProjectCompliance({ data, grouped = false }: { data: ComplianceD
   const [seen, setSeen] = useState(data.answers)
   if (seen !== data.answers) { setSeen(data.answers); setAnswers(data.answers) }
   const [busy, setBusy] = useState<string | null>(null)
+  const [clock] = useState(() => Date.now())   // (the consistency round 2026-11-25, R1) the year a date is said without
   const [menu, setMenu] = useState<string | null>(null)
   const menuAnchor = useRef<HTMLElement | null>(null)
 
@@ -119,13 +119,14 @@ export function ProjectCompliance({ data, grouped = false }: { data: ComplianceD
       {/* (the restore 2026-10-31, R-132 · R-133) the phases as chips again, each with what it still has to do; then where it stands in today's words
           (the calm UI build 2026-10-27, W-468: "4 of 6 items done · 4 required left") with the phase's help and, on the phase the project is in, so */}
       <div className={styles.lead}>
-        <ChipRail label="Phase">
-          <Chips label="Phase" testId="compliance-phases" value={phase} onChange={(v) => { setPhase(v as CompliancePhase); setOpen(null) }}
-                 options={COMPLIANCE_PHASES.map((p) => ({ value: p.key, label: `${p.label} · ${tallies[p.key].open ? `${tallies[p.key].open} to do` : 'all answered'}` }))} />
-        </ChipRail>
+        {/* (the consistency round 2026-11-25, R9 · A1-11) which phase the list shows is the house "Show: X ▾" pill — each row with what it has to do;
+            the project's phase is the default (the applied dot off it) */}
+        <ShowPill testId="compliance-phases" value={phase} defaultValue={data.phase} sheetTitle="Phase" onChange={(v) => { setPhase(v as CompliancePhase); setOpen(null) }}
+                  options={COMPLIANCE_PHASES.map((p) => ({ value: p.key, label: `${p.label} · ${tallies[p.key].open ? `${tallies[p.key].open} to do` : 'all answered'}` }))} />
+        {/* (the consistency round 2026-11-25, A1-42) "4 to do" is said once — the view's note; the line keeps what is done and not needed */}
         <p className={styles.progress} data-testid="compliance-progress">
           <b>{`${t.done} of ${plural(t.total, 'item')} done`}</b>
-          {` · ${t.mandatoryOpen ? `${t.mandatoryOpen} required left` : 'nothing required left'}${t.answered > t.done ? ` · ${t.answered - t.done} not needed` : ''} · ${COMPLIANCE_PHASES.find((p) => p.key === phase)?.help ?? ''}`}
+          {`${t.answered > t.done ? ` · ${t.answered - t.done} not needed` : ''} · ${COMPLIANCE_PHASES.find((p) => p.key === phase)?.help ?? ''}`}
           {phase === data.phase ? ' · the phase this project is in' : ''}
           {data.propertyType && data.propertyType !== data.kindLabel ? ` · the ${(data.kindLabel ?? '').replace(/^(Condo|Landed)/, (w) => w.toLowerCase())} checklist` : ''}
         </p>
@@ -136,11 +137,11 @@ export function ProjectCompliance({ data, grouped = false }: { data: ComplianceD
             <h3 className={styles.groupHead}>{g.label}<span className={styles.groupHelp}>{g.help}</span></h3>
             {/* (simplify round 2) the card table with its head (REG-727): the item · Mark done · ⋮, so it reads — and measures — as every card table
                 — (the restore 2026-10-31, R-134) the head is back over the list */}
-            <div className={styles.table} role="table" aria-label={g.label} data-card-table="">
-              <ItemHead />
+            {/* (the consistency round 2026-11-25, A1-42) one column of cards under the group's own head — no "ITEM" head over it */}
+            <div className={styles.table} role="table" aria-label={g.label}>
               {g.items.map((item) => (
                 <ItemRow key={item.id} item={item} answer={answers[item.id] ?? null} task={data.tasks[item.id] ?? null} open={open === item.id} fresh={fresh === item.id}
-                         certificate={answers[item.id]?.studio ? data.certificates[answers[item.id]!.studio!.action] ?? null : null}
+                         certificate={answers[item.id]?.studio ? data.certificates[answers[item.id]!.studio!.action] ?? null : null} now={clock}
                          onToggle={() => setOpen(open === item.id ? null : item.id)} onDone={() => answer(item, 'done')} busy={busy === item.id} mayChange={data.mayChange}
                          menuOpen={menu === item.id} onMenu={(e) => { menuAnchor.current = e.currentTarget; setMenu(menu === item.id ? null : item.id) }} />
               ))}

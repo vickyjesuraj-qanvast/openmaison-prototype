@@ -79,7 +79,7 @@ export function pulseKeysFor(role: string | null | undefined, o: { profit: boole
    days" (was "Won · 90 days"), "To collect" (was "Owed to you" — the one word for what a client still owes), "To pay" (was "You owe"), "First
    reply to new leads" (was "First response"), "Coming in the next 30 days", "Profit in October". The keys and the `tile-<key>` ids stay. */
 export const PULSE_LABEL: Record<PulseKey, string> = {
-  leads: 'Leads this week', sales: 'Won in the last 90 days', response: 'First reply to new leads', owed: 'To collect', coming: 'Coming in the next 30 days', profit: 'Profit this month',
+  leads: 'Leads this week', sales: 'Won in the last 90 days', response: 'Time to first contact', owed: 'To collect', coming: 'Coming in the next 30 days', profit: 'Profit this month',
   owe: 'To pay', gst: 'GST this quarter', projects: 'My projects', commission: 'Your commission to be paid',
 }
 /** "Profit in October" — the month by the studio's clock (was "Profit · October"). */

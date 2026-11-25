@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Card } from '@/components/leads/detail/card'
 import { useSnackbar } from '@/components/om/snackbar'
 import { couldnt, refusalOf } from '@/components/leads/tasks/use-run'
@@ -9,6 +9,7 @@ import { agoText, remindMessage, waLink } from '@/lib/portal/model'
 import { dayWords } from '@/lib/format'
 import type { ProjectDetail, StatusItem } from '@/lib/projects/queries'
 import { Row } from './row'
+import { useRememberTop } from './tab-top'
 import styles from '../project-overview.module.css'
 
 const lowerFirst = (s: string) => s.replace(/^./, (c) => c.toLowerCase())
@@ -20,17 +21,28 @@ const lowerFirst = (s: string) => s.replace(/^./, (c) => c.toLowerCase())
  * questions still open (the Questionnaire card's only Overview presence, with its *Ask*). The client's lateness is neutral here — never red.
  * Words invented (Q-12): *With {client}* · *Last told {client}*.
  */
-export function WithClientCard({ d, onInvite, onAsk, onPost, onOpenTab, onOpenItem, link, inviteInNeeds }: {
+export function WithClientCard({ d, onInvite, onAsk, onPost, onOpenTab, onOpenItem, link, inviteInNeeds, ours, oursLastTold = false, open, rememberAs }: {
   d: ProjectDetail
   onInvite: () => void
   onAsk: () => void
-  onPost: () => void
+  /** (the consistency round 2026-11-25, A1-10 · A3-26 · A4-19) the row's *New update* — absent where the page's own + New update stands beside it
+      (Client › Updates): the row keeps its fact, its verb steps back */
+  onPost?: () => void
   onOpenTab: (slug: string) => void
   /** A studio-side waiting line with no portal link (the client is not on the portal yet) — the Status rows' own press. */
   onOpenItem: (x: StatusItem) => (() => void) | undefined
   link: (to: string) => string
   /** Needs you already offers the invite (a set-up row) — the portal line then only says where it stands. */
   inviteInNeeds: boolean
+  /** (the project page 2026-11-24 — additive) the client's tab's own Needs your attention rows (a message to answer, an issue on our turn, this week's
+      update) — what waits on US — drawn first, so the card is the one list of the relationship, each fact once */
+  ours?: ReactNode[]
+  /** …and one of them is this week's update: it says when the client last heard ("Last update 6 days ago"), so the card's own line steps back */
+  oursLastTold?: boolean
+  /** (the project page 2026-11-24 — additive) the head's ↗ — on the client's own tab it opens the client portal panel, not the tab it is on */
+  open?: { label: string; onOpen: () => void }
+  /** (the project page 2026-11-24 — additive) the key its rows' count is remembered by, for the tab's ghost (`useRememberTop`) */
+  rememberAs?: string
 }) {
   const snackbar = useSnackbar()
   const wc = d.withClient
@@ -71,11 +83,11 @@ export function WithClientCard({ d, onInvite, onAsk, onPost, onOpenTab, onOpenIt
            actions={remindable ? [{ label: 'Remind', onPress: () => remind(w), testId: 'with-remind' }] : undefined} testId="with-waiting" />
     )),
     ...studioWaits.map((x, i) => <Row key={`${x.key}-${i}`} two icon="hourglass_top" name={x.text} caption={x.caption} onPress={onOpenItem(x)} testId="with-waiting" />),
-    ...(running ? [
+    ...(running && !oursLastTold ? [
       <Row key="last-told" two icon="article" name={wc.lastTold ? `Last update to ${first}: ${lastDays === 0 ? 'today' : lastDays === 1 ? 'yesterday' : `${dayWords(lastDays!)} ago`}` : `${first} hasn’t had an update yet`}   /* (the calm UI build 2026-10-27, W-537) */
            caption={wc.lastTold ? `“${wc.lastTold.title}”` : undefined}
            href={wc.lastTold ? link(`/projects/${p.id}/updates?open=${encodeURIComponent(wc.lastTold.id)}`) : undefined}
-           actions={(d.may?.['project-update'] ?? d.mayChange) ? [{ label: 'Post an update', onPress: onPost, testId: 'with-post' }] : undefined} testId="with-last-told" />,
+           actions={onPost && (d.may?.['project-update'] ?? d.mayChange) ? [{ label: 'New update', onPress: onPost, testId: 'with-post' }] : undefined} testId="with-last-told" />,
     ] : []),
     /* (pending modules S23 — 1.0's project Meeting Summary card) the last meeting held with the client, its brief a press away */
     ...(wc.lastMet ? [(() => {
@@ -93,12 +105,14 @@ export function WithClientCard({ d, onInvite, onAsk, onPost, onOpenTab, onOpenIt
            onPress={() => onOpenTab('questionnaire')} actions={d.mayChange ? [{ label: 'Ask', onPress: onAsk, testId: 'with-ask' }] : undefined} testId="with-questions" />,
     ] : []),
   ]
-  if (!rows.length) return null
+  const all = [...(ours ?? []), ...rows]
+  useRememberTop(d.project.id, rememberAs ?? '_none', all.length)
+  if (!all.length) return null
   return (
     <div data-card="with-client">
       <Card title={`With ${first}`} headGap={8} metaRight={live ? (wc.portal.state === 'opened' ? `Portal ${lowerFirst(wc.portal.label)}` : wc.portal.label) : undefined}
-            onOpen={() => onOpenTab('updates')} openLabel={`Open the client’s tab`} testId="with-client">
-        <div className={styles.body}><div className={styles.group}>{rows}</div></div>
+            onOpen={open ? open.onOpen : () => onOpenTab('updates')} openLabel={open ? open.label : `Open the client’s tab`} testId="with-client">
+        <div className={styles.body}><div className={styles.group}>{all}</div></div>
       </Card>
     </div>
   )

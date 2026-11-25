@@ -11,11 +11,12 @@ import styles from './workload.module.css'
 export function WorkloadGhost() {
   return (
     <div className={styles.view} aria-hidden>
-      <div className={styles.caption}><Line w={360} lh={20} h={10} /><span className={styles.captionActions}><Slot kind="btn" w={132} /><Slot kind="btn" w={100} /></span></div>
+      {/* (the consistency round 2026-11-25, REG-6360 · 6361) Set capacity alone — the body's Reports went (the header's stays); the role alone under a name */}
+      <div className={styles.caption}><Line w={360} lh={20} h={10} /><span className={styles.captionActions}><Slot kind="btn" w={132} /></span></div>
       <div className={styles.card}>
         {[3, 2, 4, 1, 2].map((n, i) => (
           <div key={i} className={styles.row}>
-            <span className={styles.who}><Bone w={36} h={36} r="50%" /><span className={styles.whoText}><Line w={cycle([96, 72, 88], i)} lh={20} h={12} /><Line w={112} lh={16} h={10} /></span></span>
+            <span className={styles.who}><Bone w={36} h={36} r="50%" /><span className={styles.whoText}><Line w={cycle([96, 72, 88], i)} lh={20} h={12} /><Line w={cycle([60, 52, 64], i)} lh={16} h={10} /></span></span>
             <span className={styles.bar} style={{ '--slots': 4 } as CSSProperties}>
               {Array.from({ length: 4 }, (_, k) => (k < n ? <Bone key={k} w="100%" h={36} r="var(--om-radius-1)" /> : <span key={k} className={styles.slot} />))}
             </span>

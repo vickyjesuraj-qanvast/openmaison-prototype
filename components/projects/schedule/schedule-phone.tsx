@@ -64,7 +64,9 @@ export function scheduleSpan(list: Pick<Milestone, 'start' | 'end'>[], today: nu
  * - the done milestones **fold** into one row at the top, "Done · n" with their dates, opened in place and remembered per browser; late,
  *   running and next stay open.
  */
-export function SchedulePhone({ list, today, was, waitingWho, client, onOpen, moreTo, onDone, crewLine }: {
+export function SchedulePhone({ list, today, was, waitingWho, client, onOpen, moreTo, onDone, crewLine, held = false }: {
+  /** (the project page 2026-11-24, P14) the project is on hold — nothing counts as late */
+  held?: boolean
   /** (S45B · H-UHD-2) a milestone's crew words for its line, or its gap */
   crewLine?: (milestoneId: string) => { text: string; warn: boolean } | null
   list: Milestone[]
@@ -95,10 +97,10 @@ export function SchedulePhone({ list, today, was, waitingWho, client, onOpen, mo
   const vars = { '--track-l': `${TRACK_L}px`, '--track-r': `${TRACK_R}px`, ...(span.today ? { '--today': frac(today) } : {}) } as CSSProperties
 
   const row = (m: Milestone) => {
-    const late = isLate(m, today)
-    const line = rowLine(m, today, { was: was.get(m.id) ?? null, waitingWho: waitingWho(m), client: client?.(m), moreTo: moreTo?.(m) ?? null, crew: crewLine?.(m.id) ?? null })
+    const late = !held && isLate(m, today)
+    const line = rowLine(m, today, { was: was.get(m.id) ?? null, waitingWho: waitingWho(m), client: client?.(m), moreTo: moreTo?.(m) ?? null, crew: crewLine?.(m.id) ?? null, held })
     const col = colorOf(m.color)   // (gaps build, package C — 12)
-    const verb = onDone && m.status !== 'done'
+    const verb = onDone && m.status !== 'done' && !held   // (the consistency round 2026-11-25, A1-39) on hold the row's panel keeps its Status — no Mark done on a paused row
     return (
       <div key={m.id} className={styles.phoneItem} data-moved={was.has(m.id) || undefined} data-verb={verb || undefined} data-testid="phone-milestone" data-status={m.status}>
         <button type="button" className={styles.phoneRow} onClick={() => onOpen(m)} data-kb-row data-kb-id={m.id} data-kb-open data-moved={was.has(m.id) || undefined}>

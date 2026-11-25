@@ -194,7 +194,7 @@ export function LeadQuotes({ leadId, leadName, data, approval, canApprove = true
       />
       {quotes.length === 0 ? (
         /* (UX audit Q12, supersedes REG-412 here) From Scratch makes the blank quote at once — the Blank Quote tile's quote; From Template keeps the modal. */
-        <QuotesEmpty onFromScratch={() => { void startQuote(null) }} onFromTemplate={openCreate} onUpload={() => { setCreateStart('upload'); setCreateOpen(true) }} />
+        <QuotesEmpty onFromScratch={() => { void startQuote(null) }} onFromTemplate={openCreate} onUpload={() => { setCreateStart('upload'); setCreateOpen(true) }} primaryLook="outlined" />
       ) : nothingMatches ? (
         <TabSearchEmpty noun="quotes" searching={query.trim() !== ''} onClearAll={() => { setQuery(''); setFilters(EMPTY_QUOTE_FILTERS); setQuick('') }} />
       ) : (

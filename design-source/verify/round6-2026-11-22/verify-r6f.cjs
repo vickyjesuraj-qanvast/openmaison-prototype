@@ -153,7 +153,7 @@ const HOUSE = /^(Due (today|tomorrow|in \d+ min|(Sun|Mon|Tue|Wed|Thu|Fri|Sat) \d
             ok(row.when === dueDay(Number(due) * 1000), `the bill ${ref}: "${dueDay(Number(due) * 1000)}" (was "Due Tue, 17 Nov ’26 · 5 days late")`, row.when)
           }
           ok(bills.some(([ref]) => rows.some((r) => r.title.includes(`bill ${ref}`))), 'a bill’s row is in the bell')
-          const inv = rows.find((r) => /^Overdue: INV-/.test(r.title))
+          const inv = rows.find((r) => /^Late: INV-/.test(r.title))   // (the consistency round 2026-11-25, a deliberate change — R2, REG-6441: the bell's derived row says "Late:")
           if (inv) {
             const num = inv.title.match(/INV-[\d-]+/)[0]
             const due = Number(one(`select due_at from project_invoices where number = '${num}'`)) * 1000

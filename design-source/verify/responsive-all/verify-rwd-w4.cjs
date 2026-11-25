@@ -252,7 +252,7 @@ const ROUTES = ['/company/profile', '/company/members', '/company/questionnaire'
       await go(p, `/templates/${TPL}`)
       const en = await box(p.getByRole('textbox', { name: 'Template name' })); ok(Math.round(en.h) === 32, `1440 · the editor's name is 32 tall (${Math.round(en.h)})`)
       await go(p, '/company/finance/todo')
-      const door = await box(p.getByTestId('finance-reports-door')); ok(door.h <= 22, `1440 · *Reports ›* is its text's height (${Math.round(door.h)})`)
+      const door = await box(p.getByTestId('finance-reports-door')); ok(door.h >= 36 && door.h <= 44, `1440 · Reports is the outlined button, 36 (${Math.round(door.h)})`)   // (the consistency round 2026-11-25, a deliberate change) A4-27: the Leads / Projects door, not the text link
       await c.close()
     }
     ok(errors.length === 0, 'no page errors', errors.slice(0, 3).join(' · '))

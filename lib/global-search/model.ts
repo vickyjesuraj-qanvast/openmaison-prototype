@@ -172,6 +172,8 @@ export type SearchPage = { id: string; title: string; sub: string; icon: string;
   /** (simplify S-14 · F1 §6.9.6) …except for a Manager or a Designer, whose weekly job on site it is: their empty search offers it too */ forMembers?: boolean
   /** (pending modules S08) a page only Owners and Admins have — a Manager's or a Designer's search leaves it out */ runners?: boolean
   /** (pending modules S41b-5) a page only the studio's Owner opens (1.0's rule for Qanvast Ops' Credits and Reviews) — everyone else's search leaves it out */ owners?: boolean
+  /** (the consistency round 2026-11-25 — REG-6385) a member's own row — a Manager's or a Designer's (never Accounting's or Marketing's) — `false`:
+      everyone else's (the studio's Commission, whose member twin is "Your commission") */ ownWork?: boolean
   /** (calm-build regression fix F, 2026-10-28 — S46A's L-2 kept) a word this place is the home of: a query that is exactly that word ranks it as a
       row titled so, and one above — "approvals" opens the Dashboard, where they gather (1-03), before Settings' card titled "Approvals" */
   answers?: string[] }
@@ -362,7 +364,10 @@ export const PAGES: SearchPage[] = [
   /* (simplify S-10) Finance's Overview became To do — what to approve, pay and collect, and what is stuck; "who owes us" is found here (Q-07) */
   { id: 'finance-overview', title: 'Finance · Needs your attention', sub: 'Company › Finance · approvals, what to pay and what to collect', icon: 'task', href: '/company/finance/todo', words: 'to do todo approve approvals to approve pay collect to collect to pay owes owed overdue verify stuck waiting waiting on others overview who owes us needs your attention' },   // (the calm UI build 2026-10-27, T-01) was To do
   { id: 'finance-profitability', title: 'Profitability', sub: 'Company › Reports › Finance · profit and margin by project, by type and by designer', icon: 'bar_chart', href: '/company/reports/finance?report=profitability', words: 'pipeline projects contract margin profit invoiced collected committed report quote-to-cash quote to cash comparative expected profit expected margin' },   // (S46A — P-3) 1.0's Pipeline › Quote-to-Cash, its Comparative report
-  { id: 'finance-commissions', title: 'Commission', sub: 'Company › Finance · what each member earns and is paid', icon: 'workspace_premium', href: '/company/finance/commissions', words: 'commission commissions my commission payout payouts earned owed rate designer ask' },
+  { id: 'finance-commissions', ownWork: false, title: 'Commission', sub: 'Company › Finance · what each member earns and is paid', icon: 'workspace_premium', href: '/company/finance/commissions', words: 'commission commissions my commission payout payouts earned owed rate designer ask' },
+  /* (the consistency round 2026-11-25 — REG-6385, A2-08: nothing lost) a member's own commission — the same page, which opens for them whatever the
+     studio's menu shows (a studio that keeps Company from Designers left them no way to it). *(invented copy)* */
+  { id: 'my-commission', ownWork: true, title: 'Your commission', sub: 'Company › Finance › My commission · what you earn, are paid and are owed', icon: 'workspace_premium', href: '/company/finance/commissions', words: 'commission commissions my commission payout payouts earned owed paid rate' },
   { id: 'finance-reports', title: 'Finance reports', sub: 'Company › Reports · profit and loss, aging, profitability, cash flow', icon: 'bar_chart', href: '/company/reports/finance', words: 'report reports profit loss p&l aging ar ap cash flow vendor spend statement export revenue income gst yoy comparative owed to you you owe to collect to pay commission commissions' },   // (the calm UI build 2026-10-27) the tiles' old and new names   // (S46A — P-3) 1.0's Revenue (in Cash flow now) and GST reports
   { id: 'finance-accounting', title: 'Xero', sub: 'Company › Finance · the books pushed to Xero', icon: 'account_balance', href: '/company/finance/accounting', words: 'xero accounting sync books bookkeeper mapping tax code' },
   ...COMPANY_GROUPS.flatMap((g) => g.items.filter((s) => s.href).map((s) => ({ id: `company-${s.key}`, title: s.label, sub: `Company · ${s.help}`, icon: s.icon, href: s.href!, words: COMPANY_WORDS[s.key] }))),
@@ -434,7 +439,8 @@ const studioStagePages = (): SearchPage[] => liveStudioStages().map((c) => ({
   href: `/leads?scope=${slugOfStage(c.name)}`, words: `${c.name} stage stages pipeline`,
 }))
 export function pageHits(query: string, o: { /** (the menu, 2026-11-19 — REG-5460…) the member's role: a place the studio's menu closes to them isn't offered */ role?: string | null; accounting?: boolean; /** (S44O — C6) a Marketing member */ marketing?: boolean; /** (pending modules S08) a Manager or a Designer */ member?: boolean; /** (pending modules S41b-5) the studio's Owner */ owner?: boolean } = {}): SearchHit[] {
-  return [...PAGES, ...studioStagePages()].filter((p) => (o.role === undefined || menuOpens(o.role, p.href)) && (!o.accounting || accountingPage(p.href)) && (!o.marketing || marketingPage(p.href)) && !((o.member || o.accounting) && p.runners) && (!p.owners || !!o.owner)).flatMap((p) => {
+  const ownWork = !!o.member && !o.accounting && !o.marketing   // (REG-6385) a Manager's or a Designer's search
+  return [...PAGES, ...studioStagePages()].filter((p) => (o.role === undefined || menuOpens(o.role, p.href)) && (!o.accounting || accountingPage(p.href)) && (!o.marketing || marketingPage(p.href)) && !((o.member || o.accounting) && p.runners) && (!p.owners || !!o.owner) && (p.ownWork === undefined || p.ownWork === ownWork)).flatMap((p) => {
     const found = rankOf(query, p.title, [p.sub, p.words])
     /* (calm-build regression fix F) a place's own word (`answers`) ranks it one above a row whose title is the query */
     const asked = termsOf(query).join(' ')
@@ -476,9 +482,11 @@ const CREATE_VERB = /^(new|add|create|make|start)\b/i
 /** (parity map, FB-114) Accounting's Create rows: a task, an expense, a supplier bill — never a lead, a project, a quote or a PO. */
 const ACCOUNTING_CREATE = ['create-task', 'create-expense', 'create-bill']
 /** The Create rows a query matches — all four when nothing is typed. */
-export function createHits(query: string, o: { member?: boolean; accounting?: boolean; /** (S44O — C6) a new lead and a task only */ marketing?: boolean } = {}): SearchHit[] {
+export function createHits(query: string, o: { member?: boolean; accounting?: boolean; /** (S44O — C6) a new lead and a task only */ marketing?: boolean
+  /** (the consistency round 2026-11-25 — REG-6384, A2-04) the member's role: a Create row whose page the studio's menu closes to them (Company ›
+      Finance's Log an expense, New purchase order, Record a supplier bill for a Designer Company is kept from) isn't offered — as `pageHits` */ role?: string | null } = {}): SearchHit[] {
   const asks = CREATE_VERB.test(query.trim())
-  return CREATE.filter((p) => (!o.accounting || ACCOUNTING_CREATE.includes(p.id)) && (!o.marketing || p.id === 'create-lead' || p.id === 'create-task') && !(o.member && p.runners)).flatMap((p) => {   // (S42 audit A-08) a runners' Create row too
+  return CREATE.filter((p) => (o.role === undefined || opensPath(o.role, p.href)) && (!o.accounting || ACCOUNTING_CREATE.includes(p.id)) && (!o.marketing || p.id === 'create-lead' || p.id === 'create-task') && !(o.member && p.runners)).flatMap((p) => {   // (S42 audit A-08) a runners' Create row too
     if (p.onlyTyped && !query.trim() && !((o.member || o.accounting) && p.forMembers)) return []   // (gaps build F1) · (simplify S-14) a member's own Create rows
     const found = query.trim() ? rankOf(query, p.title, [p.sub, p.words]) : 0
     const rank = found !== null && asks ? found + 200 : found

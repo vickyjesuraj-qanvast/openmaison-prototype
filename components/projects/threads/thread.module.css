@@ -116,3 +116,9 @@ a.file:hover, a.share:hover { background: var(--om-color-hover-04p); }
 .inlineLink { color: var(--om-color-primary-default); text-decoration: underline; text-underline-offset: 2px; word-break: break-all; }
 .inlineLink:hover { color: var(--om-color-primary-hover); }
 .inlineLink:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; border-radius: var(--om-radius-1); }
+/* (the consistency round 2026-11-25, R5 · A1-48) a message's ⋮ (its Remove, a client's Reply · Make a to-do · Raise a variation order) waits for the
+   pointer at a desk — on the line's hover, its keyboard focus and while its menu is open; under a finger it stays */
+@media (hover: hover) {
+  .line.line:not(:hover):not(:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible])) .kebabWrap:not(:has([aria-expanded='true'])) { opacity: 0; }
+  .kebabWrap { transition: opacity var(--motion-hover); }
+}

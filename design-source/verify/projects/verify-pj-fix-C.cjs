@@ -154,7 +154,7 @@ const FLOOR = sql(`select id from project_updates where project_id='${BEN_P}' an
     if (AISHA_SHARED) sql(`update project_selections set status='shared', shared_by='michelle', shared_at=cast(strftime('%s','now') as integer) - 3*86400, needed_by=cast(strftime('%s','now') as integer) - 2*86400 where id='${AISHA_SHARED}'`)
     if (AISHA_SHARED) {
       await go(s, `/projects/${AISHA_P}`)
-      ok(!/Choice overdue|awaits a choice/.test(await s.locator('main').innerText()), 'the Overview blames no wait on a client who can’t see the choice (C-18)')
+      ok(!/Choice (overdue|late)|awaits a choice/.test(await s.locator('main').innerText()), 'the Overview blames no wait on a client who can’t see the choice (C-18)')   // (the consistency round 2026-11-25, a deliberate change) "Choice late"
       const shareWas = sql(`select shared_by || '|' || shared_at from project_selections where id='${AISHA_SHARED}'`)
       const title = sql(`select title from project_selections where id='${AISHA_SHARED}'`)
       await go(s, `/projects/${AISHA_P}/choices`)

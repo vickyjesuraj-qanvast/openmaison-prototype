@@ -32,7 +32,7 @@ import { removeMessage, sendInConversation } from '@/app/projects/messages-actio
 import { MESSAGE_MAX, conversationKey } from '@/lib/projects/messages-model'
 import { copyText } from '@/lib/clipboard'
 import { withFrom } from '@/lib/nav'
-import { displayDate, displayDue, displayTime, formatInputDateTime, titleCaseName } from '@/lib/format'
+import { displayDate, displayDateNear, displayTime, displayWhenNear, formatInputDateTime, titleCaseName } from '@/lib/format'
 import { meetingStepHref, meetingStepLabel, meetingStepWords } from '@/lib/meetings/next-step'   // (S42G) the stage the studio's rule allows
 import type { LeadFile } from '@/lib/db/schema'
 import {
@@ -40,7 +40,7 @@ import {
 } from '@/lib/meetings/model'
 import { readMeeting, type Tip } from '@/lib/meetings/engine'
 import { matchPortfolio } from '@/lib/meetings/portfolio'
-import { inviteMessage, notesMessage, whenWords } from '@/lib/meetings/words'
+import { inviteMessage, notesMessage } from '@/lib/meetings/words'
 import type { MeetingRoomData } from '@/lib/meetings/queries'
 import { kindLabel } from '@/lib/meetings/objections'
 import {
@@ -398,7 +398,7 @@ export function MeetingRoom({ data, from }: { data: MeetingRoomData; from?: stri
       <div className={styles.page} data-testid="meeting-room" data-status={m.status}>
         <PageHeaderL2 backHref={backHref} crumbs={crumbs} title={title}
           /* (the calm UI build 2026-10-27, 2-21 · T-06) the status is the one tag; the day and the place are sentence-case words beside it */
-          chips={<><MetaChip icon="event">{statusChip}</MetaChip><span className={styles.headMeta} data-testid="room-head-meta">{displayDue(new Date(m.startsAt))} · {m.whereKind}</span></>}
+          chips={<><MetaChip icon="event">{statusChip}</MetaChip><span className={styles.headMeta} data-testid="room-head-meta">{displayWhenNear(new Date(m.startsAt), data.now)} · {m.whereKind}</span></>}
           actions={footed ? null : <>{secondary}{primary}</>} titleActions={menu} />
         <div className={styles.content}>
 
@@ -433,7 +433,7 @@ export function MeetingRoom({ data, from }: { data: MeetingRoomData; from?: stri
                 <div className={styles.cardBody}>
                   <div className={styles.group}>{data.prep.know.length ? data.prep.know.map((k) => <Row key={k.label} icon="check" name={k.label} meta={k.value} wrap />) : <p className={styles.line}>Nothing on record yet about the home or the budget.</p>}</div>
                   {data.prep.unknown.length ? <div className={styles.group}><span className={styles.groupLabel}>Still to find out</span><p className={styles.chipsRow}>{data.prep.unknown.map((u) => <span key={u} className={styles.unknown}>{u}</span>)}</p></div> : null}
-                  {data.prep.last ? <div className={styles.group}><span className={styles.groupLabel}>Last meeting · {displayDate(new Date(data.prep.last.at))}{data.prep.last.count > 1 ? ` · ${data.prep.last.count} so far` : ''}</span><p className={styles.prose}>{data.prep.last.summary}</p></div> : null}
+                  {data.prep.last ? <div className={styles.group}><span className={styles.groupLabel}>Last meeting · {displayDateNear(new Date(data.prep.last.at), data.now)}{data.prep.last.count > 1 ? ` · ${data.prep.last.count} so far` : ''}</span><p className={styles.prose}>{data.prep.last.summary}</p></div> : null}
                   {data.prep.concerns.length || data.prep.competitors.length ? <div className={styles.group}><span className={styles.groupLabel}>To address</span>{data.prep.concerns.map((c) => <Row key={c} icon="flag" name={`${c} concern`} />)}{data.prep.competitors.map((c) => <Row key={c} icon="store" name={`Also talking to ${c}`} />)}</div> : null}
                   <div className={styles.group}><span className={styles.groupLabel}>Focus on</span><ol className={styles.steps}>{data.prep.focus.map((x) => <li key={x}>{x}</li>)}</ol></div>
                   {data.prep.temperature ? <div className={styles.group}><span className={styles.groupLabel}>How warm, at the last meeting</span><Row icon="trending_up" name={`${TIER_LABEL[data.prep.temperature.tier]} · ${data.prep.temperature.score}`} caption={data.prep.temperature.line} two /></div> : null}
@@ -462,8 +462,8 @@ export function MeetingRoom({ data, from }: { data: MeetingRoomData; from?: stri
               {due && !m.invitedAt ? null : <Card title="Invitation" testId="room-invitation">
                 <div className={styles.cardBody}>
                   {/* (the calm UI build 2026-10-27, 2-24 · T-11) the house date and time, as the header says it */}
-                  <Row icon="event" name={displayDue(new Date(m.startsAt))} caption={m.place ?? m.whereKind} two />
-                  <Row icon={m.invitedAt ? 'send' : 'schedule'} name={m.invitedAt ? `Sent ${displayDate(new Date(m.invitedAt))}${m.invitedVia === 'email' ? ' by email' : m.invitedVia === 'whatsapp' ? ' on WhatsApp' : ''}` : 'Not sent yet'} caption={m.clientAnswer === 'yes' ? `${first} is coming` : m.clientAnswer === 'no' ? 'The time doesn’t suit them' : m.clientViewedAt ? `${first} opened it` : undefined} two />
+                  <Row icon="event" name={displayWhenNear(new Date(m.startsAt), data.now)} caption={m.place ?? m.whereKind} two />
+                  <Row icon={m.invitedAt ? 'send' : 'schedule'} name={m.invitedAt ? `Sent ${displayDateNear(new Date(m.invitedAt), data.now)}${m.invitedVia === 'email' ? ' by email' : m.invitedVia === 'whatsapp' ? ' on WhatsApp' : ''}` : 'Not sent yet'} caption={m.clientAnswer === 'yes' ? `${first} is coming` : m.clientAnswer === 'no' ? 'The time doesn’t suit them' : m.clientViewedAt ? `${first} opened it` : undefined} two />
                 </div>
               </Card>}
             </div>
@@ -545,15 +545,15 @@ export function MeetingRoom({ data, from }: { data: MeetingRoomData; from?: stri
             <div className={`${styles.column} ${styles.glance}`}>
               <Card title="On the lead" testId="brief-on-lead">
                 <div className={styles.cardBody}>
-                  {m.briefSavedAt ? <Row icon="check_circle" name={`Saved to the lead ${displayDate(new Date(m.briefSavedAt))}`} caption="The details and the follow-up are on it" two /> : <Row icon="pending" name="Not saved to the lead yet" caption={`Save it — the details heard and a follow-up ${wordsFor('todo').one}`} two action={data.mayChange ? { label: 'Save to the lead', onPress: () => setSaveOpen(true) } : null} />}   {/* (the pending calls build 2026-11-03 — card c02-r76, REG-4891) the header's words: one press, one name */}
-                  {m.sharedAt && !m.shareStoppedAt ? <Row icon="link" name={`Shared with ${first} ${displayDate(new Date(m.sharedAt))}`} caption={m.clientViewedAt ? `${first} opened it` : 'Not opened yet'} two action={data.mayChange ? { label: 'Stop', onPress: stopShare } : null} /> : null}
+                  {m.briefSavedAt ? <Row icon="check_circle" name={`Saved to the lead ${displayDateNear(new Date(m.briefSavedAt), data.now)}`} caption="The details and the follow-up are on it" two /> : <Row icon="pending" name="Not saved to the lead yet" caption={`Save it — the details heard and a follow-up ${wordsFor('todo').one}`} two action={data.mayChange ? { label: 'Save to the lead', onPress: () => setSaveOpen(true) } : null} />}   {/* (the pending calls build 2026-11-03 — card c02-r76, REG-4891) the header's words: one press, one name */}
+                  {m.sharedAt && !m.shareStoppedAt ? <Row icon="link" name={`Shared with ${first} ${displayDateNear(new Date(m.sharedAt), data.now)}`} caption={m.clientViewedAt ? `${first} opened it` : 'Not opened yet'} two action={data.mayChange ? { label: 'Stop', onPress: stopShare } : null} /> : null}
                 </div>
               </Card>
               {brief.score !== null && brief.dims && f.deal_scoring ? <ScoreCard score={brief.score} dims={brief.dims} /> : null}
               <EstimateCard estimate={brief.estimate} addOns={brief.upsells} showAddOns={f.recommended_addons} onDraft={data.mayChange && (brief.estimate.lines.length || brief.profile.rooms.length || m.quoteId) ? () => { void draftQuote() } : undefined} draftLabel={m.quoteId ? `Open the draft quote${data.quoteNumber ? ` ${data.quoteNumber}` : ''}` : draftBusy ? 'Making the draft…' : 'Make a draft quote'} />
               <Card title="The meeting" testId="brief-meeting">
                 <div className={styles.cardBody}>
-                  <Row icon="event" name={displayDue(new Date(m.startsAt))} caption={m.whereKind} two />
+                  <Row icon="event" name={displayWhenNear(new Date(m.startsAt), data.now)} caption={m.whereKind} two />
                   <Row icon="group" name={m.memberIds.map((id) => data.team.find((t) => t.id === id)?.name).filter(Boolean).join(', ') || 'The studio'} />
                   <Row icon={brief.madeFrom === 'live' ? 'mic' : brief.madeFrom === 'recording' ? 'upload_file' : 'notes'} name={brief.madeFrom === 'live' ? `With Meeting Copilot${m.blocks ? ` · ${heldMinutes(m)} min` : ''}` : brief.madeFrom === 'recording' ? 'From a recording' : 'From notes'} caption={brief.madeFrom === 'live' && m.blocks ? (m.blocks - m.freeBlocks ? `${(m.blocks - m.freeBlocks) * 25} AI credits` : 'Your free meeting') : undefined} two />
                   <Row icon="check_box" name={`Checklist ${brief.checklist.done} of ${brief.checklist.total}`} caption={brief.checklist.missed.length ? `Not covered: ${brief.checklist.missed.join(', ')}` : 'Every must-ask covered'} two />
@@ -595,7 +595,7 @@ export function MeetingRoom({ data, from }: { data: MeetingRoomData; from?: stri
               {hasEstimate ? <Checkbox isSelected={shareOpts.estimate} onChange={(on: boolean) => setShareOpts((o) => ({ ...o, estimate: on }))} data-testid="share-estimate">The rough estimate (a range — never a quote)</Checkbox> : null}
             </div>
           ) : null) : data.lead.email ? (
-            <div className={styles.cardAct}><span className={styles.note}>Or email it to {data.lead.email}.</span><Button appearance="text" onPress={() => { setSend(null); void inviteClient(m.id, 'email').then((x) => { if ('error' in x) fail('email the invitation', refusalOf(x.error)); else snackbar({ message: x.emailed === 'off' ? 'Your studio has the meeting email switched off — Settings › Studio notifications' : x.emailed === 'no_address' ? 'The lead has no email' : `Invitation emailed for ${whenWords(m.startsAt)}` }); refresh() }, () => fail('email the invitation')) }} data-testid="invite-email">Send by email</Button></div>
+            <div className={styles.cardAct}><span className={styles.note}>Or email it to {data.lead.email}.</span><Button appearance="text" onPress={() => { setSend(null); void inviteClient(m.id, 'email').then((x) => { if ('error' in x) fail('email the invitation', refusalOf(x.error)); else snackbar({ message: x.emailed === 'off' ? 'Your studio has the meeting email switched off — Settings › Studio notifications' : x.emailed === 'no_address' ? 'The lead has no email' : `Invitation emailed for ${displayWhenNear(new Date(m.startsAt), Date.now())}` }); refresh() }, () => fail('email the invitation')) }} data-testid="invite-email">Send by email</Button></div>
           ) : null}
           onSend={({ phone, message }) => {
             window.open(`https://wa.me/65${phone}?text=${encodeURIComponent(message)}`, '_blank', 'noopener')   // on the press (REG-534)

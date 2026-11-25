@@ -12,7 +12,7 @@ import { TOUCH_TABLET, useMediaQuery } from '@/lib/breakpoint'
 import { useSheetLayout } from '@/components/om/sheet'
 import { TaskCard } from './task-card'
 import cardStyles from './task-card.module.css'
-import { dueChip } from './task-card-words'
+import { dueChip, forDoorOf } from './task-card-words'
 import { useColumnDrag } from '@/components/om/column-drag'
 import { useOverflowX } from '@/components/om/use-overflow-x'
 import { Icon } from '@/components/om/icon'
@@ -21,7 +21,7 @@ import { withFrom } from '@/lib/nav'
 import type { TaskLead } from '@/lib/leads/tasks'
 import { IconButton } from '@/components/om/icon-button'
 import { Tooltip } from '@/components/om/tooltip'
-import { displayDue } from '@/lib/format'
+import { EMPTY, displayDue } from '@/lib/format'
 import type { TaskRow } from '@/lib/leads/tasks'
 import { isTaskSortKey, taskHeadWords, type TaskHeadSort, type TaskSortKey } from '@/lib/leads/task-filters'
 import type { Member } from '@/lib/db/schema'
@@ -108,6 +108,9 @@ export type TasksTableProps = {
   studio?: boolean
   /** (D4) Grouped by client: the heads name the client, so a phone card's client line steps aside (the table's For column is the caller's). */
   showFor?: boolean
+  /** (the consistency round 2026-11-25 — A2-18, REG-6364) who is looking: where a row's For opens (`forDoorOf`) when the studio's menu closes the
+      record's To-dos tab for them */
+  viewerRole?: string | null
 }
 /** (To-dos round 2, D4) One group of the list as the table draws it. */
 export type TaskListGroup = { group: TaskGroup; tasks: TaskRow[]; folded: boolean }
@@ -159,7 +162,7 @@ export function TasksTable({
   adding, addAt = null, addPreset = null, onAddSubmit, addKey, onAddCancel, addMembers, onAddAssign,
   renaming, onRenameInPanel, onRenameSubmit, onRenameCancel,
   onOpen, onOpenComments, onToggleDone, onAssign, onDue, onAddTags, onRowMenu, onEdit, onAddClick, columns, onReorder, leadPicker, pulse = null, milestonePicker, sort = null, onSort,
-  composer, studio = false, showFor = true,
+  composer, studio = false, showFor = true, viewerRole = null,
 }: TasksTableProps) {
   const [menuRow, setMenuRow] = useState<string | null>(null)
   /* (Leads on the move, L4 — P-10 · C-03 · C-05 · C-07) ≤767 the tasks are cards (task-card.tsx: whole names, the due chip, a hold selects);
@@ -252,7 +255,7 @@ export function TasksTable({
                   descriptionMatch={descriptionMatches?.has(task.id) ?? false} studio={studio && showFor} milestone={milestoneOf(task)}
                   menuOpen={menuRow === task.id} onMenuToggle={() => setMenuRow((m) => (m === task.id ? null : task.id))} onMenuClose={() => setMenuRow(null)}
                   onToggleSelect={() => toggleOne(task.id, indexOf(task.id), false)} onOpen={(t) => onOpen(t, tableEl.current ?? document.body)} onOpenComments={onOpenComments}
-                  onToggleDone={onToggleDone} onAssign={onAssign} onRowMenu={onRowMenu} />
+                  onToggleDone={onToggleDone} onAssign={onAssign} onRowMenu={onRowMenu} viewerRole={viewerRole} />
               ))}
             </Fragment>
           ))}
@@ -266,7 +269,7 @@ export function TasksTable({
     )
   }
   return (
-    <div className={styles.card} role="table" data-drag-root="" aria-label={wordsFor('todo').Many} data-kb-list="task" data-cols="lead-tasks" data-touch-tablet={touchTablet || undefined} data-select-mode={selectMode || undefined} style={{ ...(colVars ?? {}), '--table-min': `${floor}px` } as React.CSSProperties}>
+    <div className={styles.card} role="table" data-drag-root="" aria-label={wordsFor('todo').Many} data-kb-list="task" data-cols="lead-tasks" data-touch-tablet={touchTablet || undefined} data-select-mode={selectMode || undefined} data-selecting={selectMode || undefined} style={{ ...(colVars ?? {}), '--table-min': `${floor}px` } as React.CSSProperties}>
     <div ref={frame} className={styles.scroller} data-overflow={overflowing || undefined}
          onScroll={(e) => { const el = e.currentTarget; el.toggleAttribute('data-scrolled', el.scrollLeft > 0); el.toggleAttribute('data-at-end', el.scrollLeft + el.clientWidth >= el.scrollWidth - 1) }}>
     <div className={styles.table} ref={tableEl}>
@@ -274,7 +277,7 @@ export function TasksTable({
           and once something is ticked */}
       <div ref={headRow} className={styles.head} role="row">
         <div className={`${styles.hCell} ${styles.colSel} ${styles.pin}`} role="columnheader" data-col="sel" data-kb-select-all data-pin-edge={L.edge('sel') || undefined} style={L.style('sel')}>
-          <span className={styles.selBox}>
+          <span className={styles.headSelBox}>
             <Checkbox isSelected={allSelected} isIndeterminate={!allSelected && tasks.some((t) => selected.has(t.id))} isDisabled={tasks.length === 0} onChange={toggleAll} aria-label={`Select all ${wordsFor('todo').many}`} />
           </span>
         </div>
@@ -288,7 +291,7 @@ export function TasksTable({
               <button type="button" className={styles.hSort} data-sorted={sorted ? 'true' : undefined} onClick={() => onSort(c.key as TaskSortKey)}
                       aria-label={sorted ? `${c.label} — sorted ${taskHeadWords(sorted.key, sorted.dir)}; press to ${sorted.dir === 'asc' ? 'reverse' : 'stop sorting'}` : `Sort by ${c.label}`}>
                 <span className={styles.hLabel}>{c.label}</span>
-                <Icon name={sorted ? (sorted.dir === 'asc' ? 'arrow_upward' : 'arrow_downward') : 'unfold_more'} size={16} />
+                <Icon name={sorted ? (sorted.dir === 'asc' ? 'arrow_upward' : 'arrow_downward') : 'unfold_more'} size={16} className={styles.sortGlyph} />   {/* (the consistency round 2026-11-25, REG-6340) waits for the head's pointer, as every head's */}
               </button>
             ) : (
               <span className={styles.hLabel}>{c.label}</span>
@@ -308,7 +311,7 @@ export function TasksTable({
           {g.group.key === 'all' ? null : <GroupHead group={g.group} n={g.tasks.length} folded={g.folded} onFold={onFold} onAdd={onAddToGroup} studio={studio} />}
           {addRow(g.group.key)}
           {g.folded ? null : g.tasks.map((task) => (
-            <TaskRowView L={L}
+            <TaskRowView L={L} viewerRole={viewerRole}
               onRenameInPanel={onRenameInPanel}
               key={task.id}
               task={task}
@@ -368,11 +371,12 @@ function GroupHead({ group: g, n, folded, onFold, onAdd, studio }: { group: Task
         </button>
         {client && g.sub ? <span className={styles.groupSub}>{g.sub}</span> : null}
         <span className={styles.groupCount} aria-label={countOf(n, 'todo')} data-testid="task-group-count">{n}</span>
-        {client && g.late > 0 ? <span className={styles.groupLate}>{`${g.late} overdue`}</span> : null}
+        {client && g.late > 0 ? <span className={styles.groupLate}>{`${g.late} late`}</span> : null}   {/* (the consistency round 2026-11-25 — R2, REG-6368) "late", the one word */}
         {g.href && g.hrefLabel ? <NextLink href={studio ? withFrom(g.href, '/tasks') : g.href} className={styles.groupLink} data-testid="task-group-link">{g.hrefLabel}</NextLink> : null}
         {g.add && onAdd ? (
-          <button type="button" className={styles.groupAdd} onClick={() => onAdd(g)} data-testid="task-group-add" aria-label={`Add a ${T.one} to ${g.label}`}>
-            <Icon name="add" size={20} />{`Add a ${T.one}`}
+          /* (the consistency round 2026-11-25 — R10, REG-6356) one name for the create: "+ New to-do" */
+          <button type="button" className={styles.groupAdd} onClick={() => onAdd(g)} data-testid="task-group-add" aria-label={`New ${T.one} in ${g.label}`}>
+            <Icon name="add" size={20} />{`New ${T.one}`}
           </button>
         ) : null}
       </span>
@@ -582,8 +586,9 @@ function TaskRowView({
   task, now, unseen, fresh = false, kept = false, picking = false, descriptionMatch, selected, onToggleSelect,
   renaming, onRenameInPanel, onRenameSubmit, onRenameCancel,
   menuOpen, onMenuToggle, onMenuClose,
-  onOpen, onOpenComments, onToggleDone, onAssign, onDue, onAddTags, onRowMenu, onEdit, L, milestonePicker,
+  onOpen, onOpenComments, onToggleDone, onAssign, onDue, onAddTags, onRowMenu, onEdit, L, milestonePicker, viewerRole = null,
 }: {
+  viewerRole?: string | null
   milestonePicker?: MilestonePicker
   task: TaskRow
   onRenameInPanel?: (task: TaskRow) => void
@@ -726,7 +731,9 @@ function TaskRowView({
             2026-11-20) The client's name first, bold, the record under it — "P-2026-002 · HDB 5-Room", "Lead · New" — so a project's client
             is never cut off behind its flat's name (parity P-27's name-over-number, reversed for the client's name). */}
         {client.href ? (
-          <NextLink href={withFrom(client.href, '/tasks')} className={styles.leadLink}>
+          /* (the consistency round 2026-11-25 — A2-18, REG-6364) the record — where the studio's menu closes its To-dos tab for this role, the record itself
+             (a project on the role's own tab, Schedule), never the tab's address that only narrowed this list */
+          <NextLink href={withFrom(client.kind === 'general' || !client.href ? client.href ?? '/tasks' : forDoorOf({ kind: client.kind, id: client.kind === 'project' ? client.key.slice(2) : client.leadId ?? '' }, viewerRole), '/tasks')} className={styles.leadLink}>
             <span className={styles.leadTwo} data-testid={client.kind === 'project' ? 'task-for-project' : 'task-for-lead'}>
               <span className={styles.leadName}>{client.label}</span>
               <span className={styles.leadSub}>{client.sub}</span>
@@ -789,7 +796,7 @@ function TaskRowView({
         {task.dueAt ? (
           <Tooltip label={displayDue(task.dueAt)}>
             <button type="button" className={styles.dueBtn} data-overdue={overdue || undefined}
-                    aria-label={`Due ${displayDue(task.dueAt)}${overdue ? ', overdue' : ''} — change due date`}
+                    aria-label={`Due ${displayDue(task.dueAt)}${overdue ? ', late' : ''} — change due date`}
                     onClick={(e) => onDue(task, e.currentTarget)} data-testid="task-row-due">
               {chip?.text}
             </button>
@@ -867,10 +874,12 @@ function MilestoneCell({ task, picker }: { task: TaskRow; picker: MilestonePicke
   const anchor = useRef<HTMLSpanElement>(null)
   const current = picker.options.find((m) => m.id === task.milestoneId) ?? null
   return (
-    <span className={styles.menuWrap} ref={anchor}>
+    /* (the consistency round 2026-11-25 — A3-36, REG-6370) the whole cell is the picker's press (44 under a finger), never only its words; an empty
+       one reads the house "—" (it was "--") */
+    <span className={`${styles.menuWrap} ${styles.milestoneWrap}`} ref={anchor}>
       <button type="button" className={styles.milestoneBtn} data-none={current ? undefined : ''} aria-haspopup="menu" aria-expanded={open}
               aria-label={current ? `Milestone: ${current.title} — change` : `Put ${task.title} in a milestone`} onClick={() => setOpen((o) => !o)} data-testid="task-milestone">
-        <span>{current?.title ?? '--'}</span>
+        <span>{current?.title ?? EMPTY}</span>
       </button>
       <PortalMenu open={open} anchor={anchor} onClose={() => setOpen(false)} align="left" width={MENU_WIDTH.wide} role="menu" sheetTitle="Milestone">
         {picker.options.map((m) => <DropdownItem key={m.id} role="menuitemradio" checked={task.milestoneId === m.id} onSelect={() => { setOpen(false); picker.onPick(task, m.id) }}>{m.title}</DropdownItem>)}

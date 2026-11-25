@@ -5,6 +5,9 @@ import { createPortal } from 'react-dom'
 import { usePathname, useRouter } from 'next/navigation'
 import { useDismissNewest, useRunUndo, useSnackbar } from '@/components/om/snackbar'
 import { PLACES, currentMenu, placeOfPath, placeOn } from '@/lib/menu/model'   // (the menu, 2026-11-19 — REG-5460…)
+import { opensPath, roleGate } from '@/lib/settings/roles'   // (the consistency round 2026-11-25 — REG-6383) G then … follows the role
+import { signedInNow } from '@/components/shell/access-gate'
+import { goListed } from './go-listed'
 import { Keys, usePlatform } from '@/components/om/keys'
 import { openNotifications } from '@/components/shell/notifications-panel'
 import { GO, goFor, keyDef } from '@/lib/keys/registry'
@@ -153,6 +156,10 @@ export function ShortcutsLayer({ editor = false }: { editor?: boolean }) {
          turned on, rather than landing on a closed page *(invented copy)* */
       const place = href ? placeOfPath(href) : null
       if (place && !placeOn(currentMenu(), place)) { snackbar({ key: 'kb-off', message: `${PLACES[place].label} is off for the studio — an Owner or an Admin turns it on in Settings › Menu` }); return }
+      /* (the consistency round 2026-11-25 — REG-6383, A2-03) a place the member can't open — the studio's menu keeps it from their role, or their
+         role's own reach — says so in the gate's words, never lands on the gate */
+      const me = signedInNow()
+      if (href && me && !opensPath(me.role, href)) { snackbar({ key: 'kb-off', message: roleGate(me.role, { path: href, place: g.label, studio: me.studio || undefined }).help.replace(/\.$/, '') }); return }
       if (href) leaveThen(() => router.push(href))
       else openNotifications()
     }
@@ -377,7 +384,7 @@ export function ShortcutsLayer({ editor = false }: { editor?: boolean }) {
           {chord && hint ? (
             <div className={styles.chord} role="status">
               <Keys spec="g" tone="inverse" /><span className={styles.then}>then</span>
-              {GO.map((g) => <span key={g.key} className={styles.place}><Keys spec={g.key} tone="inverse" />{g.label}</span>)}
+              {GO.filter(goListed).map((g) => <span key={g.key} className={styles.place}><Keys spec={g.key} tone="inverse" />{g.label}</span>)}
             </div>
           ) : null}
         </>,

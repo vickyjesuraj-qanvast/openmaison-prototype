@@ -95,7 +95,7 @@ const restore = (d) => {
     /* (the restore 2026-10-31, a deliberate change) Finance › Needs your attention's groups are its house tables again (R-271): a row is a table row */
     const approveRow = p.getByTestId('todo-approve').getByRole('row').filter({ hasText: 'EL-2207' })
     ok(await approveRow.count() === 1, 'Dane’s To do › To approve lists Bright Spark Electrical’s bill EL-2207')
-    ok(/Over S\$5,000\.00, on no PO/.test(await approveRow.innerText().catch(() => '')), 'what to know: over the limit, on no PO')
+    ok(/Over S\$\s?5,000, on no PO/.test(await approveRow.innerText().catch(() => '')), 'what to know: over the limit, on no PO')   // (the consistency round 2026-11-25, a deliberate change) Finance › To do's rows in the record cards' money, "Over S$ 5,000"
     ok(await p.getByTestId('todo-pay').getByRole('row').filter({ hasText: 'EL-2207' }).count() === 0, 'and never under To pay while it waits')
     await approveRow.scrollIntoViewIfNeeded(); await shot(p, 'c8-todo-approve-1440')
     as('priya')
@@ -113,7 +113,7 @@ const restore = (d) => {
     /* a bill on no PO that waits counts once approved (as a PO or a claim that waits): Benjamin's profit is still the early estimate */
     await go(p, `/projects/${BEN_PID}/money`)
     const profitTile = async () => p.getByTestId('tile-profit').innerText().catch(() => '')
-    ok(/Early estimate/i.test(await profitTile()) && /--/.test(await profitTile()), 'while it waits it is not a cost yet: Benjamin’s Profit is still “--”, Early estimate')
+    ok(/Early estimate/i.test(await profitTile()) && /—/.test(await profitTile()), 'while it waits it is not a cost yet: Benjamin’s Profit is still “—”, Early estimate')   // (the consistency round 2026-11-25, a deliberate change) the one empty mark "—"
     await go(p, '/company/finance/todo')
     await p.getByTestId('todo-approve').getByRole('row').filter({ hasText: 'EL-2207' }).getByRole('button', { name: 'Approve' }).click(); await settle(p, 1500)
     ok(/Bill EL-2207 from Bright Spark Electrical approved — it can be paid/.test(await snackText(p)),   // (the calm UI build 2026-10-27, a deliberate change) the project's rows' words
@@ -145,7 +145,10 @@ const restore = (d) => {
     const poRow = p.locator('[data-po]').filter({ hasText: 'PO-2026-003' }).first()
     let recorded = false
     if (await poRow.count()) {
-      await poRow.getByRole('button', { name: 'Record a bill', exact: true }).click(); await settle(p, 600)
+      /* (the consistency round 2026-11-25, a deliberate change) A1-05: a PO whose bill Needs your attention lists (PO-2026-003's late WC-2391) rests its verb at the top of its ⋮ — else it is the row's own */
+      const billVerb = poRow.getByRole('button', { name: 'Record a bill', exact: true })
+      if (await billVerb.count()) await billVerb.click(); else { await poRow.getByRole('button', { name: 'More actions for PO-2026-003' }).click(); await settle(p, 400); await p.getByTestId('po-next-bill').click() }
+      await settle(p, 600)
       await p.getByTestId('bill-by-hand').or(p.getByTestId('bill-dialog')).first().waitFor({ timeout: 8000 })
       if (await p.getByTestId('bill-by-hand').count()) { await p.getByTestId('bill-by-hand').click(); await p.getByTestId('bill-dialog').waitFor({ timeout: 8000 }) }
       await p.getByLabel('Their invoice number').fill('WC-2440')

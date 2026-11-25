@@ -6,7 +6,7 @@ import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
 import { Tooltip } from '@/components/om/tooltip'
 import { ago } from '@/lib/templates/ago'
-import { displayDate } from '@/lib/format'
+import { displayDateNear } from '@/lib/format'
 import { completedLine, type EndingView } from '@/lib/projects/handover-model'
 import s from './ending.module.css'
 
@@ -39,13 +39,13 @@ export function HandoverBar({ e, now, onReview, onSendBack, onWithdraw, onReopen
           <span className={s.bannerActions}>
             <Button appearance="text" onPress={onSendBack} data-testid="handover-bar-send-back">Send back</Button>
             {/* (fix-E, E-12) the header's Review the handover is the page's one filled action — the bar's is outlined, as Reopen is */}
-            <Button variant="secondary" appearance="outlined" onPress={onReview} data-testid="handover-bar-review">Review</Button>
+            <Button appearance="text" onPress={onReview} data-testid="handover-bar-review">Review</Button>
           </span>
         ) : e.mine && reviewOff && onComplete ? (
           <span className={s.bannerActions}>
             <span className={s.bannerWait}>The owner’s review is off now</span>
             <Button appearance="text" onPress={onWithdraw} data-testid="handover-bar-withdraw">Take it back</Button>
-            <Button variant="secondary" appearance="outlined" onPress={onComplete} data-testid="handover-bar-complete">Complete handover</Button>
+            <Button appearance="text" onPress={onComplete} data-testid="handover-bar-complete">Complete handover</Button>
           </span>
         ) : e.mine ? (
           <span className={s.bannerActions}><span className={s.bannerWait}>Waiting for an Owner or an Admin</span><Button appearance="text" onPress={onWithdraw} data-testid="handover-bar-withdraw">Take it back</Button></span>
@@ -68,8 +68,8 @@ export function HandoverBar({ e, now, onReview, onSendBack, onWithdraw, onReopen
       <div className={s.banner} role="region" aria-label="Handover" data-tone="sent" data-testid="handover-bar" data-state="completed">
         <span className={s.bannerIcon}><Icon name="task_alt" size={20} weight={300} /></span>
         {/* (fix-E, E-24) the note right after who completed it — inside the one sentence (completedLine), never trailing it unlabelled */}
-        <span className={s.bannerText} role="status">{completedLine(e.completed, displayDate(new Date(e.completed.at)), { runs: e.runs })}</span>
-        {e.runs ? <span className={s.bannerActions}><Button variant="secondary" appearance="outlined" onPress={onReopen} data-testid="handover-bar-reopen">Reopen</Button></span> : null}
+        <span className={s.bannerText} role="status">{completedLine(e.completed, displayDateNear(new Date(e.completed.at), now), { runs: e.runs })   /* (the consistency round 2026-11-25, R1) "8 Nov" */}</span>
+        {e.runs ? <span className={s.bannerActions}><Button appearance="text" onPress={onReopen} data-testid="handover-bar-reopen">Reopen</Button></span> : null}
       </div>
     )
   }

@@ -5,15 +5,16 @@ import { GhostHead, Line, Para, Slot, Words } from '@/components/shell/ghost-kit
 import { useFirstRunShape, useSeedFlag } from '@/lib/ghost-shape'
 import { useCountPref } from '@/lib/prefs'
 import pageStyles from '@/app/leads/leads.module.css'
-import chipRow from '@/components/om/chips.module.css'
 import empty from '@/components/om/empty-state.module.css'
 import styles from './tickets.module.css'
 
 /** (pending modules S46B) The page's first-run key — remembered by the page, seeded by the app shell (lib/ghost-shapes.server.ts). */
 export const STUDIO_TICKETS_SHAPE = 'studio-tickets'
-/** (the calm UI build 2026-10-27, 1-45) how many issue cards the page opened on last (its Open list) — the ghost draws as many (REG-817). */
+/** (the calm UI build 2026-10-27, 1-45) how many issue cards the page opened on last (its All list since REG-6348) — the ghost draws as many (REG-817). */
 export const STUDIO_TICKETS_COUNT_KEY = 'om.shape.studio-tickets.rows'
 const ROW_WIDTHS = [260, 220, 240, 200]
+/** (REG-6348) the scope pill's bone — "All issues · 4" as wide as the page draws it */
+const PILL_W = 143
 
 /** (REG-708, gaps build H) Projects › Tickets' own ghost: the L2 header (Projects / Tickets), the scope chips and the search, the ticket cards
     with their project line. The route's `loading.tsx` and the page's PageReveal draw this same one.
@@ -23,7 +24,7 @@ export function StudioTicketsGhost({ raise: told }: { raise?: boolean } = {}) {
   const seeded = useSeedFlag('tickets.new', false)
   const raise = told ?? seeded
   const first = useFirstRunShape(STUDIO_TICKETS_SHAPE)
-  const rows = Math.min(Math.max(useCountPref(STUDIO_TICKETS_COUNT_KEY, 3), 1), 8)   // (the calm UI build 2026-10-27, 1-45) the page's own count (a fresh browser: the demo's three)
+  const rows = Math.min(Math.max(useCountPref(STUDIO_TICKETS_COUNT_KEY, 4), 1), 8)   // (the calm UI build 2026-10-27, 1-45) the page's own count — (REG-6348) a fresh browser: the demo's four, All issues
   return (
     <GhostSheet label="Loading tickets">
       <GhostHead title={60} actions={raise && !first ? [{ fold: 120 }] : []} />   {/* (S46 — REG-2524) the L1 head, as the page's · (the calm UI build 2026-10-27, 3-37) "Issues" · "New issue" */}
@@ -40,7 +41,8 @@ export function StudioTicketsGhost({ raise: told }: { raise?: boolean } = {}) {
             <div className={styles.bar}>
               {/* (the calm UI build 2026-10-27, 1-25 · 1-45) "Label · n" chips at the house chip's own radius — (Dane's Tickets review, merged 2026-10-28,
                   changes 1 · 3) in his order All · n · Open · n · Closed · n, holding the left; ≤767 the page's scope pill instead */}
-              <span className={styles.chips}><span className={`${chipRow.chips} ${styles.ghostChips}`}>{[72, 84, 100].map((w, i) => <Bone key={i} w={w} h={32} r="var(--om-radius-1)" />)}</span><span className={styles.ghostPill}><Slot kind="pill" /></span></span>
+              {/* (the consistency round 2026-11-25 — A4-11, REG-6348) the house scope pill at every width, "All issues · n" (it drew the chips at a desk) */}
+              <span className={styles.chips}><Slot kind="pill" w={PILL_W} /></span>
               <span className={styles.actions}><Slot kind="search" /><Slot kind="icon" /></span>   {/* (parity map, UC-047) Filters after the search */}
             </div>
             <div className={styles.list}>

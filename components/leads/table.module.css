@@ -109,6 +109,7 @@
   border: 0; background: none; padding: 0; cursor: pointer;
   font: var(--om-type-body-m); color: var(--om-color-on-surface-default);
 }
+.chev { composes: restTool from '../om/table-core.module.css'; }   /* (the consistency round 2026-11-25, REG-6340) the stage's chevron waits by the core's rule (L2) */
 .stageBtn .chev { color: var(--om-color-on-surface-default); display: inline-flex; transition: transform var(--motion-toggle), opacity var(--motion-hover); }
 .cell[data-open] .stageBtn .chev { transform: rotate(180deg); }
 /* Stage menu open (780:86452): 2px inside primary stroke on the whole cell. */
@@ -182,26 +183,24 @@
    The design system's react-aria pieces (the tick box, Edit) take focus by script on a mouse press, so the browser's own :focus-visible says
    yes for them: theirs is react-aria's `data-focus-visible` (set for a key only), and the browser's is read for everything else. The To-dos
    list reads the same rule (tasks-table.module.css). */
-.selBox, .headSelBox, .sortGlyph, .addTask, .addMember { transition: opacity var(--motion-hover); }
-/* (L5) "+ Add a to-do" and the listing's blank share one place, so the cell's width and the row's height never move between the two */
+/* (the consistency round 2026-11-25 — A4-06, REG-6340) The tick boxes (L1: on the row's hover, keyboard focus in it, a selected row and every row
+   while anything is selected — reverses REG-614's "never hides" for this table at a desk; the name keeps its 52 in), the stage's chevron (L2: the
+   word stays, a press anywhere in the cell still opens the menu), the sort arrows (L3: always on the sorted column), "+ New to-do" (L5) and the
+   person-plus beside a lead's avatars (L6: alone on a lead nobody owns, it rests in sight) wait by the table core's ONE rule
+   (components/om/table-core.module.css `.selBox` · `.headSelBox` · `.sortGlyph` · `.restTool`) — composed here; the copy that stood in this file,
+   and in To-dos', Quotes' and Contracts', is gone. What stays here is this listing's own: the blank that holds "+ New to-do"'s place at rest (the
+   inverse of the core's rule, so it reads the same conditions), and the to-do's box drawn as a line. */
+.selBox { composes: selBox from '../om/table-core.module.css'; }
+.headSelBox { composes: headSelBox from '../om/table-core.module.css'; }
+.sortGlyph { composes: sortGlyph from '../om/table-core.module.css'; }
+.addTask, .addMember { composes: restTool from '../om/table-core.module.css'; }
+/* (L5) "+ New to-do" and the listing's blank share one place, so the cell's width and the row's height never move between the two */
 .addSlot { display: inline-grid; align-items: center; justify-items: start; }
 .addSlot > * { grid-area: 1 / 1; }
 .restBlank { display: none; pointer-events: none; }
 @media (hover: hover) {
-  /* (L1) the tick boxes — on the row's hover, focus within it, a selected row and every row while anything is selected (`data-selecting`); the
-     head's on the head's own hover or focus, or while anything is selected. Reverses REG-614's "never hides" for this table at a desk, as To-dos
-     round 2 did for the To-dos list. The name keeps its 52 in, so nothing moves when a box comes. */
-  .table:not([data-selecting]) .row:not(:hover):not(:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible])):not([data-picking]):not([data-selected]) .selBox,
-  .table:not([data-selecting]) .headRow:not(:hover):not(:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible])) .headSelBox,
-  /* (L2) the stage's chevron — the word stays, and a press on it (or anywhere in the cell) still opens the stage menu */
-  .row:not(:hover):not(:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible])):not([data-picking]) .chev,
-  /* (L5) "+ Add a to-do" — its blank holds the place at rest · (L6) the person-plus beside a lead's avatars (alone on a lead nobody owns, it rests) */
-  .row:not(:hover):not(:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible])):not([data-picking]) .addTask,
-  .row:not(:hover):not(:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible])):not([data-picking]) .addMember,
-  /* (L3) a head's sort arrow: always on the sorted column; the others on the head's hover or their button's keyboard focus — the words still sort */
-  .headRow:not(:hover) .hSort:not([data-sorted]):not(:focus-visible) .sortGlyph { opacity: 0; }
   .restBlank { display: inline; opacity: 0; transition: opacity var(--motion-hover); }
-  .row:not(:hover):not(:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible])):not([data-picking]) .restBlank { opacity: 1; }
+  .row:not(:hover):not(:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible])):not([data-picking]):not(:has([aria-expanded='true'])) .restBlank { opacity: 1; }
   /* (L4) the to-do's box draws no border or fill at rest — the title reads as a line — and comes with the row (the mock's box, unchanged then).
      Resting as a line, its title starts where the column's other words do (the head's "To-dos", a lead's "—"): the box stands out by its own
      border and padding into the cell's 16 on the left, so the words never move when it comes. */
@@ -379,3 +378,7 @@
   .scroller:not([data-at-end]) .table[data-tablet] .rowActions,
   .scroller:not([data-at-end]) .table[data-tablet] .headRow::after { box-shadow: var(--om-shadow-frozen-column-mirrored); }
 }
+
+/* (round 9 2026-11-24 — lane PL, P17) The quiet divider before the closed leads ("Won, on hold and lost · 31") — the house table core's row, composed */
+.divider { composes: divider from '../om/table-core.module.css'; }
+.dividerLabel { composes: dividerLabel from '../om/table-core.module.css'; }

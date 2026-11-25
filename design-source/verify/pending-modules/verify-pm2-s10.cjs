@@ -144,7 +144,9 @@ const PAGES = [
     if (want(2)) {
       console.log('2 · The Ask box answers from the records, by rule')
       await go(p, '/leads'); await fab(p)
-      const mine = Number(sql(`select count(*) from lead_tasks t join task_assignees a on a.task_id = t.id where a.member_id = 'dane' and t.done = 0 and t.due_at is not null and t.due_at < strftime('%s', date('now', 'localtime', 'start of day', 'utc'))`))
+      /* (the consistency round 2026-11-25 triage — a clock fix, not a change of the app) the app's "late" is before the server's local midnight
+         (`isOverdue`); `date(…)` cut that instant back to its UTC date — the day before in IST — so a to-do due yesterday after 05:30 IST was missed */
+      const mine = Number(sql(`select count(*) from lead_tasks t join task_assignees a on a.task_id = t.id where a.member_id = 'dane' and t.done = 0 and t.due_at is not null and t.due_at < strftime('%s', 'now', 'localtime', 'start of day', 'utc')`))
       let a = await ask(p, 'my overdue tasks')
       ok(mine ? new RegExp(`${mine} to-dos? overdue`).test(await a.innerText()) : /Nothing overdue/.test(await a.innerText()), `my overdue to-dos: the member's own, by their due day (${mine})`)   // (the menu 2026-11-19, a deliberate change) REG-5473
       ok(await sheet(p).locator('[data-testid="maison-link"]').innerText().catch(() => '') === 'Open My To-dos', '…with the way to My To-dos')

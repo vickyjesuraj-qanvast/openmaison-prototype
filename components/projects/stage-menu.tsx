@@ -6,7 +6,7 @@ import { Icon } from '@/components/om/icon'
 import { Tooltip } from '@/components/om/tooltip'
 import { PortalMenu } from '@/components/om/portal-menu'
 import { DropdownDivider, DropdownItem, DropdownLabel, MENU_WIDTH } from '@/components/leads/dropdown'
-import { displayDate } from '@/lib/format'
+import { displayDateNear } from '@/lib/format'
 import { HOLD_ENDED, ON_HOLD_START } from '@/lib/projects/hold'
 import { STAGE_LABEL, type ProjectStage } from '@/lib/projects/model'
 import ddStyles from '@/components/leads/stage-dropdown.module.css'
@@ -43,7 +43,9 @@ export type ProjectStageFacts = {
   /** A handover is waiting for an Owner's or an Admin's review — whoever reviews opens it as a review. */
   requested: boolean
 }
-export type ProjectStageRowState = { label: string; move: ProjectStageMove | null; why: string | null; current: boolean; done: boolean }
+export type ProjectStageRowState = { label: string; move: ProjectStageMove | null; why: string | null; current: boolean; done: boolean
+  /** (the consistency round 2026-11-25, A1-30) a passed stage's day, its second line ("Done 18 Sep") — said, never a refusal */
+  note?: string | null }
 
 /** The refusals' words — the project menu's own (components/projects/project-menu.tsx), so a rule reads the same wherever it is refused. */
 export const TEAM_RULE = 'the project’s team, Owners or Admins'
@@ -51,11 +53,14 @@ export const RUNS_RULE = 'Owners or Admins'
 const ORDER: Record<ProjectStage, number> = { setting_up: 0, in_progress: 1, completed: 2 }
 export const PROJECT_STAGE_ROWS: readonly ProjectStageRow[] = ['setting_up', 'in_progress', 'completed', 'on_hold']
 
+/** A day in the house words: no year this year (R1) — `now` the page's clock; none known, the day as the browser reads it today. */
+const dayNear = (at: number, now?: number) => displayDateNear(new Date(at), now ?? at)
+
 /** The header button's word: where the project is — On hold while it waits, as a parked lead's button reads "Stage: On Hold". */
 export const stageWord = (f: Pick<ProjectStageFacts, 'stage' | 'held'>): string => (f.held ? 'On hold' : STAGE_LABEL[f.stage])
 
 /** One row of the stage menu from where the project stands. Pure: the Overview's Project stages rows read the same answers. */
-export function stageRow(row: ProjectStageRow, f: ProjectStageFacts): ProjectStageRowState {
+export function stageRow(row: ProjectStageRow, f: ProjectStageFacts, now?: number): ProjectStageRowState {
   if (row === 'on_hold') {
     const hold = f.mayHold ?? f.mayChange   // (ro2)
     if (f.held) return { label: 'On hold', move: hold ? 'changeHold' : null, why: null, current: true, done: false }
@@ -73,8 +78,10 @@ export function stageRow(row: ProjectStageRow, f: ProjectStageFacts): ProjectSta
   if (me < at) {
     /* a passed stage keeps its check; In progress is the way back from Completed (Reopen) — Setting up is never gone back to */
     if (row === 'in_progress') return { label, move: f.runs ? 'reopen' : null, why: f.runs ? null : RUNS_RULE, current: false, done: true }
-    /* (the calm UI build 2026-10-27, 3-53 · W-615) said as the stage it is: "Done 21 Aug ’26" — "Started …" read as Setting up's own start */
-    return { label, move: null, why: f.startedAt ? `Done ${displayDate(new Date(f.startedAt))}` : 'Done', current: false, done: true }
+    /* (the calm UI build 2026-10-27, 3-53 · W-615) said as the stage it is: "Done 21 Aug ’26" — "Started …" read as Setting up's own start.
+       (the consistency round 2026-11-25, A1-30) as the lead's passed stages read: the green tick, the row in ink — its day a second line in the
+       house words ("Done 18 Sep", the year only another year's), never a refusal's grey */
+    return { label, move: null, why: null, note: f.startedAt ? `Done ${dayNear(f.startedAt, now)}` : 'Done', current: false, done: true }
   }
   if (row === 'in_progress') {
     const why = f.held ? ON_HOLD_START : !f.mayChange ? f.changeWhy ?? TEAM_RULE : null
@@ -100,19 +107,22 @@ export function ProjectStageButton({ word, open, anchor, onPress }: { word: stri
 }
 
 /** The stage menu under the button: Active (Setting up · In progress · Completed) and Inactive (On hold). */
-export function ProjectStageMenu({ open, anchor, onClose, facts, onPick }: {
+export function ProjectStageMenu({ open, anchor, onClose, facts, onPick, now }: {
   open: boolean
+  /** (the consistency round 2026-11-25, A1-30) the page's clock — the rows' days in the house words */
+  now?: number
   anchor: RefObject<HTMLElement | null>
   onClose: () => void
   facts: ProjectStageFacts
   onPick: (move: ProjectStageMove) => void
 }) {
   const item = (r: ProjectStageRow) => {
-    const s = stageRow(r, facts)
+    const s = stageRow(r, facts, now)
     return (
-      /* (the calm UI build 2026-10-27, 3-53) the running stage says since when */
-      <DropdownItem key={r} disabled={!!s.why} title={s.why ?? undefined} selected={s.current}
-                    meta={s.current ? (r === 'in_progress' && facts.startedAt ? `since ${displayDate(new Date(facts.startedAt))}` : 'current') : undefined}
+      /* (the calm UI build 2026-10-27, 3-53) the running stage says since when — (the consistency round 2026-11-25, A1-30) after the lead's "current",
+         in the house words: "current · since 18 Sep" */
+      <DropdownItem key={r} disabled={!!s.why} title={s.why ?? undefined} help={s.note ?? undefined} selected={s.current}
+                    meta={s.current ? (r === 'in_progress' && facts.startedAt ? `current · since ${dayNear(facts.startedAt, now)}` : 'current') : undefined}
                     onSelect={() => { onClose(); if (s.move) onPick(s.move) }}>
         <span className={ddStyles.itemText} data-testid={`project-stage-row-${r}`}>{s.label}</span>
         {s.done ? <span className={ddStyles.done} aria-hidden><Icon name="check_circle" size={20} fill /></span> : null}

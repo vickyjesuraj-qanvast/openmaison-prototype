@@ -7,7 +7,9 @@ let pass = 0, fail = 0; const ok = (c, m) => { if (c) { pass++; console.log('  â
   const c = await b.newContext({ viewport: { width: 1440, height: 1024 } })
   await c.addInitScript(() => { try { localStorage.setItem('om.rail.expanded', '1'); localStorage.setItem('om.kb.tipsSeen', '1') } catch {} })
   const p = await c.newPage()
-  for (const [id, home] of [['dane', '/dashboard'], ['germaine', '/leads']]) {
+  /* (the studio switch 2026-11-24, a deliberate change) the demo is on OpenMaison's menu (R203) â€” the Dashboard is every role's front door there
+     (REG-6114); Germaine landed on Leads under the Leads-first menu, which is Urban Home Design's now */
+  for (const [id, home] of [['dane', '/dashboard'], ['germaine', '/dashboard']]) {
     asMember(id)
     await p.goto('http://localhost:3011/settings', { waitUntil: 'networkidle' }); await p.waitForTimeout(1200)
     await p.getByTestId('rail-logo').click(); await p.waitForTimeout(1800)

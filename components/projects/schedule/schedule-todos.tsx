@@ -1,6 +1,6 @@
 'use client'
 
-import { Fragment, useState } from 'react'
+import { Fragment, useState, type ReactNode } from 'react'
 import NextLink from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Link } from '@/components/ds'
@@ -15,7 +15,7 @@ import { DUE_BUCKET_LABEL, groupTasks, type DueBucket, type TaskGroup } from '@/
 import type { LeadTasksData, TaskRow } from '@/lib/leads/tasks'
 import { outsideOf } from '@/lib/leads/outside'
 import { withFrom } from '@/lib/nav'
-import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
+import { countOf, wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
 import { todoDoor, todoListDoor } from '@/lib/menu/todo-door'   // (the to-do doors, REG-6103)
 import { byDue } from '@/components/leads/detail/my-work-card'
 import mw from '@/components/leads/detail/my-work-card.module.css'
@@ -42,7 +42,7 @@ function firstLines<G extends { tasks: TaskRow[] }>(groups: G[], n: number, pinn
 
 /**
  * (the calm project 2026-11-21, P1 — Urban Home's screen 6, Jerrold U-38: "We only care about the timeline and to-dos") The project's open to-dos
- * beside its timeline: a card titled with the studio's word for them and how many are open, "+ New to-do" (the list's add row, `TodoAddLine` —
+ * beside its timeline: a card titled with the studio's word for them (its groups count themselves — REG-6505), "+ New to-do" (the list's add row, `TodoAddLine` —
  * Enter adds, blank = "Follow up", the lead's members on it as the To-dos tab starts them), then the open to-dos grouped as the To-dos list groups
  * them by due date (`groupTasks` — Overdue · Today · Next 7 days · Later) in the list's order, each the list's line (`TodoLine`: the ring ticks
  * with the house Undo and keeps its place, the title, the due in short words, the faces). A press opens the to-do's own panel HERE
@@ -50,7 +50,7 @@ function firstLines<G extends { tasks: TaskRow[] }>(groups: G[], n: number, pinn
  * "n more in <group>" and opens the project's To-dos tab with the way back (`?from=`). Nothing here is drawn anew: the card, the group heads and
  * the lines are the Overview's Open to-dos card's (my-work-card), composed.
  */
-export function ScheduleTodos({ data, leadId, projectId, from, mayAdd, role }: {
+export function ScheduleTodos({ data, leadId, projectId, from, mayAdd, role, suggest, onOpenAll, compliance }: {
   data: LeadTasksData
   leadId: string
   projectId: string
@@ -61,6 +61,13 @@ export function ScheduleTodos({ data, leadId, projectId, from, mayAdd, role }: {
   /** (the to-do doors, 2026-11-23 — REG-6103) the viewer's role: with the project's To-dos tab closed by the studio's menu, the column's doors open
       the To-dos place instead (lib/menu/todo-door.ts) */
   role: string | null
+  /** (Vicky's Schedule layout 2026-11-25) Maison AI's offer of a to-do for the next step, on the add row beside "+ New to-do" */
+  suggest?: ReactNode
+  /** (the standard page 2026-11-25 — REG-6472, Schedule first: no To-dos view) the head's `open_in_full` and every "n more in …" open the full To-dos
+      in the Schedule's large modal (components/projects/schedule/todos-modal.tsx) — absent, they go to the To-dos tab (OpenMaison's standard page) */
+  onOpenAll?: (view: 'tasks' | 'compliance') => void
+  /** (REG-6472) the quiet line at the card's foot while compliance has items to do now — "Compliance · n to do", opening the modal on Compliance */
+  compliance?: number
 }) {
   const router = useRouter()
   const T = wordsFor('todo')
@@ -114,24 +121,28 @@ export function ScheduleTodos({ data, leadId, projectId, from, mayAdd, role }: {
   }
   const rec = { kind: 'project' as const, id: projectId, leadId }
   const tabHref = todoListDoor(role, rec, { from }) ?? withFrom(`/projects/${projectId}/tasks`, from)
-  const openCount = open.length
 
   const shownGroups = firstLines(groups, TODOS_SHOWN, new Set([...added, ...keptIds]))
 
   return (
     <div className={styles.column} data-testid="schedule-todos">
-      <Card title={T.Many} headGap={8} meta={<span data-testid="schedule-todos-count">{`· ${openCount} open`}</span>} testId="schedule-todos-card">
+      {/* (the consistency round 2026-11-25, A1-17) titled as the lead's card is — (Vicky 2026-11-25, a repeat) without its "· 13": every group under it
+          counts itself (Late 1 · Today 1 · Next 7 days 2 · Later 9), so the sum said again above them goes */}
+      <Card title={`Open ${T.many}`} headGap={8} testId="schedule-todos-card"
+            onOpen={onOpenAll ? () => onOpenAll('tasks') : undefined} openIcon="open_in_full" openLabel={`Open all ${T.many}`} openTestId="schedule-todos-expand">
         {mayAdd ? (
-          <div className={styles.add}>
+          <div className={styles.add} data-suggest={suggest && !adding ? '' : undefined}>
             {adding
               ? <TodoAddLine onAdd={add} onClose={() => setAdding(false)} />
               : <span className={styles.addLink}><Link variant="primary" iconStart={<Icon name="add" size={20} />} onPress={() => setAdding(true)} data-testid="schedule-todos-new">{`New ${T.one}`}</Link></span>}
+            {adding ? null : suggest}
           </div>
         ) : null}
         {!shownGroups.length ? <p className={styles.empty} data-testid="schedule-todos-empty">{`No open ${T.many}`}</p> : shownGroups.map((g, i) => (
           <Fragment key={g.key}>
-            <div className={mw.groupLabel} data-first={i === 0 || undefined} data-tone={g.key === 'overdue' ? 'red' : undefined} data-group={g.key} data-testid="schedule-todos-group">
-              <span className={mw.groupText}><span>{g.label}</span><span>·</span><span>{g.tasks.length}</span></span>
+            {/* (the consistency round 2026-11-25, A1-17) a group's head in the To-dos table's look: its name, then how many in secondary ink */}
+            <div className={styles.groupHead} data-first={i === 0 || undefined} data-tone={g.key === 'overdue' ? 'red' : undefined} data-group={g.key} data-testid="schedule-todos-group">
+              <span className={styles.groupName}>{g.label}</span><span className={styles.groupCount} aria-label={countOf(g.tasks.length, 'todo')}>{g.tasks.length}</span>
             </div>
             <div className={mw.list} data-ruled={i < shownGroups.length - 1 || undefined}>
               {g.rows.map((t) => {
@@ -144,11 +155,16 @@ export function ScheduleTodos({ data, leadId, projectId, from, mayAdd, role }: {
                             tickTestId="schedule-todo-tick" testId="schedule-todo" openTestId="schedule-todo-open" metaClassName={mw.meta} />
                 )
               })}
-              {g.more > 0 ? <NextLink href={tabHref} className={styles.more} data-testid="schedule-todos-more">{`${g.more} more in ${g.label}`}</NextLink> : null}
+              {g.more > 0 ? (onOpenAll
+                ? <button type="button" className={styles.more} onClick={() => onOpenAll('tasks')} data-testid="schedule-todos-more">{`${g.more} more in ${g.label}`}</button>
+                : <NextLink href={tabHref} className={styles.more} data-testid="schedule-todos-more">{`${g.more} more in ${g.label}`}</NextLink>) : null}
             </div>
             {i < shownGroups.length - 1 ? <CardRule /> : null}
           </Fragment>
         ))}
+        {/* (the standard page 2026-11-25 — REG-6472) Compliance stays findable from the Schedule: one quiet line at the card's foot while the phase the
+            project is in has items to do — the "n more in …" link's look *(invented copy)* */}
+        {onOpenAll && compliance ? <><CardRule /><button type="button" className={`${styles.more} ${styles.complianceLine}`} onClick={() => onOpenAll('compliance')} data-testid="schedule-todos-compliance">{`Compliance · ${compliance} to do`}</button></> : null}
       </Card>
       {/* the to-do's own panel, in place — the To-dos tab's, with every action; Open in To-dos goes to the tab with it open and comes back here */}
       <OverviewTaskPanel leadId={leadId} data={data} openId={panel} onClose={() => setPanel(null)}

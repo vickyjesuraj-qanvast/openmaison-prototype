@@ -200,11 +200,16 @@
    once the pointer goes; a Tab still shows its tools. The DS's react-aria pieces (the tick box) answer with their own `data-focus-visible`
    (a key only) — the browser's :focus-visible says yes for them after a mouse press too. The Leads listing reads the same rule
    (table.module.css). The ⋮ (the table core's `.actions:focus-within`, every table's) is held to it here too, at a desk. */
-.selBox { display: inline-flex; }
+/* (the consistency round 2026-11-25 — A4-06, REG-6340) The tick boxes, the row's resting tools (`.rest`) and the head's sort arrows wait by the
+   table core's ONE rule (components/om/table-core.module.css — `.selBox` · `.headSelBox` · `.restTool` · `.sortGlyph`), composed here; the copy
+   that stood here is gone. Once anything is ticked the table says `data-selecting` (as every table), beside its own `data-select-mode`. What stays
+   here is this list's own: the ⋮ held to the row's keyboard focus and its pickers (below). The DUE DATE head's arrow waited only here at rest
+   before it — it rests now, as every head's. */
+.selBox { composes: selBox from '../../om/table-core.module.css'; display: inline-flex; }
+.headSelBox { composes: headSelBox from '../../om/table-core.module.css'; display: inline-flex; }
+.rest { composes: restTool from '../../om/table-core.module.css'; }
+.sortGlyph { composes: sortGlyph from '../../om/table-core.module.css'; }
 @media (hover: hover) {
-  .card:not([data-select-mode]) .row:not(:hover):not(:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible])):not([data-picking]):not([data-selected]) .selBox,
-  .card:not([data-select-mode]) .head:not(:hover):not(:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible])) .selBox,
-  .row:not(:hover):not(:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible])):not([data-picking]) .rest { opacity: 0; }
   .row:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible]) .actions, .row[data-picking] .actions { opacity: 1; pointer-events: auto; }
 }
 @media (hover: hover) and (min-width: 768px) {
@@ -592,4 +597,23 @@ button.confirmBtn { box-shadow: var(--om-elevation-level-2); background: var(--o
   .ghostBoard.ghostBoard { display: none; }
   .ghostListKanban.ghostListKanban { display: contents; }
   .ghostViewToggle.ghostViewToggle { display: none; }
+}
+
+/* (the consistency round 2026-11-25 — A3-26, REG-6369) Under a finger at a tablet's width a to-do's title is never cut: it wraps and the row grows
+   from its own height (the desk keeps its one line and ellipsis). */
+@media (hover: none) and (min-width: 768px) and (max-width: 1024px) {
+  .title.title { white-space: normal; overflow-wrap: anywhere; overflow: visible; }
+  .row.row { height: auto; min-height: var(--task-row-touch, 64px); }
+}
+
+/* (the consistency round 2026-11-25 — A3-36, REG-6370) the Milestone cell is ONE press: the picker's button fills the cell (its words where they
+   were), 44 tall under a finger — it was its words' width alone */
+.milestoneWrap.milestoneWrap { flex: 1 1 auto; align-self: stretch; display: flex; min-width: 0; }
+.milestoneWrap > .milestoneBtn.milestoneBtn { flex: 1 1 auto; align-self: stretch; max-width: none; }
+@media (hover: none) and (max-width: 1024px) {
+  .milestoneWrap > .milestoneBtn.milestoneBtn { min-height: 44px; margin-block: -10px; }   /* its 44 stands into the cell's padding: the row keeps its height */
+}
+/* (REG-6369) …and its due words: "Tue 24 Nov · 10:00 AM · late" wraps in the tablet's 176 rather than losing its "late" under the frozen ⋮ */
+@media (hover: none) and (min-width: 768px) and (max-width: 1024px) {
+  .dueBtn.dueBtn { white-space: normal; text-align: left; overflow-wrap: anywhere; }
 }

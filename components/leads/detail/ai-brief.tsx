@@ -1,10 +1,14 @@
 'use client'
 
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { AnimatePresence, motion } from 'motion/react'
 import { Button, Tag } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
+import { IconButton } from '@/components/om/icon-button'
+import { PortalMenu } from '@/components/om/portal-menu'
+import { Tooltip } from '@/components/om/tooltip'
+import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
 import { Bone } from '@/components/shell/skeleton'
 import { GhostField, Line, Slot, Words } from '@/components/shell/ghost-kit'
 import { MaisonAnswerPanel, type MaisonView } from '@/components/shell/maison-answer'
@@ -83,6 +87,30 @@ function BriefCard({ brief, onAction, view, onBack, onRow, onDone, ask, single =
   )
 }
 
+/** (the project page 2026-11-24 — shared by the brief and its one line) What a button's press does with its suggestion: a run runs; an answer or a
+    proposal (given, or read when pressed) is shown — loading first, then what landed (`landed` keeps only the press it answers); words with
+    nothing behind them go to `fallback` (the house "Coming soon"). */
+export function pressBrief(s: MaisonSuggestion | undefined, label: string, o: { show: (v: MaisonView) => void; landed: (v: MaisonView) => void; fallback: () => void }) {
+  if (!s || typeof s === 'string') { o.fallback(); return }
+  if (s.run) { s.run(); return }
+  const failed = () => o.landed({ kind: 'answer', answer: { title: label, text: 'Couldn’t look that up — please try again' } })
+  if (s.propose) {
+    const pr = s.propose
+    if (typeof pr !== 'function') { o.show({ kind: 'propose', proposal: pr }); return }
+    o.show({ kind: 'loading', label })
+    void pr().then((x) => o.landed(isProposal(x) ? { kind: 'propose', proposal: x } : { kind: 'answer', answer: x }), failed)
+    return
+  }
+  if (s.answer) {
+    const a = s.answer
+    if (typeof a !== 'function') { o.show({ kind: 'answer', answer: a }); return }
+    o.show({ kind: 'loading', label })
+    void a().then((answer) => o.landed({ kind: 'answer', answer }), failed)
+    return
+  }
+  o.fallback()
+}
+
 export function AiBrief({
   stage,
   lead,
@@ -127,29 +155,11 @@ export function AiBrief({
   const back = () => setAnswering(null)
   const row = (r: MaisonRow) => { setAnswering(null); if (r.run) r.run(); else if (r.href) router.push(r.href) }
   /** A press: the run runs; an answer or a proposal (given, or read when pressed) takes the card's body, as it takes the FAB sheet's. */
-  const press = (tag: string, label: string) => {
-    const s = actions?.(label)
-    if (!s || typeof s === 'string') { onAction(label); return }
-    if (s.run) { s.run(); return }
-    const show = (view: MaisonView) => setAnswering({ stage, tag, view })
-    const landed = (view: MaisonView) => setAnswering((a) => (a?.tag === tag && a.view.kind === 'loading' && a.view.label === label ? { stage, tag, view } : a))
-    const failed = () => landed({ kind: 'answer', answer: { title: label, text: 'Couldn’t look that up — please try again' } })
-    if (s.propose) {
-      const pr = s.propose
-      if (typeof pr !== 'function') { show({ kind: 'propose', proposal: pr }); return }
-      show({ kind: 'loading', label })
-      void pr().then((x) => landed(isProposal(x) ? { kind: 'propose', proposal: x } : { kind: 'answer', answer: x }), failed)
-      return
-    }
-    if (s.answer) {
-      const a = s.answer
-      if (typeof a !== 'function') { show({ kind: 'answer', answer: a }); return }
-      show({ kind: 'loading', label })
-      void a().then((answer) => landed({ kind: 'answer', answer }), failed)
-      return
-    }
-    onAction(label)
-  }
+  const press = (tag: string, label: string) => pressBrief(actions?.(label), label, {
+    show: (view) => setAnswering({ stage, tag, view }),
+    landed: (view) => setAnswering((a) => (a?.tag === tag && a.view.kind === 'loading' && a.view.label === label ? { stage, tag, view } : a)),
+    fallback: () => onAction(label),
+  })
   const first = briefs[0]
   const rest = single ? [] : briefs.slice(1)
   if (!first) return null
@@ -184,6 +194,80 @@ export function AiBrief({
         </div>
       ) : null}
     </section>
+  )
+}
+
+/**
+ * (the project page 2026-11-24, P11 · P15 — Vicky's "go with your recommendations and build it") **Maison AI, one line** — the brief's own look
+ * (its gradient card and sparkle) made one line: the sentence, then ONE text action; a second waits in the line's ⋮. It speaks only when Maison AI
+ * can do something the page doesn't already offer (a project's Schedule — `projectLine`, lib/projects/briefs.ts). A press does what the brief's
+ * buttons do (`pressBrief`): a run runs; an answer or a proposal opens under the line, inside the card — the FAB sheet's own panel — and Back,
+ * Not now or a done proposal fold it away. `resolve` turns a button's `does` (its suggestion's words) into what it does.
+ */
+export function AiBriefLine({ text, action, more = [], resolve, onAction, testId = 'maison-line' }: {
+  text: { t: string; bold?: boolean }[]
+  action: { label: string; does: string }
+  more?: { label: string; does: string }[]
+  resolve: (does: string) => MaisonSuggestion | undefined
+  /** words with nothing behind them — the page's fallback (the house "Coming soon") */
+  onAction: (label: string) => void
+  testId?: string
+}) {
+  const router = useRouter()
+  const [view, setView] = useState<MaisonView | null>(null)
+  const [menu, setMenu] = useState(false)
+  const anchor = useRef<HTMLSpanElement>(null)
+  const press = (a: { label: string; does: string }) => pressBrief(resolve(a.does), a.label, {
+    show: setView,
+    landed: (v) => setView((cur) => (cur?.kind === 'loading' && cur.label === a.label ? v : cur)),
+    fallback: () => onAction(a.label),
+  })
+  return (
+    <section className={styles.block} aria-label="Maison AI" data-testid={testId}>
+      <div className={`${styles.card} ${styles.lineCard}`}>
+        <div className={styles.line}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/figma-assets/brief-sparkle.svg" width={17} height={17} alt="" className={styles.sparkle} />
+          <p className={styles.lineText} data-testid={`${testId}-text`}>
+            {text.map((run, i) => (run.bold ? <strong key={i} className={styles.bold}>{run.t}</strong> : <span key={i}>{run.t}</span>))}
+          </p>
+          <span className={styles.lineActions}>
+            <Button variant="primary" appearance="text" onPress={() => press(action)} data-testid={`${testId}-action`}>{action.label}</Button>
+            {more.length ? (
+              <span ref={anchor} className={styles.lineMore}>
+                <Tooltip label="More from Maison AI" disabled={menu}>
+                  <IconButton icon="more_vert" label="More from Maison AI" variant="bare" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((o) => !o)} data-testid={`${testId}-more`} />
+                </Tooltip>
+                <PortalMenu open={menu} anchor={anchor} onClose={() => setMenu(false)} align="right" width={MENU_WIDTH.wide} role="menu" sheetTitle="Maison AI">
+                  {more.map((m) => <DropdownItem key={m.label} onSelect={() => { setMenu(false); press(m) }} testId={`${testId}-more-item`}>{m.label}</DropdownItem>)}
+                </PortalMenu>
+              </span>
+            ) : null}
+          </span>
+        </div>
+        {view ? (
+          <div className={styles.lineAnswer} data-testid="brief-answer">
+            <MaisonAnswerPanel view={view} onBack={() => setView(null)} onDone={() => setView(null)}
+                               onRow={(r) => { setView(null); if (r.run) r.run(); else if (r.href) router.push(r.href) }} />
+          </div>
+        ) : null}
+      </div>
+    </section>
+  )
+}
+
+/** (the project page 2026-11-24) Maison AI's one line, as a ghost — the card, the sparkle, the sentence and its text action, on the line's classes. */
+export function AiBriefLineGhost({ more = false }: { more?: boolean }) {
+  return (
+    <div className={styles.block} aria-hidden>
+      <div className={`${styles.card} ${styles.lineCard}`}>
+        <div className={styles.line}>
+          <Bone w={17} h={17} r="50%" />
+          <span className={styles.lineText}><Line w="58%" lh={20} h={12} /></span>
+          <span className={styles.lineActions}><Line w={128} lh={36} h={12} />{more ? <Slot kind="icon" /> : null}</span>
+        </div>
+      </div>
+    </div>
   )
 }
 

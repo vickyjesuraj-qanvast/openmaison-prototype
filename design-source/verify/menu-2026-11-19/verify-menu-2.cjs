@@ -68,18 +68,21 @@ const path = (page) => new URL(page.url()).pathname;
   ok(/Tasks/.test(k2), '⌘K still finds it by the other word (to-do → Tasks)');
   await page.keyboard.press('Escape');
 
-  console.log('Tabs per role: Designers lose a project’s Payments and a lead’s Quotations; their projects open on Schedule');
+  console.log('Tabs per role: Designers lose a project’s Payments and a lead’s Quotations; their projects open on Schedule');   // (the standard page 2026-11-25, a deliberate change) the demo's page is OpenMaison's standard again — the Overview its default, Schedule a tab to open on
   await go(page, '/settings?section=menu');
+  /* (the standard page 2026-11-25, a deliberate change) the demo's two studio settings read OpenMaison's standard — a project's page, where the lists open — and a project's Overview row is always there */
+  ok(await page.getByTestId('menu-project-page').getAttribute('data-value') === 'standard' && await page.getByTestId('menu-lists-open-on').getAttribute('data-value') === 'open', 'a project’s page: OpenMaison’s standard · the lists open on the open ones (the standard page 2026-11-25, a deliberate change)');
+  ok(/Overview\s*Always there/.test(await page.getByTestId('menu-tab-project-overview').innerText().catch(() => '')) && await page.getByTestId('menu-tab-project-schedule').count() === 1, 'a project’s Overview row, always there, and Schedule a tab of its own (the standard page 2026-11-25, a deliberate change)');
   await page.getByTestId('menu-tab-tick-project-money-Designer').click({ force: true }); let t = await snack(page); console.log('   snack:', t.split('|')[0].trim());
   ok(/Payments tab hidden from 4 Designers/.test(t), 'says who it touches');
   await page.getByTestId('menu-tabs-lead-fold').click();
   await page.getByTestId('menu-tab-tick-lead-quotes-Designer').click({ force: true }); t = await snack(page); console.log('   snack:', t.split('|')[0].trim());
   const sel = page.getByTestId('menu-home-Designer').locator('[data-label="A project opens on"] button, [data-label="A project opens on"] [role=combobox]').first();
   await sel.click(); await page.waitForTimeout(400);
-  await page.getByRole('option', { name: 'Schedule', exact: true }).first().click();
+  await page.getByRole('option', { name: 'Schedule', exact: true }).first().click();   // (the standard page 2026-11-25, a deliberate change)
   t = await snack(page); console.log('   snack:', t.split('|')[0].trim());
-  ok(/Designers’ projects open on Schedule/.test(t), 'Designers’ projects open on Schedule');
-  await page.getByTestId('menu-tab-tick-project-schedule-Designer').click({ force: true }); t = await snack(page); console.log('   snack:', t.split('|')[0].trim());
+  ok(/Designers’ projects open on Schedule/.test(t), 'Designers’ projects open on Schedule');   // (the standard page 2026-11-25, a deliberate change)
+  await page.getByTestId('menu-tab-tick-project-schedule-Designer').click({ force: true }); t = await snack(page); console.log('   snack:', t.split('|')[0].trim());   // (the standard page 2026-11-25, a deliberate change)
   ok(/open on that tab/.test(t), 'refused: untick the tab a role opens on');
   await page.screenshot({ path: `${OUT}/13-tabs-settings.png`, fullPage: true });
   ok(await page.getByTestId('menu-role-rows').count() === 1 && await page.getByTestId('may-insights').count() === 1, 'the two place rows are on Settings › Menu');
@@ -90,15 +93,15 @@ const path = (page) => new URL(page.url()).pathname;
   console.log('As Germaine (Designer)');
   asMember('germaine');
   await go(page, `/projects/${PROJECT}`);
-  ok(path(page) === `/projects/${PROJECT}/schedule`, `the project opens on Schedule (${path(page)})`);
+  ok(path(page) === `/projects/${PROJECT}/schedule`, `the project opens on Schedule (${path(page)})`);   // (the standard page 2026-11-25, a deliberate change)
   const strip = await page.locator('body').innerText();
   ok(!/\bPayments\b/.test(await page.locator('[role=tablist]').first().innerText().catch(() => '')), 'no Payments tab in her strip');
   await go(page, `/projects/${PROJECT}/money`);
-  ok(path(page) === `/projects/${PROJECT}/schedule`, `Payments' address lands where her project opens, never a refusal (${path(page)})`);
+  ok(path(page) === `/projects/${PROJECT}/schedule`, `Payments' address lands where her project opens, never a refusal (${path(page)})`);   // (the standard page 2026-11-25, a deliberate change)
   await go(page, `/projects/${PROJECT}?edit=1`);
-  ok(path(page) === `/projects/${PROJECT}`, `an Overview asked for something (?edit=1) stays on the Overview (${path(page)})`);
+  ok(path(page) === `/projects/${PROJECT}`, `an Overview asked for something (?edit=1) stays on the Overview (${path(page)})`);   // (the standard page 2026-11-25, a deliberate change)
   await go(page, `/projects/${PROJECT}/schedule`); await page.locator('[role=tablist] a, [role=tablist] [role=tab]').filter({ hasText: 'Overview' }).first().click(); await page.waitForTimeout(2500)
-  ok(path(page) === `/projects/${PROJECT}`, `her Overview tab stays the Overview (${path(page)})`);
+  ok(path(page) === `/projects/${PROJECT}`, `her Overview tab stays the Overview (${path(page)})`);   // (the standard page 2026-11-25, a deliberate change)
   await page.screenshot({ path: `${OUT}/14-designer-project.png` });
   await go(page, `/leads/${LEAD}`);
   const body = await page.locator('body').innerText();

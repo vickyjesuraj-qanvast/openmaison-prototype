@@ -130,7 +130,8 @@ function TimelineGrid({ tl, here }: { tl: Timeline; here: string }) {
       <div ref={scroller} className={styles.scroller} data-testid="timeline-scroller">
         <div className={styles.grid} style={vars} role="table" aria-label="Projects timeline">
           <div className={styles.headRow} role="row">
-            <div className={styles.projHead} role="columnheader" data-proj-head="">Project</div>
+            {/* (the consistency round 2026-11-25 — A4-24, REG-6358) the house caption head, as the Schedule's MILESTONE and every table's */}
+            <div className={styles.projHead} role="columnheader" data-proj-head=""><span className={sch.hLabel}>Project</span></div>
             <ScheduleScale from={from} n={n} months={shown.months} weeks={shown.weeks} today={tl.today} />
           </div>
           {tl.rows.map((r, i) => (

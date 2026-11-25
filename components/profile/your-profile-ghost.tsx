@@ -12,6 +12,7 @@ import { CONSENT_HELP, CONSENT_LABEL } from '@/lib/quotes/signature'   // (calm-
 import profile from '@/components/company/profile-view.module.css'
 import photo from '@/components/company/member-photo-field.module.css'
 import styles from './your-profile.module.css'
+import { useOpens } from '@/components/shell/access-gate'   // (the consistency round 2026-11-25 — REG-6382)
 
 /** (pending modules S14) Your PayNow's line and the way to Members — said once for the page and its ghost. *(invented copy)* — (the restore
     2026-10-31 — R-25 · R-26 · R-24) the cards' whole sentences again, as before the calm UI build's one-liners (1-29) */
@@ -19,6 +20,12 @@ export const PAYNOW_HELP = 'Where the studio pays you — a claim paid back, you
 /* (the calm UI build 2026-10-27 — the audit's 1-39) the switch itself is on the page (New leads), so the way to Members names the preferences */
 export const MEMBERS_LINK_HELP = 'The leads you prefer — on your row in Company › Members'
 /** (pending modules S27) the way to the member's Public profile *(invented copy)* */
+/** (the consistency round 2026-11-25 — REG-6385, A2-08: nothing lost) Your own commission — Company › Finance › My commission, which a member
+    opens whatever the studio's menu shows (lib/menu/model.ts `placeOfPath`) — gets its door on Your PayNow when Company isn't on the member's
+    menu, where its other door lives. *(invented copy)* */
+export const COMMISSION_HREF = '/company/finance/commissions'
+export const COMMISSION_LINK = 'Your commission'
+export const commissionDoor = (opens: (href: string) => boolean, signs: boolean): boolean => signs && !opens('/company') && opens(COMMISSION_HREF)
 export const PUBLIC_LINK_HELP = 'What clients read about you — your card and your work — on their portal and your studio’s Hangout pages.'
 /** The signature card's line, and Take new leads' words *(invented copy)* (the calm UI build's 1-39 card, W-009). (REG-4861, his call 3 — the
     pending calls build 2026-11-03) the switch reads "Open to new leads", the name the studio block's menu, the phone's You sheet and Company ›
@@ -46,6 +53,8 @@ export function YourProfileGhost({ notices = NOTICES_AT_REST }: { notices?: Noti
   const leads = !keeper && !desk
   const studio = useSeedStudio()   // (pending modules S31) the open studio's name
   const owner = useViewerShape('role.owner')
+  const opens = useOpens()   // (the consistency round 2026-11-25 — REG-6382) the page's doors, drawn where they open
+  const company = opens('/company/members')
   const news = notices.news !== undefined ? notices.news : owner ? NEWS.line({ on: false, at: null }) : null   // (REG-4966)
   return (
     <CompanyGhostFrame title={112} actions={[92, 126]} label="Loading your profile">
@@ -76,6 +85,7 @@ export function YourProfileGhost({ notices = NOTICES_AT_REST }: { notices?: Noti
           <section className={profile.card}>
             <div className={profile.cardHead}><Words as="h2" className={profile.cardTitle}>Your PayNow</Words><Words as="p" className={profile.cardHelp}>{PAYNOW_HELP}</Words></div>
             <span className={styles.paynow}><Line w={88} lh={20} h={12} /><Line w={96} lh={36} h={12} /></span>
+            {commissionDoor(opens, leads) ? <span className={styles.paynow}><Line w={140} lh={36} h={12} /></span> : null}
           </section>
           {/* (pending modules S18) Your notifications: Emails — the two chips, their line (and the summary's line with Read it · Send one now);
               Muted — its sentence and Choose what reaches you */}
@@ -101,7 +111,7 @@ export function YourProfileGhost({ notices = NOTICES_AT_REST }: { notices?: Noti
             {/* (REG-4966) the news consent's row — its label, its line and the switch */}
             {news ? <div className={styles.consentRow}><span className={styles.consentText}><Words className={styles.consentLabel}>{NEWS.label}</Words><Words className={profile.cardHelp}>{news}</Words></span><Slot kind="switch" /></div> : null}
           </section>
-          {keeper ? null : <div className={profile.kitLink}>
+          {keeper || !company ? null : <div className={profile.kitLink}>
             <Bone w={40} h={40} r="var(--om-radius-full)" style={{ flexShrink: 0 }} />
             <span className={profile.kitLinkText}><Words className={profile.kitLinkTitle}>Your public profile</Words><Words className={profile.cardHelp}>{PUBLIC_LINK_HELP}</Words></span>
           </div>}
@@ -109,10 +119,10 @@ export function YourProfileGhost({ notices = NOTICES_AT_REST }: { notices?: Noti
           {keeper || desk ? null : <section className={profile.card}>
             <div className={profile.cardHead}><Words as="h2" className={profile.cardTitle}>{TAKE_LEADS.title}</Words></div>
             <div className={styles.consentRow}><span className={styles.consentText}><Words className={styles.consentLabel}>{TAKE_LEADS.label}</Words><Words className={profile.cardHelp}>{TAKE_LEADS.help}</Words></span><Slot kind="switch" /></div>
-            <div className={profile.kitLink}>
+            {company ? <div className={profile.kitLink}>
               <Bone w={40} h={40} r="var(--om-radius-full)" style={{ flexShrink: 0 }} />
               <span className={profile.kitLinkText}><Words className={profile.kitLinkTitle}>Lead preferences</Words><Words className={profile.cardHelp}>{MEMBERS_LINK_HELP}</Words></span>
-            </div>
+            </div> : null}
           </section>}
         </div>
       </div>

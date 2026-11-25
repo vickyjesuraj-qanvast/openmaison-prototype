@@ -26,6 +26,11 @@ fs.mkdirSync(dir, { recursive: true })
 const BASE = /^https?:/.test(PORT) ? PORT.replace(/\/$/, '') : `http://localhost:${PORT}`
 const REPO = path.resolve(__dirname, '../../..')
 const HOME = `${path.resolve(DB)}.studios`   // where the server keeps the studios started on it
+/* (the consistency round 2026-11-25, a deliberate change) the regression's base carries Urban Home Design beside it now (run.cjs copies
+   `<db>.studios/`): the studio THIS probe makes is the .db that wasn't there at the start, and only what it made goes at the end */
+const FOUND = (() => { try { return fs.readdirSync(HOME) } catch { return [] } })()
+const PERSONAS = ['urban-home.db']
+const newDbs = () => (fs.existsSync(HOME) ? fs.readdirSync(HOME).filter((f) => /\.db$/.test(f) && !FOUND.includes(f)) : [])
 const shq = (q) => q.replace(/(["$`\\])/g, '\\$1')
 const sqlOn = (file, q) => execSync(`sqlite3 -cmd ".timeout 30000" "${file}" "${shq(q)}"`, { maxBuffer: 64 * 1024 * 1024 }).toString().trim()
 const sql = (q) => sqlOn(DB, q)
@@ -70,7 +75,7 @@ const IN_APP_ONLY = ['upgrade_offer']
     ok(!!m && m[2] === '0' && Number(m[1]) >= 25, `the pure rules hold (${m ? `${m[1]} passed · ${m[2]} failed` : 'no tally'})`, out.split('\n').filter((l) => l.includes('✗')).join(' | '))
   })
 
-  if (fs.existsSync(HOME) && fs.readdirSync(HOME).some((f) => f.endsWith('.db'))) { console.log(`  ✗ ${HOME} already holds studios — start from a clean scratch copy`); process.exit(1) }
+  if (FOUND.some((f) => f.endsWith('.db') && !PERSONAS.includes(f))) { console.log(`  ✗ ${HOME} already holds studios — start from a clean scratch copy`); process.exit(1) }   // (the consistency round 2026-11-25, a deliberate change) a persona's copy isn't a leftover
   const KEEP = { you: one(`select id from members where is_you = 1`) || 'dane', rules: one(`select value from settings where key = 'notification_rules'`), undo: one(`select value from settings where key = 'notification_rules_undo'`) }
   const putRules = (key, v) => (v ? sql(`insert into settings (key, value, updated_at) values ('${key}', '${v.replace(/'/g, "''")}', strftime('%s','now')) on conflict(key) do update set value = excluded.value`) : sql(`delete from settings where key = '${key}'`))
   const b = await chromium.launch()
@@ -238,7 +243,7 @@ const IN_APP_ONLY = ['upgrade_offer']
       await p.getByTestId('sign-up-go').click()
       await p.waitForURL((u) => !/\/sign-up/.test(String(u)), { timeout: 20000 }).catch(() => {})
       await settle(p, 1500)
-      const made = fs.existsSync(HOME) ? fs.readdirSync(HOME).filter((f) => /\.db$/.test(f)) : []
+      const made = newDbs()   // (the consistency round 2026-11-25, a deliberate change) the one this run made, never the persona beside the base
       studioMade = made.length > 0
       ok(made.length === 1, `the studio is made in a database of its own (${made.join(', ') || 'none'})`)
       if (made[0]) {
@@ -261,7 +266,7 @@ const IN_APP_ONLY = ['upgrade_offer']
     fail++; console.log('  ✗ the probe stopped:', String(e && e.message || e).split('\n')[0])
   } finally {
     /* the server back on the demo before the studio's file goes (a studio left open would answer every later probe) */
-    if (studioMade || (fs.existsSync(HOME) && fs.readdirSync(HOME).some((f) => f.endsWith('.db')))) {
+    if (studioMade || newDbs().length) {   // (the consistency round 2026-11-25, a deliberate change)
       try {
         const C = await b.newContext({ viewport: { width: 1440, height: 1024 } }); const c = await C.newPage()
         await c.goto(BASE + '/leads', { waitUntil: 'networkidle' }); await c.waitForTimeout(800)
@@ -275,7 +280,7 @@ const IN_APP_ONLY = ['upgrade_offer']
         ok((await c.getByTestId('studio-name').innerText().catch(() => '')) === 'Demo Studio' || (await c.goto(BASE + '/leads').then(() => c.getByTestId('studio-name').innerText()).catch(() => '')) === 'Demo Studio', 'the server is back on the demo studio')
         await C.close()
       } catch (e) { console.log('  ! could not switch the server back to the demo — restart it:', String(e).slice(0, 120)) }
-      fs.rmSync(HOME, { recursive: true, force: true })
+      if (FOUND.length) { for (const f of fs.readdirSync(HOME)) if (!FOUND.includes(f)) fs.rmSync(path.join(HOME, f), { recursive: true, force: true }) } else fs.rmSync(HOME, { recursive: true, force: true })   // (the consistency round 2026-11-25, a deliberate change) only what this run made
     }
     putRules('notification_rules', KEEP.rules || null); putRules('notification_rules_undo', KEEP.undo || null)
     youAre(KEEP.you)

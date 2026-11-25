@@ -15,7 +15,9 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ok  ', m) } else { fail++
   q(`UPDATE members SET is_you = (id = 'dane')`)
   const browser = await chromium.launch()
   const page = await browser.newPage({ viewport: { width: 1440, height: 1024 } })
-  const rows = async () => { await page.locator('[role="row"]').nth(1).waitFor({ timeout: 15000 }); return (await page.locator('[role="row"]').count()) - 1 }
+  /* (the project page 2026-11-24, a deliberate change) round 9's P17: All leads holds a quiet divider row before the closed leads — a row of the table,
+     not a lead — so the leads are the keyboard's rows (`data-kb-row`) */
+  const rows = async () => { await page.locator('[role="row"][data-kb-row]').first().waitFor({ timeout: 15000 }); return page.locator('[role="row"][data-kb-row]').count() }
 
   console.log('Dane (Owner)')
   await page.goto(`${BASE}/leads?scope=all`, { waitUntil: 'networkidle' })   // (the calm round 5 landing 2026-11-21, a deliberate change) Open leads is the default — every live lead is All leads
@@ -33,7 +35,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ok  ', m) } else { fail++
   ok(await menu.getByRole('group', { name: 'Members' }).count() === 1 && await menu.getByTestId('demo-fold').count() === 0, 'the menu shows View as itself — no fold to open')
   const items = menu.getByRole('group', { name: 'Members' }).getByRole('menuitemradio')   // (REG-705) the menu also holds the Studio plan group
   ok((await items.count()) === 9, `menu lists ${await items.count()} members (9 expected, Hui Min, Priya Tan · Accounting and Nurul Huda · Marketing included)`) /* (parity map, FB-114; S44O — call C6, R164's Marketing member: deliberate changes of this rule) */
-  ok(await menu.getByText('Demo only', { exact: true }).isVisible(), 'Demo only pill')
+  ok(await menu.getByText('Demo only', { exact: true }).first().isVisible(), 'Demo only pill')   // (the consistency round 2026-11-25, a deliberate change) REG-6393: the Studio plan group wears the same "Demo only" tag — the first is View as's here
   ok((await items.filter({ hasText: 'Dane' }).getAttribute('aria-checked')) === 'true', 'Dane is ticked')
   ok(await items.filter({ hasText: 'Hui Min' }).getByText('Admin', { exact: true }).isVisible(), 'Hui Min · Admin')
   ok(await items.filter({ hasText: 'Sarah' }).getByText('Designer · reports to James').isVisible(), 'Sarah · Designer · reports to James')

@@ -8,7 +8,7 @@ import { PortalMenu } from '@/components/om/portal-menu'
 import { Tooltip } from '@/components/om/tooltip'
 import { TabSearchEmpty } from '@/components/leads/tasks/tab-search-empty'
 import emptyStyles from '@/components/leads/search-empty.module.css'
-import { displayDateLong, displayTime } from '@/lib/format'
+import { displayDateLong, displayDayTimeNear, displayTime } from '@/lib/format'
 import type { NoteFilter, NoteKind } from '@/lib/leads/note-model'
 import styles from './notes-list.module.css'
 
@@ -46,6 +46,8 @@ export type NotesListProps = {
   onNew: (kind: NoteKind) => void
   /** (parity P-12) The record the host carries the tab on — a project's page says "this project". The lead's by default. */
   noun?: 'lead' | 'project'
+  /** (the consistency round 2026-11-25, R1) the loader's clock — each row's moment without this year's year */
+  now?: number
 }
 
 /** Head chips (931:44884): All · Notes (sticky_note_2) · Contact Log (call_log, REG-278) — one per NoteFilter, in the mock's order. */
@@ -55,8 +57,10 @@ const FILTERS: { key: NoteFilter; label: string; icon?: string }[] = [
   { key: 'contact', label: 'Contact log', icon: 'call_log' },   // (the calm UI build 2026-10-27 — T-13) one spelling
 ]
 
-/** (the calm UI build 2026-10-27 — T-11 · 2-24) A row's moment in the house words: "Tue, 6 Oct ’26 · 4:42 PM" (the list's own katakana dot is gone). */
-export const noteWhen = (d: Date): string => `${displayDateLong(d)} · ${displayTime(d)}`
+/** (the calm UI build 2026-10-27 — T-11 · 2-24) A row's moment in the house words: "Tue, 6 Oct ’26 · 4:42 PM" (the list's own katakana dot is gone).
+    (the consistency round 2026-11-25, R1 — A4-12) On the page's clock, without this year's year and with no comma after the day: "Tue 6 Oct ·
+    4:42 PM" ("Tue 6 Oct ’25 · 4:42 PM" another year); no clock given, the long form as before. */
+export const noteWhen = (d: Date, now?: number): string => (now !== undefined ? displayDayTimeNear(d, now) : `${displayDateLong(d)} · ${displayTime(d)}`)
 
 /* (REG-293) Only the per-item kebab now — New ▾ moved to the tab's toolbar. */
 type OpenMenu = { kind: 'item'; id: string } | null
@@ -71,7 +75,7 @@ type OpenMenu = { kind: 'item'; id: string } | null
  * Menus toggle on their own trigger (REG-153); every icon-only control carries a Tooltip (REG-75).
  * The whole item (except the kebab) is the select button.
  */
-export function NotesList({ items, searching, onClearAll, selectedId, onSelect, onItemMenu, filter, onFilter, onNew, noun = 'lead' }: NotesListProps) {
+export function NotesList({ items, searching, onClearAll, selectedId, onSelect, onItemMenu, filter, onFilter, onNew, noun = 'lead', now }: NotesListProps) {
   const [menu, setMenu] = useState<OpenMenu>(null)
   const close = () => setMenu(null)
   /* (REG-728) One menu at a time, through the body portal, anchored to the pressed kebab — inline, it hung inside the scrolling list. */
@@ -138,7 +142,7 @@ export function NotesList({ items, searching, onClearAll, selectedId, onSelect, 
                       </span>
                       <span className={styles.secondary}>{it.secondary}</span>
                     </span>
-                    <span className={styles.date}>{noteWhen(it.at)}</span>
+                    <span className={styles.date}>{noteWhen(it.at, now)}</span>
                   </span>
                 </button>
                 {/* Kebab sits in the title row (H g4: title · more_vert) — placed beside the select button, never inside it.

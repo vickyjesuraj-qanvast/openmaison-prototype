@@ -18,7 +18,7 @@
  * studio's own records, however few, and says what each figure counts.
  * *(invented copy: every title, help line, caption and column head below — 1.0's words where 2.0 has the thing)*
  */
-import { calendarDaysBetween, dayWords, durationWords } from '@/lib/format'
+import { EMPTY, calendarDaysBetween, dayWords, durationWords } from '@/lib/format'   // (the consistency round 2026-11-25, R4) EMPTY, never "--"
 import { money2 } from '@/lib/quotes/math'
 import type { ChartSpec } from '@/lib/market-insights/markdown'
 import { countedMs, inPeriod, isSpan, median, periodBounds, periodLabel as reportPeriodLabel, periodWords, type LeadFacts, type Period } from './tat'
@@ -111,7 +111,7 @@ export type SalesReport = {
 
 /** A rate, one decimal — "6.9%"; null when there is nothing to divide by. */
 export const pct = (n: number, d: number): number | null => (d > 0 ? Math.round((n / d) * 1000) / 10 : null)
-export const pctWords = (v: number | null) => (v === null ? '--' : `${Number.isInteger(v) ? v : v.toFixed(1)}%`)
+export const pctWords = (v: number | null) => (v === null ? EMPTY : `${Number.isInteger(v) ? v : v.toFixed(1)}%`)
 export const isClosed = (f: Pick<SalesFacts, 'stage'>) => f.stage === 'Won' || f.stage === 'Lost'
 export const isWon = (f: Pick<SalesFacts, 'reached'>) => f.reached >= WON
 const isOpen = (f: Pick<SalesFacts, 'stage'>) => !isClosed(f)
@@ -330,14 +330,14 @@ export const SALES_SHAPE = { rows: 'om.shape.sales.rows', open: 'om.shape.sales.
 export const SALES_COUNTS = { members: 'om.count.sales.members', sources: 'om.count.sales.sources', pipeline: 'om.count.sales.pipeline', flow: 'om.count.sales.flow', quietMembers: 'om.count.sales.quietMembers' } as const
 
 /* ── the house Export: the page's numbers as one sheet, the screen's own words and figures ─────────────────────────────────── */
-const m2 = (v: number | null) => (v === null ? '--' : money2(v))
+const m2 = (v: number | null) => (v === null ? EMPTY : money2(v))
 export function salesSheet(r: SalesReport, /** (UAT round 2026-11-02, row 608) what the Filters narrowed to, as its second head line */ filters = ''): { head: string[]; body: string[][] } {
   const body: string[][] = [[SALES_TITLE]]
   for (const t of r.tiles) body.push([t.label, t.value, t.help])
   body.push([], [SECTIONS.members.title], ['Member', 'Role', 'Leads', 'Quote sent', 'Won', 'Conversion', 'Won value', 'Average won', 'Days to Won'])
   for (const m of r.members) body.push([m.name, m.role, String(m.leads), String(m.quoted), String(m.won), pctWords(m.conversion), money2(m.valueMinor), m2(m.averageMinor), durationWords(m.daysToWon)])
   body.push([], [SECTIONS.funnel.title], ['Step', 'Leads', 'Of all leads', 'From the step before', 'Stopped before it'])
-  for (const s of r.funnel) body.push([s.label, String(s.leads), pctWords(s.ofAll), pctWords(s.ofPrevious), s.dropped ? String(s.dropped) : '--'])
+  for (const s of r.funnel) body.push([s.label, String(s.leads), pctWords(s.ofAll), pctWords(s.ofPrevious), s.dropped ? String(s.dropped) : EMPTY])
   body.push([], [SECTIONS.sources.title], ['Source', 'Leads', 'Won', 'Conversion', 'Won value', 'Average won'])
   for (const s of r.sources) body.push([s.source, String(s.leads), String(s.won), pctWords(s.conversion), money2(s.valueMinor), m2(s.averageMinor)])
   body.push([], [SECTIONS.pipeline.title], ['Stage', 'Open leads', 'Value', 'Chance of winning', 'Likely value'])
@@ -347,7 +347,7 @@ export function salesSheet(r: SalesReport, /** (UAT round 2026-11-02, row 608) w
   body.push([], [SECTIONS.quiet.title], ['Since the last contact', 'Open leads', 'Value'])
   for (const b of r.quietBands) body.push([b.label, String(b.leads), money2(b.valueMinor)])
   body.push([], ['Member', 'Open leads', `Quiet over ${QUIET_DAYS} days`, 'Longest quiet'])
-  for (const m of r.quietMembers) body.push([m.name, String(m.open), String(m.quiet), m.longest === null ? '--' : `${dayWords(m.longest)}${m.longestLead ? ` · ${m.longestLead}` : ''}`])
+  for (const m of r.quietMembers) body.push([m.name, String(m.open), String(m.quiet), m.longest === null ? EMPTY : `${dayWords(m.longest)}${m.longestLead ? ` · ${m.longestLead}` : ''}`])
   return { head: [`Sales · ${reportPeriodLabel(r.range)} · ${plural(r.inRange, 'lead')} in range`, ...(filters ? [filters] : [])], body }
 }
 

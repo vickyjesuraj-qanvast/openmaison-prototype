@@ -12,7 +12,10 @@ import styles from './quotes-empty.module.css'
  * the third way in, 1.0's Quote Digitizer: *Upload a quote*, a text button after the two (REG-735's rule: one filled button, a third way as
  * text), opening Create Quote on Upload a quote. The Overview's QUOTES card keeps the mock's two — a summary card, its tab one press away.
  */
-export function QuotesEmpty({ onFromScratch, onFromTemplate, onUpload }: { onFromScratch: () => void; onFromTemplate: () => void; /** (S46A) Create Quote, opened on Upload a quote */ onUpload?: () => void }) {
+export function QuotesEmpty({ onFromScratch, onFromTemplate, onUpload, primaryLook = 'filled' }: { onFromScratch: () => void; onFromTemplate: () => void; /** (S46A) Create Quote, opened on Upload a quote */ onUpload?: () => void
+  /** (the consistency round 2026-11-25 — A4-16, R7 one filled button a screen) inside a record page, whose header holds the filled button, the
+      card's first way in is outlined — the house `EmptyState primaryLook`; a place's own list keeps it filled */
+  primaryLook?: 'filled' | 'outlined' }) {
   return (
     <div className={styles.card} data-testid="quotes-empty">
       <div className={styles.inner}>
@@ -26,7 +29,7 @@ export function QuotesEmpty({ onFromScratch, onFromTemplate, onUpload }: { onFro
         </div>
         <div className={styles.buttons}>
           <Button variant="secondary" appearance="outlined" onPress={onFromScratch}>From scratch</Button>
-          <Button onPress={onFromTemplate} data-kb="create" data-kb-label={`New ${wordsFor('quotes').one}`}>From a template</Button>   {/* (REG-735) C, while the toolbar's Create steps back */}
+          <Button variant="primary" appearance={primaryLook} onPress={onFromTemplate} data-kb="create" data-kb-label={`New ${wordsFor('quotes').one}`}>From a template</Button>   {/* (REG-735) C, while the toolbar's Create steps back */}
           {onUpload ? <Button appearance="text" onPress={onUpload} data-testid="quotes-empty-upload">Upload a quote</Button> : null}
         </div>
       </div>

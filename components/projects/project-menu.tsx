@@ -1,7 +1,8 @@
 'use client'
 
+import type { ReactNode } from 'react'
 import { useParams, usePathname } from 'next/navigation'
-import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
+import { DropdownDivider, DropdownItem, DropdownLabel, MENU_WIDTH } from '@/components/leads/dropdown'
 import { openProjectCommission } from '@/components/finance/books/project-commission-dialog'   // (parity map, FB-042 · FB-043) P-C's dialog
 import { openDuplicateProject } from './ending/use-project-ending'   // (parity map, PR-058)
 import type { ProjectStage } from '@/lib/projects/model'
@@ -44,7 +45,7 @@ export type ProjectMenuAction = 'edit' | 'lead' | 'quote' | 'contract' | 'copy'
 /** (parity P-11) One width for the project's menu wherever it opens — the house standard, as the lead's ⋮. */
 export const PROJECT_MENU_WIDTH = MENU_WIDTH.standard
 
-export function ProjectMenuItems({ project, onPick, canRename = true, ends, edit = false, phone = false, seeAs }: {
+export function ProjectMenuItems({ project, onPick, canRename = true, ends, edit = false, phone = false, seeAs, grouped = false, clientRows, recordRows, documents = false }: {
   project: { direct: boolean; quoteId: string | null; contractId: string | null; stage?: ProjectStage; /** (gaps build, package A) on hold — "Since 2 Oct ’26 — …" */ hold?: string | null
     /** (parity map, PR-058 · FB-042) the project's id — Duplicate project and Commission open for it; on the project page it is read from the
         address, so a host that knows it (the listing's row) may pass it to offer them there too */
@@ -60,6 +61,20 @@ export function ProjectMenuItems({ project, onPick, canRename = true, ends, edit
   phone?: boolean
   /** (S46B, M7) See it as {client}: the client's first name and why this viewer can't (null when they can) — a host that knows the portal passes it. */
   seeAs?: { first: string; why: string | null }
+  /** (the project page 2026-11-24, P12 — Vicky: "go with your recommendations and build it") the project page's ⋮ in captioned groups:
+   *  **Project** (Edit details · Duplicate project · Copy link) · **Client** (Client portal · See it as {first} · Open the lead's record) ·
+   *  **Money** (Commission) · then Complete handover · Delete. The signed quote, the contract and the lead's quotes and contracts left it for
+   *  the Payments tab's line. The listing's row ⋮ (no Payments line beside it) keeps the flat list. */
+  grouped?: boolean
+  /** (the consistency round 2026-11-25, A3-39) the host's own rows at the head of the Client group — on a phone the tab row's three popups
+      (Client details · Notes & logs · Activity), so they sit under the Client caption with the client's other doors, not in a group of their own */
+  clientRows?: ReactNode
+  /** (the standard page 2026-11-25 — REG-6490, Vicky: "activity is the least thing anyone will check … under the contextual menu in the three dots in
+      the header") the host's rows at the end of the Project group, after the record's own — the project page's Activity */
+  recordRows?: ReactNode
+  /** (the standard page 2026-11-25 — REG-6459) OpenMaison's standard page has no Payments contract line (Schedule first's top): its ⋮ keeps the signed
+      quote and the contract in the Client group, after the lead's record (as before 24 Nov, with "Its quotes and contracts" under it) */
+  documents?: boolean
 }) {
   const pathname = usePathname()
   const params = useParams<{ id?: string | string[] }>()
@@ -68,6 +83,29 @@ export function ProjectMenuItems({ project, onPick, canRename = true, ends, edit
   const handover = ends && project.stage && project.stage !== 'completed'
     ? stageRow('completed', { stage: project.stage, held: !!project.hold, startedAt: null, mayChange: canRename, mayHandover: ends.mayHandover, runs: ends.runs, requested: !!ends.requested })
     : null
+  const commission = id && canRename ? <DropdownItem onSelect={() => { onPick('commission'); openProjectCommission(id) }}>Commission</DropdownItem> : null
+  const handoverRow = handover ? <DropdownItem onSelect={() => onPick('complete')} disabled={!!handover.why} title={handover.why ?? undefined}>{handover.move === 'review' ? 'Review the handover' : 'Complete handover'}</DropdownItem> : null
+  const deleteRow = ends ? <DropdownItem onSelect={() => onPick('delete')} tone="danger" disabled={!ends.runs} title={ends.runs ? undefined : RUNS_RULE}>Delete</DropdownItem> : null
+  if (grouped) return (
+    <>
+      <DropdownLabel>Project</DropdownLabel>
+      {edit ? <DropdownItem onSelect={() => onPick('edit')} shortcut="edit" disabled={!canRename} title={canRename ? undefined : TEAM_RULE}>Edit details</DropdownItem> : null}
+      {id ? <DropdownItem onSelect={() => { onPick('duplicate'); openDuplicateProject(id) }}>Duplicate project</DropdownItem> : null}
+      <DropdownItem onSelect={() => onPick('copy')}>Copy link</DropdownItem>
+      {recordRows}
+      <DropdownDivider />
+      <DropdownLabel>Client</DropdownLabel>
+      {clientRows}
+      <DropdownItem onSelect={() => onPick('access')}>Client portal</DropdownItem>
+      {seeAs ? <DropdownItem onSelect={() => onPick('preview')} disabled={!!seeAs.why} title={seeAs.why ?? undefined}>{`See it as ${seeAs.first}`}</DropdownItem> : null}
+      {!project.direct ? <DropdownItem onSelect={() => onPick('lead')} help={documents ? 'Its quotes and contracts' : undefined}>Open the lead’s record</DropdownItem> : null}
+      {documents && project.quoteId ? <DropdownItem onSelect={() => onPick('quote')}>Open the signed quote</DropdownItem> : null}
+      {documents && project.contractId ? <DropdownItem onSelect={() => onPick('contract')}>Open the contract</DropdownItem> : null}
+      {commission ? <><DropdownDivider /><DropdownLabel>Money</DropdownLabel>{commission}</> : null}
+      {handoverRow ? <><DropdownDivider />{handoverRow}</> : null}
+      {deleteRow ? <><DropdownDivider />{deleteRow}</> : null}
+    </>
+  )
   return (
     <>
       {edit ? <DropdownItem onSelect={() => onPick('edit')} shortcut="edit" disabled={!canRename} title={canRename ? undefined : TEAM_RULE}>Edit details</DropdownItem> : null}
@@ -87,13 +125,13 @@ export function ProjectMenuItems({ project, onPick, canRename = true, ends, edit
       {/* (S46B, M7 — 1.0's Preview as Homeowner) the Invite to Portal panel's own See it as, on its own row: refused in the row as the panel's rule */}
       {seeAs ? <DropdownItem onSelect={() => onPick('preview')} disabled={!!seeAs.why} title={seeAs.why ?? undefined}>{`See it as ${seeAs.first}`}</DropdownItem> : null}
       {/* (parity map, FB-042 · FB-043) the project's commission — Owners, Admins and its team (a Designer reads the rule and asks for another) */}
-      {id && canRename ? <DropdownItem onSelect={() => { onPick('commission'); openProjectCommission(id) }}>Commission</DropdownItem> : null}
+      {commission}
       {/* (parity map, PR-058) a new project from this one — for the same client, another or a new one; its schedule and a draft of its quote */}
       {id ? <DropdownItem onSelect={() => { onPick('duplicate'); openDuplicateProject(id) }}>Duplicate project</DropdownItem> : null}
       <DropdownItem onSelect={() => onPick('copy')}>Copy link</DropdownItem>   {/* (the calm UI build 2026-10-27, 3-40 · W-005) sentence case */}
       {/* (S46B, M6 — 1.0's Close project, just above Delete) the Stage menu's Completed row: its move, its words, its refusal in the row */}
-      {handover ? <DropdownItem onSelect={() => onPick('complete')} disabled={!!handover.why} title={handover.why ?? undefined}>{handover.move === 'review' ? 'Review the handover' : 'Complete handover'}</DropdownItem> : null}
-      {ends ? <DropdownItem onSelect={() => onPick('delete')} tone="danger" disabled={!ends.runs} title={ends.runs ? undefined : RUNS_RULE}>Delete</DropdownItem> : null}
+      {handoverRow}
+      {deleteRow}
     </>
   )
 }

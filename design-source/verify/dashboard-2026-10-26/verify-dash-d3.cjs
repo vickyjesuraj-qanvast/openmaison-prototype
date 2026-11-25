@@ -5,7 +5,7 @@
 // every press pressed for real on the production build:
 //  0 · the pure rules (dash-d3-health-pure.mts): a project's health by rule, the Pipeline's going quiet, Your day's order, ring, lengths, Team.
 //  1 · P-14 — the Dashboard reads every project's whole Coming up: seven milestones more on one project, all on Your day; the project's own
-//      Coming up card keeps its six.
+//      Coming up card keeps its six. (the standard page 2026-11-25, a deliberate change — the demo's Overview is back with its Coming up card)
 //  2 · P-06 Your day at 1440 — seven days from today, today tinted (never a solid block); a day pressed shows its own agenda in place and says when
 //      it is empty; late tasks first and red; a meeting ahead says its time and length with Prepare me (Maison AI is asked) and a site visit's
 //      Directions (the home's map, opened on the press); a call has Call and WhatsApp (wa.me on the press), the call remembered so "Log the
@@ -122,9 +122,10 @@ const AMBER = 'rgb(241, 158, 43)'
     const cells1 = card(p1, 'day').getByTestId('day-cell')
     for (let i = 0; i < 7; i++) { await cells1.nth(i).click(); await settle(p1, 150); probeRows += await dayRows(p1).filter({ hasText: /Probe step \d starts/ }).count() }
     ok(probeRows === 7, `all seven milestones starting this week are on Your day — the project's whole list, not its card's six (${probeRows})`)
+    /* (the standard page 2026-11-25, a deliberate change) the demo's Overview is back: its Coming up card keeps its six dated rows */
     await go(p1, `/projects/${BEN_PROJECT}`, 2000)
     const cardRows = await p1.locator('[data-card="coming-up"]').getByTestId('coming-up-row').evaluateAll((els) => els.filter((e) => !/\/money/.test(e.getAttribute('href') ?? '')).length)
-    ok(cardRows > 0 && cardRows <= 6, `the project's own Coming up keeps its six dated rows (${cardRows})`)
+    ok(cardRows > 0 && cardRows <= 6, `the project's own Coming up keeps its six dated rows (${cardRows}) (the standard page 2026-11-25, a deliberate change)`)
     await C1.close()
     sql(`delete from project_milestones where id in (${ms.map((x) => `'${x}'`).join(',')})`)
 
@@ -304,7 +305,7 @@ const AMBER = 'rgb(241, 158, 43)'
     const lateN = lines.filter((l) => l.health === 'late').length
     ok((await pc.getByTestId('projects-running').innerText()).trim() === `${open.length} running${lateN ? ` · ${lateN} late` : ''}`, `the head: "n running · n late" (${await pc.getByTestId('projects-running').innerText()})`)
     await pc.getByTestId('project-line').first().click(); await p4.waitForURL(/\/projects\/[^/]+/, { timeout: 15000 }).catch(() => {}); await settle(p4, 1200)
-    ok(/\/projects\/[^/]+$/.test(new URL(p4.url()).pathname), 'a line lands on its project')
+    ok(/\/projects\/[^/]+$/.test(new URL(p4.url()).pathname), 'a line lands on its project (its Overview) (the standard page 2026-11-25, a deliberate change)')
     as('james'); await go(p4, '/dashboard', 1500)
     const jWhy = await card(p4, 'projects').getByTestId('project-why').allInnerTexts()
     ok(jWhy.length > 0 && jWhy.every((w) => !/bill|payment|Costs/.test(w)), `a Manager who sees no project money reads no money reason (${jWhy.join(' | ')})`)
