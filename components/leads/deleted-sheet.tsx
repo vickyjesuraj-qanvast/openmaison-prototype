@@ -22,6 +22,7 @@ import { useLongPress } from '@/components/leads/quotes/use-long-press'
 import { useScrollLock } from '@/components/om/use-scroll-lock'
 import { useDialogFocus, useEscapeLayer } from '@/components/om/surface'
 import { wordsFor } from '@/lib/menu/model'
+import { stageLabel } from '@/lib/leads/enums'   // (Vicky's pending calls 2026-11-25, R10-6) "On hold" on screen
 
 type Key = 'name' | 'stage' | 'source' | 'budget' | 'propertyType' | 'created' | 'deleted'
 const COLS: { key: Key; label: string; width: number }[] = [
@@ -62,7 +63,7 @@ function DeletedCard({ lead, selected, selecting, pending, heldWhy, onToggle, on
         onClick={(e) => { if (hold.swallowClick()) return; if (selecting && !(e.target as HTMLElement).closest('button')) onToggle() }}>
       <span className={styles.dMain}>
         <span className={styles.dName}>{titleCaseName(lead.name)}</span>
-        <span className={styles.dMeta}>{[phoneLocal(lead.phone), lead.stage].filter(Boolean).join(' · ')}</span>
+        <span className={styles.dMeta}>{[phoneLocal(lead.phone), stageLabel(lead.stage)].filter(Boolean).join(' · ')}</span>
         <span className={styles.dMeta}>{lead.deletedAt ? `Deleted ${displayDate(lead.deletedAt)}` : 'Deleted'}</span>
       </span>
       <span className={styles.dActs}>
@@ -267,7 +268,7 @@ export function DeletedLeadsSheet({
                             <span className={styles.phone}>{phoneLocal(l.phone)}</span>
                           </span>
                         </div>
-                        <div className={styles.cell} style={{ width: cw('stage', 146) }} role="cell"><span className={styles.plain}>{l.stage}</span></div>
+                        <div className={styles.cell} style={{ width: cw('stage', 146) }} role="cell"><span className={styles.plain}>{stageLabel(l.stage)}</span></div>
                         <div className={styles.cell} style={{ width: cw('source', 132) }} role="cell"><span className={styles.plain}>{l.source}</span></div>
                         <div className={styles.cell} style={{ width: cw('budget', 138) }} role="cell"><span className={styles.plain}>{budgetCell(l.budgetMinor)}</span></div>
                         <div className={styles.cell} style={{ width: cw('propertyType', 158) }} role="cell"><span className={styles.plain}>{l.propertyType}</span></div>

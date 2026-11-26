@@ -5,8 +5,6 @@
 .scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 /* Client details: the info column's own 24 gutters */
 .clientBody { padding: var(--om-spacing-6); }
-/* Notes & logs: the notes list draws its own rows edge to edge */
-.flushBody { padding: 0; display: flex; flex-direction: column; }
 /* Activity: the feed under its Show pill */
 .activityBody { padding: var(--om-spacing-4) var(--om-spacing-6) var(--om-spacing-6); }
 /* ≤767 the house sheet carries them; its body's own padding stands */
@@ -15,7 +13,6 @@
 /* A popup's loading line, and the line that says it couldn't — with its retry, the house text link */
 .note { margin: var(--om-spacing-6); font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); }
 .retry { composes: link from '../om/text-link.module.css'; }
-.newWrap { display: inline-flex; }
 
 /* The tab row's buttons: the Schedule toolbar's quietest look (the DS text button, secondary), lit while its popup is open — what's on */
 .anchor { display: inline-flex; }
@@ -25,7 +22,4 @@
 /* (the consistency round 2026-11-25, A4-17f) the count in the tabs' own count look (the DS count badge, quiet — om/tabs `.quietCount`), the tab's
    8 after its word */
 .count.count { margin-left: var(--om-spacing-2); }
-/* (P6) While a note or a log is open in Notes & logs, the popup's foot (New note ▾) steps aside — a log's own Cancel · Save is the foot then, and
-   the back arrow returns to the list where New note is. The same on a phone's sheet. */
-.popup:has([data-testid='notes-popup-body'] [data-pane]) > [data-surface-foot] { display: none; }
-:global([role='dialog']):has([data-testid='notes-popup-body'] [data-pane]) > :global([data-surface-foot]) { display: none; }
+/* (Vicky's pending calls 2026-11-25, STD-8) the Notes & logs popup's rules (its flush body, New note ▾'s wrap, its foot stepping aside) went with it */

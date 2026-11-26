@@ -46,7 +46,7 @@ const taskId = (title, lead) => one(`select id from lead_tasks where title = '${
   console.log('T5 — the rail badge and the to-do chips')
   /* (the consistency round 2026-11-25 triage — a clock fix, not a change of the app) "late" is a day before today in the server's own day (`isOverdue`,
      lib/format.ts: local midnight) — the probe's day was UTC's, a day behind between 00:00 and 05:30 IST, so it counted fewer than the rail */
-  const TODAY0 = `strftime('%s','now','localtime','start of day','utc')`
+  const TODAY0 = `strftime('%s','now','+8 hours','start of day','-8 hours')`   // (Vicky’s pending calls 2026-11-25, a deliberate change: R10-7) the moment the studio’s day began — overdue is before the studio’s today
   const overdue = one(`select t.id from lead_tasks t where t.done = 0 and t.due_at is not null and t.due_at < ${TODAY0} and t.lead_id is not null and not exists (select 1 from task_assignees a where a.task_id = t.id and a.member_id = 'dane') limit 1`)
   sql(`insert into task_assignees (task_id, member_id) values ('${overdue}', 'dane')`)
   const mineOverdue = Number(one(`select count(*) from lead_tasks t join task_assignees a on a.task_id = t.id and a.member_id = 'dane' where t.done = 0 and t.due_at is not null and t.due_at < ${TODAY0}`))

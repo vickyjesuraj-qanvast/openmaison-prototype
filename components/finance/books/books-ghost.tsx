@@ -20,7 +20,7 @@ const Tiles = ({ n }: { n: 3 | 4 }) => (
     {Array.from({ length: n }, (_, i) => (
       <div key={i} className={tile.tile}>
         <Line w={cycle([96, 72, 104, 84], i)} lh={16} h={10} />
-        <Line w={cycle([140, 120, 150, 110], i)} lh={24} h={20} />
+        <Line w={cycle([140, 120, 150, 110], i)} lh={null} h={20} className={tile.ghostValue} />
         <HelpLines w={cycle(['70%', '58%', '76%', '62%'], i)} w2={cycle(['44%', '52%', '36%', '48%'], i)} />   {/* (pending modules S17) a tile's line wraps in a phone's half width */}
       </div>
     ))}
@@ -103,7 +103,7 @@ export function BooksGhost({ tab, runs = true, asks: told }: { tab: string; runs
         <>
           <Head title={REPORTS.find((r) => r.key === 'ar')!.label} help={`${REPORTS.find((r) => r.key === 'ar')!.help}.`} />   {/* (the calm UI build 2026-10-27 — a bug fix) the report's own name, "To collect" (§2), as its page says it — the ghost had kept "Owed to you" */}
           <Tiles n={3} />
-          <Table title="By how overdue" heads={[48, 56, 52]} rows={6} first={240} />
+          <Table title="Days overdue" heads={[48, 56, 52]} rows={6} first={240} />
         </>
       )}
     </>

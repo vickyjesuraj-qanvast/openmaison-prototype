@@ -188,7 +188,7 @@ export function NeedsInbox({ data = EMPTY_INBOX, next = null }: { data: InboxDat
   const tabs = showTabs ? (
     <ChipRail label="Show" className={styles.tabsRail}>
       <Chips label="Show" className={styles.tabs} testId="needs-chips" value={chipLive ? chip : 'all'}
-             options={groups.map((g) => ({ value: g.key, label: g.key === 'all' ? g.label : `${g.label} ${g.count}` }))}
+             options={groups.map((g) => ({ value: g.key, label: g.key === 'all' ? g.label : `${g.label} · ${g.count}` }))}   /* (Vicky's pending calls 2026-11-25, R10-2 "Title · n") as every chip */
              onChange={(v) => setChip(v as InboxChip)} />
     </ChipRail>
   ) : undefined

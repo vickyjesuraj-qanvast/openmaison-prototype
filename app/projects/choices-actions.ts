@@ -24,7 +24,7 @@ import { seesCost } from '@/lib/settings/cost-visibility'
 import { fileSelectionReceipt } from '@/lib/projects/choice-receipt'
 import { isChoiceAnswer, type ChoiceAnswer } from '@/lib/projects/decline'
 import { dayOf } from '@/lib/projects/schedule-model'
-import { titleCaseName } from '@/lib/format'
+import { titleCaseName, studioDayNumber } from '@/lib/format'
 import { tellChoiceShared } from '@/lib/portal/client-tells'   // (simplify S-21 · Q-13) "A choice to make"
 import {
   CLIENT_NOTE_MAX, NOTE_MAX, OPTION_DESC_MAX, OPTION_NAME_MAX, PRICE_MAX_MINOR, PROJECT_DONE, ROOM_MAX, STUDIO_NOTE_DEFAULT, STUDIO_NOTE_MAX, TITLE_MAX, VENDOR_MAX,
@@ -122,7 +122,7 @@ export async function saveChoice(projectId: string, input: ChoiceInput): Promise
     if (cc.p.id !== projectId) return { error: GONE }
     /* (fix-C, C-11) a pick locked by its milestone's start stays locked: the milestone isn't moved from under it */
     if (cc.status === 'chosen' && (cc.s.milestoneId ?? null) !== milestoneId) {
-      const lock = pickBlock({ status: cc.status, options: cc.options, milestone: cc.milestone }, cc.p.stage, dayOf(new Date()))
+      const lock = pickBlock({ status: cc.status, options: cc.options, milestone: cc.milestone }, cc.p.stage, studioDayNumber(Date.now()))
       if (lock && cc.milestone) return { error: `The pick is locked — ${cc.milestone.title} has started` }
     }
     await db.update(projectSelections).set({ title, room: room || null, milestoneId, neededBy, note: note || null, ...(studioNote !== undefined ? { studioNote: studioNote || null } : {}), updatedAt: now }).where(eq(projectSelections.id, input.id))
@@ -241,7 +241,7 @@ export async function reshareChoice(selectionId: string, o: { eventId: string | 
 export async function chooseForClient(selectionId: string, o: { optionId: string; note: string }): Promise<{ changed: boolean; undo: PickUndo; vo: { number: string; deleted: boolean } | null; waitEnded: string | null } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const c = await forChoice(selectionId); if (isRefusal(c)) return c
-  const block = pickBlock({ status: c.status, options: c.options, milestone: c.milestone }, c.p.stage, dayOf(new Date()))
+  const block = pickBlock({ status: c.status, options: c.options, milestone: c.milestone }, c.p.stage, studioDayNumber(Date.now()))
   if (block) return { error: block }
   const opt = c.options.find((x) => x.id === o.optionId)
   if (!opt) return { error: OPTION_GONE }

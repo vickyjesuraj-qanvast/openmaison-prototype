@@ -4,10 +4,10 @@ import { and, asc, eq, inArray, isNull, ne } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { leadAssignees, leads, members, projects } from '@/lib/db/schema'
 import { canOpenLead, fetchViewer, visibleLeadIds } from '@/lib/leads/visibility'
-import { titleCaseName } from '@/lib/format'
+import { titleCaseName, studioDayNumber } from '@/lib/format'
 import { mayChangeProject, projectRule } from '@/lib/projects/policy'
 import { milestonesOf } from '@/lib/projects/schedule'
-import { dayLabel, dayOf, isLate, lateBy, nextOpen, plural, rangeLabel, type Milestone } from '@/lib/projects/schedule-model'
+import { dayLabel, isLate, lateBy, nextOpen, plural, rangeLabel, type Milestone } from '@/lib/projects/schedule-model'
 import { complianceKindOf, itemsFor, phaseLabel, phaseOfStage } from '@/lib/compliance/model'
 import { answersOf } from '@/lib/compliance/queries'
 import { createTask } from '@/app/leads/tasks-actions'
@@ -40,7 +40,7 @@ export async function lateMilestones(projectId?: string): Promise<{ rows: LateRo
   const { rows } = await seen(typeof projectId === 'string' ? projectId : undefined)
   if (projectId && !rows.length) return { error: NOT_FOUND }
   const ms = await milestonesOf(rows.map((r) => r.id))
-  const today = dayOf(new Date())
+  const today = studioDayNumber(Date.now())
   const out: LateRow[] = []
   for (const p of rows) for (const m of ms.get(p.id) ?? []) if (isLate(m, today)) out.push({ projectId: p.id, project: p.name, number: p.number, milestoneId: m.id, title: m.title, end: m.end, days: lateBy(m, today) })
   out.sort((a, b) => b.days - a.days || a.project.localeCompare(b.project))
@@ -55,7 +55,7 @@ export async function nextStepTask(projectId: string): Promise<{ title: string; 
   if (!p) return { error: NOT_FOUND }
   const team = (await db.select({ id: leadAssignees.memberId }).from(leadAssignees).where(eq(leadAssignees.leadId, p.leadId))).map((r) => r.id)
   const list = (await milestonesOf([p.id])).get(p.id) ?? []
-  const today = dayOf(new Date())
+  const today = studioDayNumber(Date.now())
   const late = list.filter((m) => isLate(m, today)).sort((a, b) => a.end - b.end)[0] ?? null
   const next = nextOpen(list, 1)[0] ?? null
   const iso = (d: number) => new Date(d * 86_400_000).toISOString().slice(0, 10)
@@ -90,7 +90,7 @@ export async function draftWeekUpdate(projectId: string): Promise<{ title: strin
   const [lead] = await db.select({ name: leads.name }).from(leads).where(eq(leads.id, p.leadId)).limit(1)
   const first = titleCaseName(lead?.name ?? '').split(/\s+/)[0] || 'there'
   const list: Milestone[] = (await milestonesOf([p.id])).get(p.id) ?? []
-  const today = dayOf(new Date())
+  const today = studioDayNumber(Date.now())
   const done = list.filter((m) => m.status === 'done' && m.doneAt !== null && m.doneAt >= today - 7)
   const now = list.filter((m) => m.status === 'in_progress' || m.status === 'blocked')
   const next = nextOpen(list, 2).filter((m) => m.status === 'not_started')

@@ -2,7 +2,7 @@
 
 import { useSearchParams } from 'next/navigation'
 import { Bone } from '@/components/shell/skeleton'
-import { GhostChip, GhostChips, GhostField, GhostTable, HelpLines, Line, Slot, Words, type Cell, type Col } from '@/components/shell/ghost-kit'
+import { GhostChip, GhostChips, GhostField, GhostTable, Line, Slot, Words, type Cell, type Col } from '@/components/shell/ghost-kit'
 import { StatTiles } from '@/components/om/stat-tile'
 import { useSeedFlag } from '@/lib/ghost-shape'
 import { useCountPref, useFlagPref } from '@/lib/prefs'
@@ -30,6 +30,11 @@ export const MEMBER_GHOST_CELL: Cell = { node: <span style={{ display: 'flex', a
  * (REG-1361) Company › Reports › Leads: the body only — the Reports ghost (components/company/reports/reports-ghost.tsx) draws Company's frame round it.
  * (parity P-30 · P-31 · Q-20) the house tile row, the four ranges, the caption and Export at the bar's right.
  */
+/** (R10-3) Response time's tile captions as the page words them, figures of the demo's shape — for their wrap */
+const RESPONSE_HELP_SHAPE = ['Usually · 52 min on average · 29 leads', 'Usually · 31 hours on average · 24 leads', 'Usually · 10 days on average · 2 leads'] as const
+/** (R10-3) the Sales tiles' captions as the page words them (lib/leads/sales.ts `tiles`), for their wrap — figures of the demo's shape */
+const SALES_HELP_SHAPE = ['21 open · 2 won · 7 lost', '16.7% of leads', '6.7% of leads · usually 11 days to Won', 'Before GST · S$60,543.75 a lead won'] as const
+
 export function InsightsGhost() {
   /* (pending modules S45A) an Owner's and an Admin's tab carries the report chips (Response time · Sales); `?report=sales` draws Sales' body */
   const runs = useSeedFlag('role.runs', false)
@@ -69,9 +74,9 @@ function ResponseGhost() {
           {LEGS.map((l, i) => (
             <div key={l.key} className={tile.tile}>
               <Words className={tile.label}>{l.label}</Words>
-              <Line w={i === 0 ? 40 : 56} lh={24} h={20} />
+              <Line w={i === 0 ? 40 : 56} lh={null} h={20} className={tile.ghostValue} />
               {/* (pending modules S17) the tile's line wraps in a phone's half width — (S45A) the third tile takes a phone's whole row: one line */}
-              {i < 2 ? <HelpLines w={i === 0 ? 120 : 170} w2={i === 0 ? 60 : 84} /> : <Line w={170} lh={16} h={10} />}
+              <Words className={tile.help}>{RESPONSE_HELP_SHAPE[i]!}</Words>   {/* (Vicky's pending calls 2026-11-25, R10-3) the caption in the tile's own class, a sentence of the page's shape — it wraps where the page's does at the tile's 14 */}
               {delta[i] ? <span className={styles.tileDelta}><GhostChip label="17% vs prior · improving" /></span> : null}
             </div>
           ))}
@@ -133,9 +138,10 @@ function SalesGhost() {
         {['Leads', 'Quote sent', 'Won', 'Won value'].map((l, i) => (
           <div key={l} className={tile.tile}>
             <Words className={tile.label}>{l}</Words>
-            <Line w={[24, 24, 16, 120][i]!} lh={24} h={20} />
-            {/* Leads' and Quote sent's help keep one line on a phone; Won's and Won value's wrap to two there */}
-            {i < 2 ? <Line w={[140, 96][i]!} lh={16} h={10} /> : <HelpLines w={[200, 180][i - 2]!} w2={[96, 88][i - 2]!} />}
+            <Line w={[24, 24, 16, 120][i]!} lh={null} h={20} className={tile.ghostValue} />
+            {/* (Vicky's pending calls 2026-11-25, R10-3) the caption in the tile's own class, a sentence of the page's shape, so it wraps where the
+                page's does at every width — at a phone's 14 Leads' takes two lines, Quote sent's one, Won's and Won value's three */}
+            <Words className={tile.help}>{SALES_HELP_SHAPE[i]!}</Words>
           </div>
         ))}
       </StatTiles>

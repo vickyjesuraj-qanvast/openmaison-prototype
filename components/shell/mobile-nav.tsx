@@ -215,8 +215,8 @@ export function MobileChrome({ team = [], credits = null, badges, studio = DEMO_
             {/* (the consistency round 2026-11-25 — REG-6397, A2-16 · A3-18: nothing on a phone said which studio was open) the open studio's mark on
                 the avatar's corner — the rail block's pairing, the other way round (you, in the studio) */}
             <i className={styles.studioCorner} aria-hidden data-testid="phone-studio-mark">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              {studio.mark ? <img src={studio.mark} alt="" className={styles.cornerTile} /> : <StudioMarkTile name={studio.name} size={18} className={styles.cornerTile} />}
+              {/* (Vicky's pending calls 2026-11-25, R10-18 — REG-6601) the one piece, logo or initial alike — the demo's arch, as the rail block's */}
+              <StudioMarkTile name={studio.name} logo={studio.mark} size={18} className={styles.cornerTile} />
             </i>
           </button>
         </div>

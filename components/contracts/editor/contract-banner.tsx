@@ -6,6 +6,7 @@ import { ago } from '@/lib/templates/ago'
 import { displayDate } from '@/lib/format'
 import { linkLife } from '@/lib/contracts/link'
 import styles from '@/components/quotes/editor/template-bar.module.css'
+import { stageLabel } from '@/lib/leads/enums'   // (Vicky's pending calls 2026-11-25, R10-6) "On hold" on screen
 
 /**
  * (REG-631, contracts parity Q-04 · Q-05 · Q-06) The contract editor's banner under the meta row — the quote's sent banner (REG-624) in
@@ -57,7 +58,7 @@ export function ContractBanner({ status, recipient, sentAt, signedAt, signedBy, 
             ? <><b>{signedBy}</b> signed online{on}. This is the copy they signed, kept as it was — it stays signed; duplicate it to change the terms.</>
             /* (the calm UI build 2026-10-27, 4-51 · W-254) says how and who: the status menu, an Owner or Admin */
             : <>Signed{on} — this copy is locked. An Owner or Admin can undo the signing from the status menu.</>}
-          {onMoveWon && leadStage ? <> <b data-testid="contract-banner-stage">The lead is still in {leadStage}.</b></> : null}
+          {onMoveWon && leadStage ? <> <b data-testid="contract-banner-stage">The lead is still in {stageLabel(leadStage)}.</b></> : null}
         </span>
         {onRecord || onMoveWon || onSignedCopy ? (
           <span className={styles.bannerActions}>

@@ -32,6 +32,9 @@ export type ProjectEventKind = 'project_created' | 'project_renamed' | 'project_
      put into or taken out of a milestone (`task`, `out`) */
   | 'project_handover_requested' | 'project_handover_sent_back' | 'project_completed' | 'project_reopened'
   | 'project_deleted' | 'project_restored' | 'project_purged' | 'project_milestone_task'
+  /* (Vicky's pending calls 2026-11-25, R9-12) Maison AI's Ask for a review opened WhatsApp on a completed project — `name` the client as they were;
+     the page says "Asked for a review · {day}" from the newest one (ProjectDetail.reviewAskedAt) */
+  | 'project_review_asked'
   /* (Projects round 5) money in — `detail.id` names the variation order or the invoice, `number` its number, `name` the client who approved,
      `via` how, `from` · `to` the contract value or the amount as words, `n` · `names` the Drafts a rebalance re-sized, `reason` · `note` */
   | 'project_vo_created' | 'project_vo_approved' | 'project_money_rebalanced'

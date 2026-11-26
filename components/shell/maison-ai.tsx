@@ -12,7 +12,7 @@ import { DASHBOARD } from '@/lib/dashboard/model'
 import { answerQuestion } from '@/lib/maison-ai/answer'   // (parity map, TD-107 · SC-060 · FB-118 · PR-059)
 import { clearAskHistory, fetchAskHistory, rememberAsk, restoreAskHistory } from '@/lib/maison-ai/history'   // (pending modules S10)
 import { MAX_QUESTION, matchSuggestion } from '@/lib/maison-ai/intents'
-import { displayDayMonth, displayTime, startOfDay } from '@/lib/format'
+import { displayDayMonth, displayTime, daysSince } from '@/lib/format'
 import { MaisonAnswerPanel, type MaisonView } from './maison-answer'   // (gaps build I, I-Q16)
 import answerStyles from './maison-answer.module.css'
 import { MaisonFab } from './maison-fab'
@@ -29,7 +29,7 @@ const NO_SUGGESTIONS: readonly MaisonSuggestion[] = []
 
 /** "Today · 10:42 AM" · "Yesterday" · "Mon 12 Oct" — when a Recent question was asked. */
 function askedWhen(at: number, now: number): string {
-  const days = Math.round((startOfDay(new Date(now)) - startOfDay(new Date(at))) / 86_400_000)
+  const days = daysSince(at, now)   // (Vicky's pending calls 2026-11-25, R10-7) Today / Yesterday by the studio's day
   if (days <= 0) return `Today · ${displayTime(new Date(at))}`
   if (days === 1) return 'Yesterday'
   return displayDayMonth(new Date(at))

@@ -58,6 +58,9 @@
 }
 .colName { font: var(--om-type-heading-h5); color: var(--om-color-on-surface-default); }
 .colCount { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
+/* (Vicky's pending calls 2026-11-25, R10-2) "Title · n": the house dot between a column's name and its count, drawn here so the count's own text stays its number — the
+   Leads board and the To-dos board (whose head composes this one) alike */
+.colCount::before { content: '·'; margin-inline-end: var(--om-spacing-1); }
 .colBody {
   flex: 1; min-height: 0;   /* the column is as tall as the board; the cards scroll inside it */
   display: flex; flex-direction: column; gap: var(--om-spacing-4);

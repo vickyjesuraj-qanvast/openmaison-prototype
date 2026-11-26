@@ -7,9 +7,11 @@
  * (the calm UI build 2026-10-27, 6-32 · W-027) a design with no client is "Studio’s own" on screen (was "Personal", which read as one member's
  * own) — the studio tasks' idea of "no client"; the stored kind stays `personal`, and so do the pill's filter key and every address.
  */
+import { stageLabel } from '@/lib/leads/enums'   // (Vicky's pending calls 2026-11-25, R10-6) "Lead · On hold"
+
 export const STUDIO_OWN = 'Studio’s own'
 export function designKindLabel(kind: 'lead' | 'personal', stage: string | null | undefined, project?: string | null): string {
   if (kind !== 'lead') return STUDIO_OWN
   if (project) return `Project · ${project}`
-  return stage ? `Lead · ${stage}` : 'Lead'
+  return stage ? `Lead · ${stageLabel(stage)}` : 'Lead'
 }

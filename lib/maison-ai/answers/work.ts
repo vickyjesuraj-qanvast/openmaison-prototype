@@ -4,7 +4,7 @@ import { db } from '@/lib/db'
 import { leadAssignees, leadTasks, leads, members, projects, quotes, renderConsultationRequests, renderShareLinks, spaceLayoutShares, spaceLayouts, taskAssignees, visualizerDesigns } from '@/lib/db/schema'
 import { withYou } from '@/lib/db/session'
 import { visibleLeadIds } from '@/lib/leads/visibility'
-import { displayDayMonth, displayDue, displayTime, isDueToday, isOverdue, moneyCard, startOfDay, titleCaseName } from '@/lib/format'
+import { displayDayMonth, displayDue, displayTime, isDueToday, isOverdue, moneyCard, titleCaseName, studioDayBegan, daysSince, studioDate } from '@/lib/format'
 import { addedInLast7Days, isOverdueLead, isUnassignedLead } from '@/lib/leads/filters'
 import { STAGE_LABEL, isProjectStage } from '@/lib/projects/model'
 import { waitingOnClient, type QuoteListRow } from '@/lib/leads/quote-filters'
@@ -17,6 +17,7 @@ import { todoDueWords } from '@/lib/notifications/due-line'   // (the to-do cons
 import type { AskParams } from '../intents'
 import { ON_LEADS, askRow, go, phoneWords, plural, row, type Ctx } from './common'
 import { countOf, wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos in the answers' own words
+import { stageLabel } from '@/lib/leads/enums'   // (Vicky's pending calls 2026-11-25, R10-6) "On hold" on screen
 
 /*
  * (pending modules S10 — cards studio:maison-assistant · api:maison-bot-assistant · held:maison-ai) The Ask box's answers about the studio's
@@ -87,8 +88,8 @@ const dueMeta = (d: Date | null, now: number) => (d ? todoDueWords(d, now) : 'No
 export async function myTasksAnswer(c: Ctx, question: string): Promise<MaisonAnswer> {
   const all = await myOpenTasks(c)
   const s = question.toLowerCase()
-  const end = startOfDay(new Date(c.now)) + DAY
-  const week = startOfDay(new Date(c.now)) + 8 * DAY
+  const end = studioDayBegan(c.now, 1)   // (Vicky's pending calls 2026-11-25, R10-7) the studio's day's end
+  const week = studioDayBegan(c.now, 8)
   const only = /\b(overdue|late)\b/.test(s) ? 'overdue' : /\btoday\b/.test(s) ? 'today' : /\b(this week|week)\b/.test(s) ? 'week' : /\btomorrow\b/.test(s) ? 'tomorrow' : 'soon'
   const keep = (t: (typeof all)[number]) => {
     const d = t.dueAt?.getTime() ?? null
@@ -189,7 +190,7 @@ export async function leadsAttentionAnswer(c: Ctx, question: string): Promise<Ma
      the page said 4 */
   if (/\bnew\b/.test(s) && /\b(this week|7 days|week|today)\b/.test(s)) {
     const today = /\btoday\b/.test(s)
-    const fresh = (today ? seenRows.filter((r) => r.createdAt.getTime() >= startOfDay(new Date(c.now))) : addedInLast7Days(seenRows, c.now)).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+    const fresh = (today ? seenRows.filter((r) => r.createdAt.getTime() >= studioDayBegan(c.now)) : addedInLast7Days(seenRows, c.now)).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
     const none = fresh.filter((r) => !r.assignees.length).length
     /* (S42 D-14) the window is the last 7 days, not the calendar week — said so */
     if (!fresh.length) return { title: /\btoday\b/.test(s) ? 'No new leads today' : 'No new leads in the last 7 days', text: 'Leads that came in show here, newest first.', link: { label: 'Open Leads', href: go(c, '/leads') } }
@@ -198,7 +199,7 @@ export async function leadsAttentionAnswer(c: Ctx, question: string): Promise<Ma
       link: { label: 'Open Leads', href: go(c, '/leads') } }
   }
   const out: { r: (typeof rows)[number]; why: string; rank: number }[] = []
-  const end = startOfDay(new Date(c.now)) + DAY
+  const end = studioDayBegan(c.now, 1)   // (Vicky's pending calls 2026-11-25, R10-7)
   for (const r of rows) {
     if (r.stage === 'Lost') continue
     const late = r.tasks.filter((t) => !t.done && isOverdue(t.dueAt, c.now)).sort((a, b) => a.dueAt!.getTime() - b.dueAt!.getTime())[0]
@@ -206,7 +207,7 @@ export async function leadsAttentionAnswer(c: Ctx, question: string): Promise<Ma
     if (late && isOverdueLead(r, c.now)) out.push({ r, why: `Overdue follow-up · ${late.title}, due ${displayDayMonth(late.dueAt!)}`, rank: 0 })
     else if (today && r.stage !== 'On Hold') out.push({ r, why: `Due today · ${today.title}`, rank: 1 })
     else if (r.stage === 'New' && !r.lastContact) out.push({ r, why: `New · no contact yet · came in ${displayDayMonth(r.createdAt)}`, rank: 2 })
-    else if (isUnassignedLead(r)) out.push({ r, why: `${r.stage} · no member yet`, rank: 3 })   // (the Dashboard redesigned, P-13) the listing's Unassigned rule
+    else if (isUnassignedLead(r)) out.push({ r, why: `${stageLabel(r.stage)} · no member yet`, rank: 3 })   // (the Dashboard redesigned, P-13) the listing's Unassigned rule
   }
   out.sort((a, b) => a.rank - b.rank || a.r.createdAt.getTime() - b.r.createdAt.getTime())
   const late = out.filter((x) => x.rank === 0).length
@@ -226,7 +227,7 @@ export async function aboutAnswer(c: Ctx, question: string, named?: Named[]): Pr
   const { row: r } = await fetchLeadRow(n.id)
   if (!r) return null
   const first = n.name.split(' ')[0] ?? n.name
-  const days = Math.max(0, Math.round((startOfDay(new Date(c.now)) - startOfDay(r.stageSince)) / DAY))
+  const days = Math.max(0, daysSince(r.stageSince, c.now))   // (Vicky's pending calls 2026-11-25, R10-7)
   const open = r.tasks.filter((t) => !t.done).sort((a, b) => (a.dueAt?.getTime() ?? Infinity) - (b.dueAt?.getTime() ?? Infinity))
   const late = open.filter((t) => isOverdue(t.dueAt, c.now))
   const [q] = await db.select({ id: quotes.id, number: quotes.number, status: quotes.status, amountMinor: quotes.amountMinor }).from(quotes).where(and(eq(quotes.leadId, n.id), eq(quotes.kind, 'quote'), isNull(quotes.deletedAt))).orderBy(desc(quotes.createdAt)).limit(1)
@@ -421,7 +422,7 @@ export async function overviewAnswer(c: Ctx): Promise<MaisonAnswer> {
       if (owed) figures.push({ key: 'owed', label: owed.label, value: owed.value, help: owed.help, ask: 'Who owes the studio money?' })   // a client's lateness stays neutral (S-05)
     }
   }
-  const d = new Date(c.now)
+  const d = studioDate(c.now)   // (Vicky's pending calls 2026-11-25, R10-7) the studio's date, as the Dashboard names it
   return { title: 'Your studio today', text: `${d.toLocaleDateString('en-SG', { weekday: 'long', day: 'numeric', month: 'long' })} — press a figure for the list behind it.`, figures }
 }
 

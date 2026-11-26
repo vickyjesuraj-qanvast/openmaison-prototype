@@ -98,7 +98,12 @@ const AMBER = 'rgb(241, 158, 43)'
 
   /* the demo's facts the probe reads, by what they are */
   const now = new Date()
-  const sod = Math.floor(new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() / 1000)
+  /* (Vicky's pending calls 2026-11-25, a deliberate change) R10-7 — the day the probe counts is the studio's (Singapore), as the app's is (lib/format.ts `studioDayBegan`):
+     `sod` is the moment the studio's day began, `st` the studio's wall clock (its date names the milestones' days). It counted this machine's own
+     day, so between 21:30 and midnight in India it read yesterday's tasks as today's and failed. */
+  const st = new Date(now.getTime() + (480 + now.getTimezoneOffset()) * 60_000)
+  const sod = Math.floor((Math.floor((now.getTime() + 8 * 3_600_000) / 86_400_000) * 86_400_000 - 8 * 3_600_000) / 1000)
+  const nowSec = Math.floor(Date.now() / 1000)
   const BEN_PROJECT = sql(`select p.id from projects p join leads l on l.id = p.lead_id where l.name = 'Benjamin Han' and p.deleted_at is null`)
   const visit = sql(`select id from meetings where lead_id = (select id from leads where name = 'Benjamin Han') and aim = 'site_visit_debrief' and status = 'planned' and deleted_at is null limit 1`)
   const consult = sql(`select id from meetings where lead_id = (select id from leads where name = 'Priya Nair') and status = 'planned' and deleted_at is null limit 1`)
@@ -111,7 +116,7 @@ const AMBER = 'rgb(241, 158, 43)'
     as('dane')
     const ms = []
     for (let k = 0; k < 7; k++) {
-      const start = Math.floor(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1 + (k % 6)).getTime() / 1000)
+      const start = Math.floor(new Date(st.getFullYear(), st.getMonth(), st.getDate() + 1 + (k % 6)).getTime() / 1000)   // (Vicky's pending calls 2026-11-25, a deliberate change)
       const id = `d3probe-${k}`
       ms.push(id)
       sql(`insert into project_milestones (id, project_id, title, position, start_date, end_date, status, gap_days, payment_due, client_visible, created_at, updated_at) values ('${id}', '${BEN_PROJECT}', 'Probe step ${k + 1}', ${900 + k}, ${start}, ${start + 86400}, 'not_started', 1, 'end', 1, ${sod}, ${sod})`)
@@ -133,12 +138,12 @@ const AMBER = 'rgb(241, 158, 43)'
     console.log('2 · P-06 Your day at 1440 (Dane)')
     /* the day's two meetings ahead of now (a probe run at any hour sees them ahead), the reminders on their hour */
     /* (the calm pass 2026-10-26) …and a run late in the evening puts them on tomorrow morning, pressed on tomorrow's agenda */
-    const lateRun = Math.floor(Date.now() / 1000) + 3600 + 5400 + 3600 - sod >= 86400
-    const t1 = lateRun ? sod + 86400 + 10 * 3600 : Math.floor(Date.now() / 1000) + 3600, t2 = t1 + 5400
+    const lateRun = nowSec + 3600 + 5400 + 3600 - sod >= 86400   // (Vicky's pending calls 2026-11-25, a deliberate change) the studio's day's end
+    const t1 = lateRun ? sod + 86400 + 10 * 3600 : nowSec + 3600, t2 = t1 + 5400
     const meetDay = lateRun ? 1 : 0
     sql(`update meetings set starts_at = ${t1 * 1000}, ends_at = ${(t1 + 2700) * 1000} where id = '${visit}'; update meetings set starts_at = ${t2 * 1000}, ends_at = ${(t2 + 3600) * 1000} where id = '${consult}'; update lead_tasks set due_at = (select starts_at / 1000 from meetings m where m.id = lead_tasks.meeting_id) where meeting_id in ('${visit}', '${consult}')`)
     const keepsToday = (t1 - sod < 86400) && (t2 - sod < 86400)
-    sql(`update lead_tasks set due_at = ${Math.min(sod + 86400 - 600, Math.floor(Date.now() / 1000) + 7200)} where id = '${callTask}'`)
+    sql(`update lead_tasks set due_at = ${Math.min(sod + 86400 - 600, nowSec + 7200)} where id = '${callTask}'`)   // (Vicky's pending calls 2026-11-25, a deliberate change)
     const C2 = await desk(); await quiet(C2); const p = await page(C2, 'day')
     await go(p, '/dashboard', 1600)
     const day = card(p, 'day')

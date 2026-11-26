@@ -71,7 +71,7 @@ import { ProjectMaisonLine, ProjectMaisonSuggest, TopNeeds, useProjectLine, useR
 import ov from '@/components/projects/project-overview.module.css'
 import { holdSplit, tabNeedsOf } from '@/lib/projects/needs-you'
 import type { ProjectDetail } from '@/lib/projects/queries'
-import { calendarDaysBetween, dayWords, displayDayNear, EMPTY } from '@/lib/format'
+import { dayWords, daysSince, displayDayNear, EMPTY } from '@/lib/format'
 import { studioDay } from '@/lib/dashboard/since'   // (the consistency round 2026-11-25, A4-25) the studio's day, as the Dashboard's
 import { AskDialog, MilestonePanel, type PanelAsks, type PanelTaskEdits } from './milestone-panel'
 import { completedBlock } from '@/lib/projects/handover-model'   // (fix-E, E-17)
@@ -647,7 +647,7 @@ export function ProjectSchedule({ data, crew: crewData = null, todos = null, pho
       <div className={`${ov.tabTop} ${startCard ? styles.startTop : ''}`} data-testid="schedule-top">
         <ProjectMaisonLine d={detail} slug="schedule" line={bandLine} />
         <TopNeeds d={detail} rows={rows} slug="schedule" remember="schedule"
-                  metaRight={settingUp && startCard ? `Setting up for ${dayWords(Math.max(0, calendarDaysBetween(detail.project.createdAt.getTime(), data.now)))}` : undefined} />
+                  metaRight={settingUp && startCard ? `Setting up for ${dayWords(Math.max(0, daysSince(detail.project.createdAt, data.now)))}` : undefined} />
       </div>
     )
   }
@@ -725,7 +725,7 @@ export function ProjectSchedule({ data, crew: crewData = null, todos = null, pho
     const p = detail.project
     const created = p.createdAt.getTime()
     const started = p.startedAt?.getTime() ?? null
-    const days = (a: number, b: number) => dayWords(Math.max(0, calendarDaysBetween(a, b)))
+    const days = (a: number, b: number) => dayWords(Math.max(0, daysSince(a, b)))   // (Vicky's pending calls 2026-11-25, R10-7) the studio's days
     const may = detail.mayChange && p.stage !== 'completed'
     const door = (words: string, run: 'dates:start' | 'dates:end', testId: string) => may
       ? <button type="button" className={styles.dateDoor} onClick={(e) => ctx.run({ run }, e.currentTarget)} data-testid={testId}>{words}</button>

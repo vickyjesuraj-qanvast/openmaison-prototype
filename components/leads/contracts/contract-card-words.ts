@@ -1,8 +1,8 @@
-import { displayDateNear, startOfDay } from '@/lib/format'   // (the consistency round 2026-11-25, R1) the house's day words, no this year's year
+import { displayDateNear, daysSince } from '@/lib/format'   // (the consistency round 2026-11-25, R1) the house's day words, no this year's year
 import { awaitsCountersign } from '@/lib/contracts/countersign'   // (UAT round 2026-11-01, rows 621 · 623)
 import type { Contract } from '@/lib/db/schema'
 import { linkExpired } from '@/lib/contracts/link'
-import { contractStatusLabel } from '@/lib/contracts/status-words'
+import { contractStatusLabel, contractStatusTone } from '@/lib/contracts/status-words'
 
 /*
  * (Contracts on the move, C4 — P-07 · A-01 · A-07 · A-08, Q-03 as picked; his "please check and built accordingly" 2026-10-22) The phone
@@ -17,7 +17,7 @@ export type ContractSinceWord = { text: string; tone?: 'red' }
 const DAY = 86_400_000
 /** "today" · "yesterday" · the date — for a stamp that looks back. */
 export function whenWord(d: Date, now: number): string {
-  const days = Math.round((startOfDay(new Date(now)) - startOfDay(d)) / DAY)
+  const days = daysSince(d, now)   // (Vicky's pending calls 2026-11-25, R10-7) today / yesterday by the studio's day
   if (days <= 0) return 'today'
   if (days === 1) return 'yesterday'
   return displayDateNear(d, now)
@@ -32,14 +32,14 @@ export function agoWord(at: number, now: number): string {
 
 /** The chip: the status, in the house tag's tones — out with the client = blue, signed = green, a link past its window = yellow, the rest plain. */
 export function contractCardChip(c: Pick<Contract, 'status' | 'signExpiresAt' | 'toRead'>, now: number): ContractCardChip {
-  if (c.status === 'Signed') return { label: 'Signed', color: 'green' }
+  if (c.status === 'Signed') return { label: 'Signed', color: contractStatusTone(c.status) }   // (Vicky's pending calls 2026-11-25, R10-1) the one tone map every list reads
   if (c.status === 'Sent to Client') {
     /* past its window the link no longer signs — the chip says so with its day, as the Quotes card's "Expired 21 Sep ’26" (its ⋮ offers Send the link again) */
     if (!c.toRead && linkExpired(c, now)) return { label: c.signExpiresAt ? `Link expired ${displayDateNear(c.signExpiresAt, now)}` : 'Link expired', color: 'yellow' }
     /* (the calm UI build 2026-10-27, W-363) out for signature reads as the state it is; a letter to read signs nothing, so it keeps "Sent to client" */
-    return { label: c.toRead ? 'Sent to client' : contractStatusLabel(c.status), color: 'blue' }
+    return { label: c.toRead ? 'Sent to client' : contractStatusLabel(c.status), color: contractStatusTone(c.status) }
   }
-  return { label: contractStatusLabel(c.status), color: 'default' }
+  return { label: contractStatusLabel(c.status), color: contractStatusTone(c.status) }
 }
 
 /** The "since" beside the chip — at most three short pieces, the first the one that matters most on the move. */

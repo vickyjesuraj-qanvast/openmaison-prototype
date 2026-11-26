@@ -17,9 +17,9 @@ import { couldnt, refusalOf } from '@/components/leads/tasks/use-run'
 import { discardUpdateUploads, saveProjectUpdate, uploadUpdateFile, type UpdateInput } from '@/app/projects/updates-actions'
 import { MSG } from '@/lib/forms'
 import { useMediaQuery } from '@/lib/breakpoint'
-import { fileSize } from '@/lib/format'
+import { fileSize, studioDayNumber } from '@/lib/format'
 import { isBlankHtml } from '@/lib/quotes/text'
-import { dayLabel, dayOf } from '@/lib/projects/schedule-model'
+import { dayLabel } from '@/lib/projects/schedule-model'
 import { takeSitePhotos } from './site-photos'
 import {
   FILE_BYTES_MAX, MEDIA_ACCEPT, MEDIA_MAX, TITLE_MAX, mediaKindOf, publishesAtOnce,
@@ -132,7 +132,7 @@ export function UpdateComposer({ open, projectId, clientFirst, reachLine = null,
       /* (simplify S-23) a phone's new post starts on the running milestone (or the one it was opened from): its name and today's day */
       const start = startMilestone ? milestones.find((m) => m.id === startMilestone) ?? null : null
       const site = !editing && phone ? start ?? milestones.find((m) => m.running) ?? null : null
-      setTitle(editing?.title ?? (site ? `${site.name} — ${dayLabel(dayOf(new Date(now)))}`.slice(0, TITLE_MAX) : '')); setHtml(editing?.html ?? '')
+      setTitle(editing?.title ?? (site ? `${site.name} — ${dayLabel(studioDayNumber(now))}`.slice(0, TITLE_MAX) : '')); setHtml(editing?.html ?? '')
       setMilestone(editing?.milestoneId ? milestones.find((m) => m.id === editing.milestoneId)?.name ?? NONE : (start?.name ?? site?.name ?? NONE))
       setAtts((editing?.media ?? []).map((m) => ({ key: m.fileId, name: m.name, kind: m.kind, state: 'done' as const, media: m, preview: null, file: null, reason: null, fresh: false })))
       setTouched(false); setBusy(false); setPreview(false); setAsking(false); setRefused(null); setDropped([])

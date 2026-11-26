@@ -18,23 +18,28 @@ import type { MaisonAnswer, MaisonProposal } from '@/lib/maison-ai'
 export const REVIEWS_PAGE = '/company/profile'
 export const REVIEWS_CARD = 'reviews'
 
-export async function reviewAsk(o: { lead: DraftLead; phone: string; first: string; done: boolean; here: string }): Promise<MaisonProposal | MaisonAnswer> {
+export async function reviewAsk(o: { lead: DraftLead; phone: string; first: string; done: boolean; here: string
+  /** (Vicky's pending calls 2026-11-25, R9-12) a completed project's: "Asked on {day}" when its client was asked before (the proposal asks again) */
+  asked?: string | null
+  /** (R9-12) called right after WhatsApp opens on the press — the project records the ask (app/projects/ending-actions.ts `recordReviewAsk`) */
+  onAsked?: () => void }): Promise<MaisonProposal | MaisonAnswer> {
   const { link, mayEdit } = await studioReviewLink()
+  const before = o.asked ? `Asked on ${o.asked} — this asks again.` : null   // *(invented copy)*
   if (link) {
     const text = DRAFTS.review(o.lead, link, o.done)
     return {
       title: `WhatsApp ${o.first}`, text: `“${text}”`, confirm: 'Open WhatsApp',
-      lines: [`It carries your review link, ${reviewLinkText(link)}.`, 'It opens in WhatsApp with this message — change anything before you send it.'],
-      run: async () => { window.open(waLink(o.phone, text), '_blank', 'noopener'); return true },
+      lines: [...(before ? [before] : []), `It carries your review link, ${reviewLinkText(link)}.`, 'It opens in WhatsApp with this message — change anything before you send it.'],
+      run: async () => { window.open(waLink(o.phone, text), '_blank', 'noopener'); o.onAsked?.(); return true },
     }
   }
   const plain = DRAFTS.review(o.lead, null, o.done)
   return {
     title: 'Add your review link first',
-    text: mayEdit
+    text: `${before ? `${before} ` : ''}${mayEdit
       ? `The message would ask ${o.first} for a review with nowhere to write it. Add the page where clients review you — Google, Qanvast or your own — on Company › Profile, and every review ask carries it.`
-      : `The message would ask ${o.first} for a review with nowhere to write it. An Owner or an Admin adds the studio’s review page on Company › Profile — then every review ask carries it.`,
-    rows: [{ id: 'without', label: 'Ask without a link', meta: `“${plain}”`, run: () => { window.open(waLink(o.phone, plain), '_blank', 'noopener') } }],
+      : `The message would ask ${o.first} for a review with nowhere to write it. An Owner or an Admin adds the studio’s review page on Company › Profile — then every review ask carries it.`}`,
+    rows: [{ id: 'without', label: 'Ask without a link', meta: `“${plain}”`, run: () => { window.open(waLink(o.phone, plain), '_blank', 'noopener'); o.onAsked?.() } }],
     ...(mayEdit ? { link: { label: 'Add your review link', href: `${withFrom(REVIEWS_PAGE, o.here)}#${REVIEWS_CARD}` } } : {}),
   }
 }

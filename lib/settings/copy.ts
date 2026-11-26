@@ -96,7 +96,7 @@ export const STAGE_ASK_WORDS: Partial<Record<Stage, { label: string; help: strin
     *(invented copy)* */
 export const STUDIO_STAGE_RECORD = 'Your own stage: when it happened, with notes and files if you add them.'
 export const STUDIO_STAGES_LINE = 'Your own stages sit between these. The seven stay as they are.'
-export const HOW_LEADS_MOVE_NOTE = 'On Hold and Lost always ask for a reason, and nothing moves back to a stage the lead has passed.'
+export const HOW_LEADS_MOVE_NOTE = 'On hold and Lost always ask for a reason, and nothing moves back to a stage the lead has passed.'
 /* (the calm UI build, W-097 · 5-32) the delay's words a studio owner says — the bell and the channels are Notifications' to say */
 export const UNTOUCHED_HELP = 'A new lead nobody has contacted is flagged after this time, to the members on it.'
 /** (the calm UI build, W-335) the delay's field */
@@ -176,7 +176,7 @@ export const EVENTS_CARD = { title: 'Events and channels', help: 'Who receives e
     *(invented copy: the captions as written here, the snackbars)* */
 export const REACH_WORDS = {
   title: 'What reaches email and WhatsApp',
-  reminders: { title: 'Reminders only', help: () => `${wordsFor('todo').A} coming due or overdue, and an On Hold date. Everything else stays in the bell.` },
+  reminders: { title: 'Reminders only', help: () => `${wordsFor('todo').A} coming due or overdue, and an On hold date. Everything else stays in the bell.` },
   suggested: { title: 'What OpenMaison suggests', help: (whatsapp: number) => `Things addressed to one person by email, and the ${whatsapp} events below on WhatsApp.` },
   /** the old "Your rules differ from the quieter defaults in n places" moved here — said while the studio's own switches differ from them */
   own: { title: 'Your own choice', help: 'Switch each event below', differ: (n: number) => ` · differs from what OpenMaison suggests in ${n} ${n === 1 ? 'place' : 'places'}` },

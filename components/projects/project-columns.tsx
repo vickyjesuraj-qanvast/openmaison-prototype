@@ -10,7 +10,7 @@ import type { StatementSpec } from '@/lib/leads/export'
 import { IconButton } from '@/components/om/icon-button'
 import { useMediaQuery } from '@/lib/breakpoint'
 const NO_HOVER = '(hover: none)'   // (REG-6341) the Leads listing's own query (components/leads/table.tsx): the person-plus's ink
-import { calendarDaysBetween, displayDate, displayDateNear, displayDateTime, displayDayNear, moneyCard, relativeTime } from '@/lib/format'
+import { displayDate, displayDateNear, displayDateTime, displayDayNear, moneyCard, relativeTime, daysSince } from '@/lib/format'
 import { money2 } from '@/lib/quotes/math'
 import { holdSummary } from '@/lib/projects/hold'   // (gaps build, package A — M-01)
 import { marginCell } from '@/lib/finance/profit'   // (gaps build F2)
@@ -40,7 +40,7 @@ export type ProjectColumn = TableColumnDef & {
    the year (`text`) */
 const dateCell = (d: Date | null, now: number) => (d ? <Tooltip label={displayDateTime(d)}><span>{displayDateNear(d, now)}</span></Tooltip> : <span className={styles.none}>—</span>)
 /** (REG-6350) "2 days ago" for a month, then the day without this year's year — `relativeTime`'s words, never "23 Jun ’26" for this year's day */
-export const agoNear = (d: Date, now: number) => (calendarDaysBetween(d, now) >= 30 ? displayDateNear(d, now) : relativeTime(d, new Date(now)))
+export const agoNear = (d: Date, now: number) => (daysSince(d, now) >= 30 ? displayDateNear(d, now) : relativeTime(d, new Date(now)))
 const byDate = (k: 'startDate' | 'targetEndDate' | 'lastActivity' | 'createdAt') => (a: ProjectRow, b: ProjectRow) => (a[k]?.getTime() ?? Infinity) - (b[k]?.getTime() ?? Infinity)
 
 export function StageTag({ stage, hold, now }: { stage: ProjectRow['stage']; /** (gaps build, package A — M-01) the mark beside the stage */ hold?: ProjectRow['hold']; now?: number }) {

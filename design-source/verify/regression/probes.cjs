@@ -443,4 +443,23 @@ add('std', 'standard-page-2026-11-25/verify-std.cjs', { args: ['$PORT', '$DB', '
 // Payments, Finance, Reports › To collect — at 1440 · 1280 · 1024 and 768 touch · 390 · 320: "overdue" shows whole, no sideways scroll, and nothing
 // open reads "late" (read-only)
 add('od', 'overdue-2026-11-25/shots-od.cjs', { args: ['$PORT', '$L/shots'], timeout: 1500 })
+// (Vicky's pending calls 2026-11-25 — lane A: R10-1 "Chips on every list", R10-6 · R10-3 · R10-26 "as recommended") a state is the outlined DS Tag on
+// the Leads listing (and its phone card), Apps › Quotes and Contracts, Meeting Copilot — in each kind's tone, whole in its column; "On hold" wherever
+// the stored "On Hold" is shown; one number tile (the Projects listing's white bordered tile, Reports' too); every table with parked row actions ends
+// its rows on the sticky band (puts back the quote's and the contract's status it moves for the widest words)
+add('pc12-a', 'pending-calls-2026-11-25/verify-pc12-a.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
+// (Vicky's pending calls 2026-11-25 — lane B, round 12) R10-7 one clock for "today": at 22:30 in India (the probe restarts `next start` on its own
+// port with the clock moved, TZ=Asia/Kolkata, and the browser's clock moved too) the To-dos groups, a due chip, the add row's Today, a lead's Open
+// to-dos and the bell name the studio's day; OD-8 a row inside Overdue says its day alone (red, "overdue" still heard); R10-2 "Title · n" on the
+// group / column / card heads and the Needs chips (puts back every to-do it makes)
+add('pc12-b', 'pending-calls-2026-11-25/verify-pc12-b.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
+// (Vicky's pending calls 2026-11-25 — round 12, lane C: "answered everything check do it accordingly") the Schedule row back to two lines with a 380
+// milestone column; "Days overdue" in Reports › Finance and the Dashboard; a milestone not started wears an outlined clock (desk, 390, Timeline,
+// portal); Activity follows the project's reach on both pages; a money row held upright carries its amount on the title's line; the Notes & logs
+// popup's code gone; Ask for a review recorded and said; Create schedule the one filled button on a project being set up (puts back the menu, the
+// signed-in member, the review asks, the portal sign-in)
+add('pc12-c', 'pending-calls-2026-11-25/verify-pc12-c.cjs', { args: ['$PORT', '$DB', '$L/shots'], patch: ROOTED })   // ROOTED: its STD-8 step reads the repo's files
+// (Vicky's pending calls 2026-11-25 — round 12, lane D, REG-6600…6603) Settings › Menu's Apps row and its tools still open; one studio mark (the
+// brand kit's) in the rail, on the phone and the portal, both studios; the Dashboard's greeting without the figure; the Since door's exact moment
+add('pc12-d', 'pending-calls-2026-11-25/verify-pc12-d.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
 module.exports = P

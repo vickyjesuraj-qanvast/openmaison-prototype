@@ -56,6 +56,10 @@ const dayOf = (label, now) => {
   return m ? new Date(m[3] ? 2000 + +m[3] : new Date(now).getFullYear(), MONTHS.indexOf(m[2]), +m[1]).getTime() : NaN
 }
 const minutes = (t) => { const m = TIME.exec(t) ? /^(\d{1,2}):(\d{2}) ([AP])M$/.exec(t) : null; return m ? ((+m[1] % 12) + (m[3] === 'P' ? 12 : 0)) * 60 + +m[2] : NaN }
+/* (Vicky's pending calls 2026-11-25, a deliberate change) R10-7: a feed's day is the studio's (Singapore) while its times print on this machine's
+   clock — so "within a day, newest first" reads each time moved onto the studio's clock (in India a 10:00 PM line opens the studio's next day) */
+const STUDIO_SHIFT = 480 + new Date().getTimezoneOffset()
+const studioMinutes = (t) => { const m = minutes(t); return Number.isNaN(m) ? m : (m + STUDIO_SHIFT + 1440) % 1440 }
 
 ;(async () => {
   // 0 · the pure rules, run from the repo
@@ -120,7 +124,7 @@ const minutes = (t) => { const m = TIME.exec(t) ? /^(\d{1,2}):(\d{2}) ([AP])M$/.
     ok(ds.every((d, i) => !Number.isNaN(d) && (i === 0 || d < ds[i - 1])), `${label}: the days newest first, each named once (${days.length} days)`)
     ok(rows.every((r) => TIME.test(r.time)), `${label}: every row says its time only — the day says the rest`, rows.find((r) => !TIME.test(r.time))?.time)
     let inOrder = true, prev = Infinity
-    for (const r of rows) { if (r.day !== null) prev = Infinity; const m = minutes(r.time); if (m > prev) inOrder = false; prev = m }
+    for (const r of rows) { if (r.day !== null) prev = Infinity; const m = studioMinutes(r.time); if (m > prev) inOrder = false; prev = m }
     ok(inOrder, `${label}: within a day, newest first`)
     ok(rows.every((r) => r.glyphs === 1 && r.glyph), `${label}: every row wears one glyph on the rail — no bare dot`)
     ok(rows.every((r) => Math.abs(r.iconW - r.iconSize) < 0.6 && r.iconSize === 16), `${label}: every glyph’s icon is drawn (16 wide at 16 — a name outside the subset would print its word)`, JSON.stringify(rows.find((r) => Math.abs(r.iconW - r.iconSize) >= 0.6)))

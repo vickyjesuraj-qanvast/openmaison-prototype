@@ -31,7 +31,7 @@
  */
 import { insightsReport, RANGES, DEFAULT_RANGE, rangeLabel, readRange, rangeParam, type LeadFacts, type Range } from '@/lib/leads/tat'
 import { projectsReport, type ProjectFacts } from '@/lib/projects/insights-model'
-import { calendarDay, displayDate } from '@/lib/format'
+import { calendarDay, displayDate, daysSince } from '@/lib/format'
 import { shortDay } from '@/lib/portal/model'
 import { BLANK } from '@/lib/leads/row-text'
 import type { ChartSpec } from '@/lib/market-insights/markdown'
@@ -258,7 +258,7 @@ export function healthReport(f: HealthFacts, range: HealthRange): HealthReport {
 /** "3 days ago" · "today" · "--" — when the member last did something. */
 export function lastActiveWords(at: number | null, now: number): string {
   if (at === null) return BLANK
-  const d = Math.max(0, calendarDay(now) - calendarDay(at))
+  const d = Math.max(0, daysSince(at, now))   // (Vicky's pending calls 2026-11-25, R10-7) to the studio's today
   return d === 0 ? 'Today' : d === 1 ? 'Yesterday' : d < 30 ? `${d} days ago` : displayDate(new Date(at))
 }
 

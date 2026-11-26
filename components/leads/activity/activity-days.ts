@@ -1,4 +1,4 @@
-import { displayDayNear, displayTime, startOfDay } from '@/lib/format'
+import { displayDayNear, displayTime, dayOfStamp, daysSince } from '@/lib/format'
 import type { ActivityEvent } from '@/lib/leads/activity'
 
 /*
@@ -9,14 +9,13 @@ import type { ActivityEvent } from '@/lib/leads/activity'
  * every line its own row, as REG-245's timeline had them), and the day reads the same at every width.
  */
 
-const DAY = 86_400_000
 
 /** The day's header: Today · Yesterday · the day as people say it, "Fri 23 Oct" — (the calm lead Overview 2026-11-21) this year's without its
     year, another year's with it ("Fri 23 Oct ’25"), the Overview's Recent activity card's words (`displayDayNear`). It was the house long date
     "Fri, 23 Oct ’26" (`displayDateLong`), which always named the year. The lead's and the project's Activity, the quote's trail and Maison AI's
     work answers read it. */
 export function dayLabel(d: Date, now: number): string {
-  const days = Math.round((startOfDay(new Date(now)) - startOfDay(d)) / DAY)
+  const days = daysSince(d, now)   // (Vicky's pending calls 2026-11-25, R10-7) Today / Yesterday by the studio's day
   if (days === 0) return 'Today'
   if (days === 1) return 'Yesterday'
   return displayDayNear(d, now)
@@ -61,10 +60,10 @@ export function feedDays(events: ActivityEvent[], now: number, limit = Infinity,
   while (i < events.length) {
     const e = events[i]!
     const at = new Date(e.at)
-    const day = String(startOfDay(at))
+    const day = String(dayOfStamp(at))   // (Vicky's pending calls 2026-11-25, R10-7) a day's events are the studio's day's, as its head says
     let j = i + 1
     /* a run: the same thing, the same day, one after another — and only lines that open nothing of their own, or open the same place */
-    while (fold && j < events.length && foldKey(events[j]!) === foldKey(e) && String(startOfDay(new Date(events[j]!.at))) === day && !events[j]!.card && !e.card) j++
+    while (fold && j < events.length && foldKey(events[j]!) === foldKey(e) && String(dayOfStamp(events[j]!.at)) === day && !events[j]!.card && !e.card) j++
     const time = displayTime(at)
     if (j - i >= RUN_MIN) items.push({ day, label: dayLabel(at, now), item: { kind: 'run', key: `${e.id}-run`, events: events.slice(i, j), text: runWords(events.slice(i, j)), time } })
     else { items.push({ day, label: dayLabel(at, now), item: { kind: 'one', event: e, time } }); j = i + 1 }   // too short to fold: this line alone, the next one next

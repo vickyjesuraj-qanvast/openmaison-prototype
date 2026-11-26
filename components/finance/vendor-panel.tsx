@@ -7,7 +7,7 @@ import { Dialog, DialogMessage } from '@/components/om/dialog'
 import { TextField } from '@/components/om/text-field'
 import { useSnackbar } from '@/components/om/snackbar'
 import { couldnt, refusalOf, useRun } from '@/components/leads/tasks/use-run'
-import { displayDate, phoneLocal } from '@/lib/format'
+import { displayDate, phoneLocal, studioDayNumber } from '@/lib/format'
 import { money2 } from '@/lib/quotes/math'
 import { PO_STATE_LABEL, BILL_STATE_LABEL, EXPENSE_STATE_LABEL, methodLabel, type VendorRecord } from '@/lib/finance/model'
 import type { CostSummary } from '@/lib/finance/costs'
@@ -21,7 +21,7 @@ import link from '@/components/om/text-link.module.css'
 import { withFrom } from '@/lib/nav'
 import type { CrewBoardData } from '@/lib/projects/contractors'
 import { CREW_STATUS_LABEL, jobOf, lineOf, windowWords } from '@/lib/projects/contractors-model'
-import { dayOf, plural } from '@/lib/projects/schedule-model'
+import { plural } from '@/lib/projects/schedule-model'
 
 /*
  * (gaps build F1 — F1-Q4) A vendor in the house side panel: its details, how the studio pays it (Owners and Admins), its POs, bills, (parity map,
@@ -72,7 +72,7 @@ export function useVendorPanel({ vendors, summary, trades, viewer, projectName, 
   const spent = v ? summary.expenses.filter((e) => e.vendorId === v.id).sort((a, b) => b.spentOn - a.spentOn) : []
   const bal = v ? summary.byVendor.find((b) => b.vendorId === v.id) : null
   /* (S45B) a contractor's places on projects, newest work first, and how they stand this week — the Workload view's own words */
-  const today = crew ? dayOf(new Date(crew.now)) : 0
+  const today = crew ? studioDayNumber(crew.now) : 0
   const sitesById = new Map((crew?.sites ?? []).map((x) => [x.id, x]))
   const jobs = v && crew ? crew.crew.filter((r) => r.vendorId === v.id).map((r) => jobOf(r, sitesById, today)).sort((a, b) => (b.start ?? 0) - (a.start ?? 0)) : []
   const asContractor = v && crew ? crew.contractors.find((x) => x.id === v.id) ?? null : null

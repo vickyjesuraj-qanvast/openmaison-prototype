@@ -8,7 +8,7 @@ import { runsStudio } from '@/lib/leads/assign-policy'
 import { fetchContactedLeadIds } from '@/lib/leads/queries'
 import { isUntouchedLead } from '@/lib/leads/filters'
 import { runsLeads, runsMoney } from '@/lib/settings/roles'
-import { displayDateNear, isOverdue, startOfDay, titleCaseName } from '@/lib/format'
+import { displayDateNear, isOverdue, startOfDay, titleCaseName, daysFromToday, studioDayNumber } from '@/lib/format'
 
 /* (REG-604) Notifications: the rules and messages (settings), the feed (stored rows + the follow-ups derived now). */
 
@@ -92,7 +92,7 @@ export async function derivedDue(memberId: string, role: string, rules: Notifica
       else if (soonOn && due - now <= SOON_MS) { const m = Math.max(1, Math.round((due - now) / 60_000)); out.push({ id: `task-soon-${t.id}`, kind: 'task_due_soon', title: t.title, body: where, href, at: due - SOON_MS, due, readAt: null, channels: channelsOf(rules, 'task_due_soon'), derived: true, fields: { '{task}': t.title, '{when}': `in ${m} ${m === 1 ? 'minute' : 'minutes'}` } }) }
       /* (gaps build, package C — 15) a running project's task, the lead time before its due day — "Due tomorrow" · "Due in 3 days" (the day count is by local midnights, as the row's own) */
       else if (soonOn && pid) {
-        const days = Math.round((new Date(t.dueAt.getFullYear(), t.dueAt.getMonth(), t.dueAt.getDate()).getTime() - new Date(new Date(now).getFullYear(), new Date(now).getMonth(), new Date(now).getDate()).getTime()) / 86_400_000)
+        const days = daysFromToday(t.dueAt, now)   // (Vicky's pending calls 2026-11-25, R10-7) from the studio's today
         if (days >= 0 && days <= alertDays) out.push({ id: `task-soon-${t.id}`, kind: 'task_due_soon', title: t.title, body: where, href, at: Math.max(due - alertDays * 86_400_000, now - 60_000), due, readAt: null, channels: channelsOf(rules, 'task_due_soon'), derived: true, fields: { '{task}': t.title, '{when}': days === 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days` } })   // (pending modules S18) `due`: the bell's due line read "Due in 29 min" on a task due days ahead
       }
     }
@@ -111,7 +111,7 @@ export async function derivedDue(memberId: string, role: string, rules: Notifica
       db.select({ leadId: leadAssignees.leadId, memberId: leadAssignees.memberId }).from(leadAssignees),
     ])
     const byProject = new Map(live.map((p) => [p.id, p]))
-    const today = dayOf(new Date(now))
+    const today = studioDayNumber(now)
     for (const m of ms) {
       const p = byProject.get(m.projectId)
       if (!p) continue

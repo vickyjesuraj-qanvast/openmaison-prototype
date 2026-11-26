@@ -14,7 +14,7 @@ export function displayDate(d: Date): string {
 /** (the calm project 2026-11-21, P7) A date as people say it: "27 Sep" this year, "27 Sep ’27" any other — the calm UI build's rule for a day
     (T-11, `ticketDay`), on the host's clock (`now`, never Date.now() in render). */
 export function displayDateNear(d: Date, now: number): string {
-  return d.getFullYear() === new Date(now).getFullYear() ? `${d.getDate()} ${MONTHS[d.getMonth()]}` : displayDate(d)
+  return d.getFullYear() === studioYear(now) ? `${d.getDate()} ${MONTHS[d.getMonth()]}` : displayDate(d)   // (R10-7) this year = the studio's year
 }
 
 const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat']
@@ -100,7 +100,7 @@ export function displayDateTimeDotNear(d: Date, now: number): string {
 /** A moment planned on a day, as the To-dos say it (`dueChip`): "Today · 10:00 AM" · "Tomorrow · 3:00 PM" · "Thu 26 Nov · 3:00 PM" · "Thu 7 Jan ’27"
     — `displayDueNear` with today and tomorrow named. A meeting's When and its snackbars. */
 export function displayWhenNear(d: Date, now: number): string {
-  const days = Math.round((startOfDay(d) - startOfDay(new Date(now))) / 86_400_000)
+  const days = daysFromToday(d, now)   // (R10-7) from the studio's today
   const time = hasTime(d) ? ` · ${displayTime(d)}` : ''
   if (days === 0) return `Today${time}`
   if (days === 1) return `Tomorrow${time}`
@@ -131,6 +131,38 @@ export const STUDIO_UTC_OFFSET_MIN = 480
     as the studio's — so "today" (a card's head, its Today group) is the studio's day, as the Dashboard says it, never the viewer's own after 21:30
     in India. Pure: the same answer on the server and in the browser. */
 export const onStudioClock = (now: number): number => now + (STUDIO_UTC_OFFSET_MIN + new Date(now).getTimezoneOffset()) * 60_000
+
+/* ── (Vicky's pending calls 2026-11-25, R10-7 "as recommended" — one clock for "today") ───────────────────────────────────────────────────────
+   Every today / tomorrow / yesterday / overdue / week decision in the app reads THESE, so the To-dos, a lead's Open to-dos, the bell, the lists and
+   the Dashboard agree on the day — the studio's (Singapore), as the Dashboard always said it:
+   · **today is the studio's calendar day**;
+   · **a moment** (anything with a time — a due at 10:00 AM, a call logged, a lead added, a to-do ticked) **falls on the studio's day it happens in**, so
+     whatever happens now is always today — the Dashboard's own rule for its news (lib/dashboard/since.ts `studioDay`);
+   · **a date with no time** (a due stamped at this machine's midnight, `hasTime` false) **is its own calendar date**.
+   Between 21:30 and midnight in India the studio's day has already turned: a to-do due on the 25th reads overdue at 22:30 on the 25th, one due on
+   the 26th reads Today — the day the Dashboard's greeting names. Times keep being printed on this machine's clock (`displayTime`), as the house
+   prints them. Pure: callers pass the real moment (`Date.now()` captured by the host), never one already moved onto the studio's clock. */
+const STUDIO_MS = STUDIO_UTC_OFFSET_MIN * 60_000
+/** The studio's calendar day of an instant, as a day number — the scale of `calendarDay`, the Schedule's `dayOf` (lib/projects/schedule-model.ts)
+    and the Dashboard's `studioDay` (lib/dashboard/since.ts), which give the same number. */
+export const studioDayNumber = (t: number | Date): number => Math.floor((+t + STUDIO_MS) / DAY_MS)
+/** The day a stamp falls on, as a day number: a moment — the studio's day it happens in; a date with no time — its own calendar date. */
+export const dayOfStamp = (d: Date | number): number => { const x = d instanceof Date ? d : new Date(d); return hasTime(x) ? studioDayNumber(x) : calendarDay(x) }
+/** Whole days from the studio's today to a stamp's day: 0 today, 1 tomorrow, −1 yesterday. */
+export const daysFromToday = (d: Date | number, now: number): number => dayOfStamp(d) - studioDayNumber(now)
+/** Whole days since a stamp's day, to the studio's today (0 the same day) — "n days ago", "n days overdue", "Setting up for n days". */
+export const daysSince = (d: Date | number, now: number): number => -daysFromToday(d, now)
+/** The instant the studio's day began (midnight in Singapore), `days` on — where a range of moments starts ("added today", "the last 7 days"). */
+export const studioDayBegan = (now: number, days = 0): number => (studioDayNumber(now) + days) * DAY_MS - STUDIO_MS
+/** The studio's calendar date (+ `days`), as a local Date at midnight — what a "Today" / "Tomorrow" / "Next week" preset stamps a due on, the
+    date a picker rings as today. */
+export const studioDate = (now: number, days = 0): Date => { const s = new Date(onStudioClock(now)); return new Date(s.getFullYear(), s.getMonth(), s.getDate() + days) }
+/** `studioDate` as a number: this machine's midnight of the studio's date — compared with dates stamped with no time (a Hangout's day). */
+export const studioToday = (now: number): number => studioDate(now).getTime()
+/** The studio's hour now (0–23), on its own wall clock. */
+export const studioHour = (now: number): number => new Date(onStudioClock(now)).getHours()
+/** The studio's year — "this year's" dates drop their year. */
+export const studioYear = (now: number): number => new Date(onStudioClock(now)).getFullYear()
 
 /** Lead returned card (858:24095): "28 Aug ’26, 4:30PM" — no space before the meridiem, as the mock types it. */
 export function displayDateTimeTight(d: Date): string {
@@ -177,7 +209,7 @@ export function displayDue(d: Date): string {
 /** (Dane UAT 4.22) How far off a due date is, in calendar days as `isOverdue` counts them: "today" · "tomorrow" · "in 3 days" ·
     "1 day overdue" · "3 days overdue" ((Overdue again 2026-11-25, REG-6511) was "late"). */
 export function dueDistance(d: Date, now: number): string {
-  const days = Math.round((startOfDay(d) - startOfDay(new Date(now))) / 86_400_000)
+  const days = daysFromToday(d, now)   // (R10-7) from the studio's today
   if (days === 0) return 'today'
   if (days === 1) return 'tomorrow'
   if (days > 1) return `in ${days} days`
@@ -187,7 +219,7 @@ export function dueDistance(d: Date, now: number): string {
     days as `isOverdue` counts them — "1 day overdue" · "5 days overdue"; '' when it is not overdue. Every task list and card says it so. */
 export function overdueWords(d: Date | null | undefined, now: number): string {
   if (!d || !isOverdue(d, now)) return ''
-  const n = Math.round((startOfDay(new Date(now)) - startOfDay(d)) / 86_400_000)
+  const n = daysSince(d, now)   // (R10-7) to the studio's today
   return `${n} ${n === 1 ? 'day' : 'days'} overdue`
 }
 
@@ -200,8 +232,8 @@ export function relativeTime(d: Date, now = new Date()): string {
   const mi = Math.floor(s / 60)
   if (mi < 60) return `${mi} min ago`
   const h = Math.floor(mi / 60)
-  if (h < 24 && calendarDaysBetween(d, now) === 0) return `${h} ${h === 1 ? 'hour' : 'hours'} ago`
-  const days = Math.max(1, calendarDaysBetween(d, now))   // (parity P-29) whole calendar days, as every other count — never one fewer late in the day
+  if (h < 24 && daysSince(d, now.getTime()) === 0) return `${h} ${h === 1 ? 'hour' : 'hours'} ago`   // (R10-7) the same day = the studio's today
+  const days = Math.max(1, daysSince(d, now.getTime()))   // (parity P-29) whole calendar days, as every other count — never one fewer late in the day; (R10-7) to the studio's today
   if (days === 1) return 'yesterday'
   if (days < 30) return `${days} days ago`
   return displayDate(d)
@@ -298,11 +330,11 @@ export function moneySGD(minor: number): string {
 
 /** Local-midnight timestamp — a date-only task due is stamped at local midnight (one with a time keeps it, `hasTime`). */
 export const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
-/** Overdue = due on a calendar day BEFORE today (same-day tasks are 'Due today'). */
+/** Overdue = due on a calendar day BEFORE today (same-day tasks are 'Due today'). (R10-7) Today is the studio's day (`daysFromToday`). */
 export const isOverdue = (due: Date | null | undefined, now: number) =>
-  !!due && startOfDay(due) < startOfDay(new Date(now))
+  !!due && daysFromToday(due, now) < 0
 export const isDueToday = (due: Date | null | undefined, now: number) =>
-  !!due && startOfDay(due) === startOfDay(new Date(now))
+  !!due && daysFromToday(due, now) === 0
 
 /* ---- Input parsing (strict) — fields never accept free text that is not a real date (user 2026-08-29) ---- */
 

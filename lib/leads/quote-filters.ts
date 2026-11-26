@@ -1,5 +1,5 @@
 import type { Quote } from '@/lib/db/schema'
-import { displayDate, displayDateLong, displayDayNear, money, parseInputDate, startOfDay } from '@/lib/format'
+import { displayDate, displayDateLong, displayDayNear, money, parseInputDate, studioDayBegan, daysFromToday } from '@/lib/format'
 import { awaitsCountersign } from '@/lib/contracts/countersign'   // (UAT round 2026-11-01, rows 621 · 623)
 import { filterByQuery } from '@/lib/search'
 import type { QuoteApproval } from '@/lib/settings/types'   // types only — safe to import from a client component
@@ -94,11 +94,10 @@ export function sentToClientOf(q: Pick<QuoteListRow, 'status' | 'sentAt' | 'clie
 /** (Q5) Out with the client and not yet answered: it went to them, and it is neither confirmed nor signed. */
 /* (UAT round 2026-11-01, rows 514 · 515) a quote whose link another quote closed waits on nobody — the studio sends it again, or lets it rest */
 export const waitingOnClient = (q: QuoteListRow) => (q.status === 'Sent to Client' || q.status === 'Approved') && !!sentToClientOf(q) && !q.linkClosed
-const DAY = 86_400_000
 /** (Q5) Its Valid until falls today or in the six days after. */
-export const validThisWeek = (q: Pick<Quote, 'validUntil'>, now: number) => { if (!q.validUntil) return false; const t = q.validUntil.getTime(), today = startOfDay(new Date(now)); return t >= today && t < today + 7 * DAY }
+export const validThisWeek = (q: Pick<Quote, 'validUntil'>, now: number) => { if (!q.validUntil) return false; const n = daysFromToday(q.validUntil, now); return n >= 0 && n < 7 }   // (Vicky's pending calls 2026-11-25, R10-7)
 /** (Q5) Its Valid until is before today. */
-export const validPassed = (q: Pick<Quote, 'validUntil'>, now: number) => !!q.validUntil && q.validUntil.getTime() < startOfDay(new Date(now))
+export const validPassed = (q: Pick<Quote, 'validUntil'>, now: number) => !!q.validUntil && daysFromToday(q.validUntil, now) < 0   // (Vicky's pending calls 2026-11-25, R10-7)
 /** (Q5) Still open with the client (not confirmed, not signed) and its price stops standing this week. */
 export const expiringThisWeek = (q: QuoteListRow, now: number) => q.status !== 'Confirmed' && q.status !== 'Signed' && validThisWeek(q, now)
 /** (Q5) Out with the client past its Valid until — the row's "Expired" mark (REG-625's, now for every quote the client holds). */
@@ -136,7 +135,7 @@ export function quickMatch(q: QuoteListRow, quick: QuoteQuick, now: number, view
     redesigned, 2026-10-26 — P-14) Confirmed settles it as Signed does: the due date's follow-up closes on either (lib/quotes/follow-up.ts), so
     the Due cell never reads late on a quote whose follow-up is done. */
 export const isQuoteOverdue = (q: Pick<Quote, 'dueAt' | 'status'>, now: number) =>
-  !!q.dueAt && q.status !== 'Signed' && q.status !== 'Confirmed' && q.dueAt.getTime() < startOfDay(new Date(now))
+  !!q.dueAt && q.status !== 'Signed' && q.status !== 'Confirmed' && daysFromToday(q.dueAt, now) < 0   // (Vicky's pending calls 2026-11-25, R10-7)
 
 /**
  * Filter + sort. The Date pane bounds the quote's Created date (the first date column; the mock names the pane "Dates").
@@ -145,7 +144,7 @@ export const isQuoteOverdue = (q: Pick<Quote, 'dueAt' | 'status'>, now: number) 
 export function applyQuoteFilters<T extends QuoteListRow>(quotes: T[], f: QuoteFilters, now: number): T[] {
   let out = quotes
   const day = 86_400_000
-  const today = startOfDay(new Date(now))
+  const today = studioDayBegan(now)   // (Vicky's pending calls 2026-11-25, R10-7) the moment the studio's day began
   if (f.date && f.date !== 'custom') {
     const from = f.date === 'today' ? today : f.date === 'last7' ? today - 6 * day : today - 29 * day
     out = out.filter((q) => q.createdAt.getTime() >= from && q.createdAt.getTime() < today + day)

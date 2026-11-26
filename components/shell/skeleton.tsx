@@ -48,7 +48,9 @@ export function Bone({ w, h = 16, r, className, style }: { w: number | string; h
 /* Deterministic "text" widths so rows read as real data, not a grid. Eight of each — the mock's rows; longer
    sheets cycle through them (SHEET_ROWS below). */
 const NAME_W = [128, 96, 148, 112, 136, 104, 120, 156]
-const STAGE_W = [32, 32, 32, 32, 70, 70, 70, 34]
+/* (Vicky's pending calls 2026-11-25, R10-1) the Stage cell is the outlined DS Tag now — its box, 20 tall, as wide as the chip's capitals ("NEW",
+   "QUOTE SENT"), cycled as the words were */
+const STAGE_CHIP_W = [40, 40, 40, 40, 86, 86, 86, 42]
 /* (the simplify pass 2026-11-02 — REG-4583) a 0 is a lead with no task: with a mouse its cell reads empty at rest ("+ Add task" shows under the
    pointer, table.module.css .addTask) — and Last contact's two lines, the day and time then how and what came of it, a 0 second line being
    "No contact yet" on its own. Source and Property type went off the desk's first sight with their columns. */
@@ -186,9 +188,9 @@ export function LeadsSkeleton({ label = 'Loading leads', l1 = true, first = fals
           <div className={styles.tableInner}>
           <div className={styles.headRow}>
             <span className={`${styles.col} ${styles.pinCol} ${styles.selCol}`} style={{ flex: '167 0 167px' }}><Bone w={18} h={18} className={styles.selSlot} /><Bone w={72} h={12} /></span>
-            <span className={styles.col} style={{ flex: '114 0 114px' }}><Bone w={40} h={12} /></span>
+            <span className={styles.col} style={{ flex: '120 0 120px' }}><Bone w={40} h={12} /></span>
             <span className={styles.col} style={{ flex: '174 0 174px' }}><Bone w={88} h={12} /></span>
-            <span className={styles.col} style={{ flex: '172 0 172px' }}><Bone w={104} h={12} /></span>
+            <span className={styles.col} style={{ flex: '166 0 166px' }}><Bone w={104} h={12} /></span>
             <span className={styles.col} style={{ flex: '136 0 136px' }}><Bone w={64} h={12} /></span>   {/* (W2-03 · held calls 2026-10-24, K-12) the tablet's floors, as table.tsx TABLET_WIDTHS — (the calm lists 2026-11-21) Lead name 167 · Last contact 174, its day as the desk says it */}
             <span className={styles.frozenEnd} />
           </div>
@@ -202,9 +204,9 @@ export function LeadsSkeleton({ label = 'Loading leads', l1 = true, first = fals
                 <Bone w={18} h={18} className={styles.selSlot} />
                 <Bone w={NAME_W[j] ?? 128} h={14} /><Bone w={72} h={12} />
               </span>
-              <span className={styles.col} style={{ flex: '114 0 114px' }}><Bone w={STAGE_W[j] ?? 48} h={14} /><Bone w={14} h={14} r={7} /></span>
+              <span className={styles.col} style={{ flex: '120 0 120px' }}><Bone w={STAGE_CHIP_W[j] ?? 48} h={20} r="var(--om-radius-1)" /><Bone w={14} h={14} r={7} /></span>
               <span className={styles.col} style={{ flex: '174 0 174px' }}><span className={styles.twoBones}><Bone w={140} h={14} /><Bone w={96} h={12} /></span></span>
-              <span className={styles.col} style={{ flex: '172 0 172px' }}><span className={styles.twoBones}><Bone w={140} h={14} /><Bone w={64} h={12} /></span></span>
+              <span className={styles.col} style={{ flex: '166 0 166px' }}><span className={styles.twoBones}><Bone w={140} h={14} /><Bone w={64} h={12} /></span></span>
               <span className={styles.col} style={{ flex: '136 0 136px' }}>
                 <span className={styles.avatars}><Bone w={24} h={24} r="50%" /><Bone w={24} h={24} r="50%" /></span>
               </span>
@@ -246,7 +248,7 @@ export function LeadsSkeleton({ label = 'Loading leads', l1 = true, first = fals
                     chevron wait for the pointer, so the ghost draws neither; a touch tablet's ghost (above) keeps both */}
                 <Bone w={NAME_W[j] ?? 128} h={14} /><Bone w={72} h={10} />
               </span>
-              <span className={styles.col} style={{ flex: '146 0 146px' }}><Bone w={STAGE_W[j] ?? 48} h={14} /></span>
+              <span className={styles.col} style={{ flex: '146 0 146px' }}><Bone w={STAGE_CHIP_W[j] ?? 48} h={20} r="var(--om-radius-1)" /></span>
               {/* (the calm Leads listing 2026-11-21, L5) a lead with no to-do rests on the listing's blank — its short bone — "+ Add a to-do" comes with the pointer */}
               <span className={styles.col} style={{ flex: '313 0 313px' }}>{TASK_W[j] ? <Bone w={TASK_W[j] === ADD_TODO_W ? BLANK_W : TASK_W[j]} h={14} /> : null}</span>
               <span className={styles.col} style={{ flex: '160 0 160px' }}>
@@ -283,7 +285,8 @@ export function LeadsSkeleton({ label = 'Loading leads', l1 = true, first = fals
               <Bone w="100%" h={38} r="var(--om-radius-1)" />
               <Bone w="100%" h={1} r={0} />
               <div className={`${styles.cardFoot} ${styles.cardFootLead}`}>
-                <Bone w={90} h={36} r="var(--om-radius-1)" />
+                {/* (Vicky's pending calls 2026-11-25, R10-1) the stage as the page draws it now: a chip and its chevron on the foot's 36 */}
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, height: 36 }}><Bone w={76} h={20} r="var(--om-radius-1)" /><Bone w={20} h={20} r="var(--om-radius-1)" /></span>
                 <span className={styles.cardMembers}><Bone w={24} h={24} r="50%" /><Bone w={24} h={24} r="var(--om-radius-1)" /></span>
               </div>
             </div>

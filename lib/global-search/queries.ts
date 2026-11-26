@@ -20,6 +20,7 @@ import { ACCOUNTING_KINDS, MARKETING_KINDS, ALL_LIMIT, KIND_LABEL, KIND_ORDER, S
 import { figureWords } from '@/lib/quotes/grade-figures'   // (UAT round 2026-11-01, wave C — item 1) both grades until the pick
 import { dueChip } from '@/components/leads/tasks/task-card-words'   // (the to-do consistency round 2026-11-20, K1) a to-do's due as the To-dos list says it
 import { clientOfTask } from '@/lib/leads/task-groups'   // (K3) the client first, the record after it
+import { stageLabel } from '@/lib/leads/enums'   // (Vicky's pending calls 2026-11-25, R10-6) a lead's stage as the lists say it — "On hold"
 
 /**
  * (REG-709) The global search on the server: every kind the scope holds, each read once with the query's longest word as a LIKE on the text
@@ -68,7 +69,7 @@ export async function searchStudio(query: string, scope: SearchScope): Promise<S
     const rows = await db.select().from(leads).where(and(isNull(leads.deletedAt), eq(leads.direct, false), or(anyLike(leads.name, leads.email, leads.source, leads.propertyType, leads.propertyAddress, leads.leadAddress, leads.area, leads.customerId), kd ? like(leads.phone, `%${kd}%`) : undefined)))
     for (const l of rows) {
       if (!seesLead(l.id)) continue
-      push({ kind: 'lead', id: l.id, title: l.name, sub: [phoneTyped(l.phone), l.propertyType, l.source].filter(Boolean).join(' · '), chip: l.stage, href: `/leads/${l.id}`, icon: 'person' },
+      push({ kind: 'lead', id: l.id, title: l.name, sub: [phoneTyped(l.phone), l.propertyType, l.source].filter(Boolean).join(' · '), chip: stageLabel(l.stage), href: `/leads/${l.id}`, icon: 'person' },
         [l.email, l.propertyAddress, l.leadAddress, l.area, l.customerId, l.areaRooms > 0 ? 'home areas rooms floor area' : null], [l.phone])   // (UAT round 2026-11-01, wave B — item 2) "Vivien areas" finds the lead whose home has its rooms
     }
   })())

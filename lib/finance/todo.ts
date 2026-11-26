@@ -17,7 +17,7 @@
  * and no figure beyond their own records (Q-20).
  */
 import { money2 } from '@/lib/quotes/math'
-import { calendarDaysBetween, dayWords, displayDate, moneyCard } from '@/lib/format'
+import { dayWords, displayDate, moneyCard, daysSince, studioYear } from '@/lib/format'
 import type { InvoiceState } from '@/lib/projects/money'
 import { binds, termsLabel, type VendorRecord } from './model'
 import { costEntities, payable, type CostSummary } from './costs'
@@ -145,18 +145,18 @@ export const TODO_GROUP: Record<TodoGroupKey, { title: string; chip: string; emp
 const short = (ms: number) => displayDate(new Date(ms)).replace(/ ’\d\d$/, '')
 /** "30 Sep · 9 days overdue" · "Today" · "9 Oct · in 2 days" · "12 Nov". A day is late from the day after it (costsOf's and moneyOf's rule). */
 export function dueWordsOf(due: number, now: number): { words: string; late: boolean } {
-  const days = calendarDaysBetween(due, now)
+  const days = daysSince(due, now)   // (Vicky's pending calls 2026-11-25, R10-7) to the studio's today
   if (days >= 1) return { words: `${short(due)} · ${dayWords(days)} overdue`, late: true }   // (Overdue again 2026-11-25, REG-6511)
   if (days === 0) return { words: 'Today', late: false }
   return { words: -days <= 7 ? `${short(due)} · in ${dayWords(-days)}` : short(due), late: false }
 }
 
 /** (the calm UI build 2026-10-27, T-11 · 5-49) A list's day as the house writes it — "18 Oct" this year, "18 Oct ’25" otherwise. */
-export const listDay = (ms: number, now: number): string => (new Date(ms).getFullYear() === new Date(now).getFullYear() ? short(ms) : displayDate(new Date(ms)))
+export const listDay = (ms: number, now: number): string => (new Date(ms).getFullYear() === studioYear(now) ? short(ms) : displayDate(new Date(ms)))
 /** (the calm UI build 2026-10-27, 5-49 · W-460) When a recent record happened, in words — "Today" · "Yesterday" · "3 days ago" (never "1d ago"), then
     its day. Calendar days, as every other count. */
 export function recentWhen(at: number, now: number): string {
-  const days = calendarDaysBetween(at, now)
+  const days = daysSince(at, now)   // (Vicky's pending calls 2026-11-25, R10-7)
   if (days <= 0) return 'Today'
   if (days === 1) return 'Yesterday'
   if (days < 7) return `${days} days ago`

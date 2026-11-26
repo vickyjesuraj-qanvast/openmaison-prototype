@@ -7,7 +7,7 @@ import {
   contracts, creditRequests, dashboardSnoozes, leadEvents, leadFiles, leadNotes, leads, members, priceBookItems, projectInvoices, projectMilestoneExtensions, projectPayments,
   projects, projectUpdateFiles, projectUpdates, quoteItems, quotes, studioMemberCreditCaps,
 } from '@/lib/db/schema'
-import { calendarDaysBetween, dayWords, displayDate, moneyCard } from '@/lib/format'
+import { dayWords, displayDate, moneyCard, daysSince } from '@/lib/format'
 import { money2, parseDiscounts } from '@/lib/quotes/math'
 import { checksLine, linesOnTypical, sendChecks, toLookWords } from '@/lib/quotes/send-checks'   // (UAT round 2026-11-01, item 7)
 import { waitingOn } from '@/lib/quotes/approval-route-server'
@@ -92,7 +92,7 @@ export function dash(href: string): string {
   return i < 0 ? withFrom(href, DASHBOARD) : `${withFrom(href.slice(0, i), DASHBOARD)}${href.slice(i)}`
 }
 /** "today" · "yesterday" · "4 days ago" — the house "n days" (never "(4d)"). */
-const agoWords = (at: number, now: number) => { const d = calendarDaysBetween(at, now); return d <= 0 ? 'today' : d === 1 ? 'yesterday' : `${dayWords(d)} ago` }
+const agoWords = (at: number, now: number) => { const d = daysSince(at, now); return d <= 0 ? 'today' : d === 1 ? 'yesterday' : `${dayWords(d)} ago` }
 const first = (name: string | null | undefined) => (name ?? '').trim().split(/\s+/)[0] || (name ?? '')
 const timesWord = (n: number) => (n === 2 ? 'twice' : `${n} times`)
 const shortDay = (ms: number) => displayDate(new Date(ms)).replace(/ ’\d\d$/, '')
@@ -750,7 +750,7 @@ async function quoteRows(ctx: DashCtx, byLead: Map<string, string[]>, studio: st
     }
     if (!waitingOnClient(listed) || at === null) continue
     const views = q.clientViewCount ?? 0
-    const days = calendarDaysBetween(at, ctx.now)
+    const days = daysSince(at, ctx.now)   // (Vicky's pending calls 2026-11-25, R10-7)
     const valid = q.validUntil?.getTime() ?? null
     const ending = valid !== null && valid >= today.getTime() && valid < today.getTime() + EXPIRING_DAYS * DAY
     const ended = validPassed(q, ctx.now)
@@ -790,7 +790,7 @@ async function contractRows(ctx: DashCtx, byLead: Map<string, string[]>, studio:
     const sentAt = c.sentAt!.getTime()
     const line = awaitingLine(c, ctx.now)
     const expired = !!line?.expired
-    const days = calendarDaysBetween(sentAt, ctx.now)
+    const days = daysSince(sentAt, ctx.now)   // (Vicky's pending calls 2026-11-25, R10-7)
     if (!expired && days < FOLLOW_UP_DAYS) continue
     const name = c.recipientName || leadName
     const who = contractFirst(name)

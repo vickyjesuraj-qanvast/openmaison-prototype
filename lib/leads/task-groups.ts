@@ -1,5 +1,6 @@
-import { isDueToday, isOverdue, startOfDay } from '@/lib/format'
+import { isDueToday, isOverdue, startOfDay, daysFromToday, studioDate, studioHour } from '@/lib/format'   // (Vicky's pending calls 2026-11-25, R10-7) one clock: the studio's day
 import type { TaskRow } from '@/lib/leads/tasks'
+import { stageLabel } from '@/lib/leads/enums'   // (Vicky's pending calls 2026-11-25, R10-6) "On hold" on screen
 
 /*
  * (To-dos round 2 — Vicky 20 Nov 2026: "go with all your recommendations and build it"; the Urban Home report's tab "2 · To-dos", rounds 1 + 2)
@@ -32,17 +33,18 @@ export const DUE_BUCKETS: readonly DueBucket[] = ['overdue', 'today', 'week', 'l
     past its day reads **Overdue**, as the To-dos' rows, the bell and the Dashboard say it; its key `overdue` (and `?due=overdue`) stays. */
 export const DUE_BUCKET_LABEL: Record<DueBucket, string> = { overdue: 'Overdue', today: 'Today', week: 'Next 7 days', later: 'Later', done: 'Done' }
 /** (A4-13) A row inside the Overdue group says its day without its own "· overdue" — the group's head already says it, and the row keeps its red.
-    Any other group (Client, Milestone, none) keeps the word. `text` = `dueChip`'s words; `groupKey` = the group the row is drawn in. */
+    Any other group (Client, Milestone, none) keeps the word. `text` = `dueChip`'s words; `groupKey` = the group the row is drawn in.
+    (Vicky's pending calls 2026-11-25, OD-8 "as recommended") Wired: the To-dos table's Due cell, its phone cards, the Kanban's Overdue column, the
+    Open to-dos card (a lead's and a project's Overview) and the Schedule's to-dos column — each keeps "overdue" in what a screen reader hears. */
 export const dueWordsIn = (text: string, groupKey: string | null | undefined): string => (groupKey === 'overdue' ? text.replace(/ · overdue$/, '') : text)
 
-const DAY = 86_400_000
-/** The due bucket of a to-do on the host's clock. */
+/** The due bucket of a to-do on the host's clock — (R10-7) its day against the studio's today. */
 export function dueBucketOf(t: Pick<TaskRow, 'done' | 'dueAt'>, now: number): DueBucket {
   if (t.done) return 'done'
   if (!t.dueAt) return 'later'
   if (isOverdue(t.dueAt, now)) return 'overdue'
   if (isDueToday(t.dueAt, now)) return 'today'
-  return Math.round((startOfDay(t.dueAt) - startOfDay(new Date(now))) / DAY) <= 7 ? 'week' : 'later'
+  return daysFromToday(t.dueAt, now) <= 7 ? 'week' : 'later'
 }
 
 /** The client a to-do is for — the client's name first, the record under it ("P-2026-002 · HDB 5-Room" · "Lead · New"). */
@@ -50,7 +52,7 @@ export type TaskClient = { key: string; label: string; sub: string; href: string
 export function clientOfTask(t: Pick<TaskRow, 'lead'>): TaskClient {
   const l = t.lead
   if (l?.project) return { key: `p:${l.project.id}`, label: l.name, sub: `${l.project.number} · ${l.project.name.split(' — ')[0]}`, href: `/projects/${l.project.id}/tasks`, kind: 'project', leadId: l.id }
-  if (l) return { key: `l:${l.id}`, label: l.name, sub: `Lead · ${l.stage}`, href: `/leads/${l.id}/tasks`, kind: 'lead', leadId: l.id }
+  if (l) return { key: `l:${l.id}`, label: l.name, sub: `Lead · ${stageLabel(l.stage)}`, href: `/leads/${l.id}/tasks`, kind: 'lead', leadId: l.id }
   return { key: 'general', label: 'General', sub: 'No lead or project', href: null, kind: 'general', leadId: null }
 }
 
@@ -131,20 +133,24 @@ export function groupTasks(tasks: readonly TaskRow[], by: TaskGroupBy, now: numb
  *  days on at 10:00. (invented rule, To-dos round 2 — the house presets' 10:00, task-card-words PRESET_HOUR; the bug-hunt 2026-11-21, R1-10:
  *  after 5 pm it gave today 5:00 PM, a time already gone) */
 export function addDueFor(bucket: DueBucket, now: number): Date | null {
-  const d = new Date(now)
+  const d = studioDate(now)   // (R10-7) the studio's today
   if (bucket === 'today') {
-    const next = d.getHours() + 1
+    /* the next whole hour on the member's own clock while the studio's day is theirs too; once the studio's day has turned (after 21:30 in India)
+       its day has only begun — the studio's own hour, so 9:00 */
+    const next = (d.getTime() === startOfDay(new Date(now)) ? new Date(now).getHours() : studioHour(now)) + 1
     if (next > 23) return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0, 0)
     const h = next > 17 ? next : Math.max(next, 9)
-    return new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, 0, 0, 0)
+    const at = new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, 0, 0, 0)
+    return daysFromToday(at, now) === 0 ? at : d   // an hour that would fall on the studio's tomorrow: today with no time
   }
   if (bucket === 'week') return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 10, 0, 0, 0)
   if (bucket === 'later') return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 8, 10, 0, 0, 0)
   return null
 }
 
-/** Today keeps a dragged to-do's own time (10:00 when it has none) — the Kanban's drop on Today. */
+/** Today keeps a dragged to-do's own time (10:00 when it has none) — the Kanban's drop on Today. (R10-7) On the studio's today. */
 export function todayAtSameTime(due: Date | null, now: number): Date {
-  const d = new Date(now); const h = due ? due.getHours() : 10; const m = due ? due.getMinutes() : 0
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate(), h || m ? h : 10, h || m ? m : 0, 0, 0)
+  const d = studioDate(now); const h = due ? due.getHours() : 10; const m = due ? due.getMinutes() : 0
+  const at = new Date(d.getFullYear(), d.getMonth(), d.getDate(), h || m ? h : 10, h || m ? m : 0, 0, 0)
+  return daysFromToday(at, now) === 0 ? at : d   // (R10-7) its time would fall on the studio's tomorrow: today with no time
 }

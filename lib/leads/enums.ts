@@ -17,6 +17,19 @@ export type BuiltinStage = (typeof ALL_STAGES)[number]
 /** (lead stages 2026-11-04 — REG-4990) A lead's stage: one of the seven, or a studio's own stage between them (lib/leads/journey.ts) — stored
     by name as the seven are. The literal names still complete; anything that orders stages reads the studio's journey, never `STAGES`. */
 export type Stage = BuiltinStage | (string & {})
+/** (Vicky's pending calls 2026-11-25, R10-6 — "as recommended") A stage as a studio READS it: sentence case, as every other label — the stored
+    "On Hold" shows "On hold". DISPLAY ONLY: the stored name (`ALL_STAGES`, `leads.stage`, `stage_logs`, every filter, query value, address and
+    rule) stays "On Hold"; a studio's own stage reads as the studio named it. ⌘K and Maison AI still find "On Hold". */
+export const STAGE_DISPLAY: Readonly<Record<string, string>> = { 'On Hold': 'On hold' }
+export const stageLabel = (stage: string | null | undefined): string => (stage ? STAGE_DISPLAY[stage] ?? stage : '')
+/** (Vicky's pending calls 2026-11-25, R10-1 — "Chips on every list") A stage's colour as the outlined DS Tag every list draws a state with — the
+    house's meanings, the same on every list (Projects' STAGE_TONE, Issues, Payments, the quotes' and contracts' maps): blue = arrived or out with
+    the client (New, as REG-1060's blue "New"; Quote Sent, as a quote's With client), green = done well (Won, as Signed · Paid · Resolved),
+    yellow = waiting (On Hold, as To confirm · In review · the Kanban's Inactive band); the working stages, Lost (an end with nothing to do, as
+    Completed · Closed · Void) and a studio's own stages plain. */
+export type StageTone = 'default' | 'green' | 'yellow' | 'blue'
+const STAGE_TONES: Readonly<Record<string, StageTone>> = { New: 'blue', 'Quote Sent': 'blue', Won: 'green', 'On Hold': 'yellow' }
+export const stageTone = (stage: string | null | undefined): StageTone => (stage ? STAGE_TONES[stage] ?? 'default' : 'default')
 
 export const SOURCES = [
   'Qanvast', 'Instagram', 'Referral', 'Walk-in', 'Facebook', 'Organic',

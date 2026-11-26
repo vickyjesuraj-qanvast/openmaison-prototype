@@ -17,7 +17,8 @@ import { codeWords } from '@/components/finance/cost-tables'   // (UAT round 4 2
 import type { TableColumnDef } from '@/components/om/table-columns'
 import { useFlagPref } from '@/lib/prefs'
 import { withFrom } from '@/lib/nav'
-import { dayMonth, dayOf, plural } from '@/lib/projects/schedule-model'
+import { dayMonth, plural } from '@/lib/projects/schedule-model'
+import { studioDayNumber } from '@/lib/format'   // (Vicky's pending calls 2026-11-25, R10-7) today is the studio's day
 import type { CrewBoardData } from '@/lib/projects/contractors'
 import {
   CREW_FIGURE_GROUPS, CREW_STATUS_LABEL, CREW_WINDOWS, LOOK_AHEAD_DAYS, boardOf, crewGroupsOf, inCrewFocus, rowPhrase, soonHomeOf, soonWords, windowWordsOf, jobOf,
@@ -61,7 +62,7 @@ const JOB_TONE = { planned: 'default', on_site: 'blue', done: 'green' } as const
  */
 export function ContractorsView({ board, shown, query, here }: { board: CrewBoardData; /** the listing's rows (scope, Filters, search) */ shown: ReadonlySet<string>; query: string; here: string }) {
   const router = useRouter()
-  const today = dayOf(new Date(board.now))
+  const today = studioDayNumber(board.now)
   /* (1.0's Window chips) how far the board looks for who is busy — the gaps and "free within 7 days" keep 1.0's seven */
   const [days, setDays] = useState<number>(LOOK_AHEAD_DAYS)
   const [windowOpen, setWindowOpen] = useState(false)
@@ -236,6 +237,7 @@ function Group({ group: g, ww, focus, onPress, soonHome, children }: { group: Cr
     <section className={styles.group} aria-labelledby={head} data-testid="contractor-group" data-state={g.state}>
       <h3 id={head} className={styles.groupHead} data-count={n}>
         {tip ? <Tooltip label={tip}>{label}</Tooltip> : label}
+        <span className={styles.groupSoon} aria-hidden>·</span>   {/* (Vicky's pending calls 2026-11-25, R10-2 "Title · n") — the head's dot, as before "n free within 7 days" */}
         {tile ? <Figure count={n} name={`${g.label}: ${n}`} pressed={focus === tile} onPress={() => onPress(tile)} tip={focus === tile ? 'Show all again' : 'Show only these'} testId={`crew-tile-${tile}`} className={styles.groupCount} />
           : <span className={styles.groupCount}>{n}</span>}
         {g.soon.length || soonHome ? (

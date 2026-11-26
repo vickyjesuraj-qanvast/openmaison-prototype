@@ -4,7 +4,7 @@ import { useRef, useState } from 'react'
 import { ScopePill } from '@/components/om/scope-pill'
 import { PortalMenu } from '@/components/om/portal-menu'
 import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
-import { startOfDay } from '@/lib/format'
+import { studioDate } from '@/lib/format'
 import styles from './quote-send.module.css'
 import { wordsFor } from '@/lib/menu/model'
 
@@ -13,9 +13,8 @@ export const FOLLOW_UPS: { days: number; label: string }[] = [
   { days: 1, label: '1 day' }, { days: 3, label: '3 days' }, { days: 7, label: '1 week' }, { days: 14, label: '2 weeks' }, { days: 0, label: 'No follow-up' },
 ]
 export const DEFAULT_FOLLOW_UP = 3
-const DAY = 86_400_000
 /** The follow-up's day: `days` whole days after today (a due date is a day, REG-470). */
-export const followUpDate = (days: number, now: number) => new Date(startOfDay(new Date(now)) + days * DAY)
+export const followUpDate = (days: number, now: number) => studioDate(now, days)   // (Vicky's pending calls 2026-11-25, R10-7) counted from the studio's today
 
 /**
  * (UX audit Q11) "Follow up in [3 days ▾]" in a send dialog: the house scope pill with the choices in a portal menu. The send sets the

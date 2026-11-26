@@ -17,7 +17,7 @@ import { useOnTheMove } from '@/components/leads/log/use-move-layout'
 import { MoveScreen } from './screen-context'
 import { MOBILE, useMediaQuery } from '@/lib/breakpoint'
 import { modalPanel, overlayFade, duration, ease, spring } from '@/lib/motion'
-import { type Stage, reminderTaskTitle } from '@/lib/leads/enums'
+import { type Stage, reminderTaskTitle, stageLabel } from '@/lib/leads/enums'
 import { useJourney } from '@/components/leads/journey-context'   // (lead stages 2026-11-04 — REG-5004) the studio's journey
 import { studioStageOf } from '@/lib/leads/journey'
 import { journeyIdx } from '@/lib/leads/stage-policy'
@@ -694,7 +694,7 @@ export function MoveStageWizard({
               its rule inside and the lead · stage line as its subtitle; the foot's top rule always, its shadow only while the step
               scrolls, the validation message on its left. The window keeps its own rail, overlay and phone sheet. */}
           <SurfaceHead title="Move stage" className={styles.head} onClose={onClose}
-                       subtitle={<span className={styles.subtitle}><span>{lead.name}</span><span>·</span><span>Current stage: {lead.stage}</span></span>} />
+                       subtitle={<span className={styles.subtitle}><span>{lead.name}</span><span>·</span><span>Current stage: {stageLabel(lead.stage)}</span></span>} />
           <div className={styles.body}>
             <div ref={railRef} className={styles.rail} role="tablist" aria-label="Stages">
               {STAGES.map((s, i) => {
@@ -719,7 +719,7 @@ export function MoveStageWizard({
                               weight={done ? 300 : 400}
                               fill={done} />
                       </motion.span>
-                      <span className={styles.railLabel}>{s}</span>
+                      <span className={styles.railLabel}>{stageLabel(s)}</span>
                     </button>
                   </Tooltip>
                 )

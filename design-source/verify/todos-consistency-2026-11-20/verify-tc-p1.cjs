@@ -126,7 +126,7 @@ const titles = () => sql(`select title from template_tasks where template_id='${
     await step('A · the editor reads like the list', async () => {
       await go(d, ED, 1800)
       const head = await words(d.locator('[class*="library-editor-module__"][class*="__cardHead"]'))
-      ok(/^To-dos ?4/.test(head), 'the card says “To-dos” and its count, the house group count', head)
+      ok(/^To-dos ?· ?4/.test(head), 'the card says “To-dos · 4”, the house group count (Vicky’s pending calls 2026-11-25, a deliberate change: R10-2 “Title · n”)', head)
       ok(/From a template adds these to a lead or a project as open to-dos, in this order\./.test(head) && !/Use Template/.test(head), 'its help names what exists: “From a template adds these…”')
       ok(/4 to-dos/.test(await words(d.locator('header').first())) && !/steps?\b/i.test(await words(d.locator('header').first())), 'the header’s chip: “4 to-dos”, never “steps”')
       ok(await d.getByTestId('task-template-keeps').getByRole('switch', { name: 'Keep team members' }).count() === 1 && await d.getByTestId('task-template-keeps').getByRole('switch', { name: 'Keep descriptions' }).count() === 1, 'the two Keep switches stay, one line above the list')

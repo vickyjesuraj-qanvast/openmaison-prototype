@@ -18,7 +18,7 @@
  * studio's own records, however few, and says what each figure counts.
  * *(invented copy: every title, help line, caption and column head below — 1.0's words where 2.0 has the thing)*
  */
-import { EMPTY, calendarDaysBetween, dayWords, durationWords } from '@/lib/format'   // (the consistency round 2026-11-25, R4) EMPTY, never "--"
+import { EMPTY, dayWords, durationWords, daysSince } from '@/lib/format'   // (the consistency round 2026-11-25, R4) EMPTY, never "--"
 import { money2 } from '@/lib/quotes/math'
 import type { ChartSpec } from '@/lib/market-insights/markdown'
 import { countedMs, inPeriod, isSpan, median, periodBounds, periodLabel as reportPeriodLabel, periodWords, type LeadFacts, type Period } from './tat'
@@ -151,7 +151,7 @@ export const MIN_CLOSED = 5
 export const QUIET_DAYS = 30
 
 /** Days since a lead was last contacted — or, never contacted, since it was added (the listing's Last contact rule). */
-export const quietDays = (f: Pick<SalesFacts, 'lastContactAt' | 'createdAt'>, now: number) => Math.max(0, calendarDaysBetween(f.lastContactAt ?? f.createdAt, now))
+export const quietDays = (f: Pick<SalesFacts, 'lastContactAt' | 'createdAt'>, now: number) => Math.max(0, daysSince(f.lastContactAt ?? f.createdAt, now))   // (Vicky's pending calls 2026-11-25, R10-7)
 
 /** Flow's default by range: weeks for a month's range, months for anything longer. (row 597) A custom span of up to 45 days reads by week. */
 export const defaultGranularity = (days: Period): Granularity => (isSpan(days) ? (days.to - days.from < 45 * DAY ? 'week' : 'month') : days === 30 ? 'week' : 'month')

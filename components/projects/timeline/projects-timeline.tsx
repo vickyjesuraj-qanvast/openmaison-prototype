@@ -10,14 +10,13 @@ import { useMediaQuery } from '@/lib/breakpoint'
 import { withFrom } from '@/lib/nav'
 import { setCountPref, setFlagPref } from '@/lib/prefs'
 import { TIMELINE_SHAPE_CLASH, TIMELINE_SHAPE_CLASH_H, TIMELINE_SHAPE_LANES, TIMELINE_SHAPE_ROWS, shapeCode } from './keys'
-import { STATUS_LABEL, rangeLabel, type MilestoneStatus } from '@/lib/projects/schedule-model'
+import { STATUS_ICON, STATUS_LABEL, rangeLabel } from '@/lib/projects/schedule-model'   // (Vicky's pending calls 2026-11-25, R10-12) the Schedule's glyphs, one map
 import { BAR_STATE_LABEL, LEGEND_STATES, barWords, timelineOf, todayWords, type Timeline, type TimelineCrew, type TimelineMilestone, type TimelineProject } from '@/lib/projects/timeline-model'
 import { DAY_PX, ScheduleScale, marksShown, scaleOf } from '../schedule/schedule-scale'
 import { PhoneRuler, SCHEDULE_ROWS, scheduleSpan } from '../schedule/schedule-phone'
 import sch from '../schedule/schedule.module.css'
 import styles from './timeline.module.css'
 
-const STATUS_ICON: Record<MilestoneStatus, string> = { done: 'check_circle', in_progress: 'radio_button_checked', blocked: 'pending', not_started: 'radio_button_unchecked' }   // the Schedule's glyphs
 
 /**
  * (round 6 2026-11-22 — Urban Home's U-35 · U-37, the Analysis tab's screen 7 "Every project on one timeline"; Vicky: "go with your

@@ -6,6 +6,8 @@
  * picks the house default: tomorrow at 10:00, the follow-up dialog's own morning).
  */
 
+import { studioDate } from '@/lib/format'   // (Vicky's pending calls 2026-11-25, R10-7) today is the studio's day
+
 export type WhenRead = { at: Date | null; spans: string[] }
 
 const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'] as const
@@ -15,11 +17,10 @@ const MONTH_RE = '(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*'
 
 const dayIndex = (w: string) => DAYS.findIndex((d) => d.startsWith(w.toLowerCase().slice(0, 3)))
 const monthIndex = (w: string) => MONTHS.findIndex((m) => w.toLowerCase().startsWith(m))
-const startOf = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate())
 const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n)
 
 /** The house default for a reminder with no day: tomorrow at 10:00. */
-export function defaultDue(now: Date): Date { const d = addDays(startOf(now), 1); d.setHours(10, 0, 0, 0); return d }
+export function defaultDue(now: Date): Date { const d = addDays(studioDate(now.getTime()), 1);   /* (Vicky's pending calls 2026-11-25, R10-7) */ d.setHours(10, 0, 0, 0); return d }
 
 export function readWhen(question: string, now: Date): WhenRead {
   const q = question.replace(/[’‘]/g, "'")
@@ -43,7 +44,7 @@ export function readWhen(question: string, now: Date): WhenRead {
   if (minute > 59) minute = 0
 
   /* the day */
-  const today = startOf(now)
+  const today = studioDate(now.getTime())   // (Vicky's pending calls 2026-11-25, R10-7) the studio's today
   let day: Date | null = null
   if (take(/\bday after tomorrow\b/i)) day = addDays(today, 2)
   else if (take(/\b(?:by |on )?(tomorrow|tmr|tmrw|tml)\b/i)) day = addDays(today, 1)

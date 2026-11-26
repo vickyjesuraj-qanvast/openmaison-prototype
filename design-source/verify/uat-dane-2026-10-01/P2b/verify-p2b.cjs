@@ -120,7 +120,7 @@ const PNG_1PX = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUl
   await step('g-reasons', async () => {
     await page.goto(`${BASE}/settings?section=leads`); await ready(page)
     const card = page.getByTestId('lead-reasons')
-    ok('g-reasons the card is "Lost and On Hold reasons"', /^Lost and On Hold reasons/.test((await card.innerText()).trim()))
+    ok('g-reasons the card is "Lost and On hold reasons"', /^Lost and On hold reasons/.test((await card.innerText()).trim()))   // (Vicky's pending calls 2026-11-25, a deliberate change) R10-6: "On hold"
     const add = page.getByTestId('add-reason-lost')
     ok('g-reasons the add row reads "Contacts expected first" with its help line', /Contacts (expected|logged) first/.test(await add.innerText()) /* (the calm UI build 2026-10-27, a deliberate change) W-154 · 5-32 */ && /Blank asks for none — the Lost dialog says how many are logged/.test(await add.innerText()))
     ok('g-reasons "Needs logged contacts" is gone', !/Needs logged contacts/.test(await page.locator('body').innerText()))

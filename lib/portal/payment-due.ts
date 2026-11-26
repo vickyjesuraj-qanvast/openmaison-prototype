@@ -1,6 +1,7 @@
 import 'server-only'
 import { and, eq, ne, gte, inArray, isNotNull, isNull, lt } from 'drizzle-orm'
 import { db } from '@/lib/db'
+import { studioDate } from '@/lib/format'   // (Vicky's pending calls 2026-11-25, R10-7)
 import { creditNotes, leads, projectInvoices, projectPayments, projects } from '@/lib/db/schema'
 import { money2 } from '@/lib/quotes/math'
 import { countsAsPaid, isPending } from '@/lib/projects/payments-model'
@@ -26,9 +27,7 @@ export async function tellPaymentsDue(now = Date.now()): Promise<number> {
     const on = rules.channels.client_payment_due
     if (!on.email && !on.whatsapp) return 0
     /* its due day, by local midnights — the day the Money tab reads it due ("Due today"), the day before it is overdue */
-    const d = new Date(now)
-    const from = new Date(d.getFullYear(), d.getMonth(), d.getDate())
-    const to = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)
+    const from = studioDate(now), to = studioDate(now, 1)   // (Vicky's pending calls 2026-11-25, R10-7) the studio's today
     const due = await db.select({ i: projectInvoices, leadId: projects.leadId }).from(projectInvoices)
       .innerJoin(projects, eq(projects.id, projectInvoices.projectId)).innerJoin(leads, eq(leads.id, projects.leadId))
       .where(and(eq(projectInvoices.status, 'sent'), isNotNull(projectInvoices.dueAt), gte(projectInvoices.dueAt, from), lt(projectInvoices.dueAt, to), isNull(projects.deletedAt), isNull(leads.deletedAt)))

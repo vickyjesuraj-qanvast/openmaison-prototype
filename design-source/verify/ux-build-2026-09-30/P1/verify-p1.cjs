@@ -267,7 +267,7 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
   ok(/Required|required/.test(await lostDlg.innerText()), 'L10: Save asks for a reason')
   await shot('l10-lost-no-reason')
   await lostDlg.getByRole('button', { name: 'Cancel' }).click(); await p.waitForTimeout(300)
-  await pickStage('On Hold')
+  await pickStage('On hold')   // (Vicky's pending calls 2026-11-25, a deliberate change) R10-6: the stage menu says "On hold"
   const holdDlg = p.locator('[role="dialog"]').filter({ hasText: 'Moving to On Hold' })   // (the restore 2026-10-31, a deliberate change) — R-66
   ok((await holdDlg.getByRole('combobox', { name: /Reason/ }).innerText()).trim() === '', 'L10: no On Hold reason chosen on arrival')
   await holdDlg.getByRole('button', { name: 'Put on hold', exact: true }).click(); await p.waitForTimeout(300)

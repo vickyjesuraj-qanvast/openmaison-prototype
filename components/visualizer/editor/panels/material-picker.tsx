@@ -99,7 +99,7 @@ export function MaterialPicker({ scope, categories, style, pick, mixed = false, 
   const keepOn = pick === null && !mixed
   const section = (title: string, list: MaterialRef[], extra?: React.ReactNode, count?: string) => (list.length || extra ? (
     <div className={styles.section} key={title}>
-      <span className={styles.head}><span>{title}</span>{count ? <span className={styles.headCount}>{count}</span> : null}</span>
+      <span className={styles.head}><span>{title}</span>{count ? <span className={styles.headCount}>{`· ${count}`}</span> : null}</span>   {/* (Vicky's pending calls 2026-11-25, R10-2 "Title · n") */}
       <div className={styles.grid}>{list.map((m) => tile(m, CATALOGUE.find((c) => c.id === m.id)?.subcategory))}{extra}</div>
     </div>
   ) : null)
@@ -142,7 +142,7 @@ export function MaterialPicker({ scope, categories, style, pick, mixed = false, 
             const shown = open[b] ? all : all.slice(0, BRAND_PREVIEW)
             return (
               <div className={styles.section} key={b}>
-                <span className={styles.head}><span>{b}</span><span className={styles.headCount}>{all.length}</span></span>
+                <span className={styles.head}><span>{b}</span><span className={styles.headCount}>{`· ${all.length}`}</span></span>
                 <div className={styles.grid}>{shown.map((m) => tile(m, CATALOGUE.find((c) => c.id === m.id)?.subcategory))}</div>
                 <button type="button" className={styles.more} onClick={() => setOpen((o) => ({ ...o, [b]: !o[b] }))}>{open[b] ? 'Show fewer' : `Show all ${all.length}`}</button>
               </div>

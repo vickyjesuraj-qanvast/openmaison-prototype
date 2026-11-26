@@ -10,7 +10,7 @@ import { couldnt, refusalOf, useRun } from '@/components/leads/tasks/use-run'
 import { removeCrew, setCrewChecked, undoCrew, updateCrew } from '@/app/projects/contractor-actions'
 import { waLink } from '@/lib/portal/model'
 import { withFrom } from '@/lib/nav'
-import { dayOf } from '@/lib/projects/schedule-model'
+import { studioDayNumber } from '@/lib/format'   // (Vicky's pending calls 2026-11-25, R10-7) today is the studio's day
 import type { CrewBoardData } from '@/lib/projects/contractors'
 import { crewWords, jobOf, sameTrade, shortVendor, staffedTrades, startWords, unstaffedOf, windowWords, type CrewJob, type Unstaffed } from '@/lib/projects/contractors-model'
 import { AssignDialog, type AssignTarget } from './assign-dialog'
@@ -72,7 +72,7 @@ export function useCrewActions(board: CrewBoardData | null | undefined, o: { nes
 export function useProjectCrew({ board, projectId, mayChange, here, nested = false }: { board: CrewBoardData | null | undefined; projectId: string; mayChange: boolean; here: string; /** a panel of the host's is open under the dialog */ nested?: boolean }) {
   const [open, setOpen] = useState(false)
   const actions = useCrewActions(board, { nested: open || nested })
-  const today = board ? dayOf(new Date(board.now)) : 0
+  const today = board ? studioDayNumber(board.now) : 0
   const { mine, gaps, has, staffed } = useMemo(() => {
     if (!board) return { mine: [] as CrewJob[], gaps: [] as Unstaffed[], has: false, staffed: [] as string[] }
     const sitesById = new Map(board.sites.map((s) => [s.id, s]))

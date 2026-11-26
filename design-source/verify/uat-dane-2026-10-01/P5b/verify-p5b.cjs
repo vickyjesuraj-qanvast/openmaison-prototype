@@ -29,14 +29,17 @@ const due = (d) => (d.getHours() || d.getMinutes() ? `${long(d)} · ${time(d)}` 
 /* (To-dos round 2 2026-11-20, a deliberate change) D7: a to-do table's Due says the day in the words people say — "Today · 10:00 AM", "Tomorrow", "Wed 25 Nov · 2:00 PM",
    "Sun 4 Oct · 6:00 PM · late" — the year only when it isn't this one; the full date (`due`) is its hover. `short` computes it as task-card-words' dueChip */
 const WD = /^((Sun|Mon|Tue|Wed|Thu|Fri|Sat) \d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)( ’\d\d)?|Today|Tomorrow)( · \d{1,2}:\d\d (AM|PM))?( · overdue)?$/   // (Overdue again 2026-11-25, a deliberate change)
-const short = (d) => { const t0 = new Date(); t0.setHours(0, 0, 0, 0); const d0 = new Date(d); d0.setHours(0, 0, 0, 0); const days = Math.round((d0 - t0) / 864e5)
+/* (Vicky’s pending calls 2026-11-25, a deliberate change: R10-7 — today is the studio’s day; a due with a time falls on the studio’s day it happens in) */
+const studioNow = () => new Date(Date.now() + (480 + new Date().getTimezoneOffset()) * 60_000)
+const dayNo = (d) => (d.getHours() || d.getMinutes() ? Math.floor((d.getTime() + 8 * 3_600_000) / 864e5) : Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5))
+const short = (d) => { const t0 = studioNow(); const days = dayNo(d) - Math.floor((Date.now() + 8 * 3_600_000) / 864e5)
   const tm = d.getHours() || d.getMinutes() ? ` · ${time(d)}` : ''; const yr = d.getFullYear() !== t0.getFullYear() ? ` ’${String(d.getFullYear()).slice(2)}` : ''
   return days === 0 ? `Today${tm}` : days === 1 ? `Tomorrow${tm}` : `${DAYS[d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]}${yr}${tm}${days < 0 ? ' · overdue' : ''}` }   // (Overdue again 2026-11-25, a deliberate change)
 const at = (base, days, h = 10, m = 0) => { const d = new Date(base); d.setDate(d.getDate() + days); d.setHours(h, m, 0, 0); return d }
 const dueOf = (title, leadId) => Number(sql(`select due_at from lead_tasks where title = '${title}'${leadId ? ` and lead_id = '${leadId}'` : ''} order by created_at desc limit 1`)) * 1000
 
 const CHERYL = lead('Cheryl Lim'), OLIVIA = lead('Olivia Martinez'), SERENA = lead('Serena Koh'), FARAH = lead('Farah Ahmad'), HARPREET = lead('Harpreet Kaur')
-const TODAY = new Date(); TODAY.setHours(0, 0, 0, 0)
+const TODAY = studioNow(); TODAY.setHours(0, 0, 0, 0)   // (Vicky’s pending calls 2026-11-25, a deliberate change: R10-7 — today is the studio’s day; a due with a time falls on the studio’s day it happens in)
 
 /** Pick a day in the open date picker — next month first when it is not the month on show. */
 async function pickDay(page, d) {
@@ -236,7 +239,7 @@ const dueCells = (page) => page.evaluate(() => [...document.querySelectorAll('[r
     const card = page.locator('[data-card="my-work"]:visible').first()
     const text = (await card.innerText()).replace(/\s+/g, ' ')
     const want = short(new Date(dueOf('Revise quote per feedback', SERENA)))   // (the to-do consistency round 2026-11-20, a deliberate change) K1: the card says the To-dos list's words
-    ok('g-weekday My tasks’ overdue line wears its day and time', text.includes(want), want)
+    ok('g-weekday My tasks’ overdue line wears its day and time', text.includes(want.replace(/ · overdue$/, '')), want)   // (Vicky’s pending calls 2026-11-25, a deliberate change: OD-8) inside the card's Overdue group the line drops its own “· overdue”
     const clipped = await card.evaluate((el) => [...el.querySelectorAll('[class*="__meta"]')].some((m) => m.scrollWidth > m.clientWidth + 1))
     ok('g-weekday My tasks’ due lines are not cut at 1440', !clipped)
     await card.screenshot({ path: path.join(OUT, 'g-weekday-my-tasks.png') })

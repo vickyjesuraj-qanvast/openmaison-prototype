@@ -73,7 +73,7 @@
    viewport's foot while the list runs on below it */
 .frame { composes: frame from '../../om/table-core.module.css'; overflow: clip; }
 .scroller { overflow-x: auto; overscroll-behavior-x: contain; }
-.grid { display: grid; grid-template-columns: var(--name-w, 360px) minmax(var(--tl-min, 600px), 1fr) 104px; min-width: calc(var(--name-w, 360px) + 104px + var(--tl-min, 600px)); }   /* (Vicky 2026-11-25) the actions column 104: Mark done is a tick (see ACT_W) */   /* (gaps build, package C — 13) the name column takes its dragged width · (REG-6123) the actions column 176 (was 140): the current milestone's Mark done (~103) + its ⋮ (44) + the cell's padding fit inside it — at 140 the button spilled over the column's edge onto the timeline; `ACT_W` in schedule-timeline.tsx says the same */
+.grid { display: grid; grid-template-columns: var(--name-w, 380px) minmax(var(--tl-min, 600px), 1fr) 104px; min-width: calc(var(--name-w, 380px) + 104px + var(--tl-min, 600px)); }   /* (Vicky's pending calls 2026-11-25, OD-3) the milestone column 380 (was 360): the status line keeps two lines and its "overdue" whole (`NAME_W` in schedule-timeline.tsx says the same) */   /* (Vicky 2026-11-25) the actions column 104: Mark done is a tick (see ACT_W) */   /* (gaps build, package C — 13) the name column takes its dragged width · (REG-6123) the actions column 176 (was 140): the current milestone's Mark done (~103) + its ⋮ (44) + the cell's padding fit inside it — at 140 the button spilled over the column's edge onto the timeline; `ACT_W` in schedule-timeline.tsx says the same */
 .headRow { display: contents; }
 /* (B-13) each milestone's row is a real box across the grid (a subgrid on the grid's three columns), so the list cursor (J / K / ↵) finds it
    and draws across the whole row — `display: contents` left it no box to find */
@@ -110,8 +110,10 @@
 /* (the calm UI build 2026-10-27, 3-23 · T-12) a status line is the fact the row is about ("Blocked · waiting on the plumber for …") — it wraps to a
    second line instead of an ellipsis (the row grows; its cells share the grid row) */
 /* (Overdue again 2026-11-25, REG-6511) three lines, not two: "· was due Fri 30 Oct, 26 days overdue" is three letters longer than "late" and lost
-   its "overdue" under the clamp on a blocked, waiting row; a row whose line is long grows one line more, the rest keep their height */
-.line.line { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; }
+   its "overdue" under the clamp on a blocked, waiting row; a row whose line is long grows one line more, the rest keep their height —
+   (Vicky's pending calls 2026-11-25, OD-3 "Change it") two lines again: the milestone column is 380 wide (`.grid`), so the word stays whole on
+   two lines and the rows keep one height */
+.line.line { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 /* (the calm UI build 2026-10-27, 3-23 · T-06) the row's moved days as sentence-case words beside the name, not capitals tags — (the calm project
    2026-11-21, P3 · P4) in secondary ink (the row's blue tint says it moved), and the payment's words are gone from the Schedule */
 .shiftWord { flex: none; font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); white-space: nowrap; }

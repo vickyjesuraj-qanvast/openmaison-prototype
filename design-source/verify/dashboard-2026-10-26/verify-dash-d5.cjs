@@ -47,7 +47,10 @@ const tables = () => sql(`select name from sqlite_master where type = 'table' an
 const marks = () => Object.fromEntries(tables().map((t) => [t, num(`select coalesce(max(rowid), 0) from "${t}"`)]))
 const dropSince = (m) => { for (const [t, n] of Object.entries(m)) { const extra = num(`select count(*) from "${t}" where rowid > ${n}`); if (extra) sql(`delete from "${t}" where rowid > ${n}`) } }
 
-const startOfDay = (ms) => { const d = new Date(ms); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() }
+/* (Vicky’s pending calls 2026-11-25, a deliberate change: R10-7) the app's one clock: today is the studio's day (Singapore). `startOfDay(now)` is this machine's midnight of the
+   studio's date — a due with no time stamped "today" sits on it; `began(now)` the moment the studio's day began — what a stored moment is compared with */
+const startOfDay = (ms) => { const d = new Date(ms + (480 + new Date(ms).getTimezoneOffset()) * 60_000); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() }
+const began = (ms) => Math.floor((ms + 8 * 3_600_000) / 86_400_000) * 86_400_000 - 8 * 3_600_000
 const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const dayLabelOf = (ms) => { const d = new Date(ms); return `${WD[d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]}` }
 const toMs = (v) => { const n = Number(v); return n > 1e12 ? n : n * 1000 }
@@ -179,7 +182,7 @@ const OLIVIA = '2bc08444-0409-47c3-9675-0750977c5838'         // Olivia Martinez
     if (want(3)) {
       console.log('3 · An invoice settled by a credit note no longer rings "Overdue"')
       const inv = json(`select i.id, i.number, i.project_id, i.amount_minor - coalesce((select sum(amount_minor) from project_payments p where p.invoice_id = i.id and p.status in ('confirmed', 'to_confirm')), 0) - coalesce((select sum(amount_minor) from credit_notes n where n.invoice_id = i.id and n.status = 'issued' and n.kind = 'credit'), 0) as owed
-        from project_invoices i join projects pr on pr.id = i.project_id where i.status = 'sent' and i.due_at is not null and i.due_at < ${Math.floor(startOfDay(Date.now()) / 1000)} and pr.deleted_at is null order by i.due_at limit 20`).find((x) => x.owed > 0)
+        from project_invoices i join projects pr on pr.id = i.project_id where i.status = 'sent' and i.due_at is not null and i.due_at < ${Math.floor(began(Date.now()) / 1000)} and pr.deleted_at is null order by i.due_at limit 20`).find((x) => x.owed > 0)
       ok(!!inv, 'the demo has an overdue sent invoice', inv)
       if (inv) {
         const { c, p } = await desk('dane'); watch(p, 'dane-3')
@@ -330,7 +333,7 @@ const OLIVIA = '2bc08444-0409-47c3-9675-0750977c5838'         // Olivia Martinez
     // ── 7 · Leads: one overdue rule, one week, one "no member yet" ─────────────────────────────────────────────────────────────────────
     if (want(7)) {
       console.log('7 · The leads’ one overdue rule, one week and one unassigned rule')
-      const sod = Math.floor(startOfDay(Date.now()) / 1000)
+      const sod = Math.floor(began(Date.now()) / 1000)   // (Vicky’s pending calls 2026-11-25, a deliberate change: R10-7)
       const overdueRule = num(`select count(*) from leads l where l.deleted_at is null and l.direct = 0 and l.stage not in ('On Hold', 'Lost')
         and not exists (select 1 from projects p where p.lead_id = l.id and p.deleted_at is null)
         and exists (select 1 from lead_tasks t where t.lead_id = l.id and t.done = 0 and t.due_at is not null and t.due_at < ${sod})`)
@@ -380,13 +383,16 @@ const OLIVIA = '2bc08444-0409-47c3-9675-0750977c5838'         // Olivia Martinez
       /* (the calm UI build 2026-10-27, a deliberate change — 2-28 · W-269) the card reads "Open tasks" (was "MY TASKS"): read by its own mark */
       const card = await p.locator('[data-card="my-work"]').first().innerText().catch(() => '')
       ok(/\b1 to-do overdue\b|\b\d+ to-dos overdue\b/.test(card) /* (the consistency round 2026-11-25, a deliberate change) R2 */ /* (the menu 2026-11-19, a deliberate change) REG-5473 */ && !/needs? attention/.test(card), 'MY TASKS’ head names what it counts: “1 to-do overdue”', card.slice(0, 200))   // (Overdue again 2026-11-25, a deliberate change)
-      ok(/\b(Sun|Mon|Tue|Wed|Thu|Fri|Sat) \d{1,2} \w{3}( ’\d\d)?( · \d{1,2}:\d\d (AM|PM))? · overdue\b/.test(card) && !/\(\d+d overdue\)/.test(card), 'its row says the day and “overdue”, never “(1d overdue)”', card.slice(0, 260))   // (the to-do consistency round 2026-11-20, a deliberate change) K1: one way to say late   // (Overdue again 2026-11-25, a deliberate change)
+      /* (Vicky’s pending calls 2026-11-25, a deliberate change: OD-8) inside its Overdue group the row says its day alone, in red — “overdue” is the
+         group's head and stays in the line's name for a screen reader */
+      const lateName = await p.locator('[data-card="my-work"] [data-testid="todo-line-due"][data-tone="late"]').first().getAttribute('aria-label').catch(() => '')
+      ok(/\b(Sun|Mon|Tue|Wed|Thu|Fri|Sat) \d{1,2} \w{3}( ’\d\d)?( · \d{1,2}:\d\d (AM|PM))?\b/.test(card) && /\bOverdue\b/.test(card) && /overdue/.test(lateName ?? '') && !/\(\d+d overdue\)/.test(card), 'its row says the day under Overdue (“overdue” in its name), never “(1d overdue)”', card.slice(0, 260))   // (the to-do consistency round 2026-11-20, a deliberate change) K1: one way to say late   // (Overdue again 2026-11-25, a deliberate change)
       await p.screenshot({ path: path.join(dir, '8-lead-overview-1440.png') })
       /* (the standard page 2026-11-25, a deliberate change) the demo's Overview is back: its Needs your attention card holds the money row */
       await go(p, `/projects/${BEN_PROJECT}`, 2400)
       /* (the calm UI build 2026-10-27, a deliberate change — 3-07, T-14) Needs your attention shows three rows, then "Show n more": opened first */
       { const more = p.locator('[data-card="needs"] [data-testid="needs-more"]'); if (await more.count() && /Show \d+ more/.test(await more.innerText())) { await more.click(); await p.waitForTimeout(400) } }   // (the standard page 2026-11-25, a deliberate change) the Overview's card
-      const inv = json(`select i.number, i.due_at from project_invoices i where i.project_id = '${BEN_PROJECT}' and i.status = 'sent' and i.due_at < ${Math.floor(startOfDay(Date.now()) / 1000)}
+      const inv = json(`select i.number, i.due_at from project_invoices i where i.project_id = '${BEN_PROJECT}' and i.status = 'sent' and i.due_at < ${Math.floor(began(Date.now()) / 1000)}
         and i.amount_minor > coalesce((select sum(amount_minor) from project_payments p where p.invoice_id = i.id and p.status in ('confirmed', 'to_confirm')), 0) order by i.due_at limit 1`)[0]
       const main = await p.locator('main').innerText()   // (the standard page 2026-11-25, a deliberate change) the Overview again
       if (inv) ok(main.includes(`due ${dayLabelOf(toMs(inv.due_at))}`), `Needs you's money row: "due ${dayLabelOf(toMs(inv.due_at))}" — the list's planning day, as its milestones read`)

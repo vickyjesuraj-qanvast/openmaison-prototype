@@ -26,10 +26,11 @@ import { waitsOn } from '@/lib/quotes/approval-route'   // (UAT round 2026-11-01
 import type { LeadTabCounts } from '@/lib/leads/stage-policy'
 import type { LeadReasons, QuoteApproval, StageMovement } from '@/lib/settings/types'
 import { liveSourceNames } from '@/lib/settings/types'
-import { calendarDaysBetween, displayDateNear, parseInputDateTime } from '@/lib/format'
+import { calendarDaysBetween, displayDateNear, parseInputDateTime, daysSince } from '@/lib/format'
 import { canOpenLead, fetchViewer } from '@/lib/leads/visibility'
 import type { Viewer } from '@/lib/leads/assign-policy'
 import { activityGlyph } from '@/lib/leads/activity-glyph'   // (activity by date 2026-10-24)
+import { stageLabel } from '@/lib/leads/enums'   // (Vicky's pending calls 2026-11-25, R10-6) "On hold" on screen
 
 /* Lead Details › Overview (858-24770) — everything the page reads, derived on the server so the client never touches Date.now(). */
 
@@ -186,12 +187,12 @@ async function fetchLeadDetailUncached(id: string): Promise<LeadDetail | null> {
     }
     // the stage the lead is in (or left from, when parked)
     if (parkedLog) return { stage, state: 'done', days: start !== undefined && parkedAt !== null ? daysBetween(start, parkedAt) : null }
-    return { stage, state: 'current', days: start !== undefined ? daysBetween(start, now) : null, logged: stageLogged(stage, lead) }
+    return { stage, state: 'current', days: start !== undefined ? Math.max(0, daysSince(start, now)) : null, logged: stageLogged(stage, lead) }   // (Vicky's pending calls 2026-11-25, R10-7) to the studio's today
   })
   const parkedPayload = (parkedLog?.payload && typeof parkedLog.payload === 'object' ? parkedLog.payload : {}) as { reason?: string; competitor?: string; restartAt?: string }
   const parked: ParkedStep | null = parkedLog && (lead.stage === 'On Hold' || lead.stage === 'Lost')
     ? {
-        stage: lead.stage, days: daysBetween(parkedLog.createdAt.getTime(), now), till: lead.onHoldFollowUp,
+        stage: lead.stage, days: Math.max(0, daysSince(parkedLog.createdAt, now)), till: lead.onHoldFollowUp,
         reason: parkedPayload.reason ?? null,   // (REG-607)
         detail: parkedPayload.competitor ? `Competitor: ${parkedPayload.competitor}` : parkedPayload.restartAt ? `Restart expected ${displayDateNear(new Date(parkedPayload.restartAt), now)}`   /* (the calm lead Overview 2026-11-21) this year's day without its year */ : null,
       }
@@ -211,7 +212,7 @@ async function fetchLeadDetailUncached(id: string): Promise<LeadDetail | null> {
     const text = isWizardPayload(log.payload) && log.fromStage === log.toStage && log.toStage === 'Contacted' ? 'Updated contact log'
       : log.toStage === 'On Hold' ? 'Put on hold'
       : log.toStage === 'Lost' ? 'Marked as lost'
-      : `Moved to ${log.toStage}`
+      : `Moved to ${stageLabel(log.toStage)}`
     activity.push({ at: log.createdAt, text, icon: stageGlyph })
   }
   if (quote) activity.push({ at: quote.createdAt, text: 'Quote created', icon: activityGlyph({ icon: 'docs' }) })
@@ -243,7 +244,7 @@ async function fetchLeadDetailUncached(id: string): Promise<LeadDetail | null> {
     viewer,
     leadReasons: reasonList.reasons,
     lead: desk ? { ...lead, stageData: withoutQuoteMoney(lead.stageData) } : lead, team, now, stageMovement, quoteApproval,
-    daysInPipeline: daysBetween(lead.createdAt.getTime(), now),
+    daysInPipeline: Math.max(0, daysSince(lead.createdAt, now)),   // (Vicky's pending calls 2026-11-25, R10-7)
     timeline, parked,
     activity: activity.slice(0, 4),
     quote: desk ? null : quote, files,

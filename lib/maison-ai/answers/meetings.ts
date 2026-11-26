@@ -3,7 +3,7 @@ import { and, asc, eq, gte, isNull } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { leads, meetings } from '@/lib/db/schema'
 import { visibleLeadIds } from '@/lib/leads/visibility'
-import { displayDue, moneyCard, startOfDay, titleCaseName } from '@/lib/format'
+import { displayDue, moneyCard, titleCaseName, studioDayBegan, daysFromToday } from '@/lib/format'
 import { aimLabel, firstOf, idsOf, standingOf } from '@/lib/meetings/model'
 import { fetchMeetingRoom, meetingRows, nextMeetingFor } from '@/lib/meetings/queries'
 import type { Prep } from '@/lib/meetings/prep'
@@ -45,7 +45,7 @@ async function meetingNamed(c: Ctx, question: string): Promise<Picked | null> {
     .where(and(isNull(meetings.deletedAt), isNull(leads.deletedAt), eq(meetings.status, 'planned'), gte(meetings.startsAt, new Date(c.now - 30 * 60_000)))).orderBy(asc(meetings.startsAt)))
     .filter((r) => (!seen || seen.has(r.m.leadId)) && (idsOf(r.m.memberIds).includes(c.viewer.id) || r.m.createdBy === c.viewer.id))
   const byName = (r: (typeof ahead)[number]) => { const w = r.name.toLowerCase().split(/\s+/).filter(Boolean); return !!w[0] && w[0].length >= 3 && (q.includes(` ${w[0]} `) || q.includes(` ${w.join(' ')} `)) }
-  const today = (r: (typeof ahead)[number]) => startOfDay(r.m.startsAt) === startOfDay(new Date(c.now))
+  const today = (r: (typeof ahead)[number]) => daysFromToday(r.m.startsAt, c.now) === 0   // (Vicky's pending calls 2026-11-25, R10-7)
   const byTime = (r: (typeof ahead)[number]) => { if (!at) return false; const k = clockOf(r.m.startsAt.getTime()); return k.h === at.h && k.m === at.m && today(r) }
   const anyName = ahead.some(byName)
   const named = at ? ahead.filter((r) => byTime(r) && (!anyName || byName(r))) : ahead.filter(byName)
@@ -95,7 +95,7 @@ export async function meetingsAnswer(c: Ctx, question: string): Promise<MaisonAn
   const seen = await visibleLeadIds(c.viewer)
   const all = (await meetingRows(seen ? [...seen] : null)).filter((r) => !r.fromLog)
   const s = question.toLowerCase()
-  const today = startOfDay(new Date(c.now))
+  const today = studioDayBegan(c.now)   // (Vicky's pending calls 2026-11-25, R10-7) the moment the studio's day began
   const window = /\btoday\b/.test(s) ? [today, today + DAY] : /\btomorrow\b/.test(s) ? [today + DAY, today + 2 * DAY] : [today, today + 8 * DAY]
   const ahead = all.filter((r) => r.status === 'planned' && r.startsAt >= window[0]! && r.startsAt < window[1]!).sort((a, b) => a.startsAt - b.startsAt)
   const toSave = all.filter((r) => standingOf(r, c.now).waits === 'save')

@@ -11,7 +11,7 @@ const CARDS: Record<string, number[]> = {
   New: [128, 96, 148], Contacted: [112, 136], Met: [104, 120, 156], 'Quote Sent': [140], Won: [96, 128],
   'On Hold': [120], Lost: [104, 88],
 }
-const NAME_W: Record<string, number> = { New: 30, Contacted: 68, Met: 28, 'Quote Sent': 76, Won: 30, 'On Hold': 56, Lost: 30 }
+const NAME_W: Record<string, number> = { New: 30, Contacted: 68, Met: 28, 'Quote Sent': 76, Won: 30, 'On Hold': 53, Lost: 30 }   /* (Vicky's pending calls 2026-11-25, R10-6) its head reads "On hold" */
 
 /**
  * Leads listing — kanban variant (779:19733 / 779:24866): the same header + toolbar bones as `LeadsSkeleton`, then the
@@ -51,7 +51,7 @@ export function KanbanSkeleton() {
               <span className={styles.rail} data-tone={band.tone} />
               {band.stages.map((stage) => (
                 <div key={stage} className={styles.column} data-tone={band.tone}>
-                  <div className={styles.colHead}><Bone w={NAME_W[stage] ?? 40} h={14} /><Bone w={10} h={12} /></div>
+                  <div className={styles.colHead}><Bone w={NAME_W[stage] ?? 40} h={14} /><Bone w={18} h={12} /></div>
                   <div className={styles.colBody}>
                     {(CARDS[stage] ?? [112]).map((w, i) => (   /* (lead stages) a studio's own column: one card's bone */
                       <div key={i} className={styles.card}>

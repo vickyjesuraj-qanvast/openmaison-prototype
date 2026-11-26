@@ -4,7 +4,7 @@ import { listsOpenOnOf } from '@/lib/menu/model'   // (the standard page 2026-11
 
 import { Icon } from '@/components/om/icon'
 import { Dropdown, DropdownDivider, DropdownItem, DropdownLabel, MENU_WIDTH } from '@/components/leads/dropdown'
-import { INACTIVE_STAGES, type Stage } from '@/lib/leads/enums'
+import { INACTIVE_STAGES, stageLabel, type Stage } from '@/lib/leads/enums'
 import { useJourney } from '@/components/leads/journey-context'   // (lead stages 2026-11-04 — REG-5007) the studio's journey
 import { ATTENTION_LABEL, WHOLE_LABEL, type AttentionScope, type WholeScope } from '@/lib/leads/filters'
 import styles from './menus.module.css'
@@ -83,10 +83,10 @@ export function StageFilterDropdown({
       ) : null}
       <DropdownDivider />
       <DropdownLabel tone="green" dot>Active</DropdownLabel>
-      {STAGES.map((s) => item(s, counts[s] ?? 0, s))}
+      {STAGES.map((s) => item(stageLabel(s), counts[s] ?? 0, s))}
       <DropdownDivider />
       <DropdownLabel tone="orange" dot>Inactive</DropdownLabel>
-      {INACTIVE_STAGES.map((s) => item(s, counts[s] ?? 0, s))}
+      {INACTIVE_STAGES.map((s) => item(stageLabel(s), counts[s] ?? 0, s))}
       <DropdownDivider />
       <button type="button" role="menuitem" className={`${styles.item} ${styles.link}`} onClick={() => { onClose(); onManage() }}>
         Manage stages

@@ -10,7 +10,7 @@
  * Every link here is one of today's client pages (Q-40) — the confirmation link, the signing link (or its bundle), the renders link, a
  * shared file — or the portal's own questions page; `previewHref` is the studio's own read of the same record (a preview records nothing).
  */
-import { moneySGD } from '@/lib/format'
+import { moneySGD, studioDayNumber } from '@/lib/format'
 import { shortDay, type NeedItem } from './model'
 import { chooseTitle, optionsLine } from '@/lib/projects/choices-model'
 import { confirmLine, confirmTitle } from './schedule-model'
@@ -151,7 +151,7 @@ export const NEED_PRODUCERS: NeedProducer[] = [
      own Money tab (a preview records nothing there). A payment the client said they made, waiting for the studio, is not theirs to do. */
   (f) => (f.payments ?? []).filter((p) => p.state === 'due' && p.owedMinor > 0).map((p) => {
     /* (fix-G, G-27) past its due day it says so — "is overdue · was due 2 Oct", as the studio's Money tab counts it */
-    const late = !!p.dueAt && dayOf(new Date(p.dueAt)) < dayOf(new Date(f.now))
+    const late = !!p.dueAt && dayOf(new Date(p.dueAt)) < studioDayNumber(f.now)
     return {
       key: `payment:${p.invoiceId}`, kind: 'payment' as const, homeId: f.homeId, icon: 'payments', title: payTitle(p.stage, late),
       line: `${money2(p.owedMinor)}${p.dueAt ? ` · ${late ? 'was due' : 'due'} ${dayMonth(dayOf(new Date(p.dueAt)))}` : ''}`,

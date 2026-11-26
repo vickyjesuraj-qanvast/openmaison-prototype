@@ -18,7 +18,7 @@ import { spring } from '@/lib/motion'
 import { withFrom } from '@/lib/nav'
 import { outsideOf } from '@/lib/leads/outside'
 import { countOf, wordsFor } from '@/lib/menu/model'
-import type { TaskGroup } from '@/lib/leads/task-groups'
+import { dueWordsIn, type TaskGroup } from '@/lib/leads/task-groups'   // (Vicky's pending calls 2026-11-25, OD-8) the Overdue column's cards say their day alone
 import type { TaskRow } from '@/lib/leads/tasks'
 import type { TasksBoardProps } from './board-contract'
 import type { TaskRowAction } from './tasks-table'
@@ -373,7 +373,7 @@ function BoardCard({ task, group, groups, now, boardRef, unseen, kept, showClien
           /* (D7 · D10) the day as people say it — "Today · 10:00 AM", "Tomorrow · 5:00 PM", "Sun 15 Nov · 10:00 AM · overdue" in red; the full
              date on hover */
           <Tooltip label={task.dueAt ? displayDue(task.dueAt) : chip.text}>
-            <span className={styles.due} data-tone={chip.tone} data-testid="task-board-due">{chip.text}</span>
+            <span className={styles.due} data-tone={chip.tone} data-testid="task-board-due">{dueWordsIn(chip.text, group.key)}{dueWordsIn(chip.text, group.key) !== chip.text ? <span className="visually-hidden"> · overdue</span> : null}</span>
           </Tooltip>
         ) : <span />}
         <span className={styles.who}>

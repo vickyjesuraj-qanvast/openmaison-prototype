@@ -70,7 +70,7 @@ const STUDIO0 = sql(`select value from settings where key='studio'`)
     ok('Lead management applies to Demo Studio (from the record, no Pte Ltd)', /every lead in Demo Studio —/.test(help), help)
     ok('Kept in Company: Integrations · Questionnaire · Members', /Integrations/.test(await page.getByTestId('module-links').innerText()) && /Questionnaire/.test(await page.getByTestId('module-links').innerText()))
     /* (pending modules, a deliberate change of this rule) S05: the Stage movement card became Lead stages — the stages are its rows, How leads move inside it */
-    ok('the stage movement card names the fixed stages', await (async () => { const t = await page.getByTestId('lead-stages').innerText(); return ['New', 'Contacted', 'Met', 'Quote Sent', 'Won', 'On Hold', 'Lost'].every((s) => t.includes(s)) && /How leads move/i.test(t) })())
+    ok('the stage movement card names the fixed stages', await (async () => { const t = await page.getByTestId('lead-stages').innerText(); return ['New', 'Contacted', 'Met', 'Quote Sent', 'Won', 'On hold', 'Lost'].every((s) => t.includes(s)) && /How leads move/i.test(t) })())   // (Vicky's pending calls 2026-11-25, a deliberate change) R10-6: the stage reads "On hold"
     ok('the On Hold field reads well', (await page.getByLabel('Add an On Hold reason').count()) === 1)
     ok('the reasons, saved equal to the defaults, say so', /These are the defaults\./.test(await page.getByTestId('lead-reasons').innerText()))   // (the restore 2026-10-31, a deliberate change) R-289: the defaults' line is back
     await shot('03-lead-management')

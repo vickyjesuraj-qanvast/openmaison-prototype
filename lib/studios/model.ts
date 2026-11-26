@@ -119,10 +119,12 @@ export type StudioChrome = {
     /** (UAT round 2026-11-02, row 648) the signed-in person's role in that studio — they belong there by the same mobile or email — else null */
     role?: string | null }[]
 }
-/** The demo's block as the mock draws it (REG-667). */
+/** The demo's block as the mock draws it (REG-667) — (Vicky's pending calls 2026-11-25, R10-18 — REG-6601) with the demo's brand-kit mark, the
+    arch (`/demo-studio/logo.svg`, repair R170), in place of the mocked cube (`/figma-assets/avatar-studio.svg`, kept in public/ but drawn nowhere):
+    the fallback while the studio's own kit can't be read. */
 /* (the calm UI build 2026-10-27 — the audit's 1-38, W-025) the block's second line is the member signed in ("Dane · Owner"); this is its fallback
    before the team is read — the member's own name and role (was the mock's "Dane Bruce Lee", a name the member is called nowhere else) */
-export const DEMO_CHROME: StudioChrome = { name: 'Demo Studio', owner: 'Dane · Owner', baseId: 'dane', mark: '/figma-assets/avatar-studio.svg', solo: false, studios: [] }
+export const DEMO_CHROME: StudioChrome = { name: 'Demo Studio', owner: 'Dane · Owner', baseId: 'dane', mark: '/demo-studio/logo.svg', solo: false, studios: [] }
 
 /** Why signing up can't start here, as the first step's notice says it — sign-ups paused for the platform, or a server with no room for a
     studio of its own; null when it can. */

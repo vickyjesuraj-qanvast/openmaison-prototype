@@ -16,6 +16,9 @@
 
 /* The card's head: "To-dos" and its count as the house group count (the list's group head: body-s, secondary). */
 .count { composes: groupCount from '../../../leads/tasks/tasks-table.module.css'; margin-left: var(--om-spacing-2); }
+/* (Vicky's pending calls 2026-11-25, R10-2 "Title · n") "To-dos · 4": the dot, then the count, each a text space apart */
+.countDot { composes: groupCount from '../../../leads/tasks/tasks-table.module.css'; margin-left: var(--om-spacing-1); }
+.countAfterDot { composes: groupCount from '../../../leads/tasks/tasks-table.module.css'; margin-left: var(--om-spacing-1); }
 .head { gap: var(--om-spacing-4); }
 
 /* One quiet line above the list: the two Keep switches (library-editor's switches, as they were), in secondary ink, a rule under it. */

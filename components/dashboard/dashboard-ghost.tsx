@@ -6,7 +6,7 @@ import { Bone } from '@/components/shell/skeleton'
 import { useFirstRunShape, useSeedFlag, useSeedFlags, useViewerShape } from '@/lib/ghost-shape'
 import { useJourney } from '@/components/leads/journey-context'
 import { useCountPref } from '@/lib/prefs'
-import { CARD_LABEL, cardsFor, type DashCardKey } from '@/lib/dashboard/frame'
+import { CARD_LABEL, cardsFor, needWords, type DashCardKey } from '@/lib/dashboard/frame'
 import { arrangeFromSeed, lineOrders, movableOf, type DashColumns } from '@/lib/dashboard/arrange'
 import { INBOX_SHOWN, INBOX_SHOWN_PHONE } from '@/lib/dashboard/inbox'
 import { profitLabel, pulseKeysFor, pulseLabel, pulseShapeOf, type PulseKey } from '@/lib/dashboard/pulse'
@@ -83,7 +83,13 @@ export function DashboardGhost({ order }: {
      words take the room and a phone's row is a line shorter; a browser that hasn't seen the page draws the demo morning's (`DAY_ACTS_SAMPLE`) */
   const dayActs = decodeDayActs(useCountPref(CARD_COUNT_KEYS.dayActs, DAY_ACTS_SAMPLE), DAY_SHOWN_GHOST)
   const dayMenus = useCountPref(CARD_COUNT_KEYS.dayMenus, 1) > 0
-  const helloBreaks = useCountPref(CARD_COUNT_KEYS.helloBreaks, 3) - 1   // the demo morning's: the news on the second line
+  /* the demo morning's: (REG-6602) the sentence and the news each on a line of its own — "Some things need your attention" no longer shares the
+     day's line on a phone (was 3: the news alone on the second line) */
+  const helloBreaks = useCountPref(CARD_COUNT_KEYS.helloBreaks, 4) - 1
+  /* (REG-6602) a piece that started a line of its own on the page's phone line last time: a line break before it there (an empty block at ≤767,
+     nothing wider) — never the piece itself turned into a block, which also pushed the NEXT piece down ("the sentence on line 2, the news after
+     it" drew three lines) */
+  const breakBefore = <>{' '}<span className={styles.helloSinceWrap} aria-hidden /></>
   const projectRows = useCountPref(CARD_COUNT_KEYS.projects, 4)
   const teamRows = useCountPref(CARD_COUNT_KEYS.team, 5)
   const crew = useCountPref(CARD_COUNT_KEYS.crew, 1) > 0
@@ -122,11 +128,13 @@ export function DashboardGhost({ order }: {
               <Words as="h2" className={styles.helloTitle}>Good evening, Dane</Words>
               {/* the day, the count and the link each kept whole, as the page keeps them (no-break spaces; a dot clings to the words before it) —
                   (the restore 2026-10-31, R-06) the count back on the line. (the close-out round 2026-10-31, dash-d1) on a phone a piece takes the
-                  next line where the page's did last time */}
+                  next line where the page's did last time. (REG-6602) the count's sentence without its figure, as the page says it now */}
               <p className={styles.helloLine}>
-                <Words>{'Monday\u00a026\u00a0October\u00a0·'}</Words>{' '}
-                <Words className={helloBreaks & 1 ? `${styles.helloNeeds} ${styles.helloSinceWrap}` : styles.helloNeeds}>{noSince ? '51\u00a0need\u00a0your\u00a0attention' : '51\u00a0need\u00a0your\u00a0attention\u00a0·'}</Words>{' '}
-                {noSince ? null : <Words className={helloBreaks & 2 ? styles.helloSinceWrap : undefined}>{'4\u00a0new\u00a0since\u00a0Friday'}</Words>}
+                <Words>{'Monday\u00a026\u00a0October\u00a0·'}</Words>{helloBreaks & 1 ? breakBefore : ' '}
+                <Words className={styles.helloNeeds}>{`${needWords(needs).replace(/ /g, '\u00a0')}${noSince ? '' : '\u00a0·'}`}</Words>
+                {/* (REG-6602) the news after the sentence on the same line, held there as the page's was (no break, kept whole) — the line is full
+                    on a phone now, and the ghost's few pixels more no longer push it to a third line */}
+                {noSince ? null : <>{helloBreaks & 2 ? breakBefore : '\u00a0'}<Words className={helloBreaks & 2 ? undefined : styles.helloDate}>{'4\u00a0new\u00a0since\u00a0Friday'}</Words></>}
               </p>
             </div>
             <div className={styles.helloEnd}>

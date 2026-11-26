@@ -45,6 +45,7 @@ export type LeadEventKind = 'member_removed' | 'field_edited' | 'task_deleted' |
   /* (Projects round 7) the ending — handover review, completed, reopened, deleted, restored, deleted forever — and a task put in a milestone */
   | 'project_handover_requested' | 'project_handover_sent_back' | 'project_completed' | 'project_reopened'
   | 'project_deleted' | 'project_restored' | 'project_purged' | 'project_milestone_task'
+  | 'project_review_asked'   // (Vicky's pending calls 2026-11-25, R9-12) a completed project's client asked for a review on WhatsApp
   /* (Projects round 5) money in: a variation order's creation and approval, the rebalance, an invoice's every step */
   | 'project_vo_created' | 'project_vo_approved' | 'project_money_rebalanced'
   | 'project_vo_reopened'   // (fix-D, D-01)
@@ -99,6 +100,7 @@ export const LEAD_EVENT_KINDS: readonly LeadEventKind[] = ['member_removed', 'fi
   'project_stage_confirmed', 'project_stage_changes', 'project_stage_asked',
   'project_handover_requested', 'project_handover_sent_back', 'project_completed', 'project_reopened',   // (Projects round 7)
   'project_deleted', 'project_restored', 'project_purged', 'project_milestone_task',
+  'project_review_asked',   // (Vicky's pending calls 2026-11-25, R9-12)
   'project_vo_created', 'project_vo_approved', 'project_money_rebalanced',   // (Projects round 5)
   'project_invoice_submitted', 'project_invoice_sent_back', 'project_invoice_sent', 'project_invoice_voided', 'project_invoice_edited',
   'household_added', 'household_invited', 'household_withdrawn', 'household_removed', 'household_opened', 'portal_reminded',   // (Projects round 9)

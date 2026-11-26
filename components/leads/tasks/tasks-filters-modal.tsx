@@ -20,6 +20,7 @@ import type { Member, Tag } from '@/lib/db/schema'
 import type { TaskLead } from '@/lib/leads/tasks'
 import { useJourney } from '@/components/leads/journey-context'
 import styles from './tasks-filters-modal.module.css'
+import { stageLabel } from '@/lib/leads/enums'   // (Vicky's pending calls 2026-11-25, R10-6) "On hold" on screen
 
 /* Lead Details › Tasks › Filters (902:28963, panes 184–189) — the listing FiltersModal shell with the tasks' six groups. */
 
@@ -199,7 +200,7 @@ export function TasksFiltersModal({
                              onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggle('leads', l.id) } }}>
                           <span className={styles.rowText}>
                             <span className={styles.rowName}>{l.name}</span>
-                            <span className={styles.rowRole}>{l.stage}</span>
+                            <span className={styles.rowRole}>{stageLabel(l.stage)}</span>
                           </span>
                           <span onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
                             <Checkbox isSelected={draft.leads.includes(l.id)} onChange={() => toggle('leads', l.id)} aria-label={l.name} />

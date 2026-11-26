@@ -13,7 +13,7 @@ import { couldnt, refusalOf } from '@/components/leads/tasks/use-run'
 import { VendorDialog } from '@/components/finance/vendor-dialog'
 import { createVendor, type VendorInput } from '@/app/finance/vendor-actions'
 import { assignContractor, updateCrew } from '@/app/projects/contractor-actions'
-import { inputDate, parseInputDate } from '@/lib/format'
+import { inputDate, parseInputDate, studioDayNumber } from '@/lib/format'
 import { dateOfDay, dayOf, rangeLabel } from '@/lib/projects/schedule-model'
 import type { CrewBoardData } from '@/lib/projects/contractors'
 import {
@@ -46,7 +46,7 @@ export function AssignDialog({ target, board, nested = false, onClose, onDone }:
   onDone: (sentence: string, eventId: string | null) => void
 }) {
   const snackbar = useSnackbar()
-  const today = dayOf(new Date(board.now))
+  const today = studioDayNumber(board.now)
   const todayDate = useMemo(() => dateOfDay(today), [today])
   const sitesById = useMemo(() => new Map(board.sites.map((s) => [s.id, s])), [board.sites])
   const jobs = useMemo(() => board.crew.map((r) => jobOf(r, sitesById, today)), [board.crew, sitesById, today])

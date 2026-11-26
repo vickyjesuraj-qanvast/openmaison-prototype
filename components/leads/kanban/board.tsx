@@ -11,7 +11,7 @@ import { Tooltip } from '@/components/om/tooltip'
 import { ScrollPagers } from '@/components/om/scroll-pagers'
 import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
 import { PortalMenu } from '@/components/om/portal-menu'
-import { INACTIVE_STAGES, type Stage } from '@/lib/leads/enums'
+import { INACTIVE_STAGES, stageLabel, type Stage } from '@/lib/leads/enums'
 import { useJourney } from '@/components/leads/journey-context'   // (lead stages 2026-11-04 — REG-5008)
 import { displayDayNear, isOverdue, moneySGD, phoneLocal } from '@/lib/format'
 import { ScopePill } from '@/components/om/scope-pill'
@@ -260,7 +260,7 @@ function KanbanCard({
         {touch && onStageClick ? (
           /* (leads on the move, P-06 · A-15) the stage pill, the phone card's: its menu leads with the next move */
           <span className={styles.footPill} data-testid="kanban-stage-pill">
-            <ScopePill ref={pillRef} label={lead.stage} open={stageOpen} onClick={() => { if (pillRef.current) onStageClick(lead, pillRef.current) }} />
+            <ScopePill ref={pillRef} label={stageLabel(lead.stage)} open={stageOpen} onClick={() => { if (pillRef.current) onStageClick(lead, pillRef.current) }} />
           </span>
         ) : null}
         {/* (the calm UI build — 2-06) one look for "assign": the grey person-plus — alone on a lead with no member, (the restore — R-32) at rest beside the avatars */}
@@ -366,7 +366,7 @@ export function KanbanBoard({
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1, transition: { delay: 0.03 * i, duration: 0.18 } }}>
                   <div className={styles.colHead}>
-                    <span className={styles.colName}>{stage}</span>
+                    <span className={styles.colName}>{stageLabel(stage)}</span>
                     <span className={styles.colCount}>{total}</span>
                   </div>
                   <motion.div className={styles.colBody} data-col-body layoutScroll>

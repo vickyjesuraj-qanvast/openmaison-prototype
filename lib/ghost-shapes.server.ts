@@ -1,7 +1,7 @@
 import 'server-only'
 import { and, eq, gte, inArray, isNull, lt, notInArray, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { startOfDay } from '@/lib/format'
+import { studioDayBegan } from '@/lib/format'
 import {
   contractTemplates, contracts, leadFiles, leadTasks, leads, libraryFolders, paymentTemplates, priceBookItems, priceBookSections, quoteTemplates,
   quoteTextTemplates, quotes, studioMaterials, taskTemplates, visualizerDesigns, projects, marketplaceBanners, marketplaceBrands, marketInsights, members,
@@ -272,10 +272,10 @@ async function dashboardSeed(viewer: Awaited<ReturnType<typeof fetchViewer>>, op
   const projectsShown = cards.includes('projects') && openLeadIds.length > 0 && (!ownOnly || Number((await db.select({ n: sql<number>`count(*)` }).from(leadAssignees)
     .where(and(eq(leadAssignees.memberId, viewer.id), inArray(leadAssignees.leadId, openLeadIds))))[0]?.n ?? 0) > 0)
   const site = cards.includes('site') && await siteThisWeek(viewer).catch(() => false)
-  const weekEnd = startOfDay(new Date()) + 7 * 86_400_000
+  const weekEnd = studioDayBegan(Date.now(), 7)   // (Vicky's pending calls 2026-11-25, R10-7) the studio's week
   const week = isAccounting(viewer.role) || (await myOpenTasks(viewer.id, seen).catch(() => [])).some((t) => t.dueAt && t.dueAt.getTime() < weekEnd)
     || (await db.select({ leadId: meetings.leadId, memberIds: meetings.memberIds, createdBy: meetings.createdBy }).from(meetings)
-      .where(and(isNull(meetings.deletedAt), eq(meetings.status, 'planned'), gte(meetings.startsAt, new Date(startOfDay(new Date()))), lt(meetings.startsAt, new Date(weekEnd)))).catch(() => []))
+      .where(and(isNull(meetings.deletedAt), eq(meetings.status, 'planned'), gte(meetings.startsAt, new Date(weekEnd - 7 * 86_400_000)), lt(meetings.startsAt, new Date(weekEnd)))).catch(() => []))
       .some((r) => (!seen || seen.has(r.leadId)) && (idsOf(r.memberIds).includes(viewer.id) || r.createdBy === viewer.id))
   /* (the Dashboard's closing pass, 2026-10-26) a browser's first visit has no memory of the Since chips (`dashboard.since` = none): an Accounting
      member's page holds none on the demo (no leads, no site, no articles — only a client's word that they paid), so their first ghost draws no

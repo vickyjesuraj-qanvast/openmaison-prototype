@@ -6,7 +6,7 @@ import { useSnackbar } from '@/components/om/snackbar'
 import { couldnt, refusalOf } from '@/components/leads/tasks/use-run'
 import { recordReminder } from '@/app/portal/remind-actions'
 import { agoText, remindMessage, waLink } from '@/lib/portal/model'
-import { dayWords } from '@/lib/format'
+import { dayWords, daysSince } from '@/lib/format'
 import type { ProjectDetail, StatusItem } from '@/lib/projects/queries'
 import { Row } from './row'
 import { useRememberTop } from './tab-top'
@@ -73,7 +73,7 @@ export function WithClientCard({ d, onInvite, onAsk, onPost, onOpenTab, onOpenIt
   const studioWaits = live ? [] : d.waitingItems.filter((x) => x.key !== 'invoice' && x.key !== 'invite' && x.key !== 'milestone')
   const asked = wc.waiting.some((w) => w.kind === 'questions')
   const running = p.stage !== 'setting_up' && p.stage !== 'completed'
-  const lastDays = wc.lastTold ? Math.max(0, Math.round((startOf(d.now) - startOf(wc.lastTold.at)) / 86_400_000)) : null
+  const lastDays = wc.lastTold ? Math.max(0, daysSince(wc.lastTold.at, d.now)) : null   // (Vicky's pending calls 2026-11-25, R10-7) to the studio's today
   const rows = [
     ...(sw && !swChoice ? [<Row key="schedule-wait" two icon="hourglass_top" name={`${sw.title} waits on ${first}`} caption={[sw.note, sw.days ? `${dayWords(sw.days)} so far` : null].filter(Boolean).join(' · ')}
                   actions={remindable ? [{ label: 'Remind', onPress: () => remind({ key: `stage-wait:${sw.title}`, title: `${sw.title}${sw.note ? ` — ${lowerFirst(sw.note)}` : ''}`, href: `${wc.portal.home}/schedule` }), testId: 'with-remind' }] : undefined}
@@ -91,7 +91,7 @@ export function WithClientCard({ d, onInvite, onAsk, onPost, onOpenTab, onOpenIt
     ] : []),
     /* (pending modules S23 — 1.0's project Meeting Summary card) the last meeting held with the client, its brief a press away */
     ...(wc.lastMet ? [(() => {
-      const days = Math.max(0, Math.round((startOf(d.now) - startOf(wc.lastMet.at)) / 86_400_000))
+      const days = Math.max(0, daysSince(wc.lastMet.at, d.now))   // (R10-7)
       return <Row key="last-met" two icon="event" name={`Last met ${first} ${days === 0 ? 'today' : days === 1 ? 'yesterday' : `${dayWords(days)} ago`}`} caption={wc.lastMet.line ?? undefined}
                   href={link(`/meetings/${wc.lastMet.id}`)} testId="with-last-met" />
     })()] : []),
@@ -117,4 +117,3 @@ export function WithClientCard({ d, onInvite, onAsk, onPost, onOpenTab, onOpenIt
     </div>
   )
 }
-const startOf = (t: number) => { const x = new Date(t); return new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime() }

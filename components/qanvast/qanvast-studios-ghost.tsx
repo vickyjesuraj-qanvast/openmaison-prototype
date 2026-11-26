@@ -35,7 +35,7 @@ export function QanvastStudiosGhost() {
                 <Line w={220} lh={20} h={12} />
                 <StatTiles>
                   {[0, 1, 2, 3].map((i) => (
-                    <div key={i} className={tileStyles.tile}><Line w={84} lh={16} h={10} /><Line w={28} lh={32} h={22} /><Line w={110} lh={16} h={10} /></div>
+                    <div key={i} className={tileStyles.tile}><Line w={84} lh={16} h={10} /><Line w={28} lh={null} h={22} className={tileStyles.ghostValue} /><Line w={110} lh={null} h={10} className={tileStyles.ghostHelp} /></div>
                   ))}
                 </StatTiles>
               </div>

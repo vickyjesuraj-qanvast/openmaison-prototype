@@ -265,7 +265,7 @@ const yymm = (d) => `${String(d.getFullYear()).slice(2)}${String(d.getMonth() + 
       ok('the panel shows what was asked against what stands', /was 10%/.test(await panel.innerText()) && /The client wants a bigger deposit/.test(await panel.innerText()))
       await panel.scrollIntoViewIfNeeded(); await shot(page, '554-panel-owner-1440')
       const dash = await desk.newPage(); await dash.goto(`${BASE}/dashboard`); await ready(dash)
-      await dash.getByText(/^Approvals \d+/).first().click(); await dash.waitForTimeout(600)
+      await dash.getByText(/^Approvals( ·)? \d+/).first().click()   /* (Vicky's pending calls 2026-11-25, a deliberate change) R10-2: "Approvals · 3" */; await dash.waitForTimeout(600)
       await dash.getByText(/^See all/).first().click().catch(() => {}); await dash.waitForTimeout(900)
       const askRow = dash.locator('[data-inbox-row^="payment-ask:"]')
       ok('Needs your attention lists it with the Approvals', (await askRow.count()) === 1 && /Sarah asks to change .*’s payment schedule/.test(await askRow.innerText()), await askRow.innerText().catch(() => 'none'))

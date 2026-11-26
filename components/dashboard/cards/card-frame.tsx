@@ -92,7 +92,7 @@ export function CardFrame({ card, title, meta, legend, wide = false, inset = car
           {grip ? <span className={styles.grip}>{grip}</span> : null}
           <h2 className={styles.headTitle} id={headId}>
             <span className={styles.headName}>{title}</span>
-            {count !== undefined && count !== null && count !== '' ? <span className={styles.headCount} data-testid={`${testId}-count`}>{count}</span> : null}
+            {count !== undefined && count !== null && count !== '' ? <><span className={styles.headDot} aria-hidden>·</span><span className={styles.headCount} data-testid={`${testId}-count`}>{count}</span></> : null}   {/* (Vicky's pending calls 2026-11-25, R10-2 "Title · n") the house dot between a title and its count */}
           </h2>
           {legend ? <div className={styles.headRight}>{legend}</div> : null}
           {!touch || menu ? tools : null}

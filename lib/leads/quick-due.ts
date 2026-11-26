@@ -1,3 +1,4 @@
+import { studioDate } from '@/lib/format'
 /**
  * (Leads on the move, L3 — P-05 · A-09, his marks 2026-10-23, "continue the leads") A task's due in one press, for the listing's Tasks sheet on a
  * phone and a touch tablet: "Call back tomorrow at 10" is the commonest task on the move. Pure — the presets and the day each one means, from
@@ -14,7 +15,7 @@ export const DUE_PRESETS: readonly { key: DuePreset; label: string }[] = [
 
 /** The moment a preset means: tomorrow · in three days · the coming Monday (a week ahead when today is Monday) — each at 10:00 AM. */
 export function presetDue(key: DuePreset, now: number): Date {
-  const d = new Date(now)
+  const d = studioDate(now)   // (Vicky's pending calls 2026-11-25, R10-7) counted from the studio's today
   const at = (days: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + days, PRESET_HOUR, 0, 0, 0)
   if (key === 'tomorrow') return at(1)
   if (key === 'in3') return at(3)

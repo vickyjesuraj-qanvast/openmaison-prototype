@@ -7,7 +7,7 @@ import { projectMilestoneExtensions, projectMilestoneLinks, projectShareRequests
 import { canOpenLead, fetchViewer } from '@/lib/leads/visibility'
 import type { Viewer } from '@/lib/leads/assign-policy'
 import { fetchStudio } from '@/lib/settings/queries'
-import { titleCaseName } from '@/lib/format'
+import { titleCaseName, studioDayNumber } from '@/lib/format'
 import { mayChangeProject, seesMoney } from './policy'
 import { moneySummaryOf } from './money-queries'
 import { holdOf, type Hold } from './hold'   // (the project page 2026-11-24, P14)
@@ -153,7 +153,7 @@ export async function openAsksFor(projectIds: string[]): Promise<Map<string, { m
 export async function scheduleFactsFor(rows: { projectId: string; clientName: string }[], now = Date.now(), read?: Map<string, Milestone[]>): Promise<Map<string, ScheduleFacts>> {
   const ids = rows.map((r) => r.projectId)
   const [ms, shares, team, asks] = await Promise.all([read ? Promise.resolve(read) : milestonesOf(ids), latestShares(ids), db.select({ id: members.id, name: members.name }).from(members), openAsksFor(ids)])
-  const today = dayOf(new Date(now))
+  const today = studioDayNumber(now)
   return new Map(rows.map((r) => [r.projectId, factsOf(ms.get(r.projectId) ?? [], shares.get(r.projectId) ?? null, today, firstName(r.clientName), team, asks.get(r.projectId))]))
 }
 

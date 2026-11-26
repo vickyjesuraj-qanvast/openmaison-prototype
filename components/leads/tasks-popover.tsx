@@ -22,6 +22,7 @@ import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-d
 import { dueChip } from '@/components/leads/tasks/task-card-words'   // (the to-do consistency round 2026-11-20 — K1) the To-dos list's due words
 import { TodoFaces } from '@/components/leads/tasks/todo-line'   // (round 6 2026-11-22 — the to-do consistency round's held #13) who it is for, as faces
 import { outsideOf } from '@/lib/leads/outside'
+import { stageLabel } from '@/lib/leads/enums'   // (Vicky's pending calls 2026-11-25, R10-6) "On hold" on screen
 
 export type TasksPos = { top: number; left: number; seq: number }
 
@@ -276,7 +277,7 @@ export function TasksPopover({
      composer are unchanged, and Add Task is the sheet's pinned action row. */
   if (sheet) {
     return (
-      <Sheet open={open} onClose={onClose} title={lead?.name} subtitle={lead ? `${phoneLocal(lead.phone)} · Current stage: ${lead.stage}` : undefined}
+      <Sheet open={open} onClose={onClose} title={lead?.name} subtitle={lead ? `${phoneLocal(lead.phone)} · Current stage: ${stageLabel(lead.stage)}` : undefined}
              footer={adding ? null : <Button onPress={() => setAdding(true)}>{`Add ${T.one}`}</Button>}>
         {inner}
         {adding ? (

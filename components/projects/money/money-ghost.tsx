@@ -68,7 +68,7 @@ export function MoneyGhost({ band = false }: { /** (fix-D, D-39) the tab opens w
         {tiles.map((i) => (
           <div key={i} className={tile.tile}>
             <Line w={cycle([72, 56, 48], i)} lh={16} h={10} />
-            <Line w={cycle([132, 120, 40], i)} lh={24} h={20} />
+            <Line w={cycle([132, 120, 40], i)} lh={null} h={20} className={tile.ghostValue} />
             {i === 0 ? <Bone w="100%" h={8} r="var(--om-radius-full)" /> : null}
             <Line w={cycle(['78%', '64%', '70%'], i)} lh={16} h={10} style={HELP_LH} />
             {i === 0 ? <Line w="86%" lh={16} h={10} style={HELP_LH} /> : null}

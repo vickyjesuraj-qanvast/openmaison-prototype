@@ -57,6 +57,7 @@ import { orThrow, refuse, type Refusal } from '@/lib/company/template-rules'
 import { signingClosure, stampLinkSent } from '@/lib/quotes/confirm-close'
 import { LINK_CLOSED_RULE } from '@/lib/quotes/confirm'   // (UAT round 2026-11-01, rows 514 · 515) one decided quote per lead
 import { sweepCountersignDue } from '@/lib/contracts/countersign-server'   // (UAT round 2026-11-01, rows 621 · 623)
+import { stageLabel } from '@/lib/leads/enums'   // (Vicky's pending calls 2026-11-25, R10-6) "On hold" on screen
 
 /* Contracts (REG-534): the editor's, the signing page's and the tab's new writes. Every action revalidates the lead's pages,
    the studio list and the editor's own routes. */
@@ -94,7 +95,7 @@ async function nextTitle(leadId: string, base: string): Promise<string> {
 /** (UX audit C1) A signed contract's next step, when its lead isn't Won yet: the Move stage window at Won with this contract picked. */
 async function wonNext(leadId: string, contractId: string): Promise<{ href: string; line: string } | null> {
   const [l] = await db.select({ stage: leads.stage }).from(leads).where(eq(leads.id, leadId))
-  return l && l.stage !== 'Won' ? { href: moveStageHref(leadId, 'won', { contract: contractId }), line: `The lead is still in ${l.stage} — move it to Won` } : null
+  return l && l.stage !== 'Won' ? { href: moveStageHref(leadId, 'won', { contract: contractId }), line: `The lead is still in ${stageLabel(l.stage)} — move it to Won` } : null
 }
 
 export type CreateContractInput = {

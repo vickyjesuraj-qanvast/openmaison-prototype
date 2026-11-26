@@ -37,6 +37,7 @@ import { SalesReportBody } from '@/components/company/reports/sales-report'
 import { RESPONSE_FOOT } from './insights-ghost'
 import styles from './insights-view.module.css'
 import { GateNotice } from '@/components/shell/access-gate'   // (the consistency round 2026-11-25 — REG-6381) one gate look
+import { stageLabel } from '@/lib/leads/enums'   // (Vicky's pending calls 2026-11-25, R10-6) "On hold" on screen
 
 /*
  * (REG-611, parity Q-24 · R-01) Leads › Insights — 1.0's Performance view, no mock: built on 2.0's own pieces as the owner asked
@@ -154,7 +155,7 @@ export function InsightsView({ data, sales = null, initialRange = DEFAULT_RANGE,
       { label: 'Which leads have no member yet?', answer: {
         title: report.unassigned.length ? `${plural(report.unassigned.length, 'lead')} waiting for a member` : 'Every lead in this period has a member',
         text: report.unassigned.length ? 'Open one to assign a member.' : undefined,
-        rows: report.unassigned.map((l) => ({ id: l.id, label: l.name, meta: `${l.stage} · added ${spanWords(l.createdAt, data.now)} ago`, href: withFrom(`/leads/${l.id}`, HERE) })) } },
+        rows: report.unassigned.map((l) => ({ id: l.id, label: l.name, meta: `${stageLabel(l.stage)} · added ${spanWords(l.createdAt, data.now)} ago`, href: withFrom(`/leads/${l.id}`, HERE) })) } },
       { label: 'Summarise the turnaround', answer: {
         title: `Turnaround · ${span}`,
         text: `${plural(report.inRange, 'lead')} added in this period.`,
@@ -172,7 +173,7 @@ export function InsightsView({ data, sales = null, initialRange = DEFAULT_RANGE,
       { label: 'Which leads are going quiet?', answer: {
         title: quiet.length ? `${plural(quiet.length, 'lead')} with no contact for over ${QUIET_DAYS} days` : `No open lead has gone ${QUIET_DAYS} days without a contact`,
         text: quiet.length ? 'Open one to log a contact or move it on.' : sold.quietest.length ? 'The open leads, longest without a contact first.' : undefined,
-        rows: (quiet.length ? quiet : sold.quietest).slice(0, 12).map((l) => ({ id: l.id, label: l.name, meta: `${l.stage} · ${l.contacted ? `last contact ${dayWords(l.days)} ago` : `never contacted · added ${dayWords(l.days)} ago`}${l.members.length ? ` · ${l.members.join(', ')}` : ''}`, href: withFrom(`/leads/${l.id}`, here) })) } },
+        rows: (quiet.length ? quiet : sold.quietest).slice(0, 12).map((l) => ({ id: l.id, label: l.name, meta: `${stageLabel(l.stage)} · ${l.contacted ? `last contact ${dayWords(l.days)} ago` : `never contacted · added ${dayWords(l.days)} ago`}${l.members.length ? ` · ${l.members.join(', ')}` : ''}`, href: withFrom(`/leads/${l.id}`, here) })) } },
       { label: 'Where do leads stop?', answer: {
         title: sold.leak ? `Most leads stop before ${sold.leak.label}` : 'No drop between the steps yet',
         text: `Each step counts the leads added ${span} that reached at least that far.`,

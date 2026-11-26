@@ -25,7 +25,7 @@ import type { PrimaryAction, PrimaryRun } from './next-step'
 import type { SetupRow } from './getting-started'
 import { dayLabel, dayOf, extensionWords, plural, shortTitle } from './schedule-model'
 import { UPDATE_GAP_DAYS } from './updates-model'
-import { dayWords } from '@/lib/format'
+import { dayWords, daysFromToday, daysSince } from '@/lib/format'
 
 /* ── contract B (fixed) ─────────────────────────────────────────────────────────────────────────────────────────────────────── */
 
@@ -118,10 +118,9 @@ const snippet = (s: string, max = 80) => { const t = s.replace(/\s+/g, ' ').trim
 /** "today" · "yesterday" · "4 days ago" — the house "n days" (parity P-29), from two moments. */
 function agoWords(at: number | null, now: number): string {
   if (at === null) return ''
-  const d = Math.max(0, Math.floor((startOfDay(now) - startOfDay(at)) / 86_400_000))
+  const d = Math.max(0, daysSince(at, now))   // (Vicky's pending calls 2026-11-25, R10-7) to the studio's today
   return d === 0 ? 'today' : d === 1 ? 'yesterday' : `${dayWords(d)} ago`
 }
-const startOfDay = (t: number) => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() }
 const tab = (f: NeedFacts, slug: string, query?: string) => `${f.base}/${slug}${query ? `?${query}` : ''}`
 const enc = encodeURIComponent
 
@@ -135,7 +134,7 @@ export const NEED_PRODUCERS: NeedProducer[] = [
   (f) => {
     if (!f.hold || f.stage === 'completed' || !can(f, 'project-hold')) return []
     const h = f.hold
-    return [{ key: 'hold', kind: 'hold', group: 'stage', tab: '', tone: resumeDue(h, f.now) && h.until !== null && startOfDay(h.until) < startOfDay(f.now) ? 'late' : 'neutral',
+    return [{ key: 'hold', kind: 'hold', group: 'stage', tab: '', tone: resumeDue(h, f.now) && h.until !== null && daysFromToday(h.until, f.now) < 0 ? 'late' : 'neutral',
       title: holdSince(h), meta: `${resumeLine(h, f.now)}${h.reason ? ` — “${stop(h.reason)}”` : ''}`,
       action: { label: 'Resume', run: 'resume' }, secondary: { label: 'Change' } }]   // the Overview opens the hold dialog for kind 'hold'
   },
@@ -237,7 +236,7 @@ export const NEED_PRODUCERS: NeedProducer[] = [
   },
   (f) => {
     if (f.stage !== 'in_progress' || !can(f, 'project-change') || !f.targetEnd || f.milestones.some((m) => m.status !== 'done' && m.end < f.today)) return []
-    const past = Math.floor((startOfDay(f.now) - startOfDay(f.targetEnd)) / 86_400_000)
+    const past = daysSince(f.targetEnd, f.now)   // (R10-7)
     if (past <= 0) return []
     return [{ key: 'target', kind: 'target-passed', group: 'late', tab: 'schedule', tone: 'late', title: `${dayWords(past)} past the target end`, meta: `Target end ${dayLabel(dayOf(new Date(f.targetEnd)))}`,
       action: f.milestones.length ? { label: 'Open', href: tab(f, 'schedule') } : { label: 'Change', run: 'dates:end' } }]
@@ -257,7 +256,7 @@ export const NEED_PRODUCERS: NeedProducer[] = [
     if (f.stage !== 'in_progress' || f.hold || !can(f, 'project-update')) return []
     const since = f.lastToldAt ?? f.startedAt
     if (since === null) return []
-    const days = Math.floor((startOfDay(f.now) - startOfDay(since)) / 86_400_000)
+    const days = daysSince(since, f.now)   // (R10-7)
     if (days < WEEK_UPDATE_DAYS) return []
     return [{ key: 'week-update', kind: 'week-update', group: 'tell', tab: 'updates', tone: days >= UPDATE_GAP_DAYS ? 'late' : 'neutral',
       title: `Send ${f.client} this week’s update`, /* (the calm UI build 2026-10-27, W-398 · W-622) */ meta: f.lastToldAt !== null ? `Last update ${dayWords(days)} ago` : `No update since work began ${dayWords(days)} ago`,

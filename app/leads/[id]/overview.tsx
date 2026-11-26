@@ -70,7 +70,7 @@ import type { LeadDetail } from '@/lib/leads/detail'
 import type { LeadRow } from '@/lib/leads/queries'
 import { clientFirst } from '@/lib/leads/question-model'
 import { returnTags } from '@/lib/leads/return-tags'
-import { type Stage } from '@/lib/leads/enums'
+import { stageLabel, type Stage } from '@/lib/leads/enums'
 import { OPEN_PROJECT, briefsFor } from '@/lib/leads/briefs'
 import { dueBucketOf } from '@/lib/leads/task-groups'   // (the calm lists 2026-11-21) the to-do card's groups, for the loader's ghost
 import { EMPTY, displayWhenNear, isOverdue, moneyCard, phoneDigits, phoneDisplay, phoneLocal } from '@/lib/format'
@@ -189,7 +189,7 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
     if ('error' in r) { snackbar({ message: couldnt('move the lead', refusalOf(r.error)) }); return }   // (fix-E, A-01) the server's rule, said
     const { logId } = r
     snackbar({
-      message: `Moved to ${stage}`,
+      message: `Moved to ${stageLabel(stage)}`,
       key: STAGE_MOVE_KEY,   // (Leads on the move, B-15) the newest move's words and Undo replace the last one's
       actionLabel: 'Undo',
       onAction: () => { void run(async () => { await undoMove(logId, lead.stage) }, 'Couldn’t undo the move — please try again') },
@@ -679,7 +679,7 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
                 {/* (REG-728) the chevron turns while the stage menu is open, as every other menu trigger's does */}
                 <Button variant="secondary" appearance="outlined" iconEnd={<span className={styles.chev} data-open={!!stageMenu || undefined}><Icon name="keyboard_arrow_down" size={20} /></span>} aria-haspopup="menu" aria-expanded={!!stageMenu}
                         onPress={() => { const el = stagePillRef.current; if (!el) return; setStageMenu((s) => (s ? null : { el, ...stagePos(el) })) }}>
-                  Stage: {lead.stage}
+                  Stage: {stageLabel(lead.stage)}
                 </Button>
                 </Tooltip>
               </span>
@@ -872,8 +872,8 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
         tone="primary"
         title={`Resume at ${confirmMove?.stage ?? ''}?`}
         message={confirmMove?.step
-          ? `The ${confirmMove.stage} step opens next — ${lead.stage} ends once it is saved. Details already recorded stay on its journey.`   /* (UX audit 2026-09-30, L1) */
-          : `${lead.stage} ends and the lead continues from ${confirmMove?.stage ?? ''}. Details already recorded stay on its journey.`}
+          ? `The ${confirmMove.stage} step opens next — ${stageLabel(lead.stage)} ends once it is saved. Details already recorded stay on its journey.`   /* (UX audit 2026-09-30, L1) */
+          : `${stageLabel(lead.stage)} ends and the lead continues from ${confirmMove?.stage ?? ''}. Details already recorded stay on its journey.`}
         confirmLabel="Resume"
         onCancel={() => { setConfirmMove(null); setMovePick(null) }}
         onConfirm={() => {

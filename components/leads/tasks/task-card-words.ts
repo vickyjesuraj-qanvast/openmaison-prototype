@@ -1,4 +1,4 @@
-import { displayTime, hasTime, isDueToday, isOverdue, startOfDay } from '@/lib/format'
+import { displayTime, hasTime, isDueToday, isOverdue, daysFromToday, studioDate, studioYear } from '@/lib/format'   // (Vicky's pending calls 2026-11-25, R10-7) one clock: the studio's day
 import { viaTodoPlace } from '@/lib/menu/todo-door'   // (the consistency round 2026-11-25 — A2-18, REG-6364)
 
 /*
@@ -8,7 +8,6 @@ import { viaTodoPlace } from '@/lib/menu/todo-door'   // (the consistency round 
  * panel and (L3) the listing card's Tasks sheet. Every word comes from the task's own date; nothing about the client is invented.
  */
 
-const DAY = 86_400_000
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
@@ -17,7 +16,7 @@ export type DueChip = { text: string; tone: DueTone }
 
 /** "Thu 22 Oct" — the day with its date; with its year ("Thu 7 Jan ’27") only when `now` is given and the year is not this one. */
 export function shortDay(d: Date, now?: number): string {
-  const year = now !== undefined && d.getFullYear() !== new Date(now).getFullYear() ? ` ’${String(d.getFullYear()).slice(2)}` : ''
+  const year = now !== undefined && d.getFullYear() !== studioYear(now) ? ` ’${String(d.getFullYear()).slice(2)}` : ''
   return `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}${year}`
 }
 
@@ -26,7 +25,7 @@ export function shortDay(d: Date, now?: number): string {
  *  another year it drops the weekday and carries the year instead — "30 Dec ’25 · 6:00 PM" — so it stands whole in the listing's column every
  *  January. The desk listing's Last contact. A moment later than today (a clock that drifted) reads as its day, never as "Today". */
 export function pastWhen(d: Date, now: number): string {
-  const days = Math.round((startOfDay(new Date(now)) - startOfDay(d)) / DAY)
+  const days = -daysFromToday(d, now)   // (R10-7) Today / Yesterday by the studio's day
   const day = days === 0 ? 'Today' : days === 1 ? 'Yesterday' : pastDay(d, now)
   return `${day} · ${displayTime(d)}`
 }
@@ -35,7 +34,7 @@ export function pastWhen(d: Date, now: number): string {
  *  (`shortDay`); another year without its weekday, with its year — "30 Dec ’25" — so it stands whole in a narrow column. The desk listing's
  *  Created, and `pastWhen`'s day. */
 export function pastDay(d: Date, now: number): string {
-  return d.getFullYear() !== new Date(now).getFullYear() ? `${d.getDate()} ${MONTHS[d.getMonth()]} ’${String(d.getFullYear()).slice(2)}` : shortDay(d)
+  return d.getFullYear() !== studioYear(now) ? `${d.getDate()} ${MONTHS[d.getMonth()]} ’${String(d.getFullYear()).slice(2)}` : shortDay(d)
 }
 
 /** The due chip on a phone card and in a tablet's Due cell: what a designer on site reads in a glance — the day first, its time after,
@@ -48,7 +47,7 @@ export function dueChip(due: Date | null | undefined, done: boolean, now: number
   if (done) return { text: `${shortDay(due, now)}${time}`, tone: 'done' }
   if (isOverdue(due, now)) return { text: `${shortDay(due, now)}${time} · overdue`, tone: 'late' }
   if (isDueToday(due, now)) return { text: `Today${time}`, tone: 'today' }
-  const days = Math.round((startOfDay(due) - startOfDay(new Date(now))) / DAY)
+  const days = daysFromToday(due, now)   // (R10-7) Tomorrow by the studio's day
   if (days === 1) return { text: `Tomorrow${time}`, tone: 'none' }
   return { text: `${shortDay(due, now)}${time}`, tone: 'none' }
 }
@@ -65,9 +64,9 @@ export const PICK_A_DAY = 'Pick a day'
 export const PRESET_HOUR = 10
 
 /** The date a preset means, from the host's clock: tomorrow at 10:00 · three days on at 10:00 · the coming Monday at 10:00 (a Monday's own
- *  "next week" is the Monday after). */
+ *  "next week" is the Monday after). (R10-7) Counted from the studio's today. */
 export function presetDate(key: DuePreset, now: number): Date {
-  const today = new Date(now)
+  const today = studioDate(now)
   const at = (offset: number) => new Date(today.getFullYear(), today.getMonth(), today.getDate() + offset, PRESET_HOUR, 0, 0, 0)
   if (key === 'tomorrow') return at(1)
   if (key === 'in3') return at(3)

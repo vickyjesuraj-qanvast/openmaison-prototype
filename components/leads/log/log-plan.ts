@@ -1,7 +1,7 @@
 import { CONTACT_MODES, OUTCOMES, type Stage } from '@/lib/leads/enums'
 import { stageIntent } from '@/lib/leads/stage-policy'
 import type { StageMovement } from '@/lib/settings/types'
-import { calendarDaysBetween, displayDate, displayTime, hasTime } from '@/lib/format'
+import { displayDate, displayTime, hasTime, daysFromToday } from '@/lib/format'
 import { wordsFor } from '@/lib/menu/model'
 
 /*
@@ -153,7 +153,7 @@ const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 /** A planned moment as a person says it: "today · 10:00 AM" · "tomorrow" · "Thu · 10:00 AM" (within six days either side) · "22 Nov ’26". */
 export function dayWhen(at: number, now: number): string {
   const d = new Date(at)
-  const n = calendarDaysBetween(now, at)
+  const n = daysFromToday(at, now)   // (Vicky's pending calls 2026-11-25, R10-7) from the studio's today
   const day = n === 0 ? 'today' : n === 1 ? 'tomorrow' : n === -1 ? 'yesterday' : Math.abs(n) <= 6 ? WEEKDAYS[d.getDay()]! : displayDate(d)
   return hasTime(d) ? `${day} · ${displayTime(d)}` : day
 }

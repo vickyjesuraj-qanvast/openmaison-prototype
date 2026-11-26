@@ -15,3 +15,16 @@ export const CONTRACT_STATUS_LABEL: Record<ContractStatus, string> = {
 export function contractStatusLabel(status: string): string {
   return (CONTRACT_STATUS_LABEL as Record<string, string>)[status] ?? status
 }
+
+/** (Vicky's pending calls 2026-11-25, R10-1 — "Chips on every list") A contract's state as the outlined DS Tag every list draws a state with —
+    the quotes' meanings: blue = out with the client (Waiting for signature, as a quote's With client), green = Signed; Draft plain. DISPLAY ONLY,
+    keyed by the stored status; an unknown one is plain. */
+export type ContractStatusTone = 'default' | 'green' | 'blue'
+export const CONTRACT_STATUS_TONE: Record<ContractStatus, ContractStatusTone> = {
+  Draft: 'default',
+  'Sent to Client': 'blue',
+  Signed: 'green',
+}
+export function contractStatusTone(status: string): ContractStatusTone {
+  return (CONTRACT_STATUS_TONE as Record<string, ContractStatusTone>)[status] ?? 'default'
+}

@@ -23,8 +23,8 @@ export const leadTabRows = (): { key: LeadTabKey; label: string; help?: string }
  * A project's tabs, each with the views inside it. (the project page 2026-11-24, P1 · P2 — Vicky: "go with your recommendations and build it")
  * Schedule · To-dos · Client · Design · Payments · Files: Schedule is the project's home and always there (`always`, as the Overview row was); its
  * To-dos view keeps the To-dos tab's own tick (`tasks`) as a row of its own under it (`view`) — unticked, a role has no Schedule › To-dos view —
- * (REG-6399) the to-dos column beside the timeline stays (the to-do doors, REG-6100, still lead a member to the To-dos place); Files' tick also governs the Notes &
- * logs and Activity popups. *(invented copy: the help lines)*
+ * (REG-6399) the to-dos column beside the timeline stays (the to-do doors, REG-6100, still lead a member to the To-dos place). (Vicky's pending calls
+ * 2026-11-25, STD-5) Activity follows the project's own reach on both pages — no row's tick governs it. *(invented copy: the help lines)*
  */
 export type ProjectTabRow = { key: ProjectTabKey; label: string; help?: string; /** shown as its tab's view, indented */ view?: boolean; /** never ticked off */ always?: boolean }
 /** (the standard page 2026-11-25) …on the studio's page: OpenMaison's standard has its Overview (always there, drawn by the page as the lead's is)
@@ -32,8 +32,9 @@ export type ProjectTabRow = { key: ProjectTabKey; label: string; help?: string; 
     Schedule first has the rows above. */
 export const projectTabRows = (page: ProjectPage = projectPageOf()): ProjectTabRow[] => page === 'standard'
   ? STANDARD_TAB_GROUPS.filter((g) => g.key !== 'overview').map((g): ProjectTabRow => ({ key: g.key as ProjectTabKey, label: g.label,
-      /* (the standard page 2026-11-25 — REG-6490) Files & notes' tick also governs Activity, the header ⋮'s popup *(invented copy)* */
-      help: g.key === 'files' ? `${g.views.map((v) => v.label).join(' · ')} — and Activity, in the ⋮` : g.views.length > 1 ? g.views.map((v) => v.label).join(' · ') : undefined }))
+      /* (Vicky's pending calls 2026-11-25, STD-5) Activity, the header ⋮'s popup, follows the project's own reach — no tick governs it, so the
+         Files & notes row names its two views only (it said "— and Activity, in the ⋮", REG-6490) */
+      help: g.views.length > 1 ? g.views.map((v) => v.label).join(' · ') : undefined }))
   : SCHEDULE_TAB_GROUPS.flatMap((g): ProjectTabRow[] => {
     /* (the standard page 2026-11-25 — REG-6493) Notes & logs is a tab of its own with its own tick; Activity (the header's ⋮) and Client details (the
        header's client name) follow the project's own reach — no row */

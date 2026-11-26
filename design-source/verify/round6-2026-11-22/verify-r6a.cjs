@@ -98,7 +98,7 @@ const IN_APP_ONLY = ['upgrade_offer']
       /* each card's words — its title and its caption (the radio glyph's ligature name left out) */
       const radios = await group(d).locator('[role="radiogroup"] [role="radio"]').evaluateAll((els) => els.map((e) => [...e.querySelectorAll('[class*="__title"], [class*="__help"]')].map((x) => x.textContent.replace(/\s+/g, ' ').trim()).join(' ')))
       ok(radios.length === 3 && /^Reminders only/.test(radios[0]) && /^What OpenMaison suggests/.test(radios[1]) && /^Your own choice/.test(radios[2]), 'three house choice cards in a radio group, in order', radios)
-      ok(/A to-do coming due or overdue, and an On Hold date\. Everything else stays in the bell\./.test(radios[0] ?? ''), 'Reminders only: “A to-do coming due or overdue, and an On Hold date. Everything else stays in the bell.”', radios[0])
+      ok(/A to-do coming due or overdue, and an On hold date\. Everything else stays in the bell\./.test(radios[0] ?? ''), 'Reminders only: “A to-do coming due or overdue, and an On hold date. Everything else stays in the bell.”', radios[0])   // (Vicky's pending calls 2026-11-25, a deliberate change) R10-6: "On hold"
       ok(/Things addressed to one person by email, and the 13 events below on WhatsApp\./.test(radios[1] ?? ''), 'What OpenMaison suggests: “Things addressed to one person by email, and the 13 events below on WhatsApp.”', radios[1])
       ok(/Switch each event below\.$/.test(radios[2] ?? ''), 'Your own choice: “Switch each event below.”', radios[2])
       ok(await checked(d) === 'suggested', 'the demo never chose — its switches are the defaults → What OpenMaison suggests is checked')
@@ -123,7 +123,7 @@ const IN_APP_ONLY = ['upgrade_offer']
       ok(r?.channels?.new_lead?.email === false && r?.channels?.new_lead?.whatsapp === false && r?.channels?.task_due_soon?.whatsapp === true && r?.channels?.task_due_soon?.email === true && r?.channels?.hold_due?.whatsapp === true, 'spot-check: new_lead off, task_due_soon on, hold_due on')
       ok(ev.every((k) => r.channels[k].in_app === true), 'In app untouched (every event still in the bell)')
       ok(await switchOn(d, 'A new lead arrives — WhatsApp') === false && await switchOn(d, 'A new lead arrives — Email') === false, 'the table follows: a new lead’s Email and WhatsApp switches off')
-      ok(await switchOn(d, 'A task comes due — WhatsApp') === true && await switchOn(d, 'A task comes due — Email') === true && await switchOn(d, 'An On Hold date is reached — Email') === true, '…a to-do coming due and an On Hold date on')
+      ok(await switchOn(d, 'A task comes due — WhatsApp') === true && await switchOn(d, 'A task comes due — Email') === true && await switchOn(d, 'An On hold date is reached — Email') === true, '…a to-do coming due and an On Hold date on')   // (Vicky's pending calls 2026-11-25, a deliberate change) R10-6: "On hold"
       const inApp1 = await d.evaluate(() => Object.fromEntries([...document.querySelectorAll('input[aria-label$=" — In app"]')].map((i) => [i.getAttribute('aria-label'), i.checked])))
       ok(JSON.stringify(inApp1) === JSON.stringify(inApp0), 'every In app switch on the page as it was')
       await shot(d, '2-reminders-1440', { clip: { x: 0, y: 0, width: 1440, height: 1024 } })

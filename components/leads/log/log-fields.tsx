@@ -12,7 +12,7 @@ import { PhotoOrFile } from '@/components/contracts/photo-or-file'
 import photoStyles from '@/components/contracts/photo-or-file.module.css'
 import { DuePresetChips } from '@/components/leads/tasks/due-presets'
 import { OUTCOMES, channelLabel } from '@/lib/leads/enums'
-import { calendarDaysBetween, displayDate, displayTime, formatInputDateTime, parseInputDateTime } from '@/lib/format'
+import { displayDate, displayTime, formatInputDateTime, parseInputDateTime, daysFromToday } from '@/lib/format'
 import { defaultMode, firstName, MORE_CHANNELS, nextLabel, asksNext, SHEET_CHANNELS, VISIT_PLACES, type SheetChannel } from './log-plan'
 import styles from './log.module.css'
 import { ConnectionWords } from '@/components/om/connection-words'
@@ -77,7 +77,7 @@ export function WhenRow({ value, onChange, now, openedAt, error, label = 'When' 
   const anchor = useRef<HTMLDivElement>(null)
   const d = parseInputDateTime(value)
   const isNow = !!d && Math.abs(d.getTime() - openedAt) < 60_000
-  const days = d ? calendarDaysBetween(now, d.getTime()) : 0
+  const days = d ? daysFromToday(d, now) : 0   // (Vicky's pending calls 2026-11-25, R10-7) Today / Yesterday by the studio's day
   const text = !d ? 'Choose when' : isNow ? `Now · ${displayTime(d)}` : `${days === 0 ? 'Today' : days === -1 ? 'Yesterday' : displayDate(d)} · ${displayTime(d)}`
   const today = new Date(now); today.setHours(0, 0, 0, 0)
   return (

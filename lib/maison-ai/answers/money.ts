@@ -168,7 +168,7 @@ const periodOf = (q: string): string => {
 export const pnlAnswer = (c: Ctx, question: string) => reportAnswer(c, 'pl', periodOf(question), { table: 'costs', label: ['line'], meta: ['amount'], rows: 5, bars: 'amount' })
 export const cashflowAnswer = (c: Ctx) => reportAnswer(c, 'cashflow', 'this_year', { table: 'ahead', label: ['when'], meta: ['in', 'out', 'net'], rows: 5, bars: 'in', named: true, title: 'Cash flow — the next 90 days' })
 export const expensesAnswer = (c: Ctx, question: string) => reportAnswer(c, 'expenses', periodOf(question), { table: 'categories', label: ['category'], meta: ['total', 'count'], rows: 6, bars: 'total' })
-export const ageingAnswer = (c: Ctx) => reportAnswer(c, 'ar', 'all', { title: 'Owed to the studio, by how overdue', table: 'buckets', label: ['bucket'], meta: ['amount', 'count'], rows: 5, bars: 'amount', named: true })
+export const ageingAnswer = (c: Ctx) => reportAnswer(c, 'ar', 'all', { title: 'Owed to the studio, by days overdue', table: 'buckets', label: ['bucket'], meta: ['amount', 'count'], rows: 5, bars: 'amount', named: true })
 
 export async function statementAnswer(c: Ctx, question: string): Promise<MaisonAnswer> {
   if (!c.books) return { title: 'Owners, Admins and Accounting only', text: NOT_YOURS }

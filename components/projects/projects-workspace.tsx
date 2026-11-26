@@ -31,7 +31,7 @@ import { studioDay } from '@/lib/dashboard/since'   // (the consistency round 20
 import { ChipRail } from '@/components/om/chip-rail'   // (Projects on the move 2026-11-02, P-11) the phone's summary as one row of chips
 import { copyText } from '@/lib/clipboard'
 import { withFrom } from '@/lib/nav'
-import { moneyCompact } from '@/lib/format'
+import { moneyCompact, studioDayNumber } from '@/lib/format'
 import { filterByQuery } from '@/lib/search'
 import { addLeadMembers, assignMembers } from '@/app/leads/actions'
 import { openLeadDesign } from '@/app/visualizer/actions'
@@ -63,7 +63,6 @@ import { WorkloadView, CapacityDialog } from './workload/workload-view'   // (ga
 import { ContractorsView } from './contractors/contractors-view'   // (S45B · H-UHD-2)
 import { CONTRACTORS_OF_KEY } from './contractors/keys'
 import { boardOf } from '@/lib/projects/contractors-model'
-import { dayOf } from '@/lib/projects/schedule-model'
 import { setCapacities } from '@/app/projects/workload-actions'
 import { workloadOf, workloadPeople } from '@/lib/projects/workload'
 import { setFlagPref, useFlagPref } from '@/lib/prefs'
@@ -315,7 +314,7 @@ export function ProjectsWorkspace({ data, url }: { data: ProjectsListData; url: 
     } } as MaisonSuggestion] : []),
     /* (S45B · H-UHD-2) by rule, from the records: the contractors with nothing booked this week, and the work starting with nobody on it */
     ...(cb && cb.contractors.some((c) => c.isActive) ? [{ label: 'Which contractors are free this week?', answer: () => {
-      const b = boardOf(cb.contractors, cb.crew, cb.sites, cb.trades, dayOf(new Date(cb.now)))
+      const b = boardOf(cb.contractors, cb.crew, cb.sites, cb.trades, studioDayNumber(cb.now))
       const free = b.lines.filter((l) => l.state === 'free' || l.state === 'room')
       const go = () => { setOf('contractors'); setView('workload') }
       return Promise.resolve(free.length
@@ -375,11 +374,11 @@ export function ProjectsWorkspace({ data, url }: { data: ProjectsListData; url: 
                 return (
                   <button key={l} type="button" className={styles.tileBtn} aria-pressed={scope === s} onClick={() => setScope(scope === s ? defaultScope() : s)} data-testid={`tile-${s}`}>   {/* (round 9, P16) pressed again: back to All projects */}
                     {/* (the consistency round 2026-11-25 — A4-33, REG-6352) the figure in ink, red only while one of them is ours and late */}
-                    <StatTile look="card" label={l} value={n} grade={s === 'attention' && oursLate ? 'bad' : undefined} wrap />
+                    <StatTile label={l} value={n} grade={s === 'attention' && oursLate ? 'bad' : undefined} wrap />
                   </button>
                 )
               })}
-              {total !== null ? <div className={styles.valueTile}><StatTile look="card" testId="tile-value" label="Contract value" value={moneyCompact(total)} help="Open projects" wrap /></div> : null}
+              {total !== null ? <div className={styles.valueTile}><StatTile testId="tile-value" label="Contract value" value={moneyCompact(total)} help="Open projects" wrap /></div> : null}
             </StatTiles>
           )}
           <ProjectsToolbar bare={first} reviews={viewer.reviews ?? mayReviewUpdate(viewer.role)} scope={scope} counts={counts} shown={filtered.length} onScope={setScope} query={query} onQuery={setQuery} onFilter={() => setFiltersOpen(true)} filterCount={filterCount} onColumns={phone || workload || timeline ? undefined : () => setColumnsOpen(true)}

@@ -1,11 +1,10 @@
 'use client'
 
 import { Card, CardRule } from '@/components/leads/detail/card'
-import { calendarDaysBetween, dayWords, displayDateNear, EMPTY } from '@/lib/format'   // (the calm project 2026-11-21, P7) this year's dates without their year
+import { calendarDaysBetween, dayWords, displayDateNear, EMPTY, daysFromToday, daysSince } from '@/lib/format'   // (the calm project 2026-11-21, P7) this year's dates without their year
 import { STAGE_LABEL, PROJECT_STAGES, type ProjectStage } from '@/lib/projects/model'
 import type { ProjectDetail } from '@/lib/projects/queries'
 import type { SetupAction } from '@/lib/projects/getting-started'
-import { calendarDays } from '@/lib/projects/attention'
 import { holdSince, resumeDue, resumeLine } from '@/lib/projects/hold'   // (gaps build, package A — M-01)
 import type { ProjectStep } from '../project-overview'
 import { Row } from './row'
@@ -30,11 +29,11 @@ export function ProgressCard({ d, onStep, onSetup, onOpenSchedule }: {
   const { project: p, lead, now } = d
   const stageIdx = PROJECT_STAGES.indexOf(p.stage)
   const since = (s: ProjectStage): number | null => (s === 'setting_up' ? p.createdAt.getTime() : s === 'in_progress' ? p.startedAt?.getTime() ?? null : p.completedAt?.getTime() ?? null)
-  const left = p.targetEndDate ? calendarDays(now, p.targetEndDate.getTime()) : null
+  const left = p.targetEndDate ? daysFromToday(p.targetEndDate, now) : null   // (Vicky's pending calls 2026-11-25, R10-7)
   const done = p.stage === 'completed' && !!p.completedAt   // (fix-E, E-19)
   const hold = p.hold ?? null
   const head = p.stage === 'completed' ? (p.completedAt ? `Took ${days(daysBetween(d.wonAt.getTime(), p.completedAt.getTime()))}` : 'Completed')
-    : `${days(daysBetween(d.wonAt.getTime(), now))} since ${lead.direct ? 'added' : 'Won'}`
+    : `${days(Math.max(0, daysSince(d.wonAt, now)))} since ${lead.direct ? 'added' : 'Won'}`
   const stepOf = (s: ProjectStage, state: 'done' | 'current' | 'future'): ProjectStep | null => {
     if (!onStep) return null
     if (hold) return s === 'in_progress' && state === 'current' && (d.may?.['project-hold'] ?? d.mayChange) ? 'resume' : null   // (ro2) the hold's row
@@ -60,7 +59,7 @@ export function ProgressCard({ d, onStep, onSetup, onOpenSchedule }: {
               const step = stepOf(s, state)
               const at = since(s)
               const next = PROJECT_STAGES[i + 1] ? since(PROJECT_STAGES[i + 1]!) : null
-              const meta = state === 'current' ? <><span className={styles.current}>current</span><span>·</span><span>{at !== null ? days(daysBetween(at, now)) : EMPTY}</span></>
+              const meta = state === 'current' ? <><span className={styles.current}>current</span><span>·</span><span>{at !== null ? days(Math.max(0, daysSince(at, now))) : EMPTY}</span></>
                 : state === 'done' ? (at !== null && next !== null ? days(daysBetween(at, next)) : EMPTY) : EMPTY
               return <Row key={s} icon={state === 'future' ? 'radio_button_unchecked' : state === 'done' ? 'check_circle' : 'radio_button_checked'} iconFill={state === 'done'} state={state} name={STAGE_LABEL[s]} meta={meta}
                           onPress={step ? () => onStep!(step) : undefined} testId={`stage-${s}`} />

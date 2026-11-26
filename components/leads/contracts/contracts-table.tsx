@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'   // (the calm lists 2026-11-21) the
 import { clientFirst } from '@/lib/leads/question-model'
 import { awaitsCountersign } from '@/lib/contracts/countersign'   // (UAT round 2026-11-01, rows 621 · 623)
 import { useMemo, useState } from 'react'
-import { Button, Checkbox } from '@/components/ds'   // (the restore 2026-10-31, R-220) the row's hover View · (REG-6345) the desk's tick boxes
+import { Button, Checkbox, Tag } from '@/components/ds'   // (the restore 2026-10-31, R-220) the row's hover View · (REG-6345) the desk's tick boxes · (R10-1) the status's chip
 import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
 import { PortalMenu } from '@/components/om/portal-menu'
 import { ColumnResizer, useColumnWidths } from '@/components/om/column-resize'
@@ -24,7 +24,7 @@ import { EMPTY, displayDate, displayDateNear, displayDateTime, money } from '@/l
 import { CONTRACT_STATUSES, type ContractStatus } from '@/lib/leads/contract-filters'
 import { CLIENT_SIGNED_RULE, UNSIGN_ROLE_RULE } from '@/lib/contracts/policy'
 import { awaitingLine } from '@/lib/contracts/model'
-import { contractStatusLabel } from '@/lib/contracts/status-words'   // (the calm UI build 2026-10-27, W-363)
+import { contractStatusLabel, contractStatusTone } from '@/lib/contracts/status-words'   // (the calm UI build 2026-10-27, W-363) · (R10-1) its tone
 import { isContractSortKey, type ContractHeadSort, type ContractSortKey } from '@/lib/leads/contract-filters'
 import { contractCardChip, contractSignsLine, contractSinceWords } from './contract-card-words'
 import { useLongPress } from '@/components/leads/quotes/use-long-press'
@@ -82,7 +82,7 @@ export type ContractsTableProps = {
 export const CONTRACT_COLUMN_DEFS: readonly TableColumnDef[] = [
   { key: 'title', label: 'Title', track: 'minmax(555px, 1fr)', locked: true },
   { key: 'lead', label: 'Client', track: '180px', hidden: true },   /* (REG-534) Tools › Contracts only — (the calm UI build 2026-10-27, 4-26 · W-230) named as the quotes list's Client column; the key stays `lead` — (the calm lists 2026-11-21) the client heads each row now, so the column rests in Column settings (a saved layout that shows it keeps it) */
-  { key: 'status', label: 'Status', track: '204px' },   /* (Cut 9 2026-11-07, f1 — REG-5372) the longest word whole: 16 · "Waiting for signature" and its chevron 161 · 24 — the old `minmax(128px, max-content)` stayed at 128 whenever the tracks ran past the frame, so that word ran 49 over into Created */
+  { key: 'status', label: 'Status', track: '208px' },   /* (Vicky's pending calls 2026-11-25, R10-1) 204 → 208: the chip "WAITING FOR SIGNATURE" (142) and its chevron (4 · 20) are 166 inside — */ /* (Cut 9 2026-11-07, f1 — REG-5372) the longest word whole: 16 · "Waiting for signature" and its chevron 161 · 24 — the old `minmax(128px, max-content)` stayed at 128 whenever the tracks ran past the frame, so that word ran 49 over into Created */
   { key: 'created', label: 'Created', track: '120px', tabletHidden: true },
   { key: 'signedCopy', label: 'Signed copy', track: '142px', tabletHidden: true },   /* (the restore 2026-10-31, R-219) a default column again at a desk (the mock's), one press to open; the row's ⋮ › Signed copy stays a second door */
   { key: 'sent', label: 'Sent', track: '140px' },
@@ -330,7 +330,9 @@ function ContractRowView({
             aria-label={`Status ${contractStatusLabel(contract.status)} — change status`}
             onClick={onStatusToggle}
           >
-            {contractStatusLabel(contract.status)}
+            {/* (Vicky's pending calls 2026-11-25, R10-1 — "Chips on every list"; reverses the plain words of REG-178's pattern) the status as the outlined
+                DS Tag every list draws a state with, in its tone (`contractStatusTone`); the button, its chevron and the menu exactly as before */}
+            <Tag appearance="outlined" color={contractStatusTone(contract.status)} className={styles.statusTag}>{contractStatusLabel(contract.status)}</Tag>
             {/* (the calm lists 2026-11-21) with a mouse the chevron waits for the pointer; the word stays and opens the same menu */}
             <span className={styles.chev} data-open={statusOpen || undefined}><Icon name="keyboard_arrow_down" size={20} /></span>
           </button>

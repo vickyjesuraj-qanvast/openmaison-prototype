@@ -5,6 +5,7 @@ import { leadReturns, leads, type Lead, type LeadReturn } from '@/lib/db/schema'
 import { RETURN_FILTERS, returnTags, type ReturnTag } from './return-tags'
 import { returnWindow, type ReturnWindow } from './return-model'
 import { creditsByQanvastLead } from '@/lib/qanvast-account/queries'
+import { stageLabel } from '@/lib/leads/enums'   // (Vicky's pending calls 2026-11-25, R10-6) "On hold" on screen
 
 /* Qanvast Ops › Leads (931:49232) — the Qanvast-sourced leads with their return state. */
 
@@ -43,7 +44,7 @@ export async function fetchQanvastLeads(visible: Set<string> | null = null): Pro
   const out: QanvastLeadRow[] = rows.map((l) => {
     const ret = latest.get(l.id) ?? null
     const returnsCount = retCounts.get(l.id) ?? 0
-    return { ...l, credits: (l.qanvastLeadId && charged?.[l.qanvastLeadId]) || null, ret, tags: ret ? returnTags(ret) : [{ label: l.stage, color: 'default' }], window: returnWindow(l.createdAt, returnsCount, now), returnsCount }
+    return { ...l, credits: (l.qanvastLeadId && charged?.[l.qanvastLeadId]) || null, ret, tags: ret ? returnTags(ret) : [{ label: stageLabel(l.stage), color: 'default' }], window: returnWindow(l.createdAt, returnsCount, now), returnsCount }
   })
   const counts: Record<string, number> = { 'All Leads': out.length }
   for (const r of out) {

@@ -5,11 +5,10 @@
  */
 import type { LeadRow } from '@/lib/leads/queries'
 import { channelLabel } from '@/lib/leads/enums'
-import { dayWords, displayDayShortMonth, displayTime, dueDistance, hasTime, isOverdue, phoneDigits, startOfDay } from '@/lib/format'
+import { dayWords, displayDayShortMonth, displayTime, dueDistance, hasTime, isOverdue, phoneDigits, daysFromToday } from '@/lib/format'
 
-const DAY = 86_400_000
 const SHORT_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-const daysFrom = (a: Date, now: number) => Math.round((startOfDay(a) - startOfDay(new Date(now))) / DAY)
+const daysFrom = (a: Date, now: number) => daysFromToday(a, now)   // (Vicky's pending calls 2026-11-25, R10-7) from the studio's today
 
 /** A moment that has passed, as a card says it: "Today 4:10 PM" · "Yesterday" · "Mon" (this past week) · "12 Oct". */
 export function pastWhen(at: Date, now: number): string {

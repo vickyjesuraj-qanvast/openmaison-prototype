@@ -106,8 +106,20 @@
   font: var(--om-type-subheading-m);
   color: var(--om-color-on-surface-secondary);
 }
-/* Stage (1082:25603): h36, pl16 pr12, gap 8, subheading/m, chevron 20 secondary — (REG-729) the house ScopePill (lead-cards.tsx
-   StagePill), the anatomy this copy was of; its touch box is the pill's. */
+/* Stage (1082:25603): h36, chevron 20 secondary — (Vicky's pending calls 2026-11-25, R10-1 — "Chips on every list") the outlined DS Tag and its
+   chevron on a bare button (lead-cards.tsx StagePill), as the table's Stage cell: the foot keeps its 36 (the card's 199), a finger's 44 rides an
+   invisible box round it (REG-344's way, as the ScopePill's was), the chevron turns while its menu is open. A studio's own long stage cuts with
+   its ellipsis; the menu says it whole. */
+.stagePill {
+  position: relative; display: inline-flex; align-items: center; gap: var(--om-spacing-1); flex-shrink: 1; min-width: 0; max-width: 60%;
+  height: 36px; padding: 0; border: 0; background: none; cursor: pointer; border-radius: var(--om-radius-1);
+}
+.stagePill:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
+.stagePill::after { content: ''; position: absolute; inset: -4px 0; }
+.stageTag.stageTag { min-width: 0; max-width: 100%; }
+.stageTagText { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stageChev { flex: none; display: inline-flex; color: var(--om-color-on-surface-secondary); transition: transform var(--motion-toggle); }
+.stagePill[data-open] .stageChev { transform: rotate(180deg); }
 
 /* ── Leads on the move (L3 — P-05, his marks 2026-10-23) ─────────────────────────────────────────────────────────────────────────────
    (A-01) A new lead nobody has opened yet: the tablet row's 4px primary band on the card's left edge (its corners the card's), cleared on the

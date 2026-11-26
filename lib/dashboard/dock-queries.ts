@@ -2,7 +2,7 @@ import 'server-only'
 import { inArray } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { leadAssignees } from '@/lib/db/schema'
-import { startOfDay, titleCaseName } from '@/lib/format'
+import { titleCaseName, daysFromToday } from '@/lib/format'
 import { worksOn } from '@/lib/projects/policy'
 import { firstOf, idsOf } from '@/lib/meetings/model'
 import { waitingQuotes } from '@/lib/maison-ai/answers/dock'
@@ -20,18 +20,17 @@ import type { DashCtx } from './context'
  */
 
 /** "2 PM" · "2:30 PM" — on the clock every other page reads a meeting by (lib/format `displayTime`, the meeting page, Your day), so the
-    suggestion and the agenda row never disagree; today is the house's today (`startOfDay`). */
+    suggestion and the agenda row never disagree; today is the studio's today (`daysFromToday`, Vicky's pending calls 2026-11-25, R10-7). */
 const timeWords = (t: number) => {
   const d = new Date(t), h = d.getHours(), m = d.getMinutes()
   return `${h % 12 || 12}${m ? `:${String(m).padStart(2, '0')}` : ''} ${h < 12 ? 'AM' : 'PM'}`
 }
-const studioDay = (t: number) => startOfDay(new Date(t))
 
 export async function fetchDock(ctx: DashCtx): Promise<DockData> {
   const mine = await ctx.read.meetings()
   const ahead = mine.filter(({ m }) => m.status === 'planned' && m.startsAt.getTime() >= ctx.now - 30 * 60_000 && (idsOf(m.memberIds).includes(ctx.viewer.id) || m.createdBy === ctx.viewer.id))
     .sort((a, b) => a.m.startsAt.getTime() - b.m.startsAt.getTime())
-  const today = ahead.find(({ m }) => studioDay(m.startsAt.getTime()) === studioDay(ctx.now))
+  const today = ahead.find(({ m }) => daysFromToday(m.startsAt, ctx.now) === 0)   // (Vicky's pending calls 2026-11-25, R10-7) on the studio's today
   let waiting: DockFacts['waiting'] = null
   if (ctx.workspace) {
     const list = await waitingQuotes(ctx).catch(() => [])

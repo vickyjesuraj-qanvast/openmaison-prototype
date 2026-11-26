@@ -13,7 +13,7 @@
 .scroller { overflow-x: auto; width: 100%; }
 .table { display: flex; flex-direction: column; width: 100%; }   /* min-width (sum of mock column widths) set inline; fills a wide container, scrolls in a narrow one */
 
-.headRow { display: flex; height: 56px; align-items: center; position: sticky; top: 0; z-index: 3; background: var(--om-color-surface-default); }
+.headRow { composes: bandHead from '../om/table-core.module.css'; display: flex; height: 56px; align-items: center; position: sticky; top: 0; z-index: 3; background: var(--om-color-surface-default); }   /* (Vicky's pending calls 2026-11-25, R10-26) the core's parked band (its ::after, the ACTIONS_BAND below) */
 .hCell {
   position: relative;   /* the column-resize handle on the head's right edge (REG-427); .pin's sticky (below) still wins for pinned heads */
   display: flex; align-items: center; gap: var(--om-spacing-1);
@@ -53,7 +53,7 @@
 .scroller[data-scrolled] .pin[data-pin-edge] { box-shadow: var(--om-shadow-frozen-column); }   /* app/globals.css, same value (REG-286) */
 .headRow .pin { z-index: 4; }
 
-.row { display: flex; height: 64px; align-items: stretch; position: relative; }
+.row { composes: band from '../om/table-core.module.css'; display: flex; height: 64px; align-items: stretch; position: relative; }   /* (R10-26) the core's parked band: the Edit · ⋮ pair's 116 holds the visible right edge while the table scrolls sideways */
 .cell {
   display: flex; align-items: center; gap: var(--om-spacing-3);
   padding: var(--om-spacing-3) var(--om-spacing-6) var(--om-spacing-3) var(--om-spacing-4);
@@ -108,7 +108,13 @@
   display: inline-flex; align-items: center; gap: var(--om-spacing-1);
   border: 0; background: none; padding: 0; cursor: pointer;
   font: var(--om-type-body-m); color: var(--om-color-on-surface-default);
+  max-width: 100%; min-width: 0;   /* (Vicky's pending calls 2026-11-25, R10-1) the chip gives way before the cell does */
 }
+/* (Vicky's pending calls 2026-11-25, R10-1 — "Chips on every list") the stage is the outlined DS Tag (Projects' StageTag): its words whole for every
+   built-in stage at every width; a studio's own long stage name ("Site visit and measurements", 30 at most) cuts with its ellipsis rather than run
+   under the next column — the stage menu says it whole */
+.stageTag.stageTag { max-width: 100%; min-width: 0; }
+.stageTagText { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chev { composes: restTool from '../om/table-core.module.css'; }   /* (the consistency round 2026-11-25, REG-6340) the stage's chevron waits by the core's rule (L2) */
 .stageBtn .chev { color: var(--om-color-on-surface-default); display: inline-flex; transition: transform var(--motion-toggle), opacity var(--motion-hover); }
 .cell[data-open] .stageBtn .chev { transform: rotate(180deg); }

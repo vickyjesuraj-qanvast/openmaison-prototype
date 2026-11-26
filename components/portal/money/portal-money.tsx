@@ -10,7 +10,8 @@ import { refusalOf } from '@/components/leads/tasks/use-run'
 import { sayPaid } from '@/app/portal/payment-actions'
 import { money2 } from '@/lib/quotes/math'
 import { clientDay, clientStageName, portalPath } from '@/lib/portal/model'
-import { dayLabel, dayOf } from '@/lib/projects/schedule-model'
+import { dayLabel } from '@/lib/projects/schedule-model'
+import { studioDayNumber } from '@/lib/format'   // (Vicky's pending calls 2026-11-25, R10-7) today is the studio's day
 import { stageWords as inSentence } from '@/lib/portal/schedule-model'
 import type { PortalData } from '@/lib/portal/home'
 import type { PortalMoneyHome, PortalPayStage } from '@/lib/projects/payments-portal'
@@ -146,7 +147,7 @@ function waitingLines(s: PortalPayStage, studio: string): string[] {
 /** (F-34) A planned stage's line: its day as last shared — once that day has passed and it is still not invoiced, the stage it waits on instead. */
 function plannedLine(s: PortalPayStage, now: number): string {
   const p = s.planned
-  if (p?.day != null && p.day >= dayOf(new Date(now))) return `Planned for ${dayLabel(p.day)}`
+  if (p?.day != null && p.day >= studioDayNumber(now)) return `Planned for ${dayLabel(p.day)}`
   if (p?.words) return p.words
   if (p?.milestone) return `When ${inSentence(p.milestone)} is done`
   return 'Invoiced later'

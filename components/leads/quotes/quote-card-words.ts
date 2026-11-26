@@ -1,7 +1,7 @@
-import { displayDateNear, displayDayNear, startOfDay } from '@/lib/format'   // (the consistency round 2026-11-25, R1) the house's day words, no this year's year
+import { displayDateNear, displayDayNear, daysFromToday, daysSince } from '@/lib/format'   // (the consistency round 2026-11-25, R1) the house's day words, no this year's year
 import { clientValidityPassed, isQuoteOverdue, sentToClientOf, viewedSince, waitingOnClient, type QuoteListRow } from '@/lib/leads/quote-filters'
 import { isDecidedStatus } from '@/lib/quotes/confirm'
-import { quoteStatusLabel } from '@/lib/quotes/status-words'
+import { quoteStatusLabel, quoteStatusTone } from '@/lib/quotes/status-words'
 import { awaitsCountersign } from '@/lib/contracts/countersign'   // (UAT round 2026-11-01, rows 621 · 623)
 
 /*
@@ -14,24 +14,22 @@ import { awaitsCountersign } from '@/lib/contracts/countersign'   // (UAT round 
 export type CardChip = { label: string; color: 'default' | 'green' | 'yellow' | 'blue'; /** out with the client past its Valid until */ expired: boolean }
 export type SinceWord = { text: string; tone?: 'red' }
 
-const DAY = 86_400_000
 /** "today" · "yesterday" · the date — for a stamp that looks back. */
 export function whenWord(d: Date, now: number): string {
-  const days = Math.round((startOfDay(new Date(now)) - startOfDay(d)) / DAY)
+  const days = daysSince(d, now)   // (Vicky's pending calls 2026-11-25, R10-7) today / yesterday by the studio's day
   if (days <= 0) return 'today'
   if (days === 1) return 'yesterday'
   return displayDateNear(d, now)
 }
 
-/** The chip: the status, in the house tag's tones — went out = blue, done = green, expired = yellow, the rest plain. */
+/** The chip: the status, in the house tag's tones — went out = blue, done = green, waits on an approver or expired = yellow, the rest plain. */
 export function cardChip(q: QuoteListRow, now: number): CardChip {
   /* (UAT round 2026-11-01, rows 514 · 515) another quote on the lead was confirmed or signed since this one went out — its link is closed */
   if (q.linkClosed && !isDecidedStatus(q.status)) return { label: 'Link closed', color: 'yellow', expired: false }
   if (clientValidityPassed(q, now) && q.validUntil) return { label: `Expired ${displayDateNear(q.validUntil, now)}`, color: 'yellow', expired: true }
-  /* (the calm UI build 2026-10-27, T-01 · 4-04) the status set on screen — With client, Waiting for approval */
-  if (q.status === 'Confirmed' || q.status === 'Signed') return { label: quoteStatusLabel(q.status), color: 'green', expired: false }
-  if (q.status === 'Sent to Client') return { label: quoteStatusLabel(q.status), color: 'blue', expired: false }
-  return { label: quoteStatusLabel(q.status), color: 'default', expired: false }
+  /* (the calm UI build 2026-10-27, T-01 · 4-04) the status set on screen — With client, Waiting for approval. (Vicky's pending calls 2026-11-25,
+     R10-1) in the one tone map every list reads (`quoteStatusTone`): Waiting for approval amber now, as the desk's chip, a VO's and an invoice's */
+  return { label: quoteStatusLabel(q.status), color: quoteStatusTone(q.status), expired: false }
 }
 
 /** The "since" beside the chip — at most three short pieces, the first the one that matters most on the move. */
@@ -54,7 +52,7 @@ export function sinceWords(q: QuoteListRow, now: number): SinceWord[] {
   /* the price's life, while the client holds the quote and it still stands — the chip already says "Expired" otherwise */
   let validity = false
   if (!expired && q.validUntil && (q.status === 'Sent to Client' || q.status === 'Approved')) {
-    const left = Math.round((startOfDay(q.validUntil) - startOfDay(new Date(now))) / DAY)
+    const left = daysFromToday(q.validUntil, now)   // (Vicky's pending calls 2026-11-25, R10-7)
     if (left === 0) out.push({ text: 'expires today' })
     else if (left > 0 && left <= 14) out.push({ text: `expires in ${left} ${left === 1 ? 'day' : 'days'}` })
     else if (left > 14) out.push({ text: `valid until ${displayDateNear(q.validUntil, now)}` })

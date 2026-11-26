@@ -27,7 +27,7 @@ import {
 } from '@/app/projects/choices-actions'
 import { SaveOptionDialog } from './save-option-dialog'
 import { filterByQuery } from '@/lib/search'
-import { dayOf } from '@/lib/projects/schedule-model'
+import { studioDayNumber } from '@/lib/format'   // (Vicky's pending calls 2026-11-25, R10-7) today is the studio's day
 import { GROUP_KEY, GROUP_OPTIONS, choiceSearchFields, groupChoices, type ChoiceGroupBy, type ChoiceSource, type ChoiceView, type ChoicesData, type OptionView, type PickUndo } from '@/lib/projects/choices-model'
 import { ChoiceCard, type ChoiceAction, type OptionAction } from './choice-card'
 import { ChoiceDialog } from './choice-dialog'
@@ -81,7 +81,7 @@ export function ProjectChoices({ data, views, detail = null }: { data: ChoicesDa
   const { run } = useRun()
   const snack = useSnackbar()
   const phone = useSheetLayout()
-  const today = useMemo(() => dayOf(new Date(now)), [now])
+  const today = useMemo(() => studioDayNumber(now), [now])
   const todayDate = useMemo(() => { const d = new Date(now); return new Date(d.getFullYear(), d.getMonth(), d.getDate()) }, [now])
   const [query, setQuery] = useState('')
   /* the remembered grouping (per browser) — null on the server and while hydrating, so the two never disagree (lib/leads/view-pref.ts's way) */

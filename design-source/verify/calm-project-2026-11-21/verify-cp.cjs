@@ -62,14 +62,16 @@ const DAY = 86_400_000
 const sod = (ms) => { const d = new Date(ms); d.setHours(0, 0, 0, 0); return d.getTime() }
 function expectedGroups() {
   const rows = sql(`select id, coalesce(due_at, '') from lead_tasks where lead_id = '${LEAD}' and done = 0`).split('\n').filter(Boolean).map((l) => { const [id, due] = l.split('|'); return { id, due: due ? Number(due) * 1000 : null } })
-  const now = Date.now(), today = sod(now)
+  /* (Vicky’s pending calls 2026-11-25, a deliberate change: R10-7 — today is the studio’s day; a due with a time falls on the studio’s day it happens in) */
+  const dayNo = (ms) => { const d = new Date(ms); return d.getHours() || d.getMinutes() ? Math.floor((ms + 8 * 3_600_000) / DAY) : Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY) }
+  const today = Math.floor((Date.now() + 8 * 3_600_000) / DAY)
   const g = { Overdue: 0, Today: 0, 'Next 7 days': 0, Later: 0 }   // (the consistency round 2026-11-25, a deliberate change — W, R2) the to-dos' "Late" group (its key stays `overdue`)   // (Overdue again 2026-11-25, a deliberate change)
   for (const r of rows) {
     if (r.due === null) { g.Later++; continue }
-    const d = sod(r.due)
+    const d = dayNo(r.due)
     if (d < today) g.Overdue++   // (Overdue again 2026-11-25, a deliberate change)
     else if (d === today) g.Today++
-    else if (Math.round((d - today) / DAY) <= 7) g['Next 7 days']++
+    else if (d - today <= 7) g['Next 7 days']++
     else g.Later++
   }
   return { total: rows.length, groups: Object.entries(g).filter(([, n]) => n > 0) }
@@ -118,7 +120,7 @@ const photosOf = () => {
          — the name, then its count in secondary ink (no "·") */
       ok(head.startsWith('Open to-dos') && !/·\s*\d/.test(head), `the head says “Open to-dos” — no sum: every group counts itself (Vicky 2026-11-25, a deliberate change — main's patch 4; the standard page 2026-11-25) (${head})`)
       const heads = (await col(p).locator('[data-testid="schedule-todos-group"]').allInnerTexts()).map((h) => h.replace(/\s+/g, ' ').trim())
-      ok(JSON.stringify(heads) === JSON.stringify(exp.groups.map(([g, n]) => `${g} ${n}`)), `the groups and their counts are the list’s, against the DB: ${heads.join(' | ')}`, JSON.stringify(exp.groups))
+      ok(JSON.stringify(heads) === JSON.stringify(exp.groups.map(([g, n]) => `${g} · ${n}`)), `the groups and their counts are the list’s, against the DB — “Title · n” (Vicky's pending calls 2026-11-25, a deliberate change) R10-2: ${heads.join(' | ')}`, JSON.stringify(exp.groups))
       const overdueHead = col(p).locator('[data-testid="schedule-todos-group"][data-group="overdue"] > span').first()
       if (await overdueHead.count()) ok(/rgb\(2\d\d, \d+, \d+\)/.test(await overdueHead.evaluate((el) => getComputedStyle(el).color)), 'Overdue in red words')
       const lines = col(p).locator('[data-testid="schedule-todo"]')

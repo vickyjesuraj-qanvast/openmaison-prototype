@@ -50,7 +50,8 @@ export function Greeting({ data, hidden, onScope, onCards, busy, arranging = fal
         <p className={styles.helloLine} data-testid="greeting-line">
           {/* the day, the count and the link each kept whole; a dot clings to the words before it, so a narrow line breaks after it — (the restore
               2026-10-31, R-06) the count of what needs your attention is back in ink on the line, as the calm pass had it (1-18 had left it to the
-              card's head and a screen reader) */}
+              card's head and a screen reader) — (Vicky's pending calls 2026-11-25, R10-23 — REG-6602) as words without the figure: the card's
+              head holds the number, said once on the screen */}
           <span className={styles.helloDate} data-hello="date">{studioDate(data.now)}</span>
           <span aria-hidden>{'\u00a0· '}</span>
           <span className={styles.helloNeeds} data-testid="greeting-needs">{needWords(needs)}</span>

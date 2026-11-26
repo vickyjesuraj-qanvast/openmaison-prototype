@@ -5,7 +5,7 @@ import { useEffect, useRef, type CSSProperties } from 'react'
 import { Button } from '@/components/ds'
 import { TOUCH_TABLET, useMediaQuery } from '@/lib/breakpoint'
 import { anchoredSurface } from '@/lib/motion'
-import { INACTIVE_STAGES, type Stage } from '@/lib/leads/enums'
+import { INACTIVE_STAGES, stageLabel, type Stage } from '@/lib/leads/enums'
 import { useJourney } from '@/components/leads/journey-context'   // (lead stages 2026-11-04 — REG-5007) the studio's journey
 import { REFUSED_KEY, Tooltip } from '@/components/om/tooltip'
 import { useSnackbar } from '@/components/om/snackbar'
@@ -76,7 +76,7 @@ export function StageDropdown({
       <span key={s} className={ddStyles.row} onClick={why && onLocked ? () => onLocked(s, why) : why && !finger ? () => { if (isTouchPointer()) snackbar({ message: why, key: REFUSED_KEY }) } : undefined}>   {/* (S43E W1-01) the house Tooltip says it on touch too — one keyed snackbar; (leads on the move, A-06) a finger's row prints it instead */}
         <Tooltip label={why ?? ''} side="right" disabled={!why || finger}>
           <DropdownItem disabled={!!why} title={rowWhy} selected={isCurrent} meta={isCurrent ? 'current' : undefined} onSelect={() => onSelect(s)}>
-            <span className={ddStyles.itemText}>{s}</span>
+            <span className={ddStyles.itemText}>{stageLabel(s)}</span>
             {done ? <span className={ddStyles.done} aria-hidden><Icon name="check_circle" size={20} fill /></span> : null}
           </DropdownItem>
         </Tooltip>
@@ -130,7 +130,7 @@ export function StageDropdown({
   if (sheet) {
     return (
       <Sheet open={open} onClose={onClose} title="Move stage" role="menu" bodyClassName={sheetMenuBody}
-             subtitle={[subject, current ? `Current stage: ${current}` : null].filter(Boolean).join(' · ') || undefined}>
+             subtitle={[subject, current ? `Current stage: ${stageLabel(current)}` : null].filter(Boolean).join(' · ') || undefined}>
         {groups}
       </Sheet>
     )

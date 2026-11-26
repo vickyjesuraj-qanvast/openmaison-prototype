@@ -25,6 +25,8 @@
 .groupName { font: var(--om-type-subheading-m); color: var(--om-color-on-surface-default); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .groupHead[data-tone='red'] .groupName { color: var(--om-color-tertiary-red-default); }
 .groupCount { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); white-space: nowrap; }
+/* (Vicky's pending calls 2026-11-25, R10-2 "Title · n") the dot between a group's name and its count, as close as a text " · " */
+.groupDot { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); margin-inline: calc(var(--om-spacing-1) - var(--om-spacing-3)); }
 /* (the standard page 2026-11-25 — REG-6472) the compliance line (a button, as "n more in …" is on Schedule first: the house link's reset) under the
    card's last rule */
 .complianceLine.complianceLine { margin: var(--om-spacing-2) var(--om-spacing-5) var(--om-spacing-4); }

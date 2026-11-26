@@ -21,7 +21,7 @@
 .pin { composes: pin from '../../om/table-core.module.css'; }   /* (REG-727) the table core: sticky, the row's fill (REG-509), the 1px edge at rest (REG-144), the shadow while scrolled */
 
 /* ---- Head row 1244×56 (931:38691 drew 48; the owner, 2026-09-29: 56 as every table — Contracts follows the listing's model, REG-430) ---- */
-.head { composes: head from '../../om/table-core.module.css'; }   /* (REG-727) the table core: 56, sharing the card's tracks */
+.head { composes: head bandHead from '../../om/table-core.module.css'; }   /* (REG-727) the table core: 56, sharing the card's tracks */
 .hCell { composes: hCell from '../../om/table-core.module.css'; }   /* p16/24/16/16; relative for the column-resize handle (REG-427) */
 .hLabel { composes: hLabel from '../../om/table-core.module.css'; }   /* 12/Medium #666666, caps as the listing head (REG-243; the mock types "Title") */
 /* Sort is inert (coming soon) — the head keeps the listing's sort-button look. */
@@ -49,7 +49,7 @@
 
 /* ---- Rows 1244×68 (931:38692) ---- */
 .row {
-  composes: row from '../../om/table-core.module.css';   /* (REG-727) the table core: the card's tracks, cells fit the row (REG-431); hover (the Quotes hover row — not mocked for Contracts) */
+  composes: row band from '../../om/table-core.module.css';   /* (REG-727) the table core: the card's tracks, cells fit the row (REG-431); hover (the Quotes hover row — not mocked for Contracts) */
   height: 68px;   /* the mock's 68 (931:38692, REG-177) */
 }
 .card > .row:last-child, .card > .row:last-child .colTitle { border-bottom-left-radius: calc(var(--om-radius-2) - var(--om-border-1)); }   /* the fill's corners follow the card's (REG-431) */
@@ -80,6 +80,9 @@
 /* Chevron points up while the menu is open — every menu trigger does this (tasks-toolbar.module.css .chev). */
 .chev { composes: restTool from '../../om/table-core.module.css'; display: inline-flex; transition: transform var(--motion-toggle); }
 .chev[data-open] { transform: rotate(180deg); }
+/* (Vicky's pending calls 2026-11-25, R10-1 — "Chips on every list") the status is the outlined DS Tag: whole at its own width — the column holds the
+   longest state and its chevron (REG-5370) */
+.statusTag { flex-shrink: 0; }
 
 /* ---- Row hover actions (Quotes "Hover button" 910:36644 / 910:36709 copied): View + kebab, H g12, level-1 shadow, right 24. ----
    Centred on the row, so in the 68 row they sit (68 − 36) / 2 = 16 down. */
@@ -281,14 +284,5 @@
 }
 @media (max-width: 767px) { .rowSub.rowSub { display: none; } }
 
-/* (the consistency round 2026-11-25 — A4-34, REG-6347) The parked View · ⋮ float over an empty band, never over a value — the Leads listing's spacer
-   (REG-733). The trail track is that band, and with a mouse it holds the visible right edge (sticky) while the table scrolls sideways under it: the
-   row's fill and its top rule, the head's band above it, the mirrored frozen shadow while columns still hide under it (`data-at-end` off) — so the
-   last value in sight (Updated "13 Oct") is never under the pair. Where the table fits, the band is the trail at its end, as before. */
-@media (hover: hover) and (min-width: 768px) {
-  .row::after { position: sticky; right: 0; z-index: 3; background: var(--om-color-surface-default); }
-  .row:hover::after, .row[data-selected]::after { background: var(--om-color-primary-variant); }
-  .row[data-selected]:hover::after { background: var(--om-color-primary-variant-hover); }
-  .head::after { content: ''; grid-column: -2 / -1; grid-row: 1; position: sticky; right: 0; z-index: 3; background: var(--om-color-surface-default); }
-  .card[data-overflow]:not([data-at-end]) .row::after, .card[data-overflow]:not([data-at-end]) .head::after { box-shadow: var(--om-shadow-frozen-column-mirrored); }
-}
+/* (the consistency round 2026-11-25 — A4-34, REG-6347) The parked View · ⋮ float over an empty band, never over a value. (Vicky's pending calls
+   2026-11-25, R10-26) written ONCE now in the table core (`.band` · `.bandHead`, composed on `.row` and `.head` above); the copy that stood here is gone. */

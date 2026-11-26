@@ -6,7 +6,7 @@ import { LEADS_LINK, leadsLine } from './results-words'
 import cardStyles from '@/components/leads/detail/card.module.css'
 import tileStyles from '@/components/om/stat-tile.module.css'
 import { StatTiles } from '@/components/om/stat-tile'
-import { GhostChips, GhostHead2, GhostTabs, GhostTextButton, Line, Slot, Words } from '@/components/shell/ghost-kit'
+import { GhostChips, GhostHead2, GhostTabs, GhostTextButton, Line, Slot, Words, phoneOnly } from '@/components/shell/ghost-kit'
 import { AREAS, BUDGET_BANDS, DIMENSIONS, HOME_KINDS, HOME_STATUSES, KEY_TIMES, STYLES, keyLabel } from '@/lib/hangouts/model'
 import { GhostLines } from './ghost-lines'
 import { GhostSheet } from '@/components/shell/skeleton'
@@ -157,7 +157,7 @@ function Results({ leads }: { leads: number }) {
   return (
     <div className={styles.section}>
       <StatTiles>{['Chats held', 'Converted', 'Follow-ups', 'Dropped'].map((l) => (
-        <div key={l} className={tileStyles.tile}><Words className={tileStyles.label}>{l}</Words><Line w={48} lh={24} h={18} className={tileStyles.value} /><GhostLines className={`${tileStyles.help} ${styles.ghostLines}`} lh={16} h={10} lines={[120, [80, 'phone']]} /></div>
+        <div key={l} className={tileStyles.tile}><Words className={tileStyles.label}>{l}</Words><Line w={48} lh={null} h={18} className={`${tileStyles.value} ${tileStyles.ghostValue}`} /><span className={`${tileStyles.help} ${styles.ghostLines}`}><Line w={120} lh={null} h={10} className={tileStyles.ghostHelp} /><Line w={80} lh={null} h={10} className={`${tileStyles.ghostHelp} ${phoneOnly}`} /></span></div>
       ))}</StatTiles>
       {/* (round 6 2026-11-22 — pm2-s27) the line under the tiles in its own words when the Hangout's layout said how many booked ("2 people booked a chat
           — each one a lead. See them in Leads"), so it wraps where the page's does — one line at 390 since "source Hangout" left it (FX2's question 5),

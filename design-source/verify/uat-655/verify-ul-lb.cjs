@@ -153,12 +153,12 @@ const cleanup = () => {
       await mbar.getByRole('button', { name: 'Put on hold' }).click()
       const sheet = m.getByTestId('hold-sheet'); await sheet.waitFor({ timeout: 8000 })
       const sheetText = await m.getByRole('dialog').filter({ has: sheet }).innerText()
-      ok(!HELD[0] || /Moving 1 lead to On Hold · 1 has a project and stays Won/.test(sheetText), `458 · the phone's sheet says it under its title — a lead with a live project stays Won ("${(sheetText.match(/Moving[^\n]*/) || [''])[0]}")`)
+      ok(!HELD[0] || /Moving 1 lead to On hold · 1 has a project and stays Won/.test(sheetText), `458 · the phone's sheet says it under its title — a lead with a live project stays Won ("${(sheetText.match(/Moving[^\n]*/) || [''])[0]}")`)   // (Vicky's pending calls 2026-11-25, a deliberate change) R10-6: "On hold"
       await m.getByTestId('park-reasons').getByText('Budget review').click()
       await m.getByTestId('hold-durations').getByText('3 months').click()
       await m.waitForTimeout(300); await m.screenshot({ path: path.join(dir, '458-phone-hold-sheet-390.png') })
       await m.getByTestId('hold-sheet-save').click()
-      await m.getByText(/lead moved to On Hold/).first().waitFor({ timeout: 10000 })
+      await m.getByText(/lead moved to On hold/).first().waitFor({ timeout: 10000 })   // (Vicky's pending calls 2026-11-25, a deliberate change) R10-6: "On hold"
       await m.waitForTimeout(800)
       const holdLog = one(`select json_extract(payload, '$.reason') || '|' || json_extract(payload, '$.duration') || '|' || (json_extract(payload, '$.followUpAt') is not null) from stage_logs where lead_id = '${L.A}' and to_stage = 'On Hold'`)
       ok(holdLog === 'Budget review|3 months|1', `458 · On Hold's payload is the single move's — reason, duration, follow-up date (${holdLog})`)

@@ -16,7 +16,7 @@ import { EMPTY, displayDate, displayDateNear, groupDigits, maskNric, moneyCard, 
 import { runsStudio } from '@/lib/leads/assign-policy'
 import { opensPath } from '@/lib/settings/roles'   // (the consistency round 2026-11-25, A2-02) a door the viewer's menu closes is left out
 import { usePropertyTypes } from '@/components/leads/property-types-context'   // (UAT round 2026-11-02, row 655)
-import { conditionLabel, isCommercialType } from '@/lib/leads/enums'   // (pending modules S05) · (the calm UI build) the condition's words
+import { conditionLabel, isCommercialType, stageLabel } from '@/lib/leads/enums'   // (pending modules S05) · (the calm UI build) the condition's words
 import { Avatar } from '@/components/om/avatar'
 import { Icon } from '@/components/om/icon'
 import { Tooltip } from '@/components/om/tooltip'
@@ -294,7 +294,7 @@ export function InfoColumn({
   /* (the calm UI build 2026-10-27 — audit 2-02 · 2-03) NRIC / FIN and Customer ID moved to Other info (most leads never have them); the budget in the
      record's one money format. (the restore 2026-10-31 — R-45) the Stage row is back at the head of Lead info. */
   const leadRows: InfoRow[] = [
-    { k: 'Stage', value: lead.stage },
+    { k: 'Stage', value: stageLabel(lead.stage) },
     { k: 'Source', value: has(lead.source) ? lead.source : null, field: 'source' },
     { k: 'Budget', value: lead.budgetMinor > 0 ? moneyCard(lead.budgetMinor) : null, field: 'budget' },
     { k: 'Created', value: day(lead.createdAt) },   /* (the calm lead Overview 2026-11-21) "13 Nov" this year */

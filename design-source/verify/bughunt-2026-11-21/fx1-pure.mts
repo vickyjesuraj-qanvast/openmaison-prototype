@@ -3,6 +3,8 @@
 // then today with no time — never a time already gone.
 // Usage: npx tsx design-source/verify/bughunt-2026-11-21/fx1-pure.mts
 import { addDueFor } from '../../../lib/leads/task-groups'
+/* (Vicky’s pending calls 2026-11-25, a deliberate change: R10-7 — today is the studio’s day; a due with a time falls on the studio’s day it happens in) the rule above, on the studio's own clock (Singapore — there its day and this machine's are one); India's evening after it */
+process.env.TZ = 'Asia/Singapore'
 
 let pass = 0, fail = 0
 const ok = (c: boolean, name: string, more?: unknown) => { if (c) { pass++; console.log('  ✓', name) } else { fail++; console.log('  ✗', name, more ?? '') } }
@@ -23,5 +25,10 @@ const late = addDueFor('today', at(23, 20))!
 ok(hm(late) === '2026-12-31 0:00', 'at 11:20 pm it is today with no time — still Today, never tomorrow', hm(late))
 ok(hm(addDueFor('week', at(20, 0))) === '2027-1-1 10:00', 'Next 7 days: tomorrow at 10:00 (the year turns)', hm(addDueFor('week', at(20, 0))))
 ok(addDueFor('later', at(9, 0))?.getDate() === 8, 'Later: eight days on')
+/* (Vicky’s pending calls 2026-11-25, a deliberate change: R10-7 — today is the studio’s day; a due with a time falls on the studio’s day it happens in) in India after 21:30 the studio's day has turned: a Today add is the studio's today — 9:00 there; between 21:00 and
+   21:30 the next hour would already be the studio's tomorrow, so the date alone */
+process.env.TZ = 'Asia/Kolkata'
+ok(hm(addDueFor('today', at(22, 59))) === '2027-1-1 9:00', 'in India at 22:59 on the 31st a Today add is the studio’s today, 1 Jan at 9:00', hm(addDueFor('today', at(22, 59))))
+ok(hm(addDueFor('today', at(21, 15))) === '2026-12-31 0:00', 'in India at 21:15 the next hour is the studio’s tomorrow — today with no time', hm(addDueFor('today', at(21, 15))))
 console.log(`\n${pass} passed, ${fail} failed`)
 process.exit(fail ? 1 : 0)

@@ -1,4 +1,4 @@
-import { displayTime, startOfDay } from '@/lib/format'
+import { displayTime, dayOfStamp } from '@/lib/format'
 import type { QuoteEvent } from '@/lib/quotes/activity'
 import { Timeline, TimelineItem } from '@/components/om/timeline'
 import { dayLabel } from '@/components/leads/activity/activity-days'
@@ -20,7 +20,7 @@ export function ActivityBody({ events, now }: { events: QuoteEvent[]; now: numbe
       <Timeline label="Quote activity">
         {events.map((e, i) => {
           const prev = events[i - 1]
-          const day = !prev || startOfDay(prev.at) !== startOfDay(e.at) ? dayLabel(e.at, now) : null
+          const day = !prev || dayOfStamp(prev.at) !== dayOfStamp(e.at) ? dayLabel(e.at, now) : null   /* (Vicky's pending calls 2026-11-25, R10-7) */
           return (
             <TimelineItem key={e.id} day={day} icon={e.icon} time={displayTime(e.at)} timeClassName={styles.when} bodyClassName={styles.text}>{e.text}</TimelineItem>
           )

@@ -20,7 +20,11 @@ export type ListingSort<K extends string = string> = { key: K; dir: 'asc' | 'des
  *  listing starts: (round 9 2026-11-24 — lane PL, P17) All leads in every view (it was Open leads in the List view and on a phone). */
 export type ListingState<K extends string = string> = { stage: Stage | null; attention: AttentionScope | null; whole?: WholeScope | null
   /** (the bug-hunt 2026-11-21, R2-2) `?hangout=<event>` — one Hangout's leads, its How it went door's (by address only; the pill's picks let it go) */
-  hangout?: string | null; query: string; filters: LeadFilters; sort: ListingSort<K> }
+  hangout?: string | null
+  /** (Vicky's pending calls 2026-11-25, R9-31 — REG-6603) `?since=<epoch ms>` — the leads added after that exact moment, the Dashboard's Since door's
+      (its "3 new leads" count to the minute; the Date filter's custom period counts whole days, so it listed one more). By address only, as
+      `hangout`: the pill names it and any pick from it lets it go. */
+  since?: number | null; query: string; filters: LeadFilters; sort: ListingSort<K> }
 
 /** What reads an address: `URLSearchParams`, or Next's read-only one from `useSearchParams()`. */
 type Params = { get: (k: string) => string | null; getAll: (k: string) => string[] }
@@ -34,9 +38,16 @@ export const stageSlug = (s: Stage) => s.toLowerCase().replace(/\s+/g, '-')
 const stageBySlug = (slug: string): Stage | null => [...ALL_STAGES, ...liveStudioStages().map((c) => c.name)].find((s) => stageSlug(s) === slug) ?? null
 
 /** Every key the listing writes — the writer clears these and nothing else. */
-export const LISTING_KEYS = ['scope', 'q', 'sort', 'quick', 'type', 'source', 'member', 'date', 'start', 'end', 'col', 'dir', 'hangout'] as const
+export const LISTING_KEYS = ['scope', 'q', 'sort', 'quick', 'type', 'source', 'member', 'date', 'start', 'end', 'col', 'dir', 'hangout', 'since'] as const
 
 const many = (p: Params, k: string) => [...new Set(p.getAll(k).map((v) => v.trim()).filter(Boolean))]
+/** (REG-6603) `?since=` as a moment: the epoch milliseconds the Dashboard writes, or an ISO moment typed by hand; anything else reads as none. */
+export function readSince(v: string | null): number | null {
+  const t = (v ?? '').trim()
+  if (!t) return null
+  const n = /^\d{10,14}$/.test(t) ? Number(t) : Date.parse(t)
+  return Number.isFinite(n) && n > 0 ? n : null
+}
 
 /** The listing's view from its address. `isSortKey` says which heads sort (the table's own rule); an unknown value reads as the default. */
 export function readListing<K extends string>(p: Params, isSortKey: (k: string) => k is K): ListingState<K> {
@@ -60,7 +71,7 @@ export function readListing<K extends string>(p: Params, isSortKey: (k: string) 
   }
   const col = p.get('col')
   const sort: ListingSort<K> = col && isSortKey(col) ? { key: col, dir: p.get('dir') === 'desc' ? 'desc' : 'asc' } : null
-  return { stage, attention, whole, hangout: (p.get('hangout') ?? '').trim() || null, query: p.get('q') ?? '', filters, sort }
+  return { stage, attention, whole, hangout: (p.get('hangout') ?? '').trim() || null, since: readSince(p.get('since')), query: p.get('q') ?? '', filters, sort }
 }
 
 /** The address's query for this view: `base` (the address as it stands) keeps every key the listing doesn't own; defaults are left out. */
@@ -70,6 +81,7 @@ export function writeListing(s: ListingState, base: URLSearchParams | string = '
   const scope = s.stage ? stageSlug(s.stage) : s.attention ?? s.whole ?? null
   if (scope) out.set('scope', scope)
   if (s.hangout) out.set('hangout', s.hangout)   // (the bug-hunt 2026-11-21, R2-2)
+  if (s.since) out.set('since', String(s.since))   // (REG-6603) the moment as the Dashboard wrote it
   if (s.query.trim()) out.set('q', s.query.trim())
   const f = s.filters
   if (f.sort !== 'newest') out.set('sort', f.sort)

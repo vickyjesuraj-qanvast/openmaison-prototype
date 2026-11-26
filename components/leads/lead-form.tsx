@@ -15,7 +15,7 @@ import { displayCustomValue, validateCustomValue, type CustomFieldDef, type Cust
 import { DateField } from '@/components/om/date-field'
 import { PortalMenu } from '@/components/om/portal-menu'
 import menuStyles from '@/components/leads/menus.module.css'
-import { SOURCES, DISTRICTS, STYLE_OPTIONS, KEY_COLLECTION_OPTIONS, CONDITION_OPTIONS, isCommercialType } from '@/lib/leads/enums'
+import { SOURCES, DISTRICTS, STYLE_OPTIONS, KEY_COLLECTION_OPTIONS, CONDITION_OPTIONS, isCommercialType, stageLabel } from '@/lib/leads/enums'
 import { livePropertyTypes } from '@/lib/leads/property-types'   // (UAT round 2026-11-02, row 655) the studio's own property types
 import { usePropertyTypes } from '@/components/leads/property-types-context'
 import { bottomSheet, modalPanel, overlayFade, ease, duration } from '@/lib/motion'
@@ -468,7 +468,7 @@ export function LeadFormModal({
       <Dialog open={!!dup} onClose={() => setDup(null)} title={dup?.matchedOn === 'email' ? 'A lead with this email already exists' : 'A lead with this phone already exists'} width={400} size="form" alert nested portal
               footer={<><Button variant="secondary" appearance="outlined" onPress={() => { setDup(null); void persist() }} data-testid="duplicate-create-anyway">Create anyway</Button>
                        <Button onPress={() => { const id = dup?.id; setDup(null); if (id) openInNewTab(id) }} data-testid="duplicate-open-existing">Open existing lead</Button></>}>
-        {dup ? <p className={styles.dupText} data-testid="duplicate-lead"><b>{dup.name}</b> · {phoneTyped(dup.phone)}{dup.email ? ` · ${dup.email}` : ''} · {dup.stage}</p> : null}
+        {dup ? <p className={styles.dupText} data-testid="duplicate-lead"><b>{dup.name}</b> · {phoneTyped(dup.phone)}{dup.email ? ` · ${dup.email}` : ''} · {stageLabel(dup.stage)}</p> : null}
         <span className={styles.helper}>Open it to work the existing lead, or create this one anyway.</span>
       </Dialog>
       {/* (Leads on the move, L3 — A-17) ✕ with typed words: one question, the house confirm over the form */}

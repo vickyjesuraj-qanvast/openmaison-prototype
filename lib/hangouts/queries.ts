@@ -13,13 +13,13 @@ import { currentPhotoId } from '@/lib/company/member-photo-store'
 import { studioPictureHref } from '@/lib/portal/about'
 import { fetchBrand } from '@/lib/templates/queries'
 import { shortStudioName } from '@/lib/settings/types'
-import { isSgPhone, phoneDigits } from '@/lib/format'
+import { isSgPhone, phoneDigits, studioToday } from '@/lib/format'
 import { keptReviewLink } from '@/lib/company/review-link'
 import { clientMeetingPath } from '@/lib/meetings/model'
 import { publicCards } from '@/lib/portfolio/queries'
 import type { PublicCard } from '@/lib/portfolio/model'
 import {
-  budgetLabel, clientNextLine, daysLine, eventDays, hangoutPagePath, hasStudioPrefs, hoursLine, isEventDay, meetingWord, midnightOf, parseHomeownerPrefs,
+  budgetLabel, clientNextLine, daysLine, eventDays, hangoutPagePath, hasStudioPrefs, hoursLine, isEventDay, meetingWord, parseHomeownerPrefs,
   parseStudioPrefs, phaseOf, placesLeft, shiftLine, standingOf, tablesWords, type HomeownerPrefs, type Participation, type Phase, type StudioPrefs,
 } from './model'
 
@@ -203,7 +203,7 @@ export async function fetchHangout(eventId: string, now = Date.now()): Promise<H
       .sort((a, b) => b.meetings - a.meetings || a.name.localeCompare(b.name)),
     leads: new Set(regs.map((r) => r.leadId)).size,
   }
-  const today = midnightOf(now)
+  const today = studioToday(now)   // (Vicky's pending calls 2026-11-25, R10-7)
   const mine = plan.find((d) => d.memberId === viewer.id)
   const prefs = parseStudioPrefs(p?.preferencesJson)
   return {
@@ -274,7 +274,7 @@ export async function fetchHangoutPublic(token: string, now = Date.now()): Promi
   const phase = phaseOf(facts(e), now)
   if (phase === 'cancelled') return { state: 'gone', studio }
   const [shifts, plan] = await Promise.all([db.select().from(hangoutShifts).where(eq(hangoutShifts.eventId, e.id)).orderBy(asc(hangoutShifts.dayAt), asc(hangoutShifts.position)), planOf(e.id)])
-  const today = midnightOf(now)
+  const today = studioToday(now)   // (Vicky's pending calls 2026-11-25, R10-7)
   const staffed = shifts.filter((s) => plan.some((x) => x.shiftIds.includes(s.id)))
   const bookable = staffed.filter((s) => s.dayAt.getTime() >= today)
   const cards = await publicCards(plan.map((x) => x.m), { photo: (id) => hangoutFaceHref(token, id), picture: (id) => hangoutWorkHref(token, id) })
@@ -322,7 +322,7 @@ export async function fetchHangoutOwn(token: string, reg: string, now = Date.now
     const s = shifts.find((x) => x.id === m.shiftId)
     const card = cards.find((c) => c.id === m.memberId) ?? null
     const lm = s23.find((x) => x.id === m.meetingId)
-    const shiftToday = s ? s.dayAt.getTime() === midnightOf(now) : today
+    const shiftToday = s ? s.dayAt.getTime() === studioToday(now) : today
     return {
       id: m.id, status: m.status, word: m.status === 'scheduled' ? 'Booked' : m.status === 'in-progress' ? 'On now' : 'Done', designer: card,
       shiftLine: s ? shiftLine(shiftOf(s), e.dayCount > 1 || !shiftToday) : null, table: m.tableNumber,
@@ -335,7 +335,7 @@ export async function fetchHangoutOwn(token: string, reg: string, now = Date.now
   return {
     state: 'ok', token, reg, studio, client: r.name.trim().split(/\s+/)[0] ?? r.name,
     event: { name: e.name, venue: e.venue, address: e.address, mapsHref: mapsHref(e.address ? `${e.venue}, ${e.address}` : e.venue), daysLine: daysLine(facts(e)), hoursLine: hoursLine(e.startTime, e.endTime),
-      today: phase === 'today', ended: phase === 'ended' || midnightOf(now) > days[days.length - 1]! },
+      today: phase === 'today', ended: phase === 'ended' || studioToday(now) > days[days.length - 1]! },
     meetings,
   }
 }

@@ -17,7 +17,7 @@ import { dueChip, pastDay, pastWhen } from '@/components/leads/tasks/task-card-w
 import type { LeadRow } from '@/lib/leads/queries'
 import { BLANK, daysInStage, stageAge, stageSinceText } from '@/lib/leads/row-text'
 import { canReturnLead, projectHoldsDelete } from '@/lib/leads/stage-policy'
-import { channelLabel } from '@/lib/leads/enums'
+import { channelLabel, stageLabel, stageTone } from '@/lib/leads/enums'
 import { TOUCH_TABLET, useMediaQuery } from '@/lib/breakpoint'
 import styles from './table.module.css'
 import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
@@ -120,9 +120,11 @@ const ACTIONS_BAND = 116
 /*  (the calm lists 2026-11-21 — F1's question 6) Last contact 168 → 174, Lead name 173 → 167: the tablet says a contact as the desk does now ("Wed 30 May ·
  *  10:45 AM", 157.4 at 14, needs 158 inside), and the six come from Lead name, whose widest line — "Till 30 May ’26" (97.5) from 40 in — keeps 21 to
  *  spare since Cut 8 dropped the hold line's weekday on a tablet. The five still end beside the band at 1024 held sideways. */
+/*  (Vicky's pending calls 2026-11-25, R10-1) Stage 114 → 120, Next follow-up 172 → 166: the stage is the DS Tag now, and "QUOTE SENT" (80) with its
+ *  chevron (4 · 20) needs 104 inside — 98 cut it to "QUOTE SE…"; the six come from Next follow-up, the column that takes the rest (K-12's rule). */
 const TABLET_WIDTHS: Record<ColumnKey, number> = {
-  name: 167, stage: 114, inStage: 150, tasks: 260, assignees: 136,
-  source: 120, budget: 120, propertyType: 140, created: 108, address: 200, lastContact: 174, district: 112, nextFollowUp: 172,
+  name: 167, stage: 120, inStage: 150, tasks: 260, assignees: 136,
+  source: 120, budget: 120, propertyType: 140, created: 108, address: 200, lastContact: 174, district: 112, nextFollowUp: 166,
 }
 const colStyle = (key: ColumnKey, dragged: number | undefined, widths: Record<ColumnKey, number> = WIDTHS) => (dragged ? { flex: `0 0 ${dragged}px` } : { flex: `${widths[key]} 0 ${widths[key]}px` })
 
@@ -308,9 +310,11 @@ export function LeadsTable({
     if (!el) return
     const apply = (w: number) => {
       el.style.setProperty('--col-scale', String(Math.max(1, (w - band) / minWidth)))
-      /* (leads on the move, P-06) a touch tablet's frozen ⋮ casts its shadow only while more table lies to its left */
+      /* (leads on the move, P-06) a touch tablet's frozen ⋮ casts its shadow only while more table lies to its left — (Vicky's pending calls
+         2026-11-25, R10-26) and with a mouse the parked pair's band (the table core's `.band`) does the same: the scroller says whether it runs
+         sideways (`data-overflow`) and whether it is at its end */
       const box = el.parentElement
-      if (touchTablet && box) requestAnimationFrame(() => box.toggleAttribute('data-at-end', box.scrollLeft + box.clientWidth >= box.scrollWidth - 2))
+      if (box) requestAnimationFrame(() => { box.toggleAttribute('data-overflow', box.scrollWidth > box.clientWidth + 1); box.toggleAttribute('data-at-end', box.scrollLeft + box.clientWidth >= box.scrollWidth - 2) })
     }
     if (typeof ResizeObserver === 'undefined') { apply(el.clientWidth); return }
     // The first notification carries the initial size and is delivered before paint, so the scale is never a frame late.
@@ -408,8 +412,11 @@ export function LeadsTable({
             {/* (REG-329) An On Hold row names its follow-up in the DS tooltip; it used to be the browser's own title bubble. */}
             <Tooltip label={row.onHoldFollowUp ? `Next follow up: ${displayDayNear(new Date(row.onHoldFollowUp), now)}` : ''}
                      disabled={!row.onHoldFollowUp || row.id === openStageId}>
-            <button type="button" className={styles.stageBtn} aria-haspopup="menu" aria-expanded={row.id === openStageId}>
-              {hit(row.stage)}
+            {/* (Vicky's pending calls 2026-11-25, R10-1 — "Chips on every list"; reverses the mock's plain words, 1082:23305) the stage as the outlined
+                DS Tag every list draws a state with (Projects' StageTag), in its tone (`stageTone`) and its words ("On hold", R10-6); the button, its
+                chevron and the cell's press exactly as before */}
+            <button type="button" className={styles.stageBtn} aria-haspopup="menu" aria-expanded={row.id === openStageId} data-testid="lead-stage-chip">
+              <Tag appearance="outlined" color={stageTone(row.stage)} className={styles.stageTag}><span className={styles.stageTagText}>{hit(stageLabel(row.stage))}</span></Tag>
               <span className={styles.chev}><Icon name="keyboard_arrow_down" size={20} /></span>
             </button>
             </Tooltip>
@@ -564,7 +571,7 @@ export function LeadsTable({
 
   return (
     <div className={styles.card}>
-      <div className={styles.scroller} data-scroll-box onScroll={(e) => { const el = e.currentTarget; el.toggleAttribute('data-scrolled', el.scrollLeft > 0); if (touchTablet) el.toggleAttribute('data-at-end', el.scrollLeft + el.clientWidth >= el.scrollWidth - 2) }}>
+      <div className={styles.scroller} data-scroll-box onScroll={(e) => { const el = e.currentTarget; el.toggleAttribute('data-scrolled', el.scrollLeft > 0); el.toggleAttribute('data-at-end', el.scrollLeft + el.clientWidth >= el.scrollWidth - 2) }}>
         <div ref={tableEl} className={styles.table} role="table" data-drag-root="" aria-label="Leads" data-kb-list="lead" data-selectable={selectable || undefined} data-selecting={selected.size > 0 || undefined} data-tablet={touchTablet || undefined}
              style={{ minWidth: minWidth + band }}>
           <div className={styles.headRow} role="row">

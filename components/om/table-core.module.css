@@ -138,6 +138,29 @@
   .ghostRest { visibility: hidden; }
 }
 
+/* ---- (Vicky's pending calls 2026-11-25, R10-26 — "as recommended": keep the band, and give every table with a parked pair the same band) The
+   parked actions' band, ONCE. A table whose row actions park at the visible right edge (the core's `.actions`, the Leads listing's Edit · ⋮) ends
+   every row on an empty band as wide as they need (gridTemplateFor's `trail`, the listing's ACTIONS_BAND) — REG-733. With a mouse that band holds
+   the visible right edge (sticky) while the table scrolls sideways under it: the row's fill, its top rule, the head's band above it, and the
+   mirrored frozen shadow while columns still hide under it (an ancestor's `data-overflow` without `data-at-end`) — so the pair never floats over
+   the last value in sight. Where the table fits, the band is the trail at its end, as before. Lifted from Apps › Quotes and Contracts (REG-6347),
+   where it was written per table. A table opts in by composing `.band` onto its rows and `.bandHead` onto its head row (grid or flex — the
+   grid placement is ignored by a flex row); a table whose ::after is not a trail never composes them. A ghost draws it with `.ghostBand`
+   (its width `--ghost-band`, the pair's 128 by default) where its page's table runs past the frame at rest. ---- */
+@media (hover: hover) and (min-width: 768px) {
+  .band::after { position: sticky; right: 0; z-index: 3; background: var(--om-color-surface-default); }
+  .band:hover::after, .band[data-selected]:not([data-selected='false'])::after { background: var(--om-color-primary-variant); }
+  .band[data-selected]:not([data-selected='false']):hover::after { background: var(--om-color-primary-variant-hover); }
+  .bandHead::after { content: ''; grid-column: -2 / -1; grid-row: 1; position: sticky; right: 0; z-index: 3; background: var(--om-color-surface-default); }
+  [data-overflow]:not([data-at-end]) .band::after, [data-overflow]:not([data-at-end]) .bandHead::after { box-shadow: var(--om-shadow-frozen-column-mirrored); }
+  .ghostBand { position: relative; }
+  .ghostBand::after {
+    content: ''; position: absolute; top: 0; right: 0; bottom: 0; width: var(--ghost-band, 128px); z-index: 2;
+    background: var(--om-color-surface-default); box-shadow: var(--om-shadow-frozen-column-mirrored);
+    border-top-right-radius: var(--om-radius-2); border-bottom-right-radius: var(--om-radius-2);
+  }
+}
+
 /* ---- (round 9 2026-11-24 — lane PL, P16 · P17) A list's quiet divider: one row of the table, across every track, before the closed records in the
    list's own order — "Completed · 3", "Won, on hold and lost · 31" — on the page's grey with the head's caption words, its words held at the
    frame's left edge while the rows scroll sideways (sticky). Nothing to press, no hover, never a keyboard row. Written once, for every table

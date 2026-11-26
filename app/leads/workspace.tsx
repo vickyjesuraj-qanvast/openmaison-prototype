@@ -45,7 +45,7 @@ import { StageDropdown, type NextMove } from '@/components/leads/stage-dropdown'
 import { StageFilterDropdown } from '@/components/leads/stage-filter-dropdown'
 import { FiltersModal } from '@/components/leads/filters-modal'
 import { SearchEmpty } from '@/components/leads/search-empty'
-import { ATTENTION_LABEL, CLOSED_LEADS_WORDS, EMPTY_FILTERS, WHOLE_LABEL, activeFilterCount, applyFilters, inAttention, isOpenLead, type AttentionScope, type LeadFilters, type WholeScope } from '@/lib/leads/filters'
+import { ATTENTION_LABEL, CLOSED_LEADS_WORDS, EMPTY_FILTERS, WHOLE_LABEL, activeFilterCount, addedSince, applyFilters, inAttention, isOpenLead, sinceScopeLabel, type AttentionScope, type LeadFilters, type WholeScope } from '@/lib/leads/filters'
 import { openFirst } from '@/lib/listing-divider'   // (round 9 2026-11-24 — lane PL, P17) open leads first, the divider, the closed ones
 import { listsOpenOnOf } from '@/lib/menu/model'   // (the standard page 2026-11-25) where the listing opens — the studio's setting
 import { useJourney } from '@/components/leads/journey-context'   // (the calm Leads follow-ups 2026-11-21) Open leads = the studio's journey before Won
@@ -63,7 +63,7 @@ import { ReturnLeadWizard } from '@/components/leads/return/return-lead-wizard'
 import { fetchAppealDraft, fetchLeadFilesForReturn, returnLead, undoReturn, type AppealDraft, type ReturnInput } from './return-actions'
 import { displayDate, displayDateLong, displayDayNear, displayDue, isSgPhone, money, phoneDisplay, phoneLocal } from '@/lib/format'
 import { filterByQuery, phoneNeedles } from '@/lib/search'
-import { type Stage } from '@/lib/leads/enums'
+import { stageLabel, type Stage } from '@/lib/leads/enums'
 import { deletesLeads, isMarketing, readsLeadReports } from '@/lib/settings/roles'   // (S44O — call C6) · (p1-b1) the keyed rules
 import { blockedReason, isActiveStage, isCompletedFor, journeyIdx, nextStageOf, resumeStageOf, stageIntent } from '@/lib/leads/stage-policy'
 import { NO_SKIP, PARK_VERB, noneLine, parkSubtitle, parkedLine, undoneLine, type ParkSkipped, type ParkStage } from '@/lib/leads/bulk-park'   // (UAT round 2026-11-02 — row 458)
@@ -142,6 +142,9 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
      says the list is narrowed, and any pick from the pill or Clear all lets it go */
   const [hangoutScope, setHangoutScope] = useState<string | null>(landed.hangout && hangout?.id === landed.hangout ? landed.hangout : null)
   const hangoutIds = useMemo(() => (hangoutScope && hangout?.id === hangoutScope ? new Set(hangout.leadIds) : null), [hangoutScope, hangout])
+  /* (Vicky's pending calls 2026-11-25, R9-31 — REG-6603) …or to the leads added after one exact moment, the Dashboard's Since door (`?since=<ms>`,
+     by address only, as a Hangout's): the pill names it, and any pick from the pill or Clear all lets it go */
+  const [sinceScope, setSinceScope] = useState<number | null>(landed.since ?? null)
   const [stageMenuOpen, setStageMenuOpen] = useState(false)
   const [filters, setFiltersState] = useState<LeadFilters>(landed.filters)
   /* (parity P-18) The head sort, held here so the address keeps it; a Filters sort change owns it, as the table's own rule did ("the two never
@@ -151,7 +154,7 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
     if (next.sort !== filters.sort) setSort(next.sort === 'oldest' ? { key: 'created', dir: 'asc' } : null)
     setFiltersState(next)
   }
-  const listing = useMemo(() => ({ stage: stageScope, attention, whole, hangout: hangoutScope, query, filters, sort }), [stageScope, attention, whole, hangoutScope, query, filters, sort])
+  const listing = useMemo(() => ({ stage: stageScope, attention, whole, hangout: hangoutScope, since: sinceScope, query, filters, sort }), [stageScope, attention, whole, hangoutScope, sinceScope, query, filters, sort])
   /* Written back a beat after the last change, beside whatever else the address holds (`?view=`); `null` as the entry's state so the router
      takes the new address in (useSearchParams, a later refresh) — Next's own docs. The beat keeps a fast typist under a browser's budget. */
   useEffect(() => {
@@ -261,7 +264,7 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
     const r = await quickMoveStage({ leadId: lead.id, fromStage: lead.stage, toStage: stage })
     if ('error' in r) { setPendingDrop(null); snackbar({ message: couldnt('move the lead', refusalOf(r.error)) }); return }   // (fix-E, A-01) the server's rule, said
     const { logId } = r
-    snackbar({ message: `Moved to ${stage}`, key: STAGE_MOVE_KEY, actionLabel: 'Undo', onAction: () => { void run('undo the move', () => undoMove(lead.id, logId, lead.stage)) } })   // (Leads on the move, B-15)
+    snackbar({ message: `Moved to ${stageLabel(stage)}`, key: STAGE_MOVE_KEY, actionLabel: 'Undo', onAction: () => { void run('undo the move', () => undoMove(lead.id, logId, lead.stage)) } })   // (Leads on the move, B-15)
   })
   /** (fix-E, E-09) Delete Forever / Empty Trash: what went — and, named, what stayed and why, with the way to its project. Deleted Leads
       purges the rest instead of refusing the whole trash for one lead. */
@@ -350,7 +353,7 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
     : attention ? effectiveRows.filter((r) => inAttention(r, attention, scopeCtx))
     : scopeWhole === 'open' && !searching ? effectiveRows.filter((r) => isOpenLead(r, journey))
     : effectiveRows), [effectiveRows, stageScope, attention, scopeCtx, scopeWhole, searching, journey])
-  const pickWhole = (k: WholeScope) => { setStageScope(null); setAttention(null); setHangoutScope(null); setWhole(k === wholeDefault ? null : k) }
+  const pickWhole = (k: WholeScope) => { setStageScope(null); setAttention(null); setHangoutScope(null); setSinceScope(null); setWhole(k === wholeDefault ? null : k) }
   const attentionCounts = useMemo(() => {
     const c: Record<AttentionScope, number> = { mine: 0, overdue: 0, unassigned: 0, unseen: 0, today: 0 }
     for (const r of effectiveRows) for (const k of Object.keys(c) as AttentionScope[]) if (inAttention(r, k, scopeCtx)) c[k]++
@@ -358,7 +361,8 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
   }, [effectiveRows, scopeCtx])
   const filtered = useMemo(() => {
     const filteredBase = applyFilters(scoped, filters, nowTick)
-    const base = hangoutIds ? filteredBase.filter((r) => hangoutIds.has(r.id)) : filteredBase   // (the bug-hunt 2026-11-21, R2-2) one Hangout's leads
+    const hung = hangoutIds ? filteredBase.filter((r) => hangoutIds.has(r.id)) : filteredBase   // (the bug-hunt 2026-11-21, R2-2) one Hangout's leads
+    const base = sinceScope !== null ? addedSince(hung, sinceScope) : hung   // (REG-6603) the leads added after the Since door's moment
     /* Search stays the LAST step of the pipeline, and now matches everything a row SHOWS (REG-274, user
        2026-09-01: "in the lead listing search i should be able to search by mobile number as well").
        Matched fields: lead name · stage label · task titles · assignee NAMES · source · budget (the column's
@@ -383,7 +387,7 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
       ],
       phones: [r.phone],
     }))
-  }, [scoped, filters, query, nowTick, hangoutIds])
+  }, [scoped, filters, query, nowTick, hangoutIds, sinceScope])
   /* (round 9 2026-11-24 — lane PL, P17) In the list's own order (no head sorted) the open leads come first, each part as it came, and one quiet divider
      row — "Won, on hold and lost · n" — stands before the closed ones, on the table and on a phone's cards; a head's sort sorts every lead together
      (the table sorts, the divider goes). A list of one kind has none. The Kanban reads `filtered` (its columns are the stages). */
@@ -473,8 +477,10 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
     return c
   }, [effectiveRows])
   /* (the calm Leads follow-ups) Clear all lands on the default — (round 9 2026-11-24, P17) All leads */
-  const clearAll = () => { setQuery(''); setStageScope(null); setAttention(null); setHangoutScope(null); setWhole(null); setFilters(EMPTY_FILTERS) }
-  const nothingMatches = rows.length > 0 && filtered.length === 0 && (query.trim() !== '' || activeFilterCount(filters) > 0 || stageScope !== null || attention !== null || scopeWhole === 'open' || hangoutScope !== null)
+  const clearAll = () => { setQuery(''); setStageScope(null); setAttention(null); setHangoutScope(null); setSinceScope(null); setWhole(null); setFilters(EMPTY_FILTERS) }
+  /* (REG-6603) the pill's words while the Since door's moment narrows All leads */
+  const sinceWords = sinceScope !== null && scopeWhole === 'all' ? sinceScopeLabel(sinceScope, nowTick) : null
+  const nothingMatches = rows.length > 0 && filtered.length === 0 && (query.trim() !== '' || activeFilterCount(filters) > 0 || stageScope !== null || attention !== null || scopeWhole === 'open' || hangoutScope !== null || sinceScope !== null)
   /* (UX audit L11) A search that is a Singapore number ("+65 9123 4599", caller ID's way) and finds nobody offers to add the lead with it. */
   const phoneQuery = (() => { if (/[a-z@]/i.test(query)) return null; const local = phoneNeedles(query).at(-1) ?? ''; return isSgPhone(local) ? local : null })()
 
@@ -645,21 +651,22 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
           />
           <div className={styles.content}>
             <LeadsToolbar bare={rows.length === 0}
-              chipLabel={rows.length === 0 ? 'All leads' : `${attention ? ATTENTION_LABEL[attention] : stageScope ?? WHOLE_LABEL[scopeWhole]} · ${filtered.length}`}   /* (UX audit L3) the pill names the scope it holds · (the calm UI build — W-479, T-07) "Label · n" · (round 9 2026-11-24, P17) All leads by default */
+              chipLabel={rows.length === 0 ? 'All leads' : `${attention ? ATTENTION_LABEL[attention] : stageScope ? stageLabel(stageScope) : (sinceWords ? sinceWords.long : WHOLE_LABEL[scopeWhole])} · ${filtered.length}`}   /* (UX audit L3) the pill names the scope it holds · (the calm UI build — W-479, T-07) "Label · n" · (round 9 2026-11-24, P17) All leads by default · (REG-6603) the Since door's moment names the list it narrows */
+              chipShort={rows.length > 0 && !attention && !stageScope && sinceWords ? `${sinceWords.short} · ${filtered.length}` : undefined}   /* (REG-6603) …in the Dashboard's own words where the bar is narrow */
               onChipClick={() => { setNowTick(Date.now()); setStageMenuOpen((o) => !o) }}   /* the counts' clock: Overdue is "before today" */
               chipOpen={stageMenuOpen}
-              chipScoped={stageScope !== null || attention !== null || scopeWhole !== wholeDefault || hangoutScope !== null}   // (REG-295) a stage scope is a filter — say so; (UX audit L3) so is an attention scope; (the calm Leads follow-ups) the dot shows off the default — (round 9 2026-11-24, P17) All leads, so Open leads wears it
+              chipScoped={stageScope !== null || attention !== null || scopeWhole !== wholeDefault || hangoutScope !== null || sinceScope !== null}   // (REG-295) a stage scope is a filter — say so; (UX audit L3) so is an attention scope; (the calm Leads follow-ups) the dot shows off the default — (round 9 2026-11-24, P17) All leads, so Open leads wears it
               /* (Leads on the move, L3 — P-05) a phone's "n to call today": the follow-ups due today or late, one press from the list */
               todo={mobile && rows.length > 0 && (attentionCounts.today > 0 || attention === 'today') ? {
                 label: `${attentionCounts.today} to call today`, selected: attention === 'today',
-                onClick: () => { setNowTick(Date.now()); setHangoutScope(null); if (attention === 'today') setAttention(null); else { setAttention('today'); setStageScope(null) } },
+                onClick: () => { setNowTick(Date.now()); setHangoutScope(null); setSinceScope(null); if (attention === 'today') setAttention(null); else { setAttention('today'); setStageScope(null) } },
               } : null}
               chipMenu={
                 <StageFilterDropdown open={stageMenuOpen} onClose={() => setStageMenuOpen(false)}
                                      counts={stageCounts} value={stageScope}
-                                     onSelect={(s) => { setStageScope(s); setAttention(null); setHangoutScope(null) }} onManage={() => router.push(`${withFrom('/settings?section=leads', here())}#lead-stages`)}   /* (pending modules S05) Manage Stages › Settings › Lead management › Lead stages */
+                                     onSelect={(s) => { setStageScope(s); setAttention(null); setHangoutScope(null); setSinceScope(null) }} onManage={() => router.push(`${withFrom('/settings?section=leads', here())}#lead-stages`)}   /* (pending modules S05) Manage Stages › Settings › Lead management › Lead stages */
                                      phone={mobile}   /* (leads on the move, P-05) To call today leads the phone's To do group */
-                                     attention={{ counts: attentionCounts, value: attention, onSelect: (k) => { setAttention(k); setStageScope(null); setHangoutScope(null) } }}
+                                     attention={{ counts: attentionCounts, value: attention, onSelect: (k) => { setAttention(k); setStageScope(null); setHangoutScope(null); setSinceScope(null) } }}
                                      whole={{ value: scopeWhole, open: openCount, onSelect: pickWhole }}   /* (the calm Leads follow-ups) the first two rows — (round 9 2026-11-24, P17) All leads · Open leads */
                                      review={review.length ? { count: review.length, onOpen: () => { setNowTick(Date.now()); setReviewOpen(true) } } : undefined}   /* (the calm UI build — 2-16) the import queue — (Vicky 2026-10-29) a second way in beside the docked bar, which is back */ />
               }
@@ -700,7 +707,7 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
                 unseenIds={unseenIds}
                 onClearSearch={clearAll}
                 stageScope={stageScope}
-                filtering={activeFilterCount(filters) > 0 || attention !== null || hangoutScope !== null || (scopeWhole === 'open' && !searching) || (stageScope !== null && filtered.length === 0)}
+                filtering={activeFilterCount(filters) > 0 || attention !== null || hangoutScope !== null || sinceScope !== null || (scopeWhole === 'open' && !searching) || (stageScope !== null && filtered.length === 0)}
                 onKebabDelete={(lead) => { openDelete([lead.id]) }}
                 onOpenProject={desk ? undefined : (lead) => { if (lead.project) router.push(withFrom(`/projects/${lead.project.id}`, here())) }}   /* (fix-E, A-09) */
                 onKebabReturn={(lead) => { void openReturn(lead) }}
@@ -813,8 +820,8 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
         tone="primary"
         title={`Resume at ${confirmMove?.stage ?? ''}?`}
         message={confirmMove?.step
-          ? `The ${confirmMove.stage} step opens next — ${rows.find((r) => r.id === confirmMove.leadId)?.stage ?? 'On Hold'} ends once it is saved. Details already recorded stay on its journey.`   /* (UX audit 2026-09-30, L1) */
-          : `${rows.find((r) => r.id === confirmMove?.leadId)?.stage ?? 'On Hold'} ends and the lead continues from ${confirmMove?.stage ?? ''}. Details already recorded stay on its journey.`}
+          ? `The ${confirmMove.stage} step opens next — ${stageLabel(rows.find((r) => r.id === confirmMove.leadId)?.stage ?? 'On Hold')} ends once it is saved. Details already recorded stay on its journey.`   /* (UX audit 2026-09-30, L1) */
+          : `${stageLabel(rows.find((r) => r.id === confirmMove?.leadId)?.stage ?? 'On Hold')} ends and the lead continues from ${confirmMove?.stage ?? ''}. Details already recorded stay on its journey.`}
         confirmLabel="Resume"
         onCancel={() => { setConfirmMove(null); setPendingDrop(null) }}
         onConfirm={async () => {
@@ -910,7 +917,7 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
             if ('error' in moved) { setPendingDrop(null); snackbar({ message: couldnt('move the lead', refusalOf(moved.error)) }); return }   // (fix-E, A-01)
             const { logId } = moved
             /* (REG-607, parity Q-33) Undo lives as long as the snackbar, as a quick move's does. */
-            snackbar({ message: 'Moved to On Hold', key: STAGE_MOVE_KEY, actionLabel: 'Undo', onAction: () => { void run('undo the move', () => undoMove(lead.id, logId, from)) } })
+            snackbar({ message: `Moved to ${stageLabel('On Hold')}`, key: STAGE_MOVE_KEY, actionLabel: 'Undo', onAction: () => { void run('undo the move', () => undoMove(lead.id, logId, from)) } })
           })
         }}
         leadName={rows.find((r) => r.id === onHold)?.name}   /* (Leads on the move, P-04) */

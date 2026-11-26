@@ -15,7 +15,7 @@ import { contracts, leadAssignees, leadEvents, leadFileRenders, leadFiles, leadN
 import { withYou } from '@/lib/db/session'   // (pending modules S43A) "you" = this request's member
 import { fetchViewer, visibleLeadIds, canOpenLead } from '@/lib/leads/visibility'
 import { assignHint, assignableIds, type Viewer } from '@/lib/leads/assign-policy'
-import { isOverdue, titleCaseName } from '@/lib/format'
+import { isOverdue, titleCaseName, studioDayNumber } from '@/lib/format'
 import { parseSplitRows } from '@/lib/quotes/payments'
 import { fetchLeadActivity, type ActivityEvent } from '@/lib/leads/activity'
 import { countLeadNotes } from '@/lib/leads/notes'   // (the project page 2026-11-24, P6)
@@ -378,6 +378,9 @@ export type ProjectDetail = {
   comingAll?: ComingUpItem[]
   /** (gaps build, package A — 4) A completed project's closing summary (money only for whoever sees it). */
   closing?: ClosingSummary | null
+  /** (Vicky's pending calls 2026-11-25, R9-12) A completed project: when the studio last asked its client for a review (Maison AI's Ask for a review,
+      its `project_review_asked` line) — epoch ms, null when never asked */
+  reviewAskedAt?: number | null
   /** (parity P-01 · P-04 · P-17) The lead's own record, read as the lead's Overview reads it (lib/leads/detail.ts): the info column on the
       project's left (identity · Collaborators · Property info · Other info · Custom fields), MY TASKS · FILES · QUESTIONNAIRE on its Overview,
       the Assign popover's suggestion when nobody is on it (REG-612) — and the lead form, for whoever edits the client in place (Q-04). */
@@ -465,7 +468,7 @@ async function fetchProjectDetailUncached(projectId: string): Promise<ProjectDet
   /* (fix-A, A-10 · C-17) the Status card's rows, each with the place it is fixed: a milestone on the Schedule, a choice on Choices, an
      invoice on Money, a quote or contract itself, the update composer; one line per fact */
   const af: AttentionFacts = { stage, createdAt: p.createdAt.getTime(), overdueTasks: openTasks.filter((t) => isOverdue(t.dueAt, now)).length, setupOpen: setupOpenCount(facts), daysSinceUpdate: daysSinceUpdate(updateFacts.get(p.id), p.startedAt, now), ...scheduleAttention(sf), choicesOverdue: cf?.overdue ?? 0, ...{ choicesDeclined: cf?.declined ?? [] }, paymentsOverdue: pf?.overdue.n ?? 0, targetEnd: p.targetEndDate?.getTime() ?? null, onHold: hold ? { until: hold.until } : null, ...moneyAttention(pf, money?.summary.contractMinor ?? null, sf?.progress.pct ?? null, now), vendorAnswers: va, tickets: tk }   // (gaps build B, item 8) · (gaps build F1) · (gaps build H)
-  const today = dayOf(new Date(now))
+  const today = studioDayNumber(now)
   const tab = (slug: string, open?: string | null, extra?: string) => `${projectHref(p.id, slug)}${open ? `?open=${encodeURIComponent(open)}` : extra ? `?${extra}` : ''}`
   const waitM = live.filter((m) => m.status !== 'done' && m.waiting).map((m) => ({ m, days: m.waiting!.since !== null ? Math.max(0, today - m.waiting!.since) : 0 })).sort((a, b) => b.days - a.days)[0]?.m ?? null
   const lateChoice = af.choicesOverdue ? (await db.select({ id: projectSelections.id, status: projectSelections.status, neededBy: projectSelections.neededBy }).from(projectSelections)
@@ -704,6 +707,11 @@ async function fetchProjectDetailUncached(projectId: string): Promise<ProjectDet
     needs, withClient, comingUp,   // (simplify S-01 · S-02)
     comingAll: events,   // (the Dashboard redesigned, P-14) the whole list, uncut — the Dashboard's Your day reads it; the card above keeps its six
     closing: stage === 'completed' ? await closingSummaryOf(p, { withMoney: seesMoney(viewer, teamIds), now }) : null,   // (gaps build, package A — 4)
+    /* (Vicky's pending calls 2026-11-25, R9-12) the newest review ask on a completed project */
+    reviewAskedAt: stage === 'completed' ? await (async () => {   // a stamp in seconds, as the store keeps them
+      const [r] = await db.select({ at: sql<number | null>`max(${leadEvents.at})` }).from(leadEvents).where(and(eq(leadEvents.projectId, p.id), eq(leadEvents.kind, 'project_review_asked')))
+      return r?.at ? Number(r.at) * 1000 : null
+    })() : null,
     record,   // (parity P-01 · P-04 · P-17)
     notesCount: await countLeadNotes(l.id),   // (the project page 2026-11-24, P6) the tab row's Notes & logs · n
   }

@@ -17,7 +17,7 @@ import { SeatFullNote, SeatRest, useSeats } from '@/components/company/seat-note
 import { firstNameOf, seatBlock } from '@/lib/company/member-rules'
 import { inviteForHangout, sendHangoutPlan, setDesignerShares, setHangoutPreferences, setShiftDesigner } from '@/app/qanvast-ops/hangouts/actions'
 import { BUDGET_BANDS, DIMENSIONS, HOME_KINDS, HOME_STATUSES, KEY_TIMES, AREAS, STYLES, evenSplit, keyLabel, weightTotal, type StudioPrefs, type Weights } from '@/lib/hangouts/model'
-import { isSgPhone, phoneDigits, phoneTyped, titleCaseName } from '@/lib/format'
+import { isSgPhone, phoneDigits, phoneTyped, titleCaseName, studioToday } from '@/lib/format'
 import { MSG } from '@/lib/forms'
 import { withFrom } from '@/lib/nav'
 import { useHere } from '@/components/om/use-here'
@@ -47,7 +47,7 @@ export function PlanView({ data }: { data: HangoutView }) {
   const [plan, setPlan] = useState<Record<string, string[]>>(() => planOf(data))
   const [seenPlan, setSeenPlan] = useState(data.designers)
   if (seenPlan !== data.designers) { setSeenPlan(data.designers); setPlan(planOf(data)) }
-  const today = (() => { const d = new Date(data.now); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() })()
+  const today = studioToday(data.now)   // (Vicky's pending calls 2026-11-25, R10-7) the studio's today
   const onShift = (shiftId: string) => Object.values(plan).filter((s) => s.includes(shiftId)).length
   const tick = async (m: TeamPick, next: string[]) => {
     const was = plan[m.id] ?? []

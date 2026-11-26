@@ -45,7 +45,7 @@ export function SectionList<K extends string = SectionKey>({ rows, number, saved
           <li key={r.key} className={styles.item}>
             <button type="button" className={styles.row} aria-current={current === r.key ? 'true' : undefined} onClick={() => onOpen(r.key)} data-kb-row="" data-kb-id={r.key} data-kb-open="" data-testid={`section-row-${r.key}`}>
               <span className={styles.text}>
-                <span className={styles.title}>{r.label}{r.count != null ? <span className={styles.count}> {r.count}</span> : null}</span>
+                <span className={styles.title}>{r.label}{r.count != null ? <span className={styles.count}> · {r.count}</span> : null}</span>   {/* (Vicky's pending calls 2026-11-25, R10-2 "Title · n") */}
                 <span className={styles.summary}>{r.summary}</span>
               </span>
               <span className={styles.chev} aria-hidden><Icon name="chevron_right" size={24} /></span>

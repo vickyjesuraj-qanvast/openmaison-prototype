@@ -205,7 +205,7 @@ function HomeSchedule({ home, many, data, preview, busy, given, withGiven, onCon
               const tone = stateTone(s)
               return (
                 <li key={s.id} className={styles.stage} data-tone={tone} data-mark={s.mark ? s.mark.kind : undefined} data-testid="portal-stage" data-stage-id={s.id}>
-                  <span className={styles.dot} data-tone={tone} aria-hidden>{tone === 'done' || tone === 'ask' || tone === 'changes' ? <Icon name="check" size={16} /> : tone === 'paused' ? <Icon name="timelapse" size={16} /> : null}</span>
+                  <span className={styles.dot} data-tone={tone} aria-hidden>{tone === 'done' || tone === 'ask' || tone === 'changes' ? <Icon name="check" size={16} /> : tone === 'paused' ? <Icon name="timelapse" size={16} /> : tone === 'next' ? <Icon name="schedule" size={24} weight={300} /> : null}</span>{/* (Vicky's pending calls 2026-11-25, R10-12) a stage not started yet: the studio's outlined clock, not an empty ring */}
                   <span className={styles.stageText}>
                     <span className={styles.stageName}>{s.title}{s.mark ? <span data-testid="portal-stage-mark"><MetaChip color="blue">{s.mark.kind === 'new' ? 'New' : 'Changed'}</MetaChip></span> : null}{/* (the calm UI build 2026-10-27, 3-52 · T-06 · W-647) a place, not a status — sentence case, the row's own grey caption with its flag */}{s.here ? <span className={styles.here} data-testid="portal-stage-here"><Icon name="flag" size={16} weight={300} />You are here</span> : null}</span>
                     {/* (fix-F, F-26) a move is said once, on its dates: the old range struck, then the new; a renamed or restarted stage keeps its line */}

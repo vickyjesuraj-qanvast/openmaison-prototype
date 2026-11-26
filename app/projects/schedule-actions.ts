@@ -15,7 +15,7 @@ import { runsStudio } from '@/lib/leads/assign-policy'
 import { PROJECT_TYPES } from '@/lib/projects/model'
 import { SETTINGS_RULE } from '@/lib/projects/handover-model'
 import { ALERT_DAYS_MAX, ALERT_DAYS_MIN, ANSWER_RULE, ASK_RULE, MORE_TIME_RULE, SCHEDULE_RULES_KEY, TYPE_DEFAULTS_KEY, answersSchedule, asksForTime, asksPastEnd, doneAtOnce, mayAskForTime, parseScheduleRules, parseTypeDefaults, sharesAtOnce, type ScheduleRules } from '@/lib/projects/schedule-rules'
-import { titleCaseName } from '@/lib/format'
+import { titleCaseName, studioDayNumber } from '@/lib/format'
 import { canOpenLead, fetchViewer } from '@/lib/leads/visibility'
 import type { Viewer } from '@/lib/leads/assign-policy'
 import { revalidateLead } from '@/lib/leads/queries'
@@ -204,7 +204,7 @@ export async function createSchedule(projectId: string, input: { start: string; 
   /* (B-37) "Nothing yet" makes nothing here: the page opens Add milestone, and the first milestone added makes the schedule */
   if (!made.drafts.length) return { n: 0 }
   const now = new Date()
-  const today = dayOf(now)
+  const today = studioDayNumber(now.getTime())
   const ids = made.drafts.map(() => randomUUID())
   const ties = await tiesFor(p, made.drafts)
   /* (B-06) A schedule set up mid-job knows what already happened: a milestone that ended before today starts as Done, the one running today
@@ -258,7 +258,7 @@ export async function rebuildSchedule(projectId: string, input: { start?: string
   const by = new Map(list.map((m) => [m.id, m]))
   const rowsBefore = await db.select().from(projectMilestones).where(and(eq(projectMilestones.projectId, p.id), isNull(projectMilestones.deletedAt)))
   const now = new Date()
-  const today = dayOf(now)
+  const today = studioDayNumber(now.getTime())
   /* the new order: each kept milestone as it is; each new one placed after the row before it at the source's own gap and length */
   type Placed = { id: string; title: string; start: number; end: number; keep: boolean; followsId: string | null; gap: number; askConfirm: boolean; description?: string | null; color?: string | null }
   const placed: Placed[] = []
@@ -339,7 +339,7 @@ export async function addMilestone(projectId: string, input: { title: string; af
   if (input.afterId && !list.some((m) => m.id === input.afterId)) return { error: GONE }
   const after = (input.afterId ? list.find((m) => m.id === input.afterId) : undefined) ?? list[list.length - 1]
   /* (B-37) the first milestone of a blank schedule starts on works start — the day the Start card was given, else the project's */
-  const first = !after ? dayArg(input.start) ?? (p.startDate ? dayOfStored(p.startDate) : dayOf(new Date())) : null
+  const first = !after ? dayArg(input.start) ?? (p.startDate ? dayOfStored(p.startDate) : studioDayNumber(Date.now())) : null
   const start = after ? nextWeekday(after.end) : first!
   const now = new Date()
   if (!after && !p.startDate) await db.update(projects).set({ startDate: dateOfDay(start), updatedAt: now }).where(eq(projects.id, p.id))
@@ -417,7 +417,7 @@ export async function moveMilestone(id: string, input: { start: string; end: str
   if ('error' in g) return g
   const me = g.list.find((m) => m.id === id)!
   if (me.start === start && me.end === end) return { sentence: '', undo: { projectId: g.p.id, rows: [], eventId: null } }
-  if (asksPastEnd(g.viewer, me, dayOf(new Date()), end)) return { error: MORE_TIME_RULE }   // (simplify Q-18) the page asks for more time instead
+  if (asksPastEnd(g.viewer, me, studioDayNumber(Date.now()), end)) return { error: MORE_TIME_RULE }   // (simplify Q-18) the page asks for more time instead
   const { list, followed } = moveWith(g.list, id, start, end)
   const w = await writeDates(g.list, list)
   await syncTarget(g.p.id)
@@ -523,9 +523,9 @@ export async function setMilestoneStatus(id: string, status: MilestoneStatus, o:
     touch(g.p.id, g.p.leadId)
     return { undo: { ...before, eventId }, sentence: `${shortTitle(g.row.title)} waits for an Owner or an Admin to approve it as done.`, asked: true }
   }
-  const early = status === 'done' ? doneEarly(g.list, id, dayOf(now), !!o.bringForward) : null
+  const early = status === 'done' ? doneEarly(g.list, id, studioDayNumber(now.getTime()), !!o.bringForward) : null
   /* (10) the day it started: the first In progress — or, marked straight done or blocked, its own first day (or today, were that later) */
-  const started = g.row.startedAt ?? (status === 'in_progress' ? now : status === 'done' || status === 'blocked' ? (me && me.start <= dayOf(now) ? dateOfDay(me.start) : now) : null)
+  const started = g.row.startedAt ?? (status === 'in_progress' ? now : status === 'done' || status === 'blocked' ? (me && me.start <= studioDayNumber(now.getTime()) ? dateOfDay(me.start) : now) : null)
   await db.update(projectMilestones).set({ status, doneAt: status === 'done' ? now : null, startedAt: started, doneAskedBy: null, doneAskedAt: null, updatedBy: stampBy, updatedAt: now,
     ...(status !== 'blocked' ? { resumeOn: null } : {}) }).where(eq(projectMilestones.id, id))   // (parity map, CP-064) the restart day goes with the pause
   let move: MoveUndo | null = null
@@ -568,7 +568,7 @@ export async function approveMilestoneDone(id: string, o: { bringForward?: boole
   /* (simplify S-18) the ticks that rode with the ask: its day and whether what follows comes forward — then, once it is done, the rest of
      them run as this approver (today, approving ran none of them) */
   const ticks = parseDoneTicks(g.row.doneAskJson)
-  const askedDay = Math.min(ticks?.day ?? dayOf(asked), dayOf(now))
+  const askedDay = Math.min(ticks?.day ?? dayOf(asked), studioDayNumber(now.getTime()))
   const before: Omit<StatusUndo, 'eventId'> = { id, status: g.row.status as MilestoneStatus, doneAt: g.row.doneAt?.getTime() ?? null, startedAt: g.row.startedAt?.getTime() ?? null, doneAsked: { by, at: asked.getTime() } }
   const me = g.list.find((m) => m.id === id)
   const early = doneEarly(g.list, id, askedDay, ticks ? ticks.bringForward : !!o.bringForward, { day: dayMonth(askedDay) })
@@ -680,7 +680,7 @@ export async function readMarkDone(id: string): Promise<MarkDoneRead | Refusal> 
   if ('error' in g) return g
   const me = g.list.find((m) => m.id === id)
   if (!me) return { error: GONE }
-  const now = new Date(), today = dayOf(now)
+  const now = new Date(), today = studioDayNumber(now.getTime())
   const [lead] = await db.select({ name: leads.name }).from(leads).where(eq(leads.id, g.p.leadId)).limit(1)
   const client = titleCaseName(lead?.name ?? 'The client')
   const team = (await db.select({ memberId: leadAssignees.memberId }).from(leadAssignees).where(eq(leadAssignees.leadId, g.p.leadId))).map((r) => r.memberId)
@@ -725,7 +725,7 @@ export async function markMilestoneDone(id: string, input: MarkDoneInput): Promi
   const me = g.list.find((m) => m.id === id)
   if (!me) return { error: GONE }
   if (g.row.status === 'done') return { error: `${shortTitle(g.row.title)} is already done` }
-  const now = new Date(), today = dayOf(now)
+  const now = new Date(), today = studioDayNumber(now.getTime())
   /* the day it ended: today, or back to its own first day — never later than today, never before it began */
   const asked = dayArg(input?.day)
   const day = Math.max(Math.min(me.start, today), Math.min(today, asked ?? today))
@@ -981,7 +981,7 @@ export async function saveMilestone(id: string, patch: MilestonePatch): Promise<
   if (ns === null || ne === null) return { error: 'Choose real dates' }
   if (ne < ns) return { error: 'A milestone ends on or after the day it starts' }
   if (ne - ns > DAYS_MAX) return { error: 'A milestone runs ten years at most' }
-  if (patch.end !== undefined && asksPastEnd(g.viewer, me0, dayOf(now), ne)) return { error: MORE_TIME_RULE }   // (simplify Q-18) the panel asks for more time instead
+  if (patch.end !== undefined && asksPastEnd(g.viewer, me0, studioDayNumber(now.getTime()), ne)) return { error: MORE_TIME_RULE }   // (simplify Q-18) the panel asks for more time instead
   const [lead] = await db.select({ name: leads.name }).from(leads).where(eq(leads.id, p.leadId)).limit(1)
   const client = lead ? titleCaseName(lead.name).split(/\s+/)[0]! : 'the client'
   if (patch.title !== undefined) {
@@ -998,7 +998,7 @@ export async function saveMilestone(id: string, patch: MilestonePatch): Promise<
     } else {
       set.status = patch.status; set.doneAt = patch.status === 'done' ? now : null
       set.doneAskedBy = null; set.doneAskedAt = null
-      if (!row.startedAt && patch.status !== 'not_started') set.startedAt = patch.status === 'in_progress' || me0.start > dayOf(now) ? now : dateOfDay(me0.start)   // (10) the day it really started
+      if (!row.startedAt && patch.status !== 'not_started') set.startedAt = patch.status === 'in_progress' || me0.start > studioDayNumber(now.getTime()) ? now : dateOfDay(me0.start)   // (10) the day it really started
       fields.push({ key: 'status', label: 'Status', from: STATUS_LABEL[row.status as MilestoneStatus] ?? row.status, to: STATUS_LABEL[patch.status] })
     }
   }
@@ -1104,7 +1104,7 @@ export async function saveMilestone(id: string, patch: MilestonePatch): Promise<
   /* (B-09) marked done while it runs on past today, its dates untouched: it ends today; what follows keeps its own dates */
   let earlyWords = ''
   if (set.status === 'done' && patch.start === undefined && patch.end === undefined) {
-    const e = doneEarly(list, id, dayOf(now), false)
+    const e = doneEarly(list, id, studioDayNumber(now.getTime()), false)
     /* keep the milestone as this save left it (a new "moves with" link and its gap) — only its dates come from `doneEarly` */
     if (e) { const me1 = e.list.find((m) => m.id === id)!, meNow = list.find((m) => m.id === id)!; ns = me1.start; ne = me1.end; list = e.list.map((m) => (m.id === id ? meNow : m)); earlyWords = e.words }
   }
@@ -1694,7 +1694,7 @@ export async function moveForVariation(quoteId: string, input: { milestoneId: st
   const me = g.list.find((m) => m.id === g.row.id)!
   if (me.status === 'done') return { error: 'Pick a milestone still to do — a done one keeps its dates' }
   const end = me.end + v.days
-  const today = dayOf(new Date())
+  const today = studioDayNumber(Date.now())
   /* (simplify Q-18) a running stage's end moves later only with an Owner's or an Admin's yes — the press asks for the time instead */
   if (asksPastEnd(g.viewer, me, today, end)) {
     const r = await askForMoreTime(me.id, { end: iso(end), reason: `${v.q.number} adds ${daysWord(v.days)} — ${v.q.title}` })
@@ -1750,7 +1750,7 @@ export async function addVariationWork(quoteId: string, input: { afterId: string
   const days = typeof input?.days === 'number' && Number.isFinite(input.days) ? Math.round(input.days) : 0
   if (days < 1 || days > VO_DAYS_MAX) return { error: `Between 1 and ${VO_DAYS_MAX} days` }
   const after = g.list.find((m) => m.id === g.row.id)!
-  const today = dayOf(new Date())
+  const today = studioDayNumber(Date.now())
   const start = nextWorkday(Math.max(nextWeekday(after.end), today))
   const end = start + days - 1
   const id = randomUUID()

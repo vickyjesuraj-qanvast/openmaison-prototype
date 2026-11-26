@@ -12,7 +12,7 @@ import { Icon } from '@/components/om/icon'
 import { PrivateLinkBadge } from './private-link-badge'
 import { TextField } from '@/components/om/text-field'
 import { useSnackbar } from '@/components/om/snackbar'
-import { displayDate, displayDateLong, startOfDay } from '@/lib/format'
+import { displayDate, displayDateLong, daysFromToday } from '@/lib/format'
 import { docTotals } from '@/lib/templates/data'
 import { money2 } from '@/lib/quotes/math'
 import type { ClientQuote } from '@/lib/quotes/client-quote'
@@ -81,7 +81,7 @@ export function ConfirmPage({ token, data, extras }: { /** (pending modules S04)
   const shows = extras.open || !!quote.confirmedAt || quote.status === 'Signed'
   /* (4-34) the client's clock, read once: a quote still open past its Valid until says the price may have moved */
   const [openedAt] = useState(() => Date.now())
-  const passed = !quote.confirmedAt && quote.status !== 'Signed' && !!data.data.quote.validUntil && startOfDay(new Date(data.data.quote.validUntil)) < startOfDay(new Date(openedAt))
+  const passed = !quote.confirmedAt && quote.status !== 'Signed' && !!data.data.quote.validUntil && daysFromToday(new Date(data.data.quote.validUntil), openedAt) < 0   /* (Vicky's pending calls 2026-11-25, R10-7) before the studio's today */
   useEffect(() => { if (shows) void stampQuoteSeen({ token, via: 'confirm' }).catch(() => {}) }, [token, shows])
   /* (UX audit Q6 → K4, P-12) On the phone model the lines read as cards; "View as printed" opens the A4 in the viewer (the stage's). */
   const phone = useClientPhoneModel()

@@ -734,6 +734,9 @@ named before you port that part; nothing here changes a screen unless it says so
 | R10 | Cut 9, 0128 | `quote_items.optional_minor`; the export's `Client qty` moved to index 17 (`Optional` took 16) | Read that sheet by name, not by position. |
 | R11 | Your lines | Migration numbers collide: 521 three times, 522 twice, across `round6/base`, `deployment/qanvast` and parametric. | A heads-up: "521 is the first number no line uses" no longer holds. |
 
+
+**The studio's day (round 12, 26 Nov 2026; REG-6560…6568).** "Today" in 2.0 is the studio's calendar day in Singapore (`studioDayNumber` · `daysFromToday` · `daysSince` · `studioDate` in `lib/format.ts`; callers pass the real `now`). A moment falls on the studio's day it happens in, and a date with no time is its own date. Times still print on the reader's clock. Some server writes still stamp with the host's own day: the quote number's day sequence, paid-on defaults and repeating expenses. So **set `TZ=Asia/Singapore` on the server**, or stamp date-only values at the studio's midnight (`studioDate`). On a UTC host a due with no time lands at UTC midnight, 08:00 in Singapore.
+
 ---
 
 ## 10. New in 2.0: nothing to port

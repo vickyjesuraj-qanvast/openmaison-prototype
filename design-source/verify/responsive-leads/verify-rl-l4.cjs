@@ -182,7 +182,7 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
     await shot(p, 'm390-03-task-panel')
     await panel.locator('[data-testid="panel-due-presets"] [role="radio"]', { hasText: 'Tomorrow 10:00' }).tap(); await settle(p, 1400)
     const dueAt = new Date(Number(sql(`select due_at from lead_tasks where title like 'Send the revised material board%' and lead_id = '${OLIVIA}'`)) * 1000)
-    const tmr = new Date(); tmr.setDate(tmr.getDate() + 1)
+    const tmr = new Date(Date.now() + (480 + new Date().getTimezoneOffset()) * 60_000); tmr.setDate(tmr.getDate() + 1)   // (Vicky’s pending calls 2026-11-25, a deliberate change: R10-7) the studio’s tomorrow
     ok(dueAt.getDate() === tmr.getDate() && dueAt.getHours() === 10 && dueAt.getMinutes() === 0, 'a preset sets the due day and the hour in one tap')
     // C-20: Pick a day opens the house calendar, every control a 44
     await panel.locator('[data-testid="panel-due-presets"] [role="radio"]').last().tap(); await settle(p, 800)

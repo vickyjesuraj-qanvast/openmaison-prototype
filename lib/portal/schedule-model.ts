@@ -10,6 +10,7 @@
  *   · "What changed since you last looked" compares the newest share with the one that stood when the client last opened the tab.
  */
 import { CLIENT_CONFIRM_LABEL, CLIENT_STATE_LABEL, changeWords, dayLabel, dayMonth, dayOf, dayOfIso, rangeLabel, scheduleChanges, shortTitle, spanWord, type ClientRow, type ClientState, type ScheduleSnapshot } from '@/lib/projects/schedule-model'
+import { studioDayNumber } from '@/lib/format'   // (Vicky's pending calls 2026-11-25, R10-7) today is the studio's day
 
 /** The client's answer to a stage, as the portal and the studio read it. */
 export type StageAnswerKind = 'confirmed' | 'changes'
@@ -143,7 +144,7 @@ export function holdLine(h: { reason: string; until: number | null }, now: numbe
 export function resumeWords(resumeOn: number | null | undefined, now: number): string | null {
   if (resumeOn === null || resumeOn === undefined) return null
   const d = new Date(resumeOn)
-  if (dayOf(d) < dayOf(new Date(now))) return 'Resume day passed'
+  if (dayOf(d) < studioDayNumber(now)) return 'Resume day passed'
   return `Resuming around ${new Date(now).getFullYear() === d.getFullYear() ? dayMonth(dayOf(d)) : `${dayMonth(dayOf(d))} ${d.getFullYear()}`}`
 }
 /** (parity map, CP-064) A paused stage's line under its name: "Paused — waiting for the MCST's permit · Resuming around 16 Nov"; null when the

@@ -11,6 +11,7 @@ import { BLANK_TASK_TITLE, taskTitleOf } from '@/lib/leads/task-title'
 import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
 import { OutsideBadge } from './outside-person'
 import { dueChip } from './task-card-words'
+import { dueWordsIn } from '@/lib/leads/task-groups'   // (Vicky's pending calls 2026-11-25, OD-8)
 import styles from './todo-line.module.css'
 
 /** A member on a to-do, as a face: the house Avatar's name and colour. */
@@ -26,7 +27,9 @@ export type TodoFace = { id: string; name: string; color: string }
  * (K5); the ring keeps its own press. It holds no state — the host keeps a ticked to-do in its place (D8's `kept`).
  */
 export function TodoLine({ title, done, kept = false, due, now, kind, where, members = [], outside = null, onTick, tickDisabled = false, onOpen,
-  testId, tickTestId, openTestId, metaClassName }: {
+  testId, tickTestId, openTestId, metaClassName, group = null }: {
+  /** (Vicky's pending calls 2026-11-25, OD-8) The due group the line is drawn in (its key) — inside Overdue its due drops its own "· overdue" (`dueWordsIn`); the name keeps it. */
+  group?: string | null
   title: string
   /** The ring is filled: done on record, or ticked here this visit. */
   done: boolean
@@ -95,7 +98,7 @@ export function TodoLine({ title, done, kept = false, due, now, kind, where, mem
                 {shownKind || where ? <span className={styles.dot}>·</span> : null}
                 {/* (K1) the day as people say it; the full day and year one hover away and in its name */}
                 <Tooltip label={displayDue(due)}>
-                  <span className={styles.due} data-tone={chip.tone} aria-label={`Due ${chip.text} (${displayDue(due)})`} data-testid="todo-line-due">{chip.text}</span>
+                  <span className={styles.due} data-tone={chip.tone} aria-label={`Due ${chip.text} (${displayDue(due)})`} data-testid="todo-line-due">{dueWordsIn(chip.text, group)}</span>
                 </Tooltip>
               </>
             ) : null}

@@ -11,10 +11,10 @@ import { notify } from '@/lib/notifications/emit'
 import { revalidateLead } from '@/lib/leads/queries'
 import { fetchStudio } from '@/lib/settings/queries'
 import { shortStudioName } from '@/lib/settings/types'
-import { isSgMobile, phoneDigits, titleCaseName } from '@/lib/format'
+import { isSgMobile, phoneDigits, titleCaseName, studioToday } from '@/lib/format'
 import { bookChat, newToken, sendOwnLink } from '@/lib/hangouts/capture'
 import {
-  followUpFor, hangoutHref, isEventDay, isOutcome, midnightOf, parseHomeownerPrefs, parseStudioPrefs, phaseOf, placesLeft, reasonsOf, weightTotal,
+  followUpFor, hangoutHref, isEventDay, isOutcome, parseHomeownerPrefs, parseStudioPrefs, phaseOf, placesLeft, reasonsOf, weightTotal,
   type HomeownerPrefs, type OutcomeKey, type StudioPrefs,
 } from '@/lib/hangouts/model'
 import { workspaceRefusal, offWorkspace } from '@/lib/settings/desk'   // (S45C) the workspace's role rule
@@ -106,7 +106,7 @@ export async function setShiftDesigner(eventId: string, o: { memberId: string; s
   const { e, p } = got
   const [s] = await db.select().from(hangoutShifts).where(and(eq(hangoutShifts.id, o?.shiftId ?? ''), eq(hangoutShifts.eventId, e.id))).limit(1)
   if (!s) return { error: 'That shift isn’t part of this Hangout' }
-  if (o.on && s.dayAt.getTime() < midnightOf(Date.now())) return { error: 'That shift is over' }
+  if (o.on && s.dayAt.getTime() < studioToday(Date.now())) return { error: 'That shift is over' }
   const [m] = await db.select().from(members).where(eq(members.id, o.memberId ?? '')).limit(1)
   if (!m || !m.isActive || !onLeads(m.role)) return { error: 'Only the studio’s active team goes to a Hangout' }
   const plan = await db.select().from(hangoutDesigners).where(eq(hangoutDesigners.eventId, e.id))
@@ -414,7 +414,7 @@ export async function addWalkIn(eventId: string, input: { name: string; phone: s
   const email = (input?.email ?? '').trim().toLowerCase().slice(0, 120) || null
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: 'That email doesn’t look right' }
   const [s] = await db.select().from(hangoutShifts).where(and(eq(hangoutShifts.id, input?.shiftId ?? ''), eq(hangoutShifts.eventId, e.id))).limit(1)
-  if (!s || s.dayAt.getTime() !== midnightOf(Date.now())) return { error: 'Pick one of today’s shifts' }
+  if (!s || s.dayAt.getTime() !== studioToday(Date.now())) return { error: 'Pick one of today’s shifts' }
   if (!plan.some((d) => ids(d.shiftIds).includes(s.id))) return { error: 'Nobody from the studio is on that shift' }
   const onIt = mine && ids(mine.shiftIds).includes(s.id) ? v.id : null
   const b = await bookChat(e, { name, phone, email, prefs: parseHomeownerPrefs(input?.prefs), shift: s, via: 'desk', by: v.id, designer: onIt })

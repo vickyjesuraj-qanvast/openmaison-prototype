@@ -5,10 +5,9 @@ import { Icon } from '@/components/om/icon'
 import { Button } from '@/components/ds'
 import { PHONE_SIDEWAYS } from '@/lib/breakpoint'
 import { useFlagPref } from '@/lib/prefs'
-import { STATUS_LABEL, colorOf, dayMonth, isLate, mondayOf, rangeLabel, rowLine, type ClientLayer, type Milestone } from '@/lib/projects/schedule-model'
+import { STATUS_ICON, STATUS_LABEL, colorOf, dayMonth, isLate, mondayOf, rangeLabel, rowLine, type ClientLayer, type Milestone } from '@/lib/projects/schedule-model'
 import styles from './schedule.module.css'
 
-const STATUS_ICON = { done: 'check_circle', in_progress: 'radio_button_checked', blocked: 'pending', not_started: 'radio_button_unchecked' } as const
 
 /** (held calls 2026-10-24, W3-04 — his "fix all of it") The widths that read the schedule as these rows, not the timeline: a phone, and a
  *  tablet held upright — there the frozen name (360) and actions (140) left the timeline a 70px window of a 570 frame, and a narrower name

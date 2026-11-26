@@ -142,7 +142,7 @@ export function ScheduleTodos({ data, leadId, projectId, from, mayAdd, role, sug
           <Fragment key={g.key}>
             {/* (the consistency round 2026-11-25, A1-17) a group's head in the To-dos table's look: its name, then how many in secondary ink */}
             <div className={styles.groupHead} data-first={i === 0 || undefined} data-tone={g.key === 'overdue' ? 'red' : undefined} data-group={g.key} data-testid="schedule-todos-group">
-              <span className={styles.groupName}>{g.label}</span><span className={styles.groupCount} aria-label={countOf(g.tasks.length, 'todo')}>{g.tasks.length}</span>
+              <span className={styles.groupName}>{g.label}</span><span className={styles.groupDot} aria-hidden>·</span><span className={styles.groupCount} aria-label={countOf(g.tasks.length, 'todo')}>{g.tasks.length}</span>   {/* (Vicky's pending calls 2026-11-25, R10-2 "Title · n") */}
             </div>
             <div className={mw.list} data-ruled={i < shownGroups.length - 1 || undefined}>
               {g.rows.map((t) => {
@@ -150,7 +150,7 @@ export function ScheduleTodos({ data, leadId, projectId, from, mayAdd, role, sug
                 const done = !!k && k.phase !== 'reopening'
                 const at = g.tasks.findIndex((x) => x.id === t.id)
                 return (
-                  <TodoLine key={t.id} title={t.title} done={done} kept={done} due={t.dueAt} now={now} kind={t.kind} members={t.assignees} outside={outsideOf(t)}
+                  <TodoLine key={t.id} title={t.title} done={done} kept={done} due={t.dueAt} now={now} kind={t.kind} members={t.assignees} outside={outsideOf(t)} group={g.key}
                             onTick={() => press(t, g.key, at)} onOpen={() => setPanel(t.id)}
                             tickTestId="schedule-todo-tick" testId="schedule-todo" openTestId="schedule-todo-open" metaClassName={mw.meta} />
                 )

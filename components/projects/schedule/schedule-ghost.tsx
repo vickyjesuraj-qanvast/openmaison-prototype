@@ -52,7 +52,7 @@ function TodosGhost({ phone }: { phone: boolean }) {
       {/* the due groups as a running project has them — the first eight lines across them, then "n more in Later" */}
       {[[176, 132], [204], [150, 188], [120, 172, 140]].map((g, gi, all) => (
         <div key={gi}>
-          <div className={todoStyles.groupHead} data-first={gi === 0 || undefined}><Line w={[44, 44, 92, 44][gi]!} lh={20} h={12} /><Line w={12} lh={20} h={10} /></div>
+          <div className={todoStyles.groupHead} data-first={gi === 0 || undefined}><Line w={[44, 44, 92, 44][gi]!} lh={20} h={12} /><Line w={4} lh={20} h={4} className={todoStyles.groupDot} /><Line w={12} lh={20} h={10} /></div>
           <div className={mw.list} data-ruled={gi < all.length - 1 || undefined}>
             {g.map((w, i) => (
               <div key={i} className={mw.row}>

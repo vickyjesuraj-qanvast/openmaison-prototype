@@ -11,18 +11,13 @@ import { SurfaceFoot, SurfaceHead } from '@/components/om/dialog'
 import { Sheet, useSheetLayout } from '@/components/om/sheet'
 import { useDialogFocus, useEscapeLayer } from '@/components/om/surface'
 import { useSnackbar } from '@/components/om/snackbar'
-import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
-import { PortalMenu } from '@/components/om/portal-menu'
 import { PHONE_SIDEWAYS, useMediaQuery } from '@/lib/breakpoint'
 import tabStyles from '@/components/om/tabs.module.css'
 import { couldnt, refusalOf } from '@/components/leads/tasks/use-run'
-import { LeadNotes } from '@/components/leads/notes/lead-notes'
 import { LeadActivity } from '@/components/leads/activity/lead-activity'
 import { leaveThen } from '@/components/company/leave-guard'
-import { readProjectActivity, readProjectNotes } from '@/app/projects/panel-actions'
-import type { LeadNotesData } from '@/lib/leads/notes'
+import { readProjectActivity } from '@/app/projects/panel-actions'
 import type { LeadActivityData } from '@/lib/leads/activity'
-import type { NoteKind } from '@/lib/leads/note-model'
 import { PROJECT_ACTIVITY_CHIPS, type ProjectPanel } from '@/lib/projects/tabs'
 import styles from './record-popups.module.css'
 
@@ -32,9 +27,10 @@ import styles from './record-popups.module.css'
  * of the tab row: **Client details** · **Notes & logs** · **Activity**. Each is built like the bell's Notifications panel
  * (components/shell/notifications-panel.tsx): 400 wide, the house head and foot (`SurfaceHead` / `SurfaceFoot`), anchored under its button; one at
  * a time (the frame holds which); ✕, Esc or a press outside closes it; ≤767 the house bottom sheet. Their bodies are the pieces that already
- * draw these records — the lead's info column (`InfoColumn variant="popup"`), the lead's Notes & logs (`LeadNotes variant="popup"`) and its
- * Activity feed (`LeadActivity variant="popup"`) — never a second drawing of them. Notes and Activity read their records when they open
- * (app/projects/panel-actions.ts) with their own loading line, and again after a write.
+ * draw these records — the lead's info column (`InfoColumn variant="popup"`) and its Activity feed (`LeadActivity variant="popup"`) — never a
+ * second drawing of them. Activity reads its records when it opens (app/projects/panel-actions.ts) with its own loading line. (the standard page
+ * 2026-11-25) Today two are drawn: Client details (the header's client name) and Activity (the header's ⋮); (Vicky's pending calls 2026-11-25,
+ * STD-8) Notes & logs is a view / tab, its popup removed.
  */
 
 const noSubscribe = () => () => {}
@@ -140,46 +136,8 @@ function usePopupRead<T>(open: boolean, read: () => Promise<T | { error: string 
   return { data, failed, reload: () => setReads((n) => n + 1) }
 }
 
-/** (P6) Notes & logs: the project's notes and contact logs — the lead's own Notes & logs, in the popup's frame; New ▾ in the foot. */
-export function NotesPopup({ open, anchor, projectId, openId, ask, onClose, onAsk, total }: {
-  open: boolean
-  /** (the consistency round 2026-11-25, A1-18 · A1-19) how many notes and logs the record holds — the title says it ("Notes & logs · 12"); the
-      tab row's button counts only what waits, as every other count on the page does */
-  total?: number
-  anchor: RefObject<HTMLElement | null>
-  projectId: string
-  /** the note or log to open on (`?open=` the address carried) */
-  openId: string | null
-  /** a new note or log asked for (the foot's New ▾, the Create strip's Note and Log) */
-  ask: { kind: NoteKind; n: number } | null
-  onClose: () => void
-  onAsk: (kind: NoteKind) => void
-}) {
-  const { data, failed, reload } = usePopupRead<{ leadId: string; data: LeadNotesData }>(open, () => readProjectNotes(projectId), 'notes and logs')
-  const [menu, setMenu] = useState(false)
-  const newRef = useRef<HTMLSpanElement | null>(null)
-  const footer = (
-    <span ref={newRef} className={styles.newWrap}>
-      <Button appearance="text" onPress={() => setMenu((o) => !o)} aria-haspopup="menu" aria-expanded={menu} iconEnd={<Icon name="keyboard_arrow_down" size={20} />} data-testid="notes-popup-new">New note</Button>
-      <PortalMenu open={menu} anchor={newRef} onClose={() => setMenu(false)} align="right" width={MENU_WIDTH.standard} role="menu" sheetTitle="New note">
-        <DropdownItem onSelect={() => { setMenu(false); onAsk('note') }} testId="notes-popup-new-note">Note</DropdownItem>
-        <DropdownItem onSelect={() => { setMenu(false); onAsk('contact') }} testId="notes-popup-new-log">Contact log</DropdownItem>
-      </PortalMenu>
-    </span>
-  )
-  return (
-    <RecordPopup open={open} anchor={anchor} title={notesTitle(data ? data.data.notes.length : total ?? 0)} onClose={onClose} footer={data ? footer : undefined} testId="notes-popup" bodyClassName={styles.flushBody}>
-      {data ? (
-        /* the lead's own Notes & logs; its links (a file, Add to-dos) keep the project's address */
-        <LeadNotes key={projectId} leadId={data.leadId} data={data.data} stage="Won" base={`/projects/${projectId}`} noun="project" variant="popup" openId={openId} ask={ask} onChanged={reload} />
-      ) : <PopupNote failed={failed} onRetry={reload} what="notes and logs" />}
-    </RecordPopup>
-  )
-}
-
-/** (the consistency round 2026-11-25, A1-18) The Notes & logs popup's title — the record's total once it has any (the list's own count, read
-    again after a write). *(invented copy: the total in the title)* */
-export const notesTitle = (n: number): string => (n > 0 ? `Notes & logs · ${n}` : 'Notes & logs')
+/* (Vicky's pending calls 2026-11-25, STD-8 — as recommended) round 9's Notes & logs popup (`NotesPopup`, its title `notesTitle`, its read
+   `readProjectNotes`) was drawn nowhere since the standard page made Notes & logs a view / tab again — removed with what only it used. */
 
 /** The Activity popup's window: the last 14 days, and Show older adds as many again (never fewer than a screenful when it is quiet). */
 const WINDOW_DAYS = 14

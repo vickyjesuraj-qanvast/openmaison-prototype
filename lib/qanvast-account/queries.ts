@@ -9,6 +9,7 @@ import { displayDate, phoneDigits } from '@/lib/format'
 import type { QanvastLinks } from './api'
 import { askQanvast, qanvastAccountIsStandIn, type QanvastFailure } from './service'
 import { seesQanvastCredits, seesQanvastReviews } from './policy'
+import { stageLabel } from '@/lib/leads/enums'   // (Vicky's pending calls 2026-11-25, R10-6) "On hold" on screen
 import {
   balanceOf, closuresOf, contractRows, creditMonths, feedbackOf, intervalOf, isMonthKey, monthKeyOf, monthOptions, parseMonthKey, rankingOf, reviewedOn, reviewsOf, statementOf,
   type Closures, type ContractRow, type CreditMonth, type Feedback, type FeedbackDays, type Ranking, type ReviewsList, type Statement, type StatementRow,
@@ -152,7 +153,7 @@ async function askPeople(viewer: Awaited<ReturnType<typeof fetchViewer>>, review
   const phone = (p: string | null) => { const d = phoneDigits(p); return d.length >= 8 ? d : null }
   return {
     finished: done.map((p) => ({ id: `p:${p.id}`, name: p.client, phone: phone(p.phone), sub: `${p.number} · handed over ${displayDate(p.at!)}`, reviewedAt: reviewedOn(reviews, p.client) })),
-    leads: all.filter((l) => !visible || visible.has(l.id)).map((l) => ({ id: `l:${l.id}`, name: l.name, phone: phone(l.phone), sub: `${l.stage} · ${l.type}`, reviewedAt: reviewedOn(reviews, l.name) })),
+    leads: all.filter((l) => !visible || visible.has(l.id)).map((l) => ({ id: `l:${l.id}`, name: l.name, phone: phone(l.phone), sub: `${stageLabel(l.stage)} · ${l.type}`, reviewedAt: reviewedOn(reviews, l.name) })),
   }
 }
 

@@ -1,5 +1,5 @@
 import 'server-only'
-import { durationWords, moneyCard, moneyCompact, startOfDay } from '@/lib/format'
+import { durationWords, moneyCard, moneyCompact, studioDayBegan } from '@/lib/format'
 import { seesProfit } from '@/lib/settings/cost-visibility'   // (pending modules S41b-1) the Profit figure is the books' and the cost switch's
 import { isMarketing, runsStudio } from '@/lib/settings/roles'
 import { fetchInsights } from '@/lib/leads/insights'
@@ -35,7 +35,7 @@ const NB = '\u00a0'
 const keep = (words: string) => words.replace(/ /g, NB)
 /** The Leads listing's "Last 7 days" (lib/leads/filters.ts `addedInLast7Days`: today and the six days before, by the calendar), `k` weeks back —
     this week itself is read through `addedInLast7Days` (D5's one rule); the weeks before and the bars shift the same window. */
-const weekOf = (now: number, k: number) => { const today = startOfDay(new Date(now)); return { from: today - 6 * DAY - 7 * k * DAY, to: today + DAY - 7 * k * DAY } }
+const weekOf = (now: number, k: number) => { const today = studioDayBegan(now); return { from: today - 6 * DAY - 7 * k * DAY, to: today + DAY - 7 * k * DAY } }
 const inWeek = (t: number, w: { from: number; to: number }) => t >= w.from && t < w.to
 const WEEKS = 8
 /** First response compares with the 90 days before only when each side has this many first contacts. */
@@ -197,7 +197,7 @@ export async function fetchPulse(ctx: DashCtx): Promise<PulseData | null> {
         key: 'owed', label: PULSE_LABEL.owed, openLabel: 'Open the report', value: short(owed), caption,
         aging: bands(ar.tables.find((t) => t.key === 'buckets'), 'theirs'), href: reportHref('ar'),
         aria: `To collect: ${moneyCard(owed)}${late ? `, ${moneyCard(late)} overdue` : ''}${old ? `, ${moneyCard(old)} of it over 60 days` : ''} — open the report`,
-        breakdownTitle: 'By how overdue', breakdown: (ar.tables.find((t) => t.key === 'buckets')?.rows ?? []).filter((r) => Number(r.cells.amount)).map((r) => ({ label: String(r.cells.bucket), value: card(Number(r.cells.amount)), href: reportHref('ar') })),
+        breakdownTitle: 'Days overdue', breakdown: (ar.tables.find((t) => t.key === 'buckets')?.rows ?? []).filter((r) => Number(r.cells.amount)).map((r) => ({ label: String(r.cells.bucket), value: card(Number(r.cells.amount)), href: reportHref('ar') })),
       })
     }
     if (has('coming')) {
@@ -225,7 +225,7 @@ export async function fetchPulse(ctx: DashCtx): Promise<PulseData | null> {
       out.push({
         key: 'owe', label: PULSE_LABEL.owe, openLabel: 'Open the report', value: short(owe), caption,
         aging: bands(ap.tables.find((t) => t.key === 'buckets'), 'late'), href: reportHref('ap'), aria: `To pay: ${moneyCard(owe)}${late ? `, ${moneyCard(late)} overdue` : ''} — open the report`,
-        breakdownTitle: 'By how overdue', breakdown: (ap.tables.find((t) => t.key === 'buckets')?.rows ?? []).filter((r) => Number(r.cells.amount)).map((r) => ({ label: String(r.cells.bucket), value: moneyCard(Number(r.cells.amount)), href: reportHref('ap') })),
+        breakdownTitle: 'Days overdue', breakdown: (ap.tables.find((t) => t.key === 'buckets')?.rows ?? []).filter((r) => Number(r.cells.amount)).map((r) => ({ label: String(r.cells.bucket), value: moneyCard(Number(r.cells.amount)), href: reportHref('ap') })),
       })
     }
     if (has('gst')) {

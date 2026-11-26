@@ -43,8 +43,11 @@ const WAS_YOU = one(`select id from members where is_you = 1`)
 
 /* the host's clock is this machine's: the board's buckets, worked out here from the records (task-groups.ts dueBucketOf) */
 const DAY = 86400000
-const sod = (ms) => { const d = new Date(ms); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() }
-const bucketOf = (dueSec, done) => { if (done) return 'done'; if (!dueSec) return 'later'; const d = sod(Number(dueSec) * 1000), t = sod(Date.now()); if (d < t) return 'overdue'; if (d === t) return 'today'; return Math.round((d - t) / DAY) <= 7 ? 'week' : 'later' }
+/* (Vicky’s pending calls 2026-11-25, a deliberate change: R10-7) the app's one clock (lib/format.ts): today is the studio's day (Singapore); a due with a time falls on the studio's day it
+   happens in, a date with no time is its own date — so between 21:30 and midnight in India the board's Today is the studio's next day */
+const dayNo = (ms) => { const d = new Date(ms); return d.getHours() || d.getMinutes() ? Math.floor((ms + 8 * 3_600_000) / DAY) : Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY) }
+const todayNo = () => Math.floor((Date.now() + 8 * 3_600_000) / DAY)
+const bucketOf = (dueSec, done) => { if (done) return 'done'; if (!dueSec) return 'later'; const d = dayNo(Number(dueSec) * 1000), t = todayNo(); if (d < t) return 'overdue'; if (d === t) return 'today'; return d - t <= 7 ? 'week' : 'later' }
 const dueOf = (id) => one(`select ifnull(due_at, '') from lead_tasks where id = '${id}'`)
 const doneOf = (id) => one(`select done from lead_tasks where id = '${id}'`)
 const titleOf = (id) => one(`select title from lead_tasks where id = '${id}'`)
@@ -133,7 +136,7 @@ async function main() {
       /* late in red, nothing else red */
       const late = page.locator('[data-group="overdue"] [data-testid="task-board-due"]').first()
       if (await late.count()) {
-        ok(/ · overdue$/.test(await words(late)), 'an overdue card says "· overdue"', await words(late))   // (Overdue again 2026-11-25, a deliberate change)
+        ok(!/overdue/.test(await late.evaluate((e) => { const c = e.cloneNode(true); c.querySelectorAll('.visually-hidden').forEach((x) => x.remove()); return c.textContent })) && / · overdue$/.test(await words(late)), 'in the Overdue column a card says its day alone; its hidden words keep "· overdue" (Vicky’s pending calls 2026-11-25, a deliberate change) OD-8', await words(late))   // (Overdue again 2026-11-25, a deliberate change)
         ok(await late.evaluate((e) => getComputedStyle(e).color) === look.red, '…in red')
       }
       const todayDue = page.locator('[data-group="today"] [data-testid="task-board-due"]').first()
@@ -222,7 +225,7 @@ async function main() {
       await page.mouse.up()
       const now = await until(() => dueOf(id), (v) => v !== was)
       const nd = new Date(Number(now) * 1000), today = new Date()
-      ok(sod(nd.getTime()) === sod(today.getTime()) && nd.getHours() === (wasD.getHours() || (wasD.getMinutes() ? 0 : 10)) && nd.getMinutes() === wasD.getMinutes(), 'dropped on Today: due today at its own time (DB)', `${wasD.toString()} → ${nd.toString()}`)
+      ok(dayNo(nd.getTime()) === todayNo() && nd.getHours() === (wasD.getHours() || (wasD.getMinutes() ? 0 : 10)) && nd.getMinutes() === wasD.getMinutes(), 'dropped on Today: due today at its own time (DB)', `${wasD.toString()} → ${nd.toString()}`)
       ok(/Due today/.test(await until(() => words(snack(page)), (w) => /Due today/.test(w))), 'the snackbar: "Due today" + Undo', await words(snack(page)))
       ok(await until(() => colOfCard(page, id), (k) => k === 'today') === 'today', 'the card lands in Today')
       await page.waitForTimeout(400)
@@ -257,7 +260,7 @@ async function main() {
       await page.getByRole('menu').last().getByRole('menuitem', { name: 'Move to…' }).click()
       await page.getByRole('menu').last().getByRole('menuitemradio', { name: 'Today' }).click()
       const moved = await until(() => dueOf(later), (v) => v !== laterWas)
-      ok(sod(Number(moved) * 1000) === sod(Date.now()), '⋮ › Move to… › Today moves it (DB)')
+      ok(dayNo(Number(moved) * 1000) === todayNo(), '⋮ › Move to… › Today moves it (DB)')
       ok(await until(() => colOfCard(page, later), (k) => k === 'today') === 'today', '…into Today')
       await undo(page).click()
       ok(await until(() => dueOf(later), (v) => v === laterWas) === laterWas, '…and Undo puts it back')
@@ -306,7 +309,7 @@ async function main() {
       ok((await words(benj.locator('h3'))) === 'Benjamin Han', 'the client’s name first')
       const sub = await words(benj.locator('[data-testid="task-board-sub"]'))
       ok(/^P-2026-002 · HDB 5-Room/.test(sub), 'the record under it', sub)
-      const late = Number(one(`select count(*) from lead_tasks where lead_id = '2b6d6bfc-5d25-48c8-904a-6f7a7c85cec3' and done = 0 and due_at is not null and due_at * 1000 < ${sod(Date.now())}`))
+      const late = sql(`select due_at from lead_tasks where lead_id = '2b6d6bfc-5d25-48c8-904a-6f7a7c85cec3' and done = 0 and due_at is not null`).split('\n').filter(Boolean).filter((x) => dayNo(Number(x) * 1000) < todayNo()).length   // (Vicky’s pending calls 2026-11-25, a deliberate change: R10-7)
       if (late) ok(sub.endsWith(`${late} overdue`), `"${late} overdue" in red`, sub)
       const go = benj.locator('[data-testid="task-board-go"]')
       ok(/^\/projects\/a3f655a3-c603-42b0-af12-2767a0500138\/tasks\?from=%2Ftasks/.test(await go.getAttribute('href') ?? ''), 'Go to project, with the way back', await go.getAttribute('href'))
@@ -375,7 +378,7 @@ async function main() {
       const id = await col(page, 'week').locator('[data-testid="task-board-card"]').last().getAttribute('data-kb-id')
       const was = dueOf(id); restores.push(`update lead_tasks set due_at = ${was || 'null'} where id = '${id}'`)
       await dragTo(page, card(page, id), col(page, 'today'))
-      ok(sod(Number(await until(() => dueOf(id), (v) => v !== was)) * 1000) === sod(Date.now()), 'the Owner drags one to Today (DB)')
+      ok(dayNo(Number(await until(() => dueOf(id), (v) => v !== was)) * 1000) === todayNo(), 'the Owner drags one to Today (DB)')
       await undo(page).click()
       ok(await until(() => dueOf(id), (v) => v === was) === was, '…and Undo puts it back')
       await shot(page, 'b-1440-owner')
@@ -417,7 +420,7 @@ async function main() {
         await tc.locator('[data-testid="task-board-menu"]').tap()
         await t.getByRole('menu').last().getByRole('menuitem', { name: 'Move to…' }).tap()
         await t.getByRole('menu').last().getByRole('menuitemradio', { name: 'Today' }).tap()
-        ok(sod(Number(await until(() => dueOf(id), (v) => v !== was)) * 1000) === sod(Date.now()), 'a finger: ⋮ › Move to… › Today (DB)')
+        ok(dayNo(Number(await until(() => dueOf(id), (v) => v !== was)) * 1000) === todayNo(), 'a finger: ⋮ › Move to… › Today (DB)')
         await t.locator('[data-om-snackbar]').getByRole('button', { name: 'Undo' }).last().tap()
         ok(await until(() => dueOf(id), (v) => v === was) === was, '…Undo')
       } finally { await tab.close() }

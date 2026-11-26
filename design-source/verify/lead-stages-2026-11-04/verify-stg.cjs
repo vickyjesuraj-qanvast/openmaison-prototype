@@ -120,7 +120,7 @@ const inputLater = () => { const d = new Date(Date.now() + 3 * 86_400_000); retu
     /* ── 0 · with no studio stage — the record of every screen, to compare at the end ── */
     await step('no studio stage: the seven, as they were', async () => {
       await go(p, '/settings?section=leads')
-      ok(JSON.stringify(await stageRows()) === JSON.stringify(['New', 'Contacted', 'Met', 'Quote Sent', 'Won', 'On Hold', 'Lost']), 'Settings lists the seven, in their order', JSON.stringify(await stageRows()))
+      ok(JSON.stringify(await stageRows()) === JSON.stringify(['New', 'Contacted', 'Met', 'Quote Sent', 'Won', 'On hold', 'Lost']), 'Settings lists the seven, in their order', JSON.stringify(await stageRows()))   // (Vicky's pending calls 2026-11-25, a deliberate change) R10-6: the stage reads "On hold"
       ok(await card().locator('[data-own]').count() === 0 && await card().getByTestId('lead-stage-add').isVisible(), 'the three tracks, and Add a stage under the active rows for an Owner')
       before.card = await card().screenshot()
       await go(p, '/leads?view=kanban')
@@ -167,7 +167,7 @@ const inputLater = () => { const d = new Date(Date.now() + 3 * 86_400_000); retu
       await until(() => snack(p), (t) => t.includes('added'))
       ok((await snack(p)).includes(`${SITE} added after Contacted`), 'the snackbar says where it came in')
       await settle(p)
-      ok(JSON.stringify(await stageRows()) === JSON.stringify(['New', 'Contacted', SITE, 'Met', 'Quote Sent', 'Won', 'On Hold', 'Lost']), 'Settings lists it in place', JSON.stringify(await stageRows()))
+      ok(JSON.stringify(await stageRows()) === JSON.stringify(['New', 'Contacted', SITE, 'Met', 'Quote Sent', 'Won', 'On hold', 'Lost']), 'Settings lists it in place', JSON.stringify(await stageRows()))   // (Vicky's pending calls 2026-11-25, a deliberate change) R10-6: the stage reads "On hold"
       ok(!!ownStage(SITE) && ownStage(SITE).after === 'Contacted', 'the setting keeps it after Contacted, with its id')
       ok(await card().locator('[data-own]').count() === 1 && await card().getByTestId('lead-stage-menu-site-measured').isVisible(), 'its row has its ⋮; the table takes its fourth track')
       await shot(p, '02-settings-own-stage')
@@ -434,7 +434,7 @@ const inputLater = () => { const d = new Date(Date.now() + 3 * 86_400_000); retu
       putMarks()
       putSetting('lead_stages', '')
       await go(p, '/settings?section=leads')
-      ok(JSON.stringify(await stageRows()) === JSON.stringify(['New', 'Contacted', 'Met', 'Quote Sent', 'Won', 'On Hold', 'Lost']), 'Settings: the seven')
+      ok(JSON.stringify(await stageRows()) === JSON.stringify(['New', 'Contacted', 'Met', 'Quote Sent', 'Won', 'On hold', 'Lost']), 'Settings: the seven')   // (Vicky's pending calls 2026-11-25, a deliberate change) R10-6: the stage reads "On hold"
       ok(Buffer.compare(await card().screenshot(), before.card) === 0, 'the Settings card, pixel for pixel')
       await go(p, '/leads?view=kanban')
       ok(JSON.stringify(await columns()) === JSON.stringify(before.columns), 'the kanban: the seven columns')

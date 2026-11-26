@@ -8,6 +8,7 @@ import { fetchTrades } from '@/lib/settings/queries'
 import { holdOf } from './hold'
 import { mayChangeProject } from './policy'
 import { dayOfStored } from './schedule-model'
+import { studioDayNumber } from '@/lib/format'   // (Vicky's pending calls 2026-11-25, R10-7) today is the studio's day
 import { checksCrew, isCrewStatus, jobOf, parseCrewTrades, seesContractors, staffedTrades, startWords, unstaffedOf, type Contractor, type CrewRow, type Site } from './contractors-model'
 
 /**
@@ -106,8 +107,7 @@ export async function countCrewWaitingOn(viewer?: Viewer): Promise<number> {
   const data = await fetchCrewBoard(viewer)
   if (!data.viewer.sees) return 0
   const { boardOf } = await import('./contractors-model')
-  const { dayOf } = await import('./schedule-model')
-  const b = boardOf(data.contractors, data.crew, data.sites, data.trades, dayOf(new Date(data.now)))
+  const b = boardOf(data.contractors, data.crew, data.sites, data.trades, studioDayNumber(data.now))
   const mine = (s: Site | null | undefined) => !!s?.mayAssign
   return b.unstaffed.filter((u) => mine(u.site)).length + b.lines.filter((l) => l.state === 'over' && l.jobs.some((j) => mine(j.site))).length
 }

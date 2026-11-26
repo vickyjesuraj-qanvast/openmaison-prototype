@@ -71,6 +71,13 @@
 /* (S42 audit C-27) a bar given as a share of its column ("70%") is a share of the cell: the line takes the cell's width (it took its own, so a
    percentage drew nothing — the Finance tables' Project and Vendor columns, a stack's second line). A bar in pixels draws as before. */
 .tCell > .line:only-child { flex: 1 1 0%; }
+/* (Vicky's pending calls 2026-11-25, R10-26) a GhostTable column marked `band`: the trail the page's parked row actions float over, holding the visible
+   right edge with a mouse as the page's band does (the table core's `.band`) — the rows keep their floors and the box clips them, so a table that
+   runs past its frame (Projects, Meeting Copilot at 1440) hands over band to band */
+@media (hover: hover) and (min-width: 768px) {
+  .table:has(.bandCell) > .tHead, .table:has(.bandCell) > .tRow { width: max-content; min-width: 100%; }
+  .bandCell { position: sticky; right: 0; z-index: 1; align-self: stretch; background: var(--om-color-surface-default); box-shadow: var(--om-shadow-frozen-column-mirrored); }
+}
 .tStack > .line { align-self: stretch; }
 
 /* The Add row under a table (the tasks tables' "+ Add Task"): p0/24, the line in the middle. */

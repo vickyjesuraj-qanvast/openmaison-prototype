@@ -9,7 +9,7 @@ import { dayLabel, plural } from '@/lib/projects/schedule-model'
 import { suggestionLabel, type MaisonAnswer, type MaisonProposal, type MaisonSuggestion } from '@/lib/maison-ai'
 import { addNextStepTask, complianceToDo, draftWeekUpdate, lateMilestones, nextStepTask, teamNames } from '@/app/projects/maison-actions'
 import { saveProjectUpdate } from '@/app/projects/updates-actions'
-import { BRIEF_ACTIONS, offeredByNeeds, projectBriefs, projectLine, type ProjectBriefFacts } from '@/lib/projects/briefs'
+import { BRIEF_ACTIONS, offeredByNeeds, projectBriefs, projectLine, reviewAskedDay, type ProjectBriefFacts } from '@/lib/projects/briefs'
 import { closingLines } from '@/lib/projects/handover-model'
 import type { Brief } from '@/lib/leads/briefs'
 import type { ProjectDetail, StatusItem } from '@/lib/projects/queries'
@@ -18,6 +18,7 @@ import { headerLabel, primaryDrawnOn, primaryDrawnOnStandard, type NeedRow } fro
 import { moneyCard } from '@/lib/format'
 import { projectPageOf } from '@/lib/menu/model'   // (the standard page 2026-11-25) the studio's page
 import { reviewAsk } from '@/lib/maison-ai/review-ask'   // (pending modules S14)
+import { recordReviewAsk } from '@/app/projects/ending-actions'   // (Vicky's pending calls 2026-11-25, R9-12) the ask on record
 import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos
 
 const here = () => `${window.location.pathname}${window.location.search}`
@@ -32,6 +33,7 @@ export function briefFactsOf(d: ProjectDetail): ProjectBriefFacts {
     attention: d.attentionItems, waiting: d.waitingItems,
     schedule: d.schedule ? { done: d.schedule.facts.progress.done, total: d.schedule.facts.progress.total, next: d.schedule.next[0] ?? null } : null,
     closing: d.closing ?? null, wonAt: d.wonAt.getTime(), completedAt: p.completedAt?.getTime() ?? null, now: d.now,
+    reviewAskedAt: d.reviewAskedAt ?? null,   // (Vicky's pending calls 2026-11-25, R9-12)
     /* (simplify S-01) the brief acts on the top Needs you row and tells the week: what runs now, and the client's wait */
     top: d.needs?.[0] ? headerLabel(d.needs[0], firstOf(lead.name)) : null,
     running: (() => {
@@ -191,8 +193,18 @@ export function useProjectMaison(o: { projectId: string; name: string; client: s
     } }
 
     /* (pending modules S14) Ask for a review — a completed project's client, with the studio's review link (lib/maison-ai/review-ask.ts) */
+    /* (Vicky's pending calls 2026-11-25, R9-12) …and the ask is recorded once WhatsApp opens (`recordReviewAsk`): the page re-reads, so the closing
+       words say "Asked for a review · {day}"; asked before, the proposal says "Asked on {day} — this asks again." A refusal says so; WhatsApp opened
+       on the press regardless (it is the studio's own message) */
+    const recordAsk = (projectId: string) => () => {
+      void recordReviewAsk(projectId).then((r) => {
+        if ('error' in r) snackbar({ message: couldnt('note that you asked for a review', refusalOf(r.error)) })
+        else router.refresh()
+      }, () => snackbar({ message: couldnt('note that you asked for a review') }))
+    }
     const review: MaisonSuggestion | null = d && stage === 'completed' ? { label: BRIEF_ACTIONS.review, propose: () => reviewAsk({
-      lead: { name: d.lead.name, propertyType: d.lead.propertyType, stage: 'Won', onProject: true }, phone: d.lead.phone, first: client, done: true, here: here() }) } : null
+      lead: { name: d.lead.name, propertyType: d.lead.propertyType, stage: 'Won', onProject: true }, phone: d.lead.phone, first: client, done: true, here: here(),
+      asked: d.reviewAskedAt ? reviewAskedDay(d.reviewAskedAt, d.now) : null, onAsked: recordAsk(d.project.id) }) } : null
     const briefs = d ? projectBriefs(briefFactsOf(d)) : []   // (the restore 2026-10-31, R-116) the brief leads with the top step at every width
     /* (the consistency round 2026-11-25 — lane F1, A1-09) Payments' own: what is still to collect, each sent invoice with a balance opening in
        Payments — read from the page's one set of numbers (lib/projects/money.ts), nothing fetched. *(invented copy)* */

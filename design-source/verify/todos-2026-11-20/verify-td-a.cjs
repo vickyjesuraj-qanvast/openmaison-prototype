@@ -254,7 +254,7 @@ const OLIVIA = one(`select id from leads where name = 'Olivia Martinez'`)
         await p.mouse.move(b.x + b.width / 2, b.y + 60, { steps: 12 }); await p.waitForTimeout(120); await p.mouse.up() }
       await until(() => one(`select due_at from lead_tasks where id = '${id}'`), (v) => v !== was)
       const now = one(`select date(due_at, 'unixepoch', 'localtime') from lead_tasks where id = '${id}'`)
-      ok(now === new Date().toLocaleDateString('en-CA'), 'a drop on Today sets today', `${was} → ${now}`)
+      ok(now === new Date(Date.now() + (480 + new Date().getTimezoneOffset()) * 60_000).toLocaleDateString('en-CA'), 'a drop on Today sets today — the studio’s day (Vicky’s pending calls 2026-11-25, a deliberate change: R10-7)', `${was} → ${now}`)
       const said = await until(() => snack(p), (t) => /Due today/.test(t))
       ok(/Due today/.test(said) && /Undo/.test(said), '“Due today” with Undo', said)
       await p.getByRole('button', { name: 'Undo' }).last().click()

@@ -1,5 +1,5 @@
 import type { Contract } from '@/lib/db/schema'
-import { displayDate, parseInputDate, startOfDay } from '@/lib/format'
+import { displayDate, parseInputDate, studioDayBegan } from '@/lib/format'
 import { filterByQuery } from '@/lib/search'
 
 /* Lead Details › Contracts (931-38609) — pure model shared by the table, the status menu and the Filters modal.
@@ -36,7 +36,7 @@ export const activeContractFilterCount = (f: ContractFilters) => Object.values(a
 export function applyContractFilters<T extends Contract>(rows: T[], f: ContractFilters, now: number): T[] {
   let out = rows
   const day = 86_400_000
-  const today = startOfDay(new Date(now))
+  const today = studioDayBegan(now)   // (Vicky's pending calls 2026-11-25, R10-7) the moment the studio's day began
   if (f.date && f.date !== 'custom') {
     const from = f.date === 'today' ? today : f.date === 'last7' ? today - 6 * day : today - 29 * day
     out = out.filter((c) => c.createdAt.getTime() >= from && c.createdAt.getTime() < today + day)

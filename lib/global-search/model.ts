@@ -230,7 +230,7 @@ export const SETTING_PAGES: SearchPage[] = [
   settingCard('leads', 'sources', 'Lead sources', 'Lead management · where a lead can come from', 'lead-sources', 'source website instagram facebook referral qanvast'),
   /* (UAT round 2026-11-02, row 655) the studio's own property types — 1.0's words "property type", "style & type", "others" among them */
   settingCard('leads', 'property-types', 'Property types', 'Lead management · the kinds of home and work a lead can be', 'property-types', 'property type types kind of home hdb bto condo landed commercial shophouse office resale others style & type'),
-  settingCard('leads', 'reasons', 'Lost and On Hold reasons', 'Lead management · Reasons', 'lead-reasons', 'lost reason reasons hold on hold why'),
+  settingCard('leads', 'reasons', 'Lost and On hold reasons', 'Lead management · Reasons', 'lead-reasons', 'lost reason reasons hold on hold why'),
   settingCard('leads', 'fields', 'Custom fields', 'Lead management · your own fields on every lead', 'custom-fields', 'field fields lead form extra'),
   /* (S46A — the findability audit's L-5, REG-812's rule: every Settings card by its own title) the eight cards ⌘K couldn't find by name */
   settingCard('leads', 'untouched', 'Untouched leads', 'Lead management · when a New lead with no contact logged is raised as untouched', 'untouched-leads', 'untouched delay reminder new lead no contact 30 minutes'),

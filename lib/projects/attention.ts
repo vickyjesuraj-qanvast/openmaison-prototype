@@ -6,7 +6,7 @@
  * do. Pure and client-safe: the server computes the facts, the listing, the tiles, the rail badge and the Overview read the reasons.
  */
 import type { ProjectStage } from './model'
-import { calendarDaysBetween, dayWords } from '@/lib/format'
+import { calendarDaysBetween, dayWords, daysSince } from '@/lib/format'
 import { UPDATE_GAP_DAYS } from './updates-model'
 import { COLLECTION_TRAIL_POINTS, READY_GRACE_DAYS, collectionTrail, readyDays } from './invoices-kinds'   // (gaps build B, item 8)
 import { countOf } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos
@@ -66,7 +66,7 @@ export const ATTENTION_REASONS: AttentionReason[] = [
   {
     key: 'setup_stalled', weight: 20,
     reason: (f, now) => {
-      const days = calendarDays(f.createdAt, now)   // (parity P-29 · Q-14) calendar days, as every "n days" counts
+      const days = daysSince(f.createdAt, now)   // (parity P-29 · Q-14) calendar days, as every "n days" counts; (Vicky's pending calls 2026-11-25, R10-7) to the studio's today
       return f.stage === 'setting_up' && f.setupOpen > 0 && days >= SETUP_GRACE_DAYS ? `Setting up for ${dayWords(days)}` : null
     },
   },
@@ -115,7 +115,7 @@ ATTENTION_REASONS.push({
   key: 'target_passed', weight: 28,
   reason: (f, now) => {
     if (!f.targetEnd || f.milestonesLate) return null
-    const past = calendarDays(f.targetEnd, now)
+    const past = daysSince(f.targetEnd, now)   // (Vicky's pending calls 2026-11-25, R10-7)
     return past > 0 ? `${plural(past, 'day')} past the target end` : null
   },
 })
@@ -138,7 +138,7 @@ ATTENTION_REASONS.push({
   reason: (f, now) => {
     const until = f.onHold?.until ?? null
     if (until === null) return null
-    const late = calendarDays(until, now)
+    const late = daysSince(until, now)   // (Vicky's pending calls 2026-11-25, R10-7)
     return late > 0 ? `On hold — was to resume ${plural(late, 'day')} ago` : late === 0 ? 'On hold — resumes today' : null
   },
 })

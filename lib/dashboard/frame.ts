@@ -71,18 +71,22 @@ export const CARD_LABEL: Record<DashCardKey, string> = { pulse: 'Key numbers', n
 export const studioDate = (now: number, tz = STUDIO_TZ) =>
   new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: tz }).format(new Date(now)).replace(',', '')
 
-/** (the calm pass 2026-10-26) What needs you, as the greeting's line says it in ink (invented copy): "51 things need you" · "1 thing needs you" ·
-    "Nothing waits on you" (the project card's words). */
-export const needWords = (n: number): string => (n ? `${n} ${n === 1 ? 'needs' : 'need'} your attention` : 'You’re all caught up')
+/** (the calm pass 2026-10-26) What needs you, as the greeting's line says it in ink (invented copy) — (REG-6602) in words, never the figure the
+    card's head holds. */
+export const needWords = (n: number): string => (n === 0 ? 'You’re all caught up' : n === 1 ? 'Something needs your attention' : 'Some things need your attention')
 /* (the calm UI build 2026-10-27 — the audit's T-01 · 1-02) one vocabulary: "n need your attention" in a sentence, "You’re all caught up" when
-   nothing waits (was "51 things need you" · "Nothing waits on you"). (the restore 2026-10-31, R-06) the greeting says it again, in ink. */
+   nothing waits (was "51 things need you" · "Nothing waits on you"). (the restore 2026-10-31, R-06) the greeting says it again, in ink.
+   (Vicky's pending calls 2026-11-25, R10-23 — REG-6602; partly reverses R-06, his word then) …without its figure: the Needs your attention card's
+   head keeps the number, the greeting the sentence — "Something needs your attention" (one) · "Some things need your attention" (more) · "You’re
+   all caught up" (none) *(invented copy)*. The count was said twice on one screen ("51 need your attention" over a head reading 51). */
 
 /**
  * (P-02; the calm pass 2026-10-26 — his "too busy … simplify" and the Claude Design option he took) The greeting's line as one sentence
- * (invented copy): the day, what needs your attention, and what is new since the mark — "Monday 26 October · 51 need your attention · 4 new
- * since Friday". The page draws it in parts (components/dashboard/frame/greeting.tsx: the count in ink, the news as the line's one link, which
- * this browser's pressed news leaves out); this is its plain form for whatever reads the page's words without it. (the restore 2026-10-31, R-06)
- * the count is back on the line, in the calm UI build's words ("n need your attention").
+ * (invented copy): the day, what needs your attention, and what is new since the mark — "Monday 26 October · Some things need your attention ·
+ * 4 new since Friday". The page draws it in parts (components/dashboard/frame/greeting.tsx: the sentence in ink, the news as the line's one link,
+ * which this browser's pressed news leaves out); this is its plain form for whatever reads the page's words without it. (the restore 2026-10-31,
+ * R-06) the count is back on the line, in the calm UI build's words ("n need your attention") — (Vicky's pending calls 2026-11-25, R10-23 —
+ * REG-6602) as a sentence without its figure, which the card's head says.
  */
 export function greetingLine(o: { now: number; needs: number; fresh: number; sinceWords: string | null; tz?: string; tied?: number }): string {
   const when = o.sinceWords ?? ''

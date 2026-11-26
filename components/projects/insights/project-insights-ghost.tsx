@@ -1,6 +1,6 @@
 'use client'
 
-import { GhostChips, GhostTable, HelpLines, Line, Slot, Words } from '@/components/shell/ghost-kit'
+import { GhostChips, GhostTable, Line, Slot, Words } from '@/components/shell/ghost-kit'
 import { MEDIANS_NOTE } from '@/lib/leads/tat'
 import { INSIGHT_RANGES } from '@/lib/projects/insights-model'
 import { StatTiles } from '@/components/om/stat-tile'
@@ -10,6 +10,8 @@ import tile from '@/components/om/stat-tile.module.css'
 import styles from './insights.module.css'
 
 const TILES = ['Projects started', 'Completed', 'Project length', 'Late milestones', 'Days to get paid'] as const   // (the calm UI build 2026-10-27, 5-09) the page's tile words
+/** (R10-3) the tiles' captions as the page words them (project-insights-view.tsx), figures of the demo's shape — for their wrap */
+const HELP_SHAPE = ['Started in this range', 'Completed in this range', 'Usually · average 50 days · 1 project', 'Finished late, of 11 finished in this range', 'Usually, from sent to paid in full · 8 invoices'] as const
 
 /**
  * (REG-708, gaps build I) Projects › Insights' own ghost — the page's layout on its own classes: the L2 header (Projects / Insights), the
@@ -35,8 +37,8 @@ export function ProjectInsightsGhost({ money }: { money?: boolean }) {
           {tiles.map((l, i) => (
             <div key={l} className={tile.tile}>
               <Words className={tile.label}>{l}</Words>
-              <Line w={i < 2 || i === 3 ? 14 : 56} lh={24} h={20} />
-              <HelpLines w={i < 2 ? 110 : 150} w2={i < 2 ? 56 : 72} />   {/* (pending modules S17) the tile's line wraps in a phone's half width */}
+              <Line w={i < 2 || i === 3 ? 14 : 56} lh={null} h={20} className={tile.ghostValue} />
+              <Words className={tile.help}>{HELP_SHAPE[i]!}</Words>   {/* (Vicky's pending calls 2026-11-25, R10-3) the caption in the tile's own class, a sentence of the page's shape — it wraps where the page's does at the tile's 14 on a tablet and a phone */}
             </div>
           ))}
         </StatTiles>

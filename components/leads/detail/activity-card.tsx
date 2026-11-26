@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react'
 import type { ActivityItem } from '@/lib/leads/detail'
-import { startOfDay } from '@/lib/format'
+import { daysFromToday } from '@/lib/format'
 import { shortDay } from '@/components/leads/tasks/task-card-words'   // (the calm project 2026-11-21, P7) "Thu 19 Nov" — the year only when it isn't this one
 import { TimelineGlyph } from '@/components/om/timeline'
 import { Card } from './card'
@@ -31,7 +31,6 @@ export function ActivityCard({ items, now, onOpenTab, headExtra }: {
   /** (simplify round 3) A control in the head before the arrow — the project Overview's phone fold (Show / Hide); the lead's card has none. */
   headExtra?: ReactNode
 }) {
-  const today = startOfDay(new Date(now))
   return (
     <Card title="Recent activity" headGap={8} metaRight={headExtra} onOpen={onOpenTab} openLabel="Open recent activity" testId="recent-activity">
       <div className={styles.body}>
@@ -40,13 +39,13 @@ export function ActivityCard({ items, now, onOpenTab, headExtra }: {
             <div key={`${item.at.getTime()}-${i}`} className={styles.row}>
               <TimelineGlyph icon={item.icon} className={styles.glyph} />
               <span className={styles.main}>
-                <span className={styles.date}>{startOfDay(item.at) === today ? 'Today' : shortDay(item.at, now)}</span>
+                <span className={styles.date}>{daysFromToday(item.at, now) === 0 ? 'Today' : shortDay(item.at, now)}</span>   {/* (Vicky's pending calls 2026-11-25, R10-7) the studio's today */}
                 <span className={styles.text}>{item.text}</span>
               </span>
             </div>
           ) : (
             <div key={`${item.at.getTime()}-${i}`} className={styles.row}>
-              <span className={styles.date}>{startOfDay(item.at) === today ? 'Today' : shortDay(item.at, now)}</span>
+              <span className={styles.date}>{daysFromToday(item.at, now) === 0 ? 'Today' : shortDay(item.at, now)}</span>
               <span className={styles.text}>{item.text}</span>
             </div>
           )

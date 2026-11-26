@@ -115,10 +115,11 @@ const num = (s) => Number(String(s ?? '').replace(/[^0-9.]/g, '') || NaN)
        no longer the house card's meta */
     const headMeta = Number((await needsCard(p).getByTestId('needs-count').first().innerText().catch(() => '0')).replace(/[^0-9]/g, '') || 0)
     /* (the restore 2026-10-31, a deliberate change — R-06) the line says the count again, in ink — in the calm UI build's words ("n need your
-       attention" · "You’re all caught up") */
-    const inLine = await p.getByTestId('greeting-needs').innerText().catch(() => '')
-    const said = /(\d+) needs? your attention/.exec(inLine ?? '')?.[1]
-    ok(await p.getByTestId('greeting-needs').isVisible() && (said ? Number(said) === headMeta : headMeta === 0 && /You’re all caught up/.test(inLine ?? '')), `the line says Needs your attention’s own count, in ink (${said ?? 'nothing'} = ${headMeta})`)
+       attention" · "You’re all caught up") — (Vicky's pending calls 2026-11-25, a deliberate change — R10-23, REG-6602) …as a sentence without
+       the figure: the card's head keeps the number ("Some things need your attention" · "Something needs your attention" · "You’re all caught up") */
+    const inLine = (await p.getByTestId('greeting-needs').innerText().catch(() => '')).trim()
+    const want = headMeta === 0 ? 'You’re all caught up' : headMeta === 1 ? 'Something needs your attention' : 'Some things need your attention'
+    ok(await p.getByTestId('greeting-needs').isVisible() && inLine === want && !/\d/.test(inLine), `the line says what needs your attention in words, the card’s head the figure (“${inLine}” · ${headMeta})`)
     await shot(p, '01-dane-1440')
     /* (Dashboard redesign 2026-10-26, a deliberate change — his P-01 · Q-02) the brief's Ask box became Maison AI docked at the page's foot: the
        question asked there is answered above the field and kept in Recent; "What did I miss?" is asked in it (the Since chips say what is new) */
@@ -220,7 +221,7 @@ const num = (s) => Number(String(s ?? '').replace(/[^0-9.]/g, '') || NaN)
        way back, and nothing past the seventh day is on it. The probe of record is design-source/verify/dashboard-2026-10-26/verify-dash-d3.cjs. */
     console.log('4 · Your day — the member’s tasks')
     const dayCard = p.locator('[data-card="day"]')
-    const today0 = new Date(); const sod = Math.floor(new Date(today0.getFullYear(), today0.getMonth(), today0.getDate()).getTime() / 1000)
+    const sod = Math.floor((Math.floor((Date.now() + 8 * 3_600_000) / 86_400_000) * 86_400_000 - 8 * 3_600_000) / 1000)   // (Vicky’s pending calls 2026-11-25, a deliberate change: R10-7 — today is the studio’s day, a due with a time falls on the studio’s day it happens in) the moment the studio’s day began
     const dueToday = Number(sql(`select count(*) from lead_tasks t join task_assignees a on a.task_id = t.id where a.member_id='dane' and t.done = 0 and t.due_at is not null and t.due_at < ${sod + 86400} and (t.meeting_id is null or t.meeting_id not in (select id from meetings where deleted_at is null and status <> 'cancelled'))`))
     const todayTasks = await dayCard.locator('[data-testid="day-row"][data-key^="task:"]').count()
     ok(todayTasks === dueToday, `today lists the viewer’s own tasks due by today, the late ones too — the rail badge’s rule (${todayTasks} = ${dueToday})`)

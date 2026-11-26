@@ -160,7 +160,7 @@ const KEPT = ['project_updates', 'project_update_files', 'expenses', 'project_pa
     /* (the calm pass 2026-10-26, a deliberate change) the option's text tabs: All · Approve n · Clients n · Late n — only those with rows */
     const chips = (await card(p).locator('[data-testid="needs-chips"] [role="radio"]').allInnerTexts()).map((c) => c.trim())
     ok(chips.length >= 2 && chips[0] === 'All', `the tabs lead with All (${chips.join(' / ')})`)
-    ok(chips.slice(1).every((c) => /^(Approvals|Clients waiting|Overdue) [1-9]\d*$/.test(c)), 'the other tabs are Approvals · Clients waiting · Overdue, each with rows under it')   /* (the consistency round 2026-11-25, a deliberate change) R2 */   // (the calm UI build 2026-10-27, a deliberate change) one vocabulary (T-01)   // (2026-10-27, a deliberate change) Finance › To do's word   // (Overdue again 2026-11-25, a deliberate change)
+    ok(chips.slice(1).every((c) => /^(Approvals|Clients waiting|Overdue) · [1-9]\d*$/.test(c)), 'the other tabs are Approvals · Clients waiting · Overdue, each with rows under it — “Title · n” (Vicky’s pending calls 2026-11-25, a deliberate change) R10-2')   /* (the consistency round 2026-11-25, a deliberate change) R2 */   // (the calm UI build 2026-10-27, a deliberate change) one vocabulary (T-01)   // (2026-10-27, a deliberate change) Finance › To do's word   // (Overdue again 2026-11-25, a deliberate change)
     ok(await card(p).locator('[data-testid="needs-chips"] [role="radio"][aria-checked="true"]').evaluate((e) => getComputedStyle(e).backgroundColor !== 'rgba(0, 0, 0, 0)').catch(() => false)
       && await card(p).locator('[data-testid="needs-chips"] [role="radio"][aria-checked="false"]').first().evaluate((e) => getComputedStyle(e).backgroundColor === 'rgba(0, 0, 0, 0)' && getComputedStyle(e).borderTopColor === 'rgba(0, 0, 0, 0)').catch(() => false), 'the selected tab is the tinted pill, the others plain words')
     for (const c of chips.slice(1)) {
@@ -488,9 +488,9 @@ const KEPT = ['project_updates', 'project_update_files', 'expenses', 'project_pa
     const okMine = await rows(p).evaluateAll((els) => els.map((e) => [e.getAttribute('data-inbox-row'), e.hasAttribute('data-ok')]))
     const dProjects = new Set(json(`select p.id from projects p join lead_assignees a on a.lead_id = p.lead_id where a.member_id = 'dane'`).map((r) => r.id))
     ok(okMine.every(([k, isOk]) => isOk || !k.startsWith('project:') || dProjects.has(k.split(':')[1])), `Mine keeps approvals and Dane’s own projects (${mine.length} rows)`)
-    const okCount = Number(((await card(p).locator('[data-testid="needs-chips"]').innerText().catch(() => '')).match(/Approvals (\d+)/) ?? [0, 0])[1])   // (the calm UI build 2026-10-27, a deliberate change)   // (the calm pass 2026-10-26, then 2026-10-27, deliberate changes) "Your OK" is the tab "To approve" (Finance › To do's chip)
+    const okCount = Number(((await card(p).locator('[data-testid="needs-chips"]').innerText().catch(() => '')).match(/Approvals (?:· )?(\d+)/) ?? [0, 0])[1])   // (the calm UI build 2026-10-27, a deliberate change)   // (the calm pass 2026-10-26, then 2026-10-27, deliberate changes) "Your OK" is the tab "To approve" (Finance › To do's chip)
     await go(p, '/dashboard', 1500)
-    const okStudio = Number(((await card(p).locator('[data-testid="needs-chips"]').innerText().catch(() => '')).match(/Approvals (\d+)/) ?? [0, 0])[1])
+    const okStudio = Number(((await card(p).locator('[data-testid="needs-chips"]').innerText().catch(() => '')).match(/Approvals (?:· )?(\d+)/) ?? [0, 0])[1])
     ok(okStudio > 0 && okCount === okStudio, `Mine keeps every approval (${okCount} = ${okStudio})`)
     /* (Vicky 2026-10-29: brought back) the Tasks page points to them again, in one line with the Dashboard's own number — "n approvals wait for you on the Dashboard" */
     await go(p, '/tasks', 1500)

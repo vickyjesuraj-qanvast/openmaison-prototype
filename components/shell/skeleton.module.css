@@ -197,3 +197,10 @@
    same band so its columns grow to where the page's land. */
 .deskBand { flex: 0 0 116px; align-self: stretch; }
 @media (hover: none) { .deskBand { flex-basis: 134px; } }
+/* (Vicky's pending calls 2026-11-25, R10-26) …and with a mouse the band holds the visible right edge, as the page's (the table core's `.band`): where
+   the six and the band don't fit (under 1313 inside the frame, e.g. 1280) it covers what scrolls under it and casts the mirrored shadow, as the page does */
+@media (hover: hover) and (min-width: 768px) {
+  .tableWrap { container: leads-ghost / inline-size; }
+  .deskBand { position: sticky; right: 0; z-index: 1; background: var(--om-color-surface-default); }
+  @container leads-ghost (max-width: 1312.98px) { .deskBand { box-shadow: var(--om-shadow-frozen-column-mirrored); } }
+}

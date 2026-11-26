@@ -14,7 +14,7 @@ import { spring } from '@/lib/motion'
 import { SCHEDULE_KEYS } from '@/lib/keys/registry'
 import { useShortcutsHere } from '@/lib/keys/store'
 import {
-  MILESTONE_STATUSES, STATUS_LABEL, colorOf, criticalPath, dayLabel, isLate, linkLines, moveWith, predsOf, rangeLabel, rowLine, spanWord,
+  MILESTONE_STATUSES, STATUS_ICON, STATUS_LABEL, colorOf, criticalPath, dayLabel, isLate, linkLines, moveWith, predsOf, rangeLabel, rowLine, spanWord,
   type ClientLayer, type Milestone, type MilestoneStatus,
 } from '@/lib/projects/schedule-model'
 import type { MilestonePhoto } from '@/lib/projects/updates'   // the type only — the read is the page's
@@ -28,12 +28,11 @@ export type RowAction = { kind: 'open' | 'rename' | 'up' | 'down' | 'delete' | '
 type Mode = 'move' | 'start' | 'end'
 type Drag = { id: string; mode: Mode; x0: number; scroll0: number; pxPerDay: number; dx: number; pointerId: number | null; moved: boolean; lifted: boolean; touch: boolean }
 
-const STATUS_ICON: Record<MilestoneStatus, string> = { done: 'check_circle', in_progress: 'radio_button_checked', blocked: 'pending', not_started: 'radio_button_unchecked' }
 /** (B-50) On touch a bar lifts after a press held this long without moving — a swipe that starts on a bar scrolls the timeline. */
 const LIFT_MS = 350
 /** (B-32) Near the scroller's visible edge a drag scrolls the timeline (px from the frozen columns, px per frame at most). */
 const EDGE_PX = 48, EDGE_STEP = 14
-const NAME_W = 360, ACT_W = 104   // (REG-6123) the actions column — the `.grid` track in schedule.module.css; (Vicky 2026-11-25) 104 now Mark done is a tick: 12 + 36 + 4 + ⋮ 36 + 12
+const NAME_W = 380, ACT_W = 104   // (Vicky's pending calls 2026-11-25, OD-3) the milestone column 380 (was 360) — the `.grid` track's default   // (REG-6123) the actions column — the `.grid` track in schedule.module.css; (Vicky 2026-11-25) 104 now Mark done is a tick: 12 + 36 + 4 + ⋮ 36 + 12
 /** (gaps build, package C — 13) The name column's width: dragged between these (1.0's 180–400); REG-430 keeps a dragged width while the
     schedule is on screen, never across a reload. */
 const NAME_MIN = 180, NAME_MAX = 400

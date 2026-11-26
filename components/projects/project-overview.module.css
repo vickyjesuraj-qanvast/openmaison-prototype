@@ -157,6 +157,13 @@
   :is(.grid.grid, .tabTop.tabTop) :is([data-card='needs'], [data-card='with-client']) .row.row[data-two][data-testid] .two .name { font: var(--om-type-subtitle-l); }
   :is(.grid.grid, .tabTop.tabTop) :is([data-card='needs'], [data-card='with-client']) .row.row[data-two][data-testid] .two .till { font: var(--om-type-body-m); }
   :is(.grid.grid, .tabTop.tabTop) :is([data-card='needs'], [data-card='with-client']) .row.row[data-two][data-testid] .label > .meta { font: var(--om-type-body-m); font-variant-numeric: tabular-nums; }
+  /* (Vicky's pending calls 2026-11-25, STD-6 — as recommended; Urban Home's rows 604 · 627) the amount on the title's line, not centred beside the
+     verb: the words keep the label's top, the amount's 20 line centred on the title's 24 — and the 20 glyph on that line too, as on a phone. The verb
+     keeps the row's end (A3-28). The Overview's Needs card, the tabs' tops and Payments' Needs (the tops' card) alike; 1024 sideways and the desk
+     unchanged. */
+  :is(.grid.grid, .tabTop.tabTop) :is([data-card='needs'], [data-card='with-client']) .row.row[data-two][data-testid] .label { align-items: flex-start; }
+  :is(.grid.grid, .tabTop.tabTop) :is([data-card='needs'], [data-card='with-client']) .row.row[data-two][data-testid] .label > .meta { align-self: flex-start; margin-top: 2px; }
+  :is(.grid.grid, .tabTop.tabTop) :is([data-card='needs'], [data-card='with-client']) .row.row[data-two][data-testid] .icon { align-self: flex-start; margin-top: 2px; }
 }
 
 /* (the calm project 2026-11-21, P6 — the Dashboard inbox's rule, REG-3065) a Needs your attention row keeps one verb; its second step waits in the

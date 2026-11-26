@@ -5,7 +5,7 @@ import { useFlagPref } from '@/lib/prefs'
 import { Button } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
 import type { LeadTask } from '@/lib/db/schema'
-import { displayDayNear, isOverdue, onStudioClock } from '@/lib/format'
+import { displayDayNear, isOverdue, studioDate } from '@/lib/format'
 import { DUE_BUCKET_LABEL, groupTasks, type DueBucket, type TaskGroup } from '@/lib/leads/task-groups'   // (the to-do consistency round) the list's one rule
 import type { TaskRow } from '@/lib/leads/tasks'
 import { outsideOf } from '@/lib/leads/outside'
@@ -61,8 +61,10 @@ export function MyWorkCard({ tasks, now: clock, onCreate, onComplete, onReopen, 
   membersOf?: (taskId: string) => readonly TodoFace[]
 }) {
   /* (the consistency round 2026-11-25 — A4-25) the card's today is the studio's day, as the Dashboard's: its head, its Overdue / Today groups and each
-     line's words read the studio's wall clock (Singapore), never the viewer's own — after 21:30 in India the head said yesterday */
-  const now = onStudioClock(clock)
+     line's words read the studio's wall clock (Singapore), never the viewer's own — after 21:30 in India the head said yesterday. (Vicky's pending
+     calls 2026-11-25, R10-7) The day helpers read the studio's day themselves now (lib/format.ts `daysFromToday`): the card hands them the real
+     moment, and its head prints the studio's date */
+  const now = clock
   // Later is folded by default (858:24989 showed Upcoming as its 52px label row — Later is that fold now) — and once the user opens or closes it,
   // that choice is remembered per browser like every other remembered state (lib/prefs.ts; the pref keeps its name).
   const [upcomingOpen, setUpcomingOpen] = useFlagPref('om.detail.myWork.upcoming', false)
@@ -123,7 +125,7 @@ export function MyWorkCard({ tasks, now: clock, onCreate, onComplete, onReopen, 
       meta={(
         <span className={styles.headMeta} data-testid="my-work-date">
           <span>·</span>
-          <span>{displayDayNear(new Date(now), now)}</span>   {/* (the consistency round 2026-11-25, R1 · A1-32) "Tue 24 Nov" — no comma, as the lines under it */}
+          <span>{displayDayNear(studioDate(now), now)}</span>   {/* (the consistency round 2026-11-25, R1 · A1-32) "Tue 24 Nov" — no comma, as the lines under it */}
         </span>
       )}
       metaRight={metaRight}
@@ -189,7 +191,7 @@ export function MyWorkCard({ tasks, now: clock, onCreate, onComplete, onReopen, 
                   /* (the to-do consistency round 2026-11-20 — K1 · K2 · K4 · K5 · K6) the To-dos list's line: the ring, the title, the kind when it
                      isn't General and the due in short words, the faces — and the whole line opens the to-do (the chevron went) */
                   return (
-                    <TodoLine key={t.id} title={t.title} done={done} kept={done} due={t.dueAt} now={now} kind={t.kind} where={whereOf?.(t) ?? null}
+                    <TodoLine key={t.id} title={t.title} done={done} kept={done} due={t.dueAt} now={now} kind={t.kind} where={whereOf?.(t) ?? null} group={g.key}
                               members={membersOf?.(t.id) ?? []} outside={outsideOf(t)}
                               onTick={() => (k ? reopen(t) : tick(t, g.key, at))} onOpen={() => onOpenTask(t)}
                               tickTestId="my-work-tick" testId="my-work-row" metaClassName={styles.meta} />

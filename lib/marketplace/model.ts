@@ -5,7 +5,7 @@
  * page, WhatsApp or email — never a pretend checkout), and the message a press drafts. The records are Qanvast's feed (lib/marketplace/feed.ts);
  * the studio's own are its asks and the two links into its one home for each kind — Finance › Vendors for a brand, the Price book for a product.
  */
-import { displayDate, displayDayShortMonth, money } from '@/lib/format'
+import { displayDate, displayDayShortMonth, money, daysFromToday } from '@/lib/format'
 
 /** 1.0's page size (`PER_PAGE`): Show more adds as many again. */
 export const PAGE_SIZE = 12
@@ -117,13 +117,11 @@ export type BrandPageData = {
 
 /* ── when a deal runs ─────────────────────────────────────────────────────────────────────────────────────────────────────────────── */
 
-const DAY = 86_400_000
-const dayStart = (t: number) => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() }
 /** A deal is live from its first day to the end of its last; a deal with no dates runs until the brand withdraws it. */
 export const dealLive = (d: { startsAt: number | null; endsAt: number | null }, now: number) => (d.startsAt == null || d.startsAt <= now) && (d.endsAt == null || d.endsAt >= now)
 export const dealUpcoming = (d: { startsAt: number | null }, now: number) => d.startsAt != null && d.startsAt > now
 /** Whole days from today to the deal's last day — 0 = ends today. */
-export const daysLeft = (endsAt: number, now: number) => Math.round((dayStart(endsAt) - dayStart(now)) / DAY)
+export const daysLeft = (endsAt: number, now: number) => daysFromToday(endsAt, now)   // (Vicky's pending calls 2026-11-25, R10-7)
 /** A deal that ends within a week says how soon; one further away says its last day. (invented copy) */
 export function dealWhen(d: { startsAt: number | null; endsAt: number | null }, now: number): string | null {
   if (dealUpcoming(d, now)) return `Starts ${displayDate(new Date(d.startsAt!))}`

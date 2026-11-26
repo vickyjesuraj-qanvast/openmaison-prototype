@@ -12,7 +12,7 @@ import { canOpenLead, fetchViewer, visibleLeadIds } from '@/lib/leads/visibility
 import { itemPickable } from '@/lib/company/price-book-rules'
 import { materialImage, versionsOf } from '@/lib/visualizer/queries'
 import { isDataImage, renderPicture } from '@/lib/visualizer/images'
-import { moneySGD, titleCaseName } from '@/lib/format'
+import { moneySGD, titleCaseName, studioDayNumber } from '@/lib/format'
 import { fetchStudio, fetchTrades, fetchUnits } from '@/lib/settings/queries'
 import { portalPath } from '@/lib/portal/model'
 import { fetchPortalSections } from '@/lib/portal/sections-queries'
@@ -190,7 +190,7 @@ export type ChoiceFacts = { overdue: number; waits: string[]; declined?: { id: s
 export async function choiceFactsFor(projectIds: string[], now = Date.now()): Promise<Map<string, ChoiceFacts>> {
   const out = new Map<string, ChoiceFacts>()
   if (!projectIds.length) return out
-  const today = dayOf(new Date(now))
+  const today = studioDayNumber(now)
   const rows = await db.select({ id: projectSelections.id, projectId: projectSelections.projectId, title: projectSelections.title, status: projectSelections.status, neededBy: projectSelections.neededBy, by: projectSelections.clientAnswerBy })
     .from(projectSelections).where(and(inArray(projectSelections.projectId, projectIds), inArray(projectSelections.status, ['shared', 'declined']), isNull(projectSelections.deletedAt))).orderBy(asc(projectSelections.neededBy))
   /* (gaps build D, item 2) who said no, by their given name */

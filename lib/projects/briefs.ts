@@ -20,7 +20,7 @@
  * so Show more no longer appears.
  */
 import type { Brief } from '@/lib/leads/briefs'
-import { dayWords, displayDateNear, moneyCard } from '@/lib/format'   // (the calm project 2026-11-21, P7) this year's dates without their year
+import { dayWords, daysSince, displayDateNear, displayDayNear, moneyCard, onStudioClock, studioDayNumber } from '@/lib/format'   // (the calm project 2026-11-21, P7) this year's dates without their year
 import type { ClosingSummary } from './handover-model'
 import type { Hold } from './hold'
 import { holdSince, resumeLine } from './hold'
@@ -80,7 +80,17 @@ export type ProjectBriefFacts = {
   wonAt: number
   completedAt: number | null
   now: number
+  /** (Vicky's pending calls 2026-11-25, R9-12) A completed project: when its client was last asked for a review (epoch ms), or null — the closing
+      words say "Asked for a review · {day}" and the button stays, to ask again */
+  reviewAskedAt?: number | null
 }
+
+/** (Vicky's pending calls 2026-11-25, R9-12 — as recommended) The day a review was asked, in the house day words on the studio's clock (A4-25: the
+    studio's day, whatever zone the viewer is in), this year's year left out — "Wed 25 Nov". */
+export const reviewAskedDay = (at: number, now: number): string => displayDayNear(new Date(onStudioClock(at)), now)
+/** "Asked for a review · Wed 25 Nov"; null when never asked. *(invented copy)* */
+export const reviewAskedWords = (at: number | null | undefined, now: number): string | null =>
+  at ? `Asked for a review · ${reviewAskedDay(at, now)}` : null
 
 const lowerFirst = (s: string) => s.replace(/^./, (c) => c.toLowerCase())
 const stop = (s: string) => s.replace(/[.!?]+$/, '')
@@ -122,7 +132,7 @@ function weekBrief(f: ProjectBriefFacts, today: number): Brief {
 /** The project's brief — `AiBrief`'s `briefs`: one card (simplify S-01 — Show more only when another brief would add something not on the page,
     and none does today). */
 export function projectBriefs(f: ProjectBriefFacts): Brief[] {
-  const today = dayOf(new Date(f.now))
+  const today = studioDayNumber(f.now)
 
   if (f.stage === 'completed') {
     const c = f.closing
@@ -142,6 +152,8 @@ export function projectBriefs(f: ProjectBriefFacts): Brief[] {
         { t: `Handed over${f.completedAt !== null ? ` on ${displayDateNear(new Date(f.completedAt), f.now)}` : ''}${days ? `, ${days}` : ''}. ` },
         ...(moneyLine ? [{ t: moneyLine, bold: true }] : late ? [{ t: `${late[0]!.toUpperCase()}${late.slice(1)}.`, bold: true }] : [{ t: 'The closing summary has the figures.', bold: true }]),
         ...(moneyLine && late ? [{ t: ` ${late[0]!.toUpperCase()}${late.slice(1)}.` }] : []),
+        /* (Vicky's pending calls 2026-11-25, R9-12) the review ask on record — its button below stays, to ask again */
+        ...(reviewAskedWords(f.reviewAskedAt, f.now) ? [{ t: ` ${reviewAskedWords(f.reviewAskedAt, f.now)}` }] : []),
       ],
       /* (P1 §6.3) Summarise the project + one that applies — never compliance on a finished job · (pending modules S14) the review ask when
          nothing waits on the viewer (a top row, money to collect, still comes first) */
@@ -165,7 +177,7 @@ export function projectBriefs(f: ProjectBriefFacts): Brief[] {
   }
 
   if (f.stage === 'setting_up') {
-    const days = Math.max(0, dayOf(new Date(f.now)) - dayOf(new Date(f.wonAt)))
+    const days = Math.max(0, daysSince(f.wonAt, f.now))   // (Vicky's pending calls 2026-11-25, R10-7)
     return [{
       tag: 'Setting up',
       text: [
@@ -217,7 +229,8 @@ export function projectLine(f: ProjectBriefFacts, offered: (label: string) => bo
       : `all of the ${moneyCard(m.contractMinor)} is collected`
     const handed = `Handed over${days ? ` ${days}` : ''}`
     const late = c && c.milestones.late ? ` ${c.milestones.late} of ${c.milestones.done} ${c.milestones.done === 1 ? 'milestone' : 'milestones'} finished late.` : ''
-    const text = [{ t: `${handed}${money ? `, and ${money}` : ''}.${late}` }]
+    const asked = reviewAskedWords(f.reviewAskedAt, f.now)   // (Vicky's pending calls 2026-11-25, R9-12) the ask on record; Ask for a review stays, to ask again
+    const text = [{ t: `${handed}${money ? `, and ${money}` : ''}.${late}${asked ? ` ${asked}` : ''}` }]
     const action = offered(BRIEF_ACTIONS.review) ? null : { label: BRIEF_ACTIONS.review, does: BRIEF_ACTIONS.review }
     const summary = { label: BRIEF_ACTIONS.summary, does: BRIEF_ACTIONS.summary }
     return action ? { text, action, more: [summary] } : { text, action: summary, more: [] }

@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react'
 import { Button } from '@/components/ds'
 import { DateField } from '@/components/om/date-field'
-import { inputDate, parseInputDate } from '@/lib/format'
+import { inputDate, parseInputDate, studioDayNumber } from '@/lib/format'
 import { dateOfDay, dayLabel, dayOf, payShareWord, plural, rangeLabel } from '@/lib/projects/schedule-model'
 import type { ScheduleData } from '@/lib/projects/schedule'
 import type { ScheduleSource } from '@/app/projects/schedule-actions'
@@ -74,7 +74,7 @@ export function StartPreview({ data, src, onSkip, startDay, can, blankWords }: {
   const pays = s.payments.filter((p) => p.pct > 0 || (p.fixedMinor ?? 0) > 0)
   const payLine = pays.length ? `Payments follow the ${data.start.quote ? 'quote' : 'agreed split'}: ${pays.map((p) => `${payShareWord(p)} ${p.name.toLowerCase()}`).join(', ')}.` : null
   /* (B-06) works that started before today: what already happened is set up as done, the stage running today as in progress */
-  const todayDay = dayOf(new Date(data.now))
+  const todayDay = studioDayNumber(data.now)
   const pastLine = startDay !== null && drafts.some((d) => d.start < todayDay) ? 'Milestones that ended before today start as done, and the one running today as in progress — change any of them afterwards.' : null
   if (aiQuote && startDay !== null) return (   /* (gaps build I, I-Q14) Maison AI's draft, reviewed before Create schedule lands it */
     <>
@@ -111,7 +111,7 @@ export function StartSchedule({ data, onCreate, onManageTemplates, draftAi = fal
   onManageTemplates?: () => void
 }) {
   const { start: s } = data
-  const today = useMemo(() => dateOfDay(dayOf(new Date(data.now))), [data.now])
+  const today = useMemo(() => dateOfDay(studioDayNumber(data.now)), [data.now])
   const [date, setDate] = useState(inputDate(s.startDate ?? today))
   const quotes = data.quotes ?? []
   const signedId = s.quote?.id ?? null
@@ -122,8 +122,9 @@ export function StartSchedule({ data, onCreate, onManageTemplates, draftAi = fal
   const day = parseInputDate(date)
   const startDay = day ? dayOf(day) : null
   const drafts = draftsOfSource(src, startDay, quotes, s.templates, ai)
-  /* (B-16) one filled button on the page: while the header's Start the project is filled, Create schedule steps back */
-  const headerFilled = data.stage === 'setting_up' && data.mayChange
+  /* (B-16) one filled button on the page — (Vicky's pending calls 2026-11-25, R9-17 — as recommended) and it is Create schedule: the header's filled
+     step steps back on the Schedule while it has no schedule (project-frame.tsx, fix-B B-16), on both pages, so Create schedule — the page's one
+     next step — is filled whatever the stage (it stepped back for a header that no longer drew, so neither was filled on a project being set up) */
   const source = sourceOf(src, signedId)
   const create = async () => {
     if (startDay === null || !source) return
@@ -145,7 +146,7 @@ export function StartSchedule({ data, onCreate, onManageTemplates, draftAi = fal
         </div>
         <div className={styles.startDate}><DateField label="Works start on" value={date} onChange={setDate} today={today} disabled={!can} /></div>
         <SourcePicker value={src} onChange={setSrc} quotes={quotes} templates={s.templates} disabled={!can} blank templateHelp={preselectWords(data, src.templateId)} testId="start-sources" ai={ai} />
-        <div><Button type="submit" {...(headerFilled ? { variant: 'secondary' as const, appearance: 'outlined' as const } : {})} isDisabled={!can || busy || startDay === null || !source || (src.pick !== 'blank' && !drafts.length)} data-kb="create" data-testid="create-schedule">Create schedule</Button></div>
+        <div><Button type="submit" isDisabled={!can || busy || startDay === null || !source || (src.pick !== 'blank' && !drafts.length)} data-kb="create" data-testid="create-schedule">Create schedule</Button></div>
         {onManageTemplates ? <span><Button appearance="text" onPress={onManageTemplates}>Manage schedule templates</Button></span> : null}
       </form>
       <aside className={styles.startAside} aria-label="What you will get">

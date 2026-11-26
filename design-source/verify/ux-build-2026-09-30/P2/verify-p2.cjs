@@ -64,7 +64,7 @@ const num = (s) => Number(String(s).replace(/[^\d]/g, ''))
   /* the Filters modal's quick filter is the same rule (REG-608's pane, now on isOverdueLead) */
   await p.locator('[data-kb="filters"]').click(); await p.waitForTimeout(400)
   await p.locator('[role="dialog"][aria-label="Filters"] [role="tab"]').filter({ hasText: 'Quick filters' }).click(); await p.waitForTimeout(200)
-  ok((await p.locator('[data-testid="quick-overdue"]').innerText()).includes('(not On Hold or Lost, and not yet a project)'), 'the Filters modal says Overdue leaves On Hold, Lost and a lead now a project out')   // (Dashboard redesign 2026-10-26, a deliberate change) REG-D5.7: a lead handed over to its project is out too
+  ok((await p.locator('[data-testid="quick-overdue"]').innerText()).includes('(not On hold or Lost, and not yet a project)'), 'the Filters modal says Overdue leaves On Hold, Lost and a lead now a project out')   // (Dashboard redesign 2026-10-26, a deliberate change) REG-D5.7: a lead handed over to its project is out too   // (Vicky's pending calls 2026-11-25, a deliberate change) R10-6: "On hold"
   await p.locator('[data-testid="quick-overdue"]').click(); await p.waitForTimeout(300)
   await p.locator('[role="dialog"][aria-label="Filters"]').getByRole('button', { name: 'Done' }).click(); await p.waitForTimeout(400)
   ok(await rowsShown().count() === counts.overdue, `the modal's Overdue follow-ups lists the same ${counts.overdue} leads as the pill`)   // (Overdue again 2026-11-25, a deliberate change)
@@ -83,7 +83,7 @@ const num = (s) => Number(String(s).replace(/[^\d]/g, ''))
   ok(await p.locator('[role="columnheader"][data-col="inStage"]').count() === 1, 'switched on in Column settings, In stage shows')
   const inStage = await p.locator('[role="table"][aria-label="Leads"] [role="row"][data-kb-row] [data-days]').allInnerTexts()
   /* (parity P-28, a deliberate change of this rule) the house duration words — "5 days in Met", never "5d" */
-  ok(inStage.length > 0 && inStage.every((t) => /^\d+ days? in (New|Contacted|Met|Quote Sent|Won|On Hold|Lost)\s*since \d+ \w{3}( ’\d\d)?$/.test(t.replace(/\n/g, ''))), 'each cell reads "5 days in Met" over "since 25 Sep" (this year’s year left out — (the consistency round 2026-11-25, a deliberate change) R1)')
+  ok(inStage.length > 0 && inStage.every((t) => /^\d+ days? in (New|Contacted|Met|Quote Sent|Won|On hold|Lost)\s*since \d+ \w{3}( ’\d\d)?$/.test(t.replace(/\n/g, ''))), 'each cell reads "5 days in Met" over "since 25 Sep" (this year’s year left out — (the consistency round 2026-11-25, a deliberate change) R1)')   // (Vicky's pending calls 2026-11-25, a deliberate change) R10-6: "On hold"
   await p.locator('[role="columnheader"][data-col="inStage"] button').click(); await p.waitForTimeout(300)
   const days = (await p.locator('[role="table"][aria-label="Leads"] [role="row"][data-kb-row] [data-days]').evaluateAll((els) => els.map((e) => Number(e.getAttribute('data-days')))))
   ok(days.every((d, i) => i === 0 || d >= days[i - 1]), 'the In stage column sorts, fewest days first')
@@ -97,11 +97,14 @@ const num = (s) => Number(String(s).replace(/[^\d]/g, ''))
   ok(/^Updated (just now|\d+[mhd] ago|\d+ (mo|yr)s? ago|.+ago)$/.test((await firstCard.locator('[class*="cardAgo"]').innerText()).trim()), 'kanban: the card\'s date says what it is — "Updated … ago"')
   const ages = await p.locator('[data-kb-list="lead"] [data-testid="card-stage-age"]').allInnerTexts()
   /* (parity P-28, a deliberate change of this rule) "5 days in Met" */
-  ok(ages.length > 0 && ages.every((t) => /^\d+ days? in (New|Contacted|Met|Quote Sent|Won|On Hold|Lost)$/.test(t)), 'kanban: every card carries "5 days in Met"')
+  ok(ages.length > 0 && ages.every((t) => /^\d+ days? in (New|Contacted|Met|Quote Sent|Won|On hold|Lost)$/.test(t)), 'kanban: every card carries "5 days in Met"')   // (Vicky's pending calls 2026-11-25, a deliberate change) R10-6: "On hold"
   await shot('l3-kanban-cards')
 
   /* ───────────── L8 · an unknown budget ───────────── */
   console.log('L8 · a budget of 0 reads "--"')
+  /* (round 12's landing 2026-11-26, a deliberate change of this probe) the search also reads her Created date ("10 Oct ’26" on some restore days) and
+     Created rests in Column settings since the simplify pass — so the row shows it here, and a "0" it prints counts as what found her */
+  await p.evaluate(() => localStorage.setItem('om.columns.leads', JSON.stringify(['name', 'stage', 'tasks', 'assignees', 'lastContact', 'budget', 'created'].map((k) => ({ key: k, visible: true, pinned: k === 'name' })))))
   await go('/leads')
   const cheryl = p.locator('[role="row"][data-kb-row]').filter({ hasText: 'Cheryl Lim' })
   ok(await cheryl.count() === 1, 'Cheryl Lim (no budget) is listed')
@@ -115,6 +118,7 @@ const num = (s) => Number(String(s).replace(/[^\d]/g, ''))
   const hitCells = (await cheryl.count()) ? (await cheryl.locator('[role="cell"]').allInnerTexts()).filter((_, i) => i !== bIdx).join(' ') : ''
   ok(await cheryl.count() === 0 || /0/.test(hitCells), 'a "0" search no longer finds her through a budget of 0')
   await p.fill('input[aria-label="Search leads"]', '')
+  await p.evaluate(() => localStorage.removeItem('om.columns.leads'))
 
   /* ───────────── L11 · caller-ID search ───────────── */
   console.log('L11 · +65 numbers, the add-with-number card')

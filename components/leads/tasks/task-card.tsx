@@ -13,6 +13,7 @@ import { outsideOf } from '@/lib/leads/outside'
 import type { TaskRow } from '@/lib/leads/tasks'
 import { OutsideBadge } from './outside-person'
 import { dueChip, forDoorOf } from './task-card-words'
+import { dueWordsIn } from '@/lib/leads/task-groups'   // (Vicky's pending calls 2026-11-25, OD-8)
 import type { TaskRowAction } from './tasks-table'
 import styles from './task-card.module.css'
 import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
@@ -25,9 +26,11 @@ import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-d
  * to aim at, C-03) and, once something is selected, a tap toggles. The desk's columns (Creator, Status, Tags) live in the task itself.
  */
 export function TaskCard({ task, now, unseen, fresh, kept = false, selected, selectMode, descriptionMatch, studio, milestone, menuOpen, onMenuToggle, onMenuClose,
-  onToggleSelect, onOpen, onOpenComments, onToggleDone, onAssign, onRowMenu, viewerRole }: {
+  onToggleSelect, onOpen, onOpenComments, onToggleDone, onAssign, onRowMenu, viewerRole, group = null }: {
   /** (the consistency round 2026-11-25, REG-6364) who is looking — where the For line opens (`forDoorOf`) */
   viewerRole?: string | null
+  /** (Vicky's pending calls 2026-11-25, OD-8) The group the card is drawn in (its key) — inside Overdue its due drops its own "· overdue" (`dueWordsIn`). */
+  group?: string | null
   task: TaskRow
   now: number
   unseen: boolean
@@ -90,7 +93,7 @@ export function TaskCard({ task, now, unseen, fresh, kept = false, selected, sel
           </span>
         ) : null}
         <span className={styles.meta}>
-          {chip ? <span className={styles.due} data-tone={chip.tone} data-testid="task-card-due"><Icon name={chip.tone === 'late' ? 'schedule' : 'event'} size={16} weight={300} />{chip.text}</span> : null}
+          {chip ? <span className={styles.due} data-tone={chip.tone} data-testid="task-card-due"><Icon name={chip.tone === 'late' ? 'schedule' : 'event'} size={16} weight={300} />{dueWordsIn(chip.text, group)}{dueWordsIn(chip.text, group) !== chip.text ? <span className="visually-hidden"> · overdue</span> : null}</span> : null}   {/* (Vicky's pending calls 2026-11-25, OD-8) inside Overdue the day alone, in red — a screen reader still hears "overdue" */}
           {task.assignees.length || outside ? (
             <span className={styles.who} aria-label={[...task.assignees.map((m) => m.name), ...(outside ? [outside.name] : [])].join(', ')}>
               {task.assignees[0] ? <Avatar name={task.assignees[0].name} color={task.assignees[0].color} size={24} tooltip={false} /> : null}{outside ? <OutsideBadge o={outside} /> : null}

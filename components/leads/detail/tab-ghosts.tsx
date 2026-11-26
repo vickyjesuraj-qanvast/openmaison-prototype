@@ -28,7 +28,12 @@ import quick from '@/components/leads/tasks/quick-add.module.css'
 import meetingsTable from '@/components/meetings/meetings-table.module.css'
 import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
 import { useTodoGroup, useTodoView, type TodoPlace } from '@/lib/leads/todo-prefs'   // (To-dos round 2, D14) the view and grouping this browser remembers
+
 import type { TaskGroupBy } from '@/lib/leads/task-groups'
+
+/** (Vicky's pending calls 2026-11-25, R10-1 — "Chips on every list") a list's state is the outlined DS Tag now: its box, 20 tall, as wide as the
+    chip's capitals — the ghost draws it where it drew the word */
+const chipBone = (w: number) => <Bone w={w} h={20} r="var(--om-radius-1)" />
 
 /**
  * (REG-708) The lead's tabs, each its own ghost body under the lead's frame (DetailSkeleton): the tab's toolbar on the tab's own classes (its
@@ -76,7 +81,7 @@ export function TasksTabGhost({ studio = false, rows = 5, title, sources = true 
   const forCol = studio && shown !== 'client'
   const project = place === 'project'
   const groupRow = (r: number) => (grouped && GROUP_AT.includes(r) && r < rows ? (
-    <div className={`${tasksTable.groupRow} ${tasksTable.ghostGroup}`} aria-hidden><span className={tasksTable.groupInner}><Bone w={16} h={16} r={4} /><Line w={cycle([64, 44, 84, 40], GROUP_AT.indexOf(r))} lh={20} h={12} /><Line w={14} lh={20} h={10} /></span></div>
+    <div className={`${tasksTable.groupRow} ${tasksTable.ghostGroup}`} aria-hidden><span className={tasksTable.groupInner}><Bone w={16} h={16} r={4} /><Line w={cycle([64, 44, 84, 40], GROUP_AT.indexOf(r))} lh={20} h={12} /><Line w={4} lh={20} h={4} className={tasksTable.groupDot} /><Line w={14} lh={20} h={10} /></span></div>
   ) : null)
   const pill = <Slot kind="btn" w={GROUP_W[shown]} className={tasksBar.groupGhost} />
   /* (the consistency round 2026-11-25 — A4-08 · R8, REG-6366) a tab's "+ New to-do ▾" at the right end, after the tools and before ⋮ (it stood first) */
@@ -97,7 +102,7 @@ export function TasksTabGhost({ studio = false, rows = 5, title, sources = true 
         <div className={tasksTable.ghostBoard} aria-hidden>
           {Array.from({ length: boardBy === 'client' ? 4 : boardBy === 'milestone' ? 4 : 4 }, (_, c) => (
             <div key={c} className={tasksTable.ghostCol}>
-              <span className={tasksTable.ghostColHead}><Line w={cycle([56, 44, 80, 40], c)} lh={20} h={12} /><Line w={14} lh={20} h={10} /></span>
+              <span className={tasksTable.ghostColHead}><Line w={cycle([56, 44, 80, 40], c)} lh={20} h={12} /><Line w={22} lh={20} h={10} /></span>   {/* (Vicky's pending calls 2026-11-25, R10-2) the count with its dot */}
               {Array.from({ length: cycle([1, 1, 3, 4], c) }, (_, r) => (
                 <div key={r} className={tasksTable.ghostCard}>
                   {studio && boardBy !== 'client' ? <Line w={cycle([132, 116, 148], r + c)} lh={20} h={10} /> : null}
@@ -136,7 +141,7 @@ export function TasksTabGhost({ studio = false, rows = 5, title, sources = true 
       <div className={`${taskCard.list} ${taskCard.ghostList}`} aria-hidden>
         {Array.from({ length: Math.min(rows, 5) }, (_, r) => (
           <Fragment key={r}>
-            {grouped && GROUP_AT.includes(r) ? <div className={`${tasksTable.groupRow} ${tasksTable.ghostGroup}`}><span className={tasksTable.groupInner}><Bone w={16} h={16} r={4} /><Line w={cycle([64, 44, 84, 40], GROUP_AT.indexOf(r))} lh={20} h={12} /><Line w={14} lh={20} h={10} /></span></div> : null}
+            {grouped && GROUP_AT.includes(r) ? <div className={`${tasksTable.groupRow} ${tasksTable.ghostGroup}`}><span className={tasksTable.groupInner}><Bone w={16} h={16} r={4} /><Line w={cycle([64, 44, 84, 40], GROUP_AT.indexOf(r))} lh={20} h={12} /><Line w={4} lh={20} h={4} className={tasksTable.groupDot} /><Line w={14} lh={20} h={10} /></span></div> : null}
             <div className={taskCard.card}>
               <span className={taskCard.ghostRing}><Bone w={22} h={22} r="50%" /></span>
               <span className={taskCard.body}><Line w={cycle(['72%', '58%', '80%', '64%', '52%'], r)} lh={24} h={14} />{studio && shown !== 'client' ? <Line w={cycle([96, 120, 84], r)} lh={44} h={12} /> : null}<span className={taskCard.meta}><Line w={cycle([118, 96, 132], r)} lh={20} h={12} /><Bone w={24} h={24} r={4} /></span></span>
@@ -180,7 +185,7 @@ export function QuotesTabGhost({ studio = false, rows = 3 }: { studio?: boolean;
         /* (the calm lists 2026-11-21) Tools › Quotes: the client's name heads the row and the title leads the line under it ("Whole-home renovation ·
            OM-10009 · Shared"); its Client column rests in Column settings */
         { basis: studio ? 497 : 317, grow: 1, head: studio ? 40 : 33, cell: (r) => (studio ? [cycle([96, 104, 84, 112], r), cycle([232, 236, 312, 228], r)] : [cycle([150, 128, 170], r), 96]) },   /* (the calm lists) its head "Quote", its floor 317 + the Client column's 180 */
-        { basis: 200, head: 46, cell: (r: number) => ({ node: <><Line w={cycle([46, 36, 62, 70], r)} lh={20} h={12} /><Bone w={14} h={14} r={7} className={quotesTable.ghostRest} /></> }) },   /* (Cut 9 f1) Status holds its longest word */
+        { basis: 204, head: 46, cell: (r: number) => ({ node: <>{chipBone(cycle([52, 56, 86, 78], r))}<Bone w={14} h={14} r={7} className={quotesTable.ghostRest} /></> }) },   /* (Cut 9 f1) Status holds its longest word — (R10-1) its chip: DRAFT · SIGNED · WITH CLIENT · CONFIRMED */
         { basis: 160, head: 56, cell: { node: <><Slot kind="avatar" /><Line w={56} lh={20} h={12} /></> } },
         { basis: graded ? 160 : 120, head: 58, cell: 64 },   /* Total — 160 while a quote offers two grades (GRADED_TOTAL.desk) */
         { basis: 160, head: 45, cell: { node: <Bone w={24} h={24} r={4} className={quotesTable.ghostRest} /> } },   /* (Dane UAT 5.13) Follow up holds its day at 160 — a quote with none rests empty at a desk */
@@ -208,7 +213,7 @@ export function ContractsTabGhost({ studio = false, rows = 3 }: { studio?: boole
            its Client column rests in Column settings. The status's word without its chevron (it waits for the pointer at a desk); the days without
            this year's year ("5 Oct") */
         { basis: 555, grow: 1, head: studio ? 60 : 33, cell: (r) => (studio ? [cycle([96, 104, 84, 112], r), cycle([276, 248, 300], r)] : cycle([196, 168, 210], r)) },   /* (the calm lists) its head "Contract" */
-        { basis: 204, head: 46, cell: 56 },   /* (Cut 9 f1) Status holds its longest word */
+        { basis: 208, head: 46, cell: { node: chipBone(56) } },   /* (Cut 9 f1) Status holds its longest word — (R10-1) its chip */
         { basis: 120, head: 55, cell: 40 },
         { basis: 142, head: 82, cell: 96 },
         { basis: 140, head: 32, cell: 40 },
@@ -349,6 +354,10 @@ export function ActivityTabGhost({ title }: { title?: ReactNode } = {}) {
   )
 }
 
+/** (Vicky's pending calls 2026-11-25, R10-1) a meeting's state is its chip — HELD · UPCOMING — over what waits ("Summary not saved"), as the page */
+const meetingStatusBone = (r: number) => ({ node: cycle([1, 0, 1, 0], r)
+  ? <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>{chipBone(cycle([44, 72], r))}<Line w={128} lh={16} h={10} /></span>
+  : chipBone(cycle([72, 44, 72], r)) })
 /** (pending modules S23) The lead's Meetings tab — or (`studio`) Tools › Meeting Copilot: the house tab toolbar (New Meeting ▾ in the header on the
     studio page), the meetings table at its tracks (the meeting's two lines, the Lead column on the studio list), the phone's cards; with no
     meeting yet, the bare bar and the house first-run card in the tab's own words. */
@@ -369,7 +378,7 @@ export function MeetingsTabGhost({ studio = false, rows = 4, title, first = fals
         { basis: 200, grow: 1, head: 56, cell: (r) => (cycle([1, 0, 1, 1], r) ? [cycle([132, 96, 150, 120], r), cycle([108, 96, 128, 96], r)] : cycle([132, 96, 150, 120], r)) },
         ...(studio ? [{ basis: 150, head: 32, cell: (r: number) => cycle([84, 96, 72, 88], r) }] : []),
         { basis: 200, head: 36, cell: 156 },
-        { basis: 160, head: 46, cell: (r) => (cycle([1, 0, 1, 0], r) ? [cycle([32, 60], r), 128] : cycle([60, 32, 64], r)) },
+        { basis: 160, head: 46, cell: (r) => meetingStatusBone(r) },
         { basis: ACTIONS_TRAIL.kebab, head: null, cell: null },
       ]} />
       <GhostTable className={meetingsTable.ghostDesk} head={56} row={68} rows={rows} phone={{ card: studio ? 146 : 122, lines: studio ? 4 : 3 }} cols={[
@@ -378,11 +387,11 @@ export function MeetingsTabGhost({ studio = false, rows = 4, title, first = fals
         { basis: 220, head: 36, cell: 156 },
         { basis: 180, head: 44, cell: 72 },
         { basis: 120, head: 48, cell: { slot: 'avatar' } },
-        { basis: 168, head: 46, cell: (r) => (cycle([1, 0, 1, 0], r) ? [cycle([32, 60], r), 128] : cycle([60, 32, 64], r)) },
+        { basis: 168, head: 46, cell: (r) => meetingStatusBone(r) },
         /* (the restore 2026-10-31, R-68) Deal score on again — "Maybe · 57", none a quiet cell — (the consistency round 2026-11-25 — A1-36) not on a
            project's Meetings, where it rests in Column settings */
         ...(seg[1] === 'projects' ? [] : [{ basis: 128, head: 76, cell: (r: number) => (cycle([1, 0, 1, 0], r) ? cycle([72, 64], r) : null) }]),
-        { basis: ACTIONS_TRAIL.pair, head: null, cell: null },   // (S42 audit C-19) the row's parked actions (meetings-table.tsx's trail) — (the restore 2026-10-31, R-69) Open beside the ⋮ again
+        { basis: ACTIONS_TRAIL.pair, head: null, cell: null, band: true },   // (R10-26) the pair's band at the visible right edge, as the page · (S42 audit C-19) the row's parked actions (meetings-table.tsx's trail) — (the restore 2026-10-31, R-69) Open beside the ⋮ again
       ]} />
     </>
   )

@@ -16,7 +16,7 @@
 .pin { composes: pin from '../../om/table-core.module.css'; }   /* (REG-727) the table core: sticky, the row's fill (REG-509), the 1px edge at rest (REG-144), the shadow while scrolled (REG-286) */
 
 /* ---- Head row 1244×56 (931:40168) ---- */
-.head { composes: head from '../../om/table-core.module.css'; }   /* (REG-727) the table core: 56, sharing the card's tracks */
+.head { composes: head bandHead from '../../om/table-core.module.css'; }   /* (REG-727) the table core: 56, sharing the card's tracks */
 .hCell { composes: hCell from '../../om/table-core.module.css'; }   /* "Header" H g4 p16/24/16/16; relative for the column-resize handle (REG-427) */
 .hCell.colSel { padding: var(--om-spacing-4) 0 var(--om-spacing-4) var(--om-spacing-4); }   /* "Header / Selection" H g8 p16/0/16/16 */
 .hLabel { composes: hLabel from '../../om/table-core.module.css'; }   /* "TITLE" 12/Medium #666666 — caps as the mock (931:40167) and every other listing head (REG-430) */
@@ -37,7 +37,7 @@
 
 /* ---- Rows 1244×60 (931:40181 / 931:40194) ---- */
 .row {
-  composes: row from '../../om/table-core.module.css';   /* (REG-727) the table core: the card's tracks, cells fit the row (REG-431); hover (not mocked) · selected (frames 96/97, frame 104 rows) · selected + hover (REG-449) */
+  composes: row band from '../../om/table-core.module.css';   /* (REG-727) the table core: the card's tracks, cells fit the row (REG-431); hover (not mocked) · selected (frames 96/97, frame 104 rows) · selected + hover (REG-449) */
   height: 60px;   /* the mock's 60 */
 }
 .card > .row:last-child, .card > .row:last-child .colSel { border-bottom-left-radius: calc(var(--om-radius-2) - var(--om-border-1)); }   /* the fill's corners follow the card's (REG-431) */

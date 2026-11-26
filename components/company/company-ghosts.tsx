@@ -346,8 +346,8 @@ export function UsageGhost() {
           {[0, 1, 2].map((i) => (
             <div key={i} className={tile.tile}>
               <Line w={cycle([110, 120, 90], i)} lh={16} h={10} />
-              <Line w={cycle([80, 24, 150], i)} lh={24} h={20} />
-              <Line w={cycle(['62%', '30%', '54%'], i)} lh={16} h={10} />
+              <Line w={cycle([80, 24, 150], i)} lh={null} h={20} className={tile.ghostValue} />
+              <Line w={cycle(['62%', '30%', '54%'], i)} lh={null} h={10} className={tile.ghostHelp} />
               {i === 0 ? <span className={plan.tileBar} /> : i === 1 ? <span className={plan.tileNote} style={{ display: 'block', height: 21 }}><Slot kind="chip" w={150} /></span> : null}
             </div>
           ))}

@@ -22,7 +22,7 @@ import { PageHeader } from '@/components/shell/page-header'
 import { PageReveal } from '@/components/shell/page-reveal'
 import { QanvastSkeleton } from '@/components/shell/skeleton'
 import { displayDate, displayDateTimeTight, money, phoneDisplay } from '@/lib/format'
-import { INACTIVE_STAGES } from '@/lib/leads/enums'
+import { INACTIVE_STAGES, stageLabel } from '@/lib/leads/enums'
 import { useJourney } from '@/components/leads/journey-context'
 import type { QanvastLeadsData } from '@/lib/leads/qanvast'
 import { RETURN_FILTERS } from '@/lib/leads/return-tags'
@@ -233,7 +233,7 @@ export function QanvastLeads({ data, leadRows, team, viewer, liveSources, custom
             <div className={styles.left}>
               {/* (REG-729) The house scope pill — the applied dot off "All Leads" (REG-295) comes with it. */}
               {/* (the calm UI build 2026-10-27, 2-11 · 2-12) sentence case and the house count ("All leads · 7") */}
-              <ScopePill label={`${scope ?? 'All leads'} · ${visible.length}`} onClick={() => setScopeOpen((o) => !o)}
+              <ScopePill label={`${scope ? stageLabel(scope) : 'All leads'} · ${visible.length}`} onClick={() => setScopeOpen((o) => !o)}
                          open={scopeOpen} scoped={scope !== null} />
               {/* Dropdown Menu / Leads "Lead Status" 200 wide (931:49435): All Leads · ACTIVE stages · INACTIVE stages · Lead Return states.
                   (REG-728) The house group titles and rules (DropdownLabel · DropdownDivider: 1px with 4 above and below, so three of them
@@ -242,10 +242,10 @@ export function QanvastLeads({ data, leadRows, team, viewer, liveSources, custom
                 {item('All Leads', null, 'All leads')}
                 <DropdownDivider />
                 <DropdownLabel tone="green" dot>ACTIVE</DropdownLabel>
-                {STAGES.map((s) => item(s, s))}
+                {STAGES.map((s) => item(s, s, stageLabel(s)))}
                 <DropdownDivider />
                 <DropdownLabel tone="orange" dot>INACTIVE</DropdownLabel>
-                {INACTIVE_STAGES.map((s) => item(s, s))}
+                {INACTIVE_STAGES.map((s) => item(s, s, stageLabel(s)))}
                 <DropdownDivider />
                 <div className={styles.returnTone}><DropdownLabel dot>Lead return</DropdownLabel></div>
                 {RETURN_FILTERS.map((s) => item(s, s))}

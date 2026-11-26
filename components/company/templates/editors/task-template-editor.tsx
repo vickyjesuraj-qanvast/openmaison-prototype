@@ -258,7 +258,7 @@ export function TaskTemplateEditor({ data, from }: { data: TaskTemplateEditorDat
             {/* The card's head: the to-dos and their count (the house group count), what the template does (it said "Use Template adds these…",
                 a button that no longer exists) */}
             <div className={`${lib.cardHead} ${styles.head}`}>
-              <span className={lib.cardTitle}>{T.Many}<span className={styles.count} aria-label={countOf(steps.length, 'todo')} data-testid="template-count">{steps.length}</span></span>
+              <span className={lib.cardTitle}>{T.Many}<span className={styles.countDot} aria-hidden>·</span><span className={styles.countAfterDot} aria-label={countOf(steps.length, 'todo')} data-testid="template-count">{steps.length}</span></span>
               <span className={lib.cardHelp}>{`From a template adds these to a lead or a project as open ${T.many}, in this order.`}</span>
             </div>
             {/* (the close-out round 2026-10-31, C-123 · 4-17) the two Keep switches lead the to-dos they shape — one quiet line */}

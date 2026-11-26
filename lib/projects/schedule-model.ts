@@ -68,6 +68,10 @@ const spanWords = (n: number): string => daysWord(Math.abs(n))
 export const MILESTONE_STATUSES = ['not_started', 'in_progress', 'blocked', 'done'] as const
 export type MilestoneStatus = (typeof MILESTONE_STATUSES)[number]
 export const STATUS_LABEL: Record<MilestoneStatus, string> = { not_started: 'Not started', in_progress: 'In progress', blocked: 'Blocked', done: 'Done' }
+/** A milestone's state glyph, one map for every place that draws it — the Schedule's rows (desk, phone, a tablet held upright), Projects › Timeline,
+    the Overview's Schedule card. (Vicky's pending calls 2026-11-25, R10-12) a milestone not started yet is an outlined clock (`schedule`), not the
+    empty ring a to-do ticks with — the ring stays the to-dos'; it is a state, never a button. */
+export const STATUS_ICON: Record<MilestoneStatus, string> = { done: 'check_circle', in_progress: 'radio_button_checked', blocked: 'pending', not_started: 'schedule' }
 export const isMilestoneStatus = (v: unknown): v is MilestoneStatus => typeof v === 'string' && (MILESTONE_STATUSES as readonly string[]).includes(v)
 
 export const WAITING_ON = ['client', 'member', 'supplier'] as const

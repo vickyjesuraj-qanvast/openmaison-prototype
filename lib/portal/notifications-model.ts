@@ -8,6 +8,7 @@
  * `BELL_PRODUCERS` is a REGISTRY — a later round appends its producer (never reorders). Round 6's payments fill `BellInvoice.payments`
  * (lib/portal/notifications.ts `paymentsFor`) — the payment rows below then appear by themselves.
  */
+import { daysFromToday } from '@/lib/format'   // (Vicky's pending calls 2026-11-25, R10-7) the studio's day
 import { money2 } from '@/lib/quotes/math'
 import { chooseTitle, optionsLine } from '@/lib/projects/choices-model'
 import { clientStageName, portalPath, shortDay } from './model'
@@ -104,7 +105,7 @@ const low = (s: string) => s.toLowerCase()
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 /** "due in 3 days" · "due tomorrow" · "due today". */
 export function dueIn(dueAt: number, now: number): string {
-  const days = Math.ceil((new Date(dueAt).setHours(0, 0, 0, 0) - new Date(now).setHours(0, 0, 0, 0)) / DAY)
+  const days = daysFromToday(dueAt, now)   // (Vicky's pending calls 2026-11-25, R10-7) from the studio's today
   return days <= 0 ? 'due today' : days === 1 ? 'due tomorrow' : `due in ${days} days`
 }
 

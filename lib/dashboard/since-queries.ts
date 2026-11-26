@@ -2,7 +2,7 @@ import 'server-only'
 import { and, desc, eq, gt, inArray, isNull } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { contracts, leadAssignees, leadFiles, leadMessages, leads, marketInsights, projectMessages, projectPayments, projectTickets, projectUpdateFiles, projectUpdates, projects, quotes } from '@/lib/db/schema'
-import { inputDate, moneyCard } from '@/lib/format'
+import { moneyCard } from '@/lib/format'
 import { plural } from '@/lib/projects/schedule-model'
 import { projectHref } from '@/lib/projects/tabs'
 import { conversationKey } from '@/lib/projects/messages-model'
@@ -63,8 +63,11 @@ export async function fetchSince(ctx: DashCtx): Promise<SinceData | null> {
         ? [{ t: 'New lead ' }, { t: newest.name, bold: true }, ...(newest.source ? [{ t: ` · ${newest.source}` }] : [])]
         : [{ t: `${rows.length} new leads`, bold: true }, ...(topN === rows.length ? [{ t: ` · all from ${topSource}` }] : topN >= 2 ? [{ t: ` · ${topN} from ${topSource}` }] : [])]
       /* (the calm Leads follow-ups 2026-11-21) on All leads — the listing now opens on Open leads, and these are every lead added since (one fact, one
-         number); (the bug-hunt 2026-11-21, R2-3) under Just me, this member's own — the count's own rule, the listing's Members filter */
-      const listing = `/leads?scope=all&date=custom&start=${encodeURIComponent(inputDate(from))}${mine ? `&member=${encodeURIComponent(viewer.id)}` : ''}`
+         number); (the bug-hunt 2026-11-21, R2-3) under Just me, this member's own — the count's own rule, the listing's Members filter.
+         (Vicky's pending calls 2026-11-25, R9-31 — REG-6603, a bug fix) the door carries the exact moment the count starts from (`?since=<ms>`, the
+         listing's `addedSince` — after it, as `createdAt > from` here): it carried the day (`date=custom&start=`), and the listing then held every
+         lead added that day, one more than the chip said when one came in before the mark. With the way back to the Dashboard. */
+      const listing = ctx.from(`/leads?scope=all&since=${from.getTime()}${mine ? `&member=${encodeURIComponent(viewer.id)}` : ''}`)
       chips.push({
         key: `leads:${newest.id}`, kind: 'leads', icon: 'person_add', words, aria: '', at: newest.createdAt.getTime(), fresh: unseen > 0, count: rows.length,
         href: rows.length === 1 ? items[0]!.href : listing,

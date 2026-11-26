@@ -1,5 +1,6 @@
 import type { LeadRow } from '@/lib/leads/queries'
-import { isOverdue, startOfDay } from '@/lib/format'
+import { daysFromToday, displayDayTimeNear, isOverdue, onStudioClock, studioDate, studioDayBegan } from '@/lib/format'
+import { sinceWordsOf } from '@/lib/dashboard/since'   // (REG-6603) the Dashboard's own words for its mark, on a narrow bar
 import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
 
 /** Filters modal model (780:94580) — Sort · Property type · Source · Assignees · Date. */
@@ -7,7 +8,7 @@ export type DatePreset = 'today' | '7d' | '30d' | 'month' | 'custom'   // (REG-6
 /** (REG-608, parity L-22) 1.0's quick filters, minus Hot (no temperature, Q-10) and Needs attention (no 2.0 meaning); every ticked one must hold. */
 export type QuickFilter = 'overdue' | 'unassigned' | 'unseen' | 'untouched'
 export const QUICK_FILTERS: { key: QuickFilter; label: string; help: string }[] = [
-  { key: 'overdue', label: 'Overdue follow-ups', get help() { return `An open ${wordsFor('todo').one} past its due date (not On Hold or Lost, and not yet a project)` } },
+  { key: 'overdue', label: 'Overdue follow-ups', get help() { return `An open ${wordsFor('todo').one} past its due date (not On hold or Lost, and not yet a project)` } },
   { key: 'unassigned', label: 'Unassigned', help: 'No member yet (not Lost)' },
   { key: 'unseen', label: 'Not opened yet', help: 'Nobody has opened it' },   // (the calm UI build 2026-10-27 — W-418) not software's "Unseen"
   /* (UAT round 2026-11-02 — row 458, Urban Home: "all 2000+ leads are appearing under New") a migrated backlog in one press, for the bulk bar's
@@ -39,6 +40,17 @@ export const ATTENTION_LABEL: Record<AttentionScope, string> = { mine: 'Mine', o
  */
 export type WholeScope = 'open' | 'all'
 export const WHOLE_LABEL: Record<WholeScope, string> = { open: 'Open leads', all: 'All leads' }
+/** (Vicky's pending calls 2026-11-25, R9-31 — REG-6603) The Dashboard's Since door (`?since=<moment>`, lib/leads/listing-url.ts): the leads added
+ *  AFTER that exact moment — the rule its "3 new leads" counted by (lib/dashboard/since-queries.ts, `createdAt > from`), so the list holds exactly
+ *  what the chip said; the Date filter's custom period counts whole days and listed a lead added earlier that day too. */
+export const addedSince = <T extends Pick<LeadRow, 'createdAt'>>(rows: T[], since: number): T[] => rows.filter((r) => r.createdAt.getTime() > since)
+/** …and the pill's words while it narrows All leads, on the studio's clock as the Dashboard counted it *(invented copy)*: at a desk the exact
+ *  moment, "Added since Mon 23 Nov · 6:12 PM" (the house day-and-time, no year this year); where the bar is narrow (≤1024, the pill's `short`)
+ *  the Dashboard's own words for its mark, "Added since Monday" · "Added since 6:12 PM" · "Added since yesterday" · "Added this week". */
+export const sinceScopeLabel = (since: number, now: number): { long: string; short: string } => ({
+  long: `Added since ${displayDayTimeNear(new Date(onStudioClock(since)), now)}`,
+  short: `Added ${sinceWordsOf(since, now)}`,
+})
 /** (round 9 2026-11-24 — lane PL, P17) The divider's words before the closed leads in All leads' default order: "Won, on hold and lost · 31"
  *  — every lead past the studio's journey or parked (not `isOpenLead`). *(the drawing's words, P17)* */
 export const CLOSED_LEADS_WORDS = 'Won, on hold and lost'
@@ -60,7 +72,7 @@ export const isOverdueLead = (r: LeadRow, now: number): boolean =>
  *  still being worked (On Hold, Lost and — the Dashboard redesigned, P-13 — one handed over to its project left out, as `isOverdueLead`). The
  *  phone listing's chip and the pill's To do row on a phone. */
 export const isCallTodayLead = (r: LeadRow, now: number): boolean =>
-  r.stage !== 'On Hold' && r.stage !== 'Lost' && !handedOver(r) && r.tasks.some((t) => !!t.dueAt && startOfDay(t.dueAt) <= startOfDay(new Date(now)))
+  r.stage !== 'On Hold' && r.stage !== 'Lost' && !handedOver(r) && r.tasks.some((t) => !!t.dueAt && daysFromToday(t.dueAt, now) <= 0)   /* (Vicky's pending calls 2026-11-25, R10-7) */
 
 /** (the Dashboard redesigned, 2026-10-26 — P-13 "one fact, one number"; B's ST-12, "no member yet" three ways) ONE rule for a lead with no member
  *  yet — the listing's Unassigned scope and quick filter, the Dashboard's row, Maison AI: nobody on it, and not Lost (a lost lead is no one's to
@@ -78,7 +90,7 @@ export const isUntouchedLead = (r: { stage: string; createdAt: Date; contacted: 
  *  by calendar day: the Date filter's preset), the ONE week every count of new leads reads: the Dashboard, Maison AI, the Leads listing. Maison
  *  AI counted a rolling 7 × 24 hours, so it said 5 where the page said 4. */
 export const addedInLast7Days = <T extends Pick<LeadRow, 'createdAt'>>(rows: T[], now: number): T[] => {
-  const today = startOfDay(new Date(now))
+  const today = studioDayBegan(now)   // (Vicky's pending calls 2026-11-25, R10-7) the moment the studio's day began
   return rows.filter((r) => { const t = r.createdAt.getTime(); return t >= today - 6 * 86_400_000 && t < today + 86_400_000 })
 }
 
@@ -144,12 +156,12 @@ export function applyFilters(rows: LeadRow[], f: LeadFilters, now: number): Lead
   if (f.assignees.length) out = out.filter((r) => r.assignees.some((m) => f.assignees.includes(m.id)))
   if (f.datePreset) {
     const day = 86_400_000
-    const today = startOfDay(new Date(now))
+    const today = studioDayBegan(now)   // (Vicky's pending calls 2026-11-25, R10-7) the moment the studio's day began
     let from: number | null = null, to: number | null = null
     if (f.datePreset === 'today') { from = today; to = today + day }
     else if (f.datePreset === '7d') { from = today - 6 * day; to = today + day }
     else if (f.datePreset === '30d') { from = today - 29 * day; to = today + day }
-    else if (f.datePreset === 'month') { const d = new Date(now); from = new Date(d.getFullYear(), d.getMonth(), 1).getTime(); to = today + day }   /* (REG-610) the 1st … today */
+    else if (f.datePreset === 'month') { from = studioDayBegan(now, 1 - studioDate(now).getDate()); to = today + day }   /* (REG-610) the 1st … today */
     else {
       const a = parseDMY(f.from), b = parseDMY(f.to)
       from = a ? a.getTime() : null

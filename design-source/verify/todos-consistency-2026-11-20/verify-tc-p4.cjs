@@ -45,12 +45,16 @@ const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).g
 const hasTime = (d) => d.getHours() !== 0 || d.getMinutes() !== 0
 const displayTime = (d) => { let h = d.getHours(); const am = h < 12 ? 'AM' : 'PM'; h = h % 12 || 12; return `${h}:${String(d.getMinutes()).padStart(2, '0')} ${am}` }
 const shortDay = (d, now) => `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}${d.getFullYear() !== new Date(now).getFullYear() ? ` ’${String(d.getFullYear()).slice(2)}` : ''}`
+/* (Vicky’s pending calls 2026-11-25, a deliberate change: R10-7 — today is the studio’s day, a due with a time falls on the studio’s day it happens in) */
+const dayNo = (d) => (hasTime(d) ? Math.floor((d.getTime() + 8 * 3_600_000) / 86_400_000) : Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000))
+const todayNo = (now) => Math.floor((now + 8 * 3_600_000) / 86_400_000)
 const dueChip = (d, done, now) => {
   const time = hasTime(d) ? ` · ${displayTime(d)}` : ''
   if (done) return `${shortDay(d, now)}${time}`
-  if (startOfDay(d) < startOfDay(new Date(now))) return `${shortDay(d, now)}${time} · overdue`   // (Overdue again 2026-11-25, a deliberate change)
-  if (startOfDay(d) === startOfDay(new Date(now))) return `Today${time}`
-  if (Math.round((startOfDay(d) - startOfDay(new Date(now))) / 86_400_000) === 1) return `Tomorrow${time}`
+  const k = dayNo(d) - todayNo(now)
+  if (k < 0) return `${shortDay(d, now)}${time} · overdue`   // (Overdue again 2026-11-25, a deliberate change)
+  if (k === 0) return `Today${time}`
+  if (k === 1) return `Tomorrow${time}`
   return `${shortDay(d, now)}${time}`
 }
 const dueWords = (d, now) => { const t = dueChip(d, false, now); return `Due ${/^(Today|Tomorrow)\b/.test(t) ? t[0].toLowerCase() + t.slice(1) : t}` }

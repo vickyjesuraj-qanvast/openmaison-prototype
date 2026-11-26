@@ -14,11 +14,11 @@ import { randomUUID } from 'node:crypto'
 import { db, type Db } from '@/lib/db'
 import { contracts, leadAssignees, leadCustomFieldValues, leadCustomFields, leadFiles, leadNotes, leads, members, noteAttachments, questions, quotes, studioScopeQuestions } from '@/lib/db/schema'
 import { sessionMemberId } from '@/lib/db/session'
-import { TASK_KINDS, type Stage } from '@/lib/leads/enums'
+import { TASK_KINDS, stageLabel, type Stage } from '@/lib/leads/enums'
 import { isKnownStage, isRecordedStage, journeyOf, resumeOn } from '@/lib/leads/journey'   // (lead stages 2026-11-04)
 // (REG-287) The app's one phone rule and one strict d/m/yyyy parser — the CSV import used to carry private copies
 // of both, and the date copy accepted impossible dates (32/13/2026) the UI refuses.
-import { formatInputDateTime, parseInputDate, phoneDigits, startOfDay, titleCaseName } from '@/lib/format'
+import { formatInputDateTime, parseInputDate, phoneDigits, titleCaseName, daysFromToday } from '@/lib/format'
 import type { ContactLog, MeetingLog, WizardData } from '@/lib/leads/stage-data'
 import { bodyText } from '@/lib/leads/note-model'
 import { revalidateEveryLead, revalidateLead, revalidateLeadListings } from '@/lib/leads/queries'
@@ -937,7 +937,7 @@ function parkPayload(stage: ParkStage, raw: unknown): ParkPayload | { error: str
   const when = (v: unknown) => { const d = typeof v === 'string' ? new Date(v) : null; return d && !Number.isNaN(d.getTime()) ? d : null }
   if (stage === 'On Hold') {
     const follow = when(p.followUpAt)
-    if (!follow || startOfDay(follow) <= startOfDay(new Date())) return { error: 'Choose a follow-up date after today' }
+    if (!follow || daysFromToday(follow, Date.now()) <= 0) return { error: 'Choose a follow-up date after today' }   // (Vicky's pending calls 2026-11-25, R10-7) after the studio's today
     return { reason, duration: text(p.duration, 60), followUpAt: follow.toISOString() }
   }
   const competitor = text(p.competitor, 80), restart = when(p.restartAt)
@@ -996,7 +996,7 @@ export async function parkLeads(input: { leadIds: string[]; toStage: ParkStage; 
   }
   for (const [leadId, whom] of one) {
     const m = moves.find((x) => x.leadId === leadId)!
-    await notify('stage_changed', whom, { title: `${titleCaseName(m.name)}: ${m.from} → ${toStage}`, body, href: `/leads/${leadId}`, leadId, actorId: me })
+    await notify('stage_changed', whom, { title: `${titleCaseName(m.name)}: ${stageLabel(m.from)} → ${stageLabel(toStage)}`, body, href: `/leads/${leadId}`, leadId, actorId: me })
   }
   const movedIds = new Set(moves.map((m) => m.leadId))
   const rows = await db.select({ id: notifications.id, leadId: notifications.leadId, href: notifications.href }).from(notifications)
@@ -1193,7 +1193,7 @@ export async function logLeadContact(input: LogSave): Promise<LogSaved | { error
   const moveTo = input.moveTo === 'Contacted' || input.moveTo === 'Met' ? input.moveTo : null
   if (moveTo) {
     const from = moveTo === 'Contacted' ? 'New' : 'Contacted'
-    if (lead.stage !== from) return { error: `${titleCaseName(lead.name)} is in ${lead.stage} now — close this and log it again` }
+    if (lead.stage !== from) return { error: `${titleCaseName(lead.name)} is in ${stageLabel(lead.stage)} now — close this and log it again` }
     if (moveTo === 'Met' && kind !== 'meeting') return { error: 'A site visit moves the lead to Met' }
     if (moveTo === 'Contacted' && kind !== 'contact') return { error: 'Log how you contacted them first' }
     if (input.assignTo && moveTo === 'Contacted') {

@@ -29,7 +29,7 @@
 
 /* ---- Head row 1244×56 ---- */
 .head {
-  composes: head from '../../om/table-core.module.css';   /* (REG-727) the table core: 56, the listing's head cells, label and sort button */
+  composes: head bandHead from '../../om/table-core.module.css';   /* (REG-727) the table core: 56, the listing's head cells, label and sort button */
   display: flex;   /* this table lays its columns out in flex (the cells carry an `order`, REG-454), not on the core's subgrid */
 }
 .hCell { composes: hCell from '../../om/table-core.module.css'; }   /* p16/24/16/16; relative for the column-resize handle (REG-427) */
@@ -68,7 +68,7 @@
 
 /* ---- Rows 1244×48 ---- */
 .row {
-  composes: row from '../../om/table-core.module.css';   /* (REG-727) the table core: hover (frame 195) · selected (frame 192) · selected + hover (REG-449) */
+  composes: row band from '../../om/table-core.module.css';   /* (REG-727) the table core: hover (frame 195) · selected (frame 192) · selected + hover (REG-449) */
   display: flex; height: 48px;   /* the mock's 48 (902:26387), in flex like the head */
 }
 /* Unseen task (Type=RW-New): 4px primary band at the row's left edge — the listing's unseen band (REG-131 applied to tasks);
@@ -461,6 +461,8 @@ button.confirmBtn { box-shadow: var(--om-elevation-level-2); background: var(--o
 .groupInner { position: sticky; left: 0; display: flex; align-items: center; gap: var(--om-spacing-3); padding: var(--om-spacing-2) var(--om-spacing-4); min-width: 0; }
 .groupLabel { font: var(--om-type-subheading-m); color: var(--om-color-on-surface-default); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .groupCount { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); white-space: nowrap; }
+/* (Vicky's pending calls 2026-11-25, R10-2 "Title · n") the dot between a group's name and its count, set as close as a text " · " (the head's 12 gap less 8 each side) */
+.groupDot { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); margin-inline: calc(var(--om-spacing-1) - var(--om-spacing-3)); }
 .groupLink { composes: link from '../../om/text-link.module.css'; white-space: nowrap; }
 /* (To-dos round 2, D4) the head's fold — the chevron and the name, one press — Overdue in red words (never colour alone: the word says it);
    a client's record after its name and "n overdue" in red; "+ Add a to-do" on the head's hover or focus at a desk, always under a finger */

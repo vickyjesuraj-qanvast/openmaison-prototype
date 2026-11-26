@@ -191,27 +191,3 @@
 .ghostComposerBody { height: 80px; padding: var(--om-spacing-4); display: flex; flex-direction: column; gap: var(--om-spacing-2); }
 .ghostComposerFoot { height: 61px; padding: 0 var(--om-spacing-4); display: flex; align-items: center; justify-content: space-between; }
 
-/* ── (the project page 2026-11-24, P6 — Vicky: "go with your recommendations and build it") The project's Notes & logs popup
-   (components/projects/record-popups.tsx, `variant="popup"`): 400 wide at every width, so the phone's master-detail push at every width — the
-   search, the list with its kind chips, then a note or a log in place with its back arrow. Doubled / scoped by the variant, so it outweighs the
-   tab's own rules above whatever the order the sheets load in; the lead's own tab never carries the mark. ── */
-.tab[data-variant='popup'] { gap: 0; flex: 1 1 auto; min-height: 0; }
-.popupSearch { flex-shrink: 0; padding: var(--om-spacing-4) var(--om-spacing-4) 0; }   /* the list head's own 16, so the search and the kind chips under it line up */
-.popupSearch[data-pane-hidden] { display: none; }
-.popupField.popupField { width: 100%; }
-.tab[data-variant='popup'] .card { flex-direction: column; flex: 1 1 auto; min-height: 0; border-radius: 0; box-shadow: none; overflow: visible; }
-.tab[data-variant='popup'] .list { flex: 1 1 auto; width: 100%; }
-.tab[data-variant='popup'] .pane { display: none; }
-.tab[data-variant='popup'] .card[data-pane] .list { display: none; }
-.tab[data-variant='popup'] .card[data-pane] .pane { display: flex; }
-.tab[data-variant='popup'] .body { flex-direction: column; }
-.tab[data-variant='popup'] .back {
-  display: inline-flex; align-items: center; gap: var(--om-spacing-2);
-  flex-shrink: 0; height: 48px; padding: 0 var(--om-spacing-6);
-  border: 0; background: none; cursor: pointer;
-  font: var(--om-type-subheading-m); color: var(--om-color-on-surface-default);
-  box-shadow: inset 0 calc(-1 * var(--om-border-1)) 0 var(--om-color-surface-variant);
-}
-/* the pane's head in the popup: 16 in, the format tools 12 apart — the tools, the kind and Maison AI's chip fit the 400 */
-.tab[data-variant='popup'] .pane > .back + * { padding-inline: var(--om-spacing-4); }
-.tab[data-variant='popup'] .pane [role='toolbar'] { gap: var(--om-spacing-3); }

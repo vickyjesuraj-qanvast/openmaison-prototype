@@ -15,7 +15,7 @@ import { Tooltip } from '@/components/om/tooltip'
 import { DropdownDivider, DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
 import { couldnt, refusalOf } from '@/components/leads/tasks/use-run'
 import { useJourney } from '@/components/leads/journey-context'
-import { INACTIVE_STAGES } from '@/lib/leads/enums'
+import { INACTIVE_STAGES, stageLabel } from '@/lib/leads/enums'
 import { STUDIO_STAGES_MAX, journeyOf, placeOf, studioStageOf, type StudioStage } from '@/lib/leads/journey'
 import { addLeadStage, moveLeadStage, removeLeadStage, renameLeadStage, restoreLeadStage, type LeadStagesResult } from './lead-stages-actions'
 import { LeadStageDialog, type StageEdit } from './lead-stage-dialog'
@@ -186,7 +186,7 @@ export function LeadStagesCard({ counts, rules: initial, canManage, from, mode, 
             <Fragment key={s}>
             <div className={`${styles.eventRow} ${css.row}`} role="row" data-testid={`lead-stage-${stageSlug(s)}`} data-studio={studio ? '' : undefined}>
               <span role="cell" className={css.stage}>
-                <span className={css.dot} data-tone={s === 'On Hold' || s === 'Lost' ? 'parked' : 'active'} aria-hidden />{s}
+                <span className={css.dot} data-tone={s === 'On Hold' || s === 'Lost' ? 'parked' : 'active'} aria-hidden />{stageLabel(s)}
               </span>
               <span role="cell" className={css.keeps}>
                 <span>{studio ? STUDIO_STAGE_RECORD : RECORDS[s]}</span>

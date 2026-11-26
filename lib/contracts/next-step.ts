@@ -8,6 +8,7 @@ import { ago } from '@/lib/templates/ago'
 import { contractStatusLabel } from './status-words'
 import { linkLife } from './link'
 import { displayDate } from '@/lib/format'
+import { stageLabel } from '@/lib/leads/enums'   // (Vicky's pending calls 2026-11-25, R10-6) "On hold" on screen
 
 export type ContractPrimary = 'send' | 'remind' | 'resend' | 'won' | 'download' | 'countersign'   // (UAT round 2026-11-01, rows 621 · 623)
 export type ContractNext = {
@@ -86,7 +87,7 @@ export function contractNextStep(f: ContractFacts, now: number): ContractNext {
     if (f.countersign) return { primary: 'countersign', label: 'Countersign', lead: 'Next', icon: 'signature', text: `countersign it — ${f.clientFirst || 'the client'} signed${when(f.signedAt, now)}. Your signature and the company’s stamp go on, and ${f.clientFirst || 'the client'} gets the signed copy.`, more: 'The client signed first, as the studio signs after the client (Settings › Quotes & pricing › When the studio signs).' }
     const who = f.signedBy ? `by ${f.signedBy} online` : '· marked by the studio'   // (landing) "Signed 2d ago · marked by the studio" — a day and a hand need the house separator; "Signed on 22 Sep ’26 by Ryan online" reads on its own
     const open = f.leadStage && f.leadStage !== 'Won' && f.leadStage !== 'Lost'
-    const bits = [`Signed${when(f.signedAt, now)} ${who}`, f.quoteNumber ? `${f.quoteNumber} is signed through it` : null, open ? `the lead is still in ${f.leadStage}` : null].filter(Boolean)
+    const bits = [`Signed${when(f.signedAt, now)} ${who}`, f.quoteNumber ? `${f.quoteNumber} is signed through it` : null, open ? `the lead is still in ${stageLabel(f.leadStage)}` : null].filter(Boolean)
     const more = f.signedBy ? 'This is the copy they signed, kept as it was — it stays signed; duplicate it to change the terms.' : 'This copy is locked. An Owner or Admin can undo the signing from the status menu.'   /* (the calm UI build 2026-10-27, 4-51) */
     if (open) return { primary: 'won', label: 'Move to Won', lead: null, icon: 'lock', text: `${bits.join(' · ')}.`, more }
     return { primary: 'download', label: 'Download signed copy', lead: null, icon: 'lock', text: `${bits.join(' · ')}.`, more }

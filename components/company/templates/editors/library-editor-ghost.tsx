@@ -33,7 +33,7 @@ function TasksCard() {
   const T = wordsFor('todo')
   return (
     <div className={`${styles.card} ${ed.board}`}>
-      <div className={`${styles.cardHead} ${ed.head}`}><span className={styles.cardTitle}><Words>{T.Many}</Words><Bone w={8} h={12} className={ed.count} /></span><Words className={styles.cardHelp}>{CARD.tasks.help}</Words></div>
+      <div className={`${styles.cardHead} ${ed.head}`}><span className={styles.cardTitle}><Words>{T.Many}</Words><Bone w={4} h={4} className={ed.countDot} /><Bone w={8} h={12} className={ed.countAfterDot} /></span><Words className={styles.cardHelp}>{CARD.tasks.help}</Words></div>
       <div className={ed.keeps}>{['Keep team members', 'Keep descriptions'].map((label) => <span key={label} className={ed.keep}><Words>{label}</Words><Slot kind="switch" /></span>)}</div>
       <div className={`${ed.table} ${ed.ghostDesk}`}>
         <div className={tt.head}>

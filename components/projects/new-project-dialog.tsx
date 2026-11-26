@@ -20,6 +20,7 @@ import { DUPLICATE_NAME, NAME_MAX, PROJECT_TYPES, ROOMS, STAGE_LABEL, TEAM_NEEDE
 import type { Member } from '@/lib/db/schema'
 import type { NewProjectInput } from '@/app/projects/actions'
 import styles from './new-project-dialog.module.css'
+import { stageLabel } from '@/lib/leads/enums'   // (Vicky's pending calls 2026-11-25, R10-6) "On hold" on screen
 
 type Dup = NonNullable<Awaited<ReturnType<typeof findDuplicateLead>>>
 type Split = { id: string; name: string; rows: { name: string; pct: number }[] }
@@ -187,7 +188,7 @@ export function NewProjectDialog({ open, onClose, splits, team, assignable, self
               footer={<><Button variant="secondary" appearance="outlined" onPress={() => { const hit = dup; setDup(null); if (!hit) return; onClose(); const to = hit.project ? `/projects/${hit.project.id}` : `/leads/${hit.id}`; if (onOpenExisting) onOpenExisting(to); else window.location.assign(to) }}>Open existing</Button>
                        <Button onPress={() => { setDup(null); void create(true) }}>Create anyway</Button></>}>
         {/* (fix-A, A-21) what exists, named as it is: a project by its number and stage, else the lead's stage */}
-        {dup ? <p className={styles.dupText} data-testid="duplicate-client"><b>{dup.name}</b> · {phoneTyped(dup.phone)}{dup.email ? ` · ${dup.email}` : ''} · {dup.project ? `Project ${dup.project.number} · ${STAGE_LABEL[dup.project.stage]}` : dup.stage}</p> : null}
+        {dup ? <p className={styles.dupText} data-testid="duplicate-client"><b>{dup.name}</b> · {phoneTyped(dup.phone)}{dup.email ? ` · ${dup.email}` : ''} · {dup.project ? `Project ${dup.project.number} · ${STAGE_LABEL[dup.project.stage]}` : stageLabel(dup.stage)}</p> : null}
         <span className={styles.help}>Open it to carry on there, or create this project anyway.</span>
       </Dialog>
     </>

@@ -264,7 +264,7 @@ export function NotificationsSettings({ rules: initial, templates: initialTempla
         {/* (Projects round 7, Q-29) The rule as derivedDue keeps it (lib/notifications/queries.ts, REG-920): a Won lead's tasks carry on as its
             project's, so their reminders keep coming while the project runs — the line said "Won" and was not true. */}
         <label className={styles.switchRow} data-testid="stop-when-closed">
-          <Switch size="sm" isSelected={rules.stopWhenClosed} isDisabled={readOnly} onChange={(on: boolean) => { void save({ stopWhenClosed: on }, on ? 'Closed leads get no follow-ups' : 'Follow-ups continue on closed leads') }} aria-label="No follow-ups once a lead is Lost, On Hold, or Won with no open project" />
+          <Switch size="sm" isSelected={rules.stopWhenClosed} isDisabled={readOnly} onChange={(on: boolean) => { void save({ stopWhenClosed: on }, on ? 'Closed leads get no follow-ups' : 'Follow-ups continue on closed leads') }} aria-label="No follow-ups once a lead is Lost, On hold, or Won with no open project" />
           <span>No follow-ups once a lead is Lost, On Hold, or Won with no open project <span className={styles.settingHelp}>{inStudioWords('· a project’s tasks keep their reminders until the project is completed')}</span></span>
         </label>
       </div>

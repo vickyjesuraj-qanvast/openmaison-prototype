@@ -7,7 +7,7 @@ import { DateField } from '@/components/om/date-field'
 import { Dialog } from '@/components/leads/move-stage/dialogs'
 import { EXPORT_FORMATS, LEAD_STATEMENT, downloadLeads, downloadStatement, listingKeys, type ExportFormat, type StatementSpec } from '@/lib/leads/export'
 import { parseDMY } from '@/lib/leads/filters'
-import { startOfDay } from '@/lib/format'
+import { studioDayBegan, studioDate } from '@/lib/format'
 import type { LeadRow } from '@/lib/leads/queries'
 import { isCommercialType } from '@/lib/leads/enums'   // (UAT round 2026-11-02, row 655) the company and UEN columns follow the studio's commercial types
 import { usePropertyTypes } from '@/components/leads/property-types-context'
@@ -76,12 +76,12 @@ export function ExportDialog<R = LeadRow>({ open, rows = [], all, shown, selecte
     if (!statement) return rows
     let out = scope === 'selected' && selected ? selected : scope === 'shown' ? shown! : all!
     if (period !== 'all') {
-      const day = 86_400_000, t0 = startOfDay(new Date(clock))
+      const day = 86_400_000, t0 = studioDayBegan(clock)   // (Vicky's pending calls 2026-11-25, R10-7) the moment the studio's day began
       let lo: number | null = null, hi: number | null = null
       if (period === 'today') { lo = t0; hi = t0 + day }
       else if (period === '7d') { lo = t0 - 6 * day; hi = t0 + day }
       else if (period === '30d') { lo = t0 - 29 * day; hi = t0 + day }
-      else if (period === 'month') { const d = new Date(clock); lo = new Date(d.getFullYear(), d.getMonth(), 1).getTime(); hi = t0 + day }
+      else if (period === 'month') { lo = studioDayBegan(clock, 1 - studioDate(clock).getDate()); hi = t0 + day }
       else { const a = parseDMY(from), b = parseDMY(to); lo = a ? a.getTime() : null; hi = b ? b.getTime() + day : null }
       /* (parity P-25) the statement's own date — a lead's Created, a project's Start date; a row without one is in no period */
       out = out.filter((r) => { const d = spec.dateOf(r); if (!d) return false; const t = d.getTime(); return (lo === null || t >= lo) && (hi === null || t < hi) })

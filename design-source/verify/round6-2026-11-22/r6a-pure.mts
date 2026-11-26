@@ -47,7 +47,7 @@ console.log('the words')
 ok(REACH_WORDS.title === 'What reaches email and WhatsApp', 'the label')
 const opts = reachOptions(SUGGESTED_WHATSAPP)
 ok(opts.map((o) => o.title).join(' · ') === 'Reminders only · What OpenMaison suggests · Your own choice', 'the three, in order')
-ok(opts[0]!.help === 'A to-do coming due or overdue, and an On Hold date. Everything else stays in the bell.', 'Reminders only’s caption, in the studio’s word for a to-do', opts[0]!.help)
+ok(opts[0]!.help === 'A to-do coming due or overdue, and an On hold date. Everything else stays in the bell.', 'Reminders only’s caption, in the studio’s word for a to-do', opts[0]!.help)   // (Vicky's pending calls 2026-11-25, a deliberate change) R10-6: "On hold"
 ok(opts[1]!.help === `Things addressed to one person by email, and the ${SUGGESTED_WHATSAPP} events below on WhatsApp.`, 'What OpenMaison suggests’ caption, counted', opts[1]!.help)
 ok(opts[2]!.help === 'Switch each event below.' && REACH_WORDS.own.differ(3) === ' · differs from what OpenMaison suggests in 3 places' && REACH_WORDS.own.differ(1).endsWith('1 place'), 'Your own choice’s caption and its count')
 ok(REACH_WORDS.done('Reminders only', 24) === 'Reminders only — 24 switches changed' && REACH_WORDS.done('What OpenMaison suggests', 1) === 'What OpenMaison suggests — 1 switch changed', 'the snackbar says what changed')

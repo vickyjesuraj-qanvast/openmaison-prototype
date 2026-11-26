@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useRef, useState } from 'react'
-import { Button } from '@/components/ds'
+import { Button, Tag } from '@/components/ds'
 import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
 import { PortalMenu } from '@/components/om/portal-menu'
 import { ColumnResizer, useColumnWidths } from '@/components/om/column-resize'
@@ -15,7 +15,7 @@ import { Tooltip } from '@/components/om/tooltip'
 import { displayWhenNear } from '@/lib/format'
 import { TOUCH_TABLET, useMediaQuery } from '@/lib/breakpoint'
 import { useSheetLayout } from '@/components/om/sheet'
-import { standingOf, tierLabel } from '@/lib/meetings/model'
+import { STANDING_TONE, standingOf, tierLabel } from '@/lib/meetings/model'
 import type { MeetingRow, TeamMember } from '@/lib/meetings/queries'
 import styles from './meetings-table.module.css'
 
@@ -153,7 +153,9 @@ export function MeetingsTable({ rows, team, columns, onReorder, onOpen, onAction
             </div>
             <div className={cell('status')} role="cell" data-col="status" data-pin-edge={L.edge('status') || undefined} style={L.style('status')} data-sub={waits ? '' : undefined}>
               <span className={styles.titleStack}>
-                <span className={styles.oneLine} data-testid="meeting-status">{s.word}</span>
+                {/* (Vicky's pending calls 2026-11-25, R10-1 — "Chips on every list") the state as the outlined DS Tag every list draws a state with,
+                    in its tone (`STANDING_TONE`); what waits stays under it */}
+                <span className={styles.statusChip} data-testid="meeting-status"><Tag appearance="outlined" color={STANDING_TONE[s.word]}>{s.word}</Tag></span>
                 {waits ? <span className={styles.waits} data-late={waits.late || undefined} data-testid="meeting-waits">{waits.text}</span> : null}
               </span>
             </div>

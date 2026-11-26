@@ -18,7 +18,7 @@ import { TaskPanelAnywhere } from '@/components/leads/tasks/task-panel-anywhere'
 import type { LeadTasksData } from '@/lib/leads/tasks'
 import { askClientQuestions } from '@/app/leads/questions-actions'
 import { askClient } from '@/app/leads/portal-actions'
-import { calendarDaysBetween, moneyCard } from '@/lib/format'
+import { moneyCard, daysSince } from '@/lib/format'
 import { withFrom } from '@/lib/nav'
 import type { ProjectDetail, StatusItem } from '@/lib/projects/queries'
 import type { SetupAction } from '@/lib/projects/getting-started'
@@ -120,7 +120,7 @@ export function ProjectOverview({ d, href, onSetup, onOpenTab, onVisualizer, onH
 
   const settingUp = p.stage === 'setting_up'
   const completed = p.stage === 'completed'
-  const setupDays = settingUp ? Math.max(0, calendarDaysBetween(p.createdAt.getTime(), now)) : null
+  const setupDays = settingUp ? Math.max(0, daysSince(p.createdAt, now)) : null   // (Vicky's pending calls 2026-11-25, R10-7)
 
   /* (gaps build, package A — 4; 1.0 D-271) A completed project's closing summary — (simplify S-01) it takes the Money card's place, so contract,
      collected and the variation orders are said once */

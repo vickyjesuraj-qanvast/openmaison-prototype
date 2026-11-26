@@ -85,9 +85,9 @@ function FinanceReportsGhost() {
         {Array.from({ length: four ? 4 : 3 }, (_, i) => (
           <div key={i} className={tile.tile}>
             <Line w={cycle([96, 72, 104, 84], i)} lh={16} h={10} />
-            <Line w={cycle([140, 120, 150, 110], i)} lh={24} h={20} />
+            <Line w={cycle([140, 120, 150, 110], i)} lh={null} h={20} className={tile.ghostValue} />
             {tileLines(i) === 2 ? <HelpLines w={cycle(['70%', '58%', '76%', '62%'], i)} w2={cycle(['44%', '52%', '36%', '48%'], i)} />
-              : tileLines(i) === 1 ? <Line w={cycle(['70%', '58%', '76%', '62%'], i)} lh={16} h={10} /> : null}
+              : tileLines(i) === 1 ? <Line w={cycle(['70%', '58%', '76%', '62%'], i)} lh={null} h={10} className={tile.ghostHelp} /> : null}
           </div>
         ))}
       </div>
@@ -167,7 +167,7 @@ export function MeetingsReportGhost() {
         {TILE_LABELS.map((l, i) => (
           <div key={l} className={tile.tile}>
             <Words className={tile.label}>{l}</Words>
-            <Line w={[20, 40, 24, 40, 40][i]!} lh={24} h={20} />
+            <Line w={[20, 40, 24, 40, 40][i]!} lh={null} h={20} className={tile.ghostValue} />
             <HelpLines w={[150, 128, 160, 190, 120][i]!} w2={[72, 64, 80, 96, 60][i]!} />
           </div>
         ))}
@@ -208,7 +208,7 @@ export function MeetingsReportGhost() {
               {OBJECTION_TILE_LABELS.map((l, i) => (
                 <div key={l} className={tile.tile}>
                   <Words className={tile.label}>{l}</Words>
-                  <Line w={[24, 56, 40][i]!} lh={24} h={20} />
+                  <Line w={[24, 56, 40][i]!} lh={null} h={20} className={tile.ghostValue} />
                   <HelpLines w={[96, 56, 56][i]!} w2={[48, 40, 40][i]!} />
                 </div>
               ))}
@@ -268,9 +268,9 @@ export function StudioHealthGhost() {
             {g.tiles.filter((t) => shown(t.key)).map((t, j) => (
               <div key={t.key} className={tile.tile}>
                 <Words className={tile.label}>{t.label}</Words>
-                <Line w={t.key === 'active' ? 56 : [24, 32, 20, 28][j % 4]!} lh={24} h={20} />
+                <Line w={t.key === 'active' ? 56 : [24, 32, 20, 28][j % 4]!} lh={null} h={20} className={tile.ghostValue} />   {/* (R10-3) the listing tile's figure */}
                 {/* every help is one short line (lib/studio-health/model.ts), the comparing ones gone on all time */}
-                {helpShown(t.key, range) ? <Line w={[104, 88, 112, 96][j % 4]!} lh={16} h={10} /> : null}
+                {helpShown(t.key, range) ? <Line w={[104, 88, 112, 96][j % 4]!} lh={null} h={10} className={tile.ghostHelp} /> : null}
               </div>
             ))}
           </StatTiles>

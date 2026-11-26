@@ -6,10 +6,10 @@ import { hangoutDesigners, hangoutEvents, hangoutMeetings, hangoutParticipations
 import { notify } from '@/lib/notifications/emit'
 import { fetchStudio } from '@/lib/settings/queries'
 import { shortStudioName } from '@/lib/settings/types'
-import { isSgMobile, phoneDigits, titleCaseName } from '@/lib/format'
+import { isSgMobile, phoneDigits, titleCaseName, studioToday } from '@/lib/format'
 import { bookChat, sendOwnLink } from '@/lib/hangouts/capture'
 import { isStudioVisit } from '@/lib/auth/studio-visit'   // (S42F — B-02's sibling)
-import { hangoutHref, hangoutOwnPath, isEventDay, isToken, midnightOf, parseHomeownerPrefs, phaseOf, type HomeownerPrefs } from '@/lib/hangouts/model'
+import { hangoutHref, hangoutOwnPath, isEventDay, isToken, parseHomeownerPrefs, phaseOf, type HomeownerPrefs } from '@/lib/hangouts/model'
 
 /*
  * (pending modules S27 — Hangouts) What a homeowner does on the studio's Hangout page — book a chat, and on the day say they're at the table
@@ -48,7 +48,7 @@ export async function bookHangoutChat(token: string, input: BookInput): Promise<
   if (!input?.consent) return { error: 'Tick the box to let the studio contact you' }
   const [s] = await db.select().from(hangoutShifts).where(and(eq(hangoutShifts.id, input?.shiftId ?? ''), eq(hangoutShifts.eventId, e.id))).limit(1)
   if (!s) return { error: 'Pick when you’ll come' }
-  if (s.dayAt.getTime() < midnightOf(Date.now())) return { error: 'That day has passed — pick another' }
+  if (s.dayAt.getTime() < studioToday(Date.now())) return { error: 'That day has passed — pick another' }
   const plan = await db.select({ shiftIds: hangoutDesigners.shiftIds }).from(hangoutDesigners).where(eq(hangoutDesigners.eventId, e.id))
   if (!plan.some((d) => ids(d.shiftIds).includes(s.id))) return { error: 'Nobody from the studio is there then — pick another time' }
   const prefs = parseHomeownerPrefs(input?.prefs)
@@ -78,7 +78,7 @@ export async function readyAtTable(token: string, reg: string, meetingId: string
   if (m.status !== 'scheduled') return m.status === 'in-progress' ? { ok: true } : { error: 'This chat is over' }
   if (!isEventDay({ startsOn: e.startsOn.getTime(), dayCount: e.dayCount }, Date.now())) return { error: 'Come back on the day of the Hangout' }
   const [s] = m.shiftId ? await db.select().from(hangoutShifts).where(eq(hangoutShifts.id, m.shiftId)).limit(1) : []
-  if (s && s.dayAt.getTime() !== midnightOf(Date.now())) return { error: 'Your chat is on another day' }
+  if (s && s.dayAt.getTime() !== studioToday(Date.now())) return { error: 'Your chat is on another day' }
   if (!m.memberId) return { error: 'Your designer will be with you soon' }
   const busy = await db.select({ memberId: hangoutMeetings.memberId, registrationId: hangoutMeetings.registrationId }).from(hangoutMeetings).where(and(eq(hangoutMeetings.eventId, e.id), eq(hangoutMeetings.status, 'in-progress')))
   if (busy.some((b) => b.registrationId === r.id)) return { error: 'You’re in another chat right now' }

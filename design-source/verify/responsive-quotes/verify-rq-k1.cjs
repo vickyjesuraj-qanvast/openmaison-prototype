@@ -150,7 +150,7 @@ const moneyRound = (minor) => `S$${new Intl.NumberFormat('en-SG', { maximumFract
     ok(/10%/.test(await p.getByTestId('quote-folds').innerText()) && /Deposit|Upon signing/.test(await p.getByTestId('quote-folds').innerText()), 'Payment schedule opens: the rows with their shares')
     ok(/10 \/ 30 \/ 30 \/ 30/.test(await p.getByTestId('fold-payments').innerText()), '…its row says "10 / 30 / 30 / 30"')
     await p.getByTestId('fold-files').tap(); await settle(p, 400)
-    ok(/Files 1/.test(await p.getByTestId('fold-files').innerText()), 'Files · 1, the name under it')
+    ok(/Files · 1/.test(await p.getByTestId('fold-files').innerText()), 'Files · 1, the name under it (Vicky’s pending calls 2026-11-25, a deliberate change: R10-2 “Title · n”)')
     await p.getByTestId('fold-terms').tap(); await settle(p, 400)
     ok(/shown on the print/.test(await p.getByTestId('fold-terms').innerText()) && (await p.getByTestId('quote-folds').innerText()).length > 300, 'Terms opens to read, "shown on the print"')
     await p.getByTestId('fold-signature').tap(); await settle(p, 400)
@@ -197,7 +197,7 @@ const moneyRound = (minor) => `S$${new Intl.NumberFormat('en-SG', { maximumFract
     const rowText = await rows.allInnerTexts()
     /* (UAT round 2026-11-01, a deliberate change — wave B, item 2: Home & areas is a section right after General info) eight rows */
     /* (Dane's Measurements round 2026-11-06, a deliberate change — item 40: the section is "Measurements", was "Home & areas") */
-    ok((await rows.count()) === 8 && /^General info/.test(rowText[0]) && /^Measurements/.test(rowText[1]) && /^Items \d+/.test(rowText[2]) && /^Payment schedule/.test(rowText[3]) && /^Files/.test(rowText[4]) && /^Terms and conditions/.test(rowText[5]) && /^Additional notes/.test(rowText[6]) && /^Signature/.test(rowText[7]), 'eight rows in the section order: General info · Measurements · Items · Payment schedule · Files · Terms · Notes · Signature (UAT round 2026-11-01, a deliberate change) (Dane\'s Measurements round 2026-11-06, a deliberate change)')
+    ok((await rows.count()) === 8 && /^General info/.test(rowText[0]) && /^Measurements/.test(rowText[1]) && /^Items · \d+/.test(rowText[2]) /* (Vicky’s pending calls 2026-11-25, a deliberate change: R10-2 “Title · n”) */ && /^Payment schedule/.test(rowText[3]) && /^Files/.test(rowText[4]) && /^Terms and conditions/.test(rowText[5]) && /^Additional notes/.test(rowText[6]) && /^Signature/.test(rowText[7]), 'eight rows in the section order: General info · Measurements · Items · Payment schedule · Files · Terms · Notes · Signature (UAT round 2026-11-01, a deliberate change) (Dane\'s Measurements round 2026-11-06, a deliberate change)')
     /* (UAT round 2026-11-01, a deliberate change — wave B, item 2) the rows after Home & areas read one place on */
     ok(rowText[2].includes(moneyRound(DRAFT.amount)) && /sections/.test(rowText[2]), `the Items row says what is inside (${rowText[2].replace(/\n/g, ' · ')}) (UAT round 2026-11-01, a deliberate change)`)
     ok(/valid until .* · Default Quote PDF/.test(rowText[0]) && /rooms|No rooms yet/.test(rowText[1]) && /10 \/ 30 \/ 30 \/ 30/.test(rowText[3]) && /1 file attached/.test(rowText[4]) && /shown on the print/.test(rowText[5]) && /client signs online/.test(rowText[7]), 'each row’s one-line summary — Measurements says its rooms (UAT round 2026-11-01, a deliberate change) (Dane\'s Measurements round 2026-11-06, a deliberate change)')

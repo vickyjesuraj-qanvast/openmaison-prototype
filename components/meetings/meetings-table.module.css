@@ -8,10 +8,10 @@
   grid-template-columns: var(--tracks, minmax(300px, 1fr) 220px 180px 120px 168px 128px);
 }
 .pin { composes: pin from '../om/table-core.module.css'; }
-.head { composes: head from '../om/table-core.module.css'; }
+.head { composes: head bandHead from '../om/table-core.module.css'; }
 .hCell { composes: hCell from '../om/table-core.module.css'; }
 .hLabel { composes: hLabel from '../om/table-core.module.css'; }
-.row { composes: row from '../om/table-core.module.css'; height: 68px; }
+.row { composes: row band from '../om/table-core.module.css'; height: 68px; }
 .cell { composes: cell from '../om/table-core.module.css'; }
 .actions { composes: actions from '../om/table-core.module.css'; }
 .actionsInner { composes: actionsInner from '../om/table-core.module.css'; }
@@ -30,6 +30,8 @@
 .title:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
 .sub { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .oneLine { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+/* (Vicky's pending calls 2026-11-25, R10-1) the state's chip, at its own width over what waits */
+.statusChip { display: flex; min-width: 0; max-width: 100%; }
 .muted { color: var(--om-color-on-surface-secondary); }
 .waits { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .waits[data-late] { color: var(--om-color-on-surface-secondary); }   /* the client's lateness is never red — red is ours to fix (REG-1445) */

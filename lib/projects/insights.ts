@@ -3,7 +3,7 @@ import { and, asc, eq, inArray, isNotNull, isNull } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { leadAssignees, leads, members, projectInvoices, projectPayments, projects } from '@/lib/db/schema'
 import { fetchViewer, visibleLeadIds } from '@/lib/leads/visibility'
-import { dayOf } from './schedule-model'
+import { studioDayNumber } from '@/lib/format'   // (Vicky's pending calls 2026-11-25, R10-7) today is the studio's day
 import { milestonesOf } from './schedule'
 import { seesStudioMoney } from './policy'
 import { capacityOf, seesWorkload } from './workload'
@@ -56,7 +56,7 @@ export async function fetchProjectInsights(): Promise<ProjectInsightsData | null
   const shown = people.filter((p) => p.isActive !== false && (viewer.role !== 'Manager' || mine.has(p.id)))
   const now = Date.now()
   return {
-    facts, now, today: dayOf(new Date(now)), withMoney, scope: viewer.role === 'Manager' ? 'team' : 'studio',
+    facts, now, today: studioDayNumber(now), withMoney, scope: viewer.role === 'Manager' ? 'team' : 'studio',
     team: shown.map((p) => ({ id: p.id, name: p.name, role: p.role, color: p.color, capacity: capacityOf(p, studioDefault) })),
   }
 }

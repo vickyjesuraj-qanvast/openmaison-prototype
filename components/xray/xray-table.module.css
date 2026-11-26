@@ -11,7 +11,7 @@
 .pin { composes: pin from '../om/table-core.module.css'; }   /* (REG-727) the table core: sticky, the row's fill, the 1px edge at rest, the shadow while scrolled */
 /* A touch pointer never lights a row (the table's own rule, once a `hover: hover` gate on its hover fill): the resting fill holds. */
 @media (hover: none) { .row:hover, .row:hover .pin { background: var(--om-color-surface-default); } }
-.head { composes: head from '../om/table-core.module.css'; }   /* (REG-727) the table core: 56, the listing's head cells and label */
+.head { composes: head bandHead from '../om/table-core.module.css'; }   /* (REG-727) the table core: 56, the listing's head cells and label */
 .hCell { composes: hCell from '../om/table-core.module.css'; }
 .hLabel { composes: hLabel from '../om/table-core.module.css'; }
 .colItem { grid-column: 1; }
@@ -21,7 +21,7 @@
 .colDiff { grid-column: 5; }
 .colStatus { grid-column: 6; }
 .row {
-  composes: row from '../om/table-core.module.css';   /* (REG-727) the table core: the card's tracks, hover */
+  composes: row band from '../om/table-core.module.css';   /* (REG-727) the table core: the card's tracks, hover */
   height: auto; min-height: 60px;   /* this table's rows grow with a second line (the other side's name, a quantity) from a 60 floor */
 }
 .row::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; z-index: 4; pointer-events: none; }

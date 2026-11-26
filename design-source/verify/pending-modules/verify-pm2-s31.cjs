@@ -344,7 +344,8 @@ const FOUND = (() => { try { return fs.readdirSync(HOME) } catch { return [] } }
       await c.keyboard.press('Escape'); await settle(c, 300)
       await switchTo(c, 'Demo Studio')
       ok(/Switched to Demo Studio/.test(await waitSnack(c, /Switched/)), '“Switched to Demo Studio”')
-      ok(await text(c.getByTestId('studio-name')) === 'Demo Studio' && (await studioBlock(c).locator('img').getAttribute('src')) === '/figma-assets/avatar-studio.svg' && /Dane · Owner/.test(await text(studioBlock(c))), 'the demo’s block as the mock draws it — Demo Studio · Dane Bruce Lee')
+      /* (Vicky's pending calls 2026-11-25, a deliberate change — R10-18, REG-6601: the demo wears its brand kit's arch, never the mocked cube) */
+      ok(await text(c.getByTestId('studio-name')) === 'Demo Studio' && (await studioBlock(c).locator('img').getAttribute('src')) === '/demo-studio/logo.svg' && /Dane · Owner/.test(await text(studioBlock(c))), 'the demo’s block — Demo Studio · Dane · Owner, with its brand kit’s mark')
       await go(c, '/leads', 900)
       ok(!/Add your first lead/.test(await text(c.locator('main'))) && Number(sql(`select count(*) from leads where deleted_at is null and direct = 0`)) > 0, 'the demo’s leads are back')
       const touched = TABLES.filter((t) => hashOf(t) !== demoBefore.get(t))

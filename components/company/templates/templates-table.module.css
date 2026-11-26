@@ -15,7 +15,7 @@
 .pin { composes: pin from '../../om/table-core.module.css'; }   /* (REG-727) the table core */
 
 /* ---- Head 56 ---- */
-.head { composes: head from '../../om/table-core.module.css'; }   /* (REG-727) the table core: 56, the listing's head cells, label and sort button */
+.head { composes: head bandHead from '../../om/table-core.module.css'; }   /* (REG-727) the table core: 56, the listing's head cells, label and sort button */
 .hCell { composes: hCell from '../../om/table-core.module.css'; }
 .hLabel { composes: hLabel from '../../om/table-core.module.css'; }
 .hSort { composes: hSort from '../../om/table-core.module.css'; }
@@ -30,7 +30,7 @@
 
 /* ---- Rows 60 ---- */
 .row {
-  composes: row from '../../om/table-core.module.css';   /* (REG-727) the table core: subgrid, hover · selected · selected + hover (REG-449; sweep S5 #10: a ticked row's frozen cells keep its fill) */
+  composes: row band from '../../om/table-core.module.css';   /* (REG-727) the table core: subgrid, hover · selected · selected + hover (REG-449; sweep S5 #10: a ticked row's frozen cells keep its fill) */
   height: 60px;   /* the list's mocked row */
 }
 .card > .row:last-child, .card > .row:last-child .colName { border-bottom-left-radius: calc(var(--om-radius-2) - var(--om-border-1)); }

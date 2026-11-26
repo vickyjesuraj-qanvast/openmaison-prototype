@@ -268,7 +268,7 @@ const today = (() => { const d = new Date(); return `${d.getDate()}/${d.getMonth
       await dialog(p, 'Move stage').getByRole('button', { name: 'Cancel' }).click(); await settle(p, 400)
       await fab(p)
       a = await ask(p, 'Put Jonathan Teo on hold')
-      await a.locator('[data-testid="maison-row"]').filter({ hasText: /Move Jonathan Teo to On Hold/ }).click(); await settle(p, 2500)
+      await a.locator('[data-testid="maison-row"]').filter({ hasText: /Move Jonathan Teo to On hold/ }).click(); await settle(p, 2500)   // (Vicky's pending calls 2026-11-25, a deliberate change) R10-6: Maison AI says "On hold"
       ok(await p.locator('[role="dialog"]').filter({ hasText: /On Hold|on hold/ }).count() >= 1 && sql(`select stage from leads where id = '${JONATHAN}'`) === 'Contacted', '“Put … on hold” opens the On Hold dialog — nothing moved yet')
       await p.keyboard.press('Escape'); await settle(p, 400)
       await fab(p)

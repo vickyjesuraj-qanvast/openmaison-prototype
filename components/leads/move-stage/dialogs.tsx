@@ -8,7 +8,7 @@ import { Sheet } from '@/components/om/sheet'
 import { useOnTheMove } from '@/components/leads/log/use-move-layout'
 import logStyles from '@/components/leads/log/log.module.css'
 import { MSG } from '@/lib/forms'
-import { displayDate, inputDate, parseInputDate, parseInputDateTime, startOfDay } from '@/lib/format'
+import { displayDate, inputDate, parseInputDate, parseInputDateTime, daysFromToday } from '@/lib/format'
 import { DEFAULT_HOLD_DURATION, HOLD_DURATIONS, holdDurationLabel, holdFollowUpAt } from '@/lib/leads/enums'
 import { DEFAULT_HOLD_REASONS, DEFAULT_LOST_REASONS, LOST_COMPETITOR, LOST_POSTPONED, type LeadReason } from '@/lib/settings/types'
 import { ChoiceChips, DateField, Dropzone, TextField } from './fields'
@@ -228,7 +228,7 @@ export function OnHoldDialog({
   const errors = {
     reason: !reason ? MSG.required : undefined,
     other: reason === 'Others' && !other.trim() ? MSG.required : undefined,
-    when: !when ? MSG.required : !picked ? MSG.date : startOfDay(picked) <= startOfDay(today) ? MSG.future : undefined,
+    when: !when ? MSG.required : !picked ? MSG.date : daysFromToday(picked, openedAt) <= 0 ? MSG.future : undefined,   // (Vicky's pending calls 2026-11-25, R10-7) after the studio's today
   }
   const invalid = Object.values(errors).some(Boolean)
   const preset = custom ? 'Custom' : (HOLD_DURATIONS.find((d) => inputDate(holdFollowUpAt(d, openedAt)) === when) ?? null)
@@ -259,7 +259,7 @@ export function OnHoldDialog({
      2026-10-27 — 2-29) the button says what happens, as Lost's twin does. */
   return (
     <Dialog open={open} onClose={close} title="Put on hold" width={400} size="form"
-            subtitle={<span className={styles.subtitle}>{subtitle ?? 'Moving to On Hold'}</span>}   /* (the restore 2026-10-31 — R-66) it still says it is a stage move · (row 458) how many */
+            subtitle={<span className={styles.subtitle}>{subtitle ?? 'Moving to On hold'}</span>}   /* (the restore 2026-10-31 — R-66) it still says it is a stage move · (row 458) how many */
             footer={<><Button variant="secondary" appearance="outlined" onPress={close}>Cancel</Button>
                      <Button onPress={save}>Put on hold</Button></>}>
       <TextField label="Reason" required value={reason} onChange={setReason} mode="select"
@@ -333,10 +333,10 @@ export function LostDialog({
   const contactHint = gate > 0 && contactCount !== null
     ? contactCount >= gate ? `${contactCount} ${contactCount === 1 ? 'contact' : 'contacts'} logged` : `${contactCount} of ${gate} contacts logged — this reason usually follows ${gate}`
     : undefined
-  const soon = restartDate ? (startOfDay(restartDate) - startOfDay(today)) / 86_400_000 < 182 : false   // 1.0's nudge: under six months, hold instead
+  const soon = restartDate ? daysFromToday(restartDate, today.getTime()) < 182 : false   // 1.0's nudge: under six months, hold instead
   /* (Dane's UAT 9.08) The nudge acts: a restart still ahead becomes On Hold's follow-up date. A date already passed keeps only the words —
      On Hold would refuse it ("Choose a date after today"). */
-  const canHold = !!onHoldInstead && !!restartDate && startOfDay(restartDate) > startOfDay(today)
+  const canHold = !!onHoldInstead && !!restartDate && daysFromToday(restartDate, today.getTime()) > 0   // (R10-7)
   const reset = () => { setOther(''); setCompetitor(''); setRestart(''); setShowErrors(false) }   // the dialog stays mounted between leads — never carry text or errors over
   const close = () => { reset(); onClose() }
   const save = () => {
@@ -352,7 +352,7 @@ export function LostDialog({
     <div className={styles.nudge} role="note" data-testid="lost-hold-nudge">
       <Icon name="warning" size={16} />
       <span className={styles.nudgeBody}>
-        <span>Under 6 months away — consider On Hold instead.</span>
+        <span>Under 6 months away — consider On hold instead.</span>
         {canHold ? (
           <button type="button" className={styles.nudgeAction} onClick={() => { const d = restartDate; if (!d) return; reset(); onHoldInstead?.(d) }}>
             Put on hold instead

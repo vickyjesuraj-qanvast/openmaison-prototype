@@ -407,7 +407,7 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
     const gate = kind === 'lost' ? Number(newGate) : 0
     const entry: LeadReason = gate > 0 ? { name, retired: false, minContacts: gate } : { name, retired: false }
     setNewReason((x) => ({ ...x, [kind]: '' })); setNewGate('')
-    void writeReasons({ ...reasons, [kind]: [...list.filter((r) => r.name !== 'Others'), entry, ...list.filter((r) => r.name === 'Others')] }, `${name} added to the ${kind === 'lost' ? 'Lost' : 'On Hold'} reasons`)   // Others stays last
+    void writeReasons({ ...reasons, [kind]: [...list.filter((r) => r.name !== 'Others'), entry, ...list.filter((r) => r.name === 'Others')] }, `${name} added to the ${kind === 'lost' ? 'Lost' : 'On hold'} reasons`)   // Others stays last
   }
   /* (REG-607, parity Q-41) Only Owners and Admins change the Leads cards; anyone else reads them. */
   const LOCKED = 'Only Owners and Admins change the lead settings'
@@ -636,13 +636,13 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
               <CustomFieldsCard fields={customFields} canManage={canManage} />   {/* (REG-612) */}
               <div className={styles.setting} data-testid="lead-reasons">
                 <div className={styles.settingHead}>
-                  <span className={styles.settingTitle}>Lost and On Hold reasons</span>   {/* (Dane UAT 2.21) the card names both lists */}
-                  <span className={styles.settingHelp}>What the Lost and On Hold dialogs offer. Stop offering a reason to keep the leads that carry it; a reason no lead carries can be removed. A Lost reason can expect logged contacts — the dialog then says how many there are. {!reasonsManaged ? 'Not set yet — these are the defaults.' : JSON.stringify(reasons) === JSON.stringify(DEFAULT_LEAD_REASONS) ? 'These are the defaults.' : ''}</span>   {/* (the restore 2026-10-31, R-289) */}
+                  <span className={styles.settingTitle}>Lost and On hold reasons</span>   {/* (Dane UAT 2.21) the card names both lists */}
+                  <span className={styles.settingHelp}>What the Lost and On hold dialogs offer. Stop offering a reason to keep the leads that carry it; a reason no lead carries can be removed. A Lost reason can expect logged contacts — the dialog then says how many there are. {!reasonsManaged ? 'Not set yet — these are the defaults.' : JSON.stringify(reasons) === JSON.stringify(DEFAULT_LEAD_REASONS) ? 'These are the defaults.' : ''}</span>   {/* (the restore 2026-10-31, R-289) */}
                 </div>
                 {(['lost', 'hold'] as const).map((kind) => {
                   const list = reasons[kind]
                   const counts = reasonCounts[kind]
-                  const label = kind === 'lost' ? 'Lost' : 'On Hold'
+                  const label = kind === 'lost' ? 'Lost' : 'On hold'   // (Vicky's pending calls 2026-11-25, R10-6) the stage's display word
                   return (
                     <div key={kind} className={styles.reasonGroup} data-testid={`reasons-${kind}`}>
                       <span className={styles.reasonLabel}>{label}</span>
@@ -667,7 +667,7 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
                       </ul>
                       {canManage ? (
                         <div className={styles.addTrade} data-testid={`add-reason-${kind}`}>
-                          <TextField label={kind === 'lost' ? 'Add a Lost reason' : 'Add an On Hold reason'} value={newReason[kind]} onChange={(v) => setNewReason((x) => ({ ...x, [kind]: v }))} maxLength={40} error={taken(reasons[kind].map((x) => x.name), newReason[kind])} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addReason(kind) } }} />
+                          <TextField label={kind === 'lost' ? 'Add a Lost reason' : 'Add an On hold reason'} value={newReason[kind]} onChange={(v) => setNewReason((x) => ({ ...x, [kind]: v }))} maxLength={40} error={taken(reasons[kind].map((x) => x.name), newReason[kind])} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addReason(kind) } }} />
                           {/* (Dane UAT 2.21) the field says what it is — a hint in the Lost dialog, never a block — with the edit dialog's help line */}
                           {kind === 'lost' ? <TextField label={GATE_LABEL} value={newGate} onChange={(v) => setNewGate(v.slice(0, 2))} numeric="digits" maxLength={2} trailingIcon={null} className={styles.gateField} helper={GATE_HELP} /> : null}
                           <Button variant="secondary" appearance="outlined" iconStart={<Icon name="add" size={20} />} onPress={() => addReason(kind)} isDisabled={!newReason[kind].trim() || !!taken(reasons[kind].map((x) => x.name), newReason[kind])}>Add</Button>
@@ -682,7 +682,7 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
                   the module head's pointer opens it, and an old link to #lead-visibility here lands there (useMovedCards). */}
               </ReadOnlyScope>
               <ListEntryDialog open={!!entryEdit} entry={entryEdit?.entry ?? null} onClose={() => { setEntryEdit(null); setEntryTaken(null) }} onSave={(e) => { void saveEntry(e) }} taken={entryTaken}
-                               title={entryEdit?.kind === 'source' ? 'Lead source' : entryEdit?.kind === 'lost' ? 'Lost reason' : 'On Hold reason'}
+                               title={entryEdit?.kind === 'source' ? 'Lead source' : entryEdit?.kind === 'lost' ? 'Lost reason' : 'On hold reason'}
                                total={entryEdit ? (entryEdit.kind === 'source' ? sources.length : reasons[entryEdit.kind].length) : 1} withGate={entryEdit?.kind === 'lost'}
                                note={entryEdit?.kind === 'source' ? 'A new name carries every lead with this source, and a webhook labelled with it.'
                                  : entryEdit?.entry.name === LOST_COMPETITOR ? 'Under this name the Lost dialog asks which firm the client went with; renamed, it no longer asks. A new name carries the leads that carry it.'

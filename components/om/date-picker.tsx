@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { Icon } from './icon'
 import { Tooltip } from './tooltip'
 import { anchoredSurface } from '@/lib/motion'
+import { studioDate } from '@/lib/format'
 import { PortalMenu } from './portal-menu'
 import { Sheet, useSheetLayout } from './sheet'
 import menuStyles from '@/components/leads/menus.module.css'
@@ -55,10 +56,17 @@ export function focusDatePicker() {
 
 /** (fix-D, D-32) A day before `min` or after `max` (day-granular). */
 const dayOf = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+/** (R10-7) The picker's today: the studio's calendar date of the host's moment — the host's own Date when it is that day already, or the cap's
+    day when the studio's would be past `max`. */
+const studioTodayOf = (host: Date, max: Date | null): Date => {
+  const s = studioDate(host.getTime())
+  if (dayOf(s) === dayOf(host) || (max && dayOf(s) > dayOf(max))) return host
+  return s
+}
 const outside = (d: Date, min: Date | null, max: Date | null) => (!!min && dayOf(d) < dayOf(min)) || (!!max && dayOf(d) > dayOf(max))
 
 export function DatePicker({
-  open, anchorRef, anchorKey = '', value, today, onSelect, onClose, label = 'Choose a date', withTime = false, defaultHour = 10, defaultNow = false, min = null, max = null,
+  open, anchorRef, anchorKey = '', value, today: hostToday, onSelect, onClose, label = 'Choose a date', withTime = false, defaultHour = 10, defaultNow = false, min = null, max = null,
 }: {
   open: boolean
   anchorRef: RefObject<HTMLElement | null>
@@ -82,6 +90,11 @@ export function DatePicker({
   max?: Date | null
 }) {
   const isClient = useSyncExternalStore(subscribeNoop, () => true, () => false)
+  /* (Vicky's pending calls 2026-11-25, R10-7 — one clock for "today") the day the picker rings and its Today picks is the studio's day, as every list
+     and chip around it says it (lib/format.ts `studioDate`): after 21:30 in India the host's "now" is still the evening before. Never past `max` — a
+     picker for something that already happened (a call, a meeting held, a payment) keeps the host's own day. The same day as before: the host's
+     Date as it was handed in. */
+  const today = studioTodayOf(hostToday, max)
   const [seed, setSeed] = useState({ open, anchorKey })
   const [view, setView] = useState(() => { const b = value ?? today; return { y: b.getFullYear(), m: b.getMonth() } })
   const [mode, setMode] = useState<'days' | 'years'>('days')

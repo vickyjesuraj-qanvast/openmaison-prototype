@@ -30,6 +30,7 @@ import { chatInbox, chatLinesFor, chatMembers, chatPeople, chatRow, chatTitle, c
 /* (pending modules S26) a line, a message's attachments and `lineOf` live in ./message-lines (the members' conversations draw theirs the same
    way); re-exported here, so every caller reads them where it always did */
 import { attachmentsOf, lineOf, messageFileIds, shareOf, type ChatLine } from './message-lines'
+import { stageLabel } from '@/lib/leads/enums'   // (Vicky's pending calls 2026-11-25, R10-6) "On hold" on screen
 export { lineOf, messageFileIds, type ChatLine } from './message-lines'
 
 /** The latest `limit` lines before `before` (all when null), oldest first, and whether earlier ones remain. A removed line keeps its place
@@ -375,7 +376,7 @@ async function chatStart(viewerId: string, seen: Set<string> | null): Promise<Ch
     members: team.filter((m) => m.active && m.id !== viewerId).map((m) => ({ id: m.id, name: m.name, role: m.role, color: m.color })).sort((a, b) => a.name.localeCompare(b.name)),
     clients: ls.filter((l) => !seen || seen.has(l.id)).map((l) => {
       const p = projectOf.get(l.id)
-      return { key: p ? conversationKey('client', p.id) : conversationKey('lead', l.id), label: `${titleCaseName(l.name)} · ${p ? p.name : l.stage}` }
+      return { key: p ? conversationKey('client', p.id) : conversationKey('lead', l.id), label: `${titleCaseName(l.name)} · ${p ? p.name : stageLabel(l.stage)}` }
     }).sort((a, b) => a.label.localeCompare(b.label)),
   }
 }

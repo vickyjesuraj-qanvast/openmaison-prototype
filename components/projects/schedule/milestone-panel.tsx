@@ -460,6 +460,7 @@ function PanelForm({ m, list, payments, tasks, team, client, decider, mayChange,
                     aria-label={`${doneRows.length} done — ${doneOpen ? 'hide' : 'show'} them`}>
               <Icon name={doneOpen ? 'keyboard_arrow_down' : 'keyboard_arrow_right'} size={20} />
               <span className={ms.foldLabel}>Done</span>
+              <span className={ms.foldDot} aria-hidden>·</span>   {/* (Vicky's pending calls 2026-11-25, R10-2 "Title · n") */}
               <span className={ms.foldCount}>{doneRows.length}</span>
             </button>
             {doneOpen ? (

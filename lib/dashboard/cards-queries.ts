@@ -2,7 +2,7 @@ import 'server-only'
 import { and, eq, gte, inArray, isNull } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { hangoutDesigners, leadAssignees, leadFiles, leadTasks, leads, projectUpdateFiles, projects, taskAssignees, type LeadTask } from '@/lib/db/schema'
-import { calendarDaysBetween, displayTime, isOverdue, startOfDay, titleCaseName, displayDue } from '@/lib/format'
+import { displayTime, isOverdue, titleCaseName, displayDue, studioDayBegan, dayOfStamp, daysSince, studioDayNumber } from '@/lib/format'
 import { dateOfDay, dayLabel, dayMonth, dayOf, listWords, plural, weekdayOf } from '@/lib/projects/schedule-model'
 import { projectHref } from '@/lib/projects/tabs'
 import { DEFAULT_CAPACITY, capacityOf, workloadOf } from '@/lib/projects/workload'
@@ -62,7 +62,7 @@ const CALL_KINDS = new Set(['Call', 'Follow-up'])
 /** The member's tasks ticked done today — the agenda keeps them on their day, ticked (and the ring counts today's). */
 async function doneToday(viewerId: string, seen: Set<string> | null, now: number): Promise<LeadTask[]> {
   const rows = await db.select({ t: leadTasks }).from(leadTasks).innerJoin(taskAssignees, eq(taskAssignees.taskId, leadTasks.id))
-    .where(and(eq(leadTasks.done, true), eq(taskAssignees.memberId, viewerId), gte(leadTasks.updatedAt, new Date(startOfDay(new Date(now))))))
+    .where(and(eq(leadTasks.done, true), eq(taskAssignees.memberId, viewerId), gte(leadTasks.updatedAt, new Date(studioDayBegan(now)))   /* (Vicky's pending calls 2026-11-25, R10-7) */))
   return rows.map((r) => r.t).filter((t) => (!t.leadId || !seen || seen.has(t.leadId)) && !!t.dueAt)
 }
 
@@ -103,7 +103,7 @@ export async function fetchDay(ctx: DashCtx): Promise<DayData | null> {
   const taskItem = (t: LeadTask, done: boolean): AgendaItem | null => {
     if (!t.dueAt) return null
     const late = !done && isOverdue(t.dueAt, now)
-    const day = late || (done && isOverdue(t.dueAt, now)) ? today : dayOf(t.dueAt)
+    const day = late || (done && isOverdue(t.dueAt, now)) ? today : dayOfStamp(t.dueAt)   // (Vicky's pending calls 2026-11-25, R10-7) its day on the studio's clock
     if (day < today || day > end) return null
     const p = places.get(t.id)
     const call = CALL_KINDS.has(t.kind) && !!p?.phone
@@ -112,7 +112,7 @@ export async function fetchDay(ctx: DashCtx): Promise<DayData | null> {
        "by 4:30 PM") the To-dos list's own words (`dueChip`) less the day the week strip already names: an overdue one its day and "overdue" ("Sun 15 Nov
        · overdue", red — the card shows it on today), one due at its hour that hour ("4:30 PM", the `time` below), a ticked one its day or hour,
        quiet; the full date and hour wait in its panel, one press away */
-    const away = dayOf(t.dueAt) !== day
+    const away = dayOfStamp(t.dueAt) !== day
     const when = late ? `${shortDay(t.dueAt, now)} · overdue` : done ? (away ? shortDay(t.dueAt, now) : timed ? displayTime(t.dueAt) : undefined) : undefined
     return {
       /* a timed task keeps its hour for the day's order — and the time column says it */
@@ -129,7 +129,7 @@ export async function fetchDay(ctx: DashCtx): Promise<DayData | null> {
 
   /* the member's meetings: a planned one ahead says how long and offers Prepare me (a site visit, Directions); one held today counts as done */
   for (const { m, leadName } of mine) {
-    const day = dayOf(m.startsAt)
+    const day = dayOfStamp(m.startsAt)   // (R10-7)
     if (day < today || day > end || m.status === 'cancelled' || (m.status !== 'planned' && day !== today)) continue
     const client = titleCaseName(leadName)
     const aim = aimLabel(m.aim) === 'Other' ? 'Meeting' : aimLabel(m.aim)
@@ -241,7 +241,7 @@ export async function fetchProjectsHealth(ctx: DashCtx): Promise<ProjectsData | 
     const live = ms.get(r.id) ?? []
     const money = d?.money ? {
       ours: d.needs.filter((n) => n.kind === 'cost-bill-overdue' || n.kind === 'cost-po-overdue').map((n) => ({ what: n.title, days: daysIn(n.meta) })),
-      client: d.money.summary.invoices.filter((i) => i.overdueMinor > 0 && i.dueAt !== null).map((i) => ({ days: Math.max(1, calendarDaysBetween(i.dueAt!, ctx.now)) })),
+      client: d.money.summary.invoices.filter((i) => i.overdueMinor > 0 && i.dueAt !== null).map((i) => ({ days: Math.max(1, daysSince(i.dueAt!, ctx.now)) })),   /* (Vicky's pending calls 2026-11-25, R10-7) */
     } : null
     const open = d?.setup.filter((s) => !s.done).length ?? 0
     const startDay = r.startDate ? dayOf(r.startDate) : null
@@ -296,7 +296,7 @@ export async function fetchTeam(ctx: DashCtx): Promise<TeamData | null> {
   let contractors: TeamData['contractors'] = null
   const cb = list.contractors
   if (cb) {
-    const b = boardOf(cb.contractors, cb.crew, cb.sites, cb.trades, dayOf(new Date(cb.now)))
+    const b = boardOf(cb.contractors, cb.crew, cb.sites, cb.trades, studioDayNumber(cb.now))
     /* (the calm pass) work starting with no contractor is Needs you's row (`crew-gap`) — one place for each thing; the line says who is free */
     contractors = b.kpis.contractors
       ? { words: contractorsWords(b.kpis), href: ctx.from('/projects?view=workload&of=contractors'), none: false }
@@ -312,7 +312,7 @@ export async function fetchTeam(ctx: DashCtx): Promise<TeamData | null> {
     Admin's every project, anyone else's their own (a Manager's, their team's too) — newest first; each opens its update. Nothing published → null. */
 export async function fetchSite(ctx: DashCtx): Promise<SiteData | null> {
   if (!ctx.workspace) return null
-  const since = new Date(startOfDay(new Date(ctx.now - (SITE_DAYS - 1) * 86_400_000)))
+  const since = new Date(studioDayBegan(ctx.now, 1 - SITE_DAYS))   // (Vicky's pending calls 2026-11-25, R10-7)
   const [ups, list] = await Promise.all([publishedSiteUpdateRows(since), ctx.read.projects()])
   const ownOnly = ctx.scope === 'mine' || !ctx.runs
   const reach = new Set([ctx.viewer.id, ...(ctx.role === 'Manager' ? ctx.viewer.teamIds : [])])
@@ -350,7 +350,7 @@ export async function fetchSite(ctx: DashCtx): Promise<SiteData | null> {
     card's own rule, read light, so the loader draws the card exactly when the page will (the studio's scope aside). */
 export async function siteThisWeek(viewer: Viewer, now = Date.now()): Promise<boolean> {
   if (!opensWorkspace(viewer.role)) return false
-  const since = new Date(startOfDay(new Date(now - (SITE_DAYS - 1) * 86_400_000)))
+  const since = new Date(studioDayBegan(now, 1 - SITE_DAYS))   // (Vicky's pending calls 2026-11-25, R10-7)
   const [ups, seen] = await Promise.all([publishedSiteUpdateRows(since), visibleLeadIds(viewer)])
   const live = ups.filter((u) => !seen || seen.has(u.leadId))
   if (!live.length) return false

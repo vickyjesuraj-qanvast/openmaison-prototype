@@ -7,6 +7,7 @@ import styles from '@/components/leads/move-stage/wizard.module.css'
 import type { LeadRow } from '@/lib/leads/queries'
 import { LEAD_HAS_PROJECT } from '@/lib/projects/handover-model'
 import { renderLinksLine, useLiveRenderLinks } from './use-render-links'
+import { stageLabel } from '@/lib/leads/enums'   // (Vicky's pending calls 2026-11-25, R10-6) "On hold" on screen
 
 /**
  * "Delete this lead?" — copy verbatim from frame 779:24663; bulk variant (B1) pluralises.
@@ -57,7 +58,7 @@ export function DeleteLeadDialog({
             title={many ? `Delete ${many} leads?` : 'Delete this lead?'} width={400}
             subtitle={lead ? (
               <span className={styles.subtitle}>
-                <span>{lead.name}</span><span>·</span><span>Current stage: {lead.stage}</span>
+                <span>{lead.name}</span><span>·</span><span>Current stage: {stageLabel(lead.stage)}</span>
               </span>
             ) : many ? (
               <span className={styles.subtitle}><span>{free.map((l) => l.name).slice(0, 3).join(', ')}{many > 3 ? ` +${many - 3} more` : ''}</span></span>

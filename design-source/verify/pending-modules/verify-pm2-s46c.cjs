@@ -164,8 +164,8 @@ async function measure(b, opts, url, blocks) {
       /* (the calm UI build 2026-10-27) the Dashboard's approvals are its Approvals tab — (Vicky 2026-10-29: brought back) the Tasks page's line pointing there is back, with
          its ghost, and Dane's phone strip (one button with a ›) */
       const okLabel = (await p.getByTestId('needs-chips').innerText().catch(() => '')).replace(/\s+/g, ' ')
-      const n = Number((okLabel.match(/(?:To approve|Approvals) (\d+)/) ?? [])[1] ?? 0)
-      ok(n > 0, `Dane’s Dashboard: Approvals ${n}`)
+      const n = Number((okLabel.match(/(?:To approve|Approvals) (?:· )?(\d+)/) ?? [])[1] ?? 0)
+      ok(n > 0, `Dane’s Dashboard: Approvals ${n}`)   // (Vicky's pending calls 2026-11-25, a deliberate change) R10-2 the chip reads “Approvals · n”
       await go(p, '/tasks', 1800)
       const line = p.getByTestId('tasks-approvals')
       const words = n === 1 ? '1 approval waits for you on the Dashboard' : `${n} approvals wait for you on the Dashboard`
@@ -185,7 +185,7 @@ async function measure(b, opts, url, blocks) {
         as(who)
         const c2 = await b.newContext(opts()); const q = await page(c2, `m3-${who}`)
         await go(q, '/dashboard', 1500)
-        const has = Number(((await q.getByTestId('needs-chips').innerText().catch(() => '')).replace(/\s+/g, ' ').match(/(?:To approve|Approvals) (\d+)/) ?? [])[1] ?? 0)
+        const has = Number(((await q.getByTestId('needs-chips').innerText().catch(() => '')).replace(/\s+/g, ' ').match(/(?:To approve|Approvals) (?:· )?(\d+)/) ?? [])[1] ?? 0)
         await go(q, '/tasks', 1500)
         ok(has === 0 && await q.getByTestId('tasks-approvals').count() === 0, `${role}: nothing waits for their OK — no line`)
         await c2.close()
@@ -287,7 +287,7 @@ async function measure(b, opts, url, blocks) {
       ok(await p.locator('aside[aria-label="Lead info"] a[href^="tel:"]').count() === 0 && await p.getByRole('button', { name: 'Copy phone number' }).first().isVisible(), 'a desk keeps REG-746’s number: plain text and Copy (a mouse can’t dial)')
       { const e = await mail.boundingBox(); if (e) await p.screenshot({ path: path.join(dir, '07-info-column-mail-1440.png'), clip: { x: Math.max(0, e.x - 24), y: Math.max(0, e.y - 76), width: 380, height: 124 } }) }
       /* Upcoming — 1.0's Due › Upcoming: open, due after today; My Tasks', where Unassigned isn't */
-      const t = new Date(); t.setHours(0, 0, 0, 0); const tomorrow = Math.floor(t.getTime() / 1000) + DAY_S
+      const tomorrow = Math.floor((Math.floor((Date.now() + 8 * 3_600_000) / 86_400_000) * 86_400_000 - 8 * 3_600_000) / 1000) + DAY_S   // (Vicky’s pending calls 2026-11-25, a deliberate change: R10-7 — today is the studio’s day; a due with a time falls on the studio’s day it happens in) the moment the studio’s tomorrow begins
       const mine = num(`select count(distinct t.id) from lead_tasks t join task_assignees a on a.task_id = t.id where a.member_id = 'dane' and t.done = 0 and t.due_at >= ${tomorrow}`)
       await go(p, '/tasks?scope=mine&group=none', 1800)   // (the due-date landing 2026-11-21, a deliberate change) the chips stand when the list isn't grouped by due date (To-dos round 2, D6)
       const chip = p.getByTestId('task-todos').getByRole('button', { name: /^Upcoming · / })

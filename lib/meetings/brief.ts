@@ -4,7 +4,7 @@
  * brief was not on the screen. Every line can be edited; a part the studio edited is kept when the brief is made again. Pure and client-safe.
  * The words are invented copy (his sign-off owed), in the briefs' voice (lib/maison-ai/drafts.ts).
  */
-import { displayDayMonth, groupDigits, moneyCard, startOfDay } from '@/lib/format'
+import { displayDayMonth, groupDigits, moneyCard, daysFromToday } from '@/lib/format'
 import { aimLabel, firstOf, whereWords, type Features, type MeetingBrief } from './model'
 import { dimLines, type Reading } from './engine'
 
@@ -83,7 +83,7 @@ export function briefOf(i: BriefInput): MeetingBrief {
   if (actions.length < 3) add('Send the follow-up message')
 
   /* ── the message to the client (WhatsApp opens on the press; the studio sends it) ── */
-  const today = startOfDay(new Date(i.now)) === startOfDay(when)
+  const today = daysFromToday(when, i.now) === 0   // (Vicky's pending calls 2026-11-25, R10-7)
   const heardOf = [whole ? 'a whole-home renovation' : rooms.length ? `the ${list(rooms)}` : null, p.budgetMinor ? `a budget ${budgetWords(p.budgetMinor)}` : null, p.styles.length ? `a ${p.styles[0]} look` : null].filter((x): x is string => !!x)
   const next = r.estimate.lines.length ? 'We’ll prepare the quote and send it to you shortly.' : p.styles.length && i.features.moodboard ? `We’ll send you a ${p.styles[0]} mood board to look through.` : 'We’ll be in touch with the next steps.'
   const followUp = [

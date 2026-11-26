@@ -16,7 +16,7 @@ import { LibraryDeletedSheet } from '@/components/company/templates/library-dele
 import { useRememberShape } from '@/lib/ghost-shape'
 import { MOBILE, TOUCH_TABLET, useMediaQuery } from '@/lib/breakpoint'
 import { withFrom } from '@/lib/nav'
-import { displayDateNear, displayDue, displayWhenNear, parseInputDateTime, startOfDay, titleCaseName } from '@/lib/format'
+import { displayDateNear, displayDue, displayWhenNear, parseInputDateTime, titleCaseName, studioToday } from '@/lib/format'
 import { meetingStepHref, meetingStepLabel } from '@/lib/meetings/next-step'   // (S42G) the stage the studio's rule allows
 import { clientMeetingPath, firstOf, standingOf, meetingHref } from '@/lib/meetings/model'
 import { inviteMessage } from '@/lib/meetings/words'
@@ -72,7 +72,7 @@ export function LeadMeetings({ leadId, lead, leads, rows, team, viewer, mayChang
   const { run, fail, refresh } = useRun()
   const here = () => `${window.location.pathname}${window.location.search}`
   const studio = leadId === null
-  const today = useMemo(() => new Date(startOfDay(new Date(now))), [now])
+  const today = useMemo(() => new Date(studioToday(now)), [now])   // (Vicky's pending calls 2026-11-25, R10-7)
 
   /* ── list state ── */
   const [query, setQuery] = useState('')

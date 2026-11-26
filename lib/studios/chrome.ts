@@ -41,8 +41,10 @@ export async function fetchStudioChrome(): Promise<StudioChrome> {
   const logo = (read(BRAND_KEY) as { kit?: { logo?: unknown } } | null)?.kit?.logo
   const mark = typeof logo === 'string' && logo ? logo : null
   /* (the studio switch 2026-11-24) a persona keeps the demo's block — its Owner signed in — with its own name and its own mark: its logo, else
-     its initial, as a studio with no logo wears it */
-  if (!origin) return { ...DEMO_CHROME, name, studios, ownSession, ...(isPersonaKey(open) ? { mark } : {}) }
+     its initial, as a studio with no logo wears it. (Vicky's pending calls 2026-11-25, R10-18 — REG-6601, "the arch everywhere") …and so does the
+     demo: its brand kit's logo (the arch, /demo-studio/logo.svg — the mark its quote papers, its portal and its signing pages wear), never the
+     mocked cube the block drew alone; a demo whose kit has no logo wears its initial. One studio, one mark. */
+  if (!origin) return { ...DEMO_CHROME, name, studios, ownSession, mark }
   const [owner] = await db.select({ name: members.name }).from(members).where(eq(members.id, origin.ownerId)).limit(1)
   return { name, owner: owner?.name ?? name, baseId: origin.ownerId, mark, solo: origin.kind === 'solo', studios, ownSession }
 }

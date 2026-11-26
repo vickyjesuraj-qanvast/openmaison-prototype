@@ -38,7 +38,7 @@ const as = (member) => sql(`update members set is_you = (id = '${member}')`)
 const P = (n) => sql(`select id from projects where number='${n}'`)
 const DAY = 86_400_000
 const dayNum = (ms) => { const d = new Date(ms); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY) }
-const TODAY = dayNum(Date.now())
+const TODAY = Math.floor((Date.now() + 8 * 3_600_000) / DAY)   // (Vicky’s pending calls 2026-11-25, a deliberate change: R10-7) the studio’s today, as the bell counts it
 
 ;(async () => {
   const b = await chromium.launch()

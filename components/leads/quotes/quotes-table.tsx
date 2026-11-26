@@ -7,7 +7,7 @@ import { Fragment, useMemo, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'   // (the calm lists 2026-11-21) the ⋮'s Open {first}’s lead
 import { clientFirst } from '@/lib/leads/question-model'
-import { Button, Checkbox } from '@/components/ds'
+import { Button, Checkbox, Tag } from '@/components/ds'
 import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
 import { PortalMenu } from '@/components/om/portal-menu'
 import { ColumnResizer, useColumnWidths } from '@/components/om/column-resize'
@@ -28,7 +28,7 @@ import { clientValidityPassed, headOrderWords, isQuoteOverdue, isQuoteSortKey, q
 import { archivesInstead, reminderWarning, REVIEW_RULE, STATUS_BLOCK_META, statusBlock } from '@/lib/quotes/policy'
 import { mayApprove } from '@/lib/quotes/approval-route'   // (UAT round 2026-11-01, item 7)
 import { wordsFor } from '@/lib/menu/model'   // (the calm lists 2026-11-21) Tools › Quotes' first head in the studio's word
-import { quoteStatusLabel } from '@/lib/quotes/status-words'   // (the calm UI build 2026-10-27, T-01 · 4-04) the status set on screen
+import { quoteStatusLabel, quoteStatusTone } from '@/lib/quotes/status-words'   // (the calm UI build 2026-10-27, T-01 · 4-04) the status set on screen · (R10-1) its tone
 import type { QuoteApproval } from '@/lib/settings/types'
 import { canRemind, cardChip, sinceWords } from './quote-card-words'
 import { figureWords, gradeFigures } from '@/lib/quotes/grade-figures'   // (UAT round 2026-11-01, wave C — item 1) both grades until the pick
@@ -86,7 +86,7 @@ export const QUOTE_COLUMN_DEFS: readonly TableColumnDef[] = [
   /* (the calm lists 2026-11-21 — Vicky: "go with your recommendations and build them") Tools › Quotes names each row by its client (the title cell's
      heading), so its Client column rests off by default — still in Column settings, and a member's saved layout that shows it keeps it */
   { key: 'client', label: 'Client', track: '180px', hidden: true },
-  { key: 'status', label: 'Status', track: '200px' },   /* (Cut 9 2026-11-07, f1 — REG-5370) the longest word whole: 16 · "Waiting for approval" and its chevron 157 · 24 — the old `minmax(128px, max-content)` stayed at 128 whenever the tracks ran past the frame (a 1440 page), so that word ran 45 over into the Creator's avatar */
+  { key: 'status', label: 'Status', track: '204px' },   /* (Vicky's pending calls 2026-11-25, R10-1) 200 → 204: the chip "WAITING FOR APPROVAL" (138) and its chevron (4 · 20) are 162 inside — */ /* (Cut 9 2026-11-07, f1 — REG-5370) the longest word whole: 16 · "Waiting for approval" and its chevron 157 · 24 — the old `minmax(128px, max-content)` stayed at 128 whenever the tracks ran past the frame (a 1440 page), so that word ran 45 over into the Creator's avatar */
   { key: 'creator', label: 'Creator', track: '160px', tabletHidden: true },   /* (REG-471) who created the quote — avatar + name, as the Tasks table's Creator */
   { key: 'total', label: 'Total', track: '120px' },
   { key: 'due', label: 'Follow up', track: '160px' },   /* (Dane UAT 5.13) the widest "Wed, 28 May ’26" uncut — was 120; (the calm UI build 2026-10-27, 4-13 · W-175) it is the follow-up date — "Due" is the payments' word; the key stays */
@@ -111,9 +111,9 @@ export const quoteColumnDefs = (withClient: boolean, withApproval: boolean): Tab
     Title is a fixed width: a grid wider than its frame has no free space, so a `max-content` track would stay at its floor and its words would
     run under the next column. (Cut 9 2026-11-07, f1 — REG-5371) Status holds the longest word, "Waiting for approval", and its chevron whole — 168 held
     "Sent for Approval" and clipped the chevron off today's word — and the Title gives up the difference, so the amount stays on the first screen. */
-const TABLET_TRACKS: Record<string, string> = { title: 'minmax(146px, 1fr)', client: '124px', status: '184px', creator: '140px', total: '100px', due: '120px', created: '100px', sent: '128px', valid: '140px', updated: '100px', approval: '128px' }   /* on 12/12 cell padding (the stylesheet's touch-tablet block): 40 + 146 + 124 + 184 + 100 = 594 = a 768 frame's 594 before the ⋮ — (the calm lists 2026-11-21) Follow up 140 → 120: its day reads as the desk's now ("Wed 28 May", 82 at 14), and the 20 go to the title, whose line under the client holds "… · Expired 24 Oct" whole at 1024 held sideways */
-/** (the calm lists 2026-11-21) Tools › Quotes on a touch tablet: the title cell takes the Client column's 124 too (146 + 124), as at a desk. */
-const TABLET_TOOLS_TITLE = 'minmax(270px, 1fr)'
+const TABLET_TRACKS: Record<string, string> = { title: 'minmax(144px, 1fr)', client: '124px', status: '186px',   /* (Vicky's pending calls 2026-11-25, R10-1) the chip "WAITING FOR APPROVAL" (138), its gap and its chevron are 162: with the button's 8 + 8 of touch padding (handed back as margin) 178, and 184 left the button 176 — its last two clipped. 186 holds it whole; the Title gives the two back, so the 768 sum (594) and the Total's place on its first screen are kept (round 12's landing) */ creator: '140px', total: '100px', due: '120px', created: '100px', sent: '128px', valid: '140px', updated: '100px', approval: '128px' }   /* on 12/12 cell padding (the stylesheet's touch-tablet block): 40 + 144 + 124 + 186 + 100 = 594 = a 768 frame's 594 before the ⋮ — (the calm lists 2026-11-21) Follow up 140 → 120: its day reads as the desk's now ("Wed 28 May", 82 at 14), and the 20 go to the title, whose line under the client holds "… · Expired 24 Oct" whole at 1024 held sideways */
+/** (the calm lists 2026-11-21) Tools › Quotes on a touch tablet: the title cell takes the Client column's 124 too (144 + 124), as at a desk. */
+const TABLET_TOOLS_TITLE = 'minmax(268px, 1fr)'   /* 144 + 124 (round 12's landing: the Title gave Status its two) */
 /** (the bug-hunt 2026-11-21 — FX2's question 4) A list holding a quote that offers two grades: at a desk the Total track holds each grade's name
     whole up to its 5em (60 at 12) beside a six-figure amount ("Standard S$70,863" cut to "St…" in the 120) — 160 (24 either side, 12 of it lent
     to the figures). One step, for the list; a list with no such quote keeps the mock's 120, and a longer name still ellipsises at its 5em.
@@ -295,6 +295,8 @@ function QuoteRowView({
   const kebab = useRef<HTMLSpanElement>(null)
   const statusAnchor = useRef<HTMLSpanElement>(null)
   const pickStatus = (status: QuoteStatus) => () => { onStatusClose(); onStatus(quote, status) }
+  /* (Vicky's pending calls 2026-11-25, R10-1) the status's chip — the plain review read and the status button draw the same one */
+  const statusChip = <Tag appearance="outlined" color={quoteStatusTone(quote.status)} className={styles.statusTag}>{quoteStatusLabel(quote.status)}</Tag>
   /* (the calm lists 2026-11-21 — "nothing lost") Tools › Quotes' Client column rests in Column settings, so the way to the lead is in the row's ⋮:
      the client link's own address (the lead's Quotes tab, back to the list) — only where that link was a link, a lead this member opens (Cut 9 G1) */
   const router = useRouter()
@@ -385,14 +387,16 @@ function QuoteRowView({
           ) : null}
           <span className={styles.cardChev} aria-hidden><Icon name="keyboard_arrow_right" size={20} weight={300} /></span>
         </span>
-        {reviewOnly ? <span className={`${styles.statusWrap} ${styles.statusPlain}`} data-testid="quote-status-plain">{quoteStatusLabel(quote.status)}</span> : <span className={styles.statusWrap} ref={statusAnchor}>
+        {/* (Vicky's pending calls 2026-11-25, R10-1 — "Chips on every list"; reverses the mock's plain words, 910:36324) the status as the outlined DS
+            Tag every list draws a state with, in its tone (`quoteStatusTone`); the button, its chevron and the menu exactly as before */}
+        {reviewOnly ? <span className={`${styles.statusWrap} ${styles.statusPlain}`} data-testid="quote-status-plain">{statusChip}</span> : <span className={styles.statusWrap} ref={statusAnchor}>
           <button
             type="button" className={styles.statusBtn}
             aria-haspopup="menu" aria-expanded={statusOpen}
             aria-label={`Status ${quoteStatusLabel(quote.status)} — change status`}
             onClick={onStatusToggle}
           >
-            {quoteStatusLabel(quote.status)}
+            {statusChip}
             {/* (the calm Quotes list 2026-11-21) with a mouse the chevron waits for the pointer; the word stays and opens the same menu */}
             <span className={styles.chev} data-open={statusOpen || undefined}><Icon name="keyboard_arrow_down" size={20} /></span>
           </button>

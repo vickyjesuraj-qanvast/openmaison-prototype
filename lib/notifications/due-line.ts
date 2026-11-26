@@ -1,6 +1,6 @@
 import type { FeedRow } from '@/lib/notifications/model'
 import { dueChip, pastDay, pastWhen } from '@/components/leads/tasks/task-card-words'   // (the to-do consistency round 2026-11-20, K1) a to-do's due as the To-dos list says it
-import { startOfDay } from '@/lib/format'
+import { daysSince } from '@/lib/format'
 
 /** (the to-do consistency round 2026-11-20, K1 — his "make sure all the task related are absolutely consistent") A to-do's due after "Due", in
     the To-dos list's own words (`dueChip`), lower-case after it: "Due today · 5:00 PM" · "Due tomorrow · 10:00 AM" · "Due Wed 25 Nov · 5:00 PM" ·
@@ -35,7 +35,7 @@ export function dueOf(r: Pick<FeedRow, 'kind' | 'at' | 'due'>, now: number): { t
   /* (REG-1204) an invoice ready to send is waiting, not overdue, never red: "Ready since today" · "Ready since yesterday" · "Ready since Mon 16 Nov ·
      6 days" — (round 6) the day as the lists say a day gone by (`pastDay`: the year only when it isn't this one); the count from the second day */
   if (r.kind === 'invoice_ready') {
-    const days = Math.round((startOfDay(new Date(now)) - startOfDay(new Date(r.at))) / 86_400_000)
+    const days = daysSince(r.at, now)   // (Vicky's pending calls 2026-11-25, R10-7) by the studio's day
     const day = days <= 0 ? 'today' : days === 1 ? 'yesterday' : pastDay(new Date(r.at), now)
     return { text: `Ready since ${day}${days >= 2 ? ` · ${days} days` : ''}`, late: false }
   }

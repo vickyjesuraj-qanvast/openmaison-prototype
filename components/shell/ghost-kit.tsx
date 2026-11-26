@@ -5,6 +5,7 @@ import k from './ghost-kit.module.css'
 import hl2 from './page-header-l2.module.css'   // (the consistency round 2026-11-25) a known title wraps as the page's does
 import tf from '@/components/om/text-field.module.css'   // (pending modules S17) a helper's own line
 import ch from '@/components/om/chips.module.css'   // (pending modules S17) the house chips' boxes
+import tileCss from '@/components/om/stat-tile.module.css'   // (Vicky's pending calls 2026-11-25, R10-3) a tile's caption line, per width
 
 /**
  * (REG-708) The ghost kit. Every page's ghost is its own layout drawn with bones: the page's containers keep their own classes (the card, the
@@ -16,8 +17,9 @@ import ch from '@/components/om/chips.module.css'   // (pending modules S17) the
 type W = number | string
 
 /** A line of words: a bone of `h` inside the line's own `lh` box, so stacked lines keep the page's rhythm. */
-export function Line({ w, lh = 20, h = 12, className, style }: { w: W; lh?: number; h?: number; className?: string; style?: CSSProperties }) {
-  return <span className={className ? `${k.line} ${className}` : k.line} style={{ height: lh, ...style }}><Bone w={w} h={h} /></span>
+export function Line({ w, lh = 20, h = 12, className, style }: { w: W; /** (Vicky's pending calls 2026-11-25, R10-3 — additive) null: no line box of
+    its own — the class sets it, per width (a tile's figure, `stat-tile.module.css` `ghostValue`) */ lh?: number | null; h?: number; className?: string; style?: CSSProperties }) {
+  return <span className={className ? `${k.line} ${className}` : k.line} style={lh === null ? style : { height: lh, ...style }}><Bone w={w} h={h} /></span>
 }
 
 /**
@@ -77,7 +79,7 @@ export const labelled = (className: string | undefined, label: string) => ({ cla
 /** (pending modules S17) A tile's or a row's help line that wraps to a second line in a phone's narrow column — one block, the lines' own
     16 apart (no gap between them), the second drawn on a phone only. */
 export function HelpLines({ w, w2 }: { w: W; w2: W }) {
-  return <span style={{ display: 'flex', flexDirection: 'column' }}><Line w={w} lh={16} h={10} /><Line w={w2} lh={16} h={10} className={k.phoneOnly} /></span>
+  return <span style={{ display: 'flex', flexDirection: 'column' }}><Line w={w} lh={null} h={10} className={tileCss.ghostHelp} /><Line w={w2} lh={null} h={10} className={`${tileCss.ghostHelp} ${k.phoneOnly}`} /></span>   /* (R10-3) the tile's caption: 16 at a desk, 20 where it reads 14 */
 }
 
 /** Several lines of a paragraph, the last one short. */
@@ -182,7 +184,10 @@ export function GhostToolbar({ start, end = [], className }: { start?: number | 
 
 /** What a table cell holds: a line of `w`, two stacked lines, or a control. */
 export type Cell = W | [W, W] | { slot: SlotKind; w?: W } | { node: ReactNode } | null
-export type Col = { basis: number; grow?: number; head?: W | null; cell: Cell | ((row: number) => Cell); stick?: boolean }
+export type Col = { basis: number; grow?: number; head?: W | null; cell: Cell | ((row: number) => Cell); stick?: boolean
+  /** (Vicky's pending calls 2026-11-25, R10-26 — additive) the trail the page's parked row actions float over: with a mouse it holds the visible
+      right edge as the page's band does (the table core's `.band`) — white, its mirrored shadow — so a table that runs past its frame hands over
+      band to band */ band?: boolean }
 
 const cellNode = (c: Cell) => {
   if (c === null) return null
@@ -215,7 +220,7 @@ export function GhostTable({ cols, rows = 8, head = 56, row = 64, foot, phone, c
     ) : null}
     <div className={`${k.table}${phone ? ` ${k.hasPhone}` : ''}${className ? ` ${className}` : ''}`} aria-hidden>
       <div className={k.tHead} style={{ height: head }}>
-        {cols.map((c, i) => <span key={i} className={k.tCell} style={style(c)}>{c.head === null ? null : <Bone w={c.head ?? 48} h={10} />}</span>)}
+        {cols.map((c, i) => <span key={i} className={c.band ? `${k.tCell} ${k.bandCell}` : k.tCell} style={style(c)}>{c.head === null ? null : <Bone w={c.head ?? 48} h={10} />}</span>)}
       </div>
       {Array.from({ length: rows }, (_, r) => (
         <Fragment key={r}>
@@ -223,7 +228,7 @@ export function GhostTable({ cols, rows = 8, head = 56, row = 64, foot, phone, c
         <div className={k.tRow} style={{ height: row }}>
           {cols.map((c, i) => {
             const cell = typeof c.cell === 'function' ? c.cell(r) : c.cell
-            return <span key={i} className={Array.isArray(cell) ? `${k.tCell} ${k.tStack}` : k.tCell} style={style(c)}>{cellNode(cell)}</span>
+            return <span key={i} className={`${Array.isArray(cell) ? `${k.tCell} ${k.tStack}` : k.tCell}${c.band ? ` ${k.bandCell}` : ''}`} style={style(c)}>{cellNode(cell)}</span>
           })}
         </div>
         </Fragment>

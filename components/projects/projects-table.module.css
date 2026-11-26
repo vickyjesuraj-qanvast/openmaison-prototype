@@ -6,11 +6,11 @@
  */
 .card { composes: frame card from '../om/table-core.module.css'; grid-template-columns: var(--tracks); }
 .pin { composes: pin from '../om/table-core.module.css'; }
-.head { composes: head from '../om/table-core.module.css'; }
+.head { composes: head bandHead from '../om/table-core.module.css'; }
 .hCell { composes: hCell from '../om/table-core.module.css'; }
 .hLabel { composes: hLabel from '../om/table-core.module.css'; }
 .hSort { composes: hSort from '../om/table-core.module.css'; }
-.row { composes: row from '../om/table-core.module.css'; }
+.row { composes: row band from '../om/table-core.module.css'; }
 .cell { composes: cell from '../om/table-core.module.css'; }
 .actions { composes: actions from '../om/table-core.module.css'; }
 .actionsInner { composes: actionsInner from '../om/table-core.module.css'; }

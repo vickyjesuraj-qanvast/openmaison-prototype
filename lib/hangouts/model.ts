@@ -6,6 +6,7 @@
  * src/data/mock-hangouts.ts — the outcomes and their reasons, the budget bands; the property, status, key and region lists are the house's own,
  * which already carry 1.0's Singapore lists, lib/leads/enums.ts).
  */
+import { studioToday } from '@/lib/format'   // (Vicky's pending calls 2026-11-25, R10-7) today is the studio's day
 import { CONDITION_OPTIONS, DISTRICTS, KEY_COLLECTION_OPTIONS, PROPERTY_TYPE_GROUPS, STYLE_OPTIONS } from '@/lib/leads/enums'
 
 export const DAY_MS = 86_400_000
@@ -147,14 +148,14 @@ export const midnightOf = (at: number): number => { const d = new Date(at); retu
 export type Phase = 'ahead' | 'today' | 'ended' | 'cancelled'
 export function phaseOf(e: EventFacts, now: number): Phase {
   if (e.feedStatus === 'cancelled') return 'cancelled'
-  const today = midnightOf(now)
+  const today = studioToday(now)   // (Vicky's pending calls 2026-11-25, R10-7) the studio's today
   const days = eventDays(e)
   if (days.includes(today)) return 'today'
   if (e.feedStatus === 'closed' || today > days[days.length - 1]!) return 'ended'
   return 'ahead'
 }
 /** Whether `at` is one of the event's days. */
-export const isEventDay = (e: Pick<EventFacts, 'startsOn' | 'dayCount'>, at: number) => eventDays(e).includes(midnightOf(at))
+export const isEventDay = (e: Pick<EventFacts, 'startsOn' | 'dayCount'>, at: number) => eventDays(e).includes(studioToday(at))   // (Vicky's pending calls 2026-11-25, R10-7) `at` is now
 
 export type Participation = 'none' | 'applied' | 'confirmed' | 'declined' | 'withdrawn'
 /** The one status a Hangout card wears — open to apply, applied, taking part, today, ended — and its chip colour. */

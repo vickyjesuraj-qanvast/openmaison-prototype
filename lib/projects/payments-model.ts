@@ -10,6 +10,7 @@
  * money received (I-313); here it reads "Received, waiting for {studio} to confirm".
  */
 import { runsMoney } from '@/lib/settings/roles'
+import { daysFromToday } from '@/lib/format'   // (Vicky's pending calls 2026-11-25, R10-7)
 import { formatProjectNumber, nextProjectSeq, type ProjectNumbering } from './model'
 import { onProject, worksOn } from './policy'
 
@@ -136,8 +137,7 @@ const moneyWords = (minor: number) => `S$${new Intl.NumberFormat('en-SG', { mini
     paid on signing — so a day before the send is kept (the dialog says it settles the invoice all the same). */
 export function paidOnProblem(day: Date | null, o: { now: number; sentAt?: number | null }): string | null {
   if (!day) return 'Pick the day it was paid'
-  const today = new Date(o.now); const end = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime()
-  if (day.getTime() > end) return 'That day hasn’t come yet'
+  if (daysFromToday(day, o.now) > 0) return 'That day hasn’t come yet'
   return null
 }
 /** (fix-D, D-32) A day before the invoice was sent — the dialog's note. */

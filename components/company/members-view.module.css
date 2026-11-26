@@ -21,10 +21,10 @@
 /* ── The table — the listing's model on the table core (REG-430 · REG-727): its frame, 56 head, 64 rows, frozen Member column, parked tools ── */
 .card { composes: frame card from '../om/table-core.module.css'; grid-template-columns: var(--tracks); }
 .pin { composes: pin from '../om/table-core.module.css'; }
-.head { composes: head from '../om/table-core.module.css'; }
+.head { composes: head bandHead from '../om/table-core.module.css'; }
 .hCell { composes: hCell from '../om/table-core.module.css'; }
 .hLabel { composes: hLabel from '../om/table-core.module.css'; }
-.row { composes: row from '../om/table-core.module.css'; cursor: pointer; }   /* (To-dos round 2, D7) a press anywhere on the row opens the member */
+.row { composes: row band from '../om/table-core.module.css'; cursor: pointer; }   /* (To-dos round 2, D7) a press anywhere on the row opens the member */
 .cell { composes: cell from '../om/table-core.module.css'; }
 .actions { composes: actions from '../om/table-core.module.css'; }
 .actionsInner { composes: actionsInner from '../om/table-core.module.css'; }

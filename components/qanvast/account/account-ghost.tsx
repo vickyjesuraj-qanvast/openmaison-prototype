@@ -97,7 +97,7 @@ type GT = { label: string; value?: number; help?: string }
 const ghostTiles = (list: GT[]) => list.map((t, i) => (
   <div key={i} className={tile.tile}>
     <Words className={tile.label}>{t.label}</Words>
-    <Line w={t.value ?? 48} lh={24} h={18} />
+    <Line w={t.value ?? 48} lh={null} h={18} className={tile.ghostValue} />
     {t.help ? <Words className={tile.help}>{t.help}</Words> : null}
   </div>
 ))

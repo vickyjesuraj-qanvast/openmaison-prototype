@@ -107,7 +107,11 @@ export const PLACES: Record<PlaceKey, Place> = {
   marketplace: { key: 'marketplace', label: 'Marketplace', icon: 'storefront', href: '/marketplace', zone: 'top', defaults: NOT_DESIGNER },
   'qanvast-ops': { key: 'qanvast-ops', label: 'Qanvast Ops', icon: 'account_balance', href: '/qanvast-ops', zone: 'top', defaults: NOT_DESIGNER },
   credits: { key: 'credits', label: 'AI credits', icon: 'diamond', zone: 'foot', defaults: NOT_DESIGNER, help: 'Hidden for Designers by default' },
-  tools: { key: 'tools', label: 'Apps', icon: 'apps', panel: 'tools', zone: 'foot', defaults: ALL },   // (the menu default, 2026-11-23 — REG-6112, Vicky: "change the Tools to Apps") the key, the panel and every address stay
+  tools: { key: 'tools', label: 'Apps', icon: 'apps', panel: 'tools', zone: 'foot', defaults: ALL,   // (the menu default, 2026-11-23 — REG-6112, Vicky: "change the Tools to Apps") the key, the panel and every address stay
+           /* (Vicky's pending calls 2026-11-25, R10-16 — REG-6600) unticking Apps for a role hides the panel only: Quote X-Ray, the AI Visualizer,
+              the 3D Space Planner, Floorplan to 3D and Meeting Copilot still open from a lead's or a project's links and from their address — the
+              row says so *(invented copy)* */
+           help: 'Its tools still open from a lead or a project' },
   messages: { key: 'messages', label: 'Chat', icon: 'chat',   // (the menu, 2026-11-19 — REG-5477, Vicky: "change this to Chat")
                 href: '/chat', zone: 'foot', defaults: ALL, badge: '/chat', help: 'Designers keep it: a lead’s client conversation' },
   notifications: { key: 'notifications', label: 'Notifications', icon: 'notifications', zone: 'foot', fixed: true, defaults: ALL, badge: 'notifications', help: 'Always there' },
@@ -168,7 +172,8 @@ export const LEAD_TAB_KEYS = ['tasks', 'quotes', 'contracts', 'files', 'notes', 
 export type LeadTabKey = (typeof LEAD_TAB_KEYS)[number]
 /** A project's tabs, by group (lib/projects/tabs.ts PROJECT_TAB_GROUPS) — a group's views follow it. (the project page 2026-11-24, P1 · P2) The
     stored keys are unchanged: `schedule` is the project's home now (always there, as the Overview was), and `tasks` is the tick of Schedule's
-    To-dos view (and the to-dos column beside the timeline); `files` also governs the Notes & logs and Activity popups. */
+    To-dos view (and the to-dos column beside the timeline); `files` also governs Notes & logs on the standard page — (Vicky's pending calls
+    2026-11-25, STD-5) never Activity, which follows the project's reach. */
 export const PROJECT_TAB_KEYS = ['tasks', 'schedule', 'client', 'design', 'money', 'files', 'notes'] as const   // (the standard page 2026-11-25 — REG-6493) + Schedule first's Notes & logs tab
 export type ProjectTabKey = (typeof PROJECT_TAB_KEYS)[number]
 /** Each project view's tab (the strip's groups) — kept in step with PROJECT_TAB_GROUPS (lib/menu/tabs.ts checks it). */
@@ -177,13 +182,16 @@ export const PROJECT_VIEW_TAB: Record<string, ProjectTabKey> = {
      first (the standard page 2026-11-25 — Vicky's addition) the full To-dos' second view, opened from the Schedule's Open to-dos card (it followed
      the Schedule's tick in round 9, P3) */
   tasks: 'tasks', compliance: 'tasks', schedule: 'schedule', updates: 'client', messages: 'client', tickets: 'client', meetings: 'client', questionnaire: 'client',
-  choices: 'design', 'floor-plan': 'design', designs: 'design', money: 'money', files: 'files', notes: 'files', activity: 'files',
+  choices: 'design', 'floor-plan': 'design', designs: 'design', money: 'money', files: 'files', notes: 'files',
+  /* (Vicky's pending calls 2026-11-25, STD-5) Activity is no tab's: it follows the project's own reach on both pages (`projectViewTab`) */
 }
-/** (the standard page 2026-11-25) A project view's tab on the studio's page. Two differ: on Schedule first Notes & logs is a tab of its own with its
-    own tick (REG-6493), and Activity — the header ⋮'s popup — follows the project's own reach (none: every role that opens the project); on
-    OpenMaison's standard page both follow Files & notes' tick, as before. */
+/** (the standard page 2026-11-25) A project view's tab on the studio's page. On Schedule first Notes & logs is a tab of its own with its own tick
+    (REG-6493); on OpenMaison's standard page it follows Files & notes' tick, as before. (Vicky's pending calls 2026-11-25, STD-5 — as recommended)
+    Activity — the header ⋮'s popup, read-only history — follows the project's own reach on BOTH pages: no tab's tick (undefined), so every role
+    that opens the project reads it (Accounting keeps their reach of a project, `ACCOUNTING_PROJECT_SLUGS`). The ⋮'s row, `/activity`,
+    `?panel=activity`, every door and the server's read (app/projects/panel-actions.ts) ask this one answer. */
 export const projectViewTab = (slug: string, s: MenuState = installed()): ProjectTabKey | undefined =>
-  projectPageOf(s) === 'schedule' && (slug === 'notes' || slug === 'activity') ? (slug === 'notes' ? 'notes' : undefined) : PROJECT_VIEW_TAB[slug]
+  slug === 'activity' ? undefined : projectPageOf(s) === 'schedule' && slug === 'notes' ? 'notes' : PROJECT_VIEW_TAB[slug]
 export type TabKind = 'lead' | 'project'
 /** (REG-5471) The two rows of Roles & access' What each role can do that are about places — kept on Settings › Menu now, enforced as before. */
 export const MENU_ROLE_ROWS = ['insights', 'project-workload'] as const

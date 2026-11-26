@@ -14,7 +14,7 @@ import { notify } from '@/lib/notifications/emit'
 import { studioRunnerIds } from '@/lib/notifications/queries'
 import { logProjectEvent } from '@/lib/projects/events'
 import { carryLeadFloorPlans, carryLeadLayouts, ensureProjectForLead, markNumberGiven } from '@/lib/projects/create'
-import { mayChangeProject, onProject, projectRule, seesMoney } from '@/lib/projects/policy'
+import { mayChangeProject, onProject, projectRefusal, projectRule, seesMoney } from '@/lib/projects/policy'
 import { closingSummaryOf, fetchHandoverRules, handoverFactsOf, moneyRecordedOn } from '@/lib/projects/handover'
 import {
   ANYWAY_RULE, DELETE_RULE, HANDOVER_RULES_KEY, REOPEN_RULE, REVIEW_RULE, SCHEDULE_DEFAULTS_KEY, SETTINGS_RULE, checklistMet, completesAnyway, completesAtOnce,
@@ -357,6 +357,27 @@ export async function reopenProject(projectId: string, input: { reason: string }
   const unsent = await cancelHeldEvent(c.lead.id, 'client_handed_over')
   touch(c.p.id, c.lead.id)
   return { ok: true, unsent }
+}
+
+/* ── (Vicky's pending calls 2026-11-25, R9-12 — as recommended) Asked for a review ────────────────────────────────────────────────── */
+
+/** Who may note that the client was asked for a review: whoever may write to the project's client (the row "Write to the client in a project’s
+    Messages" — the project's team, their Managers, Owners and Admins, as the studio ticks it). *(invented copy)* */
+const REVIEW_ASK_RULE = 'Only the project’s team, their Managers, Owners and Admins ask its client for a review'
+/**
+ * The record that Maison AI's **Ask for a review** opened WhatsApp for a completed project's client (lib/maison-ai/review-ask.ts — WhatsApp opens
+ * on the studio's own press; this only notes that it did): a `project_review_asked` line in the project's Activity, read back as
+ * `ProjectDetail.reviewAskedAt`, so the closing brief and the Schedule's top line say "Asked for a review · {day}" — the button stays, to ask
+ * again. Nothing is sent from here. A refusal answers `{ error }`.
+ */
+export async function recordReviewAsk(projectId: string): Promise<{ at: number } | Refusal> {
+  { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
+  const c = await forProject(typeof projectId === 'string' ? projectId : ''); if (isRefusal(c)) return c
+  const no = projectRefusal(c.viewer, c.team, 'project-messages', REVIEW_ASK_RULE); if (no) return { error: no }
+  if (c.p.stage !== 'completed') return { error: 'Ask for a review once the project is handed over' }   // *(invented copy)*
+  await logProjectEvent(db, c.lead.id, c.p.id, 'project_review_asked', { ...ev(c), name: c.lead.name })
+  touch(c.p.id, c.lead.id)
+  return { at: Date.now() }
 }
 
 /* ── Delete · Restore · Delete forever (Q-26) ───────────────────────────────────────────────────────────────────────────────────── */

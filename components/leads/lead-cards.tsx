@@ -5,10 +5,10 @@ import { Tag } from '@/components/ds'
 import { Avatar } from '@/components/om/avatar'
 import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
-import { ScopePill } from '@/components/om/scope-pill'
 import { highlightMatch, highlightPhone } from '@/components/leads/highlight'
 import type { LeadRow } from '@/lib/leads/queries'
-import { calendarDaysBetween, displayDateNear, isOverdue, phoneDisplay, phoneLocal } from '@/lib/format'
+import { stageLabel, stageTone } from '@/lib/leads/enums'
+import { daysSince, displayDateNear, isOverdue, phoneDisplay, phoneLocal } from '@/lib/format'
 import { agoWords, budgetCard } from '@/lib/leads/row-text'
 import { cardLines, parked, waHref } from './lead-card-words'
 import { useLongPress } from '@/components/leads/quotes/use-long-press'   // (UAT round 2026-11-02 — row 458) hold to select, the Quotes / Tasks cards' way
@@ -62,11 +62,19 @@ export type LeadCardsProps = {
  *   · the foot leads with the stage pill, the members after it (A-02: the Maison AI button floats over the foot's right end — the pill sat
  *     there and the button took its taps; the right end now holds no control).
  */
-/** (REG-729) The card's stage (1082:25603 — h36, pl16 pr12, gap 8, subheading/m, the chevron turning while its menu is open) is the house
- *  ScopePill, the anatomy it was drawn from; it hands its own box to the stage menu as the anchor, as the table's cell does. */
+/** (REG-729) The card's stage (1082:25603 — h36, the chevron turning while its menu is open); it hands its own box to the stage menu as the anchor,
+ *  as the table's cell does. (Vicky's pending calls 2026-11-25, R10-1 — "Chips on every list"; reverses the mock's pill of words and REG-729's
+ *  ScopePill) the stage is the outlined DS Tag every list draws a state with — the table's chip, its tone and its words ("On hold", R10-6) — with
+ *  the chevron after it; the press, the anchor, the 36 the foot is drawn on and the finger's 44 stay. */
 function StagePill({ row, open, onStageClick }: { row: LeadRow; open: boolean; onStageClick: (row: LeadRow, anchor: HTMLElement) => void }) {
   const pill = useRef<HTMLButtonElement>(null)
-  return <ScopePill ref={pill} label={row.stage} open={open} onClick={() => { if (pill.current) onStageClick(row, pill.current) }} />
+  return (
+    <button ref={pill} type="button" className={styles.stagePill} data-open={open || undefined} aria-haspopup="menu" aria-expanded={open} data-testid="lead-card-stage"
+            onClick={() => { if (pill.current) onStageClick(row, pill.current) }}>
+      <Tag appearance="outlined" color={stageTone(row.stage)} className={styles.stageTag}><span className={styles.stageTagText}>{stageLabel(row.stage)}</span></Tag>
+      <span className={styles.stageChev}><Icon name="keyboard_arrow_down" size={20} /></span>
+    </button>
+  )
 }
 
 export function LeadCards({ rows, now, query, openStageId, unseenIds, onSeen, onOpen, onStageClick, onTaskClick, onAssignClick, selected, onToggleSelect, divider = null }: LeadCardsProps) {
@@ -89,7 +97,7 @@ export function LeadCards({ rows, now, query, openStageId, unseenIds, onSeen, on
  *  "Completed · 3"), the head's caption on the canvas between the open cards and the closed ones. The Projects cards draw it too. */
 /** (the consistency round 2026-11-25 — A3-35, REG-6353) A card's age, ONE rule for the lead card and the project card: words for a week ("today",
     "yesterday", "3 days ago"), then the day without this year's year ("13 Oct", "30 Dec ’25") — never "69 days ago", never this year's year. */
-export const addedWords = (at: Date, now: number): string => (calendarDaysBetween(at, now) <= 6 ? agoWords(at, now) : displayDateNear(at, now))
+export const addedWords = (at: Date, now: number): string => (daysSince(at, now) <= 6 ? agoWords(at, now) : displayDateNear(at, now))
 
 export function CardsDivider({ label }: { label: string }) {
   return <p className={styles.divider} data-testid="list-divider"><span data-testid="list-divider-label">{label}</span></p>

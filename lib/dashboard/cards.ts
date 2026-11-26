@@ -11,7 +11,7 @@
  * INVENTED COPY (logged REG-D3.* · REG-C3.*): every sentence a card says that its module's page doesn't (the quiet line's "Nothing going quiet",
  * the contractors' line's lead-in, the empty days).
  */
-import { calendarDaysBetween, dayWords } from '@/lib/format'
+import { dayWords, daysSince } from '@/lib/format'
 import { plural } from '@/lib/projects/schedule-model'
 import type { ProjectHealth } from './health'
 import { currentJourney, milestoneIndex } from '@/lib/leads/journey'   // (lead stages 2026-11-04)
@@ -116,7 +116,7 @@ export function lengthWords(startMs: number, endMs: number | null | undefined, f
   return r ? `${h} h ${r} min` : `${h} h`
 }
 /** "5 days overdue" — how overdue a task is, in the house's calendar days (Overdue again 2026-11-25, REG-6511). */
-export const lateWords = (dueMs: number, now: number) => `${dayWords(Math.max(1, calendarDaysBetween(dueMs, now)))} overdue`
+export const lateWords = (dueMs: number, now: number) => `${dayWords(Math.max(1, daysSince(dueMs, now)))} overdue`   // (Vicky's pending calls 2026-11-25, R10-7)
 
 /* ── Pipeline ──────────────────────────────────────────────────────────────────────────────────────────────────────────────── */
 
@@ -153,7 +153,7 @@ export function pipelineOf(leads: PipelineLead[], now: number, o: { quietDays: n
   const stages = journey.map((s) => ({ stage: s, label: PIPELINE_WORD[s as (typeof PIPELINE_JOURNEY)[number]] ?? s, count: leads.filter((l) => l.stage === s).length, href: o.href(s), step: Math.max(0, milestoneIndex(s)) }))
   if (!stages.some((s) => s.count)) return null
   const working = leads.filter((l) => l.stage !== 'Won' && l.stage !== 'Lost' && l.stage !== 'On Hold')
-  const quiet = working.filter((l) => calendarDaysBetween(l.lastContactAt ?? l.createdAt, now) > o.quietDays).length
+  const quiet = working.filter((l) => daysSince(l.lastContactAt ?? l.createdAt, now) > o.quietDays).length
   return {
     stages, quiet, quietDays: o.quietDays, open: stages.filter((s) => s.stage !== 'Won').reduce((n, s) => n + s.count, 0),
     href: o.listHref, quietHref: o.quietHref, max: Math.max(...stages.map((s) => s.count)),

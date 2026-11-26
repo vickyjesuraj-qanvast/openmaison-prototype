@@ -99,13 +99,13 @@ export function ProjectsGhost({ divider }: { /** (round 9 2026-11-24 — lane PL
                 the page shows it to (`VALUE_SHAPE_KEY`), so four stand as wide as the page's four */}
             <StatTiles className={`${styles.tiles} ${sk.notMobile}`}>
               {TILE_LABELS.map((l, i) => (
-                <div key={l} className={tile.tile} data-wrap="" data-look="card">
+                <div key={l} className={tile.tile} data-wrap="">
                   <Words className={tile.label}>{l}</Words>
-                  <Line w={[18, 14, 14, 10][i]!} lh={36} h={24} />
+                  <Line w={[18, 14, 14, 10][i]!} lh={null} h={24} className={tile.ghostValue} />
                 </div>
               ))}
               {/* the Owners' and Admins' fifth: the open projects' contract value, with its line */}
-              {value ? <div className={styles.valueTile}><div className={tile.tile} data-look="card"><Words className={tile.label}>Contract value</Words><Line w={96} lh={36} h={24} /><Words className={tile.help}>Open projects</Words></div></div> : null}
+              {value ? <div className={styles.valueTile}><div className={tile.tile}><Words className={tile.label}>Contract value</Words><Line w={96} lh={null} h={24} className={tile.ghostValue} /><Words className={tile.help}>Open projects</Words></div></div> : null}
             </StatTiles>
             <div className={toolbar.bar}>
               <span className={toolbar.left}><Slot kind="pill" w={pillWidth()} /></span>   {/* (round 9, P16) "All projects · n" */}
@@ -130,7 +130,7 @@ export function ProjectsGhost({ divider }: { /** (round 9 2026-11-24 — lane PL
                   { basis: 220, head: 100, cell: (r) => [[140, 120, 160, 110][r % 4]!, [60, 72, 56, 64][r % 4]!] },   // (Projects round 2) Next milestone
                   { basis: 168, head: 64, cell: 96 },   // Progress
                   { basis: 144, head: 76, cell: 56 },   // (REG-956) Last update
-                  { basis: 48, head: null, cell: null },
+                  { basis: 48, head: null, cell: null, band: true },   // (R10-26) the ⋮'s band at the visible right edge, as the page
                 ]} />
                 {/* (Projects on the move 2026-11-02, P-11) a touch tablet's table: Project · Stage · Next milestone · Progress · Members, the ⋮ at the end —
                     (the consistency round 2026-11-25 — A3-24, REG-6363) held sideways, at the page's own row (its 44 name and the line under it: 85) */}

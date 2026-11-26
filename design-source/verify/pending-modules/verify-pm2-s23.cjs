@@ -178,7 +178,7 @@ async function measure(b, opts, url, blocks, max = 30, screens = 1) {
       ok(await row.isVisible(), 'Kevin’s Met log, written up, is one row — the meeting')
       /* (the calm UI build 2026-10-27, a deliberate change — 2-20) the studio's words: "From notes", "Summary not saved"; (the restore 2026-10-31,
          a deliberate change — R-68) the deal score is on the row again, its tier in the calm build's words ("Maybe · 53") */
-      ok(/From notes/.test(await row.innerText()) && /Held/.test(await row.getByTestId('meeting-status').innerText()), '…held, written up from notes')
+      ok(/From notes/.test(await row.innerText()) && /Held/i.test(await row.getByTestId('meeting-status').innerText()), '…held, written up from notes')   // (Vicky's pending calls 2026-11-25, a deliberate change) R10-1: the state is the DS Tag — its capitals
       ok(/Summary not saved/.test(await row.getByTestId('meeting-waits').innerText().catch(() => '')), '…its summary waits to be saved, said in the row')
       ok(/^(Very likely|Likely|Maybe|Unlikely) · \d+$/.test((await row.getByTestId('meeting-score').innerText().catch(() => '')).trim()), '…with its deal score and tier')   // (the restore 2026-10-31, a deliberate change) R-68
       const metRows = Number(sql(`select count(*) from stage_logs s, json_each(s.payload, '$.meetings') j where s.lead_id = '${KEVIN}' and s.to_stage = 'Met' and json_extract(j.value, '$.meetingId') = '${KM}'`))
@@ -247,7 +247,7 @@ async function measure(b, opts, url, blocks, max = 30, screens = 1) {
       const task = made ? one(`select t.id, t.due_at, t.done, t.kind, (select group_concat(member_id) from task_assignees a where a.task_id = t.id) as who from lead_tasks t where t.meeting_id = '${made}'`) : null
       ok(task && task.kind === 'Follow-up' && task.done === 0 && task.due_at === Math.floor(m.starts_at / 1000) && task.who === 'dane', 'its reminder: a Follow-up due at the meeting, for the people going', JSON.stringify(task))
       const prow = p.getByTestId('meeting-row').first()
-      ok(/Upcoming/.test(await prow.getByTestId('meeting-status').innerText().catch(() => '')), 'the row: Upcoming')
+      ok(/Upcoming/i.test(await prow.getByTestId('meeting-status').innerText().catch(() => '')), 'the row: Upcoming')   // (Vicky's pending calls 2026-11-25, a deliberate change) R10-1: the DS Tag's capitals
       await prow.hover(); await prow.getByRole('button', { name: /More actions|Actions/ }).first().click(); await settle(p, 400)
       await menuItem(p, 'Cancel the meeting').click()
       const cs = await waitSnack(p, /cancelled/)

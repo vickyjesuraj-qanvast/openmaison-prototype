@@ -6,7 +6,7 @@ import { IconButton } from '@/components/om/icon-button'
 import { PortalMenu } from '@/components/om/portal-menu'
 import { highlightMatch } from '@/components/leads/highlight'
 import { highlightPhone } from '@/components/leads/highlight'
-import { displayDateNear, phoneDisplay, phoneLocal } from '@/lib/format'
+import { displayDateNear, phoneDisplay, phoneLocal, studioDayNumber } from '@/lib/format'
 import { isOursLate } from '@/lib/projects/attention'   // (the consistency round 2026-11-25, REG-6352) red only for ours-and-late
 import type { ProjectRow } from '@/lib/projects/model'
 import { MembersCell, StageTag, holdWords } from './project-columns'
@@ -14,7 +14,7 @@ import { PROJECT_MENU_WIDTH, ProjectMenuItems, type ProjectMenuAction } from './
 import { holdSummary } from '@/lib/projects/hold'   // (gaps build, package A — M-01)
 import { subLine } from './projects-table'
 import { waHref } from '@/components/leads/lead-card-words'   // (Projects on the move 2026-11-02, P-11) the lead card's WhatsApp, L3
-import { dayLabel, dayOf, dueWords, type ScheduleFacts } from '@/lib/projects/schedule-model'
+import { dayLabel, dueWords, type ScheduleFacts } from '@/lib/projects/schedule-model'
 import styles from './project-cards.module.css'
 import lead from '@/components/leads/lead-cards.module.css'   // (parity P-23) the lead card's tel line and its foot's links, composed
 import { CardsDivider, addedWords } from '@/components/leads/lead-cards'   // (round 9 2026-11-24 — lane PL, P16) the listings' divider on the cards
@@ -31,7 +31,7 @@ export function scheduleLine(s: ScheduleFacts | null, now: number): string {
   const head = `${s.progress.done} of ${s.progress.total}`
   const n = s.next
   if (!n) return `${head} · All done`
-  const when = n.late ? dueWords(n.days, true) : n.status === 'not_started' && n.start > dayOf(new Date(now)) ? `starts ${dayLabel(n.start)}` : n.days === 0 ? 'ends today' : `ends ${dayLabel(n.end)}`
+  const when = n.late ? dueWords(n.days, true) : n.status === 'not_started' && n.start > studioDayNumber(now) ? `starts ${dayLabel(n.start)}` : n.days === 0 ? 'ends today' : `ends ${dayLabel(n.end)}`
   return `${head} · Next: ${n.title} · ${when}`
 }
 

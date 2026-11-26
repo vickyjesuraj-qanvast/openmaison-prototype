@@ -221,7 +221,7 @@ export function QuoteScreen({
             <p className={styles.plain}>{folds.signature.member} signs for {folds.signature.studio}. {folds.signature.required ? `${folds.signature.client} signs online on the agreement.` : 'The print carries no client signature.'}</p>
           </Fold>
           <button type="button" className={styles.foldHead} onClick={onComments} data-testid="fold-comments">
-            <span className={styles.foldText}><span className={styles.foldTitle}>Comments{folds.comments ? <span className={styles.foldCount}> {folds.comments}</span> : null}</span><span className={styles.foldMeta}>{folds.comments ? 'the team’s notes on the lines' : 'none yet'}</span></span>
+            <span className={styles.foldText}><span className={styles.foldTitle}>Comments{folds.comments ? <span className={styles.foldCount}> · {folds.comments}</span> : null}</span><span className={styles.foldMeta}>{folds.comments ? 'the team’s notes on the lines' : 'none yet'}</span></span>
             <span className={styles.foldChev} aria-hidden><Icon name="chevron_right" size={24} /></span>
           </button>
           <Fold title="Activity" meta={folds.activity[0]?.text ?? 'nothing yet'} testId="fold-activity">
@@ -245,7 +245,7 @@ export function Fold({ title, count, meta, children, testId }: { title: string; 
   return (
     <section className={styles.fold} data-open={open || undefined} aria-label={title}>
       <button type="button" className={styles.foldHead} aria-expanded={open} onClick={() => setOpen((o) => !o)} data-testid={testId}>
-        <span className={styles.foldText}><span className={styles.foldTitle}>{title}{count != null && count > 0 ? <span className={styles.foldCount}> {count}</span> : null}</span><span className={styles.foldMeta}>{meta}</span></span>
+        <span className={styles.foldText}><span className={styles.foldTitle}>{title}{count != null && count > 0 ? <span className={styles.foldCount}> · {count}</span> : null}</span>   {/* (Vicky's pending calls 2026-11-25, R10-2 "Title · n") */}<span className={styles.foldMeta}>{meta}</span></span>
         <span className={styles.foldChev} aria-hidden><Icon name="expand_more" size={24} /></span>
       </button>
       {open ? <div className={styles.foldBody}>{children}</div> : null}

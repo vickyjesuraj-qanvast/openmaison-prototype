@@ -40,7 +40,9 @@ ok(ids.length >= 10 && ids.every((id) => id in QUOTE_GLYPH) && 'rev' in QUOTE_GL
 
 // ── the day's words: the house long date at every width ──
 const NOW = new Date(2026, 9, 24, 15, 0).getTime()
-ok(dayLabel(new Date(2026, 9, 24, 9), NOW) === 'Today' && dayLabel(new Date(2026, 9, 23, 23, 59), NOW) === 'Yesterday', 'Today · Yesterday')
+/* (Vicky's pending calls 2026-11-25, a deliberate change) R10-7: the day is the studio's (Singapore) — 23:59 there on the 23rd is Yesterday, a minute past its
+   midnight is Today, whatever this machine's zone */
+ok(dayLabel(new Date(2026, 9, 24, 9), NOW) === 'Today' && dayLabel(new Date(Date.UTC(2026, 9, 23, 15, 59)), NOW) === 'Yesterday' && dayLabel(new Date(Date.UTC(2026, 9, 23, 16, 1)), NOW) === 'Today', 'Today · Yesterday, on the studio’s day')
 /* (the calm lead Overview 2026-11-21, a deliberate change) this year's day without its year — "Fri 2 Oct", the Recent activity card's words; another year keeps it */
 ok(dayLabel(new Date(2026, 9, 2, 16, 42), NOW) === 'Fri 2 Oct', 'then the day as people say it — "Fri 2 Oct" (the calm lead Overview 2026-11-21, a deliberate change)')
 ok(dayLabel(new Date(2025, 11, 31, 9), NOW) === 'Wed 31 Dec ’25', 'another year — its year (the calm lead Overview 2026-11-21, a deliberate change)')

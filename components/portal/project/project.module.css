@@ -49,6 +49,9 @@
 .dot[data-tone='done'], .dot[data-tone='ask'], .dot[data-tone='changes'] { background: var(--brand); box-shadow: none; }
 .dot[data-tone='now'] { box-shadow: inset 0 0 0 2px var(--brand); }
 .dot[data-tone='now']::after { content: ''; width: 10px; height: 10px; border-radius: var(--om-radius-full); background: var(--brand); }
+/* (Vicky's pending calls 2026-11-25, R10-12) a stage not started yet wears the studio Schedule's outlined clock in the quiet ink — no ring round it (the
+   empty ring read like a to-do's tick); a state, never a button */
+.dot.dot[data-tone='next'] { box-shadow: none; color: var(--om-color-on-surface-disabled); }
 .stageText { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .stageName { display: flex; align-items: center; flex-wrap: wrap; gap: var(--om-spacing-2); font: var(--om-type-subtitle-m); overflow-wrap: anywhere; }
 .stageDates { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }

@@ -75,7 +75,7 @@ export const EVENTS: EventDef[] = [
   { key: 'task_assigned', label: 'A task is assigned to you', help: 'Created with you on it, or added to it later.', who: 'The assignee', icon: 'task_alt' },
   /* (S42 audit A-09) its name says both timings (it was "A task is due in 30 minutes", while a running project's task comes a day or more ahead) */
   { key: 'task_due_soon', label: 'A task comes due', help: 'Thirty minutes before a follow-up or any task with a time — and a running project’s task the alerts’ lead time before its day (Settings › Projects › Schedule).', who: 'The task’s assignees', icon: 'event' },   // (gaps build, package C — 15)
-  { key: 'hold_due', label: 'An On Hold date is reached', help: 'The follow-up date on a lead still on hold.', who: 'The lead’s members, else Owners and Admins', icon: 'timelapse' },
+  { key: 'hold_due', label: 'An On hold date is reached', help: 'The follow-up date on a lead still on hold.', who: 'The lead’s members, else Owners and Admins', icon: 'timelapse' },
   { key: 'question_answered', label: 'A client answers the questionnaire', help: 'On their portal.', who: 'The lead’s or project’s members', icon: 'help' },
   /* (REG-652, price book parity Q-04) A Designer proposes an item for My Items; the answer goes back to them. */
   { key: 'price_book_proposed', label: 'An item is proposed for the Price book', help: 'A Designer’s new item, waiting to be approved or sent back.', who: 'Owners and Admins', icon: 'list_alt' },

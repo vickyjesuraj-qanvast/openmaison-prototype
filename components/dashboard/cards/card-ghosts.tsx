@@ -41,7 +41,7 @@ export function CardGhost({ card, title, count, legend, wide = false, hideable =
     <div data-card={card} className={styles.frame}>
       <section className={styles.card} aria-hidden>
         <div className={styles.head} data-wide={wide || undefined}>
-          <span className={styles.headTitle}><Words className={styles.headName}>{title}</Words>{count ? <Words className={styles.headCount}>{count}</Words> : null}</span>
+          <span className={styles.headTitle}><Words className={styles.headName}>{title}</Words>{count ? <><Words className={styles.headDot}>·</Words><Words className={styles.headCount}>{count}</Words></> : null}</span>
           {legend ? <div className={styles.headRight}>{legend}</div> : null}
           {/* the tools' room at a desk (✦ and, on a card that may hide, ⋮ — invisible at rest), a finger's ⋮ — (the restore 2026-10-31, R-01 · R-02)
               as the page draws them again: the ✦ back in a desk's head, a phone's card its own ⋮ */}

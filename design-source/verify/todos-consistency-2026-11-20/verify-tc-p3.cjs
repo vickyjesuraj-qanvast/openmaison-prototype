@@ -65,15 +65,19 @@ const CARPENTRY = one(`select id from project_milestones where project_id = '${B
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const sod = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
 const timeOf = (d) => { const h = d.getHours(), m = d.getMinutes(); return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}` }
+/* (Vicky’s pending calls 2026-11-25, a deliberate change: R10-7 — today is the studio’s day, a due with a time falls on the studio’s day it happens in) */
+const dayNo = (d) => (d.getHours() || d.getMinutes() ? Math.floor((d.getTime() + 8 * 3_600_000) / 86_400_000) : Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000))
+const todayNo = (now) => Math.floor((now + 8 * 3_600_000) / 86_400_000)
 function dueWords(d, now = Date.now()) {
-  const n = new Date(now)
+  const n = new Date(now + (480 + new Date(now).getTimezoneOffset()) * 60_000)   // the studio's wall clock (its year)
   const yr = d.getFullYear() !== n.getFullYear() ? ` ’${String(d.getFullYear()).slice(2)}` : ''
   const day = `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}${yr}`
   const time = d.getHours() || d.getMinutes() ? ` · ${timeOf(d)}` : ''
-  const late = sod(d) < sod(n)   // the house's one overdue clock (lib/format.ts `isOverdue`): a due today is never late, its hour passed or not
+  const k = dayNo(d) - todayNo(now)
+  const late = k < 0   // the house's one overdue clock (lib/format.ts `isOverdue`): a due today is never late, its hour passed or not
   if (late) return `${day}${time} · overdue`   // (Overdue again 2026-11-25, a deliberate change)
-  if (sod(d) === sod(n)) return `Today${time}`
-  if (Math.round((sod(d) - sod(n)) / 86_400_000) === 1) return `Tomorrow${time}`
+  if (k === 0) return `Today${time}`
+  if (k === 1) return `Tomorrow${time}`
   return `${day}${time}`
 }
 

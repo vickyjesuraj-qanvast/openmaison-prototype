@@ -289,9 +289,10 @@ export function AppRail({ badges, team = [], credits = null, studio = DEMO_CHROM
                   aria-label={viewingOther ? `${studio.name}, viewing as ${viewer.name}. View as` : `${studio.name}. View as`} onClick={() => setViewAsOpen((o) => !o)} data-testid="studio-block">
             <span className={styles.avatarWrap}>
               {/* (pending modules S31) the demo's avatar; a new studio's logo, else its initial on the house tint */}
-              {/* (the consistency round 2026-11-25 — REG-6388) the studio's mark, one piece (components/portal/studio-mark.tsx) — the demo keeps its mocked picture */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              {studio.mark ? <img className={styles.avatar} src={studio.mark} alt="" /> : <StudioMarkTile name={studio.name} className={`${styles.avatar} ${styles.studioInitial}`} testId="studio-mark" />}
+              {/* (the consistency round 2026-11-25 — REG-6388) the studio's mark, one piece (components/portal/studio-mark.tsx) — (Vicky's pending calls
+                  2026-11-25, R10-18 — REG-6601, "the arch everywhere") the demo too: its brand kit's logo, as its papers and its portal wear it (the
+                  mocked cube went), drawn by the one piece, logo or initial alike */}
+              <StudioMarkTile name={studio.name} logo={studio.mark} className={studio.mark ? styles.avatar : `${styles.avatar} ${styles.studioInitial}`} testId="studio-mark" />
               {viewingOther ? <span className={styles.viewerMark}><Avatar name={viewer.name} color={viewer.color} size={20} tooltip={false} /></span> : null}
             </span>
             <span className={styles.studio}>

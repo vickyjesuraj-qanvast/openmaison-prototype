@@ -25,7 +25,7 @@
 }
 
 /* ---- Head row 1244×56 (910:36323) ---- */
-.head { composes: head from '../../om/table-core.module.css'; }   /* (REG-727) 56, the listing's head cells, label and sort button */
+.head { composes: head bandHead from '../../om/table-core.module.css'; }   /* (REG-727) 56, the listing's head cells, label and sort button */
 .hCell { composes: hCell from '../../om/table-core.module.css'; }
 .hLabel { composes: hLabel from '../../om/table-core.module.css'; }
 .hSort { composes: hSort from '../../om/table-core.module.css'; }
@@ -71,7 +71,7 @@
 .subClient { display: none; }   /* the phone card prints the client on the title's second line instead of a column */
 
 /* ---- Rows 1244×64 (910:36324) ---- */
-.row { composes: row from '../../om/table-core.module.css'; }   /* (REG-727) 64, subgrid, hover · selected · selected + hover (REG-449) */
+.row { composes: row band from '../../om/table-core.module.css'; }   /* (REG-727) 64, subgrid, hover · selected · selected + hover (REG-449) */
 .card > .row:last-child, .card > .row:last-child .colSel { border-bottom-left-radius: calc(var(--om-radius-2) - var(--om-border-1)); }   /* the fill's corners follow the card's (REG-431) */
 .card > .row:last-child { border-bottom-right-radius: calc(var(--om-radius-2) - var(--om-border-1)); }   /* same tracks as the head — no per-row drift (REG-180) */
 .cell { composes: cell from '../../om/table-core.module.css'; }   /* (REG-727) p12/24/12/16, the 1px top rule, body-m */
@@ -109,6 +109,9 @@
 /* Chevron points up while the menu is open — every menu trigger does this (tasks-toolbar.module.css .chev). */
 .chev { composes: restTool from '../../om/table-core.module.css'; display: inline-flex; transition: transform var(--motion-toggle); }
 .chev[data-open] { transform: rotate(180deg); }
+/* (Vicky's pending calls 2026-11-25, R10-1 — "Chips on every list") the status is the outlined DS Tag: whole at its own width — the column holds the
+   longest state and its chevron (REG-5370) */
+.statusTag { flex-shrink: 0; }
 
 /* Due cell: "17 Jul ’26" 14/Regular, underlined; #db382a when overdue — tasks-table.module.css .dueBtn verbatim. */
 .dueBtn {
@@ -176,7 +179,7 @@
 @media (hover: none) and (min-width: 768px) and (max-width: 1024px) {
   .card, .card[data-no-approval], .card[data-client], .card[data-client][data-no-approval] { grid-template-columns: var(--tracks); }
   /* (A-03) 12 inside every cell (the mock's 24 right is a desk's measure): with the tracks in quotes-table.tsx, Title · Client · Status · Total stand
-     on a 768 frame's first screen. A status cell never lets its words run under the Total: it clips (every status fits its 184 anyway, Cut 9 f1). */
+     on a 768 frame's first screen. A status cell never lets its words run under the Total: it clips (every status fits its 186 anyway, Cut 9 f1 · round 12). */
   .cell, .head .hCell { padding-left: var(--om-spacing-3); padding-right: var(--om-spacing-3); }
   .cell.colSel, .head .colSel { padding-left: var(--om-spacing-4); padding-right: 0; }
   .cell.colStatus { overflow: hidden; }
@@ -356,19 +359,7 @@
 @media (max-width: 767px) { .subLead.subLead { display: none; } }
 
 /* (the consistency round 2026-11-25 — A4-34, REG-6347) The parked View · ⋮ float over an empty band, never over a value — the Leads listing's spacer
-   (REG-733). The trail track is that band, and with a mouse it holds the visible right edge (sticky) while the table scrolls sideways under it: the
-   row's fill and its top rule, the head's band above it, the mirrored frozen shadow while columns still hide under it (`data-at-end` off) — so the
-   last value in sight (Created "8 Oct" on Apps › Quotes) is never under the pair. Where the table fits, the band is the trail at its end, as before. */
-@media (hover: hover) and (min-width: 768px) {
-  .row::after { position: sticky; right: 0; z-index: 3; background: var(--om-color-surface-default); }
-  .row:hover::after, .row[data-selected]::after { background: var(--om-color-primary-variant); }
-  .row[data-selected]:hover::after { background: var(--om-color-primary-variant-hover); }
-  .head::after { content: ''; grid-column: -2 / -1; grid-row: 1; position: sticky; right: 0; z-index: 3; background: var(--om-color-surface-default); }
-  .frame[data-overflow]:not([data-at-end]) .row::after, .frame[data-overflow]:not([data-at-end]) .head::after { box-shadow: var(--om-shadow-frozen-column-mirrored); }
-}
-/* …and the Apps lists' ghosts draw the same band (components/leads/detail/tab-ghosts.tsx `studio`): the trail's 128 at the visible right edge, white,
-   its mirrored shadow — what scrolls under it at rest is not drawn, so the hand-over doesn't move */
-@media (hover: hover) and (min-width: 768px) {
-  .ghostBand.ghostBand { position: relative; }
-  .ghostBand.ghostBand::after { content: ''; position: absolute; top: 0; right: 0; bottom: 0; width: 128px; z-index: 2; background: var(--om-color-surface-default); box-shadow: var(--om-shadow-frozen-column-mirrored); border-top-right-radius: var(--om-radius-2); border-bottom-right-radius: var(--om-radius-2); }
-}
+   (REG-733), holding the visible right edge while the table scrolls sideways under it. (Vicky's pending calls 2026-11-25, R10-26) written ONCE now
+   in the table core (`.band` · `.bandHead`, composed on `.row` and `.head` above) for every table with a parked pair; the copy that stood here is
+   gone. The Apps lists' ghosts draw it (components/leads/detail/tab-ghosts.tsx `studio`): the core's `.ghostBand`, the pair's 128. */
+.ghostBand { composes: ghostBand from '../../om/table-core.module.css'; }

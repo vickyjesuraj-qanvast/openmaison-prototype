@@ -30,7 +30,7 @@ import { outsideOf } from '@/lib/leads/outside'
 import styles from './tasks-table.module.css'
 import { BLANK_TASK_TITLE } from '@/lib/leads/task-title'   // (the pending calls build 2026-11-03 — card v1-blank-task)
 import { countOf, wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
-import { clientOfTask, type TaskGroup } from '@/lib/leads/task-groups'   // (To-dos round 2) the one grouping rule, and a to-do's client
+import { clientOfTask, dueWordsIn, type TaskGroup } from '@/lib/leads/task-groups'   // (To-dos round 2) the one grouping rule, and a to-do's client
 
 const NO_HOVER = '(hover: none)'
 export type TaskRowAction = 'complete' | 'rename' | 'template' | 'duplicate' | 'delete' | 'send-outside'   // (gaps build, package C — M-03)
@@ -251,7 +251,7 @@ export function TasksTable({
             <Fragment key={g.group.key}>
               {g.group.key === 'all' ? null : <GroupHead group={g.group} n={g.tasks.length} folded={g.folded} onFold={onFold} onAdd={onAddToGroup} studio={studio} />}
               {g.folded ? null : g.tasks.map((task) => (
-                <TaskCard key={task.id} task={task} now={now} unseen={unseen.has(task.id)} fresh={flash === task.id} kept={kept.has(task.id)} selected={selected.has(task.id)} selectMode={selectMode}
+                <TaskCard key={task.id} task={task} group={g.group.key} now={now} unseen={unseen.has(task.id)} fresh={flash === task.id} kept={kept.has(task.id)} selected={selected.has(task.id)} selectMode={selectMode}
                   descriptionMatch={descriptionMatches?.has(task.id) ?? false} studio={studio && showFor} milestone={milestoneOf(task)}
                   menuOpen={menuRow === task.id} onMenuToggle={() => setMenuRow((m) => (m === task.id ? null : task.id))} onMenuClose={() => setMenuRow(null)}
                   onToggleSelect={() => toggleOne(task.id, indexOf(task.id), false)} onOpen={(t) => onOpen(t, tableEl.current ?? document.body)} onOpenComments={onOpenComments}
@@ -311,7 +311,7 @@ export function TasksTable({
           {g.group.key === 'all' ? null : <GroupHead group={g.group} n={g.tasks.length} folded={g.folded} onFold={onFold} onAdd={onAddToGroup} studio={studio} />}
           {addRow(g.group.key)}
           {g.folded ? null : g.tasks.map((task) => (
-            <TaskRowView L={L} viewerRole={viewerRole}
+            <TaskRowView L={L} viewerRole={viewerRole} group={g.group.key}
               onRenameInPanel={onRenameInPanel}
               key={task.id}
               task={task}
@@ -370,6 +370,7 @@ function GroupHead({ group: g, n, folded, onFold, onAdd, studio }: { group: Task
           <span className={styles.groupLabel} data-tone={g.tone}>{g.label}</span>
         </button>
         {client && g.sub ? <span className={styles.groupSub}>{g.sub}</span> : null}
+        <span className={styles.groupDot} aria-hidden>·</span>   {/* (Vicky's pending calls 2026-11-25, R10-2 "Title · n") */}
         <span className={styles.groupCount} aria-label={countOf(n, 'todo')} data-testid="task-group-count">{n}</span>
         {client && g.late > 0 ? <span className={styles.groupLate}>{`${g.late} overdue`}</span> : null}   {/* (Overdue again 2026-11-25, REG-6511 — reverses R2's "late", REG-6368) "overdue", the one word */}
         {g.href && g.hrefLabel ? <NextLink href={studio ? withFrom(g.href, '/tasks') : g.href} className={styles.groupLink} data-testid="task-group-link">{g.hrefLabel}</NextLink> : null}
@@ -586,9 +587,11 @@ function TaskRowView({
   task, now, unseen, fresh = false, kept = false, picking = false, descriptionMatch, selected, onToggleSelect,
   renaming, onRenameInPanel, onRenameSubmit, onRenameCancel,
   menuOpen, onMenuToggle, onMenuClose,
-  onOpen, onOpenComments, onToggleDone, onAssign, onDue, onAddTags, onRowMenu, onEdit, L, milestonePicker, viewerRole = null,
+  onOpen, onOpenComments, onToggleDone, onAssign, onDue, onAddTags, onRowMenu, onEdit, L, milestonePicker, viewerRole = null, group = null,
 }: {
   viewerRole?: string | null
+  /** (Vicky's pending calls 2026-11-25, OD-8) The group the row is drawn in (its key) — inside Overdue the row's due drops its own "· overdue" (`dueWordsIn`). */
+  group?: string | null
   milestonePicker?: MilestonePicker
   task: TaskRow
   onRenameInPanel?: (task: TaskRow) => void
@@ -622,6 +625,9 @@ function TaskRowView({
 }) {
   const chip = dueChip(task.dueAt, task.done, now)
   const overdue = chip?.tone === 'late'
+  /* (Vicky's pending calls 2026-11-25, OD-8) inside the Overdue group the head already says it: the row says its day (and time) in red, without "· overdue" — the
+     button's name keeps "overdue" for a screen reader */
+  const dueText = chip ? dueWordsIn(chip.text, group) : ''
   const outside = outsideOf(task)   // (gaps build, package C — M-03)
   const shiftHeld = useRef(false)
   const touch = useMediaQuery(NO_HOVER)   /* a double-click is a mouse's gesture: on touch the tap alone opens the panel */
@@ -800,7 +806,7 @@ function TaskRowView({
                     onClick={(e) => onDue(task, e.currentTarget)} data-testid="task-row-due">
               {/* (Overdue again 2026-11-25, REG-6511) each part of the words holds together — where a touch tablet's 176 wraps them (REG-6369), it
                   wraps between "Mon 23 Nov" · "10:00 AM" · "overdue", never inside "10:00 AM"; the words read as before */}
-              {chip?.text.split(' · ').map((w, i) => <Fragment key={i}>{i ? ' · ' : null}<span className={styles.duePart}>{w}</span></Fragment>)}
+              {dueText.split(' · ').map((w, i) => <Fragment key={i}>{i ? ' · ' : null}<span className={styles.duePart}>{w}</span></Fragment>)}
             </button>
           </Tooltip>
         ) : (

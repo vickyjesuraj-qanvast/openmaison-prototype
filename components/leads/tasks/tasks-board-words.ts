@@ -1,5 +1,6 @@
 import type { TaskGroup } from '@/lib/leads/task-groups'
 import type { TaskRow } from '@/lib/leads/tasks'
+import { stageLabel } from '@/lib/leads/enums'   // (Vicky's pending calls 2026-11-25, R10-6) "On hold" on screen
 
 /*
  * (To-dos round 2 — Vicky 20 Nov 2026: "go with all your recommendations and build it"; D10, the calm Kanban) What a Kanban card and a column
@@ -23,7 +24,7 @@ export type CardClient = {
 export function cardClientOf(t: Pick<TaskRow, 'lead'>): CardClient {
   const l = t.lead
   if (l?.project) return { icon: 'business_center', name: l.name, record: l.project.number, words: `${l.name} · ${l.project.number}` }
-  if (l) return { icon: 'people_alt', name: l.name, record: `Lead · ${l.stage}`, words: `${l.name} · Lead · ${l.stage}` }
+  if (l) return { icon: 'people_alt', name: l.name, record: `Lead · ${stageLabel(l.stage)}`, words: `${l.name} · Lead · ${stageLabel(l.stage)}` }
   return { icon: 'domain', name: 'General', record: null, words: 'General' }
 }
 

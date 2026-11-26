@@ -27,8 +27,8 @@ export type ReportKey = 'pl' | 'ar' | 'ap' | 'profitability' | 'cashflow' | 'gst
    studio still owes), Collected, Commission — the keys and `?report=` values are unchanged */
 export const REPORTS: { key: ReportKey; label: string; help: string }[] = [
   { key: 'pl', label: 'Profit and loss', help: 'What was invoiced and what it cost, before GST' },
-  { key: 'ar', label: 'To collect', help: 'Clients’ unpaid invoices by how overdue they are — and the net once what you have to pay is taken off' },
-  { key: 'ap', label: 'To pay', help: 'Vendors’ and claims’ balances by how overdue they are' },
+  { key: 'ar', label: 'To collect', help: 'Clients’ unpaid invoices by days overdue — and the net once what you have to pay is taken off' },   // (Vicky's pending calls 2026-11-25, OD-2) the table's words
+  { key: 'ap', label: 'To pay', help: 'Vendors’ and claims’ balances by days overdue' },   // (Vicky's pending calls 2026-11-25, OD-2)
   { key: 'profitability', label: 'Profitability', help: 'Expected profit and margin by project, by type, by designer and by budget' },
   { key: 'cashflow', label: 'Cash flow', help: 'Collected and paid out by month against the same month last year, and what the next 90 days hold' },
   { key: 'gst', label: 'GST', help: 'The GST you charged on invoices and paid on bills and expenses, and the net to pay' },
@@ -154,11 +154,12 @@ const allCosts = (i: ReportInput) => {
   const t = trades(i.vendors)
   return [...i.projects.flatMap((p) => costItems(p.costs, p.id, t)), ...costItems(i.overhead, null, t)]
 }
-/** Overdue by: current · 1–30 · 31–60 · 61–90 · over 90 days past the due day. */
+/** Days overdue: current · 1–30 · 31–60 · 61–90 · over 90 days past the due day — (Vicky's pending calls 2026-11-25, OD-2 "Change it") the table's title
+    and its column read "Days overdue" (were "By how overdue" · "Overdue by"); the buckets keep their words. */
 export const AGING = ['Current', '1–30 days', '31–60 days', '61–90 days', 'Over 90 days'] as const
 export const agingOf = (due: number | null, now: number) => { if (!due || now < due + DAY) return 0; const d = Math.floor((now - due) / DAY); return d <= 30 ? 1 : d <= 60 ? 2 : d <= 90 ? 3 : 4 }
 const agingTable = (key: string, title: string, rows: { amount: number; bucket: number }[], empty: string): ReportTable => ({
-  key, title, empty, columns: [{ key: 'bucket', label: 'Overdue by', track: 'minmax(180px, 1fr)' }, { key: 'count', label: 'Records', kind: 'count', track: '120px' }, { key: 'amount', label: 'Amount', kind: 'money', track: '160px' }],
+  key, title, empty, columns: [{ key: 'bucket', label: 'Days overdue', track: 'minmax(180px, 1fr)' }, { key: 'count', label: 'Records', kind: 'count', track: '120px' }, { key: 'amount', label: 'Amount', kind: 'money', track: '160px' }],
   rows: AGING.map((label, b) => ({ id: `b${b}`, cells: { bucket: label, count: rows.filter((r) => r.bucket === b).length, amount: sum(rows.filter((r) => r.bucket === b), (r) => r.amount) }, tone: b >= 3 ? 'red' as const : b >= 1 ? 'yellow' as const : undefined, toneKey: 'amount' })),
   total: { id: 'total', strong: true, cells: { bucket: 'Total', count: rows.length, amount: sum(rows, (r) => r.amount) } },
 })
@@ -304,10 +305,10 @@ export function buildReport(key: ReportKey, i: ReportInput, period: PeriodKey, o
         { label: 'Net', value: money2(net), minor: net, help: net >= 0 ? 'To collect, less to pay' : 'More to pay than to collect' },
       ],
       tables: [
-        agingTable('buckets', 'By how overdue', rows.map((r) => ({ amount: r.v.balanceMinor, bucket: r.bucket })), 'Nothing owed.'),
+        agingTable('buckets', 'Days overdue', rows.map((r) => ({ amount: r.v.balanceMinor, bucket: r.bucket })), 'Nothing owed.'),
         { key: 'invoices', title: 'Invoices', empty: 'Every sent invoice is paid.', columns: [
           { key: 'invoice', label: 'Invoice', track: 'minmax(160px, 1fr)' }, { key: 'project', label: 'Project', track: 'minmax(220px, 1.4fr)' }, { key: 'client', label: 'Client', track: 'minmax(150px, 1fr)' },
-          { key: 'due', label: 'Due', kind: 'date', track: '130px' }, { key: 'late', label: 'Overdue by', track: '140px' }, { key: 'amount', label: 'To collect', kind: 'money', track: '150px' }],
+          { key: 'due', label: 'Due', kind: 'date', track: '130px' }, { key: 'late', label: 'Days overdue', track: '140px' }, { key: 'amount', label: 'To collect', kind: 'money', track: '150px' }],
           rows: rows.map(({ v, p, bucket }) => ({ id: v.id, href: `${href(p.id)}?open=${encodeURIComponent(v.id)}`, tone: bucket >= 2 ? 'red' as const : bucket ? 'yellow' as const : undefined, toneKey: 'amount',
             cells: { invoice: v.label ?? v.stageName, project: p.name, client: p.client, due: v.dueAt, late: AGING[bucket]!, amount: v.balanceMinor } })),
           total: { id: 't', strong: true, cells: { invoice: 'Total', project: null, client: null, due: null, late: null, amount: owed } } },
@@ -326,10 +327,10 @@ export function buildReport(key: ReportKey, i: ReportInput, period: PeriodKey, o
         { label: 'Claims to pay back', value: money2(sum(rows.filter((r) => r.record.startsWith('Claim')), (r) => r.amount)) },
       ],
       tables: [
-        agingTable('buckets', 'By how overdue', rows, 'Nothing owed.'),
+        agingTable('buckets', 'Days overdue', rows, 'Nothing owed.'),
         { key: 'balances', title: 'Balances', empty: 'Nothing to pay.', columns: [
           { key: 'who', label: 'To', track: 'minmax(180px, 1fr)' }, { key: 'record', label: 'For', track: 'minmax(180px, 1fr)' }, { key: 'project', label: 'Project', track: 'minmax(200px, 1.2fr)' },
-          { key: 'due', label: 'Due', kind: 'date', track: '130px' }, { key: 'late', label: 'Overdue by', track: '140px' }, { key: 'amount', label: 'To pay', kind: 'money', track: '150px' }],
+          { key: 'due', label: 'Due', kind: 'date', track: '130px' }, { key: 'late', label: 'Days overdue', track: '140px' }, { key: 'amount', label: 'To pay', kind: 'money', track: '150px' }],
           rows: rows.map((r) => ({ id: r.id, href: r.href, tone: r.bucket >= 2 ? 'red' as const : r.bucket ? 'yellow' as const : undefined, toneKey: 'amount', cells: { who: r.who, record: r.record, project: r.project, due: r.due, late: AGING[r.bucket]!, amount: r.amount } })),
           total: { id: 't', strong: true, cells: { who: 'Total', record: null, project: null, due: null, late: null, amount: owed } } },
       ],

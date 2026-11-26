@@ -38,6 +38,8 @@
 .headTitle { flex: 0 0 auto; max-width: 100%; margin: 0; display: inline-flex; align-items: baseline; gap: var(--om-spacing-2); font: var(--om-type-subheading-xl); color: var(--om-color-on-surface-default); }
 .headName { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .headCount { flex: none; font: var(--om-type-subheading-xl); color: var(--om-color-on-surface-secondary); font-variant-numeric: tabular-nums; }
+/* (Vicky's pending calls 2026-11-25, R10-2 "Title · n") the dot between a card's title and its count, in the count's ink */
+.headDot { flex: none; font: var(--om-type-subheading-xl); color: var(--om-color-on-surface-secondary); }
 .tools { flex: none; display: inline-flex; align-items: center; gap: var(--om-spacing-1); margin-left: auto; opacity: 0; transition: opacity var(--motion-hover); }
 /* (the bug-hunt 2026-11-21 — r5-C's question 5) the head's keyboard focus, not a mouse press on ✦ Ask or ⋮ that leaves the focus there (was :focus-within) */
 .card:hover .tools, .head:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible]) .tools, .tools:has([aria-expanded='true']) { opacity: 1; }

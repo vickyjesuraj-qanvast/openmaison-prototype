@@ -7,7 +7,7 @@ import { db } from '@/lib/db'
 import { leadAssignees, leadTasks, leads, projectMilestones, projectSelections, projects, quotes, stageLogs } from '@/lib/db/schema'
 import { fetchLeadStages, fetchStageMovement } from '@/lib/settings/queries'   // (S42 B-11) · (lead stages 2026-11-04)
 import { isActiveStage, isCompletedFor, stageIntent } from '@/lib/leads/stage-policy'
-import type { Stage } from '@/lib/leads/enums'
+import { stageLabel, type Stage } from '@/lib/leads/enums'   // (Vicky's pending calls 2026-11-25, R10-6) "On hold" in an answer's words
 import { canOpenLead, fetchViewer, visibleLeadIds } from '@/lib/leads/visibility'
 import { runsStudio } from '@/lib/leads/assign-policy'
 import { titleCaseName } from '@/lib/format'
@@ -270,7 +270,7 @@ async function addLeadAnswer(c: Ctx, p: AskParams): Promise<MaisonAnswer> {
   const same = p.phone ? (await db.select({ id: leads.id, name: leads.name, stage: leads.stage }).from(leads).where(and(eq(leads.phone, p.phone), isNull(leads.deletedAt), eq(leads.direct, false)))).filter((l) => !visible || visible.has(l.id)) : []
   const filled = [p.propertyType, p.phone ? phoneWords(p.phone) : null, p.budget ? `S$${p.budget.toLocaleString('en-SG')}` : null, p.source, p.email].filter(Boolean).join(' · ')
   const rows: MaisonRow[] = [
-    ...same.map((l) => row(c, `same:${l.id}`, `Open ${titleCaseName(l.name)}`, `This number is already a lead · ${l.stage}`, `/leads/${l.id}`)),
+    ...same.map((l) => row(c, `same:${l.id}`, `Open ${titleCaseName(l.name)}`, `This number is already a lead · ${stageLabel(l.stage)}`, `/leads/${l.id}`)),
     row(c, 'new-lead', p.client ? `Add ${p.client} as a lead` : 'Add a new lead', filled || 'Create New Lead opens empty', `/leads?${fill.toString()}`),
   ]
   return { title: p.client ? `Add a lead for ${p.client}` : 'Add a lead', text: 'Create New Lead opens filled in from what you wrote — check it, then press Create.', rows }
@@ -284,7 +284,7 @@ async function moveLeadAnswer(c: Ctx, question: string, p: AskParams): Promise<M
   if (!step && !own) return { title: 'Which stage?', text: 'Name the stage — like “Move Olivia Martinez to Met” or “Put Arjun Mehta on hold”.' }
   const named = await leadsNamed(c, question)
   const into = own ?? STEP_WORD[step!]
-  if (!named.length) return { title: 'Which lead?', text: `Name the lead as it is written — like “Move Olivia Martinez to ${into}”.` }
+  if (!named.length) return { title: 'Which lead?', text: `Name the lead as it is written — like “Move Olivia Martinez to ${stageLabel(into)}”.` }
   /* (S42 B-11) the stage rules asked here, before the press, as the stage pill asks them (lib/leads/stage-policy.ts): a move the rules refuse is a
      row that says why — the lead opens where it is fixed — never a press that lands on a refusal; a stage the lead has passed opens nothing */
   const ids = named.map((l) => l.id)
@@ -300,17 +300,17 @@ async function moveLeadAnswer(c: Ctx, question: string, p: AskParams): Promise<M
   }
   const verdicts = named.map((l) => { if (l.stage === into) return 'there'; const pl = policyLead(l); return stageIntent(pl, into as Stage, mode, c.viewer.role).kind === 'blocked' ? 'held' : isCompletedFor(pl, into as Stage) ? 'past' : 'moves' })
   return {
-    title: named.length === 1 ? `Move ${named[0]!.name} to ${into}` : `${named.length} leads with that name`,
+    title: named.length === 1 ? `Move ${named[0]!.name} to ${stageLabel(into)}` : `${named.length} leads with that name`,
     /* (S42 B-11) the sentence never promises a window that won't open: when no lead may move, it says the rows say why */
     text: !verdicts.includes('moves') ? 'The stage rules hold this move for now — the row says why, and opens the lead where it is fixed.'
-      : step === 'on-hold' || step === 'lost' ? `The ${into} dialog opens on the lead and asks for its reason.` : 'The Move stage window opens on that step — the stage rules decide, as the stage pill would.',
+      : step === 'on-hold' || step === 'lost' ? `The ${stageLabel(into)} dialog opens on the lead and asks for its reason.` : 'The Move stage window opens on that step — the stage rules decide, as the stage pill would.',
     rows: named.map((l) => {
-      if (l.stage === into) return row(c, `lead:${l.id}`, `${l.name} is already ${into}`, phoneWords(l.phone), `/leads/${l.id}`)
+      if (l.stage === into) return row(c, `lead:${l.id}`, `${l.name} is already ${stageLabel(into)}`, phoneWords(l.phone), `/leads/${l.id}`)
       const pl = policyLead(l)
       const intent = stageIntent(pl, into as Stage, mode, c.viewer.role)
-      if (intent.kind === 'blocked') return row(c, `held:${l.id}`, `${l.name} can’t move to ${into} yet`, intent.message, `/leads/${l.id}`)
-      if (isCompletedFor(pl, into as Stage)) return row(c, `past:${l.id}`, `${l.name} is past ${into}`, `Now ${l.stage} — nothing moves backwards`, `/leads/${l.id}`)
-      return row(c, `move:${l.id}`, `Move ${l.name} to ${into}`, `Now ${l.stage} · ${phoneWords(l.phone)}`, own ? moveToStageHref(l.id, own) : moveStageHref(l.id, step!))
+      if (intent.kind === 'blocked') return row(c, `held:${l.id}`, `${l.name} can’t move to ${stageLabel(into)} yet`, intent.message, `/leads/${l.id}`)
+      if (isCompletedFor(pl, into as Stage)) return row(c, `past:${l.id}`, `${l.name} is past ${stageLabel(into)}`, `Now ${stageLabel(l.stage)} — nothing moves backwards`, `/leads/${l.id}`)
+      return row(c, `move:${l.id}`, `Move ${l.name} to ${stageLabel(into)}`, `Now ${stageLabel(l.stage)} · ${phoneWords(l.phone)}`, own ? moveToStageHref(l.id, own) : moveStageHref(l.id, step!))
     }),
   }
 }
@@ -324,7 +324,7 @@ async function editLeadAnswer(c: Ctx, question: string, p: AskParams): Promise<M
   return {
     title: named.length === 1 ? `Change ${named[0]!.name}’s ${what}` : `${named.length} leads with that name`,
     text: 'Edit Lead opens on that field — change it there, then press Save.',
-    rows: named.map((l) => row(c, `edit:${l.id}`, `Edit ${l.name}’s ${what}`, `${l.stage} · ${phoneWords(l.phone)}`, `/leads/${l.id}?edit=${field ?? '1'}`)),
+    rows: named.map((l) => row(c, `edit:${l.id}`, `Edit ${l.name}’s ${what}`, `${stageLabel(l.stage)} · ${phoneWords(l.phone)}`, `/leads/${l.id}?edit=${field ?? '1'}`)),
   }
 }
 
@@ -402,7 +402,7 @@ export async function answerQuestion(input: AskInput): Promise<MaisonAnswer & { 
       if (memberScore === 3 && clientScore === 3 && !acct) {
         const whole = people.filter((n) => n.score === 3), them = team.filter((t) => fullyNamed(question, t.name))
         a = { title: `${plural(whole.length + them.length, 'person', 'people')} with that name`, text: 'A client and someone on the team — open the one you mean.',
-          rows: [...whole.map((n) => row(c, `client:${n.id}`, n.name, `Client · ${n.project ? n.project.number : n.stage}`, n.project ? `/projects/${n.project.id}` : `/leads/${n.id}`)),
+          rows: [...whole.map((n) => row(c, `client:${n.id}`, n.name, `Client · ${n.project ? n.project.number : stageLabel(n.stage)}`, n.project ? `/projects/${n.project.id}` : `/leads/${n.id}`)),
             ...them.map((t) => row(c, `member:${t.id}`, t.name, `${t.role} · on the team`, `/company/members?open=${encodeURIComponent(t.id)}`))] }
       } else if (toTeam) a = await teamAnswer(c, question)
       else if (people.length && acct) a = people.some((n) => n.project) ? await statementAnswer(c, question) : { title: 'Not for Accounting', text: ON_LEADS, chips }

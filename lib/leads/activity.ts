@@ -17,6 +17,7 @@ import { parseComments, parseSnapshot, parseVariants } from '@/lib/visualizer/qu
 import { SHARE_DAYS } from '@/lib/visualizer/policy'
 import { SESSION_MEMBER_ID, withYou } from '@/lib/db/session'
 import { isWizardPayload } from '@/lib/leads/stage-data'
+import { stageLabel } from '@/lib/leads/enums'   // (Vicky's pending calls 2026-11-25, R10-6) a stage in a sentence reads "On hold"
 import { displayDateNear, displayDateTimeDotNear, maskNric, nearText, parseInputDateTime, phoneLocal } from '@/lib/format'   // (the calm lead Overview 2026-11-21) a sentence's day without this year's year
 import { titleCaseName } from '@/lib/format'   // (fix-B, B-40)
 import { fieldWords, listWords } from '@/lib/projects/schedule-model'   // (fix-B, B-40) a milestone save's fields in the house voice
@@ -288,13 +289,13 @@ export async function fetchLeadActivity(leadId: string, opts: { projectId?: stri
     const why = reasonWords(park.reason)
     const extra = `${park.competitor ? `; competitor: ${park.competitor}` : ''}${restart ? `; restart expected ${restart}` : ''}`
     const text = log.fromStage === log.toStage
-      ? (log.toStage === 'Contacted' ? (mover ? `${mover} updated the contact log.` : 'The contact log was updated.') : mover ? `${mover} updated the ${log.toStage} details.` : `The ${log.toStage} details were updated.`)
+      ? (log.toStage === 'Contacted' ? (mover ? `${mover} updated the contact log.` : 'The contact log was updated.') : mover ? `${mover} updated the ${stageLabel(log.toStage)} details.` : `The ${stageLabel(log.toStage)} details were updated.`)
       : log.toStage === 'On Hold' ? `${mover ? `${mover} put the lead on hold` : 'The lead was put on hold'}${why}${followUp ? `; follow up ${followUp}` : ''}.`
       : log.toStage === 'Lost' ? `${mover ? `${mover} marked the lead as lost` : 'The lead was marked as lost'}${why}${extra}.`
       /* a parked lead brought back — the project's "resumed the project", for a lead: where it resumed */
-      : log.fromStage === 'On Hold' || log.fromStage === 'Lost' ? (mover ? `${mover} resumed the lead at ${log.toStage}.` : `The lead resumed at ${log.toStage}.`)
-      : park.agreementSigned && !mover ? `The lead moved from ${log.fromStage} to ${log.toStage} when ${park.agreementSigned.by ?? 'the client'} signed “${park.agreementSigned.title}”.`   // (S44R, C7; invented copy)
-      : mover ? `${mover} moved the lead from ${log.fromStage} to ${log.toStage}.` : `The lead moved from ${log.fromStage} to ${log.toStage}.`
+      : log.fromStage === 'On Hold' || log.fromStage === 'Lost' ? (mover ? `${mover} resumed the lead at ${stageLabel(log.toStage)}.` : `The lead resumed at ${stageLabel(log.toStage)}.`)
+      : park.agreementSigned && !mover ? `The lead moved from ${stageLabel(log.fromStage)} to ${stageLabel(log.toStage)} when ${park.agreementSigned.by ?? 'the client'} signed “${park.agreementSigned.title}”.`   // (S44R, C7; invented copy)
+      : mover ? `${mover} moved the lead from ${stageLabel(log.fromStage)} to ${stageLabel(log.toStage)}.` : `The lead moved from ${stageLabel(log.fromStage)} to ${stageLabel(log.toStage)}.`
     push({ id: `stage-${log.id}`, at: log.createdAt, icon: 'swap_horiz', text, link: overview, actor: mover ?? (park.agreementSigned ? park.agreementSigned.by ?? 'The client' : 'System'), group: 'stage' })
     // Add Log rewrites the stage's row in place (updateStageDetails), so later contact / meeting logs live only inside the payload:
     // every log past the first (the row above already stands for it) gets its own row, dated by the log's own "when".
@@ -836,6 +837,13 @@ export async function fetchLeadActivity(leadId: string, opts: { projectId?: stri
       continue
     }
     /* end S03 */
+    /* (Vicky's pending calls 2026-11-25, R9-12) Maison AI's Ask for a review opened WhatsApp for a completed project's client — the ask, by whom
+       and when (the page's "Asked for a review · {day}" reads the newest). Before round 1's branch, which takes every `project_…`. *(invented copy)* */
+    if (e.kind === 'project_review_asked') {
+      push({ id: `ev-${e.id}`, at: e.at, icon: 'star', text: `${actor} asked ${d.name ?? lead.name} for a review on WhatsApp.`,
+             link: e.projectId ? { label: 'See Project', href: `/projects/${e.projectId}` } : overview, actor })
+      continue
+    }
     /* (Projects round 7) The ending: a handover asked for review and sent back, completed (anyway, with the items left and the reason; or
        approving someone's request), reopened, deleted, restored, deleted forever. Before round 1's branch, which takes every `project_…`. */
     if (e.kind.startsWith('project_handover_') || e.kind === 'project_completed' || e.kind === 'project_reopened' || e.kind === 'project_deleted' || e.kind === 'project_restored' || e.kind === 'project_purged') {

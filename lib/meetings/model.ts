@@ -47,6 +47,11 @@ export function standingOf(m: { status: string; startsAt: number; endsAt?: numbe
   if (m.status === 'planned') return now < (m.endsAt ?? m.startsAt + DEFAULT_LENGTH_MIN * 60_000) ? { word: 'Upcoming', waits: null, late: false } : { word: 'Needs notes', waits: 'write', late: true }
   return { word: 'Held', waits: m.briefAt && !m.briefSavedAt && !m.fromLog ? 'save' : null, late: false }
 }
+/** (Vicky's pending calls 2026-11-25, R10-1 — "Chips on every list") A meeting's state as the outlined DS Tag every list draws a state with — the
+    house's meanings, the same on every list: green = under way or done (Live, as a project In progress; Held, as Resolved · Confirmed), red = the
+    studio's own work overdue (Needs notes — its planned time has passed, `late`), the rest plain (Upcoming; Cancelled, an end with nothing to do). */
+export type StandingTone = 'default' | 'green' | 'red'
+export const STANDING_TONE: Record<MeetingStanding['word'], StandingTone> = { Upcoming: 'default', 'Needs notes': 'red', Live: 'green', Held: 'green', Cancelled: 'default' }
 
 /* ── the co-pilot's parts — 1.0's nine session features (src/data/copilot-checklists.ts COPILOT_FEATURES), each a studio switch in
       Settings › Meetings. 1.0 kept four off by default in one browser's storage; here the studio's, and all on: a studio that never opens the
