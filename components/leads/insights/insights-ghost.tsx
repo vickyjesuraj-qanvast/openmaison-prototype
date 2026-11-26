@@ -31,9 +31,7 @@ export const MEMBER_GHOST_CELL: Cell = { node: <span style={{ display: 'flex', a
  * (parity P-30 · P-31 · Q-20) the house tile row, the four ranges, the caption and Export at the bar's right.
  */
 /** (R10-3) Response time's tile captions as the page words them, figures of the demo's shape — for their wrap */
-/* (Vicky's fixes 2026-11-26 — one clock) the demo's second figure as the page now counts it: a typed "When" is Singapore's wall time, so its leg from
-   the lead's arrival reads 27 hours (was 31 on an Indian machine's clock) */
-const RESPONSE_HELP_SHAPE = ['Usually · 52 min on average · 29 leads', 'Usually · 27 hours on average · 24 leads', 'Usually · 10 days on average · 2 leads'] as const
+const RESPONSE_HELP_SHAPE = ['Usually · 52 min on average · 29 leads', 'Usually · 31 hours on average · 24 leads', 'Usually · 10 days on average · 2 leads'] as const
 /** (R10-3) the Sales tiles' captions as the page words them (lib/leads/sales.ts `tiles`), for their wrap — figures of the demo's shape */
 const SALES_HELP_SHAPE = ['21 open · 2 won · 7 lost', '16.7% of leads', '6.7% of leads · usually 11 days to Won', 'Before GST · S$60,543.75 a lead won'] as const
 

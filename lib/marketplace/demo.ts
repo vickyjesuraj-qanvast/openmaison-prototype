@@ -7,6 +7,7 @@
  * on the demo day. 1.0's eight categories (its platform seed, `marketplace_categories`). *(invented copy: every brand, deal and product)*
  */
 import type { FeedBrand, FeedPayload, FeedProduct, FeedPromo } from './feed'
+import { studioDayBegan } from '../format'
 
 const DAY = 86_400_000
 const pic = (path: string | null) => (path ? { baseUrl: path } : undefined)
@@ -238,7 +239,8 @@ const CATEGORIES = ['Furniture', 'Lighting', 'Flooring', 'Kitchen', 'Bathroom', 
 
 /** The demo feed as Qanvast would send it on `today`. */
 export function demoFeed(today: Date): FeedPayload {
-  const day0 = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime()
+  /* (round 13's follow-up 2026-11-26, R206) the studio's midnight on `today`'s date — the deals open at 9:00 and close at 23:59 on Singapore's clock, as every time reads */
+  const day0 = studioDayBegan(today.getTime())
   const iso = (days: number, endOfDay = false) => new Date(day0 + days * DAY + (endOfDay ? DAY - 60_000 : 9 * 3_600_000)).toISOString()
   const brands: FeedBrand[] = BRANDS.map((b) => {
     const products: FeedProduct[] = b.products.map(([id, name, price, picture, description, slug]) => ({ id, name, price, description, isPublished: true, image: pic(picture ? `/marketplace/products/${picture}.jpg` : null), externalUrl: b.site ? `https://www.${b.site}.example/${slug}` : undefined }))

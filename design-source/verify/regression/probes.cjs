@@ -473,4 +473,5 @@ add('fx13-e', 'fixes-2026-11-26/verify-fx13-e.cjs', { args: ['$PORT', '$DB', '$L
 // whole in its chip; the stage chip on the Kanban's heads, its touch card and the lead's and project's header Stage button
 add('fx13-f', 'fixes-2026-11-26/verify-fx13-f.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
 add('fx13-g', 'fixes-2026-11-26/verify-fx13-g.cjs', { args: ['$PORT', '$DB', '$L/shots'] })   // (Vicky's fixes 2026-11-26, round 13 lane G) the greeting's two lines, Since in the studio's words, the logo cropped
+add('r206', 'fixes-2026-11-26/verify-r206.cjs', { args: ['$PORT', '$DB', '$L/shots'] })   // (round 13's follow-up 2026-11-26, R206) the demo's moments on the studio's clock — the day as seeded, Response time, the phone ghost of Your day
 module.exports = P

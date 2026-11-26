@@ -11,6 +11,7 @@
  * `today`. One draft is in the feed and never reaches the studio (1.0 listed published articles only). *(invented copy: every article)*
  */
 import type { FeedArticle } from './feed'
+import { studioDayBegan } from '../format'
 
 const DAY = 86_400_000
 const pic = (name: string) => `/market-insights/${name}.jpg`
@@ -329,7 +330,8 @@ The same scope in a resale flat spends more before carpentry starts — hacking,
 
 /** The demo's feed on `today`: each article published `daysAgo` before it (at ten in the morning), the draft unpublished. */
 export function demoFeed(today: Date): FeedArticle[] {
-  const day = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 10).getTime()
+  /* (round 13's follow-up 2026-11-26, R206) ten in the morning on Singapore's clock, as every time reads */
+  const day = studioDayBegan(today.getTime()) + 10 * 3_600_000
   return ARTICLES.map(({ daysAgo, published = true, ...a }) => {
     const iso = new Date(day - daysAgo * DAY).toISOString()
     return { ...a, author: 'OpenMaison Editors', is_published: published, published_at: published ? iso : null, created_at: iso, updated_at: iso, is_sample: true }

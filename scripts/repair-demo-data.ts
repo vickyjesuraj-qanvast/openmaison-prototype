@@ -53,6 +53,7 @@ import { SUBS_KEY as R200_SUBS_KEY, repairSubCategories, subCategoryChecks, subC
 import { repairVolumeTiers, volumeTierChecks } from './repair-r201-volume-tiers'   // (Cut 8 — Yash's INV-111, R201)
 import { demoMenuChecks, dropDemoLeadsFirst, makeUrbanHomeWhenMissing, repairDemoMenu, storedMenu } from './repair-r202-demo-menu'   // (the menu default 2026-11-23, R202 · the studio switch 2026-11-24, R203 · R204)
 import { urbanHomeKeepsItsPage } from './repair-r205-urban-home-page'   // (the standard page 2026-11-25, R205)
+import { restampStudioClock, studioClockChecks } from './repair-r206-studio-clock'   // (round 13's follow-up 2026-11-26, R206)
 import { livePrepared, withClient } from '../lib/quotes/prepared'   // (pending modules S04, R106)
 import { DEFAULT_TEMPLATES, eventDef, parseTemplates, templateFor } from '../lib/notifications/model'
 import { compose, waNumber } from '../lib/notifications/outbox'
@@ -69,7 +70,7 @@ import { briefOf as meetingBriefOf } from '../lib/meetings/brief'
 import { answersFrom as meetingAnswersFrom } from '../lib/meetings/objections'
 import { parseWords as meetingParseWords } from '../lib/meetings/checklists'
 import { aimLabel as meetingAimLabel, firstOf as meetingFirstOf, parseCopilotSettings, parseState as parseMeetingState } from '../lib/meetings/model'
-import { parseInputDateTime } from '../lib/format'
+import { parseInputDateTime, studioDayBegan } from '../lib/format'
 import { DEMO_EVENTS as HANGOUT_DEMO, demoFeed as hangoutDemoFeed } from '../lib/hangouts/demo'   // (pending modules S27, R144)
 import { ACT_SOURCES as HEALTH_ACTS, CLIENT_SOURCES as HEALTH_CLIENT_ACTS, stampsSql as healthStampsSql } from '../lib/studio-health/sources'   // (pending modules S39, R123)
 import { SESSION_DAYS as PORTAL_SESSION_DAYS } from '../lib/portal/model'   // (pending modules S39, R123)
@@ -96,6 +97,9 @@ const D = 86_400
 const NOW = Math.floor(Date.now() / 1000)
 /** Local midnight of the run day — the only run-time input, and only open due dates hang off it. */
 const D0 = Math.floor(new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()).getTime() / 1000)
+/** (round 13's follow-up 2026-11-26, R206) the studio's midnight today (s) — a moment a rule re-anchors each run reads on Singapore's clock (`S0 + 10 * H` is 10:00 there); a date with
+    no time stays on `D0`, this machine's midnight, the house's date-only rule (lib/format.ts `hasTime`). */
+const S0 = Math.floor(studioDayBegan(Date.now()) / 1000)
 
 /** A deterministic uuid-shaped id, so re-running upserts the same rows instead of duplicating them. */
 function sid(seed: string, kind: string): string {
@@ -294,6 +298,13 @@ const VIZ_PINS = { studio: { x: 0.93, y: 0.9 }, client: { x: 0.4, y: 0.62 } }
 const vizMaterials = (a: Applied) => a.surfaces.map((x) => ({ label: titleCaseLabel(x.label), material: x.name }))
 
 async function main() {
+  /* ── R206 · The demo's moments on the studio's clock (round 13's follow-up, 2026-11-26 — REG-6697, Vicky: "Re-stamp the demo") — the demo was
+        seeded on an Indian clock; round 13 prints every time on Singapore's, so each moment moves 2½ hours earlier and reads as it was meant to
+        (dates with no time, typed wall times and words stay) — scripts/repair-r206-studio-clock.ts. FIRST of the rules: every rule below reads the
+        moved records, and a rule that re-anchors a moment each run (R15, R143, R177, R179 …) writes it on the studio's clock after it ── */
+  console.log('\nR206 the demo’s moments on the studio’s clock')
+  await restampStudioClock({ client, note, url: DATABASE_URL })
+
   /* (REG-911, R68) A direct project's client (`leads.direct`) is no lead in the pipeline: the lead rules below never give it a trail, a quote or a
      contract — its project is its record. */
   const leads = rows<LeadRow>(await client.execute('SELECT * FROM leads WHERE coalesce(direct, 0) = 0'))
@@ -607,7 +618,7 @@ async function main() {
   const OFFSETS = [-2, -1, 0, 0, 1, 1, 2, 3, 4, 5, 6, 7]
   // A return's task is due 18:00 on the day it was returned — that date belongs to the return, not to the calendar.
   open.filter((t) => !returnTaskIds.has(t.id)).forEach((t, i) => {
-    const at = D0 + OFFSETS[Math.min(i, OFFSETS.length - 1)]! * D + 10 * H
+    const at = S0 + OFFSETS[Math.min(i, OFFSETS.length - 1)]! * D + 10 * H   // (round 13's follow-up 2026-11-26, R206) 10:00 on the studio's clock
     push('UPDATE lead_tasks SET due_at = ? WHERE id = ?', [Math.max(at, t.created_at + H), t.id])
   })
   note(`${open.length} open due dates rebased around today`)
@@ -5968,7 +5979,7 @@ async function main() {
   console.log('\nR143 team and group chats')
   {
     const say: string[] = []
-    const day = (n: number, h: number, min: number) => (D0 - n * 86400) * 1000 + (h * 60 + min) * 60_000
+    const day = (n: number, h: number, min: number) => (S0 - n * 86400) * 1000 + (h * 60 + min) * 60_000   // (round 13's follow-up 2026-11-26, R206) the studio's clock
     const ws = rows<{ id: string; name: string; role: string; active: number }>(await client.execute(`SELECT id, name, role, is_active AS active FROM members`)).filter((m) => m.role !== 'Accounting')
     const nameOf = new Map(ws.map((m) => [m.id, m.name]))
     const has = (id: string) => nameOf.has(id)
@@ -8161,6 +8172,8 @@ async function main() {
     ...volumeTierChecks(),
     /* (the menu default 2026-11-23, R202) the studio's saved menu reads as a menu — (the studio switch 2026-11-24, R203) and is never R202's */
     ...demoMenuChecks(DEMO_MENU),
+    /* (round 13's follow-up 2026-11-26, R206) the demo's moments read on the studio's clock */
+    ...studioClockChecks(),
   ]
   let failed = 0
   for (const [label, sql] of checks) {
