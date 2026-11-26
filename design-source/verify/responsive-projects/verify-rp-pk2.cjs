@@ -471,7 +471,9 @@ const DESK_1025 = { viewport: { width: 1025, height: 900 } }
       const c = await ctxOf(DESK); const p = await c.newPage(); watch(p, 'p11-1440')
       await go(p, '/projects')
       const heads = (await words(p.locator('[role="table"][aria-label="Projects"] [role="columnheader"]'))).map((t) => t.toLowerCase()).filter(Boolean)
-      ok(heads.length > 5 && heads[1] === 'number', `1440: the desk keeps its columns (${heads.slice(0, 4).join(' · ')} …)`)
+      /* (Vicky's fixes 2026-11-26, a deliberate change — REG-6664) the desk's default set fits 1440 now: Number rests in Column settings, Stage follows
+         Project; still the desk's own set and order, not the tablet's five */
+      ok(heads.length > 5 && heads[1] === 'stage' && heads[2] === 'members' && heads.includes('contract value') && heads.includes('target end'), `1440: the desk keeps its columns (${heads.slice(0, 4).join(' · ')} …)`)
       await c.close()
     }
     {

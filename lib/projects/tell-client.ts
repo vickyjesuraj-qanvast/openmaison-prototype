@@ -7,6 +7,7 @@
  * All of it is invented copy (Q-12), logged with the round.
  */
 import { inviteMessage, waLink as portalWaLink } from '@/lib/portal/model'
+import { wallOf } from '@/lib/format'
 
 export type TellKind = 'start' | 'done' | 'hold' | 'resume' | 'handover'
 
@@ -41,7 +42,7 @@ const firstOf = (name: string) => name.trim().split(/\s+/)[0] ?? name
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 /** "Mon 12 Oct" — the schedule's own day words. */
-export const tellDay = (ms: number): string => { const d = new Date(ms); return `${WD[d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]}` }
+export const tellDay = (ms: number): string => { const d = wallOf(ms); return `${WD[d.weekday]} ${d.day} ${MON[d.month]}` }   // (Vicky's fixes 2026-11-26 — one clock)
 const trimEnd = (s: string) => s.trim().replace(/[.!?]+$/, '')
 
 /** The invoice's line inside a message that already carries the client's page. */

@@ -4,6 +4,7 @@
  * draft. The server actions (app/projects/money-actions.ts) and the screens read the same functions, so a refusal reads the same on both.
  */
 import { runsStudio } from '@/lib/leads/assign-policy'
+import { wallOf } from '@/lib/format'
 import { runsMoney } from '@/lib/settings/roles'
 import { formatProjectNumber, nextProjectSeq, type ProjectNumbering } from './model'
 import { onProject, worksOn } from './policy'
@@ -48,7 +49,8 @@ export const nextInvoiceNumber = (n: ProjectNumbering, numbers: string[], at: Da
 
 /** (F-14) Due = the day it is sent + the payment terms, as a calendar day (local midnight). */
 export function dueFrom(sentAt: Date, termsDays: number): Date {
-  return new Date(sentAt.getFullYear(), sentAt.getMonth(), sentAt.getDate() + termsDays)
+  const s = wallOf(sentAt)   // (Vicky's fixes 2026-11-26 — one clock) the day it is sent, in Singapore
+  return new Date(s.year, s.month, s.day + termsDays)
 }
 
 /* ── Who may do what (F-05 · F-17 · F-18; *Who may do what* rows in lib/settings/permissions.ts) ──────────────────────────────── */

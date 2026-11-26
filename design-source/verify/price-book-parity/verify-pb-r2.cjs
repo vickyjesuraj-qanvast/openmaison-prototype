@@ -63,6 +63,10 @@ const PAINT = sql(`select id from price_book_items where name='Painting, whole u
     await page.keyboard.press('Escape'); await page.waitForTimeout(300)
     await page.getByRole('radio', { name: 'List view' }).click().catch(async () => { await page.getByRole('button', { name: 'List view' }).click() })
     await page.waitForTimeout(600)
+    /* (Vicky's fixes 2026-11-26, a deliberate change — REG-6666) Updated by rests in Column settings at a desk (the list fits 1440): switched on, as a
+       member does — one tick */
+    await page.evaluate(() => { try { localStorage.setItem('om.columns.price-book-items', JSON.stringify(['name', 'status', 'kind', 'unit', 'cost', 'markup', 'price', 'waste', 'category', 'subCategory', 'vendor', 'used', 'updated', 'by'].map((k) => ({ key: k, visible: !['kind', 'waste', 'vendor', 'used', 'updated'].includes(k), pinned: k === 'name' })))) } catch {} })
+    await page.reload({ waitUntil: 'networkidle' }); await page.waitForTimeout(900)
     const table = page.getByTestId('library-table')
     ok('the list names who changed each item', await table.getByRole('columnheader', { name: 'Updated by' }).count() === 1 && /Dane/.test(await table.getByTestId('library-row').filter({ hasText: 'Painting, whole unit' }).innerText()))
     await shot('03-list-updated-by')

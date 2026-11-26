@@ -9,7 +9,7 @@
  *
  * `range` keeps its four values for every other report (lib/leads/tat.ts `readRange` reads `custom` as the default there). Pure.
  */
-import { inputDate, parseInputDate } from '@/lib/format'
+import { inputDate, parseInputDate, studioMoment } from '@/lib/format'
 import { DEFAULT_RANGE, rangeParam, type Range, type Span } from './tat'
 
 const DAY = 86_400_000
@@ -70,8 +70,10 @@ export function writeReportView(v: ReportView, base: URLSearchParams | string = 
 export function spanOf(start: string, end: string): Span | null {
   const a = parseInputDate(start), b = parseInputDate(end)
   if (!a || !b) return null
-  const from = new Date(a.getFullYear(), a.getMonth(), a.getDate()).getTime()
-  const to = new Date(b.getFullYear(), b.getMonth(), b.getDate(), 23, 59, 59, 999).getTime()
+  /* (Vicky's fixes 2026-11-26 — one clock) from the moment the first day began in Singapore to the last moment of the last day there — the span
+     the studio's calendar names, compared with moments (a lead added, a quote sent) */
+  const from = studioMoment(a.getFullYear(), a.getMonth(), a.getDate()).getTime()
+  const to = studioMoment(b.getFullYear(), b.getMonth(), b.getDate() + 1).getTime() - 1
   return from <= to ? { from, to } : null
 }
 /** Custom's first two dates: the period on screen — the range's own start to today — so pressing Custom never jumps the figures. */

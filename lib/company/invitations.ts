@@ -16,7 +16,7 @@
  *   seat; Undo brings both back. A cancelled invitee who never came in is invited again from Deactivated (a new link).
  */
 
-import { isSgMobile } from '@/lib/format'
+import { isSgMobile, wallOf } from '@/lib/format'
 
 /** 1.0's thirty days. */
 export const INVITE_DAYS = 30
@@ -76,7 +76,7 @@ export function inviteStateOf(v: InviteView | null | undefined, m: { isActive: b
 export const waitingOn = (s: InviteState | null) => s === 'pending' || s === 'unsent' || s === 'expired' || s === 'none'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-const day = (ms: number) => { const d = new Date(ms); return `${d.getDate()} ${MONTHS[d.getMonth()]}` }
+const day = (ms: number) => { const d = wallOf(ms); return `${d.day} ${MONTHS[d.month]}` }   // (Vicky's fixes 2026-11-26 — one clock)
 
 /** The row's line under the member — who invited them and when, how it went, how long the link stays open (invented copy). */
 export function inviteLine(v: InviteView | null, state: InviteState, now: number): string {

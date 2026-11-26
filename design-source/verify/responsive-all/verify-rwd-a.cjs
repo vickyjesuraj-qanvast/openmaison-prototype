@@ -58,8 +58,8 @@ const dayOf = (label, now) => {
 const minutes = (t) => { const m = TIME.exec(t) ? /^(\d{1,2}):(\d{2}) ([AP])M$/.exec(t) : null; return m ? ((+m[1] % 12) + (m[3] === 'P' ? 12 : 0)) * 60 + +m[2] : NaN }
 /* (Vicky's pending calls 2026-11-25, a deliberate change) R10-7: a feed's day is the studio's (Singapore) while its times print on this machine's
    clock — so "within a day, newest first" reads each time moved onto the studio's clock (in India a 10:00 PM line opens the studio's next day) */
-const STUDIO_SHIFT = 480 + new Date().getTimezoneOffset()
-const studioMinutes = (t) => { const m = minutes(t); return Number.isNaN(m) ? m : (m + STUDIO_SHIFT + 1440) % 1440 }
+/* (Vicky's fixes 2026-11-26, a deliberate change — one clock) …and now the times print on the studio's clock too: a line's time IS the studio's */
+const studioMinutes = (t) => minutes(t)
 
 ;(async () => {
   // 0 · the pure rules, run from the repo

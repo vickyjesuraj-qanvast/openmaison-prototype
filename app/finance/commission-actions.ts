@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { revalidatePath } from 'next/cache'
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm'
 import { db } from '@/lib/db'
+import { studioDate } from '@/lib/format'
 import { commissionRequests, commissionRules, members } from '@/lib/db/schema'
 import { runsCommission, seesBooks } from '@/lib/settings/roles'
 import { moneySummaryOf } from '@/lib/projects/money-queries'
@@ -26,7 +27,7 @@ import {
  */
 
 const NOT_ON_IT = 'Only the project’s team, Owners and Admins read its commission'
-const today = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()) }
+const today = () => studioDate(Date.now())   // (Vicky's fixes 2026-11-26 — one clock; B's Needs Vicky 4) the studio's date, on any host's clock
 function touch(projectId: string) {
   revalidatePath('/company/finance', 'layout')
   revalidatePath('/company/reports', 'layout')

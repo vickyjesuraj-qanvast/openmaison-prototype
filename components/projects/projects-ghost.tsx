@@ -119,17 +119,16 @@ export function ProjectsGhost({ divider }: { /** (round 9 2026-11-24 — lane PL
                   /* (parity P-22) the page's 40 track and its first column's 12 (REG-820): the kit pads 16, so the track gives the 4 back — the name lands at 52 */
                   /* (the consistency round 2026-11-25 — A4-06, REG-6340) at rest a desk draws no tick box (they wait for the pointer): the room is kept */
                   { basis: 36, head: null, cell: { node: <Slot kind="check" className={core.ghostRest} /> } },
+                  /* (Vicky's fixes 2026-11-26, F1) the desk's default set, as the page's: Project · Stage · Members · Contract value (who sees the money,
+                     as the fifth tile) · Target end · Next milestone · Progress and the ⋮'s band — Number, Collected, Start date, Last activity and Last
+                     update rest in Column settings; the band casts its shadow only below the 1264 the set needs */
                   { basis: 240, grow: 1, head: 56, cell: (r) => [[176, 152, 196, 164][r % 4]!, [212, 188, 236, 170][r % 4]!] },
-                  { basis: 132, head: 52, cell: 84 },
-                  { basis: 128, head: 40, cell: { slot: 'chip', w: 84 } },
+                  { basis: 148, head: 40, cell: { slot: 'chip', w: 84 } },
                   { basis: 160, head: 56, cell: { node: <><Slot kind="avatar" /><Slot kind="avatar" /><Bone w={24} h={24} r="var(--om-radius-1)" className={core.ghostRest} /></> } },   // (parity P-17) Members, the lead's cell — (REG-6341) its person-plus waits
-                  { basis: 172, head: 104, cell: 72 },
-                  { basis: 136, head: 64, cell: 72 },   // (parity P-22) Start date at 136
-                  { basis: 136, head: 64, cell: 72 },
-                  { basis: 156, head: 80, cell: 64 },
-                  { basis: 220, head: 100, cell: (r) => [[140, 120, 160, 110][r % 4]!, [60, 72, 56, 64][r % 4]!] },   // (Projects round 2) Next milestone
-                  { basis: 168, head: 64, cell: 96 },   // Progress
-                  { basis: 144, head: 76, cell: 56 },   // (REG-956) Last update
+                  ...(value ? [{ basis: 172, head: 104, cell: 72 }] : []),
+                  { basis: 136, head: 64, cell: 72 },   // Target end
+                  { basis: 188, head: 100, cell: (r) => [[140, 120, 160, 110][r % 4]!, [60, 72, 56, 64][r % 4]!] },   // (Projects round 2) Next milestone
+                  { basis: 132, head: 64, cell: 96 },   // Progress
                   { basis: 48, head: null, cell: null, band: true },   // (R10-26) the ⋮'s band at the visible right edge, as the page
                 ]} />
                 {/* (Projects on the move 2026-11-02, P-11) a touch tablet's table: Project · Stage · Next milestone · Progress · Members, the ⋮ at the end —

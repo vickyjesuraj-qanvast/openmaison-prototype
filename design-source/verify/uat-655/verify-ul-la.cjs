@@ -116,7 +116,10 @@ async function pastePicture(page, file) {
   await drawFiles(browser)
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 1024 } })
   const desk = await ctx.newPage(); desk.on('pageerror', (e) => errors.push(`1440: ${e.message}`))
-  const now = new Date()
+  /* (Vicky's fixes 2026-11-26, a deliberate change — one clock) `now` is a Date whose fields read the studio's (Singapore) wall: its day and hour are
+     what the pickers ring and hold to */
+  const studioWall = () => new Date(Date.now() + (480 + new Date().getTimezoneOffset()) * 60_000)
+  const now = studioWall()
   const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 10, 0)
   const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1)
   try {
@@ -215,7 +218,7 @@ async function pastePicture(page, file) {
         const v = (await desk.getByRole('button', { name: /^When/ }).first().textContent()) ?? ''
         const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(v)
         const mins = m ? (Number(m[1]) % 12 + (m[3] === 'PM' ? 12 : 0)) * 60 + Number(m[2]) : -1
-        ok(m && mins <= new Date().getHours() * 60 + new Date().getMinutes(), 'a time picked past now is held to now — 11 PM today reads as the time it is', v)
+        ok(m && mins <= studioWall().getHours() * 60 + studioWall().getMinutes(), 'a time picked past now is held to now — 11 PM today reads as the time it is', v)
       }
       await shot(desk, '06-when-capped-1440')
       await desk.keyboard.press('Escape'); await desk.getByRole('button', { name: 'Cancel' }).last().click().catch(() => {}); await settle(desk, 300)

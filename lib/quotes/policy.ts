@@ -2,6 +2,7 @@
  * (REG-625, quote editor parity Q-28 · Q-29) Who may delete a quote, and whether its validity has run out — pure, client-safe.
  */
 import { milestoneOf } from '@/lib/leads/journey'   // (lead stages 2026-11-04)
+import { daysFromToday } from '@/lib/format'
 import { allows } from '@/lib/settings/role-resolve'   // (the pending calls build 2026-11-03, card p1-b1) the one resolver
 
 /** Owners, Admins and the member who created the quote delete it, restore it, and delete it forever. */
@@ -15,9 +16,7 @@ export const DELETE_RULE = 'Only an Owner, an Admin or whoever created a quote d
  */
 export function validityPassed(q: { status: string; validUntil: Date | number | null }, now: number): boolean {
   if (q.status !== 'Sent to Client' || q.validUntil == null) return false
-  const until = typeof q.validUntil === 'number' ? q.validUntil : q.validUntil.getTime()
-  const end = new Date(until); end.setHours(23, 59, 59, 999)
-  return end.getTime() < now
+  return daysFromToday(q.validUntil, now) < 0   // (Vicky's fixes 2026-11-26 — one clock) the day after its date, on the studio's calendar
 }
 
 /* ── (Cut 8 2026-11-05 — c9, Yash's answer on the Cut 7 page, built on Vicky's word; partly reverses REG-625 Q-28 — "any quote may be deleted

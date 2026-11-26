@@ -83,7 +83,7 @@ function FinanceReportsGhost() {
       <div className={books.head}><Words as="h2" className={books.headTitle}>{period ? `${r.label} · ${period}` : r.label}</Words><Words as="p" className={books.headHelp}>{`${r.help}.`}</Words></div>
       <div className={four ? books.tiles : books.tiles3}>
         {Array.from({ length: four ? 4 : 3 }, (_, i) => (
-          <div key={i} className={tile.tile}>
+          <div key={i} className={tile.tile} data-size="compact">
             <Line w={cycle([96, 72, 104, 84], i)} lh={16} h={10} />
             <Line w={cycle([140, 120, 150, 110], i)} lh={null} h={20} className={tile.ghostValue} />
             {tileLines(i) === 2 ? <HelpLines w={cycle(['70%', '58%', '76%', '62%'], i)} w2={cycle(['44%', '52%', '36%', '48%'], i)} />
@@ -165,7 +165,7 @@ export function MeetingsReportGhost() {
       </div>
       <StatTiles className={m.tiles}>
         {TILE_LABELS.map((l, i) => (
-          <div key={l} className={tile.tile}>
+          <div key={l} className={tile.tile} data-size="compact">
             <Words className={tile.label}>{l}</Words>
             <Line w={[20, 40, 24, 40, 40][i]!} lh={null} h={20} className={tile.ghostValue} />
             <HelpLines w={[150, 128, 160, 190, 120][i]!} w2={[72, 64, 80, 96, 60][i]!} />
@@ -206,7 +206,7 @@ export function MeetingsReportGhost() {
           <>
             <StatTiles>
               {OBJECTION_TILE_LABELS.map((l, i) => (
-                <div key={l} className={tile.tile}>
+                <div key={l} className={tile.tile} data-size="compact">
                   <Words className={tile.label}>{l}</Words>
                   <Line w={[24, 56, 40][i]!} lh={null} h={20} className={tile.ghostValue} />
                   <HelpLines w={[96, 56, 56][i]!} w2={[48, 40, 40][i]!} />
@@ -266,7 +266,7 @@ export function StudioHealthGhost() {
           <div className={h.sectionHead}><div><Words as="h2" className={h.sectionTitle}>{g.title}</Words><Words className={h.sectionHelp}>{g.help}</Words></div></div>
           <StatTiles>
             {g.tiles.filter((t) => shown(t.key)).map((t, j) => (
-              <div key={t.key} className={tile.tile}>
+              <div key={t.key} className={tile.tile} data-size="compact">
                 <Words className={tile.label}>{t.label}</Words>
                 <Line w={t.key === 'active' ? 56 : [24, 32, 20, 28][j % 4]!} lh={null} h={20} className={tile.ghostValue} />   {/* (R10-3) the listing tile's figure */}
                 {/* every help is one short line (lib/studio-health/model.ts), the comparing ones gone on all time */}

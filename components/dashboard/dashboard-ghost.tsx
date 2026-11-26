@@ -83,9 +83,9 @@ export function DashboardGhost({ order }: {
      words take the room and a phone's row is a line shorter; a browser that hasn't seen the page draws the demo morning's (`DAY_ACTS_SAMPLE`) */
   const dayActs = decodeDayActs(useCountPref(CARD_COUNT_KEYS.dayActs, DAY_ACTS_SAMPLE), DAY_SHOWN_GHOST)
   const dayMenus = useCountPref(CARD_COUNT_KEYS.dayMenus, 1) > 0
-  /* the demo morning's: (REG-6602) the sentence and the news each on a line of its own — "Some things need your attention" no longer shares the
-     day's line on a phone (was 3: the news alone on the second line) */
-  const helloBreaks = useCountPref(CARD_COUNT_KEYS.helloBreaks, 4) - 1
+  /* the demo morning's: the news alone on the second line — (Vicky's fixes 2026-11-26) "Things need your attention" shares the day's line on a
+     390 phone again, as the figure's sentence did (REG-6602's longer "Some things …" had put each on a line of its own) */
+  const helloBreaks = useCountPref(CARD_COUNT_KEYS.helloBreaks, 3) - 1
   /* (REG-6602) a piece that started a line of its own on the page's phone line last time: a line break before it there (an empty block at ≤767,
      nothing wider) — never the piece itself turned into a block, which also pushed the NEXT piece down ("the sentence on line 2, the news after
      it" drew three lines) */

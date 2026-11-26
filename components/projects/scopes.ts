@@ -1,5 +1,6 @@
 import type { ProjectRow } from '@/lib/projects/model'
 import { listsOpenOnOf, wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos
+import { studioParts, wallOf } from '@/lib/format'
 
 /**
  * (REG-924 · REG-926) The listing's scopes — what the scope pill picks and the tiles press, kept in the address (`?scope=`). The stage scopes
@@ -51,8 +52,8 @@ export const topScopesFirst = <T extends { key: ProjectScope }>(list: readonly T
 export const isOpenProject = (r: Pick<ProjectRow, 'stage'>) => r.stage !== 'completed'
 export function completingThisMonth(r: ProjectRow, now: number): boolean {
   if (r.stage === 'completed' || !r.targetEndDate) return false
-  const d = new Date(now), t = r.targetEndDate
-  return t.getFullYear() === d.getFullYear() && t.getMonth() === d.getMonth()
+  const d = studioParts(now), t = wallOf(r.targetEndDate)   // (Vicky's fixes 2026-11-26 — one clock) the studio's month
+  return t.year === d.year && t.month === d.month
 }
 export const inScope = (r: ProjectRow, s: ProjectScope, ctx: ScopeContext) => (SCOPES.find((x) => x.key === s)?.test(r, ctx) ?? true)
 

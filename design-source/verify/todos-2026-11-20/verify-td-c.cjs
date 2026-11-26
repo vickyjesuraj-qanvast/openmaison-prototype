@@ -136,13 +136,13 @@ const style = (l, p) => l.evaluate((el, p) => getComputedStyle(el)[p], p)
     ok(await picker.isVisible() && await picker.getByRole('group', { name: 'Time' }).count() === 1, 'the due opens the house picker with its time row')
     await page.screenshot({ path: `${OUT}/c-1440-due-picker.png` })
     // a day two weeks after the saved one, in the picker's month (next page if it runs over)
-    const target = new Date(dueBefore * 1000); target.setDate(target.getDate() + 14)
+    const target = new Date(dueBefore * 1000 + 14 * 86_400_000 + 8 * 3_600_000)   // (Vicky's fixes 2026-11-26, a deliberate change) its UTC getters read the studio's wall
     const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
-    const dayLabel = `${target.getDate()} ${MONTHS[target.getMonth()]} ${target.getFullYear()}`
+    const dayLabel = `${target.getUTCDate()} ${MONTHS[target.getUTCMonth()]} ${target.getUTCFullYear()}`
     if (!(await picker.locator(`button[aria-label="${dayLabel}"]`).count())) await picker.getByRole('button', { name: 'Next month' }).click()
     await picker.locator(`button[aria-label="${dayLabel}"]`).first().click(); await page.waitForTimeout(1200)
-    const dueAfter = new Date(Number(sql(`select due_at from lead_tasks where id='${MEET}'`)) * 1000), was = new Date(dueBefore * 1000)
-    ok(dueAfter.getDate() === target.getDate() && dueAfter.getHours() === was.getHours() && dueAfter.getMinutes() === was.getMinutes(), `a day picked saves and keeps its time (${dueAfter.toString().slice(0, 21)})`)
+    const dueAfter = new Date(Number(sql(`select due_at from lead_tasks where id='${MEET}'`)) * 1000 + 8 * 3_600_000), was = new Date(dueBefore * 1000 + 8 * 3_600_000)   // (Vicky's fixes 2026-11-26, a deliberate change) on Singapore's wall
+    ok(dueAfter.getUTCDate() === target.getUTCDate() && dueAfter.getUTCHours() === was.getUTCHours() && dueAfter.getUTCMinutes() === was.getUTCMinutes(), `a day picked saves and keeps its time (${dueAfter.toString().slice(0, 21)})`)
     await picker.getByRole('button', { name: 'Done' }).click(); await page.waitForTimeout(500)
     const dueText2 = (await due.innerText()).replace(/^\S+\s*/, '').trim()
     ok(SHORT_DUE.test(dueText2) && dueText2 !== dueText, `the row says the new day (${dueText2})`)
@@ -289,9 +289,11 @@ const style = (l, p) => l.evaluate((el, p) => getComputedStyle(el)[p], p)
     ok(wide, 'nothing runs off the screen sideways')
     await pm.screenshot({ path: `${OUT}/c-390-panel.png` })
     await presets.filter({ hasText: 'Tomorrow 10:00' }).tap(); await pm.waitForTimeout(1400)
-    const tmr = new Date(); tmr.setDate(tmr.getDate() + 1)
-    const d390 = new Date(Number(sql(`select due_at from lead_tasks where id='${MEET}'`)) * 1000)
-    ok(d390.getDate() === tmr.getDate() && d390.getHours() === 10 && d390.getMinutes() === 0, 'a preset sets the day and its hour in one tap')
+    /* (Vicky's fixes 2026-11-26, a deliberate change — one clock) the preset is 10:00 on the studio's tomorrow, in Singapore: read on its wall */
+    const sg = (ms) => new Date(ms + 8 * 3_600_000)   // UTC getters read Singapore's wall
+    const tmr = sg(Date.now() + 86_400_000)
+    const d390 = sg(Number(sql(`select due_at from lead_tasks where id='${MEET}'`)) * 1000)
+    ok(d390.getUTCDate() === tmr.getUTCDate() && d390.getUTCHours() === 10 && d390.getUTCMinutes() === 0, 'a preset sets the day and its hour in one tap')
     ok(/^Tomorrow · 10:00 AM$/.test((await ps.getByTestId('panel-due').innerText()).replace(/^\S+\s*/, '').trim()), 'the row says “Tomorrow · 10:00 AM”')
     await ps.locator('h3 textarea').first().tap(); await pm.waitForTimeout(300)
     ok(await style(pen, 'opacity') === '0', 'typing, the pencil steps aside')

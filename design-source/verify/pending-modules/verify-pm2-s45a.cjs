@@ -326,7 +326,7 @@ async function measure(b, opts, url, blocks, max = 30, screens = 1) {
         from projects p join leads l on l.id = p.lead_id left join quotes q on q.id = p.quote_id where p.deleted_at is null and l.deleted_at is null and p.stage <> 'completed'`)
       let checked = 0
       for (const r of rows) {
-        const row = q.locator('[role="row"]').filter({ hasText: r.number }).first()
+        const row = q.locator(`[role="row"][data-kb-id="${r.id}"]`).first()   // (Vicky's fixes 2026-11-26, a deliberate change — REG-6664) the row by its project: Number rests in Column settings at a desk now
         if (!await row.count()) continue
         const cell = async (col) => (await row.locator(`[role="cell"][data-col="${col}"]`).innerText().catch(() => '')).trim()
         const t = (v) => (v == null ? null : v < 1e11 ? v * 1000 : v)
@@ -344,7 +344,7 @@ async function measure(b, opts, url, blocks, max = 30, screens = 1) {
       ok(checked >= 3, `every open project checked (${checked})`)
       const ryan = rows.find((r) => r.qid)
       if (ryan) {
-        await q.locator('[role="row"]').filter({ hasText: ryan.number }).first().locator('[role="cell"][data-col="valueNet"] span').first().hover(); await settle(q, 600)
+        await q.locator(`[role="row"][data-kb-id="${ryan.id}"]`).first().locator('[role="cell"][data-col="valueNet"] span').first().hover(); await settle(q, 600)   // (Vicky's fixes 2026-11-26, a deliberate change — REG-6664) by its project: Number rests at a desk
         const tip = await q.locator('[role="tooltip"]').last().innerText().catch(() => '')
         ok(new RegExp(`Quote ${ryan.qn} as signed: S\\$[\\d,]+\\.\\d\\d with GST · variation orders not included`).test(tip), 'its tooltip says what it stands on — so it never reads as Contract value less GST', tip)
       }

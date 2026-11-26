@@ -13,7 +13,7 @@ import { notify } from '@/lib/notifications/emit'
 import { studioRunnerIds } from '@/lib/notifications/queries'
 import { dropLeadEvents } from '@/lib/leads/events'
 import { fetchStudio } from '@/lib/settings/queries'
-import { displayDate } from '@/lib/format'
+import { displayDate, wallDate } from '@/lib/format'
 import { costsOf, payable } from '@/lib/finance/costs'
 import { fetchCostRules, fetchCostRulesStored, fetchExpenseCategories, loadCostRecords } from '@/lib/finance/queries'
 import { raiseDueRepeats } from '@/lib/finance/repeats-server'
@@ -47,7 +47,7 @@ async function scopeOf(projectId: string | null): Promise<Scope | Refusal> {
 }
 /** (S42 audit C-08) *(invented copy)* */
 const REPEAT_CLOSED_RULE = 'This project is completed — log the expense once; it can’t repeat'
-const day = (ms: number | null | undefined) => { if (!ms) return null; const d = new Date(ms); return new Date(d.getFullYear(), d.getMonth(), d.getDate()) }
+const day = (ms: number | null | undefined) => { if (!ms) return null; return wallDate(ms) }   // (Vicky's fixes 2026-11-26 — one clock) a picked day its own; a moment's its day in Singapore
 const words = (v: string | null | undefined, max: number) => { const t = (v ?? '').trim().replace(/\s+/g, ' ').slice(0, max); return t || null }
 
 /* ── Supplier bills (F1-Q10) ──────────────────────────────────────────────────────────────────────────────────────────────────── */

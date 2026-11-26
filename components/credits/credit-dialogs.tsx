@@ -11,7 +11,7 @@ import { ConfirmDialog } from '@/components/om/confirm-dialog'
 import { useSnackbar } from '@/components/om/snackbar'
 import { askForCredits, cancelAtPeriodEnd, completeCheckout, keepPlan, startTopUp, talkToUs, updateCard } from '@/app/credits/actions'
 import { dayMonth, fmtCredits, refreshLine, type CreditSummary, type Refusal } from '@/lib/credits/model'
-import { digitsOnly, isSgPhone, phoneTyped } from '@/lib/format'
+import { digitsOnly, isSgPhone, phoneTyped, studioLocale } from '@/lib/format'
 import { MSG } from '@/lib/forms'
 import { planRow, priceFor, sgd, sgd2, TOPUP_CREDITS, TOPUP_MAX, TOPUP_MIN, TOPUP_PICKS, TOPUP_STEP, topupFor, topupPrice, type BillingCycle } from '@/lib/credits/plans'
 import { aboutRenders } from '@/lib/credits/schedule'
@@ -138,7 +138,7 @@ export function CreditBlockDialog({ open, onClose, summary, refusal, what, neede
     if ('error' in r) { snackbar({ message: r.error }); return }
     setAsked(true); void refreshCredits()
   })
-  const month = new Date(s.now).toLocaleString('en-SG', { month: 'long' })
+  const month = studioLocale(s.now, { month: 'long' })   // (Vicky's fixes 2026-11-26 — one clock) the studio's month
   let title = 'Out of AI credits', body: React.ReactNode = null, foot: React.ReactNode = null
   if (refusal.error === 'member_cap_reached') {
     /* §5.6: all of it used → "You’ve used your 600 for September"; some left but not enough → "Needs 20 — you can use 15" */

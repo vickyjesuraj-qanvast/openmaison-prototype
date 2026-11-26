@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react'
+import { GhostBandFit } from '@/components/shell/ghost-band-fit'   // (Vicky's fixes 2026-11-26, F1)
 import { Bone } from '@/components/shell/skeleton'
 import { phoneOnly } from '@/components/shell/ghost-kit'
 import folderStyles from '@/components/om/folders/folder-card.module.css'
@@ -169,18 +170,24 @@ function LibraryTableGhost({ tracks, rows, select = false, cells = [], folders =
       <Bone w={folder ? cycle([72, 88], r) : cycle(['46%', '58%', '40%', '52%', '62%', '44%'], r)} h={14} />
     </div>
   )
+  /* (Vicky's fixes 2026-11-26, F1) the width the list needs — each track's floor and the ⋮'s 48 — so its band casts the shadow only below it, as
+     the page's (GhostBandFit); the frame is its own container */
+  const fit = tracks.reduce((a, t) => a + (Number(/(\d+)px/.exec(t)?.[1]) || 0), 48)
   return (
-    <div className={table.card} data-overflow="" aria-hidden style={{ '--tracks': [...tracks, '48px'].join(' ') } as CSSProperties}>
-      <div className={table.head}>
+    <>
+    <GhostBandFit fit={fit} container="om-lib-ghost" />
+    <div className={table.card} data-overflow="" data-band-fit={fit} aria-hidden style={{ '--tracks': [...tracks, '48px'].join(' '), containerType: 'inline-size', containerName: 'om-lib-ghost' } as CSSProperties}>
+      <div className={table.head} data-ghost-band-after="">
         {tracks.map((_, c) => <div key={c} className={`${table.hCell}${c === 0 ? ` ${table.colName}` : ''}`}>{c === 0 && select ? <Bone w={18} h={18} className={styles.gCheck} /> : null}<Bone w={c === 0 ? 40 : cycle([36, 44, 52, 40, 64], c)} h={10} /></div>)}
       </div>
       {Array.from({ length: folders + rows }, (_, r) => (
-        <div key={r} className={table.row}>
+        <div key={r} className={table.row} data-ghost-band-after="">
           {name(r, r < folders)}
           {Array.from({ length: cols - 1 }, (_, c) => <div key={c} className={table.cell}>{r < folders ? (c === cols - 3 ? line(c, r) : null) : line(c, r)}</div>)}
         </div>
       ))}
     </div>
+    </>
   )
 }
 const cycle = <T,>(list: readonly T[], i: number): T => list[i % list.length]!

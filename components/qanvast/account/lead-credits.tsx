@@ -11,7 +11,7 @@ import { PortalMenu } from '@/components/om/portal-menu'
 import { SelectTrigger } from '@/components/om/select-trigger'
 import { StatTile, StatTiles } from '@/components/om/stat-tile'
 import { ArticleChart } from '@/components/market-insights/article-chart'
-import { displayDate, moneySGD, phoneLocal } from '@/lib/format'
+import { displayDate, moneySGD, phoneLocal, studioParts } from '@/lib/format'
 import { withFrom } from '@/lib/nav'
 import { useMaisonAi, type MaisonSuggestion } from '@/lib/maison-ai'
 import type { TableColumnDef } from '@/components/om/table-columns'
@@ -66,8 +66,8 @@ export function LeadCredits({ data, view }: { data: CreditsData; view: CreditVie
 
 /** A month's statement: this month needs no ?month= (its address is the view's own). */
 const monthHref = (k: string, now: number) => {
-  const here = new Date(now)
-  const thisMonth = `${here.getFullYear()}-${String(here.getMonth() + 1).padStart(2, '0')}`
+  const here = studioParts(now)   // (Vicky's fixes 2026-11-26 — one clock) the studio's month
+  const thisMonth = `${here.year}-${String(here.month + 1).padStart(2, '0')}`
   return k === thisMonth ? `${QANVAST_CREDITS_HREF}/transactions` : `${QANVAST_CREDITS_HREF}/transactions?month=${k}`
 }
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
@@ -101,11 +101,11 @@ function Overview({ d }: { d: CreditsOverview }) {
   return (
     <>
       <StatTiles testId="credits-tiles">
-        <StatTile label={W.left} value={creditsText(d.balance)} help={W.topUp} testId="credits-left" />
-        <StatTile label={W.usedIn(monthLong(d.thisMonth).split(' ')[0]!)} value={creditsText(used)} help={`${plural(got, 'lead')} from Qanvast this month`} testId="credits-used"
+        <StatTile size="compact" label={W.left} value={creditsText(d.balance)} help={W.topUp} testId="credits-left" />
+        <StatTile size="compact" label={W.usedIn(monthLong(d.thisMonth).split(' ')[0]!)} value={creditsText(used)} help={`${plural(got, 'lead')} from Qanvast this month`} testId="credits-used"
                   press={{ href: `${QANVAST_CREDITS_HREF}/transactions`, label: `${creditsWords(used)} used this month — open this month’s statement` }} />
         {back ? (
-          <StatTile label={W.onTheWay} value={creditsText(d.onTheWay.credits)} testId="credits-on-the-way"
+          <StatTile size="compact" label={W.onTheWay} value={creditsText(d.onTheWay.credits)} testId="credits-on-the-way"
                     help={`${names(d.onTheWay.names)} — Qanvast approved the ${d.onTheWay.names.length === 1 ? 'return' : 'returns'} and credits ${d.onTheWay.names.length === 1 ? 'it' : 'them'} once processed`}
                     press={{ href: QANVAST_LEADS_HREF, label: `${creditsWords(d.onTheWay.credits)} to come back — open the Qanvast leads` }} />
         ) : null}
@@ -139,9 +139,9 @@ function Overview({ d }: { d: CreditsOverview }) {
           <h2 id="credits-closures" className={styles.sectionTitle}>{W.closures}</h2>
         </div></div>
         <StatTiles testId="credits-closures">
-          <StatTile label="Contracts approved" value={d.closures.contracts} help={`From ${plural(d.closures.leads, 'Qanvast lead')}`} testId="closures-contracts" />
-          <StatTile label="Conversion rate" value={`${d.closures.rate}%`} help="Contracts approved of the leads received" testId="closures-rate" />
-          <StatTile label="Value of contracts" value={moneySGD(d.closures.sum * 100)} help="What those contracts are worth" testId="closures-sum" />
+          <StatTile size="compact" label="Contracts approved" value={d.closures.contracts} help={`From ${plural(d.closures.leads, 'Qanvast lead')}`} testId="closures-contracts" />
+          <StatTile size="compact" label="Conversion rate" value={`${d.closures.rate}%`} help="Contracts approved of the leads received" testId="closures-rate" />
+          <StatTile size="compact" label="Value of contracts" value={moneySGD(d.closures.sum * 100)} help="What those contracts are worth" testId="closures-sum" />
         </StatTiles>
         <p className={styles.foot} data-testid="closures-foot">{d.standIn ? W.closuresFootSimulated : W.closuresFoot}</p>
       </section>

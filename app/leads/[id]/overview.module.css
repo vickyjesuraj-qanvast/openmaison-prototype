@@ -52,6 +52,10 @@
 .anchor { position: relative; display: inline-flex; }
 /* (REG-728) The Stage ▾ chevron turns while its menu is open — the tab toolbar's one rule for every menu trigger. */
 .chev { composes: chev from '../../../components/om/tab-toolbar.module.css'; }
+/* (Vicky's fixes 2026-11-26, F4 — round 12's "your call" 7, his "fix these") "Stage:" then the stage chip (components/leads/stage-chip.tsx), 4 apart,
+   then the chevron — the button, its press and its menu as before; a studio's long stage wraps inside its chip, never "…". The project's header
+   composes this (components/projects/stage-menu.module.css). */
+.stageLabel { display: inline-flex; align-items: center; gap: var(--om-spacing-1); min-width: 0; text-align: start; }
 /* (REG-345) The stage pill and Convert to Project belong to the lead, so ≤767 they stay on Overview and the other
    tabs give the row back to their own content — the header there is the back arrow, the name and the kebab. */
 /* (REG-370, user 2026-09-06: "the stage and Convert to Project buttons go away in other tabs under leads detail —

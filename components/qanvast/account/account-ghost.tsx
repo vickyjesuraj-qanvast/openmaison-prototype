@@ -95,7 +95,7 @@ function TableSection({ title, titleBar, help, rows, cols, phone }: { title: str
 /** A number tile as the page draws it: its caption and its help line in the page's own words (so they wrap where the page's wrap), the figure a bone. */
 type GT = { label: string; value?: number; help?: string }
 const ghostTiles = (list: GT[]) => list.map((t, i) => (
-  <div key={i} className={tile.tile}>
+  <div key={i} className={tile.tile} data-size="compact">
     <Words className={tile.label}>{t.label}</Words>
     <Line w={t.value ?? 48} lh={null} h={18} className={tile.ghostValue} />
     {t.help ? <Words className={tile.help}>{t.help}</Words> : null}

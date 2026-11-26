@@ -435,7 +435,9 @@ const as = (member) => sql(`update members set is_you = (id = '${member}')`)
       ok(await row.getByRole('button', { name: /^Status .* — change status$/ }).isVisible(), 'the status button stays')
       await row.hover(); await settle(d, 300)
       ok(await row.getByRole('button', { name: 'View' }).isVisible() && await row.getByRole('button', { name: /^More actions for/ }).isVisible(), 'View + ⋮ on hover')   // (the restore 2026-10-31, a deliberate change) R-196: the mock's hover View again (910:36644)
-      ok(await d.locator('[role="columnheader"]').evaluateAll((hs) => hs.map((x) => x.getAttribute('data-col')).includes('creator')), 'the desk opens with every column')
+      /* (Vicky's fixes 2026-11-26, a deliberate change — REG-6661) the desk opens on Title · Status · Total · Follow up · Valid until, so it fits 1440;
+         Creator and the other days rest in Column settings */
+      ok(await d.locator('[role="columnheader"]').evaluateAll((hs) => { const c = hs.map((x) => x.getAttribute('data-col')); return ['title', 'status', 'total', 'due', 'valid'].every((k) => c.includes(k)) && !c.includes('creator') }), 'the desk opens with its default set (Creator one tick away)')
       /* (the restore 2026-10-31) R-197 · R-198 · R-199: the follow-up add at rest on every empty cell, the Shared / Private word under the number, the list's title */
       await d.mouse.move(0, 0); await settle(d, 300)
       const empty = d.locator('[data-kb-row] [data-col="due"]').filter({ hasNot: d.locator('[data-overdue], button:not([aria-label^="Set a follow-up date"])') })
@@ -443,7 +445,7 @@ const as = (member) => sql(`update members set is_you = (id = '${member}')`)
          in sight on the row's hover; under a finger it stays at rest (calm-quotes-2026-11-21/verify-cq.cjs, T) */
       ok(await d.getByRole('button', { name: /^Set a follow-up date for / }).count() > 0 && (await d.getByRole('button', { name: /^Set a follow-up date for / }).evaluateAll((els) => els.every((e) => getComputedStyle(e).opacity === '0' && e.getBoundingClientRect().width > 0))), `R-197: the follow-up add keeps its place on every empty cell, waiting for the pointer (${await empty.count()} cells)`)   // (the calm Quotes list 2026-11-21, a deliberate change)
       { const addRow = d.locator('[data-kb-row]').filter({ has: d.getByRole('button', { name: /^Set a follow-up date for / }) }).first()
-        await addRow.locator('[data-col="creator"]').hover(); await settle(d, 450)
+        await addRow.locator('[data-col="total"]').hover(); await settle(d, 450)   // (Vicky's fixes 2026-11-26, a deliberate change) Creator rests at a desk — the row's Total takes the hover
         ok(await addRow.getByRole('button', { name: /^Set a follow-up date for / }).evaluate((e) => getComputedStyle(e).opacity === '1'), 'R-197: …and comes with the row\'s hover')   // (the calm Quotes list 2026-11-21, a deliberate change)
         await d.mouse.move(0, 0); await settle(d, 300) }
       ok((await d.locator('[data-kb-row]').allInnerTexts()).every((t) => /·\s*(Shared|Private)/.test(t)), 'R-198: every row says Shared or Private under its number')

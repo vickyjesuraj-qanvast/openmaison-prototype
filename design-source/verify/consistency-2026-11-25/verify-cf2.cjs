@@ -41,7 +41,7 @@ const PROJECT = (n) => one(`select id from projects where number = '${n}'`)
 const RYAN = PROJECT('P-2026-001'), BEN = PROJECT('P-2026-002'), AISHA = PROJECT('P-2026-003'), MARCUS = PROJECT('P-2026-004'), SHALINI = PROJECT('P-2025-001')
 const you0 = one(`select id from members where is_you = 1`)
 const setYou = (id) => sql(`update members set is_you = (id = '${id}')`)
-const completedLabel = (() => { const at = Number(one(`select completed_at from projects where id = '${SHALINI}'`)); const d = new Date(at > 1e12 ? at : at * 1000); return `${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()]} ${d.getDate()} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()]}` })()
+const completedLabel = (() => { const at = Number(one(`select completed_at from projects where id = '${SHALINI}'`)); const ms = at > 1e12 ? at : at * 1000; const d = new Date(ms + (480 + new Date(ms).getTimezoneOffset()) * 60_000);   /* (Vicky's fixes 2026-11-26, a deliberate change — one clock) the day it was handed over, in Singapore */ return `${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()]} ${d.getDate()} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()]}` })()
 
 /** The main body's words (the project page's tab body, the frame's header and tab row left out). */
 const body = (page) => page.evaluate(() => { const m = document.querySelector('main') ?? document.body; return (m.innerText || '').replace(/\s+/g, ' ') })

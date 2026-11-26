@@ -9,6 +9,7 @@ import { useRun } from '@/components/leads/tasks/use-run'
 import { Line, Slot } from '@/components/shell/ghost-kit'
 import { addQuoteTasks, readQuoteTaskSuggestions, undoSuggestedTasks, type SuggestedUndo } from '@/app/projects/schedule-actions'
 import { dateOfDay } from '@/lib/projects/schedule-model'
+import { stampOn } from '@/lib/format'
 import { dueChip } from '@/components/leads/tasks/task-card-words'   // (the to-do consistency round 2026-11-20 — K1) a due in the To-dos list's words
 import type { QuoteTaskGroup, TaskSuggestion } from '@/lib/projects/task-suggestions'
 import m from './moment.module.css'
@@ -119,7 +120,7 @@ export function QuoteTasksDialog({ open, projectId, onClose }: { open: boolean; 
      red words; it said "due Sun 6 Dec" */
   const due = (day: number | null) => {
     if (day === null) return null
-    const at = dateOfDay(day); at.setHours(17, 0, 0, 0)
+    const at = stampOn(dateOfDay(day), 17, 0)   // (Vicky's fixes 2026-11-26 — one clock) 5:00 PM in Singapore, as the server stamps it
     const chip = dueChip(at, false, now)
     return chip ? <> · <span data-tone={chip.tone === 'late' ? 'late' : undefined}>{chip.text}</span></> : null
   }

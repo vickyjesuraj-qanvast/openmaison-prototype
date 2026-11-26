@@ -28,7 +28,7 @@ import { setDefaultMonthlyAmount, setMonthlyAmount } from '@/app/credits/actions
 import { aboutRenders, dayMonth, fmtCredits, refreshLine, runOutAt, toneOf, type CreditSummary } from '@/lib/credits/model'
 import { sgd, TOPUP_CREDITS, TOPUP_PRICE } from '@/lib/credits/plans'
 import { buildTable, downloadBlob, type ExportFormat } from '@/lib/leads/export'
-import { displayDateTimeDot } from '@/lib/format'
+import { displayDateTimeDot, studioParts } from '@/lib/format'
 import { ago } from '@/lib/templates/ago'
 import { useMaisonAi, type MaisonSuggestion } from '@/lib/maison-ai'
 import { setCountPref } from '@/lib/prefs'
@@ -175,8 +175,8 @@ export function UsageView({ summary, usage, asks, from, focus }: { summary: Cred
   const download = (format: ExportFormat) => {
     const head = ['When', 'What', 'For', 'Who', 'AI credits', ...(trusted ? ['Balance after'] : [])]
     const body = rows.map((r) => [displayDateTimeDot(new Date(r.at)), r.words, r.forLabel ?? '', r.who ?? '', signed(r.credits), ...(trusted ? [fmtCredits(r.balanceAfter)] : [])])
-    const d = new Date(s.now)
-    return downloadBlob(buildTable('OpenMaison — AI credits', head, body, format), `openmaison-ai-credits-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.${format.toLowerCase()}`)
+    const d = studioParts(s.now)   // (Vicky's fixes 2026-11-26 — one clock) the studio's date in the file's name
+    return downloadBlob(buildTable('OpenMaison — AI credits', head, body, format), `openmaison-ai-credits-${d.year}-${String(d.month + 1).padStart(2, '0')}-${String(d.day).padStart(2, '0')}.${format.toLowerCase()}`)
   }
 
   /* (the restore 2026-10-31, R-314 · R-315) By member lists every active member again, with no fold, and its Status column stands always — the
@@ -271,13 +271,13 @@ export function UsageView({ summary, usage, asks, from, focus }: { summary: Cred
 
         {trusted ? (
           <div className={styles.tiles} data-testid="usage-tiles">
-            <StatTile label="AI credits left" value={fmtCredits(s.balance ?? 0)} help={`Refreshes ${refreshLine(s.periodEnd, s.now)}${(s.balance ?? 0) > 0 ? ` · about ${fmtCredits(aboutRenders(s.balance ?? 0))} renders` : ''}`} testId="tile-left">
+            <StatTile size="compact" label="AI credits left" value={fmtCredits(s.balance ?? 0)} help={`Refreshes ${refreshLine(s.periodEnd, s.now)}${(s.balance ?? 0) > 0 ? ` · about ${fmtCredits(aboutRenders(s.balance ?? 0))} renders` : ''}`} testId="tile-left">
               <span className={styles.tileBar} role="img" aria-label={`This month’s ${fmtCredits(plan)}, top-ups ${fmtCredits(top)}`}><i className={styles.barPlan} style={{ width: `${(plan / whole) * 100}%` }} /><i className={styles.barTop} style={{ width: `${(top / whole) * 100}%` }} /></span>
             </StatTile>
-            <StatTile label={`Used · ${rangeLabel.toLowerCase()}`} value={fmtCredits(used)} help={[workLine(works), s.viewer.canBuy && used > 0 ? `about ${sgd(Math.round((used / TOPUP_CREDITS) * TOPUP_PRICE))} at the top-up price` : null, usage.refunded > 0 ? `${fmtCredits(usage.refunded)} given back` : null].filter(Boolean).join(' · ')} testId="tile-used">
+            <StatTile size="compact" label={`Used · ${rangeLabel.toLowerCase()}`} value={fmtCredits(used)} help={[workLine(works), s.viewer.canBuy && used > 0 ? `about ${sgd(Math.round((used / TOPUP_CREDITS) * TOPUP_PRICE))} at the top-up price` : null, usage.refunded > 0 ? `${fmtCredits(usage.refunded)} given back` : null].filter(Boolean).join(' · ')} testId="tile-used">
               {delta != null ? <span className={styles.tileNote}><MetaChip icon={delta > 0 ? 'arrow_upward' : 'arrow_downward'}>{`${Math.abs(delta)}% vs the month before`}</MetaChip></span> : null}
             </StatTile>
-            <StatTile label="At this pace" value={!s.counting ? 'Not counted yet' : runOut ? `Runs out ~${dayMonth(runOut)}` : `Lasts past ${dayMonth(s.periodEnd)}`} grade={!s.counting ? undefined : runOut ? ((s.balance ?? 0) <= 0 ? 'bad' : 'warn') : 'good'}
+            <StatTile size="compact" label="At this pace" value={!s.counting ? 'Not counted yet' : runOut ? `Runs out ~${dayMonth(runOut)}` : `Lasts past ${dayMonth(s.periodEnd)}`} grade={!s.counting ? undefined : runOut ? ((s.balance ?? 0) <= 0 ? 'bad' : 'warn') : 'good'}
                       help={!s.counting ? 'AI tools don’t use AI credits yet' : runOut ? `Before the refresh on ${dayMonth(s.periodEnd)} — top up or pick Fast` : `This month’s credits refresh on ${dayMonth(s.periodEnd)}`} testId="tile-pace">
               {buyHere ? (
                 <span className={styles.tileActions} data-testid="pace-buy">
@@ -290,9 +290,9 @@ export function UsageView({ summary, usage, asks, from, focus }: { summary: Cred
         ) : (
           <>
             <div className={styles.tiles} data-testid="usage-tiles">
-              <StatTile label={`You used · ${rangeLabel.toLowerCase()}`} value={fmtCredits(used)} help={workLine(works)} testId="tile-used" />
-              <StatTile label="Your monthly limit" value={s.memberCap == null ? 'No limit' : fmtCredits(s.memberCap)} help={s.memberCap == null ? `${s.owner.name} hasn’t set one` : `${fmtCredits(s.memberCapRemaining ?? 0)} left this month`} testId="tile-amount" />
-              <StatTile label="Refreshes" value={dayMonth(s.periodEnd)} help={refreshLine(s.periodEnd, s.now).split(' · ')[1]} testId="tile-refresh" />
+              <StatTile size="compact" label={`You used · ${rangeLabel.toLowerCase()}`} value={fmtCredits(used)} help={workLine(works)} testId="tile-used" />
+              <StatTile size="compact" label="Your monthly limit" value={s.memberCap == null ? 'No limit' : fmtCredits(s.memberCap)} help={s.memberCap == null ? `${s.owner.name} hasn’t set one` : `${fmtCredits(s.memberCapRemaining ?? 0)} left this month`} testId="tile-amount" />
+              <StatTile size="compact" label="Refreshes" value={dayMonth(s.periodEnd)} help={refreshLine(s.periodEnd, s.now).split(' · ')[1]} testId="tile-refresh" />
             </div>
             <ReadOnlyNote text={`You see your own AI credits. ${s.owner.name} and the Admins see the studio’s.`} />
           </>

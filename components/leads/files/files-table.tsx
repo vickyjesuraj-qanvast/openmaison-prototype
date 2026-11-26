@@ -59,13 +59,16 @@ export type FilesTableProps = {
 /* (Leads on the move, L4 — C-07) `tabletHidden`: a touch tablet's list opens with Title · Owner · Updated and the ⋮ frozen at the right (the Quotes
    tables' way); File type, File size, Attached to and Client wait in Column settings, remembered per breakpoint. */
 export const FILE_COLUMN_DEFS: readonly TableColumnDef[] = [
-  { key: 'title', label: 'Title', track: 'minmax(418px, 1fr)', locked: true },
-  { key: 'owner', label: 'Owner', track: '240px' },
+  /* (Vicky's fixes 2026-11-26, F1 — "fewer default columns so they fit 1440") every column stays: the title's floor 418 → 400, Owner 240 → 160,
+     Attached to 195 → 140, File type 119 → 104 and Client 120 → 112, each above its longest value measured (342 · 140 · 124 · 99 · 105) — so the list fits a lead's and a project's 1242 frame at 1440
+     with no sideways scroll and no band at rest (the Client column and the ⋮'s trail had taken it 168 past the mock's 1242) */
+  { key: 'title', label: 'Title', track: 'minmax(400px, 1fr)', locked: true },
+  { key: 'owner', label: 'Owner', track: '160px' },
   { key: 'updated', label: 'Updated', track: '116px' },
-  { key: 'type', label: 'File type', track: '119px', tabletHidden: true },
+  { key: 'type', label: 'File type', track: '104px', tabletHidden: true },   /* (F1) 119 → 104 (99 measured) */
   { key: 'size', label: 'File size', track: '114px', tabletHidden: true },
-  { key: 'attached', label: 'Attached to', track: '195px', tabletHidden: true },
-  { key: 'client', label: 'Client', track: '120px', tabletHidden: true },   // (Projects r4a) Shown to client — the portal's Files lists only these
+  { key: 'attached', label: 'Attached to', track: '140px', tabletHidden: true },
+  { key: 'client', label: 'Client', track: '112px', tabletHidden: true },   /* (F1) 120 → 112 (105 measured) */   // (Projects r4a) Shown to client — the portal's Files lists only these
 ]
 /** (L4, C-07) A touch tablet's tracks: Title from 200, the owner's name at 160 — Title · Owner · Updated and the ⋮ fit a 570 frame. */
 const TABLET_TRACKS: Record<string, string> = { title: 'minmax(200px, 1fr)', owner: '160px', updated: '116px', type: '104px', size: '96px', attached: '160px', client: '104px' }

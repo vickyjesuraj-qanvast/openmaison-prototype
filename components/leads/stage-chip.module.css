@@ -1,0 +1,7 @@
+/* (Vicky's fixes 2026-11-26, F3 · F4) The stage chip (stage-chip.tsx): the DS Tag at its own width, never wider than its place. One line where the
+   place holds it (the Leads listing's column grows to the studio's longest stage, table.tsx); `wrap`: past its place's width the words take a second
+   line inside the chip — a two-line tag, its 4 / 8 kept — never an ellipsis. Doubled classes: over the DS Tag's own rules whatever the load order. */
+.chip.chip { max-width: 100%; min-width: 0; }
+.chip .text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wrap.wrap { max-width: 100%; min-width: 0; white-space: normal; text-align: start; justify-content: flex-start; }
+.wrap .text { min-width: 0; white-space: normal; overflow-wrap: anywhere; }

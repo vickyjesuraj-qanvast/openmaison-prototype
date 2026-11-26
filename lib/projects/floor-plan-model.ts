@@ -7,6 +7,8 @@
  * Not a CAD tool: marks, not geometry (1.0 F-183). Points are 0–1 on the plan's picture, so a mark stays put at any size.
  */
 
+import { wallOf } from '@/lib/format'
+
 export type Pt = { x: number; y: number }
 export type Side = 'studio' | 'client'
 
@@ -293,10 +295,10 @@ export function siteDiary(marks: readonly MarkView[], nums: Map<string, string>,
   }
   return [...by.values()].sort((a, b) => (a.day < b.day ? 1 : -1))
 }
-/** Today in the viewer's own time, yyyy-mm-dd — a photo pin's day. */
+/** Today in the viewer's own time, yyyy-mm-dd — a photo pin's day. (Vicky's fixes 2026-11-26 — one clock) the studio's day, as every day is. */
 export function isoDay(at: number): string {
-  const d = new Date(at)
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  const d = wallOf(at)
+  return `${d.year}-${String(d.month + 1).padStart(2, '0')}-${String(d.day).padStart(2, '0')}`
 }
 
 /* ── Words both sides share ────────────────────────────────────────────────────────────────────────────────────────────────── */

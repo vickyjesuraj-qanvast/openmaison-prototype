@@ -245,9 +245,9 @@ export function CommissionsView({ data, open }: { data: CommissionsData; open: s
     <>
       <div className={b.tiles3} data-testid="commission-tiles">
         {/* (simplify S-13 · F1 P3) each tile says its period — All time, the word Reports › Commissions uses — so the two never seem to disagree */}
-        <StatTile label={runs ? 'Earned' : 'You earned'} value={money2(s.earnedMinor)} help={runs ? `All time · the studio’s rule: ${ruleWords(studioRule)}` : 'All time · on what clients paid on your projects'} testId="tile-commission-earned" />
-        <StatTile label="Paid" value={money2(s.paidMinor)} help={s.paidMinor ? 'All time · recorded by an Owner, an Admin or Accounting' : 'All time · nothing paid yet'} testId="tile-commission-paid" />
-        <StatTile label={runs ? 'To pay' : 'Owed'} value={money2(s.owedMinor)} grade={s.owedMinor ? 'warn' : undefined} help={openAsks.length ? `As it stands today · ${openAsks.length} rate request${openAsks.length === 1 ? '' : 's'}` : 'As it stands today · earned and not yet paid'} testId="tile-commission-owed" />
+        <StatTile size="compact" label={runs ? 'Earned' : 'You earned'} value={money2(s.earnedMinor)} help={runs ? `All time · the studio’s rule: ${ruleWords(studioRule)}` : 'All time · on what clients paid on your projects'} testId="tile-commission-earned" />
+        <StatTile size="compact" label="Paid" value={money2(s.paidMinor)} help={s.paidMinor ? 'All time · recorded by an Owner, an Admin or Accounting' : 'All time · nothing paid yet'} testId="tile-commission-paid" />
+        <StatTile size="compact" label={runs ? 'To pay' : 'Owed'} value={money2(s.owedMinor)} grade={s.owedMinor ? 'warn' : undefined} help={openAsks.length ? `As it stands today · ${openAsks.length} rate request${openAsks.length === 1 ? '' : 's'}` : 'As it stands today · earned and not yet paid'} testId="tile-commission-owed" />
       </div>
       {asks.length ? (
         <CreditsTable table="books-commission-asks" title={runs ? 'Rate requests' : 'Your asks'} testId="commission-asks" defs={ASK_DEFS} rows={asks} rowKey={(a) => a.id} cell={askCell}

@@ -6,7 +6,7 @@ import { and, asc, desc, eq, isNull } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { leadFiles, leadReturns, leadTasks, leads, projects, returnAttachments, stageLogs, type LeadFile } from '@/lib/db/schema'
 import { sessionMemberId } from '@/lib/db/session'
-import { parseInputDateTime, studioDate } from '@/lib/format'
+import { parseInputDateTime, stampOn, studioDate } from '@/lib/format'
 import { revalidateLead } from '@/lib/leads/queries'
 import { canReturnLead, projectHoldsWon } from '@/lib/leads/stage-policy'
 import { REASON_LABELS, REFUSED_SUB_REASONS, WRONG_FIELDS } from '@/lib/leads/return-model'
@@ -65,7 +65,7 @@ export async function returnLead(leadId: string, input: ReturnInput): Promise<{ 
   if (input.reason === 'Wrong contact info' && detail && !(WRONG_FIELDS as readonly string[]).includes(detail)) throw new Error('unknown field')
   const now = new Date()
   const returnId = randomUUID(); const logId = randomUUID(); const taskId = randomUUID()
-  const today = studioDate(now.getTime()); today.setHours(18, 0)   // (Vicky's pending calls 2026-11-25, R10-7) 6 PM on the studio's today
+  const today = stampOn(studioDate(now.getTime()), 18, 0)   // (Vicky's pending calls 2026-11-25, R10-7) 6 PM on the studio's today — (Vicky's fixes 2026-11-26, one clock) 6 PM in Singapore
   /* (REG-286) One transaction. These five writes are a single act, and the return row is the LAST of them while Undo
      keys off it: a failure partway left the lead sitting in Lost, with a Lost stage log and a "Respond to Qanvast
      team" task, and no return record — so the LEAD RETURNED card never appeared, the snackbar's Undo had nothing to

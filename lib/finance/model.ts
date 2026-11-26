@@ -4,6 +4,7 @@
  * and hands them in as these records (times in ms); `costsOf` (lib/finance/costs.ts) adds them up — nothing else recomputes.
  */
 import { money2 } from '@/lib/quotes/math'
+import { calendarDaysBetween, wallOf } from '@/lib/format'
 import { payNowProxy } from '@/lib/projects/payments-paynow'   // pure: the PayNow QR's own reading of an ID (simplify round 2)
 import { PO_TERMS, type PoTerms } from './rules'
 import type { RepeatEvery } from './repeats'
@@ -167,7 +168,8 @@ export const termsLabel = (t: PoTerms, text: string | null) => (t === 'custom' ?
 export function dueFromTerms(terms: PoTerms, sentAt: Date): Date | null {
   const days = PO_TERMS.find((t) => t.value === terms)?.days
   if (days === null || days === undefined) return null
-  return new Date(sentAt.getFullYear(), sentAt.getMonth(), sentAt.getDate() + days)
+  const s = wallOf(sentAt)   // (Vicky's fixes 2026-11-26 — one clock) the send's day in Singapore
+  return new Date(s.year, s.month, s.day + days)
 }
 /** (F1-Q8) The advance: a share of the total or a fixed amount, never more than the total. */
 export function advanceOf(kind: AdvanceKind, value: number, totalMinor: number): number {
@@ -254,8 +256,7 @@ export const methodInLine = (m: string) => (m === 'paynow' ? 'PayNow' : methodLa
     neutral (S-05) — never red. */
 export function deliveryLateDays(po: Pick<PoRecord, 'expectedOn' | 'deliveredAt'>, state: PoState, now: number): number {
   if (!po.expectedOn || po.deliveredAt || !binds(state) || state === 'closed') return 0
-  const d = new Date(po.expectedOn), n = new Date(now)
-  const days = Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime() - new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()) / DAY)
+  const days = calendarDaysBetween(po.expectedOn, now)   // (Vicky's fixes 2026-11-26 — one clock) to the studio's today
   return days >= 1 ? days : 0
 }
 /** (MO-094) "PO-2026-008 delivery is 3 days overdue" — the Needs you row's and the bell's title (1.0's "delivery overdue by n days"; Overdue

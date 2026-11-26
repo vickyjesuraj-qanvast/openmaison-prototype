@@ -11,10 +11,11 @@ import { Tooltip } from '@/components/om/tooltip'
 import { ScrollPagers } from '@/components/om/scroll-pagers'
 import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
 import { PortalMenu } from '@/components/om/portal-menu'
-import { INACTIVE_STAGES, stageLabel, type Stage } from '@/lib/leads/enums'
+import { INACTIVE_STAGES, type Stage } from '@/lib/leads/enums'
 import { useJourney } from '@/components/leads/journey-context'   // (lead stages 2026-11-04 — REG-5008)
 import { displayDayNear, isOverdue, moneySGD, phoneLocal } from '@/lib/format'
-import { ScopePill } from '@/components/om/scope-pill'
+import { StageChip } from '@/components/leads/stage-chip'   // (Vicky's fixes 2026-11-26, F4) the one stage chip
+import { StagePill } from '@/components/leads/lead-cards'
 import { EDGE_ZONE, edgeStep, useLiftDrag } from '@/components/om/use-lift-drag'
 import { TOUCH_TABLET, useMediaQuery } from '@/lib/breakpoint'
 import type { NextMove } from '@/components/leads/stage-dropdown'
@@ -259,8 +260,10 @@ function KanbanCard({
       <div className={styles.cardFoot} ref={footEl}>
         {touch && onStageClick ? (
           /* (leads on the move, P-06 · A-15) the stage pill, the phone card's: its menu leads with the next move */
+          /* (Vicky's fixes 2026-11-26, F4 — round 12's "your call" 7) the phone card's stage: the house stage chip and its chevron (lead-cards.tsx
+             StagePill), the press, the anchor and the next move first in its menu as before; a long studio stage wraps inside the chip */
           <span className={styles.footPill} data-testid="kanban-stage-pill">
-            <ScopePill ref={pillRef} label={stageLabel(lead.stage)} open={stageOpen} onClick={() => { if (pillRef.current) onStageClick(lead, pillRef.current) }} />
+            <StagePill row={lead} open={stageOpen} onStageClick={onStageClick} anchorRef={pillRef} testId="kanban-stage-chip" />
           </span>
         ) : null}
         {/* (the calm UI build — 2-06) one look for "assign": the grey person-plus — alone on a lead with no member, (the restore — R-32) at rest beside the avatars */}
@@ -365,8 +368,10 @@ export function KanbanBoard({
                 <motion.div key={stage} className={styles.column} data-tone={band.tone} data-stage={stage}
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1, transition: { delay: 0.03 * i, duration: 0.18 } }}>
+                  {/* (Vicky's fixes 2026-11-26, F4 — round 12's "your call" 7, his "fix these") the column's stage is the stage chip every list draws, in
+                      its tone and its words, the count after it as every head reads ("· n"); a studio's long stage wraps inside the chip */}
                   <div className={styles.colHead}>
-                    <span className={styles.colName}>{stageLabel(stage)}</span>
+                    <span className={styles.colName} data-testid="kanban-col-stage"><StageChip stage={stage} wrap /></span>
                     <span className={styles.colCount}>{total}</span>
                   </div>
                   <motion.div className={styles.colBody} data-col-body layoutScroll>

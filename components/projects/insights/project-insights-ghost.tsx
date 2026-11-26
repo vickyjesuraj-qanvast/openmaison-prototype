@@ -35,7 +35,7 @@ export function ProjectInsightsGhost({ money }: { money?: boolean }) {
         </div>
         <StatTiles className={styles.tiles}>
           {tiles.map((l, i) => (
-            <div key={l} className={tile.tile}>
+            <div key={l} className={tile.tile} data-size="compact">
               <Words className={tile.label}>{l}</Words>
               <Line w={i < 2 || i === 3 ? 14 : 56} lh={null} h={20} className={tile.ghostValue} />
               <Words className={tile.help}>{HELP_SHAPE[i]!}</Words>   {/* (Vicky's pending calls 2026-11-25, R10-3) the caption in the tile's own class, a sentence of the page's shape — it wraps where the page's does at the tile's 14 on a tablet and a phone */}

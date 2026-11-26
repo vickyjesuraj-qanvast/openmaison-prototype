@@ -105,6 +105,9 @@ export type LibraryGalleryProps<T extends LibraryItem> = {
   listChips?: (t: T) => ReactNode
   /** The list's columns between Template and Updated. */
   columns: LibraryColumn<T>[]
+  /** (Vicky's fixes 2026-11-26, F1 — additive) Keys of the built-in columns (`updated` · `by`) that rest in Column settings at a desk, so a wide
+      library's default list fits a 1440 frame (its own columns say it with `deskHidden`). */
+  deskRest?: readonly string[]
   tableKey: string
   onOpen: (t: T) => void
   /** (REG-538) Where the gallery was opened from (Manage Templates on a tab or an editor): the shell's Back and crumb. */
@@ -317,12 +320,16 @@ export function LibraryGallery<T extends LibraryItem>(p: LibraryGalleryProps<T>)
   const [columnsOpen, setColumnsOpen] = useState(false)
   const byColumn = p.byColumn ?? !p.shell
   const defs = useMemo<readonly TableColumnDef[]>(() => {
-    const all: TableColumnDef[] = [{ key: 'name', label: p.nameLabel ?? 'Template', track: 'minmax(318px, 1fr)', locked: true }, ...p.columns.map(({ key, label, track, hidden }) => ({ key, label, track, hidden })), { key: 'updated', label: 'Updated', track: '132px' }, ...(byColumn ? [{ key: 'by', label: 'Updated by', track: '200px' }] : [])]
+    /* (Vicky's fixes 2026-11-26, F1 — "fewer default columns so they fit 1440") Updated 132 → 124 and Updated by 200 → 160, each above its longest
+       value measured (116 · 140), so the Planner's layouts and the Price book's sections fit a 1314 frame at 1440 — every other library's name takes
+       the 48 */
+    const rest = new Set(p.deskRest ?? [])
+    const all: TableColumnDef[] = [{ key: 'name', label: p.nameLabel ?? 'Template', track: 'minmax(318px, 1fr)', locked: true }, ...p.columns.map(({ key, label, track, hidden, deskHidden }) => ({ key, label, track, hidden, deskHidden })), { key: 'updated', label: 'Updated', track: '124px', deskHidden: rest.has('updated') }, ...(byColumn ? [{ key: 'by', label: 'Updated by', track: '160px', deskHidden: rest.has('by') }] : [])]
     /* (P-10 · C-05) a library that names its tablet set: every other column waits in Column settings on a touch tablet */
     if (!tabletKey) return all
     const keep = new Set(['name', ...tabletKey.split(',')])
     return all.map((d) => (keep.has(d.key) ? d : { ...d, tabletHidden: true }))
-  }, [p.columns, p.nameLabel, byColumn, tabletKey])
+  }, [p.columns, p.nameLabel, byColumn, tabletKey, p.deskRest])
   const columnPrefs = useTableColumns(p.tableKey, defs, phone, tabletSet)
   /* (REG-653, Q-15) Facet filters narrow the book first; the segments count what is left; search and the sort follow. */
   const [facet, setFacet] = useState<Record<string, string>>({})

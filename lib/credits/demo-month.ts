@@ -17,6 +17,8 @@
  * Pure — no database; the restore and the repair each write it their own way.
  */
 
+import { wallOf } from '@/lib/format'
+
 const DAY_S = 86_400
 
 /** How far into its month the demo reads: R63's day (28 Sep) in its month (10 Sep → 10 Oct). */
@@ -83,8 +85,8 @@ export function reanchorDays(o: { periodStart: number; periodEnd: number; latest
 export function invoiceNumberAt(number: string, issuedAt: number): string {
   const m = /^INV-\d{6}-(\d+)$/.exec(number)
   if (!m) return number
-  const d = new Date(issuedAt * 1000)
-  return `INV-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}-${m[1]}`
+  const d = wallOf(issuedAt * 1000)   // (Vicky's fixes 2026-11-26 — one clock) the studio's month, as the ledger numbers it
+  return `INV-${d.year}${String(d.month + 1).padStart(2, '0')}-${m[1]}`
 }
 
 /** The alerts' month (settings `credit_alerts`, { period: "<period start, seconds>", sent }) — moved with the period it names. */

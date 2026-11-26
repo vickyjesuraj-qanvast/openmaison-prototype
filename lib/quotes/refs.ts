@@ -4,6 +4,7 @@
  * of validity — the studio's own term (the seeded terms say 30 days).
  */
 import { isCommercialType } from '@/lib/leads/enums'
+import { wallOf } from '@/lib/format'
 
 export const VALIDITY_DAYS = 30
 
@@ -22,7 +23,8 @@ export function propertyFamily(propertyType: string | null | undefined, types?: 
 
 /** "HDB/20261109/001": family / yyyymmdd / a three-digit sequence for that day. */
 export function projectRef(propertyType: string | null | undefined, createdAt: Date, seq: number, types?: readonly { name: string; kind: string }[] | null): string {
-  const y = createdAt.getFullYear(), m = String(createdAt.getMonth() + 1).padStart(2, '0'), d = String(createdAt.getDate()).padStart(2, '0')
+  const w = wallOf(createdAt)   // (Vicky's fixes 2026-11-26 — one clock) the studio's date, on any host's clock; the ref's form unchanged
+  const y = w.year, m = String(w.month + 1).padStart(2, '0'), d = String(w.day).padStart(2, '0')
   return `${propertyFamily(propertyType, types)}/${y}${m}${d}/${String(Math.max(1, seq)).padStart(3, '0')}`
 }
 

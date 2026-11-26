@@ -23,8 +23,11 @@ const shot = (page, n, clip) => page.screenshot({ path: path.join(OUT, `${n}.png
 /* The house's forms, computed here the way lib/format.ts prints them (the browser, the server and this script share the machine's zone). */
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
-const long = (d) => `${DAYS[d.getDay()]}, ${d.getDate()} ${MON[d.getMonth()]} ’${String(d.getFullYear()).slice(2)}`
-const time = (d) => { let h = d.getHours(); const am = h < 12 ? 'AM' : 'PM'; h = h % 12 || 12; return `${h}:${String(d.getMinutes()).padStart(2, '0')} ${am}` }
+/* (Vicky's fixes 2026-11-26, a deliberate change — one clock) a moment's day and time are the studio's (Singapore) wall, a date with no time its own:
+   `wall` hands back a Date whose local getters read that wall — read once, in the leaf helpers below */
+const wall = (d) => (d.getHours() || d.getMinutes() ? new Date(d.getTime() + (480 + d.getTimezoneOffset()) * 60_000) : d)
+const long = (d) => { const w = wall(d); return `${DAYS[w.getDay()]}, ${w.getDate()} ${MON[w.getMonth()]} ’${String(w.getFullYear()).slice(2)}` }
+const time = (d) => { const w = wall(d); let h = w.getHours(); const am = h < 12 ? 'AM' : 'PM'; h = h % 12 || 12; return `${h}:${String(w.getMinutes()).padStart(2, '0')} ${am}` }
 const due = (d) => (d.getHours() || d.getMinutes() ? `${long(d)} · ${time(d)}` : long(d))
 /* (To-dos round 2 2026-11-20, a deliberate change) D7: a to-do table's Due says the day in the words people say — "Today · 10:00 AM", "Tomorrow", "Wed 25 Nov · 2:00 PM",
    "Sun 4 Oct · 6:00 PM · late" — the year only when it isn't this one; the full date (`due`) is its hover. `short` computes it as task-card-words' dueChip */
@@ -33,9 +36,11 @@ const WD = /^((Sun|Mon|Tue|Wed|Thu|Fri|Sat) \d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul
 const studioNow = () => new Date(Date.now() + (480 + new Date().getTimezoneOffset()) * 60_000)
 const dayNo = (d) => (d.getHours() || d.getMinutes() ? Math.floor((d.getTime() + 8 * 3_600_000) / 864e5) : Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5))
 const short = (d) => { const t0 = studioNow(); const days = dayNo(d) - Math.floor((Date.now() + 8 * 3_600_000) / 864e5)
-  const tm = d.getHours() || d.getMinutes() ? ` · ${time(d)}` : ''; const yr = d.getFullYear() !== t0.getFullYear() ? ` ’${String(d.getFullYear()).slice(2)}` : ''
-  return days === 0 ? `Today${tm}` : days === 1 ? `Tomorrow${tm}` : `${DAYS[d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]}${yr}${tm}${days < 0 ? ' · overdue' : ''}` }   // (Overdue again 2026-11-25, a deliberate change)
-const at = (base, days, h = 10, m = 0) => { const d = new Date(base); d.setDate(d.getDate() + days); d.setHours(h, m, 0, 0); return d }
+  const w = wall(d)   // (Vicky's fixes 2026-11-26, a deliberate change)
+  const tm = d.getHours() || d.getMinutes() ? ` · ${time(d)}` : ''; const yr = w.getFullYear() !== t0.getFullYear() ? ` ’${String(w.getFullYear()).slice(2)}` : ''
+  return days === 0 ? `Today${tm}` : days === 1 ? `Tomorrow${tm}` : `${DAYS[w.getDay()]} ${w.getDate()} ${MON[w.getMonth()]}${yr}${tm}${days < 0 ? ' · overdue' : ''}` }   // (Overdue again 2026-11-25, a deliberate change)
+/* (Vicky's fixes 2026-11-26, a deliberate change — one clock) the picker writes Singapore's wall time: h:m on the studio's date `base` + days */
+const at = (base, days, h = 10, m = 0) => { const d = new Date(base); d.setDate(d.getDate() + days); return h || m ? new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), h, m) - 8 * 3_600_000) : d }   // 12:00 AM stays the date with no time (this machine's midnight), the house's rule
 const dueOf = (title, leadId) => Number(sql(`select due_at from lead_tasks where title = '${title}'${leadId ? ` and lead_id = '${leadId}'` : ''} order by created_at desc limit 1`)) * 1000
 
 const CHERYL = lead('Cheryl Lim'), OLIVIA = lead('Olivia Martinez'), SERENA = lead('Serena Koh'), FARAH = lead('Farah Ahmad'), HARPREET = lead('Harpreet Kaur')
@@ -43,6 +48,7 @@ const TODAY = studioNow(); TODAY.setHours(0, 0, 0, 0)   // (Vicky’s pending ca
 
 /** Pick a day in the open date picker — next month first when it is not the month on show. */
 async function pickDay(page, d) {
+  d = wall(d)   // (Vicky's fixes 2026-11-26, a deliberate change) the picker's days are the studio's
   const picker = page.locator('#om-date-picker')
   await picker.waitFor()
   for (let i = 0; i < 3; i++) {
@@ -93,7 +99,7 @@ const dueCells = (page) => page.evaluate(() => [...document.querySelectorAll('[r
     await page.waitForTimeout(800)
     const line = (await page.getByTestId('next-follow-up').innerText()).replace(/\s+/g, ' ')
     /* (the calm lead Overview 2026-11-21, a deliberate change) the Overview's Lead stages says the day as the to-do lists do — "Mon 23 Nov · 10:00 AM", the year only when it isn't this one */
-    const nearDue = (d) => `${DAYS[d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]}${d.getFullYear() === new Date().getFullYear() ? '' : ` ’${String(d.getFullYear()).slice(2)}`}${d.getHours() || d.getMinutes() ? ` · ${time(d)}` : ''}`
+    const nearDue = (d) => { const w = wall(d); return `${DAYS[w.getDay()]} ${w.getDate()} ${MON[w.getMonth()]}${w.getFullYear() === studioNow().getFullYear() ? '' : ` ’${String(w.getFullYear()).slice(2)}`}${d.getHours() || d.getMinutes() ? ` · ${time(d)}` : ''}` }   // (Vicky's fixes 2026-11-26, a deliberate change)
     ok('b-time · g-weekday LEAD STAGES shows the day and the time (the calm lead Overview 2026-11-21, a deliberate change)', line.includes(nearDue(D1)), line)
     const meta = await page.getByTestId('next-follow-up').evaluate((el) => { const m = el.querySelector('[class*="__meta"]'); return m ? m.scrollWidth <= m.clientWidth + 1 : false })
     ok('b-time the line’s date is not cut', meta)

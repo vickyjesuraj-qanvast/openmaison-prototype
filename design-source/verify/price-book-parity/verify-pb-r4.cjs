@@ -149,6 +149,9 @@ const names = async (page) => (await page.getByTestId('library-row').evaluateAll
 
   await step('the small truths', async () => {
     await page.goto(`${BASE}/company/price-book`); await ready(page); await listView(page)
+    /* (Vicky's fixes 2026-11-26, a deliberate change — REG-6666) Used by rests in Column settings at a desk (the list fits 1440): switched on, one tick */
+    await page.evaluate(() => { try { localStorage.setItem('om.columns.price-book-items', JSON.stringify(['name', 'status', 'kind', 'unit', 'cost', 'markup', 'price', 'waste', 'category', 'subCategory', 'vendor', 'used', 'updated', 'by'].map((k) => ({ key: k, visible: !['kind', 'waste', 'vendor', 'updated', 'by'].includes(k), pinned: k === 'name' })))) } catch {} })
+    await page.reload(); await ready(page)
     ok('zero use, said one way', /Not on a quote yet/.test(await page.getByTestId('library-row').filter({ hasText: 'Tempered glass shelf' }).innerText()))
     ok('the tab names itself: Price book · Items', /Price book · Items/.test(await page.title()), await page.title())   // (the close-out round 2026-10-31, a deliberate change) C-122: the Price book is named, not "My Items" / "My Sections"
     await page.getByRole('radio', { name: 'Grid view' }).click().catch(async () => { await page.getByRole('button', { name: 'Grid view' }).click() }); await page.waitForTimeout(400)

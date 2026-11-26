@@ -11,15 +11,16 @@
  * - **The client sees a snapshot** (Q-15): `clientRows` is what a share stores; `scheduleChanges` is what Share changes lists.
  */
 
-import { moneyCard } from '../format'   // (the calm UI build 2026-10-27, 3-23) a sum on a card, the house's one way
+import { dayOfStamp, moneyCard } from '../format'   // (the calm UI build 2026-10-27, 3-23) a sum on a card, the house's one way
 import { countOf } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos
 
 export const DAY_MS = 86_400_000
 
 /* ── Days ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────── */
 
-/** The local calendar date as a day number. */
-export const dayOf = (d: Date): number => Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY_MS)
+/** The local calendar date as a day number. (Vicky's fixes 2026-11-26 — one clock) A moment's day is its day in Singapore, a date with no time its
+    own (lib/format.ts `dayOfStamp`, the same scale): a milestone done at 00:30 in Singapore — 22:00 the evening before in India — was done that day. */
+export const dayOf = (d: Date): number => dayOfStamp(d)
 /** (B-55) A STORED day (a milestone's start / end / plan date, written as local midnight by `dateOfDay`) back to its day number, whatever the
     reading server's time zone: local midnight anywhere within ±12 h of UTC rounds to its own calendar day. A real moment (done at, answered at)
     stays `dayOf`. */

@@ -73,12 +73,14 @@ export const studioDate = (now: number, tz = STUDIO_TZ) =>
 
 /** (the calm pass 2026-10-26) What needs you, as the greeting's line says it in ink (invented copy) — (REG-6602) in words, never the figure the
     card's head holds. */
-export const needWords = (n: number): string => (n === 0 ? 'You’re all caught up' : n === 1 ? 'Something needs your attention' : 'Some things need your attention')
+export const needWords = (n: number): string => (n === 0 ? 'You’re all caught up' : n === 1 ? 'Something needs your attention' : 'Things need your attention')
 /* (the calm UI build 2026-10-27 — the audit's T-01 · 1-02) one vocabulary: "n need your attention" in a sentence, "You’re all caught up" when
    nothing waits (was "51 things need you" · "Nothing waits on you"). (the restore 2026-10-31, R-06) the greeting says it again, in ink.
    (Vicky's pending calls 2026-11-25, R10-23 — REG-6602; partly reverses R-06, his word then) …without its figure: the Needs your attention card's
    head keeps the number, the greeting the sentence — "Something needs your attention" (one) · "Some things need your attention" (more) · "You’re
-   all caught up" (none) *(invented copy)*. The count was said twice on one screen ("51 need your attention" over a head reading 51). */
+   all caught up" (none) *(invented copy)*. The count was said twice on one screen ("51 need your attention" over a head reading 51).
+   (Vicky's fixes 2026-11-26 — "fix these") "Things need your attention" for more than one: five letters shorter, so a 390 phone's greeting takes its two
+   lines again, as it did with the figure ("Some things …" took three). */
 
 /**
  * (P-02; the calm pass 2026-10-26 — his "too busy … simplify" and the Claude Design option he took) The greeting's line as one sentence

@@ -26,7 +26,7 @@
   .tile[data-look='card'] .help { font: var(--om-type-body-m); }   /* two classes: over `.help`'s own line below */
 }
 @media (min-width: 768px) and (max-width: 1024px) {
-  .tile .help { font: var(--om-type-body-m); }
+  .tile:not([data-size='compact']) .help { font: var(--om-type-body-m); }   /* (Vicky's fixes 2026-11-26, F2) a compact tile keeps the house's 12 — and a page's own touch line (a project's Payments' 14, money.module.css) wins over it, as before R10-3 */
 }
 @media (max-width: 767px) { .value { font: var(--om-type-heading-h3); } }
 /* (R10-3) a ghost's figure: the line box the figure takes at each width (a ghost's `Line lh={null}` with this class) — so the loader and its
@@ -98,6 +98,16 @@
   @container stat-tile (max-width: 235.18px) { .tile[data-fit='14'] .value { font: var(--om-type-heading-h2); } }
   @container stat-tile (max-width: 201.58px) { .tile[data-fit='14'] .value { font: var(--om-type-heading-h3); } }
 }
+/* ── (Vicky's fixes 2026-11-26, F2 — round 12's "your call" 3, his "fix these") `size="compact"`: the same one look (white, the hairline,
+   radius 8) at the height a report tile stood before R10-3 — 12/16 in, 4 between its lines, the figure h3 at every width, its captions the
+   house's 12 (`.help`'s own — the tablet's 14 above is the listing tile's alone, and a page's own touch line still wins) — so Reports, Plan, Finance's books, a project's Payments, Qanvast Ops, Hangouts, X-Ray, Integrations and Maison
+   AI's figures stand at their old height (±2px) while the Projects listing keeps the listing's tile. Written after the desk's fit steps and
+   before the shared h4 · h5 steps below (same weight, later wins): a long figure at the compact size steps h3 → h4 → h5 inside its own tile at
+   a desk as it does on a phone (REG-6549's rule, from the h3 the tile starts at). A ghost's figure and caption lines take the same heights. ── */
+.tile[data-size='compact'] { gap: var(--om-spacing-1); padding: var(--om-spacing-3) var(--om-spacing-4); }
+.tile[data-size='compact'] .value { font: var(--om-type-heading-h3); }
+.tile[data-size='compact'] .ghostValue { height: 24px; }
+.tile[data-size='compact'] .ghostHelp { height: 16px; }
 @container stat-tile (max-width: 95.98px) { .tile[data-fit='8'] .value { font: var(--om-type-heading-h4); } }
 @container stat-tile (max-width: 76.78px) { .tile[data-fit='8'] .value { font: var(--om-type-heading-h5); } }
 @container stat-tile (max-width: 107.98px) { .tile[data-fit='9'] .value { font: var(--om-type-heading-h4); } }

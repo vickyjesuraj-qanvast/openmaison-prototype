@@ -105,21 +105,21 @@ export function ProjectInsightsView({ data, initialRange = DEFAULT_RANGE }: { da
               </div>
               {/* (parity P-30) the house tile row: one row from 1025, 3 + 2 on a tablet, two per row on a phone */}
               <StatTiles className={styles.tiles} testId="project-insights-tiles">
-                <StatTile testId="tile-started" label="Projects started" value={report.started} help={range === null ? 'Since the first project' : 'Started in this range'} />
-                <StatTile testId="tile-completed" label="Completed" value={report.completed} help={range === null ? 'Every completed project' : 'Completed in this range'} />
+                <StatTile size="compact" testId="tile-started" label="Projects started" value={report.started} help={range === null ? 'Since the first project' : 'Started in this range'} />
+                <StatTile size="compact" testId="tile-completed" label="Completed" value={report.completed} help={range === null ? 'Every completed project' : 'Completed in this range'} />
                 {/* (parity P-32 · C-03) named for its span, as Leads names its legs — it was "Average duration" over a median */}
                 {/* (the calm UI build 2026-10-27, 5-09 · T-09) plain words: "Project length", "Usually" — (the restore 2026-10-31 — R-311) the average on
                     the tile's line again, as it was ("median · avg 120 days"), in the report's own words for it */}
-                <StatTile testId="tile-duration" label="Project length" value={daysWords(report.duration.median)}
+                <StatTile size="compact" testId="tile-duration" label="Project length" value={daysWords(report.duration.median)}
                           help={report.duration.count ? `Usually · average ${daysWords(report.duration.mean)} · ${plural(report.duration.count, 'project')}` : 'No project completed in this range'}>
                   <Delta d={report.duration.delta} />
                 </StatTile>
                 {/* (parity P-32 · P-34) milestones that FINISHED LATE in the range only, as Leads' tiles count completed legs — the overdue ones
                     are the chips row's. Invented copy. */}
-                <StatTile testId="tile-late" label="Late milestones" value={report.late.ended} grade={report.late.ended > 0 ? 'bad' : undefined}
+                <StatTile size="compact" testId="tile-late" label="Late milestones" value={report.late.ended} grade={report.late.ended > 0 ? 'bad' : undefined}
                           help={report.late.due ? `Finished late, of ${report.late.due} finished in this range` : 'No milestone finished in this range'} />
                 {report.collection ? (
-                  <StatTile testId="tile-collection" label="Days to get paid" value={daysWords(report.collection.median)}
+                  <StatTile size="compact" testId="tile-collection" label="Days to get paid" value={daysWords(report.collection.median)}
                             help={report.collection.count ? `Usually, from sent to paid in full · ${plural(report.collection.count, 'invoice')}` : 'No invoice paid in full in this range'}>   {/* (the calm UI build 2026-10-27, 5-09 · W-145) */}
                     <Delta d={report.collection.delta} />
                   </StatTile>

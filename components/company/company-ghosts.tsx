@@ -344,7 +344,7 @@ export function UsageGhost() {
         </div>
         <div className={plan.tiles}>
           {[0, 1, 2].map((i) => (
-            <div key={i} className={tile.tile}>
+            <div key={i} className={tile.tile} data-size="compact">
               <Line w={cycle([110, 120, 90], i)} lh={16} h={10} />
               <Line w={cycle([80, 24, 150], i)} lh={null} h={20} className={tile.ghostValue} />
               <Line w={cycle(['62%', '30%', '54%'], i)} lh={null} h={10} className={tile.ghostHelp} />

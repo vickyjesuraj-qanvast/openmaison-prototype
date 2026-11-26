@@ -243,7 +243,8 @@ const csvLines = (t) => t.trim().split(/\r?\n/)
     await page.goto(`${BASE}/company/price-book`); await ready(page); await listView(page)
     await page.locator('[role="columnheader"][data-col="name"] button[class*="hSort"]').click(); await page.waitForTimeout(400)   // sorted = flat, so items inside folders have a row too
     const confirmFor = async (name, vendor) => {
-      const row = page.getByTestId('library-row').filter({ hasText: name }).filter({ hasText: vendor ?? '' }).first()
+      /* (Vicky's fixes 2026-11-26, a deliberate change) Vendor rests at a desk (REG-6666): the two tiles of the same name are told apart by their record, not the vendor's words */
+      const row = vendor === 'Hafary' ? page.locator('[data-testid="library-row"][data-kb-id="pb-tiles-hafary"]') : page.getByTestId('library-row').filter({ hasText: name }).first()
       await row.hover(); await row.getByRole('button', { name: /More options/ }).click(); await page.getByRole('menuitem', { name: 'Delete' }).click()
       const c = page.getByRole('dialog').filter({ hasText: 'Delete' }).last(); await c.waitFor(); const text = await c.innerText()
       await c.getByRole('button', { name: 'Cancel' }).click(); await page.waitForTimeout(300)

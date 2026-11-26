@@ -139,7 +139,7 @@ export function SalesReportBody({ report, range, narrowed = false, onGranularity
   return (
     <div data-testid="sales-report">
       <StatTiles className={styles.tiles} testId="sales-tiles">
-        {report.tiles.map((t) => <StatTile key={t.key} testId={`sales-tile-${t.key}`} label={t.label} value={t.value} help={t.help} />)}
+        {report.tiles.map((t) => <StatTile size="compact" key={t.key} testId={`sales-tile-${t.key}`} label={t.label} value={t.value} help={t.help} />)}
       </StatTiles>
 
       <Section<MemberSales> first id="members" title={SECTIONS.members.title} help={SECTIONS.members.help} table="sales-members" defs={MEMBER_COLS} rows={report.members} empty={MEMBERS_EMPTY}

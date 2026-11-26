@@ -1,5 +1,6 @@
 import { Fragment, type CSSProperties, type ReactNode } from 'react'
 import { Bone } from './skeleton'
+import { GhostBandFit } from './ghost-band-fit'   // (Vicky's fixes 2026-11-26, F1)
 import { tabBones } from '@/lib/company/sections'
 import k from './ghost-kit.module.css'
 import hl2 from './page-header-l2.module.css'   // (the consistency round 2026-11-25) a known title wraps as the page's does
@@ -205,8 +206,11 @@ export function GhostTable({ cols, rows = 8, head = 56, row = 64, foot, phone, c
   /** (To-dos round 2, additive) A grouped list's head before row `r` — the page's own group row, drawn by the caller; null for none */
   groupBefore?: (r: number) => ReactNode }) {
   const style = (c: Col): CSSProperties => ({ flex: `${c.grow ?? 0} 0 ${c.basis}px` })
+  /* (Vicky's fixes 2026-11-26, F1) a table with a band: the width its columns need, so the band's shadow comes only below it (GhostBandFit) */
+  const fit = cols.some((c) => c.band) ? cols.reduce((a, c) => a + c.basis, 0) : null
   return (
     <>
+    {fit ? <GhostBandFit fit={fit} container="om-ghost-table" /> : null}
     {phone ? (
       <div className={k.pList} data-framed={phone.framed || undefined} aria-hidden>
         {Array.from({ length: Math.min(rows, 5) }, (_, r) => (
@@ -218,9 +222,9 @@ export function GhostTable({ cols, rows = 8, head = 56, row = 64, foot, phone, c
         {foot ? <div className={k.pFoot} style={{ height: foot }}><Line w={87} lh={20} h={12} /></div> : null}
       </div>
     ) : null}
-    <div className={`${k.table}${phone ? ` ${k.hasPhone}` : ''}${className ? ` ${className}` : ''}`} aria-hidden>
+    <div className={`${k.table}${phone ? ` ${k.hasPhone}` : ''}${className ? ` ${className}` : ''}`} aria-hidden data-band-fit={fit ?? undefined}>
       <div className={k.tHead} style={{ height: head }}>
-        {cols.map((c, i) => <span key={i} className={c.band ? `${k.tCell} ${k.bandCell}` : k.tCell} style={style(c)}>{c.head === null ? null : <Bone w={c.head ?? 48} h={10} />}</span>)}
+        {cols.map((c, i) => <span key={i} className={c.band ? `${k.tCell} ${k.bandCell}` : k.tCell} style={style(c)} data-ghost-band={c.band ? '' : undefined}>{c.head === null ? null : <Bone w={c.head ?? 48} h={10} />}</span>)}
       </div>
       {Array.from({ length: rows }, (_, r) => (
         <Fragment key={r}>
@@ -228,7 +232,7 @@ export function GhostTable({ cols, rows = 8, head = 56, row = 64, foot, phone, c
         <div className={k.tRow} style={{ height: row }}>
           {cols.map((c, i) => {
             const cell = typeof c.cell === 'function' ? c.cell(r) : c.cell
-            return <span key={i} className={`${Array.isArray(cell) ? `${k.tCell} ${k.tStack}` : k.tCell}${c.band ? ` ${k.bandCell}` : ''}`} style={style(c)}>{cellNode(cell)}</span>
+            return <span key={i} className={`${Array.isArray(cell) ? `${k.tCell} ${k.tStack}` : k.tCell}${c.band ? ` ${k.bandCell}` : ''}`} style={style(c)} data-ghost-band={c.band ? '' : undefined}>{cellNode(cell)}</span>
           })}
         </div>
         </Fragment>

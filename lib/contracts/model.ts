@@ -1,6 +1,6 @@
 /** Contract records (REG-534) — client-safe vocabulary shared by the tab, the editor, the studio list and the signing page. */
 import type { ContractStatus } from '@/lib/leads/contract-filters'
-import { displayDayShortMonth } from '@/lib/format'   // (the calm UI build 2026-10-27, 4-43) the house months — "Sep", never the locale's "Sept"
+import { displayDayShortMonth, studioLocale } from '@/lib/format'   // (the calm UI build 2026-10-27, 4-43) the house months — "Sep", never the locale's "Sept"
 
 export type { ContractStatus }
 /** Where a contract's Send lands: the client's signing page (the 1.0 flow — a link shared on WhatsApp, verified by a code on the phone).
@@ -41,7 +41,7 @@ export function awaitingLine(c: { sentAt: Date | null; viewedAt: Date | null; /*
 export { savedLabel } from '@/lib/format'
 
 /** "25 August 2026" — how a contract prints a date (not the listing's "25 Aug ’26"). */
-export const longDate = (d: Date) => d.toLocaleDateString('en-SG', { day: 'numeric', month: 'long', year: 'numeric' })
+export const longDate = (d: Date) => studioLocale(d, { day: 'numeric', month: 'long', year: 'numeric' })   // (Vicky's fixes 2026-11-26 — one clock) a moment's day in Singapore
 
 /** (REG-591) Several documents under one signing link — the bundle's page. */
 export const bundleSigningPath = (bundleId: string) => `/sign/bundle/${bundleId}`

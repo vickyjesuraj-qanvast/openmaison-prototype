@@ -17,7 +17,7 @@ import { moneyRunnerIds, studioRunnerIds } from '@/lib/notifications/queries'
 import { fetchStudio } from '@/lib/settings/queries'
 import { insertVariationOrder } from '@/lib/projects/draft-variation'   // (simplify round 2, R2-A) the insert, drafted as a named member
 import { lineTotalMinor, money2, parseDiscounts, quoteTotals, rollUp } from '@/lib/quotes/math'
-import { displayDate, titleCaseName } from '@/lib/format'
+import { displayDate, titleCaseName, wallDate } from '@/lib/format'
 import { logProjectEvent, type ProjectEventKind } from '@/lib/projects/events'
 import { seesMoney } from '@/lib/projects/policy'
 import { mayChangeProject, projectRule } from '@/lib/projects/policy'
@@ -409,7 +409,7 @@ export async function setInvoiceRules(o: { rules?: Partial<InvoiceRules>; number
 
 const clean = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '')
 const cleanBlock = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\r\n/g, '\n').replace(/[ \t]+\n/g, '\n').trim().slice(0, max) : '')
-const dayStart = (ms: number) => { const d = new Date(ms); return new Date(d.getFullYear(), d.getMonth(), d.getDate()) }
+const dayStart = (ms: number) => wallDate(ms)   // (Vicky's fixes 2026-11-26 — one clock) a picked day its own; a moment's its day in Singapore
 const okDay = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? dayStart(v) : null)
 /** Where the Money tab lists an invoice outside the stages — after every stage, in the order they were made. */
 const extraPosition = async (projectId: string) => 1000 + Number((await db.select({ n: sql<number>`count(*)` }).from(projectInvoices).where(and(eq(projectInvoices.projectId, projectId), sql`${projectInvoices.position} >= 1000`)))[0]?.n ?? 0)

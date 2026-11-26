@@ -116,9 +116,9 @@ const num = (s) => Number(String(s ?? '').replace(/[^0-9.]/g, '') || NaN)
     const headMeta = Number((await needsCard(p).getByTestId('needs-count').first().innerText().catch(() => '0')).replace(/[^0-9]/g, '') || 0)
     /* (the restore 2026-10-31, a deliberate change — R-06) the line says the count again, in ink — in the calm UI build's words ("n need your
        attention" · "You’re all caught up") — (Vicky's pending calls 2026-11-25, a deliberate change — R10-23, REG-6602) …as a sentence without
-       the figure: the card's head keeps the number ("Some things need your attention" · "Something needs your attention" · "You’re all caught up") */
+       the figure: the card's head keeps the number ("Things need your attention" · "Something needs your attention" · "You’re all caught up") */
     const inLine = (await p.getByTestId('greeting-needs').innerText().catch(() => '')).trim()
-    const want = headMeta === 0 ? 'You’re all caught up' : headMeta === 1 ? 'Something needs your attention' : 'Some things need your attention'
+    const want = headMeta === 0 ? 'You’re all caught up' : headMeta === 1 ? 'Something needs your attention' : 'Things need your attention'   // (Vicky's fixes 2026-11-26, a deliberate change) "Things need your attention"
     ok(await p.getByTestId('greeting-needs').isVisible() && inLine === want && !/\d/.test(inLine), `the line says what needs your attention in words, the card’s head the figure (“${inLine}” · ${headMeta})`)
     await shot(p, '01-dane-1440')
     /* (Dashboard redesign 2026-10-26, a deliberate change — his P-01 · Q-02) the brief's Ask box became Maison AI docked at the page's foot: the
@@ -234,6 +234,9 @@ const num = (s) => Number(String(s ?? '').replace(/[^0-9.]/g, '') || NaN)
       await tickBtn.click(); await settle(p, 1400)
       ok(/To-do completed/.test(await snackText(p)) && sql(`select done from lead_tasks where id='${doneTask}'`) === '1', 'ticking a task done says so, and it is done')
       await p.locator('[data-om-snackbar]').getByRole('button', { name: 'Undo' }).click(); await settle(p, 1600)
+      /* (Vicky's fixes 2026-11-26, a deliberate change) Undo's write rides behind the tick's refresh, so it can land just past a fixed wait on a busy
+         machine: wait for it (8 s at most) — an Undo that never lands still fails */
+      for (let i = 0; i < 32 && sql(`select done from lead_tasks where id='${doneTask}'`) !== '0'; i++) await p.waitForTimeout(250)
       ok(sql(`select done from lead_tasks where id='${doneTask}'`) === '0', 'Undo puts it back')
       doneTask = null
     }

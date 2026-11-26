@@ -462,4 +462,15 @@ add('pc12-c', 'pending-calls-2026-11-25/verify-pc12-c.cjs', { args: ['$PORT', '$
 // (Vicky's pending calls 2026-11-25 — round 12, lane D, REG-6600…6603) Settings › Menu's Apps row and its tools still open; one studio mark (the
 // brand kit's) in the rail, on the phone and the portal, both studios; the Dashboard's greeting without the figure; the Since door's exact moment
 add('pc12-d', 'pending-calls-2026-11-25/verify-pc12-d.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
+// (Vicky's fixes 2026-11-26 — round 13, lane E: "fix these", round 12 lane B's Needs Vicky 1–4) one clock: every time printed, picked and stamped on
+// the studio's (Singapore) clock, as every day already is — at 22:30 and again at 10:00 in India (its own `next start`, TZ=Asia/Kolkata, both clocks
+// moved) a call logged at 22:00 in India reads Singapore's 12:30 AM with Singapore's day in Notes & logs, Activity, the listing's Last contact; a
+// to-do due then in the To-dos list, the bell and Your day; a date-only due keeps its date; the picker's "Today · 11:00 PM" is 23:00 in Singapore;
+// the add row's Today is the studio's next hour; + fx13-e-pure.mts under four machine zones (puts back every row it adds)
+add('fx13-e', 'fixes-2026-11-26/verify-fx13-e.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
+// (Vicky's fixes 2026-11-26 — round 13, lane F, REG-6660…6689) every band table fits its frame at 1440 with its default columns (the rest in Column
+// settings), the ghosts' band shadow only below that width; the report tiles at their old height (StatTile size="compact"); a studio's long stage
+// whole in its chip; the stage chip on the Kanban's heads, its touch card and the lead's and project's header Stage button
+add('fx13-f', 'fixes-2026-11-26/verify-fx13-f.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
+add('fx13-g', 'fixes-2026-11-26/verify-fx13-g.cjs', { args: ['$PORT', '$DB', '$L/shots'] })   // (Vicky's fixes 2026-11-26, round 13 lane G) the greeting's two lines, Since in the studio's words, the logo cropped
 module.exports = P

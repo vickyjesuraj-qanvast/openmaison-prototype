@@ -178,7 +178,7 @@ export function ReportsView({ books, report, period, project, entity }: { books:
       {r.tiles.length ? (
         <div className={r.tiles.length === 3 ? b.tiles3 : b.tiles} data-testid="report-tiles">
           {/* (the calm UI build 2026-10-27 — 5-07) a tile that says how it counts says it on its value's hover and focus (the house tile's) */}
-          {r.tiles.map((t) => <StatTile key={t.label} label={t.label} figure={t.value} help={t.help} grade={t.grade}
+          {r.tiles.map((t) => <StatTile size="compact" key={t.label} label={t.label} figure={t.value} help={t.help} grade={t.grade}
                                         value={t.how ? <Tooltip label={t.how}><span tabIndex={0} className={rp.tileValue}>{t.value}</span></Tooltip> : t.value} />)}
         </div>
       ) : null}

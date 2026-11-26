@@ -1,4 +1,4 @@
-import { isDueToday, isOverdue, startOfDay, daysFromToday, studioDate, studioHour } from '@/lib/format'   // (Vicky's pending calls 2026-11-25, R10-7) one clock: the studio's day
+import { isDueToday, isOverdue, daysFromToday, stampOn, studioDate, studioHour, wallOf } from '@/lib/format'   // (Vicky's pending calls 2026-11-25, R10-7) one clock: the studio's day
 import type { TaskRow } from '@/lib/leads/tasks'
 import { stageLabel } from '@/lib/leads/enums'   // (Vicky's pending calls 2026-11-25, R10-6) "On hold" on screen
 
@@ -135,22 +135,20 @@ export function groupTasks(tasks: readonly TaskRow[], by: TaskGroupBy, now: numb
 export function addDueFor(bucket: DueBucket, now: number): Date | null {
   const d = studioDate(now)   // (R10-7) the studio's today
   if (bucket === 'today') {
-    /* the next whole hour on the member's own clock while the studio's day is theirs too; once the studio's day has turned (after 21:30 in India)
-       its day has only begun — the studio's own hour, so 9:00 */
-    const next = (d.getTime() === startOfDay(new Date(now)) ? new Date(now).getHours() : studioHour(now)) + 1
-    if (next > 23) return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0, 0)
-    const h = next > 17 ? next : Math.max(next, 9)
-    const at = new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, 0, 0, 0)
-    return daysFromToday(at, now) === 0 ? at : d   // an hour that would fall on the studio's tomorrow: today with no time
+    /* (Vicky's fixes 2026-11-26 — "fix these", one clock; B's Needs Vicky 2) the next whole hour on the studio's clock, as every time is printed and
+       picked — after 21:30 in India that is the studio's small hours, so 9:00 AM on its today (was the member's own hour while the two days agreed) */
+    const next = studioHour(now) + 1
+    if (next > 23) return d   // past 11 PM in Singapore: today with no time
+    return stampOn(d, next > 17 ? next : Math.max(next, 9), 0)
   }
-  if (bucket === 'week') return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 10, 0, 0, 0)
-  if (bucket === 'later') return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 8, 10, 0, 0, 0)
+  if (bucket === 'week') return stampOn(studioDate(now, 1), 10, 0)   // (one clock) 10:00 in Singapore
+  if (bucket === 'later') return stampOn(studioDate(now, 8), 10, 0)
   return null
 }
 
 /** Today keeps a dragged to-do's own time (10:00 when it has none) — the Kanban's drop on Today. (R10-7) On the studio's today. */
 export function todayAtSameTime(due: Date | null, now: number): Date {
-  const d = studioDate(now); const h = due ? due.getHours() : 10; const m = due ? due.getMinutes() : 0
-  const at = new Date(d.getFullYear(), d.getMonth(), d.getDate(), h || m ? h : 10, h || m ? m : 0, 0, 0)
-  return daysFromToday(at, now) === 0 ? at : d   // (R10-7) its time would fall on the studio's tomorrow: today with no time
+  /* (Vicky's fixes 2026-11-26 — one clock) the to-do's own wall time in Singapore, on the studio's today — always that day */
+  const w = due ? wallOf(due) : null; const h = w ? w.hour : 10; const m = w ? w.minute : 0
+  return stampOn(studioDate(now), h || m ? h : 10, h || m ? m : 0)
 }

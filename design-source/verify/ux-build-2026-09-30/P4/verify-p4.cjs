@@ -160,6 +160,9 @@ const row = (page, q) => page.locator(`[data-kb-id="${q}"]`).first()
   /* ── Q5: Sent to client · Valid until (sort, filter) · Waiting on client · Expiring this week ── */
   await step('Q5', async () => {
     const { ctx, page } = await desk()
+    /* (Vicky's fixes 2026-11-26, a deliberate change — REG-6661) Sent to client rests in Column settings at a desk (the list fits 1440): switched on
+       for this read, as a member does — one tick */
+    await page.addInitScript(() => { try { localStorage.setItem('om.columns.studio-quotes', JSON.stringify(['title', 'client', 'status', 'creator', 'total', 'due', 'created', 'sent', 'valid', 'updated', 'approval'].map((k) => ({ key: k, visible: !['client', 'creator', 'created', 'updated', 'approval'].includes(k), pinned: k === 'title', locked: k === 'title' })))) } catch {} })
     await page.goto(`${BASE}/quotes`); await ready(page, 1200)
     const heads = (await page.getByRole('columnheader').allInnerTexts()).map((t) => t.replace(/unfold_more|arrow_upward/g, '').trim().toLowerCase())
     ok('Q5 the columns read "Sent to client" and "Valid until"', heads.includes('sent to client') && heads.includes('valid until'), heads.filter(Boolean).join(' · '))

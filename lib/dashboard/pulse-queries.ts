@@ -1,5 +1,5 @@
 import 'server-only'
-import { durationWords, moneyCard, moneyCompact, studioDayBegan } from '@/lib/format'
+import { durationWords, moneyCard, moneyCompact, studioDayBegan, studioParts } from '@/lib/format'
 import { seesProfit } from '@/lib/settings/cost-visibility'   // (pending modules S41b-1) the Profit figure is the books' and the cost switch's
 import { isMarketing, runsStudio } from '@/lib/settings/roles'
 import { fetchInsights } from '@/lib/leads/insights'
@@ -243,7 +243,7 @@ export async function fetchPulse(ctx: DashCtx): Promise<PulseData | null> {
     if (has('profit') && profitOk) {
       const pl = reports('pl')
       const revenue = figureOf(pl.tiles[0]), profit = figureOf(pl.tiles[2])
-      const from = new Date(new Date(books.now).getFullYear(), new Date(books.now).getMonth(), 1).getTime()
+      const from = studioDayBegan(books.now, 1 - studioParts(books.now).day)   // (Vicky's fixes 2026-11-26 — one clock) the moment the studio's month began
       /* (P-03 · profitGrade) a month's profit is early while a project it invoiced has costs under a tenth of its contract */
       const invoiced = projectsIn.filter((p) => p.money.invoices.some((v) => v.status === 'sent' && (v.sentAt ?? 0) >= from))
       const thin = invoiced.filter((p) => profitGrade(p.profit) !== 'graded').length

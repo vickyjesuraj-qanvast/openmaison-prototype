@@ -375,7 +375,7 @@ export function IntegrationsView({ capture: initial, studioName, arrivals, from,
               <div className={styles.stats} data-testid="gmail-stats">
                 <span className={styles.eyebrow}>Last sync</span>
                 <div className={styles.statRow}>
-                  {([['Emails found', email.stats.found], ['Leads created', email.stats.created], ['Duplicates', email.stats.duplicates], ['Parse fails', email.stats.failed]] as [string, number][]).map(([l, n]) => <StatTile key={l} label={l} value={n} />)}
+                  {([['Emails found', email.stats.found], ['Leads created', email.stats.created], ['Duplicates', email.stats.duplicates], ['Parse fails', email.stats.failed]] as [string, number][]).map(([l, n]) => <StatTile size="compact" key={l} label={l} value={n} />)}
                 </div>
               </div>
               <div className={styles.row} data-testid="gmail-sync-row">

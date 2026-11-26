@@ -159,7 +159,7 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
     ok(Number(sql(`select count(*) from stage_logs where lead_id = '${L.kelvin}'`)) === kelvinStageLogs + 1 && Number(sql(`select count(*) from lead_notes where lead_id = '${L.kelvin}'`)) === kelvinNotes, 'one stage log, no second record (the Notes tab lists it from the stage)')
     const fu = json(`select t.id, t.kind, t.due_at as due from lead_tasks t where t.lead_id = '${L.kelvin}' and t.kind = 'Follow-up' order by t.created_at desc limit 1`)[0]
     const fuMembers = fu ? Number(sql(`select count(*) from task_assignees where task_id = '${fu.id}'`)) : 0
-    ok(!!fu && new Date(fu.due * 1000).getHours() === 10 && fuMembers >= 1, 'the call-back is a dated Follow-up at 10:00 for the lead’s members (REG-608)')
+    ok(!!fu && new Date(fu.due * 1000 + 8 * 3_600_000).getUTCHours() === 10 && fuMembers >= 1, 'the call-back is a dated Follow-up at 10:00 for the lead’s members (REG-608)')   // (Vicky's fixes 2026-11-26, a deliberate change) 10:00 in Singapore
     await go(m, `/leads/${L.kelvin}`)
     ok((await primary(m).innerText()).trim() === 'Move to Met', 'the page reads the new state: the header’s button is Move to Met')
     await shot(m, '03-m390-after-call')

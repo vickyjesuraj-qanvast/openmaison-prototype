@@ -10,7 +10,7 @@
  * money received (I-313); here it reads "Received, waiting for {studio} to confirm".
  */
 import { runsMoney } from '@/lib/settings/roles'
-import { daysFromToday } from '@/lib/format'   // (Vicky's pending calls 2026-11-25, R10-7)
+import { daysFromToday, startOfDay } from '@/lib/format'   // (Vicky's pending calls 2026-11-25, R10-7)
 import { formatProjectNumber, nextProjectSeq, type ProjectNumbering } from './model'
 import { onProject, worksOn } from './policy'
 
@@ -141,7 +141,7 @@ export function paidOnProblem(day: Date | null, o: { now: number; sentAt?: numbe
   return null
 }
 /** (fix-D, D-32) A day before the invoice was sent — the dialog's note. */
-export const paidBeforeSent = (day: Date | null, sentAt: number | null) => { if (!day || !sentAt) return false; const s = new Date(sentAt); return day.getTime() < new Date(s.getFullYear(), s.getMonth(), s.getDate()).getTime() }
+export const paidBeforeSent = (day: Date | null, sentAt: number | null) => { if (!day || !sentAt) return false; return day.getTime() < startOfDay(new Date(sentAt)) }   // (Vicky's fixes 2026-11-26 — one clock) the day it was sent, in Singapore
 
 /* ── Overdue (F-14) ─────────────────────────────────────────────────────────────────────────────────────────────────────────────── */
 

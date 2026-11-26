@@ -8,6 +8,7 @@
  * keeps the same row until the member leaves for a while. A first visit has no mark: the chips say what is new this week.
  */
 import { STUDIO_TZ } from './frame'
+import { displayTime, studioParts } from '@/lib/format'   // (Vicky's fixes 2026-11-26 — one clock) the house's own studio clock
 
 /** A new sitting starts when the latest view is older than this — the chips then count from the view before it (members.dashboard_since_at). */
 export const SITTING_GAP = 2 * 60 * 60_000
@@ -69,7 +70,11 @@ export function visitOf(seenAt: number | null, sinceAt: number | null, now: numb
   return { seenAt: now, sinceAt: sinceAt ?? seenAt }
 }
 
+const WEEKDAY_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 const parts = (t: number, tz: string) => {
+  /* (Vicky's fixes 2026-11-26 — "fix these", one clock) the studio's zone reads the house's one studio clock (lib/format.ts `studioParts`, pure and
+     zone-free) — the same wall every list prints; another zone (none today) keeps the locale's */
+  if (tz === STUDIO_TZ) { const w = studioParts(t); return { y: w.year, m: w.month + 1, d: w.day, weekday: WEEKDAY_LONG[w.weekday]!, hour: w.hour % 12 || 12, minute: String(w.minute).padStart(2, '0'), period: w.hour < 12 ? 'AM' : 'PM' } }
   const f = new Intl.DateTimeFormat('en-GB', { timeZone: tz, year: 'numeric', month: 'numeric', day: 'numeric', weekday: 'long', hour: 'numeric', minute: '2-digit', hourCycle: 'h12' })
   const p = Object.fromEntries(f.formatToParts(new Date(t)).map((x) => [x.type, x.value]))
   return { y: Number(p.year), m: Number(p.month), d: Number(p.day), weekday: p.weekday ?? '', hour: Number(p.hour), minute: p.minute ?? '00', period: (p.dayPeriod ?? '').toUpperCase() }
@@ -78,7 +83,10 @@ const parts = (t: number, tz: string) => {
 export const studioDay = (t: number, tz = STUDIO_TZ): number => { const p = parts(t, tz); return Math.round(Date.UTC(p.y, p.m - 1, p.d) / 86_400_000) }
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 /** "9:12 AM" in the studio's zone. */
-export const studioTime = (t: number, tz = STUDIO_TZ): string => { const p = parts(t, tz); return `${p.hour}:${p.minute} ${p.period === 'PM' || p.period === 'P.M.' ? 'PM' : 'AM'}` }
+export const studioTime = (t: number, tz = STUDIO_TZ): string => {
+  if (tz === STUDIO_TZ) return displayTime(new Date(t))   // (one clock) the house's one time words — every list's, on the studio's clock
+  const p = parts(t, tz); return `${p.hour}:${p.minute} ${p.period === 'PM' || p.period === 'P.M.' ? 'PM' : 'AM'}`
+}
 
 /** The greeting's words for the mark, by the studio's clock (invented copy): the same day "since 9:12 AM", the day before "since yesterday",
     within the week its weekday "since Friday"; none (a first visit), or a week or more away, "this week" — the row never reaches further back

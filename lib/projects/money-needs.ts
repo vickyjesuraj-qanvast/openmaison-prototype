@@ -1,6 +1,6 @@
 import 'server-only'
 import type { Viewer } from '@/lib/leads/assign-policy'
-import { displayDate, dayWords, phoneDisplay } from '@/lib/format'
+import { displayDate, dayWords, phoneDisplay, daysFromToday } from '@/lib/format'
 import { dayLabel, dayOf } from './schedule-model'
 import { money2 } from '@/lib/quotes/math'
 import { ago as agoFull } from '@/lib/templates/ago'
@@ -192,10 +192,10 @@ export async function fetchMoneyNeeds(projectId: string, viewer: Viewer, now: nu
      off, the portal is paused or hides Money, or the client isn't on the portal (lib/portal/payment-due.ts reaches only who the invoice email
      reaches): the studio hears it here on the day, with Remind on WhatsApp. Not for an invoice sent today (it just said it), nor once reminded today. */
   if (pay?.viewer.records) {
-    const d = new Date(now)
-    const from = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(), to = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime()
-    const dueToday = m.invoices.filter((x) => x.status === 'sent' && x.dueAt != null && x.dueAt >= from && x.dueAt < to && x.overdueMinor === 0
-      && x.balanceMinor - x.toConfirmMinor > 0 && !(x.sentAt && x.sentAt >= from) && !(x.lastRemindedAt && x.lastRemindedAt >= from))
+    /* (Vicky's fixes 2026-11-26 — one clock) due today, sent today, reminded today: the studio's today, as every other day word counts it */
+    const today = (t: number | null | undefined) => t != null && daysFromToday(t, now) === 0
+    const dueToday = m.invoices.filter((x) => x.status === 'sent' && today(x.dueAt) && x.overdueMinor === 0
+      && x.balanceMinor - x.toConfirmMinor > 0 && !(x.sentAt && today(x.sentAt)) && !(x.lastRemindedAt && today(x.lastRemindedAt)))
     const why = dueToday.length ? await whyClientWontHear(data.project.leadId, 'client_payment_due').catch(() => null) : null
     const words = why === 'off' ? 'the automatic reminder is off' : why === 'paused' ? 'the portal is paused, so no reminder goes by itself'
       : why === 'section' ? 'Money is hidden on the portal, so no reminder goes by itself' : `${client.firstName} isn’t on the portal, so no reminder goes by itself`

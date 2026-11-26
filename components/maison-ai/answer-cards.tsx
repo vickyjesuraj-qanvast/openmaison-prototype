@@ -50,7 +50,7 @@ export function AnswerCards({ answer: a, onAsk, onOpen }: { answer: MaisonAnswer
       {a.figures?.length ? (
         <div className={styles.figures} data-testid="maison-figures">
           {a.figures.map((f) => (
-            <StatTile key={f.key} label={f.label} value={f.value} help={f.help} grade={f.grade} testId={`maison-figure-${f.key}`}
+            <StatTile size="compact" key={f.key} label={f.label} value={f.value} help={f.help} grade={f.grade} testId={`maison-figure-${f.key}`}
                       press={f.ask && onAsk ? { label: `${f.label}: ${f.value} — ${f.ask}`, onPress: () => onAsk(f.ask!) } : f.href ? { label: `${f.label}: ${f.value} — open it`, onPress: () => onOpen(f.href!) } : undefined} />
           ))}
         </div>

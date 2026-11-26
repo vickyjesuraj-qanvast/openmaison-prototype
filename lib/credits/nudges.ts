@@ -2,6 +2,7 @@ import 'server-only'
 import { randomUUID } from 'node:crypto'
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
+import { STUDIO_UTC_OFFSET_MIN, studioDayBegan, studioParts } from '@/lib/format'
 import { creditLedger, members, notifications, nudgeState, studioCreditBalances, studioInvitations, subscriptions, type NudgeStateRow } from '@/lib/db/schema'
 import { ACT_SOURCES, stampsSql } from '@/lib/studio-health/sources'
 import { opensWorkspace } from '@/lib/settings/roles'
@@ -30,8 +31,9 @@ export const nudgesDisabled = (): boolean => process.env.UPGRADE_NUDGES_DISABLED
 const ms = (d: Date | null | undefined): number | null => (d instanceof Date ? d.getTime() : null)
 const OFFER_KIND = 'upgrade_offer'
 const BALANCE_ID = 'studio'
-const dayKey = (t: number) => { const d = new Date(t); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}` }
-const startOfDay = (t: number) => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() }
+/* (Vicky's fixes 2026-11-26 — one clock) a day is the studio's: the key of a moment's Singapore date, and the moment the studio's day began */
+const dayKey = (t: number) => { const d = studioParts(t); return `${d.year}-${d.month + 1}-${d.day}` }
+const startOfDay = (t: number) => studioDayBegan(t)
 const isProactive = (t: OfferTrigger) => (PROACTIVE as readonly string[]).includes(t)
 
 /** The studio's plan now — the newest subscription not replaced (the credits' own rule; read here so the ledger can call this file). */
@@ -128,7 +130,7 @@ async function loadFacts(memberId: string, o: { watermark: number | null; t7Anch
     const newLocalDay = o.watermark == null || dayKey(o.watermark) !== dayKey(o.now)
     let activeDaysAtLeast3 = false
     if (newLocalDay) {
-      const [row] = await db.all<{ n: number }>(sql`SELECT COUNT(DISTINCT date(at / 1000, 'unixepoch', 'localtime')) AS n FROM (${sql.raw(stampsSql(ACT_SOURCES))}) WHERE m = ${memberId} AND at >= ${o.floor} AND at < ${startOfDay(o.now)}`)
+      const [row] = await db.all<{ n: number }>(sql`SELECT COUNT(DISTINCT date(at / 1000 + ${STUDIO_UTC_OFFSET_MIN * 60}, 'unixepoch')) AS n FROM (${sql.raw(stampsSql(ACT_SOURCES))}) WHERE m = ${memberId} AND at >= ${o.floor} AND at < ${startOfDay(o.now)}`)
       activeDaysAtLeast3 = Number(row?.n ?? 0) >= 2
     }
     return {

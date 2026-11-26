@@ -8,7 +8,7 @@ import { runsStudio } from '@/lib/leads/assign-policy'
 import { fetchContactedLeadIds } from '@/lib/leads/queries'
 import { isUntouchedLead } from '@/lib/leads/filters'
 import { runsLeads, runsMoney } from '@/lib/settings/roles'
-import { displayDateNear, isOverdue, startOfDay, titleCaseName, daysFromToday, studioDayNumber } from '@/lib/format'
+import { displayDateNear, isOverdue, startOfDay, titleCaseName, daysFromToday, studioDayNumber, stampOn } from '@/lib/format'
 
 /* (REG-604) Notifications: the rules and messages (settings), the feed (stored rows + the follow-ups derived now). */
 
@@ -123,7 +123,7 @@ export async function derivedDue(memberId: string, role: string, rules: Notifica
          overdue" does at any hour (17:00 made it a day short until 5 pm); a row still running is due to the end of its last day, so "Ends
          today" is never "late" before midnight. */
       const lastDay = new Date(m.endDate.getFullYear(), m.endDate.getMonth(), m.endDate.getDate())
-      const at = left < 0 ? lastDay.getTime() : new Date(lastDay.getFullYear(), lastDay.getMonth(), lastDay.getDate(), 23, 59).getTime()
+      const at = left < 0 ? lastDay.getTime() : stampOn(lastDay, 23, 59).getTime()   // (Vicky's fixes 2026-11-26 — one clock) 11:59 PM in Singapore
       const href = `/projects/${p.id}/schedule?open=${m.id}`
       if (left < 0 && lateOn) out.push({ id: `ms-late-${m.id}`, kind: 'milestone_late', title: `Overdue: ${m.title}`, body: p.name, href, at, readAt: null, channels: channelsOf(rules, 'milestone_late'), derived: true, fields: { '{milestone}': m.title } })
       else if (left >= 0 && left <= alertDays && dueOn2) out.push({ id: `ms-due-${m.id}`, kind: 'milestone_due', title: left === 0 ? `Ends today: ${m.title}` : `Ends in ${left} ${left === 1 ? 'day' : 'days'}: ${m.title}`, body: p.name, href, at, readAt: null, channels: channelsOf(rules, 'milestone_due'), derived: true, fields: { '{milestone}': m.title } })
@@ -156,11 +156,10 @@ export async function derivedDue(memberId: string, role: string, rules: Notifica
     ])
     for (const p of held) {
       const until = p.until ?? Infinity
-      const d = new Date(until)
-      if (!Number.isFinite(until) || new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() > now) continue
+      if (!Number.isFinite(until) || daysFromToday(until, now) > 0) continue   // (Vicky's fixes 2026-11-26 — one clock) its day hasn't come on the studio's calendar
       const team = links.filter((x) => x.leadId === p.leadId).map((x) => x.memberId)
       if (!(team.includes(memberId) || (team.length === 0 && runsStudio(role)))) continue
-      out.push({ id: `project-hold-${p.id}`, kind: 'project_hold_due', title: `Time to resume ${p.name}`, body: `${p.reason ? `${p.reason} · ` : ''}it was to resume ${displayDateNear(d, now)}`,   /* (round 6 2026-11-22) as its Due line */ href: `/projects/${p.id}`, at: until, readAt: null, channels: channelsOf(rules, 'project_hold_due'), derived: true })
+      out.push({ id: `project-hold-${p.id}`, kind: 'project_hold_due', title: `Time to resume ${p.name}`, body: `${p.reason ? `${p.reason} · ` : ''}it was to resume ${displayDateNear(new Date(until), now)}`,   /* (round 6 2026-11-22) as its Due line */ href: `/projects/${p.id}`, at: until, readAt: null, channels: channelsOf(rules, 'project_hold_due'), derived: true })
     }
   }
   /* (Projects round 6, F-14) An invoice past its due day and not paid — for the project's team, gone the moment it is paid (or a client's

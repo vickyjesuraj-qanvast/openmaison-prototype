@@ -110,11 +110,9 @@
   font: var(--om-type-body-m); color: var(--om-color-on-surface-default);
   max-width: 100%; min-width: 0;   /* (Vicky's pending calls 2026-11-25, R10-1) the chip gives way before the cell does */
 }
-/* (Vicky's pending calls 2026-11-25, R10-1 — "Chips on every list") the stage is the outlined DS Tag (Projects' StageTag): its words whole for every
-   built-in stage at every width; a studio's own long stage name ("Site visit and measurements", 30 at most) cuts with its ellipsis rather than run
-   under the next column — the stage menu says it whole */
-.stageTag.stageTag { max-width: 100%; min-width: 0; }
-.stageTagText { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* (Vicky's pending calls 2026-11-25, R10-1 — "Chips on every list") the stage is the outlined DS Tag (Projects' StageTag) — (Vicky's fixes 2026-11-26,
+   F3) the house stage chip (components/leads/stage-chip.tsx), and the column grows to the studio's longest stage (table.tsx leadColumnWidths), so a
+   studio's own long stage ("Site visit and measurements", 30 at most) reads whole — no ellipsis left here */
 .chev { composes: restTool from '../om/table-core.module.css'; }   /* (the consistency round 2026-11-25, REG-6340) the stage's chevron waits by the core's rule (L2) */
 .stageBtn .chev { color: var(--om-color-on-surface-default); display: inline-flex; transition: transform var(--motion-toggle), opacity var(--motion-hover); }
 .cell[data-open] .stageBtn .chev { transform: rotate(180deg); }
@@ -123,7 +121,7 @@
 
 .taskBox {
   display: flex; align-items: center; gap: var(--om-spacing-2);
-  width: 100%; min-width: 273px;   /* mock 281 is the floor; stretches with the fluid column — (the calm Leads listing 2026-11-21, L7) 273: the column gave 8 to Last contact (table.tsx WIDTHS) */
+  width: 100%; min-width: var(--task-floor, 273px);   /* mock 281 is the floor; stretches with the fluid column — (the calm Leads listing 2026-11-21, L7) 273: the column gave 8 to Last contact (table.tsx WIDTHS) — (Vicky's fixes 2026-11-26, F3) a studio's long stage takes up to 73 of it (`--task-floor`, table.tsx leadColumnWidths) */
   border: var(--om-border-1) solid var(--om-color-surface-variant);
   border-radius: var(--om-radius-1);
   padding: var(--om-spacing-2);
@@ -239,6 +237,11 @@
   }
   .row:hover::after, .row[data-selected='true']::after { background: var(--om-color-primary-variant); }
   .rowActions { order: 1; }   /* after the band, so the pair parks on it */
+}
+/* (Vicky's fixes 2026-11-26 — a bug fix, REG-6680) while columns run under the band the core's band reaches 24 further left (its margin), so the
+   hovered Edit · ⋮ cover no word in sight; a flex row's band grows by the same 24, so the row's columns keep their places */
+@media (hover: hover) and (min-width: 768px) {
+  [data-overflow]:not([data-at-end]) .row.row::after, [data-overflow]:not([data-at-end]) .headRow.headRow::after { flex-basis: calc(116px + var(--om-spacing-6)); }
 }
 .rowActionsInner {
   position: absolute; right: 16px; top: 50%;   /* 606:75167: 16 in from the visible edge */

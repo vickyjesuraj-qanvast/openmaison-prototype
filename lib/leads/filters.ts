@@ -1,5 +1,5 @@
 import type { LeadRow } from '@/lib/leads/queries'
-import { daysFromToday, displayDayTimeNear, isOverdue, onStudioClock, studioDate, studioDayBegan } from '@/lib/format'
+import { daysFromToday, displayDayTimeNear, isOverdue, studioDate, studioDayBegan } from '@/lib/format'
 import { sinceWordsOf } from '@/lib/dashboard/since'   // (REG-6603) the Dashboard's own words for its mark, on a narrow bar
 import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
 
@@ -48,7 +48,7 @@ export const addedSince = <T extends Pick<LeadRow, 'createdAt'>>(rows: T[], sinc
  *  moment, "Added since Mon 23 Nov · 6:12 PM" (the house day-and-time, no year this year); where the bar is narrow (≤1024, the pill's `short`)
  *  the Dashboard's own words for its mark, "Added since Monday" · "Added since 6:12 PM" · "Added since yesterday" · "Added this week". */
 export const sinceScopeLabel = (since: number, now: number): { long: string; short: string } => ({
-  long: `Added since ${displayDayTimeNear(new Date(onStudioClock(since)), now)}`,
+  long: `Added since ${displayDayTimeNear(new Date(since), now)}`,   // (Vicky's fixes 2026-11-26 — one clock) the real moment: the helper reads Singapore's wall itself (was pre-moved, which would now count twice)
   short: `Added ${sinceWordsOf(since, now)}`,
 })
 /** (round 9 2026-11-24 — lane PL, P17) The divider's words before the closed leads in All leads' default order: "Won, on hold and lost · 31"

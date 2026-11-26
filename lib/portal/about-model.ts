@@ -5,6 +5,7 @@
  * these people by hand, M-195). The server half is lib/portal/about.ts.
  */
 import type { WorkCard } from '@/lib/portfolio/model'
+import { studioYear } from '@/lib/format'
 export const ABOUT_KEY = 'studio_about'
 export type Award = { id: string; name: string; year: number | null }
 export type StudioAbout = { year: number | null; story: string; awards: Award[] }
@@ -34,7 +35,7 @@ export function yearProblem(raw: string, now: number): string | null {
   if (!raw.trim()) return null
   const y = Number(raw)
   if (!/^\d{4}$/.test(raw.trim()) || y < 1900) return 'Type the year as four digits — 2012'
-  if (y > new Date(now).getFullYear()) return 'That year hasn’t come yet'
+  if (y > studioYear(now)) return 'That year hasn’t come yet'   // (Vicky's fixes 2026-11-26 — one clock) the studio's year
   return null
 }
 
@@ -64,7 +65,7 @@ export const aboutHasContent = (o: { story: string; year: number | null; awards:
 
 /** "Est. 2012" — and how many years that is. */
 export const establishedLine = (year: number, now: number) => {
-  const n = new Date(now).getFullYear() - year
+  const n = studioYear(now) - year
   return n >= 2 ? `Est. ${year} · ${n} years of homes` : `Est. ${year}`
 }
 /** A link as typed, made into one a browser opens (M-154: 1.0 used it as typed). */

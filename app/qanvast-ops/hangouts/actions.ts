@@ -11,7 +11,7 @@ import { notify } from '@/lib/notifications/emit'
 import { revalidateLead } from '@/lib/leads/queries'
 import { fetchStudio } from '@/lib/settings/queries'
 import { shortStudioName } from '@/lib/settings/types'
-import { isSgMobile, phoneDigits, titleCaseName, studioToday } from '@/lib/format'
+import { isSgMobile, phoneDigits, titleCaseName, studioToday, stampOf, wallOf } from '@/lib/format'
 import { bookChat, newToken, sendOwnLink } from '@/lib/hangouts/capture'
 import {
   followUpFor, hangoutHref, isEventDay, isOutcome, parseHomeownerPrefs, parseStudioPrefs, phaseOf, placesLeft, reasonsOf, weightTotal,
@@ -321,7 +321,7 @@ export async function setHangoutOutcome(id: string, input: EndInput): Promise<{ 
   return { ok: true }
 }
 /** A follow-up's due: the next day at 10 AM (the house's default hour for a picked day). */
-const dueFor = (t: Date) => new Date(t.getFullYear(), t.getMonth(), t.getDate() + 1, 10, 0)
+const dueFor = (t: Date) => { const w = wallOf(t); return stampOf(w.year, w.month, w.day + 1, 10, 0) }   // (Vicky's fixes 2026-11-26 — one clock) 10 AM in Singapore, the studio's next day
 
 async function afterHeld(c: Ctx & { m: HangoutMeeting & { memberId: string; startedAt: Date; endedAt: Date } }, got: { outcome: OutcomeKey; reason: string; scope: string | null; notes: string | null }, t: Date) {
   const name = await leadName(c.m.leadId)

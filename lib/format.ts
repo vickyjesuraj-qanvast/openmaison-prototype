@@ -7,14 +7,19 @@
 
 const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
 
+/* (Vicky's fixes 2026-11-26, round 13 lane E — one clock) every date and time below is read on ONE clock, the studio's (Singapore), as every day
+   already is (R10-7): a moment (anything with a time) prints its wall time and its day in Singapore; a date with no time (stamped at this
+   machine's midnight, `hasTime` false) prints its own calendar date. `wallOf` is that rule; nothing below reads a Date's local getters. */
 export function displayDate(d: Date): string {
-  return `${d.getDate()} ${MONTHS[d.getMonth()]} ’${String(d.getFullYear()).slice(2)}`
+  const w = wallOf(d)
+  return `${w.day} ${MONTHS[w.month]} ’${String(w.year).slice(2)}`
 }
 
 /** (the calm project 2026-11-21, P7) A date as people say it: "27 Sep" this year, "27 Sep ’27" any other — the calm UI build's rule for a day
     (T-11, `ticketDay`), on the host's clock (`now`, never Date.now() in render). */
 export function displayDateNear(d: Date, now: number): string {
-  return d.getFullYear() === studioYear(now) ? `${d.getDate()} ${MONTHS[d.getMonth()]}` : displayDate(d)   // (R10-7) this year = the studio's year
+  const w = wallOf(d)
+  return w.year === studioYear(now) ? `${w.day} ${MONTHS[w.month]}` : displayDate(d)   // (R10-7) this year = the studio's year
 }
 
 const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat']
@@ -22,7 +27,7 @@ const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat']
 /** (the calm lead Overview 2026-11-21) A day with its weekday as people say it: "Fri 27 Nov" this year, "Fri 27 Nov ’27" any other — the to-do
     lists' `shortDay` words (components/leads/tasks/task-card-words.ts), here for a page outside them. */
 export function displayDayNear(d: Date, now: number): string {
-  return `${DAYS[d.getDay()]} ${displayDateNear(d, now)}`
+  return `${DAYS[wallOf(d).weekday]} ${displayDateNear(d, now)}`
 }
 
 /** (the calm lead Overview 2026-11-21) `displayDue`'s date to plan by, without this year's year: "Fri 27 Nov · 10:00 AM", "Fri 27 Nov ’27" —
@@ -33,35 +38,38 @@ export function displayDueNear(d: Date, now: number): string {
 
 /** Activity rows (858:24970): "Tue, 25 Aug ’26". */
 export function displayDateLong(d: Date): string {
-  return `${DAYS[d.getDay()]}, ${displayDate(d)}`
+  return `${DAYS[wallOf(d).weekday]}, ${displayDate(d)}`
 }
 
 const MONTHS_FULL = ['January','February','March','April','May','June','July','August','September','October','November','December']
 const DAYS_FULL = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']
 /** (REG-592) A template's long date: "17 September 2026". */
 export function displayDateFull(d: Date): string {
-  return `${d.getDate()} ${MONTHS_FULL[d.getMonth()]} ${d.getFullYear()}`
+  const w = wallOf(d)
+  return `${w.day} ${MONTHS_FULL[w.month]} ${w.year}`
 }
 /** (REG-592) The long date with the day's name — "Sunday, 7 February 2026", Dyel's format. */
 export function displayDateFullWeekday(d: Date): string {
-  return `${DAYS_FULL[d.getDay()]}, ${displayDateFull(d)}`
+  return `${DAYS_FULL[wallOf(d).weekday]}, ${displayDateFull(d)}`
 }
 
 /** My work card head (858:24989): "Wed, 26 Aug". */
 export function displayDayMonth(d: Date): string {
-  return `${DAYS[d.getDay()]}, ${d.getDate()} ${MONTHS[d.getMonth()]}`
+  const w = wallOf(d)
+  return `${DAYS[w.weekday]}, ${w.day} ${MONTHS[w.month]}`
 }
 
 /** (audit 2026-09-26, F128) A day and a short month, "25 Sep" — a new design's default name, the same months as every other date (never the
     server's locale data, which prints "25 Sept"). */
 export function displayDayShortMonth(d: Date): string {
-  return `${d.getDate()} ${MONTHS[d.getMonth()]}`
+  const w = wallOf(d)
+  return `${w.day} ${MONTHS[w.month]}`
 }
 
 const LONG_DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']
 /** Files grid group head (931:39123): "Friday, 17 Jul ’26". */
 export function displayDateWeekday(d: Date): string {
-  return `${LONG_DAYS[d.getDay()]}, ${displayDate(d)}`
+  return `${LONG_DAYS[wallOf(d).weekday]}, ${displayDate(d)}`
 }
 
 /** File size as the mock types it (931:40181 "711 KB"): whole KB below 1 MB, one decimal MB above. */
@@ -75,18 +83,14 @@ export function fileSize(bytes: number | null | undefined): string {
     as the other three date-time formatters below already print it; the mock's zero-padded "08:59 PM"
     (931:48007) is overridden. */
 export function displayTime(d: Date): string {
-  let h = d.getHours()
-  const am = h < 12 ? 'AM' : 'PM'
-  h = h % 12 || 12
-  return `${h}:${String(d.getMinutes()).padStart(2, '0')} ${am}`
+  return clockWords(wallOf(d))
 }
+/** "8:59 PM" of a wall's hour and minute — the one way a time is written. */
+const clockWords = (w: { hour: number; minute: number }): string => `${w.hour % 12 || 12}:${String(w.minute).padStart(2, '0')} ${w.hour < 12 ? 'AM' : 'PM'}`
 
 /** Notes list (931:44902): "17 Jul ’26・12:34 PM" — a katakana middle dot between date and time. */
 export function displayDateTimeDot(d: Date): string {
-  let h = d.getHours()
-  const am = h < 12 ? 'AM' : 'PM'
-  h = h % 12 || 12
-  return `${displayDate(d)}・${h}:${String(d.getMinutes()).padStart(2, '0')} ${am}`
+  return `${displayDate(d)}・${displayTime(d)}`
 }
 
 /** (the calm lead Overview 2026-11-21) `displayDateTimeDot` without this year's year — an Activity sentence's moment: "20 Nov・10:00 AM",
@@ -118,7 +122,7 @@ const MONTH_RX = MONTHS.join('|')
     a row from another module — said in the house words: this year's ’yy goes and the weekday takes no comma ("due 4 Dec", "Till Fri 11 Dec");
     another year's stays. Words in quotation marks (a name, a client's own message) are left exactly as written. */
 export function nearText(text: string, now: number): string {
-  const yy = String(new Date(now).getFullYear()).slice(2)
+  const yy = String(studioYear(now)).slice(2)   // (one clock) this year = the studio's
   const dated = new RegExp(`(\\d{1,2} (?:${MONTH_RX})) ’(\\d\\d)(?!\\d)`, 'g')
   const comma = new RegExp(`\\b(${DAYS.join('|')}), (\\d{1,2} (?:${MONTH_RX}))`, 'g')
   return text.split(/(“[^”]*”?)/).map((part) => (part.startsWith('“') ? part
@@ -131,6 +135,9 @@ export const STUDIO_UTC_OFFSET_MIN = 480
     as the studio's — so "today" (a card's head, its Today group) is the studio's day, as the Dashboard says it, never the viewer's own after 21:30
     in India. Pure: the same answer on the server and in the browser. */
 export const onStudioClock = (now: number): number => now + (STUDIO_UTC_OFFSET_MIN + new Date(now).getTimezoneOffset()) * 60_000
+/* (Vicky's fixes 2026-11-26 — one clock) `onStudioClock` moves a moment so this machine's LOCAL getters read the studio's wall; the house formatters
+   now read the studio's wall themselves (`wallOf`), so a moment moved with it and then printed through them would move twice. Hand them the real
+   moment; keep `onStudioClock` for code that must read local getters (a third-party API). */
 
 /* ── (Vicky's pending calls 2026-11-25, R10-7 "as recommended" — one clock for "today") ───────────────────────────────────────────────────────
    Every today / tomorrow / yesterday / overdue / week decision in the app reads THESE, so the To-dos, a lead's Open to-dos, the bell, the lists and
@@ -140,9 +147,64 @@ export const onStudioClock = (now: number): number => now + (STUDIO_UTC_OFFSET_M
      whatever happens now is always today — the Dashboard's own rule for its news (lib/dashboard/since.ts `studioDay`);
    · **a date with no time** (a due stamped at this machine's midnight, `hasTime` false) **is its own calendar date**.
    Between 21:30 and midnight in India the studio's day has already turned: a to-do due on the 25th reads overdue at 22:30 on the 25th, one due on
-   the 26th reads Today — the day the Dashboard's greeting names. Times keep being printed on this machine's clock (`displayTime`), as the house
-   prints them. Pure: callers pass the real moment (`Date.now()` captured by the host), never one already moved onto the studio's clock. */
+   the 26th reads Today — the day the Dashboard's greeting names. (Vicky's fixes 2026-11-26) Times are the studio's too (`studioParts`, below):
+   that to-do at 11:00 PM in Singapore reads "11:00 PM", never India's 8:30 PM beside Singapore's day. Pure: callers pass the real moment (`Date.now()` captured by the host), never one already moved onto the studio's clock. */
 const STUDIO_MS = STUDIO_UTC_OFFSET_MIN * 60_000
+
+/* ── (Vicky's fixes 2026-11-26, round 13 lane E — "fix these": one clock) every time printed, picked and stamped on the studio's clock ─────────
+   R10-7 made the DAY the studio's; times still printed on this machine's clock, so between 21:30 and midnight in India a moment sat on the studio's
+   next day with an Indian evening time beside it ("Today · 10:00 PM" for a call at 00:30 in Singapore). Now there is one clock:
+   · a MOMENT (any stamp with a time) prints, and is picked, as its wall time in Singapore — `studioParts`; a wall time a member picks or a preset
+     names is that time in Singapore — `studioMoment`;
+   · a DATE WITH NO TIME (stamped at this machine's midnight, `hasTime` false) stays its own calendar date — never shifted;
+   · `wallOf` is the two together: what every house formatter reads; `stampOf` is the reverse: what a picker, a preset or a parsed field writes
+     (12:00 AM = the date with no time, the house's rule since Dane UAT 5.05; any other time = that wall time in Singapore).
+   Pure and zone-free: the fixed +08:00 and UTC getters only — the same answer on the server and in the browser, wherever either runs. In Singapore
+   (every real studio) nothing changes; a machine elsewhere reads Singapore's time. */
+/** The wall a stamp is read on: calendar date (month 0-based, weekday 0 = Sunday) and the time of day. */
+export type Wall = { year: number; month: number; day: number; weekday: number; hour: number; minute: number }
+/** A moment's wall on the studio's clock (Singapore) — whatever zone this machine is in. */
+export const studioParts = (t: Date | number): Wall => {
+  const s = new Date(+t + STUDIO_MS)
+  return { year: s.getUTCFullYear(), month: s.getUTCMonth(), day: s.getUTCDate(), weekday: s.getUTCDay(), hour: s.getUTCHours(), minute: s.getUTCMinutes() }
+}
+/** The wall a stamp is read on: a moment — the studio's clock (`studioParts`); a date with no time — its own calendar date, at 00:00. */
+export const wallOf = (d: Date | number): Wall => {
+  const x = d instanceof Date ? d : new Date(d)
+  if (hasTime(x)) return studioParts(x)
+  return { year: x.getFullYear(), month: x.getMonth(), day: x.getDate(), weekday: x.getDay(), hour: 0, minute: 0 }
+}
+/** The instant a wall time in Singapore is — `studioMoment(2026, 10, 26, 23, 0)` = 11:00 PM on 26 Nov in Singapore, on any machine. Month 0-based;
+    days and months past their end roll over (as `new Date` does). */
+export const studioMoment = (y: number, m: number, d: number, h = 0, min = 0): Date => new Date(Date.UTC(y, m, d, h, min) - STUDIO_MS)
+/** What a wall date and time are stored as: 12:00 AM — the date with no time (this machine's midnight, the house's rule: `hasTime`); any other time —
+    that wall time in Singapore (`studioMoment`). What every picker, preset and parsed field writes. */
+export const stampOf = (y: number, m: number, d: number, h = 0, min = 0): Date => (h || min ? studioMoment(y, m, d, h, min) : new Date(y, m, d))
+/** `stampOf` on a calendar date held as this machine's midnight (`studioDate`, a picker's day cell): that date at h:mm in Singapore. */
+export const stampOn = (day: Date, h = 0, min = 0): Date => stampOf(day.getFullYear(), day.getMonth(), day.getDate(), h, min)
+/** A stamp's calendar date as this machine's midnight — what a date field holds and a day cell is: a moment's day in Singapore, a date's own. */
+export const wallDate = (d: Date | number): Date => { const w = wallOf(d); return new Date(w.year, w.month, w.day) }
+/** A stamp moved on the one clock's calendar — `months` then `days` on, its wall time kept: a moment stays a moment (the same wall time in Singapore,
+    seconds kept), a date with no time stays a date. A month's day is kept, or its last day (a 31st + 1 month = the 30th): a defects period, a
+    billing month. */
+export function wallShift(d: Date | number, months = 0, days = 0): Date {
+  const x = d instanceof Date ? d : new Date(d)
+  const w = wallOf(x)
+  const last = new Date(Date.UTC(w.year, w.month + months + 1, 0)).getUTCDate()
+  const day = Math.min(w.day, last) + days
+  if (!hasTime(x)) return new Date(w.year, w.month + months, day)
+  return new Date(studioMoment(w.year, w.month + months, day, w.hour, w.minute).getTime() + (((x.getTime() % 60_000) + 60_000) % 60_000))
+}
+/** A stamp's day as 'yyyy-mm-dd' on the one clock — a file's name, a per-day key: a moment's day in Singapore (never UTC's `toISOString`, a day behind
+    before 8 AM there), a date's own. */
+export const isoDayOf = (d: Date | number): string => { const w = wallOf(d); return `${w.year}-${String(w.month + 1).padStart(2, '0')}-${String(w.day).padStart(2, '0')}` }
+/** A locale-written date or time (`toLocaleString`'s own words and options — "3:05 pm", "25 Sept", "November 2026") read on the one clock: a
+    moment in Singapore, a date with no time its own. Zone-free: the wall is printed in UTC, the one zone every runtime carries. For the few places
+    that print through the locale instead of the house formatters above. */
+export const studioLocale = (d: Date | number, opts: Intl.DateTimeFormatOptions, locale = 'en-SG'): string => {
+  const w = wallOf(d)
+  return new Date(Date.UTC(w.year, w.month, w.day, w.hour, w.minute)).toLocaleString(locale, { ...opts, timeZone: 'UTC' })
+}
 /** The studio's calendar day of an instant, as a day number — the scale of `calendarDay`, the Schedule's `dayOf` (lib/projects/schedule-model.ts)
     and the Dashboard's `studioDay` (lib/dashboard/since.ts), which give the same number. */
 export const studioDayNumber = (t: number | Date): number => Math.floor((+t + STUDIO_MS) / DAY_MS)
@@ -156,20 +218,17 @@ export const daysSince = (d: Date | number, now: number): number => -daysFromTod
 export const studioDayBegan = (now: number, days = 0): number => (studioDayNumber(now) + days) * DAY_MS - STUDIO_MS
 /** The studio's calendar date (+ `days`), as a local Date at midnight — what a "Today" / "Tomorrow" / "Next week" preset stamps a due on, the
     date a picker rings as today. */
-export const studioDate = (now: number, days = 0): Date => { const s = new Date(onStudioClock(now)); return new Date(s.getFullYear(), s.getMonth(), s.getDate() + days) }
+export const studioDate = (now: number, days = 0): Date => { const s = studioParts(now); return new Date(s.year, s.month, s.day + days) }
 /** `studioDate` as a number: this machine's midnight of the studio's date — compared with dates stamped with no time (a Hangout's day). */
 export const studioToday = (now: number): number => studioDate(now).getTime()
 /** The studio's hour now (0–23), on its own wall clock. */
-export const studioHour = (now: number): number => new Date(onStudioClock(now)).getHours()
+export const studioHour = (now: number): number => studioParts(now).hour
 /** The studio's year — "this year's" dates drop their year. */
-export const studioYear = (now: number): number => new Date(onStudioClock(now)).getFullYear()
+export const studioYear = (now: number): number => studioParts(now).year
 
 /** Lead returned card (858:24095): "28 Aug ’26, 4:30PM" — no space before the meridiem, as the mock types it. */
 export function displayDateTimeTight(d: Date): string {
-  let h = d.getHours()
-  const am = h < 12 ? 'AM' : 'PM'
-  h = h % 12 || 12
-  return `${displayDate(d)}, ${h}:${String(d.getMinutes()).padStart(2, '0')}${am}`
+  return `${displayDate(d)}, ${displayTime(d).replace(' ', '')}`
 }
 
 /** Header meta chip (858:24783): "S$ 70.5K" — one decimal, trailing zero dropped; below S$1K the full number. */
@@ -184,15 +243,13 @@ const trimZero = (s: string) => s.replace(/\.0$/, '')
 /** (the calm UI build 2026-10-27 — the audit's 3-20, T-11) "30 Jul ’26 · 12:00 PM" — the house dot before the time, as `displayDue` writes it
     (was "30 Jul ’26, 12:00 PM": never a comma before the time). */
 export function displayDateTime(d: Date): string {
-  let h = d.getHours()
-  const am = h < 12 ? 'AM' : 'PM'
-  h = h % 12 || 12
-  const m = String(d.getMinutes()).padStart(2, '0')
-  return `${displayDate(d)} · ${h}:${m} ${am}`
+  return `${displayDate(d)} · ${displayTime(d)}`
 }
 
+/** What a date field holds, `d/m/yyyy` — (one clock) a moment's date in Singapore, a date's own. */
 export function inputDate(d: Date): string {
-  return `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`
+  const w = wallOf(d)
+  return `${w.day}/${w.month + 1}/${w.year}`
 }
 
 /** (Dane UAT 5.05) Whether a due date carries a time: a date-only due is stamped at local midnight (`startOfDay` below), so midnight
@@ -328,8 +385,9 @@ export function moneySGD(minor: number): string {
   return `S$${money(minor)}`
 }
 
-/** Local-midnight timestamp — a date-only task due is stamped at local midnight (one with a time keeps it, `hasTime`). */
-export const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+/** Local-midnight timestamp — a date-only task due is stamped at local midnight (one with a time keeps it, `hasTime`). (one clock) A moment's day is
+    its day in Singapore, at this machine's midnight — the key a day group holds and prints (`wallDate`). */
+export const startOfDay = (d: Date) => wallDate(d).getTime()
 /** Overdue = due on a calendar day BEFORE today (same-day tasks are 'Due today'). (R10-7) Today is the studio's day (`daysFromToday`). */
 export const isOverdue = (due: Date | null | undefined, now: number) =>
   !!due && daysFromToday(due, now) < 0
@@ -362,8 +420,7 @@ export function parseInputDateTime(s: string): Date | null {
   const h12 = Number(m[4]), min = Number(m[5])
   if (!day || h12 < 1 || h12 > 12 || min > 59) return null
   const pm = m[6]!.toUpperCase() === 'PM'
-  day.setHours((h12 % 12) + (pm ? 12 : 0), min, 0, 0)
-  return day
+  return stampOn(day, (h12 % 12) + (pm ? 12 : 0), min)   // (one clock) the wall time in Singapore; 12:00 AM stays the date with no time
 }
 
 /**
@@ -379,15 +436,12 @@ export function fieldDateTimeWords(value: string | null | undefined, weekday = f
   const d = value ? parseInputDateTime(value) : null
   /* (the calm UI build, closing regression) `weekday`: the dates people plan by wear their day (Dane UAT g-weekday) — the task panel's Due,
      whose second line saying the day went with 1-24's one date */
-  return d ? `${weekday ? `${DAYS[d.getDay()]}, ` : ''}${fieldDateWords(inputDate(d))} · ${displayTime(d)}` : fieldDateWords(value)
+  return d ? `${weekday ? `${DAYS[wallOf(d).weekday]}, ` : ''}${fieldDateWords(inputDate(d))} · ${displayTime(d)}` : fieldDateWords(value)
 }
 
 /** The canonical value date-time fields hold: `12/8/2026, 3:00 PM`. */
 export function formatInputDateTime(d: Date): string {
-  let h = d.getHours()
-  const am = h < 12 ? 'AM' : 'PM'
-  h = h % 12 || 12
-  return `${inputDate(d)}, ${h}:${String(d.getMinutes()).padStart(2, '0')} ${am}`
+  return `${inputDate(d)}, ${displayTime(d)}`   // (one clock) the moment's wall in Singapore — `parseInputDateTime` reads it back to the same moment
 }
 
 /**
@@ -418,8 +472,8 @@ export const EMPTY = '—'
 const DAY_MS = 86_400_000
 /** The calendar day a moment falls on (local), as a whole number — differences are whole days. */
 export const calendarDay = (at: number | Date): number => { const d = at instanceof Date ? at : new Date(at); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY_MS) }
-/** Calendar days from one moment to another (0 on the same day). */
-export const calendarDaysBetween = (from: number | Date, to: number | Date): number => calendarDay(to) - calendarDay(from)
+/** Calendar days from one moment to another (0 on the same day). (one clock) A moment's day is its day in Singapore, a date's its own (`dayOfStamp`). */
+export const calendarDaysBetween = (from: number | Date, to: number | Date): number => dayOfStamp(to) - dayOfStamp(from)
 /** "1 day" · "12 days" — never weeks. */
 export const dayWords = (n: number): string => `${n} ${Math.abs(n) === 1 ? 'day' : 'days'}`
 /** A span in the house words: under an hour "30 min", under two days "26 hours", else calendar days "12 days"; null → "—". */

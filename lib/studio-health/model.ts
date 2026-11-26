@@ -31,7 +31,7 @@
  */
 import { insightsReport, RANGES, DEFAULT_RANGE, rangeLabel, readRange, rangeParam, type LeadFacts, type Range } from '@/lib/leads/tat'
 import { projectsReport, type ProjectFacts } from '@/lib/projects/insights-model'
-import { calendarDay, displayDate, daysSince } from '@/lib/format'
+import { dayOfStamp, displayDate, daysSince, studioMoment, studioParts } from '@/lib/format'
 import { shortDay } from '@/lib/portal/model'
 import { BLANK } from '@/lib/leads/row-text'
 import type { ChartSpec } from '@/lib/market-insights/markdown'
@@ -136,29 +136,30 @@ type Bucket = { label: string; lo: number; hi: number }
 function bucketsOf(range: HealthRange, now: number, first: number): { buckets: Bucket[] } {
   const from = range === null ? Math.min(first, now) : now - range * DAY
   const out: Bucket[] = []
+  /* (Vicky's fixes 2026-11-26 — one clock) each bucket starts the moment its day, Monday or 1st began in Singapore — the studio's calendar, as
+     every other day word counts it */
+  const f = studioParts(from)
+  const at = (y: number, m: number, d: number) => studioMoment(y, m, d).getTime()
   if (range === 30) {
-    const d = new Date(from); d.setHours(0, 0, 0, 0)
-    for (let t = d.getTime(); t <= now; ) {
-      const next = new Date(t); next.setDate(next.getDate() + 1)
-      out.push({ label: shortDay(t), lo: Math.max(t, from), hi: Math.min(next.getTime(), now + 1) })
-      t = next.getTime()
+    for (let t = at(f.year, f.month, f.day); t <= now; ) {
+      const w = studioParts(t), next = at(w.year, w.month, w.day + 1)
+      out.push({ label: shortDay(t), lo: Math.max(t, from), hi: Math.min(next, now + 1) })
+      t = next
     }
     return { buckets: out }
   }
   if (range === 90) {
-    const d = new Date(from); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7))   // back to Monday
-    for (let t = d.getTime(); t <= now; ) {
-      const next = new Date(t); next.setDate(next.getDate() + 7)
-      out.push({ label: shortDay(t), lo: Math.max(t, from), hi: Math.min(next.getTime(), now + 1) })
-      t = next.getTime()
+    for (let t = at(f.year, f.month, f.day - ((f.weekday + 6) % 7)); t <= now; ) {   // back to Monday
+      const w = studioParts(t), next = at(w.year, w.month, w.day + 7)
+      out.push({ label: shortDay(t), lo: Math.max(t, from), hi: Math.min(next, now + 1) })
+      t = next
     }
     return { buckets: out }
   }
-  const d = new Date(from); d.setHours(0, 0, 0, 0); d.setDate(1)
-  for (let t = d.getTime(); t <= now; ) {
-    const at = new Date(t), next = new Date(t); next.setMonth(next.getMonth() + 1)
-    out.push({ label: `${MONTHS[at.getMonth()]} ’${String(at.getFullYear()).slice(2)}`, lo: Math.max(t, from), hi: Math.min(next.getTime(), now + 1) })
-    t = next.getTime()
+  for (let t = at(f.year, f.month, 1); t <= now; ) {
+    const w = studioParts(t), next = at(w.year, w.month + 1, 1)
+    out.push({ label: `${MONTHS[w.month]} ’${String(w.year).slice(2)}`, lo: Math.max(t, from), hi: Math.min(next, now + 1) })
+    t = next
   }
   return { buckets: out }
 }
@@ -247,7 +248,7 @@ export function healthReport(f: HealthFacts, range: HealthRange): HealthReport {
   const members: MemberHealth[] = people.map((p) => ({
     id: p.id, name: p.name, role: p.role, color: p.color, active: p.active,
     lastActive: last.get(p.id) ?? null,
-    days: new Set(acts.filter((a) => a.m === p.id && inR(a.at)).map((a) => calendarDay(a.at))).size,
+    days: new Set(acts.filter((a) => a.m === p.id && inR(a.at)).map((a) => dayOfStamp(a.at))).size,   // (one clock) the studio's days
     signIns: mine(f.signIns, p.id), aiRuns: mine(f.ai.filter((r) => r.run), p.id), quotesSent: mine(f.quotesSent, p.id),
     tasksDone: mine(f.tasksDone, p.id), updates: mine(f.updates, p.id),
   })).sort((a, b) => b.days - a.days || (b.lastActive ?? 0) - (a.lastActive ?? 0) || a.name.localeCompare(b.name))

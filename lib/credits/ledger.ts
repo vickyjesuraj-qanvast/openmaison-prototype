@@ -2,6 +2,7 @@ import 'server-only'
 import { randomUUID } from 'node:crypto'
 import { and, desc, eq, gte, inArray, isNull, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
+import { studioLocale, wallOf, wallShift } from '@/lib/format'
 import { billingCheckoutSessions, creditLedger, creditRequests, invoices, members, settings, studioCreditBalances, studioMemberCreditCaps, subscriptions, type Subscription } from '@/lib/db/schema'
 import { notify } from '@/lib/notifications/emit'
 import { allowanceFor, planRow, priceFor, proratedByDays, sgd, sgd2, TOPUP_CREDITS, topupPrice, type BillingCycle, type PlanId } from './plans'
@@ -31,12 +32,7 @@ const DAY = 86_400_000
 
 /** Months added in local time, keeping the anchor's day (a 31st lands on the month's last day) — 1.0's `addMonthsUtc`. */
 export function addMonths(ms: number, n: number): number {
-  const d = new Date(ms)
-  const day = d.getDate()
-  const t = new Date(d.getFullYear(), d.getMonth() + n, 1, d.getHours(), d.getMinutes(), d.getSeconds())
-  const last = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate()
-  t.setDate(Math.min(day, last))
-  return t.getTime()
+  return wallShift(ms, n).getTime()   // (Vicky's fixes 2026-11-26 — one clock) on the studio's calendar, the wall time kept
 }
 const sec = (ms: number) => new Date(Math.floor(ms / 1000) * 1000)
 
@@ -65,9 +61,9 @@ async function writeRows(tx: Parameters<Parameters<typeof db.transaction>[0]>[0]
 
 /** "INV-202609-0002": the month issued and the studio's running number. */
 async function nextInvoiceNumber(at: number, bump: number): Promise<string> {
-  const d = new Date(at)
+  const d = wallOf(at)   // (Vicky's fixes 2026-11-26 — one clock) the studio's month; the number's form unchanged
   const [r] = await db.select({ n: sql<number>`count(*)` }).from(invoices)
-  return `INV-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}-${String(Number(r?.n ?? 0) + 1 + bump).padStart(4, '0')}`
+  return `INV-${d.year}${String(d.month + 1).padStart(2, '0')}-${String(Number(r?.n ?? 0) + 1 + bump).padStart(4, '0')}`
 }
 /** The tax invoice a paid period or a top-up leaves (1.0's `invoices`, 009). */
 export async function issueInvoice(o: { subscriptionId: string | null; forWhat: string; amount: number; start: number; end: number; at: number }) {
@@ -384,7 +380,7 @@ async function raiseAlerts(at: number) {
   const due: { key: string; kind: 'credits_low' | 'credits_out'; title: string; body: string }[] = []
   const days = Math.max(1, (at - bal.periodStart.getTime()) / DAY), rate = Math.max(0, used) / days
   const runOut = rate > 0 && total > 0 ? new Date(at + (total / rate) * DAY) : null
-  const when = runOut && runOut.getTime() < bal.periodEnd.getTime() ? ` — at this pace they run out around ${runOut.getDate()} ${runOut.toLocaleString('en-SG', { month: 'short' })}` : ''
+  const when = runOut && runOut.getTime() < bal.periodEnd.getTime() ? ` — at this pace they run out around ${wallOf(runOut).day} ${studioLocale(runOut, { month: 'short' })}` : ''
   if (total <= 0 && !sent.has('out')) due.push({ key: 'out', kind: 'credits_out', title: 'The studio is out of AI credits', body: 'AI tools are paused; nothing else is. Top up or change the plan.' })
   else if (allowance > 0 && used >= allowance * 0.9 && !sent.has('90')) due.push({ key: '90', kind: 'credits_low', title: `90% of this month’s AI credits are used`, body: `${fmtCredits(total)} left${when}.` })
   else if (allowance > 0 && used >= allowance * 0.75 && !sent.has('75')) due.push({ key: '75', kind: 'credits_low', title: `75% of this month’s AI credits are used`, body: `${fmtCredits(total)} left${when}.` })

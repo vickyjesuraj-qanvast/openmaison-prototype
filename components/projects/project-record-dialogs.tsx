@@ -9,7 +9,7 @@ import { DateField } from '@/components/om/date-field'
 import { Chips } from '@/components/om/chips'
 import { Icon } from '@/components/om/icon'
 import { MSG } from '@/lib/forms'
-import { displayDate, inputDate, parseInputDate } from '@/lib/format'
+import { displayDate, inputDate, parseInputDate, startOfDay } from '@/lib/format'
 import { HOLD_PRESETS, HOLD_PRESET_DAYS, HOLD_REASON_MAX, type Hold } from '@/lib/projects/hold'
 import type { ProjectContracts } from '@/app/projects/actions'
 import { readClientTell, type ClientTell } from '@/app/projects/tell-actions'   // (simplify P2 §6.8) the client's number and page, read only
@@ -29,7 +29,7 @@ const useFocusOnOpen = (open: boolean) => {
   useEffect(() => { if (!open) return; const r = requestAnimationFrame(() => requestAnimationFrame(() => ref.current?.focus())); return () => cancelAnimationFrame(r) }, [open])
   return ref
 }
-const startOf = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+const startOf = (d: Date) => startOfDay(d)   // (Vicky's fixes 2026-11-26 — one clock) a moment's day in Singapore, a date's own
 
 /* ── On hold (M-01) ─────────────────────────────────────────────────────────────────────────────────────────────────────────────── */
 

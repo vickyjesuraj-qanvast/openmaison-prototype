@@ -19,7 +19,7 @@ import { finishCheckout, hadTrial } from '@/lib/credits/checkout'   // (pending 
 import { paymentProvider, paymentsAreStandIn } from '@/lib/credits/payments'
 import { absoluteLink } from '@/lib/notifications/delivery'
 import type { SpendOk } from '@/lib/credits/ledger'
-import { isSgPhone, phoneDigits } from '@/lib/format'
+import { isSgPhone, phoneDigits, studioLocale, wallOf } from '@/lib/format'
 import { welcomeEndsNow, withdrawStaleOffers } from '@/lib/credits/nudges'   // (pending modules S41b-4)
 import { comesWithPro, isProFeature } from '@/lib/credits/features'
 import { UPGRADE_ASK_HREF, upgradeAskOf } from '@/lib/credits/queries'   // (S42 D-07)
@@ -397,7 +397,7 @@ export async function setDemoPlan(state: DemoPlan): Promise<{ ok: true; label: s
     const s = await toPro()
     if (s) await db.update(subscriptions).set({ status: 'past_due', graceUntil: new Date(at + 14 * DAY), updatedAt: new Date(at) }).where(eq(subscriptions.id, s.id))
     await counting(true)
-    await notify('payment_failed', await ownerIds(), { title: 'The payment for the plan didn’t go through', body: `Pro stays on until ${new Date(at + 14 * DAY).getDate()} ${new Date(at + 14 * DAY).toLocaleString('en-SG', { month: 'short' })} — update the card before then.`, href: '/company/plan/billing', actorId: null })
+    await notify('payment_failed', await ownerIds(), { title: 'The payment for the plan didn’t go through', body: `Pro stays on until ${wallOf(at + 14 * DAY).day} ${studioLocale(at + 14 * DAY, { month: 'short' })} — update the card before then.`, href: '/company/plan/billing', actorId: null })
   }
   if (state === 'not_counting') await counting(false)
   /* Almost out: Pro, counted, 15 AI credits left — the warning before the press, the moments and buy-and-carry-on, for a demo. Written as a

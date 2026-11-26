@@ -8,7 +8,7 @@
  * The columns (the contract between packages): `projects.on_hold_at` (timestamp ms, null = not on hold) · `on_hold_reason` (text, shown to
  * the client) · `on_hold_until` (a day's ms, may be null) · `on_hold_by` (member id).
  */
-import { displayDate, daysFromToday, daysSince } from '@/lib/format'
+import { displayDate, daysFromToday, daysSince, startOfDay } from '@/lib/format'
 
 export type Hold = { since: number; reason: string; until: number | null; by: string | null }
 type HoldColumns = { onHoldAt: Date | number | null; onHoldReason: string | null; onHoldUntil: number | null; onHoldBy?: string | null }
@@ -28,7 +28,7 @@ export const HOLD_PRESETS = ['1 month', '3 months', '6 months'] as const
 export const HOLD_PRESET_DAYS: Record<(typeof HOLD_PRESETS)[number], number> = { '1 month': 30, '3 months': 90, '6 months': 180 }
 
 /** Local midnight of a moment, in ms — the day a resume date names. */
-export const dayStart = (t: number): number => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() }
+export const dayStart = (t: number): number => startOfDay(new Date(t))   // (Vicky's fixes 2026-11-26 — one clock) a moment's day in Singapore, a date's own
 
 /** The resume day has come round (today or before) — the bell row, the attention reason and the Status card's alert. */
 export const resumeDue = (h: Hold | null, now: number): boolean => !!h && h.until !== null && daysFromToday(h.until, now) <= 0   // (Vicky's pending calls 2026-11-25, R10-7)

@@ -11,7 +11,7 @@
  */
 import type { EventKey } from '@/lib/notifications/model'
 import { statusWords } from '@/lib/notifications/outbox'
-import { displayDate, displayDateTime } from '@/lib/format'
+import { displayDate, displayDateTime, studioHour } from '@/lib/format'
 
 /** How a member's emails come — each with its notice (the default, `null` on the record), or one summary a day. */
 export type EmailMode = 'each' | 'daily'
@@ -157,8 +157,7 @@ export const MUTE_DIALOG = {
 /** When the next summary goes — "today at 8 AM" before 8, else "tomorrow at 8 AM" (today's went, or had nothing to say, or the choice was made
     after 8 — its first one waits for the next morning). */
 export function nextSummaryWords(now: number): string {
-  const d = new Date(now)
-  return d.getHours() < SUMMARY_HOUR ? 'today at 8 AM' : 'tomorrow at 8 AM'
+  return studioHour(now) < SUMMARY_HOUR ? 'today at 8 AM' : 'tomorrow at 8 AM'   // (Vicky's fixes 2026-11-26 — one clock) 8 AM in Singapore
 }
 /** What a summary's subject says it holds — "3 notices, 2 due" (lib/notifications/summary.ts `composeSummary` writes it after the last dash). */
 export const summaryCounts = (subject: string | null | undefined) => (subject ? subject.split(' — ').pop() ?? '' : '')

@@ -232,7 +232,8 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
     await shot(m, '06-m390-task-presets')
     await m.getByRole('button', { name: 'Save', exact: true }).last().tap(); await settle(m, 1500)
     const due = Number(sql(`select due_at from lead_tasks where title = 'Call back about the kitchen layout' and lead_id = '${leadId(OWNED_NEW)}'`))
-    const tom = new Date(); tom.setDate(tom.getDate() + 1); tom.setHours(10, 0, 0, 0)
+    const sgNow = new Date(Date.now() + 8 * 3_600_000)   // (Vicky's fixes 2026-11-26, a deliberate change — one clock) 10:00 on the studio's tomorrow, in Singapore
+    const tom = new Date(Date.UTC(sgNow.getUTCFullYear(), sgNow.getUTCMonth(), sgNow.getUTCDate() + 1, 10 - 8, 0))
     ok(due * 1000 === tom.getTime(), 'Save adds the task due tomorrow at 10:00')
     putBack()
 

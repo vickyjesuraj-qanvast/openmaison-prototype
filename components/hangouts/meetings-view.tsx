@@ -24,7 +24,7 @@ import {
 } from '@/app/qanvast-ops/hangouts/actions'
 import { AREAS, BUDGET_BANDS, EMPTY_HOMEOWNER, HOME_STATUSES, KEY_TIMES, OUTCOMES, STYLES, firstName, keyLabel, lostReasonFor, reasonsOf, type HomeownerPrefs, type OutcomeKey } from '@/lib/hangouts/model'
 import { PROPERTY_TYPES } from '@/lib/leads/enums'
-import { isSgMobile, phoneDigits, phoneLocal, phoneTyped } from '@/lib/format'
+import { isSgMobile, phoneDigits, phoneLocal, phoneTyped, studioToday } from '@/lib/format'
 import { MSG } from '@/lib/forms'
 import { withFrom } from '@/lib/nav'
 import { moveStageHref } from '@/lib/leads/move-link'
@@ -303,7 +303,7 @@ function EndDialog({ open, onClose, onDone }: { open: { row: HangoutMeetingRow; 
 /** Book someone at the table (1.0's registration at the desk): their name and mobile, when they're here, and their home. */
 function WalkInDialog({ open, data, onClose, onDone }: { open: boolean; data: HangoutView; onClose: () => void; onDone: (msg: string) => void }) {
   const snackbar = useSnackbar()
-  const todayShifts = data.shifts.filter((s) => { const d = new Date(data.now); return s.dayAt === new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() && data.designers.some((x) => x.shiftIds.includes(s.id)) })
+  const todayShifts = data.shifts.filter((s) => s.dayAt === studioToday(data.now) && data.designers.some((x) => x.shiftIds.includes(s.id)))   // (Vicky's fixes 2026-11-26 — one clock) the studio's today
   const fresh = () => ({ name: '', phone: '', email: '', shiftId: data.viewer.shiftsToday[0] ?? todayShifts[0]?.id ?? '', prefs: { ...EMPTY_HOMEOWNER } as HomeownerPrefs })
   const [f, setF] = useState(fresh)
   const [tried, setTried] = useState(false)

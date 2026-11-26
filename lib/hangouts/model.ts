@@ -6,7 +6,7 @@
  * src/data/mock-hangouts.ts — the outcomes and their reasons, the budget bands; the property, status, key and region lists are the house's own,
  * which already carry 1.0's Singapore lists, lib/leads/enums.ts).
  */
-import { studioToday } from '@/lib/format'   // (Vicky's pending calls 2026-11-25, R10-7) today is the studio's day
+import { stampOn, startOfDay, studioToday } from '@/lib/format'   // (Vicky's pending calls 2026-11-25, R10-7) today is the studio's day
 import { CONDITION_OPTIONS, DISTRICTS, KEY_COLLECTION_OPTIONS, PROPERTY_TYPE_GROUPS, STYLE_OPTIONS } from '@/lib/leads/enums'
 
 export const DAY_MS = 86_400_000
@@ -143,7 +143,7 @@ export type EventFacts = { startsOn: number; dayCount: number; startTime: string
 export const eventDays = (e: Pick<EventFacts, 'startsOn' | 'dayCount'>): number[] => Array.from({ length: Math.max(1, e.dayCount) }, (_, i) => dayAfter(e.startsOn, i))
 /** Local midnight `n` days after `day` (a DST day still lands on midnight). */
 export function dayAfter(day: number, n: number): number { const d = new Date(day); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n).getTime() }
-export const midnightOf = (at: number): number => { const d = new Date(at); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() }
+export const midnightOf = (at: number): number => startOfDay(new Date(at))   // (Vicky's fixes 2026-11-26 — one clock) a moment's day in Singapore, a day its own
 /** ahead · today (one of its days) · ended · cancelled — from Qanvast's word and the days. */
 export type Phase = 'ahead' | 'today' | 'ended' | 'cancelled'
 export function phaseOf(e: EventFacts, now: number): Phase {
@@ -205,8 +205,7 @@ export const shiftLine = (s: ShiftFacts, withDay = true) => `${withDay ? `${dayW
 /** The time `hhmm` on `day` (local). */
 export function atClock(day: number, hhmm: string): number {
   const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm.trim())
-  const d = new Date(day)
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate(), m ? Number(m[1]) : 0, m ? Number(m[2]) : 0).getTime()
+  return stampOn(new Date(day), m ? Number(m[1]) : 0, m ? Number(m[2]) : 0).getTime()   // (Vicky's fixes 2026-11-26 — one clock) that time in Singapore
 }
 /** "Table 12" · "Tables 11 and 12" · "Tables 3, 4 and 5" */
 export function tablesWords(tables: readonly number[]): string | null {

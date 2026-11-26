@@ -10,7 +10,7 @@
  * two margins are named apart (*Margin on what was invoiced* · *Margin on contracts*); and a row's tone colours the one figure that carries it.
  */
 import { money2 } from '@/lib/quotes/math'
-import { calendarDaysBetween, dayWords, displayDate } from '@/lib/format'
+import { calendarDaysBetween, dayWords, displayDate, studioParts, wallOf } from '@/lib/format'
 import { matchesEntity, type EntityOption } from './entity-scope'
 import { moneyInHref, moneyOutHref } from './sections'
 import type { MoneySummary } from '@/lib/projects/money'
@@ -55,11 +55,12 @@ export const PERIODS: { value: PeriodKey; label: string }[] = [
 ]
 export const isPeriod = (v: unknown): v is PeriodKey => PERIODS.some((p) => p.value === v)
 export function periodRange(key: PeriodKey, now: number): { from: number; to: number; label: string } {
-  const d = new Date(now)
-  const y = d.getFullYear(), m = d.getMonth()
+  /* (Vicky's fixes 2026-11-26 — one clock) this month is the studio's; the bounds stay the days' own (a payment's or a bill's day is a date) */
+  const s = studioParts(now)
+  const y = s.year, m = s.month
   const at = (yy: number, mm: number) => new Date(yy, mm, 1).getTime()
   switch (key) {
-    case 'this_month': return { from: at(y, m), to: at(y, m + 1), label: d.toLocaleString('en-SG', { month: 'long', year: 'numeric' }) }
+    case 'this_month': return { from: at(y, m), to: at(y, m + 1), label: new Date(y, m, 1).toLocaleString('en-SG', { month: 'long', year: 'numeric' }) }
     case 'last_month': return { from: at(y, m - 1), to: at(y, m), label: new Date(y, m - 1, 1).toLocaleString('en-SG', { month: 'long', year: 'numeric' }) }
     case 'this_quarter': { const q = Math.floor(m / 3) * 3; return { from: at(y, q), to: at(y, q + 3), label: `Q${q / 3 + 1} ${y}` } }
     case 'last_quarter': { const q = Math.floor(m / 3) * 3 - 3; const yy = q < 0 ? y - 1 : y, qq = (q + 12) % 12; return { from: at(yy, qq), to: at(yy, qq + 3), label: `Q${qq / 3 + 1} ${yy}` } }
@@ -413,7 +414,7 @@ export function buildReport(key: ReportKey, i: ReportInput, period: PeriodKey, o
     const first = period === 'all' ? (days.length ? Math.min(...days) : i.now) : range.from
     const last = period === 'all' ? i.now : Math.min(range.to - 1, Math.max(range.from, i.now))
     const months: { from: number; to: number; label: string }[] = []
-    for (let d = new Date(new Date(first).getFullYear(), new Date(first).getMonth(), 1); d.getTime() <= last && months.length < 36; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) {
+    for (let d = new Date(wallOf(first).year, wallOf(first).month, 1); d.getTime() <= last && months.length < 36; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) {
       months.push({ from: d.getTime(), to: new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime(), label: d.toLocaleString('en-SG', { month: 'short', year: 'numeric' }) })
     }
     let running = 0

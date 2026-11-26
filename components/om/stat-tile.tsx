@@ -28,7 +28,7 @@ export type StatTileSpark = StatTileTrend & { target?: number }
 /** (the calm pass, additive) An age band's tone: `theirs` amber (a client's lateness — S-05, his correction 2), `late` red (ours and late). */
 export type StatTileAging = { label: string; share: number; value: string; tone?: 'theirs' | 'late' }
 
-export function StatTile({ label, value, figure, help, grade, tone, children, testId, wrap = true, press, badge, delta, trend, aging, note, look, spark }: {
+export function StatTile({ label, value, figure, help, grade, tone, children, testId, wrap = true, press, badge, delta, trend, aging, note, look, spark, size }: {
   label: string
   value: ReactNode
   /** (held calls 2026-10-24, W3-16) The figure's words when `value` is an element (a tooltip around it) — so a long one is fitted on a phone as
@@ -62,6 +62,10 @@ export function StatTile({ label, value, figure, help, grade, tone, children, te
   look?: 'card'
   /** The figure's weeks as one thin line at the help line's end (`look="card"`). */
   spark?: StatTileSpark
+  /** (Vicky's fixes 2026-11-26, F2 — additive) `compact`: the same tile at a report's height — 12/16 in, 4 between its lines, the figure h3 and
+      its captions 12 at every width (the report tile before R10-3, in the one look). Every report-style page; the Projects listing keeps the
+      default. A long figure still steps down to fit its tile. */
+  size?: 'compact'
 }) {
   const line = delta ? (
     <span className={styles.help}>
@@ -103,7 +107,7 @@ export function StatTile({ label, value, figure, help, grade, tone, children, te
      fit its tile (stat-tile.module.css `data-fit`), never past it; a short one keeps its size */
   const words = figure ?? (typeof value === 'string' || typeof value === 'number' ? String(value) : '')
   const word = Math.max(0, ...words.split(/\s+/).map((w) => w.length))
-  const attrs = { className: styles.tile, 'data-tone': tone, 'data-testid': testId, 'data-nowrap': wrap ? undefined : '', 'data-fit': word >= FIT_FROM ? String(Math.min(word, FIT_TO)) : undefined, 'data-look': look }
+  const attrs = { className: styles.tile, 'data-tone': tone, 'data-testid': testId, 'data-nowrap': wrap ? undefined : '', 'data-fit': word >= FIT_FROM ? String(Math.min(word, FIT_TO)) : undefined, 'data-look': look, 'data-size': size }
   if (press?.href) return <Link href={press.href} {...attrs} data-press="" aria-label={press.label}>{body}</Link>
   if (press?.onPress) return <button type="button" {...attrs} data-press="" aria-label={press.label} onClick={press.onPress}>{body}</button>
   return <div {...attrs}>{body}</div>

@@ -11,7 +11,7 @@ import { studioRunnerIds } from '@/lib/notifications/queries'
 import { fetchStudio } from '@/lib/settings/queries'
 import { completedBlock } from '@/lib/projects/handover-model'
 import { dropLeadEvents } from '@/lib/leads/events'
-import { displayDate } from '@/lib/format'
+import { displayDate, wallDate } from '@/lib/format'
 import { newShareToken } from '@/lib/projects/invoices-token'
 import { fetchCostRules, fetchPoNumbers } from '@/lib/finance/queries'
 import {
@@ -374,7 +374,7 @@ export async function recordExternalPo(i: ExternalPoInput): Promise<{ id: string
   const amount = Math.round(Number(i.amountMinor) || 0)
   if (!(amount > 0)) return { error: 'Enter what the PO comes to' }
   const madeOn = i.madeOn ? new Date(i.madeOn) : null
-  const day = madeOn ? new Date(madeOn.getFullYear(), madeOn.getMonth(), madeOn.getDate()) : null
+  const day = madeOn ? wallDate(madeOn) : null   // (Vicky's fixes 2026-11-26 — one clock)
   if (!day || day.getTime() > Date.now()) return { error: 'Pick the day it was made — today or before' }
   if (!i.file) return { error: 'Add the PO’s file — its PDF or a photo' }
   const why = docProblem(i.file); if (why) return { error: why }

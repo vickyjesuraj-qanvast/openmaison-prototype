@@ -6,7 +6,7 @@
  * which 1.0's digest didn't carry), minus what they muted. It goes once a day at 8 AM through the one delivery layer
  * (lib/notifications/summary-server.ts) and is listed in Settings › Notifications › Sent messages like every message.
  */
-import { displayDateLong, displayTime } from '@/lib/format'
+import { displayDateLong, displayTime, wallOf } from '@/lib/format'
 import { IN_APP_ONLY, type EventKey, type FeedRow } from '@/lib/notifications/model'
 import { dueLine } from '@/lib/notifications/due-line'
 
@@ -20,8 +20,8 @@ export const SUMMARY_MAX = 25
 /** With no summary before it, a summary looks back a day (1.0's 24 hours). */
 export const FIRST_LOOK_BACK_MS = 24 * 60 * 60_000
 
-/** The local day a summary is for, as its key carries it — "2026-10-12". */
-export const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+/** The local day a summary is for, as its key carries it — "2026-10-12". (Vicky's fixes 2026-11-26 — one clock) the studio's day; the key's form unchanged. */
+export const dayKey = (d: Date) => { const w = wallOf(d); return `${w.year}-${String(w.month + 1).padStart(2, '0')}-${String(w.day).padStart(2, '0')}` }
 /** The summary's place in the outbox: one a day at 8 AM, and any sent by hand that day after it. */
 export const summaryKey = (memberId: string, day: string, extra?: number) => `s:${memberId}:${day}${extra ? `:${extra}` : ''}`
 

@@ -134,7 +134,7 @@ export function AccountingView({ books, xero }: { books: BooksData; xero: XeroDa
       {s.connected ? (
         <>
           <div className={b.tiles3} data-testid="xero-tiles">
-            {kinds.map((k) => <StatTile key={k} label={PLURAL[k] ?? k} value={xero.synced[k]} help="In Xero" />)}
+            {kinds.map((k) => <StatTile size="compact" key={k} label={PLURAL[k] ?? k} value={xero.synced[k]} help="In Xero" />)}
           </div>
           <CreditsTable table="books-xero-orgs" title="Organisations" testId="xero-orgs" defs={[{ key: 'entity', label: 'Issuing entity', track: 'minmax(220px, 220fr)', locked: true }, { key: 'org', label: 'Xero organisation', track: 'minmax(260px, 260fr)' }, { key: 'next', label: '', track: 'minmax(110px, 110fr)' }]}
                         rows={xero.entities} rowKey={(e) => e.entity}

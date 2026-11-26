@@ -153,7 +153,7 @@ export function MeetingsReport({ data, initialRange = DEFAULT_RANGE }: { data: M
       </div>
 
       <StatTiles className={styles.tiles} testId="meeting-report-tiles">
-        {tiles.map((t, i) => <StatTile key={t.label} testId={`meeting-tile-${['held', 'ahead', 'score', 'length', 'tips'][i]}`} label={t.label} value={t.value} help={t.help} />)}
+        {tiles.map((t, i) => <StatTile size="compact" key={t.label} testId={`meeting-tile-${['held', 'ahead', 'score', 'length', 'tips'][i]}`} label={t.label} value={t.value} help={t.help} />)}
       </StatTiles>
 
       {/* (the calm UI build 2026-10-27 — 5-41 · W-036) "Member", the house word */}
@@ -310,9 +310,9 @@ function ObjectionsSection({ report, nameOf, team, columns, onReorder, onColumns
         <>
           <StatTiles testId="meeting-objection-tiles">
             {/* (pending modules S23) (invented copy) the help lines; 1.0's three tiles, "Conversion Rate" and "Converted After" made one */}
-            <StatTile testId="objection-tile-total" label={OBJECTION_TILE_LABELS[0]} value={o.total} help={`In ${plural(meetingsWith, 'meeting')}`} />
-            <StatTile testId="objection-tile-top" label={OBJECTION_TILE_LABELS[1]} value={o.top!.label} help={plural(o.top!.count, 'time')} />
-            <StatTile testId="objection-tile-ahead" label={OBJECTION_TILE_LABELS[2]} value={pctText(o.aheadShare)} help={`${o.ahead} of ${o.total}`} />
+            <StatTile size="compact" testId="objection-tile-total" label={OBJECTION_TILE_LABELS[0]} value={o.total} help={`In ${plural(meetingsWith, 'meeting')}`} />
+            <StatTile size="compact" testId="objection-tile-top" label={OBJECTION_TILE_LABELS[1]} value={o.top!.label} help={plural(o.top!.count, 'time')} />
+            <StatTile size="compact" testId="objection-tile-ahead" label={OBJECTION_TILE_LABELS[2]} value={pctText(o.aheadShare)} help={`${o.ahead} of ${o.total}`} />
           </StatTiles>
           <div className={styles.filters}>
             <ChipRail label="Kind">

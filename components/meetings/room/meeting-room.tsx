@@ -32,7 +32,7 @@ import { removeMessage, sendInConversation } from '@/app/projects/messages-actio
 import { MESSAGE_MAX, conversationKey } from '@/lib/projects/messages-model'
 import { copyText } from '@/lib/clipboard'
 import { withFrom } from '@/lib/nav'
-import { displayDate, displayDateNear, displayTime, displayWhenNear, formatInputDateTime, titleCaseName } from '@/lib/format'
+import { displayDate, displayDateNear, displayTime, displayWhenNear, formatInputDateTime, studioDate, titleCaseName } from '@/lib/format'
 import { meetingStepHref, meetingStepLabel, meetingStepWords } from '@/lib/meetings/next-step'   // (S42G) the stage the studio's rule allows
 import type { LeadFile } from '@/lib/db/schema'
 import {
@@ -625,7 +625,7 @@ function WriteUpHere({ open, onClose, data }: { open: boolean; onClose: () => vo
   const router = useRouter()
   const m = data.meeting
   const [busy, setBusy] = useState(false)
-  const today = useMemo(() => { const d = new Date(data.now); d.setHours(0, 0, 0, 0); return d }, [data.now])
+  const today = useMemo(() => studioDate(data.now), [data.now])   // (Vicky's fixes 2026-11-26 — one clock) the studio's today
   return (
     <WriteUpDialogLazy open={open} onClose={onClose} team={data.team} client={data.lead.name} today={today} busy={busy}
       defaults={{ aim: m.aim as AimKey, when: formatWhen(m.startsAt), whereKind: m.whereKind as WhereKind, memberIds: m.memberIds }}

@@ -6,7 +6,7 @@ import { runsStudio } from '@/lib/leads/assign-policy'
 import { isAccounting } from '@/lib/settings/roles'
 import { billWaiting, deliveryLateDays, lateDeliveryTitle, poState } from './model'
 import { moneyHref } from './server'
-import { displayDateNear } from '@/lib/format'
+import { displayDateNear, startOfDay } from '@/lib/format'
 import { money2 } from '@/lib/quotes/math'
 import type { FeedRow, NotificationRules } from '@/lib/notifications/model'
 import { channelsOf } from '@/lib/notifications/queries'
@@ -82,7 +82,7 @@ export async function derivedPoLateRows(memberId: string, role: string, rules: N
     out.push({
       id: `po-late-${po.id}`, kind: 'po_delivery_late', title: lateDeliveryTitle(po.number, days), body: `${vendor} · ${r.project}`, href: moneyHref(po.projectId, po.id),
       /* stamped with the day it was due, as the bills' rows are — the bell's Due group reads it */
-      at: new Date(exp.getFullYear(), exp.getMonth(), exp.getDate()).getTime(), readAt: null, channels: channelsOf(rules, 'po_delivery_late'), derived: true, fields: { '{po}': po.number ?? '', '{vendor}': vendor },   // (S42 audit A-09)
+      at: startOfDay(exp), readAt: null,   /* (Vicky's fixes 2026-11-26 — one clock) */ channels: channelsOf(rules, 'po_delivery_late'), derived: true, fields: { '{po}': po.number ?? '', '{vendor}': vendor },   // (S42 audit A-09)
     })
   }
   return out

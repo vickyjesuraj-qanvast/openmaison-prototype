@@ -88,7 +88,7 @@ function LeadHeadGhost({ shape }: { shape: LeadGhostShape }) {   // (the restore
         </div>
       </div>
       <div className={hdr.actions}>
-        <span className={`${ov.anchor} ${ov.stageAction}`}><Slot kind="btn" w={134} /></span>
+        <span className={`${ov.anchor} ${ov.stageAction}`}><Slot kind="btn" w={143} /></span>   {/* (Vicky's fixes 2026-11-26, F4) "Stage:" + the chip + ▾ — a New / Won lead's 143 (the words' was 134) */}
         {/* (UX audit 2026-09-30, L6) Convert to Project outlined with its lock stood here — (the calm lead Overview 2026-11-21) it waits in the page ⋮
             now while Won is out of reach, so the header draws the pill and the primary alone */}
         {/* the one filled primary — "Move to Met" … Convert to Project, or a Won lead's Open project; it fills the phone's second line */}

@@ -9,7 +9,7 @@ import { fetchViewer, visibleLeadIds } from '@/lib/leads/visibility'
 import { agreedDeleteRule, archivesInstead, asksBeforeMarking as isClientStatus, canDeleteQuote, statusBlock } from '@/lib/quotes/policy'
 import { VO_DELETE_RULE, variationDeleteBlock } from '@/lib/projects/money'   // (parity map, MI-104)
 import { sessionMemberId } from '@/lib/db/session'
-import { displayDate } from '@/lib/format'
+import { displayDate, studioDayBegan } from '@/lib/format'
 import { revalidatePath } from 'next/cache'
 import { revalidateLead } from '@/lib/leads/queries'
 import { isFixedRow, presetRows, scheduleAnchors, wantedSplit } from '@/lib/quotes/payments'
@@ -115,7 +115,9 @@ export async function createQuote(leadId: string, templateId: string | null = nu
   const [termsHtml, notesHtml] = await Promise.all([textOf(defaults?.termsTemplateId ?? null), textOf(defaults?.notesTemplateId ?? null)])
   // Project Ref # and Quote Valid Until are records from the start (REG-403 / lib/quotes/refs.ts): the property's family, the
   // day and its sequence; 30 days of validity. The description clamps to two lines by default (1260:31372).
-  const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  /* (Vicky's fixes 2026-11-26 — "fix these", one clock; B's Needs Vicky 4) the day's sequence counts from the moment the studio's day began in
+     Singapore — a UTC or Indian host numbers on Singapore's date, as the ref prints it (lib/quotes/refs.ts) */
+  const dayStart = new Date(studioDayBegan(now.getTime()))
   const [today] = await db.select({ n: sql<number>`count(*)` }).from(quotes).where(sql`${quotes.createdAt} >= ${Math.floor(dayStart.getTime() / 1000)}`)
   const offer = await offerFromDefaults(defaults)   // (UAT round 2026-11-01, wave C — item 1)
   await db.insert(quotes).values({

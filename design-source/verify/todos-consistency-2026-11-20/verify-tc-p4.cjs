@@ -43,8 +43,11 @@ const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
 const hasTime = (d) => d.getHours() !== 0 || d.getMinutes() !== 0
-const displayTime = (d) => { let h = d.getHours(); const am = h < 12 ? 'AM' : 'PM'; h = h % 12 || 12; return `${h}:${String(d.getMinutes()).padStart(2, '0')} ${am}` }
-const shortDay = (d, now) => `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}${d.getFullYear() !== new Date(now).getFullYear() ? ` ’${String(d.getFullYear()).slice(2)}` : ''}`
+/* (Vicky's fixes 2026-11-26, a deliberate change — one clock) a moment's day and time are the studio's (Singapore) wall, a date its own: `wall` hands
+   back a Date whose local getters read that wall */
+const wall = (d) => (hasTime(d) ? new Date(d.getTime() + (480 + d.getTimezoneOffset()) * 60_000) : d)
+const displayTime = (d) => { d = wall(d); let h = d.getHours(); const am = h < 12 ? 'AM' : 'PM'; h = h % 12 || 12; return `${h}:${String(d.getMinutes()).padStart(2, '0')} ${am}` }
+const shortDay = (d, now) => { d = wall(d); return `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}${d.getFullYear() !== wall(new Date(now)).getFullYear() ? ` ’${String(d.getFullYear()).slice(2)}` : ''}` }
 /* (Vicky’s pending calls 2026-11-25, a deliberate change: R10-7 — today is the studio’s day, a due with a time falls on the studio’s day it happens in) */
 const dayNo = (d) => (hasTime(d) ? Math.floor((d.getTime() + 8 * 3_600_000) / 86_400_000) : Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000))
 const todayNo = (now) => Math.floor((now + 8 * 3_600_000) / 86_400_000)

@@ -8,6 +8,7 @@ import { fetchFeed } from '@/lib/notifications/queries'
 import { absoluteLink, deliver, type DeliveryStatus } from '@/lib/notifications/delivery'
 import { noticePrefsOf } from '@/lib/notifications/prefs-server'
 import { SUMMARY_HOUR } from '@/lib/notifications/personal'
+import { stampOn, studioDate, studioDayBegan, studioHour } from '@/lib/format'
 import { FIRST_LOOK_BACK_MS, SUMMARY_EVENT, composeSummary, dayKey, isEmpty, summaryKey, summaryParts } from '@/lib/notifications/summary'
 
 /*
@@ -58,12 +59,12 @@ export function forgetSummaryLook(memberId: string): void { for (const k of [...
 
 /** Every summary due now — from 8 AM, once a day, for each active member who chose it. Answers how many went. Never throws. */
 export async function sendDueSummaries(now: Date = new Date()): Promise<number> {
-  if (running || now.getHours() < SUMMARY_HOUR) return 0
+  if (running || studioHour(now.getTime()) < SUMMARY_HOUR) return 0   // (Vicky's fixes 2026-11-26 — one clock) 8 AM in Singapore, whatever the host's zone
   running = true
   try {
     const day = dayKey(now)
-    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate())
-    const eight = new Date(now.getFullYear(), now.getMonth(), now.getDate(), SUMMARY_HOUR)
+    const start = new Date(studioDayBegan(now.getTime()))   // (one clock) the moment the studio's day began
+    const eight = stampOn(studioDate(now.getTime()), SUMMARY_HOUR, 0)
     /* the first summary goes at the next 8 AM after the member chose it — never on the switch itself */
     const list = (await db.select({ id: members.id, name: members.name, role: members.role, email: members.email, since: members.noticeEmailAt }).from(members).where(and(eq(members.noticeEmail, 'daily'), eq(members.isActive, true))))
       .filter((m) => !looked.has(lookKey(m.id, day, m.since)) && (!m.since || m.since.getTime() < eight.getTime()))

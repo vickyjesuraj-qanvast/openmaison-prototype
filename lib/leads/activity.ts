@@ -18,7 +18,7 @@ import { SHARE_DAYS } from '@/lib/visualizer/policy'
 import { SESSION_MEMBER_ID, withYou } from '@/lib/db/session'
 import { isWizardPayload } from '@/lib/leads/stage-data'
 import { stageLabel } from '@/lib/leads/enums'   // (Vicky's pending calls 2026-11-25, R10-6) a stage in a sentence reads "On hold"
-import { displayDateNear, displayDateTimeDotNear, maskNric, nearText, parseInputDateTime, phoneLocal } from '@/lib/format'   // (the calm lead Overview 2026-11-21) a sentence's day without this year's year
+import { dayOfStamp, displayDateNear, displayDateTimeDotNear, maskNric, nearText, parseInputDateTime, phoneLocal } from '@/lib/format'   // (the calm lead Overview 2026-11-21) a sentence's day without this year's year
 import { titleCaseName } from '@/lib/format'   // (fix-B, B-40)
 import { fieldWords, listWords } from '@/lib/projects/schedule-model'   // (fix-B, B-40) a milestone save's fields in the house voice
 import { contractLine } from '@/lib/projects/choices-model'   // (REG-1068) a pick's change to the contract, GST included
@@ -236,7 +236,7 @@ export async function fetchLeadActivity(leadId: string, opts: { projectId?: stri
     const days = new Map<string, { at: Date; n: number; client: number; projectId: string; team: boolean }>()
     for (const m of msgs) {
       const team = m.channel === 'team'
-      const k = `${m.projectId}:${team ? 'team:' : ''}${m.at.toDateString()}`
+      const k = `${m.projectId}:${team ? 'team:' : ''}${dayOfStamp(m.at)}`   // (Vicky's fixes 2026-11-26 — one clock) the studio's day
       const x = days.get(k) ?? { at: m.at, n: 0, client: 0, projectId: m.projectId, team }
       x.n++; if (m.kind === 'client') x.client++; if (m.at > x.at) x.at = m.at
       days.set(k, x)
@@ -252,7 +252,7 @@ export async function fetchLeadActivity(leadId: string, opts: { projectId?: stri
     const team = await db.select({ at: conversationMessages.createdAt }).from(conversationMessages).innerJoin(conversations, eq(conversations.id, conversationMessages.conversationId))
       .where(and(eq(conversations.leadId, leadId), eq(conversations.kind, 'lead'), isNull(conversationMessages.deletedAt), isNull(conversationMessages.event)))
     const days = new Map<string, { at: Date; n: number }>()
-    for (const m of team) { const k = m.at.toDateString(); const x = days.get(k) ?? { at: m.at, n: 0 }; x.n++; if (m.at > x.at) x.at = m.at; days.set(k, x) }
+    for (const m of team) { const k = String(dayOfStamp(m.at)); const x = days.get(k) ?? { at: m.at, n: 0 }; x.n++; if (m.at > x.at) x.at = m.at; days.set(k, x) }
     const href = `/chat?open=${encodeURIComponent(`lead-team:${leadId}`)}`
     for (const [k, x] of days) push({ id: `lead-team-${k}`, at: x.at, icon: 'comment', text: `${x.n} ${x.n === 1 ? 'message' : 'messages'} in the team chat.`, link: { label: 'See Messages', href }, actor: 'System', group: 'messages' })   // (invented copy, the project's line's words)
   }

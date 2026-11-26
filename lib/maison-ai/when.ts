@@ -6,7 +6,7 @@
  * picks the house default: tomorrow at 10:00, the follow-up dialog's own morning).
  */
 
-import { studioDate } from '@/lib/format'   // (Vicky's pending calls 2026-11-25, R10-7) today is the studio's day
+import { stampOn, studioDate } from '@/lib/format'   // (Vicky's pending calls 2026-11-25, R10-7) today is the studio's day
 
 export type WhenRead = { at: Date | null; spans: string[] }
 
@@ -20,7 +20,7 @@ const monthIndex = (w: string) => MONTHS.findIndex((m) => w.toLowerCase().starts
 const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n)
 
 /** The house default for a reminder with no day: tomorrow at 10:00. */
-export function defaultDue(now: Date): Date { const d = addDays(studioDate(now.getTime()), 1);   /* (Vicky's pending calls 2026-11-25, R10-7) */ d.setHours(10, 0, 0, 0); return d }
+export function defaultDue(now: Date): Date { return stampOn(studioDate(now.getTime(), 1), 10, 0) }   /* (Vicky's pending calls 2026-11-25, R10-7) · (Vicky's fixes 2026-11-26 — one clock) 10:00 in Singapore */
 
 export function readWhen(question: string, now: Date): WhenRead {
   const q = question.replace(/[’‘]/g, "'")
@@ -86,7 +86,7 @@ export function readWhen(question: string, now: Date): WhenRead {
       ?? null
     const md = dm ? null : take(new RegExp(`\\b(?:on |by )?${MONTH_RE}\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:,?\\s+(\\d{4}))?\\b`, 'i'))
     const slash = dm || md ? null : take(/\b(?:on |by )?(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/)
-    let y = now.getFullYear(), mo = -1, dd = -1, yearGiven = false
+    let y = today.getFullYear(), mo = -1, dd = -1, yearGiven = false   // (Vicky's fixes 2026-11-26 — one clock) the studio's year
     if (dm) { dd = Number(dm[1]); mo = monthIndex(dm[2]!); if (dm[3]) { y = Number(dm[3]); yearGiven = true } }
     else if (md) { mo = monthIndex(md[1]!); dd = Number(md[2]); if (md[3]) { y = Number(md[3]); yearGiven = true } }
     else if (slash) { dd = Number(slash[1]); mo = Number(slash[2]) - 1; if (slash[3]) { y = Number(slash[3]); if (y < 100) y += 2000; yearGiven = true } }
@@ -102,11 +102,10 @@ export function readWhen(question: string, now: Date): WhenRead {
   if (!day && hour === null) return { at: null, spans }
   if (!day) {
     /* a time with no day: today if it is still ahead, else tomorrow */
-    const t = new Date(today); t.setHours(hour!, minute, 0, 0)
+    const t = stampOn(today, hour!, minute)   // (Vicky's fixes 2026-11-26 — one clock) that time in Singapore today
     day = t.getTime() > now.getTime() ? today : addDays(today, 1)
   }
-  const at = new Date(day)
-  at.setHours(hour ?? 10, hour === null ? 0 : minute, 0, 0)
+  const at = stampOn(day, hour ?? 10, hour === null ? 0 : minute)   // (one clock) the wall time asked for, in Singapore
   return { at, spans }
 }
 

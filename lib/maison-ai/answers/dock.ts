@@ -5,7 +5,7 @@ import { leadAssignees, leadEvents, leads, quotes } from '@/lib/db/schema'
 import { visibleLeadIds } from '@/lib/leads/visibility'
 import { worksOn } from '@/lib/projects/policy'
 import { money2 } from '@/lib/quotes/math'
-import { displayDateLong, moneyCard, titleCaseName } from '@/lib/format'
+import { displayDateLong, moneyCard, studioLocale, titleCaseName } from '@/lib/format'
 import { fetchStudio } from '@/lib/settings/queries'
 import { shortStudioName } from '@/lib/settings/types'
 import type { MaisonAnswer, MaisonFigure } from '@/lib/maison-ai'
@@ -27,7 +27,7 @@ import { peopleNamed, type Named } from './work'
 
 const DAY = 86_400_000
 /** "26 Oct" — on the clock every page reads its dates by (lib/format) */
-const dm = (t: number) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' }).format(new Date(t))
+const dm = (t: number) => studioLocale(t, { day: 'numeric', month: 'short' }, 'en-GB')   // (Vicky's fixes 2026-11-26 — one clock) the same words, on the studio's day
 const median = (xs: number[]) => { const s = [...xs].sort((a, b) => a - b); const m = Math.floor(s.length / 2); return s.length ? (s.length % 2 ? s[m]! : Math.round((s[m - 1]! + s[m]!) / 2)) : 0 }
 
 /* ── How is cash this month? ───────────────────────────────────────────────────────────────────────────────────────────────────── */

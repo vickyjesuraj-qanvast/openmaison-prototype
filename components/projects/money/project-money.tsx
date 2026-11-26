@@ -285,7 +285,7 @@ function MoneyTab({ data, books, costs, detail }: { data: MoneyData; books: Proj
     /* (simplify round 2, R2-A — P3 §6.3) at 390: To collect takes the row (value, bar, next line); To pay · Profit side by side under it; a
        Designer's Contract value takes its own row (`moneyTiles`) */
     <StatTiles testId="money-tiles" className={styles.moneyTiles}>
-      <StatTile label="To collect" value={<Tooltip label={collectHow}><span className={styles.tileValue}>{moneyCard(m.outstandingMinor)}</span></Tooltip>} figure={moneyCard(m.outstandingMinor)} grade={overdue.length ? 'bad' : undefined} testId="tile-collect"
+      <StatTile size="compact" label="To collect" value={<Tooltip label={collectHow}><span className={styles.tileValue}>{moneyCard(m.outstandingMinor)}</span></Tooltip>} figure={moneyCard(m.outstandingMinor)} grade={overdue.length ? 'bad' : undefined} testId="tile-collect"
                 press={{ label: `To collect ${moneyCard(m.outstandingMinor)}. ${collectHow}. Opens Client payments`, onPress: () => goList('billing') }}
                 help={collectWords ? <span className={styles.touchHelp}>{collectWords}</span> : undefined}>   {/* (the calm UI build 2026-10-27, 3-03 · T-01) */}
         <span className={styles.collectBar} role="progressbar" aria-label="Collected of the contract" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(paidPct)}><span className={styles.collectFill} style={{ width: `${paidPct}%` }} /></span>
@@ -300,7 +300,7 @@ function MoneyTab({ data, books, costs, detail }: { data: MoneyData; books: Proj
         <span className={`${tile.help} ${styles.touchHelp}`} data-testid="money-next">{nextLine}</span>
       </StatTile>
       {seesCosts && s ? (
-        <StatTile label="To pay" value={<Tooltip label={payHow}><span className={styles.tileValue}>{moneyCard(s.owedMinor)}</span></Tooltip>} figure={moneyCard(s.owedMinor)}
+        <StatTile size="compact" label="To pay" value={<Tooltip label={payHow}><span className={styles.tileValue}>{moneyCard(s.owedMinor)}</span></Tooltip>} figure={moneyCard(s.owedMinor)}
                   grade={s.overdueMinor ? 'bad' : undefined} testId="tile-pay" press={{ label: `To pay ${moneyCard(s.owedMinor)}. ${payHow}. Opens Costs`, onPress: () => goList('costs') }}
                   help={payWords ? <span className={styles.touchHelp}>{payWords}</span> : undefined} />
       ) : null}
@@ -309,7 +309,7 @@ function MoneyTab({ data, books, costs, detail }: { data: MoneyData; books: Proj
       {/* a Designer: what the contract is beside what is owed (the server hands them no cost figures) */}
       {/* (the consistency round 2026-11-25, A3-03 · A1-40) a Designer's figure; where it comes from is the contract line's above, with its doors — said once */}
       {/* (the standard page 2026-11-25 — REG-6457) …on Schedule first; OpenMaison's standard page has no contract line, so the tile says where it comes from, as before 24 Nov */}
-      {!seesCosts && !books?.profit ? <StatTile label="Contract value" value={moneyCard(m.contractMinor)} testId="tile-contract"
+      {!seesCosts && !books?.profit ? <StatTile size="compact" label="Contract value" value={moneyCard(m.contractMinor)} testId="tile-contract"
                                                 help={m.variationsMinor ? <span className={styles.touchHelp}>{`${m.source === 'quote' ? 'Signed quote' : 'Agreed value'} ${moneyCard(m.baseMinor ?? 0)} ${m.variationsMinor < 0 ? '−' : '+'} variation orders ${moneyCard(Math.abs(m.variationsMinor))}`}</span>
                                                   : tops ? undefined : <span className={styles.touchHelp}>{m.source === 'quote' ? `From the signed quote${data.quote ? ` ${data.quote.number}${data.quote.lines ? ` · ${linesWord(data.quote.lines)}` : ''}` : ''}` : 'The value agreed for the project'}</span>} /> : null}
     </StatTiles>

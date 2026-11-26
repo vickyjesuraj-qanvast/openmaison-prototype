@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react'
 import { withFrom } from '@/lib/nav'
-import { displayDate, displayDue, isOverdue } from '@/lib/format'
+import { displayDate, displayDue, isOverdue, daysFromToday } from '@/lib/format'
 import { waLink } from '@/lib/portal/model'
 import { DRAFTS } from '@/lib/maison-ai/drafts'
 import type { MaisonAnswer, MaisonProposal, MaisonSuggestion } from '@/lib/maison-ai'
@@ -41,8 +41,8 @@ export function useListingMaison(o: { rows: LeadRow[]; newest: LeadRow | null; t
                rows: fresh.slice(0, 12).map((r) => ({ id: r.id, label: r.name, meta: [r.source, r.propertyType, r.stage, r.assignees.length ? r.assignees.map((m) => m.name).join(', ') : 'No member yet'].join(' · '), href: open(r) })) }
     } }
     const today: MaisonSuggestion = { label: 'Which leads need follow-up today?', answer: async (): Promise<MaisonAnswer> => {
-      const end = new Date(); end.setHours(23, 59, 59, 999)
-      const due = rows.flatMap((r) => { const t = r.tasks.filter((x) => !x.done && x.dueAt && x.dueAt.getTime() <= end.getTime()).sort((a, b) => a.dueAt!.getTime() - b.dueAt!.getTime())[0]; return t ? [{ r, t }] : [] })
+      const clock = Date.now()   // (Vicky's fixes 2026-11-26 — one clock) due by the end of the studio's today, as every to-do list counts it
+      const due = rows.flatMap((r) => { const t = r.tasks.filter((x) => !x.done && x.dueAt && daysFromToday(x.dueAt, clock) <= 0).sort((a, b) => a.dueAt!.getTime() - b.dueAt!.getTime())[0]; return t ? [{ r, t }] : [] })
         .sort((a, b) => a.t.dueAt!.getTime() - b.t.dueAt!.getTime())
       const untouched = rows.filter((r) => r.stage === 'New' && !r.lastContact && !due.some((d) => d.r.id === r.id))
       const T = wordsFor('todo')

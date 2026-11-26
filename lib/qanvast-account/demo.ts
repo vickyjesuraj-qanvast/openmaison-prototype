@@ -1,6 +1,7 @@
 import 'server-only'
 import { and, asc, eq, inArray, isNotNull, isNull } from 'drizzle-orm'
 import { db } from '@/lib/db'
+import { stampOn, studioParts, studioYear, wallDate, wallOf } from '@/lib/format'
 import { leadAssignees, leadReturns, leads, meetings, memberPortfolioPictures, memberPortfolioProjects, members, projects, settings, stageLogs } from '@/lib/db/schema'
 import type { ApiBusinessStatistics, ApiContract, ApiFeedbackStatistics, ApiLeadsCreditsPeriod, ApiReview, ApiReviewListingResponse, ApiStatsWithDiff, ApiTransaction, QanvastLinks } from './api'
 import type { QanvastAccountService } from './service'
@@ -32,7 +33,7 @@ const SAMPLE = { rank: 27, firms: 1186, pins: 214, pinsYear: 96, views: { profil
 export const REPLIES_KEY = 'qanvast_demo_replies'
 
 const iso = (ms: number) => new Date(ms).toISOString()
-const at10 = (ms: number) => { const d = new Date(ms); return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 10).getTime() }
+const at10 = (ms: number) => stampOn(wallDate(ms), 10, 0).getTime()   // (Vicky's fixes 2026-11-26 — one clock) 10:00 in Singapore
 
 type QLead = { id: string; ref: string; name: string; phone: string; budget: number; at: number; stage: string; deleted: boolean }
 async function qanvastLeads(): Promise<QLead[]> {
@@ -199,7 +200,7 @@ async function demoFeedback(interval: 1 | 2 | 3, now: number): Promise<ApiFeedba
   }
 }
 
-const monthOf = (ms: number) => { const d = new Date(ms); return { y: d.getFullYear(), m: d.getMonth() + 1 } }
+const monthOf = (ms: number) => { const d = wallOf(ms); return { y: d.year, m: d.month + 1 } }   // (one clock) the studio's month
 const sameMonth = (ms: number, y: number, m: number) => { const o = monthOf(ms); return o.y === y && o.m === m }
 
 /** The stand-in itself — one object, every call reading the records at that moment. */
@@ -213,7 +214,7 @@ export const demoQanvastAccount: QanvastAccountService = {
     const values = won.length ? await db.select({ leadId: projects.leadId, value: projects.agreedValueMinor }).from(projects).where(inArray(projects.leadId, won.map((l) => l.id))) : []
     /* the last six months, this one included (1.0's chart showed six) */
     return Array.from({ length: 6 }, (_, i) => {
-      const d = new Date(now.getFullYear(), now.getMonth() - 5 + i, 1)
+      const n = studioParts(now), d = new Date(n.year, n.month - 5 + i, 1)   // (one clock)
       const y = d.getFullYear(), m = d.getMonth() + 1
       const got = qleads.filter((l) => sameMonth(l.at, y, m))
       const closed = wonLogs.filter((g) => sameMonth(g.at.getTime(), y, m))
@@ -260,15 +261,15 @@ export const demoQanvastAccount: QanvastAccountService = {
   },
   async businessStatistics(): Promise<ApiBusinessStatistics> {
     const now = Date.now()
-    const year = new Date(now).getFullYear()
+    const year = studioYear(now)   // (one clock)
     const [all, work] = await Promise.all([demoReviews(now), db.select({ createdAt: memberPortfolioProjects.createdAt }).from(memberPortfolioProjects).where(isNull(memberPortfolioProjects.deletedAt))])
     const recent = all.filter((r) => r.at >= now - 365 * DAY)
-    const thisYear = all.filter((r) => r.completedAt !== null && new Date(r.completedAt).getFullYear() === year)
+    const thisYear = all.filter((r) => r.completedAt !== null && wallOf(r.completedAt).year === year)
     const avg = (list: DemoReview[]) => (list.length ? list.reduce((s, r) => s + Number(r.averageRating), 0) / list.length : 0)
     return {
       rank: SAMPLE.rank, totalCompanies: SAMPLE.firms,
       reviews: { last12MonthsCount: recent.length, last12MonthsAverage: avg(recent), currentYearCount: thisYear.length, currentYearAverage: avg(thisYear) },
-      totalProjects: work.length, currentYearProjects: work.filter((w) => w.createdAt.getFullYear() === year).length,
+      totalProjects: work.length, currentYearProjects: work.filter((w) => wallOf(w.createdAt).year === year).length,
       totalBoardPins: SAMPLE.pins, currentYearBoardPins: SAMPLE.pinsYear,
       profileViews: { count: SAMPLE.views.profile[0], change: SAMPLE.views.profile[1] }, projectViews: { count: SAMPLE.views.projects[0], change: SAMPLE.views.projects[1] },
       reviewViews: { count: SAMPLE.views.reviews[0], change: SAMPLE.views.reviews[1] },

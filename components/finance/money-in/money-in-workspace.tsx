@@ -19,7 +19,7 @@ import { TabSearchEmpty } from '@/components/leads/tasks/tab-search-empty'
 import { CreditsTable } from '@/components/company/plan/credits-table'
 import type { TableColumnDef } from '@/components/om/table-columns'
 import { withFrom } from '@/lib/nav'
-import { displayDate, displayDateNear } from '@/lib/format'
+import { displayDate, displayDateNear, isoDayOf } from '@/lib/format'
 import { money2 } from '@/lib/quotes/math'
 import { buildTable, downloadBlob, type ExportFormat } from '@/lib/leads/export'
 import { MONEY_IN_KINDS, moneyInHref, moneyInKindOf, type MoneyInKind } from '@/lib/finance/sections'
@@ -318,7 +318,7 @@ export function MoneyInWorkspace({ data, todoCount }: { data: MoneyInData; todoC
 
   const download = (format: ExportFormat, which: 'all' | 'shown') => {
     const sheet = exportSheet(kind, which === 'all' ? all : shown, projectOf, withEntity)
-    const stamp = new Date(data.now).toISOString().slice(0, 10)
+    const stamp = isoDayOf(data.now)   // (Vicky's fixes 2026-11-26 — one clock) the studio's date in the file's name
     return downloadBlob(buildTable(`OpenMaison — ${sheet.title}`, sheet.head, sheet.body, format), `openmaison-${sheet.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${stamp}.${format.toLowerCase()}`)
   }
 

@@ -80,13 +80,16 @@ export type ContractsTableProps = {
     (Contracts on the move, C4 — P-08 · A-04) `tabletHidden`: a touch tablet opens with Title · Lead · Status (+ its since) · Sent — the ⋮ frozen
     beside them — and keeps Created · Signed Copy · Updated in Column settings, remembered for the tablet (components/om/table-columns.ts). */
 export const CONTRACT_COLUMN_DEFS: readonly TableColumnDef[] = [
-  { key: 'title', label: 'Title', track: 'minmax(555px, 1fr)', locked: true },
+  /* (Vicky's fixes 2026-11-26, F1 — "fewer default columns so they fit 1440") the mock's 555 floor → 366, the longest title measured ("Interior Design
+     Service Agreement" in its cell): with Sent and Updated at their dates' widths every column stays and the table fits a lead's 1242 and Apps'
+     1314 at 1440 with no sideways scroll and no band at rest; the title takes the rest (400 · 432) */
+  { key: 'title', label: 'Title', track: 'minmax(366px, 1fr)', locked: true },
   { key: 'lead', label: 'Client', track: '180px', hidden: true },   /* (REG-534) Tools › Contracts only — (the calm UI build 2026-10-27, 4-26 · W-230) named as the quotes list's Client column; the key stays `lead` — (the calm lists 2026-11-21) the client heads each row now, so the column rests in Column settings (a saved layout that shows it keeps it) */
   { key: 'status', label: 'Status', track: '208px' },   /* (Vicky's pending calls 2026-11-25, R10-1) 204 → 208: the chip "WAITING FOR SIGNATURE" (142) and its chevron (4 · 20) are 166 inside — */ /* (Cut 9 2026-11-07, f1 — REG-5372) the longest word whole: 16 · "Waiting for signature" and its chevron 161 · 24 — the old `minmax(128px, max-content)` stayed at 128 whenever the tracks ran past the frame, so that word ran 49 over into Created */
   { key: 'created', label: 'Created', track: '120px', tabletHidden: true },
   { key: 'signedCopy', label: 'Signed copy', track: '142px', tabletHidden: true },   /* (the restore 2026-10-31, R-219) a default column again at a desk (the mock's), one press to open; the row's ⋮ › Signed copy stays a second door */
-  { key: 'sent', label: 'Sent', track: '140px' },
-  { key: 'updated', label: 'Updated', track: '157px', tabletHidden: true },
+  { key: 'sent', label: 'Sent', track: '124px' },   /* (Vicky's fixes 2026-11-26, F1) 140 → 124: a day ("5 Oct", "5 Oct ’25") and the head's sort glyph (92 measured) */
+  { key: 'updated', label: 'Updated', track: '124px', tabletHidden: true },   /* (Vicky's fixes 2026-11-26, F1) 157 → 124: its day and the head's sort glyph (116 measured) — the Leads listing's Created */
 ]
 /** (P-08 · A-04) A touch tablet's tracks: Title from 160, the names and dates at their own widths — Title · Lead · Status · Sent stand on a
     768 frame's first screen with the ⋮ frozen beside them (the Quotes table's rule: every track but the Title a fixed width, so a grid wider

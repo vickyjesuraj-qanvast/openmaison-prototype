@@ -19,7 +19,7 @@
 }
 .colHead {
   display: flex; align-items: center; gap: var(--om-spacing-1);
-  height: 52px; padding: var(--om-spacing-4);
+  min-height: 52px; padding: var(--om-spacing-4);   /* (Vicky's fixes 2026-11-26, F4) a two-line chip grows it to 64, as the page's head */
   position: relative; z-index: 1;
   box-shadow: var(--om-elevation-level-1);
 }

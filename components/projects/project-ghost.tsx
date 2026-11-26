@@ -217,7 +217,7 @@ export function ProjectGhost({ tab, shape, siteBar, primaryHere, primaryOff }: {
         </div>
         {books ? null : <>
         <div className={hdr.actions}>
-          <span className={frame.anchor}><Slot kind="btn" w={176} /></span>
+          <span className={frame.anchor}><Slot kind="btn" w={183} /></span>   {/* (Vicky's fixes 2026-11-26, F4) "Stage:" + the chip + ▾ — 179 · 186 (the words' 172 · 179) */}
           {off ? null : <span className={`${frame.anchor} ${frame.primary}`} data-on-overview={(standard && slug === '') || undefined} data-elsewhere={here ? undefined : ''}><Slot kind="btn" w={132} fill /></span>}   {/* (the calm UI build 2026-10-27, 3-09) as the header: no button on a phone's Overview — (the consistency round 2026-11-25) none where its row carries the verb */}
         </div>
         <div className={hdr.titleActions}><Slot kind="icon" /></div>

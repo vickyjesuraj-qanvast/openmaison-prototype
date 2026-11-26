@@ -1,5 +1,5 @@
 import { Fragment } from 'react'
-import { displayDate, displayDateLong, phoneTyped } from '@/lib/format'
+import { displayDate, displayDateLong, phoneTyped, wallOf } from '@/lib/format'
 import { money2 } from '@/lib/quotes/math'
 import type { InvoiceView, MoneySummary } from '@/lib/projects/money'
 import type { IssuingEntity } from '@/lib/templates/model'
@@ -202,7 +202,7 @@ export function InvoicePaper({ d }: { d: InvoicePaperData }) {
 
 /** "4 Sep 2026" — the accounting layout's days, as an accounting package prints them. */
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-const plainDay = (ms: number) => { const t = new Date(ms); return `${t.getDate()} ${MON[t.getMonth()]} ${t.getFullYear()}` }
+const plainDay = (ms: number) => { const t = wallOf(ms); return `${t.day} ${MON[t.month]} ${t.year}` }   // (Vicky's fixes 2026-11-26 — one clock) a moment's day in Singapore, a date's own
 /** "21,440.40" — the table's and the totals' figures, as an accounting package prints them (the amount due keeps its S$). */
 const plain = (minor: number) => new Intl.NumberFormat('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(minor / 100)
 

@@ -182,6 +182,10 @@ button.avatarRow:focus-visible .avatar { outline: var(--om-border-2) solid var(-
 .studioName, .studioOwner { overflow: hidden; text-overflow: ellipsis; }
 .studioInitial { display: flex; align-items: center; justify-content: center; background: var(--om-color-primary-variant); color: var(--om-color-primary-default); font: var(--om-type-subtitle-m); }
 .studioOwner[data-viewing] { color: var(--om-color-primary-default); }   /* (REG-667) Viewing as … */
+/* (Vicky's fixes 2026-11-26 — "fix these", round 12 D's note) a logo fills the studio block's square, cropped as the rail always drew it (the old
+   `<img class=avatar>` was `cover`): since REG-6601 the one piece draws it, whose own rule fits it (`contain`, the portal's and the signing pages')
+   — so the rail says `cover` again here; order-proof */
+.avatar.avatar img { object-fit: cover; }
 
 .item:focus-visible, .avatar:focus-visible, .logoTile:focus-visible, .pinBtn:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
 

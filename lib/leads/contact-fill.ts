@@ -21,7 +21,7 @@
  * Pure but for `readContactFile`'s file reading; no server imports.
  */
 import { CONTACT_CHANNELS, OUTCOMES } from './enums'
-import { formatInputDateTime } from '@/lib/format'
+import { formatInputDateTime, stampOf, wallOf } from '@/lib/format'
 
 export type Channel = (typeof CONTACT_CHANNELS)[number]
 export type Outcome = (typeof OUTCOMES)[number]
@@ -65,9 +65,11 @@ const timeIn = (s: string): [number, number] | null => {
   if (!m) return null
   return m[3] ? clock(m[1]!, m[2], m[3]) : clock(m[4]!, m[5], undefined)
 }
+/* (Vicky's fixes 2026-11-26 — one clock) a written day and time is that wall time in Singapore — the studio's and its clients' clock — on a real
+   calendar day ("31 Sep" is none) */
 const at = (y: number, mo: number, d: number, t: [number, number]) => {
-  const x = new Date(y, mo, d, t[0], t[1], 0, 0)
-  return x.getFullYear() === y && x.getMonth() === mo && x.getDate() === d ? x : null
+  const x = new Date(y, mo, d)
+  return x.getFullYear() === y && x.getMonth() === mo && x.getDate() === d ? stampOf(y, mo, d, t[0], t[1]) : null
 }
 
 /** A written moment with its year — "12/10/2026, 3:45 PM" · "Mon, 12 Oct 2026 15:45" · "October 12, 2026 at 3:45 PM" — or null. */
@@ -98,9 +100,9 @@ export function readSaidMoment(text: string, ref: Date, dayFirst = true): Date |
   if (!t) return null
   const full = readMoment(s, dayFirst)
   if (full) return full
-  const y = ref.getFullYear()
+  const r = wallOf(ref), y = r.year   // (one clock) the message's own day, in Singapore
   /* "18 Oct" · "Oct 18" · "18/10" — the year the message was written in, or the next when that day has passed */
-  const yearFor = (mo: number, d: number) => { const c = new Date(y, mo, d); return c.getTime() < new Date(ref.getFullYear(), ref.getMonth(), ref.getDate()).getTime() - 7 * 86_400_000 ? y + 1 : y }
+  const yearFor = (mo: number, d: number) => { const c = new Date(y, mo, d); return c.getTime() < new Date(r.year, r.month, r.day).getTime() - 7 * 86_400_000 ? y + 1 : y }
   let m = /\b(\d{1,2})(?:st|nd|rd|th)?\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\b/.exec(s)
   if (m) { const mo = monthOf(m[2]!)!; return at(yearFor(mo, Number(m[1])), mo, Number(m[1]), t) }
   m = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b/.exec(s)
@@ -111,7 +113,7 @@ export function readSaidMoment(text: string, ref: Date, dayFirst = true): Date |
     if (!dayFirst || mo > 12) [d, mo] = d > 12 ? [d, mo] : [mo, d]
     if (mo >= 1 && mo <= 12) return at(yearFor(mo - 1, d), mo - 1, d, t)
   }
-  const base = new Date(ref.getFullYear(), ref.getMonth(), ref.getDate())
+  const base = new Date(r.year, r.month, r.day)
   const plus = (n: number) => { const d = new Date(base); d.setDate(d.getDate() + n); return at(d.getFullYear(), d.getMonth(), d.getDate(), t) }
   if (/\b(?:tomorrow|tmr|tmrw|tml)\b/.test(s)) return plus(1)
   if (/\b(?:today|tonight|later today|this (?:afternoon|evening|morning))\b/.test(s)) return plus(0)

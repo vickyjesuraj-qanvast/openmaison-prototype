@@ -31,7 +31,7 @@ export function ProfitTile({ profit: p, onPress }: { profit: ProfitView
   const how = p.state === 'no_contract' ? 'Profit needs a contract value'
     : `Contract ${money2(p.contractMinor)}${p.givenBackMinor ? ` − credit notes ${money2(p.givenBackMinor)}` : ''} − costs ${money2(p.committedMinor)}${shown.graded === 'graded' ? ` = ${money2(p.profitMinor)}, ${p.marginPct}% of ${contractWords(p)}` : ' — shown once costs pass a tenth of the contract'}`   // (UAT round 4, row 560) a goodwill discount lowers it
   return (
-    <StatTile label="Profit" value={<Tooltip label={how}><span tabIndex={onPress ? undefined : 0} className={styles.tileValue}>{shown.value}</span></Tooltip>} figure={shown.value} grade={shown.grade} testId="tile-profit"
+    <StatTile size="compact" label="Profit" value={<Tooltip label={how}><span tabIndex={onPress ? undefined : 0} className={styles.tileValue}>{shown.value}</span></Tooltip>} figure={shown.value} grade={shown.grade} testId="tile-profit"
               press={onPress ? { label: `Profit ${shown.value}, ${shown.word}. ${how}. Opens Costs`, onPress } : undefined}
               help={<span className={styles.tileHelp}><span data-testid="tile-profit-word"><MetaChip color={shown.tone}>{shown.word}</MetaChip></span>{/* (the calm UI build 2026-10-27, 3-03 · W-132) "Cash in hand" says what it is; the sum it is lives in its tooltip */}
                 {cashSays ? <Tooltip label={`Collected ${money2(p.collectedMinor)} − paid out ${money2(p.paidMinor)}`}><span tabIndex={onPress ? undefined : 0} data-testid="tile-profit-cash">{p.cashMinor < 0 ? `The studio is funding it — ${moneyCard(-p.cashMinor)} more paid out than collected` : `Cash in hand ${moneyCard(p.cashMinor)}`}</span></Tooltip> : null}</span>} />

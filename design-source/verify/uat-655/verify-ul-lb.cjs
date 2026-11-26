@@ -114,7 +114,9 @@ const cleanup = () => {
     ok(sarah.length === 1 && sarah[0] === `${NAME.B}: New → Lost|${L.B}`, `458 · the member on one of them reads that lead’s own row, as a single move writes it (${sarah.join(' ; ')})`)
     ok(sql(`select count(*) from notifications where member_id = 'dane' and kind = 'stage_changed' and created_at >= ${t0}`) === '0', '458 · the mover hears nothing of their own move')
     await p.goto(`${BASE}/leads/${L.B}/activity`, { waitUntil: 'networkidle' })
-    ok(/Lost/.test(await p.locator('main').innerText()) && /Unresponsive/.test(await p.locator('main').innerText()), '458 · the lead’s Activity reads the move and its reason')
+    /* (Vicky's fixes 2026-11-26, a deliberate change) the header's Stage button now shows the stage chip (REG-6677, "LOST" in the Tag's capitals), so
+       the move is read from the Activity sentence itself */
+    ok(/marked the lead as lost — “Unresponsive”/.test(await p.locator('main').innerText()), '458 · the lead’s Activity reads the move and its reason')
     /* Undo from the snackbar (a second run: the listing again, the same press) */
     await p.goto(`${BASE}/leads?view=table&q=ProbeLB`, { waitUntil: 'networkidle' })
     // the snackbar left with the page; Undo is exercised on a fresh press: put A·B·C back by hand first so the press can be repeated

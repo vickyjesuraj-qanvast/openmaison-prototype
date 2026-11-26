@@ -6,9 +6,12 @@ import { dayLabel, feedDays, foldKey, runWords } from '../../../components/leads
 let pass = 0, fail = 0
 const ok = (cond: boolean, name: string) => { if (cond) { pass++; console.log('  ✓', name) } else { fail++; console.log('  ✗', name) } }
 
-// a Friday, 23 Oct 2026, 15:00 local
-const NOW = new Date(2026, 9, 23, 15, 0).getTime()
-const at = (d: number, h = 0, m = 0) => new Date(2026, 9, d, h, m)
+/* (Vicky's fixes 2026-11-26, a deliberate change — one clock) a moment is a wall time in Singapore (the app reads and writes that clock whatever this
+   machine's zone); a date with no time is this machine's midnight, as the house stamps it */
+const sgAt = (y: number, mo: number, d: number, h = 0, m = 0) => new Date(Date.UTC(y, mo, d, h - 8, m))
+// a Friday, 23 Oct 2026, 15:00 in Singapore
+const NOW = sgAt(2026, 9, 23, 15, 0).getTime()
+const at = (d: number, h = 0, m = 0) => (h || m ? sgAt(2026, 9, d, h, m) : new Date(2026, 9, d))
 
 // ── due chip ──
 ok(dueChip(null, false, NOW) === null, 'no date: no chip')
@@ -19,7 +22,7 @@ ok(dueChip(at(19), true, NOW)?.tone === 'done', 'a completed task is never late'
 ok(dueChip(at(29, 14, 30), false, NOW)?.text === 'Thu 29 Oct · 2:30 PM', 'a later day: the short day and its time')
 ok(dueChip(at(29), false, NOW)?.text === 'Thu 29 Oct', 'a date with no time stays a date')
 ok(shortDay(at(26)) === 'Mon 26 Oct' && shortDay(at(26), NOW) === 'Mon 26 Oct', 'the short day has no comma, and no year in this year')
-ok(shortDay(new Date(2027, 0, 7), NOW) === 'Thu 7 Jan ’27' && dueChip(new Date(2027, 0, 7, 9), false, NOW)?.text === 'Thu 7 Jan ’27 · 9:00 AM', 'another year names its year')
+ok(shortDay(new Date(2027, 0, 7), NOW) === 'Thu 7 Jan ’27' && dueChip(sgAt(2027, 0, 7, 9), false, NOW)?.text === 'Thu 7 Jan ’27 · 9:00 AM', 'another year names its year')
 ok(dueChip(at(19, 10), false, NOW)?.text === 'Mon 19 Oct · 10:00 AM · overdue', 'a late task keeps its hour (Dane UAT 5.13) and says overdue')   // (Overdue again 2026-11-25, a deliberate change)
 
 // ── presets ──
@@ -27,8 +30,8 @@ ok(DUE_PRESETS.map((p) => p.label).join(' · ') === 'Tomorrow 10:00 · In 3 days
 ok(presetDate('tomorrow', NOW).getTime() === at(24, 10).getTime(), 'Tomorrow 10:00 is tomorrow at ten')
 ok(presetDate('in3', NOW).getTime() === at(26, 10).getTime(), 'In 3 days is three days on at ten')
 ok(presetDate('nextWeek', NOW).getTime() === at(26, 10).getTime(), 'Next week is the coming Monday at ten')
-const MONDAY = new Date(2026, 9, 26, 9).getTime()
-ok(presetDate('nextWeek', MONDAY).getTime() === new Date(2026, 10, 2, 10).getTime(), 'a Monday’s next week is the Monday after')
+const MONDAY = sgAt(2026, 9, 26, 9).getTime()
+ok(presetDate('nextWeek', MONDAY).getTime() === sgAt(2026, 10, 2, 10).getTime(), 'a Monday’s next week is the Monday after')
 ok(presetOf(at(24, 10), NOW) === 'tomorrow' && presetOf(at(24, 11), NOW) === null, 'a preset is lit only on its exact moment')
 ok(pickedLabel(null, NOW) === 'Pick a day' && pickedLabel(at(24, 10), NOW) === 'Pick a day', 'Pick a day until a calendar day is picked')
 ok(pickedLabel(at(30, 9), NOW) === 'Fri 30 Oct · 9:00 AM', 'then it names the day picked')

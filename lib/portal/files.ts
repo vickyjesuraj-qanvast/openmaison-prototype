@@ -1,6 +1,7 @@
 import 'server-only'
 import { and, eq, inArray, isNull, ne } from 'drizzle-orm'
 import { db } from '@/lib/db'
+import { wallOf } from '@/lib/format'
 import { floorPlanComments, floorPlanMarks, leadFileRenders, leadFiles, leadMessages, leads, projectFloorPlans, projectMessages, projectMilestones, projectPayments, projectSelectionOptions, projectSelections, projectTickets, projectUpdateFiles, projectUpdates, projects, ticketReplies, type LeadFile } from '@/lib/db/schema'
 import { sendStored, standInOf, storedBytes, storedThumb } from '@/lib/leads/file-store'   // (gaps build E, item 1)
 import { downloadName, shownFolderOf, type ClientReach } from '@/lib/leads/file-model'
@@ -69,7 +70,7 @@ async function leadFolders(leadId: string): Promise<Map<string, Pick<LeadFile, '
       there. Files marked Shown — their own mark or their folder's — keep their mark while the Files page is off, and say it is off. ── */
 
 /** "Kitchen before the wall comes down.jpg" → the update of 3 Nov … — the lines the eye's tooltip says *(invented copy)*. */
-const day = (d: Date | null | undefined) => { if (!d) return ''; const M = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']; return `${d.getDate()} ${M[d.getMonth()]}` }
+const day = (d: Date | null | undefined) => { if (!d) return ''; const M = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']; const w = wallOf(d); return `${w.day} ${M[w.month]}` }   // (Vicky's fixes 2026-11-26 — one clock)
 const ids = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [])
 
 /** For each of `rows` (a lead's live files and folders) the ways its client reaches it — empty when only the studio sees it. */

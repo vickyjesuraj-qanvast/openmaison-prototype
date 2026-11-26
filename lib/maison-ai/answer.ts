@@ -10,7 +10,7 @@ import { isActiveStage, isCompletedFor, stageIntent } from '@/lib/leads/stage-po
 import { stageLabel, type Stage } from '@/lib/leads/enums'   // (Vicky's pending calls 2026-11-25, R10-6) "On hold" in an answer's words
 import { canOpenLead, fetchViewer, visibleLeadIds } from '@/lib/leads/visibility'
 import { runsStudio } from '@/lib/leads/assign-policy'
-import { titleCaseName } from '@/lib/format'
+import { studioLocale, titleCaseName } from '@/lib/format'
 import { moveStageHref, moveToStageHref } from '@/lib/leads/move-link'
 import { liveStudioStages, resumeOn } from '@/lib/leads/journey'   // (lead stages 2026-11-04)
 import { seesMoney } from '@/lib/projects/policy'
@@ -183,7 +183,7 @@ async function studioComplianceAnswer(c: Ctx): Promise<MaisonAnswer> {
   const open = STUDIO_ACTIONS.filter((a) => !states[a.id]?.done)
   const done = STUDIO_ACTIONS.length - open.length
   return { title: open.length ? `${plural(open.length, 'registration')} still to do` : 'Every registration is done', text: `${done} of ${STUDIO_ACTIONS.length} done, as recorded on Company › Profile.`,
-    rows: (open.length ? open : STUDIO_ACTIONS).map((a) => row(c, a.id, a.title, states[a.id]?.done ? `Done · ${new Date(states[a.id]!.at).toLocaleDateString('en-SG', { day: 'numeric', month: 'short' })}` : `To do · ${a.organisation}`, `/compliance#${a.id}`)),
+    rows: (open.length ? open : STUDIO_ACTIONS).map((a) => row(c, a.id, a.title, states[a.id]?.done ? `Done · ${studioLocale(states[a.id]!.at, { day: 'numeric', month: 'short' })}` : `To do · ${a.organisation}`, `/compliance#${a.id}`)),
     link: { label: 'Open the Compliance Navigator', href: go(c, '/compliance') } }
 }
 

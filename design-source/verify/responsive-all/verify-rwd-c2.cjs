@@ -332,7 +332,7 @@ const HOLD_GHOST = () => { const o = performance.getEntriesByType.bind(performan
       ok(f.length > 0 && f.every((x) => x === '28px'), '1440: every Pulse figure at its card’s 28 (the fit is a phone’s)', JSON.stringify(f))
       await go(p, '/company/reports/projects', 1600)
       const h = await p.locator('[class*="stat-tile-module__"][class*="__tiles"] [class*="stat-tile-module__"][class*="__value"]').evaluateAll((els) => els.map((e) => getComputedStyle(e).fontSize))
-      ok(h.length > 0 && h.every((x) => x === '28px'), '1440: every house tile’s figure at 28 — the listing’s tile (the fit steps it down only where it would run out)', JSON.stringify(h))   // (Vicky's pending calls 2026-11-25, a deliberate change) R10-3: one tile, the Projects listing's — its figure 28 at a desk (was the report tile's 20)
+      ok(h.length > 0 && h.every((x) => x === '20px'), '1440: every report tile’s figure at 20 — the compact size, its old height (the fit steps it down only where it would run out)', JSON.stringify(h))   // (Vicky's fixes 2026-11-26, a deliberate change) REG-6670 · 6671: the report tiles at their height before R10-3, in the one look — the figure 20 again (the Projects listing keeps 28)
       await c.close()
     }
 

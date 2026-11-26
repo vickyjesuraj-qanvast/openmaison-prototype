@@ -8,6 +8,7 @@
  * Server reads: lib/projects/updates.ts · actions: app/projects/updates-actions.ts · the tab: components/projects/updates/.
  */
 import { runsStudio } from '@/lib/leads/assign-policy'
+import { wallOf } from '@/lib/format'
 import { allows, override, roleOf, type Who as Member } from '@/lib/settings/role-resolve'   // (the pending calls build 2026-11-03, card p1-b1) the one resolver
 
 export const UPDATE_STATUSES = ['draft', 'in_review', 'published', 'sent_back', 'withdrawn'] as const
@@ -191,7 +192,7 @@ export const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 /** The client's date line as the portal canvas prints it: "Fri 2 Oct". */
-export const clientDay = (at: number) => { const d = new Date(at); return `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}` }
+export const clientDay = (at: number) => { const d = wallOf(at); return `${DAYS[d.weekday]} ${d.day} ${MONTHS[d.month]}` }   // (Vicky's fixes 2026-11-26 — one clock)
 
 /** The feed's filter chips — one at a time; All is every update the viewer may see. */
 export type UpdateShow = 'all' | UpdateStatus

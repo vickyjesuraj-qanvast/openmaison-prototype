@@ -3,6 +3,7 @@
 import { randomUUID } from 'node:crypto'
 import { and, eq, inArray } from 'drizzle-orm'
 import { db } from '@/lib/db'
+import { wallDate } from '@/lib/format'
 import { projectInvoices, projectPayments, projects } from '@/lib/db/schema'
 import { revalidateLead } from '@/lib/leads/queries'
 import { notify } from '@/lib/notifications/emit'
@@ -45,7 +46,7 @@ export async function sayPaid(slug: string, o: SayPaidInput): Promise<{ trusted:
   const amount = Math.round(Number(o?.amountMinor))
   const why = amountProblem(amount, owed)
   if (why) return { error: why }
-  const day = typeof o?.paidOn === 'number' && Number.isFinite(o.paidOn) ? (() => { const d = new Date(o.paidOn); return new Date(d.getFullYear(), d.getMonth(), d.getDate()) })() : null
+  const day = typeof o?.paidOn === 'number' && Number.isFinite(o.paidOn) ? wallDate(o.paidOn)   /* (Vicky's fixes 2026-11-26 — one clock) */ : null
   const dayWhy = paidOnProblem(day, { sentAt: i.sentAt?.getTime() ?? null, now: Date.now() })
   if (dayWhy) return { error: dayWhy }
   if (!CLIENT_METHODS.some((m) => m.value === o?.method)) return { error: 'Say how you paid' }

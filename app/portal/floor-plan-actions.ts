@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { revalidatePath } from 'next/cache'
 import { and, desc, eq, gt, isNull, like } from 'drizzle-orm'
 import { db } from '@/lib/db'
+import { isoDayOf } from '@/lib/format'
 import { floorPlanComments, floorPlanConfirmations, floorPlanMarks, floorPlanPictures, leadAssignees, leadFiles, notifications, projectFloorPlans, projects, type FloorPlanMark, type ProjectFloorPlan } from '@/lib/db/schema'
 import { DATA_URL, PICTURE_URL, dataUrlSize, imageAddress, keepBytes } from '@/lib/leads/file-store'
 import { fileKindOf, mimeFor } from '@/lib/leads/file-model'
@@ -96,7 +97,7 @@ async function keepPhotos(leadId: string, who: string, photos: unknown): Promise
     for (const [i, data] of list.entries()) {
       const id = randomUUID()
       const ext = /^data:image\/png/.test(data) ? 'png' : /^data:image\/webp/.test(data) ? 'webp' : 'jpg'
-      const name = `Photo from ${who} ${now.toISOString().slice(0, 10)}${list.length > 1 ? ` (${i + 1})` : ''}.${ext}`
+      const name = `Photo from ${who} ${isoDayOf(now)}${list.length > 1 ? ` (${i + 1})` : ''}.${ext}`
       await tx.insert(leadFiles).values({ id, leadId, kind: 'image', name, thumb: imageAddress(id), createdAt: now, parentId: folder, ownerId: null, sizeBytes: dataUrlSize(data), mime: `image/${ext === 'jpg' ? 'jpeg' : ext}`, updatedAt: now })
       await keepBytes(tx, id, data)
       ids.push(id)

@@ -330,10 +330,10 @@ function Ranking({ d }: { d: RankingPage }) {
             had put them behind a "?" by the title (a tap showed nothing) and SuperTrust's page among the tips; "Find out more" is that link again */}
         <SectionHead id="ranking-factors" title={W.factors} help={W.factorsHelp} />
         <StatTiles testId="ranking-factors">
-          <StatTile label="Reviews" value={r.reviews.count} help={`Written by clients · in ${yr}: ${r.reviews.year}*^`} testId="factor-reviews" />
-          <StatTile label="Rating" value={<span className={styles.ratingValue}>{r.rating.average.toFixed(1)}<span data-on=""><Icon name="star" size={20} fill /></span></span>} help={`The average of those reviews · in ${yr}: ${r.rating.year.toFixed(1)}*^`} testId="factor-rating" />
-          <StatTile label="Projects" value={r.projects.count} help={`Published on Qanvast · in ${yr}: ${r.projects.year}*`} testId="factor-projects" />
-          <StatTile label="Board pins" value={r.pins.count.toLocaleString('en-SG')} help={`Project photos clients saved · in ${yr}: ${r.pins.year.toLocaleString('en-SG')}*`} testId="factor-pins" />
+          <StatTile size="compact" label="Reviews" value={r.reviews.count} help={`Written by clients · in ${yr}: ${r.reviews.year}*^`} testId="factor-reviews" />
+          <StatTile size="compact" label="Rating" value={<span className={styles.ratingValue}>{r.rating.average.toFixed(1)}<span data-on=""><Icon name="star" size={20} fill /></span></span>} help={`The average of those reviews · in ${yr}: ${r.rating.year.toFixed(1)}*^`} testId="factor-rating" />
+          <StatTile size="compact" label="Projects" value={r.projects.count} help={`Published on Qanvast · in ${yr}: ${r.projects.year}*`} testId="factor-projects" />
+          <StatTile size="compact" label="Board pins" value={r.pins.count.toLocaleString('en-SG')} help={`Project photos clients saved · in ${yr}: ${r.pins.year.toLocaleString('en-SG')}*`} testId="factor-pins" />
         </StatTiles>
         <p className={styles.foot} data-testid="ranking-how">
           {`* SuperTrust ${yr + 1} will be based on these numbers. `}
@@ -349,18 +349,18 @@ function Ranking({ d }: { d: RankingPage }) {
       <section className={styles.section} aria-labelledby="ranking-views">
         <SectionHead id="ranking-views" title={W.views} help={W.viewsHelp} />
         <StatTiles testId="ranking-views">
-          <StatTile label="Profile views" value={r.views.profile.count.toLocaleString('en-SG')} help={<Change value={r.views.profile.change} />} testId="views-profile" />
-          <StatTile label="Project views" value={r.views.projects.count.toLocaleString('en-SG')} help={<Change value={r.views.projects.change} />} testId="views-projects" />
-          <StatTile label="Review views" value={r.views.reviews.count.toLocaleString('en-SG')} help={<Change value={r.views.reviews.change} />} testId="views-reviews" />
+          <StatTile size="compact" label="Profile views" value={r.views.profile.count.toLocaleString('en-SG')} help={<Change value={r.views.profile.change} />} testId="views-profile" />
+          <StatTile size="compact" label="Project views" value={r.views.projects.count.toLocaleString('en-SG')} help={<Change value={r.views.projects.change} />} testId="views-projects" />
+          <StatTile size="compact" label="Review views" value={r.views.reviews.count.toLocaleString('en-SG')} help={<Change value={r.views.reviews.change} />} testId="views-reviews" />
         </StatTiles>
       </section>
 
       <section className={styles.section} aria-labelledby="ranking-told">
         <SectionHead id="ranking-told" title={W.told} help={W.toldHelp} />
         <StatTiles testId="ranking-told">
-          <StatTile label="Contact rate" value={enough ? `${r.feedback.contactRate}%` : '–'} help="Contacted within a week" testId="told-contact" />
-          <StatTile label="Meeting rate" value={enough ? `${r.feedback.meetingRate}%` : '–'} help="Met the designer" testId="told-meeting" />
-          <StatTile label="Meeting experience" value={enough && r.feedback.experience !== null ? `${r.feedback.experience.toFixed(1)} / 10` : '–'} help="How the meeting went" testId="told-experience" />
+          <StatTile size="compact" label="Contact rate" value={enough ? `${r.feedback.contactRate}%` : '–'} help="Contacted within a week" testId="told-contact" />
+          <StatTile size="compact" label="Meeting rate" value={enough ? `${r.feedback.meetingRate}%` : '–'} help="Met the designer" testId="told-meeting" />
+          <StatTile size="compact" label="Meeting experience" value={enough && r.feedback.experience !== null ? `${r.feedback.experience.toFixed(1)} / 10` : '–'} help="How the meeting went" testId="told-experience" />
         </StatTiles>
         <p className={styles.note} data-testid="ranking-told-note">
           <span className={styles.noteText}>{enough ? `${plural(r.feedback.responses, 'client')} answered Qanvast in the last 30 days.` : `${r.feedback.responses ? `Only ${plural(r.feedback.responses, 'client')} answered` : 'No client answered'} Qanvast in the last 30 days — it takes ${ENOUGH_ANSWERS} answers to show anything.`}</span>

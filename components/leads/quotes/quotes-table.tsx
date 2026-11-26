@@ -87,21 +87,27 @@ export const QUOTE_COLUMN_DEFS: readonly TableColumnDef[] = [
      heading), so its Client column rests off by default — still in Column settings, and a member's saved layout that shows it keeps it */
   { key: 'client', label: 'Client', track: '180px', hidden: true },
   { key: 'status', label: 'Status', track: '204px' },   /* (Vicky's pending calls 2026-11-25, R10-1) 200 → 204: the chip "WAITING FOR APPROVAL" (138) and its chevron (4 · 20) are 162 inside — */ /* (Cut 9 2026-11-07, f1 — REG-5370) the longest word whole: 16 · "Waiting for approval" and its chevron 157 · 24 — the old `minmax(128px, max-content)` stayed at 128 whenever the tracks ran past the frame (a 1440 page), so that word ran 45 over into the Creator's avatar */
-  { key: 'creator', label: 'Creator', track: '160px', tabletHidden: true },   /* (REG-471) who created the quote — avatar + name, as the Tasks table's Creator */
+  /* (Vicky's fixes 2026-11-26, F1 — "fewer default columns so they fit 1440") at a desk the list opens on Title · Status · Total · Follow up · Valid
+     until — the quote, where it stands, its amount and its two days — so a lead's tab (a 1242 frame at 1440) and Apps › Quotes (1314) fit with no
+     sideways scroll and no band at rest; Creator, Created, Sent to client, Updated and Approval date rest in Column settings (`deskHidden`), one
+     press away. A phone's cards and a touch tablet's set are as before; a browser that saved its own set keeps it. */
+  { key: 'creator', label: 'Creator', track: '160px', tabletHidden: true, deskHidden: true },   /* (REG-471) who created the quote — avatar + name, as the Tasks table's Creator */
   { key: 'total', label: 'Total', track: '120px' },
   { key: 'due', label: 'Follow up', track: '160px' },   /* (Dane UAT 5.13) the widest "Wed, 28 May ’26" uncut — was 120; (the calm UI build 2026-10-27, 4-13 · W-175) it is the follow-up date — "Due" is the payments' word; the key stays */
-  { key: 'created', label: 'Created', track: '120px', tabletHidden: true },
-  { key: 'sent', label: 'Sent to client', track: '168px', tabletHidden: true },   /* (UX audit Q5) the day it went to the client (client_sent_at), not to the approvers */
+  { key: 'created', label: 'Created', track: '120px', tabletHidden: true, deskHidden: true },
+  { key: 'sent', label: 'Sent to client', track: '168px', tabletHidden: true, deskHidden: true },   /* (UX audit Q5) the day it went to the client (client_sent_at), not to the approvers */
   { key: 'valid', label: 'Valid until', track: '160px', tabletHidden: true },   /* (UX audit Q5) the quote's Valid until — sortable, red once passed while the client holds it; (Dane UAT 5.13) 160 holds its day */
-  { key: 'updated', label: 'Updated', track: '120px', tabletHidden: true },
-  { key: 'approval', label: 'Approval date', track: '157px', tabletHidden: true },
+  { key: 'updated', label: 'Updated', track: '120px', tabletHidden: true, deskHidden: true },
+  { key: 'approval', label: 'Approval date', track: '157px', tabletHidden: true, deskHidden: true },
 ]
 /** Whether the Approval Date column exists at all — the lifecycle has it, or a quote was approved before the setting was switched off. */
 export const quoteShowApproval = (quotes: readonly Pick<Quote, 'approvedAt'>[], approval: QuoteApproval) => quoteStatuses(approval).includes('Approved') || quotes.some((q) => q.approvedAt)
 /** (the calm lists 2026-11-21) On Tools › Quotes (`withClient`) the title cell is the quote as a whole — the client's name over its title, number and
     visibility — so its head names the quote in the studio's word ("Quote" · "Quotation", Call it…, REG-5469) and its floor takes the Client column's
     180 (317 + 180): the longer line under the name reads whole where a lead's tab's did, and Created is still the last column a 1440 page shows. */
-const TOOLS_TITLE_FLOOR = 'minmax(497px, 1fr)'
+/* (Vicky's fixes 2026-11-26, F1) 497 → 440: with Creator · Created · Sent to client · Updated · Approval date resting at a desk the list's five and its
+   band fit 1314 — the longest client-and-title line measured (416) still stands whole, and the title takes what the frame has left (462 at 1440) */
+const TOOLS_TITLE_FLOOR = 'minmax(440px, 1fr)'
 const quoteWord = () => { const w = wordsFor('quotes').one; return w.charAt(0).toUpperCase() + w.slice(1) }
 export const quoteColumnDefs = (withClient: boolean, withApproval: boolean): TableColumnDef[] => QUOTE_COLUMN_DEFS
   .filter((d) => (d.key !== 'client' || withClient) && (d.key !== 'approval' || withApproval))

@@ -5,6 +5,7 @@
  * The server half is lib/projects/tickets.ts (reads) and app/projects/tickets-actions.ts · app/portal/tickets-actions.ts (writes).
  */
 import { formatProjectNumber, parseProjectNumbering, type ProjectNumbering } from './model'   // (parity map, UC-058) the numbering card's pattern
+import { studioYear, wallOf } from '@/lib/format'
 
 export const TICKET_STATUSES = ['open', 'in_progress', 'resolved', 'closed'] as const
 export type TicketStatus = (typeof TICKET_STATUSES)[number]
@@ -100,8 +101,8 @@ export const raisedLine = (o: { category: string; day: string; by: string }) => 
    another year (T-11), the reporter after the thing: "Reported by Mei Ling Han on 18 Oct" (the client's) · "Raised by Germaine on 18 Oct" (the studio's) */
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 export function ticketDay(at: number, now: number): string {
-  const d = new Date(at), y = new Date(now).getFullYear()
-  return `${d.getDate()} ${MONTHS[d.getMonth()]}${d.getFullYear() === y ? '' : ` ’${String(d.getFullYear()).slice(2)}`}`
+  const d = wallOf(at), y = studioYear(now)   // (Vicky's fixes 2026-11-26 — one clock) the day and year in Singapore
+  return `${d.day} ${MONTHS[d.month]}${d.year === y ? '' : ` ’${String(d.year).slice(2)}`}`
 }
 export const reportedLine = (o: { client: boolean; by: string; day: string }) => `${o.client ? 'Reported' : 'Raised'} by ${o.by} on ${o.day}`
 
@@ -120,7 +121,7 @@ const escRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 /** The number a new ticket takes under this pattern: one past the highest given under its prefix (this year's, when the year is in it),
     never below the pattern's next number. The default pattern gives exactly what `ticketNumber(year, nextTicketSeq(…))` gave. */
 export function nextTicketNumber(n: ProjectNumbering, numbers: readonly string[], at: Date): string {
-  const re = n.year ? new RegExp(`^${escRe(n.prefix)}-${at.getFullYear()}-(\\d+)$`) : new RegExp(`^${escRe(n.prefix)}-(\\d+)$`)
+  const re = n.year ? new RegExp(`^${escRe(n.prefix)}-${wallOf(at).year}-(\\d+)$`) : new RegExp(`^${escRe(n.prefix)}-(\\d+)$`)
   let max = 0
   for (const x of numbers) { const m = re.exec(x); if (m) max = Math.max(max, Number(m[1])) }
   return formatProjectNumber(n, Math.max(n.next || 1, max + 1), at)

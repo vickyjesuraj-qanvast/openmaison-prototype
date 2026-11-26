@@ -30,6 +30,8 @@ ok(pastDay(at(2026, 10, 21, 9, 0), now) === 'Sat 21 Nov', 'Created today → its
 
 /* (Vicky’s pending calls 2026-11-25, a deliberate change: R10-7 — a moment falls on the studio’s day it happens in) in India a contact at 23:59 on the 20th was already the 21st in Singapore — the studio's today */
 process.env.TZ = 'Asia/Kolkata'
-{ const nowIn = new Date(2026, 10, 21, 15, 0).getTime(); ok(pastWhen(new Date(2026, 10, 20, 23, 59), nowIn) === 'Today · 11:59 PM', 'in India 23:59 on the 20th is the studio’s 21st: “Today · 11:59 PM”', pastWhen(new Date(2026, 10, 20, 23, 59), nowIn)) }
+/* (Vicky's fixes 2026-11-26, a deliberate change — one clock) …and its time is Singapore's too: 23:59 in India is 2:29 AM there — "Today · 2:29 AM",
+   never Singapore's day beside India's time */
+{ const nowIn = new Date(2026, 10, 21, 15, 0).getTime(); ok(pastWhen(new Date(2026, 10, 20, 23, 59), nowIn) === 'Today · 2:29 AM', 'in India 23:59 on the 20th is the studio’s 21st at 2:29 AM: “Today · 2:29 AM”', pastWhen(new Date(2026, 10, 20, 23, 59), nowIn)) }
 console.log(`pure: ${pass} ok · ${fail} fail`)
 process.exit(fail ? 1 : 0)

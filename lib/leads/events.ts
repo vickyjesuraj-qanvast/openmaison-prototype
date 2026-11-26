@@ -4,7 +4,7 @@ import { db } from '@/lib/db'
 import { eq, inArray } from 'drizzle-orm'
 import { leadEvents, leadTasks } from '@/lib/db/schema'
 import { sessionMemberId } from '@/lib/db/session'
-import { maskNric, phoneLocal } from '@/lib/format'
+import { maskNric, phoneLocal, studioLocale } from '@/lib/format'
 import type { AreasEvent } from '@/lib/areas/words'   // (UAT round 2026-11-01, wave B — item 2)
 
 /*
@@ -173,7 +173,7 @@ export function printField(key: string, v: unknown): string {
   if (key === 'icNumber' || key === 'client2Nric') return maskNric(String(v))
   if (key === 'phone' || key === 'client2Phone') return phoneLocal(String(v))   // (S42 B-07, REG-456) a phone reads grouped — "9111 0000"
   if (key === 'budgetMinor') { const n = Number(v); return n ? (n / 100).toLocaleString('en-SG') : '—' }
-  if (v instanceof Date) return v.toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: '2-digit' }).replace(/(\d{2})$/, '’$1')
+  if (v instanceof Date) return studioLocale(v, { day: 'numeric', month: 'short', year: '2-digit' }).replace(/(\d{2})$/, '’$1')   // (Vicky's fixes 2026-11-26 — one clock)
   return String(v)
 }
 /** The changed columns between the row as it was and the columns about to be written — at most six, so a sentence stays a sentence. */

@@ -71,6 +71,7 @@ import type { LeadRow } from '@/lib/leads/queries'
 import { clientFirst } from '@/lib/leads/question-model'
 import { returnTags } from '@/lib/leads/return-tags'
 import { stageLabel, type Stage } from '@/lib/leads/enums'
+import { StageChip } from '@/components/leads/stage-chip'   // (Vicky's fixes 2026-11-26, F4) the stage chip in the header's Stage button
 import { OPEN_PROJECT, briefsFor } from '@/lib/leads/briefs'
 import { dueBucketOf } from '@/lib/leads/task-groups'   // (the calm lists 2026-11-21) the to-do card's groups, for the loader's ghost
 import { EMPTY, displayWhenNear, isOverdue, moneyCard, phoneDigits, phoneDisplay, phoneLocal } from '@/lib/format'
@@ -677,9 +678,12 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
               <span className={`${styles.anchor} ${styles.stageAction}`} ref={stagePillRef} data-kb="move-stage">
                 <Tooltip label="Move stage" shortcut="move-stage" disabled={!!stageMenu}>
                 {/* (REG-728) the chevron turns while the stage menu is open, as every other menu trigger's does */}
+                {/* (Vicky's fixes 2026-11-26, F4 — round 12's "your call" 7) "Stage:" + the stage chip + the chevron; the button's name still reads
+                    "Stage: {stage}" */}
                 <Button variant="secondary" appearance="outlined" iconEnd={<span className={styles.chev} data-open={!!stageMenu || undefined}><Icon name="keyboard_arrow_down" size={20} /></span>} aria-haspopup="menu" aria-expanded={!!stageMenu}
+                        aria-label={`Stage: ${stageLabel(lead.stage)}`}
                         onPress={() => { const el = stagePillRef.current; if (!el) return; setStageMenu((s) => (s ? null : { el, ...stagePos(el) })) }}>
-                  Stage: {stageLabel(lead.stage)}
+                  <span className={styles.stageLabel}>Stage:<StageChip stage={lead.stage} wrap /></span>
                 </Button>
                 </Tooltip>
               </span>

@@ -12,8 +12,10 @@ import { readLeadMessage } from '../../../lib/leads/message-fill'
 let pass = 0, fail = 0
 const ok = (c: boolean, name: string) => { if (c) { pass++; console.log('  ✓', name) } else { fail++; console.log('  ✗', name) } }
 const DAY = 86_400_000
-const NOW = new Date(2026, 9, 23, 11, 0, 0).getTime()   // Fri 23 Oct 2026, 11:00
-const at = (days: number, h = 10, m = 0) => { const d = new Date(NOW); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + days, h, m, 0, 0) }
+/* (Vicky's fixes 2026-11-26, a deliberate change — one clock) a moment is a wall time in Singapore, whatever this machine's zone; a date with no time
+   is this machine's midnight, as the house stamps it */
+const NOW = Date.UTC(2026, 9, 23, 11 - 8, 0)   // Fri 23 Oct 2026, 11:00 in Singapore
+const at = (days: number, h = 10, m = 0) => (h || m ? new Date(Date.UTC(2026, 9, 23 + days, h - 8, m)) : new Date(2026, 9, 23 + days))
 type Row = Parameters<typeof cardLines>[0] & { assignees: { id: string }[]; seenAt: Date | null }
 const task = (dueAt: Date | null, title = 'Call back') => ({ id: Math.random().toString(36), title, dueAt }) as unknown as Row['tasks'][number]
 const row = (o: Partial<Row>): Row => ({ stage: 'Contacted', lastContact: null, tasks: [], onHoldFollowUp: null, stageSince: at(-4), parked: null, assignees: [{ id: 'm1' }], seenAt: new Date(NOW), ...o } as Row)
@@ -39,9 +41,9 @@ ok(nextTask(row({ tasks: [task(null, 'a'), task(at(2), 'b')] }))?.title === 'b',
 
 // ── the due presets ──
 const t = presetDue('tomorrow', NOW), three = presetDue('in3', NOW), week = presetDue('nextWeek', NOW)
-ok(t.getDate() === at(1).getDate() && t.getHours() === PRESET_HOUR && t.getMinutes() === 0, 'Tomorrow 10:00 AM is tomorrow at ten')
+ok(t.getTime() === at(1, PRESET_HOUR).getTime(), 'Tomorrow 10:00 AM is tomorrow at ten')   // (Vicky's fixes 2026-11-26, a deliberate change) 10:00 in Singapore
 ok(three.getTime() === at(3).getTime(), 'In 3 days is three days on, at ten')
-ok(week.getDay() === 1 && week.getTime() > NOW && week.getTime() - NOW <= 8 * DAY, 'Next week is the coming Monday at ten')
+ok(new Date(week.getTime() + 8 * 3_600_000).getUTCDay() === 1 && week.getTime() > NOW && week.getTime() - NOW <= 8 * DAY, 'Next week is the coming Monday at ten')
 ok(presetDue('nextWeek', at(-4, 9).getTime()).getTime() - at(-4, 9).getTime() >= 6 * DAY, 'asked on a Monday, Next week is the Monday after')
 ok(DUE_PRESETS.map((p) => p.label).join(' · ') === 'Tomorrow 10:00 AM · In 3 days · Next week', 'the three presets, in the brief\'s order')
 

@@ -18,7 +18,7 @@ import b from './books.module.css'
 const Tiles = ({ n }: { n: 3 | 4 }) => (
   <div className={n === 3 ? b.tiles3 : b.tiles}>
     {Array.from({ length: n }, (_, i) => (
-      <div key={i} className={tile.tile}>
+      <div key={i} className={tile.tile} data-size="compact">
         <Line w={cycle([96, 72, 104, 84], i)} lh={16} h={10} />
         <Line w={cycle([140, 120, 150, 110], i)} lh={null} h={20} className={tile.ghostValue} />
         <HelpLines w={cycle(['70%', '58%', '76%', '62%'], i)} w2={cycle(['44%', '52%', '36%', '48%'], i)} />   {/* (pending modules S17) a tile's line wraps in a phone's half width */}

@@ -34,9 +34,13 @@ export type MeetingRowAction = 'open' | 'start' | 'edit' | 'invite' | 'write' | 
    (the calm UI build 2026-10-27, 2-20 · 3-14 · W-311 · W-508) "People" → "Members" (the studio's people, the app's one word). (the restore
    2026-10-31, R-68) Deal score is on again at a desk and on a phone's card, as before — the calm build had sent it to Column settings */
 export const MEETING_COLUMN_DEFS: readonly TableColumnDef[] = [
-  { key: 'title', label: 'Meeting', track: 'minmax(300px, 1fr)', locked: true },
-  { key: 'lead', label: 'Lead', track: '180px' },
-  { key: 'when', label: 'When', track: '220px' },
+  /* (Vicky's fixes 2026-11-26, F1 — "fewer default columns so they fit 1440") every column stays: the meeting's floor 300 → 220, Lead 180 → 150 and
+     When 220 → 200 — each still above its longest value measured (161 · 142 · 195) — so Meeting Copilot fits its 1314 frame at 1440 (it ran 110
+     past, its band at rest) and a lead's Meetings its 1242 (2 past); the meeting takes what the frame has left. Where keeps its 180 (an address
+     already cuts there). */
+  { key: 'title', label: 'Meeting', track: 'minmax(220px, 1fr)', locked: true },
+  { key: 'lead', label: 'Lead', track: '150px' },
+  { key: 'when', label: 'When', track: '200px' },
   { key: 'where', label: 'Where', track: '180px', tabletHidden: true },
   { key: 'people', label: 'Members', track: '120px', tabletHidden: true },
   { key: 'status', label: 'Status', track: '168px' },

@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react'
 import { Button, Checkbox, TextArea } from '@/components/ds'
 import { Dialog } from '@/components/om/dialog'
 import { TextField } from '@/components/om/text-field'
-import { displayWhenNear, groupDigits, moneyCard } from '@/lib/format'
+import { displayWhenNear, groupDigits, moneyCard, stampOn, studioDate } from '@/lib/format'
 import { KEY_COLLECTION_OPTIONS, STYLE_OPTIONS } from '@/lib/leads/enums'
 import type { MeetingBrief } from '@/lib/meetings/model'
 import styles from './room.module.css'
@@ -15,7 +15,7 @@ export type SavePlan = { fields: { propertyType?: string; areaSqft?: number; bud
 type Field = { key: keyof SavePlan['fields']; label: string; from: string; to: string; value: string | number }
 
 /** The follow-up 1.0 made: two days on, at 10:00 (save-to-lead's rule). */
-export const followUpDue = (now: number) => { const d = new Date(now); d.setDate(d.getDate() + 2); d.setHours(10, 0, 0, 0); return d.getTime() }
+export const followUpDue = (now: number) => stampOn(studioDate(now, 2), 10, 0).getTime()   // (Vicky's fixes 2026-11-26 — one clock) 10:00 in Singapore, two studio days on
 
 /**
  * (pending modules S23 — 1.0's "Lead updates (preview → apply)" and its Save to Lead) What the brief heard, written to the lead — each change shown

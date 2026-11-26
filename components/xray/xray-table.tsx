@@ -17,7 +17,9 @@ import styles from './xray-table.module.css'
 /** The item-by-item columns (REG-529): Item locked first; the rest through Column settings (REG-454). (Sweep S3) The other side's
     column is named for its studio everywhere — the head, the phone card, Column settings and the resize handle. */
 export const xrayColumnDefs = (otherStudio: string): readonly TableColumnDef[] => [
-  { key: 'item', label: 'Item', track: 'minmax(258px, 1fr)', locked: true },
+  /* (Vicky's fixes 2026-11-26, F1) the item's floor 258 → 220: the reading's 910 frame at 1440 holds every column and the ⋮'s band with no sideways
+     scroll (it ran 28 past, its band at rest); the item takes what is left and its words cut as before */
+  { key: 'item', label: 'Item', track: 'minmax(220px, 1fr)', locked: true },
   { key: 'trade', label: 'Trade', track: '128px' },
   { key: 'yours', label: 'Yours', track: '118px' },
   { key: 'theirs', label: otherStudio || 'Theirs', track: '118px' },

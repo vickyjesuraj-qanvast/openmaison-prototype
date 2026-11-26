@@ -17,7 +17,7 @@
  * and no figure beyond their own records (Q-20).
  */
 import { money2 } from '@/lib/quotes/math'
-import { dayWords, displayDate, moneyCard, daysSince, studioYear } from '@/lib/format'
+import { dayWords, displayDate, moneyCard, daysSince, studioYear, wallOf } from '@/lib/format'
 import type { InvoiceState } from '@/lib/projects/money'
 import { binds, termsLabel, type VendorRecord } from './model'
 import { costEntities, payable, type CostSummary } from './costs'
@@ -152,7 +152,7 @@ export function dueWordsOf(due: number, now: number): { words: string; late: boo
 }
 
 /** (the calm UI build 2026-10-27, T-11 · 5-49) A list's day as the house writes it — "18 Oct" this year, "18 Oct ’25" otherwise. */
-export const listDay = (ms: number, now: number): string => (new Date(ms).getFullYear() === studioYear(now) ? short(ms) : displayDate(new Date(ms)))
+export const listDay = (ms: number, now: number): string => (wallOf(ms).year === studioYear(now) ? short(ms) : displayDate(new Date(ms)))   // (Vicky's fixes 2026-11-26 — one clock)
 /** (the calm UI build 2026-10-27, 5-49 · W-460) When a recent record happened, in words — "Today" · "Yesterday" · "3 days ago" (never "1d ago"), then
     its day. Calendar days, as every other count. */
 export function recentWhen(at: number, now: number): string {

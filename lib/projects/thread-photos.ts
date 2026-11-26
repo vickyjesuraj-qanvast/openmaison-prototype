@@ -2,6 +2,7 @@ import 'server-only'
 import { randomUUID } from 'node:crypto'
 import { and, eq, inArray, isNull } from 'drizzle-orm'
 import { db } from '@/lib/db'
+import { isoDayOf } from '@/lib/format'
 import { conversationFiles, leadFiles } from '@/lib/db/schema'
 import { PICTURE_URL, dataUrlSize, imageAddress, keepBytes } from '@/lib/leads/file-store'
 import { fileKindOf, mimeFor } from '@/lib/leads/file-model'   // (parity map, UC-066)
@@ -36,7 +37,7 @@ export async function keepThreadPhotos(leadId: string, folder: 'Tickets' | 'Mess
     for (const [i, data] of list.entries()) {
       const id = randomUUID()
       const ext = /^data:image\/png/.test(data) ? 'png' : /^data:image\/webp/.test(data) ? 'webp' : 'jpg'
-      const name = `Photo from ${who} ${now.toISOString().slice(0, 10)}${list.length > 1 ? ` (${i + 1})` : ''}.${ext}`
+      const name = `Photo from ${who} ${isoDayOf(now)}${list.length > 1 ? ` (${i + 1})` : ''}.${ext}`
       await tx.insert(leadFiles).values({ id, leadId, kind: 'image', name, thumb: imageAddress(id), createdAt: now, parentId: parent, ownerId: null, sizeBytes: dataUrlSize(data), mime: `image/${ext === 'jpg' ? 'jpeg' : ext}`, updatedAt: now })
       await keepBytes(tx, id, data)
       ids.push(id)
@@ -126,7 +127,7 @@ export async function keepChatPhotos(conversationId: string, who: { id: string; 
     for (const [i, data] of list.entries()) {
       const id = randomUUID()
       const ext = /^data:image\/png/.test(data) ? 'png' : /^data:image\/webp/.test(data) ? 'webp' : 'jpg'
-      await tx.insert(conversationFiles).values({ id, conversationId, name: `Photo from ${who.name} ${now.toISOString().slice(0, 10)}${list.length > 1 ? ` (${i + 1})` : ''}.${ext}`, mime: `image/${ext === 'jpg' ? 'jpeg' : ext}`, sizeBytes: dataUrlSize(data), createdBy: who.id, createdAt: now, data })
+      await tx.insert(conversationFiles).values({ id, conversationId, name: `Photo from ${who.name} ${isoDayOf(now)}${list.length > 1 ? ` (${i + 1})` : ''}.${ext}`, mime: `image/${ext === 'jpg' ? 'jpeg' : ext}`, sizeBytes: dataUrlSize(data), createdBy: who.id, createdAt: now, data })
       ids.push(id)
     }
   })

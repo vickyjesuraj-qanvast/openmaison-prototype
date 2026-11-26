@@ -67,10 +67,10 @@ export function DepthSection({ bench }: { bench: ReturnType<typeof useBenchRoom>
       {d ? (
         <>
           <StatTiles testId="bench-depth-tiles">
-            <StatTile label="Nearest" value={metresWord(d.near)} testId="bench-depth-near" />
-            <StatTile label="Farthest" value={metresWord(d.far)} testId="bench-depth-far" />
-            <StatTile label="The camera" value={d.camera === 'traced' ? 'Read off the walls' : 'Default'} help={`Horizon at ${Math.round((d.frame.yh / d.height) * 100)} % of the height`} />
-            <StatTile label="Read" value={`${surfaces} surfaces · ${pieces} pieces`} help={d.source === 'sample' ? 'The sample room’s curated reading' : 'Walls · Floor · Ceiling by rule'} />
+            <StatTile size="compact" label="Nearest" value={metresWord(d.near)} testId="bench-depth-near" />
+            <StatTile size="compact" label="Farthest" value={metresWord(d.far)} testId="bench-depth-far" />
+            <StatTile size="compact" label="The camera" value={d.camera === 'traced' ? 'Read off the walls' : 'Default'} help={`Horizon at ${Math.round((d.frame.yh / d.height) * 100)} % of the height`} />
+            <StatTile size="compact" label="Read" value={`${surfaces} surfaces · ${pieces} pieces`} help={d.source === 'sample' ? 'The sample room’s curated reading' : 'Walls · Floor · Ceiling by rule'} />
           </StatTiles>
           <ul className={styles.layers} aria-label="Each layer’s distance" data-testid="bench-depth-layers">
             {d.layers.map((l, i) => (

@@ -2,7 +2,7 @@ import 'server-only'
 import { inArray } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { leadAssignees } from '@/lib/db/schema'
-import { titleCaseName, daysFromToday } from '@/lib/format'
+import { titleCaseName, daysFromToday, wallOf } from '@/lib/format'
 import { worksOn } from '@/lib/projects/policy'
 import { firstOf, idsOf } from '@/lib/meetings/model'
 import { waitingQuotes } from '@/lib/maison-ai/answers/dock'
@@ -22,7 +22,7 @@ import type { DashCtx } from './context'
 /** "2 PM" · "2:30 PM" — on the clock every other page reads a meeting by (lib/format `displayTime`, the meeting page, Your day), so the
     suggestion and the agenda row never disagree; today is the studio's today (`daysFromToday`, Vicky's pending calls 2026-11-25, R10-7). */
 const timeWords = (t: number) => {
-  const d = new Date(t), h = d.getHours(), m = d.getMinutes()
+  const w = wallOf(t), h = w.hour, m = w.minute   // (Vicky's fixes 2026-11-26 — one clock) Singapore's time, as `displayTime` prints it
   return `${h % 12 || 12}${m ? `:${String(m).padStart(2, '0')}` : ''} ${h < 12 ? 'AM' : 'PM'}`
 }
 

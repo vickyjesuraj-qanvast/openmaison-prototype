@@ -60,6 +60,9 @@ const SHELL = { title: 'Price book', tabs: [...PRICE_BOOK_TABS], skeleton: <Pric
  * rows say why — and proposes an item; a proposal carries its chip, the Proposed segment gathers them, an Owner or an Admin approves
  * one or sends it back with a note (the kebab and the dialog's bar); every item keeps its History; the list names who changed each.
  */
+/** (Vicky's fixes 2026-11-26, F1) the list's built-in Updated · Updated by rest in Column settings at a desk (see the columns below) */
+const ITEMS_DESK_REST = ['updated', 'by'] as const
+
 export function PriceBookItems({ data, from, folders = [] }: { data: PriceBookData; from?: string; folders?: Folder[] }) {
   const { items, deletedItems, now, viewer, runsBook } = data
   /* (pending modules S41b-1 — 1.0's Cost & Margin Visibility) a member who doesn't see costs: the items came with their cost folded into their
@@ -190,7 +193,7 @@ export function PriceBookItems({ data, from, folders = [] }: { data: PriceBookDa
     : t.status === 'proposed' ? [{ label: 'Keep it for myself', onSelect: () => { void moveTo(t, true) } }] : [])
   return (
     <LibraryGallery<Row> kind={PRICE_BOOK_KINDS.items} shell={shell} noun={{ one: 'item', many: 'items' }} nameLabel="Item" deletedLabel="Deleted items"
-      from={from} folders={{ library: 'book-items', list: folders, block: folderBlock(data.viewer) }} items={items.map(toRow)} deleted={deletedItems.map(toDeletedRow)} keepReason={inUseReason} now={now} ariaLabel="Items" tableKey="price-book-items"
+      deskRest={ITEMS_DESK_REST} from={from} folders={{ library: 'book-items', list: folders, block: folderBlock(data.viewer) }} items={items.map(toRow)} deleted={deletedItems.map(toDeletedRow)} keepReason={inUseReason} now={now} ariaLabel="Items" tableKey="price-book-items"
       newMenu={(close, place) => (<>
         <DropdownItem onSelect={() => { close(); setEdit({ open: true, item: null, folderId: place.folderId }) }}>{runsBook ? 'New item' : 'Propose an item'}</DropdownItem>
         {/* (UAT round 2026-11-01, row 551 — Style ID) any member keeps items of their own: on their quotes, never in the studio's book */}
@@ -238,8 +241,12 @@ export function PriceBookItems({ data, from, folders = [] }: { data: PriceBookDa
         /* (the restore 2026-10-31, R-236) a default column again, with the proposer's name, as before the calm build */
         { key: 'status', label: 'Status', track: '176px' /* (Cut 9 2026-11-07, f1 — REG-5377) "Waiting for approval" whole: 16 · 133 · 24 (150 cut it to "Waiting for app…") */, sortable: (t) => (t.status === 'proposed' ? 0 : isPersonal(t) ? 1 : 2),
           cell: (t) => <span className={table.status}><span className={table.statusWord} data-tone={t.status === 'proposed' ? 'await' : undefined}>{t.status === 'proposed' ? 'Waiting for approval' : isPersonal(t) ? 'Personal' : 'Approved'}</span>{t.status === 'proposed' && t.proposer ? <span className={table.statusNote}>by {t.proposer}</span> : isPersonal(t) ? <span className={table.statusNote}>Only you</span> : null}</span> },   /* (UAT round 2026-11-01, row 551) */
-        { key: 'kind', label: 'Type', track: '110px', cell: (t) => <span>{ITEM_KIND_LABEL[kindOf(t)]}</span> },
-        { key: 'unit', label: 'Unit', track: '96px', cell: (t) => <span className={styles.oneLine}>{t.unit}</span> },
+        /* (Vicky's fixes 2026-11-26, F1 — "fewer default columns so they fit 1440") at a desk the list opens on Item · Status · Unit · (Cost · Markup) ·
+           Unit price · Trade · Sub-category so a 1314 frame at 1440 holds them and the ⋮'s band with no sideways scroll (it ran 766 past); Type, Vendor,
+           Used by, Updated and Updated by rest in Column settings (`deskHidden`, `deskRest`), one press away. A phone's cards and a touch tablet's set are
+           as before. */
+        { key: 'kind', label: 'Type', track: '110px', deskHidden: true, cell: (t) => <span>{ITEM_KIND_LABEL[kindOf(t)]}</span> },
+        { key: 'unit', label: 'Unit', track: '80px', /* (F1) 96 → 80: the unit and the head (75 measured) */ cell: (t) => <span className={styles.oneLine}>{t.unit}</span> },
         ...(costs ? [
           { key: 'cost', label: 'Cost', track: '120px', sortable: (t: Row) => t.costMinor, cell: (t: Row) => <span className={styles.num}>{money2(t.costMinor)}</span> },
           /* (the calm UI build 2026-10-27, the UI audit's 4-25) the markup as the quote shows it — the amount and its share of the cost ("S$60 (32%)") */
@@ -250,12 +257,12 @@ export function PriceBookItems({ data, from, folders = [] }: { data: PriceBookDa
            (the calm UI build 2026-10-27, the UI audit's 4-12 · T-08 — sweep S5 #33's "--" retired in this list) an empty cell is quiet */
         { key: 'waste', label: 'Waste', track: '96px', hidden: true, sortable: (t) => t.wastePct ?? 0, cell: (t) => (t.wastePct ? <span className={styles.num}>{`${t.wastePct}%`}</span> : null) },
         /* (the calm UI build 2026-10-27, the UI audit's 4-01) the item's grouping is its Trade — Settings' Trades, the print's "by trade" */
-        { key: 'category', label: 'Trade', track: '150px', sortable: (t) => (t.category ?? '\uffff').toLowerCase(), cell: (t) => (t.category ? <span className={styles.oneLine}>{t.category}</span> : null) },
+        { key: 'category', label: 'Trade', track: '136px', /* (F1) 150 → 136 (101 measured) */ sortable: (t) => (t.category ?? '\uffff').toLowerCase(), cell: (t) => (t.category ? <span className={styles.oneLine}>{t.category}</span> : null) },
         /* (the sub-category in the list 2026-11-04, REG-5071 — Vicky's s8 "B") the item's sub-category inside its trade, right after it, shown by default;
            sorted as its neighbours (the empty ones last); an empty cell is quiet, as Trade's */
         { key: 'subCategory', label: 'Sub-category', track: '160px', sortable: (t) => (t.subCategory ?? '\uffff').toLowerCase(), cell: (t) => (t.subCategory ? <span className={styles.oneLine}>{t.subCategory}</span> : null) },
-        { key: 'vendor', label: 'Vendor', track: '160px', sortable: (t) => (t.vendor ?? '\uffff').toLowerCase(), cell: (t) => (t.vendor ? <span className={styles.oneLine}>{t.vendor}</span> : null) },
-        { key: 'used', label: 'Used by', track: '160px', sortable: true, cell: (t) => (t.usedBy > 0 ? <span className={styles.oneLine}>{t.usedBy} quote{t.usedBy === 1 ? '' : 's'}</span> : <span className={`${styles.oneLine} ${styles.muted}`}>Not on a quote yet</span>) },   /* (sweep S5 #9) one line, never cut */
+        { key: 'vendor', label: 'Vendor', track: '160px', deskHidden: true, sortable: (t) => (t.vendor ?? '\uffff').toLowerCase(), cell: (t) => (t.vendor ? <span className={styles.oneLine}>{t.vendor}</span> : null) },
+        { key: 'used', label: 'Used by', track: '160px', deskHidden: true, sortable: true, cell: (t) => (t.usedBy > 0 ? <span className={styles.oneLine}>{t.usedBy} quote{t.usedBy === 1 ? '' : 's'}</span> : <span className={`${styles.oneLine} ${styles.muted}`}>Not on a quote yet</span>) },   /* (sweep S5 #9) one line, never cut */
       ]}
       onOpen={(t) => setEdit({ open: true, item: t })}
       onDuplicate={async (t) => { await settle(duplicatePriceBookItem(t.id)); snackbar({ message: `${t.name} duplicated` }); router.refresh() }}   /* (wave E, E7) a refusal throws its rule for the gallery to say */

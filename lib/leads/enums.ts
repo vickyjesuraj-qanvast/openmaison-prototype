@@ -8,6 +8,7 @@
  */
 
 import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
+import { calendarDaysBetween, studioLocale } from '@/lib/format'
 
 export const STAGES = ['New', 'Contacted', 'Met', 'Quote Sent', 'Won'] as const
 export const INACTIVE_STAGES = ['On Hold', 'Lost'] as const
@@ -145,10 +146,9 @@ export function holdFollowUpAt(duration: string, from: number): Date {
 
 /** The preset a follow-up date matches ("3 months"), else "Until 15 Dec ’26" — what the stage log's `duration` records (REG-453). */
 export function holdDurationLabel(followUpAt: Date, from: number): string {
-  const day = (d: Date) => Math.round(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 86_400_000)
-  const days = day(followUpAt) - day(new Date(from))
+  const days = calendarDaysBetween(from, followUpAt)   // (Vicky's fixes 2026-11-26 — one clock) on the studio's days
   const preset = HOLD_DURATIONS.find((d) => HOLD_DURATION_DAYS[d] === days)
-  return preset ?? `Until ${followUpAt.toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: '2-digit' }).replace(/(\d{2})$/, '’$1')}`
+  return preset ?? `Until ${studioLocale(followUpAt, { day: 'numeric', month: 'short', year: '2-digit' }).replace(/(\d{2})$/, '’$1')}`
 }
 
 /** Only style/condition/key-collection values visible anywhere in the mocks. */

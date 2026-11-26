@@ -40,7 +40,7 @@ import { LeaveGuard } from '@/components/company/leave-guard'
 import { pastedPicture } from '@/lib/pictures/read'
 import { withFrom } from '@/lib/nav'
 import { defaultMilestones, emptyLog, emptyMeeting, emptyStudioStep, emptyWizardData, validateStage, SYSTEM_CONTRACT, SYSTEM_QUOTE, type ContactLog, type MeetingLog, type StageAsks, type StageErrors, type WizardData } from './types'
-import { formatInputDateTime, parseInputDateTime } from '@/lib/format'
+import { formatInputDateTime, parseInputDateTime, studioDate } from '@/lib/format'
 import styles from './wizard.module.css'
 import { useScrollLock } from '@/components/om/use-scroll-lock'
 import { useDialogFocus, useEscapeLayer } from '@/components/om/surface'
@@ -265,7 +265,9 @@ export function MoveStageWizard({
   const unlock = (k: string) => setUnlocked((u) => new Set(u).add(k))
   const [showErrors, setShowErrors] = useState(false)
   // Day-granular today for the date pickers — read once, never Date.now() in render output.
-  const today = useMemo(() => { const d = new Date(); d.setHours(0, 0, 0, 0); return d }, [])
+  /* (Vicky's fixes 2026-11-26 — one clock) the studio's today (its date at this machine's midnight), the day a log's When caps at — never this
+     machine's date, which after 21:30 in India is the studio's yesterday */
+  const today = useMemo(() => studioDate(openedAt), [openedAt])
   // Auto Fill targets the log whose button was pressed (index into logs / meetings); null = dialog closed.
   const [autoFillFor, setAutoFillFor] = useState<number | null>(null)
   const autoFillOpen = autoFillFor !== null

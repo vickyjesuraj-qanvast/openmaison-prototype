@@ -14,7 +14,7 @@ import { revalidateLead } from '@/lib/leads/queries'
 import { DISTRICTS, STYLE_OPTIONS } from '@/lib/leads/enums'
 import { isKnownPropertyType } from '@/lib/leads/property-types'   // (UAT round 2026-11-02, row 655)
 import { fetchPropertyTypes } from '@/lib/settings/queries'
-import { displayDate, isSgPhone, phoneDigits, phoneTyped, titleCaseName } from '@/lib/format'
+import { displayDate, isSgPhone, phoneDigits, phoneTyped, titleCaseName, wallDate, wallOf } from '@/lib/format'
 import { EMAIL_RE } from '@/lib/forms'
 import { parseSplitRows } from '@/lib/quotes/payments'
 import { afterProjectRow, ensureProjectForLead, nextProjectNumber, writeProjectRow, type NewProjectRow } from '@/lib/projects/create'
@@ -83,7 +83,7 @@ const stageWord = (stage: string): string => (isProjectStage(stage) ? STAGE_LABE
 const dayOf = (iso: string | null | undefined): Date | null => {
   if (!iso) return null
   const d = new Date(iso)
-  return Number.isNaN(d.getTime()) ? null : new Date(d.getFullYear(), d.getMonth(), d.getDate())
+  return Number.isNaN(d.getTime()) ? null : wallDate(d)   // (Vicky's fixes 2026-11-26 — one clock) the date it names, on any host's clock
 }
 
 /** (REG-911) A Won lead's page: its project, made now if the lead was won before projects existed (idempotent). */
@@ -644,7 +644,7 @@ export type DuplicateRead = {
   /** Today, 'yyyy-mm-dd' — the copied schedule's works start, to begin with. */
   today: string
 }
-const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+const isoDay = (d: Date) => { const w = wallOf(d); return `${w.year}-${String(w.month + 1).padStart(2, '0')}-${String(w.day).padStart(2, '0')}` }   // (Vicky's fixes 2026-11-26 — one clock) a moment's day in Singapore (today), a date's own
 /** The dialog's facts: the source, its schedule and signed quote, and the clients it can be for. Any member who sees the project. */
 export async function readDuplicateProject(projectId: string): Promise<DuplicateRead | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read

@@ -181,7 +181,7 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
     ok(await panel.locator('[data-testid="panel-due-presets"] [role="radio"]').count() === 4, 'When carries the four presets')
     await shot(p, 'm390-03-task-panel')
     await panel.locator('[data-testid="panel-due-presets"] [role="radio"]', { hasText: 'Tomorrow 10:00' }).tap(); await settle(p, 1400)
-    const dueAt = new Date(Number(sql(`select due_at from lead_tasks where title like 'Send the revised material board%' and lead_id = '${OLIVIA}'`)) * 1000)
+    const dueAt = new Date(Number(sql(`select due_at from lead_tasks where title like 'Send the revised material board%' and lead_id = '${OLIVIA}'`)) * 1000 + (480 + new Date().getTimezoneOffset()) * 60_000)   // (Vicky's fixes 2026-11-26, a deliberate change — one clock) read on Singapore's wall, as the preset writes it
     const tmr = new Date(Date.now() + (480 + new Date().getTimezoneOffset()) * 60_000); tmr.setDate(tmr.getDate() + 1)   // (Vicky’s pending calls 2026-11-25, a deliberate change: R10-7) the studio’s tomorrow
     ok(dueAt.getDate() === tmr.getDate() && dueAt.getHours() === 10 && dueAt.getMinutes() === 0, 'a preset sets the due day and the hour in one tap')
     // C-20: Pick a day opens the house calendar, every control a 44
@@ -229,7 +229,7 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
     await shot(p, 'm390-04-quick-add')
     await save.tap(); await settle(p, 1500)
     const made = json(`select id, due_at from lead_tasks where lead_id = '${OLIVIA}' and title = 'Call back about the kitchen layout'`)
-    const madeDue = made[0] ? new Date(Number(made[0].due_at) * 1000) : null
+    const madeDue = made[0] ? new Date(Number(made[0].due_at) * 1000 + (480 + new Date().getTimezoneOffset()) * 60_000) : null   // (Vicky's fixes 2026-11-26, a deliberate change) on Singapore's wall
     ok(made.length === 1 && madeDue && madeDue.getDate() === tmr.getDate() && madeDue.getHours() === 10, 'Add saves the task with its day — "call back tomorrow at 10" in a title and one tap')
     /* (Dane's Tasks review, merged 2026-10-28) was "the quick add stays for the next one, empty": Add closes the sheet; the docked bar opens it
        again, empty, the caret in its title */

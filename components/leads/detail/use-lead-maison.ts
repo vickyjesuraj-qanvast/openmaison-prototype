@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useSnackbar } from '@/components/om/snackbar'
 import { couldnt, refusalOf } from '@/components/leads/tasks/use-run'
 import { withFrom } from '@/lib/nav'
-import { EMPTY, displayDateNear, displayWhenNear, moneyCard, parseInputDateTime } from '@/lib/format'
+import { EMPTY, displayDateNear, displayWhenNear, moneyCard, parseInputDateTime, stampOf, studioDate, wallOf } from '@/lib/format'
 import { firstName, waLink } from '@/lib/portal/model'
 import { STAGE_LABEL, isProjectStage } from '@/lib/projects/model'
 import { briefBudget } from '@/lib/leads/briefs'
@@ -66,9 +66,9 @@ export type LeadMaisonInput = {
 
 const here = () => `${window.location.pathname}${window.location.search}`
 /** A due a few days out, at 10:00 — the follow-up dialog's own morning. */
-const dueIn = (days: number, months = 0) => { const d = new Date(); d.setMonth(d.getMonth() + months); d.setDate(d.getDate() + days); d.setHours(10, 0, 0, 0); return d }
-/** The next working day on or after `from` (Mon–Fri). */
-const workday = (from: Date) => { const d = new Date(from); while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1); return d }
+const dueIn = (days: number, months = 0) => { const t = studioDate(Date.now()); return stampOf(t.getFullYear(), t.getMonth() + months, t.getDate() + days, 10, 0) }   // (Vicky's fixes 2026-11-26 — one clock) 10:00 in Singapore, on the studio's days
+/** The next working day on or after `from` (Mon–Fri). (one clock) its weekday in Singapore; the time kept. */
+const workday = (from: Date) => { let d = from; while (wallOf(d).weekday === 0 || wallOf(d).weekday === 6) d = new Date(d.getTime() + 86_400_000); return d }
 
 /** The lead page's Maison AI: `resolve(label)` answers each brief action's words with what the press does. */
 /** (S44O — call C6) The brief's buttons whose door is a quote, a design or a project — never Marketing's. */

@@ -12,9 +12,12 @@ ok(nearText('S$6,104.00, due 4 Dec ’26.', NOW) === 'S$6,104.00, due 4 Dec.', '
 ok(nearText('due 30 Dec ’25', NOW) === 'due 30 Dec ’25', 'another year’s stays')
 ok(nearText('Till Fri, 11 Dec ’26', NOW) === 'Till Fri 11 Dec', 'a weekday takes no comma', nearText('Till Fri, 11 Dec ’26', NOW))
 ok(nearText('The file “Plan 4 Dec ’26.pdf” was added on 4 Dec ’26', NOW) === 'The file “Plan 4 Dec ’26.pdf” was added on 4 Dec', 'words in quotation marks stay as written')
-ok(displayWhenNear(new Date(2026, 10, 25, 15, 0), NOW) === 'Today · 3:00 PM', 'today named')
-ok(displayWhenNear(new Date(2026, 10, 26, 15, 0), NOW) === 'Tomorrow · 3:00 PM', 'tomorrow named')
-ok(displayWhenNear(new Date(2026, 10, 24, 10, 0), NOW) === 'Tue 24 Nov · 10:00 AM', 'another day: "Tue 24 Nov · 10:00 AM"')
+/* (Vicky's fixes 2026-11-26, a deliberate change — one clock) a moment's words are its wall in Singapore, whatever this machine's zone: the moments are
+   built as Singapore wall times */
+const sgAt = (y: number, m: number, d: number, h: number, mi = 0) => new Date(Date.UTC(y, m, d, h - 8, mi))
+ok(displayWhenNear(sgAt(2026, 10, 25, 15, 0), NOW) === 'Today · 3:00 PM', 'today named', displayWhenNear(sgAt(2026, 10, 25, 15, 0), NOW))
+ok(displayWhenNear(sgAt(2026, 10, 26, 15, 0), NOW) === 'Tomorrow · 3:00 PM', 'tomorrow named')
+ok(displayWhenNear(sgAt(2026, 10, 24, 10, 0), NOW) === 'Tue 24 Nov · 10:00 AM', 'another day: "Tue 24 Nov · 10:00 AM"')
 ok(displayWhenNear(new Date(2027, 0, 7), NOW) === 'Thu 7 Jan ’27', 'another year keeps its year, no time at midnight')
 ok(displayDayTimeNear(new Date(2026, 8, 26, 0, 0), NOW) === 'Sat 26 Sep · 12:00 AM', 'a note at midnight keeps its time')
 const sg = new Date(onStudioClock(Date.UTC(2026, 10, 24, 18, 18)))   // 02:18 on 25 Nov in Singapore

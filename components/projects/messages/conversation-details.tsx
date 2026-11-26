@@ -19,7 +19,7 @@ import { addToGroupChat, conversationShared, leaveGroupChat, removeFromGroupChat
 import { GROUP_NAME_MAX } from '@/lib/projects/messages-model'
 import { withFrom } from '@/lib/nav'
 import { copyText } from '@/lib/clipboard'
-import { phoneDigits, phoneDisplay, phoneLocal } from '@/lib/format'
+import { phoneDigits, phoneDisplay, phoneLocal, studioLocale, studioYear, wallOf } from '@/lib/format'
 import type { ConversationData } from '@/lib/projects/messages'
 import styles from './messages.module.css'
 
@@ -192,7 +192,7 @@ function peopleLine(d: ConversationData): string {
 
 function SharedRow({ x, now }: { x: SharedItem; now: number }) {
   const icon = x.kind === 'doc' ? 'description' : x.kind === 'video' ? 'photo_camera' : x.kind === 'voice' ? 'mic' : x.kind === 'place' ? 'home' : 'link'
-  const when = new Date(x.at).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', ...(new Date(x.at).getFullYear() !== new Date(now).getFullYear() ? { year: 'numeric' } : {}) })
+  const when = studioLocale(x.at, { day: 'numeric', month: 'short', ...(wallOf(x.at).year !== studioYear(now) ? { year: 'numeric' } : {}) })   // (Vicky's fixes 2026-11-26 — one clock)
   return (
     <a className={styles.dRowLink} href={x.href} target="_blank" rel="noopener noreferrer" data-testid="details-shared-row" data-kind={x.kind}>
       {/* the house thumbnail: a photo fills the square, anything else its glyph (REG-820) */}

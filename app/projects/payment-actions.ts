@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache'
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { creditNotes, leadAssignees, leadEvents, leadFiles, leads, notifications, projectInvoices, projectPayments, projects, type ProjectInvoice, type ProjectPayment } from '@/lib/db/schema'
-import { titleCaseName } from '@/lib/format'   // (Cut 9 2026-11-07 — G1)
+import { titleCaseName, wallDate } from '@/lib/format'   // (Cut 9 2026-11-07 — G1)
 import { fetchViewer } from '@/lib/leads/visibility'
 import { revalidateLead } from '@/lib/leads/queries'
 import { runsStudio } from '@/lib/leads/assign-policy'
@@ -70,7 +70,7 @@ function touch(c: { p: { id: string; leadId: string } }) {
 const log = (c: MoneyContext, kind: ProjectEventKind, detail: ProjectEventDetail, o: { actorId?: string | null; at?: Date } = {}) =>
   logProjectEvent(db, c.p.leadId, c.p.id, kind, { name: c.p.name, number: c.p.number, ...detail }, o)
 const clean = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '')
-const dayStart = (ms: number) => { const d = new Date(ms); return new Date(d.getFullYear(), d.getMonth(), d.getDate()) }
+const dayStart = (ms: number) => wallDate(ms)   // (Vicky's fixes 2026-11-26 — one clock) a picked day its own; a moment's (now) its day in Singapore
 /** What an invoice still owes: its amount less the payments that count or wait to be confirmed and (pending modules S07) less its issued credit
     notes — the figure Money shows as its balance; an overpayment's credit lowers no invoice. */
 const owedOn = async (i: ProjectInvoice, exceptId?: string) => {

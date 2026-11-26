@@ -12,6 +12,8 @@
  * What can't be told is left out: no day chip, no day; no clear side, no side. Nothing is guessed.
  */
 
+import { stampOn, wallDate, wallOf } from '@/lib/format'
+
 export type PicLine = { text: string; conf: number; x0: number; y0: number; x1: number; y1: number }
 /** Below this (0–100) the reader's words come out unreliable: the read is taken as no words — said so, never filled from. */
 export const MIN_CONFIDENCE = 45
@@ -69,7 +71,7 @@ function clock(h: string, mi: string, ap: string | undefined): [number, number] 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
 const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
 const monthOf = (w: string) => { const i = MONTHS.indexOf(w.slice(0, 3).toLowerCase()); return i < 0 ? null : i }
-const startOf = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate())
+const startOf = (d: Date) => wallDate(d)   // (Vicky's fixes 2026-11-26 — one clock) a moment's day in Singapore, a date's own
 const plusDays = (d: Date, n: number) => { const x = startOf(d); x.setDate(x.getDate() + n); return x }
 const real = (y: number, mo: number, d: number) => { const x = new Date(y, mo, d); return x.getFullYear() === y && x.getMonth() === mo && x.getDate() === d ? x : null }
 
@@ -80,7 +82,7 @@ export function dayChip(raw: string, now: Date): Date | null {
   if (low === 'today') return startOf(now)
   if (low === 'yesterday') return plusDays(now, -1)
   const wd = WEEKDAYS.indexOf(low)
-  if (wd >= 0) { const back = (now.getDay() - wd + 7) % 7 || 7; return plusDays(now, -back) }   // a weekday chip is a day this past week
+  if (wd >= 0) { const back = (wallOf(now).weekday - wd + 7) % 7 || 7; return plusDays(now, -back) }   // a weekday chip is a day this past week
   /* "Sat, 18 Oct 2026" · "18 October 2026" · "18 Oct" */
   let m = /^(?:[a-z]{3,9},?\s+)?(\d{1,2})\s+([a-z]{3,9})\.?(?:,?\s+(\d{4}))?$/i.exec(s)
   if (m && monthOf(m[2]!) != null) return dated(Number(m[3] ?? 0), monthOf(m[2]!)!, Number(m[1]), now)
@@ -95,9 +97,10 @@ export function dayChip(raw: string, now: Date): Date | null {
 /** A day with no year is this year's — or last year's when this year's is still ahead. */
 function dated(y: number, mo: number, d: number, now: Date): Date | null {
   if (y) return real(y, mo, d)
-  const here = real(now.getFullYear(), mo, d)
+  const yNow = wallOf(now).year   // (one clock) the studio's year
+  const here = real(yNow, mo, d)
   if (!here) return null
-  return here.getTime() > now.getTime() ? real(now.getFullYear() - 1, mo, d) : here
+  return here.getTime() > wallDate(now).getTime() ? real(yNow - 1, mo, d) : here   // ahead of the studio's today
 }
 
 /* ── the chrome round a chat ── */
@@ -149,7 +152,7 @@ export function readChatPicture(page: PicturePage, now: Date): ChatRead | null {
     /* the side: where the bubble's first line starts — the left edge is the person the chat is with, further in the studio's own */
     const left = cur[0]!.x0 / W
     const side: ChatSide | null = left < 0.14 ? 'them' : left > 0.2 ? 'us' : null
-    const at = t && day ? new Date(day.getFullYear(), day.getMonth(), day.getDate(), t[0], t[1]) : null
+    const at = t && day ? stampOn(day, t[0], t[1]) : null   // (one clock) the chat's time is Singapore's wall time
     messages.push({ at, side, text: cur.map((l) => l.text).join(' ').trim() })
     if (t) timed++
     cur = []

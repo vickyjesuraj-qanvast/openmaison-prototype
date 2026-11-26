@@ -5,7 +5,7 @@
  * page, WhatsApp or email — never a pretend checkout), and the message a press drafts. The records are Qanvast's feed (lib/marketplace/feed.ts);
  * the studio's own are its asks and the two links into its one home for each kind — Finance › Vendors for a brand, the Price book for a product.
  */
-import { displayDate, displayDayShortMonth, money, daysFromToday } from '@/lib/format'
+import { displayDate, displayDayShortMonth, money, daysFromToday, studioYear, wallOf } from '@/lib/format'
 
 /** 1.0's page size (`PER_PAGE`): Show more adds as many again. */
 export const PAGE_SIZE = 12
@@ -137,7 +137,7 @@ export function dealWhen(d: { startsAt: number | null; endsAt: number | null }, 
     11 Dec ’26" (the year once when both days share it), "Runs from 1 Oct ’26", "Runs until 31 Dec ’26". */
 export function dealRun(d: { startsAt: number | null; endsAt: number | null }): string | null {
   const s = d.startsAt != null ? new Date(d.startsAt) : null, e = d.endsAt != null ? new Date(d.endsAt) : null
-  if (s && e) return `Runs ${s.getFullYear() === e.getFullYear() ? displayDayShortMonth(s) : displayDate(s)} – ${displayDate(e)}`
+  if (s && e) return `Runs ${wallOf(s).year === wallOf(e).year ? displayDayShortMonth(s) : displayDate(s)} – ${displayDate(e)}`   // (Vicky's fixes 2026-11-26 — one clock)
   if (s) return `Runs from ${displayDate(s)}`
   if (e) return `Runs until ${displayDate(e)}`
   return null
@@ -153,7 +153,7 @@ export function dealEndChip(d: { startsAt: number | null; endsAt: number | null 
 export function dealStartLine(d: { startsAt: number | null }, now: number): string | null {
   if (d.startsAt == null) return null
   const s = new Date(d.startsAt)
-  const day = s.getFullYear() === new Date(now).getFullYear() ? displayDayShortMonth(s) : displayDate(s)
+  const day = wallOf(s).year === studioYear(now) ? displayDayShortMonth(s) : displayDate(s)   // (one clock) the studio's year
   return `${dealUpcoming(d, now) ? 'Starts' : 'Started'} ${day}`
 }
 /** A deal that ends within three days is close (the card's words lead with it). */

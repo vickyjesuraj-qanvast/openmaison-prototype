@@ -9,7 +9,7 @@ import { Chips } from '@/components/om/chips'
 import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
 import { Tooltip } from '@/components/om/tooltip'
-import { displayDate, inputDate, parseInputDate } from '@/lib/format'
+import { displayDate, inputDate, parseInputDate, startOfDay } from '@/lib/format'
 import { money2 } from '@/lib/quotes/math'
 import { gstOf, type InvoiceLine, type InvoiceView } from '@/lib/projects/money'
 import type { SplitEditor } from '@/lib/projects/money-queries'
@@ -134,7 +134,7 @@ export function OneOffDialog({ open, initial, gstRate, termsDays, handoverDay, t
     const r = await readInvoicePdf(file)
     setReading(false)
     if ('none' in r || (!r.lines.length && !r.dueOn && !r.note)) { setRead({ file: r.file, fields: [], none: true }); return }
-    const due = r.dueOn && r.dueOn >= new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime() ? r.dueOn : null   // a day already gone stays the studio's to pick
+    const due = r.dueOn && r.dueOn >= startOfDay(today) ? r.dueOn : null   // a day already gone stays the studio's to pick
     setF((x) => ({
       ...x,
       ...(r.lines.length ? { lines: r.lines.slice(0, LINES_MAX).map((l) => ({ id: `n${++seq}`, description: l.description, qty: String(l.qty), unit: fromMinor(l.unitMinor) })), gst: gstRate > 0 && (r.gst || x.gst) } : {}),

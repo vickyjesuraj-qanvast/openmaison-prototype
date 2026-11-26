@@ -9,7 +9,7 @@ import { bookPriceMoved } from '@/lib/quotes/line-source'
 import { parseTiers, tierListWords } from '@/lib/quotes/tiers'   // (Cut 8 — Yash's INV-111, REG-5300…)
 import { useTiers } from './tier-context'
 import { partsOf } from '@/lib/quotes/math'
-import { displayDate, displayDayShortMonth } from '@/lib/format'
+import { displayDateNear } from '@/lib/format'
 import { lockRuleOf, useQuoteLock } from './lock-context'
 import cards from './item-cards.module.css'
 import styles from './line-book.module.css'
@@ -47,7 +47,7 @@ export const LineSourceContext = createContext<LineSource>(NONE)
 export const useLineSource = () => useContext(LineSourceContext)
 
 /** "12 Sep" this year, "12 Sep ’25" another — the house's short dates. */
-const dayWords = (at: number) => { const d = new Date(at); return d.getFullYear() === new Date().getFullYear() ? displayDayShortMonth(d) : displayDate(d) }
+const dayWords = (at: number) => displayDateNear(new Date(at), Date.now())   // (Vicky's fixes 2026-11-26 — one clock) the same words, on the studio's day and year
 
 export function BookBlock({ item, all }: { item: QuoteItem; all: QuoteItem[] }) {
   const ctx = useLineSource()

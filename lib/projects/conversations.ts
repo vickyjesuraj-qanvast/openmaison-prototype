@@ -2,7 +2,7 @@ import 'server-only'
 import { and, eq, inArray, isNull, like, or } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { conversationMessages, conversationParticipants, conversationPrefs, conversations, leadMessages, leads, members, projectMessages, projects, vendors } from '@/lib/db/schema'
-import { titleCaseName } from '@/lib/format'
+import { studioLocale, titleCaseName } from '@/lib/format'
 import { conversationKey, firstWords } from './messages-model'
 
 /*
@@ -63,7 +63,7 @@ export async function messageHits(key: string, seesLead: (leadId: string) => boo
     db.select({ id: projects.id, leadId: projects.leadId }).from(projects).where(isNull(projects.deletedAt)),
   ])
   const projectOf = new Map(live.map((p) => [p.leadId, p.id]))
-  const day = (d: Date) => d.toLocaleDateString('en-SG', { day: 'numeric', month: 'short' })
+  const day = (d: Date) => studioLocale(d, { day: 'numeric', month: 'short' })   // (Vicky's fixes 2026-11-26 — one clock)
   /* (pending modules S26) the studio's own conversations: a lead's Team one (whoever sees the lead — the project's once Won), and the members'
      ones this member is in (never two others' words), and a group by its name */
   const own: MessageHit[] = []

@@ -2,6 +2,7 @@ import 'server-only'
 import { randomBytes, randomUUID } from 'node:crypto'
 import { and, desc, eq, inArray } from 'drizzle-orm'
 import { db } from '@/lib/db'
+import { studioLocale, wallOf } from '@/lib/format'
 import { members, notificationOutbox, studioInvitations, type StudioInvitation } from '@/lib/db/schema'
 import { siteConfig } from '@/lib/config'
 import { deliver } from '@/lib/notifications/delivery'
@@ -114,7 +115,7 @@ export async function acceptInvitationOf(memberId: string, now = Date.now()): Pr
       const d = row.createdAt
       await notify('member_joined', to, {
         title: `${me.name} joined the studio`,
-        body: `${me.role === 'Accounting' || me.role === 'Marketing' ? `In ${me.role}` : `As ${me.role === 'Owner' || me.role === 'Admin' ? 'an' : 'a'} ${me.role}`} · invited on ${d.getDate()} ${d.toLocaleString('en-SG', { month: 'short' })}`,
+        body: `${me.role === 'Accounting' || me.role === 'Marketing' ? `In ${me.role}` : `As ${me.role === 'Owner' || me.role === 'Admin' ? 'an' : 'a'} ${me.role}`} · invited on ${wallOf(d).day} ${studioLocale(d, { month: 'short' })}`,
         href: `/company/members?open=${encodeURIComponent(memberId)}`, actorId: memberId,
       })
     }

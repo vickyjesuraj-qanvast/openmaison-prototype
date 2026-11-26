@@ -28,7 +28,10 @@ ok(addDueFor('later', at(9, 0))?.getDate() === 8, 'Later: eight days on')
 /* (Vicky’s pending calls 2026-11-25, a deliberate change: R10-7 — today is the studio’s day; a due with a time falls on the studio’s day it happens in) in India after 21:30 the studio's day has turned: a Today add is the studio's today — 9:00 there; between 21:00 and
    21:30 the next hour would already be the studio's tomorrow, so the date alone */
 process.env.TZ = 'Asia/Kolkata'
-ok(hm(addDueFor('today', at(22, 59))) === '2027-1-1 9:00', 'in India at 22:59 on the 31st a Today add is the studio’s today, 1 Jan at 9:00', hm(addDueFor('today', at(22, 59))))
-ok(hm(addDueFor('today', at(21, 15))) === '2026-12-31 0:00', 'in India at 21:15 the next hour is the studio’s tomorrow — today with no time', hm(addDueFor('today', at(21, 15))))
+/* (Vicky's fixes 2026-11-26, a deliberate change — one clock) …and its time is the studio's: 9:00 in Singapore (6:30 in India) — read on Singapore's
+   wall; at 21:15 in India it is 23:45 in Singapore, past 11 PM there: today with no time */
+const hmSg = (x: Date | null) => { if (!x) return 'null'; const w = new Date(x.getTime() + 8 * 3_600_000); return `${w.getUTCFullYear()}-${w.getUTCMonth() + 1}-${w.getUTCDate()} ${w.getUTCHours()}:${String(w.getUTCMinutes()).padStart(2, '0')}` }
+ok(hmSg(addDueFor('today', at(22, 59))) === '2027-1-1 9:00', 'in India at 22:59 on the 31st a Today add is the studio’s today, 1 Jan at 9:00 in Singapore', hmSg(addDueFor('today', at(22, 59))))
+ok(hm(addDueFor('today', at(21, 15))) === '2026-12-31 0:00', 'in India at 21:15 (23:45 in Singapore) a Today add is today with no time', hm(addDueFor('today', at(21, 15))))
 console.log(`\n${pass} passed, ${fail} failed`)
 process.exit(fail ? 1 : 0)

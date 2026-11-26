@@ -236,9 +236,10 @@ const DAY = 86_400_000
          one, or the demo's own when it comes first (after noon the demo's 2 PM consultation does; the check failed in the afternoon) — (the close-out
          round 2026-10-31) "next" by the dock's own window: a meeting is still offered for half an hour after it starts (lib/dashboard/dock-queries.ts
          `fetchDock`), so between 2 and 2:30 PM the demo's consultation still leads (the check failed at 2:20 PM) */
-      const endOfDay = new Date(); endOfDay.setHours(23, 59, 59, 999)
+      const endOfDay = new Date((Math.floor((Date.now() + 8 * 3600e3) / 86400e3) + 1) * 86400e3 - 8 * 3600e3 - 1)   // (Vicky's fixes 2026-11-26, a deliberate change) the end of the studio's day
       const next = json(`select m.starts_at as at, l.name as name, l.phone as phone from meetings m join leads l on l.id = m.lead_id where m.status = 'planned' and m.member_ids like '%"dane"%' and m.starts_at >= ${Date.now() - 30 * 60e3} and m.starts_at <= ${endOfDay.getTime()} order by m.starts_at limit 1`)[0] ?? { at: at.getTime(), name: kelvin.name, phone: kelvin.phone }
-      const nx = new Date(next.at), hh = (nx.getHours() % 12) || 12, mm = nx.getMinutes()
+      /* (Vicky's fixes 2026-11-26, a deliberate change — one clock) the meeting's time is read on the studio's (Singapore) wall, as every page prints it */
+      const nx = new Date(next.at + (480 + new Date(next.at).getTimezoneOffset()) * 60_000), hh = (nx.getHours() % 12) || 12, mm = nx.getMinutes()
       const prep = first3[0] ?? ''
       ok(new RegExp(`^Prepare me for ${hh}${mm ? `:${String(mm).padStart(2, '0')}` : ''} ${nx.getHours() < 12 ? 'AM' : 'PM'} with ${next.name.split(' ')[0]}`).test(prep), `Q-03 · a meeting later today leads the three — the next one: “${prep}”`)
       await d.locator('[data-testid="dock-chips-dock"] [data-testid="dock-chip"]').first().click(); await waitDone(d); await settle(d, 500)

@@ -65,14 +65,18 @@ const CARPENTRY = one(`select id from project_milestones where project_id = '${B
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const sod = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
 const timeOf = (d) => { const h = d.getHours(), m = d.getMinutes(); return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}` }
+/* (Vicky's fixes 2026-11-26, a deliberate change — one clock) a moment's day and time are the studio's (Singapore) wall, a date with no time its own:
+   `wall` hands back a Date whose local getters read that wall */
+const wall = (d) => (d.getHours() || d.getMinutes() ? new Date(d.getTime() + (480 + d.getTimezoneOffset()) * 60_000) : d)
 /* (Vicky’s pending calls 2026-11-25, a deliberate change: R10-7 — today is the studio’s day, a due with a time falls on the studio’s day it happens in) */
 const dayNo = (d) => (d.getHours() || d.getMinutes() ? Math.floor((d.getTime() + 8 * 3_600_000) / 86_400_000) : Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000))
 const todayNo = (now) => Math.floor((now + 8 * 3_600_000) / 86_400_000)
 function dueWords(d, now = Date.now()) {
   const n = new Date(now + (480 + new Date(now).getTimezoneOffset()) * 60_000)   // the studio's wall clock (its year)
-  const yr = d.getFullYear() !== n.getFullYear() ? ` ’${String(d.getFullYear()).slice(2)}` : ''
-  const day = `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}${yr}`
-  const time = d.getHours() || d.getMinutes() ? ` · ${timeOf(d)}` : ''
+  const w = wall(d)   // (Vicky's fixes 2026-11-26, a deliberate change)
+  const yr = w.getFullYear() !== n.getFullYear() ? ` ’${String(w.getFullYear()).slice(2)}` : ''
+  const day = `${DAYS[w.getDay()]} ${w.getDate()} ${MONTHS[w.getMonth()]}${yr}`
+  const time = d.getHours() || d.getMinutes() ? ` · ${timeOf(w)}` : ''
   const k = dayNo(d) - todayNo(now)
   const late = k < 0   // the house's one overdue clock (lib/format.ts `isOverdue`): a due today is never late, its hour passed or not
   if (late) return `${day}${time} · overdue`   // (Overdue again 2026-11-25, a deliberate change)
@@ -85,14 +89,15 @@ function dueWords(d, now = Date.now()) {
    7pm" — so the auto-added reminder is tomorrow at 7:00 PM (or today's, just after midnight) */
 const FILES = fs.mkdtempSync(path.join(os.tmpdir(), 'tc-p3-'))
 const at = new Date(Date.now() - 90 * 60_000)
-const stamp = (d) => `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}, ${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')} ${d.getHours() < 12 ? 'am' : 'pm'}`
+/* (Vicky's fixes 2026-11-26, a deliberate change) a chat's times are Singapore's wall times — the reader reads them so */
+const stamp = (d0) => { const d = wall(d0); return `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}, ${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')} ${d.getHours() < 12 ? 'am' : 'pm'}` }
 const CHAT = path.join(FILES, 'chat.txt')
 fs.writeFileSync(CHAT, [
   `${stamp(new Date(at.getTime() - 120_000))} - Germaine: Hi Kelvin, this is Germaine from Demo Studio — thanks for your enquiry.`,
   `${stamp(new Date(at.getTime() - 60_000))} - Kelvin Goh: Hi! Busy now, can you call me back tomorrow at 7pm?`,
   `${stamp(at)} - Germaine: Sure, will call you then`,
 ].join('\n'))
-const REMINDER_DUE = new Date(at.getFullYear(), at.getMonth(), at.getDate() + 1, 19, 0, 0, 0)
+const REMINDER_DUE = (() => { const w = wall(at); return new Date(Date.UTC(w.getFullYear(), w.getMonth(), w.getDate() + 1, 19, 0) - 8 * 3_600_000) })()   // (Vicky's fixes 2026-11-26, a deliberate change) 7 PM in Singapore
 
 /* ── Calm rule 8's count, in the page: things to press (visible, enabled buttons / links / inputs / a DS checkbox's label), purple accents
    (an element drawing text or a glyph in a --om-color-primary* colour, or filled with one), words (visible text) ── */

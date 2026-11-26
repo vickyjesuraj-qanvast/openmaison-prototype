@@ -131,7 +131,7 @@ const BEFORE = { tools: { press: 58, purple: 13, words: 139 }, tab: { press: 50,
       const hh = await readHead(d)
       ok(hh.find((h) => h.col === 'sel')?.sel === 0, 'Q1 · the head\'s select-all waits too')
       const sortable = hh.filter((h) => h.glyph !== null)
-      ok(sortable.length >= 5 && sortable.every((h) => h.glyph === 0), `Q5 · no sort arrow in sight at rest (${sortable.length} sortable heads)`)
+      ok(sortable.length >= 4 && sortable.every((h) => h.glyph === 0), `Q5 · no sort arrow in sight at rest (${sortable.length} sortable heads)`)   // (Vicky's fixes 2026-11-26, a deliberate change — REG-6661) the desk's five columns: Created, Sent to client, Updated and Approval date rest in Column settings
       ok(await d.getByRole('button', { name: /^Status .* — change status$/ }).count() === all.length && await d.getByRole('button', { name: /^Set a follow-up date for / }).count() === adds.length, 'every status button and follow-up add is still in the page, by its name (unchanged)')
       ok(!(await sideways(d)), 'N · no sideways scroll at 1440')
       await shot(d, '1440-rest')
@@ -160,7 +160,7 @@ const BEFORE = { tools: { press: 58, purple: 13, words: 139 }, tab: { press: 50,
       const row = rowOf(d, OM7)
       await row.evaluate((r) => r.scrollIntoView({ block: 'center' })); await away(d)
       const before = await cellBoxes(row)
-      await row.locator('[data-col="creator"]').hover(); await d.waitForTimeout(450)
+      await row.locator('[data-col="total"]').hover(); await d.waitForTimeout(450)   // (Vicky's fixes 2026-11-26, a deliberate change — REG-6661) Creator rests at a desk: the row's Total takes the hover
       const r = await readRow(row)
       ok(r.sel === 1, 'Q1 · the hovered row shows its tick box', r.sel)
       ok(r.chev === 1, 'Q3 · …its status chevron', r.chev)
@@ -187,7 +187,7 @@ const BEFORE = { tools: { press: 58, purple: 13, words: 139 }, tab: { press: 50,
          switched on (a saved layout), its name is the press to the lead */
       await d.evaluate(() => localStorage.setItem('om.columns.studio-quotes', JSON.stringify([{ key: 'title', visible: true, pinned: true }, { key: 'client', visible: true, pinned: false }])))
       await go(d, '/quotes'); await away(d)
-      await rowOf(d, OM7).locator('[data-col="creator"]').hover()
+      await rowOf(d, OM7).locator('[data-col="total"]').hover()
       await rowOf(d, OM7).locator('[data-col="client"] a').click()
       await d.waitForURL((u) => u.pathname === `/leads/${leadId}/quotes`, { timeout: 8000 }).catch(() => {})
       ok(new URL(d.url()).pathname === `/leads/${leadId}/quotes`, 'a press on the name lands there', d.url())
@@ -230,7 +230,7 @@ const BEFORE = { tools: { press: 58, purple: 13, words: 139 }, tab: { press: 50,
 
     await step('M · a mouse press leaves the row calm (a tick and its untick)', async () => {
       const row = rowOf(d, OM7)
-      await row.locator('[data-col="creator"]').hover(); await d.waitForTimeout(300)
+      await row.locator('[data-col="total"]').hover(); await d.waitForTimeout(300)
       const box = row.getByRole('checkbox', { name: /^Select / })
       await box.click({ force: true }); await d.waitForTimeout(250); await box.click({ force: true }); await d.waitForTimeout(250)
       await pointerAway(d)
@@ -243,7 +243,7 @@ const BEFORE = { tools: { press: 58, purple: 13, words: 139 }, tab: { press: 50,
 
     await step('while a row\'s picker is open its tools stay (the status menu · the follow-up picker · the ⋮)', async () => {
       const row = rowOf(d, OM7)
-      await row.locator('[data-col="creator"]').hover()
+      await row.locator('[data-col="total"]').hover()
       await row.getByRole('button', { name: /^Status .* — change status$/ }).click(); await settle(d, 400)
       ok(await d.getByRole('menu').count() >= 1, 'Q3 · the status word still opens the status menu')
       await pointerAway(d)
@@ -252,7 +252,7 @@ const BEFORE = { tools: { press: 58, purple: 13, words: 139 }, tab: { press: 50,
       await d.mouse.click(720, 960); await settle(d, 300); await away(d)
       ok(await d.getByRole('menu').count() === 0 && (await readRow(row)).chev === 0, '…closed by a press outside, the row rests again')
       // the follow-up add's picker
-      await row.locator('[data-col="creator"]').hover()
+      await row.locator('[data-col="total"]').hover()
       await row.locator('[data-col="due"] button[aria-label^="Set a follow-up date"]').click(); await settle(d, 500)
       const picker = d.getByRole('dialog', { name: 'Due date' })
       ok(await picker.count() === 1, 'Q4 · the add opens the date picker (as before)', await d.getByRole('dialog').count())
@@ -261,7 +261,7 @@ const BEFORE = { tools: { press: 58, purple: 13, words: 139 }, tab: { press: 50,
       await d.keyboard.press('Escape'); await settle(d, 300); await away(d)
       ok(await picker.count() === 0 && (await readRow(row)).add === 0, '…closed, the add waits again')
       // the ⋮
-      await row.locator('[data-col="creator"]').hover()
+      await row.locator('[data-col="total"]').hover()
       await row.getByRole('button', { name: /^More actions for/ }).click(); await settle(d, 400)
       await pointerAway(d)
       const m = await readRow(row)
@@ -271,7 +271,7 @@ const BEFORE = { tools: { press: 58, purple: 13, words: 139 }, tab: { press: 50,
 
     await step('one row selected: every row\'s box shows, the head\'s too; the bulk bar (unchanged)', async () => {
       const row = rowOf(d, OM1)
-      await row.locator('[data-col="creator"]').hover()
+      await row.locator('[data-col="total"]').hover()
       await row.getByRole('checkbox', { name: /^Select / }).click({ force: true }); await settle(d, 400)
       await pointerAway(d)
       const all = await readAll(d)
@@ -335,7 +335,7 @@ const BEFORE = { tools: { press: 58, purple: 13, words: 139 }, tab: { press: 50,
       ok(created === near(new Date(rec[0] * 1000)) && mark.trim() === `Expired ${near(new Date(rec[1] * 1000))}`, `the days without this year's year ("${created}", "${mark.trim()}")`)
       ok(!(await sideways(d)), 'no sideways scroll at 1440')
       await shot(d, 'tab-1440-rest')
-      await row.locator('[data-col="creator"]').hover(); await d.waitForTimeout(450)
+      await row.locator('[data-col="total"]').hover(); await d.waitForTimeout(450)
       const h = await readRow(row)
       ok(h.sel === 1 && h.chev === 1 && h.add === 1 && h.actions === 1, 'on hover: the box, the chevron, the follow-up add, View + ⋮', h)
       await shot(d, 'tab-1440-row-hovered')

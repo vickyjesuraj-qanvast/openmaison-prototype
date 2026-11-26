@@ -12,13 +12,16 @@ import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
 import { Tooltip } from '@/components/om/tooltip'
 import { Avatar } from '@/components/om/avatar'
-import { displayDateNear, displayDayNear, displayDue, displayTime, dueDistance, isOverdue, money, phoneLocal } from '@/lib/format'
+import { displayDateNear, displayDayNear, displayDue, displayTime, dueDistance, isOverdue, money, phoneLocal, studioYear, wallOf } from '@/lib/format'
 import { dueChip, pastDay, pastWhen } from '@/components/leads/tasks/task-card-words'   // (the calm Leads listing 2026-11-21, L7) the dates as people say them
 import type { LeadRow } from '@/lib/leads/queries'
 import { BLANK, daysInStage, stageAge, stageSinceText } from '@/lib/leads/row-text'
 import { canReturnLead, projectHoldsDelete } from '@/lib/leads/stage-policy'
-import { channelLabel, stageLabel, stageTone } from '@/lib/leads/enums'
+import { channelLabel, stageLabel } from '@/lib/leads/enums'
 import { TOUCH_TABLET, useMediaQuery } from '@/lib/breakpoint'
+import { stageColumnWidth, stageGive } from '@/lib/leads/stage-chip'   // (Vicky's fixes 2026-11-26, F3) the Stage column holds the studio's longest stage
+import { useJourney } from '@/components/leads/journey-context'
+import { StageChip } from './stage-chip'
 import styles from './table.module.css'
 import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
 import type { ListDivider } from '@/lib/listing-divider'   // (round 9 2026-11-24 — lane PL, P17)
@@ -58,8 +61,9 @@ export const DEFAULT_COLUMNS: ColumnConfig[] = [
 const TABLET_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const TABLET_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 function tabletWhen(d: Date, now: number): string {
-  const year = d.getFullYear() === new Date(now).getFullYear() ? '' : ` ’${String(d.getFullYear()).slice(2)}`
-  return `${TABLET_DAYS[d.getDay()]} ${d.getDate()} ${TABLET_MONTHS[d.getMonth()]}${year} · ${displayTime(d)}`
+  const w = wallOf(d)   // (Vicky's fixes 2026-11-26 — one clock) the day and the time on the studio's clock
+  const year = w.year === studioYear(now) ? '' : ` ’${String(w.year).slice(2)}`
+  return `${TABLET_DAYS[w.weekday]} ${w.day} ${TABLET_MONTHS[w.month]}${year} · ${displayTime(d)}`
 }
 const TABLET_SET: readonly ColumnKey[] = ['name', 'stage', 'lastContact', 'nextFollowUp', 'assignees']
 /* (the simplify pass 2026-11-02 — REG-4580) The tablet's hidden columns keep the order Column settings listed them in before the desk's set was
@@ -127,6 +131,18 @@ const TABLET_WIDTHS: Record<ColumnKey, number> = {
   source: 120, budget: 120, propertyType: 140, created: 108, address: 200, lastContact: 174, district: 112, nextFollowUp: 166,
 }
 const colStyle = (key: ColumnKey, dragged: number | undefined, widths: Record<ColumnKey, number> = WIDTHS) => (dragged ? { flex: `0 0 ${dragged}px` } : { flex: `${widths[key]} 0 ${widths[key]}px` })
+/* (Vicky's fixes 2026-11-26, F3 — round 12's "your call" 4, his "fix these") A studio's own stage reads whole in its chip: the Stage column grows to
+   the studio's longest stage chip and its chevron (lib/leads/stage-chip.ts, from the installed journey — the seven keep 146 / 120). At a desk the
+   To-dos column gives the room back, its box's floor with it, down to 200 — so the six still fit a 1440 frame (Vicky's fixes F1) for a stage of up to
+   ~22 capitals; a longer one runs the table past the frame, its band then showing as at 1280. */
+const TASK_FLOOR = 273
+function leadColumnWidths(own: readonly string[], tablet: boolean): { widths: Record<ColumnKey, number>; taskFloor: number } {
+  const base = tablet ? TABLET_WIDTHS : WIDTHS
+  const stage = stageColumnWidth(own, tablet)
+  if (stage === base.stage) return { widths: base, taskFloor: TASK_FLOOR }
+  const give = tablet ? 0 : stageGive(stage)
+  return { widths: { ...base, stage, tasks: base.tasks - give }, taskFloor: TASK_FLOOR - give }
+}
 
 /** (REG-608) The earliest dated open task — the listing's tasks are already ordered by due date, nulls last. */
 const nextDue = (row: LeadRow) => row.tasks.find((t) => t.dueAt) ?? null
@@ -271,7 +287,8 @@ export function LeadsTable({
   const visible = columns.filter((c) => c.visible)
   const D = useColumnDrag(visible.map((c) => ({ key: c.key, pinned: c.pinned, locked: c.key === 'name' })), (keys) => onReorder?.(keys))   /* drag a head to reorder (REG-462) */
   const dragged = useColumnWidths('leads')   // REG-427
-  const widths = touchTablet ? TABLET_WIDTHS : WIDTHS
+  const { live } = useJourney()   // (Vicky's fixes 2026-11-26, F3) the studio's own stages
+  const { widths, taskFloor } = useMemo(() => leadColumnWidths(live.map((st) => st.name), touchTablet), [live, touchTablet])
   const widthOf = (key: ColumnKey) => dragged[key] ?? widths[key]
   const minWidth = visible.reduce((w, c) => w + widthOf(c.key), 0)
   /* (REG-310) On a touch tablet the hover actions are an in-flow last cell (table.module.css, `hover: none`), 134 wide:
@@ -416,7 +433,7 @@ export function LeadsTable({
                 DS Tag every list draws a state with (Projects' StageTag), in its tone (`stageTone`) and its words ("On hold", R10-6); the button, its
                 chevron and the cell's press exactly as before */}
             <button type="button" className={styles.stageBtn} aria-haspopup="menu" aria-expanded={row.id === openStageId} data-testid="lead-stage-chip">
-              <Tag appearance="outlined" color={stageTone(row.stage)} className={styles.stageTag}><span className={styles.stageTagText}>{hit(stageLabel(row.stage))}</span></Tag>
+              <StageChip stage={row.stage}>{hit(stageLabel(row.stage))}</StageChip>   {/* (Vicky's fixes 2026-11-26, F3) the one stage chip; its column holds the studio's longest stage */}
               <span className={styles.chev}><Icon name="keyboard_arrow_down" size={20} /></span>
             </button>
             </Tooltip>
@@ -573,7 +590,7 @@ export function LeadsTable({
     <div className={styles.card}>
       <div className={styles.scroller} data-scroll-box onScroll={(e) => { const el = e.currentTarget; el.toggleAttribute('data-scrolled', el.scrollLeft > 0); el.toggleAttribute('data-at-end', el.scrollLeft + el.clientWidth >= el.scrollWidth - 2) }}>
         <div ref={tableEl} className={styles.table} role="table" data-drag-root="" aria-label="Leads" data-kb-list="lead" data-selectable={selectable || undefined} data-selecting={selected.size > 0 || undefined} data-tablet={touchTablet || undefined}
-             style={{ minWidth: minWidth + band }}>
+             style={{ minWidth: minWidth + band, ...(taskFloor !== TASK_FLOOR ? { '--task-floor': `${taskFloor}px` } as React.CSSProperties : {}) }}>
           <div className={styles.headRow} role="row">
             {visible.map((col, i) => (
               <div

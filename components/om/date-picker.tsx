@@ -6,7 +6,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { Icon } from './icon'
 import { Tooltip } from './tooltip'
 import { anchoredSurface } from '@/lib/motion'
-import { studioDate } from '@/lib/format'
+import { stampOn, wallDate, wallOf } from '@/lib/format'
 import { PortalMenu } from './portal-menu'
 import { Sheet, useSheetLayout } from './sheet'
 import menuStyles from '@/components/leads/menus.module.css'
@@ -54,15 +54,10 @@ export function focusDatePicker() {
   return !!target
 }
 
-/** (fix-D, D-32) A day before `min` or after `max` (day-granular). */
-const dayOf = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
-/** (R10-7) The picker's today: the studio's calendar date of the host's moment — the host's own Date when it is that day already, or the cap's
-    day when the studio's would be past `max`. */
-const studioTodayOf = (host: Date, max: Date | null): Date => {
-  const s = studioDate(host.getTime())
-  if (dayOf(s) === dayOf(host) || (max && dayOf(s) > dayOf(max))) return host
-  return s
-}
+/** (fix-D, D-32) A day before `min` or after `max` (day-granular). (Vicky's fixes 2026-11-26 — one clock) Every day the picker compares is a stamp's
+    calendar date on the house's one clock (`wallDate`): a moment's day in Singapore, a date with no time its own — so a cap of "now" (a call, a
+    meeting held, a payment) is the studio's today, never this machine's. */
+const dayOf = (d: Date) => wallDate(d).getTime()
 const outside = (d: Date, min: Date | null, max: Date | null) => (!!min && dayOf(d) < dayOf(min)) || (!!max && dayOf(d) > dayOf(max))
 
 export function DatePicker({
@@ -94,13 +89,17 @@ export function DatePicker({
      and chip around it says it (lib/format.ts `studioDate`): after 21:30 in India the host's "now" is still the evening before. Never past `max` — a
      picker for something that already happened (a call, a meeting held, a payment) keeps the host's own day. The same day as before: the host's
      Date as it was handed in. */
-  const today = studioTodayOf(hostToday, max)
+  /* (Vicky's fixes 2026-11-26 — "fix these": one clock) …and so is every time it picks: the time row shows a moment's wall time in Singapore and a
+     pick writes that wall time in Singapore (`stampOn`) — the same words the field and every list print. A picker for something that already
+     happened keeps the studio's today too: a call made at 22:00 in India is the studio's next day, 12:30 AM (B's Needs Vicky 3, his "fix"). */
+  const today = wallDate(hostToday)
+  const day = value ? wallDate(value) : null   // the value's calendar day, as the grid holds days
   const [seed, setSeed] = useState({ open, anchorKey })
-  const [view, setView] = useState(() => { const b = value ?? today; return { y: b.getFullYear(), m: b.getMonth() } })
+  const [view, setView] = useState(() => { const b = day ?? today; return { y: b.getFullYear(), m: b.getMonth() } })
   const [mode, setMode] = useState<'days' | 'years'>('days')
   if (open !== seed.open || anchorKey !== seed.anchorKey) {   // re-seed on open and when the host swaps anchors (render-phase adjust)
     setSeed({ open, anchorKey })
-    if (open) { const b = value ?? today; setView({ y: b.getFullYear(), m: b.getMonth() }); setMode('days') }
+    if (open) { const b = day ?? today; setView({ y: b.getFullYear(), m: b.getMonth() }); setMode('days') }
   }
   const panel = useRef<HTMLDivElement | null>(null)
   /* (REG-728) ≤767 the picker is a bottom sheet, as every other picker on a phone (REG-353; the owner, 2026-09-29, "as recommended"):
@@ -174,25 +173,26 @@ export function DatePicker({
     return () => { if (el?.contains(document.activeElement)) focusAnchor(anchorRef.current) }
   }, [open, anchorRef])
 
-  // Time row: edits apply to the current value (or today at defaultHour when nothing is picked yet).
-  const base = () => {
-    const d = value ? new Date(value) : new Date(today)
-    if (!value) { if (defaultNow) { const n = new Date(); d.setHours(n.getHours(), n.getMinutes(), 0, 0) } else d.setHours(defaultHour, 0, 0, 0) }
-    return d
+  // Time row: edits apply to the current value (or today at defaultHour when nothing is picked yet). (one clock) The day and the hour : minute are
+  // the value's wall on the studio's clock; a pick is written back as that wall time in Singapore (12:00 AM = the date with no time, `stampOn`).
+  const base = (): { day: Date; h: number; m: number } => {
+    if (value) { const w = wallOf(value); return { day: day!, h: w.hour, m: w.minute } }
+    if (defaultNow) { const n = wallOf(new Date()); return { day: today, h: n.hour, m: n.minute } }   // read at the press, never in render
+    return { day: today, h: defaultHour, m: 0 }
   }
-  const withDay = (day: Date) => { const d = new Date(day); const b = base(); d.setHours(b.getHours(), b.getMinutes(), 0, 0); return d }
-  const setHour12 = (h: string) => { const d = base(); const pm = d.getHours() >= 12; d.setHours((Number(h) % 12) + (pm ? 12 : 0)); onSelect(d) }
-  const setMinute = (m: string) => { const d = base(); d.setMinutes(Number(m)); onSelect(d) }
-  const setPeriod = (p: string) => { const d = base(); const h = d.getHours() % 12; d.setHours(h + (p === 'PM' ? 12 : 0)); onSelect(d) }
+  const withDay = (d: Date) => { const b = base(); return stampOn(d, b.h, b.m) }
+  const setHour12 = (h: string) => { const b = base(); onSelect(stampOn(b.day, (Number(h) % 12) + (b.h >= 12 ? 12 : 0), b.m)) }
+  const setMinute = (m: string) => { const b = base(); onSelect(stampOn(b.day, b.h, Number(m))) }
+  const setPeriod = (p: string) => { const b = base(); onSelect(stampOn(b.day, (b.h % 12) + (p === 'PM' ? 12 : 0), b.m)) }
   /** Today CTA (invented — REG-125): date-only picks today and lets the host close; with time it keeps the time and stays open. */
   const pickToday = () => {
     setView({ y: today.getFullYear(), m: today.getMonth() }); setMode('days')
     if (withTime) onSelect(withDay(today)); else onSelect(today)
   }
-  const cur = value ?? null
-  const hour12 = cur ? String(cur.getHours() % 12 || 12) : ''
-  const minute = cur ? String(cur.getMinutes()).padStart(2, '0') : ''
-  const period = cur ? (cur.getHours() >= 12 ? 'PM' : 'AM') : ''
+  const cur = value ? wallOf(value) : null
+  const hour12 = cur ? String(cur.hour % 12 || 12) : ''
+  const minute = cur ? String(cur.minute).padStart(2, '0') : ''
+  const period = cur ? (cur.hour >= 12 ? 'PM' : 'AM') : ''
   const step = (n: number) => setView((v) => { const d = new Date(v.y, v.m + n, 1); return { y: d.getFullYear(), m: d.getMonth() } })
   const yearStart = view.y - 12
 
@@ -246,8 +246,8 @@ export function DatePicker({
         <div className={styles.grid} data-days onKeyDown={onDaysKey}>
           {gridFor(view.y, view.m).map(({ date, inMonth }) => (
             <button key={date.getTime()} type="button" className={styles.day} disabled={outside(date, min, max) || undefined}
-                    data-muted={!inMonth || undefined} data-today={sameDay(today, date) || undefined} data-selected={sameDay(value, date) || undefined}
-                    aria-pressed={sameDay(value, date) || undefined} aria-current={sameDay(today, date) ? 'date' : undefined}
+                    data-muted={!inMonth || undefined} data-today={sameDay(today, date) || undefined} data-selected={sameDay(day, date) || undefined}
+                    aria-pressed={sameDay(day, date) || undefined} aria-current={sameDay(today, date) ? 'date' : undefined}
                     aria-label={`${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}`}
                     onClick={() => onSelect(withTime ? withDay(date) : date)}>
               <span>{date.getDate()}</span>{/* wrapped: the ::before fill would otherwise paint over a bare text node */}

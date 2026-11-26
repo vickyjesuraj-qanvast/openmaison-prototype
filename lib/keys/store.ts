@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useSyncExternalStore } from 'react'
+import { isoDayOf } from '@/lib/format'
 
 /**
  * (REG-711 · REG-715) The keyboard's small state, per browser — as the columns' layouts are (`om.columns.*`), never on the server:
@@ -48,7 +49,7 @@ export function markUsed(id: string) {
 }
 
 /* ---- tips: the mouse did what a key does ---- */
-const today = () => new Date().toISOString().slice(0, 10)
+const today = () => isoDayOf(Date.now())   // (Vicky's fixes 2026-11-26 — one clock) the studio's day
 /** Counts one mouse use of `id`; true on the third, when a tip is due — once per key, at most one a day, and only with tips on. */
 export function mouseUse(id: string): boolean {
   if (!flagOn(TIPS) || !flagOn(SINGLE_KEYS)) return false

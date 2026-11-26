@@ -5,7 +5,7 @@
  */
 import type { LeadRow } from '@/lib/leads/queries'
 import { channelLabel } from '@/lib/leads/enums'
-import { dayWords, displayDayShortMonth, displayTime, dueDistance, hasTime, isOverdue, phoneDigits, daysFromToday } from '@/lib/format'
+import { dayWords, displayDayShortMonth, displayTime, dueDistance, hasTime, isOverdue, phoneDigits, daysFromToday, wallOf } from '@/lib/format'
 
 const SHORT_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const daysFrom = (a: Date, now: number) => daysFromToday(a, now)   // (Vicky's pending calls 2026-11-25, R10-7) from the studio's today
@@ -15,7 +15,7 @@ export function pastWhen(at: Date, now: number): string {
   const d = -daysFrom(at, now)
   if (d <= 0) return hasTime(at) ? `Today ${displayTime(at)}` : 'Today'
   if (d === 1) return 'Yesterday'
-  if (d < 7) return SHORT_DAYS[at.getDay()]!
+  if (d < 7) return SHORT_DAYS[wallOf(at).weekday]!   // (Vicky's fixes 2026-11-26 — one clock) the studio's weekday, as its day
   return displayDayShortMonth(at)
 }
 
@@ -27,7 +27,7 @@ export function dueWhen(at: Date, now: number): string {
   if (d < 0) return `${displayDayShortMonth(at)} · ${dueDistance(at, now)}`
   if (d === 0) return `Today${t}`
   if (d === 1) return `Tomorrow${t}`
-  if (d < 7) return `${SHORT_DAYS[at.getDay()]}${t}`
+  if (d < 7) return `${SHORT_DAYS[wallOf(at).weekday]}${t}`
   return `${displayDayShortMonth(at)}${t}`
 }
 

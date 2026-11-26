@@ -17,7 +17,7 @@
  *
  * INVENTED COPY (logged REG-D3.*): every sentence below; the three-day window (`AT_RISK_DAYS`).
  */
-import { calendarDaysBetween, dayWords } from '@/lib/format'
+import { calendarDaysBetween, dayWords, studioMoment } from '@/lib/format'
 import { dayMonth, isLate, plural, progressOf, weekdayOf, type MilestoneStatus } from '@/lib/projects/schedule-model'
 
 export type ProjectHealth = 'on_track' | 'at_risk' | 'late' | 'on_hold' | 'setting_up'
@@ -148,7 +148,7 @@ function nextFact(open: HealthMilestone[], t: number, p: { total: number }): str
 }
 
 /** A day number's noon, as a moment — calendar days between it and a moment count the same either side of midnight. */
-const dayMs = (day: number) => { const u = new Date(day * 86_400_000); return new Date(u.getUTCFullYear(), u.getUTCMonth(), u.getUTCDate(), 12).getTime() }
+const dayMs = (day: number) => { const u = new Date(day * 86_400_000); return studioMoment(u.getUTCFullYear(), u.getUTCMonth(), u.getUTCDate(), 12).getTime() }   // (Vicky's fixes 2026-11-26 — one clock) noon in Singapore
 
 /** The card's order: late, at risk, on track, setting up, on hold — then the client's name. */
 export const byHealth = <T extends { health: ProjectHealth; client: string }>(a: T, b: T) => HEALTH_ORDER[a.health] - HEALTH_ORDER[b.health] || a.client.localeCompare(b.client)

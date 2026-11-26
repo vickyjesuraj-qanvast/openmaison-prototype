@@ -10,6 +10,7 @@
  * puts the project back In progress. Delete is soft, the Owners' and Admins', refused while money is recorded against the project.
  */
 import { runsStudio } from '@/lib/leads/assign-policy'
+import { dayOfStamp } from '@/lib/format'
 import { allows, override, roleOf, type Who as Member } from '@/lib/settings/role-resolve'   // (the pending calls build 2026-11-03, card p1-b1) the one resolver
 import { money2 } from '@/lib/quotes/math'
 import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos
@@ -370,8 +371,7 @@ export type ClosingSummary = {
 /** (gaps build B) contract money against contract money — pass the summary's `collectedContractMinor`, never the all-in Collected (one-offs and recorded invoices are not the contract's) */
 export const refundDueOf = (m: { collectedMinor: number; contractMinor: number }) => Math.max(0, m.collectedMinor - m.contractMinor)
 
-const DAY_MS = 86_400_000
-const dayNo = (t: number) => { const d = new Date(t); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY_MS) }
+const dayNo = (t: number) => dayOfStamp(t)   // (Vicky's fixes 2026-11-26 — one clock) a moment's day in Singapore, a date's own
 export function closingSummary(i: {
   money: { contractMinor: number; collectedMinor: number; outstandingMinor: number; toCreditMinor: number; variations: { approved: boolean; amountMinor: number }[] } | null
   start: number | null; targetEnd: number | null; endAt: number

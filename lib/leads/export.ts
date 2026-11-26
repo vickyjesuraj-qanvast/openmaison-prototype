@@ -1,6 +1,6 @@
 import type { LeadRow } from '@/lib/leads/queries'
 import { commercialOf } from '@/lib/leads/enums'   // (S42 B-05)
-import { displayDate, displayDateTimeDot, inputDate, money, phoneDisplay } from '@/lib/format'
+import { displayDate, displayDateTimeDot, inputDate, isoDayOf, money, phoneDisplay, wallOf } from '@/lib/format'
 import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
 
 /**
@@ -91,7 +91,7 @@ export function downloadStatement<R>(spec: StatementSpec<R>, rows: R[], format: 
   const cols = statementColumns(spec, keys)
   return downloadBlob(buildTable(spec.title, cols.map((c) => c.label), rows.map((r) => cols.map((c) => c.value(r))), format), `${spec.file}-${dayStamp(now)}.${format.toLowerCase()}`)
 }
-const dayStamp = (now: Date) => `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+const dayStamp = (now: Date) => { const w = wallOf(now); return `${w.year}-${String(w.month + 1).padStart(2, '0')}-${String(w.day).padStart(2, '0')}` }   // (Vicky's fixes 2026-11-26 — one clock) the studio's date
 
 export function exportFileName(format: ExportFormat, now: Date): string {
   return `openmaison-leads-${dayStamp(now)}.${format.toLowerCase()}`
@@ -143,7 +143,7 @@ export function downloadTasks(tasks: { title: string; assignees: { name: string 
   const outside = (t: (typeof tasks)[number]) => (t.externalName ? `${t.externalName}${t.externalKind ? ` (${t.externalKind === 'supplier' ? 'Vendor' : 'Contractor'})` : ''}${t.externalPhone ? ` ${phoneDisplay(t.externalPhone)}` : ''}` : '')
   const body = tasks.map((t) => [t.title, t.assignees.map((m) => m.name).join(', '), outside(t), t.dueAt ? displayDate(t.dueAt) : '', t.done ? 'Completed' : 'Open', t.tags.map((g) => g.name).join(', '), displayDate(t.createdAt)])
   const T = wordsFor('todo')   // (Call it…, REG-5469) the title, its sheet's tab and the file name in the studio's word
-  return downloadBlob(buildTable(`OpenMaison — ${T.Many}`, head, body, format), `openmaison-${T.many}-${now.toISOString().slice(0, 10)}.${format.toLowerCase()}`)
+  return downloadBlob(buildTable(`OpenMaison — ${T.Many}`, head, body, format), `openmaison-${T.many}-${isoDayOf(now)}.${format.toLowerCase()}`)
 }
 
 /** Hands the browser a Blob to save under `name` — shared with the Files tab's Download (931:40131). */

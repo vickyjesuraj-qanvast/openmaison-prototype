@@ -1,5 +1,6 @@
 import type { Member } from '@/lib/db/schema'
 import type { ScheduleFacts } from './schedule-model'
+import { wallOf } from '@/lib/format'
 
 /**
  * (REG-911…) Projects — the record's words and shapes, pure and client-safe. One client record in two chapters: a project always
@@ -58,7 +59,7 @@ export function parseNumbersGiven(v: unknown): Record<string, number> {
 
 export function formatProjectNumber(n: ProjectNumbering, seq: number, date: Date): string {
   const parts = [n.prefix]
-  if (n.year) parts.push(String(date.getFullYear()))
+  if (n.year) parts.push(String(wallOf(date).year))   // (Vicky's fixes 2026-11-26 — one clock) the studio's year
   parts.push(n.digits ? String(seq).padStart(n.digits, '0') : String(seq))
   return parts.join('-')
 }

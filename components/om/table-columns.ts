@@ -15,11 +15,19 @@ import { reorderColumns } from './column-drag'
  */
 /** (Quotes on the move, K4 — P-11) `tabletHidden`: off by default on a touch tablet, where the first screen must carry the amount and the
     actions — the table's tablet default set is every column without it (Column settings keeps the rest, remembered per breakpoint). */
-export type TableColumnDef = { key: string; label: string; track: string; locked?: boolean; hidden?: boolean; tabletHidden?: boolean }
+/** (Vicky's fixes 2026-11-26, F1 — round 12's "your call" 2, his "fix these": "fewer default columns so they fit 1440") `deskHidden`: off by
+    default with a mouse (a desk, a window from 768 up) so the table's default set fits a 1440 page's frame with no sideways scroll and no band at
+    rest — one press away in Column settings, as every off column; a phone's cards and a touch tablet's set read it as before (it is not
+    `hidden`). A browser that saved its own set keeps it. */
+export type TableColumnDef = { key: string; label: string; track: string; locked?: boolean; hidden?: boolean; tabletHidden?: boolean; deskHidden?: boolean }
 export type TableColumn = TableColumnDef & { visible: boolean; pinned: boolean }
 
 export function defaultColumns(defs: readonly TableColumnDef[]): TableColumn[] {
   return defs.map((d) => ({ ...d, visible: !d.hidden, pinned: !!d.locked }))
+}
+/** (Vicky's fixes 2026-11-26, F1) The desk's default set: the defaults less the columns marked `deskHidden`. */
+export function deskDefaultColumns(defs: readonly TableColumnDef[]): TableColumn[] {
+  return defs.map((d) => ({ ...d, visible: !d.hidden && !d.deskHidden, pinned: !!d.locked }))
 }
 /** (P-11) The tablet default set: the desktop defaults less the columns marked `tabletHidden`. */
 export function tabletDefaultColumns(defs: readonly TableColumnDef[]): TableColumn[] {
@@ -31,9 +39,10 @@ export function tabletDefaultColumns(defs: readonly TableColumnDef[]): TableColu
     column shown on the desk stays shown there and the tablet's first screen keeps the amount and the actions. */
 export function useTableColumns(table: string, defs: readonly TableColumnDef[], phone = false, tablet = false) {
   const key = tablet ? `${table}.tablet` : table
-  const defaults = useMemo(() => (tablet ? tabletDefaultColumns(defs) : defaultColumns(defs)), [defs, tablet])
+  const defaults = useMemo(() => (tablet ? tabletDefaultColumns(defs) : deskDefaultColumns(defs)), [defs, tablet])
+  const phoneSet = useMemo(() => defaultColumns(defs), [defs])   // (Vicky's fixes 2026-11-26, F1) a phone's cards read every column but `hidden`, as before
   const prefs = useColumnPrefs<TableColumn>(key, defaults)
-  const source = phone ? defaults : prefs
+  const source = phone ? phoneSet : prefs
   const columns = useMemo(() => source.filter((c) => c.visible), [source])
   const all = useMemo<ColumnItem[]>(() => prefs.map((c) => ({ key: c.key, label: c.label, visible: c.visible, pinned: c.pinned, locked: c.locked })), [prefs])
   const save = (next: ColumnItem[]) => saveColumnPrefs(key, next)

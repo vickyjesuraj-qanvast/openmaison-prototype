@@ -180,20 +180,18 @@ export function QuotesTabGhost({ studio = false, rows = 3 }: { studio?: boolean;
       {/* (the calm Quotes list 2026-11-21) at a desk the ghost draws the resting row: no tick box, the status's word without its chevron, no follow-up
           add, the days without this year's year ("5 Oct", "Sat 24 Oct") — each waiting piece keeps its room (`ghostRest`, hidden with a mouse only), so a
           touch tablet's ghost still draws its box, chevron and add */}
-      <GhostTable head={56} row={64} rows={rows} phone={{ card: 104, lines: 2 }} className={studio ? quotesTable.ghostBand : undefined} cols={[   /* (Quotes on the move, K4 — P-06) the phone card: name · number line · chip line, 104 tall — (W6, W5-33) the title and two lines, as the card's three (it drew four) · (REG-6347) the Apps list's frozen band */
+      <GhostTable head={56} row={64} rows={rows} phone={{ card: 104, lines: 2 }} cols={[   /* (Quotes on the move, K4 — P-06) the phone card: name · number line · chip line, 104 tall — (W6, W5-33) the title and two lines, as the card's three (it drew four) */
         { basis: 40, head: null, cell: { node: <Slot kind="check" className={quotesTable.ghostRest} /> } },
         /* (the calm lists 2026-11-21) Tools › Quotes: the client's name heads the row and the title leads the line under it ("Whole-home renovation ·
            OM-10009 · Shared"); its Client column rests in Column settings */
-        { basis: studio ? 497 : 317, grow: 1, head: studio ? 40 : 33, cell: (r) => (studio ? [cycle([96, 104, 84, 112], r), cycle([232, 236, 312, 228], r)] : [cycle([150, 128, 170], r), 96]) },   /* (the calm lists) its head "Quote", its floor 317 + the Client column's 180 */
+        { basis: studio ? 440 : 317, grow: 1, head: studio ? 40 : 33, cell: (r) => (studio ? [cycle([96, 104, 84, 112], r), cycle([232, 236, 312, 228], r)] : [cycle([150, 128, 170], r), 96]) },   /* (the calm lists) its head "Quote" — (Vicky's fixes 2026-11-26, F1) Apps' floor 440 */
         { basis: 204, head: 46, cell: (r: number) => ({ node: <>{chipBone(cycle([52, 56, 86, 78], r))}<Bone w={14} h={14} r={7} className={quotesTable.ghostRest} /></> }) },   /* (Cut 9 f1) Status holds its longest word — (R10-1) its chip: DRAFT · SIGNED · WITH CLIENT · CONFIRMED */
-        { basis: 160, head: 56, cell: { node: <><Slot kind="avatar" /><Line w={56} lh={20} h={12} /></> } },
         { basis: graded ? 160 : 120, head: 58, cell: 64 },   /* Total — 160 while a quote offers two grades (GRADED_TOTAL.desk) */
         { basis: 160, head: 45, cell: { node: <Bone w={24} h={24} r={4} className={quotesTable.ghostRest} /> } },   /* (Dane UAT 5.13) Follow up holds its day at 160 — a quote with none rests empty at a desk */
-        { basis: 120, head: 75, cell: (r: number) => cycle([38, 36, 46, 46], r) },   /* Created */
-        { basis: 168, head: 110, cell: (r: number) => cycle([44, 40, 46], r) },   /* (UX audit Q5) Sent to client */
         { basis: 160, head: 92, cell: (r: number) => cycle([72, 68, 74], r) },   /* (UX audit Q5) Valid until — (Dane UAT 5.13) 160 with its day */
-        { basis: 120, head: 76, cell: (r: number) => cycle([44, 40, 46], r) },
-        { basis: 157, head: 64, cell: (r: number) => cycle([44, 46, 40], r) },   /* Approval Date — the lead's tab draws it too while the studio asks for approval (the default, REG-214) */
+        /* (Vicky's fixes 2026-11-26, F1) Creator, Created, Sent to client, Updated and Approval date rest in Column settings at a desk, as the page's;
+           the pair's band ends the rows — its shadow only below the width the list needs (the page's is the table's end at 1440) */
+        { basis: ACTIONS_TRAIL.pair, head: null, cell: null, band: true },
       ]} />
     </>
   )
@@ -207,17 +205,18 @@ export function ContractsTabGhost({ studio = false, rows = 3 }: { studio?: boole
       {/* (the consistency round 2026-11-25 — A4-08 · A4-09, REG-6344 · 6345) Apps › Contracts (`studio`) takes its twin's frame: New contract in the page
           header (list-ghosts' ContractsListGhost) — the toolbar keeps a phone's glyph only — and the selection column, its box waiting for the pointer */}
       <Bar bar={tasksBar.bar} title={tasksBar.title} words="All contracts">{studio ? <Slot kind="icon" className={phoneOnly} /> : <Slot kind="btnFold" w={149} />}<Slot kind="search" /><Slot kind="icon" /><Slot kind="icon" desk /><Slot kind="icon" /></Bar>
-      <GhostTable head={48} row={68} rows={rows} phone={{ card: 104, lines: 2 }} className={studio ? quotesTable.ghostBand : undefined} cols={[   /* (Contracts on the move, C4 — P-07) the phone card: the name and the amount · the signs line · the chip line, 104 tall — the Quotes card's · (REG-6347) the Apps list's frozen band */
+      <GhostTable head={48} row={68} rows={rows} phone={{ card: 104, lines: 2 }} cols={[   /* (Contracts on the move, C4 — P-07) the phone card: the name and the amount · the signs line · the chip line, 104 tall — the Quotes card's */
         ...(studio ? [{ basis: 40, head: null, cell: { node: <Slot kind="check" className={quotesTable.ghostRest} /> } }] : []),
         /* (the calm lists 2026-11-21) Tools › Contracts: the client's name heads the row and the title with the quote it signs is the line under it;
            its Client column rests in Column settings. The status's word without its chevron (it waits for the pointer at a desk); the days without
            this year's year ("5 Oct") */
-        { basis: 555, grow: 1, head: studio ? 60 : 33, cell: (r) => (studio ? [cycle([96, 104, 84, 112], r), cycle([276, 248, 300], r)] : cycle([196, 168, 210], r)) },   /* (the calm lists) its head "Contract" */
+        { basis: 366, grow: 1, head: studio ? 60 : 33, cell: (r) => (studio ? [cycle([96, 104, 84, 112], r), cycle([276, 248, 300], r)] : cycle([196, 168, 210], r)) },   /* (the calm lists) its head "Contract" — (Vicky's fixes 2026-11-26, F1) its floor 366 */
         { basis: 208, head: 46, cell: { node: chipBone(56) } },   /* (Cut 9 f1) Status holds its longest word — (R10-1) its chip */
         { basis: 120, head: 55, cell: 40 },
         { basis: 142, head: 82, cell: 96 },
-        { basis: 140, head: 32, cell: 40 },
-        { basis: 157, head: 56, cell: 40 },
+        { basis: 124, head: 32, cell: 40 },   /* (F1) Sent 140 → 124 */
+        { basis: 124, head: 56, cell: 40 },   /* (F1) Updated 157 → 124 */
+        { basis: ACTIONS_TRAIL.pair, head: null, cell: null, band: true },   /* (F1) the pair's band — its shadow only below the width the list needs */
       ]} />
     </>
   )
@@ -382,9 +381,10 @@ export function MeetingsTabGhost({ studio = false, rows = 4, title, first = fals
         { basis: ACTIONS_TRAIL.kebab, head: null, cell: null },
       ]} />
       <GhostTable className={meetingsTable.ghostDesk} head={56} row={68} rows={rows} phone={{ card: studio ? 146 : 122, lines: studio ? 4 : 3 }} cols={[
-        { basis: 300, grow: 1, head: 56, cell: (r) => (cycle([1, 0, 1, 1], r) ? [cycle([132, 96, 150, 120], r), cycle([108, 96, 128, 96], r)] : cycle([132, 96, 150, 120], r)) },
-        ...(studio ? [{ basis: 180, head: 32, cell: (r: number) => cycle([84, 96, 72, 88], r) }] : []),
-        { basis: 220, head: 36, cell: 156 },
+        /* (Vicky's fixes 2026-11-26, F1) the page's tracks: the meeting from 220, Lead 150, When 200 — the table fits 1440 */
+        { basis: 220, grow: 1, head: 56, cell: (r) => (cycle([1, 0, 1, 1], r) ? [cycle([132, 96, 150, 120], r), cycle([108, 96, 128, 96], r)] : cycle([132, 96, 150, 120], r)) },
+        ...(studio ? [{ basis: 150, head: 32, cell: (r: number) => cycle([84, 96, 72, 88], r) }] : []),
+        { basis: 200, head: 36, cell: 156 },
         { basis: 180, head: 44, cell: 72 },
         { basis: 120, head: 48, cell: { slot: 'avatar' } },
         { basis: 168, head: 46, cell: (r) => meetingStatusBone(r) },

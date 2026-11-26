@@ -130,11 +130,11 @@ function StudioCard({ studio }: { studio: PlatformStudioRow }) {
         <div className={styles.usage}>
           <h3 className={styles.usageHead}>{`On the portal · last 30 days, since ${shortDay(studio.since)}`}</h3>
           <StatTiles testId="qanvast-studio-usage">
-            <StatTile label="Portal sign-ins" value={u.signIns} help="Clients and their household" testId="qanvast-usage-signins" />
+            <StatTile size="compact" label="Portal sign-ins" value={u.signIns} help="Clients and their household" testId="qanvast-usage-signins" />
             {/* (the Dashboard redesigned, P-13: one name — the studio's word, Tickets) · (the calm UI build 2026-10-27, §2: Issues on screen) */}
-            <StatTile label="Issues raised" value={u.issues} help="Raised by clients" testId="qanvast-usage-issues" />
-            <StatTile label="Messages" value={u.messages} help="From clients to the studio" testId="qanvast-usage-messages" />
-            <StatTile label="Choices made" value={u.choices} help="Picked on their page" testId="qanvast-usage-choices" />
+            <StatTile size="compact" label="Issues raised" value={u.issues} help="Raised by clients" testId="qanvast-usage-issues" />
+            <StatTile size="compact" label="Messages" value={u.messages} help="From clients to the studio" testId="qanvast-usage-messages" />
+            <StatTile size="compact" label="Choices made" value={u.choices} help="Picked on their page" testId="qanvast-usage-choices" />
           </StatTiles>
         </div>
       </div>

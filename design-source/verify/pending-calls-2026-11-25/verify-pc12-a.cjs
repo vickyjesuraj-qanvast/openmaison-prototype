@@ -105,7 +105,8 @@ const MEETING_TONE = { Upcoming: 'default', 'Needs notes': 'red', Live: 'green',
       ok(/scope=on-hold/.test(d.url()), 'the address keeps the stored stage\'s slug (?scope=on-hold)', d.url())
       await go(d, `/leads/${MEI}`)
       const stageBtn = d.locator('[data-kb="move-stage"] button').first()
-      ok(/Stage: On hold/.test(await stageBtn.innerText()), 'the lead\'s header reads "Stage: On hold"', await stageBtn.innerText())
+      /* (Vicky's fixes 2026-11-26, a deliberate change) "Stage:" + the stage chip (its capitals): the button's name says it — REG-6677 */
+      ok((await stageBtn.getAttribute('aria-label')) === 'Stage: On hold', 'the lead\'s header reads "Stage: On hold"', await stageBtn.getAttribute('aria-label'))
       await shot(d, 'pc12a-lead-header-on-hold-1440')
       await go(d, '/settings?section=leads')
       const card = d.getByText(/^Lost and On hold reasons$/)
@@ -188,8 +189,10 @@ const MEETING_TONE = { Upcoming: 'default', 'Needs notes': 'red', Live: 'green',
       const proj = await look(d, '[data-testid="project-tiles"]')
       await go(d, '/company/reports/leads'); await away(d)
       const rep = await look(d, 'main')
-      ok(rep && rep.bg === 'rgb(255, 255, 255)' && /inset/.test(rep.shadow) && rep.pad === '16px' && rep.value === '28px', 'a report tile is white with its hairline, 16 in, its figure 28 (no grey fill, no 20)', rep)
-      ok(proj && rep && rep.bg === proj.bg && rep.shadow === proj.shadow && rep.pad === proj.pad && rep.radius === proj.radius && rep.value === proj.value, 'and is the Projects listing\'s tile exactly', { proj, rep })
+      /* (Vicky's fixes 2026-11-26, a deliberate change — REG-6670 · 6671) the one look at a report's height: white, the hairline, radius 8 — its compact
+         size 12 in and its figure 20, as before round 12; the Projects listing keeps 16 and 28 */
+      ok(rep && rep.bg === 'rgb(255, 255, 255)' && /inset/.test(rep.shadow) && rep.pad === '12px' && rep.value === '20px', 'a report tile is white with its hairline, 12 in, its figure 20 (no grey fill)', rep)
+      ok(proj && rep && rep.bg === proj.bg && rep.shadow === proj.shadow && rep.radius === proj.radius && proj.pad === '16px' && proj.value === '28px', 'and is the Projects listing\'s tile in its look, at the compact size', { proj, rep })
       ok(await d.evaluate(() => [...document.querySelectorAll('main [class*="meta-chip"], main [class*="_tag_"]')].some((c) => c.closest('[class*="stat-tile-module"]'))), 'the trend chip stays inside it')
       await shot(d, 'pc12a-reports-tiles-1440')
       /* no figure runs out of its tile */
@@ -227,7 +230,9 @@ const MEETING_TONE = { Upcoming: 'default', 'Needs notes': 'red', Live: 'green',
         ok(band && band.position === 'sticky' && band.right === '0px' && band.bg !== 'rgba(0, 0, 0, 0)', `${name}: the rows end on the sticky band`, band)
       }
       void LEAD_WITH_FILES
-      /* Apps › Quotes at 1440 runs past its frame: a hovered row's View · ⋮ sit over the band, never over the last value in sight */
+      /* Apps › Quotes at 1440 runs past its frame: a hovered row's View · ⋮ sit over the band, never over the last value in sight —
+         (Vicky's fixes 2026-11-26, a deliberate change — REG-6661) it fits 1440 now, so at 1280, where it still runs past */
+      await d.setViewportSize({ width: 1280, height: 900 })
       await go(d, '/quotes'); await away(d)
       const row = d.locator('[role="table"] [role="row"][data-kb-row]').first()
       await row.hover(); await d.waitForTimeout(450)
@@ -236,7 +241,9 @@ const MEETING_TONE = { Upcoming: 'default', 'Needs notes': 'red', Live: 'green',
         const pair = r.querySelector('[class*="actionsInner"]')?.getBoundingClientRect()
         const fr = r.closest('[data-overflow]')
         if (!pair || !fr) return { none: true, overflow: !!fr }
-        const frame = fr.getBoundingClientRect(), bandLeft = frame.right - 128
+        /* (Vicky's fixes 2026-11-26, a deliberate change — REG-6680) while columns run under it the band reaches 24 further left (its ::after margin):
+           the words in sight end at the band's own left edge */
+        const frame = fr.getBoundingClientRect(), bandLeft = frame.right - 128 + (parseFloat(getComputedStyle(r, '::after').marginLeft) || 0)
         const covered = []
         for (const c of r.querySelectorAll('[role="cell"]')) {
           const range = document.createRange(); range.selectNodeContents(c)
@@ -244,8 +251,9 @@ const MEETING_TONE = { Upcoming: 'default', 'Needs notes': 'red', Live: 'green',
         }
         return { covered: [...new Set(covered)] }
       })
-      ok(hit && !hit.none && hit.covered.length === 0, 'a hovered row\'s View · ⋮ cover no value at 1440', hit)
-      await shot(d, 'pc12a-quotes-band-hover-1440')
+      ok(hit && !hit.none && hit.covered.length === 0, 'a hovered row\'s View · ⋮ cover no value at 1280', hit)
+      await shot(d, 'pc12a-quotes-band-hover-1280')
+      await d.setViewportSize({ width: 1440, height: 1024 })
     })
 
     ok(errors.length === 0, 'no page errors', errors.slice(0, 3))

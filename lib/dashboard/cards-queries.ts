@@ -2,7 +2,7 @@ import 'server-only'
 import { and, eq, gte, inArray, isNull } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { hangoutDesigners, leadAssignees, leadFiles, leadTasks, leads, projectUpdateFiles, projects, taskAssignees, type LeadTask } from '@/lib/db/schema'
-import { displayTime, isOverdue, titleCaseName, displayDue, studioDayBegan, dayOfStamp, daysSince, studioDayNumber } from '@/lib/format'
+import { displayTime, isOverdue, titleCaseName, displayDue, studioDayBegan, dayOfStamp, daysSince, studioDayNumber, hasTime, studioYear } from '@/lib/format'
 import { dateOfDay, dayLabel, dayMonth, dayOf, listWords, plural, weekdayOf } from '@/lib/projects/schedule-model'
 import { projectHref } from '@/lib/projects/tabs'
 import { DEFAULT_CAPACITY, capacityOf, workloadOf } from '@/lib/projects/workload'
@@ -13,7 +13,7 @@ import { telHref } from '@/lib/projects/invoices-kinds'
 import { placeHref } from '@/lib/projects/messages-model'
 import { resumeLine } from '@/lib/projects/hold'
 /** A date written with this year's ’yy, without it (the house: the year only when it isn't this year). */
-const thisYear = (line: string, now: number) => line.replace(/ ’(\d\d)\b/g, (m, yy: string) => (yy === String(new Date(now).getFullYear()).slice(2) ? '' : m))
+const thisYear = (line: string, now: number) => line.replace(/ ’(\d\d)\b/g, (m, yy: string) => (yy === String(studioYear(now)).slice(2) ? '' : m))   // (Vicky's fixes 2026-11-26 — one clock) the studio's year
 import { waHref } from '@/components/leads/lead-card-words'
 import { shortDay } from '@/components/leads/tasks/task-card-words'   // (the to-do consistency round 2026-11-20, K1) a to-do's day as the To-dos list says it
 import { clientOfTask } from '@/lib/leads/task-groups'   // (K3) the client first, the record after it — the To-dos list's own words
@@ -107,7 +107,7 @@ export async function fetchDay(ctx: DashCtx): Promise<DayData | null> {
     if (day < today || day > end) return null
     const p = places.get(t.id)
     const call = CALL_KINDS.has(t.kind) && !!p?.phone
-    const timed = t.dueAt.getHours() !== 0 || t.dueAt.getMinutes() !== 0
+    const timed = hasTime(t.dueAt)   // (Vicky's fixes 2026-11-26) the house's own test: this machine's midnight is a date with no time
     /* (the calm pass) the time column says when; the caption is who it is for. (the to-do consistency round 2026-11-20, K1 — was "5 days late" ·
        "by 4:30 PM") the To-dos list's own words (`dueChip`) less the day the week strip already names: an overdue one its day and "overdue" ("Sun 15 Nov
        · overdue", red — the card shows it on today), one due at its hour that hour ("4:30 PM", the `time` below), a ticked one its day or hour,

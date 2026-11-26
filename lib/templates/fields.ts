@@ -2,7 +2,7 @@
  * Fields a template's text can carry — `{client_name}`, `{quote_number}`, `{page}` … — and what each resolves to on a quote
  * (REG-486, the Claude Design's field chips). Client-safe.
  */
-import { displayDate, displayDateFull, displayDateFullWeekday, displayTime } from '@/lib/format'
+import { displayDate, displayDateFull, displayDateFullWeekday, displayTime, wallOf } from '@/lib/format'
 import { money2 } from '@/lib/quotes/math'
 import { docEntity, docLetterhead, docOffersTwo, docTotalsOf, printNric, type DocData, type DocTotals } from './data'
 import { SOCIAL_KEYS, type DateFormat } from './model'
@@ -43,7 +43,7 @@ export const FIELD_LABEL: Record<string, string> = Object.fromEntries(FIELD_GROU
 export function docDate(x: Date, dateFormat: DateFormat = 'short'): string {
   if (dateFormat === 'weekday') return displayDateFullWeekday(x)
   if (dateFormat === 'long') return displayDateFull(x)
-  if (dateFormat === 'longPad') { const s = displayDateFull(x); return x.getDate() < 10 ? `0${s}` : s }
+  if (dateFormat === 'longPad') { const s = displayDateFull(x); return wallOf(x).day < 10 ? `0${s}` : s }   // (Vicky's fixes 2026-11-26 — one clock)
   return displayDate(x)
 }
 
@@ -95,7 +95,8 @@ const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'Ju
 /** (UAT round 2026-11-01 — row 556) The signed date's parts for a sentence the studio writes round them — "On this {signed_day} day of
     {signed_month} year {signed_year}" → "On this 21st day of October year 2026"; empty until the client signs or confirms. */
 export function signedParts(at: Date | null): { signed_day: string; signed_month: string; signed_year: string } {
-  return at ? { signed_day: ORDINAL(at.getDate()), signed_month: MONTH_NAMES[at.getMonth()] ?? '', signed_year: String(at.getFullYear()) } : { signed_day: '', signed_month: '', signed_year: '' }
+  const w = at ? wallOf(at) : null   // (Vicky's fixes 2026-11-26 — one clock) the day it was signed in Singapore
+  return w ? { signed_day: ORDINAL(w.day), signed_month: MONTH_NAMES[w.month] ?? '', signed_year: String(w.year) } : { signed_day: '', signed_month: '', signed_year: '' }
 }
 /** (UAT round 2026-11-01 — rows 558 · 620) The line under the client's signature once they said yes: "Signed 21 Oct ’26 · 3:42 PM" (the date as
     the page prints dates), or "Confirmed …" for a quote they confirmed; null before. */

@@ -7,7 +7,7 @@
  * the Owner's and Admins' (1.0's "trusted" viewers) — everyone else gets their own figures and a coarse state of the studio (ok · low ·
  * out, never a number). Only the Owner buys, sets monthly amounts and changes the plan (1.0: `settings.editStudio`).
  */
-import { displayDayShortMonth } from '@/lib/format'
+import { displayDayShortMonth, studioLocale } from '@/lib/format'
 import { actionLabel, aboutRenders, CREDIT_SCHEDULE, isActionKey, makesRenders } from './schedule'
 import type { BillingCycle, PlanId } from './plans'
 import { PRO_FEATURES, type ProFeature } from './features'
@@ -156,7 +156,7 @@ export const isRefusal = (r: unknown): r is Refusal => !!r && typeof r === 'obje
 export type LedgerReason = 'spend' | 'refund' | 'topup' | 'refresh' | 'grant' | 'adjust' | 'shadow_spend'
 /** One row's words: "Pro render · High · 2 versions", "Render didn’t finish — credits back", "October’s AI credits are in". */
 export function ledgerWords(row: { reason: string; actionKey: string; credits: number; createdAt: number }): string {
-  const month = new Date(row.createdAt).toLocaleString('en-SG', { month: 'long' })
+  const month = studioLocale(row.createdAt, { month: 'long' })   // (Vicky's fixes 2026-11-26 — one clock) the studio's month
   switch (row.reason) {
     case 'spend': case 'shadow_spend': {
       const unit = isActionKey(row.actionKey) ? CREDIT_SCHEDULE[row.actionKey].credits : 0

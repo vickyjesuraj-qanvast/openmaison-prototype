@@ -15,7 +15,7 @@ import { runsStudio } from '@/lib/leads/assign-policy'
 import { PROJECT_TYPES } from '@/lib/projects/model'
 import { SETTINGS_RULE } from '@/lib/projects/handover-model'
 import { ALERT_DAYS_MAX, ALERT_DAYS_MIN, ANSWER_RULE, ASK_RULE, MORE_TIME_RULE, SCHEDULE_RULES_KEY, TYPE_DEFAULTS_KEY, answersSchedule, asksForTime, asksPastEnd, doneAtOnce, mayAskForTime, parseScheduleRules, parseTypeDefaults, sharesAtOnce, type ScheduleRules } from '@/lib/projects/schedule-rules'
-import { titleCaseName, studioDayNumber } from '@/lib/format'
+import { titleCaseName, studioDayNumber, stampOn } from '@/lib/format'
 import { canOpenLead, fetchViewer } from '@/lib/leads/visibility'
 import type { Viewer } from '@/lib/leads/assign-policy'
 import { revalidateLead } from '@/lib/leads/queries'
@@ -1254,8 +1254,7 @@ export async function addMilestoneTask(milestoneId: string, title: string): Prom
   if (!t) return { error: `Give the ${wordsFor('todo').one} a name` }
   const g = await forMilestone(milestoneId)
   if ('error' in g) return g
-  const due = dateOfDay(g.list.find((m) => m.id === milestoneId)!.end)
-  due.setHours(17, 0, 0, 0)
+  const due = stampOn(dateOfDay(g.list.find((m) => m.id === milestoneId)!.end), 17, 0)   // (Vicky's fixes 2026-11-26 — one clock) 5:00 PM in Singapore
   const id = await createTask(g.p.leadId, t, { dueAt: due, assignLeadMembers: true })
   await db.update(leadTasks).set({ milestoneId }).where(eq(leadTasks.id, id))
   touch(g.p.id, g.p.leadId)
@@ -1825,8 +1824,7 @@ async function addTasksTo(p: Project, rows: { title: string; milestoneId: string
   const ids: string[] = []
   for (const r of rows) {
     const m = r.milestoneId ? list.find((x) => x.id === r.milestoneId) ?? null : null
-    const due = m ? dateOfDay(m.end) : null
-    if (due) due.setHours(17, 0, 0, 0)
+    const due = m ? stampOn(dateOfDay(m.end), 17, 0) : null   // (Vicky's fixes 2026-11-26 — one clock) 5:00 PM in Singapore
     const id = await createTask(p.leadId, r.title, { dueAt: due, assignLeadMembers: true })
     if (m) await db.update(leadTasks).set({ milestoneId: m.id }).where(eq(leadTasks.id, id))
     ids.push(id)

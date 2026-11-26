@@ -1,6 +1,6 @@
 import type { FeedRow } from '@/lib/notifications/model'
 import { dueChip, pastDay, pastWhen } from '@/components/leads/tasks/task-card-words'   // (the to-do consistency round 2026-11-20, K1) a to-do's due as the To-dos list says it
-import { daysSince } from '@/lib/format'
+import { daysSince, wallDate } from '@/lib/format'
 
 /** (the to-do consistency round 2026-11-20, K1 — his "make sure all the task related are absolutely consistent") A to-do's due after "Due", in
     the To-dos list's own words (`dueChip`), lower-case after it: "Due today · 5:00 PM" · "Due tomorrow · 10:00 AM" · "Due Wed 25 Nov · 5:00 PM" ·
@@ -48,7 +48,7 @@ export function dueOf(r: Pick<FeedRow, 'kind' | 'at' | 'due'>, now: number): { t
      tomorrow · 5:00 PM" in the same group. How many days overdue stays on the record's own row (a milestone's "n days overdue" on the Schedule, an
      invoice's on Payments, a bill's on Finance › To do); the bell says the day and that it is overdue, as a to-do's row does. */
   const at = new Date(r.at)
-  const due = ON_A_DAY.has(r.kind) ? new Date(at.getFullYear(), at.getMonth(), at.getDate()) : at
+  const due = ON_A_DAY.has(r.kind) ? wallDate(at) : at   // (Vicky's fixes 2026-11-26 — one clock) its day in Singapore, the date alone
   const chip = dueChip(due, false, now)
   return { text: `Due ${lowerDay(chip?.text ?? '')}`, late: chip?.tone === 'late' }
 }

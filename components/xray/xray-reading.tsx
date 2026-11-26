@@ -106,9 +106,9 @@ export function XrayReadingCards({ r, yourLabel, sayAction, asQuestion, onToggle
         <h2 className={styles.headline}>{headlineOf(r)}</h2>
         <div className={styles.tiles}>
           {/* (UX audit C11) what the two figures count — the quote's own total has discounts and GST in it (the footnote gives it) */}
-          <StatTile label={`Yours (${r.yourStudio})`} value={moneyCard(r.yoursMinor)} testId="xray-tile-yours" help={line ?? undefined} />
-          <StatTile label={r.otherStudio} value={moneyCard(r.theirsMinor)} testId="xray-tile-theirs" help={line ?? undefined} />
-          <StatTile label="Like-for-like difference" tone="primary" value={moneyCard(Math.abs(r.realDiffMinor))} testId="xray-tile-real"
+          <StatTile size="compact" label={`Yours (${r.yourStudio})`} value={moneyCard(r.yoursMinor)} testId="xray-tile-yours" help={line ?? undefined} />
+          <StatTile size="compact" label={r.otherStudio} value={moneyCard(r.theirsMinor)} testId="xray-tile-theirs" help={line ?? undefined} />
+          <StatTile size="compact" label="Like-for-like difference" tone="primary" value={moneyCard(Math.abs(r.realDiffMinor))} testId="xray-tile-real"
                     help={r.realDiffMinor > 0 ? 'yours more' : r.realDiffMinor < 0 ? 'yours less' : 'the same'} />
         </div>
         <p className={styles.footnote} data-testid="xray-counted-words"><Icon name="info" size={18} weight={300} /> <span>{countedOf(r)}</span></p>

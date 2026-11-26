@@ -136,7 +136,7 @@ const dayStartOf = (sec) => { const d = new Date(sec * 1000); d.setHours(0, 0, 0
 
     // ── R10-23 · the greeting without its figure ──────────────────────────────────────────────────────────────────────────────────────────
     console.log('R10-23 · the greeting says it without the figure')
-    const RIGHT = /^(Some things need your attention|Something needs your attention|You’re all caught up)$/
+    const RIGHT = /^(Things need your attention|Something needs your attention|You’re all caught up)$/   // (Vicky's fixes 2026-11-26, a deliberate change) "Things need your attention"
     for (const [who, label] of [['dane', 'Owner'], ['sarah', 'Designer'], ['priya', 'Accounting']]) {
       asMember(who)
       const { c, p } = await ctx()
@@ -144,7 +144,7 @@ const dayStartOf = (sec) => { const d = new Date(sec * 1000); d.setHours(0, 0, 0
       if (new URL(p.url()).pathname !== '/dashboard') { console.log(`  · ${label} doesn’t land on the Dashboard (${p.url().replace(BASE, '')}) — skipped`); await c.close(); continue }
       const said = (await text(p.getByTestId('greeting-needs'))).replace(/\s+/g, ' ').trim()
       const head = Number((await text(p.locator('section[data-card="needs"]').first().getByTestId('needs-count').first())).replace(/[^0-9]/g, '') || 0)
-      const want = head === 0 ? 'You’re all caught up' : head === 1 ? 'Something needs your attention' : 'Some things need your attention'
+      const want = head === 0 ? 'You’re all caught up' : head === 1 ? 'Something needs your attention' : 'Things need your attention'   // (Vicky's fixes 2026-11-26, a deliberate change) "Things need your attention"
       ok(RIGHT.test(said) && !/\d/.test(said) && said === want, `${label}: “${said}” — the card’s head keeps the figure (${head})`, { said, head })
       if (who === 'dane') await shot(p, 'r10-23-owner-1440')
       await c.close()
@@ -160,7 +160,7 @@ const dayStartOf = (sec) => { const d = new Date(sec * 1000); d.setHours(0, 0, 0
       /* the page's ghost (its streamed loader) says the same sentence, never "51 need your attention" */
       const G = await ctx()
       const html = await G.p.request.get(`${BASE}/dashboard`).then((r) => r.text()).catch(() => '')
-      ok(/Some things need your attention|You’re all caught up/.test(html) && !/51 need your attention/.test(html), 'the ghost draws the sentence without the figure')
+      ok(/Things need your attention|You’re all caught up/.test(html) && !/51 need your attention/.test(html), 'the ghost draws the sentence without the figure')   // (Vicky's fixes 2026-11-26, a deliberate change) "Things need your attention"
       await G.c.close()
     }
 

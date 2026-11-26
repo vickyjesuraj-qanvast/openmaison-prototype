@@ -22,7 +22,7 @@ export function ResultsView({ data }: { data: HangoutView }) {
   return (
     <div className={styles.section} data-testid="hangout-results">
       <StatTiles testId="hangout-tiles">
-        {resultTiles(r).map((t) => <StatTile key={t.key} label={t.label} value={t.value} help={t.help} testId={`tile-${t.key}`} />)}
+        {resultTiles(r).map((t) => <StatTile size="compact" key={t.key} label={t.label} value={t.value} help={t.help} testId={`tile-${t.key}`} />)}
       </StatTiles>
       <p className={styles.help} data-testid="hangout-leads-line">{leadsLine(r)}<Link className={styles.whoLink} href={withFrom(`/leads?scope=all&hangout=${encodeURIComponent(data.event.id)}`, here)}>{LEADS_LINK}</Link></p>
       {/* (the calm UI build 2026-10-27, 2-14 · W-491) the studio's people are Members — the card's and the head's word */}

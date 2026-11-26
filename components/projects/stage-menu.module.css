@@ -3,3 +3,4 @@
 .anchor { composes: anchor from '../../app/leads/[id]/overview.module.css'; }
 .stageAction { composes: stageAction from '../../app/leads/[id]/overview.module.css'; }
 .chev { composes: chev from '../../app/leads/[id]/overview.module.css'; }
+.stageLabel { composes: stageLabel from '../../app/leads/[id]/overview.module.css'; }   /* (Vicky's fixes 2026-11-26, F4) "Stage:" + the chip, the lead's */

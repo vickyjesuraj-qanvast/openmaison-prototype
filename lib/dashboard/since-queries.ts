@@ -5,6 +5,8 @@ import { contracts, leadAssignees, leadFiles, leadMessages, leads, marketInsight
 import { moneyCard } from '@/lib/format'
 import { plural } from '@/lib/projects/schedule-model'
 import { projectHref } from '@/lib/projects/tabs'
+import { countOf, wordsFor } from '@/lib/menu/model'
+import { loadMenu } from '@/lib/menu/queries'
 import { conversationKey } from '@/lib/projects/messages-model'
 import { SINCE_LIST, sinceFrom, chipSentence, markOf, orderChips, sinceWordsOf, whenWords, type SinceChip, type SinceData, type SinceItem } from './since'
 import type { DashCtx } from './context'
@@ -127,6 +129,7 @@ export async function fetchSince(ctx: DashCtx): Promise<SinceData | null> {
   }
 
   if (workspace) {
+    const menu = await loadMenu()   // (Vicky's fixes 2026-11-26) the studio's own word for Issues (Call it…, REG-5469) — once a request
     const [ups, msgs, leadMsgs, tickets, articles] = await Promise.all([
       db.select({ id: projectUpdates.id, projectId: projectUpdates.projectId, title: projectUpdates.title, authorId: projectUpdates.authorId, at: projectUpdates.publishedAt })
         .from(projectUpdates).where(and(eq(projectUpdates.status, 'published'), isNull(projectUpdates.deletedAt), gt(projectUpdates.publishedAt, from))).orderBy(desc(projectUpdates.publishedAt)),
@@ -147,9 +150,9 @@ export async function fetchSince(ctx: DashCtx): Promise<SinceData | null> {
       chips.push({ key: `ticket:${t.id}`, kind: 'ticket', icon: 'handyman', words: [{ t: first(t.by || pr.client) }, { t: ' raised ' }, { t: t.number, bold: true }, { t: ` · ${clip(t.subject, 32)}` }],
         aria: '', href: ctx.from(`${projectHref(t.projectId, 'tickets')}?open=${encodeURIComponent(t.id)}`), at: t.at.getTime(), fresh: true, rowKey: t.id })
     } else if (tix.length > 1) {
-      chips.push({ key: `ticket:${tix[0]!.id}`, kind: 'ticket', icon: 'handyman', words: [{ t: plural(tix.length, 'ticket'), bold: true }, { t: ' raised' }], aria: '', href: ctx.from('/tickets'), at: tix[0]!.at.getTime(), fresh: true, count: tix.length,
+      chips.push({ key: `ticket:${tix[0]!.id}`, kind: 'ticket', icon: 'handyman', words: [{ t: countOf(tix.length, 'issues', menu), bold: true }, { t: ' raised' }]   /* (Vicky's fixes 2026-11-26) "2 issues raised" — the studio's word (round 12 D's Needs Vicky 3) */, aria: '', href: ctx.from('/tickets'), at: tix[0]!.at.getTime(), fresh: true, count: tix.length,
         items: tix.slice(0, SINCE_LIST).map((t) => ({ key: t.id, label: `${t.number} · ${clip(t.subject, 40)}`, sub: `${first(t.by || projectOf.get(t.projectId)?.client)} · ${whenWords(t.at.getTime(), now)}`, href: ctx.from(`${projectHref(t.projectId, 'tickets')}?open=${encodeURIComponent(t.id)}`), at: t.at.getTime() })),
-        all: { label: 'Open Tickets', href: ctx.from('/tickets') } })
+        all: { label: `Open ${wordsFor('issues', menu).place}`, href: ctx.from('/tickets') } })   // (Vicky's fixes 2026-11-26) "Open Issues" — the place's name in the studio's word (round 10's R10, one name per thing)
     }
     fresh += tix.length
 
@@ -177,7 +180,7 @@ export async function fetchSince(ctx: DashCtx): Promise<SinceData | null> {
     } else if (list.length > 1) {
       const n = list.reduce((s, c) => s + c.n, 0)
       chips.push({ key: `client-message:${list[0]!.key}:${list[0]!.at}`, kind: 'client-message', icon: 'chat', words: [{ t: `${n} client messages`, bold: true }], aria: '', href: ctx.from('/chat?show=unread'), at: list[0]!.at, fresh: true, count: n,
-        items: list.slice(0, SINCE_LIST).map((c) => ({ key: c.key, label: c.who, sub: `${plural(c.n, 'message')} · ${whenWords(c.at, now)}`, href: c.href, at: c.at })), all: { label: 'Open Messages', href: ctx.from('/chat?show=unread') } })
+        items: list.slice(0, SINCE_LIST).map((c) => ({ key: c.key, label: c.who, sub: `${plural(c.n, 'message')} · ${whenWords(c.at, now)}`, href: c.href, at: c.at })), all: { label: 'Open Chat', href: ctx.from('/chat?show=unread') } })   /* (Vicky's fixes 2026-11-26) the place is called Chat (REG-5477) — was "Open Messages" */
     }
     fresh += list.length
 

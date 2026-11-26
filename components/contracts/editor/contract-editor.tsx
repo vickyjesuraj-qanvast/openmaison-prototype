@@ -161,7 +161,7 @@ export function ContractEditor({ data, from }: { data: ContractEditorData; from?
 
   /* ── live token samples (Smart Text's right column follows the meta row) ── */
   const values: TokenValues = useMemo(() => ({
-    ...data.values, 'client.name': recipientName || lead.name, 'client.phone': `+65 ${phoneTyped(recipientPhone || lead.phone)}`, 'date.contract': new Date(contractDate).toLocaleDateString('en-SG', { day: 'numeric', month: 'long', year: 'numeric' }),
+    ...data.values, 'client.name': recipientName || lead.name, 'client.phone': `+65 ${phoneTyped(recipientPhone || lead.phone)}`, 'date.contract': longDate(new Date(contractDate)),   /* (Vicky's fixes 2026-11-26 — one clock) the contract's one long date */
     'quote.number': namedQuote?.number ?? '', 'quote.total': namedQuote ? money2(namedQuote.amountMinor) : '', 'quote.validUntil': namedQuote?.validUntil ? longDate(namedQuote.validUntil) : '', 'lead.projectRef': namedQuote?.projectRef ?? '',
     'quote.deposit': namedQuote?.depositMinor ? money2(namedQuote.depositMinor) : '',   // (S44R, C7) the Deposit field follows the quote picked
     'studio.name': issuer.name, 'studio.address': issuer.address, 'studio.uen': issuer.uen, 'studio.gst': issuer.gstReg,

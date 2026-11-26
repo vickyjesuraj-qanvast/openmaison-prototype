@@ -1,5 +1,5 @@
 import { MEETING_MINUTES, clockWords } from '@/lib/hangouts/model'
-import { displayTime } from '@/lib/format'
+import { displayTime, wallOf } from '@/lib/format'
 import type { HangoutMeetingRow, HangoutView } from '@/lib/hangouts/queries'
 
 /**
@@ -49,8 +49,8 @@ export function chatLines(r: HangoutMeetingRow, data: HangoutView, minutes: numb
   if (r.status === 'scheduled' && !today && data.event.phase === 'ahead') out.push({ kind: 'help', text: 'Starts on the day of the Hangout.' })
   if (r.status === 'scheduled' && today && !r.memberId) out.push({ kind: 'help', text: 'Nobody from the studio is on this chat — an Owner or an Admin gives it to someone, or someone on the shift takes it.' })
   if (r.status === 'in-progress' && r.startedAt) {
-    const at = new Date(r.startedAt)
-    out.push({ kind: 'help', text: `Started ${clockWords(`${at.getHours()}:${String(at.getMinutes()).padStart(2, '0')}`)}${minutes > MEETING_MINUTES ? ` — ${minutes - MEETING_MINUTES} minutes over` : ''}` })
+    const at = wallOf(r.startedAt)   // (Vicky's fixes 2026-11-26 — one clock) Singapore's time
+    out.push({ kind: 'help', text: `Started ${clockWords(`${at.hour}:${String(at.minute).padStart(2, '0')}`)}${minutes > MEETING_MINUTES ? ` — ${minutes - MEETING_MINUTES} minutes over` : ''}` })
   }
   return out
 }

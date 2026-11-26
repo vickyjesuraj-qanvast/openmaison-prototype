@@ -18,7 +18,7 @@
  * studio's own records, however few, and says what each figure counts.
  * *(invented copy: every title, help line, caption and column head below — 1.0's words where 2.0 has the thing)*
  */
-import { EMPTY, dayWords, durationWords, daysSince } from '@/lib/format'   // (the consistency round 2026-11-25, R4) EMPTY, never "--"
+import { EMPTY, dayWords, durationWords, daysSince, studioMoment, studioParts } from '@/lib/format'   // (the consistency round 2026-11-25, R4) EMPTY, never "--"
 import { money2 } from '@/lib/quotes/math'
 import type { ChartSpec } from '@/lib/market-insights/markdown'
 import { countedMs, inPeriod, isSpan, median, periodBounds, periodLabel as reportPeriodLabel, periodWords, type LeadFacts, type Period } from './tat'
@@ -156,16 +156,15 @@ export const quietDays = (f: Pick<SalesFacts, 'lastContactAt' | 'createdAt'>, no
 /** Flow's default by range: weeks for a month's range, months for anything longer. (row 597) A custom span of up to 45 days reads by week. */
 export const defaultGranularity = (days: Period): Granularity => (isSpan(days) ? (days.to - days.from < 45 * DAY ? 'week' : 'month') : days === 30 ? 'week' : 'month')
 
-/** The start of the week (Monday, local) or month a moment falls in. */
+/** The start of the week (Monday, local) or month a moment falls in. (Vicky's fixes 2026-11-26 — one clock) on the studio's calendar: the moment its
+    Monday or its 1st began in Singapore, so a lead added at 22:00 on a Sunday in India (00:30 Monday in Singapore) counts in Monday's week. */
 function periodStart(t: number, g: Granularity): number {
-  const d = new Date(t); d.setHours(0, 0, 0, 0)
-  if (g === 'month') d.setDate(1)
-  else d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
-  return d.getTime()
+  const w = studioParts(t)
+  return studioMoment(w.year, w.month, g === 'month' ? 1 : w.day - ((w.weekday + 6) % 7)).getTime()
 }
-const nextPeriod = (t: number, g: Granularity) => { const d = new Date(t); if (g === 'month') d.setMonth(d.getMonth() + 1); else d.setDate(d.getDate() + 7); return d.getTime() }
-const periodLabel = (t: number, g: Granularity) => { const d = new Date(t); return g === 'month' ? `${MONTHS[d.getMonth()]} ’${String(d.getFullYear()).slice(2)}` : `${d.getDate()} ${MONTHS[d.getMonth()]} ’${String(d.getFullYear()).slice(2)}` }
-const periodShort = (t: number, g: Granularity) => { const d = new Date(t); return g === 'month' ? `${MONTHS[d.getMonth()]} ’${String(d.getFullYear()).slice(2)}` : `${d.getDate()} ${MONTHS[d.getMonth()]}` }
+const nextPeriod = (t: number, g: Granularity) => { const w = studioParts(t); return studioMoment(w.year, w.month + (g === 'month' ? 1 : 0), w.day + (g === 'month' ? 0 : 7), w.hour, w.minute).getTime() }
+const periodLabel = (t: number, g: Granularity) => { const d = studioParts(t); return g === 'month' ? `${MONTHS[d.month]} ’${String(d.year).slice(2)}` : `${d.day} ${MONTHS[d.month]} ’${String(d.year).slice(2)}` }
+const periodShort = (t: number, g: Granularity) => { const d = studioParts(t); return g === 'month' ? `${MONTHS[d.month]} ’${String(d.year).slice(2)}` : `${d.day} ${MONTHS[d.month]}` }
 
 /** The Sales report for one range (and the flow's granularity). */
 export function salesReport(data: SalesData, days: Period, granularity: Granularity = defaultGranularity(days)): SalesReport {

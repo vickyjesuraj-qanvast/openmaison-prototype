@@ -101,8 +101,9 @@ const VIVIEN = 'bb054aa5-7284-492e-b232-607bd4cfb0f6'   // Quote Sent · Won rea
     await shot('filters-live-1440')
     await p.getByRole('button', { name: 'Clear All' }).click(); await p.getByRole('button', { name: 'Done' }).click(); await p.waitForTimeout(400)
     ok(await rows().count() === 4, 'Clear All puts every open project back (the standard page 2026-11-25, a deliberate change: Open projects, the default)')
-    await p.locator('[role="columnheader"][data-col="number"] button').click(); await p.waitForTimeout(300)
-    ok(/P-2026-001/.test(await rows().first().innerText()), 'a head sorts — Number ascending')
+    /* (Vicky's fixes 2026-11-26, a deliberate change — REG-6664) Number rests in Column settings at a desk now: the Project head sorts instead */
+    await p.locator('[role="columnheader"][data-col="project"] button').click(); await p.waitForTimeout(300)
+    ok(/Condo 3-bedder/.test(await rows().first().innerText()), 'a head sorts — Project ascending')
     await p.getByRole('button', { name: 'Column settings' }).click(); await p.waitForTimeout(500)
     ok(await p.locator('[role="dialog"]').filter({ hasText: 'Column settings' }).isVisible(), 'Column settings opens its drawer')
     await p.keyboard.press('Escape'); await p.waitForTimeout(400)
@@ -221,7 +222,7 @@ const VIVIEN = 'bb054aa5-7284-492e-b232-607bd4cfb0f6'   // Quote Sent · Won rea
     await start.locator('[data-testid="start-sheet-go"]').click(); await p.waitForTimeout(1800)
     ok(/is in progress/.test(await snack().innerText()) && await snack().getByRole('button', { name: 'Undo' }).count() >= 1, 'S-17: one sentence, with Undo')
     /* (parity P-08, a deliberate change of this rule) the stage is the lead's Stage button, not a chip */
-    ok(/Stage: In progress/.test(await p.locator('[data-testid="project-stage"] button').innerText()), 'started: the Stage button reads “Stage: In progress”')
+    ok((await p.locator('[data-testid="project-stage"] button').getAttribute('aria-label')) === 'Stage: In progress', 'started: the Stage button reads “Stage: In progress”')   // (Vicky's fixes 2026-11-26, a deliberate change) "Stage:" + the chip — its name says it (REG-6678)
     /* (the restore 2026-10-31, a deliberate change) R-107: the number · project type · property type chips beside the title on every tab; R-108:
        Stage ▾'s Active / Inactive heads */
     { const head = await p.locator('[data-testid="project-page"] header').first().innerText()

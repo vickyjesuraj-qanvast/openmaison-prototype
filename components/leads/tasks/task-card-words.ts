@@ -1,4 +1,4 @@
-import { displayTime, hasTime, isDueToday, isOverdue, daysFromToday, studioDate, studioYear } from '@/lib/format'   // (Vicky's pending calls 2026-11-25, R10-7) one clock: the studio's day
+import { displayTime, hasTime, isDueToday, isOverdue, daysFromToday, stampOn, studioDate, studioYear, wallOf } from '@/lib/format'   // (Vicky's pending calls 2026-11-25, R10-7) one clock: the studio's day
 import { viaTodoPlace } from '@/lib/menu/todo-door'   // (the consistency round 2026-11-25 — A2-18, REG-6364)
 
 /*
@@ -16,8 +16,9 @@ export type DueChip = { text: string; tone: DueTone }
 
 /** "Thu 22 Oct" — the day with its date; with its year ("Thu 7 Jan ’27") only when `now` is given and the year is not this one. */
 export function shortDay(d: Date, now?: number): string {
-  const year = now !== undefined && d.getFullYear() !== studioYear(now) ? ` ’${String(d.getFullYear()).slice(2)}` : ''
-  return `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}${year}`
+  const w = wallOf(d)   // (Vicky's fixes 2026-11-26 — one clock) a moment's day in Singapore, a date's own
+  const year = now !== undefined && w.year !== studioYear(now) ? ` ’${String(w.year).slice(2)}` : ''
+  return `${DAYS[w.weekday]} ${w.day} ${MONTHS[w.month]}${year}`
 }
 
 /** (the calm Leads listing 2026-11-21, L7) A moment already past, as people say it: "Today · 11:30 AM", "Yesterday · 4:15 PM", "Mon 16 Nov · 11:30 AM"
@@ -34,7 +35,8 @@ export function pastWhen(d: Date, now: number): string {
  *  (`shortDay`); another year without its weekday, with its year — "30 Dec ’25" — so it stands whole in a narrow column. The desk listing's
  *  Created, and `pastWhen`'s day. */
 export function pastDay(d: Date, now: number): string {
-  return d.getFullYear() !== studioYear(now) ? `${d.getDate()} ${MONTHS[d.getMonth()]} ’${String(d.getFullYear()).slice(2)}` : shortDay(d)
+  const w = wallOf(d)   // (one clock)
+  return w.year !== studioYear(now) ? `${w.day} ${MONTHS[w.month]} ’${String(w.year).slice(2)}` : shortDay(d)
 }
 
 /** The due chip on a phone card and in a tablet's Due cell: what a designer on site reads in a glance — the day first, its time after,
@@ -67,7 +69,7 @@ export const PRESET_HOUR = 10
  *  "next week" is the Monday after). (R10-7) Counted from the studio's today. */
 export function presetDate(key: DuePreset, now: number): Date {
   const today = studioDate(now)
-  const at = (offset: number) => new Date(today.getFullYear(), today.getMonth(), today.getDate() + offset, PRESET_HOUR, 0, 0, 0)
+  const at = (offset: number) => stampOn(new Date(today.getFullYear(), today.getMonth(), today.getDate() + offset), PRESET_HOUR, 0)   // (Vicky's fixes 2026-11-26 — one clock) 10:00 in Singapore
   if (key === 'tomorrow') return at(1)
   if (key === 'in3') return at(3)
   const toMonday = ((8 - today.getDay()) % 7) || 7

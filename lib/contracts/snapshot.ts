@@ -7,7 +7,7 @@ import { bothFigures } from '@/lib/quotes/grades'   // (UAT round 2026-11-01, wa
 import { createHash } from 'node:crypto'
 import type { Contract } from '@/lib/db/schema'
 import type { StudioDetails } from '@/lib/templates/model'
-import { phoneDisplay } from '@/lib/format'
+import { phoneDisplay, wallShift } from '@/lib/format'
 import { money2 } from '@/lib/quotes/math'
 import { longDate } from './model'
 import { resolveTokens, type TokenValues } from './tokens'
@@ -25,10 +25,7 @@ export type ContractQuote = { id: string; number: string; title: string; amountM
   gradesJson?: string | null; gradePick?: number | null; amount2Minor?: number | null; kind?: string | null }
 /** (S44R, C9) A day plus whole months, as a defects period ends: 15 Oct + 12 months = 15 Oct next year (a 31st falls back to the month's last day). */
 export function addMonths(d: Date, months: number): Date {
-  const out = new Date(d.getFullYear(), d.getMonth() + months, 1, d.getHours(), d.getMinutes())
-  const last = new Date(out.getFullYear(), out.getMonth() + 1, 0).getDate()
-  out.setDate(Math.min(d.getDate(), last))
-  return out
+  return wallShift(d, months)   // (Vicky's fixes 2026-11-26 — one clock) on the studio's calendar
 }
 type SignatureOwner = { id: string; name: string; signatureKind: string | null; signatureName: string | null; signatureData: string | null; signatureConsent?: string | null }
 

@@ -1,5 +1,6 @@
 import 'server-only'
 import { randomUUID } from 'node:crypto'
+import { stampOn, studioDate } from '@/lib/format'
 import { revalidatePath } from 'next/cache'
 import { and, eq, isNull } from 'drizzle-orm'
 import { db } from '@/lib/db'
@@ -42,7 +43,7 @@ export async function afterProjectCompleted(projectId: string, actorId: string |
     const owners = (await db.select({ id: members.id }).from(members).where(and(eq(members.role, 'Owner'), eq(members.isActive, true)))).map((m) => m.id)
     if (!owners.length) return null
     const id = randomUUID()
-    const due = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 18, 0, 0)
+    const due = stampOn(studioDate(now.getTime()), 18, 0)   // (Vicky's fixes 2026-11-26 — one clock) 6 PM on the studio's today
     /* (invented copy) the task says why it is there and where the choice is made */
     const description = `${p.name} (${p.number}) is completed and nobody earns commission on it — the studio’s rule is No commission and the project has no rate. Set a rate for this project, or keep No commission, from the project’s ⋮ › Commission.`
     await db.transaction(async (tx) => {

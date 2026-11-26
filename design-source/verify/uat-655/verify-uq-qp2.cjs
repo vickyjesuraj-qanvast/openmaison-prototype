@@ -231,12 +231,13 @@ const putDesign = () => { const f = writeJson('design.json', design); sql(`updat
     const lines1 = await blk(d, 'sg').locator('[data-sig-line]').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().top))
     ok(near(lines1[0], lines1[1], 0.5), 'row 621: at any size the two lines stay on one level')
     const when = d.locator('[data-sig-when]')
-    const hh = signedAt.getHours() % 12 || 12, mi = String(signedAt.getMinutes()).padStart(2, '0')
+    const sgAt = new Date(signedAt.getTime() + 8 * 3_600_000)   // (Vicky's fixes 2026-11-26, a deliberate change — one clock) the time it was signed, in Singapore
+    const hh = sgAt.getUTCHours() % 12 || 12, mi = String(sgAt.getUTCMinutes()).padStart(2, '0')
     ok(await when.count() === 1 && new RegExp(`^Signed .+ · ${hh}:${mi} (AM|PM)$`).test(await text(when)), `under the client’s signature: “${await text(when)}”`)
     ok((await rect(when)).left >= (await rect(blk(d, 'sg').locator('[class*="sigCol"]').nth(1))).left - 1, '…in the client’s column, not the studio’s')
     await blk(d, 'sg').evaluate((el) => el.scrollIntoView({ block: 'center' })); await settle(d, 300); await shot(d, '558-620-signatures-1440')
     /* 556: a quote the client CONFIRMED fills the same fields */
-    const confAt = Math.floor(new Date(2026, 9, 21, 15, 42).getTime() / 1000)
+    const confAt = Math.floor(Date.UTC(2026, 9, 21, 15 - 8, 42) / 1000)   // (Vicky's fixes 2026-11-26, a deliberate change) 3:42 PM in Singapore
     sql(`update quotes set status = 'Confirmed', confirmed_at = ${confAt}, confirmed_by = 'Ryan Tan', confirmed_via = 'link' where id = '${Q_SENT}'`)
     await preview(d, Q_SENT)
     ok((await text(blk(d, 'ag'))).startsWith('On this 21st day of October year 2026'), 'row 556: a confirmed quote fills “On this 21st day of October year 2026”')

@@ -319,9 +319,12 @@ const bucketOf = (dueSec, now) => {
     await step('4 · the Leads listing: a touch tablet says Last contact and Created as the desk does, whole', async () => {
       // the widest kind of day and time, on a lead's latest contact: a Wednesday with a two-digit day, 10:45 AM — the latest one at least eight days ago
       // (so never "Today" / "Yesterday"), written as a contact note on Cheryl Lim and taken away after
-      const wed = new Date(); wed.setHours(10, 45, 0, 0); wed.setDate(wed.getDate() - 8)
-      while (wed.getDay() !== 3 || wed.getDate() < 10) wed.setDate(wed.getDate() - 1)
-      const sec = Math.floor(wed.getTime() / 1000)
+      /* (Vicky's fixes 2026-11-26, a deliberate change — one clock) 10:45 AM on the Wednesday in Singapore: `wed` is a Date whose fields are that wall */
+      const sgNow = new Date(Date.now() + 8 * 3_600_000)
+      let wd = Date.UTC(sgNow.getUTCFullYear(), sgNow.getUTCMonth(), sgNow.getUTCDate() - 8, 10, 45)
+      while (new Date(wd).getUTCDay() !== 3 || new Date(wd).getUTCDate() < 10) wd -= 86_400_000
+      const wed = new Date(new Date(wd).getUTCFullYear(), new Date(wd).getUTCMonth(), new Date(wd).getUTCDate(), 10, 45)
+      const sec = Math.floor((wd - 8 * 3_600_000) / 1000)
       sql(`insert into lead_notes (id, lead_id, kind, title, body, channel, contacted_at, outcome, created_at) values ('${NOTE}', '${LEADS.cheryl}', 'contact', '', '', 'Call', ${sec}, 'Callback requested', ${sec})`)
       const want = `${wed.getFullYear() === Y ? `Wed ${wed.getDate()} ${MON[wed.getMonth()]}` : full(wed)} · 10:45 AM`
       await go(d, '/leads?view=table&scope=all'); await away(d)

@@ -160,7 +160,7 @@ const Q1 = sql(`select id from quotes where number='OM-10001'`)
     as('sarah')
     const { ctx, page } = await desk()
     await page.goto(`${BASE}/company/price-book`); await ready(page)
-    await page.getByTestId('library-row').filter({ hasText: 'Hafary' }).getByRole('button', { name: /^Open Homogeneous/ }).click(); await page.waitForTimeout(500)
+    await page.locator('[data-testid="library-row"][data-kb-id="pb-tiles-hafary"]').getByRole('button', { name: /^Open Homogeneous/ }).click()   /* (Vicky's fixes 2026-11-26, a deliberate change) Vendor rests at a desk (REG-6666): the Hafary row by its record */; await page.waitForTimeout(500)
     ok('read-only, the description keeps its shape', await page.getByTestId('item-dialog').locator('[class*="richRead"] ul li').count() === 2)
     await page.getByRole('button', { name: 'Close' }).last().click(); await page.waitForTimeout(300)
     await page.getByRole('button', { name: 'More options', exact: true }).last().click(); await page.getByRole('menuitem', { name: /Deleted items/i }).click(); await page.waitForTimeout(500)   // (the calm UI build 2026-10-27, a deliberate change) sentence case

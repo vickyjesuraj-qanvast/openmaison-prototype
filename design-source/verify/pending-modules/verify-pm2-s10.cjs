@@ -224,9 +224,10 @@ const PAGES = [
       a = await ask(p, 'Remind me to call Olivia tomorrow at 3pm')
       await sheet(p).locator('[data-testid="maison-confirm"]').click(); await settle(p, 1800)
       const made = json(`select id, title, due_at, description from lead_tasks where lead_id = '${OLIVIA}' order by created_at desc limit 1`)[0]
-      const due = made ? new Date(made.due_at * 1000) : null
-      const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1)
-      ok(tasksOf(OLIVIA) === before + 1 && made.title === 'Call Olivia' && due.getHours() === 15 && due.getDate() === tomorrow.getDate() && made.description === 'Added by Maison AI from your question.', 'the press adds it through the house action: Call Olivia, tomorrow 3:00 PM, said where it came from')
+      /* (Vicky's fixes 2026-11-26, a deliberate change — one clock) "tomorrow at 3pm" is 3 PM on the studio's tomorrow, in Singapore: read on its wall */
+      const due = made ? new Date(made.due_at * 1000 + 8 * 3_600_000) : null
+      const tomorrow = new Date(Date.now() + 8 * 3_600_000 + 86_400_000)
+      ok(tasksOf(OLIVIA) === before + 1 && made.title === 'Call Olivia' && due.getUTCHours() === 15 && due.getUTCDate() === tomorrow.getUTCDate() && made.description === 'Added by Maison AI from your question.', 'the press adds it through the house action: Call Olivia, tomorrow 3:00 PM, said where it came from')
       ok(sql(`select group_concat(member_id) from task_assignees where task_id = '${made.id}'`) === 'dane', '…for the one who asked')
       ok(/To-do added — Call Olivia/.test(await snackText(p)), 'the house sentence: “To-do added — Call Olivia”')   // (the menu 2026-11-19, a deliberate change) REG-5473
       /* tick it done — the row asks, the proposal shows it, the press ticks it, Undo reopens it */

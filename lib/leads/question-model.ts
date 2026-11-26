@@ -1,6 +1,6 @@
 import type { Question } from '@/lib/db/schema'
 import { MSG } from '@/lib/forms'
-import { displayDate, isSgPhone, parseInputDate, phoneLocal } from '@/lib/format'
+import { displayDate, isSgPhone, parseInputDate, phoneLocal, studioLocale } from '@/lib/format'
 
 /* Lead Details › Questionnaire (931-46769) — pure model shared by the cards, the summary and the actions. */
 
@@ -70,6 +70,6 @@ export const ASK_AGAIN_MS = 5 * 60_000
 export function askAgainBlock(lastAskedAt: number | null, now: number): string | null {
   if (lastAskedAt === null || now - lastAskedAt >= ASK_AGAIN_MS) return null
   const mins = Math.max(1, Math.round((now - lastAskedAt) / 60_000))
-  const at = new Date(lastAskedAt + ASK_AGAIN_MS).toLocaleTimeString('en-SG', { hour: 'numeric', minute: '2-digit', hour12: true }).toLowerCase()
+  const at = studioLocale(lastAskedAt + ASK_AGAIN_MS, { hour: 'numeric', minute: '2-digit', hour12: true }).toLowerCase()   // (Vicky's fixes 2026-11-26 — one clock)
   return `Asked ${mins === 1 ? 'a minute' : `${mins} minutes`} ago — ask again after ${at}`
 }

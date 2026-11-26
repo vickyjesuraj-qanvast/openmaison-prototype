@@ -84,9 +84,12 @@ export function PriceBookSections({ data, from, folders = [] }: { data: PriceBoo
       chips={(t) => (t.body?.subs.length ? <MetaChip>Sub-sections</MetaChip> : null)}   // (REG-619) tags stay off the title line — two chips squeezed the name to "Bat…"; the list view's Tags column and the search carry them
       columns={[
         { key: 'items', label: 'Items', track: '100px', sortable: (t) => t.lineCount, cell: (t) => <span>{t.lineCount}</span> },
-        { key: 'property', label: 'Property type', track: '170px', cell: (t) => (t.propertyType ? <span>{t.propertyType}</span> : <span className={styles.muted}>Any</span>) },   // (REG-619)
-        { key: 'tags', label: 'Tags', track: '180px', cell: (t) => (t.tagList.length ? <span>{t.tagList.join(', ')}</span> : null) },
-        { key: 'total', label: 'Total', track: '140px', sortable: (t) => total(t), cell: (t) => <span className={styles.num}>{money2(total(t))}</span> },
+        /* (Vicky's fixes 2026-11-26, F1 — "fewer default columns so they fit 1440") every column stays: Property type 170 → 140, Tags 180 → 140 and Total
+           140 → 120, each above its longest value measured (138 · 72 · 98), with the gallery's Updated and Updated by — so the list fits a 1314 frame
+           at 1440 with no sideways scroll and no band at rest (it ran 134 past) */
+        { key: 'property', label: 'Property type', track: '140px', cell: (t) => (t.propertyType ? <span>{t.propertyType}</span> : <span className={styles.muted}>Any</span>) },   // (REG-619)
+        { key: 'tags', label: 'Tags', track: '140px', cell: (t) => (t.tagList.length ? <span>{t.tagList.join(', ')}</span> : null) },
+        { key: 'total', label: 'Total', track: '120px', sortable: (t) => total(t), cell: (t) => <span className={styles.num}>{money2(total(t))}</span> },
         { key: 'used', label: 'Used by', track: '160px', sortable: true, cell: (t) => (t.usedBy > 0 ? <span>{t.usedBy} quote{t.usedBy === 1 ? '' : 's'}</span> : <span className={styles.muted}>Not on a quote yet</span>) },
       ]}
       onOpen={(t) => setEdit({ open: true, section: t })}

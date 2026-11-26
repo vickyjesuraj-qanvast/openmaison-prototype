@@ -10,6 +10,8 @@
  * expense's own day and today — logging September's rent on 10 October starts the repeat in November, never a surprise October.
  */
 
+import { startOfDay } from '@/lib/format'
+
 export type RepeatEvery = 'week' | 'month' | 'quarter' | 'year'
 export const REPEAT_EVERY: readonly RepeatEvery[] = ['week', 'month', 'quarter', 'year']
 export const isRepeatEvery = (v: unknown): v is RepeatEvery => typeof v === 'string' && (REPEAT_EVERY as readonly string[]).includes(v)
@@ -28,7 +30,7 @@ export const repeatWords = (every: RepeatEvery) => repeatLabel(every).toLowerCas
 
 const DAY = 86_400_000
 /** Local midnight of a moment (the expenses' days are local midnights — app/finance/cost-actions.ts `day`). */
-export const dayOf = (ms: number) => { const d = new Date(ms); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() }
+export const dayOf = (ms: number) => startOfDay(new Date(ms))   // (Vicky's fixes 2026-11-26 — one clock; B's Needs Vicky 4) a day its own, a moment (now) its day in Singapore: "due by today" is the studio's today on any host
 const daysIn = (y: number, m: number) => new Date(y, m + 1, 0).getDate()
 
 /** The k-th day after `anchor` in the rhythm (k = 0 is the anchor itself), a local midnight; a month's day is kept, or its last day. */

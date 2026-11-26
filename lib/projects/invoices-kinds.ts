@@ -6,7 +6,7 @@
  * read, so a refusal and a figure read the same on both.
  */
 import { money2 } from '@/lib/quotes/math'
-import { displayDate } from '@/lib/format'
+import { calendarDaysBetween, displayDate, studioLocale, wallDate, wallOf } from '@/lib/format'
 import { gstOf, type InvoiceLine, type InvoiceRecord } from './money'
 
 /* ── One-off invoices (M-04 · 1.0 G-269: "Reason (for reporting)") ─────────────────────────────────────────────────────────────── */
@@ -116,9 +116,10 @@ export type DueMode = 'terms' | 'date' | 'handover'
 export function dueOf(i: Pick<InvoiceRecord, 'dueMode' | 'dueOn'>, o: { sentAt: Date; termsDays: number; handoverDay: number | null }): Date {
   if (i.dueMode === 'date' && i.dueOn) return dayOf(new Date(i.dueOn))
   if (i.dueMode === 'handover' && o.handoverDay) return dayOf(new Date(o.handoverDay))
-  return new Date(o.sentAt.getFullYear(), o.sentAt.getMonth(), o.sentAt.getDate() + o.termsDays)
+  const s = wallOf(o.sentAt)   // (Vicky's fixes 2026-11-26 — one clock) the day it goes, in Singapore, plus the terms
+  return new Date(s.year, s.month, s.day + o.termsDays)
 }
-const dayOf = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate())
+const dayOf = (d: Date) => wallDate(d)
 /** A Draft's due words for its row and dialog: "Due 14 Oct ’26 — the day picked", "On handover day, 30 Nov ’26", "7 days after it’s sent". */
 export function dueModeWords(i: Pick<InvoiceRecord, 'dueMode' | 'dueOn'>, o: { termsDays: number; handoverDay: number | null }): string {
   if (i.dueMode === 'date' && i.dueOn) return `Due ${displayDate(new Date(i.dueOn))}`
@@ -128,8 +129,7 @@ export function dueModeWords(i: Pick<InvoiceRecord, 'dueMode' | 'dueOn'>, o: { t
 
 /* ── Chasing (item 10 · 1.0 G-63 · G-70) ──────────────────────────────────────────────────────────────────────────────────────── */
 
-const DAY = 86_400_000
-const days = (a: number, b: number) => { const d = (t: number) => { const x = new Date(t); return Math.round(Date.UTC(x.getFullYear(), x.getMonth(), x.getDate()) / DAY) }; return d(b) - d(a) }
+const days = (a: number, b: number) => calendarDaysBetween(a, b)   // (one clock) on the studio's days
 const n = (k: number, one: string) => `${k} ${one}${k === 1 ? '' : 's'}`
 /** A sent invoice's age, beside who sent it: "12 days ago", "today". */
 export const sentAgo = (sentAt: number | null, now: number) => (sentAt == null ? null : days(sentAt, now) <= 0 ? 'today' : `${n(days(sentAt, now), 'day')} ago`)
@@ -147,7 +147,7 @@ export const CALL_AFTER_REMINDERS = 3
 /** The client's number as a `tel:` link ("tel:+6597731968") — null without one. */
 export const telHref = (phone: string | null | undefined) => { const d = (phone ?? '').replace(/\D/g, ''); return d.length >= 8 ? `tel:+65${d.slice(-8)}` : null }
 /** "Reminded 2× · last 3 Oct" — the count of Remind on WhatsApp, read from its Activity lines. */
-export const remindedWords = (count: number | undefined, last: number | null | undefined) => (count ? `Reminded ${count}×${last ? ` · last ${new Date(last).getDate()} ${new Date(last).toLocaleString('en-SG', { month: 'short' })}` : ''}` : null)
+export const remindedWords = (count: number | undefined, last: number | null | undefined) => (count ? `Reminded ${count}×${last ? ` · last ${wallOf(last).day} ${studioLocale(last, { month: 'short' })}` : ''}` : null)
 
 /* ── Remind the approver (item 11 · 1.0 G-226: once an hour per person) ───────────────────────────────────────────────────────── */
 

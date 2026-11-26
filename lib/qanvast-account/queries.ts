@@ -1,6 +1,7 @@
 import 'server-only'
 import { and, desc, eq, inArray, isNotNull, isNull } from 'drizzle-orm'
 import { db } from '@/lib/db'
+import { studioParts, studioYear } from '@/lib/format'
 import { leadReturns, leads, projects } from '@/lib/db/schema'
 import { fetchViewer, visibleLeadIds } from '@/lib/leads/visibility'
 import { fetchStudio } from '@/lib/settings/queries'
@@ -78,7 +79,7 @@ export async function fetchLeadCredits(view: CreditsView, o: { month?: string | 
   }
   const [stats, balance, waiting, contracts] = await Promise.all([
     askQanvast('statistics', (s) => s.creditStatistics()),
-    askQanvast('balance', (s) => s.transactions({ month: today.getMonth() + 1, year: today.getFullYear() })),
+    askQanvast('balance', (s) => s.transactions({ month: studioParts(today).month + 1, year: studioParts(today).year })),   // (Vicky's fixes 2026-11-26 — one clock) the studio's month
     refundsOnTheWay(),
     askQanvast('contracts', (s) => s.contracts()),
   ])
@@ -172,7 +173,7 @@ export async function fetchQanvastReviews(view: ReviewsView, o: { days?: Feedbac
     const [biz, fb] = await Promise.all([askQanvast('business statistics', (s) => s.businessStatistics()), askQanvast('feedback', (s) => s.feedbackStatistics(1))])
     if ('error' in biz) return failed(biz)
     if ('error' in fb) return failed(fb)
-    return { ...base, view, ranking: rankingOf(biz.ok, fb.ok), year: new Date(now).getFullYear() }
+    return { ...base, view, ranking: rankingOf(biz.ok, fb.ok), year: studioYear(now) }
   }
   if (view === 'feedback') {
     const days = o.days ?? 30

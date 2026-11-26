@@ -130,7 +130,7 @@ export function StudioHealthReport({ data, initialRange = DEFAULT_RANGE }: { dat
   const tile = (t: Tile) => {
     const door = doorOf(t.key, range)
     return (
-      <StatTile key={t.key} testId={`health-tile-${t.key}`} label={t.label} value={t.value} help={t.help ?? undefined}
+      <StatTile size="compact" key={t.key} testId={`health-tile-${t.key}`} label={t.label} value={t.value} help={t.help ?? undefined}
                 /* (S42 audit C-21, call C·3 as recommended) another Reports tab is the same page's strip, one press back — it opens on the same
                    range as a tab, with no L2 header and no "Reports / Company / Reports" crumb; a door out of Reports keeps its way back */
                 press={door ? { href: door.href.startsWith('/company/reports/') ? door.href : withFrom(door.href, here), label: `${t.value} ${t.label.toLowerCase()} — open ${door.where}` } : undefined} />

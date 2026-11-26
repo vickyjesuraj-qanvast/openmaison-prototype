@@ -153,12 +153,12 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
   // L9 · pick a day, no time: the log takes the time it is now
   await editor.locator('button[aria-haspopup="dialog"]').first().click()
   await p.waitForTimeout(300)
-  const today = new Date()
-  const dayLabel = `${today.getDate()} ${['January','February','March','April','May','June','July','August','September','October','November','December'][today.getMonth()]} ${today.getFullYear()}`
+  const today = new Date(Date.now() + 8 * 3_600_000)   // (Vicky's fixes 2026-11-26, a deliberate change — one clock) the studio's today: its UTC getters read Singapore's wall
+  const dayLabel = `${today.getUTCDate()} ${['January','February','March','April','May','June','July','August','September','October','November','December'][today.getUTCMonth()]} ${today.getUTCFullYear()}`
   await p.locator('#om-date-picker').getByRole('button', { name: dayLabel, exact: true }).click()   // exact: on the 1st–9th, "6 October" also names the 16th and the 26th
   await p.waitForTimeout(200)
   const clock = new Date()
-  const hm = (d) => `${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')} ${d.getHours() >= 12 ? 'PM' : 'AM'}`
+  const hm = (d0) => { const d = new Date(d0.getTime() + 8 * 3_600_000); return `${d.getUTCHours() % 12 || 12}:${String(d.getUTCMinutes()).padStart(2, '0')} ${d.getUTCHours() >= 12 ? 'PM' : 'AM'}` }   // (Vicky's fixes 2026-11-26, a deliberate change — one clock) the time now in Singapore
   await p.locator('#om-date-picker').getByRole('button', { name: 'Done' }).click()
   await p.waitForTimeout(200)
   const whenText = await editor.innerText()

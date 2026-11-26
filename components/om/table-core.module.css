@@ -153,6 +153,10 @@
   .band[data-selected]:not([data-selected='false']):hover::after { background: var(--om-color-primary-variant-hover); }
   .bandHead::after { content: ''; grid-column: -2 / -1; grid-row: 1; position: sticky; right: 0; z-index: 3; background: var(--om-color-surface-default); }
   [data-overflow]:not([data-at-end]) .band::after, [data-overflow]:not([data-at-end]) .bandHead::after { box-shadow: var(--om-shadow-frozen-column-mirrored); }
+  /* (Vicky's fixes 2026-11-26 — a bug fix, REG-6680) the trail is the pair's room less the last cell's own 24 (REG-733): at the table's end the pair
+     sits over that empty padding, but while columns run under the band the cell beside it is cut and its words can reach that 24 — so there the
+     band reaches 24 further left (a grid row's ::after stretches into it), and the hovered pair covers no word in sight */
+  [data-overflow]:not([data-at-end]) .band::after, [data-overflow]:not([data-at-end]) .bandHead::after { margin-left: calc(-1 * var(--om-spacing-6)); }
   .ghostBand { position: relative; }
   .ghostBand::after {
     content: ''; position: absolute; top: 0; right: 0; bottom: 0; width: var(--ghost-band, 128px); z-index: 2;

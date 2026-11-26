@@ -155,7 +155,7 @@ const minorOf = (s) => { const neg = /^[−-]/.test(String(s).trim()); const n =
       ok(line.startsWith(studioDate()), `its line opens with the studio’s date (${line})`)
       /* (the restore 2026-10-31, a deliberate change — R-06) the count is back on the line in ink, in the calm UI build's words ("n need your attention")
          — (Vicky's pending calls 2026-11-25, a deliberate change — R10-23, REG-6602) as words, the figure left to the card's head */
-      ok(/^(Some things need your attention|Something needs your attention|You’re all caught up)$/.test((await text(p.getByTestId('greeting-needs'))).trim()) && await p.getByTestId('greeting-needs').isVisible(), 'and says what needs your attention, in ink')
+      ok(/^(Things need your attention|Something needs your attention|You’re all caught up)$/.test((await text(p.getByTestId('greeting-needs'))).trim()) && await p.getByTestId('greeting-needs').isVisible(), 'and says what needs your attention, in ink')   // (Vicky's fixes 2026-11-26, a deliberate change) "Things need your attention"
       /* (the calm pass 2026-10-26, a deliberate change — his correction 4) no row of chips: the news is the line's ONE link */
       ok(await p.locator('[data-slot="since"]').count() === 0 && await p.getByTestId('since-link').count() <= 1, 'no row of chips — the news is the line’s one link')
       const words = sinceWordsFor(FRI)

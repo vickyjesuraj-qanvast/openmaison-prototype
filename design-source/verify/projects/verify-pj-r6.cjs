@@ -341,7 +341,11 @@ const receiptOf = (projectId, stage, status) => sql(`select x.receipt_number fro
     { const more = s.locator('[data-testid="needs-more"]'); if (await more.count() && /Show \d+ more/.test(await more.innerText())) { await more.click(); await s.waitForTimeout(300) } }
     ok(/S\$\s?13,370/.test(await s.locator('[data-testid="need-money-confirm"]').first().innerText()) /* (the consistency round 2026-11-25, a deliberate change) a no-break space in "S$ 13,370" */, 'Needs you: Ryan’s payment to confirm (the standard page 2026-11-25, a deliberate change)')
     await go(s, '/projects')
-    ok(await s.getByRole('columnheader', { name: /Collected/ }).count() >= 1, 'the listing’s Collected column (Owner)')
+    /* (Vicky's fixes 2026-11-26, a deliberate change — REG-6664) Collected rests in Column settings at a desk (the listing fits 1440): the Owner finds it
+       there, one tick away */
+    await s.getByRole('button', { name: 'Column settings' }).first().click(); await s.waitForTimeout(500)
+    ok(/Collected/.test(await s.getByRole('dialog').last().innerText()), 'the listing’s Collected column (Owner)')
+    await s.keyboard.press('Escape'); await s.waitForTimeout(300)
     await go(s, `/projects/${ryan}/files`)
     ok(/Payments/.test(await s.locator('main').innerText()), 'Files: the Payments folder')
     await go(s, '/settings?section=studio')

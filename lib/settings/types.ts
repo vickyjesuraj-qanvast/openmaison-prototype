@@ -1,5 +1,6 @@
 import type { PreparedByMode } from '@/lib/templates/model'
 import { allows, roleOf, type Who } from '@/lib/settings/role-resolve'   // (the pending calls build 2026-11-03, card p1-b1)
+import { wallOf } from '@/lib/format'
 /**
  * Stage movement — studio-level policy set under Settings › Leads (user brief 2026-08-29).
  *   linear   one stage at a time: changing stage opens the Move stage window for the next stage only;
@@ -144,7 +145,7 @@ export function parseNumbering(v: unknown): Numbering {
     leaves the number itself as it was, so it doesn't count; a separator other than the dash does. */
 export const isDefaultNumbering = (n: Numbering) => n.prefix === DEFAULT_NUMBERING.prefix && !n.initials && !n.yearMonth && n.next === 0 && n.digits === 0 && !n.commercial.on && n.separator === '-'
 /** (UAT row 522) The month a date gives the number: "202610", or "2610" as YYMM. */
-export const monthPart = (d: Date, short: boolean) => `${short ? String(d.getFullYear()).slice(2) : d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}`
+export const monthPart = (d: Date, short: boolean) => { const w = wallOf(d); return `${short ? String(w.year).slice(2) : w.year}${String(w.month + 1).padStart(2, '0')}` }   // (Vicky's fixes 2026-11-26 — one clock) the studio's month
 /** (UAT row 522) The month a Next number belongs to (always YYYYMM) — the running number that starts again each month compares it. */
 export const monthStamp = (d: Date) => monthPart(d, false)
 /** (UAT row 522) A number without its revision mark: "SQ/RES/2610004R1" → "SQ/RES/2610004", "VO-1-R2" → "VO-1". A base number always ends in

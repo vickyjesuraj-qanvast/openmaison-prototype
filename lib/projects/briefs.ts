@@ -20,7 +20,7 @@
  * so Show more no longer appears.
  */
 import type { Brief } from '@/lib/leads/briefs'
-import { dayWords, daysSince, displayDateNear, displayDayNear, moneyCard, onStudioClock, studioDayNumber } from '@/lib/format'   // (the calm project 2026-11-21, P7) this year's dates without their year
+import { dayWords, daysSince, displayDateNear, displayDayNear, moneyCard, studioDayNumber } from '@/lib/format'   // (the calm project 2026-11-21, P7) this year's dates without their year
 import type { ClosingSummary } from './handover-model'
 import type { Hold } from './hold'
 import { holdSince, resumeLine } from './hold'
@@ -87,7 +87,7 @@ export type ProjectBriefFacts = {
 
 /** (Vicky's pending calls 2026-11-25, R9-12 — as recommended) The day a review was asked, in the house day words on the studio's clock (A4-25: the
     studio's day, whatever zone the viewer is in), this year's year left out — "Wed 25 Nov". */
-export const reviewAskedDay = (at: number, now: number): string => displayDayNear(new Date(onStudioClock(at)), now)
+export const reviewAskedDay = (at: number, now: number): string => displayDayNear(new Date(at), now)   // (Vicky's fixes 2026-11-26 — one clock) the real moment: the helper reads Singapore's wall itself
 /** "Asked for a review · Wed 25 Nov"; null when never asked. *(invented copy)* */
 export const reviewAskedWords = (at: number | null | undefined, now: number): string | null =>
   at ? `Asked for a review · ${reviewAskedDay(at, now)}` : null

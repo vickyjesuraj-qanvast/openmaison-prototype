@@ -11,6 +11,7 @@
  *   · `ACCESS_SECTIONS` (lib/portal/needs.ts) — the Client access panel's "What {client} can see" rows.
  */
 import { runsStudio } from '@/lib/leads/assign-policy'
+import { studioYear, wallOf } from '@/lib/format'
 import { allows, roleOf, type Who } from '@/lib/settings/role-resolve'   // (the pending calls build 2026-11-03, card p1-b1) the one resolver
 
 /* ── The portal's set-up (settings key `portal`) ─────────────────────────────────────────────────────────────────────────── */
@@ -88,7 +89,7 @@ export const ACCESS_ORDER: Record<AccessState, number> = { opened: 0, invited: 1
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 /** "8 Aug" — a recent date in a line of words (board 8's "Invited 8 Aug"). */
-export const shortDay = (ms: number) => { const d = new Date(ms); return `${d.getDate()} ${MONTHS[d.getMonth()]}` }
+export const shortDay = (ms: number) => { const d = wallOf(ms); return `${d.day} ${MONTHS[d.month]}` }   // (Vicky's fixes 2026-11-26 — one clock)
 /** "just now" · "5 minutes ago" · "2 hours ago" · "yesterday" · "3 days ago" · "8 Aug" — how long ago, as people say it. */
 export function agoText(at: number, now: number): string {
   const s = Math.max(0, (now - at) / 1000)
@@ -226,8 +227,8 @@ export const phoneEnding = (digits: string) => digits.replace(/\D/g, '').slice(-
 /* ── (fix-F) One way to say a day, a stage and a way back in ─────────────────────────────────────────────────────────────────── */
 /** (F-29) The client's one way to say a day: "6 Oct" — with the year only when it isn't this year ("11 Dec 2025"). */
 export function clientDay(ms: number, now: number): string {
-  const d = new Date(ms)
-  return d.getFullYear() === new Date(now).getFullYear() ? shortDay(ms) : `${shortDay(ms)} ${d.getFullYear()}`
+  const y = wallOf(ms).year   // (one clock) the studio's year
+  return y === studioYear(now) ? shortDay(ms) : `${shortDay(ms)} ${y}`
 }
 /** (F-32) A payment stage's name as the client reads it — one case, the studio's template words sentence-cased: "Mid-Project" → "Mid-project".
     A word in capitals (GST, VO) keeps them. */

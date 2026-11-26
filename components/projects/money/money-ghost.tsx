@@ -66,7 +66,7 @@ export function MoneyGhost({ band = false }: { /** (fix-D, D-39) the tab opens w
       {/* (simplify round 2, R2-A) the tab's own row: at 390 To collect whole, the two others under it */}
       <StatTiles className={styles.moneyTiles}>
         {tiles.map((i) => (
-          <div key={i} className={tile.tile}>
+          <div key={i} className={tile.tile} data-size="compact">
             <Line w={cycle([72, 56, 48], i)} lh={16} h={10} />
             <Line w={cycle([132, 120, 40], i)} lh={null} h={20} className={tile.ghostValue} />
             {i === 0 ? <Bone w="100%" h={8} r="var(--om-radius-full)" /> : null}

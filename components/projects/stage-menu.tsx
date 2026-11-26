@@ -8,7 +8,8 @@ import { PortalMenu } from '@/components/om/portal-menu'
 import { DropdownDivider, DropdownItem, DropdownLabel, MENU_WIDTH } from '@/components/leads/dropdown'
 import { displayDateNear } from '@/lib/format'
 import { HOLD_ENDED, ON_HOLD_START } from '@/lib/projects/hold'
-import { STAGE_LABEL, type ProjectStage } from '@/lib/projects/model'
+import { STAGE_LABEL, STAGE_TONE, type ProjectStage } from '@/lib/projects/model'
+import { StageChip } from '@/components/leads/stage-chip'   // (Vicky's fixes 2026-11-26, F4) the lead's stage chip, the project reuses it
 import ddStyles from '@/components/leads/stage-dropdown.module.css'
 import styles from './stage-menu.module.css'
 
@@ -58,6 +59,8 @@ const dayNear = (at: number, now?: number) => displayDateNear(new Date(at), now 
 
 /** The header button's word: where the project is — On hold while it waits, as a parked lead's button reads "Stage: On Hold". */
 export const stageWord = (f: Pick<ProjectStageFacts, 'stage' | 'held'>): string => (f.held ? 'On hold' : STAGE_LABEL[f.stage])
+/** (Vicky's fixes 2026-11-26, F4) …and its chip's tone: the listing's (Projects' STAGE_TONE) — On hold the lead's On hold yellow, waiting */
+export const stageChipTone = (f: Pick<ProjectStageFacts, 'stage' | 'held'>): 'green' | 'yellow' | 'default' => (f.held ? 'yellow' : STAGE_TONE[f.stage])
 
 /** One row of the stage menu from where the project stands. Pure: the Overview's Project stages rows read the same answers. */
 export function stageRow(row: ProjectStageRow, f: ProjectStageFacts, now?: number): ProjectStageRowState {
@@ -93,13 +96,16 @@ export function stageRow(row: ProjectStageRow, f: ProjectStageFacts, now?: numbe
 }
 
 /** The header's Stage button — the lead's (Button + chevron that turns while open, `data-kb="move-stage"`, key M, the "Move stage" tooltip). */
-export function ProjectStageButton({ word, open, anchor, onPress }: { word: string; open: boolean; anchor: RefObject<HTMLSpanElement | null>; onPress: () => void }) {
+/*  (Vicky's fixes 2026-11-26, F4 — round 12's "your call" 7, his "fix these") "Stage:" + the stage chip + the chevron, as the lead's header reads — the
+    button, its press, its menu, its tooltip, `data-kb="move-stage"` and `project-stage` unchanged; `tone` the chip's (stageChipTone), default plain;
+    the button's name still says "Stage: {word}" */
+export function ProjectStageButton({ word, tone = 'default', open, anchor, onPress }: { word: string; tone?: 'green' | 'yellow' | 'default'; open: boolean; anchor: RefObject<HTMLSpanElement | null>; onPress: () => void }) {
   return (
     <span className={`${styles.anchor} ${styles.stageAction}`} ref={anchor} data-kb="move-stage" data-testid="project-stage">
       <Tooltip label="Move stage" shortcut="move-stage" disabled={open}>
-        <Button variant="secondary" appearance="outlined" aria-haspopup="menu" aria-expanded={open} onPress={onPress}
+        <Button variant="secondary" appearance="outlined" aria-haspopup="menu" aria-expanded={open} onPress={onPress} aria-label={`Stage: ${word}`}
                 iconEnd={<span className={styles.chev} data-open={open || undefined}><Icon name="keyboard_arrow_down" size={20} /></span>}>
-          Stage: {word}
+          <span className={styles.stageLabel}>Stage:<StageChip tone={tone} wrap>{word}</StageChip></span>
         </Button>
       </Tooltip>
     </span>

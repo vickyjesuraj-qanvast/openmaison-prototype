@@ -9,8 +9,10 @@ import { useSeedFlag } from '@/lib/ghost-shape'   // (pending modules S41b-1)
 /** My Items' list columns in their default order and tracks (price-book-items.tsx), after the fluid Item column: (REG-820) Status · Type · Unit ·
     Cost · Markup · Unit price · Trade · Sub-category · Vendor · Used by · Updated · Updated by — (the restore 2026-10-31, R-236) Status is a default
     column again, its track in the ghost too (176px since Cut 9 f1, REG-5377); (the sub-category in the list 2026-11-04, REG-5078) Sub-category's 160px after Trade's. */
-const TRACKS = ['minmax(318px, 1fr)', '176px', '110px', '96px', '120px', '120px', '130px', '150px', '160px', '160px', '160px', '132px', '200px']
-const CELLS = [64, 60, 44, 72, 64, 72, 76, 84, 88, 84, 40, 96]
+/* (Vicky's fixes 2026-11-26, F1 — REG-6666) the desk's default set now: Status · Unit · Cost · Markup · Unit price · Trade · Sub-category (Type, Vendor,
+   Used by, Updated and Updated by rest in Column settings), Unit 80 and Trade 136 */
+const TRACKS = ['minmax(318px, 1fr)', '176px', '80px', '120px', '120px', '130px', '136px', '160px']
+const CELLS = [64, 44, 72, 64, 72, 76, 84]
 
 /**
  * (REG-708 · UX audit S8) Price book › My Items' ghost, as the page picks its view: the list (the default since S8 — the listing's table model)
@@ -25,10 +27,11 @@ export function PriceBookItemsGhost({ todo }: { /** the page's own count of item
   const [list] = useFlagPref('om.price-book-items.list', true)
   const remembered = useCountPref(ITEMS_TODO_KEY, useSeedFlag('lib.price-book-items.todo', false) ? 1 : 0)
   const waiting = todo ?? remembered
-  /* (pending modules S41b-1) a member who doesn't see costs has no Cost and Markup columns (the 5th and 6th tracks, the 4th and 5th cells) */
+  /* (pending modules S41b-1) a member who doesn't see costs has no Cost and Markup columns — (Vicky's fixes 2026-11-26) the 4th and 5th tracks, the
+     3rd and 4th cells */
   const costs = useSeedFlag('role.costs', true)
-  const tracks = costs ? TRACKS : TRACKS.filter((_, i) => i !== 4 && i !== 5)
-  const cells = costs ? CELLS : CELLS.filter((_, i) => i !== 3 && i !== 4)
+  const tracks = costs ? TRACKS : TRACKS.filter((_, i) => i !== 3 && i !== 4)
+  const cells = costs ? CELLS : CELLS.filter((_, i) => i !== 2 && i !== 3)
   return (
     <CompanyGhostFrame title={100} tabs={PRICE_BOOK_TABS.map((t) => t.label)} label="Loading the Price book’s items">
       {/* (the calm UI build 2026-10-27 — the closing regression) the pill says its noun at every width now ("Type: All", 4-24) and the to-do
@@ -40,7 +43,7 @@ export function PriceBookItemsGhost({ todo }: { /** the page's own count of item
 }
 
 /** My Sections' list columns (price-book-sections.tsx): Items · Property type · Tags · Total · Used by · Updated · Updated by. */
-const SECTION_TRACKS = ['minmax(318px, 1fr)', '100px', '170px', '180px', '140px', '160px', '132px', '200px']
+const SECTION_TRACKS = ['minmax(318px, 1fr)', '100px', '140px', '140px', '120px', '160px', '124px', '160px']   /* (Vicky's fixes 2026-11-26, F1 — REG-6667) the page's narrower tracks */
 const SECTION_CELLS = [32, 72, 80, 72, 84, 40, 96]
 
 /**

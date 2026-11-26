@@ -1,6 +1,6 @@
 import type { QuotePayment } from '@/lib/db/schema'
 import { DEFAULT_MILESTONES } from '@/lib/leads/stage-data'
-import { displayDate } from '@/lib/format'
+import { displayDate, wallDate } from '@/lib/format'
 import { countedLines, flattenItems, lineTotalMinor, type Line } from './math'
 
 /**
@@ -187,7 +187,7 @@ const WEEK_MS = 7 * 86_400_000
 /** Where the estimates hang from: works start on the lead's estimated start date, else three weeks after the quote was written. */
 export function scheduleAnchors(opts: { estimatedStart: Date | null; quoteCreated: Date; propertyType: string | null }): ScheduleAnchors {
   const start = opts.estimatedStart ?? new Date(opts.quoteCreated.getTime() + 3 * WEEK_MS)
-  return { start: new Date(start.getFullYear(), start.getMonth(), start.getDate()), weeks: renovationWeeks(opts.propertyType) }
+  return { start: wallDate(start), weeks: renovationWeeks(opts.propertyType) }   // (Vicky's fixes 2026-11-26 — one clock) its day in Singapore, a date's own
 }
 
 /**

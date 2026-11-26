@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { revalidatePath } from 'next/cache'
 import { and, eq, inArray, isNull, like } from 'drizzle-orm'
 import { db } from '@/lib/db'
+import { studioDate, wallDate } from '@/lib/format'
 import { commissionPayouts, commissionRequests, commissionRules, commissionShares, creditNotes, leadEvents, leadFiles, members, notifications, projectInvoices } from '@/lib/db/schema'
 import { fetchViewer } from '@/lib/leads/visibility'
 import { runsCommission, runsMoney } from '@/lib/settings/roles'   // (parity map, MI-007 · FB-114) Accounting issues credit notes and pays commission; the rules stay runsStudio
@@ -32,7 +33,7 @@ import {
 
 const CN_GONE = 'This credit note is not there any more'
 const words = (v: string | null | undefined, max: number) => { const t = (v ?? '').trim().replace(/\s+/g, ' ').slice(0, max); return t || null }
-const dayOf = (ms: number) => { const d = new Date(ms); return new Date(d.getFullYear(), d.getMonth(), d.getDate()) }
+const dayOf = (ms: number) => wallDate(ms)   // (Vicky's fixes 2026-11-26 — one clock) a picked day its own; a moment's its day in Singapore
 
 /* (pending modules S07) the numbering read and the numbered insert moved to lib/finance/credit-hold.ts — one writer for both kinds of credit note */
 function touch(p: { id: string; leadId: string }) {
@@ -161,7 +162,7 @@ export async function undoCreditRefund(u: { id: string; eventId: string }): Prom
 
 /* ── Commission (F2-Q4…Q8) ─────────────────────────────────────────────────────────────────────────────────────────────────────── */
 
-const today = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()) }
+const today = () => studioDate(Date.now())   // (Vicky's fixes 2026-11-26 — one clock; B's Needs Vicky 4) the studio's date, on any host's clock
 function touchCommission(projectId?: string | null) {
   revalidatePath('/company/finance', 'layout')
   revalidatePath('/settings')

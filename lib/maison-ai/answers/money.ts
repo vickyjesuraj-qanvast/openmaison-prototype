@@ -2,7 +2,7 @@ import 'server-only'
 import { and, asc, isNotNull, isNull } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { expenses } from '@/lib/db/schema'
-import { displayDayMonth } from '@/lib/format'
+import { displayDayMonth, studioLocale } from '@/lib/format'
 import { seesMoney } from '@/lib/projects/policy'
 import { moneyInputOf } from '@/lib/projects/money-queries'
 import { moneyOf } from '@/lib/projects/money'
@@ -188,7 +188,7 @@ export async function creditsAnswer(c: Ctx, question: string): Promise<MaisonAns
   const s = await fetchCreditSummary(c.now)
   const q = question.toLowerCase()
   const link = c.acct ? undefined : { label: 'Open Plan & AI credits', href: go(c, '/company/plan') }
-  const refresh = new Date(s.periodEnd).toLocaleDateString('en-SG', { day: 'numeric', month: 'long' })
+  const refresh = studioLocale(s.periodEnd, { day: 'numeric', month: 'long' })   // (Vicky's fixes 2026-11-26 — one clock)
   if (/\bwho\b[^.?!]{0,20}\b(used|uses|spent|most)\b/.test(q)) {
     /* (S42 D-13) "AI credits" — the house word, every time */
     if (s.balance === null) return { title: 'Owners and Admins see who used what', text: `You have used ${fmtCredits(s.memberUsed)} AI credits this month${s.memberCap != null ? ` of your ${fmtCredits(s.memberCap)}` : ''}.`, link }
@@ -208,7 +208,7 @@ export async function creditsAnswer(c: Ctx, question: string): Promise<MaisonAns
     row(c, 'plan', `${fmtCredits(s.planCredits ?? 0)} from the plan · ${fmtCredits(s.topupCredits ?? 0)} top-up`, `Top-ups never run out`, null),
     row(c, 'used', `${fmtCredits(s.usedThisPeriod ?? 0)} used this month`, `Of ${fmtCredits(s.allowance ?? 0)} on ${s.planName}`, null),
   ]
-  return { title: `${fmtCredits(s.balance)} AI credits left`, text: out ? `At this month’s pace they run out around ${new Date(out).toLocaleDateString('en-SG', { day: 'numeric', month: 'long' })} — before they refresh on ${refresh}.` : `At this month’s pace they last until they refresh on ${refresh}.`, rows, link }
+  return { title: `${fmtCredits(s.balance)} AI credits left`, text: out ? `At this month’s pace they run out around ${studioLocale(out, { day: 'numeric', month: 'long' })} — before they refresh on ${refresh}.` : `At this month’s pace they last until they refresh on ${refresh}.`, rows, link }
 }
 
 export async function planAnswer(c: Ctx, question: string): Promise<MaisonAnswer> {

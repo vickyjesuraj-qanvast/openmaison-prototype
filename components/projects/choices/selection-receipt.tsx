@@ -1,12 +1,12 @@
 import { Icon } from '@/components/om/icon'
-import { displayDate } from '@/lib/format'
+import { displayDate, studioLocale } from '@/lib/format'
 import { clientPriceText } from '@/lib/projects/choices-model'
 import { fingerprintText, pickedLine, receiptStateLabel, type SelectionReceiptData } from '@/lib/projects/choice-receipt-model'
 import { Bone } from '@/components/shell/skeleton'
 import { Line } from '@/components/shell/ghost-kit'
 import styles from './selection-receipt.module.css'
 
-const time = (ms: number) => new Date(ms).toLocaleTimeString('en-SG', { hour: 'numeric', minute: '2-digit', hour12: true }).replace(' ', '').toLowerCase()
+const time = (ms: number) => studioLocale(ms, { hour: 'numeric', minute: '2-digit', hour12: true }).replace(' ', '').toLowerCase()   // (Vicky's fixes 2026-11-26 — one clock) Singapore's time
 
 /**
  * (gaps build D, item 7 — 1.0 F-129 · F-163 · I-287) A confirmed pick's **selection receipt** on the invoice's own paper (the letterhead, the

@@ -1,3 +1,4 @@
+import { studioParts, wallOf } from '@/lib/format'
 import type { ApiBusinessStatistics, ApiContract, ApiFeedbackStatistics, ApiLeadsCreditsPeriod, ApiReviewListingResponse, ApiStatsWithDiff, ApiTransaction } from './api'
 
 /*
@@ -15,7 +16,7 @@ const pad = (n: number) => String(n).padStart(2, '0')
 
 /** A month as the address carries it: "2026-08". */
 export const monthKey = (year: number, month: number) => `${year}-${pad(month)}`
-export const monthKeyOf = (at: Date) => monthKey(at.getFullYear(), at.getMonth() + 1)
+export const monthKeyOf = (at: Date) => { const w = wallOf(at); return monthKey(w.year, w.month + 1) }   // (Vicky's fixes 2026-11-26 — one clock) the studio's month
 export const isMonthKey = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(v)
 export const parseMonthKey = (k: string): { year: number; month: number } => ({ year: Number(k.slice(0, 4)), month: Number(k.slice(5, 7)) })
 /** "Aug 2026" · "August 2026" */
@@ -121,7 +122,8 @@ export function balanceOf(raw: readonly (ApiTransaction | null)[]): number {
 /** The months a studio can open, newest first: this month back to the earliest transaction's (1.0: twelve when Qanvast doesn't say). */
 export function monthOptions(earliest: string | null, now: Date): string[] {
   const end = monthKeyOf(now)
-  const startDate = earliest ? new Date(earliest) : new Date(now.getFullYear(), now.getMonth() - 11, 1)
+  const n = studioParts(now)   // (one clock)
+  const startDate = earliest ? new Date(earliest) : new Date(n.year, n.month - 11, 1)
   const start = Number.isNaN(startDate.getTime()) ? shiftMonth(end, -11) : monthKeyOf(startDate)
   const out: string[] = []
   for (let k = end; k >= start && out.length < 120; k = shiftMonth(k, -1)) out.push(k)
@@ -170,7 +172,7 @@ export type Review = { id: string; title: string; rating: number; text: string; 
 export type ReviewsList = { reviews: Review[]; total: number; average: number; stars: Record<1 | 2 | 3 | 4 | 5, number> }
 export const STARS = [5, 4, 3, 2, 1] as const
 
-const monthYear = (iso: string | undefined) => { if (!iso) return null; const d = new Date(iso); return Number.isNaN(d.getTime()) ? null : `${MONTHS[d.getMonth()]} ${d.getFullYear()}` }
+const monthYear = (iso: string | undefined) => { if (!iso) return null; const d = new Date(iso); if (Number.isNaN(d.getTime())) return null; const w = wallOf(d); return `${MONTHS[w.month]} ${w.year}` }   // (Vicky's fixes 2026-11-26 — one clock)
 /** Qanvast's pictures hang their sizes off the base address (`/Thumbnail`, `/Standard`); an address of the app's own is the picture itself. */
 const sized = (base: string, size: 'Thumbnail' | 'Standard') => (base.startsWith('/') ? base : `${base.replace(/\/+$/, '')}/${size}`)
 

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { SiteShell } from '@/components/site/site-shell'
 import { INTRO_GATE } from '@/lib/site/intro'
+import { studioYear } from '@/lib/format'
 import { Ld } from '@/components/site/ld'
 import { organizationJsonLd, softwareApplicationJsonLd, webSiteJsonLd } from '@/lib/site/seo'
 import './site-tokens.css'
@@ -12,7 +13,7 @@ import './site-tokens.css'
  * signed-out browser. The company's structured data (Organization · WebSite · SoftwareApplication) rides on every page, as 1.0's did.
  */
 /** The footer's © year, read once when the page is built. */
-const YEAR = new Date().getFullYear()
+const YEAR = studioYear(Date.now())   // (Vicky's fixes 2026-11-26 — one clock) the studio's year
 
 export default function SiteLayout({ children }: { children: ReactNode }) {
   return (

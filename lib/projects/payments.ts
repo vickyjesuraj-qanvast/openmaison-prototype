@@ -13,7 +13,7 @@ import { canOpenLead, fetchViewer } from '@/lib/leads/visibility'
 import { runsStudio, type Viewer } from '@/lib/leads/assign-policy'
 import { isAccounting } from '@/lib/settings/roles'
 import { MONEY_RULE } from './invoices-model'
-import { titleCaseName } from '@/lib/format'
+import { startOfDay, studioLocale, titleCaseName, wallOf } from '@/lib/format'
 import { money2 } from '@/lib/quotes/math'
 import type { FeedRow, NotificationRules } from '@/lib/notifications/model'
 import type { ReceiptPaperData } from '@/components/projects/money/payments-receipt'
@@ -405,8 +405,8 @@ export async function derivedPaymentRows(memberId: string, role: string, rules: 
     if (!(team.includes(memberId) || (team.length === 0 && runsStudio(role)) || isAccounting(role))) continue   // (parity map, MI-007) Accounting chases every late payment
     const due = i.dueAt!
     /* (fix-D, C's note) the row's day is the invoice's due day — the bell's "Due {day} · overdue" and the body's "due {day}" name one date */
-    const at = new Date(due.getFullYear(), due.getMonth(), due.getDate()).getTime()   // (REG-1072's rule) its due day's local midnight: "n days overdue" counts as the Money tab's
-    out.push({ id: `pay-late-${i.id}`, kind: 'payment_overdue', title: `Overdue: ${i.number ?? `the ${i.stageName} invoice`} · ${money2(owed)}`, body: `${p.name} · ${i.stageName}, due ${due.getDate()} ${due.toLocaleString('en-SG', { month: 'short' })}`, href: `/projects/${p.id}/money?open=${encodeURIComponent(i.id)}`, at, readAt: null, channels, derived: true, fields: { '{invoice}': i.stageName } })   // (S42 audit A-09)
+    const at = startOfDay(due)   // (Vicky's fixes 2026-11-26 — one clock: its day in Singapore when it has a time) (REG-1072's rule) its due day's local midnight: "n days overdue" counts as the Money tab's
+    out.push({ id: `pay-late-${i.id}`, kind: 'payment_overdue', title: `Overdue: ${i.number ?? `the ${i.stageName} invoice`} · ${money2(owed)}`, body: `${p.name} · ${i.stageName}, due ${wallOf(due).day} ${studioLocale(due, { month: 'short' })}`, href: `/projects/${p.id}/money?open=${encodeURIComponent(i.id)}`, at, readAt: null, channels, derived: true, fields: { '{invoice}': i.stageName } })   // (S42 audit A-09)
   }
   return out
 }

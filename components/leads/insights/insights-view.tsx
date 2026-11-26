@@ -254,7 +254,7 @@ export function InsightsView({ data, sales = null, initialRange = DEFAULT_RANGE,
                   /* (the calm UI build 2026-10-27 — 5-09 · W-546) the figure is the usual time — (the restore 2026-10-31 — R-302) its average on the
                      tile's line again, as it was ("median · avg 52m"), in the calm build's words for it ("52 min on average") */
                   return (
-                    <StatTile key={key} testId={`tile-${key}`} label={label} value={durationWords(s.median)} grade={grade ?? undefined}
+                    <StatTile size="compact" key={key} testId={`tile-${key}`} label={label} value={durationWords(s.median)} grade={grade ?? undefined}
                               help={s.count ? `Usually · ${s.mean !== null ? `${onAverage(s.mean)} · ` : ''}${plural(s.count, 'lead')}` : 'None in this period yet'}>
                       {s.delta !== null ? (
                         <span className={styles.tileDelta}>

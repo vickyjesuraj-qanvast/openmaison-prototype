@@ -3,7 +3,7 @@ import { and, asc, eq, gte, isNull } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { leads, meetings } from '@/lib/db/schema'
 import { visibleLeadIds } from '@/lib/leads/visibility'
-import { displayDue, moneyCard, titleCaseName, studioDayBegan, daysFromToday } from '@/lib/format'
+import { displayDue, moneyCard, titleCaseName, studioDayBegan, daysFromToday, wallOf } from '@/lib/format'
 import { aimLabel, firstOf, idsOf, standingOf } from '@/lib/meetings/model'
 import { fetchMeetingRoom, meetingRows, nextMeetingFor } from '@/lib/meetings/queries'
 import type { Prep } from '@/lib/meetings/prep'
@@ -21,7 +21,7 @@ const title = (aim: string, client: string) => `${aim === 'other' ? 'Meeting' : 
 
 /** The hour and minutes of a moment on the clock every page reads a meeting by (lib/format `displayTime`) — so "2 PM" in the words is the
     meeting the agenda shows at 2:00 PM. */
-const clockOf = (t: number) => { const d = new Date(t); return { h: d.getHours(), m: d.getMinutes() } }
+const clockOf = (t: number) => { const d = wallOf(t); return { h: d.hour, m: d.minute } }   // (Vicky's fixes 2026-11-26 — one clock) Singapore's time, as `displayTime` prints it
 /** A time the words give — "2 PM", "2:30pm", "14:00" — as the studio's hour and minutes, or null. */
 function timeIn(question: string): { h: number; m: number } | null {
   const t = /\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/i.exec(question) ?? /\b([01]?\d|2[0-3]):(\d{2})\b/.exec(question)

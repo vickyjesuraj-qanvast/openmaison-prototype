@@ -76,7 +76,11 @@
    runs past its frame (Projects, Meeting Copilot at 1440) hands over band to band */
 @media (hover: hover) and (min-width: 768px) {
   .table:has(.bandCell) > .tHead, .table:has(.bandCell) > .tRow { width: max-content; min-width: 100%; }
-  .bandCell { position: sticky; right: 0; z-index: 1; align-self: stretch; background: var(--om-color-surface-default); box-shadow: var(--om-shadow-frozen-column-mirrored); }
+  /* (Vicky's fixes 2026-11-26, F1 — round 12's "your call" 5) the band casts its mirrored shadow only where the page's does: below the width its
+     table needs (the columns' floors, GhostTable's `data-band-fit`) — the rule is written per width by `GhostBandFit` (ghost-kit.tsx) against this
+     container; where the table fits (every list's default set at 1440) the band is the rows' white end, as the page's */
+  .table:has(.bandCell) { container: om-ghost-table / inline-size; }
+  .bandCell { position: sticky; right: 0; z-index: 1; align-self: stretch; background: var(--om-color-surface-default); }
 }
 .tStack > .line { align-self: stretch; }
 

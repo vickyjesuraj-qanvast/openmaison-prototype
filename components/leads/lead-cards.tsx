@@ -1,13 +1,13 @@
 'use client'
 
-import { Fragment, useRef, type MouseEvent } from 'react'
+import { Fragment, useRef, type MouseEvent, type RefObject } from 'react'
 import { Tag } from '@/components/ds'
 import { Avatar } from '@/components/om/avatar'
 import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
 import { highlightMatch, highlightPhone } from '@/components/leads/highlight'
 import type { LeadRow } from '@/lib/leads/queries'
-import { stageLabel, stageTone } from '@/lib/leads/enums'
+import { StageChip } from './stage-chip'   // (Vicky's fixes 2026-11-26, F3 · F4) the one stage chip
 import { daysSince, displayDateNear, isOverdue, phoneDisplay, phoneLocal } from '@/lib/format'
 import { agoWords, budgetCard } from '@/lib/leads/row-text'
 import { cardLines, parked, waHref } from './lead-card-words'
@@ -66,12 +66,17 @@ export type LeadCardsProps = {
  *  as the table's cell does. (Vicky's pending calls 2026-11-25, R10-1 — "Chips on every list"; reverses the mock's pill of words and REG-729's
  *  ScopePill) the stage is the outlined DS Tag every list draws a state with — the table's chip, its tone and its words ("On hold", R10-6) — with
  *  the chevron after it; the press, the anchor, the 36 the foot is drawn on and the finger's 44 stay. */
-function StagePill({ row, open, onStageClick }: { row: LeadRow; open: boolean; onStageClick: (row: LeadRow, anchor: HTMLElement) => void }) {
-  const pill = useRef<HTMLButtonElement>(null)
+/*  (Vicky's fixes 2026-11-26, F3 · F4 — round 12's "your call" 4 and 7) the house stage chip (stage-chip.tsx) with `wrap`: a studio's long stage takes
+    the card's width and only past it a second line inside the chip — never "…". Exported for the Kanban's touch card, whose pill it is now
+    (`anchorRef`: the card's ⋮ › Move stage… anchors the same menu on it; `testId`: the place's own handle). */
+export function StagePill({ row, open, onStageClick, anchorRef, testId = 'lead-card-stage' }: { row: LeadRow; open: boolean; onStageClick: (row: LeadRow, anchor: HTMLElement) => void
+  anchorRef?: RefObject<HTMLButtonElement | null>; testId?: string }) {
+  const own = useRef<HTMLButtonElement>(null)
+  const pill = anchorRef ?? own
   return (
-    <button ref={pill} type="button" className={styles.stagePill} data-open={open || undefined} aria-haspopup="menu" aria-expanded={open} data-testid="lead-card-stage"
+    <button ref={pill} type="button" className={styles.stagePill} data-open={open || undefined} aria-haspopup="menu" aria-expanded={open} data-testid={testId}
             onClick={() => { if (pill.current) onStageClick(row, pill.current) }}>
-      <Tag appearance="outlined" color={stageTone(row.stage)} className={styles.stageTag}><span className={styles.stageTagText}>{stageLabel(row.stage)}</span></Tag>
+      <StageChip stage={row.stage} wrap />
       <span className={styles.stageChev}><Icon name="keyboard_arrow_down" size={20} /></span>
     </button>
   )

@@ -23,7 +23,7 @@ import { useShortcut } from '@/lib/keys/store'
 import { CHANGE_RULE } from '@/lib/projects/policy'
 import type { CustomValues } from '@/lib/leads/custom-fields-model'
 import { createVariationOrder } from '@/app/projects/money-actions'
-import { ProjectStageButton, ProjectStageMenu, TEAM_RULE, stageWord, type ProjectStageFacts, type ProjectStageMove } from './stage-menu'
+import { ProjectStageButton, ProjectStageMenu, TEAM_RULE, stageChipTone, stageWord, type ProjectStageFacts, type ProjectStageMove } from './stage-menu'
 import { PageHeaderL2 } from '@/components/shell/page-header-l2'
 import { GHOST_MIN_MS, PageReveal } from '@/components/shell/page-reveal'
 import { assignMembers, updateLead } from '@/app/leads/actions'
@@ -564,7 +564,7 @@ export function ProjectFrame({ d, tab, body, origin, views }: { d: ProjectDetail
             <>
               {/* (parity P-08 · A-04 · D-01, the owner's pick 2026-10-08) the lead's "Stage: X ▾" at every width (it replaces fix-A A-25's chip in
                   the ≤1024 action row): the stage menu, key M; the one filled primary stays beside it */}
-              {books ? null : <ProjectStageButton word={stageWord(stageFacts)} open={stageOpen} anchor={stageRef} onPress={() => setStageOpen((o) => !o)} />}
+              {books ? null : <ProjectStageButton word={stageWord(stageFacts)} tone={stageChipTone(stageFacts)} open={stageOpen} anchor={stageRef} onPress={() => setStageOpen((o) => !o)} />}
               {d.primary && !books && !(tab === 'schedule' && !d.schedule) && !primaryOff ? (   /* (parity map, PR-022) Accounting's next steps are the Money tab's own rows */   /* (fix-B, B-16) on the Schedule's Start card (no milestones), Create schedule is the page's one filled button — (simplify S-02) whatever the top row's run */
                 /* (the calm UI build 2026-10-27, 3-09) on a phone's Overview the brief leads with this step (lib/projects/briefs.ts — its first button), so
                    the header draws no button there; on the other tabs its words wrap rather than being cut */

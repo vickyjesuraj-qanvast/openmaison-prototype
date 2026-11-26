@@ -96,8 +96,8 @@
 
 /* Foot: (leads on the move, A-02 — the canvas drew members left, the stage right) the stage pill leads and the members follow it: the Maison AI
    button floats over the foot's right end on a phone, and it took the pill's taps there; the right end now holds no control. */
-.foot { display: flex; align-items: center; gap: var(--om-spacing-3); }
-.members { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--om-spacing-2); }
+.foot { display: flex; align-items: center; gap: var(--om-spacing-3); flex-wrap: wrap; }   /* (Vicky's fixes 2026-11-26, F3) a stage as wide as the card puts the members on the next line */
+.members { flex: 1 0 auto; min-width: 0; display: flex; align-items: center; gap: var(--om-spacing-2); }
 .plusBox {
   width: 24px; height: 24px;
   display: inline-flex; align-items: center; justify-content: center;
@@ -110,14 +110,15 @@
    chevron on a bare button (lead-cards.tsx StagePill), as the table's Stage cell: the foot keeps its 36 (the card's 199), a finger's 44 rides an
    invisible box round it (REG-344's way, as the ScopePill's was), the chevron turns while its menu is open. A studio's own long stage cuts with
    its ellipsis; the menu says it whole. */
+/* (Vicky's fixes 2026-11-26, F3 · F4) …a studio's long stage takes the card's width (the 60% cap went) and, only past it, a second line inside the chip
+   (stage-chip.tsx `wrap`) — the foot keeps its 36 for every built-in stage and grows only for a two-line chip; the members then wrap under it
+   (.foot below). */
 .stagePill {
-  position: relative; display: inline-flex; align-items: center; gap: var(--om-spacing-1); flex-shrink: 1; min-width: 0; max-width: 60%;
-  height: 36px; padding: 0; border: 0; background: none; cursor: pointer; border-radius: var(--om-radius-1);
+  position: relative; display: inline-flex; align-items: center; gap: var(--om-spacing-1); flex-shrink: 1; min-width: 0; max-width: 100%;
+  min-height: 36px; padding: 0; border: 0; background: none; cursor: pointer; border-radius: var(--om-radius-1); text-align: start;
 }
 .stagePill:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
 .stagePill::after { content: ''; position: absolute; inset: -4px 0; }
-.stageTag.stageTag { min-width: 0; max-width: 100%; }
-.stageTagText { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .stageChev { flex: none; display: inline-flex; color: var(--om-color-on-surface-secondary); transition: transform var(--motion-toggle); }
 .stagePill[data-open] .stageChev { transform: rotate(180deg); }
 
