@@ -205,3 +205,6 @@
 .studioCorner { position: absolute; right: -6px; bottom: -6px; display: block; width: 18px; height: 18px; border-radius: var(--om-radius-1); box-shadow: 0 0 0 2px var(--om-color-surface-default); pointer-events: none; }
 .cornerTile.cornerTile { width: 18px; height: 18px; border-radius: var(--om-radius-1); object-fit: cover; display: flex; }
 .cornerTile.cornerTile img { object-fit: cover; }   /* (Vicky's fixes 2026-11-26) the logo cropped to the corner's square, as before REG-6601 */
+/* (REG-7084) Company's dot on the avatar, for a studio that keeps Company in the studio menu: More's dot, at the avatar's top-right corner (the
+   studio's mark holds the bottom-right) */
+.avatarDot { composes: moreDot; top: -3px; right: -3px; }

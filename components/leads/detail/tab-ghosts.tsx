@@ -26,8 +26,8 @@ import tasksTable from '@/components/leads/tasks/tasks-table.module.css'   // (L
 import taskCard from '@/components/leads/tasks/task-card.module.css'
 import quick from '@/components/leads/tasks/quick-add.module.css'
 import meetingsTable from '@/components/meetings/meetings-table.module.css'
-import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
-import { useTodoGroup, useTodoView, type TodoPlace } from '@/lib/leads/todo-prefs'   // (To-dos round 2, D14) the view and grouping this browser remembers
+import { knobOf, wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
+import { studioTodoGroup, useTodoGroup, useTodoView, type TodoPlace } from '@/lib/leads/todo-prefs'   // (To-dos round 2, D14) the view and grouping this browser remembers
 
 import type { TaskGroupBy } from '@/lib/leads/task-groups'
 
@@ -57,6 +57,8 @@ const TODO_W = [138, 122, 167]   // (the calm UI build 2026-10-27) "Overdue · n
 const GROUP_W: Record<TaskGroupBy, number> = { due: 199, client: 178, milestone: 206, none: 142 }
 /** (D4) Where a grouped list's heads fall in the ghost's rows — Overdue · Today · Next 7 days · Later on the demo's lists. */
 const GROUP_AT = [0, 2, 5, 9]
+/** (the studio knobs 2026-11-27 — call 10) the bar's All · Leads · Projects switch, as the DS segmented button draws it */
+const SOURCE_W = 208
 /** (D14) Which place a to-do ghost is for: the To-dos place, a project's tab, a lead's tab. */
 function useTodoPlace(studio: boolean): TodoPlace {
   const path = usePathname() ?? ''
@@ -70,10 +72,16 @@ function useTodoPlace(studio: boolean): TodoPlace {
     pill, the group heads between the rows (and the phone's cards), the For column away while grouped by client, Creator and Status resting in
     Column settings (D7) — or the Kanban's columns where the Kanban is offered. */
 export function TasksTabGhost({ studio = false, rows = 5, title, sources = true }: { studio?: boolean; rows?: number; title?: ReactNode
-  /** (S43E W6-02) kept for its callers — (To-dos round 2, D6) whose to-dos is a filter now, so the bar draws no switch */ sources?: boolean }) {
-  void sources
+  /** (S43E W6-02) the To-dos place's Leads · Projects — only for a role that opens projects. (To-dos round 2, D6) whose to-dos became a filter;
+      (the studio knobs 2026-11-27 — call 10) the bar draws the switch again where the studio keeps it there (`todos.source_control` = bar) */ sources?: boolean }) {
+  /* (the studio knobs 2026-11-27 — calls 8 · 10 · 11) the ghost reads the studio's knobs as the page does: the grouping a list opens on where this
+     browser remembers none, the switch in the bar, Creator and Status on the table */
+  const sourceInBar = studio && sources && knobOf('todos.source_control') === 'bar'
+  const colsShown = knobOf('todos.columns_at_rest') === 'shown'
   const place = useTodoPlace(studio)
-  const by = useTodoGroup(place) ?? 'due'
+  /* (call 11) what the standard's table rests below a window width (tasks-table.tsx SHOWN_RESTS): the ghost leaves the same cells out by CSS */
+  const restClass: { creator?: string; status?: string; tags?: string } = !colsShown ? {} : place === 'studio' ? { creator: tasksTable.ghostBelow1440, tags: tasksTable.ghostBelow1600 } : place === 'project' ? { status: tasksTable.ghostBelow1440, creator: tasksTable.ghostBelow1600, tags: tasksTable.ghostBelow1680 } : { tags: tasksTable.ghostBelow1440 }
+  const by = useTodoGroup(place) ?? studioTodoGroup()
   const kanban = useTodoView(place) === 'kanban'
   const boardBy: TaskGroupBy = by === 'none' ? 'due' : by
   const shown: TaskGroupBy = kanban ? boardBy : by
@@ -91,7 +99,7 @@ export function TasksTabGhost({ studio = false, rows = 5, title, sources = true 
       {studio ? (
         /* (To-dos round 2, D6) the Leads listing's shape: the scope pill · "Grouped by …" (a line of its own on a phone) · the chips only when not
            grouped by due date | search · Filters · Column settings · List · Kanban (a desk's and a sideways tablet's) */
-        <div className={tasksBar.bar} data-grouped=""><span className={tasksBar.scopeWrap}><Slot kind="btn" w={153} /><span className={tasksBar.groupLine}>{pill}{shown === 'due' ? null : <span className={tasksBar.todos} data-spelled>{TODO_W.map((w, i) => <Slot key={i} kind="btn" w={w} className={tasksBar.todoGhost} />)}</span>}</span></span>{tools}</div>
+        <div className={tasksBar.bar} data-grouped=""><span className={tasksBar.scopeWrap}><Slot kind="btn" w={153} />{sourceInBar ? <Slot kind="btn" w={SOURCE_W} desk className={tasksBar.sourceGhost} /> : null}<span className={tasksBar.groupLine}>{pill}{shown === 'due' ? null : <span className={tasksBar.todos} data-spelled>{TODO_W.map((w, i) => <Slot key={i} kind="btn" w={w} className={sourceInBar ? `${tasksBar.todoGhost} ${tasksBar.todoGhostWide}` : tasksBar.todoGhost} />)}{sourceInBar ? TODO_W.map((_, i) => <Slot key={`f${i}`} kind="btn" w={66} className={tasksBar.todoGhostFold} />) : null}</span>}</span></span>{tools}</div>
       ) : (
         /* a tab: the pill first in the left (the heading's place — its words kept on a phone, the pill a line under it) */
         <div className={tasksBar.bar} data-grouped=""><span className={tasksBar.tabLeft}>{title ?? <Words as="h2" className={tasksBar.title}>{`All ${wordsFor('todo').many}`}</Words>}<span className={tasksBar.groupLine}>{pill}</span></span>{tools}</div>
@@ -118,14 +126,16 @@ export function TasksTabGhost({ studio = false, rows = 5, title, sources = true 
       {/* (the restore 2026-10-31 — R-90 · R-91 · R-92; the foot "+ New task" row back, Vicky 2026-10-29) — (To-dos round 2, D7) Creator and Status
           rest in Column settings at rest; For says the client and its record (two lines), away while grouped by client */}
       {/* (the Projects polish 2026-11-26, D2) the project's and the To-dos place's Tags column rests below 1440 — the ghost leaves it out there too */}
-      <GhostTable className={studio || project ? `${tasksTable.ghostDesk} ${tasksTable.ghostTagsRest}` : tasksTable.ghostDesk} head={56} row={48} rows={rows} foot={53} groupBefore={groupRow} cols={[
+      <GhostTable className={(studio || project) && !colsShown ? `${tasksTable.ghostDesk} ${tasksTable.ghostTagsRest}` : tasksTable.ghostDesk} head={56} row={48} rows={rows} foot={53} groupBefore={groupRow} cols={[
         { basis: 56, head: null, cell: null },
-        { basis: 450, grow: 1, head: 32, cell: (r) => ({ node: <><Bone w={18} h={18} r="50%" /><Line w={cycle(TASK_W, r)} lh={20} h={12} /></> }) },
+        { basis: colsShown ? 320 : 450, grow: 1, head: 32, cell: (r) => ({ node: <><Bone w={18} h={18} r="50%" /><Line w={cycle(TASK_W, r)} lh={20} h={12} /></> }) },
         ...(forCol ? [{ basis: 200, head: 24, cell: (r: number) => [cycle([88, 72, 96, 80, 104], r), cycle([124, 72, 116], r)] as [number, number] }] : []),
         ...(project ? [{ basis: 200, head: 64, cell: (r: number) => cycle([96, 120, 84, 0], r) || null }] : []),
         { basis: 160, head: 56, cell: { slot: 'avatar' } },
+        ...(colsShown ? [{ basis: 140, head: 52, className: restClass.creator, cell: { node: <><Slot kind="avatar" /><Line w={40} lh={20} h={12} /></> } }] : []),   /* (call 11) Creator: the face and the name — resting where the table rests it */
         { basis: 240, head: 60, cell: (r: number) => cycle([132, 104, 148, 116], r) },   /* (D7) the due day in its short words */
-        { basis: 191, head: 36, cell: (r: number) => cycle([72, 0, 56], r) || null },
+        ...(colsShown ? [{ basis: 118, head: 48, className: restClass.status, cell: (r: number) => ({ node: chipBone(cycle([44, 84], r)) }) }] : []),   /* (call 11) Status, the house chip: OPEN · COMPLETED */
+        { basis: colsShown ? 160 : 191, head: 36, className: restClass.tags, cell: (r: number) => cycle([72, 0, 56], r) || null },
         { basis: 48, head: null, cell: null },
       ]} />
       {/* (Leads on the move, L4 — C-07) a touch tablet: Title · (For) · Members · Due date and the frozen ⋮, the quick add at the foot */}
@@ -136,6 +146,7 @@ export function TasksTabGhost({ studio = false, rows = 5, title, sources = true 
         ...(project ? [{ basis: 160, head: 64, cell: (r: number) => cycle([96, 120, 84, 0], r) || null }] : []),
         { basis: 104, head: 56, cell: { slot: 'avatar' } },
         { basis: 176, head: 60, cell: 112 },
+        ...(colsShown && !studio ? [{ basis: 116, head: 48, cell: (r: number) => ({ node: chipBone(cycle([44, 84], r)) }) }] : []),   /* (call 11; the restore's R-90) Status on a lead's / a project's tablet */
         { basis: 48, head: null, cell: null },
       ]} />
       {/* (L4 — P-10) a phone: the cards — the 44 ring, the name, the due line — then the quick add; (D13) the group heads between them */}
@@ -184,13 +195,14 @@ export function QuotesTabGhost({ studio = false, rows = 3 }: { studio?: boolean;
           touch tablet's ghost still draws its box, chevron and add */}
       <GhostTable head={56} row={64} rows={rows} phone={{ card: 104, lines: 2 }} cols={[   /* (Quotes on the move, K4 — P-06) the phone card: name · number line · chip line, 104 tall — (W6, W5-33) the title and two lines, as the card's three (it drew four) */
         { basis: 40, head: null, cell: { node: <Slot kind="check" className={quotesTable.ghostRest} /> } },
-        /* (the calm lists 2026-11-21) Tools › Quotes: the client's name heads the row and the title leads the line under it ("Whole-home renovation ·
-           OM-10009 · Shared"); its Client column rests in Column settings */
-        { basis: studio ? 440 : 317, grow: 1, head: studio ? 40 : 33, cell: (r) => (studio ? [cycle([96, 104, 84, 112], r), cycle([232, 236, 312, 228], r)] : [cycle([150, 128, 170], r), 96]) },   /* (the calm lists) its head "Quote" — (Vicky's fixes 2026-11-26, F1) Apps' floor 440 */
+        /* (the studio knobs 2026-11-27, call 13 — REG-7054) Apps › Quotes draws the handoff's row again: the title heads it over its number line, the
+           Client column beside it (quotes-table.tsx `TOOLS_TRACKS`: 164, Follow up and Valid until 148) — the calm lists' client-first cell is gone */
+        { basis: 317, grow: 1, head: 33, cell: (r) => [cycle([150, 128, 170], r), 96] },
+        ...(studio ? [{ basis: 164, head: 44, cell: (r: number) => cycle([84, 96, 72, 88], r) }] : []),
         { basis: 204, head: 46, cell: (r: number) => ({ node: <>{chipBone(cycle([52, 56, 86, 78], r))}<Bone w={14} h={14} r={7} className={quotesTable.ghostRest} /></> }) },   /* (Cut 9 f1) Status holds its longest word — (R10-1) its chip: DRAFT · SIGNED · WITH CLIENT · CONFIRMED */
         { basis: graded ? 160 : 120, head: 58, cell: 64 },   /* Total — 160 while a quote offers two grades (GRADED_TOTAL.desk) */
-        { basis: 160, head: 45, cell: { node: <Bone w={24} h={24} r={4} className={quotesTable.ghostRest} /> } },   /* (Dane UAT 5.13) Follow up holds its day at 160 — a quote with none rests empty at a desk */
-        { basis: 160, head: 92, cell: (r: number) => cycle([72, 68, 74], r) },   /* (UX audit Q5) Valid until — (Dane UAT 5.13) 160 with its day */
+        { basis: studio ? 148 : 160, head: 45, cell: { node: <Bone w={24} h={24} r={4} className={quotesTable.ghostRest} /> } },   /* (Dane UAT 5.13) Follow up holds its day at 160 — a quote with none rests empty at a desk */
+        { basis: studio ? 148 : 160, head: 92, cell: (r: number) => cycle([72, 68, 74], r) },   /* (UX audit Q5) Valid until — (Dane UAT 5.13) 160 with its day */
         /* (Vicky's fixes 2026-11-26, F1) Creator, Created, Sent to client, Updated and Approval date rest in Column settings at a desk, as the page's;
            the pair's band ends the rows — its shadow only below the width the list needs (the page's is the table's end at 1440) */
         { basis: ACTIONS_TRAIL.pair, head: null, cell: null, band: true },
@@ -199,8 +211,8 @@ export function QuotesTabGhost({ studio = false, rows = 3 }: { studio?: boolean;
   )
 }
 
-/** The lead's Contracts tab — or (`studio`) Tools › Contracts: the Lead column after the title (`contractColumnDefs(withLead)`) — (the calm lists
-    2026-11-21) resting in Column settings now: the client heads each row instead. */
+/** The lead's Contracts tab — or (`studio`) Apps › Contracts: the Client column after the title (`contractColumnDefs(withLead)`) — (the studio knobs
+    2026-11-27, call 13 — REG-7054) at rest again, the title heading each row; Updated rests there at a desk (contracts-table.tsx `TOOLS_REST`). */
 export function ContractsTabGhost({ studio = false, rows = 3 }: { studio?: boolean; rows?: number }) {
   return (
     <>
@@ -208,17 +220,17 @@ export function ContractsTabGhost({ studio = false, rows = 3 }: { studio?: boole
           header (list-ghosts' ContractsListGhost) — the toolbar keeps a phone's glyph only — and the selection column, its box waiting for the pointer.
           (round 15 2026-11-27, call 9) the lead's "+ New contract ▾" ends the row, before ⋮ (contracts-toolbar.tsx `newLast`) */}
       <Bar bar={tasksBar.bar} title={tasksBar.title} words="All contracts">{studio ? <Slot kind="icon" className={phoneOnly} /> : null}<Slot kind="search" /><Slot kind="icon" /><Slot kind="icon" desk />{studio ? null : <Slot kind="btnFold" w={CONTRACT_NEW_W} />}<Slot kind="icon" /></Bar>
-      <GhostTable head={48} row={68} rows={rows} phone={{ card: 104, lines: 2 }} cols={[   /* (Contracts on the move, C4 — P-07) the phone card: the name and the amount · the signs line · the chip line, 104 tall — the Quotes card's */
+      {/* (the studio knobs 2026-11-27 — REG-7055, bug fix) the head 48 → 56: the table core's head (REG-727) — the ghost's rows stood 8 above the page's */}
+      <GhostTable head={56} row={68} rows={rows} phone={{ card: 104, lines: 2 }} cols={[   /* (Contracts on the move, C4 — P-07) the phone card: the name and the amount · the signs line · the chip line, 104 tall — the Quotes card's */
         ...(studio ? [{ basis: 40, head: null, cell: { node: <Slot kind="check" className={quotesTable.ghostRest} /> } }] : []),
-        /* (the calm lists 2026-11-21) Tools › Contracts: the client's name heads the row and the title with the quote it signs is the line under it;
-           its Client column rests in Column settings. The status's word without its chevron (it waits for the pointer at a desk); the days without
-           this year's year ("5 Oct") */
-        { basis: 366, grow: 1, head: studio ? 60 : 33, cell: (r) => (studio ? [cycle([96, 104, 84, 112], r), cycle([276, 248, 300], r)] : cycle([196, 168, 210], r)) },   /* (the calm lists) its head "Contract" — (Vicky's fixes 2026-11-26, F1) its floor 366 */
+        /* The status's word without its chevron (it waits for the pointer at a desk); the days without this year's year ("5 Oct") */
+        { basis: 366, grow: 1, head: 33, cell: (r) => cycle([196, 168, 210], r) },   /* (Vicky's fixes 2026-11-26, F1) its floor 366 */
+        ...(studio ? [{ basis: 164, head: 44, cell: (r: number) => cycle([84, 96, 72, 88], r) }] : []),
         { basis: 208, head: 46, cell: { node: chipBone(56) } },   /* (Cut 9 f1) Status holds its longest word — (R10-1) its chip */
         { basis: 120, head: 55, cell: 40 },
         { basis: 142, head: 82, cell: 96 },
         { basis: 124, head: 32, cell: 40 },   /* (F1) Sent 140 → 124 */
-        { basis: 124, head: 56, cell: 40 },   /* (F1) Updated 157 → 124 */
+        ...(studio ? [] : [{ basis: 124, head: 56, cell: 40 }]),   /* (F1) Updated 157 → 124 — a lead's tab; Apps › Contracts rests it at a desk */
         { basis: ACTIONS_TRAIL.pair, head: null, cell: null, band: true },   /* (F1) the pair's band — its shadow only below the width the list needs */
       ]} />
     </>

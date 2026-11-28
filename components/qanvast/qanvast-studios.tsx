@@ -2,17 +2,19 @@
 
 import { useState, type MouseEvent } from 'react'
 import { useRouter } from 'next/navigation'
-import { Switch } from '@/components/ds'
+import { Button, Switch } from '@/components/ds'
 import pageStyles from '@/app/leads/leads.module.css'
 import { Card } from '@/components/leads/detail/card'
 import { couldnt, refusalOf } from '@/components/leads/tasks/use-run'
+import { Chips } from '@/components/om/chips'
 import { ConfirmDialog } from '@/components/om/confirm-dialog'
 import { useComingSoon, useSnackbar } from '@/components/om/snackbar'
 import { StatTile, StatTiles } from '@/components/om/stat-tile'
 import { Tabs } from '@/components/om/tabs'
 import { PageHeader } from '@/components/shell/page-header'
 import { PageReveal } from '@/components/shell/page-reveal'
-import { setStudioMessagesPaused, setStudioPortalOff } from '@/app/qanvast-ops/studios/actions'
+import { setStudioKnob, setStudioMessagesPaused, setStudioPortalOff } from '@/app/qanvast-ops/studios/actions'
+import { KNOBS, KNOB_CONSOLE, KNOB_MODULES, knobDefault, knobSet, knobValue, knobValueWords, withKnob, type KnobKey, type StudioKnobs } from '@/lib/studios/knobs'
 import { useMaisonAi } from '@/lib/maison-ai'
 import { shortDay } from '@/lib/portal/model'
 import type { PlatformSettings } from '@/lib/platform'
@@ -34,7 +36,9 @@ const AI = ['Which studios’ clients use the portal most?', 'Has anyone reporte
  * message) — and what its clients did on the portal in the last 30 days, as house number tiles (1.0's leaderboard and studio health, CP-149).
  * Turning one off asks first and answers with Undo; turning one back on is one press. A switch the server refuses goes back, and says why.
  */
-export function QanvastStudios({ studios }: { studios: PlatformStudioRow[] }) {
+export function QanvastStudios({ studios, setsKnobs = false }: { studios: PlatformStudioRow[]
+  /** (the studio knobs 2026-11-27 — REG-7002) whether this member sets a studio's knobs (an Owner); everyone else the page lets in reads them */
+  setsKnobs?: boolean }) {
   const comingSoon = useComingSoon()
   useMaisonAi(AI)
   return (
@@ -47,7 +51,7 @@ export function QanvastStudios({ studios }: { studios: PlatformStudioRow[] }) {
         </div>
         <div className={pageStyles.content}>
           <div className={styles.list} data-testid="qanvast-studios">
-            {studios.map((s) => <StudioCard key={s.id} studio={s} />)}
+            {studios.map((s) => <StudioCard key={s.id} studio={s} setsKnobs={setsKnobs} />)}
           </div>
         </div>
       </div>
@@ -57,7 +61,7 @@ export function QanvastStudios({ studios }: { studios: PlatformStudioRow[] }) {
 
 type Ask = 'portal' | 'messages'
 
-function StudioCard({ studio }: { studio: PlatformStudioRow }) {
+function StudioCard({ studio, setsKnobs }: { studio: PlatformStudioRow; setsKnobs: boolean }) {
   const router = useRouter()
   const snackbar = useSnackbar()
   const [shown, setShown] = useState<PlatformSettings>(studio.platform)
@@ -127,6 +131,7 @@ function StudioCard({ studio }: { studio: PlatformStudioRow }) {
             {`${name} asked on ${shortDay(studio.bankFeedAsk.at)}${studio.bankFeedAsk.by ? ` (${studio.bankFeedAsk.by})` : ''} to have bank transfers matched automatically — nothing is connected yet.`}
           </p>
         ) : null}
+        <StudioKnobsSection studio={studio} sets={setsKnobs} />
         <div className={styles.usage}>
           <h3 className={styles.usageHead}>{`On the portal · last 30 days, since ${shortDay(studio.since)}`}</h3>
           <StatTiles testId="qanvast-studio-usage">
@@ -145,5 +150,76 @@ function StudioCard({ studio }: { studio: PlatformStudioRow }) {
                      message={`Every email and WhatsApp message ${name} sends — to clients and to the team — waits until you send again. The bell inside OpenMaison keeps ringing.`}
                      onConfirm={() => { void flip('messages', true).then((ok) => { if (ok) setAsking(null) }) }} onCancel={() => setAsking(null)} />
     </Card>
+  )
+}
+
+/**
+ * (the studio knobs 2026-11-27, call 1 "All as recommended" — REG-7001 · 7002) **A studio's knobs** — what this studio shows in place of
+ * OpenMaison's standard (lib/studios/knobs.ts), on the studio's card: every knob under its module's name as the house card table — its name over
+ * the one line of what it changes, its values as the house Chips (the first is OpenMaison's standard, and says so), and *Back to the standard*
+ * while it is set. A pick writes the studio's `knobs` row at once (`setStudioKnob`), answers with a snackbar and Undo, and is put back when the
+ * server refuses. An Owner sets them; everyone else the page lets in reads them, with the rule in one line. The knob a studio's Owner sets
+ * (`lists.open_on`) is read here, with where it is set. The prototype's stand-in for PLG's admin console. *(invented copy: lib/studios/knobs.ts
+ * `KNOB_CONSOLE` · `KNOB_MODULES` · `KNOB_VALUE_WORDS`; the labels and lines are the contract's)*
+ */
+function StudioKnobsSection({ studio, sets }: { studio: PlatformStudioRow; sets: boolean }) {
+  const router = useRouter()
+  const snackbar = useSnackbar()
+  const [knobs, setKnobs] = useState<StudioKnobs>(studio.knobs)
+  const [was, setWas] = useState(studio.knobs)
+  if (was !== studio.knobs) { setWas(studio.knobs); setKnobs(studio.knobs) }
+  const [busy, setBusy] = useState(false)
+  const name = studio.name
+  const off = KNOBS.filter((k) => knobSet(knobs, k.key)).length
+
+  /** One knob's write: shown at once, put back (and said) when the server refuses; Undo is the same write with the value it had. */
+  const write = async (key: KnobKey, value: string, undo: string | null) => {
+    if (!sets || busy) return
+    const prev = knobs
+    setKnobs(withKnob(prev, key, value as never))
+    setBusy(true)
+    try {
+      const r = await setStudioKnob({ studioId: studio.id, key, value })
+      if ('error' in r) { setKnobs(prev); snackbar({ key: 'knob', message: couldnt(`change ${name}’s knob`, refusalOf(r.error)) }); return }
+      setKnobs(r.knobs)
+      const label = KNOBS.find((k) => k.key === key)!.label
+      const message = value === knobDefault(key) ? KNOB_CONSOLE.saidStandard(label) : KNOB_CONSOLE.said(label, knobValueWords(key, value))
+      snackbar(undo !== null ? { key: 'knob', message, actionLabel: 'Undo', onAction: () => { void write(key, undo, null) } } : { key: 'knob', message })
+      router.refresh()
+    } catch { setKnobs(prev); snackbar({ key: 'knob', message: couldnt(`change ${name}’s knob`) }) } finally { setBusy(false) }
+  }
+
+  return (
+    <div className={styles.knobs} data-testid="qanvast-studio-knobs" data-off={off} data-sets={sets || undefined}>
+      <div className={styles.knobsHead}>
+        <h3 className={styles.usageHead}>{`${KNOB_CONSOLE.title} · ${KNOBS.length}`}</h3>
+        <span className={styles.line} data-testid="qanvast-studio-knobs-line">{off ? KNOB_CONSOLE.off(off) : KNOB_CONSOLE.allStandard}</span>
+        {sets ? null : <span className={styles.line} role="note" data-testid="qanvast-studio-knobs-read">{KNOB_CONSOLE.readOnly}</span>}
+      </div>
+      {KNOB_MODULES.map((m) => {
+        const list = KNOBS.filter((k) => k.module === m.key)
+        if (!list.length) return null
+        return (
+          <div key={m.key} className={styles.table} role="table" aria-label={`${m.label} — ${name}’s knobs`} data-card-table="" data-testid={`qanvast-knobs-${m.key}`}>
+            <div className={`${styles.head} ${styles.knobTrack}`} role="row"><span role="columnheader">{`${m.label} · ${list.length}`}</span></div>
+            {list.map((k) => {
+              const value = knobValue(knobs, k.key), std = knobDefault(k.key), set = value !== std, own = k.setBy === 'owner'
+              return (
+                <div key={k.key} className={`${styles.row} ${styles.knobTrack} ${styles.knobRow}`} role="row" data-testid="qanvast-knob" data-knob={k.key} data-value={value} data-standard={std} data-set={set || undefined} data-set-by={k.setBy}>
+                  <span role="cell" className={styles.name}><span>{k.label}</span><span className={styles.line}>{k.says}</span></span>
+                  <span role="cell" className={styles.knobPick}>
+                    <Chips label={`${k.label} — ${name}`} value={value} disabled={!sets || own || busy} testId="qanvast-knob-chips"
+                           onChange={(v) => { if (v !== value) void write(k.key, v, value) }}
+                           options={k.values.map((v, i) => ({ value: v, label: i === 0 ? KNOB_CONSOLE.standardChip(knobValueWords(k.key, v)) : knobValueWords(k.key, v) }))} />
+                    {own ? <span className={styles.line} role="note" data-testid="qanvast-knob-owner">{KNOB_CONSOLE.setByStudio}</span>
+                      : set && sets ? <span data-text-press=""><Button appearance="text" variant="primary" isDisabled={busy} onPress={() => { void write(k.key, std, value) }} data-testid="qanvast-knob-standard">{KNOB_CONSOLE.back}</Button></span> : null}
+                  </span>
+                </div>
+              )
+            })}
+          </div>
+        )
+      })}
+    </div>
   )
 }

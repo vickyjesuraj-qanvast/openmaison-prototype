@@ -99,6 +99,12 @@ const rect = (l) => l.evaluate((el) => { const r = el.getBoundingClientRect(); r
   const WHOLE = ['leads', 'lead_tasks', 'task_assignees', 'stage_logs', 'lead_assignees', 'lead_notes', 'lead_events', 'meetings', 'notifications', 'notification_outbox', 'project_milestones']
   for (const t of WHOLE) sql(`drop table if exists uhs_whole_${t}; create table uhs_whole_${t} as select * from ${t}`)
   const restoreWhole = () => { for (const t of WHOLE) sql(`delete from ${t}; insert into ${t} select * from uhs_whole_${t}; drop table uhs_whole_${t}`) }
+  /* (the studio knobs 2026-11-27, a deliberate change) call 16: UHD-060's Suggested to-dos step after every log that moves a lead is the studio's knob now
+     (`leads.suggest_todos_after_log` = every_move — Urban Home's; unset, OpenMaison's standard, the log saves and moves at once: verify-kn-kc.cjs).
+     Steps C and E assert the step, so the probe sets the knob for its run and puts the `knobs` row back as found. */
+  const KNOBS0 = sql(`select value from settings where key = 'knobs'`)
+  const putKnobs = (v) => (v ? sql(`insert into settings (key, value, updated_at) values ('knobs', '${v.replace(/'/g, "''")}', strftime('%s','now')) on conflict(key) do update set value = excluded.value`) : sql(`delete from settings where key = 'knobs'`))
+  putKnobs(JSON.stringify({ ...(KNOBS0 ? JSON.parse(KNOBS0) : {}), 'leads.suggest_todos_after_log': 'every_move' }))
   const settle = (p, ms = 900) => p.waitForTimeout(ms)
   const go = async (p, url, ms = 900) => { await p.goto(BASE + url, { waitUntil: 'networkidle' }).catch(() => {}); await settle(p, ms) }
   const shot = (p, n, full = false) => p.screenshot({ path: path.join(dir, `${n}.png`), fullPage: full }).catch(() => {})
@@ -482,7 +488,7 @@ const rect = (l) => l.evaluate((el) => { const r = el.getBoundingClientRect(); r
   } catch (e) {
     fail++; console.log('  ✗ threw:', e && e.message ? e.message.split('\n')[0] : e)
   } finally {
-    try { restoreAll(); restoreWhole() } catch (e) { console.log('  ✗ restore failed:', e.message) }
+    try { restoreAll(); restoreWhole(); putKnobs(KNOBS0) } catch (e) { console.log('  ✗ restore failed:', e.message) }
     await b.close()
     fs.rmSync(TMP, { recursive: true, force: true })
     console.log(`\n${pass} passed, ${fail} failed`)

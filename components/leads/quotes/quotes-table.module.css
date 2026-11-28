@@ -328,27 +328,16 @@
   .ghostRest.ghostRest { visibility: hidden; }
 }
 
-/* ── The calm lists (2026-11-21 — Vicky: "go with your recommendations and build them") ──────────────────────────────────────────────────────
-   Tools › Quotes names each row by its client: the title cell's heading is the client's name (the same press — it opens the quote) and the line
-   under it starts with the quote's title ("Whole-home renovation · OM-10009 · Shared · Expired 24 Oct"). The title gives way first in a narrow
-   cell (its ellipsis), so the number, Shared / Private and the Expired mark always read whole. A phone's card keeps its own lines (the client
-   leads, "OM-10009 · Whole-home renovation" under it), so the leading title steps out there. */
-.subLeadTitle.subLeadTitle { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sub > span:not(.subLeadTitle) { flex-shrink: 0; }
-/* (the bug-hunt 2026-11-21, R2-5) …and gives way whole where it can't be read: on a touch tablet held upright (768 · 820) a row carrying a mark
-   (Expired · Link closed · To countersign) left the title 2–6 px — no word, no ellipsis, a stray "·" — so there the title and its dot step out
-   and the line reads "OM-10008 · Private · Expired 24 Oct" under the client. A row with no mark keeps its title; 1024 held sideways and a desk
-   read it whole, as before. */
-@media (hover: none) and (min-width: 768px) and (max-width: 1024px) {
-  .titleData.titleData { container: quote-title / inline-size; }
-}
-@container quote-title (max-width: 319px) {
-  .sub:has(.expired, .closedMark) .subLead.subLead { display: none; }
-}
+/* ── The calm lists (2026-11-21), then the studio knobs (2026-11-27, call 13 — REG-7050) ─────────────────────────────────────────────────────
+   The calm lists named each Apps › Quotes row by its client, the title leading the line under it (`.subLead` · `.subLeadTitle`, and a container
+   rule that dropped that title where a mark left it no room). Call 13 put the handoff's row back for every studio — the title heads the row, the
+   client stands in its own column — so those rules went with the line they drew. What stays: the words of the line under the title never
+   shrink (the number, Shared / Private and the marks read whole). */
+.sub > span { flex-shrink: 0; }
 /* (round 6 2026-11-22 — FX2's question 3, Vicky: "go with your recommendations") …and held upright (768 · 820) — or on a phone held sideways, whose
    table is the tablet's — the mark leaves the line under the title for the Status cell (quotes-table.tsx `MARK_UNDER_STATUS`, `data-marked`): a lead's
    tab's line reads "OM-10008 · Private" whole (it cut "· Expired 25 Oct" at the title's 146 floor) and Tools › Quotes keeps its title, so the rule
-   above no longer fires there; it stays the guard for a tablet held sideways with more columns switched on. The cell stacks the status over its
+   above is gone with the leading title (the studio knobs 2026-11-27, call 13). The cell stacks the status over its
    mark, the status's 44 press hands 12 above and below back as margin, so the word (20) · 4 · the mark (16) stand in the row's 44 and the row keeps
    its 64 (a passed Valid until on a closed link says both, a line each, and the row grows by that line). The press reaches over the mark's top, as
    the title's reaches over its number line. */
@@ -356,7 +345,6 @@
 .cell.colStatus[data-marked] .statusBtn.statusBtn { margin-block: -12px; }
 .statusMarks { display: flex; flex-direction: column; min-width: 0; max-width: 100%; font: var(--om-type-body-s); white-space: nowrap; }
 .statusMarks .expired, .statusMarks .closedMark { overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-@media (max-width: 767px) { .subLead.subLead { display: none; } }
 
 /* (the consistency round 2026-11-25 — A4-34, REG-6347) The parked View · ⋮ float over an empty band, never over a value — the Leads listing's spacer
    (REG-733), holding the visible right edge while the table scrolls sideways under it. (Vicky's pending calls 2026-11-25, R10-26) written ONCE now

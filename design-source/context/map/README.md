@@ -88,6 +88,7 @@ CLAUDE.md › Map › Rounds — never a paragraph in CLAUDE.md.
 74. [Round 13 — Vicky's fixes on round 12's list (REG-6630…6695, 2026-11-26, uncommitted)](74-round-13-vicky-s-fixes-on-round-12-s-list.md)
 75. [Round 14 — the Projects module polished at every width (REG-6700…6873, 2026-11-26, uncommitted)](75-round-14-the-projects-module-polished-at-every-width.md)
 76. [Round 15 — round 14's calls built as recommended, and the client's name underlined (REG-6880…6922, 2026-11-27, uncommitted)](76-round-15-round-14-s-calls-built-as-recommended.md)
+77. [The studio knobs — OpenMaison's standard for every studio, a studio's own asks as knobs (REG-7000…7082, 2026-11-27, uncommitted)](77-the-studio-knobs.md)
 
 ## The status paragraph that opened CLAUDE.md (as of 2026-11-26, kept verbatim)
 

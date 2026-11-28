@@ -575,6 +575,10 @@ export const pctWord = (pct: number) => `${Number.isInteger(pct) ? pct : pct.toF
     amount ("S$3,000"), never "0%". The Start sheet, the timeline's chip, the phone's row, the milestone's payment picker and the next payment. */
 export const payShareWord = (p: { pct: number; fixedMinor?: number | null }) =>
   typeof p.fixedMinor === 'number' && p.fixedMinor > 0 ? `S$${Math.round(p.fixedMinor / 100).toLocaleString('en-SG')}` : pctWord(p.pct)
+/** (the studio knobs 2026-11-27, call 14) The share's word on the Schedule's payment marks — the row's words, the phone row's line, the Next payment
+    figure: `payShareWord`'s, with a fixed fee in the house's card money ("S$ 5,000", `moneyCard`) as every row and tile says a sum. */
+export const payMarkWord = (p: { pct: number; fixedMinor?: number | null }) =>
+  typeof p.fixedMinor === 'number' && p.fixedMinor > 0 ? moneyCard(p.fixedMinor) : pctWord(p.pct)
 /** The day a tied payment falls due: the milestone's start or its last day. */
 export const paymentDay = (m: Pick<Milestone, 'start' | 'end' | 'paymentDue'>) => (m.paymentDue === 'start' ? m.start : m.end)
 const settled = (p: PaymentOption) => p.invoice?.state === 'paid' || p.invoice?.state === 'void'
@@ -595,7 +599,7 @@ export function nextPayment(list: Milestone[], payments: PaymentOption[], today:
 /** (B-20) The Next payment figure in Money's words: "30% overdue since 2 Oct" · "30% · payment to confirm" · "30% part paid · due 9 Oct" ·
     "30% due 18 Sep" · "30% on 20 Nov". */
 export function nextPaymentWords(n: { payment: PaymentOption; day: number; overdue: boolean; passed: boolean }): string {
-  const pct = payShareWord(n.payment), state = n.payment.invoice?.state   // (S44O — row 297) a fixed fee says its amount
+  const pct = payMarkWord(n.payment), state = n.payment.invoice?.state   // (S44O — row 297) a fixed fee says its amount — (the studio knobs 2026-11-27) as card money
   if (n.overdue) return `${pct} overdue since ${dayMonth(n.day)}`
   /* (the calm UI build 2026-10-27, 3-23 · W-571) a payment to confirm says its sum — "S$ 13,370 to confirm" — not the share and a phrase */
   if (state === 'to_confirm') { const sum = n.payment.invoice?.toConfirmMinor || n.payment.amountMinor; return sum ? `${moneyCard(sum)} to confirm` : `${pct} to confirm` }

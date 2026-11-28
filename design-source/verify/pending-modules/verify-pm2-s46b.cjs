@@ -212,7 +212,8 @@ const TO_ANSWER = `select count(*) from project_tickets t join projects p on p.i
     /* (the menu 2026-11-19, a deliberate change) REG-5460: Issues is off the Designers' menu out of the box and its page closes for them — turned on for Designers (Settings › Menu's
        stored difference) to read her New issue form; put back after */
     await go(p, '/tickets')
-    ok(await p.getByTestId('studio-new-ticket').count() === 0, 'germaine (Designer): Issues is off her menu — its page isn’t hers out of the box')
+    // (the studio knobs 2026-11-27, a deliberate change) call 6 — REG-7012: Issues is on a Designer's menu again out of the box; the stored tick below is the default now
+    ok(await p.getByTestId('studio-tickets').count() === 1 && await p.getByTestId('access-gate').count() === 0, 'germaine (Designer): Issues is on her menu — its page opens out of the box (the studio knobs 2026-11-27, a deliberate change)')
     sql(`insert or replace into settings (key, value, updated_at) values ('menu', '{"roles":{"issues":{"Designer":true}}}', ${Math.floor(Date.now() / 1000)})`)
     await go(p, '/tickets')
     ok(await p.getByTestId('studio-new-ticket').count() === 1, 'germaine (Designer, on two projects’ teams), Issues turned on for Designers: New issue')
@@ -437,11 +438,11 @@ const TO_ANSWER = `select count(*) from project_tickets t join projects p on p.i
        review's note fixed at the merge: the open search has the row, the pill steps aside, and comes back when the box folds */
     const qscope = q.getByTestId('ticket-scope')
     const pillWords = (await qscope.locator('[class*="label"]').first().innerText().catch(() => '')).trim()
-    ok(await qscope.getByRole('radio').count() === 0 && /^All issues( · \d+)?$/.test(pillWords), `390: the scope is one pill, "${pillWords} ▾"`)   // (Dane's Tickets review, merged 2026-10-28) · (the consistency round 2026-11-25, a deliberate change) it opens on All issues
+    ok(await qscope.getByRole('radio').count() === 0 && /^Open issues( · \d+)?$/.test(pillWords), `390: the scope is one pill, "${pillWords} ▾" (the studio knobs 2026-11-27, a deliberate change)`)   // (Dane's Tickets review, merged 2026-10-28) · (the consistency round 2026-11-25, a deliberate change) it opens on All issues
     await qscope.getByRole('button').first().click(); await settle(q, 600)
     const scopeSheet = q.getByRole('menu', { name: 'Issue status' })   // the house Dropdown as a sheet (role menu)
     const scopeRows = (await scopeSheet.getByRole('menuitemradio').allInnerTexts()).map((x) => x.split('\n')[0].trim())
-    ok(await scopeSheet.isVisible() && scopeRows.join(' · ') === 'All issues · Open issues · Closed issues', '390: its sheet "Issue status" — All · Open · Closed', scopeRows.join(' · '))   // (Dane's Tickets review, merged 2026-10-28) · (the consistency round 2026-11-25, a deliberate change)
+    ok(await scopeSheet.isVisible() && scopeRows.join(' · ') === 'Open issues · All issues · Closed issues', '390: its sheet "Issue status" — Open · All · Closed, the list it opens on first (the studio knobs 2026-11-27, a deliberate change)', scopeRows.join(' · '))   // (Dane's Tickets review, merged 2026-10-28) · (the consistency round 2026-11-25, a deliberate change)
     await shot(q, 'm1-scope-390')
     await q.keyboard.press('Escape'); await settle(q, 500)
     await q.getByRole('button', { name: 'Search tickets' }).click(); await settle(q, 500)

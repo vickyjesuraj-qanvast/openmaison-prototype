@@ -541,7 +541,9 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
       const heads = await t.locator('[aria-label="Contracts"] [role="columnheader"]').evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().width > 0 && e.textContent.trim()).map((e) => e.textContent.trim().replace(/(unfold_more|arrow_upward|arrow_downward)$/, '')))   // the label, not its sort glyph's ligature
       /* (the calm lists 2026-11-21, a deliberate change) Tools › Contracts names each row by its client: the first head says Contract and the Client column
          rests in Column settings */
-      ok(JSON.stringify(heads) === JSON.stringify(['Contract', 'Status', 'Sent']), `${w}: ((the calm lists 2026-11-21, a deliberate change) the client heads each row) the table opens with Contract · Status · Sent (${heads.join(' · ')})`)
+      /* (the studio knobs 2026-11-27, a deliberate change) call 13: the handoff's row again for every studio — the title heads the row, the Client column at rest: Contracts on
+         the move's own tablet set, Title · Client · Status · Sent */
+      ok(JSON.stringify(heads) === JSON.stringify(['Title', 'Client', 'Status', 'Sent']), `${w}: the table opens with Title · Client · Status · Sent (${heads.join(' · ')})`)
       const frameR = (await box(t.locator('[aria-label="Contracts"]'))).r
       const kebabs = await t.locator('[aria-label="Contracts"] [role="row"][data-kb-row] button[aria-label^="More actions for"]').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().right))
       ok(kebabs.length > 0 && kebabs.every((r) => r <= frameR + 1), `${w}: every row’s ⋮ is in view, frozen at the right (A-05)`)

@@ -18,6 +18,10 @@
 .chip[data-kind='fact'] { text-transform: none; font: var(--om-type-caption-s); }
 .icon { display: inline-flex; width: 12px; height: 12px; align-items: center; justify-content: center; }
 .text { line-height: 12px; }
+/* (REG-7083, Vicky 2026-11-27: "copy and whatsapp icons needs to be inside the phone number") controls inside the stroke, after the words: 8 from
+   them, 4 apart, the chip's end padding the leading icon's 4; each control is 16 square and gives 2 back above and below, so the chip stays 20 */
+.chip[data-end] { padding-right: var(--om-spacing-1); }
+.end { display: inline-flex; align-items: center; gap: var(--om-spacing-1); margin-left: var(--om-spacing-1); height: 12px; }
 
 /* Colour variants (Tag Outlined Green / Yellow / Red): fill variant2 · stroke variant1 · text on-variant. */
 .chip[data-color='green'] { background: var(--om-color-tertiary-green-variant2); box-shadow: inset 0 0 0 var(--om-border-1) var(--om-color-tertiary-green-variant1); color: var(--om-color-on-tertiary-green-variant); }

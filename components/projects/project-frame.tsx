@@ -46,7 +46,7 @@ import { STAGE_LABEL, defaultProjectName } from '@/lib/projects/model'
 import { PROJECT_TABS, UNCOUNTED_VIEWS, countWords, groupOf, isProjectPanel, projectBase, projectHref, projectTabGroups, type ProjectPanel, type ProjectTabGroup } from '@/lib/projects/tabs'
 import { primaryDrawnOn, primaryDrawnOnStandard, scheduleHoldsTodos, standardViewCountsOf, viewCountsOf } from '@/lib/projects/needs-you'   // (the consistency round 2026-11-25) one count set · one door a screen — (the standard page 2026-11-25) on both pages
 import { ProjectViews, ViewsEndProvider, ViewsWatchProvider, createViewsWatch, useViewsDrawn } from './project-views'   // (the consistency round 2026-11-25, A3-08) — (the Projects polish 2026-11-26, D1) the switch in the view's toolbar again
-import { ROLE_PLURAL, menuRoleOf, projectPageOf } from '@/lib/menu/model'   // (the consistency round 2026-11-25, A2-24) a closed tab says why — (the standard page 2026-11-25) the studio's page
+import { ROLE_PLURAL, knobOf, menuRoleOf, projectPageOf } from '@/lib/menu/model'   // (the consistency round 2026-11-25, A2-24) a closed tab says why — (the standard page 2026-11-25) the studio's page
 import { useSeedStudio } from '@/lib/ghost-shape'
 import type { ProjectDetail } from '@/lib/projects/queries'
 import { tellClientText, waLink } from '@/lib/projects/tell-client'   // (simplify P2 §6.8, contract D) Resume's "Tell {client}"
@@ -465,7 +465,8 @@ export function ProjectFrame({ d, tab, body, origin, views }: { d: ProjectDetail
      to-dos while the To-dos view is closed (lib/projects/needs-you.ts `viewCountsOf`). The server's `tabCounts` hands the views' own items. */
   const todosColumn = opensProjectView(d.viewer.role, 'tasks') || viaTodoPlace(d.viewer.role, 'project')
   /* (REG-6497) the Schedule's Open to-dos card is drawn with its "+ New to-do" — the strip's To-do steps back there */
-  const todosCardHere = tab === 'schedule' && todosColumn && !!d.schedule && p.stage !== 'completed'
+  /* (the studio knobs 2026-11-27, call 15) …which only a studio whose `projects.schedule_todos` is `beside` draws: on the standard the strip keeps its To-do */
+  const todosCardHere = tab === 'schedule' && todosColumn && !!d.schedule && p.stage !== 'completed' && knobOf('projects.schedule_todos') === 'beside'
   const clientSees = (portal.state === 'invited' || portal.state === 'opened') && !portal.paused
   /* (the standard page 2026-11-25) OpenMaison's standard page has no tabs' tops: its strip counts what waits in each view (S-04, as before 24 Nov) — the
      Overview's Needs card counts the rest itself */

@@ -231,7 +231,9 @@ const IN_APP_ONLY = ['upgrade_offer']
       }
     })
 
-    await step('8 · a new studio starts on Reminders only (createStudio, through the sign-up)', async () => {
+    // (the studio knobs 2026-11-27, a deliberate change) call 5: a new studio starts like Demo Studio — no stored rules, "What OpenMaison suggests"
+    // (REG-7011 reverses REG-5907 for the standard; Urban Home Design keeps Reminders only through its own stored rules)
+    await step('8 · a new studio starts on What OpenMaison suggests, as Demo Studio (createStudio, through the sign-up)', async () => {
       const C = await b.newContext({ viewport: { width: 1440, height: 1024 } })
       await C.addCookies([{ name: 'om_seen', value: 'out', url: BASE }])   // a browser that signed out — sign-up shows
       const p = await page(C, 'sign-up')
@@ -247,15 +249,13 @@ const IN_APP_ONLY = ['upgrade_offer']
       studioMade = made.length > 0
       ok(made.length === 1, `the studio is made in a database of its own (${made.join(', ') || 'none'})`)
       if (made[0]) {
-        const r = parse(sqlOn(path.join(HOME, made[0]), `select value from settings where key = 'notification_rules'`))
-        const wrong = Object.entries(r?.channels ?? {}).filter(([k, c]) => !IN_APP_ONLY.includes(k) && (c.email !== REMINDERS.includes(k) || c.whatsapp !== REMINDERS.includes(k)))
-        ok(r?.reach === 'reminders' && Object.keys(r?.channels ?? {}).length > 90 && wrong.length === 0, 'its first records: Reminders only (reach kept, email and WhatsApp for the reminders alone)', wrong.slice(0, 3))
-        ok(Object.values(r?.channels ?? {}).every((c) => c.in_app === true) && r?.untouchedMinutes === 30 && r?.stopWhenClosed === true, '…In app for every event, the house’s follow-up rules')
+        const stored = sqlOn(path.join(HOME, made[0]), `select count(*) from settings where key in ('notification_rules', 'knobs')`)
+        ok(stored === '0', 'its first records: no notification rules and no knobs stored — OpenMaison’s standard (the studio knobs 2026-11-27, a deliberate change)', stored)
       }
       await go(p, '/settings?section=notifications', 1500)
       const dlg = p.getByRole('dialog').filter({ hasText: /^Welcome,/ }); if (await dlg.count()) { await dlg.getByRole('button', { name: 'Not now' }).click().catch(() => {}); await settle(p, 400) }
-      ok(await checked(p) === 'reminders', 'its Settings › Studio notifications reads Reminders only')
-      ok(await switchOn(p, 'A new lead arrives — Email') === false && await switchOn(p, 'A task comes due — Email') === true, '…its switches with it')
+      ok(await checked(p) === 'suggested', 'its Settings › Studio notifications reads What OpenMaison suggests (the studio knobs 2026-11-27, a deliberate change)')
+      ok(await switchOn(p, 'A task comes due — Email') === true, '…its switches with it')   // (the studio knobs 2026-11-27, a deliberate change) the suggested set, whatever it holds for a new lead
       await shot(p, '8-new-studio-1440', { clip: { x: 0, y: 0, width: 1440, height: 1024 } })
       await C.close()
     })

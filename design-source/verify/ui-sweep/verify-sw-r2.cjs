@@ -109,7 +109,7 @@ sql(`insert or replace into contracts (id, lead_id, title, status, created_at, u
   await step('tablet: tools table, automation, template outline', async () => {
     const ctx = await browser.newContext({ viewport: { width: 768, height: 1024 }, isMobile: true, hasTouch: true }); const page = await ctx.newPage(); page.setDefaultTimeout(12000)
     await page.goto(`${BASE}/contracts`); await ready(page)
-    /* (the calm lists 2026-11-21, a deliberate change) each row is named by its client — the title cell's heading; the Client column rests in Column settings */
+    /* (the studio knobs 2026-11-27, a deliberate change) call 13: the Client column shows at rest again beside the title — `contract-row-client` is its cell */
     const lead = await page.getByRole('row').nth(1).getByTestId('contract-row-client').innerText().catch(() => '')
     ok('768 touch: Tools shows each row’s lead', lead.trim().length > 2, lead.trim())
     await shot(page, '04-tools-768')

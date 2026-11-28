@@ -18,6 +18,8 @@ const path = require('path')
 const fs = require('fs')
 const { execSync } = require('child_process')
 const [PORT, DB, dirArg] = process.argv.slice(2)
+/* (the studio knobs 2026-11-27, a deliberate change) this probe was written on To-dos round 2's defaults — grouped by due date · a Designer on My to-dos · Lead or project in Filters · Creator and Status resting — which are a studio's own knobs now (Urban Home Design's; lib/studios/knobs.ts): it sets the four for its run and puts the studio's `knobs` row back as found on exit. OpenMaison's standard is verify-kn-kb.cjs's. */
+;(() => { if (!DB || /local\.db$/.test(DB)) return; const x = require('child_process').execSync; const q = (s) => x(`sqlite3 -cmd ".timeout 30000" "${DB}" "${s.replace(/(["$`\\])/g, '\\$1')}"`).toString().trim(); let was = null; try { was = q(`select value from settings where key = 'knobs'`) || null } catch { return } let cur = {}; try { cur = was ? JSON.parse(was) : {} } catch {} const put = (v) => q(v === null ? `delete from settings where key = 'knobs'` : `insert into settings (key, value, updated_at) values ('knobs', '${v.replace(/'/g, "''")}', strftime('%s','now')) on conflict(key) do update set value = excluded.value`); put(JSON.stringify({ ...cur, 'todos.group_by': 'due', 'todos.designer_scope': 'mine', 'todos.source_control': 'filters', 'todos.columns_at_rest': 'calm' })); process.on('exit', () => { try { put(was) } catch {} }) })()
 if (!PORT || !DB || /local\.db$/.test(DB)) { console.error('Usage: verify-fx2.cjs <port> <scratch.db> [shotDir] — never local.db'); process.exit(2) }
 const BASE = /^https?:/.test(PORT) ? PORT.replace(/\/$/, '') : `http://localhost:${PORT}`
 const dir = dirArg || path.join(__dirname, 'shots-fx2')
@@ -241,13 +243,14 @@ const bucketOf = (due, now) => { if (due === null) return 'later'; const t = Num
       const { c, p } = await ctx()
       await go(p, '/quotes?scope=all', 1500)
       const q = await p.evaluate(() => [...document.querySelectorAll('[role="table"][aria-label="Quotes"] [role="row"][data-kb-row]')].map((row) => ({
-        id: row.getAttribute('data-kb-id'), name: row.querySelector('[data-testid="quote-row-client"]')?.getAttribute('aria-label') ?? row.querySelector('[data-testid="quote-row-client"]')?.textContent ?? '',
+        /* (the studio knobs 2026-11-27, a deliberate change) call 13: the row's open press is its title again (`quote-row-title`); its spoken name still says which */
+        id: row.getAttribute('data-kb-id'), name: row.querySelector('[data-testid="quote-row-title"]')?.getAttribute('aria-label') ?? row.querySelector('[data-testid="quote-row-title"]')?.textContent ?? '',
         box: row.querySelector('[data-col="sel"] input')?.getAttribute('aria-label') ?? '' })))
       const facts = Object.fromEntries(sql(`select id || '|' || title || '|' || number from quotes`).split('\n').map((l) => { const [id, title, number] = l.split('|'); return [id, { title, number }] }))
       ok(q.length > 0 && q.every((r) => facts[r.id] && r.name.includes(facts[r.id].title) && r.name.includes(facts[r.id].number)), 'each quote row’s open button names the quote, its title and number', q.slice(0, 2).map((r) => r.name))
       ok(new Set(q.map((r) => r.box)).size === q.length, 'every tick box names a different quote', q.slice(0, 3).map((r) => r.box))
       await go(p, '/contracts?scope=all', 1500)
-      const k = await p.evaluate(() => [...document.querySelectorAll('[role="table"][aria-label="Contracts"] [role="row"][data-kb-row]')].map((row) => ({ id: row.getAttribute('data-kb-id'), name: row.querySelector('[data-testid="contract-row-client"]')?.getAttribute('aria-label') ?? row.querySelector('[data-testid="contract-row-client"]')?.textContent ?? '' })))
+      const k = await p.evaluate(() => [...document.querySelectorAll('[role="table"][aria-label="Contracts"] [role="row"][data-kb-row]')].map((row) => ({ id: row.getAttribute('data-kb-id'), name: row.querySelector('[data-testid="contract-row-title"]')?.getAttribute('aria-label') ?? row.querySelector('[data-testid="contract-row-title"]')?.textContent ?? '' })))   // (the studio knobs 2026-11-27, a deliberate change) call 13: the open press is the title (`contract-row-title`)
       const ct = Object.fromEntries(sql(`select id || '|' || title from contracts`).split('\n').map((l) => { const [id, title] = l.split('|'); return [id, title] }))
       ok(k.length > 0 && k.every((r) => ct[r.id] && r.name.includes(ct[r.id])), 'each contract row’s open button names the contract', k.slice(0, 2).map((r) => r.name))
       await c.close()

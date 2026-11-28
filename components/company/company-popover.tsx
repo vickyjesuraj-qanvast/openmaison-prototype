@@ -11,7 +11,7 @@ import { useComingSoon } from '@/components/om/snackbar'
 import { Sheet, useSheetLayout } from '@/components/om/sheet'
 import menuStyles from '@/components/leads/menus.module.css'
 import styles from './company-popover.module.css'
-import { useRailPopover } from '@/components/shell/rail-popover'
+import { useRailPopover, type RailAlign } from '@/components/shell/rail-popover'
 import { leaveThen } from './leave-guard'
 
 /** (the calm UI build 2026-10-27 — §2: Approvals) what waits for an Owner's or an Admin's OK in a section, in one word */
@@ -22,14 +22,16 @@ const approvals = (n: number) => `${n} ${n === 1 ? 'approval' : 'approvals'}`
  * shell (REG-422) with the company's sections in two groups; Profile and Templates are pages, the rest answer coming
  * soon. The section you are on is marked. ≤767 (REG-353) it is a bottom sheet titled Company.
  */
-export function CompanyPopover({ open, anchor, onClose, onBack, awaiting = 0, proposed = 0, asks = 0, money = 0, groups = COMPANY_GROUPS }: { open: boolean; anchor: RefObject<HTMLElement | null> | null; onClose: () => void; /** (REG-899) the phone sheet's back to More */ onBack?: () => void; /** (REG-501) templates awaiting approval — on the Templates row */ awaiting?: number; /** (REG-652) proposed items for an Owner or an Admin — on the Price book row */ proposed?: number; /** (REG-703) members waiting for AI credits, for the Owner — on the Plan & AI credits row */ asks?: number
+export function CompanyPopover({ open, anchor, onClose, onBack, awaiting = 0, proposed = 0, asks = 0, money = 0, groups = COMPANY_GROUPS, align = 'top' }: { open: boolean; anchor: RefObject<HTMLElement | null> | null; onClose: () => void; /** (REG-899) the phone sheet's back to More */ onBack?: () => void; /** (REG-501) templates awaiting approval — on the Templates row */ awaiting?: number; /** (REG-652) proposed items for an Owner or an Admin — on the Price book row */ proposed?: number; /** (REG-703) members waiting for AI credits, for the Owner — on the Plan & AI credits row */ asks?: number
   /** (simplify S-16) money waiting for an Owner's or an Admin's OK — Finance › To do's To approve, on the Finance row */ money?: number
-  /** (parity map, PR-022) the sections this member opens (`companyGroupsFor`) — every one when not given */ groups?: CompanyGroup[] }) {
+  /** (parity map, PR-022) the sections this member opens (`companyGroupsFor`) — every one when not given */ groups?: CompanyGroup[]
+  /** (REG-7084) `bottom` when it opens from the studio block (a studio that keeps Company in the studio menu) — the rail's foot, as View as opens */
+  align?: RailAlign }) {
   const router = useRouter()
   const pathname = usePathname()
   const comingSoon = useComingSoon()
   const sheet = useSheetLayout()
-  const { place } = useRailPopover({ open, anchor, onClose, sheet, align: 'top' })   // (REG-728) the rail's popovers open one way
+  const { place } = useRailPopover({ open, anchor, onClose, sheet, align })   // (REG-728) the rail's popovers open one way
 
   const isOn = (s: CompanySection) => !!s.href && (s.key === 'templates' ? pathname.startsWith('/company/templates') : pathname === s.href || pathname.startsWith(`${s.href}/`))
   const pick = (s: CompanySection) => { onClose(); const href = s.href; if (href) leaveThen(() => router.push(href)); else comingSoon() }   // (UX audit S2) unsaved edits on the page ask first

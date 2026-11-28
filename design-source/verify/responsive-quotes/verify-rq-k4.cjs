@@ -220,7 +220,9 @@ const as = (member) => sql(`update members set is_you = (id = '${member}')`)
       await go(t, '/quotes', 1800)
       const heads = await t.locator('[role="columnheader"]').evaluateAll((hs) => hs.map((x) => x.getAttribute('data-col')))
       /* (the calm lists 2026-11-21, a deliberate change) the client heads each row on Tools › Quotes, so its Client column rests in Column settings */
-      ok(heads.join(' ') === 'sel actions title status total due', `${w}: the tablet set — Quote · Status · Total · Due, the ⋮ head frozen (${heads.join(' ')})`)
+      /* (the studio knobs 2026-11-27, a deliberate change) call 13: the handoff's row again for every studio — the Client column at rest beside the title: Quotes on the move's
+         own tablet set */
+      ok(heads.join(' ') === 'sel actions title client status total due', `${w}: the tablet set — Title · Client · Status · Total · Due, the ⋮ head frozen (${heads.join(' ')})`)
       const frame = t.locator('[data-cols="lead-quotes"]').locator('..')
       const fr = await rect(frame)
       const row = t.locator('[data-kb-row]').first()

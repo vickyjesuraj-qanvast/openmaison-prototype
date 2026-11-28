@@ -40,7 +40,7 @@ import { SETUP_GROUPS, SETUP_ITEMS } from '@/lib/studio-setup/model'   // (pendi
 import ov from '@/components/projects/project-overview.module.css'
 import menuCss from './menu-settings.module.css'   // (the menu, 2026-11-19 — REG-5460…)
 import { leadTabRows, projectTabRows } from '@/lib/menu/tabs'   // (the menu's tabs, REG-5470)
-import { MENU_ROLE_ROWS, PLACES, ROLE_PLURAL, TICKED_ROLES, currentMenu, isLineKey, menuHome, projectPageOf } from '@/lib/menu/model'
+import { MENU_ROLE_ROWS, PLACES, ROLE_PLURAL, TICKED_ROLES, currentMenu, inStudioMenu, isLineKey, menuHome, projectPageOf } from '@/lib/menu/model'
 import setupCard from './studio-setup-card.module.css'
 import note from '@/components/company/read-only-note.module.css'   // (pending modules S14) the read-only line
 import costCard from './cost-visibility-card.module.css'   // (pending modules S41b-1)
@@ -233,7 +233,7 @@ function MenuCards({ runs }: { runs: boolean }) {
             <div className={`${styles.eventTable} ${menuCss.table}`}>
               <div className={`${styles.eventHead} ${menuCss.track}`}><Words>Place</Words><span className={styles.eventCol}><Words>Owners · 1</Words></span>{TICKED_ROLES.map((r) => <span key={r} className={styles.eventCol}><Words>{`${ROLE_PLURAL[r]} · 1`}</Words></span>)}<span /></div>
               <div className={menuCss.caption}><Words>Top of the menu</Words></div>
-              {s.config.top.map((k) => (
+              {s.config.top.filter((k) => isLineKey(k) || !inStudioMenu(s, k)).map((k) => (   /* (REG-7084) the page lists those under "In the studio menu" */
                 <div key={k} className={`${styles.eventRow} ${menuCss.track} ${isLineKey(k) ? menuCss.lineRow : ''}`}>
                   <span className={`${styles.eventName} ${menuCss.place}`}><Bone w={20} h={20} r={4} /><Bone w={20} h={20} r={4} /><Words>{isLineKey(k) ? 'Line' : PLACES[k].label}</Words></span>
                   {isLineKey(k) ? <span className={menuCss.lineFill} /> : <>{['Owners', ...TICKED_ROLES.map((r) => ROLE_PLURAL[r])].map((r) => <span key={r} {...labelled(styles.eventCol, r)}><Bone w={20} h={20} r={4} /></span>)}</>}
@@ -248,7 +248,8 @@ function MenuCards({ runs }: { runs: boolean }) {
       {/* (the menu's tabs, REG-5470) a project's tabs, then the lead's folded caption */}
       <Setting title={MENU_CARDS.tabs.title} help={MENU_CARDS.tabs.help}>
         {/* (the standard page 2026-11-25) A project's page: OpenMaison's standard · Schedule first */}
-        <div className={styles.reasonGroup}><Words className={styles.reasonLabel}>{MENU_CARDS.projectPage.label}</Words><Choices options={[MENU_CARDS.projectPage.standard, MENU_CARDS.projectPage.schedule]} /></div>
+        {/* (the studio knobs 2026-11-27 — REG-7004) read only: the studio's page, its line, who sets it */}
+        <div className={styles.reasonGroup}><Words className={styles.reasonLabel}>{MENU_CARDS.projectPage.label}</Words><span className={styles.eventName}><span><Words>{MENU_CARDS.projectPage[page].title}</Words><Words className={styles.eventHelp}>{MENU_CARDS.projectPage[page].help}</Words></span></span><Words className={styles.settingHelp}>{MENU_CARDS.projectPage.setBy}</Words></div>
         <div className={`${styles.eventTable} ${menuCss.table}`}>
           <div className={`${styles.eventHead} ${menuCss.tabTrack}`}><Words>Tab</Words>{['Owners · 1', ...TICKED_ROLES.map((r) => `${ROLE_PLURAL[r]} · 1`)].map((r) => <span key={r} className={styles.eventCol}><Words>{r}</Words></span>)}</div>
           <div className={menuCss.caption}><Words>A project’s tabs</Words></div>

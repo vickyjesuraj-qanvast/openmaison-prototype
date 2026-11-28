@@ -1,16 +1,17 @@
 import pageStyles from '@/app/leads/leads.module.css'
 import cardStyles from '@/components/leads/detail/card.module.css'
-import { GhostHead, GhostTabs, Line, Slot, Words } from '@/components/shell/ghost-kit'
+import { GhostChips, GhostHead, GhostTabs, Line, Slot, Words } from '@/components/shell/ghost-kit'
 import { GhostSheet } from '@/components/shell/skeleton'
 import { StatTiles } from '@/components/om/stat-tile'
 import tileStyles from '@/components/om/stat-tile.module.css'
+import { KNOBS, KNOB_CONSOLE, KNOB_MODULES, knobValueWords } from '@/lib/studios/knobs'
 import { QANVAST_TAB_ITEMS } from './qanvast-tabs'
 import styles from './qanvast-studios.module.css'
 
 /**
  * (REG-708; parity map, CP-148 · CP-149) Qanvast Ops › Studios' ghost — drawn by the route's loading.tsx and handed to the page's PageReveal:
  * the L1 header, the tab strip, then the studio's card on its own classes — the head, the switches' card table (two rows with their switch),
- * the usage line and its four number tiles.
+ * (the studio knobs 2026-11-27 — REG-7001) its knobs, the usage line and its four number tiles.
  */
 export function QanvastStudiosGhost() {
   return (
@@ -30,6 +31,24 @@ export function QanvastStudiosGhost() {
                     <span className={styles.col}><Slot kind="switch" /></span>
                   </div>
                 ))}
+              </div>
+              {/* (the studio knobs 2026-11-27 — REG-7001) the studio's knobs: the head, then a card table per module — each knob's own words and chips */}
+              <div className={styles.knobs}>
+                <div className={styles.knobsHead}><Words className={styles.usageHead}>{`${KNOB_CONSOLE.title} · ${KNOBS.length}`}</Words><Words className={styles.line}>{KNOB_CONSOLE.allStandard}</Words></div>
+                {KNOB_MODULES.map((m) => {
+                  const list = KNOBS.filter((x) => x.module === m.key)
+                  return list.length ? (
+                    <div key={m.key} className={styles.table} data-card-table="">
+                      <div className={`${styles.head} ${styles.knobTrack}`}><Words>{`${m.label} · ${list.length}`}</Words></div>
+                      {list.map((x) => (
+                        <div key={x.key} className={`${styles.row} ${styles.knobTrack} ${styles.knobRow}`}>
+                          <span className={styles.name}><Words>{x.label}</Words><Words className={styles.line}>{x.says}</Words></span>
+                          <span className={styles.knobPick}><GhostChips labels={x.values.map((v, i) => (i === 0 ? KNOB_CONSOLE.standardChip(knobValueWords(x.key, v)) : knobValueWords(x.key, v)))} /></span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : null
+                })}
               </div>
               <div className={styles.usage}>
                 <Line w={220} lh={20} h={12} />

@@ -8,6 +8,10 @@ import { sessionMemberId } from '@/lib/db/session'
 import { fetchPlatform, savePlatform, type PlatformSettings } from '@/lib/platform'
 import { THIS_STUDIO } from '@/lib/platform-studios'
 import { workspaceRefusal } from '@/lib/settings/desk'   // (S45C) the workspace's role rule
+import { fetchViewer, refusesPath } from '@/lib/leads/visibility'
+import { roleGate } from '@/lib/settings/roles'
+import { KNOB_RULES, isKnobKey, isKnobValue, knobDef, type StudioKnobs } from '@/lib/studios/knobs'
+import { saveKnob } from '@/lib/studios/knobs-store'
 
 /*
  * (parity map, CP-148 · UC-082's operator pause) Qanvast Ops › Studios' two switches, OpenMaison's — not the studio's: the studio's portal On /
@@ -58,4 +62,31 @@ export async function setStudioMessagesPaused(studioId: string, paused: boolean)
   await savePlatform(next)
   touch()
   return next
+}
+
+/*
+ * (the studio knobs 2026-11-27, lane KP, call 1 "All as recommended" — REG-7001 · 7002) THE KNOB CONSOLE'S ONE WRITE. Qanvast Ops › Studios lists
+ * every per-studio knob (lib/studios/knobs.ts) for the studio it shows; this sets one — `value: null` or the knob's first value puts it back to
+ * OpenMaison's standard — and answers the studio's knobs as they now stand, or `{ error: <rule> }`. Undo is the same action with the old value.
+ * The prototype's stand-in for PLG's admin console (there a knob is `studios.settings.knobs.<key>`); here it is the open studio's `settings` row
+ * `knobs` — the demo's own database, or the studio's file beside it.
+ *
+ * Who: whoever the page's own gate lets in (the workspace's rule, then the studio's menu and the role's reach of `/qanvast-ops/studios`) AND an
+ * Owner — Admins and everyone else read. The knobs a studio sets itself (`setBy: 'owner'`, `lists.open_on`) are read here and written in the
+ * studio's Settings: this refuses them with where they are set.
+ */
+export async function setStudioKnob(input: { studioId: string; key: string; value: string | null }): Promise<{ knobs: StudioKnobs } | Refusal> {
+  { const no = await workspaceRefusal(); if (no) return no }
+  const viewer = await fetchViewer()
+  if (await refusesPath('/qanvast-ops/studios', viewer)) return { error: roleGate(viewer.role, { path: '/qanvast-ops/studios' }).help }
+  if (viewer.role !== 'Owner') return { error: KNOB_RULES.operator }
+  if (input?.studioId !== THIS_STUDIO) return { error: 'That studio isn’t one OpenMaison runs here' }
+  const key = typeof input?.key === 'string' ? input.key : ''
+  if (!isKnobKey(key)) return { error: KNOB_RULES.unknown }
+  if (knobDef(key).setBy !== 'platform') return { error: KNOB_RULES.owner }
+  const value = input?.value ?? null
+  if (value !== null && !isKnobValue(key, value)) return { error: KNOB_RULES.value }
+  const knobs = await saveKnob(key, value)
+  revalidatePath('/', 'layout')   // every page reads the studio's knobs with its menu
+  return { knobs }
 }

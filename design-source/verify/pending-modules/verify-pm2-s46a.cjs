@@ -124,7 +124,8 @@ const rel = (u) => { const x = new URL(u); return x.pathname + x.search + x.hash
     as('germaine')
     await go(d, '/leads', 1800)
     /* (the menu 2026-11-19, a deliberate change) REG-5460: Issues is off the Designers' menu out of the box — ⌘K offers no page a role doesn't see */
-    await search(d, 'escalations'); ok(await row(d, 'Go to', 'Issues').count() === 0, 'Germaine (Designer): “escalations” offers no Go to › Issues — not on her menu')
+    // (the studio knobs 2026-11-27, a deliberate change) call 6 — REG-7012: Issues is on a Designer's menu again out of the box, so ⌘K offers her the page
+    await search(d, 'escalations'); ok(await row(d, 'Go to', 'Issues').count() === 1, 'Germaine (Designer): “escalations” offers Go to › Issues — on her menu again (the studio knobs 2026-11-27, a deliberate change)')
     for (const [q, g, t] of [['settings', 'Go to', 'Your profile'], ['upload a quote', 'Create', 'Upload a quote'], ['new meeting', 'Create', 'Start a meeting'], ['lead preferences', 'Go to', 'Open to new leads']]) {   // (the pending calls build 2026-11-03, a deliberate change) c03: the row is named as the switch is everywhere   // (the calm UI build 2026-10-27, a deliberate change) the switch's one home is Your profile › New leads (1-39); found by its old words
       await search(d, q); ok(await row(d, g, t).count() === 1, `Germaine (Designer): “${q}” → ${g} › ${t}`)
     }

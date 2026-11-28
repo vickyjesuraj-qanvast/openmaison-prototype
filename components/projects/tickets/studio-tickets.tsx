@@ -1,6 +1,6 @@
 'use client'
 
-import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the place in the studio's word
+import { listsOpenOnOf, wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the place in the studio's word · (the studio knobs 2026-11-27) where the list opens
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ds'
@@ -54,7 +54,12 @@ export function StudioTickets({ data, from }: { data: StudioTicketsData; from?: 
   const snackbar = useSnackbar()
   /* (the consistency round 2026-11-25 — A4-11 · R9, REG-6348) Issues opens on ALL issues, as Leads and Projects do since round 9 (it opened on Open);
      the address can still ask for Open (`?scope=open`, every old link) or Closed (`?scope=closed`) */
-  const [scope, setScope] = useState<TicketScope>(() => { const a = params.get('scope'); return a === 'open' ? 'open' : a === 'closed' || a === 'done' ? 'done' : 'all' })
+  /* (the studio knobs 2026-11-27, call 7 "All as recommended" — REG-7013, puts REG-6348's "All for everyone" behind the knob `lists.open_on`)
+     **Issues opens where the studio's lists open**: on Open issues by OpenMaison's standard (the 17 Nov handoff's `useState('open')`), on All
+     issues for a studio whose lists open on All (Urban Home Design) — as Leads and Projects do. The address still wins either way
+     (`?scope=open` · `?scope=closed` · `?scope=all`). A project's own Issues view is unchanged. */
+  const opensOn: TicketScope = listsOpenOnOf() === 'all' ? 'all' : 'open'
+  const [scope, setScope] = useState<TicketScope>(() => { const a = params.get('scope'); return a === 'open' ? 'open' : a === 'closed' || a === 'done' ? 'done' : a === 'all' ? 'all' : opensOn })
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState<Open | null>(null)
   /* (Dane's Tickets review) the last ticket opened stays mounted after a close, so the drawer slides out instead of vanishing */
@@ -123,7 +128,7 @@ export function StudioTickets({ data, from }: { data: StudioTicketsData; from?: 
   const first = data.tickets.length === 0
   useRememberShape(STUDIO_TICKETS_SHAPE, first)   // (REG-708) the loader draws the first-run card next time while there is none
   /* (the calm UI build 2026-10-27, 1-45) the loader draws as many cards as the page opens on (before a search or a filter) — (REG-6348) All now */
-  const openCount = data.tickets.length
+  const openCount = data.tickets.filter((t) => scopeOf(t, opensOn)).length   // (REG-7013) the list the studio's Issues opens on
   useEffect(() => { if (openCount) setCountPref(STUDIO_TICKETS_COUNT_KEY, openCount) }, [openCount])
   const newButton = raise && !first ? (sheet ? (
     <Tooltip label={`New ${wordsFor('issues').one}`} shortcut="create"><IconButton icon="add" label={`New ${wordsFor('issues').one}`} variant="filled" onClick={() => startNew()} data-kb="create" data-kb-label={`New ${wordsFor('issues').one}`} data-testid="studio-new-ticket" /></Tooltip>
@@ -142,7 +147,7 @@ export function StudioTickets({ data, from }: { data: StudioTicketsData; from?: 
               <div className={styles.bar}>
                 {/* (the consistency round 2026-11-25 — A4-11 · R9, REG-6348) which issues the list shows is the house scope pill, on the left as every list's —
                     "All issues · 4 ▾" with Open · Closed (each with its count) in its menu; it was a row of chips at a desk and opened on Open */}
-                <span className={styles.chips}><IssuesScope tickets={data.tickets} scope={scope} onPick={pickScope} /></span>
+                <span className={styles.chips}><IssuesScope tickets={data.tickets} scope={scope} opensOn={opensOn} onPick={pickScope} /></span>
                 <span className={styles.actions}>
                   <ToolbarSearch query={query} onQuery={setQuery} placeholder="Search number, subject, project…" label="Search tickets" />
                   <span className={styles.filterWrap}>
@@ -189,16 +194,19 @@ export function StudioTickets({ data, from }: { data: StudioTicketsData; from?: 
     what the list shows and its count ("All issues · 4"), the applied dot off All, its menu All · Open · Closed with their counts (the order and the
     "Closed" that holds the resolved and the closed, Dane's Tickets review). The studio's word for the place rides along (`wordsFor('issues')`).
     *(invented copy: "Open issues", "Closed issues" — the chips' Open · Closed with the place's noun, as "Open projects")* */
-function IssuesScope({ tickets, scope, onPick }: { tickets: TicketRow[]; scope: TicketScope; onPick: (s: TicketScope) => void }) {
+/* (the studio knobs 2026-11-27, call 7 — REG-7013) the list the studio opens on is the pill's first row and its rest (no applied dot on it), as
+   the Leads and Projects pills: Open issues first where the lists open on the open ones, All issues first where they open on All. */
+function IssuesScope({ tickets, scope, opensOn, onPick }: { tickets: TicketRow[]; scope: TicketScope; opensOn: TicketScope; onPick: (s: TicketScope) => void }) {
   const [open, setOpen] = useState(false)
   const anchor = useRef<HTMLSpanElement>(null)
   const T = wordsFor('issues')
-  const rows: { value: TicketScope; label: string }[] = [{ value: 'all', label: `All ${T.many}` }, { value: 'open', label: `Open ${T.many}` }, { value: 'done', label: `Closed ${T.many}` }]
+  const all = { value: 'all' as TicketScope, label: `All ${T.many}` }, live = { value: 'open' as TicketScope, label: `Open ${T.many}` }
+  const rows: { value: TicketScope; label: string }[] = [...(opensOn === 'open' ? [live, all] : [all, live]), { value: 'done', label: `Closed ${T.many}` }]
   const count = (s: TicketScope) => tickets.filter((t) => scopeOf(t, s)).length
   const current = rows.find((r) => r.value === scope) ?? rows[0]!
   return (
-    <span ref={anchor} className={styles.scopeMenu} data-testid="ticket-scope">
-      <ScopePill label={`${current.label} · ${count(current.value)}`} onClick={() => setOpen((o) => !o)} open={open} scoped={scope !== 'all'} />
+    <span ref={anchor} className={styles.scopeMenu} data-testid="ticket-scope" data-scope={scope} data-opens-on={opensOn}>
+      <ScopePill label={`${current.label} · ${count(current.value)}`} onClick={() => setOpen((o) => !o)} open={open} scoped={scope !== opensOn} />
       <PortalMenu open={open} anchor={anchor} onClose={() => setOpen(false)} align="left" width={MENU_WIDTH.standard} role="menu" sheetTitle={`${T.One} status`}>
         {rows.map((r) => (
           <DropdownItem key={r.value} role="menuitemradio" checked={r.value === scope} meta={String(count(r.value))} testId={`ticket-scope-${r.value}`} onSelect={() => { setOpen(false); onPick(r.value) }}>{r.label}</DropdownItem>

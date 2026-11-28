@@ -465,13 +465,40 @@ export function ContactPhone({ phone, touch, onCopy, onWhatsApp, testId, chip = 
       pick "Chip plus the two icons") the number as the lead header's own chip (`MetaChip kind="fact" icon="call"`), Copy and WhatsApp after it — a
       project's header, beside its other chips; the info column keeps its row of words */
   chip?: boolean }) {
-  const words = chip ? <MetaChip kind="fact" icon="call">{phoneLocal(phone)}</MetaChip> : phoneLocal(phone)
+  if (chip) {
+    /* (REG-7083, Vicky 2026-11-27: "copy and whatsapp icons needs to be inside the phone number") Copy and WhatsApp inside the chip's stroke
+       (`MetaChip end`); on a touch screen the number is the call — a link can't hold the two buttons, so it takes the chip's start (its target
+       reaches over the call glyph) and the buttons keep theirs */
+    const digits = phoneDigits(phone)
+    return (
+      <div className={`${styles.contactRow} ${styles.chipRow}`} data-testid={testId}>
+        <MetaChip kind="fact" icon="call" end={(
+          <>
+            <Tooltip label="Copy phone number">
+              <button type="button" className={`${styles.iconBtn} ${styles.inChip}`} data-size="16" data-at="start" aria-label="Copy phone number" onClick={onCopy}>
+                <Icon name="content_copy" size={14} weight={300} />
+              </button>
+            </Tooltip>
+            <Tooltip label="Open WhatsApp">
+              <button type="button" className={`${styles.iconBtn} ${styles.inChip}`} data-size="16" data-at="end" aria-label="Open WhatsApp" onClick={onWhatsApp}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/figma-assets/whatsapp-grey.svg" width={12} height={12} alt="" className={styles.whatsapp} />
+              </button>
+            </Tooltip>
+          </>
+        )}>
+          {/* eight unbroken digits (REG-162) */}
+          {touch && digits ? <a className={styles.chipCall} href={`tel:+65${digits}`} aria-label={`Call ${phoneLocal(phone)}`}>{phoneLocal(phone)}</a> : phoneLocal(phone)}
+        </MetaChip>
+      </div>
+    )
+  }
   return (
-    <div className={chip ? `${styles.contactRow} ${styles.chipRow}` : styles.contactRow} data-testid={testId}>
+    <div className={styles.contactRow} data-testid={testId}>
       {/* eight unbroken digits (REG-162) */}
       {touch && phoneDigits(phone)
-        ? <a className={chip ? styles.chipCall : `${styles.contactText} ${styles.callLink}`} href={`tel:+65${phoneDigits(phone)}`} aria-label={`Call ${phoneLocal(phone)}`}>{words}</a>
-        : chip ? words : <span className={styles.contactText}>{phoneLocal(phone)}</span>}
+        ? <a className={`${styles.contactText} ${styles.callLink}`} href={`tel:+65${phoneDigits(phone)}`} aria-label={`Call ${phoneLocal(phone)}`}>{phoneLocal(phone)}</a>
+        : <span className={styles.contactText}>{phoneLocal(phone)}</span>}
       <Tooltip label="Copy phone number">
         <button type="button" className={styles.iconBtn} data-size="16" aria-label="Copy phone number" onClick={onCopy}>
           <Icon name="content_copy" size={16} weight={300} />

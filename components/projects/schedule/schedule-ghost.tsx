@@ -11,7 +11,7 @@ import card from '@/components/leads/detail/card.module.css'
 import { CardRule } from '@/components/leads/detail/card'
 import mw from '@/components/leads/detail/my-work-card.module.css'
 import todoStyles from './schedule-todos.module.css'
-import { projectPageOf } from '@/lib/menu/model'   // (the standard page 2026-11-25) Schedule first's card head
+import { knobOf, projectPageOf } from '@/lib/menu/model'   // (the standard page 2026-11-25) Schedule first's card head
 import { wordsFor } from '@/lib/menu/model'
 import { usePathname } from 'next/navigation'
 import { TopGhost } from '@/components/projects/overview/tab-top'   // (the project page 2026-11-24) the Schedule's top, as this project drew it last
@@ -31,12 +31,28 @@ export const SUGGEST_SHAPE_KEY = 'om.shape.schedule.suggest'
 /** (round 15 2026-11-27, call 15) …and, on a phone, whether its one line of facts carried Details (only when it adds to the line). */
 export const DETAILS_SHAPE_KEY = 'om.shape.schedule.details'
 
+/** (the studio knobs 2026-11-27, call 14) …and whether its summary carried the Next payment figure (the standard's payment marks, on a project whose
+    payment stages are read) — never where the studio's `projects.schedule_payment_marks` is `hidden`. */
+export const PAY_SHAPE_KEY = 'om.shape.schedule.pay'
+/** (the studio knobs 2026-11-27, call 15) …and, on Schedule first with no column beside it, the To-dos window's door beside Contractors. */
+export const TODOS_DOOR_SHAPE_KEY = 'om.shape.schedule.todos-door'
+
+/** (the studio knobs 2026-11-27, call 15) Whether the Schedule's ghost draws the To-dos column: the studio's `projects.schedule_todos` is `beside` and
+    this browser's last schedule drew it. The project ghost's Create strip reads it too (its To-do steps back only while the column shows). */
+export function useTodosColumnShape(): boolean {
+  const [seen] = useFlagPref(TODOS_SHAPE_KEY, true)
+  return seen && knobOf('projects.schedule_todos') === 'beside'
+}
+
 /** (Vicky's Schedule layout 2026-11-25) The door at the views row's end — Contractors — as this browser last drew it; a phone has it in ⋮, so none
     there (See every project left the Schedule the same day, REG-6501). The project ghost puts it in its views row (components/projects/project-ghost.tsx). */
 export function ScheduleDoorsGhost() {
   const [crew] = useFlagPref(CREW_SHAPE_KEY, false)
-  if (!crew) return null
-  return <span className={`${styles.gDoors} ${styles.gDeskOnly}`}><Slot kind="btn" w={137} /></span>
+  /* (the studio knobs 2026-11-27, call 15) Schedule first with no column: the To-dos window's door, before Contractors */
+  const [todosSeen] = useFlagPref(TODOS_DOOR_SHAPE_KEY, false)
+  const todosDoor = todosSeen && projectPageOf() === 'schedule' && knobOf('projects.schedule_todos') !== 'beside'
+  if (!crew && !todosDoor) return null
+  return <span className={`${styles.gDoors} ${styles.gDeskOnly}`}>{todosDoor ? <Slot kind="btn" w={112} /> : null}{crew ? <Slot kind="btn" w={137} /> : null}</span>
 }
 
 /** (the calm project 2026-11-21, P1) The To-dos column's ghost — the Open to-dos card's own (overview-ghost's `MyWorkGhost`): the head in its words,
@@ -94,7 +110,10 @@ export function ScheduleGhost({ first = false }: { first?: boolean }) {
   const upright = useMediaQuery(SCHEDULE_UPRIGHT)   // (the pending calls build 2026-11-03, card c10) upright, the timeline when ⋮ picked it
   const [share] = useFlagPref(SHARE_SHAPE_KEY, false)   // (simplify S-24) the toolbar's Share N changes
   const [critical] = useFlagPref(CRITICAL_KEY, false)   // (p1-d7) the critical path's line under the legend
-  const [todos] = useFlagPref(TODOS_SHAPE_KEY, true)   // (the calm project 2026-11-21, P1) the To-dos column
+  const todos = useTodosColumnShape()   // (the calm project 2026-11-21, P1) the To-dos column — (the studio knobs 2026-11-27, call 15) where the studio keeps it beside
+  /* (the studio knobs 2026-11-27, call 14) the Next payment figure, where the studio shows its payment marks and this browser's last schedule had it */
+  const [paySeen] = useFlagPref(PAY_SHAPE_KEY, true)
+  const payFigure = paySeen && knobOf('projects.schedule_payment_marks') === 'shown'
   const [details] = useFlagPref(DETAILS_SHAPE_KEY, true)   // (round 15 2026-11-27, call 15) a phone's Details, where it adds to the line
   /* (Vicky 2026-11-25, REG-6512) Contractors at the toolbar's end on both studios' pages — `ScheduleDoorsGhost` (See every project went, REG-6501) */
   const none = useFirstRunShape(projectId ? `lead.${projectId}.schedule-none` : null)   // (the landing 2026-11-24) completed, handed over with no schedule
@@ -169,14 +188,17 @@ export function ScheduleGhost({ first = false }: { first?: boolean }) {
         {/* a phone's (and a phone held sideways') one line of facts and its Details — a phone held sideways keeps who sees it under the line */}
         <div className={`${styles.summaryInner} ${styles.gFacts}`} data-line="">
           <div className={styles.factsRow}><span className={styles.facts}><Line w={phone ? 250 : 360} lh={24} h={14} /></span>{details ? <Slot kind="btn" w={84} /> : null}</div>
+          {/* (the studio knobs 2026-11-27, call 14) a phone's Next payment line, where the studio shows its payment marks */}
+          {payFigure ? <span className={styles.payLine} data-ghost-pay=""><Line w={220} lh={24} h={12} /></span> : null}
           <span className={styles.gSidewaysOnly}><Line w={260} lh={28} h={10} /></span>
         </div>
         {/* the desk's: the headline, the progress line, then who sees it — (the consistency round 2026-11-25, A1-06) no sentence retelling the rows */}
         <div className={`${styles.summaryInner} ${styles.gSummaryDesk}`}>
           <div className={styles.summaryText}><Line w={300} lh={28} h={16} /><Line w={360} lh={20} h={12} /></div>
-          {/* (the calm project 2026-11-21, P3) two figures — Next payment left the Schedule */}
+          {/* (the calm project 2026-11-21, P3) two figures — Next payment left the Schedule; (the studio knobs 2026-11-27, call 14) three again where
+              the studio shows its payment marks (the standard) */}
           <dl className={styles.stats}>
-            {['Done', 'To handover'].map((l, i) => <div key={l} className={styles.stat}><Words>{l}</Words><Line w={cycle([44, 56], i)} lh={24} h={14} /></div>)}
+            {['Done', 'To handover', ...(payFigure ? ['Next payment'] : [])].map((l, i) => <div key={l} className={styles.stat}><Words>{l}</Words><Line w={cycle([44, 56, 92], i)} lh={24} h={14} /></div>)}
           </dl>
         </div>
         {/* (Vicky's Schedule layout 2026-11-25) who sees it on its own line under a rule, Share n changes at its end */}

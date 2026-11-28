@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { useParams, usePathname } from 'next/navigation'
 import { QuoteTasksDialog } from '@/components/projects/schedule/suggest-tasks-dialog'   // (parity map, TD-022) P-E's one entry
 import { readQuoteTaskSuggestions } from '@/app/projects/schedule-actions'
-import { Button } from '@/components/ds'
+import { Button, SegmentedButton, SegmentedButtonItem } from '@/components/ds'
 import { Dropdown, DropdownDivider, DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
 import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
@@ -14,7 +14,7 @@ import { Tooltip } from '@/components/om/tooltip'
 import { ToolbarSearch } from '@/components/om/toolbar-search'
 import { useSheetLayout } from '@/components/om/sheet'
 import { TOUCH_TABLET, useMediaQuery } from '@/lib/breakpoint'
-import { TASK_SCOPE_LABEL, TASK_SCOPES_IN_PILL, type TaskScope } from '@/lib/leads/task-filters'
+import { TASK_SCOPE_LABEL, TASK_SCOPES_IN_PILL, TASK_SOURCE_IN, TASK_SOURCE_LABEL, type TaskScope, type TaskSource } from '@/lib/leads/task-filters'
 import { TASK_GROUP_BY_LABEL, groupedWords, type TaskGroupBy } from '@/lib/leads/task-groups'
 import type { TodoView } from '@/lib/leads/todo-prefs'
 import styles from './tasks-toolbar.module.css'
@@ -22,6 +22,8 @@ import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-d
 import { UsualTodosItem, useUsualTodos } from './usual-todos'   // (To-dos round 2, 2026-11-20 — D12) your usual to-dos
 
 export type TasksMenuAction = 'saveAll' | 'manage' | 'export' | 'deleteAll'
+/** (the studio knobs 2026-11-27 — call 10) a touch tablet held upright: the bar's All · Leads · Projects lives in the scope pill there */
+const UPRIGHT_TOUCH = '(hover: none) and (min-width: 768px) and (max-width: 1024px) and (orientation: portrait)'
 export type TasksToolbarProps = {
   /** (REG-735) The list is empty (not filtered): only the title and ⋮ — the empty card carries the ways in, and search, Filters and
       the columns have nothing to act on yet. The first record brings them back. */
@@ -53,6 +55,11 @@ export type TasksToolbarProps = {
   /** (To-dos round 2, D3) "Grouped by due date ▾" — the house scope pill right after the place's scope pill, or first in a tab's left; its menu
       is the place's choices (`groupByChoices`). */
   group?: { value: TaskGroupBy; choices: readonly TaskGroupBy[]; onChange: (g: TaskGroupBy) => void }
+  /** (the studio knobs 2026-11-27 — call 10) All · Leads · Projects in the bar, beside the scope pill — the 17 Nov handoff's control (gaps build,
+      package C — 16; the restore's R-89), OpenMaison's standard. Passed only where the studio's `todos.source_control` is `bar` and the role opens
+      projects; a studio on `filters` (Urban Home Design) has it in Filters › Lead or project instead — never both. On a phone, and where the bar
+      can't hold it, it is the scope pill's second group and the pill says it ("All to-dos in projects"). */
+  source?: { value: TaskSource; onChange: (s: TaskSource) => void }
   /** (To-dos round 2, D2) List · Kanban — the Leads listing's control, at the end after Column settings; omitted where the Kanban isn't offered
       (a phone, a tablet held upright). */
   view?: { value: TodoView; onChange: (v: TodoView) => void }
@@ -171,7 +178,7 @@ function GroupPill({ group }: { group: NonNullable<TasksToolbarProps['group']> }
  * on a tab the "Grouped by …" pill stands first in the left, where "All to-dos" stood (the heading stays for a screen reader, and on a phone,
  * where the pill takes a line of its own).
  */
-export function TasksToolbar({ query, onQuery, onAdd, onFilter, onColumns, filterCount, onMenu, scope, todos, searchPlaceholder, inHeader = false, bare = false, views, group, view, templates = true }: TasksToolbarProps) {
+export function TasksToolbar({ query, onQuery, onAdd, onFilter, onColumns, filterCount, onMenu, scope, todos, searchPlaceholder, inHeader = false, bare = false, views, group, view, templates = true, source }: TasksToolbarProps) {
   const [scopeOpen, setScopeOpen] = useState(false)
   const sheet = useSheetLayout()
   /* (Dane's Tasks review, 2026-10-27) a finger can't hover a chip to read its tooltip: on a phone and a touch tablet the to-do chips say their
@@ -184,30 +191,45 @@ export function TasksToolbar({ query, onQuery, onAdd, onFilter, onColumns, filte
      Measured, never guessed. (the calm UI build 2026-10-27, 1-27 · T-15) Never on a phone: there the chips have a line of their own and keep
      their words — a clock and a number don't say "overdue". */
   const wrapRef = useRef<HTMLSpanElement>(null)
-  const [compact, setCompact] = useState(false)
-  const compactRef = useRef(false)
-  const needRef = useRef(0)
+  /* (the studio knobs 2026-11-27 — call 10) …and with All · Leads · Projects back in the bar there is a second step: where even the counts don't
+     fit (a 1280 screen, an expanded rail, a tablet), the switch folds into the scope pill's menu — the phone's place for it — and the pill says
+     what it holds. `fit`: 0 = every word · 1 = the chips say their counts · 2 = the switch is in the pill too. Each step remembers the room the
+     step before needed, and comes back when the row has it. */
+  const [fit, setFit] = useState<0 | 1 | 2>(0)
+  const fitRef = useRef<0 | 1 | 2>(0)
+  const needRef = useRef<[number, number]>([0, 0])
   const todoKey = (todos ?? []).map((t) => t.label).join('|')
+  const hasSource = !!source && !sheet
   useLayoutEffect(() => {
     const el = wrapRef.current
-    if (!el || !todoKey) return
-    const fit = () => {
-      if (!compactRef.current) {
-        if (el.scrollWidth > el.clientWidth + 1) { needRef.current = el.scrollWidth; compactRef.current = true; setCompact(true) }
-      } else if (el.clientWidth >= needRef.current) { compactRef.current = false; setCompact(false) }
+    if (!el || (!todoKey && !hasSource)) return
+    const last: 1 | 2 = hasSource ? 2 : 1
+    const step = (n: 0 | 1 | 2) => { fitRef.current = n; setFit(n) }
+    const measure = () => {
+      const at = fitRef.current
+      if (at < last && el.scrollWidth > el.clientWidth + 1) { needRef.current[at as 0 | 1] = el.scrollWidth; step((at + 1) as 1 | 2) }
+      else if (at > 0 && el.clientWidth >= needRef.current[(at - 1) as 0 | 1]) step((at - 1) as 0 | 1)
     }
-    const ro = new ResizeObserver(fit)
+    const ro = new ResizeObserver(measure)
     ro.observe(el)
     const chips = el.querySelector('[data-testid="task-todos"]')
     if (chips) ro.observe(chips)   // a count that grows, or the words coming back, re-measures too
     return () => ro.disconnect()
-  }, [todoKey])
+  }, [todoKey, hasSource, fit])
+  const compact = fit >= 1 && !!todoKey
+  /* in the pill's menu: always on a phone (the handoff's way), and at a desk or a tablet once the bar can't hold the switch */
+  /* …and on a touch tablet held upright (768), where the bar wraps instead of overflowing: the switch there made the bar three lines (scope ·
+     switch · group / the tools / the chips) — in the pill it is two, as the bar was before */
+  const uprightTouch = useMediaQuery(UPRIGHT_TOUCH)
+  const sourceInPill = !!source && (sheet || uprightTouch || fit >= (todoKey ? 2 : 1))
 
   /* (To-dos round 2, D5) The pill's applied dot shows only off the member's own default — a Designer opens on My to-dos (no dot there).
      (REG-5658, Vicky 2026-11-21) No "View all" beside the pill (the Leads listing's, Dane's UAT 1.05 — reversed on both): the pill's own menu
      opens on All to-dos, its first row, which does the same. */
   const home = scope?.default ?? 'all'
-  const pillScoped = !!scope && scope.value !== home
+  /* (the studio knobs 2026-11-27 — call 10) …and while the pill holds Leads · Projects too, off All there (the handoff's rule on a phone) */
+  const pillScoped = !!scope && (scope.value !== home || (sourceInPill && !!source && source.value !== 'all'))
+  const T = wordsFor('todo')
 
   const groupPill = group && !bare ? <GroupPill group={group} /> : null
   const chips = todos?.length ? (
@@ -233,14 +255,27 @@ export function TasksToolbar({ query, onQuery, onAdd, onFilter, onColumns, filte
           {/* (Dane's Tasks review, 2026-10-27) the pill and its menu in their own box: where the chips take a line of their own the scope box
               steps aside (`display: contents`) and the menu lost its anchor — on a touch tablet it opened ~4,000px down the page */}
           <span className={styles.pillWrap}>
-          <ScopePill label={`${TASK_SCOPE_LABEL[scope.value]} · ${scope.count}`} open={scopeOpen}
+          <ScopePill label={`${TASK_SCOPE_LABEL[scope.value]}${source && sourceInPill ? TASK_SOURCE_IN[source.value] : ''} · ${scope.count}`} open={scopeOpen}
                      scoped={pillScoped} onClick={() => setScopeOpen((o) => !o)} />
           <Dropdown open={scopeOpen} onClose={() => setScopeOpen(false)} align="left" sheetTitle="Show">
             {[...TASK_SCOPES_IN_PILL, ...(TASK_SCOPES_IN_PILL.includes(scope.value) ? [] : [scope.value])].map((k) => (
               <DropdownItem key={k} role="menuitemradio" checked={scope.value === k} onSelect={pick(() => scope.onChange(k))}>{TASK_SCOPE_LABEL[k]}</DropdownItem>
             ))}
+            {/* (the studio knobs 2026-11-27 — call 10; the handoff's phone sheet, the calm UI build 1-26) the pill's second group: whose to-dos */}
+            {source && sourceInPill ? <><DropdownDivider /><div role="group" aria-label={`Whose ${T.many}`} data-testid="task-source-menu">{(Object.keys(TASK_SOURCE_LABEL) as TaskSource[]).map((k) => (
+              <DropdownItem key={`src-${k}`} role="menuitemradio" checked={source.value === k} onSelect={pick(() => source.onChange(k))} testId={`task-source-${k}`}>{k === 'all' ? 'Leads and projects' : TASK_SOURCE_LABEL[k]}</DropdownItem>
+            ))}</div></> : null}
           </Dropdown>
           </span>
+          {/* (the studio knobs 2026-11-27 — call 10) All · Leads · Projects, 8 after the scope pill as at the handoff — the DS segmented button, the
+              control the handoff drew (Vicky's call 10: the standard keeps it in the bar; "segmented controls only for views" was weighed there) */}
+          {source && !sourceInPill ? (
+            <span className={styles.source} data-testid="task-source">
+              <SegmentedButton aria-label={`Whose ${T.many}`} selectedKeys={[source.value]} onSelectionChange={(keys) => { const k = [...keys][0]; if (k === 'all' || k === 'leads' || k === 'projects') source.onChange(k) }}>
+                {(Object.keys(TASK_SOURCE_LABEL) as TaskSource[]).map((k) => <SegmentedButtonItem key={k} id={k}>{TASK_SOURCE_LABEL[k]}</SegmentedButtonItem>)}
+              </SegmentedButton>
+            </span>
+          ) : null}
           {/* (To-dos round 2, D3 · D6) "Grouped by …" right after the scope, then the to-do chips when they stand — one line of their own on a phone */}
           {groupPill || chips ? <span className={styles.groupLine}>{groupPill}{chips}</span> : null}
         </span>

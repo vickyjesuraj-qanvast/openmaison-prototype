@@ -499,4 +499,30 @@ add('c15a', 'calls-2026-11-27/verify-c15a.cjs', { args: ['$PORT', '$DB', '$L/sho
 // a money Needs row's title without its own sum; Meeting Copilot fitting a desk (Deal score rests, Members below 1366); the mark-up frame's zoom bar
 // under the plan on a phone (the studio's and the portal's); Finance's own lists with near days and whole record numbers (puts back what visits stamp)
 add('c15b', 'calls-2026-11-27/verify-c15b.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
+// (the studio knobs 2026-11-27 — lane KP, the plan's calls 1 · 3 · 5 · 6 · 7 "All as recommended") the knob console on Qanvast Ops › Studios (every knob
+// with its standard, a pick writes the studio's row with Undo, the server's refusals), Settings › Menu (a project's page read only, the lists' knob),
+// Urban Home Design's values after a restore and repair R207 on an older file (scratch copies), a new studio like Demo (through the sign-up), a
+// Designer's menu in both studios, Issues opening where the lists open, every width (puts back what it writes; kn-kp-r207.mts runs the rule)
+add('kn-kp', 'knobs-2026-11-27/verify-kn-kp.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
+// (the studio knobs 2026-11-27 — lane KB, Vicky's calls 8 · 9 · 10 · 11 "All as recommended") To-dos' four knobs, unset = OpenMaison's standard and
+// set = the studio's own, on the To-dos place, a lead's tab and a project's: the opening group and the due chips, a Designer's opening scope,
+// where All · Leads · Projects lives, Creator and Status at rest, a member's own choice over the knob, the tables fitting 1440 and 1280, the ghost
+// as the page (writes the studio's `knobs` row and puts it back)
+add('kn-kb', 'knobs-2026-11-27/verify-kn-kb.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
+// (the studio knobs 2026-11-27 — lane KC, calls 13 · 16 "All as recommended") Apps › Quotes and Contracts lead with the title again for every studio,
+// the Client column at rest, the ⋮ still opening the lead, fitting 1440 with no band at rest in both studios, the ghosts matching at 1440 and 390;
+// `leads.suggest_todos_after_log`: unset, a phone's / upright tablet's log and the desk's Met save move at once — set, Suggested to-dos first; the
+// desk's Contacted save offers them in both (writes the `knobs` row for its run and puts back what it found, and every lead table it moved)
+add('kn-kc', 'knobs-2026-11-27/verify-kn-kc.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
+// (the studio knobs 2026-11-27 — lane KD, calls 14 · 15) the Schedule's two knobs: unset = the standard (payment words, diamonds, Next payment and the
+// legend's sentence; no To-dos column), `hidden` / `beside` = Urban Home's; the rows on a phone and an upright tablet; Schedule first's door to the
+// To-dos window with the column off; the ghost against the page in the four combinations (writes each studio's `knobs` row and puts it back)
+add('kn-kd', 'knobs-2026-11-27/verify-kn-kd.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
+// (REG-7083 · 7085, Vicky 2026-11-27) a project header's phone chip holds Copy and WhatsApp inside its stroke, 20 tall, the ghost's width; touch
+// targets meet without overlapping; both studios, every width (writes nothing)
+add('phone-chip', 'phone-chip-2026-11-27/verify-phone-chip.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
+// (REG-7084 · 7085, Vicky 2026-11-27) the knob `menu.studio_menu`: Demo keeps Company and Marketplace on the rail; Urban Home has them in the studio
+// menu above Settings (Company's panel from the block, the phone's You sheet, Settings › Menu's group, the console's row); their pages open (puts
+// back the member it switches)
+add('studio-menu', 'studio-menu-2026-11-27/verify-studio-menu.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
 module.exports = P

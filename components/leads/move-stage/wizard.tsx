@@ -46,7 +46,7 @@ import { useScrollLock } from '@/components/om/use-scroll-lock'
 import { useDialogFocus, useEscapeLayer } from '@/components/om/surface'
 import { ReadOnlyScope } from '@/components/om/read-only'
 import { ConnectionWords } from '@/components/om/connection-words'
-import { wordsFor } from '@/lib/menu/model'
+import { knobOf, wordsFor } from '@/lib/menu/model'
 
 const SUGGESTED = SUGGESTED_TODO   // (Urban Home's sheet 2026-11-21 — UHD-060) one suggestion for the window and the phone's log sheet
 
@@ -510,7 +510,9 @@ export function MoveStageWizard({
     if (pending) return
     const kept = withoutBlankLogs(data)   // (REG-5005) a blank log beside a written one is no log
     if (editing) { commit(() => onUpdate({ stage: active, data: kept })); return }
-    if (active === 'Contacted' || active === 'Met') {
+    /* (the studio knobs 2026-11-27, call 16 — REG-7061) Met takes the step only for a studio whose knob `leads.suggest_todos_after_log` says every
+       move (Urban Home's ask, UHD-060); the standard is the handoff's: Contacted's save offers Suggested to-dos, Met's saves and moves. */
+    if (active === 'Contacted' || (active === 'Met' && knobOf('leads.suggest_todos_after_log') === 'every_move')) {
       // Journey (user 2026-08-29): fields (manual or Auto Fill) → Save → Suggested tasks → Save there completes the stage.
       // Logs append oldest → newest (Add Log), so the operative commitment is the last one with a next step —
       // the first match dated the task from a superseded log.

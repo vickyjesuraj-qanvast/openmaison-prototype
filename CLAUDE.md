@@ -57,6 +57,7 @@ entry — or a section above — says otherwise, this list wins (the superseded 
 
 ### Scope and design process
 - Demo Studio and every new studio show OpenMaison's standard. A studio's ask becomes an option behind that studio's setting. A better experience goes to every studio. Say which of these applies in every build. [REG-6453 standard page]
+- A studio's own ask is a **knob**: one entry in `lib/studios/knobs.ts` (its first value is the standard), read only through `knobOf(key)`; unset = the standard; `platform` knobs are set per studio on Qanvast Ops › Studios, `owner` knobs in Settings. The keys are PLG's `studios.settings.knobs.<key>`. Bug and leak fixes get no knob. A probe that needs a knob sets it on its scratch studio and removes the row after. [REG-7000…7082]
 - Build generically, for every studio, never for one studio. [UAT 246–655 "generic across 2.0"; S45]
 - Lose nothing: move things, never remove them. A rename changes display words only: routes, slugs, query keys, stored values, server actions, `data-testid`, `data-kb` and shortcuts all stay. Prove it with `design-source/verify/ui-audit-build/guard.mjs` snap/diff, which exits 1 if anything is gone. [calm UI build §1; restore REG-3444…3597]
 - Every redesign follows the Calm screens standard:
@@ -431,6 +432,7 @@ Where the code lives is below. **What each round built and decided lives in `des
 - 74 · Round 13 — Vicky's fixes on round 12's list (REG-6630…6695, 2026-11-26, uncommitted) → `74-round-13-vicky-s-fixes-on-round-12-s-list.md`
 - 75 · Round 14 — the Projects module polished at every width (REG-6700…6873, 2026-11-26, uncommitted) → `75-round-14-the-projects-module-polished-at-every-width.md`
 - 76 · Round 15 — round 14's calls built as recommended, and the client's name underlined (REG-6880…6922, 2026-11-27, uncommitted) → `76-round-15-round-14-s-calls-built-as-recommended.md`
+- 77 · The studio knobs — OpenMaison's standard for every studio, a studio's own asks as knobs (REG-7000…7082, 2026-11-27, uncommitted) → `77-the-studio-knobs.md`
 
 ## Icons (self-hosted subset)
 

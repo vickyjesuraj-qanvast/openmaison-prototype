@@ -129,6 +129,9 @@
 /* (the calm UI build 2026-10-27, 3-23 · T-06) the row's moved days as sentence-case words beside the name, not capitals tags — (the calm project
    2026-11-21, P3 · P4) in secondary ink (the row's blue tint says it moved), and the payment's words are gone from the Schedule */
 .shiftWord { flex: none; font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); white-space: nowrap; }
+/* (the studio knobs 2026-11-27, call 14 — `projects.schedule_payment_marks`) the row's payment words ("30% · 27 Sep") in their handoff place and
+   look (the calm UI build's 3-23 · T-06: sentence-case words beside the name) — OpenMaison's standard again; a studio's `hidden` draws none */
+.payWord { flex: none; font: var(--om-type-body-s); color: var(--om-color-on-tertiary-yellow-variant); white-space: nowrap; }
 /* (the calm project 2026-11-21, P2) the photos its updates carried, at the name cell's end: the house square at 32 (r4), two then "+n" */
 .msPhotos { flex: none; display: inline-flex; align-items: center; gap: var(--om-spacing-1); }
 .msThumb.msThumb { width: 32px; height: 32px; }
@@ -183,6 +186,10 @@ a.msPhoto:focus-visible { outline: var(--om-border-2) solid var(--om-color-prima
 .edge[data-edge='start'] { left: 0; }
 .edge[data-edge='end'] { right: 0; }
 .cap { position: absolute; top: 18px; height: 28px; width: 4px; margin-left: -2px; border-radius: var(--om-radius-0-5); background: var(--om-color-on-surface-default); z-index: 3; pointer-events: none; }
+/* (the studio knobs 2026-11-27, call 14) the payment's diamond under the bar, on the day its stage falls due — (REG-1057) its Tooltip takes a press a
+   finger can make */
+.diamond { position: absolute; top: 47px; width: 9px; height: 9px; margin-left: -5px; background: var(--om-color-tertiary-yellow-default); transform: rotate(45deg); z-index: 3; }
+.diamond::after { content: ''; position: absolute; top: -6px; right: -6px; bottom: -6px; left: -6px; }
 .dragTip { position: absolute; top: 0; transform: translate(-50%, -2px); z-index: 4; padding: 2px var(--om-spacing-2); border-radius: var(--om-radius-1); background: var(--om-color-inverse-surface-default); color: var(--om-color-on-inverse-surface-default); font: var(--om-type-caption-s); white-space: nowrap; pointer-events: none; }
 /* (B-32) at either end of the track the tip turns inward, so its dates are never cut */
 .dragTip[data-edge='start'] { transform: translate(0, -2px); }
@@ -330,6 +337,8 @@ a.msPhoto:focus-visible { outline: var(--om-border-2) solid var(--om-color-prima
 .miniBar[data-s='done'] { background: var(--om-color-tertiary-green-default); }
 .miniBar[data-s='in_progress'], .miniBar[data-s='blocked'] { background: var(--om-color-primary-default); }
 .miniBar[data-s='blocked'] { background: var(--om-color-tertiary-yellow-default); }   /* (REG-1060) the phone's bar says Blocked as the glyph and the timeline do */
+/* (the studio knobs 2026-11-27, call 14) the payment's diamond, the timeline's own, on its milestone's track */
+.miniPay { position: absolute; top: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; background: var(--om-color-tertiary-yellow-default); transform: rotate(45deg); box-shadow: 0 0 0 1.5px var(--om-color-surface-default); }
 .miniToday { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--om-color-on-surface-default); opacity: 0.45; }
 .chev { color: var(--om-color-on-surface-secondary); flex: none; }
 /* (P-12 (2)) today's line, drawn once through the card on the track's own geometry: under the rows' words and bars (their button is z 1), over
@@ -505,6 +514,11 @@ a.msPhoto:focus-visible { outline: var(--om-border-2) solid var(--om-color-prima
 .fact { white-space: nowrap; }   /* a fact breaks only at its dots */
 .fact[data-alert] { font: var(--om-type-subheading-l); color: var(--om-color-tertiary-red-default); }
 .factsRow.factsRow button { flex: none; min-height: 44px; }
+/* (the studio knobs 2026-11-27, call 14) a phone's Next payment: one quiet line under the facts — the label in secondary ink, its words in the
+   body's (red only for a stage whose day has passed, as the desk's figure) */
+.payLine { margin: 0; font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); overflow-wrap: anywhere; }
+.payLineWords { color: var(--om-color-on-surface-default); }
+.payLineWords[data-alert] { color: var(--om-color-tertiary-red-default); }
 .summaryMore { display: flex; flex-direction: column; gap: var(--om-spacing-3); padding: 0 var(--om-spacing-2) var(--om-spacing-2) 0; }
 .summaryMore .headline.headline { font: var(--om-type-subheading-l); }
 .summaryMore .stats { gap: var(--om-spacing-6); }
@@ -567,7 +581,7 @@ a.msPhoto:focus-visible { outline: var(--om-border-2) solid var(--om-color-prima
    sentence on ≤1024): the milestone panel's notes ("Started Tue 10 Nov.", "33 days. Push it later by"), a section's count, the legend and the
    timeline's own row lines on a tablet held sideways */
 @media (hover: none) and (max-width: 1024px) {
-  .note.note, .push.push, .sectionMeta.sectionMeta, .legend.legend, .row .line.line, .shiftWord.shiftWord, .msMore.msMore, .switchHelp.switchHelp, .historyRow.historyRow,
+  .note.note, .push.push, .sectionMeta.sectionMeta, .legend.legend, .row .line.line, .shiftWord.shiftWord, .payWord.payWord, .msMore.msMore, .switchHelp.switchHelp, .historyRow.historyRow,
   .changeWords.changeWords, .voWords.voWords, .stat.stat dt, .getHead.getHead, .paneSub.paneSub, .paneFoot.paneFoot { font: var(--om-type-body-m); }
   .getHead.getHead > :first-child { font: var(--om-type-subtitle-m); }   /* the stage's name beside its 14 dates, never smaller than them */
 }

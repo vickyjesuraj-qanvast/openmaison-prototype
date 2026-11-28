@@ -27,7 +27,6 @@ import { displayDate, displayDateLong, displayDateNear, displayDayNear, money } 
 import { clientValidityPassed, headOrderWords, isQuoteOverdue, isQuoteSortKey, quoteStatuses, sentToClientOf, viewedSince, type QuoteHeadSort, type QuoteListRow, type QuoteSortKey, type QuoteStatus } from '@/lib/leads/quote-filters'
 import { archivesInstead, reminderWarning, REVIEW_RULE, STATUS_BLOCK_META, statusBlock } from '@/lib/quotes/policy'
 import { mayApprove } from '@/lib/quotes/approval-route'   // (UAT round 2026-11-01, item 7)
-import { wordsFor } from '@/lib/menu/model'   // (the calm lists 2026-11-21) Tools › Quotes' first head in the studio's word
 import { quoteStatusLabel, quoteStatusTone } from '@/lib/quotes/status-words'   // (the calm UI build 2026-10-27, T-01 · 4-04) the status set on screen · (R10-1) its tone
 import type { QuoteApproval } from '@/lib/settings/types'
 import { canRemind, cardChip, sinceWords } from './quote-card-words'
@@ -83,9 +82,9 @@ export type QuotesTableProps = {
    the actions on the first screen — and keeps the rest in Column settings (remembered per breakpoint, components/om/table-columns.ts). */
 export const QUOTE_COLUMN_DEFS: readonly TableColumnDef[] = [
   { key: 'title', label: 'Title', track: 'minmax(317px, 1fr)', locked: true },
-  /* (the calm lists 2026-11-21 — Vicky: "go with your recommendations and build them") Tools › Quotes names each row by its client (the title cell's
-     heading), so its Client column rests off by default — still in Column settings, and a member's saved layout that shows it keeps it */
-  { key: 'client', label: 'Client', track: '180px', hidden: true },
+  /* (the studio knobs 2026-11-27, call 13 — REG-7050; reverses the calm lists' REG-5781) the Client column shows at rest again on Apps › Quotes, in
+     its handoff place after the Title — the title heads each row for every studio. Its track is `TOOLS_TRACKS.client` there. */
+  { key: 'client', label: 'Client', track: '180px' },
   { key: 'status', label: 'Status', track: '204px' },   /* (Vicky's pending calls 2026-11-25, R10-1) 200 → 204: the chip "WAITING FOR APPROVAL" (138) and its chevron (4 · 20) are 162 inside — */ /* (Cut 9 2026-11-07, f1 — REG-5370) the longest word whole: 16 · "Waiting for approval" and its chevron 157 · 24 — the old `minmax(128px, max-content)` stayed at 128 whenever the tracks ran past the frame (a 1440 page), so that word ran 45 over into the Creator's avatar */
   /* (Vicky's fixes 2026-11-26, F1 — "fewer default columns so they fit 1440") at a desk the list opens on Title · Status · Total · Follow up · Valid
      until — the quote, where it stands, its amount and its two days — so a lead's tab (a 1242 frame at 1440) and Apps › Quotes (1314) fit with no
@@ -102,24 +101,24 @@ export const QUOTE_COLUMN_DEFS: readonly TableColumnDef[] = [
 ]
 /** Whether the Approval Date column exists at all — the lifecycle has it, or a quote was approved before the setting was switched off. */
 export const quoteShowApproval = (quotes: readonly Pick<Quote, 'approvedAt'>[], approval: QuoteApproval) => quoteStatuses(approval).includes('Approved') || quotes.some((q) => q.approvedAt)
-/** (the calm lists 2026-11-21) On Tools › Quotes (`withClient`) the title cell is the quote as a whole — the client's name over its title, number and
-    visibility — so its head names the quote in the studio's word ("Quote" · "Quotation", Call it…, REG-5469) and its floor takes the Client column's
-    180 (317 + 180): the longer line under the name reads whole where a lead's tab's did, and Created is still the last column a 1440 page shows. */
-/* (Vicky's fixes 2026-11-26, F1) 497 → 440: with Creator · Created · Sent to client · Updated · Approval date resting at a desk the list's five and its
-   band fit 1314 — the longest client-and-title line measured (416) still stands whole, and the title takes what the frame has left (462 at 1440) */
-const TOOLS_TITLE_FLOOR = 'minmax(440px, 1fr)'
-const quoteWord = () => { const w = wordsFor('quotes').one; return w.charAt(0).toUpperCase() + w.slice(1) }
+/** (the studio knobs 2026-11-27, call 13 — REG-7050 · 7052) Apps › Quotes (`withClient`): the title heads each row again and the Client column
+    stands beside it, as at the 17 Nov handoff — the calm lists' client-first row (REG-5780) and its "Quote" head are gone for every studio (no
+    studio asked for them). Round 13's rule holds — the default columns fit the 1314 frame at 1440 with no band at rest (REG-6661) — so the list
+    takes its own tracks, each sized to its longest real value in both studios (measured: see `TOOLS_TRACKS`); a lead's tab keeps the mock's. */
+/* Measured at 1440 in Demo Studio and Urban Home Design (2026-11-27): the longest client's name 103 ("Olivia Martinez") in its 16 · 24 cell — 164
+   holds a name of 124; a day with its year ("Wed 28 Jan ’27", 105) in its 16 · 24 cell — 148 for Follow up and Valid until (the mock's 160 held the
+   comma'd "Wed, 28 May ’26", gone since the calm Quotes list). The Title keeps the mock's 317 floor and takes what the frame has left:
+   40 + 317 + 164 + 204 + 120 + 148 + 148 + the pair's 128 = 1269 of 1314 (a two-grade Total's 160: 1309). No column rests that the lead's tab shows. */
+const TOOLS_TRACKS: Record<string, string> = { client: '164px', due: '148px', valid: '148px' }
 export const quoteColumnDefs = (withClient: boolean, withApproval: boolean): TableColumnDef[] => QUOTE_COLUMN_DEFS
   .filter((d) => (d.key !== 'client' || withClient) && (d.key !== 'approval' || withApproval))
-  .map((d) => (withClient && d.key === 'title' ? { ...d, track: TOOLS_TITLE_FLOOR, get label() { return quoteWord() } } : d))
+  .map((d) => (withClient && TOOLS_TRACKS[d.key] ? { ...d, track: TOOLS_TRACKS[d.key]! } : d))
 /** (Quotes on the move, K4 — P-11 · A-03) A touch tablet's tracks: Title from 180 (14 bold "Whole-home renovation" fits), the names and dates at
     their own widths, so Title · Client · Status · Total stand on a 768 frame's first screen with the ⋮ frozen beside them. Every track but the
     Title is a fixed width: a grid wider than its frame has no free space, so a `max-content` track would stay at its floor and its words would
     run under the next column. (Cut 9 2026-11-07, f1 — REG-5371) Status holds the longest word, "Waiting for approval", and its chevron whole — 168 held
     "Sent for Approval" and clipped the chevron off today's word — and the Title gives up the difference, so the amount stays on the first screen. */
 const TABLET_TRACKS: Record<string, string> = { title: 'minmax(144px, 1fr)', client: '124px', status: '186px',   /* (Vicky's pending calls 2026-11-25, R10-1) the chip "WAITING FOR APPROVAL" (138), its gap and its chevron are 162: with the button's 8 + 8 of touch padding (handed back as margin) 178, and 184 left the button 176 — its last two clipped. 186 holds it whole; the Title gives the two back, so the 768 sum (594) and the Total's place on its first screen are kept (round 12's landing) */ creator: '140px', total: '100px', due: '120px', created: '100px', sent: '128px', valid: '140px', updated: '100px', approval: '128px' }   /* on 12/12 cell padding (the stylesheet's touch-tablet block): 40 + 144 + 124 + 186 + 100 = 594 = a 768 frame's 594 before the ⋮ — (the calm lists 2026-11-21) Follow up 140 → 120: its day reads as the desk's now ("Wed 28 May", 82 at 14), and the 20 go to the title, whose line under the client holds "… · Expired 24 Oct" whole at 1024 held sideways */
-/** (the calm lists 2026-11-21) Tools › Quotes on a touch tablet: the title cell takes the Client column's 124 too (144 + 124), as at a desk. */
-const TABLET_TOOLS_TITLE = 'minmax(268px, 1fr)'   /* 144 + 124 (round 12's landing: the Title gave Status its two) */
 /** (the bug-hunt 2026-11-21 — FX2's question 4) A list holding a quote that offers two grades: at a desk the Total track holds each grade's name
     whole up to its 5em (60 at 12) beside a six-figure amount ("Standard S$70,863" cut to "St…" in the 120) — 160 (24 either side, 12 of it lent
     to the figures). One step, for the list; a list with no such quote keeps the mock's 120, and a longer name still ellipsises at its 5em.
@@ -162,13 +161,12 @@ export function QuotesTable({ quotes, graded: listGraded, now, approval, canAppr
   const markUnder = useMediaQuery(MARK_UNDER_STATUS) && !phone   // (round 6 2026-11-22) the row's mark under its status
   /* (P-11 · A-03) …and the tracks tighten there — the mock's 317 Title floor alone took half a 768 frame, so the amount sat off the first screen:
      Title from 180, the dates at their day's width; a dragged width still wins (REG-427). The desk keeps the mock's tracks. */
-  const studio = !!clientOf   // (the calm lists 2026-11-21) Tools › Quotes: the client heads each row
   /* (the bug-hunt 2026-11-21 — FX2's question 4) a quote offering two grades widens the Total column to its two names (GRADED_TOTAL) */
   const graded = useMemo(() => listGraded ?? quotes.some((q) => !!gradeFigures(q)), [listGraded, quotes])
   const tabletColumns = useMemo(() => {
-    const touched = touchTablet ? columns.map((c) => ({ ...c, track: (studio && c.key === 'title' ? TABLET_TOOLS_TITLE : TABLET_TRACKS[c.key]) ?? c.track })) : columns
+    const touched = touchTablet ? columns.map((c) => ({ ...c, track: TABLET_TRACKS[c.key] ?? c.track })) : columns
     return graded && !touchTablet ? touched.map((c) => (c.key === 'total' ? { ...c, track: GRADED_TOTAL.desk } : c)) : touched   // (REG-5894) a touch tablet keeps its 100
-  }, [columns, touchTablet, studio, graded])
+  }, [columns, touchTablet, graded])
   const tracks = gridTemplateFor(tabletColumns, colWidths, '40px', touchTablet ? ACTIONS_TRAIL.kebab : ACTIONS_TRAIL.pair)   // (the restore 2026-10-31, R-196) the hover View + ⋮ again on the desk (910:36644); a touch tablet keeps the ⋮ alone
   const headRow = useRef<HTMLDivElement>(null)
   const L0 = useColumnLayout(columns, headRow, { leading: 40 })
@@ -303,8 +301,8 @@ function QuoteRowView({
   const pickStatus = (status: QuoteStatus) => () => { onStatusClose(); onStatus(quote, status) }
   /* (Vicky's pending calls 2026-11-25, R10-1) the status's chip — the plain review read and the status button draw the same one */
   const statusChip = <Tag appearance="outlined" color={quoteStatusTone(quote.status)} className={styles.statusTag}>{quoteStatusLabel(quote.status)}</Tag>
-  /* (the calm lists 2026-11-21 — "nothing lost") Tools › Quotes' Client column rests in Column settings, so the way to the lead is in the row's ⋮:
-     the client link's own address (the lead's Quotes tab, back to the list) — only where that link was a link, a lead this member opens (Cut 9 G1) */
+  /* (the calm lists 2026-11-21; kept by the studio knobs 2026-11-27, call 13) the way to the lead in the row's ⋮ too — it stays when a member rests
+     the Client column, and it is the phone card's only door: the client link's own address (the lead's Quotes tab, back to the list) — only where that link was a link, a lead this member opens (Cut 9 G1) */
   const router = useRouter()
   const leadHref = client?.href ?? null
   const openLead = leadHref ? <DropdownItem onSelect={() => { onMenuClose(); router.push(leadHref) }} testId="quote-open-lead">{`Open ${clientFirst(client?.name)}’s lead`}</DropdownItem> : null
@@ -324,9 +322,12 @@ function QuoteRowView({
      title's "Expired 24 Oct" stands whole at 1024 held sideways; a phone's card says its dates in its own chip and "since" words. */
   const day = (d: Date) => displayDateNear(d, now)
   const dayLong = (d: Date) => displayDayNear(d, now)
-  /* (the bug-hunt 2026-11-21, R2-7) where the client's name heads the row (Tools › Quotes), its press opens the QUOTE: its spoken name says which —
-     the visible name first, then the quote's title and number (a client with two quotes has two rows) */
+  /* (the bug-hunt 2026-11-21, R2-7) where the client's name heads a phone's card (Apps › Quotes), its press opens the QUOTE: its spoken name says
+     which — the visible name first, then the quote's title and number (a client with two quotes has two cards); the tick box says the same */
   const rowName = client ? `${client.name} — ${quote.title}, ${quote.number}` : null
+  /* (the studio knobs 2026-11-27, call 13 — keeps R2-7's rule) the desk's open press is the title now, and a studio's titles repeat ("Whole-home
+     renovation" on every row): its spoken name starts with the visible title, then the number and the client, so each row's press says which */
+  const openName = client ? `${quote.title}, ${quote.number} — ${client.name}` : null
   /* The row's marks, said once: at the end of the line under the title, or (round 6 2026-11-22, `markUnder`) under the status in its cell.
      (REG-625, parity Q-29) Out with the client past its Valid until: marked, never blocked — (the calm Quotes list 2026-11-21) "Expired 24 Oct",
      this year's without its year; the tooltip keeps the full date. (UAT round 2026-11-01, rows 514 · 515) another quote on the lead was confirmed
@@ -354,11 +355,11 @@ function QuoteRowView({
         <div className={styles.titleData}>
           {/* (P-06 · A-01) The card's first line: the client's name leads (the title where the list is one lead's) — the press that opens; drawn ≤767 only */}
           <button type="button" className={styles.cardName} onClick={() => onView(quote)} aria-label={rowName ?? undefined} data-testid="quote-card-name">{client ? client.name : quote.title}</button>
-          {/* (the calm lists 2026-11-21) On Tools › Quotes the client is the row's heading at a desk and a tablet — the same press, it opens the quote —
-              and the title leads the line under it ("Whole-home renovation · OM-10009 · Shared"); a lead's tab keeps its title (the page is the client) */}
-          <button type="button" className={styles.title} onClick={() => onView(quote)} aria-label={rowName ?? undefined} data-kb-open data-testid={client ? 'quote-row-client' : undefined}>{client ? client.name : quote.title}</button>
+          {/* (the studio knobs 2026-11-27, call 13 — REG-7050) the title heads the row on every list again, as at the handoff — the press that opens the
+              quote; Apps › Quotes says the client in its own column beside it. The calm lists' handles stay: `quote-row-title` is the title where
+              the list names clients, `quote-row-client` the client's cell. */}
+          <button type="button" className={styles.title} onClick={() => onView(quote)} aria-label={openName ?? undefined} data-kb-open data-testid={client ? 'quote-row-title' : undefined}>{quote.title}</button>
           <span className={styles.sub}>
-            {client ? <><span className={`${styles.subLead} ${styles.subLeadTitle}`} data-testid="quote-row-title">{quote.title}</span><span className={styles.subLead}>·</span></> : null}
             <span>{quote.number}</span>
             {/* (the restore 2026-10-31, R-198 — the calm UI build's 4-15 had left a hover-only lock on a private quote) the mock's word under the number
                 again (910:36324), Shared or Private on every row; the lock beside it would say it twice and went */}
@@ -373,7 +374,7 @@ function QuoteRowView({
       </div>
       {client ? (
         /* (REG-422) Client: the lead's name, a link to its Quotes tab. */
-        <div className={`${styles.cell} ${styles.colClient} ${L.pinned('client') ? styles.pin : ''}`} role="cell" data-col="client" data-pin-edge={L.edge('client') || undefined} style={L.style('client')}>
+        <div className={`${styles.cell} ${styles.colClient} ${L.pinned('client') ? styles.pin : ''}`} role="cell" data-col="client" data-testid="quote-row-client" data-pin-edge={L.edge('client') || undefined} style={L.style('client')}>
           {/* (the calm Quotes list 2026-11-21) with a mouse the name in ink, underlined on the row's hover — the same press opens the lead (quotes-table.module.css) */}
           {client.href ? <Link href={client.href} className={styles.clientLink}>{client.name}</Link> : <span data-testid="quote-client-plain">{client.name}</span>}
         </div>

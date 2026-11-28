@@ -20,12 +20,14 @@ import { IN_APPS_WORDS, MENU_CARDS, dashboardSwitchLine, menuModuleHelp } from '
 import { moduleLinks, settingsHref } from '@/lib/settings/modules'
 import { opensPath } from '@/lib/settings/roles'
 import {
-  IN_APPS, IN_STUDIO_MENU, MAX_LINES, inApps, MENU_ROLES, NAME_CHOICES, PLACES, projectHomeKey, projectPageOf, listsOpenOnOf, withProjectPage, withListsOpenOn, type ProjectPage, type ListsOpenOn, isNamed, withName, type NamedPlace, opensOnFor, tabShows, withOpensOn, withTab, type TabKind, ROLE_PLURAL, TICKED_ROLES, footPlaces, homeChoices, homeable, isDefaultMenu, isLineKey, isPlaceKey, lineCount, menuHome,
+  IN_APPS, IN_STUDIO_MENU, inStudioMenu, studioMenuKeys, MAX_LINES, inApps, MENU_ROLES, NAME_CHOICES, PLACES, projectHomeKey, projectPageOf, listsOpenOnOf, type ListsOpenOn, isNamed, withName, type NamedPlace, opensOnFor, tabShows, withOpensOn, withTab, type TabKind, ROLE_PLURAL, TICKED_ROLES, footPlaces, homeChoices, homeable, isDefaultMenu, isLineKey, isPlaceKey, lineCount, menuHome,
   menuRefusal, menuRows, movable, parseMenu, placeOn, placeShows, roleTick, withDashboardAuto, withDot, withHome, withLine, withOn, withOrder,
   withTick, withZone, withoutLine, DEFAULT_MENU, type LineKey, type MenuConfig, type MenuRole, type MenuState, type PlaceKey, type Slot, type TickedRole,
 } from '@/lib/menu/model'
 import { ModuleHead } from './module-head'
 import { saveMenu } from './menu-actions'
+import { setOwnKnob } from './knob-actions'
+import { withKnob, type StudioKnobs } from '@/lib/studios/knobs'
 import { MenuRoleRows } from './menu-role-rows'   // (REG-5471) the two place rows from Roles & access
 import { leadTabRows, projectTabRows } from '@/lib/menu/tabs'   // (the menu's tabs, REG-5470)
 import type { StudioRules } from '@/lib/settings/permissions'
@@ -58,7 +60,12 @@ export function MenuSettings({ state, team, canManage, studio, roleTable, editsR
   const [seen, setSeen] = useState(state)
   if (seen !== state) { setSeen(state); setCfg(state.config) }
   const facts = state.facts
-  const s: MenuState = { config: cfg, facts }
+  /* (the studio knobs 2026-11-27, lane KP — REG-7004 · 7005) the studio's knobs ride with its menu: a project's page is read from them (OpenMaison
+     sets it, Qanvast Ops › Studios) and the lists' choice is written to them — the page's own copy, shown at once and put back on a refusal */
+  const [knobs, setKnobs] = useState<StudioKnobs>(state.knobs ?? {})
+  const [seenKnobs, setSeenKnobs] = useState(state.knobs)
+  if (seenKnobs !== state.knobs) { setSeenKnobs(state.knobs); setKnobs(state.knobs ?? {}) }
+  const s: MenuState = { config: cfg, facts, knobs }
   const [as, setAs] = useState<MenuRole>('Designer')
 
   const active = team.filter((m) => m.isActive !== false)
@@ -81,7 +88,7 @@ export function MenuSettings({ state, team, canManage, studio, roleTable, editsR
   const commit = async (next: MenuConfig, words: string, sayLanding = true) => {
     if (!canManage) return
     const prev = cfg
-    const no = menuRefusal(next, facts)
+    const no = menuRefusal(next, facts, undefined, knobs)
     if (no) { snackbar({ key: 'menu', message: no }); return }
     setCfg(next)
     try {
@@ -128,8 +135,21 @@ export function MenuSettings({ state, team, canManage, studio, roleTable, editsR
   /* (the standard page 2026-11-25 — REG-6462 · 6463) the two studio settings: where the Leads and Projects listings open, and a project's page —
      OpenMaison's standard by default, a studio's own ask behind them (REG-6453); Owners and Admins, the server checks it again, Undo as every change */
   const lists = listsOpenOnOf(s)
-  const setLists = (v: ListsOpenOn) => { if (v !== lists) void commit(withListsOpenOn(cfg, v), v === 'open' ? MENU_CARDS.lists.saidOpen : MENU_CARDS.lists.saidAll, false) }
-  const setPage = (v: ProjectPage) => { if (v !== page) void commit(withProjectPage(cfg, v), v === 'standard' ? MENU_CARDS.projectPage.saidStandard : MENU_CARDS.projectPage.saidSchedule, false) }
+  /* (the studio knobs 2026-11-27 — REG-7005) the lists' choice is the Owner's knob `lists.open_on` (app/settings/knob-actions.ts — it takes only
+     the knobs a studio sets itself); (REG-7004) a project's page is no longer set here: OpenMaison sets it for the studio, this page reads it */
+  const writeLists = async (v: ListsOpenOn, undo: ListsOpenOn | null) => {
+    if (!canManage) return
+    const prev = knobs
+    setKnobs(withKnob(withKnob(prev, 'lists.open_on', null), 'lists.open_on', v))
+    try {
+      const r = await setOwnKnob({ key: 'lists.open_on', value: v })
+      if ('error' in r) { setKnobs(prev); snackbar({ key: 'menu', message: r.error }); return }
+      setKnobs(r.menu.knobs ?? {})
+      const words = v === 'open' ? MENU_CARDS.lists.saidOpen : MENU_CARDS.lists.saidAll
+      snackbar(undo ? { key: 'menu', message: words, actionLabel: 'Undo', onAction: () => { void writeLists(undo, null) } } : { key: 'menu', message: words })
+    } catch { setKnobs(prev); snackbar({ key: 'menu', message: couldnt('save where the lists open') }) }
+  }
+  const setLists = (v: ListsOpenOn) => { if (v !== lists) void writeLists(v, lists) }
   /* Call it…: one of OpenMaison's words for the place (REG-5469) */
   const [calling, setCalling] = useState<NamedPlace | null>(null)
   const callIt = (k: NamedPlace, key: string) => {
@@ -141,6 +161,11 @@ export function MenuSettings({ state, team, canManage, studio, roleTable, editsR
   /* the drag: the rows move under the pointer, the order saves on the drop (or on each arrow press of a handle) */
   const [draft, setDraft] = useState<{ top: Slot[]; foot: Slot[] } | null>(null)
   const top = draft?.top ?? cfg.top
+  /* (REG-7084) a place the studio keeps in the studio menu (`menu.studio_menu`) is listed under "In the studio menu", not in the top's order; it
+     keeps its place in the stored order, so a drag or a nudge of the others never moves it */
+  const held = (x: Slot) => !isLineKey(x) && inStudioMenu(s, x)
+  const withHeld = (shown: readonly Slot[], full: readonly Slot[]): Slot[] => { const q = [...shown]; return full.map((x) => (held(x) ? x : q.shift() ?? x)) }
+  const topShown = top.filter((x) => !held(x))
   const footMoving = (draft?.foot ?? cfg.foot).filter((k) => isPlaceKey(k) && !PLACES[k].fixed)
   const footFixed = cfg.foot.filter((k) => PLACES[k].fixed)
   const drop = () => {
@@ -150,11 +175,11 @@ export function MenuSettings({ state, team, canManage, studio, roleTable, editsR
     if (JSON.stringify(next) !== JSON.stringify(cfg)) void commit(next, 'The new order shows for everyone')
   }
   const nudge = (z: 'top' | 'foot', slot: Slot, dir: -1 | 1) => {
-    const list = z === 'top' ? [...cfg.top] : cfg.foot.filter((k) => !PLACES[k].fixed)
+    const list = z === 'top' ? cfg.top.filter((x) => !held(x)) : cfg.foot.filter((k) => !PLACES[k].fixed)
     const i = list.indexOf(slot as PlaceKey), j = i + dir
     if (i < 0 || j < 0 || j >= list.length) return
     list.splice(i, 1); list.splice(j, 0, slot as PlaceKey)
-    void commit(withOrder(cfg, z, list), 'The new order shows for everyone')
+    void commit(withOrder(cfg, z, z === 'top' ? withHeld(list, cfg.top) : list), 'The new order shows for everyone')
   }
 
   const placeRow = (k: PlaceKey, z: 'top' | 'foot', drag: boolean) => (
@@ -243,8 +268,8 @@ export function MenuSettings({ state, team, canManage, studio, roleTable, editsR
                   </div>
                   <div role="rowgroup" aria-label="Top of the menu">
                     <div className={own.caption} role="row" data-card-caption=""><span role="cell">Top of the menu</span></div>
-                    <Reorder.Group as="div" axis="y" values={top} onReorder={(v: Slot[]) => setDraft({ top: v, foot: draft?.foot ?? cfg.foot })} className={own.group}>
-                      {top.map((slot) => isLineKey(slot)
+                    <Reorder.Group as="div" axis="y" values={topShown} onReorder={(v: Slot[]) => setDraft({ top: withHeld(v, top), foot: draft?.foot ?? cfg.foot })} className={own.group}>
+                      {topShown.map((slot) => isLineKey(slot)
                         ? <LineRow key={slot} slot={slot} canManage={canManage} onDrop={drop} onNudge={(d) => nudge('top', slot, d)} onRemove={() => { void dropLine(slot) }} />
                         : placeRow(slot, 'top', true))}
                     </Reorder.Group>
@@ -256,10 +281,11 @@ export function MenuSettings({ state, team, canManage, studio, roleTable, editsR
                     </Reorder.Group>
                     {footFixed.filter((k) => !IN_STUDIO_MENU.includes(k)).map((k) => placeRow(k, 'foot', false))}
                   </div>
-                  {/* (REG-5476) Settings sits in the studio block's menu, above Sign out */}
+                  {/* (REG-5476) Settings sits in the studio block's menu, above Sign out — (REG-7084) with Marketplace and Company above it, where the
+                      studio keeps them there */}
                   <div role="rowgroup" aria-label="In the studio menu">
                     <div className={own.caption} role="row" data-card-caption=""><span role="cell">In the studio menu</span></div>
-                    {IN_STUDIO_MENU.map((k) => placeRow(k, 'foot', false))}
+                    {studioMenuKeys(s).map((k) => placeRow(k, PLACES[k].zone, false))}
                   </div>
                 </div>
               </div>
@@ -282,16 +308,16 @@ export function MenuSettings({ state, team, canManage, studio, roleTable, editsR
           <span className={styles.settingHelp}>{MENU_CARDS.tabs.help}</span>
         </div>
         <ReadOnlyScope readOnly={!canManage}>
-          {/* (the standard page 2026-11-25 — REG-6462) a project's page: OpenMaison's standard (the Overview first) or Schedule first (Urban Home's ask) —
-              the house choice cards, as How leads move; the tabs below follow it */}
-          <div className={styles.reasonGroup} data-testid="menu-project-page" data-value={page}>
+          {/* (the standard page 2026-11-25 — REG-6462) a project's page: OpenMaison's standard (the Overview first) or Schedule first (Urban Home's ask);
+              the tabs below follow it. (the studio knobs 2026-11-27, call 1 — REG-7004) READ ONLY: the page is OpenMaison's to set for a studio
+              (the knob `projects.page`, Qanvast Ops › Studios) — the studio's page in words, its line, and who sets it; the two choice cards
+              moved to the console. `data-read-only` is the handle. */}
+          <div className={styles.reasonGroup} data-testid="menu-project-page" data-value={page} data-read-only="">
             <span className={styles.reasonLabel} id="menu-project-page-label">{MENU_CARDS.projectPage.label}</span>
-            <div className={styles.choices} role="radiogroup" aria-labelledby="menu-project-page-label">
-              {(['standard', 'schedule'] as const).map((k) => (
-                <ChoiceCard key={k} title={MENU_CARDS.projectPage[k].title} help={MENU_CARDS.projectPage[k].help} selected={page === k} disabled={!canManage}
-                            onSelect={() => setPage(k)} testId={`menu-project-page-${k}`} />
-              ))}
-            </div>
+            <span className={styles.eventName} data-testid={`menu-project-page-${page}`}>
+              <span><span>{MENU_CARDS.projectPage[page].title}</span><span className={styles.eventHelp}>{MENU_CARDS.projectPage[page].help}</span></span>
+            </span>
+            <span className={styles.settingHelp} role="note" data-testid="menu-project-page-set-by">{MENU_CARDS.projectPage.setBy}</span>
           </div>
           <div className={own.scroll}>
             <div className={`${styles.eventTable} ${own.table}`} role="table" aria-label={MENU_CARDS.tabs.title} data-card-table="">
@@ -407,6 +433,9 @@ function CallItDialog({ k, current, onClose, onSave }: { k: NamedPlace; current:
   )
 }
 
+/** (REG-7084) the line under a place the studio keeps in the studio menu *(invented copy)* */
+const STUDIO_MENU_NOTE = 'In the studio menu, above Settings'
+
 /** One place's row: its handle, glyph and name (with where it stands), a box per ticked role, the Owners' fixed mark, its ⋮. */
 function PlaceRow({ k, s, drag, onDrop, onNudge, tick, counts, canManage, menu, onTurnOn }: {
   k: PlaceKey; s: MenuState; drag: boolean; onDrop: () => void; onNudge: (dir: -1 | 1) => void
@@ -418,6 +447,7 @@ function PlaceRow({ k, s, drag, onDrop, onNudge, tick, counts, canManage, menu, 
   const waiting = k === 'dashboard' && !on && s.config.dashboardAuto && s.config.on.dashboard === undefined
   const apps = inApps(s, k)   // (the menu default, 2026-11-23 — REG-6111) off the menu, in Apps: its page still opens for the roles ticked
   const note = p.fixed ? (IN_STUDIO_MENU.includes(k) ? p.help ?? 'Always there' : 'Always there')
+    : on && inStudioMenu(s, k) ? STUDIO_MENU_NOTE   // (REG-7084)
     : apps ? IN_APPS_WORDS.note
     : !on ? (waiting ? 'Comes in with the first project' : 'Off for the studio')
     : k === 'dashboard' && s.config.on.dashboard === undefined ? 'In with the studio’s first project'

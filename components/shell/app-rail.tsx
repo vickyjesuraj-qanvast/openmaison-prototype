@@ -25,7 +25,7 @@ import { homeOfRole, opensPath, opensWorkspace } from '@/lib/settings/roles'
 import { companyGroupsFor } from '@/lib/company/sections'
 import { badgeCount } from '@/lib/format'   // (pending modules S16) 99+, as 1.0's rail
 import { DEMO_CHROME, type StudioChrome } from '@/lib/studios/model'   // (pending modules S31)
-import { DEFAULT_STATE, PLACES, currentMenu, dotOn, footPlaces, menuRows, wordsFor, type MenuState, type Place } from '@/lib/menu/model'   // (the menu, 2026-11-19 — REG-5460…)
+import { DEFAULT_STATE, PLACES, currentMenu, dotOn, footPlaces, menuRows, studioMenuPlaces, wordsFor, type MenuState, type Place } from '@/lib/menu/model'   // (the menu, 2026-11-19 — REG-5460…)
 import styles from './app-rail.module.css'
 
 /**
@@ -138,6 +138,12 @@ export function AppRail({ badges, team = [], credits = null, studio = DEMO_CHROM
     if (key === 'tools' && quotesShown) return 0
     return badges?.[badgeKey] ?? 0
   }
+  /* (REG-7084, Vicky 2026-11-27) a studio that keeps Marketplace and Company in the studio menu (`menu.studio_menu`): their rows there, above
+     Settings; Company's panel opens from the studio block, which wears Company's dot while it counts (nothing hidden without a count) */
+  const studioPlaces = studioMenuPlaces(state, role, opens)
+  const companyInStudio = studioPlaces.some((p) => p.key === 'company')
+  const companyWaits = companyInStudio ? countOf('company', '/company') : 0
+  const approvalsWords = (n: number) => `${n} ${n === 1 ? 'approval' : 'approvals'}`
   const [scrolled, setScrolled] = useState(false)   // (REG-329) the rail body has scrolled under the logo → the head takes a shadow
 
   const onEnter = () => setRailHover(true)
@@ -286,7 +292,7 @@ export function AppRail({ badges, team = [], credits = null, studio = DEMO_CHROM
             puts their avatar on the studio's corner and "Viewing as …" on the second line, so nobody forgets. */}
         <Tooltip label={viewingOther ? `${studio.name} · Viewing as ${viewer.name}` : studio.name} side="right" disabled={expanded || viewAsOpen}>
           <button ref={studioRef} type="button" className={styles.avatarRow} aria-haspopup="menu" aria-expanded={viewAsOpen}
-                  aria-label={viewingOther ? `${studio.name}, viewing as ${viewer.name}. View as` : `${studio.name}. View as`} onClick={() => setViewAsOpen((o) => !o)} data-testid="studio-block">
+                  aria-label={`${viewingOther ? `${studio.name}, viewing as ${viewer.name}. View as` : `${studio.name}. View as`}${companyWaits ? ` (Company: ${approvalsWords(companyWaits)})` : ''}`} onClick={() => setViewAsOpen((o) => !o)} data-testid="studio-block">
             <span className={styles.avatarWrap}>
               {/* (pending modules S31) the demo's avatar; a new studio's logo, else its initial on the house tint */}
               {/* (the consistency round 2026-11-25 — REG-6388) the studio's mark, one piece (components/portal/studio-mark.tsx) — (Vicky's pending calls
@@ -294,6 +300,8 @@ export function AppRail({ badges, team = [], credits = null, studio = DEMO_CHROM
                   mocked cube went), drawn by the one piece, logo or initial alike */}
               <StudioMarkTile name={studio.name} logo={studio.mark} className={studio.mark ? styles.avatar : `${styles.avatar} ${styles.studioInitial}`} testId="studio-mark" />
               {viewingOther ? <span className={styles.viewerMark}><Avatar name={viewer.name} color={viewer.color} size={20} tooltip={false} /></span> : null}
+              {/* (REG-7084) Company's dot, on the block that holds it now — the rail's own red dot, at the mark's corner */}
+              <BadgeMark look="dot" n={companyWaits} className={`${styles.badge} ${styles.studioDot}`} dotClass={styles.badgeDot} />
             </span>
             <span className={styles.studio}>
               <span className={styles.studioName} data-testid="studio-name">{studio.name}</span>
@@ -306,8 +314,9 @@ export function AppRail({ badges, team = [], credits = null, studio = DEMO_CHROM
         </div>
       </nav>
       <ToolsPopover open={toolsOpen} anchor={toolsRef} onClose={() => setToolsOpen(false)} counts={badges?.tools ? { quotes: badges.tools } : undefined} />
-      <ViewAsPopover open={viewAsOpen} anchor={studioRef} onClose={() => setViewAsOpen(false)} team={team} profile studios={studio.studios} />   {/* (pending modules S01) you first — Your profile */}
-      <CompanyPopover open={companyOpen} anchor={companyRef} onClose={() => setCompanyOpen(false)} groups={companyGroupsFor(role)} awaiting={badges?.['company:templates'] ?? 0} proposed={badges?.['company:price-book'] ?? 0} asks={badges?.['company:plan'] ?? 0} money={badges?.['company:finance'] ?? 0} />
+      <ViewAsPopover open={viewAsOpen} anchor={studioRef} onClose={() => setViewAsOpen(false)} team={team} profile studios={studio.studios}
+                     places={studioPlaces.map((p) => ({ place: p, note: p.key === 'company' && companyWaits ? approvalsWords(companyWaits) : null }))} onCompany={() => setCompanyOpen(true)} />   {/* (pending modules S01) you first — Your profile */}
+      <CompanyPopover open={companyOpen} anchor={companyInStudio ? studioRef : companyRef} align={companyInStudio ? 'bottom' : 'top'} onClose={() => setCompanyOpen(false)} groups={companyGroupsFor(role)} awaiting={badges?.['company:templates'] ?? 0} proposed={badges?.['company:price-book'] ?? 0} asks={badges?.['company:plan'] ?? 0} money={badges?.['company:finance'] ?? 0} />
     </div>
   )
 }

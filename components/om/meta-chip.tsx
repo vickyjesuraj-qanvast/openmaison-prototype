@@ -19,6 +19,7 @@ export function MetaChip({
   children,
   className,
   kind = 'status',
+  end,
 }: {
   icon?: string
   color?: 'default' | 'green' | 'yellow' | 'red' | 'blue'
@@ -26,6 +27,9 @@ export function MetaChip({
   className?: string
   /** (the calm UI build 2026-10-27) a status keeps the DS Tag's capitals; a fact reads in sentence case */
   kind?: 'status' | 'fact'
+  /** (REG-7083, Vicky 2026-11-27, additive) small controls inside the chip's stroke, after its words — a project header's phone: Copy and
+      WhatsApp. The chip stays 20 tall and takes its leading icon's 4 at this end; the controls bring their own hover and press */
+  end?: ReactNode
 }) {
   return (
     <span
@@ -33,9 +37,11 @@ export function MetaChip({
       data-color={color === 'default' ? undefined : color}
       data-icon={icon ? '' : undefined}
       data-kind={kind === 'fact' ? 'fact' : undefined}
+      data-end={end ? '' : undefined}
     >
       {icon ? <span className={styles.icon}><Icon name={icon} size={12} weight={400} /></span> : null}
       <span className={styles.text}>{children}</span>
+      {end ? <span className={styles.end}>{end}</span> : null}
     </span>
   )
 }

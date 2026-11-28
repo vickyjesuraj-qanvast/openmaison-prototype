@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from 'react'
 import { groupByChoices, isTaskGroupBy, type TaskGroupBy } from './task-groups'
 import type { TaskScope } from './task-filters'
+import { knobOf } from '@/lib/menu/model'   // (the studio knobs 2026-11-27) the studio's own starting points
 
 /*
  * (To-dos round 2 — Vicky 20 Nov 2026: "go with all your recommendations and build it", D2 · D3 · D5) What a browser remembers about a to-do
@@ -51,13 +52,19 @@ export function rememberTodo(key: string, value: string | null) {
   listeners.forEach((l) => l())
 }
 
+/** (the studio knobs 2026-11-27 — call 8) What a to-do list opens grouped by where nobody chose: the studio's knob `todos.group_by` — `none`
+ *  (OpenMaison's standard: the flat list, the due chips in the bar) or `due` (Urban Home Design: grouped by due date). The page, its ghosts and
+ *  the address all read this one default; a member's own choice (`om.todos.group.<place>`, `?group=`) still wins over it. */
+export const studioTodoGroup = (): TaskGroupBy => knobOf('todos.group_by')
+
 /** The view and the grouping into the address, beside whatever it already holds (no navigation) — `null` as the entry's state, so the router
- *  takes the new address in (lib/leads/view-pref.ts, parity P-18). The default (List · Due date) leaves no word in the address. */
+ *  takes the new address in (lib/leads/view-pref.ts, parity P-18). The default (List · the studio's grouping, `studioTodoGroup`) leaves no word
+ *  in the address — (the studio knobs 2026-11-27) `?group=` is written only off the studio's default, whichever that is. */
 export function writeTodoAddress(patch: { view?: TodoView; group?: TaskGroupBy }) {
   try {
     const url = new URL(window.location.href)
     if (patch.view) { if (patch.view === 'list') url.searchParams.delete('view'); else url.searchParams.set('view', patch.view) }
-    if (patch.group) { if (patch.group === 'due') url.searchParams.delete('group'); else url.searchParams.set('group', patch.group) }
+    if (patch.group) { if (patch.group === studioTodoGroup()) url.searchParams.delete('group'); else url.searchParams.set('group', patch.group) }
     window.history.replaceState(null, '', url)
   } catch { /* a browser's replaceState budget: the next change writes it */ }
 }

@@ -28,7 +28,7 @@ import { MOBILE, useMediaQuery } from '@/lib/breakpoint'
 import { duration, ease } from '@/lib/motion'
 import { badgeCount } from '@/lib/format'   // (pending modules S16) 99+, as 1.0's dock
 import { openMaisonAi, useFabHidden, useFabMounted } from '@/lib/maison-ai'   // (Projects on the move 2026-11-02, P-01)
-import { PLACES, currentMenu, footPlaces, isPlaceKey, menuRows, phoneDock, placeOfPath, placeShows, wordsFor, type MenuState, type Place } from '@/lib/menu/model'   // (the menu, 2026-11-19 — REG-5460…) · (the menu default, 2026-11-23) `phoneDock`
+import { PLACES, currentMenu, footPlaces, isPlaceKey, menuRows, phoneDock, placeOfPath, placeShows, studioMenuPlaces, wordsFor, type MenuState, type Place } from '@/lib/menu/model'   // (the menu, 2026-11-19 — REG-5460…) · (the menu default, 2026-11-23) `phoneDock`
 import { opensPath } from '@/lib/settings/roles'
 import { StudioMarkTile } from '@/components/portal/studio-mark-tile'   // (the consistency round 2026-11-25 — REG-6397) which studio you're in
 import styles from './mobile-nav.module.css'
@@ -128,7 +128,13 @@ export function MobileChrome({ team = [], credits = null, badges, studio = DEMO_
     return rows.filter((r) => !r.href || opensPath(role, r.href)).map((r, i) => ({ r, i, k: r.href === home ? -1 : slotOf(r.href) })).sort((a, b) => a.k - b.k || a.i - b.i).map((x) => x.r)
   }
   const dock: readonly NavRow[] = desk ? fixedDock(MARKETING_DOCK) : books ? fixedDock(ACCOUNTING_DOCK) : studioDock
-  const moreTop: readonly NavRow[] = !books ? studioMore : (MORE_TOP as readonly NavRow[]).filter((it) => railItemOpens(role, it.label === 'Company' ? { ...it, panel: '/company' } : it) && !(books && dock.some((d) => d.href === it.href)))
+  /* (REG-7084, Vicky 2026-11-27) a studio that keeps Marketplace and Company in the studio menu (`menu.studio_menu`): they leave More (the studio's
+     roles lose them through `menuRows`, Accounting's and Marketing's fixed list here) for the You sheet, above Settings; Company's panel opens
+     from there and goes back there; the avatar wears Company's dot while it counts (More no longer does) */
+  const studioPlaces = studioMenuPlaces(state, role, opensPlace)
+  const companyInStudio = studioPlaces.some((p) => p.key === 'company')
+  const [companyFrom, setCompanyFrom] = useState<'more' | 'you'>('more')
+  const moreTop: readonly NavRow[] = !books ? studioMore : (MORE_TOP as readonly NavRow[]).filter((it) => railItemOpens(role, it.label === 'Company' ? { ...it, panel: '/company' } : it) && !(books && dock.some((d) => d.href === it.href)) && !studioPlaces.some((p) => p.label === it.label))
   const pathname = usePathname()
   /* (Projects on the move 2026-11-02, P-01 — row 628) while the member has hidden the Maison AI button for the session, More carries Maison AI
      (after Settings) — the page's own sheet, as the button's press opens it. Only where there is a button to stand in for (the Dashboard docks
@@ -147,7 +153,8 @@ export function MobileChrome({ team = [], credits = null, badges, studio = DEMO_
      back) Tasks, Issues and Company each a red dot while it counts, the number in the row's name */
   const keyOf = (label: string) => (label === PLACES.todo.label ? '/tasks' : label === PLACES.issues.label ? '/tickets' : label === 'Company' ? '/company' : label === 'Contractors' ? 'contractors' : '')   // (the menu) To-do · Contractors · (Call it…, REG-5469) by the studio's word
   const countOf = (label: string) => { const k = keyOf(label); return k ? badges?.[k] ?? 0 : 0 }
-  const counts = { Tasks: books ? 0 : countOf(PLACES.todo.label), Tickets: countOf(PLACES.issues.label), Company: countOf('Company') }   // (parity map, PR-022) Accounting's Tasks count rides the dock
+  const counts = { Tasks: books ? 0 : countOf(PLACES.todo.label), Tickets: countOf(PLACES.issues.label), Company: companyInStudio ? 0 : countOf('Company') }   // (REG-7084) Company's count rides the avatar when it lives in the studio menu
+  const companyWaits = companyInStudio ? countOf('Company') : 0   // (parity map, PR-022) Accounting's Tasks count rides the dock
   const appsMore = moreTop.some((r) => r.key === 'tools' && r.badgeKey) ? badges?.tools ?? 0 : 0   // (REG-6121) Apps in More, counting
   const moreHas = counts.Tasks + counts.Tickets + counts.Company + appsMore > 0
   /** (REG-6121) Apps' name while it counts — the rail's words */
@@ -174,7 +181,7 @@ export function MobileChrome({ team = [], credits = null, badges, studio = DEMO_
         {inner}
       </Link>
     ) : it.label === 'Company' ? (
-      <button key={it.label} type="button" className={styles.sheetItem} aria-haspopup="menu" aria-label={label} onClick={() => { close(); setCompanyOpen(true) }}>{inner}</button>
+      <button key={it.label} type="button" className={styles.sheetItem} aria-haspopup="menu" aria-label={label} onClick={() => { close(); setCompanyFrom('more'); setCompanyOpen(true) }}>{inner}</button>
     ) : it.key === 'tools' ? (
       /* (the menu, 2026-11-19) Tools left the dock for More — its sheet, as the dock's button opened it (REG-422) — (the menu default) Apps, on a menu
          ordered by the studio */
@@ -210,7 +217,7 @@ export function MobileChrome({ team = [], credits = null, badges, studio = DEMO_
           </button>
           {/* (pending modules S01 — the held "Coming soon" avatar; 1.0's profile menu) the member you are, as every avatar draws them (their own photo,
               else their tinted initial); it opens the studio block's menu as a sheet: Your profile, then View as */}
-          <button type="button" className={styles.avatarBtn} aria-label={`You — ${viewer ? viewer.name : studio.owner}, in ${studio.name}`} aria-haspopup="menu" aria-expanded={youOpen} onClick={() => setYouOpen(true)} data-testid="phone-avatar">
+          <button type="button" className={styles.avatarBtn} aria-label={`You — ${viewer ? viewer.name : studio.owner}, in ${studio.name}${companyWaits ? ` (Company: ${countWords('Company', companyWaits)})` : ''}`} aria-haspopup="menu" aria-expanded={youOpen} onClick={() => setYouOpen(true)} data-testid="phone-avatar">
             {viewer ? <Avatar name={viewer.name} color={viewer.color} size={36} tooltip={false} /> : null}
             {/* (the consistency round 2026-11-25 — REG-6397, A2-16 · A3-18: nothing on a phone said which studio was open) the open studio's mark on
                 the avatar's corner — the rail block's pairing, the other way round (you, in the studio) */}
@@ -218,6 +225,7 @@ export function MobileChrome({ team = [], credits = null, badges, studio = DEMO_
               {/* (Vicky's pending calls 2026-11-25, R10-18 — REG-6601) the one piece, logo or initial alike — the demo's arch, as the rail block's */}
               <StudioMarkTile name={studio.name} logo={studio.mark} size={18} className={styles.cornerTile} />
             </i>
+            {companyWaits ? <span className={styles.avatarDot} data-badge="dot" aria-hidden /> : null}   {/* (REG-7084) Company's dot, where Company lives now */}
           </button>
         </div>
       </header>
@@ -255,9 +263,10 @@ export function MobileChrome({ team = [], credits = null, badges, studio = DEMO_
         })}
         <ToolsPopover open={toolsOpen} anchor={null} onClose={() => setToolsOpen(false)} />
         {/* (REG-899, Dane UAT 12.04) a sheet opened from More leads back to it */}
-        <CompanyPopover open={companyOpen} anchor={null} onClose={() => setCompanyOpen(false)} onBack={() => { setCompanyOpen(false); setOpen(true) }} groups={companyGroupsFor(role)} awaiting={badges?.['company:templates'] ?? 0} proposed={badges?.['company:price-book'] ?? 0} asks={badges?.['company:plan'] ?? 0} money={badges?.['company:finance'] ?? 0} />
+        <CompanyPopover open={companyOpen} anchor={null} onClose={() => setCompanyOpen(false)} onBack={() => { setCompanyOpen(false); if (companyFrom === 'you') setYouOpen(true); else setOpen(true) }} groups={companyGroupsFor(role)} awaiting={badges?.['company:templates'] ?? 0} proposed={badges?.['company:price-book'] ?? 0} asks={badges?.['company:plan'] ?? 0} money={badges?.['company:finance'] ?? 0} />
         <ViewAsPopover open={viewAsOpen} anchor={null} onClose={() => setViewAsOpen(false)} onBack={() => { setViewAsOpen(false); setOpen(true) }} team={team} studios={studio.studios} />
-        <ViewAsPopover open={youOpen} anchor={null} onClose={() => setYouOpen(false)} team={team} profile studios={studio.studios} />
+        <ViewAsPopover open={youOpen} anchor={null} onClose={() => setYouOpen(false)} team={team} profile studios={studio.studios}
+                       places={studioPlaces.map((p) => ({ place: p, note: p.key === 'company' && companyWaits ? countWords('Company', companyWaits) : null }))} onCompany={() => { setCompanyFrom('you'); setCompanyOpen(true) }} />
         {credits && !books ? <CreditsSheet initial={credits.summary} gstLine={credits.gstLine} open={creditsOpen} onClose={() => setCreditsOpen(false)} onBack={() => { setCreditsOpen(false); setOpen(true) }} /> : null}
         <button type="button" className={styles.dockItem} data-active={open || undefined}
                 aria-label={moreHas ? `More (${[counts.Tasks ? `${PLACES.todo.label} ${countWords(PLACES.todo.label, counts.Tasks)}` : null, counts.Tickets ? `${PLACES.issues.label} ${countWords(PLACES.issues.label, counts.Tickets)}` : null, counts.Company ? `Company ${countWords('Company', counts.Company)}` : null, appsMore ? appsWaiting(appsMore) : null].filter(Boolean).join(', ')})` : 'More'} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>

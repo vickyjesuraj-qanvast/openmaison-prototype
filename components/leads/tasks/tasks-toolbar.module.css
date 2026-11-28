@@ -107,6 +107,16 @@
    words), its count-only width on a tablet with a mouse, where a full row folds them to their counts. */
 @media (min-width: 768px) and (max-width: 1024px) and (hover: hover) { .todoGhost { --slot-w: 66px !important; } }   /* a count alone: 64–71 as its digits run */
 
+/* (the studio knobs 2026-11-27 — call 10; gaps build, package C — 16 · the restore's R-89) All · Leads · Projects beside the scope pill where the
+   studio keeps it in the bar (`todos.source_control` = bar, OpenMaison's standard): 8 from the pill, its own width, as at the 17 Nov handoff */
+.source { display: inline-flex; flex: none; margin-left: var(--om-spacing-2); }
+.sourceGhost { flex: none; margin-left: var(--om-spacing-2); }
+/* The ghost folds as the bar does (measured on the demo's lists, 2026-11-27): with a mouse the switch is in the scope pill below 1344 and the
+   chips say their counts below 1570; a touch tablet held upright keeps the switch in the pill. Two sets of chip slots, one drawn at a time. */
+@media (min-width: 768px) and (max-width: 1343px) and (hover: hover) { .sourceGhost.sourceGhost { display: none; } }
+@media (hover: none) and (min-width: 768px) and (max-width: 1024px) and (orientation: portrait) { .sourceGhost.sourceGhost { display: none; } }
+@media (min-width: 768px) and (max-width: 1569px) and (hover: hover) { .todoGhostWide.todoGhostWide { display: none; } }
+@media (max-width: 767px), (min-width: 1570px), (hover: none) { .todoGhostFold.todoGhostFold { display: none; } }
 .pillWrap { position: relative; display: inline-flex; align-items: center; flex: 0 1 auto; min-width: 0; max-width: 100%; }   /* the scope menu's anchor at every width */
 /* On a tab the pill stands where "All to-dos" stood — the heading stays for a screen reader; on a phone, where the pill has a line of its own,
    the heading keeps the first line as before */

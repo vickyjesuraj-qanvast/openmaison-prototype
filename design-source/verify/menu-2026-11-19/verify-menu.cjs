@@ -45,7 +45,8 @@ const snack = async (page) => { await page.waitForTimeout(900); return (await pa
   let t = await snack(page); console.log('   snack:', t);
   ok(/Issues/.test(t), 'the snackbar names the place');
   const stored = sql(`select value from settings where key='menu';`); console.log('   stored:', stored.slice(0, 160));
-  ok(/"issues":\{"Designer":true\}/.test(stored), 'stored only the difference: Issues for Designers (on — their default was off)');
+  // (the studio knobs 2026-11-27, a deliberate change) call 6 — REG-7012: Issues is on for Designers by default again, so this tick turns it OFF and that is the stored difference
+  ok(/"issues":\{"Designer":false\}/.test(stored), 'stored only the difference: Issues for Designers (off — their default is on) (the studio knobs 2026-11-27, a deliberate change)');
   // Issues is off for Designers by default — that tick turned it ON. Put it back.
   await page.getByRole('button', { name: 'Undo' }).first().click().catch(() => {}); await page.waitForTimeout(1200);
   ok(!/"roles":\{[^}]*"issues"/.test(sql(`select value from settings where key='menu';`)), 'Undo puts it back');

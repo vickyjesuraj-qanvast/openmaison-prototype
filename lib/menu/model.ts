@@ -28,6 +28,7 @@
  * (lib/studios/personas.ts).
  */
 import { studioSlot } from '@/lib/studios/scope'
+import { knobValue, type KnobKey, type KnobValue, type StudioKnobs } from '@/lib/studios/knobs'
 
 export const MENU_KEY = 'menu'
 
@@ -91,6 +92,12 @@ export const isNamed = (k: string): k is NamedPlace => k in NAME_CHOICES
 export const allWords = (k: NamedPlace): string => NAME_CHOICES[k].flatMap((n) => [n.one, n.many, n.place]).join(' ')
 
 const ALL: Record<TickedRole, boolean> = { Admin: true, Manager: true, Designer: true }
+/* (the studio knobs 2026-11-27, call 6 "All as recommended" — REG-7012) **What Designers see by default is the rail before 19 Nov again.** The menu
+   round's B2 hid Issues, Marketplace, Qanvast Ops and the AI credits slot from Designers in EVERY studio — one studio's ask (Urban Home's) in the
+   standard. At the 17 Nov handoff (`31ca1c68` components/shell/app-rail.tsx) a Designer's rail was every item the workspace opens: Dashboard · Tasks
+   · Issues · Projects · Leads · Marketplace · Company · Qanvast Ops, and the foot's AI credits · Tools · Messages · Notifications · Settings. Those
+   four places are ALL's again. Contractors did not exist then: it keeps its own rule (a studio turns it on; Designers unticked). Urban Home Design
+   keeps the reach it has today — its saved menu stores `Designer: false` for the four (lib/studios/personas.ts; repair R207 for an older file). */
 const NOT_DESIGNER: Record<TickedRole, boolean> = { Admin: true, Manager: true, Designer: false }
 
 export const CONTRACTORS_HREF = '/projects?view=workload&of=contractors'
@@ -102,11 +109,11 @@ export const PLACES: Record<PlaceKey, Place> = {
   todo: { key: 'todo', get label() { return wordsFor('todo').place }, icon: 'task_alt', href: '/tasks', zone: 'top', defaults: ALL, badge: '/tasks' },
   dashboard: { key: 'dashboard', label: 'Dashboard', icon: 'dashboard', href: '/dashboard', zone: 'top', defaults: ALL },
   contractors: { key: 'contractors', label: 'Contractors', icon: 'home_repair_service', href: CONTRACTORS_HREF, zone: 'top', defaults: NOT_DESIGNER, offByDefault: true, badge: 'contractors', help: 'Projects › Workload › Contractors, on the menu' },
-  issues: { key: 'issues', get label() { return wordsFor('issues').place }, icon: 'handyman', href: '/tickets', zone: 'top', defaults: NOT_DESIGNER, badge: '/tickets' },
+  issues: { key: 'issues', get label() { return wordsFor('issues').place }, icon: 'handyman', href: '/tickets', zone: 'top', defaults: ALL, badge: '/tickets' },   // (the studio knobs 2026-11-27, call 6 — REG-7012) Designers see it again, as before 19 Nov
   company: { key: 'company', label: 'Company', icon: 'domain', panel: '/company', zone: 'top', defaults: ALL, badge: '/company', help: 'Designers keep it: their Price book items and commission' },
-  marketplace: { key: 'marketplace', label: 'Marketplace', icon: 'storefront', href: '/marketplace', zone: 'top', defaults: NOT_DESIGNER },
-  'qanvast-ops': { key: 'qanvast-ops', label: 'Qanvast Ops', icon: 'account_balance', href: '/qanvast-ops', zone: 'top', defaults: NOT_DESIGNER },
-  credits: { key: 'credits', label: 'AI credits', icon: 'diamond', zone: 'foot', defaults: NOT_DESIGNER, help: 'Hidden for Designers by default' },
+  marketplace: { key: 'marketplace', label: 'Marketplace', icon: 'storefront', href: '/marketplace', zone: 'top', defaults: ALL },   // (REG-7012)
+  'qanvast-ops': { key: 'qanvast-ops', label: 'Qanvast Ops', icon: 'account_balance', href: '/qanvast-ops', zone: 'top', defaults: ALL },   // (REG-7012)
+  credits: { key: 'credits', label: 'AI credits', icon: 'diamond', zone: 'foot', defaults: ALL },   // (REG-7012) its "Hidden for Designers by default" line went with the default
   tools: { key: 'tools', label: 'Apps', icon: 'apps', panel: 'tools', zone: 'foot', defaults: ALL,   // (the menu default, 2026-11-23 — REG-6112, Vicky: "change the Tools to Apps") the key, the panel and every address stay
            /* (Vicky's pending calls 2026-11-25, R10-16 — REG-6600) unticking Apps for a role hides the panel only: Quote X-Ray, the AI Visualizer,
               the 3D Space Planner, Floorplan to 3D and Meeting Copilot still open from a lead's or a project's links and from their address — the
@@ -206,8 +213,10 @@ export const DEFAULT_MENU: MenuConfig = { top: [...DEFAULT_TOP], foot: [...DEFAU
 
 /** Facts about the studio the menu reads: whether it has a project yet (the Dashboard's switch). */
 export type MenuFacts = { hasProject: boolean }
-export type MenuState = { config: MenuConfig; facts: MenuFacts }
-export const DEFAULT_STATE: MenuState = { config: DEFAULT_MENU, facts: { hasProject: true } }
+/** (the studio knobs 2026-11-27) `knobs` — the studio's per-studio knobs (lib/studios/knobs.ts), read and installed with its menu; absent = every knob
+    at OpenMaison's standard. */
+export type MenuState = { config: MenuConfig; facts: MenuFacts; knobs?: StudioKnobs }
+export const DEFAULT_STATE: MenuState = { config: DEFAULT_MENU, facts: { hasProject: true }, knobs: {} }
 
 /** A place can move between the top and the foot — not the AI credits slot (it is drawn for the foot) and not the bell or Settings. */
 export const movable = (k: PlaceKey): boolean => !PLACES[k].fixed && k !== 'credits'
@@ -313,6 +322,7 @@ export function menuRows(s: MenuState, role: string | null | undefined, opens: (
   for (const slot of s.config.top) {
     if (isLineKey(slot)) { if (out.length) pendingLine = slot; continue }
     const p = PLACES[slot]
+    if (inStudioMenu(s, slot)) continue   // (REG-7084) a place the studio keeps in the studio menu: drawn there, its line goes with it
     if (!placeShows(s, slot, role) || !opens(p)) continue
     if (pendingLine) { out.push({ kind: 'line', key: pendingLine }); pendingLine = null }
     out.push({ kind: 'place', place: p })
@@ -321,9 +331,21 @@ export function menuRows(s: MenuState, role: string | null | undefined, opens: (
 }
 /** (REG-5476, Vicky 19 Nov: "move Settings inside the studio just above the sign out") places drawn in the studio block's menu, not the rail's foot */
 export const IN_STUDIO_MENU: readonly PlaceKey[] = ['settings']
+/** (REG-7084, Vicky 2026-11-27 — "for urban home the company tab can be inside the studio pop over window, just above the setting tab" · "also
+    for urban home move the marketplace tab within the studio popover window") What the studio block's menu holds, in its order: Settings alone
+    (OpenMaison's standard), or — the studio's knob `menu.studio_menu` — Marketplace and Company above it. A place there leaves the rail and the
+    phone's dock and More; who sees it (`placeShows`), its page (`menuOpens`), its keys and ⌘K are untouched. */
+export function studioMenuKeys(s: MenuState = installed()): readonly PlaceKey[] {
+  return knobOf('menu.studio_menu', s) === 'marketplace_company' ? ['marketplace', 'company', ...IN_STUDIO_MENU] : IN_STUDIO_MENU
+}
+export const inStudioMenu = (s: MenuState, k: PlaceKey): boolean => studioMenuKeys(s).includes(k)
+/** (REG-7084) The places the studio menu draws above Settings for this role, in order — the ones it sees and opens (Settings draws itself). */
+export function studioMenuPlaces(s: MenuState, role: string | null | undefined, opens: (p: Place) => boolean = () => true): Place[] {
+  return studioMenuKeys(s).filter((k) => !IN_STUDIO_MENU.includes(k) && placeShows(s, k, role)).map((k) => PLACES[k]).filter(opens)
+}
 /** The foot as a role sees it, in order — Settings sits in the studio menu instead. */
 export function footPlaces(s: MenuState, role: string | null | undefined, opens: (p: Place) => boolean = () => true): Place[] {
-  return s.config.foot.filter((k) => !IN_STUDIO_MENU.includes(k) && placeShows(s, k, role)).map((k) => PLACES[k]).filter(opens)
+  return s.config.foot.filter((k) => !inStudioMenu(s, k) && placeShows(s, k, role)).map((k) => PLACES[k]).filter(opens)
 }
 
 /** The place a page belongs to — only a place's own page: a list or a hub, never a record opened from it. */
@@ -360,9 +382,18 @@ export const currentMenu = (): MenuState => installed()
 
 /** (the standard page 2026-11-25 — REG-6454) The studio's project page — read wherever a project's page, its ghost, its doors or Settings › Menu
     draw it: OpenMaison's standard unless the studio chose Schedule first. */
-export const projectPageOf = (s: MenuState = installed()): ProjectPage => (s.config.projectPage === 'schedule' ? 'schedule' : 'standard')
+/** (the studio knobs 2026-11-27) A studio knob's value for the installed studio — its stored value, else OpenMaison's standard. The one way a page,
+    a ghost or a rule reads a knob (lib/studios/knobs.ts `knobValue`). */
+export const knobOf = <K extends KnobKey>(key: K, s: MenuState = installed()): KnobValue<K> => knobValue(s.knobs, key)
+/* (the studio knobs 2026-11-27) the two settings that became knobs keep their old home as a fallback while a studio's row predates the knob */
+const storedKnob = (s: MenuState, key: KnobKey): boolean => !!s.knobs && Object.prototype.hasOwnProperty.call(s.knobs, key)
+export const projectPageOf = (s: MenuState = installed()): ProjectPage =>
+  storedKnob(s, 'projects.page') ? (knobOf('projects.page', s) === 'schedule_first' ? 'schedule' : 'standard') : s.config.projectPage === 'schedule' ? 'schedule' : 'standard'
 /** (the standard page 2026-11-25 — REG-6455) Where the Leads and Projects listings open — on the open ones unless the studio chose All. */
-export const listsOpenOnOf = (s: MenuState = installed()): ListsOpenOn => (s.config.listsOpenOn === 'all' ? 'all' : 'open')
+export const listsOpenOnOf = (s: MenuState = installed()): ListsOpenOn =>
+  storedKnob(s, 'lists.open_on') ? knobOf('lists.open_on', s) : s.config.listsOpenOn === 'all' ? 'all' : 'open'
+/* (the studio knobs 2026-11-27 — REG-7004) Settings › Menu no longer writes these two into the menu (a project's page is OpenMaison's to set, the
+   lists' choice is the knob `lists.open_on`); the fields stay readable, and these stay for a stored menu that still carries them */
 export const withProjectPage = (c: MenuConfig, v: ProjectPage): MenuConfig => ({ ...c, projectPage: v })
 export const withListsOpenOn = (c: MenuConfig, v: ListsOpenOn): MenuConfig => ({ ...c, listsOpenOn: v })
 
@@ -540,8 +571,8 @@ export function homeChoices(s: MenuState, role: MenuRole, opens: (path: string) 
  * Why a new menu can't be saved, or null: a home page chosen for a role is one it no longer sees ("a role can't lose its home page"), or a role
  * would have no page at all. Owners always see everything that's on, so the studio can't turn off every page either.
  */
-export function menuRefusal(c: MenuConfig, facts: MenuFacts, reaches?: (role: MenuRole, path: string) => boolean): string | null {
-  const s: MenuState = { config: c, facts }
+export function menuRefusal(c: MenuConfig, facts: MenuFacts, reaches?: (role: MenuRole, path: string) => boolean, knobs?: StudioKnobs): string | null {
+  const s: MenuState = { config: c, facts, knobs }   // (the studio knobs 2026-11-27) the studio's project page is a knob — the rule reads the same page the studio shows
   /* (the bug-hunt 2026-11-21, R3-4) Marketing keeps the app's own reach (lib/settings/roles.ts): its home page and the tab its leads open on must be
      pages it opens — the page offers only those; the server, given the reach, holds the same rule (a place the studio turns off later still falls
      back to Leads, as before) *(invented copy)* */

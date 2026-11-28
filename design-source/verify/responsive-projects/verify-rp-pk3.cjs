@@ -184,7 +184,7 @@ const HOLD_GHOST = () => { const o = performance.getEntriesByType.bind(performan
         if (tag === '390') await shot(p, '01-390-details')
       }
       if (tag === '768 upright') {
-        ok(await p.getByTestId('schedule-facts').count() === 0 && await p.getByTestId('schedule-summary').locator('dl').isVisible() && await p.getByTestId('next-payment').count() === 0, '768 upright: the desk\'s summary — the sentence and its figures, Next payment gone (a phone\'s line is the phone\'s) (the calm project 2026-11-21, a deliberate change)')
+        ok(await p.getByTestId('schedule-facts').count() === 0 && await p.getByTestId('schedule-summary').locator('dl').isVisible() && await p.getByTestId('next-payment').count() === 1, '768 upright: the desk\'s summary — the sentence and its figures, Next payment among them again: the standard\'s payment marks (the studio knobs 2026-11-27, a deliberate change)')
         ok(await p.getByTestId('schedule-asks').count() === 1, '768 upright: the ask band stays above the rows (the header and the band — the desk\'s rule) (the standard page 2026-11-25, a deliberate change)')   // no Schedule top on the demo
         await shot(p, '01-768-rows')
       }

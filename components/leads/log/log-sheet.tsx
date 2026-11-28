@@ -21,7 +21,7 @@ import { pastedPicture } from '@/lib/pictures/read'
 import type { LeadFile } from '@/lib/db/schema'
 import { ChannelChips, LogLine, LogNotes, LogPhotos, NextStep, OutcomeChips, OwnerRow, WhenRow, WhereChips, type LogFile } from './log-fields'
 import { chipOfChannel, contactChannelOf, dayWhen, firstName, followUpTitle, logPlan, logTitle, nextLabel, savedWords, type SheetChannel } from './log-plan'
-import { wordsFor } from '@/lib/menu/model'
+import { knobOf, wordsFor } from '@/lib/menu/model'
 import { useOnTheMove } from './use-move-layout'
 import styles from './log.module.css'
 
@@ -175,7 +175,10 @@ function LogSheetBody({ open, initial, ctx, onClose, onSaved }: {
     setCheckedAt(new Date().getTime())
     if (invalid || aheadOfNow(d.when, new Date())) { setShowErrors(true); return }
     if (uploading > 0 || reading) { setRefusal(reading ? 'A picture is still being read — wait for it to finish' : 'A file is still uploading — wait for it to land'); return }
-    if (plan.moveTo) { setRefusal(null); setSuggestOpen(true); return }   // (UHD-060) the move's Suggested to-dos first, as the desk's window
+    /* (UHD-060) the move's Suggested to-dos first, as the desk's window — (the studio knobs 2026-11-27, call 16 — REG-7060) only for a studio whose
+       knob `leads.suggest_todos_after_log` says every move (Urban Home's ask). The standard is the handoff's journey (Leads on the move, L2): the log
+       saves and moves the lead at once, its call-back preset raising the reminder. Read at the press — the studio's knobs ride with its menu. */
+    if (plan.moveTo && knobOf('leads.suggest_todos_after_log') === 'every_move') { setRefusal(null); setSuggestOpen(true); return }
     await commit([])
   }
   /* (UHD-060) the call-back the log raises, as the step's added row: its words and its moment (the server raises it with the move) */

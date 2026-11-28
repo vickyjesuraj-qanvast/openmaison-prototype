@@ -19,7 +19,7 @@ import { projectPageOf } from '@/lib/menu/model'   // (the standard page 2026-11
 import { ProjectViewsGhost } from './project-views-ghost'   // (simplify S-03) a grouped view's title line — (the Projects polish 2026-11-26, D1) in the view's toolbar again
 import { DesignsGhost } from './designs/designs-ghost'   // (simplify S-03) Design › Designs
 import { UpdatesGhost } from './updates/updates-ghost'
-import { ScheduleGhost, TODOS_SHAPE_KEY } from './schedule/schedule-ghost'
+import { ScheduleGhost, useTodosColumnShape } from './schedule/schedule-ghost'
 import { ChoicesGhost } from './choices/choices-ghost'
 import { MoneyGhost } from './money/money-ghost'
 import { FloorPlanGhost } from './floor-plan/floor-plan-ghost'   // (gaps build G)
@@ -46,8 +46,9 @@ const PROJECT_SECTIONS: { title: number; rows: [number, number | string][] }[] =
   { title: 92, rows: [[36, 96], [52, 64], [64, 72], [36, 80], [104, 48], [92, 72], [108, '80%']] },
   { title: 72, rows: [[56, '70%']] },
 ]
-/** (the standard page 2026-11-25 — REG-6496) the header's phone chip ("9123 4567" with its glyph), as the page draws it */
-const PHONE_CHIP_W = 96
+/** (the standard page 2026-11-25 — REG-6496) the header's phone chip ("9123 4567" with its glyph), as the page draws it — (REG-7083) with Copy and
+    WhatsApp inside it now */
+const PHONE_CHIP_W = 127
 const CUSTOM_SECTION = { title: 96, rows: [[72, 96], [88, 64]] as [number, number | string][] }
 const SHAPE_KEYS = ['setup', 'schedule', 'money', 'typeChip', 'closing', 'briefMore', 'customFields', 'documents', 'myWork'] as const
 const TODO_GROUPS = ['overdue', 'today', 'week', 'later'] as const satisfies readonly (keyof TodoShape)[]
@@ -192,7 +193,7 @@ export function ProjectGhost({ tab, shape, siteBar, primaryHere, primaryOff }: {
   const body = booksBody ?? (slug === 'updates' ? <UpdatesGhost first={first} title={title} /> : slug === 'schedule' ? <ScheduleGhost first={first} /> : slug === 'money' ? <MoneyGhost band={first} /> : slug === 'choices' ? <ChoicesGhost first={first} title={title} /> : slug === 'floor-plan' ? <FloorPlanGhost first={first} title={title} /> : slug === 'messages' ? <MessagesGhost title={title} /> : slug === 'tickets' ? <TicketsGhost first={first} title={title} /> : slug === 'compliance' ? <ComplianceGhost title={title} /> : slug === 'designs' ? <DesignsGhost first={first} title={title} /> : slug ? tabGhost(slug, first, title) : null)   // (REG-951 · Projects rounds 2 · 8) the project's own Updates, Schedule and Choices
   /* (the standard page 2026-11-25 — REG-6497) on the Schedule, while its Open to-dos card is drawn (as this browser last saw it, not the Start card, not a
      completed project), the strip's To-do steps back — as the page */
-  const [todosCol] = useFlagPref(TODOS_SHAPE_KEY, true)
+  const todosCol = useTodosColumnShape()   // (the studio knobs 2026-11-27, call 15) …and only where the studio keeps the column beside the Schedule
   const todosCard = slug === 'schedule' && todosCol && !first && !s.closing
   const [rememberedBar] = useFlagPref(siteBarKey(projectId), false)
   /* (the consistency round 2026-11-25, A3-21) the server's word first — the project's own layout seeds whether the page draws the site bar now
@@ -217,7 +218,7 @@ export function ProjectGhost({ tab, shape, siteBar, primaryHere, primaryOff }: {
           <span className={hdr.crumbRow}><span className={hdr.crumb}><Line w={56} lh={16} h={10} /></span><span className={hdr.chipsNote}><Line w={64} lh={16} h={10} /></span></span>
           <div className={hdr.titleRow}>
             <span className={hdr.title}><Line w={220} lh={24} h={20} /></span>
-            <span className={hdr.chips}>{(s.typeChip ? [72, 132] : [72]).map((w, i) => <Slot key={i} kind="chip" w={w} />)}<span className={frame.headPhone}><Slot kind="chip" w={PHONE_CHIP_W} /><Bone w={16} h={16} r={4} /><Bone w={16} h={16} r={4} /></span></span>   {/* (the restore 2026-10-31, R-107) the header's chips, as the page — (the project page 2026-11-24, P5) and the client's number after them — (the standard page 2026-11-25, REG-6496) its chip, Copy and WhatsApp */}
+            <span className={hdr.chips}>{(s.typeChip ? [72, 132] : [72]).map((w, i) => <Slot key={i} kind="chip" w={w} />)}<span className={frame.headPhone}><Slot kind="chip" w={PHONE_CHIP_W} /></span></span>   {/* (the restore 2026-10-31, R-107) the header's chips, as the page — (the project page 2026-11-24, P5) and the client's number after them — (the standard page 2026-11-25, REG-6496) its chip, Copy and WhatsApp — (REG-7083) one chip, the two inside it */}
           </div>
         </div>
         {books ? null : <>

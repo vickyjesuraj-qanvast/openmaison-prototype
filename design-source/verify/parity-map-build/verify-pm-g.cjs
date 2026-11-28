@@ -234,7 +234,9 @@ const PDF = Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n')
     await go(d, '/projects/tickets')
     const cards = () => d.getByTestId('ticket-list').locator('button').count()
     /* (the consistency round 2026-11-25, a deliberate change) Issues opens on All issues — the house scope pill, no chips (REG-6348) */
-    ok(/^All issues/.test((await d.getByTestId('ticket-scope').innerText()).trim()), 'the list opens on All issues')
+    // (the studio knobs 2026-11-27, a deliberate change) call 7 — REG-7013: Issues opens where the studio's lists open — the open ones by OpenMaison's standard; All is the pill's second row
+    ok(/^Open issues/.test((await d.getByTestId('ticket-scope').innerText()).trim()), 'the list opens on Open issues (the studio knobs 2026-11-27, a deliberate change)')
+    await d.getByTestId('ticket-scope').locator('button').first().click(); await d.waitForTimeout(300); await d.getByTestId('ticket-scope-all').click(); await d.waitForTimeout(400)
     const all = await cards()
     await d.getByTestId('tickets-filter-open').click(); await settle(d, 400)
     await d.getByTestId('tickets-filter-tab-owners').click()

@@ -119,8 +119,8 @@ async function snack(page, re, timeout = 8000) { const t0 = Date.now(); while (D
     await wiz.getByRole('button', { name: /^When/ }).first().click().catch(async () => { await wiz.getByText('When', { exact: true }).first().click() })
     await page.getByRole('button', { name: 'Today' }).click(); await page.getByRole('button', { name: 'Done' }).click(); await page.waitForTimeout(300)
     await wiz.getByRole('button', { name: 'Save', exact: true }).click()
-    /* (Urban Home's sheet 2026-11-21, a deliberate change) the Met step offers Suggested to-dos first, as Contacted does — moved without them */
-    await page.getByRole('dialog', { name: 'Suggested to-dos' }).getByRole('button', { name: 'Move without to-dos' }).click()
+    /* (the studio knobs 2026-11-27, a deliberate change) call 16: the standard's Met save moves at once again — the Suggested to-dos step after Met is a studio's knob
+       (`leads.suggest_todos_after_log` = every_move, Urban Home's); this probe runs the standard */
     const t = await snack(page, /Moved to Met/)
     ok('g-afterstage the move from the Questionnaire tab stays on the tab', /\/questionnaire/.test(page.url()) && /Moved to Met/.test(t), t.split('\n')[0])
     const view = snackBar(page).getByRole('button', { name: 'View' })

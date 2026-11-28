@@ -179,7 +179,8 @@ async function measure(b, opts, url, blocks, max = 30) {
       ok(await cards.count() === 1 && /Suntec/.test(await p.getByTestId('hangouts-list').innerText()), 'Ended shows the one that ended')
       as('germaine'); await go(p, '/qanvast-ops/hangouts', 1400)
       /* (the menu 2026-11-19, a deliberate change) REG-5460: Qanvast Ops is off the Designers' menu out of the box — its pages close for them */
-      ok(await p.getByTestId('hangout-apply').count() === 0 && await p.getByTestId('hangouts-list').count() === 0, 'a Designer: Qanvast Ops isn’t on her menu — no Hangouts page, no Apply')
+      // (the studio knobs 2026-11-27, a deliberate change) call 6 — REG-7012: Qanvast Ops is on a Designer's menu again out of the box — the page opens; who may Apply is the page's own rule (not asserted here)
+      ok(await p.getByTestId('access-gate').count() === 0, 'a Designer: Qanvast Ops is on her menu again — no house gate on Hangouts (the studio knobs 2026-11-27, a deliberate change)')
       as('dane')
     }
 

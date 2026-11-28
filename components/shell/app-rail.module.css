@@ -256,3 +256,6 @@ button.avatarRow:focus-visible .avatar { outline: var(--om-border-2) solid var(-
    mark with no number: the badge's red and ring, 8 across, at the glyph's corner; one more class than the badge, so it wins in any load order */
 .badge.badgeDot { min-width: 8px; width: 8px; height: 8px; padding: 0; top: 6px; right: 8px; }
 .panel[data-expanded] .badge.badgeDot { right: auto; left: 30px; }
+/* (REG-7084) Company's dot on the studio block, for a studio that keeps Company in the studio menu: the rail's red dot at the mark's top-right
+   corner, collapsed or wide (stacked classes: order-proof against `.panel[data-expanded] .badge.badgeDot`) */
+.avatarWrap .studioDot.studioDot.studioDot.studioDot { top: -3px; right: -3px; left: auto; }

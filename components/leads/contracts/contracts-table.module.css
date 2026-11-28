@@ -274,15 +274,9 @@
   .copyLink.copyLink { color: var(--om-color-on-surface-default); }
   .row:hover .copyLink.copyLink, .copyLink.copyLink:hover { color: var(--om-color-on-surface-default); text-decoration: underline; }
 }
-/* Tools › Contracts names each row by its client: the client's name heads the title cell (the same press — it opens the contract) and the line under
-   it is the title with the quote it signs ("Interior Design Service Agreement for OM-10008"), the title giving way first in a narrow cell. Two lines
-   inside the 68 row: the cell takes the table core's 12 above and below. A phone's card keeps its own lines (its signs line says them). */
-.rowSub { display: flex; align-items: baseline; gap: var(--om-spacing-1); min-width: 0; max-width: 100%; font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); white-space: nowrap; overflow: hidden; }
-.rowSubTitle { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-@media (min-width: 768px) {
-  .cell.colTitle[data-two] { flex-direction: column; align-items: flex-start; justify-content: center; gap: var(--om-spacing-1); padding-top: var(--om-spacing-3); padding-bottom: var(--om-spacing-3); }
-}
-@media (max-width: 767px) { .rowSub.rowSub { display: none; } }
+/* (the studio knobs 2026-11-27, call 13 — REG-7051) The calm lists drew Apps › Contracts' client over the title (`.rowSub` · `.rowSubTitle`, the
+   title cell's two lines `[data-two]`); the handoff's row is back for every studio — the title heads the row with "for OM-…" beside it and the
+   client stands in its own column — so those rules went with the line they drew. */
 
 /* (the consistency round 2026-11-25 — A4-34, REG-6347) The parked View · ⋮ float over an empty band, never over a value. (Vicky's pending calls
    2026-11-25, R10-26) written ONCE now in the table core (`.band` · `.bandHead`, composed on `.row` and `.head` above); the copy that stood here is gone. */

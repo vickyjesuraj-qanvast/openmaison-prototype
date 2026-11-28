@@ -4,15 +4,16 @@ import path from 'node:path'
 import { createClient, type Client } from '@libsql/client'
 import { BUSY_WAIT_MS, guardLocalFile } from '@/lib/db/local-file'
 import { refingerprint } from '@/lib/db/demo-fingerprints'
-import { MENU_KEY, parseMenu, type MenuState } from '@/lib/menu/model'
+import { MENU_KEY, parseMenu, type MenuConfig, type MenuState } from '@/lib/menu/model'
 import { doorOf } from '@/lib/menu/todo-door'   // (the consistency round 2026-11-25 — REG-6386) what the studio's menu closes, read as the bell reads it
 import { NOTIFICATION_RULES_KEY, parseRules, reachChannels } from '@/lib/notifications/model'
-import { DEMO_NAMES, PERSONAS, URBAN_HOME, URBAN_HOME_KEY, URBAN_HOME_MENU } from './personas'
+import { KNOBS_KEY, parseKnobs } from './knobs'
+import { DEMO_NAMES, PERSONAS, URBAN_HOME, URBAN_HOME_KEY, URBAN_HOME_KNOBS, URBAN_HOME_MENU } from './personas'
 
 /*
  * (the studio switch 2026-11-24 — lane PU) MAKING THE PROTOTYPE'S PERSONA STUDIOS (lib/studios/personas.ts). Urban Home Design is the demo's
  * database copied whole, then its own settings over it: its name wherever the records name the studio, no logo, the Leads-first menu with
- * Urban Home's ticks, Reminders only, its own client-portal address. Made whenever the demo goes back to its base (lib/db/baseline.ts
+ * Urban Home's ticks, its knobs (the studio knobs 2026-11-27: lib/studios/knobs.ts), Reminders only, its own client-portal address. Made whenever the demo goes back to its base (lib/db/baseline.ts
  * `restoreBaseline` — Maison AI › Reset prototype, `npm run db:restore`, a fresh clone's first run) and by `npm run db:repair` when it is
  * missing (R204). A restore writes into the file the persona already has, so a server holding it open reads the new rows on its next query.
  *
@@ -64,6 +65,14 @@ const putSetting = (key: string, value: unknown, at: Date) => ({
   args: [key, JSON.stringify(value), Math.floor(at.getTime() / 1000)] as (string | number)[],
 })
 
+/** (the studio knobs 2026-11-27 — REG-7008) A menu as it is stored once a studio's project page and lists are knobs: without the two old fields
+    (`projectPageOf` · `listsOpenOnOf` read the knob; the fields were only ever a fallback for an older file). */
+const menuWithoutKnobFields = (m: MenuConfig): Omit<MenuConfig, 'projectPage' | 'listsOpenOn'> => {
+  const { projectPage: _page, listsOpenOn: _lists, ...rest } = m
+  void _page; void _lists
+  return rest
+}
+
 /** Urban Home Design's own settings over the demo's copy. */
 async function applyUrbanHome(c: Client, at: Date): Promise<void> {
   await renameStudio(c, URBAN_HOME.name)
@@ -81,7 +90,9 @@ async function applyUrbanHome(c: Client, at: Date): Promise<void> {
   const slugs = (await c.execute(`SELECT slug FROM portal_addresses`)).rows.map((r) => String(r.slug))
   const sec = Math.floor(at.getTime() / 1000)
   await c.batch([
-    putSetting(MENU_KEY, parseMenu(URBAN_HOME_MENU), at),
+    putSetting(MENU_KEY, menuWithoutKnobFields(parseMenu(URBAN_HOME_MENU)), at),   // (the studio knobs 2026-11-27 — REG-7008) its project page and lists are knobs: the menu carries neither
+    /* (the studio knobs 2026-11-27 — REG-7008) its knobs: every ask of theirs, set for this studio alone — the demo's copy carries none */
+    putSetting(KNOBS_KEY, parseKnobs(URBAN_HOME_KNOBS), at),
     putSetting(NOTIFICATION_RULES_KEY, parseRules({ ...rules, channels: reachChannels('reminders', rules.channels), reach: 'reminders' }), at),
     ...(kit ? [putSetting('brand', { ...brand, kit }, at)] : []),
     { sql: `UPDATE portal_addresses SET retired_at = ? WHERE retired_at IS NULL AND slug <> ?`, args: [sec, URBAN_HOME.portalSlug] },
@@ -89,7 +100,7 @@ async function applyUrbanHome(c: Client, at: Date): Promise<void> {
       ? { sql: `UPDATE portal_addresses SET retired_at = NULL WHERE slug = ?`, args: [URBAN_HOME.portalSlug] }
       : { sql: `INSERT INTO portal_addresses (slug, created_at, created_by, retired_at) VALUES (?, ?, NULL, NULL)`, args: [URBAN_HOME.portalSlug, sec] },
   ], 'write')
-  await readClosedNotices(c, { config: parseMenu(URBAN_HOME_MENU), facts: { hasProject: true } }, sec)
+  await readClosedNotices(c, { config: parseMenu(URBAN_HOME_MENU), facts: { hasProject: true }, knobs: parseKnobs(URBAN_HOME_KNOBS) }, sec)   // (the studio knobs 2026-11-27) its page is a knob: the doors read Schedule first
 }
 
 /** (the consistency round 2026-11-25 — REG-6386, A2-09) A studio made with its own menu starts with its members' bells read where that menu keeps

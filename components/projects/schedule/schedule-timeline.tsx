@@ -14,8 +14,8 @@ import { spring } from '@/lib/motion'
 import { SCHEDULE_KEYS } from '@/lib/keys/registry'
 import { useShortcutsHere } from '@/lib/keys/store'
 import {
-  MILESTONE_STATUSES, STATUS_ICON, STATUS_LABEL, colorOf, criticalPath, dayLabel, isLate, linkLines, marksDone, moveWith, predsOf, rangeLabel, rowLine, spanWord,
-  type ClientLayer, type Milestone, type MilestoneStatus,
+  MILESTONE_STATUSES, STATUS_ICON, STATUS_LABEL, colorOf, criticalPath, dayLabel, dayMonth, isLate, linkLines, marksDone, moveWith, payMarkWord, paymentDay, predsOf, rangeLabel, rowLine, spanWord,
+  type ClientLayer, type Milestone, type MilestoneStatus, type PaymentOption,
 } from '@/lib/projects/schedule-model'
 import type { MilestonePhoto } from '@/lib/projects/updates'   // the type only — the read is the page's
 import { dayWords } from '@/lib/format'
@@ -55,7 +55,11 @@ function datesOf(m: Milestone, mode: Mode, days: number): { start: number; end: 
  * lifts after a long press, so a swipe scrolls. The arrow keys move a focused bar a day (Shift: a week; Alt: its end). A dashed outline is where
  * the client last saw it. Each row is a real box across the grid (a subgrid), so J / K and ↵ walk the milestones as on every list.
  */
-export function ScheduleTimeline({ list, zoom, today, was, decider, waitingWho, client, mayChange, fresh, todayTick, onOpen, onMove, onAction, moreTo, onReorderTo, crewLine, critical = false, photos = {}, photoHref, held = false }: {
+export function ScheduleTimeline({ list, zoom, today, was, decider, waitingWho, client, mayChange, fresh, todayTick, onOpen, onMove, onAction, moreTo, onReorderTo, crewLine, critical = false, photos = {}, photoHref, held = false, payments = null }: {
+  /** (the studio knobs 2026-11-27, call 14 — `projects.schedule_payment_marks`) the project's payment stages, for the rows' payment marks: the words
+      beside the name ("30% · 27 Sep") and the diamond on the track on the day the stage falls due. The standard hands them (the 17 Nov handoff's
+      marks, back); null draws none — a studio whose knob is `hidden` (Urban Home, REG-5682), or a viewer the stages aren't read for */
+  payments?: PaymentOption[] | null
   /** (the project page 2026-11-24, P14) the project is on hold — nothing counts as late: no warning glyph, no red bar, no "n days overdue" */
   held?: boolean
   /** (the calm project 2026-11-21, P2) by milestone: the first photos its published updates carried and how many in all — up to two on its row,
@@ -111,6 +115,7 @@ export function ScheduleTimeline({ list, zoom, today, was, decider, waitingWho, 
     return scaleOf(lo, hi, zoom, today)   // (round 6 2026-11-22) the shared ruler — (the Projects polish 2026-11-26) no year on this year's first month
   }, [list, was, today, zoom, target?.start, target?.end])   // eslint-disable-line react-hooks/exhaustive-deps
   const pct = (d: number) => `${((d - from) / n) * 100}%`
+  const payBy = useMemo(() => new Map((payments ?? []).map((p) => [p.ref, p])), [payments])   // (the studio knobs 2026-11-27, call 14)
   const width = (a: number, b: number) => `${((b - a + 1) / n) * 100}%`
 
   const preview = useMemo(() => (dragged && target ? moveWith(list, dragged.id, target.start, target.end) : null), [list, dragged, target?.start, target?.end])   // eslint-disable-line react-hooks/exhaustive-deps
@@ -381,6 +386,7 @@ export function ScheduleTimeline({ list, zoom, today, was, decider, waitingWho, 
             const col = colorOf(m.color)   // (gaps build, package C — 12)
             const lifting = lift?.id === m0.id
             const pics = photos[m0.id] ?? null
+            const pay = m.paymentRef ? payBy.get(m.paymentRef) : undefined   // (the studio knobs 2026-11-27, call 14) the stage tied to it, where the marks show
             const fill = m.tasks.total ? Math.round((m.tasks.done / m.tasks.total) * 100) : 0
             const shift = w ? (m.end !== w.end ? m.end - w.end : m.start - w.start) : 0
             /* (Vicky 2026-11-25 — the slip said once) the "+n days" chip only on a milestone that moved by itself: one that moved by the same days as
@@ -414,7 +420,10 @@ export function ScheduleTimeline({ list, zoom, today, was, decider, waitingWho, 
                   </button>
                   {/* (the calm UI build 2026-10-27, 3-23 · W-464) "+3 days" in sentence case — capitals are for a status. (the calm project 2026-11-21,
                       P3 · P4) the payment's words ("30% · 27 Sep") left the Schedule — Payments says them —, and a move not yet shared reads in secondary ink */}
-                  {shift && !carried ? <span className={styles.shiftWord} data-testid="milestone-shift">{shift > 0 ? '+' : '−'}{spanWord(shift)}</span> : null}
+                  {/* (the studio knobs 2026-11-27, call 14) …and the payment's words are back in their handoff place, the standard — where the moved days
+                      stand when the row moved by itself, else here; the photos (P2) take the next place. A studio's `hidden` hands no payments */}
+                  {shift && !carried ? <span className={styles.shiftWord} data-testid="milestone-shift">{shift > 0 ? '+' : '−'}{spanWord(shift)}</span>
+                    : pay ? <span className={styles.payWord} data-testid="milestone-pay">{payMarkWord(pay)} · {dayMonth(paymentDay(m))}</span> : null}
                   {/* (P2) the photos the site's updates carried for it — two, then how many more; each opens in the house file viewer */}
                   {pics && pics.photos.length ? (
                     <span className={styles.msPhotos} data-testid="milestone-photos">
@@ -461,6 +470,8 @@ export function ScheduleTimeline({ list, zoom, today, was, decider, waitingWho, 
                     </motion.button>
                   </Tooltip>
                   {spare !== null && Number.isFinite(spare) && spare > 0 && m.status !== 'done' ? <span className={styles.spare} style={{ left: `calc(${pct(at.end + 1)} + 6px)` }} data-testid="milestone-spare">{`${dayWords(spare)} to spare`}</span> : null}
+                  {/* (the studio knobs 2026-11-27, call 14) the payment's diamond under the bar, on the day its stage falls due — (REG-1057) the house Tooltip, on a mark that takes the pointer */}
+                  {pay ? <Tooltip label={`${pay.name} falls due`}><span className={styles.diamond} style={{ left: `calc(${pct(paymentDay(m))} + ${(0.5 / n) * 100}%)` }} data-testid="payment-diamond" /></Tooltip> : null}
                   {decider === m0.id && !isDragging ? <span className={styles.cap} style={{ left: `calc(${pct(m.end)} + ${(1 / n) * 100}%)` }} aria-hidden /> : null}   {/* (REG-1057) no hint: it sits on the bar's end handle */}
                   {isDragging && target ? <span className={styles.dragTip} style={{ left: `${tipAt}%` }} data-edge={tipAt <= 4 ? 'start' : tipAt >= 96 ? 'end' : undefined} data-testid="drag-tip">{target.start === target.end ? dayLabel(target.start) : `${dayLabel(target.start)} – ${dayLabel(target.end)}`}</span> : null}
                 </div>

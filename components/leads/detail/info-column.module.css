@@ -40,6 +40,20 @@
 .chipRow.chipRow { align-items: center; min-height: 0; }
 .chipCall { display: inline-flex; text-decoration: none; color: inherit; border-radius: var(--om-radius-1); }
 .chipCall:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
+/* (REG-7083, Vicky 2026-11-27) Copy and WhatsApp inside the phone chip (`MetaChip end`): 16 square with a 14 / 12 mark, giving 2 back above and
+   below so the chip keeps its 20; the chip's own secondary ink. Doubled: order-proof against the touch rules below, which grow `.iconBtn` */
+.iconBtn.inChip.inChip { margin: -2px 0; color: inherit; }
+.inChip .whatsapp { width: 12px; height: 12px; }
+/* …under a finger, at every width the chip shows (a project header draws it from 1025 — a large tablet held sideways): three targets 44 tall,
+   meeting and never overlapping (REG-379) — the call link from the chip's start (over its glyph) to halfway to Copy, Copy to halfway to WhatsApp,
+   WhatsApp 12 past the chip's end. The globals' centred 44 (REG-344) is put aside, as the identity block's is */
+@media (max-width: 767px), (hover: none) {
+  .iconBtn.inChip.inChip { position: relative; }
+  .chipRow .chipCall { position: relative; }
+  .chipRow .chipCall::after { content: ''; position: absolute; inset: -16px -4px -16px -20px; }
+  .iconBtn.inChip.inChip::after { content: ''; position: absolute; inset: -14px -2px -14px -4px; width: auto; height: auto; transform: none; }
+  .iconBtn.inChip.inChip[data-at='end']::after { inset: -14px -12px -14px -2px; }
+}
 /* (UX audit 2026-09-30, L11) The tap-to-call number on a touch screen: the link ink, so it reads as something to press. */
 .callLink { color: var(--om-color-primary-default); text-decoration: none; }
 /* (pending modules S46C · H4) The email writes to the client at every width (1.0's mailto): the call link's ink, and — for the desk's pointer —

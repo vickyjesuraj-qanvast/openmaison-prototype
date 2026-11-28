@@ -20,6 +20,8 @@ const path = require('path')
 const fs = require('fs')
 const { execSync } = require('child_process')
 const [PORT, DB, dirArg] = process.argv.slice(2)
+/* (the studio knobs 2026-11-27, a deliberate change) this probe was written on To-dos round 2's defaults — grouped by due date · a Designer on My to-dos · Lead or project in Filters · Creator and Status resting — which are a studio's own knobs now (Urban Home Design's; lib/studios/knobs.ts): it sets the four for its run and puts the studio's `knobs` row back as found on exit. OpenMaison's standard is verify-kn-kb.cjs's. */
+;(() => { if (!DB || /local\.db$/.test(DB)) return; const x = require('child_process').execSync; const q = (s) => x(`sqlite3 -cmd ".timeout 30000" "${DB}" "${s.replace(/(["$`\\])/g, '\\$1')}"`).toString().trim(); let was = null; try { was = q(`select value from settings where key = 'knobs'`) || null } catch { return } let cur = {}; try { cur = was ? JSON.parse(was) : {} } catch {} const put = (v) => q(v === null ? `delete from settings where key = 'knobs'` : `insert into settings (key, value, updated_at) values ('knobs', '${v.replace(/'/g, "''")}', strftime('%s','now')) on conflict(key) do update set value = excluded.value`); put(JSON.stringify({ ...cur, 'todos.group_by': 'due', 'todos.designer_scope': 'mine', 'todos.source_control': 'filters', 'todos.columns_at_rest': 'calm' })); process.on('exit', () => { try { put(was) } catch {} }) })()
 if (!PORT || !DB || /local\.db$/.test(DB)) { console.error('Usage: verify-clist.cjs <port> <scratch.db> [shotDir] — never local.db'); process.exit(2) }
 const dir = dirArg || path.join(__dirname, 'shots')
 fs.mkdirSync(dir, { recursive: true })
@@ -79,10 +81,13 @@ const bucketOf = (dueSec, now) => {
     const INK = await token(d, '--om-color-on-surface-default'), PURPLE = await token(d, '--om-color-primary-default')
 
     /* ─────────────────────────────── 1 · Tools › Quotes, the client first ─────────────────────────────── */
-    await step('1 · Tools › Quotes at 1440: the client heads each row, the title leads the line under it', async () => {
+    await step('1 · Tools › Quotes at 1440: the title heads each row, the client beside it (the studio knobs 2026-11-27, a deliberate change)', async () => {
       const head = norm(await d.locator(`${QTABLE} [role="columnheader"][data-col="title"]`).innerText()).replace(/unfold_more|arrow_\w+/g, '').trim()
-      ok(/^Quote$/i.test(head), `the first head names the quote ("${head}")`, head)
-      ok(await d.locator(`${QTABLE} [role="columnheader"][data-col="client"]`).count() === 0, 'the Client column rests off by default')
+      /* (the studio knobs 2026-11-27, a deliberate change) call 13: Apps › Quotes draws the handoff's row for every studio — the title heads the row (the open press,
+         `quote-row-title`), the Client column stands beside it at rest (`quote-row-client` is its cell) and the line under the title starts with the
+         number; the first head is the handoff's "Title" */
+      ok(/^Title$/i.test(head), `the first head is the handoff's ("${head}")`, head)
+      ok(await d.locator(`${QTABLE} [role="columnheader"][data-col="client"]`).count() === 1, 'the Client column shows at rest')
       const rows = await d.locator(`${QTABLE} [role="row"][data-kb-id]`).evaluateAll((rs) => rs.map((r) => ({
         id: r.getAttribute('data-kb-id'),
         head: r.querySelector('[data-testid="quote-row-client"]')?.textContent.trim() ?? null,
@@ -95,39 +100,42 @@ const bucketOf = (dueSec, now) => {
       let named = 0, lines = 0
       for (const r of rows) {
         const [title, number, vis, lead, valid] = sql(`select q.title || '|' || q.number || '|' || q.visibility || '|' || l.name || '|' || coalesce(q.valid_until, '') from quotes q join leads l on l.id = q.lead_id where q.id = '${r.id}'`).split('|')
-        if (r.head === lead && r.kbOpen === 'quote-row-client' && r.title === title) named++
-        if (r.sub.startsWith(`${title} · ${number} · ${vis}`)) lines++
+        if (r.head === lead && r.kbOpen === 'quote-row-title' && r.title === title) named++   // (the studio knobs 2026-11-27, a deliberate change)
+        if (r.sub.startsWith(`${number} · ${vis}`)) lines++   // (the studio knobs 2026-11-27, a deliberate change)
         if (/Expired/.test(r.sub) && valid) ok(r.sub.endsWith(`Expired ${near(new Date(Number(valid) * 1000))}`), `${number}: "… · Expired ${near(new Date(Number(valid) * 1000))}" ends its line`, r.sub)
       }
-      ok(named === rows.length, `every row's heading is its client's name, the row's open press (${named}/${rows.length})`)
-      ok(lines === rows.length, `every row's second line reads title · number · Shared / Private (${lines}/${rows.length})`, rows.find((r) => !r.sub.includes(' · '))?.sub)
+      ok(named === rows.length, `every row's heading is its title, the row's open press, its client in the Client cell (${named}/${rows.length})`)   // (the studio knobs 2026-11-27, a deliberate change)
+      ok(lines === rows.length, `every row's second line reads number · Shared / Private (${lines}/${rows.length})`, rows.find((r) => !r.sub.includes(' · '))?.sub)   // (the studio knobs 2026-11-27, a deliberate change)
       ok(rows.every((r) => r.cut.length === 0), 'nothing on the line is cut at 1440 — the title, the number, Shared / Private, Expired', rows.filter((r) => r.cut.length).map((r) => r.cut))
       ok(!(await sideways(d)), 'no sideways scroll on the page at 1440')
       await shot(d, '1-1440-tools-quotes')
       // the heading's press opens the quote
       const first = rows[0]
-      await d.locator(`${QTABLE} [role="row"][data-kb-id="${first.id}"] [data-testid="quote-row-client"]`).click(); await settle(d, 1500)
-      ok(new URL(d.url()).pathname === `/quotes/${first.id}`, `the client's name opens the quote (${new URL(d.url()).pathname})`)
+      await d.locator(`${QTABLE} [role="row"][data-kb-id="${first.id}"] [data-testid="quote-row-title"]`).click(); await settle(d, 1500)   // (the studio knobs 2026-11-27, a deliberate change)
+      ok(new URL(d.url()).pathname === `/quotes/${first.id}`, `the title opens the quote (${new URL(d.url()).pathname})`)
     })
 
-    await step('1 · the Client column: off by default, still in Column settings — shown, its link opens the lead', async () => {
+    /* (the studio knobs 2026-11-27, a deliberate change) call 13: the Client column is on by default again; a member who switches it off keeps that */
+    await step('1 · the Client column: on by default, its link opens the lead; switched off in Column settings it stays off', async () => {
       await go(d, '/quotes'); await away(d)
       await d.getByRole('button', { name: 'Column settings' }).first().click(); await settle(d, 500)
       const sw = d.getByRole('switch', { name: 'Show Client column' })
-      ok(await sw.count() === 1 && !(await sw.isChecked()), 'Column settings lists Client, switched off')
-      await sw.locator('xpath=ancestor::label[1]').click().catch(async () => sw.click({ force: true })); await settle(d, 500)
+      ok(await sw.count() === 1 && await sw.isChecked(), 'Column settings lists Client, switched on')
       await d.keyboard.press('Escape'); await settle(d, 500)
       const link = d.locator(`${QTABLE} [role="row"][data-kb-id] [data-col="client"] a`).first()
-      ok(await link.count() === 1, 'switched on, the Client column is back')
+      ok(await link.count() === 1, 'the Client column stands at rest')
       const href = await link.getAttribute('href').catch(() => '')
       ok(/^\/leads\/[^/]+\/quotes/.test(href ?? ''), `…its name links to the lead's Quotes tab (${href})`)
       ok(await link.evaluate((e) => getComputedStyle(e).color) !== PURPLE, '…in ink at a desk (the calm Quotes list)')
-      ok(await d.evaluate(() => (localStorage.getItem('om.columns.studio-quotes') ?? '').includes('"client","visible":true')), '…and a saved layout that shows it keeps it')
+      await d.getByRole('button', { name: 'Column settings' }).first().click(); await settle(d, 500)
+      await sw.locator('xpath=ancestor::label[1]').click().catch(async () => sw.click({ force: true })); await settle(d, 500)
+      await d.keyboard.press('Escape'); await settle(d, 500)
+      ok(await d.evaluate(() => (localStorage.getItem('om.columns.studio-quotes') ?? '').includes('"client","visible":false')), 'switched off, the saved layout rests it')
       await go(d, '/quotes'); await away(d)
-      ok(await d.locator(`${QTABLE} [role="columnheader"][data-col="client"]`).count() === 1, '…after a reload too')
+      ok(await d.locator(`${QTABLE} [role="columnheader"][data-col="client"]`).count() === 0, '…after a reload too (a member\'s own layout wins)')
       await d.evaluate(() => localStorage.removeItem('om.columns.studio-quotes'))
       await go(d, '/quotes'); await away(d)
-      ok(await d.locator(`${QTABLE} [role="columnheader"][data-col="client"]`).count() === 0, 'the default again: off')
+      ok(await d.locator(`${QTABLE} [role="columnheader"][data-col="client"]`).count() === 1, 'the default again: on')
     })
 
     await step("1 · a lead's Quotes tab keeps its title as the heading", async () => {
@@ -140,11 +148,13 @@ const bucketOf = (dueSec, now) => {
     })
 
     /* ─────────────────────────────── 2 · the Contracts lists, calm ─────────────────────────────── */
-    await step('2 · Tools › Contracts at 1440: the client heads each row; the head says Contract; Client in Column settings', async () => {
+    await step('2 · Tools › Contracts at 1440: the title heads each row; the Client column at rest (the studio knobs 2026-11-27, a deliberate change)', async () => {
       await go(d, '/contracts'); await away(d)
       const head = norm(await d.locator(`${CTABLE} [role="columnheader"][data-col="title"]`).innerText()).replace(/unfold_more|arrow_\w+/g, '').trim()
-      ok(/^Contract$/i.test(head), `the first head says Contract ("${head}")`)
-      ok(await d.locator(`${CTABLE} [role="columnheader"][data-col="lead"]`).count() === 0, 'the Client column rests off by default')
+      /* (the studio knobs 2026-11-27, a deliberate change) call 13: Apps › Contracts draws the handoff's row for every studio — the title heads the row
+         (`contract-row-title`, the open press) with "for OM-…" beside it, the Client column stands at rest (`contract-row-client` is its cell) */
+      ok(/^Title$/i.test(head), `the first head is the handoff's ("${head}")`)
+      ok(await d.locator(`${CTABLE} [role="columnheader"][data-col="lead"]`).count() === 1, 'the Client column shows at rest')
       /* (the consistency round 2026-11-25, a deliberate change) REG-6345: Apps › Contracts takes its twin's selection column (a lead's tab keeps REG-177's
          table) — its tick boxes wait for the pointer, as Quotes' */
       await d.mouse.move(720, 8); await d.waitForTimeout(400)
@@ -160,19 +170,19 @@ const bucketOf = (dueSec, now) => {
         const [title, lead, num] = sql(`select c.title || '|' || l.name || '|' || coalesce(q.number, '') from contracts c join leads l on l.id = c.lead_id left join quotes q on q.id = c.from_quote_id where c.id = '${r.id}'`).split('|')
         if (r.head === lead && r.title === title && (num ? r.forQ === `for ${num}` : true)) named++
       }
-      ok(rows.length >= 4 && named === rows.length, `every row's heading is its client, the line under it the title and "for OM-…" (${named}/${rows.length})`, rows.slice(0, 2))
+      ok(rows.length >= 4 && named === rows.length, `every row's heading is its title with "for OM-…", its client in the Client cell (${named}/${rows.length})`, rows.slice(0, 2))   // (the studio knobs 2026-11-27, a deliberate change)
       ok(rows.every((r) => r.cut === 0), 'nothing in the title cell is cut at 1440')
       const c0 = rows[0]
       const created = new Date(Number(sql(`select created_at from contracts where id = '${c0.id}'`)) * 1000)
       ok(c0.dates[0] === near(created), `Created reads "${near(created)}" — this year's day without its year (${c0.dates[0]})`)
       ok(rows.every((r) => r.dates.every((x) => /^\d{1,2} [A-Z][a-z]{2}( ’\d\d)?$/.test(x))), 'every date in the day-month words', rows.map((r) => r.dates.join(',')).slice(0, 3))
       await shot(d, '2-1440-tools-contracts')
-      await d.locator(`${CTABLE} [role="row"][data-kb-id="${c0.id}"] [data-testid="contract-row-client"]`).click(); await settle(d, 1500)
-      ok(new URL(d.url()).pathname === `/contracts/${c0.id}`, `the client's name opens the contract (${new URL(d.url()).pathname})`)
+      await d.locator(`${CTABLE} [role="row"][data-kb-id="${c0.id}"] [data-testid="contract-row-title"]`).click(); await settle(d, 1500)   // (the studio knobs 2026-11-27, a deliberate change)
+      ok(new URL(d.url()).pathname === `/contracts/${c0.id}`, `the title opens the contract (${new URL(d.url()).pathname})`)
       await go(d, '/contracts'); await away(d)
       await d.getByRole('button', { name: 'Column settings' }).first().click(); await settle(d, 500)
       const sw = d.getByRole('switch', { name: 'Show Client column' })
-      ok(await sw.count() === 1 && !(await sw.isChecked()), 'Column settings lists Client, switched off')
+      ok(await sw.count() === 1 && await sw.isChecked(), 'Column settings lists Client, switched on')   // (the studio knobs 2026-11-27, a deliberate change)
       await d.keyboard.press('Escape'); await settle(d, 300)
     })
 
@@ -364,7 +374,7 @@ const bucketOf = (dueSec, now) => {
         const cut = await t.locator(`${QTABLE} [class*="__sub"] > span`).evaluateAll((els) => els.filter((e) => e.getClientRects().length && e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent))
         ok(cut.length === 0, `${url}: nothing on the line under the heading is cut`, cut)
         if (url === '/quotes') {
-          ok(await t.locator(`${QTABLE} [data-testid="quote-row-client"]`).count() > 0, '/quotes: the client heads the rows on a tablet too')
+          ok(await t.locator(`${QTABLE} [data-testid="quote-row-client"]`).count() > 0, '/quotes: the Client column stands on a tablet too')   // (the studio knobs 2026-11-27, a deliberate change)
           await shot(t, '4-1024-touch-quotes')
         }
       }
@@ -390,7 +400,7 @@ const bucketOf = (dueSec, now) => {
       const sub = norm(await m.locator(`[class*="__sub"]`).first().innerText())
       ok(/^OM-\d+\s*·\s*Whole-home renovation/.test(sub), `/quotes: the card's second line keeps "OM-… · title" ("${sub}")`)
       await go(m, '/contracts')
-      ok(await m.getByTestId('contract-card-name').count() > 0 && await m.locator('[data-testid="contract-row-sub"]').evaluateAll((els) => els.every((e) => !e.getClientRects().length)), '/contracts: the cards as before, the desk\'s line under the name steps out')
+      ok(await m.getByTestId('contract-card-name').count() > 0 && await m.locator('[data-testid="contract-row-title"]').evaluateAll((els) => els.every((e) => !e.getClientRects().length)), '/contracts: the cards as before, the desk\'s title steps out')   // (the studio knobs 2026-11-27, a deliberate change) the line under the client's name (`contract-row-sub`) is gone with the client-first row
       ok(!(await sideways(m)), '390: nothing runs sideways')
       await shot(m, '4-390-quotes')
       await M.close()

@@ -517,6 +517,14 @@ button.confirmBtn { box-shadow: var(--om-elevation-level-2); background: var(--o
 /* (Dane's Tasks review, 2026-10-27) with a short list the phone's list fills the page's height, so its docked quick add (quick-add.module.css,
    `margin-top: auto`) rests at the page's foot above the dock — never half-way down the screen under the last card */
 .phoneList:has(> [data-testid='task-quick-add']) { flex: 1 0 auto; margin-bottom: calc(-1 * var(--quick-pull, var(--om-spacing-6))); }   /* a lead's / project's tab: its 24 gap after the list (zero-size hosts) — the bar reaches the tab's foot; the rail's page keeps it (lead-tasks.module.css) */
+/* (the studio knobs 2026-11-27 — call 11) where the studio keeps Creator and Status on the table (`todos.columns_at_rest` = shown, OpenMaison's
+   standard) the desk's Creator and Tags tracks are narrowed to their longest real value (tasks-table.tsx SHOWN_TRACK), so the table fits its frame
+   at 1440; a touch tablet keeps its own floors below. The ghost leaves out what the table rests below a width (SHOWN_RESTS). */
+.card[data-rest="shown"]:not([data-touch-tablet]) .colCreator { flex: var(--cw-creator, 0 0 140px); }
+.card[data-rest="shown"]:not([data-touch-tablet]) .colTags { flex: var(--cw-tags, 0 0 160px); }
+@media (min-width: 1025px) and (max-width: 1439px) { .ghostBelow1440.ghostBelow1440 { display: none; } }
+@media (min-width: 1025px) and (max-width: 1599px) { .ghostBelow1600.ghostBelow1600 { display: none; } }
+@media (min-width: 1025px) and (max-width: 1679px) { .ghostBelow1680.ghostBelow1680 { display: none; } }
 .phoneList > .foot { border-radius: var(--om-radius-2); border: var(--om-border-1) solid var(--om-color-surface-variant); }
 /* A touch tablet (C-07): the tablet set's floors (tasks-table.tsx TABLET_TRACK — a dragged width still wins), 12 inside each cell, the due day's
    short words, and the row's ⋮ as a FROZEN cell at the right — the Quotes table's (P-11): the head draws its empty cell over the column, both

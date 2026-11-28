@@ -112,7 +112,10 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
   const radio = (p, group, name) => p.getByTestId(group).getByRole('radio', { name, exact: true })
   /* (Urban Home's sheet 2026-11-21, a deliberate change — UHD-060) a log that moves the lead offers the Move stage window's own Suggested to-dos
      step before it saves: its Save moves the lead with the ticked ones (none ticked here — the call-back is the row added for you) */
-  const passSuggested = async (p) => { const d = p.getByRole('dialog', { name: 'Suggested to-dos' }); await d.waitFor({ timeout: 8000 }); await tapEl(p, d.getByRole('button', { name: 'Save', exact: true })) }
+  /* (the studio knobs 2026-11-27, a deliberate change) call 16: that step is a studio's knob now (`leads.suggest_todos_after_log` = every_move, Urban Home's);
+     this probe runs the standard (the knob unset), where the log — and the Met step — saves and moves at once, as Leads on the move built it.
+     So there is no step to pass: the helper only fails if one appears. */
+  const passSuggested = async (p) => { await settle(p, 400); if (await p.getByRole('dialog', { name: 'Suggested to-dos' }).isVisible().catch(() => false)) ok(false, 'the standard offers no Suggested to-dos step after a log that moves the lead (the knob is unset)') }
   /* (2026-10-23, his call: the lead's page stays the page with its tab strip — the Lead screen was reverted) the log sheet is reached as on the
      page: Notes › New › Contact Log, the channel then set in the sheet; the move is the header's one filled button; a stage, the LEAD STAGES card */
   const CHANNEL = { call: 'Call', whatsapp: 'WhatsApp', visit: 'Visit', note: 'Note' }   // (the calm UI build 2026-10-27, a deliberate change — 2-08: one word for the visit, the chip's)

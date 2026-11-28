@@ -122,8 +122,9 @@ const shot = (p, n, full = false) => p.screenshot({ path: path.join(OUT, `${n}.p
     }
     asMember('germaine'); await go(d, '/leads')
     all = await places(d)
-    ok(topOf(all).join(' ') === 'dashboard todo projects leads company', 'Germaine’s rail: the old order, a Designer’s defaults kept (no Issues, Marketplace, Qanvast Ops)', all.join(' '))
-    ok(await rail(d).locator('[data-testid="rail-credits"], [data-testid="rail-upgrade"]').count() === 0, '…and no AI credits slot for a Designer')
+    // (the studio knobs 2026-11-27, a deliberate change) call 6 — REG-7012: a Designer's defaults are the rail before 19 Nov — Issues, Marketplace, Qanvast Ops and the AI credits slot are hers again
+    ok(topOf(all).join(' ') === 'dashboard todo issues projects leads marketplace company qanvast-ops', 'Germaine’s rail: the old order, every place of it (the studio knobs 2026-11-27, a deliberate change)', all.join(' '))
+    ok(await rail(d).locator('[data-testid="rail-credits"], [data-testid="rail-upgrade"]').count() === 1, '…and the AI credits slot for a Designer (the studio knobs 2026-11-27, a deliberate change)')
     await go(d, '/quotes')
     ok(await d.locator('[data-cols="lead-quotes"]').count() === 1 && await d.getByTestId('access-gate').count() === 0, 'Germaine opens Quotes from Apps too — her tick stands')
     await shot(d, '05-default-rail-designer')

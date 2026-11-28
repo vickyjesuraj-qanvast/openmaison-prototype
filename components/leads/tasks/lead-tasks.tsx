@@ -9,7 +9,7 @@ import { DatePicker } from '@/components/om/date-picker'
 import { useSnackbar } from '@/components/om/snackbar'
 import { withFrom } from '@/lib/nav'
 import { ExportDialog } from '@/components/leads/export-dialog'
-import { LeadPickerCell, STUDIO_TASK_COLUMN_DEFS, TasksTable, type TaskListGroup, type TaskRowAction } from './tasks-table'
+import { LeadPickerCell, TasksTable, type TaskListGroup, type TaskRowAction } from './tasks-table'
 import { TasksBoard } from './tasks-board'   // (To-dos round 2, D10) the Kanban — lane B's board takes exactly board-contract.ts's props
 import type { TasksBoardProps } from './board-contract'
 import { QuickAddTask } from './quick-add'
@@ -32,10 +32,10 @@ import { DeleteTasksDialog } from './delete-dialog'
 import { useRun } from './use-run'
 import { useRefreshOnReturn } from '@/components/om/use-refresh-on-return'   // (UAT round 2026-11-02 — row 631)
 import { CREATE_EVENTS, useCreateIntent } from './use-create-intent'
-import { EMPTY_TASK_FILTERS, TASK_HEAD_LABEL, TASK_SCOPE_LABEL, activeTaskFilterCount, applyTaskFilters, nextTaskHeadSort, sortTasksByHead, sourceOf, type TaskFilters, type TaskHeadSort, type TaskScope, type TaskSortKey } from '@/lib/leads/task-filters'
+import { EMPTY_TASK_FILTERS, TASK_HEAD_LABEL, TASK_SCOPE_LABEL, activeTaskFilterCount, applyTaskFilters, nextTaskHeadSort, sortTasksByHead, sourceOf, type TaskFilters, type TaskHeadSort, type TaskScope, type TaskSortKey, type TaskSource } from '@/lib/leads/task-filters'
 import { addDueFor, clientOfTask, groupByChoices, groupTasks, isTaskGroupBy, taskGroupKey, todayAtSameTime, type TaskGroup, type TaskGroupBy } from '@/lib/leads/task-groups'
 import { dueChip } from './task-card-words'   // (To-dos round 2) the one grouping rule
-import { TODO_SCOPE_KEY, isTodoView, rememberTodo, todoGroupKey, todoViewKey, useTodoGroup, useTodoScope, useTodoView, writeTodoAddress, type TodoPlace, type TodoView } from '@/lib/leads/todo-prefs'
+import { TODO_SCOPE_KEY, isTodoView, rememberTodo, studioTodoGroup, todoGroupKey, todoViewKey, useTodoGroup, useTodoScope, useTodoView, writeTodoAddress, type TodoPlace, type TodoView } from '@/lib/leads/todo-prefs'
 import { BLANK_TASK_TITLE } from '@/lib/leads/task-title'
 import { filterByQuery, matchesQuery } from '@/lib/search'
 import { displayDue, isDueToday, isOverdue } from '@/lib/format'
@@ -49,7 +49,7 @@ import { downloadTasks } from '@/lib/leads/export'
 import { ColumnSettingsDrawer } from '@/components/om/column-settings'
 import { useTableColumns } from '@/components/om/table-columns'
 import { MOBILE, PHONE_SIDEWAYS, TOUCH_TABLET, useMediaQuery } from '@/lib/breakpoint'
-import { PROJECT_TASK_COLUMN_DEFS, TASK_COLUMN_DEFS } from './tasks-table'
+import { taskColumnDefs } from './tasks-table'
 import { setTaskMilestone } from '@/app/projects/schedule-actions'   // (Projects round 2)
 import { recordTaskSentOutside, setTaskOutside, undoTaskOutside } from '@/app/leads/tasks-actions'   // (gaps build, package C — M-03)
 /** (To-dos round 2, D2) A touch tablet held upright keeps the list (no Kanban there), as a phone and a phone held sideways do. */
@@ -66,7 +66,7 @@ import { useSignedInRole } from '@/components/shell/access-gate'   // (S43E W6-0
 import { templateChangeBlock } from '@/lib/company/template-rules'   // (the bug-hunt 2026-11-21, R1-6) who may change a template
 import { opensPath } from '@/lib/settings/roles'
 import { MEMBERS_SAVED } from '@/lib/leads/assign-policy'   // (UAT round 2026-11-01, row 367) one wording for the assign snackbar
-import { countOf, wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
+import { countOf, knobOf, wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
 
 type Anchored = { el: HTMLElement; top: number; left: number } | null
 /* Anchored popovers are fixed-position: the clamp keeps the surface on screen, so it must reserve THAT popover's own
@@ -177,8 +177,11 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice,
   /* (REG-466) the rail page's chip; 'all' on a lead's tab. (UX audit 2026-09-30, T5) the rail's badge lands with `?scope=mine&due=overdue`:
      My Tasks, Overdue on — the list the red number counted.
      (To-dos round 2, D5 — his word 2026-11-20) A Designer opens on My to-dos — the role's default; every other role keeps All. A choice made in
-     the pill is remembered for this browser (`om.todos.scope`); `?scope=` still wins for the visit it lands. */
-  const defaultScope: TaskScope = (signedRole ?? me.role) === 'Designer' ? 'mine' : 'all'
+     the pill is remembered for this browser (`om.todos.scope`); `?scope=` still wins for the visit it lands.
+     (the studio knobs 2026-11-27 — call 9) That is a studio's own ask now, the knob `todos.designer_scope`: `all` (OpenMaison's standard, as at the
+     17 Nov handoff) opens every role on All; `mine` (Urban Home Design) opens a Designer on My to-dos. The pill's applied dot is judged against
+     this default; the member's own pick and `?scope=` win over it as before. */
+  const defaultScope: TaskScope = knobOf('todos.designer_scope') === 'mine' && (signedRole ?? me.role) === 'Designer' ? 'mine' : 'all'
   const storedScope = useTodoScope()
   const [chosenScope, setChosenScope] = useState<TaskScope | null>(() => { const v = params.get('scope'); return studio && v && v in TASK_SCOPE_LABEL ? (v as TaskScope) : studio && params.get('due') === 'upcoming' ? 'mine' : null })   // (S46C · H4) Upcoming is My Tasks' chip
   const scope: TaskScope = studio ? chosenScope ?? storedScope ?? defaultScope : 'all'
@@ -192,8 +195,13 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice,
   /* (gaps build, package C — 16) the rail page: whose tasks (?source=) — (To-dos round 2, D6) a filter now, Filters › "Lead or project"; the
      old ⋮ › Group by project became the "Grouped by …" pill's Client (lib/leads/todo-prefs.ts reads the old flag once) */
   const sources = studio && opensPath(signedRole, '/projects')
-  const [filters, setFilters] = useState<TaskFilters>(() => { const v = params.get('source'); const f: TaskFilters = sources && (v === 'leads' || v === 'projects') ? { ...EMPTY_TASK_FILTERS, source: v } : EMPTY_TASK_FILTERS; return arrivedLead ? { ...f, leads: [arrivedLead] } : f })
-  const source = filters.source ?? 'all'
+  /* (the studio knobs 2026-11-27 — call 10) Where All · Leads · Projects lives is the studio's knob `todos.source_control`: `bar` (OpenMaison's
+     standard, the 17 Nov handoff's control beside the scope pill — its own state, never a filter, so the Filters badge doesn't count it) or
+     `filters` (Urban Home Design: Filters › Lead or project, D6). One of the two, never both; `?source=` lands on whichever it is. */
+  const sourceInBar = sources && knobOf('todos.source_control') === 'bar'
+  const [barSource, setBarSource] = useState<TaskSource>(() => { const v = params.get('source'); return sourceInBar && (v === 'leads' || v === 'projects') ? v : 'all' })
+  const [filters, setFilters] = useState<TaskFilters>(() => { const v = params.get('source'); const f: TaskFilters = sources && !sourceInBar && (v === 'leads' || v === 'projects') ? { ...EMPTY_TASK_FILTERS, source: v } : EMPTY_TASK_FILTERS; return arrivedLead ? { ...f, leads: [arrivedLead] } : f })
+  const source: TaskSource = sourceInBar ? barSource : filters.source ?? 'all'
   /* (pending modules S05) the heads' own order (Due date · Status) — ONE sort with Filters': a head's sort puts Filters' Sort back to its
      default, an order picked in Filters takes the head's off (the Contracts / Quotes heads' model, S03 · S04) */
   const [headSort, setHeadSort] = useState<TaskHeadSort>(null)
@@ -221,11 +229,14 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice,
   const [chosenView, setChosenView] = useState<TodoView | null>(() => { const v = params.get('view'); return params.get('add') === '1' ? 'list' : isTodoView(v) ? v : null })
   const listView: TodoView = kanbanOffered ? chosenView ?? storedView ?? 'list' : 'list'
   /* (D3) Grouped by — Due date by default; the place's own choices (groupByChoices); remembered per browser per place and in the address
-     (`?group=`). The Kanban's columns ARE the groups, so None isn't offered there (it shows Due date). */
+     (`?group=`). The Kanban's columns ARE the groups, so None isn't offered there (it shows Due date).
+     (the studio knobs 2026-11-27 — call 8) The default is the studio's knob `todos.group_by` (`studioTodoGroup`): `none` — OpenMaison's standard,
+     the handoff's flat list with the due chips in the bar and a `?due=` landing narrowing it — or `due` (Urban Home Design, D3's default). The
+     pill, its choices and a member's own choice are every studio's. */
   const choices = groupByChoices(place)
   const storedGroup = useTodoGroup(place)
   const [chosenGroup, setChosenGroup] = useState<TaskGroupBy | null>(() => { const v = params.get('group'); return isTaskGroupBy(v) && choices.includes(v) ? v : null })
-  const group: TaskGroupBy = chosenGroup ?? storedGroup ?? 'due'
+  const group: TaskGroupBy = chosenGroup ?? storedGroup ?? studioTodoGroup()
   const boardBy: TaskGroupBy = group === 'none' ? 'due' : group
   const shownGroup: TaskGroupBy = listView === 'kanban' ? boardBy : group
   /* (REG-5659, Vicky 2026-11-21 — "why do i see overdue …?") Grouped by due date, a day the address lands on (`?due=overdue` from the menu's
@@ -240,8 +251,13 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice,
   const fold = (key: string) => setFolded((f) => { const n = new Set(f); if (n.has(key)) n.delete(key); else n.add(key); return n })
   /* (the consistency round 2026-11-25 — A3-26, REG-6369) held upright (768) a project's to-do titles get the room: the Milestone column opens in Column
      settings (one switch away, the group heads and the panel still say it), remembered apart from the tablet held sideways */
-  const projectDefs = useMemo(() => (upright ? PROJECT_TASK_COLUMN_DEFS.map((c) => (c.key === 'milestone' ? { ...c, tabletHidden: true } : c)) : PROJECT_TASK_COLUMN_DEFS), [upright])
-  const columnPrefs = useTableColumns(studio ? 'studio-tasks' : milestones.length ? (upright ? 'project-tasks.upright' : 'project-tasks') : 'lead-tasks', studio ? STUDIO_TASK_COLUMN_DEFS : milestones.length ? projectDefs : TASK_COLUMN_DEFS, phone, touchTablet)
+  /* (the studio knobs 2026-11-27 — call 11) which columns rest is the studio's knob `todos.columns_at_rest` (tasks-table.tsx `taskColumnDefs`):
+     `shown` — OpenMaison's standard, Creator and Status on the table as at the handoff — or `calm` (Urban Home Design, D7: both in Column settings).
+     A member's saved layout (`om.columns.*`) wins in both. */
+  const rest = knobOf('todos.columns_at_rest')
+  const columnDefs = taskColumnDefs(rest)
+  const projectDefs = useMemo(() => (upright ? columnDefs.project.map((c) => (c.key === 'milestone' ? { ...c, tabletHidden: true } : c)) : columnDefs.project), [upright, columnDefs])
+  const columnPrefs = useTableColumns(studio ? 'studio-tasks' : milestones.length ? (upright ? 'project-tasks.upright' : 'project-tasks') : 'lead-tasks', studio ? columnDefs.studio : milestones.length ? projectDefs : columnDefs.lead, phone, touchTablet)
   const [selected, setSelected] = useState<Set<string>>(() => new Set())
   /* (UX audit 2026-09-30, T4) `?add=1` — a saved log's "Add tasks" (the Notes tab, the Move stage window) lands on the add row */
   const [adding, setAdding] = useState(() => params.get('add') === '1')
@@ -329,7 +345,7 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice,
     return new Set(matched.filter((t) => !matchesQuery(query, rowText(t, now))).map((t) => t.id))
   }, [matched, query, now])
   // Search / filters that match nothing → the listing's "No results found" card (T6); the bare head never shows.
-  const nothingMatches = tasks.length > 0 && visible.length === 0 && (query.trim() !== '' || filterCount > 0)
+  const nothingMatches = tasks.length > 0 && visible.length === 0 && (query.trim() !== '' || filterCount > 0 || (sourceInBar && source !== 'all'))   // (the studio knobs 2026-11-27) the bar's Leads · Projects narrows too — the bare head never shows
   // Selection follows the visible set (render-phase adjust) — (the bug-hunt 2026-11-21, R1-4) the rows on screen: a folded group lets go of the
   // ticks inside it, so the bar and the head's box never act on rows out of sight
   const visibleIds = new Set(listGroups.flatMap((g) => (g.folded ? [] : g.tasks.map((t) => t.id))))
@@ -633,6 +649,7 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice,
         onFilter={() => setFiltersOpen(true)} filterCount={filterCount}
         onMenu={menuAction} inHeader={!!header} bare={tasks.length === 0 && !adding} templates={mayManageTemplates}
         views={views}
+        source={sourceInBar ? { value: source, onChange: (v) => { setBarSource(v); setTodo(null) } } : undefined}   /* (the studio knobs 2026-11-27 — call 10) the standard: in the bar, as at the handoff */
         group={{ value: shownGroup, choices: listView === 'kanban' ? choices.filter((c) => c !== 'none') : choices, onChange: setGroup }}   /* (D3) */
         view={kanbanOffered ? { value: listView, onChange: setView } : undefined}   /* (D2) */
       />
@@ -640,7 +657,7 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice,
         /* No tasks yet → the sibling tabs' empty card (T9); the inline add row takes over as soon as one starts. */
         <TasksEmpty onCreate={startAdd} onTemplate={() => setChooseTemplate(true)} quiet={!studio} />
       ) : nothingMatches && !adding ? (
-        <TabSearchEmpty noun={T.many} searching={query.trim() !== ''} onClearAll={() => { setQuery(''); setFilters(EMPTY_TASK_FILTERS) }} />
+        <TabSearchEmpty noun={T.many} searching={query.trim() !== ''} onClearAll={() => { setQuery(''); setFilters(EMPTY_TASK_FILTERS); setBarSource('all') }} />
       ) : listView === 'kanban' ? (
         /* (To-dos round 2, D10) The Kanban: the groups as columns, the open to-dos and the ones ticked this visit as cards (board-contract.ts) */
         <TasksBoard groups={boardGroups} tasks={boardRows} now={now} unseen={unseen} kept={kept}
@@ -649,7 +666,7 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice,
           onOpen={(t) => open(t)} onToggleDone={(t) => { void toggleDone(t) }} onAssign={openAssign} onRowMenu={rowMenu}
           onAdd={addToGroup} canDrop={canDrop} onMove={onMove} />
       ) : (
-        <TasksTable columns={tableColumns} onReorder={reorderColumns} viewerRole={signedRole ?? me.role}   /* (REG-6364) where a row's For opens */
+        <TasksTable columns={tableColumns} rest={rest} onReorder={reorderColumns} viewerRole={signedRole ?? me.role}   /* (REG-6364) where a row's For opens */
           groups={listGroups} onFold={fold} onAddToGroup={addToGroup} kept={kept} picking={picking}   /* (To-dos round 2, D4 · D7 · D8) */
           addAt={addAt} addPreset={addPreset ? { due: addPreset.dueAt, milestone: addPreset.milestoneId ? milestones.find((m) => m.id === addPreset.milestoneId)?.title ?? null : null } : null}
           showFor={!forRests}
@@ -821,7 +838,7 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice,
         onApply={applyFilters}   /* (REG-464) live — the modal closes on Done · (pending modules S05) an order picked here lets the head's go */
         headSort={headSort ? TASK_HEAD_LABEL[headSort.key] : null} onClearHead={() => setHeadSort(null)}
         onClose={() => setFiltersOpen(false)}
-        sources={sources}   /* (To-dos round 2, D6) Lead or project — for a role that opens projects (S43E W6-02) */
+        sources={sources && !sourceInBar}   /* (To-dos round 2, D6) Lead or project — for a role that opens projects (S43E W6-02); (the studio knobs 2026-11-27) only where the studio keeps it in Filters */
       />
       <ChooseTemplateDialog
         open={chooseTemplate} templates={templates} folders={data.templateFolders}

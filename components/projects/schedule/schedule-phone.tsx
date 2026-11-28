@@ -5,7 +5,7 @@ import { Icon } from '@/components/om/icon'
 import { Button } from '@/components/ds'
 import { PHONE_SIDEWAYS } from '@/lib/breakpoint'
 import { useFlagPref } from '@/lib/prefs'
-import { STATUS_ICON, STATUS_LABEL, colorOf, dayMonth, isLate, marksDone, mondayOf, rangeLabel, rowLine, type ClientLayer, type Milestone } from '@/lib/projects/schedule-model'
+import { STATUS_ICON, STATUS_LABEL, colorOf, dayMonth, isLate, marksDone, mondayOf, payMarkWord, paymentDay, rangeLabel, rowLine, type ClientLayer, type Milestone, type PaymentOption } from '@/lib/projects/schedule-model'
 import styles from './schedule.module.css'
 
 
@@ -55,7 +55,8 @@ export function scheduleSpan(list: Pick<Milestone, 'start' | 'end'>[], today: nu
  * (Projects on the move 2026-11-02, P-12 — Urban Home's rows 627 · P-1: "simplify the Gantt for the phone") **Rows on one scale:**
  * - every row is two lines and a bar — the glyph, the name (16), the line (14, wrapping, never cut), › — and the bar on its own line under
  *   them, across the row's whole content width, the same track on every row (it was narrower on a row carrying Mark done: today's line 86px
- *   apart on one day — PM-14); bars 8 tall (the calm project 2026-11-21, P3: the payment's diamond and its words left the Schedule — Payments says them);
+ *   apart on one day — PM-14); bars 8 tall, the payment's diamond on its milestone's track (the calm project 2026-11-21, P3 took the diamond and its words off; the
+ *   studio knobs 2026-11-27, call 14: back as the standard, off for a studio whose `projects.schedule_payment_marks` is `hidden`);
  * - a **ruler** pinned at the card's top under the tab strip: the months in words, the weeks as ticks (with their day once every week has the
  *   room — a tablet held sideways), and **Today** over today's line, which is drawn once through the whole card, not a tick per row (PM-15);
  * - **Mark done** is the row's text verb on the name's line (the house Row grammar, REG-3065 — it was five outlined boxes, PM-16); "Done
@@ -63,7 +64,10 @@ export function scheduleSpan(list: Pick<Milestone, 'start' | 'end'>[], today: nu
  * - the done milestones **fold** into one row at the top, "Done · n" with their dates, opened in place and remembered per browser; late,
  *   running and next stay open.
  */
-export function SchedulePhone({ list, today, was, waitingWho, client, onOpen, moreTo, onDone, crewLine, held = false }: {
+export function SchedulePhone({ list, today, was, waitingWho, client, onOpen, moreTo, onDone, crewLine, held = false, payments = null }: {
+  /** (the studio knobs 2026-11-27, call 14 — `projects.schedule_payment_marks`) the payment stages for the rows' marks — "· 30% due 27 Sep" after a
+      row's line and the diamond on its bar's track, as at the 17 Nov handoff (the standard); null draws none (the knob's `hidden`, REG-5682) */
+  payments?: PaymentOption[] | null
   /** (the project page 2026-11-24, P14) the project is on hold — nothing counts as overdue */
   held?: boolean
   /** (S45B · H-UHD-2) a milestone's crew words for its line, or its gap */
@@ -94,6 +98,7 @@ export function SchedulePhone({ list, today, was, waitingWho, client, onOpen, mo
   const doneLo = done.length ? Math.min(...done.map((m) => m.start)) : 0
   const doneHi = done.length ? Math.max(...done.map((m) => m.end)) : 0
 
+  const payBy = new Map((payments ?? []).map((p) => [p.ref, p]))   // (the studio knobs 2026-11-27, call 14)
   const vars = { '--track-l': `${TRACK_L}px`, '--track-r': `${TRACK_R}px`, ...(span.today ? { '--today': frac(today) } : {}) } as CSSProperties
 
   const row = (m: Milestone) => {
@@ -104,16 +109,19 @@ export function SchedulePhone({ list, today, was, waitingWho, client, onOpen, mo
        "go ahead with as you recommend", call 8; reverses simplify S-25 (4) and the restore's R-128) the row offers Mark done exactly where the desk
        shows its tick (schedule-timeline.tsx): a running milestone — one not started keeps its ›, its panel's Status → Done opening the same sheet */
     const verb = !!onDone && marksDone(m, held)
+    const pay = m.paymentRef ? payBy.get(m.paymentRef) : undefined
     return (
       <div key={m.id} className={styles.phoneItem} data-moved={was.has(m.id) || undefined} data-verb={verb || undefined} data-testid="phone-milestone" data-status={m.status}>
         <button type="button" className={styles.phoneRow} onClick={() => onOpen(m)} data-kb-row data-kb-id={m.id} data-kb-open data-moved={was.has(m.id) || undefined}>
           <span className={styles.glyph} data-s={m.status} data-late={late || undefined}><Icon name={late ? 'warning' : STATUS_ICON[m.status]} size={24} weight={300} fill={m.status === 'done'} /><span className="visually-hidden">{late ? 'Overdue' : STATUS_LABEL[m.status]}</span></span>
           <span className={styles.name}>{m.title}</span>
           <Icon name="keyboard_arrow_right" size={20} className={styles.chev} />
-          <span className={styles.line} data-alert={line.alert || undefined} data-warn={line.warn || undefined}>{line.text}</span>
+          <span className={styles.line} data-alert={line.alert || undefined} data-warn={line.warn || undefined}>{line.text}{pay && !line.alert ? <span data-testid="phone-pay-words">{` · ${payMarkWord(pay)} due ${dayMonth(paymentDay(m))}`}</span> : null}</span>
           <span className={styles.mini} aria-hidden data-testid="phone-track">
             <span className={styles.miniBar} data-s={m.status} data-color={col?.key} data-testid="phone-bar"
                   style={{ left: pct(m.start), width: `${Math.max(1, ((m.end - m.start + 1) / n) * 100)}%`, ...(col ? { '--bar-c': col.hex } : {}) } as CSSProperties} />
+            {/* (the studio knobs 2026-11-27, call 14) the payment's diamond, the timeline's own, on its milestone's track */}
+            {pay ? <span className={styles.miniPay} style={{ left: pct(paymentDay(m) + 0.5) }} data-testid="phone-payment" /> : null}
           </span>
         </button>
         {/* (simplify S-25 (4)) a phone row marks its milestone done in two presses — Mark done, then the sheet's Mark done; a Done waiting for

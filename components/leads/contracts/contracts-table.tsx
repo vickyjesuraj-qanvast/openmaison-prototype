@@ -84,7 +84,7 @@ export const CONTRACT_COLUMN_DEFS: readonly TableColumnDef[] = [
      Service Agreement" in its cell): with Sent and Updated at their dates' widths every column stays and the table fits a lead's 1242 and Apps'
      1314 at 1440 with no sideways scroll and no band at rest; the title takes the rest (400 · 432) */
   { key: 'title', label: 'Title', track: 'minmax(366px, 1fr)', locked: true },
-  { key: 'lead', label: 'Client', track: '180px', hidden: true },   /* (REG-534) Tools › Contracts only — (the calm UI build 2026-10-27, 4-26 · W-230) named as the quotes list's Client column; the key stays `lead` — (the calm lists 2026-11-21) the client heads each row now, so the column rests in Column settings (a saved layout that shows it keeps it) */
+  { key: 'lead', label: 'Client', track: '180px' },   /* (REG-534) Tools › Contracts only — (the calm UI build 2026-10-27, 4-26 · W-230) named as the quotes list's Client column; the key stays `lead` — (the studio knobs 2026-11-27, call 13 — REG-7051; reverses the calm lists' REG-5782) at rest again, in its handoff place after the Title */
   { key: 'status', label: 'Status', track: '208px' },   /* (Vicky's pending calls 2026-11-25, R10-1) 204 → 208: the chip "WAITING FOR SIGNATURE" (142) and its chevron (4 · 20) are 166 inside — */ /* (Cut 9 2026-11-07, f1 — REG-5372) the longest word whole: 16 · "Waiting for signature" and its chevron 161 · 24 — the old `minmax(128px, max-content)` stayed at 128 whenever the tracks ran past the frame, so that word ran 49 over into Created */
   { key: 'created', label: 'Created', track: '120px', tabletHidden: true },
   { key: 'signedCopy', label: 'Signed copy', track: '142px', tabletHidden: true },   /* (the restore 2026-10-31, R-219) a default column again at a desk (the mock's), one press to open; the row's ⋮ › Signed copy stays a second door */
@@ -98,14 +98,20 @@ const TABLET_TRACKS: Record<string, string> = { title: 'minmax(160px, 1fr)', lea
 /* (REG-468) No sort glyph where ordering means nothing — see the sort audit of 2026-09-16. */
 const SORTABLE: Record<string, boolean> = { title: false, signedCopy: false, lead: false }
 /** The tab's columns (no Lead) or the studio list's (with it) — the quotes table's `quoteColumnDefs` (REG-422). */
-/* (the calm lists 2026-11-21) On Tools › Contracts (`withLead`) the title cell is the contract as a whole — the client's name over its title and the
-   quote it signs — so its head says "Contract" (the Quotes twin's "Quote") */
+/* (the studio knobs 2026-11-27, call 13 — REG-7051 · 7053) Apps › Contracts (`withLead`): the title heads each row again and the Client column
+   stands beside it, as at the 17 Nov handoff — the calm lists' client-first row and its "Contract" head (REG-5782) are gone for every studio.
+   Round 13's rule holds (REG-6662: the default columns fit the 1314 frame at 1440, no band at rest), so the list takes its own tracks and rests
+   what `TOOLS_REST` names at a desk — see there; a lead's tab keeps its own. */
+/* Measured at 1440 in Demo Studio and Urban Home Design (2026-11-27): the longest client's name 103 ("Olivia Martinez") in its 16 · 24 cell — 164
+   holds a name of 124. The title's 366 floor (round 13: "Interior Design Service Agreement" and "for OM-…" whole) and every other track are at
+   their words already, and the seven columns with the Client are 1432 — 118 past the frame — so ONE column rests at a desk here: Updated, the day
+   the list reads least (a touch tablet already rests it), one press away in Column settings; a browser that saved its own set keeps it.
+   40 + 366 + 164 + 208 + 120 + 142 + 124 + the pair's 128 = 1292 of 1314. */
+const TOOLS_TRACKS: Record<string, string> = { lead: '164px' }
+const TOOLS_REST: readonly string[] = ['updated']
 export const contractColumnDefs = (withLead: boolean): TableColumnDef[] => CONTRACT_COLUMN_DEFS
   .filter((d) => d.key !== 'lead' || withLead)
-  .map((d) => (withLead && d.key === 'title' ? { ...d, label: 'Contract' } : d))
-/** (the calm lists 2026-11-21) Tools › Contracts on a touch tablet: the title cell takes the Client column's 124 (160 + 124), so the line under the
-    client's name ("Interior Design Service Agreement for OM-10008") stands whole on a 768 frame as the title did beside it. */
-const TABLET_TOOLS_TITLE = 'minmax(284px, 1fr)'
+  .map((d) => (withLead ? { ...d, ...(TOOLS_TRACKS[d.key] ? { track: TOOLS_TRACKS[d.key]! } : {}), ...(TOOLS_REST.includes(d.key) ? { deskHidden: true } : {}) } : d))
 const COL_CLASS: Record<string, string | undefined> = { title: styles.colTitle, lead: styles.colLead, status: styles.colStatus, created: styles.colCreated, signedCopy: styles.colSignedCopy, sent: styles.colSent, updated: styles.colUpdated }
 
 /* (sweep S2 #4 · U-09) The row kebab and the Status menu open through the body portal (PortalMenu flips on the viewport), as the quotes
@@ -127,8 +133,7 @@ export function ContractsTable({ contracts, onStatus, onView, onRowMenu, leadOf,
   const phone = useSheetLayout()
   const touchTablet = useMediaQuery(TOUCH_TABLET) && !phone
   /* (P-08 · A-04) the tracks tighten on a touch tablet — the mock's 555 Title floor alone took most of a 768 frame; a dragged width still wins (REG-427) */
-  const studio = !!leadOf   // (the calm lists 2026-11-21) Tools › Contracts: the client heads each row
-  const tabletColumns = useMemo(() => (touchTablet ? columns.map((c) => ({ ...c, track: (studio && c.key === 'title' ? TABLET_TOOLS_TITLE : TABLET_TRACKS[c.key]) ?? c.track })) : columns), [columns, touchTablet, studio])
+  const tabletColumns = useMemo(() => (touchTablet ? columns.map((c) => ({ ...c, track: TABLET_TRACKS[c.key] ?? c.track })) : columns), [columns, touchTablet])
   const deskSelect = !phone && !!onToggleSelect && !!onToggleAll   // (REG-6345) Apps › Contracts: the Quotes twin's selection column
   const tracks = gridTemplateFor(tabletColumns, colWidths, deskSelect ? '40px' : undefined, touchTablet ? ACTIONS_TRAIL.kebab : ACTIONS_TRAIL.pair)   // (the restore 2026-10-31, R-220) View + ⋮ at a desk again; a touch tablet keeps the ⋮ alone
   const headRow = useRef<HTMLDivElement>(null)
@@ -258,14 +263,18 @@ function ContractRowView({
   /* (the calm lists 2026-11-21) the dates as the calm Quotes list says them ("5 Oct") — at a desk and on a touch tablet's table alike (a phone's card
      says its own "since" words) */
   const dayNow = now
-  /* (the calm lists 2026-11-21 — "nothing lost") Tools › Contracts' Client column rests in Column settings, so the way to the lead is in the row's ⋮:
+  /* (the calm lists 2026-11-21; kept by the studio knobs 2026-11-27, call 13) the way to the lead in the row's ⋮ too — it stays when a member rests
+     the Client column, and it is the phone card's only door:
      the client link's own address (the lead's Contracts tab, back to the list). The list holds only contracts on leads this member sees. */
   const router = useRouter()
   const openLead = lead ? <DropdownItem onSelect={() => { onMenuClose(); router.push(lead.href) }} testId="contract-open-lead">{`Open ${clientFirst(lead.name)}’s lead`}</DropdownItem> : null
   const remindLabel = waiting?.expired ? 'Send the link again' : 'Send a reminder'
-  /* (the bug-hunt 2026-11-21, R2-7) where the client's name heads the row (Tools › Contracts), its press opens the CONTRACT: its spoken name says
-     which — the visible name first, then the line under it */
+  /* (the bug-hunt 2026-11-21, R2-7) where the client's name heads a phone's card (Apps › Contracts), its press opens the CONTRACT: its spoken name
+     says which — the visible name first, then the title and the quote it signs; the tick box says the same */
   const rowName = lead ? `${lead.name} — ${contract.title}${quote ? ` for ${quote.number}` : ''}` : null
+  /* (the studio knobs 2026-11-27, call 13 — keeps R2-7's rule) the desk's open press is the title now, and titles repeat down the list: its spoken
+     name starts with the visible title, then the quote it signs and the client, so each row's press says which */
+  const openName = lead ? `${contract.title}${quote ? ` for ${quote.number}` : ''} — ${lead.name}` : null
 
   return (
     /* (the calm lists 2026-11-21) `data-picking`: the status menu or the ⋮ is open — the row's tools stay in sight while the pointer is away in it */
@@ -279,22 +288,16 @@ function ContractRowView({
       ) : null}
       {/* Title cell "Cell / Two line" 557×68 p24/24/24/16 (931:38692): ONE line — "General Contract Agreement" 14/Medium
           (subtitle-m); the mock's Two-line cell carries no secondary text. */}
-      <div className={`${styles.cell} ${styles.colTitle} ${L.pinned('title') ? styles.pin : ''}`} role="cell" data-col="title" data-pin-edge={L.edge('title') || undefined} style={L.style('title')} data-two={lead ? '' : undefined}>
+      <div className={`${styles.cell} ${styles.colTitle} ${L.pinned('title') ? styles.pin : ''}`} role="cell" data-col="title" data-pin-edge={L.edge('title') || undefined} style={L.style('title')}>
         <div className={styles.titleData}>
           {/* (P-07 · A-01) The card's first line: the client's name leads (the title where the list is one lead's) — a press that opens; drawn ≤767 only */}
           <button type="button" className={styles.cardName} onClick={namePress} aria-label={rowName ?? undefined} data-testid="contract-card-name">{lead ? lead.name : contract.title}</button>
-          {/* (the calm lists 2026-11-21) On Tools › Contracts the client is the row's heading at a desk and a tablet — the same press, it opens the
-              contract — and the title with the quote it signs under it ("Interior Design Service Agreement for OM-10008"); a lead's tab keeps the title */}
-          <button type="button" className={styles.title} onClick={() => onView(contract)} aria-label={rowName ?? undefined} data-kb-open data-testid={lead ? 'contract-row-client' : undefined}>{lead ? lead.name : contract.title}</button>
-          {lead ? (
-            <span className={styles.rowSub} data-testid="contract-row-sub">
-              <span className={styles.rowSubTitle} data-testid="contract-row-title">{contract.title}</span>
-              {quote ? <span className={styles.forQuote} data-testid="contract-for-quote">for {quote.number}</span> : null}
-            </span>
-          ) : <>
-            {/* (the calm UI build 2026-10-27, 4-26) the quote it signs, beside the title — the quotes list's number; ≤767 the card's signs line says it */}
-            {quote ? <span className={styles.forQuote} data-testid="contract-for-quote">for {quote.number}</span> : null}
-          </>}
+          {/* (the studio knobs 2026-11-27, call 13 — REG-7051) the title heads the row on every list again, as at the handoff — the press that opens
+              the contract; Apps › Contracts says the client in its own column beside it. The calm lists' handles stay: `contract-row-title` is the
+              title where the list names clients, `contract-row-client` the client's cell. */}
+          <button type="button" className={styles.title} onClick={() => onView(contract)} aria-label={openName ?? undefined} data-kb-open data-testid={lead ? 'contract-row-title' : undefined}>{contract.title}</button>
+          {/* (the calm UI build 2026-10-27, 4-26) the quote it signs, beside the title — the quotes list's number; ≤767 the card's signs line says it */}
+          {quote ? <span className={styles.forQuote} data-testid="contract-for-quote">for {quote.number}</span> : null}
           {/* (P-07) the card's second line: what it signs, and the title where the client leads — ≤767 only */}
           <span className={styles.cardSigns} data-testid="contract-card-signs">{contractSignsLine(contract, quote?.number ?? null, !!lead)}</span>
         </div>
@@ -304,7 +307,7 @@ function ContractRowView({
 
       {/* (REG-534) Tools › Contracts: the lead, a link to its Contracts tab — the quotes list's Client column (REG-422). */}
       {showLead ? (
-        <div className={`${styles.cell} ${styles.colLead} ${L.pinned('lead') ? styles.pin : ''}`} role="cell" data-col="lead" data-pin-edge={L.edge('lead') || undefined} style={L.style('lead')}>
+        <div className={`${styles.cell} ${styles.colLead} ${L.pinned('lead') ? styles.pin : ''}`} role="cell" data-col="lead" data-testid="contract-row-client" data-pin-edge={L.edge('lead') || undefined} style={L.style('lead')}>
           {/* (the calm lists 2026-11-21) with a mouse the name in ink, underlined on the row's hover — the same press opens the lead (contracts-table.module.css) */}
           {lead ? <Link href={lead.href} className={styles.leadLink}>{lead.name}</Link> : <span>{EMPTY}</span>}
         </div>

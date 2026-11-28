@@ -6,6 +6,8 @@ import { portalPath } from '@/lib/portal/model'
 import { currentPortalSlug, fetchPortalSettings } from '@/lib/portal/queries'
 import { fetchPlatform, type PlatformSettings } from '@/lib/platform'
 import { fetchCollectionRules } from '@/lib/projects/payment-methods-queries'   // (parity map, FB-112 · P-D) the bank-feed ask
+import { loadMenu } from '@/lib/menu/queries'   // (the studio knobs 2026-11-27) the studio's knobs ride with its menu
+import type { StudioKnobs } from '@/lib/studios/knobs'
 
 /*
  * (parity map, CP-148 · CP-149 · UC-082) Qanvast Ops › Studios: each studio OpenMaison runs, as one row — its portal (OpenMaison's switch,
@@ -32,6 +34,8 @@ export type PlatformStudioRow = {
   usage: PlatformUsage
   /** (parity map, FB-112 — P-D's *Match bank transfers automatically*) the studio's standing ask to OpenMaison, so it reaches an operator */
   bankFeedAsk: { at: number; by: string | null } | null
+  /** (the studio knobs 2026-11-27 — REG-7001) the studio's knobs as stored: only the ones off OpenMaison's standard */
+  knobs: StudioKnobs
   /** the window's first moment (ms) — "Since 10 Sep" */
   since: number
   now: number
@@ -45,13 +49,14 @@ export async function fetchPlatformStudios(): Promise<PlatformStudioRow[]> {
   const now = Date.now()
   const since = new Date(now - USAGE_DAYS * 86_400_000)
   /* (pending modules S39) the four figures are counted from the client acts Company › Reports › Studio health counts per range — one rule */
-  const [studio, slug, portal, platform, collection, acts] = await Promise.all([
-    fetchStudio(), currentPortalSlug(), fetchPortalSettings(), fetchPlatform(), fetchCollectionRules(), clientPortalActs(),
+  const [studio, slug, portal, platform, collection, acts, menu] = await Promise.all([
+    fetchStudio(), currentPortalSlug(), fetchPortalSettings(), fetchPlatform(), fetchCollectionRules(), clientPortalActs(), loadMenu(),
   ])
   return [{
     id: THIS_STUDIO, name: shortStudioName(studio.name), address: portalPath(slug), studioPaused: portal.paused, platform,
     usage: clientUsageSince(acts, since.getTime()),
     bankFeedAsk: collection.bankFeed ? { at: collection.bankFeed.askedAt, by: collection.bankFeed.askedByName } : null,
+    knobs: menu.knobs ?? {},
     since: since.getTime(), now,
   }]
 }

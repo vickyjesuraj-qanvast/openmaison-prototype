@@ -32,7 +32,7 @@ import { parseInputDate } from '@/lib/format'
 import { waLink } from '@/lib/portal/model'
 import { outsideMessage } from '@/lib/leads/outside'
 import {
-  STATUS_LABEL, criticalPath, dateOfDay, dayLabel, dayMonth, dayOf, dayOfIso, handoverOf, moveWith, namedHandover, plural,
+  STATUS_LABEL, criticalPath, dateOfDay, dayLabel, dayMonth, dayOf, dayOfIso, handoverOf, moveWith, namedHandover, nextPayment, nextPaymentWords, paidInFull, plural,
   scheduleNewsMessage, shortTitle, summaryOf,
   type ClientLayer, type ClientRow, type ExtensionAsk, type Milestone, type ScheduleChange,
 } from '@/lib/projects/schedule-model'
@@ -58,7 +58,7 @@ import { asksPastEnd } from '@/lib/projects/schedule-rules'   // (simplify Q-18)
 import { tellClientText, tellDay } from '@/lib/projects/tell-client'
 import { unsentWords } from '@/lib/notifications/held'   // (simplify round 2, R2-C)
 import { money2 } from '@/lib/quotes/math'
-import { COMPLIANCE_SHAPE_KEY, CREW_SHAPE_KEY, DETAILS_SHAPE_KEY, SHARE_SHAPE_KEY, SUGGEST_SHAPE_KEY, TODOS_SHAPE_KEY } from './schedule-ghost'
+import { COMPLIANCE_SHAPE_KEY, CREW_SHAPE_KEY, DETAILS_SHAPE_KEY, SHARE_SHAPE_KEY, PAY_SHAPE_KEY, SUGGEST_SHAPE_KEY, TODOS_DOOR_SHAPE_KEY, TODOS_SHAPE_KEY } from './schedule-ghost'
 import { isPausedStage, pausedLine } from '@/lib/portal/schedule-model'   // (simplify S-25 (1)) · (parity map, CP-064) P-F's paused line
 import { recordTaskSentOutside, setTaskAssignees, setTaskOutside, setTasksDone, undoTaskOutside, updateTask } from '@/app/leads/tasks-actions'
 import { ScheduleTimeline, type RowAction, type Zoom } from './schedule-timeline'
@@ -81,7 +81,7 @@ import { StartSchedule } from './start-schedule'
 import { EmptyState } from '@/components/om/empty-state'
 import { RebuildDialog } from './rebuild-dialog'
 import styles from './schedule.module.css'
-import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos
+import { knobOf, wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos · (the studio knobs 2026-11-27) the studio's knobs
 import { useProjectCrew } from '@/components/projects/contractors/use-crew'   // (S45B · H-UHD-2) the project's contractors
 import type { CrewBoardData } from '@/lib/projects/contractors'
 import { MEMBERS_SAVED } from '@/lib/leads/assign-policy'   // (UAT round 2026-11-01, row 367) one wording for the assign snackbar
@@ -163,6 +163,14 @@ export function ProjectSchedule({ data, crew: crewData = null, todos = null, pho
   /* (the standard page 2026-11-25 — REG-6457) the tab's top is Schedule first's alone: on OpenMaison's standard page the Overview says it all —
      Maison AI's brief, Needs your attention, Progress — so the Schedule draws neither the line, its to-do offer, the Needs card nor the progress line */
   const topDetail = projectPageOf() === 'schedule' ? detail : null
+  /* (the studio knobs 2026-11-27 — Vicky: "control per studio"; calls 14 · 15 "All as recommended") the Schedule's two knobs, unset = OpenMaison's
+     standard: `projects.schedule_payment_marks` — `shown` (the standard: the 17 Nov handoff's payment words, diamonds, Next payment figure and the
+     legend's sentence, back) · `hidden` (Urban Home's U-38, REG-5682: none of them); `projects.schedule_todos` — `off` (the standard: the Schedule
+     takes the full width, as at the handoff) · `beside` (Urban Home's screen 6, REG-5680: the Open to-dos card at its right, under it below 1200) */
+  const marks = knobOf('projects.schedule_payment_marks') === 'shown'
+  const markPayments = marks ? data.payments : null
+  useEffect(() => { setFlagPref(PAY_SHAPE_KEY, !!markPayments) }, [markPayments])   // the ghost draws the third figure where the page does
+  const todosBeside = knobOf('projects.schedule_todos') === 'beside'
   /* (the standard page 2026-11-25 — REG-6470 · 6472 · 6473, Vicky's addition) Schedule first has no To-dos view: the card's `open_in_full` and its
      "n more in …" open the full To-dos in a large modal over the Schedule (`?todos=1`), Compliance its second view (`?todos=compliance`, the card's
      foot line) — for whoever the studio's menu opens the To-dos to (Compliance follows that tick); OpenMaison's standard page keeps its To-dos tab */
@@ -175,7 +183,9 @@ export function ProjectSchedule({ data, crew: crewData = null, todos = null, pho
      remove it") Maison AI's line keeps to its card: a to-do for the next step sits in the Open to-dos card beside "+ New to-do"; the week's update
      isn't the Schedule's — the Maison AI button keeps offering it (use-project-maison.ts); a completed project's closing words stay the band (they
      close the whole project, no card holds them) */
-  const lineHome = !topLine ? null : topLine.action.does === BRIEF_ACTIONS.task ? 'todos' : topLine.action.does === BRIEF_ACTIONS.update ? null : 'band'
+  /* (the studio knobs 2026-11-27, call 15) with no column beside the Schedule the to-do offer has no card to keep to — it is the band again, as before
+     25 Nov (nothing lost) */
+  const lineHome = !topLine ? null : topLine.action.does === BRIEF_ACTIONS.task ? (todosBeside ? 'todos' : 'band') : topLine.action.does === BRIEF_ACTIONS.update ? null : 'band'
   const bandLine = lineHome === 'band' ? topLine : null
   /* the ghosts draw what this page drew: no band while the line sits in the card (the band's own write never runs then), the offer in the card */
   useRememberTop(topDetail?.project.id ?? '', 'line', bandLine ? (bandLine.more.length ? 2 : 1) : 0)
@@ -318,8 +328,15 @@ export function ProjectSchedule({ data, crew: crewData = null, todos = null, pho
   useEffect(() => { setFlagPref(SHARE_SHAPE_KEY, !!shareLabel) }, [shareLabel])
   /* (the calm project 2026-11-21, P1) the To-dos column: a role whose menu opens the To-dos view (the page hands nothing otherwise), on a running
      project — a completed one keeps it only while to-dos are open (the Overview's card's rule). The ghost remembers it. */
-  const todosShown = !!todos && (data.stage !== 'completed' || todos.tasks.some((t) => !t.done))
+  /* (the studio knobs 2026-11-27, call 15) …and only for a studio whose `projects.schedule_todos` is `beside`; OpenMaison's standard draws no column */
+  const todosShown = todosBeside && !!todos && (data.stage !== 'completed' || todos.tasks.some((t) => !t.done))
   useEffect(() => { setFlagPref(TODOS_SHAPE_KEY, todosShown) }, [todosShown])
+  /* (the studio knobs 2026-11-27, call 15) Schedule first with no column: the To-dos window (`?todos=1`, Compliance its second view) keeps a door on
+     the Schedule — the studio's word and what is still open, beside Contractors (a phone: in the schedule's ⋮). The column's `open_in_full` was the
+     only door on screen; the standard page has its To-dos tab and needs none */
+  const todosDoor = todosModal && !todosBeside
+  const todosOpenCount = todos ? todos.tasks.filter((t) => !t.done).length : 0
+  useEffect(() => { setFlagPref(TODOS_DOOR_SHAPE_KEY, todosDoor) }, [todosDoor])
 
   /* ── the answers ── */
   const moved = async (m: Milestone, to: { start: number; end: number }) => {
@@ -706,7 +723,13 @@ export function ProjectSchedule({ data, crew: crewData = null, todos = null, pho
         { text: `${done} of ${list.length} done` },
       ]
   /* the figures: the desk's summary, a phone's Details — (the calm project 2026-11-21, P3 — Jerrold, U-38: "We only care about the timeline and
-     to-dos") Next payment left the Schedule; it is said where payments live (Payments, the Needs your attention row, the Overview's Payments card) */
+     to-dos") Next payment left the Schedule; it is said where payments live (Payments, the Needs your attention row, the Overview's Payments card) —
+     (the studio knobs 2026-11-27, call 14) that was Urban Home's ask: the figure is the standard again (`marks`), in Money's words; on hold it
+     never reads red (P14) */
+  const pay = markPayments ? nextPayment(list, markPayments, today) : null
+  const payFigure = markPayments ? (
+    <div className={styles.stat}><dt>Next payment</dt><dd data-alert={pay && (pay.overdue || pay.passed) && !hold ? '' : undefined} data-testid="next-payment">{pay ? nextPaymentWords(pay) : paidInFull(list, markPayments) ? 'Paid in full' : EMPTY}</dd></div>
+  ) : null
   const stats = (
     <dl className={styles.stats}>
       <div className={styles.stat}><dt>Done</dt><dd>{done} of {list.length}</dd></div>
@@ -715,6 +738,7 @@ export function ProjectSchedule({ data, crew: crewData = null, todos = null, pho
       {allDone && h
         ? null
         : <div className={styles.stat}><dt>{named ? 'To handover' : 'To the finish'}</dt><dd>{toGo === null ? EMPTY : toGo >= 0 ? plural(toGo, 'day') : `${plural(-toGo, 'day')} past`}</dd></div>}
+      {payFigure}
     </dl>
   )
   /* (the project page 2026-11-24, P1) the Overview's Progress card, said in the summary: how long the work has run and how long it was set up, the
@@ -780,6 +804,8 @@ export function ProjectSchedule({ data, crew: crewData = null, todos = null, pho
   const doors = (
     <>
       {/* (S45B · H-UHD-2) who works on site — shown once the studio keeps contractors (or the project has some) */}
+      {/* (the studio knobs 2026-11-27, call 15) Schedule first with no column beside it: the door to the To-dos window, in the studio's word with what is open */}
+      {todosDoor ? <Button variant="secondary" appearance="text" iconStart={<Icon name="task" size={20} />} onPress={() => openTodos('tasks')} data-testid="schedule-todos-door">{todosOpenCount ? `${T.Many} · ${todosOpenCount}` : T.Many}</Button> : null}
       {crew.has ? <Button variant="secondary" appearance="text" iconStart={<Icon name="handyman" size={20} />} onPress={crew.open} data-testid="schedule-crew">{crew.count ? `Contractors · ${crew.count}` : 'Contractors'}</Button> : null}   {/* (the calm project 2026-11-21, P4) secondary */}
     </>
   )
@@ -792,13 +818,14 @@ export function ProjectSchedule({ data, crew: crewData = null, todos = null, pho
         {/* (Vicky 2026-11-25 — how often it's used decides where it sits, REG-6503) the critical path, a planning view used now and then: a tick row here
             (it was a toggle in the toolbar); on the timeline only — the rows draw no path */}
         {!asRows ? <DropdownItem role="menuitemcheckbox" checked={critical} onSelect={() => { setKebab(false); setCritical(!critical) }} help="The milestones that set the handover date" testId="schedule-critical">Show the critical path</DropdownItem> : null}
-        {(upright || !asRows) && (data.mayChange || data.mayTemplate || templatesOpen || (phone && crew.has)) ? <DropdownDivider /> : null}
+        {(upright || !asRows) && (data.mayChange || data.mayTemplate || templatesOpen || (phone && (crew.has || todosDoor))) ? <DropdownDivider /> : null}
         {/* (gaps build, package C — 2) a new list over this one — from a quote, a template or an uploaded quote; what keeps its name stays */}
         {data.mayChange ? <DropdownItem onSelect={() => { setKebab(false); setRebuilding(true) }} help="From a quote, a template or an uploaded quote — what keeps its name stays">Rebuild the schedule…</DropdownItem> : null}
         {data.mayChange && (data.quotes ?? []).some((q) => q.lines > 0) ? <DropdownItem onSelect={() => { setKebab(false); const next = new URLSearchParams(params); next.set('draft', 'ai'); setSeenDraft(false); router.replace(`${pathname}?${next}`, { scroll: false }) }} help="From the quote and the scope — reviewed before anything changes">Draft with Maison AI…</DropdownItem> : null}   {/* (gaps build I) */}
         {data.mayChange ? <DropdownDivider /> : null}
         {/* (B-27) saving it as a template only reads it — offered to the team, Owners and Admins after completion too (REG-1022) */}
         {/* (S45B) on a phone the toolbar's Contractors lives here */}
+        {phone && todosDoor ? <DropdownItem meta={todosOpenCount ? String(todosOpenCount) : undefined} onSelect={() => { setKebab(false); openTodos('tasks') }} testId="schedule-todos-door">{T.Many}</DropdownItem> : null}   {/* (the studio knobs 2026-11-27, call 15) */}
         {phone && crew.has ? <DropdownItem meta={crew.count ? String(crew.count) : undefined} onSelect={() => { setKebab(false); crew.open() }} help="Who works on site, and when">Contractors</DropdownItem> : null}
         {data.mayTemplate ? <DropdownItem onSelect={() => { setKebab(false); setSaving(true) }}>Save as a template</DropdownItem> : null}
         {templatesOpen ? <DropdownItem onSelect={() => { setKebab(false); router.push(withFrom('/company/templates/schedules', here())) }}>Manage schedule templates</DropdownItem> : null}
@@ -815,7 +842,8 @@ export function ProjectSchedule({ data, crew: crewData = null, todos = null, pho
     </div>
   )
   /* (B-58) the canvas's day — (the calm project 2026-11-21, P3) no diamonds on the Schedule any more, so no sentence for them */
-  const legend = `The line marks today, ${dayLabel(today)}.${zoom !== 'months' ? ' Shaded columns are weekends.' : ''}${was.size ? ' A dashed outline is where the client last saw it.' : ''}${list.some((m) => m.followsId || m.after?.length) ? ' A line joins a milestone to what it waits on — red when it started before that one allows.' : ''}`
+  /* (the studio knobs 2026-11-27, call 14) …the diamonds are the standard again, and so is their sentence — the handoff's words, behind the legend's ⓘ */
+  const legend = `The line marks today, ${dayLabel(today)}.${zoom !== 'months' ? ' Shaded columns are weekends.' : ''}${markPayments ? ` A diamond is a payment from ${data.start.quote ? 'the quote’s schedule' : 'the payment schedule'}.` : ''}${was.size ? ' A dashed outline is where the client last saw it.' : ''}${list.some((m) => m.followsId || m.after?.length) ? ' A line joins a milestone to what it waits on — red when it started before that one allows.' : ''}`
 
   /* (gaps build, package C — 10) the prompt after a start or a Done: post an update (the Updates composer, the milestone picked), add tasks, send its invoice */
   const nudgeM = nudge ? list.find((m) => m.id === nudge.id) ?? null : null
@@ -870,7 +898,7 @@ export function ProjectSchedule({ data, crew: crewData = null, todos = null, pho
     </Tooltip>
   )
   const timeline = (
-    <ScheduleTimeline list={list} zoom={zoom} today={today} was={was} decider={data.decider} waitingWho={waitingWho} client={clientLayer} mayChange={data.mayChange}
+    <ScheduleTimeline list={list} zoom={zoom} today={today} was={was} payments={markPayments} decider={data.decider} waitingWho={waitingWho} client={clientLayer} mayChange={data.mayChange}
                       photos={photos} photoHref={photoHref}
                       fresh={fresh} todayTick={todayTick} onOpen={openRow} onMove={(m, to) => { void moved(m, to) }} onAction={act} moreTo={moreTo} onReorderTo={(m, i) => { void reorderTo(m, i) }}
                       crewLine={crew.has ? crew.lineFor : undefined} critical={critical} held={!!hold} />
@@ -920,6 +948,15 @@ export function ProjectSchedule({ data, crew: crewData = null, todos = null, pho
                     folded line's own facts; the days changes add stay with their door */}
                 {voChip ? <p className={styles.summaryMeta}>{voChip}</p> : null}
               </div>
+            ) : null}
+            {/* (the studio knobs 2026-11-27, call 14) Next payment on a phone: the one figure the folded line doesn't say, as a quiet line of its own under
+                it — the handoff held it inside Details with Done and the days to go, which round 15 (call 15) keeps only where Details adds to the line;
+                here it is said once and Details stays as round 15 left it */}
+            {markPayments ? (
+              <p className={styles.payLine} data-testid="schedule-next-payment">
+                <span>Next payment</span><span aria-hidden> · </span>
+                <span className={styles.payLineWords} data-alert={pay && (pay.overdue || pay.passed) && !hold ? '' : undefined} data-testid="next-payment">{pay ? nextPaymentWords(pay) : paidInFull(list, markPayments) ? 'Paid in full' : EMPTY}</span>
+              </p>
             ) : null}
             {/* a phone held sideways keeps the desk's toolbar — who sees the schedule stays in the summary, as at the desk */}
             {phone ? null : <p className={styles.summaryMeta} data-testid="schedule-summary-meta">{seesButton}</p>}
@@ -1003,7 +1040,7 @@ export function ProjectSchedule({ data, crew: crewData = null, todos = null, pho
 
       <div className={styles.body} data-pane={paneBeside ? '' : undefined}>
         {asRows
-          ? <SchedulePhone list={list} today={today} was={was} waitingWho={waitingWho} client={clientLayer} onOpen={openRow} moreTo={moreTo} crewLine={crew.has ? crew.lineFor : undefined} held={!!hold}
+          ? <SchedulePhone list={list} today={today} was={was} payments={markPayments} waitingWho={waitingWho} client={clientLayer} onOpen={openRow} moreTo={moreTo} crewLine={crew.has ? crew.lineFor : undefined} held={!!hold}
                            onDone={data.mayChange ? (m) => setDoneFor(m.id) : undefined} />
           : full ? null : timeline}
         {paneBeside ? (

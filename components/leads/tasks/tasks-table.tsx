@@ -111,6 +111,8 @@ export type TasksTableProps = {
   /** (the consistency round 2026-11-25 — A2-18, REG-6364) who is looking: where a row's For opens (`forDoorOf`) when the studio's menu closes the
       record's To-dos tab for them */
   viewerRole?: string | null
+  /** (the studio knobs 2026-11-27 — call 11) the studio's `todos.columns_at_rest`, said on the table (`data-rest`) for its stylesheet's tracks */
+  rest?: TaskColumnsRest
 }
 /** (To-dos round 2, D4) One group of the list as the table draws it. */
 export type TaskListGroup = { group: TaskGroup; tasks: TaskRow[]; folded: boolean }
@@ -144,6 +146,38 @@ const withTagsResting = (defs: readonly TableColumnDef[]): readonly TableColumnD
 export const STUDIO_TASK_COLUMN_DEFS: readonly TableColumnDef[] = withTagsResting([TASK_COLUMN_DEFS[0]!, { key: 'lead', label: 'For', track: '200' }, ...TASK_COLUMN_DEFS.slice(1)])
 /** (Projects round 2) A project's tasks (a lead that has one): the milestone each sits in, after Title. */
 export const PROJECT_TASK_COLUMN_DEFS: readonly TableColumnDef[] = withTagsResting([TASK_COLUMN_DEFS[0]!, { key: 'milestone', label: 'Milestone', track: '200' }, ...TASK_COLUMN_DEFS.slice(1)])
+/**
+ * (the studio knobs 2026-11-27 — call 11, Vicky: "All as recommended") Which columns a to-do table rests is the studio's knob
+ * `todos.columns_at_rest`. `shown` is OpenMaison's standard — the 17 Nov handoff's table: Creator and Status on the table at a desk (the mock's
+ * Status 902:26387, the restore's R-90 · R-91), Creator waiting in Column settings on a touch tablet, and Status too on the To-dos place's tablet
+ * (L4, C-07: Title · For · Members · Due date — the ring says done). `calm` is Urban Home Design's (To-dos round 2, D7 — REG-5498): both rest in
+ * Column settings, the three sets above, untouched. A member's saved layout (`om.columns.*`) wins in both; the calm row's rules are the same in both.
+ * The sets are built once, so a table's defaults keep one identity across renders (`useTableColumns` memoises on it).
+ */
+export type TaskColumnsRest = 'shown' | 'calm'
+type TaskColumnSets = { lead: readonly TableColumnDef[]; studio: readonly TableColumnDef[]; project: readonly TableColumnDef[] }
+/* Fitting the frame (the band rule, round 13 F · round 14 D2 — measured 2026-11-27 at 1440 and 1280, both studios): with Creator and Status on, the
+   desk's tracks at their mock widths ran 51 (a lead's tab), 179 (the To-dos place) and 251 (a project's) past the frame at 1440. Narrowed first, to
+   the longest real value: Creator 160 → 140 ("Germaine" and its face need 136), Tags 191 → 160 (two chips and "+2": 121 inside). Members (two faces,
+   "+1" and the add: 160), Due date ("Wed 25 Nov · 10:00 AM · overdue": 229 inside its 240) and Status ("COMPLETED": 118) have nothing to give. What
+   still doesn't fit rests below a window width with a mouse (`deskHiddenBelow` — one tick in Column settings, a saved set wins, touch untouched):
+   Tags first, then Creator, and on a project's narrower frame Status below 1440. At 1440: a lead's tab holds all seven; the To-dos place holds
+   Creator and Status (Tags from 1600); a project's holds Status (Creator from 1600, Tags from 1680). */
+const SHOWN_TRACK: Record<string, string> = { creator: '140', tags: '160' }
+const SHOWN_RESTS: Record<'lead' | 'studio' | 'project', Record<string, number>> = {
+  lead: { tags: 1440 },
+  studio: { creator: 1440, tags: 1600 },
+  project: { status: 1440, creator: 1600, tags: 1680 },
+}
+const shownAtRest = (defs: readonly TableColumnDef[], place: 'lead' | 'studio' | 'project'): readonly TableColumnDef[] => defs.map((c) => {
+  const d: TableColumnDef = { ...c, track: SHOWN_TRACK[c.key] ?? c.track, deskHiddenBelow: SHOWN_RESTS[place][c.key] ?? undefined }
+  if (c.key === 'creator') return { ...d, hidden: false, tabletHidden: true }
+  if (c.key === 'status') return { ...d, hidden: false, tabletHidden: place === 'studio' }
+  return d
+})
+const CALM_SETS: TaskColumnSets = { lead: TASK_COLUMN_DEFS, studio: STUDIO_TASK_COLUMN_DEFS, project: PROJECT_TASK_COLUMN_DEFS }
+const SHOWN_SETS: TaskColumnSets = { lead: shownAtRest(TASK_COLUMN_DEFS, 'lead'), studio: shownAtRest(STUDIO_TASK_COLUMN_DEFS, 'studio'), project: shownAtRest(PROJECT_TASK_COLUMN_DEFS, 'project') }
+export const taskColumnDefs = (rest: TaskColumnsRest): TaskColumnSets => (rest === 'calm' ? CALM_SETS : SHOWN_SETS)
 /** (Leads on the move, L4 — C-07) A touch tablet's floors: Title from 200, the due day in its short words ("Mon 26 Oct · 10:00 AM"), the names
     and the tag chips narrower — Title · Members · Due date · Status and the frozen ⋮ fit a 736 frame's first screen. A dragged width wins. */
 const TABLET_TRACK: Record<string, number> = { title: 200, lead: 160, milestone: 160, assignees: 104, creator: 140, due: 176, status: 116, tags: 160 }
@@ -167,7 +201,7 @@ export function TasksTable({
   adding, addAt = null, addPreset = null, onAddSubmit, addKey, onAddCancel, addMembers, onAddAssign,
   renaming, onRenameInPanel, onRenameSubmit, onRenameCancel,
   onOpen, onOpenComments, onToggleDone, onAssign, onDue, onAddTags, onRowMenu, onEdit, onAddClick, columns, onReorder, leadPicker, pulse = null, milestonePicker, sort = null, onSort,
-  composer, studio = false, showFor = true, viewerRole = null,
+  composer, studio = false, showFor = true, viewerRole = null, rest = 'calm',
 }: TasksTableProps) {
   const [menuRow, setMenuRow] = useState<string | null>(null)
   /* (Leads on the move, L4 — P-10 · C-03 · C-05 · C-07) ≤767 the tasks are cards (task-card.tsx: whole names, the due chip, a hold selects);
@@ -274,7 +308,7 @@ export function TasksTable({
     )
   }
   return (
-    <div className={styles.card} role="table" data-drag-root="" aria-label={wordsFor('todo').Many} data-kb-list="task" data-cols="lead-tasks" data-touch-tablet={touchTablet || undefined} data-select-mode={selectMode || undefined} data-selecting={selectMode || undefined} style={{ ...(colVars ?? {}), '--table-min': `${floor}px` } as React.CSSProperties}>
+    <div className={styles.card} role="table" data-drag-root="" aria-label={wordsFor('todo').Many} data-kb-list="task" data-cols="lead-tasks" data-rest={rest} data-touch-tablet={touchTablet || undefined} data-select-mode={selectMode || undefined} data-selecting={selectMode || undefined} style={{ ...(colVars ?? {}), '--table-min': `${floor}px` } as React.CSSProperties}>
     <div ref={frame} className={styles.scroller} data-overflow={overflowing || undefined}
          onScroll={(e) => { const el = e.currentTarget; el.toggleAttribute('data-scrolled', el.scrollLeft > 0); el.toggleAttribute('data-at-end', el.scrollLeft + el.clientWidth >= el.scrollWidth - 1) }}>
     <div className={styles.table} ref={tableEl}>

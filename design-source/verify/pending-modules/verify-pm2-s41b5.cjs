@@ -26,6 +26,8 @@ const fs = require('fs')
 const os = require('os')
 const { execSync } = require('child_process')
 const [DB, dirArg, baseArg] = process.argv.slice(2)
+/* (the studio knobs 2026-11-27, a deliberate change) this probe was written on To-dos round 2's defaults — grouped by due date · a Designer on My to-dos · Lead or project in Filters · Creator and Status resting — which are a studio's own knobs now (Urban Home Design's; lib/studios/knobs.ts): it sets the four for its run and puts the studio's `knobs` row back as found on exit. OpenMaison's standard is verify-kn-kb.cjs's. */
+;(() => { if (!DB || /local\.db$/.test(DB)) return; const x = require('child_process').execSync; const q = (s) => x(`sqlite3 -cmd ".timeout 30000" "${DB}" "${s.replace(/(["$`\\])/g, '\\$1')}"`).toString().trim(); let was = null; try { was = q(`select value from settings where key = 'knobs'`) || null } catch { return } let cur = {}; try { cur = was ? JSON.parse(was) : {} } catch {} const put = (v) => q(v === null ? `delete from settings where key = 'knobs'` : `insert into settings (key, value, updated_at) values ('knobs', '${v.replace(/'/g, "''")}', strftime('%s','now')) on conflict(key) do update set value = excluded.value`); put(JSON.stringify({ ...cur, 'todos.group_by': 'due', 'todos.designer_scope': 'mine', 'todos.source_control': 'filters', 'todos.columns_at_rest': 'calm' })); process.on('exit', () => { try { put(was) } catch {} }) })()
 if (!DB || /local\.db$/.test(DB)) { console.error('Give the scratch DB path — never local.db'); process.exit(2) }
 const dir = dirArg || path.join(__dirname, 'pm2-s41b5')
 fs.mkdirSync(dir, { recursive: true })
@@ -461,7 +463,7 @@ async function measure(b, opts, url, blocks, max = 6) {
       await go(p, '/qanvast-ops/credits')
       /* (the menu 2026-11-19, a deliberate change) REG-5460 · 5462: Qanvast Ops is off the Designers' menu out of the box — its pages meet the
          house gate before the tab's own; an Admin and a Manager still meet the tab's */
-      const offMenu = who === 'germaine'
+      const offMenu = false   // (the studio knobs 2026-11-27, a deliberate change) call 6 — REG-7012: Qanvast Ops is on a Designer's menu again out of the box; she meets the tab's own gate, as an Admin and a Manager
       ok(offMenu ? await p.getByTestId('access-gate').count() === 1 && await p.getByTestId('qanvast-account-gate').count() === 0
         : await p.getByTestId('qanvast-account-gate').count() === 1 && /Lead credits are for the studio’s Owner/.test(await text(p.getByTestId('qanvast-account-gate'))), `${label}: Lead credits shows ${offMenu ? 'the house gate — not on her menu' : 'the tab’s gate (1.0: the Owner only)'}`)
       await go(p, '/qanvast-ops/reviews')

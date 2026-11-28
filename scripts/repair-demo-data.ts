@@ -54,6 +54,7 @@ import { repairVolumeTiers, volumeTierChecks } from './repair-r201-volume-tiers'
 import { demoMenuChecks, dropDemoLeadsFirst, makeUrbanHomeWhenMissing, repairDemoMenu, storedMenu } from './repair-r202-demo-menu'   // (the menu default 2026-11-23, R202 · the studio switch 2026-11-24, R203 · R204)
 import { urbanHomeKeepsItsPage } from './repair-r205-urban-home-page'   // (the standard page 2026-11-25, R205)
 import { restampStudioClock, studioClockChecks } from './repair-r206-studio-clock'   // (round 13's follow-up 2026-11-26, R206)
+import { repairStudioKnobs, studioKnobChecks } from './repair-r207-studio-knobs'   // (the studio knobs 2026-11-27, R207)
 import { livePrepared, withClient } from '../lib/quotes/prepared'   // (pending modules S04, R106)
 import { DEFAULT_TEMPLATES, eventDef, parseTemplates, templateFor } from '../lib/notifications/model'
 import { compose, waNumber } from '../lib/notifications/outbox'
@@ -7439,6 +7440,12 @@ async function main() {
   console.log('\nR205 Urban Home Design keeps its project page and lists')
   await urbanHomeKeepsItsPage({ note, url: DATABASE_URL })
 
+  /* ── R207 · A studio's knobs (the studio knobs, 2026-11-27 — REG-7009) — Urban Home Design made before the knobs gets its nine values, its menu's
+        project page and lists moved into them, `dashboardAuto` dropped and its Designers' menu kept; the demo stores none (a row holding only
+        defaults is cleaned) — scripts/repair-r207-studio-knobs.ts. After R205: it reads the menu R205 leaves ── */
+  console.log('\nR207 a studio’s knobs')
+  await repairStudioKnobs({ client, note, url: DATABASE_URL })
+
   /* (pending modules S43C, R162) the labels each sample room has now — a version on it lists only those */
   const SAMPLE_LABEL_CHECK = SAMPLE_ROOMS.map((r) => `SELECT j.id FROM render_jobs j JOIN project_rooms pr ON pr.id = j.room_id, json_each(j.variants_json) v, json_each(json_extract(v.value, '$.applied.surfaces')) s WHERE pr.sample_key = '${r.key}' AND json_extract(s.value, '$.id') LIKE '${r.key}-s%' AND json_extract(s.value, '$.label') NOT IN (${r.surfaces.map((x) => `'${x.label.replace(/'/g, "''")}'`).join(', ')})`).join(' UNION ALL ')
 
@@ -8174,6 +8181,8 @@ async function main() {
     ...demoMenuChecks(DEMO_MENU),
     /* (round 13's follow-up 2026-11-26, R206) the demo's moments read on the studio's clock */
     ...studioClockChecks(),
+    /* (the studio knobs 2026-11-27, R207) the demo stores no knobs unless one is off the standard */
+    ...studioKnobChecks(),
   ]
   let failed = 0
   for (const [label, sql] of checks) {
