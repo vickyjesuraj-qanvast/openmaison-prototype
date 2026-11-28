@@ -313,9 +313,16 @@ const URL1 = `/quotes/${OM1}`
       ok(/^1 of \d+ items has no amount\. It prints a word \(FOC\) and stays out of the subtotal\.$/.test(tt), 'beside Subtotal: “1 of n items has no amount. It prints a word (FOC) and stays out of the subtotal.”', tt)
       await shot(page, '08-subtotal-tip')
       /* pricing them — the last one says so */
-      await box(GLASS, 'unitPrice').click(); await page.keyboard.press('Meta+a'); await page.keyboard.type('500'); await page.keyboard.press('Tab'); await page.waitForTimeout(900)
-      ok((await words(page.getByTestId('no-price-count'))) === '1 without a price', 'a price typed: “1 without a price”')
-      await box(HAUL, 'unitPrice').click(); await page.keyboard.press('Meta+a'); await page.keyboard.type('750'); await page.keyboard.press('Tab')
+      /* (the final regression 2026-11-28, a probe fix) the price is typed once the cell's input holds the caret, and the count read when it settles —
+         a click followed at once by Meta+A, the keys and Tab raced the cell's focus, and a fixed 900 ms raced the count (the One Settings session's trace) */
+      const typeInto = async (id, name, v) => {
+        await box(id, 'unitPrice').click()
+        await page.waitForFunction((n) => document.activeElement?.getAttribute('aria-label') === `Unit price of ${n}`, name, { timeout: 5000 })
+        await page.keyboard.press('Meta+a'); await page.keyboard.type(v); await page.keyboard.press('Tab')
+      }
+      await typeInto(GLASS, 'Glass shower screen', '500')
+      ok(await until(() => words(page.getByTestId('no-price-count')), (t) => t === '1 without a price') === '1 without a price', 'a price typed: “1 without a price”')
+      await typeInto(HAUL, 'Haulage and debris disposal', '750')
       ok(/Every item has a price/.test(await until(() => snack(), (t) => /Every item has a price/.test(t))), 'the last one priced: “Every item has a price”')
       ok(await until(() => page.getByTestId('no-price').count(), (n) => n === 0) === 0, '…and the row goes')
       await page.waitForTimeout(800)

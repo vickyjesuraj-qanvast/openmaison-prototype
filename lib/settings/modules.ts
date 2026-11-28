@@ -1,3 +1,5 @@
+import { wordsFor } from '@/lib/menu/model'
+import { isSettingsRow } from '@/lib/settings/door'   // (REG-7168) a Related row of the same list   // (One Settings 2026-11-27) Quote rules in the studio's word
 /**
  * (REG-645, settings parity Q-01 · Q-02) Settings' modules — 1.0's Accounts groups as 2.0 names them: Studio · Lead management ·
  * Quotes & pricing, with Notifications beside them; Projects and Finance come with their modules. The open module is in the address
@@ -20,19 +22,32 @@ export const SETTINGS_MODULES = [
      AI & Copilot group (Copilot Tuning · Objection Responses · Meeting Checklists · Competitor List) and its session switches — right after the
      leads, whose meetings it runs in */
   { key: 'meetings', label: 'Meetings', live: true },
-  { key: 'projects', label: 'Projects', live: true },   // (REG-921, Projects round 1) live with the project numbers; round 7 grows it
-  { key: 'quotes', label: 'Quotes & pricing', live: true },
-  { key: 'finance', label: 'Finance', live: true },   // (gaps build F1) live with money out: Settings › Finance › Costs · (simplify S-15) every money rule's one home
+  /* (One Settings 2026-11-27 — one name per thing) the module's one name is the one Settings' list gives it: Project rules · Quote rules (in the
+     studio's word for quotes, Call it…) · Finance rules — was Projects · Quotes & pricing · Finance (MODULE_OLD_NAMES); keys and `?section=` stay */
+  { key: 'projects', label: 'Project rules', live: true },   // (REG-921, Projects round 1) live with the project numbers; round 7 grows it
+  { key: 'quotes', get label() { return `${wordsFor('quotes').One} rules` }, live: true },
+  { key: 'finance', label: 'Finance rules', live: true },   // (gaps build F1) live with money out: Settings › Finance › Costs · (simplify S-15) every money rule's one home
   { key: 'notifications', label: 'Studio notifications', live: true },   // (the calm UI build 2026-10-27 — B1's request, 1-41) the studio's, apart from Your profile › Your notifications; the key and `?section=notifications` stay
 ] as const
 export type SettingsModule = 'studio' | 'menu' | 'leads' | 'meetings' | 'projects' | 'quotes' | 'notifications' | 'finance'
 export const settingsHref = (key: string) => `/settings?section=${key}`
+/** A module's one name, as every screen says it. */
+export const moduleLabel = (key: SettingsModule): string => SETTINGS_MODULES.find((m) => m.key === key)!.label
+/** (One Settings 2026-11-27) The names the renamed modules went by — display words only: ⌘K and Settings' search still find a module by them, and a
+    head handed one of them (a module's own component) says the module's name. */
+export const MODULE_OLD_NAMES: Partial<Record<SettingsModule, string>> = { projects: 'Projects', quotes: 'Quotes & pricing', finance: 'Finance' }
+/** The module a name stands for — today's or the one it went by. */
+export const moduleOfName = (name: string): SettingsModule | undefined =>
+  SETTINGS_MODULES.find((m) => m.label === name)?.key ?? (Object.entries(MODULE_OLD_NAMES).find(([, v]) => v === name)?.[0] as SettingsModule | undefined)
 /** The module a `?section=` opens; Studio when none (1.0's Accounts opened on its Studio group). */
 export const parseSettingsModule = (v: string | undefined): SettingsModule => (v === 'menu' || v === 'leads' || v === 'meetings' || v === 'projects' || v === 'quotes' || v === 'notifications' || v === 'finance' ? v : 'studio')
 
 /**
  * (pending modules S17 — consistency leftovers) Each module's *Kept in Company:* links — the Company pages that hold the module's records
  * (REG-645 Q-08). The module head and its ghost read this one list, so the ghost's buttons are the page's own and can't drift from them.
+ * (One Settings 2026-11-27 — Vicky's mark C9, "as recommended") the head draws them as *Related:* — Company's pages are rows of Settings' list now,
+ * beside these modules (lib/company/sections.ts `SETTINGS_GROUPS`); the same doors, each with the way back here. Finance rules' Vendors and
+ * Commission open Finance's own tabs (a place of its own).
  */
 export type ModuleLink = { label: string; icon: string; path: string; hash?: string }
 export const MODULE_LINKS: Record<SettingsModule, readonly ModuleLink[]> = {
@@ -49,6 +64,9 @@ export const MODULE_LINKS: Record<SettingsModule, readonly ModuleLink[]> = {
 }
 /** The module's links as the head draws them: each with `from` (the module, so Company's Back returns here) and its anchor. */
 export const moduleLinks = (key: SettingsModule, from: string) => MODULE_LINKS[key].map((l) => {
-  const href = `${l.path}${l.path.includes('?') ? '&' : '?'}from=${encodeURIComponent(from)}`
+  /* (One Settings landing 2026-11-28, REG-7168) a Related row of the same list opens as the list opens it — its own plain header, the list beside
+     it, no Back: `from` only for a door that leaves Settings (Finance rules' Vendors and Commission open Finance) */
+  const inSettings: boolean = isSettingsRow(l.path)
+  const href = inSettings ? l.path : `${l.path}${l.path.includes('?') ? '&' : '?'}from=${encodeURIComponent(from)}`
   return { label: l.label, icon: l.icon, href: l.hash ? `${href}#${l.hash}` : href }
 })

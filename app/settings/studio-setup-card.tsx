@@ -106,9 +106,9 @@ export function StudioSetupCard({ data, setFor }: { data: StudioSetupData; setFo
         {setFor.invoice ? `invoices are numbered from ${setFor.invoice}, ` : ''}
         {setFor.stages === 'flexible' ? 'leads move to any stage' : 'leads move one stage at a time'}
         {setFor.approval === 'required' ? ' and a Designer’s quote waits for an OK before it goes out. ' : ' and quotes go straight to the client. '}
-        {'Change them under '}<HelpLink href="/settings?section=finance#document-numbers">Finance</HelpLink>{', '}
+        {'Change them under '}<HelpLink href="/settings?section=finance#document-numbers">Finance rules</HelpLink>{', '}
         <HelpLink href="/settings?section=leads#lead-stages">Lead management</HelpLink>{' or '}
-        <HelpLink href="/settings?section=quotes#quote-approval">Quotes & pricing</HelpLink>{'.'}
+        <HelpLink href="/settings?section=quotes#quote-approval">Quote rules</HelpLink>{'.'}
       </p>
     </div>
   )

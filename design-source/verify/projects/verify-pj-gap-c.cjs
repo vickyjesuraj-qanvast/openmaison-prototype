@@ -121,7 +121,7 @@ const TODAY = Math.floor((Date.now() + 8 * 3_600_000) / DAY)   // (Vicky’s pen
       ok(/start(s)? from HDB BTO/i.test(await snack().innerText()) && /hdb/.test(sql(`select value from settings where key='project_schedule_type_defaults'`)), 'a project type takes its own start, with Undo')
       await shot('settings-schedule-1440')
       await go(`/projects/${marcus}/schedule`)
-      ok(/HDB BTO \(ready-made\)/.test(await st()) && /Settings › Projects starts every partial renovation here/.test(await st()), 'Marcus’s partial renovation now starts from HDB BTO, saying so')
+      ok(/HDB BTO \(ready-made\)/.test(await st()) && /Settings › Project rules starts every partial renovation here/.test(await st()), 'Marcus’s partial renovation now starts from HDB BTO, saying so')   // (One Settings 2026-11-28, a deliberate change) the place's new name
       sql(`delete from settings where key='project_schedule_type_defaults'`)
       /* (4) an uploaded quote: the reader takes its trades, the milestones follow the stages of work */
       await p.locator('[data-testid="start-schedule"]').getByText('An uploaded quote').click(); await p.waitForTimeout(300)

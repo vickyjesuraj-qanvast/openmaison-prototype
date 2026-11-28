@@ -66,7 +66,7 @@ const read = (page) => page.evaluate(() => {
     main: box(root),
     rows: q('[data-testid="schedule-timeline"] [data-kb-row]').map((r) => Math.round(r.getBoundingClientRect().height)),
     act: q('[data-testid="schedule-timeline"] [data-kb-row] > [role="cell"]:last-child').map((c) => Math.round(c.getBoundingClientRect().width))[0] ?? null,
-    payAfterName: q('[data-testid="milestone-pay"]').every((e) => { const n = e.parentElement.querySelector('[data-testid="milestone-name"]'), ph = e.parentElement.querySelector('[data-testid="milestone-photos"]'); return n && n.getBoundingClientRect().right <= e.getBoundingClientRect().left + 1 && (!ph || e.getBoundingClientRect().right <= ph.getBoundingClientRect().left + 1) }),
+    payAfterName: q('[data-testid="milestone-pay"]').every((e) => { const cell = e.closest('[role="cell"]') ?? e.parentElement, n = cell.querySelector('[data-testid="milestone-name"] [class$="__name"]'), ph = cell.querySelector('[data-testid="milestone-photos"]');   /* (the studio knobs' landing 2026-11-28, REG-7098) the words sit on the name's own line now: measured against the name's text, in the row's cell */ return n && n.getBoundingClientRect().right <= e.getBoundingClientRect().left + 1 && (!ph || e.getBoundingClientRect().right <= ph.getBoundingClientRect().left + 1) }),
     strip: q('aside[aria-label="Create"] button').filter((b) => !/collapse|expand/i.test(b.getAttribute('aria-label') ?? '')).length,
     rowsEnd: box(document.querySelector('[data-testid="schedule-phone"]'))?.b ?? null,
     over: document.documentElement.scrollWidth - window.innerWidth,

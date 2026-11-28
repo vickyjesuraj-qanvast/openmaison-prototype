@@ -200,7 +200,7 @@ More enquiries reached a site visit, and the visits were better prepared — the
 }
 \`\`\`
 
-> **Owner tip:** in OpenMaison, each lead’s Response time sits on its Lead stages card, and Company › Reports › Leads shows it for the whole team.`,
+> **Owner tip:** in OpenMaison, each lead’s Response time sits on its Lead stages card, and Reports › Leads shows it for the whole team.`,
   },
   {
     id: 'demo-lumen-lane', category: 'industry-news', daysAgo: 5, read_time_minutes: 3, cover_image_url: pic('lumen-lighting'),

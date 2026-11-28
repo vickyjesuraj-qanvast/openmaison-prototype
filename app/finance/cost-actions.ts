@@ -265,7 +265,7 @@ export async function saveExpense(i: ExpenseInput): Promise<{ id: string; waits:
     const { fetchBrand } = await import('@/lib/templates/queries')
     const list = (await fetchBrand()).details.entities
     const hit = list.find((x) => x.name === entityName)
-    if (!hit || (hit.retired && before?.e.issuingEntity !== entityName)) return { error: 'Pick the issuing entity again — that one is not on Company › Profile' }
+    if (!hit || (hit.retired && before?.e.issuingEntity !== entityName)) return { error: 'Pick the issuing entity again — that one is not on Settings › Profile' }
   }
   const waits = expenseWaits(s.viewer, rules)
   const now = new Date()

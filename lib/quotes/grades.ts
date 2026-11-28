@@ -90,7 +90,7 @@ export const chosenWords = (g: Pick<QuoteGrades, 'names' | 'noun'>, n: GradeNo) 
 /** The rule a client page, a hand-recorded yes and the server say when a grade is required (invented copy). */
 export const PICK_RULE = 'Choose one of the two grades first'
 /** The words the switch's refusals say (invented copy). */
-export const GRADES_OFF_RULE = 'Two grades are off for the studio — an Owner or an Admin switches them on in Settings › Quotes & pricing'
+export const GRADES_OFF_RULE = 'Two grades are off for the studio — an Owner or an Admin switches them on in Settings › Quote rules'
 export const GRADES_NONE_RULE = 'This quote has no lines in the graded trades yet'
 export const GRADES_PICKED_RULE = 'The client has chosen a grade — revise the quote to offer two grades again'
 export const GRADES_VO_RULE = 'A variation order is priced in the grade the client chose'

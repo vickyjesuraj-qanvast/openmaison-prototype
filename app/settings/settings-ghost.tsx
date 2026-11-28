@@ -5,7 +5,9 @@ import { useSearchParams } from 'next/navigation'
 import { Bone } from '@/components/shell/skeleton'
 import { GhostChips, GhostField, GhostTextButton, Line, Slot, Words, labelled } from '@/components/shell/ghost-kit'
 import { CompanyGhostFrame } from '@/components/company/company-ghost-frame'
-import { MODULE_LINKS, SETTINGS_MODULES, parseSettingsModule, type ModuleLink, type SettingsModule } from '@/lib/settings/modules'
+import { MODULE_LINKS, moduleLabel, parseSettingsModule, type ModuleLink, type SettingsModule } from '@/lib/settings/modules'   // (One Settings 2026-11-27) one name per module
+import { settingsRowOfModule } from '@/lib/company/sections'   // (One Settings 2026-11-27) the open module's row
+import { SettingsListPageGhost, useHasSettingsList } from '@/components/company/settings-list'
 import { DEFAULT_LEAD_SOURCES, DEFAULT_LEAD_VISIBILITY, DEFAULT_QUOTE_APPROVAL, DEFAULT_QUOTE_RULES, DEFAULT_TEMPLATE_APPROVAL, LEAD_VISIBILITY_OPTIONS, QUOTE_APPROVAL_OPTIONS, QUOTE_APPROVER_OPTIONS, SEND_CHECKS_WORDS, HOLD_DOWNLOADS_WORDS, STAGE_MOVEMENT_OPTIONS, TEMPLATE_APPROVAL_OPTIONS, VISIBILITY_HELP, VISIBILITY_POINTER } from '@/lib/settings/types'
 import {
   APPROVAL_RULES, COST_APPROVALS_WORDS, DOCUMENT_NUMBERS_HELP, EVENTS_CARD, EVENTS_PERSONAL, FEE_FIRST_WORDS, FINANCE_GROUP_LABELS, VO_BILLING_WORDS, FINANCE_PROFILE_POINTER, HOW_LEADS_MOVE_NOTE, INVOICES_HELP,
@@ -28,7 +30,7 @@ import { AREA_WORDS, EVENT_AREAS } from '@/lib/notifications/areas'   // (REG-48
 import { DOCS, TICKET_DOC } from '@/lib/settings/document-numbers'
 import { ACCOUNTING, MARKETING, opensPath } from '@/lib/settings/roles'
 import styles from './settings.module.css'
-import { YOURS_LINE } from './module-head'   // (pending modules S46C · M2)
+import { RELATED_WORDS, YOURS_LINE } from './module-head'   // (pending modules S46C · M2) · (One Settings 2026-11-27 — C9) Related:
 import { useOpens } from '@/components/shell/access-gate'   // (the consistency round 2026-11-25 — REG-6382)
 import choice from '@/components/om/choice-card.module.css'
 import updateReview from '@/components/projects/updates/update-review-setting.module.css'
@@ -68,13 +70,16 @@ const headsFor = (STUDIO: string): Record<SettingsModule, Head> => ({
   leads: { title: 'Lead management', help: leadsModuleHelp(STUDIO), nested: true, pointers: [`${VISIBILITY_POINTER} Roles & access › Who sees leads.`] },
   meetings: { title: 'Meetings', help: meetingsModuleHelp(STUDIO) },   /* (pending modules S23) */
   /* (REG-921) · (parity P-38) the Who sees leads pointer · (simplify S-15) the door to Finance */
-  projects: { title: 'Projects', help: projectsModuleHelp(STUDIO), nested: true, pointers: [PROJECTS_VISIBILITY_POINTER, PROJECTS_MONEY_POINTER] },
-  quotes: { title: 'Quotes & pricing', help: quotesModuleHelp(STUDIO) },
+  projects: { title: moduleLabel('projects'), help: projectsModuleHelp(STUDIO), nested: true, pointers: [PROJECTS_VISIBILITY_POINTER, PROJECTS_MONEY_POINTER] },
+  quotes: { title: moduleLabel('quotes'), help: quotesModuleHelp(STUDIO) },
   /* (gaps build F1) · (simplify S-15) where how a client pays is kept */
-  finance: { title: 'Finance', help: financeModuleHelp(STUDIO), nested: true, pointers: [FINANCE_PROFILE_POINTER] },
+  finance: { title: moduleLabel('finance'), help: financeModuleHelp(STUDIO), nested: true, pointers: [FINANCE_PROFILE_POINTER] },
   notifications: { title: 'Studio notifications', help: NOTIFICATIONS_HELP, door: WORDING_WORDS.sent },
 })
 const said = (t: string | Linked) => (typeof t === 'string' ? t : linkedText(t))
+/** (One Settings 2026-11-27) The header's title is the row's name in Settings' list — each one's bar as wide as it reads in the header's type
+    (heading/h3, measured at 1440). */
+const ROW_TITLE_W: Record<string, number> = { roles: 146, menu: 55, leads: 181, meetings: 92, quotes: 113, projects: 123, finance: 131, notifications: 191 }
 
 function Setting({ title, help, children, action }: { title: string; help: string; children: ReactNode; action?: number }) {
   const head = <div className={styles.settingHead}><Words className={styles.settingTitle}>{title}</Words><Words className={styles.settingHelp}>{help}</Words></div>
@@ -133,7 +138,7 @@ function SetupGhost() {
           </Fragment>
         ))}
       </div>
-      <Words className={`${styles.settingHelp} ${setupCard.foot}`}>Already set for you: invoices are numbered from INV-2026-0001, leads move one stage at a time and a Designer’s quote waits for an OK before it goes out. Change them under Finance, Lead management or Quotes & pricing.</Words>
+      <Words className={`${styles.settingHelp} ${setupCard.foot}`}>Already set for you: invoices are numbered from INV-2026-0001, leads move one stage at a time and a Designer’s quote waits for an OK before it goes out. Change them under Finance rules, Lead management or Quote rules.</Words>
     </div>
   )
 }
@@ -146,14 +151,14 @@ function ModuleHeadGhost({ head, links: all, readOnly }: { head: Head; links: re
   const links = all.filter((l) => opens(l.path))
   const inner = (
     <div className={styles.sectionHead}>
-      <Words as="h2" className={styles.sectionTitle}>{head.title}</Words>
+      {/* (One Settings 2026-11-27 — C1) the module's title is the frame header's now — said once, so the head starts at its help */}
       <Words as="p" className={styles.sectionHelp}>{head.help}</Words>
       {head.under ? <Words className={styles.settingHelp}>{head.under}</Words> : null}
       {head.door ? <Words className={styles.headDoor}>{head.door}</Words> : null}
       {/* (pending modules S14 — found on the way) the one read-only line every module draws under its title for whoever may only read it
           (ModuleHead `readOnly`) — the ghost drew none, so a Designer's page moved down on reveal */}
       {readOnly ? <p className={note.note}><Bone w={20} h={20} r={4} /><Words>Only Owners and Admins change these.</Words></p> : null}
-      {links.length ? <div className={styles.moduleLinks}><Words className={styles.settingHelp}>Kept in Company:</Words>{links.map((l) => <GhostTextButton key={l.label} icon label={l.label} />)}</div> : null}
+      {links.length ? <div className={styles.moduleLinks}><Words className={styles.settingHelp}>{RELATED_WORDS}</Words>{links.map((l) => <GhostTextButton key={l.label} icon label={l.label} />)}</div> : null}
       {/* (pending modules S46C · M2) the line every module draws for every role: where a member's own settings are */}
       <div className={styles.moduleLinks}><Words className={styles.settingHelp}>{YOURS_LINE.words}</Words><GhostTextButton icon label={YOURS_LINE.label} /></div>
     </div>
@@ -176,8 +181,13 @@ export function SettingsGhost() {
   const desk = useViewerShape('role.marketing')
   const open = keeper ? 'finance' : desk ? 'leads' : parseSettingsModule(asked)
   const links = MODULE_LINKS[open].filter((l) => (!keeper || (!l.path.startsWith('/settings') && opensPath(ACCOUNTING, l.path))) && (!desk || opensPath(MARKETING, l.path)))
+  /* (One Settings 2026-11-27 — C1 · C3) no module strip: Settings' list beside the row (CompanyGhostFrame draws it, as CompanyShell does), the
+     header the row's own name; a phone asked for Settings with no module draws the list as a page (`phonePage`, the width picks) */
+  const row = settingsRowOfModule(open)
+  const listed = useHasSettingsList()
   return (
-    <CompanyGhostFrame title={92} tabs={keeper || desk ? undefined : SETTINGS_MODULES.map((m) => m.label)} active={SETTINGS_MODULES.findIndex((m) => m.key === open)} label="Loading settings">
+    <CompanyGhostFrame title={ROW_TITLE_W[row.key] ?? 92} row={row.key} label="Loading settings"
+                       phonePage={!asked && listed ? <SettingsListPageGhost from={!!params.get('from')} /> : undefined}>
       <section className={styles.panel}>
         <ModuleHeadGhost head={headsFor(studioName)[open]} links={links} readOnly={!runs && !desk} />
         {open === 'studio' && (setupFirst || (runs && params.get('setup') === '1')) ? <SetupGhost /> : null}
@@ -193,7 +203,7 @@ export function SettingsGhost() {
             <Setting title={SEND_CHECKS_WORDS.title} help={SEND_CHECKS_WORDS.help}>
               <div className={styles.gstRow}><GhostField say={SEND_CHECKS_WORDS.helper} />{runs ? <Slot kind="btn" w={72} /> : null}</div>
             </Setting>
-            <Setting title="Template approval" help="Whether a designer’s quote template needs an Owner’s or Admin’s approval before the studio can use it. Applies to Company › Templates.">
+            <Setting title="Template approval" help="Whether a designer’s quote template needs an Owner’s or Admin’s approval before the studio can use it. Applies to Settings › Templates.">
               <Choices options={TEMPLATE_APPROVAL_OPTIONS} />
             </Setting>
           </>
@@ -275,7 +285,7 @@ function MenuCards({ runs }: { runs: boolean }) {
         <div className={`${styles.eventTable} ${styles.roleTable} ${own.roles}`}>
           <div className={styles.eventHead}><Bone w={36} h={10} />{ROLE_COLUMNS.map((r) => <span key={r} className={styles.eventCol}><Words>{`${r} · 1`}</Words></span>)}</div>
           <div>
-            {['See Company › Reports › Leads', 'See the Workload view and Company › Reports › Projects'].map((a) => (
+            {['See Reports › Leads', 'See the Workload view and Reports › Projects'].map((a) => (
               <div key={a} className={styles.eventRow}><EventName icon={false} label={a} />{ROLE_COLUMNS.map((r) => <span key={r} {...labelled(styles.eventCol, r)}><Bone w={20} h={20} r={4} /></span>)}</div>
             ))}
           </div>
@@ -314,8 +324,10 @@ function StudioCards() {
         <div className={own.bar}>{owner ? <GhostTextButton label={NEW_ROLE} icon /> : <span />}<GhostTextButton label="Open all" /></div>
         <div className={own.scroll}>
         <div className={`${styles.eventTable} ${styles.roleTable} ${own.roles}`}>   {/* (parity map, FB-114) five roles, as the page */}
-          {/* each role's head is its name and its count — in words, so a tablet's narrow column wraps it as the page's does */}
-          <div className={styles.eventHead}><Bone w={44} h={10} />{ROLE_COLUMNS.map((r) => <span key={r} className={styles.eventCol}><Words>{`${r} · 1`}</Words></span>)}</div>
+          {/* each role's head is its name and its count — in words, so a tablet's narrow column wraps it as the page's does — (One Settings landing
+              2026-11-28, pm2-s17) on the page's own head class with the pencil an Owner's columns carry (every role but Owners, `menuFor`): Settings'
+              list narrows the tracks, "Marketing · 1" and its pencil take two lines, and the ghost's head grows with it */}
+          <div className={styles.eventHead}><Bone w={44} h={10} />{ROLE_COLUMNS.map((r) => <span key={r} className={`${styles.eventCol} ${own.colHead}`}><Words>{`${r} · 1`}</Words>{owner && r !== 'Owner' ? <Bone w={24} h={24} r={4} /> : null}</span>)}</div>
           {groups.map((g) => (
             <div key={g.area}>
               <div className={own.group}><span className={own.fold}><Bone w={20} h={20} r={4} /><Words>{AREA_LABEL[g.area]}</Words><Words className={own.count}>{`· ${g.rows.length} action${g.rows.length === 1 ? '' : 's'}`}</Words></span></div>

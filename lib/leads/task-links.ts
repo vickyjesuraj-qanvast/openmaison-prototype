@@ -21,14 +21,14 @@ export function inviteHref(name: string, phone: string | null, from?: string | n
 /** The task's long text: who they are, their mobile, who asked and on which task. (invented copy) */
 export function inviteTaskDescription(o: { name: string; phone: string | null; kind: string; asker: string; task: string; lead: string | null }): string {
   const who = `${o.kind === 'supplier' ? 'Vendor' : 'Contractor'}${o.phone ? ` · mobile ${phoneLocal(o.phone)}` : ''}`
-  return `${who}.\n${o.asker} put ${o.name} on “${o.task}”${o.lead ? ` (${o.lead})` : ''} and asks to add them to the studio.\nAdd them on Company › Members.`
+  return `${who}.\n${o.asker} put ${o.name} on “${o.task}”${o.lead ? ` (${o.lead})` : ''} and asks to add them to the studio.\nAdd them on Settings › Members.`
 }
 
 /** A task that leads somewhere else — the ask to add someone to the studio opens Members' Add member, filled. Null for every other task. */
 export function taskLinkOf(t: { title: string; leadId: string | null; description: string | null }): { label: string; href: string } | null {
   if (t.leadId) return null
   const m = /^Add (.+) to the studio$/.exec(t.title.trim())
-  if (!m || !/Company › Members/.test(t.description ?? '')) return null
+  if (!m || !/(?:Company|Settings) › Members/.test(t.description ?? '')) return null   // (One Settings 2026-11-27) a to-do written before says Company › Members
   const phone = /mobile (\d{4}) ?(\d{4})/.exec(t.description ?? '')
   return { label: 'Open Add member', href: inviteHref(m[1]!, phone ? `${phone[1]}${phone[2]}` : null, '/tasks') }
 }

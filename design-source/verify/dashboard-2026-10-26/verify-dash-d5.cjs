@@ -4,7 +4,8 @@
 //   1 · one overdue clock: a task due on an earlier day is "Overdue: …" in the bell and counted by the rail's Tasks badge; one due today (no time,
 //       or its time gone) is "Due today: …", never late, never counted — the task lists' `isOverdue`
 //   2 · the bell never rings the payer for a supplier bill still waiting for its OK (Owner · Accounting), and rings once it is approved; the
-//       Company panel's "n to approve" is Finance › To do's own To approve (the C8 bills counted)
+//       Company panel's "n to approve" is Finance › To do's own To approve (the C8 bills counted) — (One Settings 2026-11-27, a deliberate change)
+//       the panel went: the rail's Finance (a place of its own) counts them, its dot carrying the panel's handle
 //   3 · an invoice settled by a credit note no longer rings "Overdue"
 //   4 · a quote's due-date follow-up closes when the quote is confirmed or signed — marked Confirmed (Undo opens it again), confirmed by the
 //       client on the link, signed through its contract (Mark as signed)
@@ -156,16 +157,15 @@ const OLIVIA = '2bc08444-0409-47c3-9675-0750977c5838'         // Olivia Martinez
           {
             const { c, p } = await desk('dane'); watch(p, 'dane-2b')
             await go(p, '/quotes')
-            const label = await p.getByRole('button', { name: /^Company/ }).first().getAttribute('aria-label')
-            await p.getByRole('button', { name: /^Company/ }).first().click(); await p.waitForTimeout(900)
-            const panel = Number(((await p.locator('[data-testid="company-finance-badge"]').first().textContent().catch(() => '')) || '').replace(/\D/g, '') || 0)
-            await p.keyboard.press('Escape')
+            /* (One Settings 2026-11-27, a deliberate change) Finance's own rail item: its name says the money waiting on an approver, its dot carries the panel's old handle */
+            const fin = p.locator('nav[aria-label="Workspace"] [data-place="finance"]')
+            const label = await fin.getAttribute('aria-label')
+            const panel = Number((/^Finance \((\d+) approvals?\)$/.exec(label ?? '') ?? [])[1] ?? 0)
             await go(p, '/company/finance', 2200)
             const toApprove = await p.locator('[data-testid="todo-approve"] [data-todo]').count()
-            ok(panel === toApprove && toApprove > 0, `the Company panel's "${panel} to approve" = To do's To approve rows (${toApprove}) — the waiting bill counted`, { panel, toApprove })
+            ok(panel === toApprove && toApprove > 0, `the rail's Finance "${panel} approvals" = To do's To approve rows (${toApprove}) — the waiting bill counted (One Settings 2026-11-27, a deliberate change)`, { panel, toApprove })
             ok(await p.locator(`[data-testid="todo-approve"] [data-todo="billok-${bill.id}"]`).count() === 1, 'the waiting bill is one of To approve’s rows')
-            const railN = Number((/^Company \((\d+) approvals?\)$/.exec(label ?? '') ?? [])[1] ?? 0)
-            ok(railN >= toApprove && await p.getByRole('button', { name: /^Company/ }).first().locator('[class*="__badgeDot"][data-badge="dot"]').count() === 1, 'the rail’s Company counts them — a red dot, the number in its name (the panel says each section’s, grey)', label)   // (Vicky 2026-10-29: brought back)
+            ok(panel >= toApprove && await fin.locator('[class*="__badgeDot"][data-badge="dot"][data-testid="company-finance-badge"]').count() === 1, 'the rail’s Finance counts them — a red dot, the number in its name (One Settings 2026-11-27, a deliberate change)', label)   // (Vicky 2026-10-29: brought back)
             await c.close()
           }
           sql(`update supplier_bills set approved_at = ${Math.floor(Date.now() / 1000)}, approved_by = 'dane' where id = '${bill.id}'`)

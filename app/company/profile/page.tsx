@@ -10,7 +10,7 @@ import { fetchListing } from '@/lib/qanvast-listing/queries'   // (pending modul
 import { fetchViewer, refusesPath } from '@/lib/leads/visibility'
 import { seesQanvastReviews } from '@/lib/qanvast-account/policy'   // (pending modules S41b-5; S42E call E·2 — Owners and Admins)
 
-export const metadata: Metadata = { title: 'Company · Profile' }
+export const metadata: Metadata = { title: 'Settings · Profile' }
 export const dynamic = 'force-dynamic'
 
 /** Company › Profile (REG-487): the company details and issuing entities every quote template prints. */

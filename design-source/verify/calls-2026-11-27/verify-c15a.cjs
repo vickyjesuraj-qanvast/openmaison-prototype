@@ -203,8 +203,13 @@ const TOUCH = (width, height) => ({ viewport: { width, height }, isMobile: true,
       for (const [name, id, title] of [['ben', BEN, 'Handover & defect check'], ['aisha', AISHA, 'Carpentry fabrication']]) {
         await go(p, `/projects/${id}/schedule`)
         const labels = await p.locator('[data-testid="milestone-bar"]').evaluateAll((bs) => bs.map((b) => b.getAttribute('aria-label') || ''))
-        const it = labels.find((l) => l.startsWith(title)) || ''
-        ok(/\b\d{1,2} Dec – \d{1,2} Jan 20\d\d\./.test(it), `${name}: ${title} reads "${(it.match(/\d{1,2} Dec – \d{1,2} Jan 20\d\d/) || [it.slice(0, 70)])[0]}" — the end’s year closes it`)
+        /* (round 15's closing run 2026-11-28, a deliberate change) the demo's days move with the restore day (lib/db/demo-day.ts): on 27 Nov Ben's
+           handover ran 31 Dec – 3 Jan, on 28 Nov 1 – 4 Jan — so the probe reads whichever bar crosses the year today (its own title first) and asserts
+           the rule on it; a day with no crossing bar on the page asserts only "no <year> –" below */
+        const crossing = labels.filter((l) => /\b\d{1,2} Dec – \d{1,2} Jan\b/.test(l))
+        const it = labels.find((l) => l.startsWith(title) && crossing.includes(l)) || crossing[0] || labels.find((l) => l.startsWith(title)) || ''
+        if (crossing.length) ok(/\b\d{1,2} Dec – \d{1,2} Jan 20\d\d\./.test(it), `${name}: ${it.split(',')[0]} reads "${(it.match(/\d{1,2} Dec – \d{1,2} Jan 20\d\d/) || [it.slice(0, 70)])[0]}" — the end’s year closes it`)
+        else console.log(`  · ${name}: no bar crosses the year on today's demo days — the "no <year> –" checks stand alone`)
         ok(labels.length > 0 && !labels.some((l) => YEAR_DASH.test(l)), `${name}: no bar says "<year> –"`, labels.filter((l) => YEAR_DASH.test(l)).join(' | '))
         /* the bar's tooltip, and What {client} sees (the share preview the portal's rows match) */
         if (labels.indexOf(it) >= 0) { await p.locator('[data-testid="milestone-bar"]').nth(labels.indexOf(it)).scrollIntoViewIfNeeded().catch(() => {}); await p.locator('[data-testid="milestone-bar"]').nth(labels.indexOf(it)).hover({ force: true }).catch(() => {}) }

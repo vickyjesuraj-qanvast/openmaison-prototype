@@ -86,7 +86,7 @@ export const SIGN_IN = {
   landline: 'A code goes to a mobile — enter a number that starts with 8 or 9',
   noAccountPhone: 'No account found with this number',   // 1.0's
   noAccountEmail: 'No account found with this email',
-  noAccountHelp: 'If your studio uses OpenMaison, ask its Owner to add you on Company › Members.',
+  noAccountHelp: 'If your studio uses OpenMaison, ask its Owner to add you on Settings › Members.',
   deactivated: 'This account is deactivated — ask your studio’s Owner to reactivate it',
   inviteExpired: 'Your invitation has expired — ask your studio to send you a new one',
   tooMany: 'Too many tries — wait a minute and try again',

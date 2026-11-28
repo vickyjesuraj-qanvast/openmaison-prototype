@@ -195,7 +195,7 @@ export function YourProfileView({ data, from, accepting: acceptingIn }: { data: 
               <p className={profile.cardHelp}>{detailsHelp(data.signs, me.role === 'Marketing')}</p>   {/* (S42 audit A-15) Accounting's own words */}
             </div>
             <MemberDetailsFields member={me} draft={shown} onChange={edit} tried={tried} own onLeads={data.signs} marketing={me.role === 'Marketing'} layout="page" />
-            <p className={styles.role} data-testid="profile-role">You’re {asRole(me.role)} at {data.studio}. {data.opensMembers ? 'An Owner or an Admin sets roles on Company › Members.' : 'An Owner or an Admin sets roles.'}</p>
+            <p className={styles.role} data-testid="profile-role">You’re {asRole(me.role)} at {data.studio}. {data.opensMembers ? 'An Owner or an Admin sets roles on Settings › Members.' : 'An Owner or an Admin sets roles.'}</p>
           </section>
           {/* (pending modules S01 — 1.0's My Signature card; contracts Q-30 "later") a new designer sets it up here, before any quote */}
           {data.signs ? (

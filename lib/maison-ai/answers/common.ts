@@ -30,7 +30,7 @@ export const go = (c: Ctx, href: string) => { const [path, hash] = href.split('#
 export const row = (c: Ctx, id: string, label: string, meta: string | undefined, href: string | null): MaisonRow => ({ id, label, ...(meta ? { meta } : {}), ...(href ? { href: go(c, href) } : {}) })
 /** (S10) A row whose press asks a question — "which lead?" answered by picking one. */
 export const askRow = (id: string, label: string, meta: string | undefined, ask: string): MaisonRow => ({ id, label, ...(meta ? { meta } : {}), ask })
-export const NOT_YOURS = 'The studio’s books are for Owners, Admins and Accounting — Company › Reports › Finance.'
+export const NOT_YOURS = 'The studio’s books are for Owners, Admins and Accounting — Reports › Finance.'
 /** (S10) What an Accounting member is told about the leads and the projects' work. */
 export const ON_LEADS = 'Leads and projects are for the studio’s designers, Managers, Owners and Admins — Accounting keeps the books.'
 /** (S44O — call C6) What a Marketing member is told about the quotes, the projects and the books — lib/settings/roles.ts keeps the words (a

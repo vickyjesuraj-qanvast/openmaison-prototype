@@ -133,7 +133,7 @@ const P = (n) => sql(`select id from projects where number='${n}'`)
     as('james'); await go(d, '/company/reports/projects')
     ok((await d.locator('[data-testid="project-insights-scope"]').innerText()).startsWith('Your team’s projects') /* (the restore 2026-10-31, a deliberate change) R-310: the caption on the page */ && await d.locator('[data-testid="tile-collection"]').count() === 0, 'a Manager reads their team’s projects, without money')
     as('sarah'); await go(d, '/company/reports/projects')
-    ok(await d.locator('[data-testid="project-insights-gate"]').count() === 1, 'a Designer meets the gate')
+    ok(/You don’t have access to Reports/.test(await d.getByTestId('access-gate').innerText().catch(() => '')) && await d.locator('[data-testid="project-insights-scope"]').count() === 0, 'a Designer meets the house gate — Reports isn’t hers (One Settings 2026-11-28, a deliberate change) REG-7165')
     as('dane')
 
     // ── 3 · The Compliance tab ───────────────────────────────────────────────────────────────────────────────────────────────────────

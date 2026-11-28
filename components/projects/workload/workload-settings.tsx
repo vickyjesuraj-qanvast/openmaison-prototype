@@ -61,7 +61,7 @@ export function WorkloadComplianceSettings({ capacity, starterTasks, canManage }
         <div className={s.settingHead}>
           <span className={s.settingTitle}>Workload</span>
           {/* (one-home N-17) a member's own number lives on Company › Members now (the view's Set capacity writes the same column) */}
-          <span className={s.settingHelp}>How many running projects one person can carry at once — the Projects listing’s Workload view measures each person against it. Set someone’s own number under <HelpLink href="/company/members">Company › Members</HelpLink>, or in the view’s Set capacity.</span>
+          <span className={s.settingHelp}>How many running projects one person can carry at once — the Projects listing’s Workload view measures each person against it. Set someone’s own number under <HelpLink href="/company/members">Settings › Members</HelpLink>, or in the view’s Set capacity.</span>
         </div>
         <div className={w.settingField}>
           <TextField label="Projects one person can run at once" mode="select" value={COUNTS[cap - CAPACITY_MIN] ?? ''} options={COUNTS} disabled={!canManage || busy}

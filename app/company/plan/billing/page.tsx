@@ -6,7 +6,7 @@ import { readFrom } from '@/lib/nav'
 import { AccessGate } from '@/components/shell/access-gate'
 import { refusesPath } from '@/lib/leads/visibility'
 
-export const metadata: Metadata = { title: 'Company · Plan & billing' }
+export const metadata: Metadata = { title: 'Settings · Plan & billing' }
 export const dynamic = 'force-dynamic'
 
 /** Company › Plan & AI credits › Plan & billing (REG-704): the plan, top-ups, the card, the billing details and the invoices. */

@@ -69,12 +69,13 @@ const shot = (p, n, full = false) => p.screenshot({ path: path.join(OUT, `${n}.p
     // ── 1 · Urban Home Design: the Leads-first menu, its own saved menu (R202's, since 2026-11-24 — a deliberate change) ─────────────────────
     console.log('1 · Urban Home Design keeps the Leads-first menu (R202’s, moved there 2026-11-24)')
     ok(!menu0, 'the demo carries no saved menu — OpenMaison’s (R203, the studio switch 2026-11-24, a deliberate change)', menu0.slice(0, 120))
-    ok(!!uhMenu0 && JSON.parse(uhMenu0).top?.[0] === 'leads' && JSON.parse(uhMenu0).dashboardAuto === true, 'Urban Home Design carries the Leads-first menu, Leads first, the Dashboard behind its switch', uhMenu0.slice(0, 120))
+    ok(!!uhMenu0 && JSON.parse(uhMenu0).top?.[0] === 'leads' && JSON.parse(uhMenu0).dashboardAuto !== true, 'Urban Home Design carries the Leads-first menu, Leads first, the Dashboard from the first day — no ask of theirs kept it behind its switch, call 3 (the studio knobs 2026-11-27, a deliberate change)', uhMenu0.slice(0, 120))
     uhAs('dane')
     const du = await desk(true)
     await go(du, '/leads')
     let all = await places(du)
-    ok(topOf(all).join(' ') === 'leads quotes projects todo | dashboard issues | company marketplace qanvast-ops', 'Dane’s rail in Urban Home Design: Leads · Quotes · Projects · To-dos | Dashboard · Issues | Company · Marketplace · Qanvast Ops, as the demo’s was', all.join(' '))
+    /* (One Settings 2026-11-27, a deliberate change) Finance and Reports take Company's place; the studio menu knob (REG-7084) keeps Settings (Company's key) and Marketplace there */
+    ok(topOf(all).join(' ') === 'leads quotes projects todo | dashboard issues | finance reports qanvast-ops', 'Dane’s rail in Urban Home Design: Leads · Quotes · Projects · To-dos | Dashboard · Issues | Finance · Reports · Qanvast Ops (One Settings 2026-11-27, a deliberate change)', all.join(' '))
     ok(all.includes('tools') && (await rail(du).locator('[data-place="tools"]').innerText()).includes('Apps'), 'the foot’s Apps (was Tools)')
     await shot(du, '01-demo-rail')
     await go(du, '/'); ok(new URL(du.url()).pathname === '/dashboard', `Dane lands on the Dashboard (${new URL(du.url()).pathname})`)
@@ -87,7 +88,7 @@ const shot = (p, n, full = false) => p.screenshot({ path: path.join(OUT, `${n}.p
       const g = await c.newPage(); await g.goto(BASE + '/settings?section=menu', { waitUntil: 'load' }).catch(() => {})
       const w = await ghostWords(g); await c.close()
       const at = w.indexOf('Top of the menu')
-      ok(w.slice(at).startsWith('Top of the menu Leads Quotes Projects To-dos Line Dashboard Contractors Issues Line Company Marketplace Qanvast Ops'), 'its loader’s ghost draws Urban Home Design’s rows', w.slice(at, at + 140))
+      ok(w.slice(at).startsWith('Top of the menu Leads Quotes Projects To-dos Line Dashboard Contractors Issues Line Finance Reports Qanvast Ops'), 'its loader’s ghost draws Urban Home Design’s rows — Finance and Reports in Company’s place, the studio menu’s two left out (One Settings 2026-11-27, a deliberate change)', w.slice(at, at + 140))
     }
     const p1 = await phone(true); await go(p1, '/leads')
     ok((await dockWords(p1)).join(' · ') === 'Dashboard · Leads · Quotes · Projects · More', 'phone 390: Urban Home Design’s dock is its Owner’s home, then its first three', (await dockWords(p1)).join(' · '))   // (the consistency round 2026-11-25, a deliberate change) REG-6396: the role's home (the Dashboard) leads the dock when the menu's first four miss it
@@ -99,7 +100,7 @@ const shot = (p, n, full = false) => p.screenshot({ path: path.join(OUT, `${n}.p
     sql(`delete from settings where key='menu';`)
     await go(d, '/leads')
     all = await places(d)
-    ok(topOf(all).join(' ') === 'dashboard todo issues projects leads marketplace company qanvast-ops', 'Dane’s rail: Dashboard · To-dos · Issues · Projects · Leads · Marketplace · Company › · Qanvast Ops', all.join(' '))
+    ok(topOf(all).join(' ') === 'dashboard todo issues projects leads marketplace finance reports company qanvast-ops', 'Dane’s rail: Dashboard · To-dos · Issues · Projects · Leads · Marketplace · Finance · Reports · Settings (Company’s key) · Qanvast Ops (One Settings 2026-11-27, a deliberate change)', all.join(' '))
     ok(await rail(d).locator('[role="separator"]').count() === 0, 'no lines — the old rail had none')
     ok(!all.includes('quotes') && !all.includes('contractors'), 'Quotes and Contractors aren’t on the menu')
     ok(all.slice(topOf(all).length).join(' ') === 'tools messages', 'the foot: Apps · Chat (AI credits before them, the bell after)', all.slice(topOf(all).length).join(' '))
@@ -123,7 +124,7 @@ const shot = (p, n, full = false) => p.screenshot({ path: path.join(OUT, `${n}.p
     asMember('germaine'); await go(d, '/leads')
     all = await places(d)
     // (the studio knobs 2026-11-27, a deliberate change) call 6 — REG-7012: a Designer's defaults are the rail before 19 Nov — Issues, Marketplace, Qanvast Ops and the AI credits slot are hers again
-    ok(topOf(all).join(' ') === 'dashboard todo issues projects leads marketplace company qanvast-ops', 'Germaine’s rail: the old order, every place of it (the studio knobs 2026-11-27, a deliberate change)', all.join(' '))
+    ok(topOf(all).join(' ') === 'dashboard todo issues projects leads marketplace finance company qanvast-ops', 'Germaine’s rail: the old order, every place of it (the studio knobs 2026-11-27, a deliberate change) — Finance · Settings in Company’s place (One Settings 2026-11-27, a deliberate change), no Reports: a Designer reads none of its tabs (One Settings landing 2026-11-28, REG-7165, a deliberate change)', all.join(' '))
     ok(await rail(d).locator('[data-testid="rail-credits"], [data-testid="rail-upgrade"]').count() === 1, '…and the AI credits slot for a Designer (the studio knobs 2026-11-27, a deliberate change)')
     await go(d, '/quotes')
     ok(await d.locator('[data-cols="lead-quotes"]').count() === 1 && await d.getByTestId('access-gate').count() === 0, 'Germaine opens Quotes from Apps too — her tick stands')
@@ -161,7 +162,7 @@ const shot = (p, n, full = false) => p.screenshot({ path: path.join(OUT, `${n}.p
     ok(/Off for the studio/.test(await d.getByTestId('menu-row-contractors').innerText()), 'Contractors: Off for the studio, as before')
     ok(/Apps/.test(await d.getByTestId('menu-row-tools').innerText()), 'the Apps row is named Apps')
     const rows = await d.locator('[data-testid^="menu-row-"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid').replace('menu-row-', '')))
-    ok(rows.slice(0, 10).join(' ') === 'dashboard todo issues projects contractors leads quotes marketplace company qanvast-ops', 'the table lists the top in OpenMaison’s order, Contractors and Quotes in their places', rows.join(' '))
+    ok(rows.slice(0, 12).join(' ') === 'dashboard todo issues projects contractors leads quotes marketplace finance reports company qanvast-ops', 'the table lists the top in OpenMaison’s order, Contractors and Quotes in their places, Finance · Reports before Settings (One Settings 2026-11-27, a deliberate change)', rows.join(' '))
     await shot(d, '06-settings-menu-default', true)
     /* the ghost: the loader (the streamed HTML read with JavaScript off, so the Suspense fallback stays — as the ghosts probes read it) draws
        the page's rows in the page's order — for OpenMaison's menu here and the demo's below */
@@ -172,7 +173,7 @@ const shot = (p, n, full = false) => p.screenshot({ path: path.join(OUT, `${n}.p
       await c.close(); return w.slice(w.indexOf('Top of the menu'), w.indexOf('Top of the menu') + 260)
     }
     const g1 = await ghostRows()
-    ok(g1.startsWith('Top of the menu Dashboard To-dos Issues Projects Contractors Leads Quotes Marketplace Company Qanvast Ops'), 'the loader’s ghost draws the same rows in the same order', g1.slice(0, 140))
+    ok(g1.startsWith('Top of the menu Dashboard To-dos Issues Projects Contractors Leads Quotes Marketplace Finance Reports Settings Qanvast Ops'), 'the loader’s ghost draws the same rows in the same order (One Settings 2026-11-27, a deliberate change)', g1.slice(0, 140))
     console.log('   ⌘K and a crumb')
     await go(d, '/leads')
     await d.locator('[data-search-tile]').click(); await settle(d, 400)
@@ -207,7 +208,7 @@ const shot = (p, n, full = false) => p.screenshot({ path: path.join(OUT, `${n}.p
     await p2.keyboard.press('Escape').catch(() => {}); await settle(p2, 400)
     await p2.locator('nav[aria-label="Primary"] button', { hasText: 'More' }).tap(); await settle(p2, 800)
     const more = (await p2.getByRole('dialog').last().innerText().catch(() => '')).replace(/\s+/g, ' ')
-    ok(/To-dos.*Issues.*Marketplace.*Company.*Qanvast Ops/.test(more), 'More: To-dos · Issues · Marketplace · Company · Qanvast Ops — the old sheet', more.slice(0, 160))
+    ok(/To-dos.*Issues.*Marketplace.*Finance.*Reports.*Settings.*Qanvast Ops/.test(more) && !/Company/.test(more), 'More: To-dos · Issues · Marketplace · Finance · Reports · Settings · Qanvast Ops (One Settings 2026-11-27, a deliberate change)', more.slice(0, 160))
     await shot(p2, '10-default-phone-more')
     ok(!/Apps/.test(more), 'Apps isn’t repeated in More — it is on the dock')
     ok(await p2.evaluate(() => document.documentElement.scrollWidth) <= 390, 'no sideways scroll at 390')

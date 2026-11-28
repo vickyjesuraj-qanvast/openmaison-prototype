@@ -92,10 +92,10 @@ const APP: OldAddress[] = rows('app', [
   { from: '/finance/pos/:id/preview', by: 'route', lands: 'the purchase order’s paper (/projects/<p>/purchase-orders/<id>), else Money out — app/finance/pos/[id]/preview' },
   { from: '/finance/vos/:id/preview', by: 'route', lands: 'the variation order’s Preview (/quotes/<id>/preview), else Money in › Variation orders — app/finance/vos/[id]/preview' },
   /* Accounts Setup → Settings' modules and Company's sections (each of its 44 tabs to its card) */
-  { from: '/accounts', by: 'proxy', lands: 'each ?tab= to its card (OLD_ACCOUNTS_TABS); no tab → Company › Members (1.0 opened on Team Members)' },
+  { from: '/accounts', by: 'proxy', lands: 'each ?tab= to its card (OLD_ACCOUNTS_TABS); no tab → Settings › Members (1.0 opened on Team Members)' },
   { from: '/accounts/roles', by: 'proxy', lands: 'Settings › Roles & access › Who may do what' },
-  { from: '/accounts/usage', by: 'proxy', lands: 'Company › Reports › Studio health (S39)' },
-  { from: '/accounts/milestone-templates', by: 'proxy', lands: 'Company › Templates › Schedules' },
+  { from: '/accounts/usage', by: 'proxy', lands: 'Reports › Studio health (S39)' },
+  { from: '/accounts/milestone-templates', by: 'proxy', lands: 'Settings › Templates › Schedules' },
   { from: '/settings/notifications', to: '/settings?section=notifications' },
   /* (S46A — D1, raw N-2 · L-3 · P-4 · T-5) plg's own studio addresses: its credits page (in every credit alert and bell row plg sent, and its
      payment provider's return), its Tools › Quotes, its new interface's Company › Settings and Leads › Settings, its brand kit, a task template
@@ -130,7 +130,7 @@ const APP: OldAddress[] = rows('app', [
   { from: '/tools/market-insights/:id', to: '/market-insights/mi-:id' },   // S25: an article's 2.0 id is `mi-<1.0's id>`
   { from: '/tools/compliance-navigator', to: '/compliance' },
   { from: '/tools/floor-plan', by: 'route', lands: 'the 3D Space Planner; ?planId= that layout when the visitor may open it — app/tools/floor-plan' },
-  { from: '/tools/copilot-analytics', by: 'route', lands: 'Meetings; ?view=insights → Company › Reports › Meetings; ?sessionId= that meeting when the visitor may open it — app/tools/copilot-analytics' },
+  { from: '/tools/copilot-analytics', by: 'route', lands: 'Meetings; ?view=insights → Reports › Meetings; ?sessionId= that meeting when the visitor may open it — app/tools/copilot-analytics' },
   { from: '/tools/homeowner-portal', to: '/company/portal' },
   /* (S41) 1.0's AI sandboxes — each to the 2.0 page that does its job (S41's map); the developers' bench is /dev/ai-bench */
   { from: '/tools/auto-furnish-sandbox', to: '/visualizer' },

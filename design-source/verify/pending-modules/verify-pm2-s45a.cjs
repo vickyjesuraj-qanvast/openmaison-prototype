@@ -230,13 +230,15 @@ async function measure(b, opts, url, blocks, max = 30, screens = 1) {
     // ── 4 · who may, and ⌘K ─────────────────────────────────────────────────────────────────────────────────────────────────────────
     if (want(4)) {
       console.log('4 · Owners and Admins read Sales; Marketing keeps Response time; anyone else the gate; ⌘K')
-      for (const [who, sees] of [['huimin', 'sales'], ['nurul', 'response'], ['germaine', 'gate'], ['james', 'gate'], ['priya', 'none']]) {
+      for (const [who, sees] of [['huimin', 'sales'], ['nurul', 'response'], ['germaine', 'house'], ['james', 'gate'], ['priya', 'none']]) {
         as(who)
         await go(p, '/company/reports/leads?report=sales', 1600)
         const chips = await p.getByTestId('leads-report-chips').count(), sales = await p.getByTestId('sales-report').count()
         if (sees === 'sales') ok(chips === 1 && sales === 1, `${who}: reads Sales`)
         if (sees === 'response') ok(chips === 0 && sales === 0 && await p.getByTestId('insights-tiles').isVisible(), `${who} (Marketing): Response time alone — no chips, ?report=sales opens nothing more`)
         if (sees === 'gate') ok(sales === 0 && /Lead reports are for Owners and Admins/.test(await p.getByTestId('insights-gate').innerText().catch(() => '')), `${who}: the tab’s gate, no figure`)
+        /* (One Settings 2026-11-28, a deliberate change) REG-7165: a Designer reads no Reports tab, so Reports isn't hers — the house gate, no figure */
+        if (sees === 'house') ok(sales === 0 && /You don’t have access to Reports/.test(await p.getByTestId('access-gate').innerText().catch(() => '')), `${who}: the house gate, no figure (One Settings 2026-11-28, a deliberate change)`)
         if (sees === 'none') ok(sales === 0 && !/Won value/i.test(await p.locator('main').innerText().catch(() => '')), `${who} (Accounting): no figure reaches her`)
       }
       for (const [who, finds] of [['dane', true], ['germaine', false], ['nurul', false]]) {

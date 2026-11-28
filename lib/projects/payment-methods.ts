@@ -35,7 +35,7 @@ export const METHOD_HELP: Record<CollectMethod, string> = {
 }
 /** The rule a refusal says when the last way would go off. */
 export const LAST_METHOD_RULE = 'Keep at least one way to pay switched on'
-export const methodOffRule = (m: string) => `${methodName(m)} is switched off in Settings › Finance › Client payments`
+export const methodOffRule = (m: string) => `${methodName(m)} is switched off in Settings › Finance rules › Client payments`
 const methodName = (m: string) => PAYMENT_METHODS.find((x) => x.value === m)?.label ?? m
 
 export function parseCollection(v: unknown): CollectionRules {

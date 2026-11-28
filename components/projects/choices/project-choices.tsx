@@ -289,7 +289,7 @@ export function ProjectChoices({ data, views, detail = null }: { data: ChoicesDa
                         onSaved={(r) => {
                           const id = saving?.choice.id; setSaving(null); if (id) setFresh(id)
                           const href = r.to === 'materials' ? withFrom(`/company/materials?open=${encodeURIComponent(r.id)}`, pathname) : withFrom(`/company/price-book?open=${encodeURIComponent(r.id)}`, pathname)
-                          snack({ message: r.to === 'materials' ? `${r.name} is in Company › Materials` : r.proposed ? `${r.name} is proposed to the Price book — an Owner or an Admin approves it` : `${r.name} is in the Price book`, actionLabel: 'Open', onAction: () => router.push(href) })
+                          snack({ message: r.to === 'materials' ? `${r.name} is in Settings › Materials` : r.proposed ? `${r.name} is proposed to the Price book — an Owner or an Admin approves it` : `${r.name} is in the Price book`, actionLabel: 'Open', onAction: () => router.push(href) })
                         }} />
       <Dialog open={!!previewing} onClose={() => setPreviewing(null)} title="As the client sees it" size="form" width={600}
               subtitle={previewing && previewing.status === 'draft' ? `${client.firstName} doesn’t see this one yet — it’s a draft.` : `${client.firstName} sees it on the portal’s Choices.`}

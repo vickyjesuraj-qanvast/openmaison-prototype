@@ -84,7 +84,7 @@ export function contractNextStep(f: ContractFacts, now: number): ContractNext {
   }
   if (f.status === 'Signed') {
     /* (UAT round 2026-11-01, rows 621 · 623) the client signed first: the countersign is what they wait on — the signed copy goes with it */
-    if (f.countersign) return { primary: 'countersign', label: 'Countersign', lead: 'Next', icon: 'signature', text: `countersign it — ${f.clientFirst || 'the client'} signed${when(f.signedAt, now)}. Your signature and the company’s stamp go on, and ${f.clientFirst || 'the client'} gets the signed copy.`, more: 'The client signed first, as the studio signs after the client (Settings › Quotes & pricing › When the studio signs).' }
+    if (f.countersign) return { primary: 'countersign', label: 'Countersign', lead: 'Next', icon: 'signature', text: `countersign it — ${f.clientFirst || 'the client'} signed${when(f.signedAt, now)}. Your signature and the company’s stamp go on, and ${f.clientFirst || 'the client'} gets the signed copy.`, more: 'The client signed first, as the studio signs after the client (Settings › Quote rules › When the studio signs).' }
     const who = f.signedBy ? `by ${f.signedBy} online` : '· marked by the studio'   // (landing) "Signed 2d ago · marked by the studio" — a day and a hand need the house separator; "Signed on 22 Sep ’26 by Ryan online" reads on its own
     const open = f.leadStage && f.leadStage !== 'Won' && f.leadStage !== 'Lost'
     const bits = [`Signed${when(f.signedAt, now)} ${who}`, f.quoteNumber ? `${f.quoteNumber} is signed through it` : null, open ? `the lead is still in ${stageLabel(f.leadStage)}` : null].filter(Boolean)

@@ -36,7 +36,7 @@ export function readiness(d: DocData, design: TemplateDesign, view: ClientView):
   /* (UX audit S1) The template prints a Bank details block and the issuing entity has none: the block prints nothing for the client, so say
      it here, with the way to Company › Profile where the entity's bank details are kept. */
   const entity = docEntity(d)
-  if (has('bank') && entity && !(entity.bankName || entity.accountName || entity.accountNo || entity.swift || entity.payNow || entity.payNowQr)) issues.push({ key: 'bank', label: `No bank details for ${entity.name || d.studio.name}`, detail: 'The template prints a Bank details block; it is left out until they are added in Company › Profile.', section: 'bank', blocking: false, href: '/company/profile' })
+  if (has('bank') && entity && !(entity.bankName || entity.accountName || entity.accountNo || entity.swift || entity.payNow || entity.payNowQr)) issues.push({ key: 'bank', label: `No bank details for ${entity.name || d.studio.name}`, detail: 'The template prints a Bank details block; it is left out until they are added in Settings › Profile.', section: 'bank', blocking: false, href: '/company/profile' })
   const printsSignature = view.signature && (has('signature') || design.blocks.some((b) => (b.kind === 'header' || b.kind === 'footer') && !b.hidden && b.elements.some((e) => e.kind === 'signature' && e.columns.some((c) => c.image === 'member'))))
   if (printsSignature && !d.memberSignature) issues.push({ key: 'signature', label: 'Your signature isn’t set up', detail: 'The template prints your signature; set it up in the quote’s Signature section.', section: 'signature', blocking: false })
   return { issues, ready: !issues.some((i) => i.blocking) }

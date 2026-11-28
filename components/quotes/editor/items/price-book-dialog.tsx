@@ -123,7 +123,7 @@ export function PriceBookDialog({ open, tab, onTab, items, sections, propertyTyp
 
         {tab === 'items' ? (
           items.length === 0 ? (
-            <div className={styles.empty} role="status"><span className={styles.emptyGlyph} aria-hidden><Icon name="list_alt" size={40} weight={300} /></span><span className={styles.emptyTitle}>No items yet</span><span className={styles.emptyHelp}>Add items under Company › Price book, or save a line from a quote’s Items table (the line’s ⋮ › Price book › Save to Price book).</span></div>
+            <div className={styles.empty} role="status"><span className={styles.emptyGlyph} aria-hidden><Icon name="list_alt" size={40} weight={300} /></span><span className={styles.emptyTitle}>No items yet</span><span className={styles.emptyHelp}>Add items under Settings › Price book, or save a line from a quote’s Items table (the line’s ⋮ › Price book › Save to Price book).</span></div>
           ) : shownItems.length === 0 && itemBrowse.hereFolders.length === 0 && itemBrowse.finding ? <TabSearchEmpty noun="items" searching={q !== ''} onClearAll={clear} /> : (
             <>
             {!itemBrowse.finding && itemBrowse.openAt ? <FolderCrumbs root="Items" trail={itemBrowse.trail} onGo={itemBrowse.go} /> : null}

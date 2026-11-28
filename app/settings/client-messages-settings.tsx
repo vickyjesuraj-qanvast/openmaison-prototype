@@ -74,7 +74,7 @@ export function ClientMessagesSettings({ rules: initial, readOnly, studio = 'Dem
       <div className={styles.setting} data-testid="client-messages">
         <div className={styles.settingHead}>
           <span className={styles.settingTitle}>Messages to clients</span>
-          <span className={styles.settingHelp}>What reaches a client by itself — to the client and anyone from their household invited to their page, on the email and mobile you hold for them, with the link to the thing on their page. Nothing goes while the portal is paused, for a section switched off under <HelpLink href="/company/portal">Company › Client portal</HelpLink>, or to a client not invited yet.</span>
+          <span className={styles.settingHelp}>What reaches a client by itself — to the client and anyone from their household invited to their page, on the email and mobile you hold for them, with the link to the thing on their page. Nothing goes while the portal is paused, for a section switched off under <HelpLink href="/company/portal">Settings › Client portal</HelpLink>, or to a client not invited yet.</span>
         </div>
         <div className={styles.eventTable} role="table" aria-label="Messages to clients" data-card-table="">
           <div className={styles.eventHead} role="row">

@@ -108,6 +108,10 @@ export type LibraryGalleryProps<T extends LibraryItem> = {
   /** (Vicky's fixes 2026-11-26, F1 — additive) Keys of the built-in columns (`updated` · `by`) that rest in Column settings at a desk, so a wide
       library's default list fits a 1440 frame (its own columns say it with `deskHidden`). */
   deskRest?: readonly string[]
+  /** (One Settings 2026-11-28, fx13-f — additive) Keys that rest at a desk below a window width (`deskHiddenBelow`), its own columns or the
+      built-in Updated · Updated by: the window the list fits with them and nothing beside the page. Inside Settings' frame it is read against the
+      window less the list (`DeskInset`), so at 1440 a wide library opens on the columns its frame holds; a saved set still wins, touch never reads it. */
+  restBelow?: Readonly<Record<string, number>>
   tableKey: string
   onOpen: (t: T) => void
   /** (REG-538) Where the gallery was opened from (Manage Templates on a tab or an editor): the shell's Back and crumb. */
@@ -326,10 +330,13 @@ export function LibraryGallery<T extends LibraryItem>(p: LibraryGalleryProps<T>)
     const rest = new Set(p.deskRest ?? [])
     const all: TableColumnDef[] = [{ key: 'name', label: p.nameLabel ?? 'Template', track: 'minmax(318px, 1fr)', locked: true }, ...p.columns.map(({ key, label, track, hidden, deskHidden }) => ({ key, label, track, hidden, deskHidden })), { key: 'updated', label: 'Updated', track: '124px', deskHidden: rest.has('updated') }, ...(byColumn ? [{ key: 'by', label: 'Updated by', track: '160px', deskHidden: rest.has('by') }] : [])]
     /* (P-10 · C-05) a library that names its tablet set: every other column waits in Column settings on a touch tablet */
-    if (!tabletKey) return all
+    /* (fx13-f) a column's rest, read on the client — with a mouse only: a touch tablet keeps the set it had (its own, or the desk's) */
+    const below = touchTablet ? {} : p.restBelow ?? {}
+    const placed = all.map((d) => (below[d.key] ? { ...d, deskHiddenBelow: below[d.key] } : d))
+    if (!tabletKey) return placed
     const keep = new Set(['name', ...tabletKey.split(',')])
-    return all.map((d) => (keep.has(d.key) ? d : { ...d, tabletHidden: true }))
-  }, [p.columns, p.nameLabel, byColumn, tabletKey, p.deskRest])
+    return placed.map((d) => (keep.has(d.key) ? d : { ...d, tabletHidden: true }))
+  }, [p.columns, p.nameLabel, byColumn, tabletKey, p.deskRest, p.restBelow, touchTablet])
   const columnPrefs = useTableColumns(p.tableKey, defs, phone, tabletSet)
   /* (REG-653, Q-15) Facet filters narrow the book first; the segments count what is left; search and the sort follow. */
   const [facet, setFacet] = useState<Record<string, string>>({})

@@ -77,25 +77,25 @@ export type RulePlace = { href: string; label: string }
 const LEADS_VIS: RulePlace = { href: '#lead-visibility', label: 'Who sees leads, above' }
 /* (pending modules S41b-1) Who sees costs and margins sits on this module too, above the table */
 const COST_VIS: RulePlace = { href: '#cost-visibility', label: 'Who sees costs and margins, above' }
-const MEMBERS: RulePlace = { href: '/company/members', label: 'Company › Members' }
-const BOOK: RulePlace = { href: '/company/price-book', label: 'Company › Price book' }
-const PLAN: RulePlace = { href: '/company/plan', label: 'Company › Plan & AI credits' }
+const MEMBERS: RulePlace = { href: '/company/members', label: 'Settings › Members' }
+const BOOK: RulePlace = { href: '/company/price-book', label: 'Settings › Price book' }
+const PLAN: RulePlace = { href: '/company/plan', label: 'Settings › Plan & AI credits' }
 /** (simplify S-20) Settings › Projects' first card, where every project approval is switched */
-const OWNER_OK = 'Projects › Approvals'   // (the calm UI build, 5-33 · W-068) the card's name
+const OWNER_OK = 'Project rules › Approvals'   // (the calm UI build, 5-33 · W-068) the card's name
 const OK_INVOICE: RulePlace = { href: '/settings?section=projects#invoice-approval', label: OWNER_OK }
 export const RULE_PLACES: Partial<Record<string, RulePlace>> = {
   members: MEMBERS, owner: MEMBERS, 'member-details': MEMBERS, 'member-paynow': MEMBERS,
   see: LEADS_VIS, assign: LEADS_VIS,
   'cost-line': COST_VIS, 'profit-see': COST_VIS,   // (pending modules S41b-1)
-  approve: { href: '/settings?section=quotes#quote-approval', label: 'Quotes & pricing › Quote approval' },
-  publish: { href: '/settings?section=quotes#template-approval', label: 'Quotes & pricing › Template approval' },
-  payments: { href: '/settings?section=quotes#payment-lock', label: 'Quotes & pricing › Payment schedule' },
-  'payments-pick': { href: '/settings?section=quotes#payment-lock', label: 'Quotes & pricing › Payment schedule' }, 'payments-approve': { href: '/settings?section=quotes#payment-lock', label: 'Quotes & pricing › Payment schedule' },   // (UAT rows 554 · 642)
-  countersign: { href: '/settings?section=quotes#countersign', label: 'Quotes & pricing › When the studio signs' },   // (UAT round 2026-11-01, rows 621 · 623)
+  approve: { href: '/settings?section=quotes#quote-approval', label: 'Quote rules › Quote approval' },
+  publish: { href: '/settings?section=quotes#template-approval', label: 'Quote rules › Template approval' },
+  payments: { href: '/settings?section=quotes#payment-lock', label: 'Quote rules › Payment schedule' },
+  'payments-pick': { href: '/settings?section=quotes#payment-lock', label: 'Quote rules › Payment schedule' }, 'payments-approve': { href: '/settings?section=quotes#payment-lock', label: 'Quote rules › Payment schedule' },   // (UAT rows 554 · 642)
+  countersign: { href: '/settings?section=quotes#countersign', label: 'Quote rules › When the studio signs' },   // (UAT round 2026-11-01, rows 621 · 623)
   'price-book': BOOK, 'price-book-approve': BOOK, 'price-book-personal': BOOK,   // (UAT round 2026-11-01, row 551)
-  'price-book-sections': { href: '/company/price-book/sections', label: 'Company › Price book › Sections' },   // (the calm UI build, 4-39) the tab's name
+  'price-book-sections': { href: '/company/price-book/sections', label: 'Settings › Price book › Sections' },   // (the calm UI build, 4-39) the tab's name
   'ai-use': PLAN, 'ai-buy': PLAN, 'ai-amounts': PLAN, 'ai-plan': PLAN, 'ai-usage': PLAN,
-  'portal-setup': { href: '/company/portal', label: 'Company › Client portal' },   // (Projects r4a)
+  'portal-setup': { href: '/company/portal', label: 'Settings › Client portal' },   // (Projects r4a)
   /* (simplify S-20, a deliberate change) the project approvals sit together on Settings › Projects' first card, What waits for an Owner or an
      Admin — each row lands on its own switch there (the updates row keeps the Updates card's old anchor) */
   'invoice-send': OK_INVOICE,   // (Projects round 5)
@@ -104,19 +104,19 @@ export const RULE_PLACES: Partial<Record<string, RulePlace>> = {
   'project-handover': { href: '/settings?section=projects#handover-review', label: OWNER_OK },
   'project-see': LEADS_VIS,
   'project-members': LEADS_VIS,   // (parity P-38) a project's members are its lead's — the same reach as a lead's
-  'payment-confirm': { href: '/settings?section=finance#payment-settings', label: 'Settings › Finance › Client payments' },   // (Projects round 6) · (one-home N-14) the card's name · (simplify S-15) on Settings › Finance
+  'payment-confirm': { href: '/settings?section=finance#payment-settings', label: 'Settings › Finance rules › Client payments' },   // (Projects round 6) · (one-home N-14) the card's name · (simplify S-15) on Settings › Finance
   /* (gaps build, package C) the schedule's two approvals */
   'project-milestone-done': { href: '/settings?section=projects#done-approval', label: OWNER_OK },
   'project-schedule-share': { href: '/settings?section=projects#share-approval', label: OWNER_OK },
   /* (gaps build F1) money out's two approvals — set with the costs (Settings › Projects' approvals card names them and links here) */
   /* (the calm UI build, 5-28 · W-039) Settings' Finance module by its full path — Company › Finance › Costs is the list, this is its rules */
-  'po-send': { href: '/settings?section=finance#cost-settings', label: 'Settings › Finance › Costs' },
-  'expense-log': { href: '/settings?section=finance#cost-settings', label: 'Settings › Finance › Costs' },
-  'bill-approve': { href: '/settings?section=finance#cost-settings', label: 'Settings › Finance › Costs' },   // (S44R, C8)
+  'po-send': { href: '/settings?section=finance#cost-settings', label: 'Settings › Finance rules › Costs' },
+  'expense-log': { href: '/settings?section=finance#cost-settings', label: 'Settings › Finance rules › Costs' },
+  'bill-approve': { href: '/settings?section=finance#cost-settings', label: 'Settings › Finance rules › Costs' },   // (S44R, C8)
   'bill-check': { href: '/company/finance/money-out?kind=bills', label: 'Finance › Costs › Supplier bills' },   // (UAT round 4 2026-11-02, row 561)
   /* (gaps build F2) the books' rules */
-  'commission-run': { href: '/settings?section=finance#commission-settings', label: 'Settings › Finance › Commission' },
-  'credit-issue': { href: '/settings?section=finance#credit-settings', label: 'Settings › Finance › Credit notes' },   // (simplify S-15) back on Settings › Finance, under Money in
+  'commission-run': { href: '/settings?section=finance#commission-settings', label: 'Settings › Finance rules › Commission' },
+  'credit-issue': { href: '/settings?section=finance#credit-settings', label: 'Settings › Finance rules › Credit notes' },   // (simplify S-15) back on Settings › Finance, under Money in
 }
 /**
  * (parity P-38, D-18) The areas the table is grouped by, in Settings' module order (Studio · Leads · Projects · … · Finance), each with the card
@@ -211,9 +211,9 @@ export function permissionRows(rules: StudioRules): PermissionRow[] {
       return ids.includes(OTHER) ? 'yes' : ids.includes(MINE) ? 'team' : ids.includes(ME) ? 'own' : 'no'
     }),
     row('delete-lead', 'Delete a lead', (r) => (deletesLeads({ id: ME, role: r }) ? 'yes' : 'no')),   // (p1-b1) every routed row reads the rule its gates read — through the resolver
-    row('insights', 'See Company › Reports › Leads', (r) => (readsLeadReports({ id: ME, role: r }) ? 'yes' : 'no')),   // (parity P-38) the page REG-1361 moved it to · (S44O — C6) Marketing's too
+    row('insights', 'See Reports › Leads', (r) => (readsLeadReports({ id: ME, role: r }) ? 'yes' : 'no')),   // (parity P-38) the page REG-1361 moved it to · (S44O — C6) Marketing's too
     /* (S44O — call C6) the lead set-up: Settings › Lead management and Company › Integrations' lead capture */
-    row('lead-setup', 'Change Settings › Lead management and Company › Integrations’ lead capture', (r) => (runsLeadSetup(r) ? 'yes' : 'no')),
+    row('lead-setup', 'Change Settings › Lead management and Integrations’ lead capture', (r) => (runsLeadSetup(r) ? 'yes' : 'no')),
   ]
   /* (UAT round 2026-11-01, item 7) "Another member on the lead": a Manager or a Designer approves a quote sent to them; Owners and Admins any
      quote; the backup approver any quote too (they approve beside the Owners and Admins) */
@@ -404,7 +404,7 @@ export function permissionRows(rules: StudioRules): PermissionRow[] {
   /* (gaps build I — I-Q1 · Q3 · Q6 · Q10 · Q12) the Workload view and Insights are Owners', Admins' and Managers' (a Manager's team); capacities
      and the studio's own compliance steps are Owners' and Admins'; a project's checklist follows the change rule (app/projects/compliance-actions.ts) */
   rows.push(
-    row('project-workload', 'See the Workload view and Company › Reports › Projects', (r) => (runsStudio(r) ? 'yes' : r === 'Manager' ? 'team' : 'no')),   // (parity P-38) REG-1361's home
+    row('project-workload', 'See the Workload view and Reports › Projects', (r) => (runsStudio(r) ? 'yes' : r === 'Manager' ? 'team' : 'no')),   // (parity P-38) REG-1361's home
     row('project-capacity', 'Set the most projects each member can run', (r) => (runsStudio(r) ? 'yes' : 'no')),
     row('project-compliance', 'Answer a project’s compliance checklist', onTeam('project-compliance')),
     row('studio-compliance', 'Mark the studio’s own compliance steps done, and add their certificates', (r) => (runsStudio(r) ? 'yes' : 'no')),   // (the pending pass 2026-11-03, PL item 3) a certificate follows its registration's rule

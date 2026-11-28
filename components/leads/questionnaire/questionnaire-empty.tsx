@@ -29,8 +29,8 @@ export function QuestionnaireEmpty({ bankCount = 0, onAddBank, noun = 'lead', se
             {bankCount > 0
               ? `Your studio has ${bankCount} question${bankCount === 1 ? '' : 's'} ready for this ${noun}.`
               : setUpHref
-                ? <>Set them up in <HelpLink href={setUpHref} testId="questionnaire-set-up">Company › Questionnaire</HelpLink>.</>
-                : 'Your studio sets them up in Company › Questionnaire.'}
+                ? <>Set them up in <HelpLink href={setUpHref} testId="questionnaire-set-up">Settings › Questionnaire</HelpLink>.</>
+                : 'Your studio sets them up in Settings › Questionnaire.'}
           </p>
         </div>
         {bankCount > 0 && onAddBank ? <Button variant="primary" appearance="outlined" onPress={onAddBank}>Add them</Button> : null}   {/* (REG-612, parity Q-21) */}

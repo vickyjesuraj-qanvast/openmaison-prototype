@@ -392,6 +392,8 @@ export function ScheduleTimeline({ list, zoom, today, was, decider, waitingWho, 
             /* (Vicky 2026-11-25 — the slip said once) the "+n days" chip only on a milestone that moved by itself: one that moved by the same days as
                what it waits on was carried, so the chip stays with that one (its dashed outline and its "was …" still say where the client saw it) */
             const carried = shift !== 0 && predsOf(m0).some((p) => shiftById.get(p.id) === shift)
+            const tail = shift && !carried ? <span className={styles.shiftWord} data-testid="milestone-shift">{shift > 0 ? '+' : '−'}{spanWord(shift)}</span>
+              : pay ? <span className={styles.payWord} data-testid="milestone-pay">{payMarkWord(pay)} · {dayMonth(paymentDay(m))}</span> : null
             const statusWord = late ? `Overdue (${STATUS_LABEL[m.status].toLowerCase()})` : STATUS_LABEL[m.status]   // (Overdue again 2026-11-25, REG-6511)
             /* the drag's date tip stays inside the track: centred on the bar, pulled in at either end */
             const tipAt = isDragging && target ? Math.max(4, Math.min(96, (((target.start + target.end + 1) / 2 - from) / n) * 100)) : 0
@@ -414,7 +416,12 @@ export function ScheduleTimeline({ list, zoom, today, was, decider, waitingWho, 
                   <Tooltip label={late ? 'Overdue' : STATUS_LABEL[m.status]}><span className={styles.glyph} data-s={m.status} data-late={late || undefined}><Icon name={late ? 'warning' : STATUS_ICON[m.status]} size={24} weight={300} fill={m.status === 'done'} /><span className="visually-hidden">{statusWord}</span></span></Tooltip>
                   <button type="button" className={styles.nameBtn} onClick={() => onOpen(m0)} data-kb-open data-testid="milestone-name">
                     {/* (B-34) a cut name or line says itself in full on hover (REG-820's whenCut) */}
-                    <Tooltip label={m.title} whenCut><span className={styles.name}>{m.title}</span></Tooltip>
+                    {/* (the studio knobs' landing 2026-11-28 — REG-7098) the payment's words and the moved days sit on the NAME's line, so the status
+                        line below keeps the row's whole width (beside the whole block they cut a two-line "… n days overdue" at 1440 · 1280) */}
+                    <span className={styles.nameRow}>
+                      <Tooltip label={m.title} whenCut><span className={styles.name}>{m.title}</span></Tooltip>
+                      {tail}
+                    </span>
                     {/* (the restore 2026-10-31, R-126) the band above the list says the asks again and keeps its handle; the row's line says its own */}
                     <Tooltip label={line.text} whenCut><span className={styles.line} data-alert={line.alert || undefined} data-warn={line.warn || undefined}>{line.text}</span></Tooltip>
                   </button>
@@ -422,8 +429,6 @@ export function ScheduleTimeline({ list, zoom, today, was, decider, waitingWho, 
                       P3 · P4) the payment's words ("30% · 27 Sep") left the Schedule — Payments says them —, and a move not yet shared reads in secondary ink */}
                   {/* (the studio knobs 2026-11-27, call 14) …and the payment's words are back in their handoff place, the standard — where the moved days
                       stand when the row moved by itself, else here; the photos (P2) take the next place. A studio's `hidden` hands no payments */}
-                  {shift && !carried ? <span className={styles.shiftWord} data-testid="milestone-shift">{shift > 0 ? '+' : '−'}{spanWord(shift)}</span>
-                    : pay ? <span className={styles.payWord} data-testid="milestone-pay">{payMarkWord(pay)} · {dayMonth(paymentDay(m))}</span> : null}
                   {/* (P2) the photos the site's updates carried for it — two, then how many more; each opens in the house file viewer */}
                   {pics && pics.photos.length ? (
                     <span className={styles.msPhotos} data-testid="milestone-photos">

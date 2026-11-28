@@ -46,3 +46,5 @@ opens the To-dos window (invented copy).
 **The landing:** no conflicts (eight files from two lanes merged 3-way); tsc · ESLint · `design:lint` clean; the four probes on the combined build
 `kn-kp` 123 · `kn-kb` 117 · `kn-kc` 92 · `kn-kd` 81, all exit 0. No migration, no baseline change (Demo stores no knobs); repair R207. The regression
 (FULL) waits for Vicky's yes. His questions: `.claude/calm-build/knobs/LAND/questions.md`.
+
+**The regression (28 Nov, run once by session 93 over main as it stood: rounds 14 + 15 + this round):** 278 of 288 green; this round's reds were seven stale probe lines (restated) and one defect — the restored payment words narrowed a two-line status line (fixed, REG-7098: the words sit on the name's line). Re-run on a fresh build: all green but `pu`'s two checks that belong to REG-7084 (another session's studio-menu knob).

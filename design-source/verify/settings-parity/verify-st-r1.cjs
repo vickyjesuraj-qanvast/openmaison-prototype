@@ -25,13 +25,15 @@ const STUDIO0 = sql(`select value from settings where key='studio'`)
 
   await step('Settings opens on Studio, the modules as a tab strip', async () => {
     await page.goto(`${BASE}/settings`); await page.getByTestId('settings-studio').waitFor(); await ready(page)
-    const tabs = await page.getByRole('tablist', { name: 'Settings sections' }).getByRole('tab').allInnerTexts()
+    // (One Settings 2026-11-27, a deliberate change) the module strip went: the modules are rows of Settings' list (with Company's pages), in their
+    // groups, named as the list names them — the order the work runs is kept among them
+    const tabs = (await page.getByTestId('settings-list').locator('[data-testid="settings-row"][href^="/settings"]').evaluateAll((els) => els.map((e) => { const c = e.cloneNode(true); c.querySelectorAll('[aria-hidden="true"], .msr, .mso').forEach((n) => n.remove()); return c.textContent }))).map((t) => t.trim())   // the rows' words, without their glyphs' ligatures
     // REG-848 (Dane UAT 2.14) put the modules in the order the work runs
     // (pending modules S14, a deliberate change of this rule) the first module is named for what it holds — Roles & access (?section=studio)
     // (pending modules S23, a deliberate change of this rule) Meetings is a module of its own, after Lead management
     // (the calm UI build 2026-10-27, a deliberate change) 1-41: the last module reads "Studio notifications" (Your profile keeps Your notifications); its key and ?section=notifications stay
-    ok('eight modules in the order the work runs', tabs.join(' · ') === 'Roles & access · Menu · Lead management · Meetings · Projects · Quotes & pricing · Finance · Studio notifications', tabs.join(' · '))   // (the menu 2026-11-19, a deliberate change) REG-5464: Settings › Menu after Roles & access
-    ok('Roles & access is the open tab', (await page.getByRole('tab', { name: 'Roles & access' }).getAttribute('aria-selected')) === 'true')
+    ok('eight modules in the order the work runs', tabs.join(' · ') === 'Roles & access · Menu · Lead management · Meetings · Quote rules · Project rules · Finance rules · Studio notifications', tabs.join(' · '))   // (the menu 2026-11-19, a deliberate change) REG-5464: Settings › Menu after Roles & access   // (One Settings 2026-11-27, a deliberate change) the list's groups put Quote rules before Project rules; "Quote rules" · "Project rules" · "Finance rules" are the list's words for Quotes & pricing · Projects · Finance
+    ok('Roles & access is the open tab', (await page.getByTestId('settings-list').locator('[data-row="roles"]').getAttribute('aria-current')) === 'page')   // (One Settings 2026-11-27, a deliberate change) the open row, marked in the list
     // (one-home N-06, a deliberate change of this rule) Studio no longer copies Company: no Team or Issuing entities card — the module head's
     // Kept in Company: Members · Profile links open the records.
     ok('no Team or Issuing entities copy in Settings › Studio', (await page.getByTestId('studio-team').count()) === 0 && (await page.getByTestId('studio-entities').count()) === 0)
@@ -65,7 +67,7 @@ const STUDIO0 = sql(`select value from settings where key='studio'`)
 
   await step('modules in the address; Finance live with money out; the studio’s own name', async () => {
     await page.goto(`${BASE}/settings`); await ready(page)
-    await page.getByRole('tab', { name: 'Lead management' }).click(); await page.waitForURL(/section=leads/); await page.getByTestId('settings-leads').waitFor(); await ready(page)
+    await page.getByTestId('settings-list').locator('[data-row="leads"]').click(); await page.waitForURL(/section=leads/);   /* (One Settings 2026-11-27, a deliberate change) the list's row, the strip gone */ await page.getByTestId('settings-leads').waitFor(); await ready(page)
     const help = await page.getByTestId('settings-leads').locator('p').first().innerText()
     ok('Lead management applies to Demo Studio (from the record, no Pte Ltd)', /every lead in Demo Studio —/.test(help), help)
     ok('Kept in Company: Integrations · Questionnaire · Members', /Integrations/.test(await page.getByTestId('module-links').innerText()) && /Questionnaire/.test(await page.getByTestId('module-links').innerText()))
@@ -75,7 +77,7 @@ const STUDIO0 = sql(`select value from settings where key='studio'`)
     ok('the reasons, saved equal to the defaults, say so', /These are the defaults\./.test(await page.getByTestId('lead-reasons').innerText()))   // (the restore 2026-10-31, a deliberate change) R-289: the defaults' line is back
     await shot('03-lead-management')
     // REG-921 (Projects round 1) made Settings › Projects live; the gaps build's money out (F1, REG-1261…) made Settings › Finance live
-    await page.getByRole('tab', { name: 'Finance' }).click(); await page.waitForURL(/section=finance/)
+    await page.getByTestId('settings-list').locator('[data-row="finance"]').click(); await page.waitForURL(/section=finance/)   // (One Settings 2026-11-27, a deliberate change) the list's Finance rules, the strip gone
     ok('Finance opens its own module now (money out)', /section=finance/.test(page.url()))
     // (the restore 2026-10-31, a deliberate change) R-286 · R-288: where how a client pays is kept, said under the head again; Document numbers' rules in its help
     await page.getByTestId('settings-finance').waitFor(); await ready(page)
@@ -86,7 +88,7 @@ const STUDIO0 = sql(`select value from settings where key='studio'`)
     await page.reload(); await page.getByTestId('settings-leads').waitFor(); await ready(page)
     ok('a renamed studio reads its new name', /every lead in Acme Interiors —/.test(await page.getByTestId('settings-leads').locator('p').first().innerText()))
     sql(`update settings set value = '${STUDIO0}' where key='studio'`)
-    await page.getByRole('tab', { name: 'Projects' }).click(); await page.waitForURL(/section=projects/).catch(() => {})
+    await page.getByTestId('settings-list').locator('[data-row="projects"]').click(); await page.waitForURL(/section=projects/).catch(() => {})   // (One Settings 2026-11-27, a deliberate change) the list's Project rules, the strip gone
     ok('Projects opens its own module (REG-921)', /section=projects/.test(page.url()), page.url())
   })
 
@@ -171,12 +173,15 @@ const STUDIO0 = sql(`select value from settings where key='studio'`)
     ok('Settings opened from Leads says so', (await page.getByRole('link', { name: 'Leads' }).count()) >= 1)
     await page.getByTestId('module-links').getByRole('button', { name: 'Integrations' }).click()   // (the restore 2026-10-31, a deliberate change) R-293: the Kept in Company doors are back under the module's title, the house text buttons
     await page.waitForURL(/\/company\/integrations/); await ready(page)
-    const crumb = page.locator('header').getByRole('link', { name: 'Settings', exact: true })
-    ok('Company names Settings as the way back', (await crumb.count()) === 1)
+    /* (One Settings 2026-11-28, a deliberate change) REG-7168: a Related door to a row of the same list opens it as the list opens it — its own
+       plain header, no Back, the list beside it marking it — and the list is the way between rows (one header per page) */
+    ok('Related › Integrations opens the row as the list does: no Back, the list marking it (One Settings 2026-11-28, a deliberate change)',
+      !/from=/.test(page.url()) && (await page.locator('header').getByRole('link', { name: 'Lead management', exact: true }).count()) === 0
+      && (await page.locator('[data-testid="settings-row"][data-row="integrations"][aria-current="page"]').count()) === 1)
     await shot('08-company-from-settings')
-    await crumb.click()
+    await page.locator('[data-testid="settings-row"][data-row="leads"]').click()
     await page.waitForURL(/\/settings\?section=leads/); await ready(page)
-    ok('back on Lead management, still from Leads', /from=%2Fleads/.test(page.url()), page.url())
+    ok('the list takes it back to Lead management (One Settings 2026-11-28, a deliberate change)', /\/settings\?section=leads/.test(page.url()), page.url())
   })
 
   await step('phone and tablet', async () => {

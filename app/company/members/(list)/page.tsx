@@ -6,7 +6,7 @@ import { AccessGate } from '@/components/shell/access-gate'
 import { refusesPath } from '@/lib/leads/visibility'
 import { fetchMemberRoles } from '@/lib/settings/role-data'
 
-export const metadata: Metadata = { title: 'Company · Members' }
+export const metadata: Metadata = { title: 'Settings · Members' }
 export const dynamic = 'force-dynamic'
 
 /** Company › Members (REG-601): the studio's people, their roles and who reports to whom. */

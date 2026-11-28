@@ -34,7 +34,7 @@ export const PORTAL_SECTIONS: readonly { key: SectionKey; name: string; line: st
   /* (gaps build H) (invented copy) */
   { key: 'messages', name: 'Messages', line: 'One conversation with the team about the project' },
   { key: 'issues', name: 'Issues', line: 'Problems the client reports, with photos, and your answers' },
-  { key: 'about', name: 'About us', line: 'Your story, your team and how to reach you — from Company › Profile and Members' },
+  { key: 'about', name: 'About us', line: 'Your story, your team and how to reach you — from Settings › Profile and Members' },
 ]
 const KEYS = PORTAL_SECTIONS.map((s) => s.key) as readonly string[]
 export const isSectionKey = (k: string): k is SectionKey => KEYS.includes(k)

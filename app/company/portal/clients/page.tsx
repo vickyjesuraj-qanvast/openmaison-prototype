@@ -5,7 +5,7 @@ import { readFrom } from '@/lib/nav'
 import { AccessGate } from '@/components/shell/access-gate'
 import { refusesPath } from '@/lib/leads/visibility'
 
-export const metadata: Metadata = { title: 'Company · Client portal clients' }
+export const metadata: Metadata = { title: 'Settings · Client portal clients' }
 export const dynamic = 'force-dynamic'
 
 /** Company › Client portal › Clients (Projects r4a, Q-46): everyone with access, invited or not, last opened; Invite · Resend · Withdraw. */

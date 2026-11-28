@@ -371,7 +371,7 @@ const BOOK_RULE = 'Only an Owner or an Admin changes the price book', TRADES_RUL
       sql(`update price_book_items set folder_id = null`)   // every item at the top level (put back in finally)
       await go(page, '/company/price-book'); await page.evaluate((k) => { try { localStorage.removeItem(k) } catch {} }, KEY); await go(page, '/company/price-book'); await listView(page)
       const cols = await headCols(page)
-      ok(cols.indexOf('category') > 0 && cols[cols.indexOf('category') + 1] === 'subCategory', 'shown by default at a desk, right after Trade', cols.join(' · '))
+      ok(cols.includes('subCategory') && (cols.indexOf('category') < 0 || cols[cols.indexOf('category') + 1] === 'subCategory'), 'shown by default at a desk, right after Trade where Trade shows', cols.join(' · '))   // (Settings' tables 2026-11-28, a deliberate change) REG-7182: inside Settings at 1440 the Items table rests Markup and Trade (a press away in Column settings); the saved layout's line below still checks the order
       ok(await page.locator('[role="columnheader"][data-col="subCategory"] [class*="hLabel"]').textContent() === 'Sub-category', 'its head: “Sub-category”')
       ok(await words(rowOf(page, HAFARY).locator('[data-col="subCategory"]')) === 'Floor tiles' && await words(rowOf(page, VINYL).locator('[data-col="subCategory"]')) === 'Vinyl', 'its cells: Hafary’s tiles under Floor tiles, the vinyl under Vinyl (R200)')
       ok(await rowOf(page, PAINT).locator('[data-col="subCategory"]').count() === 1 && await words(rowOf(page, PAINT).locator('[data-col="subCategory"]')) === '', 'an unfiled item’s cell is quiet — the house blank, as Trade’s')
@@ -408,7 +408,7 @@ const BOOK_RULE = 'Only an Owner or an Admin changes the price book', TRADES_RUL
     })
 
     await step('search finds an item by its sub-category’s words, as by its trade', async () => {
-      const search = async (q) => { await page.getByRole('button', { name: /^Search items/ }).click().catch(() => {}); await page.getByRole('searchbox').first().fill(q); await settle(page, 450); return rowIds(page) }
+      const search = async (q) => { await page.getByRole('button', { name: /^Search items/ }).click().catch(() => {}); await page.getByRole('searchbox').and(page.locator(':not([aria-label="Search settings"])')).first().fill(q); await settle(page, 450); return rowIds(page) }   // (One Settings 2026-11-28, a deliberate change) Settings' list has its own search at the frame's left — the Price book's is the other one
       await go(page, '/company/price-book'); await listView(page)
       ok((await search('zebrawood')).length === 0, 'before: “zebrawood” finds nothing')
       sql(`update price_book_items set sub_category = 'Zebrawood fronts' where id = '${KITCHEN}'`)

@@ -29,6 +29,8 @@ import { forgetMember, forgetStudio } from '@/lib/auth/forget'
 import { openPrototypeStudio } from '@/app/studios/actions'   // (pending modules S31)
 import type { StudioChrome } from '@/lib/studios/model'
 import type { Place } from '@/lib/menu/model'   // (REG-7084) the places the studio keeps in this menu
+import { isSettingsRow } from '@/lib/settings/door'   // (One Settings 2026-11-27, C2 · C3) the studio menu's Settings is the menu's, one page
+import { useSettingsDoor } from './settings-door'
 import { YourStudios } from '@/components/auth/your-studios'   // (UAT round 2026-11-02, row 648)
 
 /** (REG-705, AI credits Q-41) The studio's plan, for a demo — Upgrade and the upgrade moment, a trial, a failed payment, a studio not counted yet. */
@@ -74,16 +76,17 @@ export const memberLine = (m: SessionMember): string => (m.reportsTo ? `${m.role
  * (pending modules S43A) "You" here is THIS browser's member (lib/db/session.ts): a browser signed in by a code is its own member, ticked in
  * the list whatever the demo's standing session is. A pick still moves the whole prototype — the standing session's windows — and this browser.
  */
-export function ViewAsPopover({ open, anchor, onClose, onBack, team, profile = false, studios = [], places = [], onCompany }: { open: boolean; anchor: RefObject<HTMLElement | null> | null; onClose: () => void; /** (REG-899) the phone sheet's back to More */ onBack?: () => void; team: SessionMember[]
+export function ViewAsPopover({ open, anchor, onClose, onBack, team, profile = false, studios = [], places = [], settingsNote = null }: { open: boolean; anchor: RefObject<HTMLElement | null> | null; onClose: () => void; /** (REG-899) the phone sheet's back to More */ onBack?: () => void; team: SessionMember[]
   /** (pending modules S01) the studio block's whole menu — you first (Your profile), then View as: the rail's block and the phone's avatar. More ›
       View as opens View as alone. */
   profile?: boolean
   /** (pending modules S31) the studios on this prototype — the demo's and the ones started here — shown only once one was started */
   studios?: StudioChrome['studios']
-  /** (REG-7084) the places the studio keeps in this menu, above Settings (`studioMenuPlaces` — the knob `menu.studio_menu`): Marketplace a link,
-      Company its panel (`onCompany`), each with what waits there in the panel's quiet words ("2 approvals") */
+  /** (REG-7084) the places the studio keeps in this menu, above Settings (`studioMenuPlaces` — the knob `menu.studio_menu`): Marketplace, a link
+      to its page — (One Settings 2026-11-27, C14) never the menu's Settings, which is this menu's own Settings row */
   places?: readonly { place: Place; note?: string | null }[]
-  onCompany?: () => void }) {
+  /** (One Settings 2026-11-27, C14) what waits in Settings, on its row, where the studio keeps the menu's Settings here ("2 approvals") */
+  settingsNote?: string | null }) {
   const router = useRouter()
   const pathname = usePathname()
   const snackbar = useSnackbar()
@@ -92,6 +95,8 @@ export function ViewAsPopover({ open, anchor, onClose, onBack, team, profile = f
   const { place } = useRailPopover({ open, anchor, onClose, sheet, align: 'bottom' })   // (REG-728) the rail's popovers open one way
 
   const current = team.find((m) => m.isYou) ?? null
+  /* (One Settings 2026-11-27 — C2 · C3) Settings' door, the menu's own: the row this browser last opened, else Profile; on a phone the list */
+  const settingsDoor = useSettingsDoor(current?.role ?? null, onClose)
   /* (pending modules S16 — his "build all of them" 2026-10-11; 1.0's top bar: "Open" / "Closed" to new leads, one press, for the member
      themself) your own Open to new leads, under Your profile — the record Company › Members' switch writes (REG-612). Optimistic: the switch
      moves on the press and goes back if the save is refused; the server's answer takes over once the page has refreshed.
@@ -274,27 +279,26 @@ export function ViewAsPopover({ open, anchor, onClose, onBack, team, profile = f
             <span className={styles.switchMark} inert aria-hidden><Switch size="sm" isSelected={openToLeads} aria-label="Open to new leads" /></span>
           </div>
         ) : null}
-        {/* (REG-7084, Vicky 2026-11-27) a studio that keeps Marketplace and Company here: their rows above Settings, as the rail drew them —
-            Company › opens its panel from this block (the rail's Company is gone), Marketplace goes to its page */}
+        {/* (REG-7084, Vicky 2026-11-27) a studio that keeps Marketplace and Company here: Marketplace's row above Settings, going to its page —
+            (One Settings 2026-11-27, C14) Company is the menu's Settings, so the one Settings row below is it (never a second "Settings") */}
         {places.map(({ place: p, note }) => {
-          const here = p.panel ? pathname.startsWith(p.panel) : !!p.href && (pathname === p.href || pathname.startsWith(`${p.href}/`))
-          const body = (
-            <>
+          const here = !!p.href && (pathname === p.href || pathname.startsWith(`${p.href}/`))
+          return (
+            <Link key={p.key} href={p.href ?? '/'} role="menuitem" className={panel.row} aria-current={here ? 'page' : undefined} onClick={onClose} data-testid={`studio-menu-${p.key}`}>
               <span className={panel.glyph}><Icon name={p.icon} size={20} weight={300} fill={here} /></span>
               <span className={panel.text}><span className={panel.label}>{p.label}</span></span>
               {note ? <span className={panel.await} data-testid={`studio-menu-${p.key}-note`}>{note}</span> : null}
-              {p.panel ? <Icon name="chevron_right" size={20} weight={300} /> : null}
-            </>
+            </Link>
           )
-          return p.panel
-            ? <button key={p.key} type="button" role="menuitem" className={panel.row} aria-haspopup="menu" aria-current={here ? 'page' : undefined} onClick={() => { onClose(); onCompany?.() }} data-testid={`studio-menu-${p.key}`}>{body}</button>
-            : <Link key={p.key} href={p.href ?? '/'} role="menuitem" className={panel.row} aria-current={here ? 'page' : undefined} onClick={onClose} data-testid={`studio-menu-${p.key}`}>{body}</Link>
         })}
         {/* (the menu, 2026-11-19 — REG-5476, Vicky: "move Settings inside the studio just above the sign out") the studio's rules, from the block's
-            menu — the rail's foot and the phone's More no longer carry them */}
-        <Link href="/settings" role="menuitem" className={panel.row} aria-current={pathname.startsWith('/settings') ? 'page' : undefined} onClick={onClose} data-testid="open-settings">
-          <span className={panel.glyph}><Icon name="settings" size={20} weight={300} /></span>
+            menu — the rail's foot and the phone's More no longer carry them. (One Settings 2026-11-27 — C2 · C3) the same Settings as the menu's:
+            its door (the row last opened, else Profile; the list on a phone), marked on every row of its list; where the studio keeps the menu's
+            Settings here (C14), it says what waits there in Company's row's quiet words */}
+        <Link {...settingsDoor} role="menuitem" className={panel.row} aria-current={isSettingsRow(pathname) ? 'page' : undefined} data-testid="open-settings">
+          <span className={panel.glyph}><Icon name="settings" size={20} weight={300} fill={isSettingsRow(pathname)} /></span>
           <span className={panel.text}><span className={panel.label}>Settings</span></span>
+          {settingsNote ? <span className={panel.await} data-testid="studio-menu-company-note">{settingsNote}</span> : null}
         </Link>
         {/* (pending modules S30) Sign out — the last of you, under Your profile (and Open to new leads) */}
         <button type="button" role="menuitem" className={panel.row} onClick={leave} disabled={leaving} data-testid="sign-out">

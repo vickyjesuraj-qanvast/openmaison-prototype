@@ -131,11 +131,12 @@ const LAYOUT = sql(`select id from space_layouts where deleted_at is null and co
     }
     {
       const { c, p } = await page(844, '/dashboard')
-      await tap(p, await seen(p, 'nav button', /^\s*Company/))
-      const m = await p.evaluate(() => { const e = document.querySelector('[role="menu"][aria-label="Company"]'); if (!e) return null; const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, scrolls: e.scrollHeight > e.clientHeight && /(auto|scroll)/.test(getComputedStyle(e).overflowY) } })
-      ok(!!m && m.top >= 0 && m.bottom <= 390 && m.scrolls, `844 × 390 · W5-36 the Company popover fits the screen and scrolls (${m && Math.round(m.top)}–${m && Math.round(m.bottom)})`)
-      await p.locator('[role="menu"][aria-label="Company"] [role="menuitem"]').last().scrollIntoViewIfNeeded()
-      const last = await p.locator('[role="menu"][aria-label="Company"] [role="menuitem"]').last().evaluate((e) => { const r = e.getBoundingClientRect(); const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return h === e || e.contains(h) })
+      /* (One Settings 2026-11-27, a deliberate change) Company's popover went (Settings is a link now): the rail's long popover is the studio menu, which holds Settings — the same rule */
+      await tap(p, p.locator('[data-testid="studio-block"]'))
+      const m = await p.evaluate(() => { const e = document.querySelector('[role="menu"][aria-label="View as"]'); if (!e) return null; const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, scrolls: e.scrollHeight > e.clientHeight && /(auto|scroll)/.test(getComputedStyle(e).overflowY) } })
+      ok(!!m && m.top >= 0 && m.bottom <= 390 && m.scrolls, `844 × 390 · W5-36 the studio menu fits the screen and scrolls (${m && Math.round(m.top)}–${m && Math.round(m.bottom)}) (One Settings 2026-11-27, a deliberate change)`)
+      await p.locator('[role="menu"][aria-label="View as"] [role^="menuitem"]').last().scrollIntoViewIfNeeded()
+      const last = await p.locator('[role="menu"][aria-label="View as"] [role^="menuitem"]').last().evaluate((e) => { const r = e.getBoundingClientRect(); const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return h === e || e.contains(h) })
       ok(last, '844 × 390 · W5-36 its last row scrolls into reach and takes its own tap')
       await shot(p, '1-company-popover-844'); await c.close()
     }
@@ -518,9 +519,10 @@ const LAYOUT = sql(`select id from space_layouts where deleted_at is null and co
     console.log('8 · the desk is the desk')
     {
       const { c, p } = await page(1440, '/dashboard')
-      await tap(p, await seen(p, 'nav button', /^\s*Company/))
-      const m = await p.evaluate(() => { const e = document.querySelector('[role="menu"][aria-label="Company"]'); return e && { mh: getComputedStyle(e).maxHeight, ov: getComputedStyle(e).overflowY } })
-      ok(!!m && m.mh === 'none' && m.ov === 'visible', `1440 · the Company popover is as drawn (max-height ${m && m.mh}, overflow ${m && m.ov})`)
+      /* (One Settings 2026-11-27, a deliberate change) Company's popover went: the rail's panel left is Apps — as drawn at a desk */
+      await tap(p, p.locator('nav[aria-label="Workspace"] [data-place="tools"]'))
+      const m = await p.evaluate(() => { const e = document.querySelector('[role="menu"][aria-label="Apps"]'); return e && { mh: getComputedStyle(e).maxHeight, ov: getComputedStyle(e).overflowY } })
+      ok(!!m && m.mh === 'none' && m.ov === 'visible', `1440 · the Apps panel is as drawn (max-height ${m && m.mh}, overflow ${m && m.ov}) (One Settings 2026-11-27, a deliberate change)`)
       await c.close()
     }
     {

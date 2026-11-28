@@ -285,8 +285,12 @@ const bigPdf = () => { const pdf = fs.readFileSync(path.join(UAT, 'cove-interior
       await door.click(); await p.waitForURL(/\/settings\?section=finance/, { timeout: 15000 }); await settle(p, 1800)
       ok(/from=%2Fcompany%2Ftemplates%2Fbrand/.test(p.url()) && /#invoice-paper$/.test(p.url()), 'it opens Settings › Finance with ?from= and the paper’s anchor')
       const box = await p.getByTestId('invoice-paper-settings').boundingBox()
-      const strip = await p.getByRole('tablist').first().boundingBox()
-      ok(!!box && !!strip && box.y >= strip.y + strip.height - 1 && box.y < 400, `it lands on the Invoice paper card, its title in view under the tab strip (card at ${Math.round(box?.y ?? -1)}, strip ends ${Math.round((strip?.y ?? 0) + (strip?.height ?? 0))})`)
+      /* (One Settings 2026-11-28, a deliberate change) a Settings row has no module strip any more — the card's title is in view and nothing
+         covers it (a strip, when there is one, still ends above it) */
+      const strip = await p.getByRole('tablist').first().boundingBox({ timeout: 3000 }).catch(() => null)
+      const top = strip ? strip.y + strip.height - 1 : 0
+      const seen = box ? await p.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('[data-testid="invoice-paper-settings"]'), [box.x + 24, box.y + 12]) : false
+      ok(!!box && box.y >= top && box.y < 400 && seen, `it lands on the Invoice paper card, its title in view and uncovered (card at ${Math.round(box?.y ?? -1)}${strip ? `, strip ends ${Math.round(strip.y + strip.height)}` : ', no tab strip'})`)
       await shot(p, '06-paper-door-landing-1440')
       await p.getByRole('link', { name: /^Back to/ }).first().click(); await p.waitForURL(/\/company\/templates\/brand/, { timeout: 15000 }); await settle(p, 600)
       ok(/\/company\/templates\/brand/.test(p.url()), 'Back returns to the Brand kit')

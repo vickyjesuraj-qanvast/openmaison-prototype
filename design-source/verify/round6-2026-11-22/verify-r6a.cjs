@@ -255,7 +255,7 @@ const IN_APP_ONLY = ['upgrade_offer']
       await go(p, '/settings?section=notifications', 1500)
       const dlg = p.getByRole('dialog').filter({ hasText: /^Welcome,/ }); if (await dlg.count()) { await dlg.getByRole('button', { name: 'Not now' }).click().catch(() => {}); await settle(p, 400) }
       ok(await checked(p) === 'suggested', 'its Settings › Studio notifications reads What OpenMaison suggests (the studio knobs 2026-11-27, a deliberate change)')
-      ok(await switchOn(p, 'A task comes due — Email') === true, '…its switches with it')   // (the studio knobs 2026-11-27, a deliberate change) the suggested set, whatever it holds for a new lead
+      ok(await switchOn(p, 'A task comes due — Email') === false, '…its switches with it: the suggested set sends a task coming due by WhatsApp, not email (the studio knobs 2026-11-27, a deliberate change)')   // (the studio knobs 2026-11-27, a deliberate change) the suggested set, whatever it holds for a new lead
       await shot(p, '8-new-studio-1440', { clip: { x: 0, y: 0, width: 1440, height: 1024 } })
       await C.close()
     })

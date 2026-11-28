@@ -139,7 +139,10 @@ export function QuotesToolbar({ query, onQuery, searchPlaceholder = 'Search', on
           <Dropdown open={menu === 'more'} onClose={() => setMenu(null)} align="right" sheetTitle="All quotes">
             {/* (the calm UI build 2026-10-27, W-250 · T-13) sentence case */}
             {opens('/company/templates') ? <DropdownItem onSelect={pick(() => onMenu('templates'))}>Manage templates</DropdownItem> : null}   {/* (the consistency round 2026-11-25 — REG-6382) only where it opens */}
-            <DropdownItem onSelect={pick(() => onMenu('settings'))}>Quote settings</DropdownItem>
+            {/* (One Settings 2026-11-27 — Vicky's mark C12 "as recommended", REG-7154) the list's one door to its settings, Settings › Quote rules
+                (`?section=quotes`), where the mock draws it (910:36729, after Manage templates); every member who opens it (read only where they can't
+                change it — C11), only where it opens (REG-6382); `settings-door` is its handle */}
+            {opens('/settings?section=quotes') ? <DropdownItem testId="settings-door" onSelect={pick(() => onMenu('settings'))}>Quote settings</DropdownItem> : null}
             <DropdownItem onSelect={pick(() => onMenu('archived'))}>Archived quotes</DropdownItem>
             <DropdownItem onSelect={pick(() => onMenu('deleted'))}>Deleted quotes</DropdownItem>
           </Dropdown>

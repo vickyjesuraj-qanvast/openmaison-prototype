@@ -495,7 +495,7 @@ export function PaymentsCard({ seed, askSeed, open, onToggle, onHandlePointerDow
       {/* (REG-538) Save this split as a template. */}
       <Dialog open={saveSplit !== null} onClose={() => setSaveSplit(null)} title="Save split as a template" size="form" width={400} portal
               footer={<><Button variant="secondary" appearance="outlined" onPress={() => setSaveSplit(null)}>Cancel</Button><Button onPress={doSaveSplit} isDisabled={!(saveSplit ?? '').trim()}>Save template</Button></>}>
-        <TextField label="Template name" required value={saveSplit ?? ''} onChange={setSaveSplit} autoFocus helper={`${splitWord(live)} — saved under Company › Templates › Payment schedules and offered on every quote.`}
+        <TextField label="Template name" required value={saveSplit ?? ''} onChange={setSaveSplit} autoFocus helper={`${splitWord(live)} — saved under Settings › Templates › Payment schedules and offered on every quote.`}
                    onKeyDown={(e) => { if (e.key === 'Enter' && (saveSplit ?? '').trim()) { e.preventDefault(); doSaveSplit() } }} />
       </Dialog>
       {/* (UAT round 2026-11-01, rows 554 · 642) the ask: sent from the dialog, answered with a note when sent back */}

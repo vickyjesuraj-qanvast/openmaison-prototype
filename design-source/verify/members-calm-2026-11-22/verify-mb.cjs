@@ -64,7 +64,7 @@ const RULES = 'Owners and Admins run the studio and assign any lead; only an Own
 /* the Calm count — the uh-r3 tools' measure.js (UHM), carried here so the probe stands alone: press · purple accents · words, the menu left out */
 const UHM = () => {
   const root = document.body
-  const nav = [...document.querySelectorAll('nav[aria-label="Workspace"], [data-rail], aside[class*="rail"]')]
+  const nav = [...document.querySelectorAll('nav[aria-label="Workspace"], [data-rail], aside[class*="rail"], [data-testid="settings-list"]')]   // (One Settings 2026-11-28, a deliberate change) Settings' list is a menu too — left out as the rail is
   const inNav = (el) => nav.some((n) => n.contains(el))
   const vis = (el) => { const r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return false; if (r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) return false; const s = getComputedStyle(el); if (s.visibility === 'hidden' || s.display === 'none' || el.closest('[aria-hidden="true"],[inert]')) return false; let o = 1; for (let a = el; a && a !== document.documentElement; a = a.parentElement) o *= Number(getComputedStyle(a).opacity); return o > 0.05 }
   const press = [...root.querySelectorAll('a[href], button, [role="button"], [role="checkbox"], [role="switch"], [role="tab"], input:not([type="hidden"]), select, textarea, [tabindex="0"]')]

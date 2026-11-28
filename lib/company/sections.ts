@@ -3,8 +3,9 @@
  * page with its peers as a tab strip (REG-498). Templates' tabs are the kinds — no "All templates" (owner 2026-09-18: it only
  * repeated the tabs) — and Templates lands on Quotes; every kind is live (REG-485 · 534 · 538). Client-safe.
  */
-import { opensPath } from '@/lib/settings/roles'   // (parity map, PR-022)
+import { isAccounting, isMarketing, opensPath } from '@/lib/settings/roles'   // (parity map, PR-022)
 import { wordsFor } from '@/lib/menu/model'
+import { moduleLabel, parseSettingsModule, settingsHref, type SettingsModule } from '@/lib/settings/modules'   // (One Settings 2026-11-27)
 
 /** `help` is the section's one line — ⌘K's sub line and, under its name, the Company panel's row (the restore 2026-10-31, R-240: the calm build
     had made it the row's tooltip, which a finger never opened). */
@@ -98,3 +99,97 @@ export const reportsHome = (runsStudio: boolean, isManager: boolean, /** (parity
 /** (Projects r4a, board 9) Company › Client portal: Set-up · Clients. */
 /* (the calm UI build 2026-10-27 — 5-37 · W-366) "Set up", not the hyphenated noun */
 export const CLIENT_PORTAL_TABS = [{ label: 'Set up', href: '/company/portal' }, { label: 'Clients', href: '/company/portal/clients' }] as const
+
+/* ── (One Settings 2026-11-27 — Vicky's marks C1 · C5–C8 · C11 · C15 and the seven groups, all "as recommended") ──────────────────────────────
+   Company and Settings are ONE place, **Settings**: one grouped list (the frame's left column, a phone's own page) and the open row beside it.
+   Every row is a page that exists today, at the address it has today — Company's pages (`/company/*`) and Settings' modules
+   (`/settings?section=*`) — so nothing a link, a bookmark or a probe points at moves. A row's own tabs stay its own (Templates' kinds, the Price
+   book's Items · Sections, Plan's Usage · Plan & billing, the Client portal's Set up · Clients). Finance and Reports are places of their own (the
+   menu's), never rows. A module's row is named by the module (`moduleLabel` — one name per thing: "Quote rules", "Project rules", "Finance rules"
+   since this round; their `section` keys stay). `help` is the row's one line, read by ⌘K and the list's search (lib/global-search/model.ts). */
+export type SettingsRow = {
+  key: string
+  label: string
+  icon: string
+  /** the row's own address (unchanged) — a Settings module's is `/settings?section=<module>` */
+  href: string
+  /** the Settings module the row opens (`?section=`), for the module rows */
+  module?: SettingsModule
+  help: string
+  /** a Company row's addresses — its own page and its own tabs (a member's public card under `/company/members/<id>` is not the row) */
+  paths?: RegExp
+}
+export type SettingsGroup = { key: string; title: string; rows: SettingsRow[] }
+
+const companyHelp = (key: string) => COMPANY_GROUPS.flatMap((g) => g.items).find((s) => s.key === key)?.help ?? ''
+/* (One Settings, the module rows' one lines — *invented copy*, the "What's inside" column of the page he marked "as drawn") */
+const moduleRow = (key: string, module: SettingsModule, icon: string, help: string): SettingsRow => ({ key, get label() { return moduleLabel(module) }, icon, href: settingsHref(module), module, help })
+const companyRow = (key: string, label: string, icon: string, href: string, paths: RegExp): SettingsRow => ({ key, label, icon, href, help: companyHelp(key), paths })
+
+export const SETTINGS_GROUPS: SettingsGroup[] = [
+  { key: 'studio', title: 'Your studio', rows: [
+    companyRow('profile', 'Profile', 'store', '/company/profile', /^\/company\/profile\/?$/),
+    companyRow('plan', 'Plan & AI credits', 'diamond', '/company/plan', /^\/company\/plan(\/|$)/),
+    companyRow('portal', 'Client portal', 'home', '/company/portal', /^\/company\/portal(\/|$)/),
+    companyRow('integrations', 'Integrations', 'link', '/company/integrations', /^\/company\/integrations\/?$/),
+  ] },
+  /* (C8) Members and Roles & access: two rows, each the other's Related */
+  { key: 'team', title: 'Team', rows: [
+    companyRow('members', 'Members', 'group', '/company/members', /^\/company\/members\/?$/),
+    moduleRow('roles', 'studio', 'verified_user', 'Who sees leads, costs and margins, and what each role can do'),
+    moduleRow('menu', 'menu', 'menu', 'The menu each role sees, its home page and its tabs'),
+  ] },
+  /* (C7) Meetings under Leads — the co-pilot runs in a lead's meetings */
+  { key: 'leads', title: 'Leads', rows: [
+    moduleRow('leads', 'leads', 'view_kanban', 'Lead stages, sources, property types, custom fields and reasons'),
+    companyRow('questionnaire', 'Questionnaire', 'quiz', '/company/questionnaire', /^\/company\/questionnaire\/?$/),
+    moduleRow('meetings', 'meetings', 'event', 'Meeting Copilot’s parts, the deal score, checklists and answers to concerns'),
+  ] },
+  /* (C5) Brand kit stays Templates' first tab — no row of its own. (C6) Materials beside the Price book. */
+  { key: 'quotes', get title() { return `${wordsFor('quotes').Many} & contracts` }, rows: [
+    moduleRow('quotes', 'quotes', 'request_quote', 'Approval, checks before sending, numbers, trades, units, GST and prices'),   // (Call it…, REG-5469) the studio's word, through the module's name
+    companyRow('templates', 'Templates', 'style', '/company/templates/quotes', /^\/company\/templates(\/|$)/),
+    companyRow('price-book', 'Price book', 'list_alt', '/company/price-book', /^\/company\/price-book(\/|$)/),
+    companyRow('materials', 'Materials', 'texture', '/company/materials', /^\/company\/materials(\/|$)/),
+  ] },
+  { key: 'projects', title: 'Projects', rows: [
+    moduleRow('projects', 'projects', 'business_center', 'Approvals, numbers, when a project starts, stages, schedule, issue categories and workload'),
+  ] },
+  { key: 'money', title: 'Money', rows: [
+    moduleRow('finance', 'finance', 'finance', 'Document numbers, invoices, client payments, credit notes, costs and commission'),
+  ] },
+  { key: 'notifications', title: 'Notifications', rows: [
+    moduleRow('notifications', 'notifications', 'notifications', 'What reaches whom by email or WhatsApp, and the words they send'),
+  ] },
+]
+export const SETTINGS_ROWS: SettingsRow[] = SETTINGS_GROUPS.flatMap((g) => g.rows)
+/** The row a Settings module opens in — `quotes` → Quote rules. */
+export const settingsRowOfModule = (m: SettingsModule): SettingsRow => SETTINGS_ROWS.find((r) => r.module === m)!
+
+/**
+ * The row an address opens in, or null for a page that is no row (Finance, Reports, an editor, a member's public card, Your profile). `/settings`
+ * with no `section` is Roles & access (what a desk opens there, as today; a phone's list is drawn by the page, not the row).
+ */
+export function settingsRowOf(pathname: string, search?: string | URLSearchParams | null): SettingsRow | null {
+  const [p = '', q] = pathname.split('#')[0]!.split('?')
+  const path = p.replace(/\/+$/, '') || '/'
+  if (path === '/settings') return settingsRowOfModule(parseSettingsModule(new URLSearchParams(search ?? q ?? '').get('section') ?? undefined))
+  return SETTINGS_ROWS.find((r) => r.paths?.test(path)) ?? null
+}
+
+/**
+ * (C11 · C15) The rows this member's list shows — every row they open today: a Company row where the studio's menu and the role's reach open it
+ * (`opensPath`, the shell's own gate), every Settings module as today (each read only where they can't change it). Accounting: Finance rules
+ * alone (the module their Settings is forced to); Marketing: Lead management and Integrations. A group with no row left is not drawn.
+ */
+export function settingsGroupsFor(role: string | null | undefined): SettingsGroup[] {
+  const keeps = (r: SettingsRow) => {
+    if (!opensPath(role, r.href)) return false
+    if (isAccounting(role)) return r.module === 'finance'
+    if (isMarketing(role)) return r.module === 'leads' || r.key === 'integrations'
+    return true
+  }
+  return SETTINGS_GROUPS.map((g) => ({ key: g.key, title: g.title, rows: g.rows.filter(keeps) })).filter((g) => g.rows.length > 0)
+}
+/** How many rows a member's list holds — one (Accounting's Finance rules) draws no list, as today's forced module drew no strip. */
+export const settingsRowCount = (role: string | null | undefined): number => settingsGroupsFor(role).reduce((n, g) => n + g.rows.length, 0)

@@ -239,7 +239,7 @@ export function TaskTemplateEditor({ data, from }: { data: TaskTemplateEditorDat
   return (
     <PageReveal skeleton={<LibraryEditorGhost kind="tasks" />}>
       <div className={page.page} data-testid="task-template-editor">
-        <LibraryHeader crumbs={[{ label: 'Company', href: '/company/profile' }, { label: 'Templates', href: '/company/templates/quotes' }, { label: T.Many, href: '/company/templates/tasks' }]} title={name.trim() || 'Untitled template'}
+        <LibraryHeader crumbs={[{ label: 'Settings', href: '/company/profile' }, { label: 'Templates', href: '/company/templates/quotes' }, { label: T.Many, href: '/company/templates/tasks' }]} title={name.trim() || 'Untitled template'}
                        /* (the close-out round 2026-10-31, C-123 · 4-17) the name once, renamed in the header — the second row that repeated it is gone */
                        titleEdit={{ value: name, label: 'Template name', placeholder: 'Template name', maxLength: 120, onChange: (v) => { setName(v); queue() }, onDone: () => { void flushRef.current() } }}
                        /* (the restore 2026-10-31, R-231 · R-232) the count and the usage tag; (the to-do consistency round) the count in the studio's word ("3 to-dos", was "3 steps") */

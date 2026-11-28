@@ -353,7 +353,7 @@ function makePdf(text) {
     await head.click(); await settle(p, 400)
     ok(await p.locator('[role="columnheader"][data-col="created"]').getAttribute('aria-sort') === null, '…then off')
     await listKebab(p)
-    await menuItem(p, 'Contract settings').click();   /* (the calm UI build 2026-10-27, a deliberate change) T-13 */ await p.waitForURL(/\/settings\?section=quotes/, { timeout: 15000 }); await settle(p, 1500)
+    await menuItem(p, 'Contract settings').click();   /* (the calm UI build 2026-10-27, a deliberate change) T-13 · (One Settings 2026-11-27, a deliberate change) REG-7153 · (One Settings 2026-11-28, a deliberate change) REG-7167: the landing's review kept the name "Contract settings" */ await p.waitForURL(/\/settings\?section=quotes/, { timeout: 15000 }); await settle(p, 1500)
     ok(p.url().includes('#contracts') && await p.locator('[data-testid="settings-contracts"]').isVisible(), 'Contracts Settings opens Settings › Quotes & pricing › Contracts')
     await shot(p, 'pm2-s03-settings-contracts-1440')
     await p.locator('[data-testid="contract-link-days"] [role="radio"]', { hasText: '14 days' }).click(); await settle(p, 1200)

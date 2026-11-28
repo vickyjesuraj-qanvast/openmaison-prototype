@@ -1,0 +1,100 @@
+/* (One Settings 2026-11-27 — Vicky's marks C1 · C3 · C4, "as recommended") Settings' list (settings-list.tsx): a desk's pane beside the open row,
+   a phone's page of its own. Its pieces are the house ones — the menu group title (leads/menus.module.css .label), the rail's selected look for
+   the open row (primary-variant, purple only for the place), the DS SearchBar, the studio-wide search's marks — composed, never copied. */
+
+/* ── the desk's pane ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+   240 wide from 1025, 200 at 768–1024. Sticky with the page: 8 from the screen's top (the shell's gutter) and the screen's height less the two
+   gutters, scrolling inside itself — so the rows stay in reach however long the open row runs. It is the sheet's left part (the row's sheet is
+   its right, company-shell.module.css .main) with the 1px rule between them; the corners are the sheet's. */
+.pane {
+  position: sticky; top: var(--om-spacing-2);
+  align-self: flex-start;
+  flex: 0 0 240px; width: 240px;
+  height: calc(100dvh - 2 * var(--om-spacing-2) - env(safe-area-inset-bottom, 0px));
+  display: flex; flex-direction: column;
+  background: var(--om-color-surface-default);
+  border-radius: var(--om-radius-2) 0 0 var(--om-radius-2);
+  box-shadow: inset calc(-1 * var(--om-border-1)) 0 0 var(--om-color-surface-variant);
+}
+/* the ghost's pane stands where the page's rests: a ghost's sheet clips (it is its own scroller), so a sticky pane there would sit 8 lower */
+.paneGhost.paneGhost { position: relative; top: 0; }
+/* the ghost draws the list itself (settings-list.tsx SettingsListGhost) — set above the ghost sheet's sweep, so it reads as the list it hands over to */
+.ghostList.ghostList { position: relative; z-index: 1; }
+/* "Settings" — the place's name, level with the row's header title (both centred in the 68 the header stands) */
+.head { margin: 0; flex-shrink: 0; display: flex; align-items: center; min-height: 68px; padding: 0 var(--om-spacing-4); font: var(--om-type-heading-h3); color: var(--om-color-on-surface-default); }
+.search { flex-shrink: 0; padding: 0 var(--om-spacing-3) var(--om-spacing-2); }
+.field { width: 100%; }
+.groups { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; padding: 0 var(--om-spacing-2) var(--om-spacing-4); }
+.group { display: flex; flex-direction: column; }
+/* the house menu group title (sentence case, the caption, grey), set in line with the rows' glyphs */
+.groupTitle { composes: label from '../leads/menus.module.css'; }
+.groupTitle.groupTitle { padding: var(--om-spacing-3) var(--om-spacing-2) var(--om-spacing-1); }
+
+.row {
+  display: flex; align-items: center; gap: var(--om-spacing-3);
+  min-height: 36px; padding: var(--om-spacing-2);
+  border-radius: var(--om-radius-2);
+  color: var(--om-color-on-surface-default); font: var(--om-type-body-m); text-decoration: none;
+}
+a.row:hover { background: var(--om-color-hover-04p); }
+.row:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: calc(-1 * var(--om-border-2)); }
+/* the open row: the rail's selected look — the place you are */
+.row[aria-current='page'] { background: var(--om-color-primary-variant); color: var(--om-color-on-primary-variant); font: var(--om-type-subheading-m); }
+.rowIcon { display: inline-flex; flex-shrink: 0; color: var(--om-color-on-surface-secondary); }
+.row[aria-current='page'] .rowIcon { color: inherit; }
+/* the name, and beside it what waits there; where the pane is narrow (768–1024, 200 wide) the count takes the line under the name, so neither is cut */
+.rowText { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: var(--om-spacing-2); }
+.rowLabel { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* what waits there: a quiet grey count, as the Company panel said it */
+.count { flex-shrink: 0; font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); white-space: nowrap; }
+.chev { display: inline-flex; flex-shrink: 0; color: var(--om-color-on-surface-secondary); }
+
+/* ── the search's results: grouped by the row that holds them, each the card's name over its line ── */
+.found { display: flex; flex-direction: column; }
+.hit { display: flex; flex-direction: column; gap: 2px; padding: var(--om-spacing-2); border-radius: var(--om-radius-2); cursor: pointer; }
+.hit[data-active] { background: var(--om-color-primary-variant); }   /* the studio-wide search's active row */
+.hitTitle { font: var(--om-type-body-m); color: var(--om-color-on-surface-default); overflow-wrap: anywhere; }
+.hitSub { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); overflow-wrap: anywhere; }
+.mark { composes: mark from '../shell/global-search.module.css'; }
+.empty { margin: 0; padding: var(--om-spacing-3) var(--om-spacing-2); font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); overflow-wrap: anywhere; }
+
+/* ── a phone's page: the search, then the groups as One Line rows (the phone's More rows: glyph · label · chevron, 48, a rule under each) ── */
+.page { display: flex; flex-direction: column; }
+.page .search { padding: 0 0 var(--om-spacing-2); }
+.page .groups { overflow: visible; padding: 0; }
+.page .groupTitle.groupTitle { padding: var(--om-spacing-4) 0 var(--om-spacing-1); }
+.page .row { min-height: 48px; padding: var(--om-spacing-3) 0; gap: var(--om-spacing-4); border-radius: 0; box-shadow: inset 0 calc(-1 * var(--om-border-1)) 0 var(--om-color-surface-variant); }
+.page .row[aria-current='page'] { background: none; color: inherit; font: var(--om-type-body-m); }
+.page .hit { padding: var(--om-spacing-3) 0; border-radius: 0; box-shadow: inset 0 calc(-1 * var(--om-border-1)) 0 var(--om-color-surface-variant); }
+.page .hit[data-active] { background: none; }
+.page .empty { padding: var(--om-spacing-3) 0; }
+.pageContent { gap: 0; }
+
+/* ── widths ── */
+@media (max-width: 1024px) {
+  .pane { flex-basis: 200px; width: 200px; }
+  .pane .rowText { flex-direction: column; align-items: flex-start; gap: 0; }
+  .pane .rowLabel { width: 100%; }
+}
+/* under a finger: 44 targets, the box types at 16 (iOS never zooms into it) and its clear takes a finger — the house search's own sizes
+   (om/toolbar-search.module.css) */
+@media (max-width: 767px), (hover: none) and (max-width: 1024px) {
+  .row, .hit { min-height: 44px; }
+  .page .row { min-height: 48px; }
+  .field.field[data-size='md'] { height: 44px; }
+  .field input { font: var(--om-type-body-l); }
+  .field [aria-label='Clear search'] { min-width: 44px; min-height: 44px; margin: -12px; display: inline-flex; align-items: center; justify-content: center; }
+}
+/* a phone, upright or held sideways: the list is a page of its own (settings-view.tsx), never a pane beside the row */
+@media (max-width: 767px), (max-width: 1024px) and (orientation: landscape) and (max-height: 500px) {
+  .pane { display: none; }
+}
+
+/* ── the frame's ghost: a desk draws the row's L1 header, a phone (upright or sideways) the L2 one with Back to the list — both in the ghost, the
+   width picks, as the page's own header is picked (company-shell.tsx) ── */
+.ghostDesk { display: contents; }
+.ghostPhone { display: none; }
+@media (max-width: 767px), (max-width: 1024px) and (orientation: landscape) and (max-height: 500px) {
+  .ghostDesk { display: none; }
+  .ghostPhone { display: contents; }
+}

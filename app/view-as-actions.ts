@@ -18,7 +18,7 @@ import { followViewAs } from '@/lib/auth/session'
 export async function viewAs(memberId: string): Promise<{ error?: string; name?: string; role?: string }> {
   const [m] = await db.select({ id: members.id, name: members.name, role: members.role, isActive: members.isActive }).from(members).where(eq(members.id, memberId))
   if (!m) return { error: 'That member is no longer in the studio.' }
-  if (!m.isActive) return { error: `${m.name} is deactivated — reactivate them in Company › Members first.` }
+  if (!m.isActive) return { error: `${m.name} is deactivated — reactivate them in Settings › Members first.` }
   await db.transaction(async (tx) => {
     await tx.update(members).set({ standingYou: false }).where(eq(members.standingYou, true))
     await tx.update(members).set({ standingYou: true }).where(eq(members.id, m.id))

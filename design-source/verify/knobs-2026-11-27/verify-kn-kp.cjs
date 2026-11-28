@@ -230,7 +230,7 @@ const run = (cmd, db) => execSync(cmd, { cwd: REPO, env: { ...process.env, DATAB
       const demo = await places(page)
       const WANT = ['issues', 'marketplace', 'qanvast-ops']
       ok(WANT.every((k) => demo.includes(k)), 'a Demo Designer’s menu shows Issues, Marketplace and Qanvast Ops again (the rail before 19 Nov)', demo.join(' · '))
-      ok(owner.filter((k) => !demo.includes(k)).every((k) => k === 'contractors' || k === 'settings'), '…every place the Owner’s shows, bar what a studio turns on or the role’s own reach closes', owner.filter((k) => !demo.includes(k)).join(' · '))
+      ok(owner.filter((k) => !demo.includes(k)).every((k) => k === 'contractors' || k === 'settings' || k === 'reports'), '…every place the Owner’s shows, bar what a studio turns on or the role’s own reach closes', owner.filter((k) => !demo.includes(k)).join(' · '))   // (One Settings 2026-11-28, a deliberate change) REG-7165: Reports opens only for a role that reads one of its tabs — a Designer's reach closes it
       await shot(page, 'kp-07-demo-designer-rail-1440')
       await go(page, '/tickets')
       ok(await page.locator('[data-testid="studio-tickets"]').count() === 1, 'a Demo Designer opens Issues')

@@ -62,6 +62,11 @@ const SHELL = { title: 'Price book', tabs: [...PRICE_BOOK_TABS], skeleton: <Pric
  */
 /** (Vicky's fixes 2026-11-26, F1) the list's built-in Updated · Updated by rest in Column settings at a desk (see the columns below) */
 const ITEMS_DESK_REST = ['updated', 'by'] as const
+/* (One Settings 2026-11-28, fx13-f — Vicky: "go with your recommendations") Settings' list leaves the list a 1074 frame at 1440, and with costs it
+   needs 1288: Markup rests there (the price less the cost, said by both), and Trade too below 1168 (the card's line and Filters keep it) — each one
+   press away in Column settings. The widths are the window it fits with nothing beside the page (its need + the 126 of rail and gutters), read
+   less the list inside the frame. A member who sees no costs has 1048 to fit and rests nothing. The ghost rests the same (price-book-ghost.tsx). */
+export const ITEMS_REST_BELOW = { markup: 1414, category: 1294 } as const
 
 export function PriceBookItems({ data, from, folders = [] }: { data: PriceBookData; from?: string; folders?: Folder[] }) {
   const { items, deletedItems, now, viewer, runsBook } = data
@@ -193,7 +198,7 @@ export function PriceBookItems({ data, from, folders = [] }: { data: PriceBookDa
     : t.status === 'proposed' ? [{ label: 'Keep it for myself', onSelect: () => { void moveTo(t, true) } }] : [])
   return (
     <LibraryGallery<Row> kind={PRICE_BOOK_KINDS.items} shell={shell} noun={{ one: 'item', many: 'items' }} nameLabel="Item" deletedLabel="Deleted items"
-      deskRest={ITEMS_DESK_REST} from={from} folders={{ library: 'book-items', list: folders, block: folderBlock(data.viewer) }} items={items.map(toRow)} deleted={deletedItems.map(toDeletedRow)} keepReason={inUseReason} now={now} ariaLabel="Items" tableKey="price-book-items"
+      deskRest={ITEMS_DESK_REST} restBelow={costs ? ITEMS_REST_BELOW : undefined} from={from} folders={{ library: 'book-items', list: folders, block: folderBlock(data.viewer) }} items={items.map(toRow)} deleted={deletedItems.map(toDeletedRow)} keepReason={inUseReason} now={now} ariaLabel="Items" tableKey="price-book-items"
       newMenu={(close, place) => (<>
         <DropdownItem onSelect={() => { close(); setEdit({ open: true, item: null, folderId: place.folderId }) }}>{runsBook ? 'New item' : 'Propose an item'}</DropdownItem>
         {/* (UAT round 2026-11-01, row 551 — Style ID) any member keeps items of their own: on their quotes, never in the studio's book */}

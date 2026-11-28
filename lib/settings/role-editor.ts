@@ -51,7 +51,7 @@ const OPEN_AREAS: Partial<Record<BuiltinRole, readonly PermissionArea[]>> = {
 }
 
 /* ── the words (invented copy, his now — card p1-b1's `copy` and the drawing) ── */
-export const ROLES_EDIT_HELP = { lead: 'What each role may do, as the app checks it. Tick a box to change it for every member with that role — the Owner keeps everything. A member’s own exceptions are on ', link: 'Company › Members', end: '.' }
+export const ROLES_EDIT_HELP = { lead: 'What each role may do, as the app checks it. Tick a box to change it for every member with that role — the Owner keeps everything. A member’s own exceptions are on ', link: 'Settings › Members', end: '.' }
 export const NEW_ROLE = 'New role'
 const REST = {
   owner: 'The Owner keeps everything.',
@@ -71,7 +71,7 @@ export function restReason(row: Pick<PermissionRow, 'key' | 'area'>, base: Built
   const followed = FOLLOWS[row.key]
   if (followed) { const f = rowsByKey?.get(followed); return f ? `Follows “${f.action}”.` : REST.own }
   if (EVERYONE.has(row.key)) return REST.everyone
-  if (row.key === 'payments' && !rules.paymentLock) return `Set under ${RULE_PLACES.payments?.label ?? 'Quotes & pricing'} — every member changes it while it isn’t locked.`
+  if (row.key === 'payments' && !rules.paymentLock) return `Set under ${RULE_PLACES.payments?.label ?? 'Quote rules'} — every member changes it while it isn’t locked.`
   if (ROUTED_KEYS.has(row.key)) return null
   /* (ro2 · ro3) every project-team row is a box now; what rests here is a rule whose page reads the books' role, not the row (pay commission,
      credit notes, Xero, see commission, Workload and Reports › Projects, project capacity, AI usage — his ro4: "when a studio asks") */

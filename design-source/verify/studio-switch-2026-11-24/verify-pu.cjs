@@ -48,8 +48,10 @@ const pick = async (p, label) => {
   await m.getByTestId('demo-studios').getByRole('menuitemradio').filter({ hasText: label }).click()
   await p.waitForURL(() => true).catch(() => {}); await p.waitForLoadState('networkidle').catch(() => {}); await settle(p, 2200)
 }
-const OPENMAISON = 'dashboard todo issues projects leads marketplace company qanvast-ops'
-const LEADS_FIRST = 'leads quotes projects todo | dashboard issues | company marketplace qanvast-ops'
+/* (One Settings 2026-11-27, a deliberate change) Finance and Reports are places of their own, in Company's place; `company` is the menu's Settings — on Urban Home's menu the studio menu
+   knob (REG-7084) holds it and Marketplace */
+const OPENMAISON = 'dashboard todo issues projects leads marketplace finance reports company qanvast-ops'
+const LEADS_FIRST = 'leads quotes projects todo | dashboard issues | finance reports qanvast-ops'
 const P2 = 'a3f655a3-c603-42b0-af12-2767a0500138'   // P-2026-002, Benjamin Han's — in both studios (one set of records)
 /* (the standard page 2026-11-25, a deliberate change) a project's page is a studio setting (Settings › Menu › A project's page, REG-6462): the demo is OpenMaison's standard — the
    Overview and seven tabs; Urban Home Design is Schedule first — six tabs, no Overview */
@@ -77,7 +79,7 @@ const SCHEDULE_FIRST_TABS = 'Schedule · Payments · Files · Design · Client �
     const leftover = Number(uh(`select (select count(*) from settings where value like '%Demo Studio%') + (select count(*) from quotes where terms_html like '%Demo Studio%') + (select count(*) from contracts where signed_body like '%Demo Studio%' or signed_letterhead like '%Demo Studio%') + (select count(*) from notification_outbox where body like '%Demo Studio%');`))
     ok(leftover === 0, `nowhere does it say “Demo Studio” — settings, quotes’ terms, signed copies, the messages sent (${leftover})`)
     const m = JSON.parse(uh(`select value from settings where key = 'menu';`))
-    ok(m.top.join(' ') === 'leads quotes projects todo line:1 dashboard contractors issues line:2 company marketplace qanvast-ops', 'the Leads-first menu', m.top)
+    ok(m.top.join(' ') === 'leads quotes projects todo line:1 dashboard contractors issues line:2 finance reports company marketplace qanvast-ops', 'the Leads-first menu', m.top)   // (One Settings 2026-11-28, a deliberate change) REG-7100: a saved menu that predates Finance and Reports gets them as it is read, just before Company
     ok(['dashboard', 'company', 'tools', 'messages'].every((k) => m.roles?.[k]?.Designer === false) && ['tasks', 'client', 'design'].every((k) => m.tabs?.project?.[k]?.Designer === false), 'Designers unticked for the Dashboard, Company, Apps, Chat — and a project’s To-dos, Client, Design', { roles: m.roles, tabs: m.tabs })
     const rules = JSON.parse(uh(`select value from settings where key = 'notification_rules';`))
     ok(rules.reach === 'reminders' && rules.channels.new_lead.email === false && rules.channels.task_due_soon.whatsapp === true, 'Studio notifications: Reminders only')
@@ -112,7 +114,7 @@ const SCHEDULE_FIRST_TABS = 'Schedule · Payments · Files · Design · Client �
     ok(/Dane · Owner/.test(await a.getByTestId('studio-block').innerText()), 'you stay Dane')
     ok(topOf(await places(a)) === LEADS_FIRST, 'its Leads-first menu', topOf(await places(a)))
     ok((await strip(a)).join(' · ') === SCHEDULE_FIRST_TABS && await a.locator('[aria-label="Project sections"] [role="tab"]').filter({ hasText: /^Overview/ }).count() === 0, `its project page is Schedule first — six tabs, no Overview (${(await strip(a)).join(' · ')}) (the standard page 2026-11-25, a deliberate change)`)
-    ok(JSON.parse(uh(`select value from settings where key = 'menu';`)).projectPage === 'schedule' && JSON.parse(uh(`select value from settings where key = 'menu';`)).listsOpenOn === 'all', 'its menu row keeps Schedule first and the lists on All (the standard page 2026-11-25, a deliberate change)')
+    ok(JSON.parse(uh(`select value from settings where key = 'knobs';`) || '{}')['projects.page'] === 'schedule_first' && JSON.parse(uh(`select value from settings where key = 'knobs';`) || '{}')['lists.open_on'] === 'all', 'its knobs keep Schedule first and the lists on All — moved from its menu row, REG-7008 (the studio knobs 2026-11-27, a deliberate change)')
     ok((await A.c.cookies()).some((x) => x.name === 'om_open_studio' && x.value === 'urban-home' && x.httpOnly), 'this browser’s own cookie names it (httpOnly)')
     await go(bp, '/leads')
     ok(await name(bp) === 'Demo Studio' && topOf(await places(bp)) === OPENMAISON, 'the other browser stays in the demo, on OpenMaison’s menu')
@@ -169,7 +171,7 @@ const SCHEDULE_FIRST_TABS = 'Schedule · Payments · Files · Design · Client �
     // ── 6 · The demo shows OpenMaison's menu ─────────────────────────────────────────────────────────────────────────────────────────────
     console.log('6 · The demo shows OpenMaison’s menu')
     ok(sql(`select count(*) from settings where key = 'menu';`) === '0', 'the demo has no saved menu (R203 took R202’s away)')
-    ok(topOf(await places(bp)) === OPENMAISON, 'Dashboard · To-dos · Issues · Projects · Leads · Marketplace · Company · Qanvast Ops', topOf(await places(bp)))
+    ok(topOf(await places(bp)) === OPENMAISON, 'Dashboard · To-dos · Issues · Projects · Leads · Marketplace · Finance · Reports · Settings · Qanvast Ops (One Settings 2026-11-27, a deliberate change)', topOf(await places(bp)))
 
     // ── 7 · Urban Home's own sign-in ─────────────────────────────────────────────────────────────────────────────────────────────────────
     console.log('7 · A sign-in address for Urban Home Design')

@@ -163,7 +163,7 @@ export async function askClientForFloorPlan(projectId: string): Promise<{ undo: 
   if (!link?.invitedAt || link.withdrawnAt) return { error: 'Invite the client to the portal first — the ask waits on their page' }
   const [plan] = await db.select({ id: projectFloorPlans.id }).from(projectFloorPlans).where(and(eq(projectFloorPlans.projectId, c.p.id), isNull(projectFloorPlans.putAwayAt))).limit(1)
   if (plan) return { error: 'This project has a floor plan already' }
-  if (!(await fetchPortalSections())['floor-plan']) return { error: 'The Floor plan is off on the client portal — Company › Client portal turns it on' }
+  if (!(await fetchPortalSections())['floor-plan']) return { error: 'The Floor plan is off on the client portal — Settings › Client portal turns it on' }
   const before = { at: c.p.floorPlanAskedAt?.getTime() ?? null, by: c.p.floorPlanAskedBy ?? null }
   const now = new Date()
   await db.update(projects).set({ floorPlanAskedAt: now, floorPlanAskedBy: c.me.id }).where(eq(projects.id, c.p.id))

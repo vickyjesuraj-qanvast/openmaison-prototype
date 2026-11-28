@@ -74,7 +74,7 @@ export const EVENTS: EventDef[] = [
   { key: 'stage_changed', label: 'A lead’s or project’s stage changes', help: 'A lead’s move, hold, loss or resume; a project’s start, hold or resume — by anyone but you.', who: 'Owners, Admins and the lead’s or project’s members', icon: 'swap_horiz' },
   { key: 'task_assigned', label: 'A task is assigned to you', help: 'Created with you on it, or added to it later.', who: 'The assignee', icon: 'task_alt' },
   /* (S42 audit A-09) its name says both timings (it was "A task is due in 30 minutes", while a running project's task comes a day or more ahead) */
-  { key: 'task_due_soon', label: 'A task comes due', help: 'Thirty minutes before a follow-up or any task with a time — and a running project’s task the alerts’ lead time before its day (Settings › Projects › Schedule).', who: 'The task’s assignees', icon: 'event' },   // (gaps build, package C — 15)
+  { key: 'task_due_soon', label: 'A task comes due', help: 'Thirty minutes before a follow-up or any task with a time — and a running project’s task the alerts’ lead time before its day (Settings › Project rules › Schedule).', who: 'The task’s assignees', icon: 'event' },   // (gaps build, package C — 15)
   { key: 'hold_due', label: 'An On hold date is reached', help: 'The follow-up date on a lead still on hold.', who: 'The lead’s members, else Owners and Admins', icon: 'timelapse' },
   { key: 'question_answered', label: 'A client answers the questionnaire', help: 'On their portal.', who: 'The lead’s or project’s members', icon: 'help' },
   /* (REG-652, price book parity Q-04) A Designer proposes an item for My Items; the answer goes back to them. */
@@ -86,7 +86,7 @@ export const EVENTS: EventDef[] = [
   /* (UAT round 2026-11-01, rows 621 · 623; invented copy) */
   /* (UAT round 2026-11-01, wave C — item 1; the proposal's "Activity and the bell: 'Vivien chose E0 board', sent to the quote's members") */
   { key: 'grade_chosen', label: 'A client chooses a grade', help: 'On a quote offering two grades — on its link, as they sign, or recorded by the studio.', who: 'The lead’s members and whoever made the quote', icon: 'layers' },
-  { key: 'countersign_due', label: 'A signed quote or contract waits for your countersign', help: 'The client signed or confirmed first, while the studio signs after the client (Quotes & pricing › When the studio signs).', who: 'Who countersigns — the member who prepared it, or Owners and Admins', icon: 'signature' },
+  { key: 'countersign_due', label: 'A signed quote or contract waits for your countersign', help: 'The client signed or confirmed first, while the studio signs after the client (Quote rules › When the studio signs).', who: 'Who countersigns — the member who prepared it, or Owners and Admins', icon: 'signature' },
   /* (REG-676, AI Visualizer Q-34) The client answers on a render link: a favourite, a note, a pin, a call back. */
   { key: 'render_feedback', label: 'A client responds to shared versions', help: 'A favourite, a note, a pin or a call back on the versions link.',   /* (the calm UI build 2026-10-27, 6-07) "version" — the app's word */ who: 'The lead’s or project’s members and whoever shared the link', icon: 'wand_shine' },
   /* (REG-703, AI credits Q-35 · Q-38) The heads-up and the asks: steps at 75% and 90% of the month and at 0, a member's ask and its answer,
@@ -105,13 +105,13 @@ export const EVENTS: EventDef[] = [
   /* (REG-918, Projects round 1) */
   { key: 'project_created', label: 'A project is created', help: 'A lead is won, or a project is added by hand — by anyone but you.', who: 'The project’s members', icon: 'business_center' },
   /* (REG-954, Projects round 3) Q-17's review: an update waiting reaches the approvers; their answer goes back to whoever wrote it. */
-  { key: 'update_review', label: 'A project update needs review', help: 'Posted by a designer while Settings › Projects asks for review.', who: 'Owners, Admins and the members named in Settings › Projects', icon: 'approval' },
+  { key: 'update_review', label: 'A project update needs review', help: 'Posted by a designer while Settings › Project rules asks for review.', who: 'Owners, Admins and the members named in Settings › Project rules', icon: 'approval' },
   { key: 'update_approved', label: 'Your project update is published', help: 'An Owner or an Admin approved it — the client can see it.', who: 'Whoever wrote it', icon: 'verified' },
   { key: 'update_sent_back', label: 'Your project update is sent back', help: 'An Owner or an Admin sent it back with a reason.', who: 'Whoever wrote it', icon: 'edit' },
   /* (Projects r4a) */
   { key: 'portal_opened', label: 'A client opens their portal for the first time', help: 'They signed in with their number after you invited them.', who: 'The lead’s or project’s members', icon: 'home' },
   /* (Projects round 2) reminders that come from the schedule's dates, not from someone opening a page */
-  { key: 'milestone_due', label: 'A milestone ends soon', help: 'An unfinished milestone on a running project, the alerts’ lead time before its last day (Settings › Projects › Schedule — three days unless changed).', who: 'The project’s members', icon: 'calendar_month' },
+  { key: 'milestone_due', label: 'A milestone ends soon', help: 'An unfinished milestone on a running project, the alerts’ lead time before its last day (Settings › Project rules › Schedule — three days unless changed).', who: 'The project’s members', icon: 'calendar_month' },
   { key: 'milestone_late', label: 'A milestone is overdue', help: 'Its last day has passed and it is not done.', who: 'The project’s members', icon: 'warning' },
   /* (Projects round 8) */
   { key: 'choice_made', label: 'A client makes a choice', help: 'They picked an option you shared on their portal — with their note.', who: 'The project’s members', icon: 'palette' },
@@ -120,7 +120,7 @@ export const EVENTS: EventDef[] = [
   { key: 'stage_changes', label: 'A client says something is not right with a stage', help: 'On their portal, with what they noticed.', who: 'The project’s members, Owners and Admins', icon: 'error' },
   /* (Projects round 7, Q-24) the handover's owner's review — on while Settings › Projects › Handover needs an owner's review is on */
   /* (fix-E, E-29 · E-13) a Manager asks too, and anyone on the team asks when items are still open, whatever the setting */
-  { key: 'handover_review', label: 'A handover needs your review', help: 'A Designer or a Manager asked to complete a project — while Settings › Projects asks for an owner’s review, or with checklist items still open.', who: 'Owners and Admins', icon: 'approval' },
+  { key: 'handover_review', label: 'A handover needs your review', help: 'A Designer or a Manager asked to complete a project — while Settings › Project rules asks for an owner’s review, or with checklist items still open.', who: 'Owners and Admins', icon: 'approval' },
   { key: 'handover_approved', label: 'Your handover is approved', help: 'An Owner or an Admin approved it — the project is completed.', who: 'Whoever asked', icon: 'verified' },
   { key: 'handover_sent_back', label: 'Your handover is sent back', help: 'An Owner or an Admin sent it back with a note.', who: 'Whoever asked', icon: 'edit' },
   /* (fix-E, E-20) the ending and the way back reach the whole team, not only whoever asked */
@@ -128,12 +128,12 @@ export const EVENTS: EventDef[] = [
   { key: 'project_reopened', label: 'A completed project is reopened', help: 'An Owner or an Admin put it back In progress, with a reason.', who: 'The project’s members', icon: 'undo' },
   /* (Projects round 5, F-05 · F-07) an invoice waiting for approval reaches the approvers, their send-back its author; a variation order the
      client approved reaches the project's team */
-  { key: 'invoice_review', label: 'An invoice needs approval', help: 'Submitted by a designer while Settings › Projects asks for invoice approval.', who: 'Owners and Admins', icon: 'approval' },
+  { key: 'invoice_review', label: 'An invoice needs approval', help: 'Submitted by a designer while Settings › Project rules asks for invoice approval.', who: 'Owners and Admins', icon: 'approval' },
   { key: 'invoice_sent_back', label: 'Your invoice is sent back', help: 'An Owner or an Admin sent it back with a note.', who: 'Whoever submitted it', icon: 'edit' },
   { key: 'variation_approved', label: 'A client approves a variation order', help: 'On its confirmation link, or recorded by an Owner or an Admin.', who: 'The project’s members', icon: 'task' },
   /* (Projects round 6, Q-48 · F-14 · F-18) a client says they paid → whoever confirms the studio's payments; the answer and a reversal → the
      project's team; an invoice past its due day, derived from the date (never stored), for the team */
-  { key: 'payment_to_confirm', label: 'A client says they have paid', help: 'On their portal, with the bank’s confirmation — check it and confirm.', who: 'Whoever confirms payments (Settings › Projects), and Accounting', icon: 'payments' },   // (parity map, MI-007)
+  { key: 'payment_to_confirm', label: 'A client says they have paid', help: 'On their portal, with the bank’s confirmation — check it and confirm.', who: 'Whoever confirms payments (Settings › Project rules), and Accounting', icon: 'payments' },   // (parity map, MI-007)
   { key: 'payment_confirmed', label: 'A client’s payment is confirmed', help: 'Confirmed by whoever checks the studio’s payments; its receipt is ready.', who: 'The project’s members', icon: 'receipt_long' },
   { key: 'payment_not_received', label: 'A client’s payment is not received', help: 'Marked not received, with the reason the client reads.', who: 'The project’s members', icon: 'error' },
   { key: 'payment_reversed', label: 'A payment is reversed', help: 'An Owner or an Admin reversed a confirmed payment, with a reason.', who: 'The project’s members', icon: 'undo' },
@@ -158,15 +158,15 @@ export const EVENTS: EventDef[] = [
   { key: 'update_published', label: 'An update goes out to the client', help: 'Posted at once, or approved after review.', who: 'The project’s members', icon: 'chat' },
   /* (gaps build F1 — money out, F1-Q15) a PO over the limit (or with an advance) and an expense waiting for an Owner or an Admin; their answer back
      to whoever made it; the vendor's answer on its link; a claim paid back; a supplier bill coming due, derived from its day (never stored) */
-  { key: 'po_review', label: 'A purchase order needs approval', help: 'Over the limit in Settings › Finance › Costs, or with an advance — submitted by a designer.', who: 'Owners and Admins', icon: 'approval' },
+  { key: 'po_review', label: 'A purchase order needs approval', help: 'Over the limit in Settings › Finance rules › Costs, or with an advance — submitted by a designer.', who: 'Owners and Admins', icon: 'approval' },
   { key: 'po_sent_back', label: 'Your purchase order is sent back', help: 'An Owner or an Admin sent it back with a note.', who: 'Whoever submitted it', icon: 'edit' },
   { key: 'po_approved', label: 'Your purchase order is approved and sent', help: 'An Owner or an Admin approved a purchase order you submitted and sent it to the vendor.', who: 'Whoever submitted it', icon: 'verified' },
   { key: 'po_answered', label: 'A vendor answers a purchase order', help: 'Accepted, changes asked or declined — on its link, or marked by the studio.', who: 'Whoever made it and the project’s members', icon: 'local_shipping' },
-  { key: 'expense_review', label: 'An expense needs approval', help: 'Logged by a designer while Settings › Finance › Costs asks for approval.', who: 'Owners and Admins', icon: 'approval' },
+  { key: 'expense_review', label: 'An expense needs approval', help: 'Logged by a designer while Settings › Finance rules › Costs asks for approval.', who: 'Owners and Admins', icon: 'approval' },
   { key: 'expense_answered', label: 'Your expense is answered', help: 'Approved, or sent back with a note.', who: 'Whoever logged it', icon: 'verified' },
   { key: 'claim_paid', label: 'Your claim is paid back', help: 'An Owner or an Admin recorded the payment.', who: 'Whoever claimed it', icon: 'payments' },
   /* (S44R — UAT row 361, call C8, as recommended — his UAT ask 2026-10-15) invented copy */
-  { key: 'bill_review', label: 'A supplier bill is waiting for your approval', help: 'Over the PO approval limit with no PO, or more than its PO by over the tolerance in Settings › Finance › Costs — it waits before anyone pays it.', who: 'Owners and Admins', icon: 'approval' },
+  { key: 'bill_review', label: 'A supplier bill is waiting for your approval', help: 'Over the PO approval limit with no PO, or more than its PO by over the tolerance in Settings › Finance rules › Costs — it waits before anyone pays it.', who: 'Owners and Admins', icon: 'approval' },
   { key: 'bill_approved', label: 'A bill you recorded is approved', help: 'An Owner or an Admin approved a bill that waited — it can be paid now.', who: 'Whoever recorded it', icon: 'verified' },
   /* (UAT round 4, rows 561 · 361 — FN) invented copy */
   { key: 'bill_check', label: 'You’re asked to check a supplier bill', help: 'On a project you work on — check its amount, change it if it’s wrong, add a remark, then say it’s checked or not right.', who: 'The member asked', icon: 'receipt_long' },
@@ -202,7 +202,7 @@ export const EVENTS: EventDef[] = [
   { key: 'team_message', label: 'A teammate writes in a team chat', help: 'In a lead’s or a project’s Team conversation — the client never sees it.', who: 'The lead’s or the project’s members', icon: 'comment' },
   { key: 'chat_message', label: 'A client sends a message', help: 'In Messages — once in 15 minutes per conversation while it waits unread.', who: 'The project’s members', icon: 'comment' },
   /* (pending modules S09 — his "build all of them" 2026-10-11) 1.0's invitations had no word back; the studio now hears its new member arrive (invented copy) */
-  { key: 'member_joined', label: 'Someone you invited joins the studio', help: 'Their first visit, after Company › Members sent them an invitation.', who: 'Whoever invited them, else the Owners', icon: 'person_add' },
+  { key: 'member_joined', label: 'Someone you invited joins the studio', help: 'Their first visit, after Settings › Members sent them an invitation.', who: 'Whoever invited them, else the Owners', icon: 'person_add' },
   /* (pending modules S23 — 1.0's unmerged meetings branch kept the client's RSVP) (invented copy) */
   { key: 'meeting_answered', label: 'A client answers a meeting invitation', help: 'They’re coming, or the time doesn’t suit — on the invitation’s link.', who: 'The meeting’s people', icon: 'event' },
   /* (pending modules S26 — his "build all of them" 2026-10-11; card studio:team-chats) 1.0's chats between members (invented copy) */
@@ -212,7 +212,7 @@ export const EVENTS: EventDef[] = [
   { key: 'hangout_registered', label: 'Someone books a chat at a Hangout', help: 'On your Hangout page or at your table — they arrive as a lead.', who: 'The designer who meets them, Owners and Admins', icon: 'group' },
   { key: 'hangout_meeting_assigned', label: 'A Hangout chat is given to you', help: 'An Owner or an Admin gives you a homeowner’s chat at the tables.', who: 'The designer', icon: 'group' },
   /* (pending modules S37 — 1.0's /verify promised "You'll be notified via email and in-app notification" and sent neither) (invented copy) */
-  { key: 'listing_answered', label: 'Qanvast answers your listing application', help: 'Your studio is listed, or Qanvast asks for changes — on Company › Profile.', who: 'Owners and Admins', icon: 'verified' },
+  { key: 'listing_answered', label: 'Qanvast answers your listing application', help: 'Your studio is listed, or Qanvast asks for changes — on Settings › Profile.', who: 'Owners and Admins', icon: 'verified' },
   /* (pending modules S41b-4 — 1.0's plg upgrade nudges, a modal there; here one quiet row with its one way on and Not now) (invented copy) */
   { key: 'upgrade_offer', label: 'An offer to move to Pro', help: 'On Free only, at a quiet moment — a second render, the first quote read, a teammate joining, AI credits running low. In the app only.', who: 'The Owner', icon: 'diamond' },
 ]
@@ -474,7 +474,7 @@ export const DEFAULT_TEMPLATES: MessageTemplate[] = [
   T('credits_renewed', 'whatsapp', '', '{studio}’s {credits} AI credits for this month are in.'),
   T('payment_failed', 'email', 'The payment for {studio}’s plan didn’t go through', 'Hi {member},\n\nWe couldn’t take the payment for {studio}’s plan. It stays on until the grace date — update the card before then: {link}\n\n{studio}'),
   T('payment_failed', 'whatsapp', '', 'The payment for {studio}’s plan didn’t go through. Update the card: {link}'),
-  T('credit_receipt', 'email', 'Your receipt · {amount}', 'Hi {member},\n\nThanks — {amount} was paid for {credits}. The tax invoice is in Company › Plan & AI credits: {link}\n\n{studio}'),
+  T('credit_receipt', 'email', 'Your receipt · {amount}', 'Hi {member},\n\nThanks — {amount} was paid for {credits}. The tax invoice is in Settings › Plan & AI credits: {link}\n\n{studio}'),
   T('credit_receipt', 'whatsapp', '', 'Receipt from {studio}: {amount} for {credits}. The tax invoice: {link}'),
   /* (UX audit 2026-09-30, T8) */
   T('task_comment', 'email', '{actor} commented on “{task}”', 'Hi {member},\n\n{actor} commented on “{task}” for {lead_name}: “{comment}”. Reply in the task: {link}\n\n{studio}'),

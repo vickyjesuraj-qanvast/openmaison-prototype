@@ -121,7 +121,7 @@ export function useInvoices(data: MoneyData, o: { payments: ReturnType<typeof us
     const out: string[] = []
     if (i.state !== 'ready' && i.state !== 'awaiting' && i.milestone) out.push(`${i.milestone.title} isn’t ${i.milestone.due === 'start' ? 'under way' : 'done'} yet`)
     if (i.differsMinor) out.push(`It differs from the schedule by ${money2(Math.abs(i.differsMinor))} — ${i.varianceReason}`)
-    if (!data.portalAccess) out.push(data.payTo ? `${client.firstName} has no portal — the message carries a link to the invoice that opens without signing in, the bank and PayNow details and the reference.` : `${client.firstName} has no portal — the message carries a link to the invoice that opens without signing in. The studio has no bank details yet, so add them in Company › Profile.`)
+    if (!data.portalAccess) out.push(data.payTo ? `${client.firstName} has no portal — the message carries a link to the invoice that opens without signing in, the bank and PayNow details and the reference.` : `${client.firstName} has no portal — the message carries a link to the invoice that opens without signing in. The studio has no bank details yet, so add them in Settings › Profile.`)
     return out.length ? out : undefined
   }
   const voidIt = (i: InvoiceView, reason: string) => {

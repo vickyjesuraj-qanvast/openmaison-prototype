@@ -142,7 +142,7 @@ export function RenameTradeDialog({ open, trade, onQuote, listed, runsStudio, co
     const into = sameTrade(typed, trade) ? null : tradeIn(onQuote, typed, trade)
     if (into) setMerge(into); else onSave(typed, null)
   }
-  const settings = 'Settings › Quotes & pricing › Trades'
+  const settings = 'Settings › Quote rules › Trades'
   return (
     <>
       <Dialog open={open} onClose={onClose} title={RENAME_TITLE} width={400} size="form"

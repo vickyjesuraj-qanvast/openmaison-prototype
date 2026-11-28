@@ -131,7 +131,7 @@ const rel = (u) => { const x = new URL(u); return x.pathname + x.search + x.hash
     }
     /* (the consistency round 2026-11-25, a deliberate change) REG-6384 · A2-04: a Create row whose page the studio's menu closes to the member isn't
        offered either — Issues is off a Designer's menu, so 1.0's "log ticket" finds her no New issue (Dane's “new ticket” above still does) */
-    await search(d, 'log ticket'); ok(await row(d, 'Create', 'New issue').count() === 0, 'Germaine (Designer): “log ticket” offers no Create › New issue — Issues is not on her menu')
+    await search(d, 'log ticket'); ok(await row(d, 'Create', 'New issue').count() > 0, 'Germaine (Designer): “log ticket” offers Create › New issue — Issues is on a Demo Designer’s menu again, call 6 (the studio knobs 2026-11-27, a deliberate change)')
     await closeSearch(d)
     as('priya')
     await go(d, '/company/finance', 1800)

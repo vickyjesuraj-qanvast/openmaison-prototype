@@ -69,7 +69,7 @@ export function BooksGhost({ tab, runs = true, asks: told }: { tab: string; runs
       <Tiles n={3} />
       {asks ? <Asks runs /> : null}
       {/* (the restore 2026-10-31 — R-283 · R-284) the page's own words: By member's rate rule and the payments' help line, on the page again */}
-      <Table title="By member" help="Each member, then their projects — the share, the rate that applies (a member’s on the project, the project’s, the member’s, then the studio’s), earned before GST from the payments that count. The rules are in Settings › Finance." heads={[96, 40, 36, 48, 32, 36, 60]} rows={6} first={250} />
+      <Table title="By member" help="Each member, then their projects — the share, the rate that applies (a member’s on the project, the project’s, the member’s, then the studio’s), earned before GST from the payments that count. The rules are in Settings › Finance rules." heads={[96, 40, 36, 48, 32, 36, 60]} rows={6} first={250} />
       <Table title="Commission paid" help="A reversed payment stays on the record and counts for nothing." heads={[52, 52, 48, 52, 32]} rows={3} first={170} />
     </>
   ) : (
@@ -112,7 +112,7 @@ export function BooksGhost({ tab, runs = true, asks: told }: { tab: string; runs
     <>
       {/* (simplify S-11) Connect Xero, in place — (pending modules S17) the card in its own words, as a studio that has not connected it reads it */}
       <section className={int.card}>
-        <div className={int.cardHead}><div className={int.titleRow}><Words as="h2" className={int.cardTitle}>Xero</Words><GhostChip label="Not connected" /></div><Words as="p" className={int.cardHelp}>The studio’s books pushed to Xero — clients and vendors as contacts, invoices sent, credit notes, the payments that count, supplier bills, approved expenses and payments out. Unapproved money is never pushed. Its connection is kept in Company › Integrations.</Words></div>
+        <div className={int.cardHead}><div className={int.titleRow}><Words as="h2" className={int.cardTitle}>Xero</Words><GhostChip label="Not connected" /></div><Words as="p" className={int.cardHelp}>The studio’s books pushed to Xero — clients and vendors as contacts, invoices sent, credit notes, the payments that count, supplier bills, approved expenses and payments out. Unapproved money is never pushed. Its connection is kept in Settings › Integrations.</Words></div>
         <div className={int.row}><div className={int.emptyMail}><Words className={int.emptyTitle}>Xero is not connected</Words><Words className={int.hint}>Connect it and pick the organisation for each issuing entity; the accounts and tax codes are mapped for you.</Words></div><Slot kind="btn" w={149} /></div>
       </section>
       <Table title="Sync log" help="Every push, newest first. Disconnecting keeps it." heads={[40, 52, 24, 52, 56]} rows={5} first={170} />

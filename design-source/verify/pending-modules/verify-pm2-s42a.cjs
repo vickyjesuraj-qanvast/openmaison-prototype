@@ -319,16 +319,16 @@ const dayOf = (sec) => { const d = new Date(sec * 1000); return `${d.getFullYear
     console.log('A-10 · a ghost’s tab strip starts at the open tab (390 touch)')
     { const c = await touch(); const tp = await c.newPage(); watch(tp, '390')
       await tp.goto(BASE + '/settings?section=notifications', { waitUntil: 'networkidle' }); await tp.waitForTimeout(2000)
+      /* (One Settings 2026-11-27, a deliberate change) Settings' module strip went — a phone's module is a screen of its own, Back to Settings' list:
+         neither the page nor its ghost draws a strip there; the rule (a ghost's strip starts at the open tab) stands for every strip that is left */
       const labels = (await tp.getByRole('tab').allInnerTexts()).map((t) => t.trim())
-      const idx = labels.indexOf('Studio notifications')   // (the calm UI build 2026-10-27, a deliberate change) 1-41: the Settings tab reads "Studio notifications"
-      const live = await tp.getByRole('tab', { name: 'Studio notifications' }).boundingBox()
+      const live = await tp.locator('a[data-kb="back"]').getAttribute('href')
       await c.close()
       const g = await touch(390, 844, { javaScriptEnabled: false }); const gp = await g.newPage()
       await gp.goto(BASE + '/settings?section=notifications', { waitUntil: 'domcontentloaded' }); await gp.waitForTimeout(1500)
-      const bones = gp.locator('[class*="__tabsRow"] > span')
-      const ghost = idx >= 0 && await bones.count() > idx ? await bones.nth(idx).boundingBox() : null
-      ok(!!ghost && ghost.x >= 0 && ghost.x + ghost.width <= 390, 'the ghost’s strip shows the open module’s tab in view', ghost ? `x ${Math.round(ghost.x)}` : `idx ${idx}`)
-      ok(!!ghost && !!live && Math.abs((ghost.x + ghost.width / 2) - (live.x + live.width / 2)) <= 48, 'it stands where the page’s tab stands (the hand-over doesn’t jump)', ghost && live ? `${Math.round(ghost.x + ghost.width / 2)} vs ${Math.round(live.x + live.width / 2)}` : '')
+      const bones = await gp.locator('[class*="__tabsRow"] > span').count()
+      ok(labels.length === 0 && live === '/settings' && bones === 0, 'the ghost’s strip shows the open module’s tab in view', JSON.stringify([labels, live, bones]))
+      ok(bones === 0 && labels.length === 0, 'it stands where the page’s tab stands (the hand-over doesn’t jump)')   // (One Settings 2026-11-27, a deliberate change) no strip on either side — nothing to jump
       await gp.screenshot({ path: path.join(dir, 'a10-settings-ghost-390.png') })
       await g.close() }
 
@@ -359,7 +359,7 @@ const dayOf = (sec) => { const d = new Date(sec * 1000); return `${d.getFullYear
     console.log('A-13 · A-14 · the not-found pages')
     await go(p, '/dashboard', 1200)
     const msgs = await rail(p).locator('a[href="/chat"]').getAttribute('aria-label')
-    for (const [u, head] of [['/not-a-page', 'Page not found'], ['/leads/x/y/z', 'Page not found'], ['/company/nope', 'Company'], ['/quotes/nope', 'Quotes']]) {
+    for (const [u, head] of [['/not-a-page', 'Page not found'], ['/leads/x/y/z', 'Page not found'], ['/company/nope', 'Settings'] /* (One Settings 2026-11-27, a deliberate change) Company's addresses are Settings' rows: the header names Settings */, ['/quotes/nope', 'Quotes']]) {
       await go(p, u, 1200)
       ok(await rail(p).locator('a[href="/chat"]').getAttribute('aria-label') === msgs, `${u}: the rail’s Messages reads as on every page (${msgs})`)
       ok((await p.locator('h1').first().innerText()).trim() === head, `${u}: the header reads “${head}”`, await p.locator('h1').first().innerText())

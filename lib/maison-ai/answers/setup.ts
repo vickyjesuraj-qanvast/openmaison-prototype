@@ -33,6 +33,6 @@ export async function listingAnswer(c: Ctx): Promise<MaisonAnswer> {
     return { title: 'Yes — the studio is listed on Qanvast', text: `${since}${more}`, ...(link ? { link } : {}) }
   }
   if (r.pending) return { title: 'Waiting for Qanvast', text: `The application went on ${day(r.pending.submittedAt)}${r.pending.submittedBy ? ` from ${r.pending.submittedBy}` : ''}. Qanvast usually answers within 3–5 working days.`, ...(link ? { link } : {}) }
-  if (r.asked) return { title: 'Qanvast asks for changes', text: `On ${day(r.asked.reviewedAt)}${played(r.asked.via)}: “${r.asked.note ?? 'see the application'}”${c.runs ? ' Fix it and send it again on Company › Profile.' : ''}`, ...(link ? { link } : {}) }
-  return { title: 'Not listed on Qanvast yet', text: c.runs ? 'Apply on Company › Profile — the application is made from your studio’s records; you add a description and your proof.' : 'An Owner or an Admin applies on Company › Profile.', ...(link ? { link } : {}) }
+  if (r.asked) return { title: 'Qanvast asks for changes', text: `On ${day(r.asked.reviewedAt)}${played(r.asked.via)}: “${r.asked.note ?? 'see the application'}”${c.runs ? ' Fix it and send it again on Settings › Profile.' : ''}`, ...(link ? { link } : {}) }
+  return { title: 'Not listed on Qanvast yet', text: c.runs ? 'Apply on Settings › Profile — the application is made from your studio’s records; you add a description and your proof.' : 'An Owner or an Admin applies on Settings › Profile.', ...(link ? { link } : {}) }
 }

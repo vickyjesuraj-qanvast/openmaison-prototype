@@ -168,7 +168,7 @@ export function ProjectCompliance({ data, grouped = false }: { data: ComplianceD
                 <DropdownDivider />
               </>
             ) : null}
-            {onRecord ? <DropdownItem help="In Company › Profile" onSelect={() => { setMenu(null); router.push(`${withFrom('/company/profile', pathname)}#registrations`) }} testId="compliance-open-record">Open the studio’s record</DropdownItem> : null}
+            {onRecord ? <DropdownItem help="In Settings › Profile" onSelect={() => { setMenu(null); router.push(`${withFrom('/company/profile', pathname)}#registrations`) }} testId="compliance-open-record">Open the studio’s record</DropdownItem> : null}
             {task ? <DropdownItem onSelect={() => { setMenu(null); router.push(withFrom(`${pathname.replace(/\/compliance$/, '/tasks')}?open=${encodeURIComponent(task.id)}`, pathname)) }}>Open its {wordsFor('todo').one}</DropdownItem> : null}
             <DropdownItem onSelect={() => { setMenu(null); setOpen(menuItem.id) }}>Show details</DropdownItem>
             <DropdownItem onSelect={() => { setMenu(null); window.open(menuItem.source, '_blank', 'noopener') }}>{`Open ${menuItem.authority}’s page`}</DropdownItem>

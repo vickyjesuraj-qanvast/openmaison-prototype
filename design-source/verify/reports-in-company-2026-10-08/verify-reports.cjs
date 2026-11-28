@@ -38,11 +38,10 @@ const as = (m) => sql(`update members set is_you = (id = '${m}')`)
     ok((await tabs(p)).join(' · ') === 'Leads · Projects · Meetings · Finance · Studio health', `five tabs: Leads · Projects · Meetings · Finance · Studio health (${(await tabs(p)).join(' · ')})`)
     ok(await p.getByTestId('insights-members').count() === 1, 'Leads: the turnaround by team member')
     await shot(p, 'r1-reports-leads-1440')
-    await p.getByRole('button', { name: /^Company/ }).first().click(); await settle(p, 500)
-    const row = p.getByRole('menuitem', { name: /^Reports/ })
-    ok(await row.isVisible() && (await row.getAttribute('aria-current')) === 'page' && /Leads, projects and money, for the whole studio/.test(await row.innerText()) && !/Soon/.test(await row.innerText()), 'the Company panel’s Reports row is live, marked as the page you are on')
+    /* (One Settings 2026-11-27, a deliberate change) Reports is a place of its own: the rail's Reports is the page you are on (Company's panel, which listed it, went) */
+    const row = p.locator('nav[aria-label="Workspace"] [data-place="reports"]')
+    ok(await row.isVisible() && (await row.getAttribute('aria-current')) === 'page' && (await row.getAttribute('href')) === '/company/reports', 'the rail’s Reports is live, marked as the page you are on (One Settings 2026-11-27, a deliberate change)')
     await shot(p, 'r2-company-panel-1440')
-    await p.keyboard.press('Escape'); await settle(p, 300)
     await go(p, '/company/reports/projects')
     ok(await p.getByTestId('project-insights-tiles').count() === 1, 'Projects: the projects’ tiles')
 
@@ -123,7 +122,7 @@ const as = (m) => sql(`update members set is_you = (id = '${m}')`)
       await go(p, '/leads'); await p.keyboard.press('Meta+k'); await settle(p, 400)
       await p.keyboard.type(q); await settle(p, 900)
       const hit = p.locator('[role="option"]', { hasText: title }).first()
-      ok(await hit.count() === 1 && /Company › Reports/.test(await hit.innerText()), `⌘K “${q}” finds ${title} under Company › Reports`)
+      ok(await hit.count() === 1 && /Reports ·/.test(await hit.innerText()) && !/Company ›/.test(await hit.innerText()), `⌘K “${q}” finds ${title} under Reports`)   // (One Settings 2026-11-27, a deliberate change) Reports is a place of its own: "Reports · …", no "Company ›"
       await p.keyboard.press('Escape'); await settle(p, 200)
     }
 

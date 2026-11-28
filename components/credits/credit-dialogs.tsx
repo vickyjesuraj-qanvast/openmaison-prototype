@@ -213,7 +213,7 @@ export function ManageBillingDialog({ open, onClose, summary }: { open: boolean;
             </section>
           ) : null}
           {s.status === 'past_due' ? <p className={styles.warn}><Icon name="credit_card" size={18} weight={300} />The last payment didn’t go through. {s.planName} stays on until {s.graceUntil ? dayMonth(s.graceUntil) : 'the grace date'}; after that the studio moves to Free and keeps its top-ups.</p> : null}
-          <p className={styles.muted}>Tax invoices are in Company › Plan &amp; AI credits › Plan &amp; billing. Changing seats or moving between Pro plans is arranged through Plans.</p>
+          <p className={styles.muted}>Tax invoices are in Settings › Plan &amp; AI credits › Plan &amp; billing. Changing seats or moving between Pro plans is arranged through Plans.</p>
           {!s.viewer.canChangePlan ? <p className={styles.muted}><Icon name="lock" size={16} weight={300} /> Only {s.owner.name} can change the plan or the card.</p> : null}
         </div>
       </Dialog>

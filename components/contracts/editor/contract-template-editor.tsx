@@ -233,7 +233,7 @@ export function ContractTemplateEditor({ data, from, defaultBlock = null }: { da
      whether a contract started from it can go out (a place for the client to sign — Send's own rule), the fields it fills in and where each
      comes from, and its outline. *(invented copy: the answers' titles and lines)* */
   const used = useMemo(() => (pdf ? [] : tokensIn(body)), [body, pdf])
-  const fromWhere = (k: string) => (k.startsWith('client.') || k.startsWith('lead.') ? 'From the lead' : k.startsWith('quote.') ? 'From the quote it names' : k.startsWith('studio.') ? 'From Company › Profile' : k.startsWith('date.') ? 'The contract’s date' : k.startsWith('project.') ? 'From the project, at its handover' : 'Filled in when it starts')   // (S44R, C9)
+  const fromWhere = (k: string) => (k.startsWith('client.') || k.startsWith('lead.') ? 'From the lead' : k.startsWith('quote.') ? 'From the quote it names' : k.startsWith('studio.') ? 'From Settings › Profile' : k.startsWith('date.') ? 'The contract’s date' : k.startsWith('project.') ? 'From the project, at its handover' : 'Filled in when it starts')   // (S44R, C9)
   const maison: MaisonSuggestion[] = pdf ? [
     { label: 'What does the client do with it?', answer: { title: 'Read, tick, sign once', text: `Ticked in Send together, it joins the lead as a document of its own and goes out with the agreement. ${gates.requiresAccept ? `The client ticks “${gates.acceptLabel || 'I have read and accept'}” before signing` : 'The client reads it'}${gates.requiresScroll ? ', after scrolling to its end' : ''}; one signature covers the set.`,
       rows: [{ id: 'gates', label: 'Change what comes before signing', meta: 'Before the client signs', run: showSigning }] } },
@@ -256,7 +256,7 @@ export function ContractTemplateEditor({ data, from, defaultBlock = null }: { da
       <div className={styles.page} data-testid="contract-template-editor" data-mode={mode}>
         {mode === 'desk' ? (
           <>
-        <ContractHeader crumbs={[{ label: 'Company', href: '/company/profile' }, { label: 'Templates', href: '/company/templates/quotes' }, { label: 'Contracts', href: '/company/templates/contracts' }]} title={title.trim() || 'Untitled template'}
+        <ContractHeader crumbs={[{ label: 'Settings', href: '/company/profile' }, { label: 'Templates', href: '/company/templates/quotes' }, { label: 'Contracts', href: '/company/templates/contracts' }]} title={title.trim() || 'Untitled template'}
                         /* (the restore 2026-10-31, R-207 · C-123) the name typed in place again — in the header, as the library editors' since the close-out
                            round (the template editor took C-123's titleEdit with R-207); ⋮ › Rename… stays a second door */
                         titleEdit={{ value: title, label: 'Template name', placeholder: 'Template name', maxLength: 120, disabled: !!changeBlock,

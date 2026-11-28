@@ -61,8 +61,8 @@ export function BrandPage({ data, from }: { data: BrandPageData; from?: string }
     ...(b.whatsapp ? [{ label: `WhatsApp ${b.name}`, propose: { title: `WhatsApp ${b.name}`, text: `WhatsApp opens with a message to ${b.name} from you at ${data.studioName}, ready to send.`, lines: [phoneLocal(b.whatsapp)], confirm: 'Open WhatsApp',
         run: async () => { window.open(waLink(b.whatsapp!, brandMessage(b.name, data.viewer.name, data.studioName)), '_blank', 'noopener'); return true } } }] : []),
     vendor
-      ? { label: `Is ${b.name} one of my vendors?`, answer: { title: `${b.name} is in your vendors`, text: `As ${vendor.name} in Company › Finance › Vendors.`, link: { label: 'Open in Vendors', href: vendorHref(vendor, here) } } }
-      : { label: `Add ${b.name} to my vendors`, propose: { title: `Add ${b.name} to your vendors`, text: `${b.name} joins Company › Finance › Vendors with its mobile and email — purchase orders and the Price book can then name it.`, confirm: 'Add to my vendors', run: async () => { const v = await market.addToVendors(b); if (v) setVendor(v); return !!v } } },
+      ? { label: `Is ${b.name} one of my vendors?`, answer: { title: `${b.name} is in your vendors`, text: `As ${vendor.name} in Finance › Vendors.`, link: { label: 'Open in Vendors', href: vendorHref(vendor, here) } } }
+      : { label: `Add ${b.name} to my vendors`, propose: { title: `Add ${b.name} to your vendors`, text: `${b.name} joins Finance › Vendors with its mobile and email — purchase orders and the Price book can then name it.`, confirm: 'Add to my vendors', run: async () => { const v = await market.addToVendors(b); if (v) setVendor(v); return !!v } } },
     firstDeal
       ? { label: `What deals does ${b.name} have?`, answer: { title: `${b.name}’s deals`, rows: b.deals.map((d) => ({ id: d.id, label: d.title, meta: dealWhen(d, data.now) ?? undefined, run: () => setDeal(d) })) } }
       : { label: `What deals does ${b.name} have?`, answer: { title: `${b.name} has no deal right now`, text: 'Its deals show on this page, and in the Marketplace’s Deals, when it has one.' } },

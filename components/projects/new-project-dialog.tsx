@@ -154,7 +154,7 @@ export function NewProjectDialog({ open, onClose, splits, team, assignable, self
             <TextField label="Agreed value (S$)" required numeric="money" value={d.value} onChange={set('value')} error={errors.value} trailingIcon={null} helper="What the client agreed to pay, GST included" />
             <TextField label="Payment split" mode="select" value={splits.find((s) => s.id === d.splitId) ? splitLabel(splits.find((s) => s.id === d.splitId)!) : ''}
                        options={splits.map(splitLabel)} onChange={(v) => set('splitId')(splits.find((s) => splitLabel(s) === v)?.id ?? null)}
-                       helper="From Company › Templates › Payment schedules — each payment bills its share of the value" />   {/* (the restore 2026-10-31, R-106) the helper is back, a payment part named "payment" (the calm build's words) */}
+                       helper="From Settings › Templates › Payment schedules — each payment bills its share of the value" />   {/* (the restore 2026-10-31, R-106) the helper is back, a payment part named "payment" (the calm build's words) */}
           </div>
           {selfId ? null : assignee}
           <span>

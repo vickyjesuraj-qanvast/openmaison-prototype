@@ -159,8 +159,25 @@ function GhostMoveRow({ i, folder = false }: { i: number; folder?: boolean }) {
 /** (UX audit S8) A library's list view as a ghost: the list's own stylesheet (templates-table on the table core) — head 56, rows 60, the folder
     rows first, the name cell's selection box, glyph and name, a line per column. `tracks` are the list's default columns in order (the name's
     fluid track first); the frame is drawn as scrolled sideways, as the real one is once its columns pass the page's width. */
-export type ListGhost = { tracks: string[]; rows: number; select?: boolean; cells?: (number | string)[] }
-function LibraryTableGhost({ tracks, rows, select = false, cells = [], folders = 0 }: ListGhost & { folders?: number }) {
+export type ListGhost = { tracks: string[]; rows: number; select?: boolean; cells?: (number | string)[]
+  /** (One Settings 2026-11-28, fx13-f — additive) The tracks (their index in `tracks`) the page rests with a mouse where its frame is narrower than
+      the list needs with them (the gallery's `restBelow`), the first at the widest. The ghost's frame is its own container, so it rests the same
+      columns in the same frame — Settings' list beside it or not; a touch tablet and a phone draw every track, as their pages do. */
+  rests?: number[] }
+/** (fx13-f) A track's floor in px (the fluid name's 318), as the band's fit reads it */
+const floorOf = (t: string) => Number(/(\d+)px/.exec(t)?.[1]) || 0
+const idOf = (text: string) => { let h = 5381; for (let i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) | 0; return `r${(h >>> 0).toString(36)}` }
+/** (fx13-f) The ghost's rests as CSS: its tracks by default, and below each width its frame needs a narrower set — the rested cells gone and the
+    grid's tracks without them. Written once per table (React hoists a `<style href>` into the head, the server's markup included). */
+function GhostRests({ id, tracks, steps }: { id: string; tracks: string[]; steps: { need: number; gone: number[] }[] }) {
+  const sel = `[data-ghost-rests='${id}']`
+  const set = (gone: number[]) => [...tracks.filter((_, i) => !gone.includes(i)), '48px'].join(' ')
+  /* the container is the card's box, its 1px border each side included: the page's frame (its client width) is 2 less */
+  const below = steps.map((s) => `@container om-lib-rest (max-width: ${s.need + 1}px) { ${sel} { --tracks: ${set(s.gone)}; } ${s.gone.map((i) => `${sel} > * > :nth-child(${i + 1})`).join(', ')} { display: none; } }`).join(' ')
+  const css = `${sel} { --tracks: ${set([])}; } @media (hover: hover) and (min-width: 768px) { ${below} }`
+  return <style href={`om-ghost-rests-${id}`} precedence="default">{css}</style>
+}
+function LibraryTableGhost({ tracks, rows, select = false, cells = [], folders = 0, rests = [] }: ListGhost & { folders?: number }) {
   const cols = tracks.length
   const line = (c: number, r: number) => <Bone w={cells[c] ?? cycle([56, 72, 48, 64], r + c)} h={12} />
   const name = (r: number, folder: boolean) => (
@@ -172,11 +189,14 @@ function LibraryTableGhost({ tracks, rows, select = false, cells = [], folders =
   )
   /* (Vicky's fixes 2026-11-26, F1) the width the list needs — each track's floor and the ⋮'s 48 — so its band casts the shadow only below it, as
      the page's (GhostBandFit); the frame is its own container */
-  const fit = tracks.reduce((a, t) => a + (Number(/(\d+)px/.exec(t)?.[1]) || 0), 48)
-  return (
-    <>
-    <GhostBandFit fit={fit} container="om-lib-ghost" />
-    <div className={table.card} data-overflow="" data-band-fit={fit} aria-hidden style={{ '--tracks': [...tracks, '48px'].join(' '), containerType: 'inline-size', containerName: 'om-lib-ghost' } as CSSProperties}>
+  /* (One Settings 2026-11-28, fx13-f) with rests, each step's need is the floors still shown, and the band's fit is the narrowest set's */
+  const steps: { need: number; gone: number[] }[] = []
+  for (const r of rests) { const gone = steps.at(-1)?.gone ?? []; steps.push({ need: tracks.reduce((a, t, i) => a + (gone.includes(i) ? 0 : floorOf(t)), 48), gone: [...gone, r] }) }
+  const left = steps.at(-1)?.gone ?? []
+  const fit = tracks.reduce((a, t, i) => a + (left.includes(i) ? 0 : floorOf(t)), 48)
+  const restId = rests.length ? idOf(`${tracks.join(' ')}|${rests.join(',')}`) : null
+  const card = (
+    <div className={table.card} data-overflow="" data-band-fit={fit} data-ghost-rests={restId ?? undefined} aria-hidden style={{ ...(restId ? {} : { '--tracks': [...tracks, '48px'].join(' ') }), containerType: 'inline-size', containerName: 'om-lib-ghost' } as CSSProperties}>
       <div className={table.head} data-ghost-band-after="">
         {tracks.map((_, c) => <div key={c} className={`${table.hCell}${c === 0 ? ` ${table.colName}` : ''}`}>{c === 0 && select ? <Bone w={18} h={18} className={styles.gCheck} /> : null}<Bone w={c === 0 ? 40 : cycle([36, 44, 52, 40, 64], c)} h={10} /></div>)}
       </div>
@@ -187,6 +207,11 @@ function LibraryTableGhost({ tracks, rows, select = false, cells = [], folders =
         </div>
       ))}
     </div>
+  )
+  return (
+    <>
+    <GhostBandFit fit={fit} container="om-lib-ghost" />
+    {restId ? <><GhostRests id={restId} tracks={tracks} steps={steps} /><div style={{ containerType: 'inline-size', containerName: 'om-lib-rest' }}>{card}</div></> : card}
     </>
   )
 }

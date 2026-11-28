@@ -10,7 +10,19 @@ import { NAME_CHOICES, currentMenu, wordsFor, type MenuState, type NamedPlace } 
  */
 
 /* kept as written: two names, a template's fields, and whatever sits in quotation marks — a member's or a client's own words (“Send the kitchen quote”) */
-const KEEP = [/Quote X-Ray/g, /Quotes & pricing/g, /\{[a-z_]+\}/g, /“[^”]*”/g, /"[^"]*"/g]
+const KEEP = [/Quote X-Ray/g, /\{[a-z_]+\}/g, /“[^”]*”/g, /"[^"]*"/g]
+
+/* (One Settings 2026-11-27, REG-7161) a row raised before Company and Settings became one place names them the old way: read it in today's
+   names — Company's pages are Settings' rows, Finance and Reports places of their own, and the three modules' one names (Quote rules, Project
+   rules, Finance rules). "Quote rules" then takes the studio's word for quotes, as any other "quote" does. */
+const OLD_PLACES: readonly [RegExp, string][] = [
+  [/Company › Finance › /g, 'Finance › '], [/Company › Finance\b/g, 'Finance'],
+  [/Company › Reports › /g, 'Reports › '], [/Company › Reports\b/g, 'Reports'],
+  [/Company › /g, 'Settings › '], [/Kept in Company/g, 'Related'],
+  [/Quotes (?:&amp;|&) pricing/g, 'Quote rules'],
+  [/Settings › Projects\b/g, 'Settings › Project rules'], [/Settings › Finance\b(?! rules)/g, 'Settings › Finance rules'],
+  [/Settings › Notifications\b/g, 'Settings › Studio notifications'],
+]
 
 type Form = 'one' | 'many'
 function alternation(k: NamedPlace, f: Form): string {
@@ -37,6 +49,9 @@ export function inStudioWords(text: string, s: MenuState = currentMenu()): strin
   const kept: string[] = []
   let t = text
   for (const re of KEEP) t = t.replace(re, (m) => { kept.push(m); return `\u0000${kept.length - 1}\u0000` })
+  /* (REG-7161) after the mask — a member's own words in quotation marks stay as they wrote them — and before the studio's words, so "Quote rules"
+     takes them too */
+  for (const [re, now] of OLD_PLACES) t = t.replace(re, now)
   for (const k of Object.keys(NAME_CHOICES) as NamedPlace[]) t = swapPlace(t, k, s)
   /* a kept piece can hold another — “{comment}” is a field inside quotation marks — so put back until none is left (a bug fix: one pass left
      the field as a marker, and the email lost the comment) */

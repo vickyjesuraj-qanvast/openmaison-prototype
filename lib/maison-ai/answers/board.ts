@@ -100,7 +100,7 @@ export async function moodboardAnswer(c: Ctx, question: string): Promise<MaisonA
   const said = [
     pictures.some((p) => p.kind === 'version') ? `${first}’s pictures are their own versions in the AI Visualizer` : null,
     pictures.some((p) => p.kind === 'sample') ? `the rooms are the AI Visualizer’s sample rooms, made ahead in ${lookName}` : null,
-    `the finishes are from its catalogue${ours.length ? ' and your Company › Materials' : ''}`,
+    `the finishes are from its catalogue${ours.length ? ' and your Settings › Materials' : ''}`,
   ].filter((x): x is string => !!x)
   const noLookPictures = lookName && !SAMPLE_ROOMS.some((r) => r.looks[lookName]) && !pictures.length
   const note = `${sentence(said.join('; '))}.${noLookPictures ? ` No sample room is drawn in ${lookName} — the AI Visualizer draws a room of yours in it from a photo.` : ''}`
@@ -112,7 +112,7 @@ export async function moodboardAnswer(c: Ctx, question: string): Promise<MaisonA
   }
   const doors: MaisonDoor[] = [
     door ?? { label: 'Open the AI Visualizer', href: go(c, '/visualizer'), testId: 'maison-board-visualizer' },
-    ...(ours.length || !own.length ? [] : [{ label: 'Company › Materials', href: go(c, '/company/materials') }]),
+    ...(ours.length || !own.length ? [] : [{ label: 'Settings › Materials', href: go(c, '/company/materials') }]),
   ]
   const others = STYLE_NAMES.filter((n) => n !== lookName && (RENDERED_STYLES as readonly string[]).includes(n)).slice(0, 3)
   return {

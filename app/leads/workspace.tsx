@@ -12,6 +12,7 @@ import { GhostShape, useRememberShape } from '@/lib/ghost-shape'
 import { REFUSED_KEY, Tooltip } from '@/components/om/tooltip'
 import { STAGE_MOVE_KEY } from '@/components/leads/move-stage/screen-context'   // (Leads on the move, B-15)
 import { PageHeader } from '@/components/shell/page-header'
+import { useOpens } from '@/components/shell/access-gate'   // (One Settings 2026-11-27, REG-7150) the ⋮'s Lead settings only where it opens (REG-6382)
 import { useSnackbar } from '@/components/om/snackbar'
 import { IconButton } from '@/components/om/icon-button'
 import { Icon } from '@/components/om/icon'
@@ -117,6 +118,7 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
   const [liveLinks, setLiveLinks] = useState(0)   // (REG-607, parity Q-04) contracts whose signing link is live, counted when Delete opens
   const snackbar = useSnackbar()
   const router = useRouter()
+  const opens = useOpens()
   const tick = useTaskTick()   // (UAT round 2026-11-02 — row 388) the Tasks popover's tick, with Undo
   /* (UAT round 2026-11-02 — rows 631 · 365) the listing reads its leads again when you come back to it — a teammate's new lead, a move made
      elsewhere — never while you work on it (the house hook, throttled) */
@@ -586,7 +588,16 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
       <DropdownItem onSelect={() => { setKebabOpen(false); router.push('/leads/imports') }}>Import history</DropdownItem>
       <DropdownItem onSelect={() => { setKebabOpen(false); setNowTick(Date.now()); setExportPicked(null); setExportOpen(true) }}>Export all…</DropdownItem>
       <DropdownItem onSelect={() => { setKebabOpen(false); setDeletedOpen(true) }}>Deleted leads</DropdownItem>
-      <DropdownItem onSelect={() => { setKebabOpen(false); router.push(withFrom('/settings?section=leads', here())) }}>Lead settings</DropdownItem>   {/* (REG-645) Lead management, Back returns here — (parity P-18) as it was */}
+      {/* (REG-645) Lead management, Back returns here — (parity P-18) as it was. (One Settings 2026-11-27 — Vicky's mark C12 "as recommended",
+          REG-7150) the place's one door to its settings, at the ⋮'s end after a rule as his page draws it (Import · Export · Deleted leads ·
+          rule · Lead settings); every member who opens it, as since REG-645 (read only where they can't change it — C11), and only where it
+          opens (REG-6382); `settings-door` is its handle */}
+      {opens('/settings?section=leads') ? (
+        <>
+          <DropdownDivider />
+          <DropdownItem testId="settings-door" onSelect={() => { setKebabOpen(false); router.push(withFrom('/settings?section=leads', here())) }}>Lead settings</DropdownItem>
+        </>
+      ) : null}
     </Dropdown>
   )
 

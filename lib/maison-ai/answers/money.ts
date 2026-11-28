@@ -69,7 +69,7 @@ export async function moneyNewAnswer(c: Ctx, question: string, p: AskParams): Pr
   const { list, named } = await moneyProjects(c, question)
   const words = MONEY_KIND_WORDS[kind]
   /* a studio expense — on no project — is Finance's Money out */
-  const overhead = kind === 'expense' && c.books ? [row(c, 'overhead', 'A studio expense, on no project', 'Company › Finance › Money out › New expense', '/company/finance/money-out?kind=expenses&new=1')] : []
+  const overhead = kind === 'expense' && c.books ? [row(c, 'overhead', 'A studio expense, on no project', 'Finance › Costs › New expense', '/company/finance/money-out?kind=expenses&new=1')] : []
   const running = list.filter((x) => x.p.stage !== 'completed')
   if (!running.length) return overhead.length ? { title: 'Record an expense', text: 'No running project you can see — record it as the studio’s own.', rows: overhead } : { title: 'No running project you can see', text: 'A project’s Money is for its members, their Managers, Owners, Admins and Accounting.' }
   if (kind === 'stage') {

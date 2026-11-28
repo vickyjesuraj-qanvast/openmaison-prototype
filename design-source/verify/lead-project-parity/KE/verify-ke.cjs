@@ -162,7 +162,7 @@ const day = (d) => `${d.getDate()} ${MONTHS[d.getMonth()]}${d.getFullYear() === 
     ok(await p.getByTestId('may-insights').count() === 0 && await p.getByTestId('may-project-workload').count() === 0, 'the report rows are not on Roles & access any more')
     const back = p.url()
     await p.goto(`${BASE}/settings?section=menu`, { waitUntil: 'networkidle' }); await p.waitForTimeout(800)
-    ok(/Company › Reports › Leads/.test(await p.getByTestId('may-insights').innerText()) && /Company › Reports › Projects/.test(await p.getByTestId('may-project-workload').innerText()), 'the report rows name Company › Reports — on Settings › Menu')
+    ok(/Reports › Leads/.test(await p.getByTestId('may-insights').innerText()) && /Reports › Projects/.test(await p.getByTestId('may-project-workload').innerText()), 'the report rows name Company › Reports — on Settings › Menu')   // (One Settings 2026-11-28, a deliberate change) the place's new name
     await p.goto(back, { waitUntil: 'networkidle' }); await p.waitForTimeout(800)
     ok(/Owner · \d/i.test(await p.getByRole('table', { name: 'Who may do what' }).getByRole('row').first().innerText()), 'the column head is still the table’s first row')
     await p.getByTestId('may-group-projects').scrollIntoViewIfNeeded(); await p.screenshot({ path: path.join(dir, 'ke-who-may-1440.png') })

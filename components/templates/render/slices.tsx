@@ -1238,7 +1238,7 @@ function bankNode(b: BankBlock, ctx: RenderCtx): ReactNode {
     <table className={styles.kv} style={{ borderSpacing: `0 ${mm(0.6)}px` }}><tbody>
       {rows.map(([k, v], i) => <tr key={`${i}:${k}`}><td className={styles.kvLabel} style={{ width: mm(30), opacity: .75 }}>{k}</td><td>{v}</td></tr>)}
     </tbody></table>
-  ) : ctx.interactive ? <div className={styles.muted}>{e ? (bankRows(data).filled ? 'Every row is switched off — turn one on under More options.' : `No bank details for ${e.name} yet — add them in Company › Profile.`) : 'No issuing entity.'}</div> : null)
+  ) : ctx.interactive ? <div className={styles.muted}>{e ? (bankRows(data).filled ? 'Every row is switched off — turn one on under More options.' : `No bank details for ${e.name} yet — add them in Settings › Profile.`) : 'No issuing entity.'}</div> : null)
   const qr = b.qr && e?.payNowQr ? <img src={e.payNowQr} alt="PayNow QR" style={{ width: mm(b.qrWidth), height: mm(b.qrWidth), objectFit: 'contain', flex: '0 0 auto' }} /> : null
   if (!ctx.interactive && !body && !qr && !title) return null
   return (

@@ -5,3 +5,22 @@
 @media (max-width: 767px) {
   .stickyTabs.stickyTabs { top: calc(var(--app-mobile-bar-height) + 60px); }
 }
+
+/* (One Settings 2026-11-27 — Vicky's marks C1 · C3, "as recommended") A row of Settings' list: the sheet is two parts side by side — the list's
+   pane (settings-list.module.css .pane, sticky, the sheet's left corners) and the row (.main: its header, its tabs, its content, the sheet's
+   right corners). The sheet itself paints nothing, so the gutter above the pane, once the page scrolls, is the canvas as it is above the header.
+   The row's header plate loses its top-left curve where it meets the pane. A phone (upright or sideways) draws no pane: the row is the whole
+   sheet again, its corners the sheet's. Doubled: the page body's own background is the same weight (app/leads/leads.module.css .body). */
+.framed.framed { flex-direction: row; background: none; }
+.main { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--om-color-surface-default); border-top-right-radius: var(--om-radius-2); border-bottom-right-radius: var(--om-radius-2); }
+.main > header::after { border-top-left-radius: 0; }
+@media (max-width: 1024px) and (orientation: landscape) and (max-height: 500px) {   /* lib/breakpoint.ts PHONE_SIDEWAYS */
+  .main { border-radius: var(--om-radius-2); }
+  .main > header::after { border-top-left-radius: var(--om-radius-2); }
+}
+@media (max-width: 767px) {   /* after the sideways rule: a small phone held sideways is both */
+  .main { border-radius: 0; }
+  .main > header::after { border-top-left-radius: 0; }
+}
+/* the frame's ghost (company-ghost-frame.tsx): the list's ghost and the row's, side by side inside the ghost's sheet */
+.framedGhost { flex: 1; min-width: 0; min-height: 0; display: flex; }

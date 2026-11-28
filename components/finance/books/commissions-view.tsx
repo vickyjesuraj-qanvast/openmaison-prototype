@@ -260,7 +260,7 @@ export function CommissionsView({ data, open }: { data: CommissionsData; open: s
                       rowAttrs={(r) => (r.kind === 'member'
                         ? { 'data-member': r.memberId, 'data-testid': 'commission-member', 'data-focus': focus === r.memberId ? '' : undefined }
                         : { 'data-line': `${r.line.projectId}:${r.line.memberId}`, 'data-focus': focus === `${r.line.projectId}:${r.line.memberId}` ? '' : undefined })}
-                      help={<>Each member, then their projects — the share, the rate that applies (a member’s on the project, the project’s, the member’s, then the studio’s), earned before GST from the payments that count. The rules are in <Link href="/settings?section=finance#commission-settings" className={b.nameLink}>Settings › Finance</Link>.</>}
+                      help={<>Each member, then their projects — the share, the rate that applies (a member’s on the project, the project’s, the member’s, then the studio’s), earned before GST from the payments that count. The rules are in <Link href="/settings?section=finance#commission-settings" className={b.nameLink}>Settings › Finance rules</Link>.</>}
                       empty="No commission on any project yet." /></div>
       ) : (
         <CreditsTable table="books-commission-mine" title="Your projects" testId="commission-lines" defs={MY_LINE_DEFS} rows={lines} rowKey={(l) => `${l.projectId}:${l.memberId}`} cell={lineCell}

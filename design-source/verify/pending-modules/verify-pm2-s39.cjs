@@ -309,7 +309,10 @@ async function measure(b, opts, url, blocks, max = 30, screens = 1) {
         await go(p, '/company/reports/health', 1600)
         const has = await p.getByTestId('studio-health').count()
         ok(sees ? has === 1 : has === 0, `${who}: ${sees ? 'reads Studio health' : 'never sees the figures'}`)
-        if (!sees && who !== 'priya') ok(/Studio health is for Owners and Admins/.test(await p.getByTestId('health-gate').innerText().catch(() => '')), `${who}: the tab’s gate says whose it is`)
+        /* (One Settings 2026-11-28, a deliberate change) REG-7165: Reports opens only for a role that reads one of its tabs — a Designer reads none, so
+           she meets the house gate at its address; a tab's own gate is for those who open Reports (James, a Manager) */
+        if (who === 'germaine') ok(/You don’t have access to Reports/.test(await p.getByTestId('access-gate').innerText().catch(() => '')), `${who}: the house gate — Reports isn’t hers (One Settings 2026-11-28, a deliberate change)`)
+        else if (!sees && who !== 'priya') ok(/Studio health is for Owners and Admins/.test(await p.getByTestId('health-gate').innerText().catch(() => '')), `${who}: the tab’s gate says whose it is`)
         if (who === 'priya') ok(has === 0 && !/Active members/i.test(await p.locator('main').innerText().catch(() => '')), 'priya (Accounting): no figure reaches her')
         if (who === 'germaine') await shot(p, 's39-gate-designer-1440')
       }

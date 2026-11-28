@@ -70,7 +70,7 @@ export function CountersignDialog({ open, onClose, view, kind, id, now, onDone }
           </div>
         </div>
         <p className={styles.line}>
-          Signs as {view.me.name}{view.me.preparer ? ', who prepared it,' : ''} with {view.issuer.name}’s stamp {view.issuer.own ? <>from <Link href="/company/profile#entities">Company › Profile</Link></> : <>— the brand kit’s, until {view.issuer.name} has its own on <Link href="/company/profile#entities">Company › Profile</Link></>}.
+          Signs as {view.me.name}{view.me.preparer ? ', who prepared it,' : ''} with {view.issuer.name}’s stamp {view.issuer.own ? <>from <Link href="/company/profile#entities">Settings › Profile</Link></> : <>— the brand kit’s, until {view.issuer.name} has its own on <Link href="/company/profile#entities">Settings › Profile</Link></>}.
           {covers.length ? <> It covers {covers.join(' · ')}.</> : null}
         </p>
         {why ? (

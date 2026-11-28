@@ -115,7 +115,7 @@ export function colourChoices(materials: readonly PlanMaterial[]): ColourChoice[
     if (st) out.push({ key: st.id, label: st.name, line: st.description, palette: st.colorPalette.filter((h) => HEX.test(h)).slice(0, 5) })
   }
   const mine = materials.filter((m) => HEX.test(m.hex) && m.name.trim()).slice(0, 8)
-  if (mine.length) out.push({ key: OWN_COLOURS, label: 'Our materials', line: `${mine.slice(0, 3).map((m) => m.name).join(' · ')}${mine.length > 3 ? ` +${mine.length - 3}` : ''} — from Company › Materials`, palette: mine.slice(0, 5).map((m) => m.hex), materials: mine.map((m) => ({ name: m.name, category: m.category, hex: m.hex })) })
+  if (mine.length) out.push({ key: OWN_COLOURS, label: 'Our materials', line: `${mine.slice(0, 3).map((m) => m.name).join(' · ')}${mine.length > 3 ? ` +${mine.length - 3}` : ''} — from Settings › Materials`, palette: mine.slice(0, 5).map((m) => m.hex), materials: mine.map((m) => ({ name: m.name, category: m.category, hex: m.hex })) })
   return out
 }
 /** What a sample's colour choices say: its views were drawn in the model's own colours, so only that one is pressable. *(invented copy)* */

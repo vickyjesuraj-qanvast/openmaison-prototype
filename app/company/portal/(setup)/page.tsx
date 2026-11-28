@@ -5,7 +5,7 @@ import { readFrom } from '@/lib/nav'
 import { AccessGate } from '@/components/shell/access-gate'
 import { refusesPath } from '@/lib/leads/visibility'
 
-export const metadata: Metadata = { title: 'Company · Client portal' }
+export const metadata: Metadata = { title: 'Settings · Client portal' }
 export const dynamic = 'force-dynamic'
 
 /** Company › Client portal › Set-up (Projects r4a, board 9): Getting it live, the address, Live or Paused, what a client sees, the clients. */

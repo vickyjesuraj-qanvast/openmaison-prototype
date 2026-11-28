@@ -14,7 +14,8 @@ import { ColumnSettingsDrawer } from '@/components/om/column-settings'
 import { useTableColumns } from '@/components/om/table-columns'
 import { PageHeader } from '@/components/shell/page-header'
 import { GHOST_MIN_MS, PageReveal } from '@/components/shell/page-reveal'
-import { Dropdown, DropdownItem } from '@/components/leads/dropdown'
+import { Dropdown, DropdownDivider, DropdownItem } from '@/components/leads/dropdown'
+import { useOpens } from '@/components/shell/access-gate'   // (One Settings 2026-11-27, REG-7151) the ⋮'s Project settings only where it opens (REG-6382)
 import { BulkBar } from '@/components/leads/bulk-bar'
 import { AssignPopover } from '@/components/leads/assign-popover'
 import { ExportDialog } from '@/components/leads/export-dialog'
@@ -100,6 +101,7 @@ const list = (v: string | null) => (v ? v.split(',').map((x) => x.trim()).filter
 export function ProjectsWorkspace({ data, url }: { data: ProjectsListData; url: ProjectsUrlState }) {
   const { team, now, viewer } = data
   const router = useRouter()
+  const opens = useOpens()
   const pathname = usePathname()
   const snackbar = useSnackbar()
   const { run } = useRun()
@@ -366,7 +368,15 @@ export function ProjectsWorkspace({ data, url }: { data: ProjectsListData; url: 
                 <DropdownItem onSelect={() => { setKebabOpen(false); setExportSel([]) }}>Export all as…</DropdownItem>
                 <DropdownItem onSelect={() => { setKebabOpen(false); setTrashOpen(true) }}>Deleted projects</DropdownItem>   {/* (Projects round 7, Q-26) · (the calm UI build 2026-10-27, 3-40 · W-170) */}
                 {/* (S46 — REG-2524) Tickets left this menu for the rail, a place of its own as Tasks is (his ask 2026-10-19) */}
-                <DropdownItem onSelect={() => { setKebabOpen(false); router.push(withFrom('/settings?section=projects', here())) }}>Project settings</DropdownItem>   {/* (the calm UI build 2026-10-27, 3-40 · W-591) */}
+                {/* (the calm UI build 2026-10-27, 3-40 · W-591) — (One Settings 2026-11-27 — Vicky's mark C12 "as recommended", REG-7151) the place's one door to
+                    its settings at the ⋮'s end after a rule, as his page draws the Leads and Finance ⋮; every member who opens it (read only where they
+                    can't change it — C11), only where it opens (REG-6382); `settings-door` is its handle */}
+                {opens('/settings?section=projects') ? (
+                  <>
+                    <DropdownDivider />
+                    <DropdownItem testId="settings-door" onSelect={() => { setKebabOpen(false); router.push(withFrom('/settings?section=projects', here())) }}>Project settings</DropdownItem>
+                  </>
+                ) : null}
               </Dropdown>
             </div>
           </>

@@ -167,7 +167,7 @@ const FOUND = (() => { try { return fs.readdirSync(HOME) } catch { return [] } }
       await shot(c, '02-who-1440')
       await kindCard(c, 'member').click(); await c.getByTestId('sign-up-continue').click(); await settle(c, 600)
       ok(await step(c) === 'member' && await text(c.getByTestId('sign-up-title')) === 'Ask your studio to add you', 'I work in a studio: “Ask your studio to add you”')
-      ok(/adds you on Company › Members/.test(await text(c.getByTestId('sign-up-lede'))), '…where the Owner adds them (an invitation brings them in)')
+      ok(/adds you on Settings › Members/.test(await text(c.getByTestId('sign-up-lede'))), '…where the Owner adds them (an invitation brings them in)')   // (One Settings 2026-11-28, a deliberate change) the place's new name
       await shot(c, '03-member-1440')
       await c.getByTestId('sign-up-to-sign-in').click(); await c.waitForURL(/\/sign-in/); await settle(c, 400)
       ok(pathOf(c) === '/sign-in' && made().length === 0, 'Go to sign in — and nothing was made')
@@ -261,7 +261,7 @@ const FOUND = (() => { try { return fs.readdirSync(HOME) } catch { return [] } }
         ok(set.studio_origin?.ownerId === team[0]?.id && set.studio_origin?.kind === 'studio' && set.studio_origin?.via === 'sign-up' && Math.abs(set.studio_origin.madeAt - Date.now()) < 120000, 'the record of its making: who, how, when (studio_origin)')
         /* (round 6 2026-11-22, a deliberate change) a new studio starts on Reminders only — its notification rules are written with it */
         ok(Object.keys(set).sort().join(',') === 'brand,notification_rules,studio,studio_origin' || Object.keys(set).every((k) => ['brand', 'notification_rules', 'studio', 'studio_origin', 'schedule_presets_seeded', 'project_numbers_given', 'studio_setup'].includes(k)), `nothing else set — the house defaults are its starter lists (${Object.keys(set).join(', ')})`)
-        ok(set.notification_rules?.reach === 'reminders' && set.notification_rules?.channels?.new_lead?.email === false && set.notification_rules?.channels?.task_due_soon?.whatsapp === true, 'what reaches email and WhatsApp: Reminders only (round 6 2026-11-22, a deliberate change)')
+        ok(!set.notification_rules, 'what reaches email and WhatsApp: nothing stored — a new studio reads What OpenMaison suggests, call 5 (the studio knobs 2026-11-27, a deliberate change)')
         const sub = LJ(`select plan_id, status, seats, created_by from subscriptions`)
         const bal = LJ(`select plan_credits, topup_credits from studio_credit_balances`)[0]
         const led = LJ(`select action_key, credits, reason from credit_ledger order by created_at, credits desc`)

@@ -375,7 +375,7 @@ export async function teamAnswer(c: Ctx, question: string): Promise<MaisonAnswer
 }
 
 export async function memberRoleAnswer(c: Ctx, question: string, p: AskParams): Promise<MaisonAnswer> {
-  if (!c.runs) return { title: 'Owners and Admins only', text: 'Only an Owner or an Admin changes a member’s role — on Company › Members.' }
+  if (!c.runs) return { title: 'Owners and Admins only', text: 'Only an Owner or an Admin changes a member’s role — on Settings › Members.' }
   const named = await membersNamed(question)
   if (!named.length) return { title: 'Whose role?', text: 'Name the member — like “Make Germaine an Admin”.', rows: [row(c, 'members', 'Open Members', undefined, '/company/members')] }
   return { title: named.length === 1 ? `Change ${named[0]!.name.split(' ')[0]}’s role${p.role ? ` to ${p.role}` : ''}` : `${named.length} members with that name`,
@@ -449,7 +449,7 @@ export function writingAnswer(c: Ctx): MaisonAnswer {
     rows: [
       row(c, 'quotes', 'A quote’s Terms and Notes', 'Its Write with AI button — also a line’s Description', '/quotes'),
       row(c, 'contracts', 'A contract', 'Write with AI in its formatting bar', '/contracts'),
-      row(c, 'texts', 'Your T&Cs & Notes templates', 'Company › Templates › T&Cs & Notes', '/company/templates/terms'),
+      row(c, 'texts', 'Your T&Cs & Notes templates', 'Settings › Templates › T&Cs & Notes', '/company/templates/terms'),
     ] }
 }
 
@@ -545,7 +545,7 @@ export async function approvalsAnswer(c: Ctx): Promise<MaisonAnswer> {
   if (c.runs) {
     const { countFinanceToApprove } = await import('@/lib/finance/todo-server')
     const n = await countFinanceToApprove().catch(() => 0)
-    if (n) rows.push(row(c, 'finance', `${n} money ${n === 1 ? 'record' : 'records'} to approve`, 'POs, expenses, invoices and commission asks — Company › Finance › To do', '/company/finance'))
+    if (n) rows.push(row(c, 'finance', `${n} money ${n === 1 ? 'record' : 'records'} to approve`, 'POs, expenses, invoices and commission asks — Finance › Needs your attention', '/company/finance'))
   }
   if (!c.runs && !rows.length) return { title: 'Nothing waits for your approval', text: 'Approvals are an Owner’s or an Admin’s — or the studio’s backup approver’s for quotes.' }
   return rows.length ? { title: 'Waiting for your OK', text: 'Each opens where it is approved — nothing is approved from here.', rows } : { title: 'Nothing waits for your approval', text: 'No quote, PO, expense, invoice or commission ask is waiting on you.' }

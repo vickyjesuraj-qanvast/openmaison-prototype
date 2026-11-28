@@ -87,11 +87,13 @@ const reachOf = async (p, key) => { await openRoles(p); return p.getByTestId(`ma
     await go(s, '/company/finance/todo')
     const rail = await railNames(s)
     // (pending modules S22, a deliberate change of this rule) the Dashboard is built and Accounting's is the books — it joins their rail
-    ok(['Dashboard', 'Tasks', 'Company', 'Notifications', 'Settings'].every((l) => rail.some((r) => r.startsWith(l))), `the rail keeps Dashboard · Tasks · Company · Notifications · Settings (${rail.join(' | ')})`)
+    /* (One Settings 2026-11-27, a deliberate change) Company's panel listed Finance and Reports alone for Accounting: they are places on the rail now, and Company's item is Settings */
+    ok(['Dashboard', 'Tasks', 'Finance', 'Reports', 'Notifications', 'Settings'].every((l) => rail.some((r) => r.startsWith(l))) && !rail.some((r) => /^Company/.test(r)), `the rail keeps Dashboard · Tasks · Finance · Reports · Settings · Notifications, no Company (${rail.join(' | ')}) (One Settings 2026-11-27, a deliberate change)`)
     ok(!rail.some((r) => /^(Leads|Projects|Tools|Apps|Messages|Qanvast Ops|Marketplace|Upgrade)/.test(r)), 'no Leads, Projects, Tools, Messages, Qanvast Ops, dead ends or Upgrade')   // (the menu default 2026-11-23, a deliberate change) REG-6112: Tools is called Apps
-    await s.locator('nav[aria-label="Workspace"]').getByRole('button', { name: /^Company/ }).click(); await settle(s, 400)
-    const sections = await s.getByRole('menu', { name: 'Company' }).getByRole('menuitem').allInnerTexts()
-    ok(sections.length === 2 && /\bFinance\b/.test(sections[0] ?? '') && /\bReports\b/.test(sections[1] ?? ''), `the Company panel lists Finance and Reports alone (${sections.length} sections)`)   // a row's text starts with its glyph's name
+    /* (One Settings 2026-11-27, a deliberate change) Settings' door: Accounting opens no Profile, so it lands on /settings — their Finance rules, read only */
+    await s.locator('nav[aria-label="Workspace"] [data-place="company"]').click(); await s.waitForURL((u) => u.pathname !== '/company/finance/todo', { timeout: 10000 }).catch(() => {}); await settle(s, 600)
+    ok(new URL(s.url()).pathname === '/settings' && !(await s.locator('[data-testid="access-gate"]').count()), `Settings opens /settings for Accounting, never a gate (${new URL(s.url()).pathname}) (One Settings 2026-11-27, a deliberate change)`)
+    await go(s, '/company/finance/todo')
     await shot(s, 'i01-rail-company-1440', false)
     await s.keyboard.press('Escape'); await settle(s, 300)
 

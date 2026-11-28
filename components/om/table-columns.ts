@@ -1,6 +1,6 @@
 'use client'
 
-import { useLayoutEffect, useMemo, useState, useSyncExternalStore, type CSSProperties, type RefObject } from 'react'
+import { createContext, useContext, useLayoutEffect, useMemo, useState, useSyncExternalStore, type CSSProperties, type RefObject } from 'react'
 import { resetColumnPrefs, saveColumnPrefs, useColumnPrefs } from '@/lib/column-prefs'
 import { clearColumnWidths, type ColumnWidths } from '@/lib/table-widths'
 import type { ColumnItem } from './column-settings'
@@ -34,12 +34,20 @@ export function defaultColumns(defs: readonly TableColumnDef[]): TableColumn[] {
 export function deskDefaultColumns(defs: readonly TableColumnDef[], below: readonly number[] = []): TableColumn[] {
   return defs.map((d) => ({ ...d, visible: !d.hidden && !d.deskHidden && !(d.deskHiddenBelow && below.includes(d.deskHiddenBelow)), pinned: !!d.locked }))
 }
-/** (round 14, D2) The `deskHiddenBelow` widths the window is narrower than right now — '' on the server, and with no such column. */
+/** (One Settings 2026-11-28, fx13-f — Vicky: "go with your recommendations") What a pane beside the page takes from a table's window, as drawn:
+    Settings' list beside its open row (settings-list.tsx `SettingsCounts` provides it over every Settings page). A `deskHiddenBelow` width says
+    the window a table fits with nothing beside the page, so beside the pane it is read against the window less the pane — a table rests the same
+    column in the same frame, list or not. Null: nothing beside the page. */
+export const DeskInset = createContext<(() => number) | null>(null)
+
+/** (round 14, D2) The `deskHiddenBelow` widths the window is narrower than right now — '' on the server, and with no such column.
+    (One Settings 2026-11-28, fx13-f) the window less the pane beside the page, where one is (`DeskInset`). */
 function useDeskBelow(defs: readonly TableColumnDef[]): number[] {
+  const inset = useContext(DeskInset)
   const marks = useMemo(() => [...new Set(defs.flatMap((d) => (d.deskHiddenBelow ? [d.deskHiddenBelow] : [])))], [defs])
   const key = useSyncExternalStore(
     (cb) => { if (!marks.length) return () => {}; window.addEventListener('resize', cb); return () => window.removeEventListener('resize', cb) },
-    () => marks.filter((w) => window.innerWidth < w).join(','),
+    () => { const w = window.innerWidth - (inset?.() ?? 0); return marks.filter((m) => w < m).join(',') },
     () => '',
   )
   return useMemo(() => (key ? key.split(',').map(Number) : []), [key])

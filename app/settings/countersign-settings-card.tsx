@@ -34,7 +34,7 @@ export function CountersignSettingsCard({ rule, readOnly }: { rule: CountersignR
     <div className={styles.setting} id="countersign" data-testid="settings-countersign">
       <div className={styles.settingHead}>
         <span className={styles.settingTitle}>When the studio signs</span>
-        <span className={styles.settingHelp}>Before it goes out, your saved signature is on the quote or contract when the client opens it. After the client signs, your line waits: once they sign, you countersign — your signature and the company’s stamp go on, and the signed copy is sent. Each company’s stamp is on <HelpLink href="/company/profile#entities">Company › Profile</HelpLink>.</span>
+        <span className={styles.settingHelp}>Before it goes out, your saved signature is on the quote or contract when the client opens it. After the client signs, your line waits: once they sign, you countersign — your signature and the company’s stamp go on, and the signed copy is sent. Each company’s stamp is on <HelpLink href="/company/profile#entities">Settings › Profile</HelpLink>.</span>
       </div>
       <div className={styles.choices} role="radiogroup" aria-label="When the studio signs">
         {COUNTERSIGN_WHEN_OPTIONS.map((o) => (

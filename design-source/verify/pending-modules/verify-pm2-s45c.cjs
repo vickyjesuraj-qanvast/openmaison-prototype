@@ -31,7 +31,7 @@ const one = (q) => sql(q).split('\n')[0] ?? ''
 let pass = 0, fail = 0
 const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } else { fail++; console.log('  ✗', name) } }
 const as = (member) => sql(`update members set is_you = (id = '${member}')`)
-const GATE = 'Marketing looks after the studio’s leads — Leads, Reports › Leads, Settings › Lead management and Company › Integrations. An Owner or an Admin sets roles in Company › Members.'
+const GATE = 'Marketing looks after the studio’s leads — Leads, Reports › Leads, Settings › Lead management and Integrations. An Owner or an Admin sets roles in Settings › Members.'   // (One Settings 2026-11-28, a deliberate change) the place's new name
 const ON_DESK = 'Quotes, projects and the books are the designers’, the approvers’ and Accounting’s — Marketing looks after the leads.'
 
 /* the demo's records (fixed ids) */

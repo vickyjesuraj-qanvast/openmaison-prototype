@@ -101,7 +101,7 @@ const text = (l) => l.innerText({ timeout: 3000 }).catch(() => '')
     await home.click(); await G.p.waitForURL(/\/leads/, { timeout: 15000 }).catch(() => {})
     ok(pathOf(G.p) === '/leads', 'it lands on Leads')
     await go(G.p, '/company/reports/leads', 1500)   // closed by her menu (Company) — the shell's gate
-    ok(await G.p.getByTestId('access-gate').count() === 1 && /keeps Company off the menu for Designers/.test(await text(G.p.getByTestId('access-gate'))), 'Company’s pages: the same gate, Company named', await text(G.p.getByTestId('access-gate')))
+    ok(await G.p.getByTestId('access-gate').count() === 1 && /keeps Reports off the menu for Designers/.test(await text(G.p.getByTestId('access-gate'))), 'Reports’ pages: the same gate, Reports named', await text(G.p.getByTestId('access-gate')))   // (One Settings 2026-11-28, a deliberate change) REG-7100: Reports is a place of its own, closed by her menu by its own name
 
     // ── 2 · a door only where it opens ────────────────────────────────────────────────────────────────────────────────────────────────────
     console.log('2 · A door only where it opens')

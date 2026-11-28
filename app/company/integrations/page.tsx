@@ -12,7 +12,7 @@ import { accountingIsStandIn, fetchXeroStatus } from '@/lib/finance/xero-server'
 import { calendarIsStandIn } from '@/lib/meetings/calendar-sync'   // (pending modules S34)
 import { fetchListingRead } from '@/lib/qanvast-listing/queries'   // (pending modules S37)
 
-export const metadata: Metadata = { title: 'Company · Integrations' }
+export const metadata: Metadata = { title: 'Settings · Integrations' }
 export const dynamic = 'force-dynamic'
 
 /** Company › Integrations (REG-602): where leads come in from — Qanvast, the website form's email, Meta Lead Ads — and what is still to come.

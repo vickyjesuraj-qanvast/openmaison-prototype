@@ -74,7 +74,7 @@ export function UnitMenu({ open, anchor, value, units, onClose, onPick }: { open
         <SearchBar size="md" appearance="filled" placeholder="Search or type a unit" aria-label="Search units" value={query} onChange={setQuery} onKeyDown={onSearchKey} onSubmit={submit} />
       </div>
       {matches.map((u) => <DropdownItem key={u} role="menuitemradio" checked={u === value} onSelect={() => take(u)}>{u}</DropdownItem>)}
-      {typed && !exact ? <DropdownItem onSelect={() => take(typed.slice(0, 40))} help="For this line — your units are in Settings › Quotes & pricing"><span className={styles.menuIcon}><Icon name="add" size={20} /></span>{`Use “${typed.slice(0, 40)}”`}</DropdownItem> : null}
+      {typed && !exact ? <DropdownItem onSelect={() => take(typed.slice(0, 40))} help="For this line — your units are in Settings › Quote rules"><span className={styles.menuIcon}><Icon name="add" size={20} /></span>{`Use “${typed.slice(0, 40)}”`}</DropdownItem> : null}
       {value ? <><DropdownDivider /><DropdownItem onSelect={() => take(null)}>Clear unit</DropdownItem></> : null}
     </PortalMenu>
   )

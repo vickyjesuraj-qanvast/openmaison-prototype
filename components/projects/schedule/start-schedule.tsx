@@ -17,8 +17,8 @@ export function preselectWords(data: ScheduleData, templateId: string): string |
   const t = data.start.templates.find((x) => x.id === templateId)
   if (!t || !data.preselect || data.preselect.pick.kind !== 'template' || data.preselect.pick.id !== templateId) return null
   if (r === 'property') return `Picked for ${data.kind?.propertyType ? `a ${data.kind.propertyType}` : 'this home'} — the ready-made ${t.name} schedule. Pick another if the job differs.`   // (the restore 2026-10-31, R-131)
-  if (r === 'type') return `Settings › Projects starts every ${(data.kind?.projectType ?? 'such project').toLowerCase()} here.`
-  if (r === 'studio') return 'The studio default in Settings › Projects › Schedule starts new schedules here.'
+  if (r === 'type') return `Settings › Project rules starts every ${(data.kind?.projectType ?? 'such project').toLowerCase()} here.`
+  if (r === 'studio') return 'The studio default in Settings › Project rules › Schedule starts new schedules here.'
   return null
 }
 

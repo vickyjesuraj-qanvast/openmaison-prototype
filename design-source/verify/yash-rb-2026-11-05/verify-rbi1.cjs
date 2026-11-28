@@ -230,7 +230,7 @@ const URL1 = `/quotes/${OM1}`
       const d = page.getByRole('dialog', { name: 'Rename trade' })
       const box = d.getByRole('textbox', { name: /Trade name/ })
       ok((await box.inputValue()) === 'Painting', 'the dialog: “Rename trade”, its field “Trade name” holding the name')
-      ok((await words(page.getByTestId('rename-trade-help'))) === 'This renames it on this quote. To rename it for every quote, use Settings › Quotes & pricing › Trades.', 'a studio trade: the help says where to rename it for every quote', await words(page.getByTestId('rename-trade-help')))
+      ok((await words(page.getByTestId('rename-trade-help'))) === 'This renames it on this quote. To rename it for every quote, use Settings › Quote rules › Trades.', 'a studio trade: the help says where to rename it for every quote', await words(page.getByTestId('rename-trade-help')))   // (One Settings 2026-11-28, a deliberate change) the place's new name
       ok(/\/settings\?section=quotes/.test((await page.getByTestId('rename-trade-settings').getAttribute('href')) ?? '') && /#trades$/.test((await page.getByTestId('rename-trade-settings').getAttribute('href')) ?? ''), '…as a link for an Owner, to Settings › Quotes & pricing › Trades (with the way back)', await page.getByTestId('rename-trade-settings').getAttribute('href'))
       ok(await page.getByTestId('rename-trade-save').isDisabled(), 'Save waits while the name is unchanged')
       await box.fill('Wall painting'); await shot(page, '05-rename-dialog-1440')

@@ -5,7 +5,7 @@ import { QuestionnaireView } from '@/components/company/questionnaire-view'
 import { readFrom } from '@/lib/nav'
 import { AccessGate } from '@/components/shell/access-gate'
 
-export const metadata: Metadata = { title: 'Company · Questionnaire' }
+export const metadata: Metadata = { title: 'Settings · Questionnaire' }
 export const dynamic = 'force-dynamic'
 
 /** (REG-612, parity Q-21) Company › Questionnaire — the studio's question bank, 1.0's Scope Questions builder on 2.0's pieces. */

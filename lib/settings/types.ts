@@ -278,7 +278,7 @@ export type QuoteApprover = 'studio' | 'lead' | 'manager'
 export const QUOTE_APPROVER_OPTIONS: { key: QuoteApprover; title: string; help: string }[] = [
   { key: 'studio', title: 'Owners and Admins', help: 'A quote waits for an Owner, an Admin or the backup approver.' },
   { key: 'lead', title: 'Another member on the lead', help: 'The other member on the quote’s lead approves it; with three or more, whoever sends it picks. Alone on a lead, a member approves it themselves after a warning, or sends it to an Owner or an Admin. Owners and Admins can approve any quote.' },
-  { key: 'manager', title: 'Their manager', help: 'A Designer’s quotes wait for the Manager they report to on Company › Members. With no Manager set, or one who is inactive, a quote waits for an Owner or an Admin. Owners and Admins can approve any quote.' },
+  { key: 'manager', title: 'Their manager', help: 'A Designer’s quotes wait for the Manager they report to on Settings › Members. With no Manager set, or one who is inactive, a quote waits for an Owner or an Admin. Owners and Admins can approve any quote.' },
 ]
 /** (the pending calls build 2026-11-03 — cards c26 · p1-c2 · p1-c5) Settings › Quotes & pricing's new words — the page's and its ghost's (invented
     copy, his now: each card's `copy`). */

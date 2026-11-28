@@ -32,6 +32,11 @@ import { NewContractSheet } from '@/components/contracts/new-contract-sheet'
 import { galleryFacts, stateWords } from '@/components/contracts/template-screen/template-words'
 import { ago } from '@/lib/templates/ago'
 
+/* (One Settings 2026-11-28, fx13-f — Vicky: "go with your recommendations") Settings' list leaves this list a 1074 frame at 1440; it needs 1110, so
+   Updated by rests there (one press away in Column settings). The
+   width is the window it fits with nothing beside the page (its need + the 126 of rail and gutters) — inside the frame read less the list. */
+const REST_BELOW = { by: 1236 } as const
+
 /**
  * Company › Templates › Contracts (REG-534 → REG-538): the shared library gallery with the contract kind's pieces — a paper
  * thumbnail, "Starts with" as a column, New template ▾ (Blank · From the studio agreement · From a contract…), and the kebab's
@@ -84,7 +89,7 @@ export function ContractTemplatesGallery({ data, brand, studio, values, from, fo
   const loadContracts = useCallback(async (): Promise<PickOption[]> => (await fetchContractOptionsAction()).map((c) => ({ id: c.id, label: c.title, sub: c.leadName })), [])
 
   return (
-    <LibraryGallery<ContractTemplateRow> kind={kind} from={from} folders={{ library: 'contracts', list: folders, block: folderBlock(data.viewer) }} items={templates} deleted={deleted} now={now} ariaLabel="Contract templates" mayChange={(t) => templateChangeBlock(data.viewer, t.createdBy)} tableKey="contract-templates"
+    <LibraryGallery<ContractTemplateRow> kind={kind} from={from} folders={{ library: 'contracts', list: folders, block: folderBlock(data.viewer) }} items={templates} deleted={deleted} now={now} ariaLabel="Contract templates" mayChange={(t) => templateChangeBlock(data.viewer, t.createdBy)} tableKey="contract-templates" restBelow={REST_BELOW}
       newMenu={(close, place) => (<>   {/* (Dane UAT 3.03) a template made inside a folder is filed there */}
         <DropdownItem onSelect={() => { close(); void create(() => createContractTemplate({ source: { kind: 'blank' }, folderId: place.folderId }), 'create the template') }}>Blank template</DropdownItem>
         <DropdownItem onSelect={() => { close(); void create(() => createContractTemplate({ source: { kind: 'starter' }, folderId: place.folderId }), 'create the template') }}>From the studio agreement</DropdownItem>

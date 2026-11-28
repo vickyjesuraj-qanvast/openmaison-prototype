@@ -128,7 +128,7 @@ export function ScheduleSettings({ rules, typeDefaults, templates, studioTemplat
       {/* (one-home N-11) One place for "where does a schedule start?": the studio default, then each project type. */}
       <div className={s.settingHead} id="schedule-start">
         <span className={s.reasonLabel}>Where a schedule starts, by project type</span>
-        <span className={s.settingHelp}>Where Set up the schedule starts on a project: the studio default, unless the project’s type picks its own. Every milestone can be changed afterwards. Templates live in <HelpLink href="/company/templates/schedules" testId="schedule-templates-link">Company › Templates › Project schedules</HelpLink>, the ready-made ones (HDB BTO, HDB resale, Condo, Landed, Commercial fit-out) among them, to change like your own.</span>
+        <span className={s.settingHelp}>Where Set up the schedule starts on a project: the studio default, unless the project’s type picks its own. Every milestone can be changed afterwards. Templates live in <HelpLink href="/company/templates/schedules" testId="schedule-templates-link">Settings › Templates › Project schedules</HelpLink>, the ready-made ones (HDB BTO, HDB resale, Condo, Landed, Commercial fit-out) among them, to change like your own.</span>
       </div>
       <div className={u.grid} data-testid="schedule-studio-default">
         <TextField label="Studio default" mode="select" value={studioLabel} options={[QUOTE, ...labels.map((t) => t.label)]} disabled={!canManage || busy}

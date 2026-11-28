@@ -171,17 +171,18 @@ const closePanel = async (page) => { await page.getByRole('dialog').filter({ has
     ok('Integrations: no connect or try', (await page.getByRole('button', { name: /Connect a Facebook page|Simulate|^Try it$/ }).count()) === 0)   // (the calm UI build 2026-10-27, a deliberate change) Simulate … (demo) reads Try it (W-377)
   })
 
-  await step('More › Company on a phone', async () => {
+  /* (One Settings 2026-11-27, a deliberate change) More's Company row is Settings, opening Settings' list (/settings on a phone, lane F's list page) — Company's sheet went; the
+     sections' help lines (R-240) live in the list's search */
+  await step('More › Settings on a phone', async () => {
     const c = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
     const p = await c.newPage(); p.setDefaultTimeout(12000)
     await p.goto(`${BASE}/leads`); await ready(p)
-    await p.locator('nav[aria-label="Primary"]').getByRole('button', { name: 'More' }).click(); await p.waitForTimeout(400)
-    await p.getByRole('dialog', { name: 'More' }).getByRole('button', { name: 'Company' }).click(); await p.waitForTimeout(600)
-    ok('the Company panel opens as a sheet', (await p.getByRole('menu', { name: 'Company' }).count()) >= 1)
-    // (the restore 2026-10-31, a deliberate change) R-240: each section's help line is under its name again, on a phone too (it was a desk-only tooltip)
-    ok('the panel says what each section holds, under its name', /People, roles and who reports to whom/.test(await p.getByRole('menu', { name: 'Company' }).innerText()))
+    await p.locator('nav[aria-label="Primary"]').getByRole('button', { name: /^More/ }).click(); await p.waitForTimeout(400)
+    await p.getByRole('dialog', { name: 'More' }).locator('a[data-place="company"]').click()
+    await p.waitForURL((u) => u.pathname === '/settings'); await ready(p)
+    ok('More › Settings opens Settings’ list (One Settings 2026-11-27, a deliberate change)', new URL(p.url()).pathname === '/settings')
     await shot('08-phone-company-sheet', p)
-    await p.getByRole('menu', { name: 'Company' }).getByText('Members', { exact: true }).click()
+    await p.getByRole('link', { name: /^Members/ }).first().click()
     await p.waitForURL(/\/company\/members/); await ready(p)
     ok('Members is reachable on a phone', true)
     await shot('09-phone-members', p)

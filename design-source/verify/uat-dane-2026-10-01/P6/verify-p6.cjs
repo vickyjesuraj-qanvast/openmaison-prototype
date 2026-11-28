@@ -337,7 +337,9 @@ const viewAs = async (page, who) => {
     await p.goto(`${BASE}/leads`); await ready(p)
     const more = () => p.getByRole('dialog', { name: 'More' })
     const openMore = async () => { await p.locator('nav[aria-label="Primary"] button[aria-haspopup="dialog"]').tap(); await more().waitFor(); await p.waitForTimeout(450) }
-    for (const [row, title] of [[/^Company/, 'Company'], [/^View as/, 'View as']]) {
+    /* (One Settings 2026-11-27, a deliberate change) Company's sheet went — More's Settings is a link to Settings' list, not a sheet with a Back;
+       View as keeps its sheet and its Back */
+    for (const [row, title] of [[/^View as/, 'View as']]) {
       await openMore()
       await more().getByRole('button', { name: row }).first().tap()
       const sheet = p.getByRole(title === 'Company' ? 'menu' : 'menu', { name: title }).last(); await sheet.waitFor(); await p.waitForTimeout(450)

@@ -368,7 +368,7 @@ const TO_ANSWER = `select count(*) from project_tickets t join projects p on p.i
     await ins.click(); await p.waitForURL(/\/company\/reports\/meetings/, { timeout: 10000 }).catch(() => {}); await settle(p, 1500)
     ok(new URL(p.url()).searchParams.get('from') === '/meetings', 'it opens Company › Reports › Meetings with the way back', p.url())
     const back = p.locator('header').getByRole('link', { name: 'Back to Meetings' })
-    ok(await back.count() === 1 && /Meetings \/ Company \//.test(await text(p.locator('header:has(a[data-kb="back"])').first())), 'Back to Meetings; the crumb “Meetings / Company / Reports”')
+    ok(await back.count() === 1 && /Meetings \/ Reports/.test(await text(p.locator('header:has(a[data-kb="back"])').first())) && !/Company/.test(await text(p.locator('header:has(a[data-kb="back"])').first())), 'Back to Meetings; the crumb “Meetings / Reports”')   // (One Settings 2026-11-27, a deliberate change) Reports is a place of its own: its crumb is the page it was opened from alone
     await shot(p, 'm5-reports-1440')
     await back.click(); await p.waitForURL(/\/meetings$/, { timeout: 10000 }).catch(() => {}); await settle(p, 900)
     ok(new URL(p.url()).pathname === '/meetings', 'Back returns to Meeting Copilot')

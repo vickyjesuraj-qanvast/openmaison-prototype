@@ -1,5 +1,7 @@
 import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the place in the studio's word
 import { PROJECT_TABS } from '@/lib/projects/tabs'   // (the project page 2026-11-24) a project tab's name for Back
+import { settingsRowOfModule } from '@/lib/company/sections'   // (One Settings 2026-11-27) a module's Back names its row
+import { parseSettingsModule } from '@/lib/settings/modules'
 /**
  * Where a page came from (REG-465, owner 2026-09-16: "closed the quote editor and it is not going back to All Quotes").
  * A link that leaves a list for a record carries `?from=<the list's own path>`; the record's Back / close returns exactly
@@ -48,7 +50,9 @@ export function fromLabel(from: string | undefined): string | undefined {
   if (p.startsWith('/company/finance')) return 'Finance'   // (REG-1360) a Company section a record is opened from
   if (p.startsWith('/company/reports')) return 'Reports'   // (REG-1361) the one home for reports
   if (/^\/company\/members\/[^/]+\/profile/.test(p)) return 'Public profile'   // (pending modules S27) a member's card, opened from their Public profile
-  if (p.startsWith('/company')) return 'Company'
+  /* (One Settings 2026-11-27 — Vicky's marks C1 · C9, "as recommended") Company's pages are rows of Settings' list now: a crumb names the place,
+     Settings (Finance and Reports, above, are places of their own) */
+  if (p.startsWith('/company')) return 'Settings'
   if (p.startsWith('/settings')) return 'Settings'   // (REG-645) Settings' modules link to the Company pages that hold their records
   if (p.startsWith('/quote-x-ray')) return 'Quote X-Ray'
   if (p.startsWith('/visualizer')) return 'AI Visualizer'   // (REG-673) a render's file or quote goes back to its design
@@ -101,6 +105,12 @@ export function backLabel(from: string | undefined, o: { leadName?: string | nul
   if (p.startsWith('/company/materials')) return 'Back to Materials'
   if (p.startsWith('/company/templates')) return 'Back to Templates'
   if (p.startsWith('/company/price-book')) return 'Back to Price book'
+  /* (One Settings 2026-11-27 — C9) a Settings module's Back names its row in the list ("Back to Lead management", "Back to Quote rules"); Settings'
+     own address with no module (a phone's list) is "Back to Settings" */
+  if (p === '/settings') {
+    const section = new URLSearchParams(from!.split('#')[0]!.split('?')[1] ?? '').get('section')
+    return section ? `Back to ${settingsRowOfModule(parseSettingsModule(section)).label}` : 'Back to Settings'
+  }
   const section = fromLabel(p)
   return section ? `Back to ${section}` : 'Back to where you were'
 }

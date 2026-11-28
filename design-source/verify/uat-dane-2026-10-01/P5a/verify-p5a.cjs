@@ -59,7 +59,7 @@ async function snack(page, re, timeout = 8000) { const t0 = Date.now(); while (D
     const back = page.locator('a[data-kb="back"]')
     ok('b-insights Back says where it goes — the lead', (await back.getAttribute('aria-label')) === 'Back to Mei Ling Tan', await back.getAttribute('aria-label'))
     const crumb = await back.evaluate((a) => a.closest('header')?.querySelector('[class*="crumb"]')?.textContent?.trim() ?? '')
-    ok('b-insights the crumb names the lead it came from, then Company (REG-1361)', /^Mei Ling Tan\s*\/\s*Company\s*\/?$/.test(crumb), crumb)
+    ok('b-insights the crumb names the lead it came from, alone — Reports is a place of its own (REG-1361)', /^Mei Ling Tan\s*\/?$/.test(crumb), crumb)   // (One Settings 2026-11-28, a deliberate change) Reports is a place on the menu, no frame: the crumb is where it was opened from alone (CompanyShell crumb='')
     await back.hover(); await page.waitForTimeout(700)
     ok('b-insights the tooltip says the same', (await page.locator('[role="tooltip"]').innerText().catch(() => '')).startsWith('Back to Mei Ling Tan'))
     await shot(page, 'b-insights-back', { x: 0, y: 0, width: 720, height: 160 })

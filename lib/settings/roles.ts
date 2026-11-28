@@ -86,11 +86,15 @@ export function roleGate(role: string | null | undefined, at?: { path: string; p
     const r = menuRoleOf(role)
     const home = homeOfRole(role)
     const k = placeOfPath(at.path)   // the menu's own name for the place (Company, not the section in it)
+    const who = r === 'Owner' ? 'everyone' : ROLE_PLURAL[r]
+    /* (One Settings 2026-11-27, REG-7160) Company's pages are Settings' rows now, and Settings stays in the studio menu for every role (REG-5476):
+       a row the menu's Settings tick closes is named and said closed, never "off the menu" (Urban Home's Settings sits in their studio menu) */
+    if (k === 'company') return { kind: 'menu', help: `${at.studio ?? 'The studio'} keeps ${at.place && at.place !== 'this page' ? at.place : 'this page of Settings'} closed to ${who} — an Owner or an Admin changes it in Settings › Menu.`, label: `Go to ${homeName(home)}`, href: home }
     const place = k ? PLACES[k].label : at.place ?? 'this page'
-    return { kind: 'menu', help: `${at.studio ?? 'The studio'} keeps ${place} off the menu for ${r === 'Owner' ? 'everyone' : ROLE_PLURAL[r]} — an Owner or an Admin changes it in Settings › Menu.`, label: `Go to ${homeName(home)}`, href: home }
+    return { kind: 'menu', help: `${at.studio ?? 'The studio'} keeps ${place} off the menu for ${who} — an Owner or an Admin changes it in Settings › Menu.`, label: `Go to ${homeName(home)}`, href: home }
   }
-  if (isMarketing(role)) return { kind: 'role', help: 'Marketing looks after the studio’s leads — Leads, Reports › Leads, Settings › Lead management and Company › Integrations. An Owner or an Admin sets roles in Company › Members.', label: 'Go to Leads', href: '/leads' }
-  if (isAccounting(role)) return { kind: 'role', help: 'Accounting keeps the studio’s books — Finance, Reports › Finance and each project’s Money and Files. An Owner or an Admin sets roles in Company › Members.', label: 'Go to Finance', href: ACCOUNTING_HOME }
+  if (isMarketing(role)) return { kind: 'role', help: 'Marketing looks after the studio’s leads — Leads, Reports › Leads, Settings › Lead management and Integrations. An Owner or an Admin sets roles in Settings › Members.', label: 'Go to Leads', href: '/leads' }
+  if (isAccounting(role)) return { kind: 'role', help: 'Accounting keeps the studio’s books — Finance, Reports › Finance and each project’s Money and Files. An Owner or an Admin sets roles in Settings › Members.', label: 'Go to Finance', href: ACCOUNTING_HOME }
   const home = homeOfRole(role)
   return { kind: 'role', help: 'An Owner or an Admin sets what each role opens in Settings › Roles & access.', label: `Go to ${homeName(home)}`, href: home }
 }
@@ -152,7 +156,20 @@ export function opensPath(role: string | null | undefined, pathname: string): bo
   /* (the menu, 2026-11-19 — REG-5460…) a place the studio's menu hides from this role is closed — its own page, never a record opened from it
      (lib/menu/model.ts `menuOpens`); a place turned off for the studio is closed to every role */
   if (!menuOpens(role, path)) return false
+  /* (One Settings 2026-11-27, REG-7165) Reports is a place of its own now, so it opens only for a role that reads at least one of its tabs — a door
+     that lands on gates alone is a dead end (the menu, the phone, G then R and ⌘K all ask here) */
+  if (closesReports(role, path)) return false
   return reachesPath(role, path)
+}
+/** (One Settings 2026-11-27, REG-7165) Reports' own reach: an address under Reports is closed to a role that reads none of its tabs. One rule for
+    `opensPath` and the rail's items (`railItemOpens`, which opens everything else to the studio's roles without asking `opensPath`). */
+export const closesReports = (role: string | null | undefined, pathname: string): boolean =>
+  /^\/company\/reports(\/|$)/.test(pathname.split('?')[0]!.split('#')[0]!) && !readsAnyReport(role)
+/** (One Settings 2026-11-27, REG-7165) Whether a member reads at least one Reports tab: Owners and Admins (every tab), a Manager (Projects),
+    Accounting (Finance), and whoever the studio's roles let read Leads (Marketing, and a role ticked on Roles & access) or Projects. */
+export function readsAnyReport(who: Who): boolean {
+  const r = roleOf(who)
+  return runsStudio(r) || r === 'Manager' || isAccounting(r) || readsLeadReports(who) || allows(who, 'project-workload', false)
 }
 /** (the bug-hunt 2026-11-21, R3-4) The app's own reach alone — Accounting's books, Marketing's leads — whatever the studio's menu says: what
     Settings › Menu's server holds a Marketing home page and opening tab to (`menuRefusal`), as the page offers them. */

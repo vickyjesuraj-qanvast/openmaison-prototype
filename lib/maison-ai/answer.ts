@@ -182,7 +182,7 @@ async function studioComplianceAnswer(c: Ctx): Promise<MaisonAnswer> {
   const states = await fetchRegistrations()
   const open = STUDIO_ACTIONS.filter((a) => !states[a.id]?.done)
   const done = STUDIO_ACTIONS.length - open.length
-  return { title: open.length ? `${plural(open.length, 'registration')} still to do` : 'Every registration is done', text: `${done} of ${STUDIO_ACTIONS.length} done, as recorded on Company › Profile.`,
+  return { title: open.length ? `${plural(open.length, 'registration')} still to do` : 'Every registration is done', text: `${done} of ${STUDIO_ACTIONS.length} done, as recorded on Settings › Profile.`,
     rows: (open.length ? open : STUDIO_ACTIONS).map((a) => row(c, a.id, a.title, states[a.id]?.done ? `Done · ${studioLocale(states[a.id]!.at, { day: 'numeric', month: 'short' })}` : `To do · ${a.organisation}`, `/compliance#${a.id}`)),
     link: { label: 'Open the Compliance Navigator', href: go(c, '/compliance') } }
 }

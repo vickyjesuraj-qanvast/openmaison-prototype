@@ -1,5 +1,6 @@
 'use client'
 
+import { InfoTip } from '@/components/om/info-tip'   // (REG-7169) what the Settings ticks open
 import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Reorder, useDragControls } from 'motion/react'
 import { Button, Checkbox, Switch } from '@/components/ds'
@@ -20,7 +21,7 @@ import { IN_APPS_WORDS, MENU_CARDS, dashboardSwitchLine, menuModuleHelp } from '
 import { moduleLinks, settingsHref } from '@/lib/settings/modules'
 import { opensPath } from '@/lib/settings/roles'
 import {
-  IN_APPS, IN_STUDIO_MENU, inStudioMenu, studioMenuKeys, MAX_LINES, inApps, MENU_ROLES, NAME_CHOICES, PLACES, projectHomeKey, projectPageOf, listsOpenOnOf, type ListsOpenOn, isNamed, withName, type NamedPlace, opensOnFor, tabShows, withOpensOn, withTab, type TabKind, ROLE_PLURAL, TICKED_ROLES, footPlaces, homeChoices, homeable, isDefaultMenu, isLineKey, isPlaceKey, lineCount, menuHome,
+  IN_APPS, IN_STUDIO_MENU, inStudioMenu, settingsInStudioMenu, studioMenuKeys, MAX_LINES, inApps, MENU_ROLES, NAME_CHOICES, PLACES, projectHomeKey, projectPageOf, listsOpenOnOf, type ListsOpenOn, isNamed, withName, type NamedPlace, opensOnFor, tabShows, withOpensOn, withTab, type TabKind, ROLE_PLURAL, TICKED_ROLES, footPlaces, homeChoices, homeable, isDefaultMenu, isLineKey, isPlaceKey, lineCount, menuHome,
   menuRefusal, menuRows, movable, parseMenu, placeOn, placeShows, roleTick, withDashboardAuto, withDot, withHome, withLine, withOn, withOrder,
   withTick, withZone, withoutLine, DEFAULT_MENU, type LineKey, type MenuConfig, type MenuRole, type MenuState, type PlaceKey, type Slot, type TickedRole,
 } from '@/lib/menu/model'
@@ -224,7 +225,7 @@ export function MenuSettings({ state, team, canManage, studio, roleTable, editsR
             })}
             <div className={`${styles.eventRow} ${own.homeTrack}`} role="row" data-testid="menu-home-Accounting">
               <span role="cell" className={styles.eventName}><span><span>{ROLE_PLURAL.Accounting}{count('Accounting') ? ` · ${count('Accounting')}` : ''}</span><span className={styles.eventHelp}>Set by OpenMaison: Accounting works in the books</span></span></span>
-              <span role="cell" className={own.fixedHome}>{placeShows(s, 'dashboard', 'Accounting') ? 'Dashboard' : 'Finance › To do'}</span>
+              <span role="cell" className={own.fixedHome}>{placeShows(s, 'dashboard', 'Accounting') ? 'Dashboard' : 'Finance › Needs your attention'}</span>
               <span role="cell" className={own.fixedHome} data-label="A lead opens on">—</span>
               <span role="cell" className={own.fixedHome} data-label="A project opens on">Payments</span>
             </div>
@@ -282,10 +283,11 @@ export function MenuSettings({ state, team, canManage, studio, roleTable, editsR
                     {footFixed.filter((k) => !IN_STUDIO_MENU.includes(k)).map((k) => placeRow(k, 'foot', false))}
                   </div>
                   {/* (REG-5476) Settings sits in the studio block's menu, above Sign out — (REG-7084) with Marketplace and Company above it, where the
-                      studio keeps them there */}
+                      studio keeps them there. (One Settings 2026-11-27 — C14) Company is the menu's Settings: where the studio keeps it here it IS the
+                      studio menu's one Settings row (its ticks and ⋮, its line saying so) — never "Settings" twice in this group */}
                   <div role="rowgroup" aria-label="In the studio menu">
                     <div className={own.caption} role="row" data-card-caption=""><span role="cell">In the studio menu</span></div>
-                    {studioMenuKeys(s).map((k) => placeRow(k, PLACES[k].zone, false))}
+                    {studioMenuKeys(s).filter((k) => !(IN_STUDIO_MENU.includes(k) && settingsInStudioMenu(s))).map((k) => placeRow(k, PLACES[k].zone, false))}
                   </div>
                 </div>
               </div>
@@ -433,8 +435,16 @@ function CallItDialog({ k, current, onClose, onSave }: { k: NamedPlace; current:
   )
 }
 
-/** (REG-7084) the line under a place the studio keeps in the studio menu *(invented copy)* */
-const STUDIO_MENU_NOTE = 'In the studio menu, above Settings'
+/** (REG-7084) the line under a place the studio keeps in the studio menu *(invented copy)* — (One Settings 2026-11-27) its group's caption says
+    "In the studio menu", so the line says only where in it: one line at a desk, two at most on a tablet (was "In the studio menu, above Settings") */
+const STUDIO_MENU_NOTE = 'Above Settings'
+/** (One Settings 2026-11-27 — C14) …and under the menu's Settings, kept there: it is that menu's Settings row, there for everyone; its ticks are who
+    opens its pages (Profile, Members, Templates and the rest — Company's, until now) *(invented copy)* */
+const SETTINGS_HELD_NOTE = 'Always there · ticks: its pages'
+/** (One Settings landing 2026-11-28, REG-7169 — the review: "the ticks don't say what they do") what the Settings row's ticks open, named in full
+    behind its ⓘ: the line under the row has room for a few words only *(invented copy)* */
+/* (REG-7169) one line on a hover — the house tooltip never wraps under a pointer, so it is short enough to fit beside the row at 1280 */
+const SETTINGS_TICKS_TIP = 'Its ticks open Profile, Plan & AI credits, Client portal, Integrations, Members, Questionnaire, Templates, Price book and Materials. The rules stay open to all.'
 
 /** One place's row: its handle, glyph and name (with where it stands), a box per ticked role, the Owners' fixed mark, its ⋮. */
 function PlaceRow({ k, s, drag, onDrop, onNudge, tick, counts, canManage, menu, onTurnOn }: {
@@ -447,7 +457,7 @@ function PlaceRow({ k, s, drag, onDrop, onNudge, tick, counts, canManage, menu, 
   const waiting = k === 'dashboard' && !on && s.config.dashboardAuto && s.config.on.dashboard === undefined
   const apps = inApps(s, k)   // (the menu default, 2026-11-23 — REG-6111) off the menu, in Apps: its page still opens for the roles ticked
   const note = p.fixed ? (IN_STUDIO_MENU.includes(k) ? p.help ?? 'Always there' : 'Always there')
-    : on && inStudioMenu(s, k) ? STUDIO_MENU_NOTE   // (REG-7084)
+    : on && inStudioMenu(s, k) ? (k === 'company' ? SETTINGS_HELD_NOTE : STUDIO_MENU_NOTE)   // (REG-7084) · (One Settings, C14)
     : apps ? IN_APPS_WORDS.note
     : !on ? (waiting ? 'Comes in with the first project' : 'Off for the studio')
     : k === 'dashboard' && s.config.on.dashboard === undefined ? 'In with the studio’s first project'
@@ -460,7 +470,7 @@ function PlaceRow({ k, s, drag, onDrop, onNudge, tick, counts, canManage, menu, 
         <Handle label={p.label} drag={drag} fixed={!!p.fixed} controls={controls} onNudge={onNudge} />
         <Icon name={p.icon} size={20} weight={300} className={own.glyph} />
         <span>
-          <span>{p.label}</span>
+          <span>{p.label}{k === 'company' ? <InfoTip size={24} label="What the Settings ticks open" text={SETTINGS_TICKS_TIP} testId="menu-settings-ticks-tip" /> : null}</span>
           {note ? <span className={styles.eventHelp}>{note}{!on && !p.fixed && canManage ? <> · <button type="button" className={own.inline} onClick={onTurnOn} data-testid={`menu-turn-on-${k}`}>{apps ? IN_APPS_WORDS.turnOn : 'Turn on'}</button></> : null}</span> : null}
         </span>
       </span>
@@ -536,7 +546,8 @@ function RowMenu({ k, s, onCallIt, onHomeAll, onDot, onZone, onTurn }: { k: Plac
   const on = placeOn(s, k)
   const inTop = s.config.top.includes(k)
   const dotOff = s.config.noDot.includes(k)
-  const why = !homeable(k) ? (k === 'contractors' ? 'A door to Projects, not a page of its own' : 'Opens a panel, not a page') : !on ? 'Turn it on first' : undefined
+  /* (One Settings 2026-11-27, C3) Settings opens the row last opened, so it is no home page *(invented copy)* */
+  const why = !homeable(k) ? (k === 'contractors' ? 'A door to Projects, not a page of its own' : k === 'company' ? 'It opens the Settings row last opened' : 'Opens a panel, not a page') : !on ? 'Turn it on first' : undefined
   return (
     <span ref={anchor}>
       <IconButton icon="more_vert" label={`${p.label} — more`} size={36} variant="bare" iconSize={20} onClick={() => setOpen((o) => !o)} aria-expanded={open} data-testid={`menu-more-${k}`} />

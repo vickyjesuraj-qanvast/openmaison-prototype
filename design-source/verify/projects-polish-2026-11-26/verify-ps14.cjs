@@ -118,7 +118,7 @@ const TOUCH = (width, height) => ({ viewport: { width, height }, isMobile: true,
     await step('8 · to-dos: the project table rests Tags at 1280, shows it at 1440; the lead keeps it', async () => {
       const head = (p) => p.locator('[class*="__head"] [class*="__colTags"]').first()
       await go(page, `/projects/${BEN}/tasks`)
-      ok(await head(page).isVisible().catch(() => false), 'a project’s to-dos at 1440: Tags shows')
+      ok(!(await head(page).isVisible().catch(() => false)), 'a project’s to-dos at 1440: Tags rests (Creator and Status at rest take its room; Tags from 1680, REG-7028) (the studio knobs 2026-11-27, a deliberate change)')
       const narrow = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' })
       const n = await narrow.newPage()
       await go(n, `/projects/${BEN}/tasks`)

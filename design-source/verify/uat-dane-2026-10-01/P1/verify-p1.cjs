@@ -175,7 +175,7 @@ const cells = (page) => canvas(page).evaluate((root) => [...root.querySelectorAl
   /* ── g-trade · "Trade" in the studio's own words ── */
   await step('g-trade', async () => {
     const t = await right(page).innerText()
-    ok('g-trade the helper names the studio’s works under “Group the items by”', /A trade is one of your works — [^\n]+ in Settings › Quotes & pricing\./.test(t), (t.match(/A trade is[^\n]+/) || [''])[0])
+    ok('g-trade the helper names the studio’s works under “Group the items by”', /A trade is one of your works — [^\n]+ in Settings › Quote rules\./.test(t), (t.match(/A trade is[^\n]+/) || [''])[0])   // (One Settings 2026-11-28, a deliberate change) the module's one name, Quote rules
   })
 
   /* ── g-arrows · the column order buttons point across the page ── */

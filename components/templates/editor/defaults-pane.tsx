@@ -63,7 +63,7 @@ export function DefaultsPane({ defaults: d, textTemplates, paymentPresets, onCha
               <Sw label="Offer two grades" value={!!d.twoGrades} onChange={(v) => onChange({ twoGrades: v })} />
               <span className={`${styles.intro} ${styles.full}`} data-testid="defaults-two-grades">{twoGrades
                 ? `A new quote offers ${twoGrades.names[0]} and ${twoGrades.names[1]} on its ${twoGrades.trades.join(', ')} lines — two totals, and your client picks one.`
-                : 'Two grades are off for the studio — new quotes offer one price until an Owner or an Admin switches them on in Settings › Quotes & pricing.'}</span>
+                : 'Two grades are off for the studio — new quotes offer one price until an Owner or an Admin switches them on in Settings › Quote rules.'}</span>
             </>
           ) : null}
           <Txt label="Starts with these sections (one per line)" value={d.starterGroups.join('\n')} multiline fields={false} onChange={(v) => onChange({ starterGroups: v.split('\n') }, 'groups')} />

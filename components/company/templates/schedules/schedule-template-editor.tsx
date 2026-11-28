@@ -121,7 +121,7 @@ export function ScheduleTemplateEditor({ data, from }: { data: ScheduleTemplateE
   return (
     <PageReveal skeleton={<ScheduleTemplateGhost />}>
       <div className={page.page} data-testid="schedule-template-editor">
-        <LibraryHeader crumbs={[{ label: 'Company', href: '/company/profile' }, { label: 'Templates', href: '/company/templates/quotes' }, { label: 'Project schedules', href: '/company/templates/schedules' }]} title={name.trim() || 'Untitled schedule'}   /* (the calm UI build 2026-10-27, the UI audit's 4-06 · 4-11) the tab's name; no tags — the usage is the gallery card's */
+        <LibraryHeader crumbs={[{ label: 'Settings', href: '/company/profile' }, { label: 'Templates', href: '/company/templates/quotes' }, { label: 'Project schedules', href: '/company/templates/schedules' }]} title={name.trim() || 'Untitled schedule'}   /* (the calm UI build 2026-10-27, the UI audit's 4-06 · 4-11) the tab's name; no tags — the usage is the gallery card's */
                        /* (the close-out round 2026-10-31, C-123 · 4-17) the name once, renamed in the header (read-only for a member who may not change
                           it) — the second row is gone: its count and length were the card's own rows and its "Handover about n weeks after works start" */
                        titleEdit={{ value: name, label: 'Schedule name', placeholder: 'Schedule name', maxLength: 80, disabled: !!readOnly, onChange: (v) => { if (readOnly) return; setName(v); queue() }, onDone: () => { void flushRef.current() } }}

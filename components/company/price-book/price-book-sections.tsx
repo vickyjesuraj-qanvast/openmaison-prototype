@@ -28,6 +28,10 @@ const lineTotal = (l: SavedLine) => Math.round(l.qty * (l.costMinor + l.markupMi
 const total = (s: PriceBookSectionRow) => (s.body ? s.body.lines.reduce((n, l) => n + lineTotal(l), 0) + s.body.subs.reduce((n, g) => n + g.lines.reduce((x, l) => x + lineTotal(l), 0), 0) : 0)
 const names = (s: PriceBookSectionRow) => (s.body ? [...s.body.lines.map((l) => l.name), ...s.body.subs.flatMap((g) => g.lines.map((l) => l.name))] : [])
 const SHELL = { title: 'Price book', tabs: [...PRICE_BOOK_TABS], skeleton: <PriceBookSectionsGhost /> }   /* (REG-708) the ghost its loading.tsx draws */
+/* (One Settings 2026-11-28, fx13-f — Vicky: "go with your recommendations") Settings' list leaves the list a 1074 frame at 1440, and it needs 1310:
+   Tags rests there, and Items too below 1170 — each one press away in Column settings. The widths are the window it fits with nothing beside the
+   page (its need + the 126 of rail and gutters), read less the list inside the frame. The ghost rests the same (price-book-ghost.tsx). */
+export const SECTIONS_REST_BELOW = { tags: 1436, items: 1296 } as const
 
 /**
  * Company › Price book › My Sections (REG-594 on REG-566): the whole sections saved from quotes ("Save section to My Sections"),
@@ -67,7 +71,7 @@ export function PriceBookSections({ data, from, folders = [] }: { data: PriceBoo
   return (
     <LibraryGallery<Row> kind={PRICE_BOOK_KINDS.sections} shell={SHELL} noun={{ one: 'section', many: 'sections' }} nameLabel="Section" deletedLabel="Deleted sections" openLabel={runsBook ? 'Edit' : 'Open'} defaultView="list"
       byColumn mayChange={block} duplicateBlock={block} restoreBlock={block} purgeBlock={block()}
-      from={from} folders={{ library: 'book-sections', list: folders, block: folderBlock(data.viewer) }} items={sections.map(toRow)} deleted={deletedSections.map(toDeletedRow)} keepReason={inUseReason} now={now} ariaLabel="Sections" tableKey="price-book-sections"
+      from={from} folders={{ library: 'book-sections', list: folders, block: folderBlock(data.viewer) }} items={sections.map(toRow)} deleted={deletedSections.map(toDeletedRow)} keepReason={inUseReason} now={now} ariaLabel="Sections" tableKey="price-book-sections" restBelow={SECTIONS_REST_BELOW}
       newMenu={(close, place) => (<DropdownItem onSelect={() => { close(); setEdit({ open: true, section: null, folderId: place.folderId }) }}>New section</DropdownItem>)} newBlock={runsBook ? null : block()}   /* (REG-653, Q-10 · E-70) written on Save — Cancel leaves nothing behind */
       searchText={(t) => [...names(t), ...t.tagList, t.propertyType ?? ''].join(' ')}   // (REG-619) a tag or the property type finds it
       thumb={(t) => (

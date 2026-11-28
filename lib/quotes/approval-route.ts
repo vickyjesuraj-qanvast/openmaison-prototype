@@ -151,7 +151,7 @@ export function approvalWords(q: RoutedQuote & { approvedAt?: unknown }, who: (i
 }
 
 /** (card c25) The words under a manager's name in Send for approval (invented copy, the card's): "Your manager — you report to James on Company › Members". */
-export const managerWords = (name: string) => `Your manager — you report to ${firstOf(name)} on Company › Members`
+export const managerWords = (name: string) => `Your manager — you report to ${firstOf(name)} on Settings › Members`
 
 /* ── (the pending calls build 2026-11-03 — card c26; 1.0's dyel/quote-approval-gate 5f1517cf9, "Needs approval from J… before it can be downloaded
    or printed") Download PDF, Export and Print held until a quote is approved — Settings › Quotes & pricing › Quote approval › Downloads, off by

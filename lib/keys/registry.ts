@@ -56,10 +56,11 @@ export const KEYS: KeyDef[] = [
   { id: 'go.projects', keys: 'g p', label: 'Go to Projects', area: 'everywhere' },   // (REG-923, Projects Q-28) Projects takes G P
   { id: 'go.pricebook', keys: 'g b', label: 'Go to Price book', area: 'everywhere' },   // (REG-923) …and the Price book moves to G B
   { id: 'go.finance', keys: 'g f', label: 'Go to Finance', area: 'everywhere' },   // (gaps build F1) money out's lists
+  { id: 'go.reports', keys: 'g r', label: 'Go to Reports', area: 'everywhere' },   // (One Settings 2026-11-27 — C13, "as recommended") Reports is a place of its own
   { id: 'go.messages', keys: 'g m', label: 'Go to Chat', area: 'everywhere' },   // (the menu, 2026-11-19 — REG-5477, Vicky: "change this to Chat")
   { id: 'go.tickets', keys: 'g e', get label() { return `Go to ${wordsFor('issues').place}` }, area: 'everywhere' },   // (the calm UI build 2026-10-27, 1-10) the rail's word; the id and the key stay   // (S46 — REG-2524) the rail's Tickets — 1.0's G then E (Escalations)   // (pending modules S16 — 1.0's G then I, its Inbox) the rail's Messages, the one rail place that had no key
   { id: 'go.notifications', keys: 'g n', label: 'Open notifications', area: 'everywhere' },
-  { id: 'go.settings', keys: 'g s', label: 'Go to Settings', area: 'everywhere' },
+  { id: 'go.settings', keys: 'g s', label: 'Go to Settings', area: 'everywhere' },   // (One Settings 2026-11-27, C13) Settings' door: the row last opened, else Profile; the list on a phone
   { id: 'undo', keys: 'mod+z', label: 'Undo, while a message offers it', area: 'everywhere' },
   { id: 'save', keys: 'mod+s', label: 'Save — everything saves as you type', area: 'everywhere' },
   /* lists */
@@ -150,11 +151,12 @@ export const GO: { key: string; id: string; label: string; href?: string }[] = [
   { key: 'x', id: 'go.xray', label: 'Quote X-Ray', href: '/quote-x-ray' },
   { key: 'v', id: 'go.visualizer', label: 'AI Visualizer', href: '/visualizer' },
   { key: 'b', id: 'go.pricebook', label: 'Price book', href: '/company/price-book' },   // (REG-923) was P
-  { key: 'f', id: 'go.finance', label: 'Finance', href: '/company/finance' },   // (gaps build F1) · (REG-1360) Company › Finance
+  { key: 'f', id: 'go.finance', label: 'Finance', href: '/company/finance' },   // (gaps build F1) · (REG-1360) Company › Finance · (One Settings) a place again
+  { key: 'r', id: 'go.reports', label: 'Reports', href: '/company/reports' },   // (One Settings 2026-11-27 — C13) a free letter in the chord (R alone reviews a row)
   { key: 'e', id: 'go.tickets', get label() { return wordsFor('issues').place }, href: '/tickets' },   // (S46 — REG-2524) a rail place now, so its key is listed (1.0's G then E)
   { key: 'm', id: 'go.messages', label: 'Chat', href: '/chat' },   // (pending modules S16) 1.0's G then I (Inbox) — the word is Messages here (one-home N-08)
   { key: 'n', id: 'go.notifications', label: 'Notifications' },
-  { key: 's', id: 'go.settings', label: 'Settings', href: '/settings' },
+  { key: 's', id: 'go.settings', label: 'Settings', href: '/settings' },   // (One Settings 2026-11-27) the hint's address; the key itself takes Settings' door (shortcuts-layer `goTo`)
 ]
 
 /**

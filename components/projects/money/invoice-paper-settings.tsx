@@ -129,7 +129,7 @@ export function InvoicePaperSetting({ paper, entities, canManage, sample: given 
                     {shown.accent ? (
                       <div className={c.accentField}><AccentField label="Accent colour" value={shown.accent} fallback={inherited} disabled={!canManage} testId="invoice-paper-accent-field"
                                                                   onChange={(h) => set({ accent: h })} helper="The title, the rule under the letterhead and the total print in it" /></div>
-                    ) : <span className={s.settingHelp}>{entity || entities.length < 2 ? 'Prints the title, the rule under the letterhead and the total in it.' : 'An issuing entity with a colour of its own (Company › Profile) prints that one.'}</span>}
+                    ) : <span className={s.settingHelp}>{entity || entities.length < 2 ? 'Prints the title, the rule under the letterhead and the total in it.' : 'An issuing entity with a colour of its own (Settings › Profile) prints that one.'}</span>}
                   </div>
                   <TextField label="Header note" value={shown.header} onChange={(v) => set({ header: v })} maxLength={PAPER_TEXT_MAX} multiline={2} helper="Under the title — a greeting, the scope of works" />
                   <TextField label="Terms heading" value={shown.termsTitle} onChange={(v) => set({ termsTitle: v })} maxLength={60} helper="Above the terms block — “Terms”, “Payment terms”" />

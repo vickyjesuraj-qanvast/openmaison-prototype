@@ -113,7 +113,7 @@ export function AccountingView({ books, xero }: { books: BooksData; xero: XeroDa
       <section className={int.card} aria-labelledby="xero-title" data-testid="xero-card">
         <div className={int.cardHead}>
           <div className={int.titleRow}><h2 id="xero-title" className={int.cardTitle}>Xero</h2>{s.connected ? <MetaChip color="green">Connected</MetaChip> : <MetaChip>Not connected</MetaChip>}</div>
-          <p className={int.cardHelp}>The studio’s books pushed to Xero — clients and vendors as contacts, invoices sent, credit notes, the payments that count, supplier bills, approved expenses and payments out. Unapproved money is never pushed. Its connection is kept in <HelpLink href="/company/integrations#xero" testId="xero-integrations-link">Company › Integrations</HelpLink>.</p>
+          <p className={int.cardHelp}>The studio’s books pushed to Xero — clients and vendors as contacts, invoices sent, credit notes, the payments that count, supplier bills, approved expenses and payments out. Unapproved money is never pushed. Its connection is kept in <HelpLink href="/company/integrations#xero" testId="xero-integrations-link">Settings › Integrations</HelpLink>.</p>
         </div>
         {s.connected ? (
           <>

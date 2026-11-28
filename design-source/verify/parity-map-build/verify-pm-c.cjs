@@ -165,7 +165,7 @@ const putBrand = () => { if (hadBrand) execSync(`sqlite3 -cmd ".timeout 30000" "
     // ── 4 · A Designer: no figures ───────────────────────────────────────────────────────────────────────────────────────────────
     as('germaine')
     await go(p, '/company/reports/finance?report=gst')
-    ok(await p.getByTestId('finance-reports-gate').count() === 1 && await p.getByTestId('report-tiles').count() === 0, 'a Designer meets the gate, never GST')
+    ok(/You don’t have access to Reports/.test(await p.getByTestId('access-gate').innerText().catch(() => '')) && await p.getByTestId('report-tiles').count() === 0, 'a Designer meets the house gate, never GST (One Settings 2026-11-28, a deliberate change) REG-7165')
     as('dane')
     await ctx.close()
 

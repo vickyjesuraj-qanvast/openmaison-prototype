@@ -254,7 +254,7 @@ export function PlansDialog({ open, onClose, chrome, summary, onTalk, initial = 
     foot = <><Button appearance="text" iconStart={<Icon name="arrow_back" size={20} />} isDisabled={pay === 'wait' || pay === 'ok'} onPress={() => setStep('review')}>Back</Button><PayLine status={pay} /></>
   } else if (step === 'done' && done) {
     body = <DoneStep done={done} />
-    foot = <><span className={styles.m}>The receipt and the tax invoice are in Company › Plan &amp; AI credits</span><Button onPress={onClose} data-testid="plans-back-to-work">Back to work</Button></>
+    foot = <><span className={styles.m}>The receipt and the tax invoice are in Settings › Plan &amp; AI credits</span><Button onPress={onClose} data-testid="plans-back-to-work">Back to work</Button></>
   }
   return (
     <Dialog open={open} onClose={onClose} title="Plans" subtitle={subtitle} size="modal" fluid portal footer={<div className={styles.foot}>{foot}</div>}>

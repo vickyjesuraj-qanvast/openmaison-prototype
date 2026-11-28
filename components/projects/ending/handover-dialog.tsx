@@ -227,7 +227,7 @@ export function HandoverDialog({ projectId, mode, open, onClose, onSubmit, origi
     : askAnyway ? <>With checklist items still open, an Owner or an Admin completes {name} — ask them, and it waits for their review.</>
     /* (the calm UI build 2026-10-27, 3-17 · T-05) one line */
     : atOnce ? <>Completing locks the schedule, choices and payments. An Owner or an Admin can reopen it.</>
-    : <>An Owner or an Admin reviews the handover before {name} is Completed — Settings › Projects asks for an owner’s review.</>
+    : <>An Owner or an Admin reviews the handover before {name} is Completed — Settings › Project rules asks for an owner’s review.</>
 
   return (
     <>

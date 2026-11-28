@@ -58,8 +58,8 @@ const HISTORY_SHOWN = 6
     vendors come from. */
 const HOW_ITEMS = [
   'Lines already on a quote keep what they copied; new picks take these values.',
-  'Units and trades are the studio’s own lists — Settings › Quotes & pricing. “New unit…” and “New trade…” at the foot of each list add one.',
-  'Vendor: who supplies it — the same product from two vendors is two items. Vendors come from Company › Finance › Vendors.',
+  'Units and trades are the studio’s own lists — Settings › Quote rules. “New unit…” and “New trade…” at the foot of each list add one.',
+  'Vendor: who supplies it — the same product from two vendors is two items. Vendors come from Finance › Vendors.',
 ]
 /** (Dane UAT 3.10) The item changed under the open dialog (a Bring back, its Undo): each box the member left alone follows the item; a box
     they typed in keeps what they typed. */
@@ -216,7 +216,7 @@ export function ItemDialog({ open, item, onClose, onSave, trades = [], proposing
                                                                                                                                   right={<WritingHelp label="Description" subject={d.name.trim() || undefined} kind="description" trigger="icon" nested testId="book-writing" sources={{}} read={() => ({ html: d.html })} apply={set('html')} />} /></div>}
           <div className={styles.pair}>
             <TextField label="Type" mode="select" options={ITEM_KINDS.map((k) => ITEM_KIND_LABEL[k])} value={d.kind} onChange={set('kind')} />   {/* (the calm UI build 2026-10-27, W-536) the quote's Items table calls it Type */}
-            <TextField label="Unit" mode="select" options={units} value={d.unit} onChange={set('unit')} searchable={units.length > 8} helper="The studio’s units — Settings › Quotes & pricing"   /* (the restore 2026-10-31, R-237) */
+            <TextField label="Unit" mode="select" options={units} value={d.unit} onChange={set('unit')} searchable={units.length > 8} helper="The studio’s units — Settings › Quote rules"   /* (the restore 2026-10-31, R-237) */
                        action={{ label: 'New unit…', onSelect: () => setNamingUnit(true), disabled: !canAddUnit, help: canAddUnit ? undefined : UNITS_RULE, testId: 'new-unit-row' }} />   {/* (S44I — M9) */}
           </div>
           {costs ? (
@@ -250,7 +250,7 @@ export function ItemDialog({ open, item, onClose, onSave, trades = [], proposing
         {item ? <BuiltFromParts linesJson={item.linesJson} costs={costs} /> : null}
         <ReadOnlyScope readOnly={!!readOnly}>
           <div className={styles.pair}>
-            <TextField label="Trade" mode="select" options={categories} value={d.category || NO_CATEGORY} onChange={(v) => set('category')(v === NO_CATEGORY ? '' : v)} helper="The studio’s trades — Settings › Quotes & pricing"
+            <TextField label="Trade" mode="select" options={categories} value={d.category || NO_CATEGORY} onChange={(v) => set('category')(v === NO_CATEGORY ? '' : v)} helper="The studio’s trades — Settings › Quote rules"
                        action={{ label: 'New trade…', onSelect: () => setNaming(true), disabled: !canAddTrade, help: canAddTrade ? undefined : TRADES_RULE, testId: 'new-category-row' }} />   {/* (S44P, row 319) */}
             {/* (one-home N-16) from Company › Finance › Vendors — the house text field with the directory under it */}
             <VendorNameField label="Vendor" value={d.vendor} onChange={set('vendor')} directory={vendors.list} onAdd={vendors.add} maxLength={80} helper="Who supplies it — the same product from two vendors is two items" testId="item-vendor" />

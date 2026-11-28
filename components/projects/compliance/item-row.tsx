@@ -64,7 +64,7 @@ export function ItemRow({ item, answer, task, open, fresh, onToggle, onDone, onM
               : <MetaChip color={state === 'done' ? 'green' : 'default'}>{state === 'done' ? 'Done' : 'Not needed'}</MetaChip>}
             <span>{item.authority}</span>
             {/* (UAT round 4, row 468) an item the studio's record answers says so — "On record since 3 Oct 2026 · Dane" — and where (the tooltip) */}
-            {answer?.studio ? <Tooltip label={`${answer.studio.short} is on the studio’s record, on Company › Profile`}><span data-testid="compliance-who" data-record="">{onRecordWords(answer, displayDate(new Date(answer.at)))}</span></Tooltip>
+            {answer?.studio ? <Tooltip label={`${answer.studio.short} is on the studio’s record, on Settings › Profile`}><span data-testid="compliance-who" data-record="">{onRecordWords(answer, displayDate(new Date(answer.at)))}</span></Tooltip>
               : answer ? <span data-testid="compliance-who">{`${answer.by ? `${answer.by} · ` : ''}${now ? displayDateNear(new Date(answer.at), now) : displayDate(new Date(answer.at))}`}</span> : null}
             {/* (the follow-ups 2026-11-03 — REG-4721) the registration's certificate, as the Navigator's record shows it: its name opens it */}
             {answer?.studio && certificate ? <CertificateLink certificate={certificate} testId="compliance-certificate" /> : null}

@@ -38,7 +38,7 @@ const measure = (p) => p.evaluate(() => {
   /* the row hosts keep their crumb on the bar's line */
   await p.goto(`${BASE}/company/price-book`, { waitUntil: 'networkidle' }); await p.waitForTimeout(700)
   await p.getByRole('button', { name: /Open Wet works/ }).first().click(); await p.waitForTimeout(700)
-  const bar = await p.evaluate(() => { const c = document.querySelector('[data-testid="folder-crumbs"]'); const r = c.getBoundingClientRect(); const s = document.querySelector('[placeholder^="Search"]')?.getBoundingClientRect(); return { h: r.height, mid: r.top + r.height / 2, smid: s ? s.top + s.height / 2 : null } })
+  const bar = await p.evaluate(() => { const c = document.querySelector('[data-testid="folder-crumbs"]'); const r = c.getBoundingClientRect(); const s = [...document.querySelectorAll('[placeholder^="Search"]')].map((e) => e.getBoundingClientRect()).find((b) => b.left > r.right); return { h: r.height, mid: r.top + r.height / 2, smid: s ? s.top + s.height / 2 : null } })   // (One Settings 2026-11-28, a deliberate change) the Settings list has its own search at the frame's left — the toolbar's is the one right of the crumb
   ok(bar.h <= 44 && Math.abs(bar.mid - bar.smid) < 3, `Price book page: the crumb on the toolbar's line (${bar.h}px, centres ${Math.round(bar.mid)} vs ${Math.round(bar.smid)})`)
   await p.screenshot({ path: `${OUT}/crumb-page-price-book.png`, clip: { x: 68, y: 130, width: 1372, height: 300 } })
   console.log(`\n${pass} passed, ${fail} failed`); await b.close(); process.exit(fail ? 1 : 0)

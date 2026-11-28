@@ -296,11 +296,10 @@ const later = (q) => undo.push(q)
     ok(/\/company\/finance\/money-out\?kind=purchase-orders/.test(s.url()) && await s.getByTestId('money-out-kinds').count() === 1, 'and lands on Money out, the kind switch on Purchase orders')
     /* (REG-1360, a deliberate change of this rule) Finance is a Company section: no rail item of its own — the Company panel opens it, and an old
        /finance address lands on the same tab, its query kept */
-    ok(await s.locator('nav a[href="/finance"], nav a[href="/company/finance"]').count() === 0, 'no Finance item on the rail — it is in Company (REG-1360)')
-    await s.getByRole('button', { name: /^Company/ }).first().click(); await settle(s, 500)
-    const coFin = s.getByRole('menuitem', { name: /^Finance/ })
-    ok(await coFin.isVisible() && (await coFin.getAttribute('aria-current')) === 'page' && /Purchase orders, bills, expenses, vendors and commission/.test(await coFin.innerText()), 'the Company panel lists Finance, marked as the page you are on')
-    await s.keyboard.press('Escape'); await settle(s, 300)
+    /* (One Settings 2026-11-27, a deliberate change) C10: Finance is a place of its own again — one rail item, at Company's old address, marked as the page you are on (the panel went) */
+    ok(await s.locator('nav a[href="/finance"]').count() === 0 && await s.locator('nav[aria-label="Workspace"] a[href="/company/finance"]').count() === 1, 'one Finance item on the rail, at /company/finance (One Settings 2026-11-27, a deliberate change)')
+    const coFin = s.locator('nav[aria-label="Workspace"] [data-place="finance"]')
+    ok(await coFin.isVisible() && (await coFin.getAttribute('aria-current')) === 'page', 'the rail’s Finance is marked as the page you are on (One Settings 2026-11-27, a deliberate change)')
     const old = await s.request.get(BASE + '/finance/bills?open=abc', { maxRedirects: 0 })
     ok([307, 308].includes(old.status()) && /\/company\/finance\/bills\?open=abc$/.test(old.headers()['location'] ?? ''), 'an old /finance address redirects to the same tab in Company, its query kept')
     const fp = await s.getByTestId('costs-pos').innerText()

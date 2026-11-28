@@ -1,7 +1,9 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
+import { Dropdown, DropdownItem } from '@/components/leads/dropdown'   // (One Settings 2026-11-27 — C12) Finance's ⋮
+import { leaveThen } from '@/components/company/leave-guard'
 import { Button } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
@@ -34,9 +36,22 @@ export function FinanceFrame({ tab, runs, todoCount, asks, create, children }: {
   const reports = runs ? (phone
     ? <Tooltip label="Reports"><IconButton icon="bar_chart_4_bars" label="Reports" onClick={openReports} data-testid="finance-reports-door" /></Tooltip>
     : <Button variant="secondary" appearance="outlined" iconStart={<Icon name="bar_chart_4_bars" size={20} />} onPress={openReports} data-testid="finance-reports-door">Reports</Button>) : null
-  const actions = create || reports ? <>{create}{reports}</> : null
+  /* (One Settings 2026-11-27 — Vicky's mark C12, "as recommended") Finance is a place of its own: its ⋮, after Reports, opens the rules it runs
+     by — Settings' Finance rules — with the way back to this tab (`?from=`). For whoever reads them as Finance's: the Owners and Admins who change
+     them, and Accounting, who read them (their Settings is that one module, read only). *(invented copy: "Finance settings")* */
+  const [more, setMore] = useState(false)
+  const here = () => `${window.location.pathname}${window.location.search}`
+  const kebab = runs ? (
+    <div style={{ position: 'relative' }}>
+      <Tooltip label="More options" disabled={more}><IconButton icon="more_vert" label="More options" aria-haspopup="menu" aria-expanded={more} onClick={() => setMore((o) => !o)} data-testid="finance-kebab" /></Tooltip>
+      <Dropdown open={more} onClose={() => setMore(false)} align="right" sheetTitle="Finance">
+        <DropdownItem testId="finance-settings-door" onSelect={() => { setMore(false); const from = here(); leaveThen(() => router.push(withFrom('/settings?section=finance', from))) }}>Finance settings</DropdownItem>
+      </Dropdown>
+    </div>
+  ) : null
+  const actions = create || reports || kebab ? <>{create}{reports}{kebab}</> : null
   return (
-    <CompanyShell title="Finance" tabs={tabs} crumb="Finance" actions={actions} skeleton={<FinanceGhost tab={tab} runs={runs} asks={asks} create={!!create} />}>
+    <CompanyShell title="Finance" tabs={tabs} crumb="Finance" row={null} actions={actions} skeleton={<FinanceGhost tab={tab} runs={runs} asks={asks} create={!!create} />}>
       {children}
     </CompanyShell>
   )

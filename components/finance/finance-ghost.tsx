@@ -159,7 +159,7 @@ export function FinanceGhost({ tab: given, runs: told, asks, create }: { tab?: s
   const at = financeTabsFor(runs).findIndex((t) => t.key === tab)   // (S42 audit A-10) the ghost's strip opens on the page's own tab
   /* (REG-6372 · 6373) the header: the tab's "+ New ▾" (To do · Money out · Vendors), then Reports for whoever sees the books */
   const newW = create === false || !(tab === 'todo' || tab === 'money-out' || tab === 'vendors') ? 0 : tab === 'vendors' ? NEW_VENDOR_W : NEW_W
-  const frame = (body: React.ReactNode) => <CompanyGhostFrame title={74} tabs={labels} active={at} label="Loading Finance" actions={[...(newW ? [{ fold: newW }] : []), ...(runs ? [{ fold: REPORTS_DOOR_W }] : [])]}>{body}</CompanyGhostFrame>
+  const frame = (body: React.ReactNode) => <CompanyGhostFrame title={74} tabs={labels} active={at} label="Loading Finance" actions={[...(newW ? [{ fold: newW }] : []), ...(runs ? [{ fold: REPORTS_DOOR_W }, 'icon' as const] : [])]}>{body}</CompanyGhostFrame>
   /* (gaps build F2) the books' tabs draw their own shapes */
   if (BOOKS_TABS.includes(tab)) return frame(<div className={books.page}><BooksGhost tab={tab} runs={runs} asks={asks} /></div>)   // (S43D, F2-01) `asks` from the page's reveal
   /* (pending modules S17) the tab's chips are the house chips (32, 44 with a finger), its search the 36 search bar — the ghost drew 20 tall tags and a 48 field */

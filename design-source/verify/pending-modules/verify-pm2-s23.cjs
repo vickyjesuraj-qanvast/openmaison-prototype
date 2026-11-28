@@ -572,8 +572,11 @@ async function measure(b, opts, url, blocks, max = 30, screens = 1) {
     if (want(10)) {
       console.log('10 · Settings › Meetings and Reports › Meetings — who may, and the switches with Undo')
       await go(p, '/settings?section=meetings', 1800)
-      const strip = (await p.locator('[role="tablist"]').first().locator('[role="tab"]').allInnerTexts()).map((t) => t.trim())
-      ok(strip.indexOf('Meetings') === strip.indexOf('Lead management') + 1, 'Settings has a Meetings module, after Lead management', strip.join(' · '))
+      /* (One Settings 2026-11-28, a deliberate change) no module strip: Meetings is a row of Settings' list, in its Leads group after Lead
+         management (C7), and the open one here */
+      const strip = await p.locator('[data-testid="settings-list"] [data-group="leads"] [data-testid="settings-row"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-row')))
+      const open = await p.locator('[data-testid="settings-list"] [data-testid="settings-row"][aria-current="page"]').first().getAttribute('data-row').catch(() => '')
+      ok(strip.includes('meetings') && strip.indexOf('meetings') > strip.indexOf('leads') && strip.indexOf('leads') >= 0 && open === 'meetings', 'Settings has a Meetings module, after Lead management', `${strip.join(' · ')} — open: ${open}`)
       const sw = p.getByTestId('meetings-features').getByRole('switch', { name: 'Tips as you talk' })
       await sw.locator('xpath=ancestor::label[1]').click().catch(async () => { await sw.click({ force: true }) })
       const s = await waitSnack(p, /Tips as you talk is off/)

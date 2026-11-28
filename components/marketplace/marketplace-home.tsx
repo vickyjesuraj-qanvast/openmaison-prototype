@@ -116,8 +116,8 @@ export function MarketplaceHome({ data }: { data: MarketplaceData }) {
       ? { title: 'Deals ending soonest', rows: soonest.slice(0, 5).map((d) => ({ id: d.id, label: d.title, meta: [d.brandName, dealWhen(d, data.now)].filter(Boolean).join(' · '), run: () => openDeal(d.id, 'deals') })) }
       : { title: 'No deal ends soon', text: 'None of the deals on the Marketplace has an end date.' } },
     { label: 'Which brands are in my vendors?', answer: (() => { const mine = data.brands.filter((b) => b.vendor); return mine.length
-      ? { title: 'Brands in your vendors', text: 'Each opens in Company › Finance › Vendors.', rows: mine.map((b) => ({ id: b.id, label: b.name, meta: b.vendor!.name, href: vendorHref(b.vendor!, here) })) }
-      : { title: 'None of these brands is a vendor yet', text: 'Open a brand and press Add to my vendors — it joins Company › Finance › Vendors.' } })() },
+      ? { title: 'Brands in your vendors', text: 'Each opens in Finance › Vendors.', rows: mine.map((b) => ({ id: b.id, label: b.name, meta: b.vendor!.name, href: vendorHref(b.vendor!, here) })) }
+      : { title: 'None of these brands is a vendor yet', text: 'Open a brand and press Add to my vendors — it joins Finance › Vendors.' } })() },
     { label: 'Which deals have we asked for?', answer: (() => { const asked = data.deals.filter((d) => d.asked); return asked.length
       ? { title: 'Deals the studio asked for', rows: asked.map((d) => ({ id: d.id, label: d.title, meta: `${d.brandName} · ${d.asked!.by}`, run: () => openDeal(d.id, 'deals') })) }
       : { title: 'No deal asked for yet', text: 'Get deal on a deal reaches the brand, and the deal then says who asked.' } })() },
@@ -131,8 +131,8 @@ export function MarketplaceHome({ data }: { data: MarketplaceData }) {
       {b.whatsapp ? <DropdownItem onSelect={() => { setMenu(null); market.whatsapp(b) }}>{`WhatsApp ${b.name}`}</DropdownItem> : null}
       <DropdownDivider />
       {b.vendor
-        ? <DropdownItem onSelect={() => { setMenu(null); router.push(vendorHref(b.vendor!, here)) }} help={`${b.vendor.name} · Company › Finance › Vendors`}>Open in Vendors</DropdownItem>
-        : <DropdownItem onSelect={() => { setMenu(null); void market.addToVendors(b) }} help="It joins Company › Finance › Vendors">Add to my vendors</DropdownItem>}
+        ? <DropdownItem onSelect={() => { setMenu(null); router.push(vendorHref(b.vendor!, here)) }} help={`${b.vendor.name} · Finance › Vendors`}>Open in Vendors</DropdownItem>
+        : <DropdownItem onSelect={() => { setMenu(null); void market.addToVendors(b) }} help="It joins Finance › Vendors">Add to my vendors</DropdownItem>}
     </>
   )
 

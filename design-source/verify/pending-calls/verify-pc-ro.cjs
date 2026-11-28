@@ -45,7 +45,7 @@ const FOLDERS = 'app/company/folder-actions.ts', SETTINGS = 'app/settings/action
 const FOLDER_RULE = 'Only an Owner or an Admin makes, renames and deletes folders'
 const newFolder = (cookie, name) => call(FOLDERS, 'createLibraryFolder', '/company/templates', ['quotes', name, null], cookie)
 const madeFolder = (r) => /^"[0-9a-f-]{36}"$/.test(r.value)
-const HELP = 'What each role may do, as the app checks it. Tick a box to change it for every member with that role — the Owner keeps everything. A member’s own exceptions are on Company › Members.'
+const HELP = 'What each role may do, as the app checks it. Tick a box to change it for every member with that role — the Owner keeps everything. A member’s own exceptions are on Settings › Members.'   // (One Settings 2026-11-28, a deliberate change) the place's new name
 
 ;(async () => {
   const b = await chromium.launch()

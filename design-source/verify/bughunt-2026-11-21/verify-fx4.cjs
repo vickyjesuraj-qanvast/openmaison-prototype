@@ -224,7 +224,7 @@ const projectSeeds = (html) => {
             }
           }
           ok(hd.total === total, `${w}: the Total column is ${total} (${hd.total})`, hd)
-          const moved = Object.keys(plain).filter((k) => k !== 'total' && k !== 'title' && plain[k] !== hd[k] && hd[k] !== undefined)
+          const moved = Object.keys(plain).filter((k) => k !== 'total' && k !== 'title' && !(url.startsWith('/quotes') && (k === 'due' || k === 'valid')) && plain[k] !== hd[k] && hd[k] !== undefined)   // (the studio knobs 2026-11-27, a deliberate change) Apps › Quotes' Follow up · Valid until are 148 (REG-7050)
           ok(moved.length === 0, `${w}: every other column keeps its width`, { moved, plain, hd })
           if (w === 1440 && url.startsWith('/quotes')) await p.locator('[data-testid="quote-grade-figures"]').first().screenshot({ path: path.join(dir, 'fx4-t3-grades-1440.png') }).catch(() => {})
         }

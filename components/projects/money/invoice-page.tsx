@@ -96,7 +96,7 @@ export function InvoicePage({ d, from, print }: { d: InvoiceDocData; from?: stri
     } catch { snackbar({ message: couldnt('send the invoice') }) } finally { setBusy(false) }
   }
   /* (gaps build B, item 6) a client without the portal gets the invoice's own link — it opens without signing in */
-  const noPortal = !d.portalAccess ? [d.payTo ? `${d.client.firstName} has no portal — the message carries a link to the invoice that opens without signing in, the bank and PayNow details and the reference.` : `${d.client.firstName} has no portal — the message carries a link to the invoice that opens without signing in. The studio has no bank details yet, so add them in Company › Profile.`] : []
+  const noPortal = !d.portalAccess ? [d.payTo ? `${d.client.firstName} has no portal — the message carries a link to the invoice that opens without signing in, the bank and PayNow details and the reference.` : `${d.client.firstName} has no portal — the message carries a link to the invoice that opens without signing in. The studio has no bank details yet, so add them in Settings › Profile.`] : []
   const notes = [...(i.amountMinor > 0 && i.state === 'draft' && i.milestone ? [`${i.milestone.title} isn’t ${i.milestone.due === 'start' ? 'under way' : 'done'} yet`] : []), ...(i.differsMinor ? [`It differs from the schedule by ${money2(Math.abs(i.differsMinor))} — ${i.varianceReason}`] : []), ...noPortal]
   return (
     <PageReveal skeleton={<InvoiceGhost shape={shape} />}>

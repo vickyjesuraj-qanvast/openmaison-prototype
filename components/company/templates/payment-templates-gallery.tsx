@@ -18,6 +18,10 @@ import { paymentScheduleName } from '@/lib/templates/payment-name'
 
 type Row = PaymentTemplateRow & LibraryItem
 /* (the calm UI build 2026-10-27, W-509) the seeded default reads "10/30/30/30" with its Studio default chip — the split said once */
+/* (One Settings 2026-11-28, fx13-f — Vicky: "go with your recommendations") Settings' list leaves this list a 1074 frame at 1440; it needs 1130, so
+   Updated by rests there (one press away in Column settings). The
+   width is the window it fits with nothing beside the page (its need + the 126 of rail and gutters) — inside the frame read less the list. */
+const REST_BELOW = { by: 1256 } as const
 const toRow = (t: PaymentTemplateRow): Row => ({ ...t, title: paymentScheduleName(t.id, t.name) })
 /** (the calm UI build 2026-10-27, the UI audit's 4-36 · W-049) the card's second line, only once it is used. */
 const usedLine = (t: PaymentTemplateRow) => `Default on ${t.usedBy} quote ${t.usedBy === 1 ? 'template' : 'templates'}`
@@ -39,7 +43,7 @@ export function PaymentTemplatesGallery({ data, from, folders = [] }: { data: Pa
   const balanced = (t: PaymentTemplateRow) => Math.abs(sumPct(t.rows) - 100) < 0.005
 
   return (
-    <LibraryGallery<Row> kind={kind} from={from} folders={{ library: 'payments', list: folders, block: folderBlock(data.viewer) }} items={templates.map(toRow)} deleted={deleted.map(toRow)} now={now} ariaLabel="Payment templates" mayChange={(t) => templateChangeBlock(data.viewer, t.createdBy)} tableKey="payment-templates"
+    <LibraryGallery<Row> kind={kind} from={from} folders={{ library: 'payments', list: folders, block: folderBlock(data.viewer) }} items={templates.map(toRow)} deleted={deleted.map(toRow)} now={now} ariaLabel="Payment templates" mayChange={(t) => templateChangeBlock(data.viewer, t.createdBy)} tableKey="payment-templates" restBelow={REST_BELOW}
       newMenu={(close, place) => (<>   {/* (Dane UAT 3.03) a split made inside a folder is filed there */}
         <DropdownItem onSelect={() => { close(); void create(() => createPaymentTemplate({ source: { kind: 'blank' }, folderId: place.folderId }), 'create the template') }}>Blank split</DropdownItem>
         <DropdownDivider />

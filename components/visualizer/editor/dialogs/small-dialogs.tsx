@@ -90,7 +90,7 @@ export function SwatchDialog({ file, suggestedCategory, onClose, onSave, studioC
           <Chips label="Finish" options={[{ value: 'matte', label: 'Matte' }, { value: 'satin', label: 'Satin' }, { value: 'gloss', label: 'Gloss' }, { value: 'textured', label: 'Textured' }, { value: 'natural', label: 'Natural grain' }]} value={finish} onChange={setFinish} />
           {studioChoice ? (
             <label className={styles.switchRow}>
-              <span className={styles.switchText}>Save to the studio’s materials<span>The whole team can use it next time — Company › Materials keeps it.</span></span>
+              <span className={styles.switchText}>Save to the studio’s materials<span>The whole team can use it next time — Settings › Materials keeps it.</span></span>
               <Switch size="sm" isSelected={studio} onChange={(v: boolean) => setStudio(v)} aria-label="Save to the studio’s materials" />
             </label>
           ) : null}

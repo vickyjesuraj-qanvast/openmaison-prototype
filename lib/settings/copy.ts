@@ -25,10 +25,10 @@ export const financeModuleHelp = (studio: string) => `Applies to ${studio}’s m
 export const NOTIFICATIONS_HELP = 'What the studio hears about, on which channels, and the words each message uses. In app rows land in the bell; email and WhatsApp go out with them, sent by the platform with the same words — every one is listed under Sent messages.'
 
 /* Roles & access */
-export const WHO_SEES_LEADS_MORE: Linked = { lead: ' Roles and who reports to whom are set under ', link: 'Company › Members', end: '.' }
+export const WHO_SEES_LEADS_MORE: Linked = { lead: ' Roles and who reports to whom are set under ', link: 'Settings › Members', end: '.' }
 /* (the pending calls build 2026-11-03, card p1-b1 — a deliberate change) roles are no longer fixed: an Owner ticks them here (lib/settings/role-editor.ts
    ROLES_EDIT_HELP is the Owner's line); everyone else reads that the ticks are an Owner's (invented copy) */
-export const WHO_MAY_HELP: Linked = { lead: 'What each role may do, as the app checks it. The rows follow this studio’s settings — quote and template approval, the payment schedule, who sees leads and who sees costs — and an Owner’s ticks. A member’s role and exceptions are set under ', link: 'Company › Members', end: '.' }
+export const WHO_MAY_HELP: Linked = { lead: 'What each role may do, as the app checks it. The rows follow this studio’s settings — quote and template approval, the payment schedule, who sees leads and who sees costs — and an Owner’s ticks. A member’s role and exceptions are set under ', link: 'Settings › Members', end: '.' }
 /** (the calm UI build 2026-10-27, W-069) the roles table's title — "What each role can do" (was Who may do what; the table keeps that accessible
     name). (the restore 2026-10-31, R-290) the table is on the page again, every role side by side — the calm build's one row and its drawer went. */
 export const ROLES_TITLE = 'What each role can do'
@@ -130,7 +130,7 @@ export const checklistWordsLine = (words: readonly string[]) => (words.length ? 
 /* (the restore 2026-10-31, R-294) the module's two pointer lines under its head, back (the calm build had made them Related doors) — the card
    named by §2's word, Approvals; Settings › Finance as Settings names it */
 export const PROJECTS_VISIBILITY_POINTER: Linked = { lead: 'Who sees a project follows who sees its lead — set under ', link: 'Roles & access › Who sees leads', end: '.' }
-export const PROJECTS_MONEY_POINTER: Linked = { lead: 'How projects are invoiced and paid — invoices, their paper, client payments, credit notes and their numbers — is set under ', link: 'Finance', end: '.' }
+export const PROJECTS_MONEY_POINTER: Linked = { lead: 'How projects are invoiced and paid — invoices, their paper, client payments, credit notes and their numbers — is set under ', link: 'Finance rules', end: '.' }
 /* (the calm UI build 2026-10-27, 5-33 · W-068 · T-01) the card is **Approvals** — the app's one word for them — and its help one sentence */
 export const OWNER_APPROVALS_TITLE = 'Approvals'
 export const OWNER_APPROVALS_HELP = 'Turn on to have an Owner or an Admin approve what Designers and Managers do.'
@@ -145,7 +145,7 @@ export const APPROVAL_RULES = {
 export const UPDATE_REVIEW_WORDS = { icon: 'photo_camera', label: 'Updates need review before the client sees them', help: 'A Designer’s or a Manager’s update waits In review; a reviewer’s is published at once. Off, every update is published at once.' } as const
 /* (S44R — UAT row 361, call C8) a supplier bill over the limit or off its PO joins money out's approvals — named here, set there (invented copy) */
 /* (the calm UI build, W-327 · 5-28) one line, not the rule's paragraph (the Costs card says the rule in full); its place named by Settings' own path */
-export const COST_APPROVALS_WORDS = { icon: 'local_shipping', label: 'Purchase orders, expenses and supplier bills', lead: (limit: string) => `POs over ${limit}, expenses, and bills over the limit — set under `, link: 'Settings › Finance › Costs', end: '.' } as const
+export const COST_APPROVALS_WORDS = { icon: 'local_shipping', label: 'Purchase orders, expenses and supplier bills', lead: (limit: string) => `POs over ${limit}, expenses, and bills over the limit — set under `, link: 'Settings › Finance rules › Costs', end: '.' } as const
 export const PROJECT_NUMBERS_HELP = 'The pattern new projects are numbered with. Projects already numbered keep their numbers.'
 export const PROJECT_NUMBER_HELPERS = { prefix: 'Letters and digits, up to 8', next: 'Blank continues from the highest number given', digits: 'Pads the number: 3 prints 004' } as const
 
@@ -160,7 +160,7 @@ export const DOCUMENT_NUMBERS_HELP = 'How the studio’s invoices, receipts, cre
 export const INVOICES_HELP = 'Each project’s invoices, one per payment — when they fall due, and how a project’s own split may start.'   /* (the calm UI build, T-01) a payment part is a payment, “stage” is a lead's or a project's */
 /* (the calm UI build, W-437) a pointer line — asked to go (B3's card renders it); while it shows, it names the card by its new name.
    (the restore 2026-10-31, R-287) its second sentence — where invoice numbers are set — back */
-export const INVOICE_APPROVAL_POINTER: Linked = { lead: 'Whether an invoice waits for approval is set under ', link: 'Projects › Approvals', end: '. Invoice numbers are set under Document numbers, above.' }
+export const INVOICE_APPROVAL_POINTER: Linked = { lead: 'Whether an invoice waits for approval is set under ', link: 'Project rules › Approvals', end: '. Invoice numbers are set under Document numbers, above.' }
 export const PAYMENT_TERMS_HELPER = 'The due day is the day it’s sent plus these days; 0 is on receipt'
 /** (S44O — UAT row 360, his UAT ask 2026-10-15) How an approved variation order is billed. *(invented copy)* */
 export const VO_BILLING_WORDS = {

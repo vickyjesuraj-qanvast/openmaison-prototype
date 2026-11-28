@@ -48,7 +48,9 @@ import { useHashLanding } from '@/components/company/use-hash-landing'
 import { useRouter } from 'next/navigation'
 import { decimalTyped } from '@/lib/format'
 import { withFrom } from '@/lib/nav'
-import { SETTINGS_MODULES, moduleLinks, settingsHref, type SettingsModule } from '@/lib/settings/modules'
+import { moduleLabel, moduleLinks, settingsHref, type SettingsModule } from '@/lib/settings/modules'
+import { settingsRowOfModule } from '@/lib/company/sections'   // (One Settings 2026-11-27) the open module's row in Settings' list
+import { SettingsListPage, useHasSettingsList, usePhoneModel } from '@/components/company/settings-list'
 import { LEAD_SOURCES_HELP, UNTOUCHED_HELP, UNTOUCHED_LABEL, WHO_SEES_LEADS_MORE, leadsModuleHelp, quotesModuleHelp } from '@/lib/settings/copy'   // (pending modules S17) the words the ghost reads too
 import { TRADE_NAME_MAX, tradeNameCount, tradeNameLimit } from '@/lib/quotes/trade-bucket'   // (Cut 8 2026-11-05 — Yash's condition on rbi1-12)
 import type { ExpenseCategoriesData } from '@/components/finance/expense-categories-settings'
@@ -86,8 +88,9 @@ import { COST_VISIBILITY_RULE, DEFAULT_COST_VISIBILITY, costSwitchSentence, type
 import { MeetingsSettings } from './meetings-settings'   // (pending modules S23)
 import type { MeetingsSettingsData } from './meetings-actions'
 import styles from './settings.module.css'
+import { PageReveal } from '@/components/shell/page-reveal'   // (One Settings landing 2026-11-28) one reveal over the list page and the row
 
-export function SettingsView({ leadStages, stageMovement, quoteApproval, templateApproval, numbering, trades, tradesManaged, tradeNotes = {}, tradeNoteColors, tradeMarkups, tradeSubs, units = [], unitsManaged = false, meName, section = 'studio', from, rules, team, leadSources, sourcesManaged, sourceCounts, propertyTypes, leadVisibility, studioName, notificationRules, messageTemplates, leadReasons, reasonsManaged, reasonCounts, canManage, customFields, studio, quoteNumbers, newQuoteDefaults, projectNumbering, projectNumbers, projectUpdateReview = true, projectInvoices, projectEnding, projectStart = 'quote', projectUpdateReviewers = [], projectCosts, booksSettings, projectTickets, clientMessages, projectsI, contractRules, countersignRule, onlyBooks = false, onlyLeads = false, setup = null, meetings = null, costVisibility = DEFAULT_COST_VISIBILITY, twoGrades, roleTable, editsRoles = false, menu }: {
+export function SettingsView({ leadStages, stageMovement, quoteApproval, templateApproval, numbering, trades, tradesManaged, tradeNotes = {}, tradeNoteColors, tradeMarkups, tradeSubs, units = [], unitsManaged = false, meName, section = 'studio', from, rules, team, leadSources, sourcesManaged, sourceCounts, propertyTypes, leadVisibility, studioName, notificationRules, messageTemplates, leadReasons, reasonsManaged, reasonCounts, canManage, customFields, studio, quoteNumbers, newQuoteDefaults, projectNumbering, projectNumbers, projectUpdateReview = true, projectInvoices, projectEnding, projectStart = 'quote', projectUpdateReviewers = [], projectCosts, booksSettings, projectTickets, clientMessages, projectsI, contractRules, countersignRule, onlyBooks = false, onlyLeads = false, sectionAsked = false, origin, backTo, setup = null, meetings = null, costVisibility = DEFAULT_COST_VISIBILITY, twoGrades, roleTable, editsRoles = false, menu }: {
   /** (UAT round 2026-11-01, wave C — item 1) Settings › Quotes & pricing › Two grades */
   twoGrades?: TwoGradesRule
   /** (the pending calls build 2026-11-03, card p1-b1) the studio's roles table — Roles & access › What each role can do edits it for an Owner */
@@ -97,6 +100,10 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
   menu?: import('@/lib/menu/model').MenuState
   /** (REG-645, settings parity Q-01 · Q-02) The open module (`?section=`) and where the page was opened from (`?from=`, Back). */
   section?: SettingsModule; from?: string
+  /** (One Settings 2026-11-27 — C3) whether the address names a module (`?section=`) — a phone's Settings with none is the list as a page */
+  sectionAsked?: boolean
+  /** (One Settings) opened from a record (a lead, a project — a lane D door): its name for the crumb, and what Back says ("Back to HDB 5-Room — …") */
+  origin?: string; backTo?: string
   /** (pending modules S08) Settings › Studio's Set up your studio list for this member — null when it does not show for them */
   setup?: StudioSetupData | null
   /** (pending modules S06 — the Accounting role's open question 5, as recommended) Accounting reads Settings › Finance alone: no module strip,
@@ -164,6 +171,8 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
   /** (pending modules S23) Settings › Meetings — the co-pilot's parts and weights, the checklists, the objection answers and the competitors (read only when it is open) */ meetings?: MeetingsSettingsData | null
 }) {
   const comingSoon = useComingSoon()
+  const listPage = usePhoneModel()   // (One Settings — C3) a phone's /settings is the list
+  const hasList = useHasSettingsList()
   const snackbar = useSnackbar()
   const approvalsLock = usePlanLock('internal_approvals')   // (pending modules S19 — 1.0's plan gating) approvals are Pro: off on Free, a change opens the lock
   useHashLanding(section)   // (UX audit S3) a help link to a card (#lead-visibility, #untouched-leads, #backup-approver) lands on it
@@ -551,9 +560,19 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
   )
   /* the studio's rules as Who may do what reads them — Roles & access, and (the menu, REG-5471) the two place rows on Settings › Menu */
   const studioRules: StudioRules = { visibility: vis, quoteApproval: approval, quoteApprover: rulesState.approver /* (UAT round 2026-11-01, item 7) */, templateApproval: tApproval, paymentLock: rulesState.paymentLock, invoiceApproval: projectInvoices?.rules.approval, updateReview: projectUpdateReview, handoverReview: projectEnding?.handoverReview, paymentConfirmer: projectInvoices?.payments?.rules.confirmer, completionApproval: projectEnding?.schedule?.rules.completionApproval, shareApproval: projectEnding?.schedule?.rules.shareApproval, poApproval: projectCosts?.rules.poApproval, expenseApproval: projectCosts?.rules.expenseApproval, costVisibility: costVis, countersign: countersignRule ?? DEFAULT_COUNTERSIGN_RULE }
-  const tabs = SETTINGS_MODULES.map((m) => ({ label: m.label, href: settingsHref(m.key), soon: !m.live }))
+  /* (One Settings 2026-11-27 — Vicky's marks C1 · C3, "as recommended"; changes REG-645) the module strip went — Settings' list is the way between
+     the modules and Company's pages, one list (CompanyShell draws it). The header names the open row as the list does ("Lead management",
+     "Quote rules"), never "Settings"; every `?section=` address opens its row as before. A phone (upright or sideways) asked for Settings with no
+     module gets the list as a page of its own; a desk opens Roles & access there, as today. */
+  const row = settingsRowOfModule(section)
+  /* (One Settings landing 2026-11-28 — pm2-s31, bug fix) ONE PageReveal over the list page and the row: the first render is phone-first (the
+     list), and a desk then swaps to the row — two reveals made the row's a warm mount, so the desk's Settings dropped its held ghost and beat */
+  const listAsPage = listPage && !sectionAsked && hasList
+  /* opened from a record, the crumb is two parts — the record, the row ("HDB 5-Room — Benjamin Han / Project rules"); from a place, "Leads / Settings /" */
   return (
-    <CompanyShell title="Settings" tabs={onlyBooks || onlyLeads ? undefined : tabs} activeHref={settingsHref(section)} from={from} crumb="Settings" skeleton={<SettingsGhost />} onSoon={comingSoon}>
+    <PageReveal skeleton={<SettingsGhost />}>
+    {listAsPage ? <SettingsListPage from={from} origin={origin} backTo={backTo} skeleton={null} reveal={false} /> : (
+    <CompanyShell reveal={false} title={row.label} row={row.key} activeHref={settingsHref(section)} from={from} crumb={origin ? '' : 'Settings'} origin={origin} backLabel={backTo} skeleton={null} onSoon={comingSoon}>
           <LeaveGuard dirty={!readOnly && (numDirty || rateEdited || floorEdited)} what={leaveWhat} onSave={saveBeforeLeaving} onDiscard={discardBeforeLeaving} />
           {section === 'studio' ? (
             <StudioSettings studioName={short} team={team} backupName={backupNames.length ? (backupNames.length > 1 ? `${backupNames.slice(0, -1).join(', ')} and ${backupNames[backupNames.length - 1]}` : backupNames[0]!) : null} visibility={whoSeesLeads} costs={costCard} readOnly={readOnly} roleTable={roleTable} editsRoles={editsRoles}
@@ -691,7 +710,7 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
             </section>
           ) : (
             <section className={styles.panel} aria-labelledby="settings-quotes-title" data-testid="settings-quotes">
-              <ModuleHead id="settings-quotes-title" title="Quotes & pricing" help={quotesModuleHelp(short)} readOnly={readOnly}
+              <ModuleHead id="settings-quotes-title" title={moduleLabel('quotes')} /* (One Settings 2026-11-27) its one name, Quote rules */ help={quotesModuleHelp(short)} readOnly={readOnly}
                           links={moduleLinks('quotes', fromHere('quotes'))} />   {/* (the restore 2026-10-31, R-293) */}
               <ReadOnlyScope readOnly={readOnly}>
               {/* Quote approval (user 2026-08-30) and Template approval (REG-501) lived under Leads until this module was built (REG-561). */}
@@ -745,7 +764,7 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
               <div className={styles.setting} id="template-approval">
                 <div className={styles.settingHead}>
                   <span className={styles.settingTitle}>Template approval{approvalsLock.locked ? <> <ProTag /></> : null}</span>
-                  <span className={styles.settingHelp}>Whether a designer’s quote template needs an Owner’s or Admin’s approval before the studio can use it. Applies to <HelpLink href="/company/templates/quotes">Company › Templates</HelpLink>.</span>
+                  <span className={styles.settingHelp}>Whether a designer’s quote template needs an Owner’s or Admin’s approval before the studio can use it. Applies to <HelpLink href="/company/templates/quotes">Settings › Templates</HelpLink>.</span>   {/* (One Settings 2026-11-27 — C1) one place, Settings */}
                 </div>
                 <div className={styles.choices} role="radiogroup" aria-label="Template approval">
                   {TEMPLATE_APPROVAL_OPTIONS.map((o) => (
@@ -870,7 +889,7 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
               <div className={styles.setting} data-testid="gst">
                 <div className={styles.settingHead}>
                   <span className={styles.settingTitle}>GST</span>
-                  <span className={styles.settingHelp}>The rate a new line starts with. Quotes already written keep their rates. Whether the studio — or any other issuing entity — is registered for GST is set under <HelpLink href="/company/profile#entities">Company › Profile</HelpLink>.</span>
+                  <span className={styles.settingHelp}>The rate a new line starts with. Quotes already written keep their rates. Whether the studio — or any other issuing entity — is registered for GST is set under <HelpLink href="/company/profile#entities">Settings › Profile</HelpLink>.</span>   {/* (One Settings 2026-11-27 — C1) */}
                 </div>
                 <div className={styles.gstRow}>
                   {/* A rate takes one decimal (8.5 %): digits and one point, as typed — the amount filter keeps whole dollars only. */}
@@ -952,6 +971,8 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
             </section>
           )}
     </CompanyShell>
+    )}
+    </PageReveal>
   )
 }
 
@@ -970,7 +991,7 @@ function NewQuoteDefaultsCard({ d, gst, from }: { d: NewQuoteDefaults; gst: Stud
           <span className={styles.settingTitle}>New quotes start with</span>
           <span className={styles.settingHelp}>{d.template
             ? `What every new quote takes from the studio’s default template, ${d.template.name}. They are set on the template’s Quote settings tab and reach new quotes once it is published; quotes you already have keep their own.`
-            : <>No default quote template yet — a new quote starts with the house settings below. Pick a default under <HelpLink href="/company/templates/quotes">Company › Templates</HelpLink>.</>}</span>
+            : <>No default quote template yet — a new quote starts with the house settings below. Pick a default under <HelpLink href="/company/templates/quotes">Settings › Templates</HelpLink>.</>}</span>
         </div>
         {d.template ? <Button variant="secondary" appearance="outlined" iconStart={<Icon name="edit" size={20} />} onPress={open} data-testid="new-quote-defaults-change">{`Change in ${d.template.name} › Quote settings`}</Button> : null}
       </div>

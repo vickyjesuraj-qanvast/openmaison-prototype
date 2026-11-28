@@ -127,7 +127,7 @@ const SAMPLE_PLAN = path.join(REPO, 'public/planner/demo/floor-plan-photo-waterw
       await m.locator('[data-testid="om-connection"]').waitFor({ timeout: 4000 })
       ok((await snack(m)) === OFFLINE, 'the notice alone', await snack(m))
       await m.locator('[data-testid="scope-switch"]').getByText('Just me').click()
-      const failed = await until(() => snack(m), (t) => /Couldn’t/.test(t))
+      const failed = await until(() => snack(m), (t) => /Couldn’t/.test(t) && !t.includes(OFFLINE))   // (the final regression 2026-11-28, a probe fix) read once the notice has stepped aside — its exit and the failure's entry overlap for a moment; both staying still fails
       ok(/Couldn’t show your own work — you’re offline/.test(failed) && !failed.includes(OFFLINE), 'the failure takes the place (one snackbar at a time)', failed)
       await shot(m, '416-failed-390')
       const again = await until(() => snack(m), (t) => t === OFFLINE, 12000)
@@ -161,7 +161,7 @@ const SAMPLE_PLAN = path.join(REPO, 'public/planner/demo/floor-plan-photo-waterw
       ok((await d.locator('[data-testid="fp3d-colour-model"]').getAttribute('aria-checked')) === 'true' && !(await d.locator('[data-testid="fp3d-colour-model"]').isDisabled()), 'the model’s own is chosen — what the sample was drawn in')
       ok((await d.locator('[data-testid^="fp3d-colour-"]:disabled').count()) === n - 1, '…the others stay in place, not pressable, on a sample')
       ok(/model’s own colours/.test(await d.locator('[data-testid="fp3d-colours-note"]').innerText()), '…said once, above them', await d.locator('[data-testid="fp3d-colours-note"]').innerText().catch(() => ''))
-      if (MATERIALS) ok(/Company › Materials/.test(await d.locator('[data-testid="fp3d-colour-ours"]').innerText()), 'the studio’s materials by name, from Company › Materials')
+      if (MATERIALS) ok(/Settings › Materials/.test(await d.locator('[data-testid="fp3d-colour-ours"]').innerText()), 'the studio’s materials by name, from Settings › Materials')   // (One Settings 2026-11-28, a deliberate change) the place's new name
       const pics = await d.locator('[data-testid="fp3d-colours"] img').evaluateAll((els) => els.map((e) => e.complete && e.naturalWidth > 0))
       ok(pics.length === n && pics.every(Boolean), 'each choice draws its palette', pics)
       await shot(d, '632-confirm-1440', { fullPage: true })

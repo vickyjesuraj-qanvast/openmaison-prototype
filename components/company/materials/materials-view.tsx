@@ -16,6 +16,10 @@ import { bookLabels } from './book-labels'
 import styles from './materials.module.css'
 
 type Row = MaterialRow & LibraryItem
+/* (One Settings 2026-11-28, fx13-f — Vicky: "go with your recommendations") Settings' list leaves this list a 1074 frame at 1440; it needs 1120, so
+   Updated rests there (one press away in Column settings). The
+   width is the window it fits with nothing beside the page (its need + the 126 of rail and gutters) — inside the frame read less the list. */
+const REST_BELOW = { updated: 1246 } as const
 const toRow = (m: MaterialRow): Row => ({ ...m, title: m.name, usedBy: m.priceBookItemId ? 1 : 0 })
 const KIND = { key: 'materials', icon: 'texture', label: 'Materials', title: 'Materials', help: 'Your own finishes — every member picks them on any surface in the AI Visualizer, beside the catalogue.', href: '/company/materials', live: true }
 /** (F122) The server's limit on a material's name. */
@@ -66,7 +70,7 @@ export function MaterialsView({ data, from }: { data: MaterialsData; from?: stri
   const categories = [...new Set(items.map((t) => t.category))].sort((a, b) => catOrder(a) - catOrder(b) || a.localeCompare(b))
   const finishes = Object.keys(FINISH).filter((f) => items.some((t) => t.finish === f)).map(finishWord)
   return (
-    <LibraryGallery<Row> kind={KIND} shell={{ title: 'Materials', skeleton: <MaterialsGhost /> }} noun={{ one: 'material', many: 'materials' }} nameLabel="Material" deletedLabel="Deleted Materials"
+    <LibraryGallery<Row> kind={KIND} restBelow={REST_BELOW} shell={{ title: 'Materials', skeleton: <MaterialsGhost /> }} noun={{ one: 'material', many: 'materials' }} nameLabel="Material" deletedLabel="Deleted Materials"
       /* (F132) the card's words are the menu's: Edit for whoever may change it, Open for everyone else (the dialog then reads) */
       openLabel={(t) => (t.mayChange ? 'Open' : 'Edit')} nameMax={NAME_MAX}
       /* (F123) the Deleted sheet names whoever added it, and the Price book link it had */

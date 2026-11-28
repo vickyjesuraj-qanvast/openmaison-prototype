@@ -157,7 +157,7 @@ export function AssignDialog({ target, board, nested = false, onClose, onDone }:
               )}
               <TextField label="Trade" mode="select" searchable options={tradeOptions} value={f.trade} required error={tried ? tradeWhy : undefined}
                          onChange={(t) => set({ trade: t, vendorId: chosen && doesTrade(chosen, t) ? chosen.id : '' })}
-                         helper={suggested.length && !suggested.some((t) => sameTrade(t, f.trade)) ? `${chosenM?.title} reads as ${suggested.join(' and ')}` : 'The studio’s trades — Settings › Quotes & pricing'} />
+                         helper={suggested.length && !suggested.some((t) => sameTrade(t, f.trade)) ? `${chosenM?.title} reads as ${suggested.join(' and ')}` : 'The studio’s trades — Settings › Quote rules'} />
               <div>
                 <span className={styles.fieldLabel}>Contractor</span>
                 {!f.trade ? <p className={styles.lede}>Pick the trade first — the contractors who do it are listed here.</p> : (

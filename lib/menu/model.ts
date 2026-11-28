@@ -41,7 +41,9 @@ export const isTicked = (r: MenuRole): r is TickedRole => (TICKED_ROLES as reado
 /** A member's role as the menu reads it — a studio role stands on its built-in one; anything unknown reads as a Designer (the narrowest ticked). */
 export const menuRoleOf = (role: string | null | undefined): MenuRole => ((MENU_ROLES as readonly string[]).includes(role ?? '') ? (role as MenuRole) : 'Designer')
 
-export const PLACE_KEYS = ['leads', 'quotes', 'projects', 'todo', 'dashboard', 'contractors', 'issues', 'company', 'marketplace', 'qanvast-ops', 'credits', 'tools', 'messages', 'notifications', 'settings'] as const
+/* (One Settings 2026-11-27 — Vicky's marks C1 · C2 · C10, "as recommended") `finance` and `reports` are places of their own; `company` is the menu's
+   Settings — its key stays (stored menus, badge keys, `data-*`) */
+export const PLACE_KEYS = ['leads', 'quotes', 'projects', 'todo', 'dashboard', 'contractors', 'issues', 'finance', 'reports', 'company', 'marketplace', 'qanvast-ops', 'credits', 'tools', 'messages', 'notifications', 'settings'] as const
 export type PlaceKey = (typeof PLACE_KEYS)[number]
 export const isPlaceKey = (v: unknown): v is PlaceKey => typeof v === 'string' && (PLACE_KEYS as readonly string[]).includes(v)
 
@@ -49,9 +51,12 @@ export type Place = {
   key: PlaceKey
   label: string
   icon: string
-  /** Where it goes; Company and Tools open their panels instead */
+  /** Where it goes; Apps opens its panel instead, Settings its door */
   href?: string
-  panel?: '/company' | 'tools'
+  panel?: 'tools'
+  /** (One Settings 2026-11-27, C3) a place whose address is decided at the press — Settings: the row this browser last opened, else Profile; on a
+      phone the list (lib/settings/door.ts). It has no `href` of its own, so it is never a home page or a dock's page, as Company's panel wasn't. */
+  door?: 'settings'
   /** Top of the menu, or its foot */
   zone: 'top' | 'foot'
   /** Always there for every role (the bell, Settings) */
@@ -110,7 +115,16 @@ export const PLACES: Record<PlaceKey, Place> = {
   dashboard: { key: 'dashboard', label: 'Dashboard', icon: 'dashboard', href: '/dashboard', zone: 'top', defaults: ALL },
   contractors: { key: 'contractors', label: 'Contractors', icon: 'home_repair_service', href: CONTRACTORS_HREF, zone: 'top', defaults: NOT_DESIGNER, offByDefault: true, badge: 'contractors', help: 'Projects › Workload › Contractors, on the menu' },
   issues: { key: 'issues', get label() { return wordsFor('issues').place }, icon: 'handyman', href: '/tickets', zone: 'top', defaults: ALL, badge: '/tickets' },   // (the studio knobs 2026-11-27, call 6 — REG-7012) Designers see it again, as before 19 Nov
-  company: { key: 'company', label: 'Company', icon: 'domain', panel: '/company', zone: 'top', defaults: ALL, badge: '/company', help: 'Designers keep it: their Price book items and commission' },
+  /* (One Settings 2026-11-27 — C10) Finance and Reports, the daily money work, are places of their own — Company's sections until now (REG-1360 ·
+     1361). Their defaults are Company's; a saved menu that predates them gives them Company's place and ticks at read time (`parseMenu`). Finance's
+     dot is the money waiting on an Owner's or an Admin's OK (`company:finance`, the Company panel's Finance row's count) *(invented copy: Finance's
+     line)* */
+  finance: { key: 'finance', label: 'Finance', icon: 'finance', href: '/company/finance', zone: 'top', defaults: ALL, badge: 'company:finance', help: 'Own commission always opens' },   // (One Settings 2026-11-27) one line at a desk, two at most on a tablet
+  reports: { key: 'reports', label: 'Reports', icon: 'analytics', href: '/company/reports', zone: 'top', defaults: ALL },
+  /* (One Settings 2026-11-27 — C1 · C2 · C3) **Company's item is Settings**: the studio's settings in one place (Company's pages and Settings'
+     modules, one list). No panel: a press opens its door (`door`). Who sees it, its ticks and its page reach are Company's, as they were; its dot
+     is Company's approvals but the money's (templates, the Price book, AI credits asks). *(invented copy: its line)* */
+  company: { key: 'company', label: 'Settings', icon: 'settings', door: 'settings', zone: 'top', defaults: ALL, badge: '/company', help: 'Ticks: who opens its pages' }   /* (REG-7169) its ⓘ on Settings › Menu names them */,   // (One Settings 2026-11-27) its name says the rest; one line at a desk, two at most on a tablet
   marketplace: { key: 'marketplace', label: 'Marketplace', icon: 'storefront', href: '/marketplace', zone: 'top', defaults: ALL },   // (REG-7012)
   'qanvast-ops': { key: 'qanvast-ops', label: 'Qanvast Ops', icon: 'account_balance', href: '/qanvast-ops', zone: 'top', defaults: ALL },   // (REG-7012)
   credits: { key: 'credits', label: 'AI credits', icon: 'diamond', zone: 'foot', defaults: ALL },   // (REG-7012) its "Hidden for Designers by default" line went with the default
@@ -122,7 +136,8 @@ export const PLACES: Record<PlaceKey, Place> = {
   messages: { key: 'messages', label: 'Chat', icon: 'chat',   // (the menu, 2026-11-19 — REG-5477, Vicky: "change this to Chat")
                 href: '/chat', zone: 'foot', defaults: ALL, badge: '/chat', help: 'Designers keep it: a lead’s client conversation' },
   notifications: { key: 'notifications', label: 'Notifications', icon: 'notifications', zone: 'foot', fixed: true, defaults: ALL, badge: 'notifications', help: 'Always there' },
-  settings: { key: 'settings', label: 'Settings', icon: 'settings', href: '/settings', zone: 'foot', fixed: true, defaults: ALL, help: 'In the studio menu, above Sign out' },   // (REG-5476)
+  /* (REG-5476) · (One Settings 2026-11-27, C2) the same Settings as the menu's — its line says which is which on Settings › Menu *(invented copy)* */
+  settings: { key: 'settings', label: 'Settings', icon: 'settings', href: '/settings', zone: 'foot', fixed: true, defaults: ALL, help: 'The same page, above Sign out' },
 }
 
 /** A line between groups, in the top zone's order. */
@@ -132,7 +147,11 @@ export type Slot = PlaceKey | LineKey
 
 /* (the menu default, 2026-11-23 — REG-6110) the rail before the menu round (REG-466 · REG-2524 · REG-919 · S22 · S24 · REG-484), no lines; the two
    places it never had wait where they'd come in — Contractors after Projects (it opens Projects › Workload), Quotes after Leads — both off */
-export const DEFAULT_TOP: readonly Slot[] = ['dashboard', 'todo', 'issues', 'projects', 'contractors', 'leads', 'quotes', 'marketplace', 'company', 'qanvast-ops']
+/* (One Settings 2026-11-27 — C10) …Marketplace · Finance · Reports · Settings (Company's key, in its place) · Qanvast Ops */
+export const DEFAULT_TOP: readonly Slot[] = ['dashboard', 'todo', 'issues', 'projects', 'contractors', 'leads', 'quotes', 'marketplace', 'finance', 'reports', 'company', 'qanvast-ops']
+/** (One Settings 2026-11-27 — C10) The places that left Company: a saved menu that predates them gives each Company's place (just before it) and
+    Company's ticks — on/off, roles, dot — when it is read, so nobody sees more or less than they did (`parseMenu`; nothing is written). */
+export const FROM_COMPANY: readonly PlaceKey[] = ['finance', 'reports']
 export const DEFAULT_FOOT: readonly PlaceKey[] = ['credits', 'tools', 'messages', 'notifications', 'settings']
 
 /** The studio's choices — only what differs from OpenMaison's menu is stored. */
@@ -234,26 +253,46 @@ export function parseMenu(v: unknown): MenuConfig {
   }
   const foot: PlaceKey[] = []
   for (const s of Array.isArray(o.foot) ? o.foot : DEFAULT_FOOT) if (isPlaceKey(s) && !PLACES[s].fixed && (PLACES[s].zone === 'foot' || movable(s)) && !seen.has(s)) { seen.add(s); foot.push(s) }
-  for (const k of DEFAULT_TOP) if (isPlaceKey(k) && !seen.has(k)) { top.splice(Math.min(DEFAULT_TOP.indexOf(k), top.length), 0, k); seen.add(k) }
+  /* (One Settings 2026-11-27 — C10) the places a stored value doesn't list yet: Finance and Reports left Company after it was saved */
+  const listed = new Set<unknown>([...(Array.isArray(o.top) ? o.top : []), ...(Array.isArray(o.foot) ? o.foot : [])])
+  const predates = FROM_COMPANY.filter((k) => !listed.has(k))
+  for (const k of DEFAULT_TOP) if (isPlaceKey(k) && !FROM_COMPANY.includes(k) && !seen.has(k)) { top.splice(Math.min(DEFAULT_TOP.indexOf(k), top.length), 0, k); seen.add(k) }
+  /* …each goes just before Company, wherever the studio keeps it (the top, or the foot), in OpenMaison's order */
+  const fresh = FROM_COMPANY.filter((k) => !seen.has(k))
+  if (fresh.length) {
+    const zone = !top.includes('company') && foot.includes('company') ? foot : top
+    const at = zone.indexOf('company')
+    zone.splice(at < 0 ? zone.length : at, 0, ...fresh)
+    for (const k of fresh) seen.add(k)
+  }
   for (const k of DEFAULT_FOOT) if (!seen.has(k) && !PLACES[k].fixed) { foot.splice(Math.min(DEFAULT_FOOT.indexOf(k), foot.length), 0, k); seen.add(k) }
   for (const k of DEFAULT_FOOT) if (PLACES[k].fixed) foot.push(k)
   const roles: MenuConfig['roles'] = {}
   const ro = (o.roles && typeof o.roles === 'object' ? o.roles : {}) as Record<string, unknown>
   for (const [k, r] of Object.entries(ro)) {
-    if (!isPlaceKey(k) || PLACES[k].fixed || !r || typeof r !== 'object') continue
+    if (!isPlaceKey(k) || PLACES[k].fixed || !r || typeof r !== 'object' || predates.includes(k)) continue
+    for (const t of TICKED_ROLES) { const b = (r as Record<string, unknown>)[t]; if (typeof b === 'boolean' && b !== PLACES[k].defaults[t]) (roles[k] ??= {})[t] = b }
+  }
+  /* (One Settings 2026-11-27 — C10) …and Company's ticks: who sees it (its roles), whether it is on for the studio, its dot — read, never written;
+     a Settings › Menu save then stores them like any other place's */
+  for (const k of predates) {
+    const r = ro.company
+    if (!r || typeof r !== 'object') continue
     for (const t of TICKED_ROLES) { const b = (r as Record<string, unknown>)[t]; if (typeof b === 'boolean' && b !== PLACES[k].defaults[t]) (roles[k] ??= {})[t] = b }
   }
   const on: MenuConfig['on'] = {}
   /* nothing stored yet: OpenMaison's (the Dashboard on) — a stored menu always carries its own (saveMenu writes the whole of it) */
   const oo = (o.on && typeof o.on === 'object' ? o.on : 'on' in o ? {} : DEFAULT_MENU.on) as Record<string, unknown>
-  for (const [k, b] of Object.entries(oo)) if (isPlaceKey(k) && !PLACES[k].fixed && typeof b === 'boolean') on[k] = b
+  for (const [k, b] of Object.entries(oo)) if (isPlaceKey(k) && !PLACES[k].fixed && typeof b === 'boolean' && !predates.includes(k)) on[k] = b
+  for (const k of predates) if (typeof oo.company === 'boolean') on[k] = oo.company
   /* nothing stored for the Dashboard (no switch, no choice): OpenMaison's — on from the first day (REG-6113) */
   if (typeof o.dashboardAuto !== 'boolean' && on.dashboard === undefined) on.dashboard = DEFAULT_MENU.on.dashboard
   const homes: MenuConfig['homes'] = {}
   const ho = (o.homes && typeof o.homes === 'object' ? o.homes : {}) as Record<string, unknown>
   /* (the bug-hunt 2026-11-21, R3-4) Accounting's home is OpenMaison's (the books — `homeOfRole`), never the studio's to set */
   for (const [r, k] of Object.entries(ho)) if ((MENU_ROLES as readonly string[]).includes(r) && r !== 'Accounting' && isPlaceKey(k) && homeable(k)) homes[r as MenuRole] = k
-  const noDot = (Array.isArray(o.noDot) ? o.noDot : []).filter((k): k is PlaceKey => isPlaceKey(k) && !!PLACES[k].badge)
+  const storedNoDot = Array.isArray(o.noDot) ? o.noDot : []
+  const noDot = [...storedNoDot.filter((k) => !predates.includes(k as PlaceKey)), ...(storedNoDot.includes('company') ? predates : [])].filter((k): k is PlaceKey => isPlaceKey(k) && !!PLACES[k].badge)   // (One Settings, C10) Company's dot off: Finance's too
   const names: MenuConfig['names'] = {}
   const no = (o.names && typeof o.names === 'object' ? o.names : {}) as Record<string, unknown>
   for (const [k, v] of Object.entries(no)) if (isNamed(k) && typeof v === 'string' && v !== NAME_CHOICES[k][0].key && NAME_CHOICES[k].some((n) => n.key === v)) names[k] = v
@@ -334,15 +373,22 @@ export const IN_STUDIO_MENU: readonly PlaceKey[] = ['settings']
 /** (REG-7084, Vicky 2026-11-27 — "for urban home the company tab can be inside the studio pop over window, just above the setting tab" · "also
     for urban home move the marketplace tab within the studio popover window") What the studio block's menu holds, in its order: Settings alone
     (OpenMaison's standard), or — the studio's knob `menu.studio_menu` — Marketplace and Company above it. A place there leaves the rail and the
-    phone's dock and More; who sees it (`placeShows`), its page (`menuOpens`), its keys and ⌘K are untouched. */
+    phone's dock and More; who sees it (`placeShows`), its page (`menuOpens`), its keys and ⌘K are untouched.
+    (One Settings 2026-11-27 — C14) Company is the menu's Settings now: the knob keeps it off the menu, and the studio menu draws Marketplace, then
+    its one Settings row (the keys stay — `company` is listed here, so `menuRows` leaves it out). */
 export function studioMenuKeys(s: MenuState = installed()): readonly PlaceKey[] {
   return knobOf('menu.studio_menu', s) === 'marketplace_company' ? ['marketplace', 'company', ...IN_STUDIO_MENU] : IN_STUDIO_MENU
 }
 export const inStudioMenu = (s: MenuState, k: PlaceKey): boolean => studioMenuKeys(s).includes(k)
-/** (REG-7084) The places the studio menu draws above Settings for this role, in order — the ones it sees and opens (Settings draws itself). */
+/** (REG-7084) The places the studio menu draws above Settings for this role, in order — the ones it sees and opens (Settings draws itself).
+    (One Settings 2026-11-27 — C14) never the menu's Settings (`company`): where the studio keeps it in the studio menu, it IS that menu's one
+    Settings row, which carries its count (`settingsInStudioMenu`) — never two "Settings" rows in one menu. */
 export function studioMenuPlaces(s: MenuState, role: string | null | undefined, opens: (p: Place) => boolean = () => true): Place[] {
-  return studioMenuKeys(s).filter((k) => !IN_STUDIO_MENU.includes(k) && placeShows(s, k, role)).map((k) => PLACES[k]).filter(opens)
+  return studioMenuKeys(s).filter((k) => !IN_STUDIO_MENU.includes(k) && k !== 'company' && placeShows(s, k, role)).map((k) => PLACES[k]).filter(opens)
 }
+/** (One Settings 2026-11-27 — C14) Whether the studio keeps the menu's Settings in the studio menu (Urban Home's knob) — then the studio menu's
+    Settings row wears what waits there, and the studio block its dot. */
+export const settingsInStudioMenu = (s: MenuState = installed()): boolean => inStudioMenu(s, 'company')
 /** The foot as a role sees it, in order — Settings sits in the studio menu instead. */
 export function footPlaces(s: MenuState, role: string | null | undefined, opens: (p: Place) => boolean = () => true): Place[] {
   return s.config.foot.filter((k) => !inStudioMenu(s, k) && placeShows(s, k, role)).map((k) => PLACES[k]).filter(opens)
@@ -366,7 +412,11 @@ export function placeOfPath(path: string): PlaceKey | null {
   /* Company's sections — but a member's own commission, which is theirs whatever the menu shows (the consistency round 2026-11-25 — REG-6385, a
      bug fix: the page is `/company/finance/commissions`, which the rule's `commission(/|$)` never matched, so a studio that hides Company from
      Designers closed their own commission too) */
-  if ((p === '/company' || p.startsWith('/company/')) && !/^\/company\/finance\/commissions?(\/|$)/.test(p)) return 'company'
+  if (/^\/company\/finance\/commissions?(\/|$)/.test(p)) return null
+  /* (One Settings 2026-11-27 — C10) Finance and Reports are places of their own; every other Company page is a row of Settings (`company`) */
+  if (p === '/company/finance' || p.startsWith('/company/finance/')) return 'finance'
+  if (p === '/company/reports' || p.startsWith('/company/reports/')) return 'reports'
+  if (p === '/company' || p.startsWith('/company/')) return 'company'
   return null
 }
 

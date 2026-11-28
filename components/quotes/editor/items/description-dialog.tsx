@@ -123,7 +123,7 @@ export function DescriptionDialog({ open, name, nameHtml = null, kind = 'item', 
           so the hint stays the one sentence */}
       {kind === 'section' && tradeNote && isBlankHtml(draft) ? (
         <div className={styles.tradeNoteRow}>
-          <p className={styles.descHint} data-testid="trade-note-hint">Left empty, this section prints its trade’s note from Settings › Quotes & pricing: “{tradeNote}”</p>
+          <p className={styles.descHint} data-testid="trade-note-hint">Left empty, this section prints its trade’s note from Settings › Quote rules: “{tradeNote}”</p>
           {tradeAsHtml ? <span className={styles.tradeNoteUse}><Button variant="primary" appearance="text" onPress={useTradeNote} data-testid="trade-note-use">Use the trade’s note</Button></span> : null}
         </div>
       ) : null}

@@ -1,8 +1,11 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { useParams, usePathname } from 'next/navigation'
+import { useParams, usePathname, useRouter } from 'next/navigation'
 import { DropdownDivider, DropdownItem, DropdownLabel, MENU_WIDTH } from '@/components/leads/dropdown'
+import { useOpens } from '@/components/shell/access-gate'   // (One Settings 2026-11-27, REG-7152) Project settings only where it opens (REG-6382)
+import { withFrom } from '@/lib/nav'
+import { leaveThen } from '@/components/company/leave-guard'   // (One Settings landing, REG-7167) the unsaved-edits guard
 import { openProjectCommission } from '@/components/finance/books/project-commission-dialog'   // (parity map, FB-042 · FB-043) P-C's dialog
 import { openDuplicateProject } from './ending/use-project-ending'   // (parity map, PR-058)
 import type { ProjectStage } from '@/lib/projects/model'
@@ -41,9 +44,13 @@ export type ProjectMenuAction = 'edit' | 'lead' | 'quote' | 'contract' | 'copy'
   | 'preview'
   /* (parity P-08 · P-11) no longer offered by this menu — the stage menu and Edit details run them; kept so a host's switch still reads */
   | 'rename' | 'reopen' | 'hold' | 'resume'
+  /* (One Settings 2026-11-27, REG-7152) Project settings — the row goes to Settings itself; the host only closes its menu */
+  | 'settings'
 
 /** (parity P-11) One width for the project's menu wherever it opens — the house standard, as the lead's ⋮. */
 export const PROJECT_MENU_WIDTH = MENU_WIDTH.standard
+/** (One Settings 2026-11-27, REG-7152) Settings' row for every project's rules — its address kept (`section` stays). */
+const PROJECT_SETTINGS = '/settings?section=projects'
 
 export function ProjectMenuItems({ project, onPick, canRename = true, ends, edit = false, phone = false, seeAs, grouped = false, clientRows, recordRows, documents = false }: {
   project: { direct: boolean; quoteId: string | null; contractId: string | null; stage?: ProjectStage; /** (gaps build, package A) on hold — "Since 2 Oct ’26 — …" */ hold?: string | null
@@ -86,6 +93,16 @@ export function ProjectMenuItems({ project, onPick, canRename = true, ends, edit
   const commission = id && canRename ? <DropdownItem onSelect={() => { onPick('commission'); openProjectCommission(id) }}>Commission</DropdownItem> : null
   const handoverRow = handover ? <DropdownItem onSelect={() => onPick('complete')} disabled={!!handover.why} title={handover.why ?? undefined}>{handover.move === 'review' ? 'Review the handover' : 'Complete handover'}</DropdownItem> : null
   const deleteRow = ends ? <DropdownItem onSelect={() => onPick('delete')} tone="danger" disabled={!ends.runs} title={ends.runs ? undefined : RUNS_RULE}>Delete</DropdownItem> : null
+  /* (One Settings 2026-11-27 — Vicky's mark C12 "as recommended", REG-7152) the project page's ⋮ (the grouped one; a listing row's ⋮ has the
+     listing header's own door beside it — one door, not two) carries the door to every project's rules: **Project settings**, its own row after
+     a rule once the project's rows are done, before the ending — Complete handover, then Delete, which stays the ⋮'s last row (the house order).
+     It opens Settings › Project rules with `from` = this page, so Back returns here; every member who has this ⋮ (read only where they can't
+     change the rules — C11, as the Projects listing's own row), only where it opens (REG-6382); `settings-door` is its handle. */
+  const router = useRouter()
+  const opens = useOpens()
+  const settingsRow = grouped && opens(PROJECT_SETTINGS)
+    ? <DropdownItem testId="settings-door" onSelect={() => { onPick('settings'); const to = withFrom(PROJECT_SETTINGS, `${window.location.pathname}${window.location.search}`); leaveThen(() => router.push(to)) }}   /* (REG-7167) every in-app navigation asks the unsaved-edits guard */>Project settings</DropdownItem>
+    : null
   if (grouped) return (
     <>
       <DropdownLabel>Project</DropdownLabel>
@@ -102,6 +119,7 @@ export function ProjectMenuItems({ project, onPick, canRename = true, ends, edit
       {documents && project.quoteId ? <DropdownItem onSelect={() => onPick('quote')}>Open the signed quote</DropdownItem> : null}
       {documents && project.contractId ? <DropdownItem onSelect={() => onPick('contract')}>Open the contract</DropdownItem> : null}
       {commission ? <><DropdownDivider /><DropdownLabel>Money</DropdownLabel>{commission}</> : null}
+      {settingsRow ? <><DropdownDivider />{settingsRow}</> : null}
       {handoverRow ? <><DropdownDivider />{handoverRow}</> : null}
       {deleteRow ? <><DropdownDivider />{deleteRow}</> : null}
     </>

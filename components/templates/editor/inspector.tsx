@@ -184,7 +184,7 @@ function BlockInspector({ block: b, design, brand, onDesign, onSelect, onDelete,
             <Sel label="The percentage" value={b.pctAt === 'column' && b.layout !== 'table' ? 'inline' : b.pctAt ?? 'inline'} options={b.layout === 'table' ? PCT_AT : PCT_AT.filter((o) => o.value !== 'column')} onChange={(v) => upd({ pctAt: v === 'inline' ? undefined : v })} helper="A fixed fee prints its own word there — set it on the quote" />
             <Sel label="Currency" value={b.currency ?? 'S$'} options={CURRENCIES} onChange={(v) => upd({ currency: v })} />
             {/* (S44T — call C5, row 294) the PayNow QR beside the schedule, as Bank details prints it */}
-            <Sw label="PayNow QR beside the schedule" value={!!b.qr} onChange={(v) => upd({ qr: v || undefined })} hint="Prints when the issuing entity has a QR uploaded in Company › Profile" />
+            <Sw label="PayNow QR beside the schedule" value={!!b.qr} onChange={(v) => upd({ qr: v || undefined })} hint="Prints when the issuing entity has a QR uploaded in Settings › Profile" />
             {b.qr ? <Num label="QR size" unit="mm" value={b.qrWidth ?? 26} min={12} max={60} onChange={(v) => upd({ qrWidth: v })} /> : null}
             <Sw label="Total line under the milestones" value={!!b.showTotal} onChange={(v) => upd({ showTotal: v })} hint="The percentages' sum and, with amounts on, the quote total" />   {/* (REG-560, T-2) */}
             <Txt label="Footnote under the schedule" value={b.footnote ?? ''} multiline onChange={(v) => upd({ footnote: v || undefined }, 'footnote')} values={values} />   {/* (REG-618, parity Q-16) */}
@@ -199,11 +199,11 @@ function BlockInspector({ block: b, design, brand, onDesign, onSelect, onDelete,
             <Txt label="Title" value={b.title} onChange={(v) => upd({ title: v }, 'title')} values={values} {...rs('title')} />
             {/* (UAT round 2026-11-01 — row 580) the QR above the details too — three choices are a select: the segments no longer fit the pane (REG-542) */}
             <Sel label="PayNow QR sits" value={b.layout} options={[{ value: 'row', label: 'Beside the details' }, { value: 'stacked', label: 'Below them' }, { value: 'above', label: 'Above them' }]} onChange={(v) => upd({ layout: v })} />
-            <Sw label="PayNow QR" value={b.qr} onChange={(v) => upd({ qr: v })} hint="Prints when the issuing entity has a QR uploaded in Company › Profile" />
+            <Sw label="PayNow QR" value={b.qr} onChange={(v) => upd({ qr: v })} hint="Prints when the issuing entity has a QR uploaded in Settings › Profile" />
             {b.qr ? <Num label="QR size" unit="mm" value={b.qrWidth} min={12} max={60} onChange={(v) => upd({ qrWidth: v })} /> : null}
             <Sel label="Box" value={b.box} options={[{ value: 'none', label: 'None' }, { value: 'tint', label: 'Tinted' }, { value: 'outline', label: 'Outlined' }]} onChange={(v) => upd({ box: v })} />
             {b.box === 'tint' ? <BoxFill value={b.fill} onChange={(fill) => upd({ fill })} brand={brand} /> : null}   {/* (row 482) */}
-            <span className={styles.note}>The bank, account, SWIFT and PayNow come from Company › Profile › Issuing entities; the quote’s Issuing Entity picks which one prints.</span>
+            <span className={styles.note}>The bank, account, SWIFT and PayNow come from Settings › Profile › Issuing entities; the quote’s Issuing Entity picks which one prints.</span>
             <Group title="More options">
               {/* (REG-618, parity Q-24) The studio's own words for each row. (UAT round 2026-11-01 — row 580) Each row prints or not, and the
                   rows that print can run as one line — "DBS Acc No: 0720195019"; a word left empty prints none. */}
@@ -451,7 +451,7 @@ function ElementInspector({ block: b, element: e, brand, onDesign, onSelect, onD
             </Field>
             <Seg label="Laid out" value={e.layout} options={[{ value: 'row', label: 'In a row' }, { value: 'column', label: 'One under another' }]} onChange={(v) => upd({ layout: v })} />
             <Num label="Space between" unit="mm" value={e.gap} min={0} max={20} step={0.5} onChange={(v) => upd({ gap: v })} />
-            <span className={styles.note}>The handles come from Company › Profile › Social links; a network left empty there prints nothing.</span>
+            <span className={styles.note}>The handles come from Settings › Profile › Social links; a network left empty there prints nothing.</span>
             {style('style', 'Style')}
           </> : null}
           <Group title="Position and size" open>
@@ -541,7 +541,7 @@ function ItemsFields({ b, upd, style, onReset, rs, trades, brand, onCurrency }: 
   const nextAlign = (a: Align): Align => (a === 'left' ? 'center' : a === 'center' ? 'right' : 'left')
   const ALIGN_WORD: Record<Align, string> = { left: 'left', center: 'centre', right: 'right' }
   /* (Dane UAT, Figma 1517:21) "Trade" keeps its name (REG-561 · REG-569); the line under the box says it in the studio's own words — its trades. */
-  const tradeHelp = trades.length ? `A trade is one of your works — ${trades.slice(0, 2).join(', ')}${trades.length > 2 ? ' and the rest' : ''} in Settings › Quotes & pricing.` : 'A trade is one of your works, as listed in Settings › Quotes & pricing.'
+  const tradeHelp = trades.length ? `A trade is one of your works — ${trades.slice(0, 2).join(', ')}${trades.length > 2 ? ' and the rest' : ''} in Settings › Quote rules.` : 'A trade is one of your works, as listed in Settings › Quote rules.'
   /* (Dane UAT, Figma 1518:77) Numbering the room rows needs room rows: picked while nothing splits the sections, the rooms split them. */
   const pickNumbering = (v: ItemsBlock['numbering']) => upd((v === 'rooms' || v === 'roman') && b.subGroupBy === 'none' && b.groupBy !== 'room' ? { numbering: v, subGroupBy: 'room' } : { numbering: v })
   /* (V1 — Vicky 2026-11-02) Sub-totals: one pick, one undo step. None keeps where the sub-total sat, so a pick back puts it there. */
@@ -650,7 +650,7 @@ function ItemsFields({ b, upd, style, onReset, rs, trades, brand, onCurrency }: 
         <Sw label="A total for each page" value={b.pageTotals} onChange={(v) => upd({ pageTotals: v })} />
         {b.pageTotals ? <Txt label="Page total reads" value={b.pageTotalLabel} fields={false} onChange={(v) => upd({ pageTotalLabel: v }, 'pageTotalLabel')} {...rs('pageTotalLabel')} /> : null}
         <Sub>Sections and pages</Sub>
-        <Sw label="Section notes" value={b.groupNotes} onChange={(v) => upd({ groupNotes: v })} hint="A section's own note prints under its heading; a section without one prints its trade's note from Settings › Quotes & pricing" />
+        <Sw label="Section notes" value={b.groupNotes} onChange={(v) => upd({ groupNotes: v })} hint="A section's own note prints under its heading; a section without one prints its trade's note from Settings › Quote rules" />
         {/* (S44T — UAT rows 270 · 329) how wide a section's note runs, and whether it sits inside the heading's band */}
         {b.groupNotes ? <Sel label="Section notes run" value={b.noteWidth ?? 'table'} options={[{ value: 'table', label: 'Across the table' }, { value: 'item', label: 'Under the Item column' }]} onChange={(v) => upd({ noteWidth: v === 'table' ? undefined : v })} /> : null}
         {b.groupNotes && bandFill ? <Sw label="Section notes sit in the heading’s band" value={!!b.noteInBand} onChange={(v) => upd({ noteInBand: v || undefined })} /> : null}

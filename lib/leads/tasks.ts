@@ -186,16 +186,20 @@ async function railBadgesUncached(): Promise<Record<string, number>> {
   const chats = await soft(import('@/lib/projects/messages').then((m) => m.countUnreadChats()))   // (gaps build H, H-Q11) the Chat item: conversations with a client's unread message
   const money = await soft(import('@/lib/finance/todo-server').then((m) => m.countFinanceToApprove()))   // (simplify S-16) Finance › To do's To approve — an Owner's or an Admin's queue
   /* (parity map, PR-022) Accounting's Company panel lists Finance and Reports alone: no count for templates, the Price book or AI credits they
-     can't open (their Finance count is the approvers' queue — 0 for them) */
-  const role = (await fetchViewer()).role
+     can't open (their Finance count is the approvers' queue — 0 for them) — (One Settings 2026-11-27, C10) Finance's own dot, never Settings' */
+  const me = await fetchViewer()
+  const role = me.role
   if (isAccounting(role)) return {
     ...(overdue > 0 ? { '/tasks': overdue } : {}), ...(unread > 0 ? { notifications: unread } : {}),
-    ...(money > 0 ? { '/company': money, 'company:finance': money } : {}),
+    ...(money > 0 ? { 'company:finance': money } : {}),
   }
   /* (S44O — call C6) Marketing's rail is Tasks, Leads, Company (Integrations · Reports) and the bell — no count for what they can't open */
   /* (the menu, 2026-11-19 — REG-5460…) the Contractors place's dot — read only when the studio's menu shows it to this member: what waits on them there */
   const crew = !isAccounting(role) && !isMarketing(role) && placeShows(await loadMenu(), 'contractors', role) ? await soft(import('@/lib/projects/contractors').then((m) => m.countCrewWaitingOn())) : 0
   if (isMarketing(role)) return { ...(overdue > 0 ? { '/tasks': overdue } : {}), ...(fresh > 0 ? { '/leads': fresh } : {}), ...(unread > 0 ? { notifications: unread } : {}) }   // (S46C · H2) the leads are their desk
+  /* (One Settings landing 2026-11-28, REG-7170 — the review: "a count is what waits on you") a template waiting for approval waits on whoever may
+     publish it — an Owner, an Admin, the backup approver (`isApprover(…, 'publish')`, REG-590) — never on a Designer, who sees no count for it */
+  const templates = pending > 0 && (await import('@/lib/settings/queries').then((m) => m.isApprover(me.id, role, 'publish')).catch(() => false)) ? pending : 0
   return {
     ...(toApprove > 0 ? { tools: toApprove } : {}),
     ...(fresh > 0 ? { '/leads': fresh } : {}),   // (pending modules S46C · H2)
@@ -203,9 +207,11 @@ async function railBadgesUncached(): Promise<Record<string, number>> {
     ...(chats > 0 ? { '/chat': chats } : {}),   // (gaps build H)
     ...(tickets > 0 ? { '/tickets': tickets } : {}),   // (S46 — REG-2524)
     ...(crew > 0 ? { contractors: crew } : {}),   // (the menu, 2026-11-19) Contractors — only what waits on you
-    ...(overdue > 0 ? { '/tasks': overdue } : {}), ...(pending + proposed + asks + money > 0 ? { '/company': pending + proposed + asks + money } : {}), ...(unread > 0 ? { notifications: unread } : {}),
-    ...(pending > 0 ? { 'company:templates': pending } : {}), ...(proposed > 0 ? { 'company:price-book': proposed } : {}), ...(asks > 0 ? { 'company:plan': asks } : {}),   // the Company panel's rows
-    ...(money > 0 ? { 'company:finance': money } : {}),   // (simplify S-16) "n to approve" on the panel's Finance row
+    /* (One Settings 2026-11-27 — C10) Company's one count splits: Settings' dot (`/company`, the key stays) is templates, the Price book and AI
+       credits asks; the money waiting on an Owner's or an Admin's OK is Finance's own dot (`company:finance`) */
+    ...(overdue > 0 ? { '/tasks': overdue } : {}), ...(templates + proposed + asks > 0 ? { '/company': templates + proposed + asks } : {}), ...(unread > 0 ? { notifications: unread } : {}),
+    ...(templates > 0 ? { 'company:templates': templates } : {}), ...(proposed > 0 ? { 'company:price-book': proposed } : {}), ...(asks > 0 ? { 'company:plan': asks } : {}),   // the Company panel's rows
+    ...(money > 0 ? { 'company:finance': money } : {}),   // (simplify S-16) "n to approve" on the panel's Finance row — (One Settings) the Finance place's dot
   }
 }
 /**

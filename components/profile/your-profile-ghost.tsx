@@ -18,14 +18,16 @@ import { useOpens } from '@/components/shell/access-gate'   // (the consistency 
     2026-10-31 — R-25 · R-26 · R-24) the cards' whole sentences again, as before the calm UI build's one-liners (1-29) */
 export const PAYNOW_HELP = 'Where the studio pays you — a claim paid back, your commission. Finance shows it, with a copy button, when it pays you.'
 /* (the calm UI build 2026-10-27 — the audit's 1-39) the switch itself is on the page (New leads), so the way to Members names the preferences */
-export const MEMBERS_LINK_HELP = 'The leads you prefer — on your row in Company › Members'
+export const MEMBERS_LINK_HELP = 'The leads you prefer — on your row in Settings › Members'
 /** (pending modules S27) the way to the member's Public profile *(invented copy)* */
 /** (the consistency round 2026-11-25 — REG-6385, A2-08: nothing lost) Your own commission — Company › Finance › My commission, which a member
     opens whatever the studio's menu shows (lib/menu/model.ts `placeOfPath`) — gets its door on Your PayNow when Company isn't on the member's
     menu, where its other door lives. *(invented copy)* */
 export const COMMISSION_HREF = '/company/finance/commissions'
 export const COMMISSION_LINK = 'Your commission'
-export const commissionDoor = (opens: (href: string) => boolean, signs: boolean): boolean => signs && !opens('/company') && opens(COMMISSION_HREF)
+/* (One Settings 2026-11-27 — C10) the commission's other door is Finance now, a place of its own (it was Company › Finance): the door here shows when
+   Finance isn't on the member's menu — the same answer for every menu today, as Finance takes Company's ticks */
+export const commissionDoor = (opens: (href: string) => boolean, signs: boolean): boolean => signs && !opens('/company/finance') && opens(COMMISSION_HREF)
 export const PUBLIC_LINK_HELP = 'What clients read about you — your card and your work — on their portal and your studio’s Hangout pages.'
 /** The signature card's line, and Take new leads' words *(invented copy)* (the calm UI build's 1-39 card, W-009). (REG-4861, his call 3 — the
     pending calls build 2026-11-03) the switch reads "Open to new leads", the name the studio block's menu, the phone's You sheet and Company ›
@@ -71,7 +73,7 @@ export function YourProfileGhost({ notices = NOTICES_AT_REST }: { notices?: Noti
               <div><span className={kit.fieldCol}><Slot kind="field" w="100%" /><span className={field.support}><Words>{phoneHelp(true, leads)}</Words></span></span></div>
             </div>
             {/* (the restore 2026-10-31 — R-23) your role's sentence */}
-            <Words as="p" className={styles.role}>{keeper ? `You’re in Accounting at ${studio}. An Owner or an Admin sets roles.` : `You’re an Owner at ${studio}. An Owner or an Admin sets roles on Company › Members.`}</Words>
+            <Words as="p" className={styles.role}>{keeper ? `You’re in Accounting at ${studio}. An Owner or an Admin sets roles.` : `You’re an Owner at ${studio}. An Owner or an Admin sets roles on Settings › Members.`}</Words>
           </section>
           {keeper ? null : <section className={profile.card}>
             <div className={profile.cardHead}><Words as="h2" className={profile.cardTitle}>Your signature</Words><Words as="p" className={profile.cardHelp}>{SIGNATURE_HELP}</Words></div>

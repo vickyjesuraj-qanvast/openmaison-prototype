@@ -96,7 +96,7 @@ export function roleNameOf(w: Who, t: RoleTable = current()): string {
  * *(invented copy)*
  */
 export const ROLE_TICK_RULE = 'An Owner turned this off for your role in Settings › Roles & access'
-export const MEMBER_TICK_RULE = 'An Owner turned this off for you on Company › Members'
+export const MEMBER_TICK_RULE = 'An Owner turned this off for you on Settings › Members'
 export function tickRefusal(w: Who, key: string, t: RoleTable = current()): string | null {
   if (roleOf(w) === 'Owner') return null
   const id = idOf(w)

@@ -205,7 +205,7 @@ const FEE_SPLIT = '{"template":null,"rows":[{"name":"Design fee","pct":0,"fixedM
     await go(p, '/settings?section=studio')
     await openRoles(p)   // (the calm UI build 2026-10-27, a deliberate change)
     const access = await text(p)
-    ok(/^marketing/i.test(await text(p, '[role="columnheader"]:has-text("Marketing")')) && /Change Settings › Lead management and Company › Integrations’ lead capture/.test(access), 'Who may do what: a Marketing column and the lead set-up row')
+    ok(/^marketing/i.test(await text(p, '[role="columnheader"]:has-text("Marketing")')) && /Change Settings › Lead management and Integrations’ lead capture/.test(access), 'Who may do what: a Marketing column and the lead set-up row')   // (One Settings 2026-11-28, a deliberate change) REG-7172's words: Integrations is its own row, no "Company ›"
     const costRow = p.getByTestId('cost-role-Marketing')
     ok(await costRow.count() === 1 && !(await costRow.getByRole('switch').isChecked()) && /Never/.test(await costRow.innerText()), 'Who sees costs and margins: Marketing’s row fixed off — "Never…"')
     await shot(p, 'pm2-s44o-roles-1440', true)

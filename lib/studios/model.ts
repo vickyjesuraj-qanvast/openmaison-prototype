@@ -139,12 +139,12 @@ export const SIGN_UP = {
   /** while signing up can't start here, nothing is asked */
   ledeBlocked: 'Leads, quotes and projects in one place.',
   memberTitle: 'Ask your studio to add you',
-  memberLede: 'Your studio’s Owner or an Admin adds you on Company › Members. A text with a link brings you in — there’s no sign-up.',
+  memberLede: 'Your studio’s Owner or an Admin adds you on Settings › Members. A text with a link brings you in — there’s no sign-up.',
   memberLine: 'Already added? Sign in with the number your studio has for you.',
   detailsTitle: { studio: 'About your studio', solo: 'About your business' },
   detailsLede: 'We’ll send a 6-digit code to your mobile to check it’s you.',
   studioLabel: { studio: 'Studio name', solo: 'Business name' },
-  soloHelper: 'Your own name works too — change it any time on Company › Profile.',
+  soloHelper: 'Your own name works too — change it any time on Settings › Profile.',
   plan: 'You start on Free: 150 AI credits to try the tools, then 30 a month. Upgrade any time.',
   /** (S46D — D4) a plan picked on the website's Pricing: where it went *(invented copy)* */
   planPicked: (name: string) => `You start on Free, and Plans opens on ${name} as soon as your studio is ready.`,

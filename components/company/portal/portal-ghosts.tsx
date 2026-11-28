@@ -54,7 +54,7 @@ const stepGhosts = (mayRun: boolean, studio: string): StepGhost[] => [
   { title: 'Address', line: `app.openmaison.sg/my/${slugFromName(studio)} · made from your studio’s name. An old address keeps working after a change.`, tools: true, action: mayRun ? 'Change' : null },
   { title: 'Logo and colour', line: 'Taken from your brand kit. Nothing to enter again.', action: 'Open brand kit' },
   /* (the studio switch 2026-11-24) the demo and its persona carry the demo's bank and PayNow — under their own entity's name */
-  { title: 'How clients pay', line: studio === 'Demo Studio' ? 'Demo Studio Pte Ltd · bank transfer and PayNow, from Company › Profile.' : PERSONAS.some((p) => p.name === studio) ? `${studio} · bank transfer and PayNow, from Company › Profile.` : `Add the bank and PayNow your clients pay into, under ${studio} in Company › Profile.`, action: 'Open Profile' },
+  { title: 'How clients pay', line: studio === 'Demo Studio' ? 'Demo Studio Pte Ltd · bank transfer and PayNow, from Settings › Profile.' : PERSONAS.some((p) => p.name === studio) ? `${studio} · bank transfer and PayNow, from Settings › Profile.` : `Add the bank and PayNow your clients pay into, under ${studio} in Settings › Profile.`, action: 'Open Profile' },
   { title: 'Privacy notice', line: privacyStepLine({ privacy: '', terms: '', contact: '' }), action: mayRun ? 'Add the link' : null },   // (the restore 2026-10-31, R-267) as the page says it
   { title: 'Try it yourself', line: 'Open Ryan D’Souza’s page as they see it — read-only, nothing you do there is recorded.', action: 'See it as Ryan' },
 ]

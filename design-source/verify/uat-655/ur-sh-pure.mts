@@ -42,7 +42,7 @@ ok(plain.length === 1 + COLOUR_STYLES.length && plain[0]!.key === MODEL_COLOURS 
 ok(plain.slice(1).every((c) => c.palette.length === 5 && c.palette.every((h) => /^#[0-9a-f]{6}$/i.test(h))), 'each palette is the AI Visualizer style’s own five colours')
 const withOwn = colourChoices([...own, { name: 'Bad', category: 'Paints', hex: 'red' }])
 const ours = withOwn.find((c) => c.key === OWN_COLOURS)
-ok(ours && ours.materials?.length === 3 && ours.palette.length === 3 && /Company › Materials/.test(ours.line), 'the studio’s materials as a choice of their own — a bad colour left out', ours)
+ok(ours && ours.materials?.length === 3 && ours.palette.length === 3 && /Settings › Materials/.test(ours.line), 'the studio’s materials as a choice of their own — a bad colour left out', ours)   // (One Settings 2026-11-28, a deliberate change) Materials is a Settings row (lib/floorplan-3d/model.ts)
 ok(/model’s own colours/.test(SAMPLE_COLOURS) && PLANNER_DOOR.button === 'Open in 3D Space Planner', 'a sample says its views keep the model’s colours; the door is named for the Space Planner')
 const bar = scaleBar({ metres: 10, share: 1 })
 ok(bar?.metres === 2 && Math.abs(bar.share - 0.2) < 1e-9 && bar.label === '2 m', 'the scale bar: the longest round length within a third of the view', bar)

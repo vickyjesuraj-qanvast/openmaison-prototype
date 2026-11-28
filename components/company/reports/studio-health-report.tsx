@@ -58,7 +58,7 @@ const MEMBERS_TABLE = 'studio-health-members'
 function doorOf(key: TileKey, range: HealthRange): { href: string; where: string } | null {
   const r = `range=${rangeParam(range)}`
   switch (key) {
-    case 'active': return { href: '/company/members', where: 'Company › Members' }
+    case 'active': return { href: '/company/members', where: 'Settings › Members' }
     case 'ai': return { href: '/company/plan', where: 'Plan › Usage' }
     case 'leads': return { href: `/company/reports/leads?${r}`, where: 'Reports › Leads' }
     case 'projects': return { href: `/company/reports/projects?${r}`, where: 'Reports › Projects' }

@@ -1,19 +1,19 @@
 import type { Metadata } from 'next'
 import { fetchCustomFields } from '@/lib/company/custom-fields'
 import { db } from '@/lib/db'
-import { members, quotes } from '@/lib/db/schema'
+import { members, projects, quotes } from '@/lib/db/schema'
 import { withYou } from '@/lib/db/session'
 import { fetchCostVisibility, fetchLeadStageRules, fetchPropertyTypes, fetchPropertyTypeUsage } from '@/lib/settings/queries'   // (pending modules S05) · (pending modules S41b-1) Who sees costs and margins
 import { fetchLeadReasons, fetchLeadSources, fetchLeadVisibility, fetchNewQuoteDefaults, fetchNumbering, fetchStudio, fetchQuoteApproval, fetchQuoteRules, fetchStageMovement, fetchTemplateApproval, fetchTradeNotes, fetchTrades, fetchUnits } from '@/lib/settings/queries'
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm'
 import { leads, stageLogs } from '@/lib/db/schema'
-import { fetchViewer, visibleLeadIds } from '@/lib/leads/visibility'
+import { canOpenLead, fetchViewer, visibleLeadIds } from '@/lib/leads/visibility'
 import { runsStudio } from '@/lib/leads/assign-policy'
 import { isAccounting, isMarketing, runsLeadSetup } from '@/lib/settings/roles'   // (parity map, FB-114) Accounting's Settings open on Finance — read-only, as every member's are; (pending modules S06 — the role's open question 5, as recommended) and are Finance alone
 import { fetchBrand } from '@/lib/templates/queries'
 import { kitColorMap } from '@/lib/templates/model'   // (pending calls 2026-11-03, cards c30 · v1-hex)
-import { readFrom } from '@/lib/nav'
-import { parseSettingsModule } from '@/lib/settings/modules'
+import { backLabel, readFrom } from '@/lib/nav'
+import { SETTINGS_MODULES, parseSettingsModule } from '@/lib/settings/modules'
 import { SettingsView } from './settings-view'
 import { fetchStudioSetup } from '@/lib/studio-setup/queries'   // (pending modules S08)
 import { fetchProjectNumbering, fetchProjectNumbers } from '@/lib/projects/queries'
@@ -31,13 +31,22 @@ import { ticketCategoryCounts } from '@/app/projects/tickets-actions'
 import { fetchClientMessageRules } from '@/lib/portal/client-messages-send'
 import { readMeetingsSettings } from './meetings-actions'   // (pending modules S23) Settings › Meetings
 
-export const metadata: Metadata = { title: 'Settings' }
+/** (One Settings 2026-11-27, REG-7166) the browser tab names the row, as Company's pages do ("Settings · Profile"): "Settings · Quote rules";
+    the bare address (Roles & access on a desk, the list on a phone) is "Settings". */
+export async function generateMetadata({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }): Promise<Metadata> {
+  const raw = (await searchParams).section
+  const key = typeof raw === 'string' ? raw : undefined
+  const label = key ? SETTINGS_MODULES.find((m) => m.key === parseSettingsModule(key))?.label : undefined
+  return { title: label ? `Settings · ${label}` : 'Settings' }
+}
 export const dynamic = 'force-dynamic'
 
 /**
  * Settings — the studio's rules (REG-645, settings parity Q-01): the modules Studio · Lead management · Quotes & pricing · Notifications
  * as the house tab strip, the open one in `?section=` (Studio when none), `?from=` for Back. The records the modules speak of live under
  * Company. Every member opens it; Owners and Admins change it (parity Q-41).
+ * (One Settings 2026-11-27 — Vicky's marks C1 · C3) Company's pages and these modules are one list now, Settings' (CompanyShell draws it): each
+ * module is a row, its `?section=` address unchanged; a phone's `/settings` with no module is the list itself (settings-view.tsx).
  */
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ section?: string; from?: string; setup?: string }> }) {
   const [stageMovement, quoteApproval, templateApproval, numbering, trades, sp, rules, team, leadSources, counts, leadVisibility, studio, notificationRules, messageTemplates, brand, numbers] = await Promise.all([
@@ -87,6 +96,21 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const propertyTypes = { types: typeList.types, managed: typeList.managed, counts: tally(seen.map((l) => l.propertyType)), used: typeUsed }
   const reasonCounts = { lost: tally(reasonRows.filter((r) => r.toStage === 'Lost' && sees(r.leadId)).map((r) => r.reason)), hold: tally(reasonRows.filter((r) => r.toStage !== 'Lost' && sees(r.leadId)).map((r) => r.reason)) }
   const me = team.find((m) => m.isYou)
+  /* (One Settings 2026-11-27 — a lane D door: a project's ⋮ › Project settings, a lead's) opened from a record, Back names that record as every
+     other door from a record does (REG-1361): the lead's name, the project's ("Back to HDB 5-Room — Benjamin Han") — only one the viewer may open
+     (Who sees a project = who sees its lead); the crumb is then the record and the row, two parts */
+  const fromSp = readFrom(sp.from)
+  const fromPath = fromSp?.split(/[?#]/)[0] ?? ''
+  const leadOf = fromPath.match(/^\/leads\/([^/]+)/)?.[1]
+  const projectOf = fromPath.match(/^\/projects\/([^/]+)/)?.[1]
+  let record: { name: string; back: string } | null = null
+  if (leadOf && leadOf !== 'imports' && leadOf !== 'insights' && await canOpenLead(viewer, leadOf)) {
+    const name = (await db.select({ name: leads.name }).from(leads).where(eq(leads.id, leadOf)))[0]?.name
+    if (name) record = { name, back: backLabel(fromSp, { leadName: name, fallback: 'Back to Leads' }) }
+  } else if (projectOf && projectOf !== 'tickets' && projectOf !== 'insights') {
+    const p = (await db.select({ name: projects.name, leadId: projects.leadId }).from(projects).where(eq(projects.id, projectOf)))[0]
+    if (p && await canOpenLead(viewer, p.leadId)) record = { name: p.name, back: `Back to ${p.name}` }
+  }
   /* (pending modules S08) Settings › Studio opens on Set up your studio while it shows for this Owner or Admin; ⌘K's "Set up your studio"
      (`?setup=1`) shows it as it stands */
   /* (S44O — call C6) Marketing's Settings are Lead management alone — theirs to change; nothing of the studio's money reaches their page */
@@ -96,7 +120,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const meetings = openModule === 'meetings' ? await readMeetingsSettings() : null   /* (pending modules S23) read only when the module is open */
   /* (one-home N-06) Settings › Studio no longer lists the issuing entities — Company › Profile holds them. */
   return <SettingsView stageMovement={stageMovement} quoteApproval={quoteApproval} templateApproval={templateApproval} numbering={numbering} trades={trades.trades} tradesManaged={trades.managed} units={units.units} unitsManaged={units.managed} tradeNotes={tradeNotes} tradeNoteColors={kitColorMap(brand.kit)} /* (pending calls 2026-11-03, card c30) the note's colours are the kit's */ tradeMarkups={tradeMarkups} tradeSubs={tradeSubs} meName={me?.name ?? ''}
-                       section={openModule} setup={setup} onlyBooks={isAccounting(viewer.role)} onlyLeads={desk} from={readFrom(sp.from)} rules={rules} team={team} studio={studio} quoteNumbers={desk ? [] : numbers.map((q) => q.number)}
+                       section={openModule} sectionAsked={!!sp.section} origin={record?.name} backTo={record?.back} /* (One Settings 2026-11-27 — C3) a phone's Settings with no module is the list */ setup={setup} onlyBooks={isAccounting(viewer.role)} onlyLeads={desk} from={readFrom(sp.from)} rules={rules} team={team} studio={studio} quoteNumbers={desk ? [] : numbers.map((q) => q.number)}
                        leadReasons={reasonList.reasons} reasonsManaged={reasonList.managed} reasonCounts={reasonCounts} canManage={desk ? runsLeadSetup(viewer.role) : runsStudio(viewer.role)} customFields={customFields}
                        leadSources={leadSources.sources} sourcesManaged={leadSources.managed} sourceCounts={Object.fromEntries(sourceRows.map((c) => [c.source, Number(c.n)]))} propertyTypes={propertyTypes} leadVisibility={leadVisibility}
                        studioName={studio.name}

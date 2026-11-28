@@ -152,7 +152,7 @@ export function PaymentTemplateEditor({ data, from }: { data: PaymentTemplateEdi
   return (
     <PageReveal skeleton={<LibraryEditorGhost kind="payments" />}>
       <div className={page.page} data-testid="payment-template-editor">
-        <LibraryHeader crumbs={[{ label: 'Company', href: '/company/profile' }, { label: 'Templates', href: '/company/templates/quotes' }, { label: 'Payment schedules', href: '/company/templates/payments' }]} title={name.trim() || 'Untitled split'}
+        <LibraryHeader crumbs={[{ label: 'Settings', href: '/company/profile' }, { label: 'Templates', href: '/company/templates/quotes' }, { label: 'Payment schedules', href: '/company/templates/payments' }]} title={name.trim() || 'Untitled split'}
                        /* (the close-out round 2026-10-31, C-123 · 4-17) the name once, renamed in the header — the second row that repeated it is gone.
                           Typing the seeded default's shown name back ("10/30/30/30") leaves its stored name as it was (W-509) */
                        titleEdit={readOnly ? undefined : { value: name, label: 'Split name', placeholder: 'Split name', maxLength: 80, onDone: () => { void flushRef.current() },

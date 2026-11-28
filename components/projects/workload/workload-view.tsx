@@ -127,7 +127,7 @@ export function CapacityDialog({ open, people, studioDefault, onClose, onSave, o
     <Dialog open={open} onClose={onClose} title="Set capacity" width={600} size="form" closeOnScrim={false}
             footer={<><Button variant="secondary" appearance="outlined" onPress={onClose}>Cancel</Button><Button onPress={() => { void save() }} isDisabled={busy || bad} data-testid="capacity-save">{busy ? 'Saving…' : 'Save'}</Button></>}>
       <div className={styles.capList} data-testid="capacity-dialog">
-        <p className={styles.note}>How many running projects each person can carry at once. Leave it blank for the studio’s default — {studioDefault}, set in <button type="button" className={styles.link} onClick={onSettings}>Settings › Projects</button>.</p>
+        <p className={styles.note}>How many running projects each person can carry at once. Leave it blank for the studio’s default — {studioDefault}, set in <button type="button" className={styles.link} onClick={onSettings}>Settings › Project rules</button>.</p>
         {people.map((p) => (
           <div key={p.id} className={styles.capRow}>
             <span className={styles.who}><Avatar name={p.name} color={p.color} size={36} tooltip={false} /><span className={styles.whoText}><span className={styles.name}>{p.name}</span><span className={styles.role}>{p.role}</span></span></span>

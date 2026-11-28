@@ -5,7 +5,7 @@ import { readFrom } from '@/lib/nav'
 import { AccessGate } from '@/components/shell/access-gate'
 import { refusesPath } from '@/lib/leads/visibility'
 
-export const metadata: Metadata = { title: 'Company · Plan & AI credits' }
+export const metadata: Metadata = { title: 'Settings · Plan & AI credits' }
 export const dynamic = 'force-dynamic'
 
 /** Company › Plan & AI credits › Usage (REG-704): the studio's AI credits — what is left, who used what, on which leads, every charge. */

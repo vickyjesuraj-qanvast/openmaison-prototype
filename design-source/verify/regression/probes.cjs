@@ -525,4 +525,16 @@ add('phone-chip', 'phone-chip-2026-11-27/verify-phone-chip.cjs', { args: ['$PORT
 // menu above Settings (Company's panel from the block, the phone's You sheet, Settings › Menu's group, the console's row); their pages open (puts
 // back the member it switches)
 add('studio-menu', 'studio-menu-2026-11-27/verify-studio-menu.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
+add('os-m', 'one-settings-2026-11-27/verify-os-m.cjs', { args: ['$PORT', '$DB', '$L/shots'] })   // (One Settings 2026-11-27, lane M — REG-7109) the menu: Finance · Reports · Settings, the door, Urban Home's knob, the phone, keys, reach
+// (One Settings 2026-11-27 — lane F, REG-7115…) the frame: Settings' list beside every row (Company's pages and Settings' modules), its search, the
+// phone's list page, Related, crumbs, ⌘K's lines, Finance's ⋮, the ghosts — both studios, Owner · Designer · Marketing · Accounting (puts back the
+// member it switches and the Client portal's preview sessions its visits open)
+add('os-f', 'one-settings-2026-11-27/verify-os-f.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
+// (One Settings 2026-11-27 — lane D, REG-7150…7155, Vicky's mark C12) the doors from where you work: one settings row a ⋮, one name (Lead · Quote ·
+// Project settings), where it sits, nothing else moved, its landing with from and Back, every role in both studios, 1440 · 390 and the project's
+// ⋮ at every width (puts back the member it switches)
+add('os-d', 'one-settings-2026-11-27/verify-os-d.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
+add('os-l', 'one-settings-2026-11-27/verify-os-l.cjs', { args: ['$PORT', '$DB', '$L/shots'] })   // (One Settings landing 2026-11-28 — REG-7173) the review's fixes: tab titles, Templates' count per role, Reports off a Designer's rail and gated, Settings' search finds Reports, the ⓘ, the phone's list
+add('os-tip', 'one-settings-2026-11-27/verify-os-tip.cjs', { args: ['$PORT', '$DB', '$L/shots'] })   // (One Settings landing 2026-11-28 — REG-7173) Settings › Menu's ⓘ: one line inside the window at 1440 and 1280, both studios
+add('os-fx', 'one-settings-2026-11-27/verify-os-fx.cjs', { args: ['$PORT', '$DB', '$L/shots'] })   // (One Settings 2026-11-28 — REG-7182…7184) fx13-f option 1: Settings' tables rest their lowest columns beside the list; the bank's tools line (sw-r4)
 module.exports = P

@@ -160,7 +160,7 @@ export function ClientAccessPanel({ open, leadId, onClose }: { open: boolean; le
             </div>
             {/* (parity map, CP-148) closed by OpenMaison outranks the studio's own pause: whom to ask, not a switch the studio has */}
             {d.closed ? <p className={styles.note} role="note" data-testid="access-closed-note"><Icon name="lock" size={20} weight={300} /><span>{`OpenMaison has closed the portal for now — ${d.client.first} sees a notice until it’s open again. Contact OpenMaison to open it.`}</span></p>
-              : d.paused ? <p className={styles.note} role="note"><Icon name="schedule" size={20} weight={300} /><span>{`The portal is paused — ${d.client.first} sees a notice until it’s live again. Company › Client portal turns it back on.`}</span></p> : null}
+              : d.paused ? <p className={styles.note} role="note"><Icon name="schedule" size={20} weight={300} /><span>{`The portal is paused — ${d.client.first} sees a notice until it’s live again. Settings › Client portal turns it back on.`}</span></p> : null}
             {/* (REG-5454, 2026-11-13 — Yash's rule) the project is in Deleted projects: the client keeps its payments and documents only — the paused note's shape */}
             {d.deletedProjectId ? <p className={styles.note} role="note" data-testid="access-deleted-note"><Icon name="delete" size={20} weight={300} /><span>{closedAccessNote(d.client.first)}</span></p> : null}
             <div className={styles.address}>

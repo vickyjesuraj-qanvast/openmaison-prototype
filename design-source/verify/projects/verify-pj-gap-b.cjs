@@ -302,7 +302,7 @@ const later = (q) => undo.push(q)
     const sd = dialog(s)
     ok(await sd.locator('[data-testid="split-row"]').count() === 4, '13 Change the split opens the split agreed, stage by stage')
     /* (simplify round 2, R2-A — P3 §6.7, a deliberate change of this rule) fee first always shows — at rest while the studio's rule is off */
-    ok(await sd.locator('[data-testid="split-fee-first"]').count() === 1 && await sd.getByLabel('The first stage is a fixed amount').isDisabled() && /Settings › Finance › Invoices/.test(await sd.locator('[data-testid="split-fee-first"]').innerText()), '13 with fee first off, its switch rests in the split, its help naming where it is switched on')
+    ok(await sd.locator('[data-testid="split-fee-first"]').count() === 1 && await sd.getByLabel('The first stage is a fixed amount').isDisabled() && /Settings › Finance rules › Invoices/.test(await sd.locator('[data-testid="split-fee-first"]').innerText()), '13 with fee first off, its switch rests in the split, its help naming where it is switched on')   // (One Settings 2026-11-28, a deliberate change) the place's new name
     await sd.locator('[data-testid="split-row"]').nth(0).getByLabel('Share (%)').fill('20')
     await sd.locator('[data-testid="split-save"]').click(); await settle(s, 500)
     ok(/add up to 110%/.test(await sd.locator('[data-testid="split-error"]').innerText().catch(() => '')), '13 shares that do not make 100% are refused, in the house words')

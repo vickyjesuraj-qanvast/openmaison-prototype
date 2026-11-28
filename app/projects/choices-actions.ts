@@ -374,7 +374,7 @@ export async function addChoiceOption(selectionId: string, input: OptionInput): 
     picture = input.picture
   } else {
     const got = await sourcePicture(input.source, input.ref)
-    if (!got) return { error: input.source === 'material' ? 'That material is not in Company › Materials any more' : input.source === 'price_book' ? 'That item is not in the Price book any more' : 'That render is not there any more' }
+    if (!got) return { error: input.source === 'material' ? 'That material is not in Settings › Materials any more' : input.source === 'price_book' ? 'That item is not in the Price book any more' : 'That render is not there any more' }
     picture = got.picture; hex = got.hex
   }
   const fileId = picture ? await keepOptionPicture(c.p.leadId, c.viewer.id, { name, picture }) : null
@@ -516,7 +516,7 @@ export type SaveToCatalogue =
 export async function saveOptionToCatalogue(optionId: string, input: SaveToCatalogue): Promise<{ id: string; to: 'materials' | 'price_book'; proposed: boolean } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const c = await forOption(optionId); if (isRefusal(c)) return c
-  if (c.o.source === 'material' || c.o.source === 'price_book') return { error: c.o.source === 'material' ? 'It comes from Company › Materials already' : 'It comes from the Price book already' }
+  if (c.o.source === 'material' || c.o.source === 'price_book') return { error: c.o.source === 'material' ? 'It comes from Settings › Materials already' : 'It comes from the Price book already' }
   const name = clean(input?.name, OPTION_NAME_MAX)
   if (!name) return { error: 'Give it a name' }
   /* the option's picture as the catalogue keeps one: the bytes an upload kept (a data URL), else the public picture its file points at */

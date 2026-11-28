@@ -67,7 +67,9 @@ export function ReportsWorkspace({ tab, from, origin, backLabel, range, leads, s
     <GateNotice testId="finance-reports-gate" title="Finance reports are for Owners and Admins" help="Ask your studio’s owner for the money reports." />   /* (the consistency round 2026-11-25 — REG-6381) the house gate's look */
   )
   return (
-    <CompanyShell title="Reports" tabs={tabs} from={from} origin={origin} backLabel={backLabel} skeleton={<ReportsGhost tab={tab} money={projects ? projects.withMoney : undefined} />}>
+    /* (One Settings 2026-11-27 — C10) Reports is a place of its own, not a row of Settings: no list, and its crumb is the page it was opened from
+       alone ("Leads / Reports"), never "Company" */
+    <CompanyShell title="Reports" tabs={tabs} from={from} origin={origin} backLabel={backLabel} crumb="" row={null} skeleton={<ReportsGhost tab={tab} money={projects ? projects.withMoney : undefined} />}>
       {body}
     </CompanyShell>
   )

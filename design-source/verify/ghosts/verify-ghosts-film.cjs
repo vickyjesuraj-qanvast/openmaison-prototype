@@ -10,7 +10,8 @@ const LEAD = '1f12cbd1-b09b-47f4-89e4-454a1a5e333b', FLEAD = '2bc08444-0409-47c3
 const XRAY = '53f4f1a2-a5fa-42ba-aa6f-dde1a73af143', QUOTE = '1f598389-4008-4079-a956-5dff071fb708', CONTRACT = '81463786-769d-42aa-b226-192081cfd6e6'
 const TTPL = '53a859ef-9545-4228-8cc3-11f2183ddff9'
 const tab = (name) => async (p) => { await p.getByRole('tab', { name }).first().click() }
-const railCompany = (item) => async (p) => { await p.getByRole('button', { name: /^Company/ }).first().click(); await p.waitForTimeout(400); await p.getByRole('link', { name: item }).or(p.getByRole('menuitem', { name: item })).first().click() }
+/* (One Settings 2026-11-27, a deliberate change) Company's panel went: a Settings row page carries Settings' list (lane F's), whose row is the soft move */
+const railCompany = (item) => async (p) => { await p.getByRole('link', { name: item, exact: true }).first().click() }
 const FILMS = {
   /* hard loads */
   'billing': { path: '/company/plan/billing' }, 'usage': { path: '/company/plan' }, 'members': { path: '/company/members' }, 'profile': { path: '/company/profile' },

@@ -823,7 +823,7 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
         const id = await saveQuoteAsTemplate(quote.id, name, opts)
         setSaveAsOpen(false)
         /* (Dane UAT 6.26, g-snackbar) where it went, not its name — "{name} saved as a draft template" wrapped to three lines in the 344 snackbar */
-        snackbar({ message: 'Saved as a draft in Company › Templates › Quotes', actionLabel: 'Open', onAction: () => { router.push(`/templates/${id}?from=${encodeURIComponent(`/quotes/${quote.id}`)}&quote=${quote.id}`) } })
+        snackbar({ message: 'Saved as a draft in Settings › Templates › Quotes', actionLabel: 'Open', onAction: () => { router.push(`/templates/${id}?from=${encodeURIComponent(`/quotes/${quote.id}`)}&quote=${quote.id}`) } })
       } catch { fail('save the template') } finally { setTemplateBusy(false) }
     })()
   }

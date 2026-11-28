@@ -5,7 +5,7 @@ import { readFrom } from '@/lib/nav'
 import { AccessGate } from '@/components/shell/access-gate'
 import { refusesPath } from '@/lib/leads/visibility'
 
-export const metadata: Metadata = { title: 'Company · Materials' }
+export const metadata: Metadata = { title: 'Settings · Materials' }
 export const dynamic = 'force-dynamic'
 
 /** Company › Materials (REG-677, AI Visualizer Q-18): the studio's own finishes for the AI Visualizer's picker. */

@@ -67,7 +67,7 @@ export const isFixedRow = (r: { fixedMinor?: number | null }, i: number) => i ==
 /** The fixed fee the schedule opens with (0 = none). */
 export const fixedFeeOf = (rows: readonly { fixedMinor?: number | null }[]) => (rows[0] && isFixedRow(rows[0], 0) ? rows[0].fixedMinor! : 0)
 /** (invented copy) The rule's words, as the server refuses it. */
-export const FEE_FIRST_RULE = 'A fixed first payment is off — an Owner or an Admin switches it on in Settings › Finance › Invoices'
+export const FEE_FIRST_RULE = 'A fixed first payment is off — an Owner or an Admin switches it on in Settings › Finance rules › Invoices'
 export const FEE_FIRST_ONLY = 'Only the first payment may be a fixed fee'
 export const FEE_FIRST_ALONE = 'Add another payment first — the fixed fee leaves the rest to share'
 export const FEE_FIRST_STAYS = 'The fixed fee stays the first payment — make it a share to move it'

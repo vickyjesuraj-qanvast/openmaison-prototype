@@ -83,7 +83,7 @@ function YourStudio({ data }: { data: NavigatorData }) {
           carry the studio's name and UEN from Company › Profile, where each is recorded */}
       <p className={styles.intro} data-testid="navigator-progress">
         {`The studio’s own registrations and accreditations — ${done} of ${STUDIO_ACTIONS.length} done. The steps carry ${data.legalName || 'your company’s name'}${data.uen ? ` and UEN ${data.uen}` : ''} from `}
-        <button type="button" className={styles.link} onClick={() => router.push(profile)}>Company › Profile</button>
+        <button type="button" className={styles.link} onClick={() => router.push(profile)}>Settings › Profile</button>
         {data.mayChange ? ', where each one is recorded as done.' : '. Owners and Admins record them there.'}
       </p>
       <div className={styles.actions}>
@@ -130,7 +130,7 @@ function StudioCard({ a, data, profile, open: isOpen, onToggle }: { a: StudioAct
             </Tooltip>
             <PortalMenu open={menu} anchor={menuRef} onClose={() => setMenu(false)} role="menu" align="right" width={MENU_WIDTH.wide} sheetTitle={a.title}>
               {/* (one-home N-07 · the calm UI build, W-337) the door to the one record of it, on Company › Profile */}
-              <DropdownItem onSelect={() => { setMenu(false); router.push(profile) }} help="In Company › Profile">{s?.done ? 'Open the record' : 'Record as done'}</DropdownItem>
+              <DropdownItem onSelect={() => { setMenu(false); router.push(profile) }} help="In Settings › Profile">{s?.done ? 'Open the record' : 'Record as done'}</DropdownItem>
               {!note ? <DropdownItem onSelect={() => { setMenu(false); setNoting(true) }}>Add a note</DropdownItem> : null}
             </PortalMenu>
           </>
@@ -165,7 +165,7 @@ function StudioCard({ a, data, profile, open: isOpen, onToggle }: { a: StudioAct
       <div className={styles.buttons}>
         {done ? null : portal}
         {/* (one-home N-07) Mark done / Back to to do were a second place to record it: the door to the one place instead */}
-        {data.mayChange ? <Button variant="primary" appearance="text" iconStart={<Icon name="edit" size={20} />} onPress={() => router.push(profile)} data-testid="navigator-record">{done ? 'Open the record in Company › Profile' : 'Record in Company › Profile'}</Button> : null}
+        {data.mayChange ? <Button variant="primary" appearance="text" iconStart={<Icon name="edit" size={20} />} onPress={() => router.push(profile)} data-testid="navigator-record">{done ? 'Open the record in Settings › Profile' : 'Record in Settings › Profile'}</Button> : null}
       </div>
     </section>
   )

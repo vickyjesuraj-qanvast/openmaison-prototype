@@ -45,7 +45,7 @@ async function call(file, name, url, args, cookie = '') {
 const PROJ = 'app/projects/actions.ts', ENDING = 'app/projects/ending-actions.ts', SCHED = 'app/projects/schedule-actions.ts', MONEY = 'app/projects/money-actions.ts'
 const PAY = 'app/projects/payment-actions.ts', SETTINGS = 'app/settings/actions.ts'
 const ROLE_TICK = 'An Owner turned this off for your role in Settings › Roles & access'
-const MEMBER_TICK = 'An Owner turned this off for you on Company › Members'
+const MEMBER_TICK = 'An Owner turned this off for you on Settings › Members'   // (One Settings 2026-11-28, a deliberate change) the place's new name
 const CHANGE = 'Only the project’s team, their Managers, Owners and Admins change a project'
 const CONFIRM = 'Only whoever confirms the studio’s payments, an Owner, an Admin or Accounting confirms a client’s payment'
 const REVERSE = 'Only an Owner, an Admin or Accounting reverses a payment'

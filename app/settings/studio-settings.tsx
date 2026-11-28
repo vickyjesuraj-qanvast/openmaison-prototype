@@ -209,7 +209,7 @@ export function StudioSettings({ studioName, team, rules, backupName, setup = nu
             })}
           </div>
         </div>
-        {backupName ? <span className={styles.settingHelp} data-testid="backup-line">{backupName.includes(' and ') ? `${backupName} are the backup approvers: they approve quotes and publish templates as an Owner or an Admin does` : `${backupName} is the backup approver: approves quotes and publishes templates as an Owner or an Admin does`} (<HelpLink href="/settings?section=quotes#backup-approver">Settings › Quotes & pricing</HelpLink>).</span> : null}
+        {backupName ? <span className={styles.settingHelp} data-testid="backup-line">{backupName.includes(' and ') ? `${backupName} are the backup approvers: they approve quotes and publish templates as an Owner or an Admin does` : `${backupName} is the backup approver: approves quotes and publishes templates as an Owner or an Admin does`} (<HelpLink href="/settings?section=quotes#backup-approver">Settings › Quote rules</HelpLink>).</span> : null}
       </div>
       <NewRoleDialog open={!!making} roles={table.roles} copyFrom={making?.from ?? null} onClose={() => setMaking(null)}
                      onMade={(role) => { setMaking(null); setTable((t) => ({ ...t, roles: [...t.roles, role].sort((a, b) => a.name.localeCompare(b.name)), grants: { ...t.grants, [role.id]: { ...(t.grants[role.copiedFrom ?? ''] ?? {}) } } })) }} />

@@ -61,7 +61,7 @@ export function memberColumnDefs(projects: boolean, assigns = true): TableColumn
   return [
     { key: 'member', label: C.member, track: 'minmax(260px, 260fr)', locked: true },
     { key: 'role', label: C.role, track: 'minmax(200px, 200fr)' },
-    { key: 'reportsTo', label: C.reportsTo, track: 'minmax(220px, 220fr)' },
+    { key: 'reportsTo', label: C.reportsTo, track: 'minmax(218px, 218fr)' },   /* (One Settings 2026-11-28, fx13-f) 220 → 218: the six and the ⋮ fill Settings' 1074 frame at 1440 (they ran 2 past); a name here is ≤ 10 letters */
     { key: 'leads', label: C.leads, track: 'minmax(96px, 96fr)', hidden: !assigns },
     ...(projects ? [{ key: 'projects', label: C.projects, track: 'minmax(116px, 116fr)', tabletHidden: true }] : []),
     { key: 'newLeads', label: C.newLeads, track: 'minmax(136px, 136fr)', hidden: !assigns },

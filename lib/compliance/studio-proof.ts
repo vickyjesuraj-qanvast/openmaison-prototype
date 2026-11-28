@@ -71,7 +71,7 @@ export function withStudioAnswers(answers: Record<string, ComplianceAnswer>, stu
 /** "On record since 3 Oct 2026 · Dane" — a studio-answered item's line (`date` = the house date words). */
 export const onRecordWords = (a: Pick<ComplianceAnswer, 'by'>, date: string) => `On record since ${date}${a.by ? ` · ${a.by}` : ''}`
 /** Why an item the record answers can't be answered on the project. */
-export const recordRule = (short: string) => `${short} is on the studio’s record — change it on Company › Profile`
+export const recordRule = (short: string) => `${short} is on the studio’s record — change it on Settings › Profile`
 /** Why Profile's switch can't take ACRA off while the UEN proves it — "It reads done while its UEN is on Company › Profile" (the house
     refusal line lowers its first letter: "Couldn't put it back to do — it reads done …"). */
-export const evidenceRule = (why: string) => `It reads done while its ${why.replace(/ on record$/, '')} is on Company › Profile`
+export const evidenceRule = (why: string) => `It reads done while its ${why.replace(/ on record$/, '')} is on Settings › Profile`

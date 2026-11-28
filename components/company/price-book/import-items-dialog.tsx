@@ -77,7 +77,7 @@ export function ImportItemsDialog({ open, onClose, onImport, book, trades, costs
             <TextArea label="Or paste the rows here" value={text} onChange={(v: string) => setText(v)} description={text.trim() && !ready ? 'That looks like a single value — paste whole rows with tabs between the columns.' : undefined} />
           </div>
           {/* (the restore 2026-10-31, R-238) the subtitle, the dropzone's line and the vendor's helper say it all again — the "How the Price book works" fold that held them left */}
-          <VendorNameField label="Vendor (optional)" value={vendor} onChange={setVendor} directory={vendors.list} onAdd={vendors.add} maxLength={80} helper="For rows without a vendor of their own — from Company › Finance › Vendors" testId="import-vendor" />
+          <VendorNameField label="Vendor (optional)" value={vendor} onChange={setVendor} directory={vendors.list} onAdd={vendors.add} maxLength={80} helper="For rows without a vendor of their own — from Finance › Vendors" testId="import-vendor" />
         </div>
       </Dialog>
       <PasteItemsDialog open={open && mapping} text={text} grid={file?.rows ?? null} source={file?.name ?? null} anchor={null} target="book" book={book} trades={trades} vendor={vendor.trim() || null} costs={costs} units={units}

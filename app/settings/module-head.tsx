@@ -8,6 +8,7 @@ import { useHere } from '@/components/om/use-here'
 import { ReadOnlyNote } from '@/components/company/read-only-note'
 import { leaveThen } from '@/components/company/leave-guard'
 import { withFrom } from '@/lib/nav'
+import { moduleLabel, moduleOfName } from '@/lib/settings/modules'   // (One Settings 2026-11-27) one name per module
 import styles from './settings.module.css'
 import { useOpens } from '@/components/shell/access-gate'   // (the consistency round 2026-11-25 — REG-6382) a door only where it opens
 
@@ -20,6 +21,11 @@ import { useOpens } from '@/components/shell/access-gate'   // (the consistency 
  * module's end.
  */
 export const YOURS_LINE = { words: 'Your own details, signature and notifications:', label: 'Your profile', icon: 'person' } as const
+/** (One Settings 2026-11-27 — Vicky's mark C9, "as recommended") the module's doors to the rows that hold its records — "Kept in Company:" became
+    "Related:" (invented copy, the word he marked). The ghost reads it too. */
+export const RELATED_WORDS = 'Related:'
+/** A module's one name (One Settings: "Quotes & pricing" → "Quote rules"), whichever of its names a head is handed; any other title as it is. */
+const rowNameOf = (title: string) => { const m = moduleOfName(title); return m ? moduleLabel(m) : title }
 
 /**
  * (REG-645, settings parity Q-01 · Q-08) A Settings module's head: its title, what it applies to, one line when the viewer may only
@@ -29,13 +35,14 @@ export const YOURS_LINE = { words: 'Your own details, signature and notification
  * under it — the calm build's one *Related:* line at the module's end, which held them, is gone (it would say every door twice).
  * (the calm UI build 2026-10-27, 5-05) `after`: a door that belongs to the head — Notifications' *Sent messages* — kept.
  */
-export function ModuleHead({ id, title, help, readOnly = false, links = [], kept = 'Company', after }: {
+export function ModuleHead({ id, title, help, readOnly = false, links = [], after }: {
   id: string
   title: string
   help: string
   readOnly?: boolean
   links?: { label: string; icon: string; href: string }[]
-  /** (gaps build F1) where the links' records are kept — Company, or Finance for Settings › Finance */
+  /** (gaps build F1) where the links' records were kept. (One Settings 2026-11-27 — C9) no longer drawn: the line reads *Related:* — the links
+      are rows of the same list now; kept so no caller breaks */
   kept?: string
   /** (the calm UI build, 5-05) one door that belongs to the head — Notifications' *Sent messages* (its card is the module's last) */
   after?: ReactNode
@@ -48,13 +55,15 @@ export function ModuleHead({ id, title, help, readOnly = false, links = [], kept
   const doors = links.filter((l) => opens(l.href))
   return (
     <div className={styles.sectionHead}>
-      <h2 id={id} className={styles.sectionTitle}>{title}</h2>
+      {/* (One Settings 2026-11-27 — Vicky's mark C1, "as recommended") the frame's header names the row ("Lead management", "Quote rules"), so
+          the module's own title is said once: kept for assistive tech as the section's name, in the list's words, and not drawn */}
+      <h2 id={id} className="visually-hidden">{rowNameOf(title)}</h2>
       <p className={styles.sectionHelp}>{help}</p>
       {after}
       {readOnly ? <ReadOnlyNote /> : null}
       {doors.length ? (
         <div className={styles.moduleLinks} data-testid="module-links">
-          <span className={styles.settingHelp}>Kept in {kept}:</span>
+          <span className={styles.settingHelp}>{RELATED_WORDS}</span>   {/* (One Settings — C9) was "Kept in Company:" — the same doors, now rows of the same list */}
           {doors.map((l) => <Button key={l.href} appearance="text" iconStart={<Icon name={l.icon} size={18} />} onPress={() => leaveThen(() => router.push(l.href))}>{l.label}</Button>)}
         </div>
       ) : null}

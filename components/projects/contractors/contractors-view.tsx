@@ -107,7 +107,7 @@ export function ContractorsView({ board, shown, query, here, lead }: { board: Cr
     return (
       <div className={wl.view} data-testid="contractors-view">
         <EmptyState icon="handyman" title="No contractors yet" testId="contractors-empty" kb={false}
-                    help="Mark the vendors who work on site in Company › Finance › Vendors — their trades and how many sites they run at once. Then put them on your projects’ milestones, and this view shows who is free to send where."
+                    help="Mark the vendors who work on site in Finance › Vendors — their trades and how many sites they run at once. Then put them on your projects’ milestones, and this view shows who is free to send where."
                     primary={mayAdd ? { label: 'New contractor', icon: 'add', onPress: () => setAdding(true), testId: 'contractors-new' } : { label: 'Open Vendors', icon: 'open_in_new', onPress: () => router.push(withFrom('/company/finance/vendors', here)) }}
                     secondary={mayAdd ? { label: 'Open Vendors', icon: 'open_in_new', onPress: () => router.push(withFrom('/company/finance/vendors', here)) } : null} />
         {newDialog}

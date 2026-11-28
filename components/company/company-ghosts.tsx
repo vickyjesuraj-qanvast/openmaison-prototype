@@ -194,7 +194,7 @@ export function MembersGhost() {
         <GhostTable className={deskOnly} rows={MEMBER_GHOST.length} cols={[
           { basis: 260, grow: 260, head: 52, cell: (r) => ({ node: <><Bone w={36} h={36} r={4} /><span className={members.whoText}><Line w={MEMBER_GHOST[r]!.name} lh={20} h={12} /><Line w={MEMBER_GHOST[r]!.email} lh={16} h={10} /></span></> }) },
           { basis: 200, grow: 200, head: 30, cell: (r) => MEMBER_GHOST[r]!.role },
-          { basis: 220, grow: 220, head: 76, cell: (r) => (MEMBER_GHOST[r]!.line || 12) },
+          { basis: 218, grow: 218, head: 76, cell: (r) => (MEMBER_GHOST[r]!.line || 12) },   /* (One Settings 2026-11-28, fx13-f) the page's 218 */
           ...(assigns ? [
             { basis: 96, grow: 96, head: 40, cell: 16 },
             { basis: 116, grow: 116, head: 58, cell: (r: number) => (MEMBER_GHOST[r]!.line === 0 && r > 6 ? 12 : 36) },

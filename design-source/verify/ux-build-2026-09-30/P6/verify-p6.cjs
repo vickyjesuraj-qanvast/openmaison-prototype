@@ -72,13 +72,14 @@ async function pick(page, combo, option) { await combo.click(); await page.getBy
   await step('S2 Settings', async () => {
     await page.goto(`${BASE}/settings?section=quotes`); await page.getByTestId('settings-quotes').waitFor(); await ready(page)
     await page.getByTestId('numbering').getByLabel('Prefix').fill('PX')
-    await page.getByRole('tab', { name: 'Lead management' }).click(); await leave().waitFor()
+    await page.getByTestId('settings-list').locator('[data-row="leads"]').click(); await leave().waitFor()   // (One Settings 2026-11-27, a deliberate change) the list's row is the way between modules now — it asks as the tab did
     ok('S2 a module tab asks before leaving unsaved quote numbers', /You changed the quote numbers/.test(await leave().innerText()))
     await leave().getByRole('button', { name: 'Keep editing' }).click(); await leave().waitFor({ state: 'hidden' })
-    await page.getByRole('button', { name: /^Company/ }).first().click()
-    await page.getByRole('menuitem', { name: /Members/ }).first().click().catch(async () => { await page.getByText('Members', { exact: true }).last().click() })
+    /* (One Settings 2026-11-27, a deliberate change) Company's panel went — the rail's Settings is its door (the row last opened, read at the press), and asks too */
+    await page.evaluate(() => localStorage.setItem('om.settings.last', '/company/members'))
+    await page.locator('nav[aria-label="Workspace"] [data-place="company"]').click()
     await leave().waitFor()
-    ok('S2 the Company panel (a navigation in script) asks too', page.url().includes('/settings'))
+    ok('S2 the rail’s Settings (its door, read at the press) asks too (One Settings 2026-11-27, a deliberate change)', page.url().includes('/settings'))
     await shot('s2-02-settings-leave-from-company-panel')
     await leave().getByRole('button', { name: 'Discard' }).click(); await page.waitForURL(/\/company\/members/)
     ok('S2 …and goes on after Discard', page.url().includes('/company/members'))

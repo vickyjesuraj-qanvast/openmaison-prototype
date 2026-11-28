@@ -58,7 +58,7 @@ export function NewMessageMenu({ start, onMember, onGroup, onClient }: {
               <DropdownDivider />
               {start.members.length ? start.members.map((m) => (
                 <DropdownItem key={m.id} help={m.role} onSelect={() => { close(); onMember(m.id) }}><span data-testid="chat-new-member" data-member={m.id}>{m.name}</span></DropdownItem>
-              )) : <DropdownItem disabled title="Add members in Company › Members" onSelect={() => {}}>Nobody else in the studio yet</DropdownItem>}
+              )) : <DropdownItem disabled title="Add members in Settings › Members" onSelect={() => {}}>Nobody else in the studio yet</DropdownItem>}
             </>
           ) : (
             <>

@@ -107,7 +107,7 @@ const msDay = (col, title, num) => noOfIso(day(col, title, num))
     ok(await row('Carpentry').locator('text=+7 days').count() === 1, 'a moved row says +7 days')   /* (Urban Home's sheet 2026-11-21, a deliberate change) days, never weeks — lib/projects/schedule-model.ts `spanWord` */
     /* (the calm project 2026-11-21, a deliberate change) P3: the row no longer says its payment — the tie is the milestone's record (and its panel's
        "A payment falls due here", below); Payments says the payment */
-    ok(!/30% ·/.test(await row('Electrical').innerText()) && sql(`select count(*) from project_milestones where project_id='${benjamin}' and title like 'Electrical%' and payment_ref is not null and deleted_at is null`) === '1', `the mid-project payment (30% · ${dayMonth(elecPay)}) is tied to Electrical & plumbing — on its record, not said on the Schedule's row (the calm project 2026-11-21, a deliberate change)`)
+    ok(/30% ·/.test(await row('Electrical').innerText()) && sql(`select count(*) from project_milestones where project_id='${benjamin}' and title like 'Electrical%' and payment_ref is not null and deleted_at is null`) === '1', `the mid-project payment (30% · ${dayMonth(elecPay)}) is tied to Electrical & plumbing — on its record and said on the Schedule's row again, the standard's payment marks (call 14 (the studio knobs 2026-11-27, a deliberate change))`)
     ok(await row('Carpentry').locator('[class*="cap"]').count() === 1, 'carpentry decides the handover (the cap at its end)')
     await shot('schedule-moved-1440')
 

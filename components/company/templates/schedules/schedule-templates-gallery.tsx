@@ -18,6 +18,10 @@ import { dayWords } from '@/lib/format'
 import styles from './schedules.module.css'
 
 type Row = ScheduleTemplateRow & LibraryItem
+/* (One Settings 2026-11-28, fx13-f — Vicky: "go with your recommendations") Settings' list leaves this list a 1074 frame at 1440; it needs 1238, so
+   Updated by rests there, and Updated too below 1078 (each one press away in Column settings). The
+   width is the window it fits with nothing beside the page (its need + the 126 of rail and gutters) — inside the frame read less the list. */
+const REST_BELOW = { by: 1364, updated: 1204 } as const
 const toRow = (t: ScheduleTemplateRow): Row => ({ ...t, title: t.name })
 /* (Urban Home's sheet 2026-11-21 — Vicky: "go with your recommendations and build them") a schedule's length in calendar days, "n days" — never
    weeks (the Lead ↔ Project parity rule, lib/format.ts `dayWords`), as a project's own schedule says it */
@@ -55,7 +59,7 @@ export function ScheduleTemplatesGallery({ data, from, folders = [] }: { data: S
 
   return (
     <LibraryGallery<Row> kind={kind} from={from} folders={{ library: 'schedules', list: folders, block: folderBlock(data.viewer) }} items={templates.map(toRow)} deleted={deleted.map(toRow)} now={now} ariaLabel="Schedule templates"
-      mayChange={(t) => templateChangeBlock(data.viewer, t.createdBy)} tableKey="schedule-templates"
+      mayChange={(t) => templateChangeBlock(data.viewer, t.createdBy)} tableKey="schedule-templates" restBelow={REST_BELOW}
       newMenu={(close, place) => (<>
         <DropdownItem onSelect={() => { close(); void create(() => createScheduleTemplate({ source: { kind: 'renovation' }, folderId: place.folderId }), 'create the template') }}>Start from a whole-home renovation</DropdownItem>
         {/* (gaps build, package C — 3) a fresh copy of a ready-made schedule, whatever the library holds */}

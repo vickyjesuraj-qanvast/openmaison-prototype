@@ -21,10 +21,10 @@ export async function portalSignInAnswer(c: Ctx): Promise<MaisonAnswer> {
   const s = await fetchPortalSetup()
   return { title: 'How clients sign in', text: `At /my/${s.slug}, with the mobile number on their lead and a six-digit code sent to it (in this demo, any six digits — real codes come with sign-in). A client sees their portal once you invite them from their lead’s Invite to Portal.`,
     rows: [
-      row(c, 'clients', `${plural(s.clients.length, 'client')} invited`, 'Company › Client portal › Clients', '/company/portal/clients'),
+      row(c, 'clients', `${plural(s.clients.length, 'client')} invited`, 'Settings › Client portal › Clients', '/company/portal/clients'),
       ...(s.sample ? [row(c, 'test', `See it as ${s.sample.client}`, 'Open as a test client — read-only', '/company/portal')] : []),
     ],
-    link: { label: 'Open Company › Client portal', href: go(c, '/company/portal') } }
+    link: { label: 'Open Settings › Client portal', href: go(c, '/company/portal') } }
 }
 
 export async function portalSeesAnswer(c: Ctx): Promise<MaisonAnswer> {
@@ -34,7 +34,7 @@ export async function portalSeesAnswer(c: Ctx): Promise<MaisonAnswer> {
   const on = PORTAL_SECTIONS.filter((x) => s.sections[x.key])
   const rows: MaisonRow[] = PORTAL_SECTIONS.map((x) => row(c, x.key, `${x.name} · ${s.sections[x.key] ? 'On' : 'Off'}`, x.line, null))
   return { title: 'What a client sees', text: `${plural(on.length, 'section')} of ${PORTAL_SECTIONS.length} are on. Before work starts the Schedule is empty until you share it, Updates until one is published, and Money shows the payment schedule from the signed quote.`,
-    rows, link: { label: 'Open Company › Client portal', href: go(c, '/company/portal') } }
+    rows, link: { label: 'Open Settings › Client portal', href: go(c, '/company/portal') } }
 }
 
 export async function portalOpenedAnswer(c: Ctx): Promise<MaisonAnswer> {
@@ -59,7 +59,7 @@ export async function portalOpenedAnswer(c: Ctx): Promise<MaisonAnswer> {
   }
   const list = [...byPerson.values()].sort((a, b) => b.last - a.last)
   /* (S42 D-14) the window is the last 7 days — a visit on last Wednesday is not "this week" on a Wednesday */
-  if (!list.length) return { title: 'No client opened their portal in the last 7 days', text: 'A client’s visits to their portal show here.', link: { label: 'Open Company › Client portal', href: go(c, '/company/portal/clients') } }
+  if (!list.length) return { title: 'No client opened their portal in the last 7 days', text: 'A client’s visits to their portal show here.', link: { label: 'Open Settings › Client portal', href: go(c, '/company/portal/clients') } }
   const proj = await db.select({ id: projects.id, leadId: projects.leadId }).from(projects).where(and(inArray(projects.leadId, list.map((x) => x.leadId)), isNull(projects.deletedAt)))
   return { title: thisWeek.length ? `${plural(list.length, 'client')} opened their portal in the last 7 days` : 'No client opened their portal in the last 7 days', text: thisWeek.length ? 'The most recent first — open one to see what waits for them.' : 'The last visits — open one to see what waits for them.',
     rows: list.slice(0, 10).map((x) => { const p = proj.find((y) => y.leadId === x.leadId); return row(c, x.leadId, x.name, `Last ${displayDayMonth(new Date(x.last))}${thisWeek.length ? ` · ${plural(x.times, 'visit')}` : ''}`, p ? `/projects/${p.id}` : `/leads/${x.leadId}`) }) }

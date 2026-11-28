@@ -15,8 +15,10 @@ const dock = (s: MenuState, role: string) => {
 
 console.log('A new studio — no saved menu, no project yet')
 const fresh = state(null, false)
-ok(top(fresh, 'Owner') === 'dashboard todo issues projects leads marketplace company qanvast-ops', `the Owner's menu is the old rail, no lines (${top(fresh, 'Owner')})`)
-ok(top(fresh, 'Designer') === 'dashboard todo projects leads company', `a Designer's: the old order, the roles' defaults kept (${top(fresh, 'Designer')})`)
+/* (One Settings 2026-11-27, a deliberate change) Finance and Reports are places of their own, just before Settings (Company's key) — and (found stale on the base: the studio knobs'
+   REG-7012 gave Designers Company's defaults again) a Designer's menu is the Owner's */
+ok(top(fresh, 'Owner') === 'dashboard todo issues projects leads marketplace finance reports company qanvast-ops', `the Owner's menu is the old rail, no lines, Finance · Reports in Company's place (${top(fresh, 'Owner')}) (One Settings 2026-11-27, a deliberate change)`)
+ok(top(fresh, 'Designer') === 'dashboard todo issues projects leads marketplace finance reports company qanvast-ops', `a Designer's: the old order, the roles' defaults kept (${top(fresh, 'Designer')}) (One Settings 2026-11-27, a deliberate change)`)
 ok(foot(fresh, 'Owner') === 'credits tools messages notifications', `the foot: AI credits · Apps · Chat · Notifications (${foot(fresh, 'Owner')})`)
 ok(PLACES.tools.label === 'Apps', 'Tools reads Apps')
 ok(placeShows(fresh, 'dashboard', 'Designer') && placeShows(fresh, 'dashboard', 'Owner'), 'the Dashboard from the first day, before any project')
@@ -38,8 +40,9 @@ ok(JSON.stringify(parseMenu(JSON.parse(JSON.stringify(parseMenu(DEFAULT_MENU))))
 
 console.log('The Leads-first menu saved (R202’s — Urban Home Design’s since 2026-11-24, the studio switch, a deliberate change)')
 const demo = state(JSON.parse(JSON.stringify(parseMenu(LEADS_FIRST_MENU))), true)
-ok(top(demo, 'Owner') === 'leads quotes projects todo | dashboard issues | company marketplace qanvast-ops', `the Owner's: B2 as before (${top(demo, 'Owner')})`)
-ok(top(demo, 'Designer') === 'leads quotes projects todo | dashboard | company', `a Designer's: B2 as before (${top(demo, 'Designer')})`)
+/* (One Settings 2026-11-27, a deliberate change) a saved menu that predates Finance and Reports gets them just before Company at read time (and REG-7012's Designer defaults) */
+ok(top(demo, 'Owner') === 'leads quotes projects todo | dashboard issues | finance reports company marketplace qanvast-ops', `the Owner's: B2 as before, Finance · Reports before Settings (${top(demo, 'Owner')}) (One Settings 2026-11-27, a deliberate change)`)
+ok(top(demo, 'Designer') === 'leads quotes projects todo | dashboard issues | finance reports company marketplace qanvast-ops', `a Designer's: B2 as before (${top(demo, 'Designer')}) (One Settings 2026-11-27, a deliberate change)`)
 ok(menuHome('Owner', demo) === '/dashboard' && menuHome('Designer', demo) === '/leads' && menuHome('Manager', demo) === '/leads', 'Owners on the Dashboard, the team on Leads, as before')
 ok(dock(demo, 'Owner') === 'leads quotes projects todo', `the dock: the first four, as before (${dock(demo, 'Owner')})`)
 const demoNew = state({ ...JSON.parse(JSON.stringify(parseMenu(LEADS_FIRST_MENU))) }, false)

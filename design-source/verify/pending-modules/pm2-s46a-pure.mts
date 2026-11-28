@@ -49,7 +49,7 @@ const T: Case[] = [
   ['renders', ['visualizer']], ['photo renders', ['visualizer']], ['preview as homeowner', ['co-portal-clients']], ['close project', ['project-handover']], ['closure', ['project-handover']],
   ['selections', ['project-choices']], ['choices', ['project-choices']],
   /* raw 4 · tools (T-1 · T-4 · T-7) */
-  ['copilot analytics', ['meetings-reports']], ['meeting insights', ['meetings-reports']], ['quote rules', ['company-price-book']],
+  ['copilot analytics', ['meetings-reports']], ['meeting insights', ['meetings-reports']], ['quote rules', ['settings-quotes', 'company-price-book']],   /* (One Settings 2026-11-28, a deliberate change) 2.0's module is named Quote rules now; 1.0's Quote Rules (the Starter Quote) is the Price book's Sections */
   /* every role sees its own pages only */
   ['invoices', ['finance-money-in'], ['admin', 'accounting']], ['tickets', ['tickets'], ['admin', 'designer']], ['upload a quote', ['create-upload-quote'], ['admin', 'designer']],
   ['start a meeting', ['create-meeting'], ['designer']], ['new ticket', ['create-ticket'], ['designer']], ['approvals', ['dashboard'], ['designer', 'marketing']], ['settings', ['profile'], ['designer', 'accounting', 'marketing']],

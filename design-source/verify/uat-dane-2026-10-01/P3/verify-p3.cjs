@@ -244,7 +244,7 @@ async function viewBy(page, label) {
     await page.getByRole('menuitem', { name: 'Save as Template' }).click()
     await page.getByRole('button', { name: 'Save template' }).click()
     const t = await snack(page, /Saved as a draft/)
-    ok('g-snackbar “Saved as a draft in Company › Templates › Quotes” · Open', /Saved as a draft in Company › Templates › Quotes/.test(t) && /Open/.test(t), t)
+    ok('g-snackbar “Saved as a draft in Settings › Templates › Quotes” · Open', /Saved as a draft in Settings › Templates › Quotes/.test(t) && /Open/.test(t), t)   // (One Settings 2026-11-28, a deliberate change) Templates is a Settings row
     const box = await page.locator('[role="status"][aria-live="polite"]').boundingBox()
     ok('g-snackbar …on one line in the 48 snackbar', !!box && box.height <= 52, box ? String(Math.round(box.height)) : '')
     await shot(page, 'g-snackbar-save-as-template', box ? { x: Math.max(0, box.x - 20), y: Math.max(0, box.y - 20), width: Math.min(1440, box.width + 40), height: box.height + 40 } : undefined)

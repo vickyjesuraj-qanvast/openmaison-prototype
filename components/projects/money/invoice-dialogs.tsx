@@ -338,14 +338,14 @@ export function SplitDialog({ open, split, valueMinor, busy, onClose, onSave }: 
         {split?.block ? <p className={styles.differs}><Icon name="lock" size={20} weight={300} />{split.block}</p> : null}
         {split?.templates.length ? (
           <TextField label="Start from a split" mode="select" value={split.templates.find((t) => t.id === f.template)?.name ?? ''} options={split.templates.map((t) => t.name)} onChange={useTemplate}
-                     helper="Company › Templates › Payment schedules — pick one, then change it here" />
+                     helper="Settings › Templates › Payment schedules — pick one, then change it here" />
         ) : null}
         {/* (simplify round 2, R2-A — P3 §6.7) the project's fixed-fee-first switch always shows: while the studio's rule (Settings › Finance ›
             Invoices › May open with a fixed fee) is off it rests, its help naming where it is switched on — a split that already opens with a
             fixed fee can still be turned back to shares. The rule itself is unchanged (setProjectSplit refuses a fixed fee while it is off). */}
         <label className={own.switchRow} data-testid="split-fee-first" data-off={split?.feeFirst ? undefined : ''}>
           <Switch size="sm" isSelected={f.feeFirst} isDisabled={!split?.feeFirst && !f.feeFirst} onChange={(v: boolean) => setF((x) => ({ ...x, feeFirst: v }))} aria-label="The first stage is a fixed amount" />
-          <span>The first stage is a fixed amount <span className={styles.sub}>{split?.feeFirst ? '· a design fee — the shares split what it leaves' : '· off for the studio — an Owner or an Admin switches it on in Settings › Finance › Invoices'}</span></span></label>
+          <span>The first stage is a fixed amount <span className={styles.sub}>{split?.feeFirst ? '· a design fee — the shares split what it leaves' : '· off for the studio — an Owner or an Admin switches it on in Settings › Finance rules › Invoices'}</span></span></label>
         <div className={own.lines} role="list" aria-label="Payments" data-testid="split-rows">
           {f.rows.map((r, i) => (
             <div key={r.id} className={own.splitRow} role="listitem" data-testid="split-row">

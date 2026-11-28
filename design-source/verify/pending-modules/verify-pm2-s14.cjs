@@ -99,7 +99,7 @@ const SHALINI_P = sql(`select p.id from projects p join leads l on l.id = p.lead
     // ── 1 · Roles & access, and Who sees leads' one home ────────────────────────────────────────────────────────────────────────────
     console.log('1 · Roles & access — Who sees leads moved in')
     await go(d, '/settings')
-    ok(await d.getByRole('tab', { name: 'Roles & access' }).getAttribute('aria-selected') === 'true' && await d.getByRole('tab', { name: 'Studio', exact: true }).count() === 0, 'Settings opens on Roles & access — no tab named “Studio” beside the Company panel’s group of that name')
+    ok(await d.getByTestId('settings-list').locator('[data-row="roles"]').getAttribute('aria-current') === 'page' && await d.getByRole('tab', { name: 'Studio', exact: true }).count() === 0, 'Settings opens on Roles & access — no tab named “Studio” beside the Company panel’s group of that name')   // (One Settings 2026-11-27, a deliberate change) the module strip went: Roles & access is the row marked in Settings' list
     ok(await d.getByRole('heading', { level: 2, name: 'Roles & access' }).count() === 1 && /Who sees which leads in Demo Studio, and what each role (may|can) do/ /* (the calm UI build 2026-10-27, a deliberate change) */.test(await text(d.getByTestId('settings-studio'))), 'the module’s head says what it holds')
     const order = await d.evaluate(() => { const v = document.querySelector('[data-testid="lead-visibility"]'), r = document.querySelector('[data-testid="studio-roles"]'); return !!v && !!r && !!(v.compareDocumentPosition(r) & Node.DOCUMENT_POSITION_FOLLOWING) && !!v.closest('[data-testid="settings-studio"]') })
     ok(order, 'Who sees leads sits in Roles & access, above Who may do what')

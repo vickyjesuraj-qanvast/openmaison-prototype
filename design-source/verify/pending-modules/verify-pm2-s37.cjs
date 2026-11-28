@@ -169,7 +169,7 @@ async function measure(b, opts, url, blocks, max = 30) {
     await go(d, '/company/integrations')
     const iq = await text(d.locator('section[aria-labelledby="int-qanvast"]'))
     const door = d.getByTestId('int-qanvast-listing')
-    ok(/connected/i.test(iq) && /Your listing: Company › Profile\./.test(iq) && /^\/company\/profile\?from=%2Fcompany%2Fintegrations#qanvast$/.test(await door.getAttribute('href')), 'Integrations: Qanvast Connected, with the door to the listing (and the way back)', { iq, href: await door.getAttribute('href') })
+    ok(/connected/i.test(iq) && /Your listing: Settings › Profile\./.test(iq) && /^\/company\/profile\?from=%2Fcompany%2Fintegrations#qanvast$/.test(await door.getAttribute('href')), 'Integrations: Qanvast Connected, with the door to the listing (and the way back)', { iq, href: await door.getAttribute('href') })   // (One Settings 2026-11-28, a deliberate change) the place's new name
     await door.click(); await d.waitForURL(/\/company\/profile/); await settle(d, 1400)
     ok(await card(d).evaluate((e) => { const r = e.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0 }), '…which lands on the card')
     await fab(d)

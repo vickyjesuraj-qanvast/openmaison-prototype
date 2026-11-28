@@ -126,9 +126,9 @@ export function PortalSetupView({ data, from }: { data: PortalSetup; from?: stri
     },
     {
       key: 'pay', title: 'How clients pay', done: data.pay.bank && data.pay.payNow,
-      line: data.pay.bank && data.pay.payNow ? `${data.pay.entity} · bank transfer and PayNow, from Company › Profile.`
-        : data.pay.bank ? `${data.pay.entity} · bank transfer, from Company › Profile. Add a PayNow ID there too.`
-        : `Add the bank and PayNow your clients pay into, under ${data.pay.entity} in Company › Profile.`,
+      line: data.pay.bank && data.pay.payNow ? `${data.pay.entity} · bank transfer and PayNow, from Settings › Profile.`
+        : data.pay.bank ? `${data.pay.entity} · bank transfer, from Settings › Profile. Add a PayNow ID there too.`
+        : `Add the bank and PayNow your clients pay into, under ${data.pay.entity} in Settings › Profile.`,
       /* (fix-G, G-07) the hash after the query, so the page lands on the entities card with its way back */
       action: { label: 'Open Profile', run: () => router.push(`${withFrom('/company/profile', here)}#entities`) },
     },

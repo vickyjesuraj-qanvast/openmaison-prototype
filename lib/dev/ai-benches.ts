@@ -90,7 +90,7 @@ export const V1_BENCHES: V1Bench[] = [
     said: 'Quote Designer sandbox — validates Playwright, Paged.js, BlockNote in this environment. Not for production use.',
     tried: ['The BlockNote editor under React 19', 'A PDF drawn by Playwright from HTML', 'A three-pane template editor with knobs and what a quote may override', 'Paged.js for page counters (deferred)'],
     homes: [
-      { label: 'Company › Templates › Quotes', href: '/company/templates/quotes', what: 'The quote template editor — Page · Brand · New quotes, the inspector, publish and versions (REG-485…).' },
+      { label: 'Settings › Templates › Quotes', href: '/company/templates/quotes', what: 'The quote template editor — Page · Brand · New quotes, the inspector, publish and versions (REG-485…).' },
       { label: 'A quote’s Preview and Download PDF', href: '/quotes', what: 'The renderer paginates live (no Paged.js); every Download PDF goes through printPaper() and, with a renderer plugged in, /papers/pdf (S34’s pdf seam).' },
     ],
     harness: ['node design-source/verify/quote-templates-parity/verify-tpl-parity.cjs'],

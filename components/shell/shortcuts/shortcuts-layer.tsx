@@ -15,6 +15,7 @@ import { alternatives, keysPlain } from '@/lib/keys/spec'
 import { flagOn, markUsed, mouseUse, openShortcuts, runHandler, SINGLE_KEYS, tipShown, toggleShortcuts, useShortcutsOpen } from '@/lib/keys/store'
 import { withFrom } from '@/lib/nav'
 import { leaveThen } from '@/components/company/leave-guard'   // (pending modules S16) a key that moves asks first, as a press on a link does (REG-791)
+import { settingsDoorFor } from '@/components/shell/settings-door'   // (One Settings 2026-11-27, C13) G S takes Settings' door
 import {
   currentList, isTyping, isVisible, keepTrail, layerOpen, leadStep, marked, MODAL, outOfReach, ownsArrows, ownsKeys, press, readTrail,
   rowsOf, tabRow, tabsOf, toggle, wordsOf,
@@ -160,7 +161,10 @@ export function ShortcutsLayer({ editor = false }: { editor?: boolean }) {
          role's own reach — says so in the gate's words, never lands on the gate */
       const me = signedInNow()
       if (href && me && !opensPath(me.role, href)) { snackbar({ key: 'kb-off', message: roleGate(me.role, { path: href, place: g.label, studio: me.studio || undefined }).help.replace(/\.$/, '') }); return }
-      if (href) leaveThen(() => router.push(href))
+      /* (One Settings 2026-11-27 — C3 · C13) G then S opens Settings as its menu item does: the row this browser last opened, else Profile; the list
+         on a phone — read now, at the key */
+      const to = g.id === 'go.settings' ? settingsDoorFor(me?.role ?? null) : href
+      if (to) leaveThen(() => router.push(to))
       else openNotifications()
     }
 

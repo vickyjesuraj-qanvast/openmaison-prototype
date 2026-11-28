@@ -89,16 +89,16 @@ async function footCheck(page, conf, label) {
   await page.getByRole('link', { name: 'Edit in Profile' }).click()
   await page.waitForURL(/\/company\/profile\?from=/, { timeout: 10000 }); await page.waitForTimeout(900)
   const crumbText = (await page.locator('header nav[aria-label="Breadcrumb"]').first().innerText()).replace(/\s+/g, ' ').trim()
-  ok(crumbText === 'Plan & AI credits / Company /', `the crumb reads "${crumbText}"`)
+  ok(crumbText === 'Plan & AI credits / Settings /', `the crumb reads "${crumbText}"`)   // (One Settings 2026-11-27, a deliberate change) one frame, Settings — still never "Settings / Settings"
   ok((await page.locator('header h1').first().innerText()).trim() === 'Profile', 'the title is Profile')
   /* (REG-1361, a deliberate change of this rule) Back names the place it returns to, not the two crumbs joined */
   ok((await page.locator('[data-kb="back"]').first().getAttribute('aria-label')) === 'Back to Plan & AI credits', 'Back names where it goes')
   const hb = await page.locator('header:has([data-kb="back"])').first().boundingBox()
   await page.screenshot({ path: `${OUT}/f3-profile-crumb.png`, clip: { x: hb.x, y: hb.y, width: Math.min(700, hb.width), height: hb.height } })
-  await page.getByRole('link', { name: 'Plan & AI credits' }).first().click()
+  await page.locator('header').getByRole('link', { name: 'Plan & AI credits' }).first().click()   // (One Settings 2026-11-27, a deliberate change) the crumb's link — Settings' list beside the row has a "Plan & AI credits" row too
   await page.waitForURL(/\/company\/plan\/billing$/, { timeout: 10000 })
   ok(true, 'the crumb goes back to Plan & billing')
-  for (const [path, want] of [['/company/templates/quotes?from=%2Fquotes', 'Quotes / Company /'], ['/company/members?from=%2Fsettings%3Fsection%3Dstudio', 'Settings / Company /'], ['/company/price-book?from=%2Fcompany%2Ftemplates%2Fquotes', 'Templates / Company /']]) {
+  for (const [path, want] of [['/company/templates/quotes?from=%2Fquotes', 'Quotes / Settings /'], ['/company/members?from=%2Fsettings%3Fsection%3Dstudio', 'Roles & access / Settings /'], ['/company/price-book?from=%2Fcompany%2Ftemplates%2Fquotes', 'Templates / Settings /']] /* (One Settings 2026-11-27, a deliberate change) one frame, Settings: a row opened from another row names that row */) {
     await page.goto(`${BASE}${path}`, { waitUntil: 'networkidle' }); await page.waitForTimeout(700)
     const t = (await page.locator('header nav[aria-label="Breadcrumb"]').first().innerText()).replace(/\s+/g, ' ').trim()
     ok(t === want, `${decodeURIComponent(path)} → "${t}"`)

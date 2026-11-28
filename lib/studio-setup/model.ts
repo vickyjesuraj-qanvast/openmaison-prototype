@@ -189,13 +189,13 @@ export function welcomeFor(o: { name: string; role: string; studio: string; setu
   }
   if (o.role === 'Accounting') return {
     title,
-    body: `${by ? `${by} invited you to keep ${o.studio}’s books.` : `You keep ${o.studio}’s books.`} Invoices and client payments, purchase orders, bills and expenses wait for you in Company › Finance.`,
+    body: `${by ? `${by} invited you to keep ${o.studio}’s books.` : `You keep ${o.studio}’s books.`} Invoices and client payments, purchase orders, bills and expenses wait for you in Finance.`,
     action: { label: 'Open Finance', href: '/company/finance' },
   }
   /* (S44O — call C6) the lead desk's first visit: the pipeline is theirs to hand out, the lead set-up theirs to change *(invented copy)* */
   if (o.role === 'Marketing') return {
     title,
-    body: `${by ? `${by} invited you to look after ${o.studio}’s leads.` : `You look after ${o.studio}’s leads.`} New enquiries land in Leads for you to put a member on; where leads come from is in Settings › Lead management and Company › Integrations.`,
+    body: `${by ? `${by} invited you to look after ${o.studio}’s leads.` : `You look after ${o.studio}’s leads.`} New enquiries land in Leads for you to put a member on; where leads come from is in Settings › Lead management and Integrations.`,
     action: { label: 'See the leads', href: '/leads' },
   }
   if (o.role === 'Owner' || o.role === 'Admin') return {

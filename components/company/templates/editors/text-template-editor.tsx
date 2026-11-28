@@ -77,7 +77,7 @@ export function TextTemplateEditor({ data, from }: { data: TextTemplateEditorDat
   const gaps = [...new Set([...(plain.match(/_{3,}|\.{4,}|\bX{3,}\b|\b(?:TBC|TBA|TBD)\b|\[[^\]\n]{0,40}\]|<[^>\n]{1,30}>/gi) ?? [])].filter((g) => !known.has(g)))]
   const maison: MaisonSuggestion[] = [
     { label: 'Which fields fill in here?', answer: () => Promise.resolve(fills.length
-      ? { title: `${fills.length === 1 ? '1 field fills' : `${fills.length} fields fill`} in`, text: 'On a quote each prints that quote’s own words.', rows: fills.map((t) => ({ id: t.key, label: tokenText(t.key), meta: t.key === 'client' ? 'The quote’s client' : t.key === 'member' ? 'Whoever prepared the quote' : 'The quote’s issuing entity — Company › Profile' }))   /* (S44Q, row 311) the studio's two print the entity the quote is raised under */ }
+      ? { title: `${fills.length === 1 ? '1 field fills' : `${fills.length} fields fill`} in`, text: 'On a quote each prints that quote’s own words.', rows: fills.map((t) => ({ id: t.key, label: tokenText(t.key), meta: t.key === 'client' ? 'The quote’s client' : t.key === 'member' ? 'Whoever prepared the quote' : 'The quote’s issuing entity — Settings › Profile' }))   /* (S44Q, row 311) the studio's two print the entity the quote is raised under */ }
       : { title: 'No fields yet', text: 'Insert a field from the editor’s Insert a field menu — the client’s name, the studio’s, the phone, who prepared the quote.' }) },
     { label: 'Is anything left unfinished?', answer: () => Promise.resolve(isBlankHtml(body)
       ? { title: 'It is empty', text: `Write the ${label.toLowerCase()} this template carries.` }
@@ -91,7 +91,7 @@ export function TextTemplateEditor({ data, from }: { data: TextTemplateEditorDat
   return (
     <PageReveal skeleton={<LibraryEditorGhost kind="terms" />}>
       <div className={page.page} data-testid="text-template-editor">
-        <LibraryHeader crumbs={[{ label: 'Company', href: '/company/profile' }, { label: 'Templates', href: '/company/templates/quotes' }, { label: 'T&Cs & Notes', href: '/company/templates/terms' }]} title={title.trim() || 'Untitled template'}
+        <LibraryHeader crumbs={[{ label: 'Settings', href: '/company/profile' }, { label: 'Templates', href: '/company/templates/quotes' }, { label: 'T&Cs & Notes', href: '/company/templates/terms' }]} title={title.trim() || 'Untitled template'}
                        /* (the close-out round 2026-10-31, C-123 · 4-17) the name once, renamed in the header — the second row that repeated it is gone */
                        titleEdit={{ value: title, label: 'Template name', placeholder: 'Template name', maxLength: 120, onChange: (v) => { setTitle(v); queue() }, onDone: () => { void flushRef.current() } }}
                        chips={<><MetaChip kind="fact">{label}</MetaChip><MetaChip kind="fact">{template.usedBy === 0 ? 'Not a default yet' : `Default on ${template.usedBy} quote ${template.usedBy === 1 ? 'template' : 'templates'}`}</MetaChip></>}   /* (the restore 2026-10-31, R-231) the kind, and the usage tag after it again */

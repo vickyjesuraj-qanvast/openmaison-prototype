@@ -49,12 +49,12 @@ export function BulkEditDialog({ open, kind, count, categories, vendors: inBook,
   return (
     <Dialog open={open} onClose={onClose} title={TITLE[kind]} subtitle={items} size="form" width={400}
             footer={<><Button variant="secondary" appearance="outlined" onPress={onClose}>Cancel</Button><Button isDisabled={!ready} onPress={apply}>{kind === 'vendor' && clearVendor ? `Clear on ${items}` : `Apply to ${items}`}</Button></>}>
-      {kind === 'category' ? <TextField label="Trade" mode="select" placeholder="Choose a trade" options={[NO_CATEGORY, ...trades]} value={value} onChange={setValue} helper="The studio’s trades — Settings › Quotes & pricing. No trade clears it."
+      {kind === 'category' ? <TextField label="Trade" mode="select" placeholder="Choose a trade" options={[NO_CATEGORY, ...trades]} value={value} onChange={setValue} helper="The studio’s trades — Settings › Quote rules. No trade clears it."
                                         action={{ label: 'New trade…', onSelect: () => setNaming(true), testId: 'new-category-row' }} />
         : kind === 'vendor' ? (
           <>
             <VendorNameField label="Vendor" value={clearVendor ? '' : value} onChange={setValue} directory={vendors.list} onAdd={vendors.add} maxLength={80} autoFocus disabled={clearVendor} testId="bulk-vendor"
-                             helper={inBook.length ? `In the book: ${inBook.slice(0, 4).join(', ')}${inBook.length > 4 ? '…' : ''}` : 'From Company › Finance › Vendors'} />
+                             helper={inBook.length ? `In the book: ${inBook.slice(0, 4).join(', ')}${inBook.length > 4 ? '…' : ''}` : 'From Finance › Vendors'} />
             <Checkbox isSelected={clearVendor} onChange={(on: boolean) => setClearVendor(on)}>Clear the vendor instead</Checkbox>
           </>
         ) : <TextField label="Markup (% of cost)" numeric="decimal" value={value} onChange={setValue} autoFocus error={over ? 'Up to 1,000% of the cost' : undefined} helper="Re-prices each item: markup = cost × this share. Lines already on quotes keep theirs." />}

@@ -117,7 +117,7 @@ export function SourcePicker({ value, onChange, quotes, templates, disabled = fa
     const ways: { pick: SourcePick; title: string; help: string }[] = [
       ...(quotes.length ? [{ pick: 'quote' as const, title: 'A quote', help: `One milestone for each stage of work in ${(q ?? quotes[0]!).number}, in the order it runs on site.` }] : []),
       ...(ai && quotes.some((x) => x.lines > 0) ? [{ pick: 'ai' as const, title: 'Drafted by Maison AI', help: 'From the quote and the scope — reviewed before anything changes. It costs no AI credits.' }] : []),
-      ...(templates.length ? [{ pick: 'template' as const, title: 'A schedule template', help: 'From Company › Templates › Project schedules.' }] : []),
+      ...(templates.length ? [{ pick: 'template' as const, title: 'A schedule template', help: 'From Settings › Templates › Project schedules.' }] : []),
       { pick: 'upload' as const, title: 'An uploaded quote', help: value.upload ? `${value.upload.name} — ${plural(value.upload.lines, 'line')} read.` : `A spreadsheet of its lines (XLSX or CSV) or a PDF · reading it uses ${READ} AI credits.` },
       ...(blank ? [{ pick: 'blank' as const, title: blankLabel?.title ?? 'Nothing yet', help: blankLabel?.help ?? 'Start blank and add milestones one at a time.' }] : []),
     ]
@@ -168,7 +168,7 @@ export function SourcePicker({ value, onChange, quotes, templates, disabled = fa
       {value.pick === 'ai' && quotes.length > 1 ? (
         <TextField label="Quote" mode="select" value={q ? quoteLabel(q) : ''} options={quotes.map(quoteLabel)} disabled={disabled} onChange={(v) => set({ quoteId: quotes.find((x) => quoteLabel(x) === v)?.id ?? '', aiSkip: [] })} />
       ) : null}
-      <ChoiceCard title="A schedule template" help={templates.length ? 'From Company › Templates › Project schedules — the ready-made ones for each kind of home are there too.' : 'None yet — make one in Company › Templates › Project schedules.'}
+      <ChoiceCard title="A schedule template" help={templates.length ? 'From Settings › Templates › Project schedules — the ready-made ones for each kind of home are there too.' : 'None yet — make one in Settings › Templates › Project schedules.'}
                   selected={value.pick === 'template'} onSelect={() => set({ pick: 'template', templateId: value.templateId || templates[0]?.id || '' })} disabled={disabled || !templates.length} />
       {value.pick === 'template' && templates.length ? (
         <TextField label="Template" mode="select" value={t ? templateLabel(t, templates) : ''} options={templates.map((x) => templateLabel(x, templates))} disabled={disabled}

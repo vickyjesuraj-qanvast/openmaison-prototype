@@ -218,8 +218,8 @@ export const LISTING_WORDS = {
 /** (pending modules S37) Company › Integrations' Qanvast card follows the listing: Connected while Qanvast lists the studio (its leads come
     through), Not listed before — each with the door to its one home. The page and its ghost read the same words. (invented copy) */
 export const QANVAST_CONNECTION = {
-  listed: { chip: 'Connected', lead: 'Leads from your Qanvast profile arrive as New with the source Qanvast. Return Lead sends one back with a reason; ', returns: 'Qanvast Ops › Leads', mid: ' shows every return. Your listing: ', link: 'Company › Profile', end: '.' },
-  notListed: { chip: 'Not listed', lead: 'Once Qanvast lists your studio, leads from your Qanvast profile arrive as New with the source Qanvast. Apply on ', link: 'Company › Profile', end: '.' },
+  listed: { chip: 'Connected', lead: 'Leads from your Qanvast profile arrive as New with the source Qanvast. Return Lead sends one back with a reason; ', returns: 'Qanvast Ops › Leads', mid: ' shows every return. Your listing: ', link: 'Settings › Profile', end: '.' },
+  notListed: { chip: 'Not listed', lead: 'Once Qanvast lists your studio, leads from your Qanvast profile arrive as New with the source Qanvast. Apply on ', link: 'Settings › Profile', end: '.' },
 } as const
 export const qanvastConnectionText = (listed: boolean): string => {
   const w = QANVAST_CONNECTION

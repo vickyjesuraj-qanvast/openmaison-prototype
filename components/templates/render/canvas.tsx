@@ -208,7 +208,7 @@ function Element({ el, block, ctx, width, shift = 0 }: { el: CanvasElement; bloc
         <div className={styles.social} data-layout={el.layout} style={{ ...css, gap: mm(el.gap) }}>
           {rows.map((r) => <span key={r.k} className={styles.socialItem} title={SOCIAL_LABEL[r.k]}><SocialMark kind={r.k} size={size} /><span>{r.v}</span></span>)}
         </div>
-      ) : interactive ? <div className={styles.imgBox}><span className={styles.imgEmpty}>Social links — add them in Company › Profile</span></div> : null
+      ) : interactive ? <div className={styles.imgBox}><span className={styles.imgEmpty}>Social links — add them in Settings › Profile</span></div> : null
       break
     }
   }

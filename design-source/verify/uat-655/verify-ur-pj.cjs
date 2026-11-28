@@ -125,7 +125,7 @@ const studio = () => { try { return JSON.parse(one(`select value from settings w
       await row.getByTestId('compliance-menu').click(); await desk.waitForTimeout(500)
       const menu = desk.locator('[role="menu"]').last()
       ok(await menu.getByRole('menuitem', { name: /Not needed/ }).getAttribute('aria-disabled') === 'true' && await menu.getByRole('menuitem', { name: /Back to to do/ }).getAttribute('aria-disabled') === 'true', 'its answers are the record’s: Not needed and Back to to do are refused')
-      ok(/CaseTrust is on the studio’s record — change it on Company › Profile/.test(await menu.innerText()), '…and say why')
+      ok(/CaseTrust is on the studio’s record — change it on Settings › Profile/.test(await menu.innerText()), '…and say why')   // (One Settings 2026-11-28, a deliberate change) the place's new name
       await shot(desk, '468-project-item-menu-1440')
       await menu.getByTestId('compliance-open-record').click(); await desk.waitForURL(/\/company\/profile/, { timeout: 8000 }).catch(() => {})
       ok(/\/company\/profile/.test(desk.url()) && /#registrations/.test(desk.url()), 'Open the studio’s record → Company › Profile’s registrations', desk.url())
@@ -182,7 +182,7 @@ const studio = () => { try { return JSON.parse(one(`select value from settings w
       ok(/UEN on record/.test(await reg.locator('[data-label="Recorded"]').innerText()), 'its Recorded cell says what proves it (UEN on record)', await reg.locator('[data-label="Recorded"]').innerText())
       ok(await reg.locator('input[aria-label="ACRA business profile: done"]').isDisabled() && await reg.locator('input[aria-label="ACRA business profile: done"]').isChecked(), 'the switch rests on — it can’t be pressed off')
       await switchIn(desk, reg, 'ACRA business profile: done').hover(); await desk.waitForTimeout(1200)
-      ok(/It reads done while its UEN is on Company › Profile/.test(await desk.locator('[role="tooltip"]').innerText().catch(() => '')), 'a hover gives the reason in the server’s words', await desk.locator('[role="tooltip"]').innerText().catch(() => ''))
+      ok(/It reads done while its UEN is on Settings › Profile/.test(await desk.locator('[role="tooltip"]').innerText().catch(() => '')), 'a hover gives the reason in the server’s words', await desk.locator('[role="tooltip"]').innerText().catch(() => ''))   // (One Settings 2026-11-28, a deliberate change) the place's new name
       await switchIn(desk, reg, 'ACRA business profile: done').click({ force: true }); await desk.waitForTimeout(1200)
       ok(await reg.getAttribute('data-done') === '', 'a press changes nothing — it still reads done')
       ok(!studio().ACRA_BIZFILE, 'nothing is written to the record')
@@ -197,7 +197,7 @@ const studio = () => { try { return JSON.parse(one(`select value from settings w
       const ct = desk.locator('#CASETRUST_RENOVATION')
       ok(new RegExp(`^On record since .+ · ${by}$`).test(await ct.getByTestId('navigator-record-line').innerText()), 'CaseTrust: Done, on record since, by whom — first')
       ok(await ct.getByTestId('navigator-portal').count() === 0 && await ct.getByTestId('navigator-steps').count() === 0, 'its guide and portal button are folded away')
-      ok(/Open the record in Company › Profile$/.test((await ct.getByTestId('navigator-record').innerText()).trim()), 'Mark not done stays where it was — the record’s door, on Profile', await ct.getByTestId('navigator-record').innerText())
+      ok(/Open the record in Settings › Profile$/.test((await ct.getByTestId('navigator-record').innerText()).trim()), 'Mark not done stays where it was — the record’s door, on Profile', await ct.getByTestId('navigator-record').innerText())   // (One Settings 2026-11-28, a deliberate change) the place's new name
       await ct.getByTestId('navigator-how').click(); await desk.waitForTimeout(400)
       ok(await ct.getByTestId('navigator-steps').isVisible() && await ct.getByTestId('navigator-portal').isVisible(), '“How it was done” opens the steps and the portal')
       ok((await desk.locator('#ACRA_BIZFILE').getByTestId('navigator-record-line').innerText()) === 'UEN on record', 'ACRA: Done · UEN on record')

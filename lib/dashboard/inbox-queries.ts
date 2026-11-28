@@ -898,7 +898,7 @@ export async function fetchInbox(ctx: DashCtx, opts: { okOnly?: boolean } = {}):
   all.push(...qa, ...pb, ...ca, ...pa, ...nu, ...np)
   const badges = await ctx.read.badges()
   const templates = badges['company:templates'] ?? 0
-  if (runs && templates) all.push(row({ key: 'templates', kind: 'templates', group: 'ok', ok: true, icon: 'style', title: templates === 1 ? '1 template waits for your approval' : `${templates} templates wait for your approval`, caption: 'Company › Templates', tone: 'approve', open: dash('/company/templates/quotes'), verbs: [door('Review', '/company/templates/quotes')], snoozeKey: snoozeKeyOf('templates', templates), rank: RANK.ok }))
+  if (runs && templates) all.push(row({ key: 'templates', kind: 'templates', group: 'ok', ok: true, icon: 'style', title: templates === 1 ? '1 template waits for your approval' : `${templates} templates wait for your approval`, caption: 'Settings › Templates', tone: 'approve', open: dash('/company/templates/quotes'), verbs: [door('Review', '/company/templates/quotes')], snoozeKey: snoozeKeyOf('templates', templates), rank: RANK.ok }))
 
   if (!okOnly) {
     const [ld, qs, cs, cr] = await Promise.all([
@@ -937,7 +937,7 @@ export async function fetchInbox(ctx: DashCtx, opts: { okOnly?: boolean } = {}):
     const listing = runs ? await soft(fetchListingRead(), null, 'the Qanvast listing') : null
     if (listing?.asked) {
       const title = listing.listed ? 'Qanvast asks for changes to your listing update' : 'Qanvast asks for changes to your listing application'
-      all.push(row({ key: 'qanvast-listing', kind: 'qanvast-listing', group: 'work', ok: false, icon: 'storefront', title, caption: listing.asked.note ?? 'Company › Profile › Listed on Qanvast', tone: 'neutral', open: dash('/company/profile#qanvast'), verbs: [door('Fix', '/company/profile#qanvast')], snoozeKey: snoozeKeyOf('qanvast-listing', listing.asked.note), rank: RANK.setup, phrase: title }))
+      all.push(row({ key: 'qanvast-listing', kind: 'qanvast-listing', group: 'work', ok: false, icon: 'storefront', title, caption: listing.asked.note ?? 'Settings › Profile › Listed on Qanvast', tone: 'neutral', open: dash('/company/profile#qanvast'), verbs: [door('Fix', '/company/profile#qanvast')], snoozeKey: snoozeKeyOf('qanvast-listing', listing.asked.note), rank: RANK.setup, phrase: title }))
     }
   }
 

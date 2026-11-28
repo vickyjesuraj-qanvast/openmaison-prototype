@@ -105,7 +105,7 @@ export const othersOf = (list: readonly PropertyTypeEntry[] | null | undefined):
 
 /* ── the card's words and its rules (invented copy, row 655) ─────────────────────────────────────────────────────────────────────────── */
 export const PROPERTY_TYPES_TITLE = 'Property types'
-export const PROPERTY_TYPES_HELP = 'The kinds of home and work a lead can be — the lead form, the import, the filters and the reports offer these. A commercial type asks for the company and its UEN, and takes the commercial quote numbers when Quotes & pricing keeps them. Stop offering a type to keep the leads that have it; a type nothing carries can be removed.'
+export const PROPERTY_TYPES_HELP = 'The kinds of home and work a lead can be — the lead form, the import, the filters and the reports offer these. A commercial type asks for the company and its UEN, and takes the commercial quote numbers when Quote rules keeps them. Stop offering a type to keep the leads that have it; a type nothing carries can be removed.'
 export const PROPERTY_TYPES_RULE = 'Only Owners, Admins and Marketing change the property types'
 export const PROPERTY_TYPE_KIND_HELP = 'Commercial work asks for the company and its UEN, prints them on quotes and contracts, and takes the commercial quote numbers.'
 export const PROPERTY_TYPE_RENAME_NOTE = 'A new name carries every lead, quote, Price book section and portfolio work that has this type.'

@@ -29,6 +29,10 @@ type Row = LibraryItem & { t: TemplateSummary }
 
 /** The one stamp the card's status line and the row's Updated column share: a published template's publish time, a draft's edit time. */
 export const updatedStamp = (t: TemplateSummary) => (t.status === 'published' && !t.hasDraft ? t.publishedAt ?? t.updatedAt : t.updatedAt)
+/* (One Settings 2026-11-28, fx13-f — Vicky: "go with your recommendations") Settings' list leaves this list a 1074 frame at 1440; it needs 1122, so
+   Updated by rests there (one press away in Column settings). The
+   width is the window it fits with nothing beside the page (its need + the 126 of rail and gutters) — inside the frame read less the list. */
+const REST_BELOW = { by: 1248 } as const
 const toRow = (t: TemplateSummary): Row => ({
   id: t.id, title: t.name, createdAt: new Date(t.createdAt), updatedAt: new Date(updatedStamp(t) ?? t.createdAt),
   author: t.updatedBy?.name ?? null, authorColor: t.updatedBy?.color ?? null, usedBy: t.usedBy, deletedAt: t.deletedAt ? new Date(t.deletedAt) : null, folderId: t.folderId, t,
@@ -109,7 +113,7 @@ export function QuoteTemplatesGallery({ data, from, folders = [] }: { data: Temp
   ]
 
   return (
-    <LibraryGallery<Row> kind={kind} from={from} items={templates.map(toRow)} deleted={deleted.map(toDeletedRow)} now={now} ariaLabel="Quote templates" tableKey="quote-templates"
+    <LibraryGallery<Row> kind={kind} from={from} items={templates.map(toRow)} deleted={deleted.map(toDeletedRow)} now={now} ariaLabel="Quote templates" tableKey="quote-templates" restBelow={REST_BELOW}
       folders={{ library: 'quotes', list: folders, block: canRun ? null : FOLDER_RULE }}   /* canRun = an Owner or an Admin, the folder rule */
       filters={filters} filterLabel="Status"
       newMenu={(close, place) => (

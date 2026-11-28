@@ -11,7 +11,6 @@ import { useComingSoon } from '@/components/om/snackbar'
 import { openGlobalSearch } from './global-search'
 import { ToolsPopover, onToolsPage, recordHome } from './tools-popover'
 import { readFrom } from '@/lib/nav'
-import { CompanyPopover } from '@/components/company/company-popover'
 import { openNotifications } from '@/components/shell/notifications-panel'
 import { ViewAsPopover } from './view-as-popover'
 import { Avatar } from '@/components/om/avatar'
@@ -21,11 +20,12 @@ import { RailCredits } from './rail-credits'
 import { StudioMarkTile } from '@/components/portal/studio-mark-tile'   // (the consistency round 2026-11-25 — REG-6388)
 import { usePlatform } from '@/components/om/keys'
 import { keysPlain } from '@/lib/keys/spec'
-import { homeOfRole, opensPath, opensWorkspace } from '@/lib/settings/roles'
-import { companyGroupsFor } from '@/lib/company/sections'
+import { closesReports, homeOfRole, opensPath, opensWorkspace } from '@/lib/settings/roles'
+import { isSettingsRow } from '@/lib/settings/door'   // (One Settings 2026-11-27, C3) Settings lights on every row of its list
+import { useSettingsDoor } from './settings-door'
 import { badgeCount } from '@/lib/format'   // (pending modules S16) 99+, as 1.0's rail
 import { DEMO_CHROME, type StudioChrome } from '@/lib/studios/model'   // (pending modules S31)
-import { DEFAULT_STATE, PLACES, currentMenu, dotOn, footPlaces, menuRows, studioMenuPlaces, wordsFor, type MenuState, type Place } from '@/lib/menu/model'   // (the menu, 2026-11-19 — REG-5460…)
+import { DEFAULT_STATE, PLACES, currentMenu, dotOn, footPlaces, menuRows, placeShows, settingsInStudioMenu, studioMenuPlaces, wordsFor, type MenuState, type Place } from '@/lib/menu/model'   // (the menu, 2026-11-19 — REG-5460…)
 import styles from './app-rail.module.css'
 
 /**
@@ -40,13 +40,17 @@ import styles from './app-rail.module.css'
    Leads · Marketplace · Company · Qanvast Ops over Tools · Messages · Notifications · Settings (REG-466 · REG-2524 · REG-919 · S22 · S24 · REG-484).
    (the menu default, 2026-11-23 — REG-6110…) those fixed lists are OpenMaison's own menu again, from the model, Tools named Apps; B2's order is a
    studio's own (the demo's). */
-export type NavDef = { key?: string; icon: string; label: string; href?: string; panel?: string }
-export const navOf = (p: Place): NavDef => ({ key: p.key, icon: p.icon, label: p.label, href: p.href, panel: p.panel === '/company' ? '/company' : undefined })
+export type NavDef = { key?: string; icon: string; label: string; href?: string; panel?: string
+  /** (One Settings 2026-11-27, C3) Settings: its address is its door's, decided at the press (`useSettingsDoor`) */
+  door?: string }
+/* (One Settings 2026-11-27) Company's panel went: the menu's Settings is a door (`door`), Apps keeps its panel by its key */
+export const navOf = (p: Place): NavDef => ({ key: p.key, icon: p.icon, label: p.label, href: p.href, door: p.door })
 /** `badges`: a count drawn on an item's glyph — today the Tasks item's overdue tasks (REG-466), keyed by href.
  *  `team`: the studio's members for Demo Studio › View as (REG-667).
  *  `credits`: the studio's plan and AI credits for the Upgrade slot (REG-701) — Upgrade on Free, the balance on a paid plan. */
 /** (REG-715) The rail's places the G then … keys go to (`lib/keys/registry.ts` GO). */
-const GO_BY_HREF: Record<string, string> = { '/dashboard': 'go.dashboard', '/tasks': 'go.tasks', '/projects': 'go.projects', '/leads': 'go.leads', '/chat': 'go.messages', '/tickets': 'go.tickets', '/settings': 'go.settings' }   // (pending modules S16) Messages takes G M (1.0's G I)   // (REG-1360) G F still goes to Finance, now in Company — no rail item to light
+const GO_BY_HREF: Record<string, string> = { '/dashboard': 'go.dashboard', '/tasks': 'go.tasks', '/projects': 'go.projects', '/leads': 'go.leads', '/chat': 'go.messages', '/tickets': 'go.tickets', '/settings': 'go.settings',
+  '/company/finance': 'go.finance', '/company/reports': 'go.reports' }   // (One Settings 2026-11-27, C13) Finance and Reports are rail places now: G F · G R in their tooltips   // (pending modules S16) Messages takes G M (1.0's G I)   // (REG-1360) G F still goes to Finance, now in Company — no rail item to light
 /** (UX audit V6) The rail's dead ends say so where they are pointed at — the tooltip, the name a screen reader reads — as the Company panel's
     "Soon" does; the press still answers "Coming soon in OpenMaison 2.0". */
 export const SOON = ' · coming soon'
@@ -57,13 +61,17 @@ export const SOON = ' · coming soon'
 /** (REG-919) What an item's count says — its tooltip and its name for a screen reader: the To-dos item's overdue to-dos, the Projects item's projects
     that need attention, (S46C · H2) the Leads item's leads nobody has opened yet ("Leads (2 not opened yet)"). (REG-6395, then Overdue again 2026-11-25 — REG-6511) "overdue";
     the leads' set in its scope row's own words, "not opened yet" (was "new"). */
-const BADGE_WORDS: Record<string, string> = { '/tasks': 'overdue', '/tickets': 'waiting', '/projects': 'need attention', '/chat': 'unread', '/leads': 'not opened yet', contractors: 'waiting on you' }   // (gaps build H) · (the menu) Contractors
+const BADGE_WORDS: Record<string, string> = { '/tasks': 'overdue', '/tickets': 'waiting', '/projects': 'need attention', '/chat': 'unread', '/leads': 'not opened yet', contractors: 'waiting on you',
+  /* (One Settings 2026-11-27) Settings' and Finance's dots count approvals, in the Company panel's words */ '/company': 'approvals', 'company:finance': 'approvals' }   // (gaps build H) · (the menu) Contractors
 /** (parity map, PR-022 · FR-040) The rail's items this member opens: every one for the studio's roles; for Accounting the places their
     work is — Tasks, Company (its panel lists Finance and Reports), the bell and Settings — never a dead end, never the workspace. */
-export const railItemOpens = (role: string | null | undefined, it: { label: string; href?: string; panel?: string }) =>
-  opensWorkspace(role) || it.label === 'Notifications' || !!it.panel || (!!it.href && opensPath(role, it.href))
+/* (One Settings 2026-11-27, C15) the menu's Settings opens for every role, as Company's panel did — its door lands each on a row they open */
+/* (One Settings landing 2026-11-28, REG-7165) …and Reports, a place now, shows only to a role that reads one of its tabs — the studio's roles skip
+   `opensPath`, so the rail asks Reports' own rule (a Designer's rail had kept a Reports whose address answered with the gate) */
+export const railItemOpens = (role: string | null | undefined, it: { label: string; href?: string; panel?: string; door?: string }) =>
+  (opensWorkspace(role) && !(it.href && closesReports(role, it.href))) || it.label === 'Notifications' || !!it.panel || !!it.door || (!!it.href && opensPath(role, it.href))
 /** (fix-A, A-38) "1 needs attention", "2 need attention". */
-const badgeWords = (href: string, n: number) => (href === '/projects' && n === 1 ? 'needs attention' : href === 'tools' ? 'waiting for your approval' : BADGE_WORDS[href] ?? 'waiting')   // (REG-6395) Quotes' dot is the approvals waiting on you; never "overdue" (R2)
+const badgeWords = (href: string, n: number) => (href === '/projects' && n === 1 ? 'needs attention' : href === 'tools' ? 'waiting for your approval' : (href === '/company' || href === 'company:finance') && n === 1 ? 'approval' : BADGE_WORDS[href] ?? 'waiting')   // (REG-6395) Quotes' dot is the approvals waiting on you; never "overdue" (R2)
 /**
  * (Vicky 2026-10-29: "bring back most of it and only change is for count badge just show the red dot instead of numbers which looked too much")
  * What each item's count looks like on the rail and the phone's dock and More sheet: **count** — the red number, for the two inboxes only (the
@@ -75,7 +83,7 @@ const badgeWords = (href: string, n: number) => (href === '/projects' && n === 1
 export type BadgeLook = 'count' | 'dot'
 /* (the menu, 2026-11-19 — REG-5475, Vicky: "let's have dots only") the bell and Messages wear the red dot too — no number anywhere on the menu;
    the count stays in the item's name for a screen reader ("Notifications (17 unread)") */
-export const BADGE_LOOK: Record<string, BadgeLook> = { notifications: 'dot', '/chat': 'dot', '/tasks': 'dot', '/tickets': 'dot', '/projects': 'dot', '/leads': 'dot', '/company': 'dot', tools: 'dot', contractors: 'dot' }
+export const BADGE_LOOK: Record<string, BadgeLook> = { notifications: 'dot', '/chat': 'dot', '/tasks': 'dot', '/tickets': 'dot', '/projects': 'dot', '/leads': 'dot', '/company': 'dot', 'company:finance': 'dot', tools: 'dot', contractors: 'dot' }
 export const badgeLook = (key: string): BadgeLook => BADGE_LOOK[key] ?? 'dot'
 /** (pending modules S46C · H2) The rail's badge rule, shared with the phone's dock and More sheet so one count reads and lands alike everywhere:
     where an item goes while it wears its count, and the name it says ("Leads (2 new)", "Tasks (3 overdue)"). */
@@ -84,10 +92,10 @@ export const badgeLabel = (label: string, href: string, n: number): string | und
 /** (REG-6395) The tooltip of a counted item: its name, then what its dot counts — "Leads · 2 not opened yet". */
 export const badgeTip = (label: string, href: string, n: number): string => (n > 0 ? `${label} · ${n} ${badgeWords(href, n)}` : label)
 /** An item's mark as drawn: the red number (an inbox) or the red dot (every other count); nothing at 0. */
-function BadgeMark({ look, n, className, dotClass }: { look: BadgeLook; n: number; className?: string; dotClass?: string }) {
+function BadgeMark({ look, n, className, dotClass, testId }: { look: BadgeLook; n: number; className?: string; dotClass?: string; /** (One Settings 2026-11-27) a handle that moved onto the dot */ testId?: string }) {
   if (n <= 0) return null
-  if (look === 'dot') return <span className={dotClass ? `${className ?? ''} ${dotClass}`.trim() : className} data-badge="dot" aria-hidden />
-  return <span className={className} data-badge="count" aria-hidden>{badgeCount(n)}</span>
+  if (look === 'dot') return <span className={dotClass ? `${className ?? ''} ${dotClass}`.trim() : className} data-badge="dot" data-testid={testId} aria-hidden />
+  return <span className={className} data-badge="count" data-testid={testId} aria-hidden>{badgeCount(n)}</span>
 }
 export { BadgeMark }
 
@@ -112,8 +120,6 @@ export function AppRail({ badges, team = [], credits = null, studio = DEMO_CHROM
   const [railHover, setRailHover] = useState(false)     // logo tile → expand icon (795:22541)
   const [toolsOpen, setToolsOpen] = useState(false)     // Tools › the tile grid beside the rail (REG-422)
   const toolsRef = useRef<HTMLButtonElement>(null)
-  const [companyOpen, setCompanyOpen] = useState(false)   // Company › the sections panel beside the rail (REG-484)
-  const companyRef = useRef<HTMLButtonElement>(null)
   const [viewAsOpen, setViewAsOpen] = useState(false)   // (REG-667) Demo Studio › View as, beside the rail
   const studioRef = useRef<HTMLButtonElement>(null)
   const viewer = team.find((m) => m.isYou) ?? null
@@ -121,6 +127,8 @@ export function AppRail({ badges, team = [], credits = null, studio = DEMO_CHROM
      REG-6390, A2-13) only on the demo's standing session (View as): a browser that signed in by itself is its member ("Germaine · Designer") */
   const viewingOther = !!viewer && !studio.ownSession && viewer.id !== studio.baseId
   const role = viewer?.role ?? null   // (parity map, PR-022) the rail shows what this member opens
+  /* (One Settings 2026-11-27 — C2 · C3) Settings' door: the row this browser last opened, else Profile — read at the press */
+  const settingsDoor = useSettingsDoor(role)
   /* (the menu) what this member's menu holds — the studio's menu, then the app's own reach for Marketing and Accounting (`railItemOpens`) */
   const state = menu ?? currentMenu() ?? DEFAULT_STATE
   const opens = (pl: Place) => railItemOpens(role, navOf(pl))
@@ -138,11 +146,12 @@ export function AppRail({ badges, team = [], credits = null, studio = DEMO_CHROM
     if (key === 'tools' && quotesShown) return 0
     return badges?.[badgeKey] ?? 0
   }
-  /* (REG-7084, Vicky 2026-11-27) a studio that keeps Marketplace and Company in the studio menu (`menu.studio_menu`): their rows there, above
-     Settings; Company's panel opens from the studio block, which wears Company's dot while it counts (nothing hidden without a count) */
+  /* (REG-7084, Vicky 2026-11-27) a studio that keeps Marketplace and Company in the studio menu (`menu.studio_menu`): Marketplace's row there,
+     above Settings — (One Settings 2026-11-27, C14) and the menu's Settings is that menu's one Settings row: it wears what waits there, and the
+     studio block its dot (nothing hidden without a count), as Company's row did — only for a member the menu shows Settings to */
   const studioPlaces = studioMenuPlaces(state, role, opens)
-  const companyInStudio = studioPlaces.some((p) => p.key === 'company')
-  const companyWaits = companyInStudio ? countOf('company', '/company') : 0
+  const settingsHeld = settingsInStudioMenu(state) && placeShows(state, 'company', role) && opens(PLACES.company)
+  const settingsWaits = settingsHeld ? countOf('company', '/company') : 0
   const approvalsWords = (n: number) => `${n} ${n === 1 ? 'approval' : 'approvals'}`
   const [scrolled, setScrolled] = useState(false)   // (REG-329) the rail body has scrolled under the logo → the head takes a shadow
 
@@ -162,14 +171,15 @@ export function AppRail({ badges, team = [], credits = null, studio = DEMO_CHROM
   const badgeKeyOf = (it: NavDef): string | undefined => it.key === 'tools' ? 'tools' : it.key ? PLACES[it.key as keyof typeof PLACES]?.badge : it.href ?? it.panel
   const navItem = (it: NavDef, extra?: string) => {
     /* (REG-715) G then … — the key shows in the item's tooltip, collapsed or wide, and the ? panel lights it */
-    const shortcut = it.href ? GO_BY_HREF[it.href] : it.label === 'Notifications' ? 'go.notifications' : undefined
+    const shortcut = it.door ? 'go.settings' : it.href ? GO_BY_HREF[it.href] : it.label === 'Notifications' ? 'go.notifications' : undefined   // (One Settings, C13) G S follows Settings' door
     /* (UX audit V7) Tools lights on its pages — Quotes, Quote X-Ray, Contracts, the AI Visualizer and what opens from them — as Company does on /company */
     const hrefPath = it.href?.split('?')[0]
+    /* (One Settings 2026-11-27, C3) Settings lights on any row of its list — Company's pages and Settings' modules — never on Finance or Reports */
     const active = it.key === 'contractors' ? onContractors
       : it.key === 'projects' && onContractors && contractorsShown ? false
-      : home ? it.href === home : (!!hrefPath && (pathname === hrefPath || pathname.startsWith(`${hrefPath}/`))) || (!!it.panel && pathname.startsWith(it.panel)) || (it.key === 'tools' && onToolsPage(pathname) && !(quotesShown && (pathname === '/quotes')))
+      : home ? it.href === home : it.door ? isSettingsRow(pathname) : (!!hrefPath && (pathname === hrefPath || pathname.startsWith(`${hrefPath}/`))) || (it.key === 'tools' && onToolsPage(pathname) && !(quotesShown && (pathname === '/quotes')))
     /* (UX audit V6) a coming-soon item says so in its tooltip and its name */
-    const soon = !it.href && !it.panel && it.key !== 'tools' && it.label !== 'Notifications' && it.icon !== 'diamond'   // (the menu default, 2026-11-23) Apps by its key — its name is "Apps" now
+    const soon = !it.href && !it.panel && !it.door && it.key !== 'tools' && it.label !== 'Notifications' && it.icon !== 'diamond'   // (the menu default, 2026-11-23) Apps by its key — its name is "Apps" now
     const className = extra ? `${styles.item} ${extra}` : styles.item
     const inner = (
       <>
@@ -185,18 +195,21 @@ export function AppRail({ badges, team = [], credits = null, studio = DEMO_CHROM
             count a red dot — Tasks, Issues, Projects, Leads, Company, Tools */}
         {/* (Vicky 2026-10-29) each count in its look (`BADGE_LOOK`) · (the menu, 2026-11-19) read through the menu: a place's dot the studio
             turned off draws nothing; Quotes wears the approvals waiting on you (Tools did); Contractors what waits on you there */}
-        {badgeKeyOf(it) ? <BadgeMark look={badgeLook(badgeKeyOf(it)!)} n={countOf(it.key, badgeKeyOf(it))} className={styles.badge} dotClass={styles.badgeDot} /> : null}
+        {badgeKeyOf(it) ? <BadgeMark look={badgeLook(badgeKeyOf(it)!)} n={countOf(it.key, badgeKeyOf(it))} className={styles.badge} dotClass={styles.badgeDot} {...(it.key === 'finance' ? { testId: 'company-finance-badge' } : {})} /> : null}   {/* (One Settings 2026-11-27) the Company panel's Finance count's handle, on Finance's own dot */}
         <span className={styles.label}>{it.label}</span>
         {it.key === 'tools' || it.panel ? <Icon name="chevron_right" size={20} weight={300} className={styles.chev} /> : null}
       </>
     )
-    if (it.panel) {
+    /* (One Settings 2026-11-27 — C1 · C2 · C3) Company's item is Settings: a link to its door, no panel (the list's rows replace the panel's) —
+       its dot and its name ("Settings (2 approvals)") are Company's approvals but the money's, Finance's own now; G S in its tooltip */
+    if (it.door) {
+      const n = countOf(it.key, '/company')
       return (
-        <Tooltip key={it.label} label={it.label} side="right" disabled={expanded || companyOpen}>
-          <button ref={companyRef} type="button" className={className} aria-label={badges?.[it.panel] ? `${it.label} (${badges?.[it.panel]} ${badges?.[it.panel] === 1 ? 'approval' : 'approvals'})` : it.label} data-active={active || companyOpen || undefined}
-                  aria-haspopup="menu" aria-expanded={companyOpen} aria-current={active ? 'page' : undefined} onClick={() => setCompanyOpen((o) => !o)}>
+        <Tooltip key={it.label} label={badgeTip(it.label, '/company', n)} side="right" shortcut={shortcut}>
+          <Link {...settingsDoor} className={className} data-kb={shortcut} data-place={it.key} data-active={active || undefined}
+                aria-label={badgeLabel(it.label, '/company', n) ?? it.label} aria-current={active ? 'page' : undefined}>
             {inner}
-          </button>
+          </Link>
         </Tooltip>
       )
     }
@@ -292,7 +305,7 @@ export function AppRail({ badges, team = [], credits = null, studio = DEMO_CHROM
             puts their avatar on the studio's corner and "Viewing as …" on the second line, so nobody forgets. */}
         <Tooltip label={viewingOther ? `${studio.name} · Viewing as ${viewer.name}` : studio.name} side="right" disabled={expanded || viewAsOpen}>
           <button ref={studioRef} type="button" className={styles.avatarRow} aria-haspopup="menu" aria-expanded={viewAsOpen}
-                  aria-label={`${viewingOther ? `${studio.name}, viewing as ${viewer.name}. View as` : `${studio.name}. View as`}${companyWaits ? ` (Company: ${approvalsWords(companyWaits)})` : ''}`} onClick={() => setViewAsOpen((o) => !o)} data-testid="studio-block">
+                  aria-label={`${viewingOther ? `${studio.name}, viewing as ${viewer.name}. View as` : `${studio.name}. View as`}${settingsWaits ? ` (Settings: ${approvalsWords(settingsWaits)})` : ''}`} onClick={() => setViewAsOpen((o) => !o)} data-testid="studio-block">
             <span className={styles.avatarWrap}>
               {/* (pending modules S31) the demo's avatar; a new studio's logo, else its initial on the house tint */}
               {/* (the consistency round 2026-11-25 — REG-6388) the studio's mark, one piece (components/portal/studio-mark.tsx) — (Vicky's pending calls
@@ -300,8 +313,8 @@ export function AppRail({ badges, team = [], credits = null, studio = DEMO_CHROM
                   mocked cube went), drawn by the one piece, logo or initial alike */}
               <StudioMarkTile name={studio.name} logo={studio.mark} className={studio.mark ? styles.avatar : `${styles.avatar} ${styles.studioInitial}`} testId="studio-mark" />
               {viewingOther ? <span className={styles.viewerMark}><Avatar name={viewer.name} color={viewer.color} size={20} tooltip={false} /></span> : null}
-              {/* (REG-7084) Company's dot, on the block that holds it now — the rail's own red dot, at the mark's corner */}
-              <BadgeMark look="dot" n={companyWaits} className={`${styles.badge} ${styles.studioDot}`} dotClass={styles.badgeDot} />
+              {/* (REG-7084) Company's dot, on the block that holds it now — (One Settings, C14) Settings' — the rail's own red dot, at the mark's corner */}
+              <BadgeMark look="dot" n={settingsWaits} className={`${styles.badge} ${styles.studioDot}`} dotClass={styles.badgeDot} />
             </span>
             <span className={styles.studio}>
               <span className={styles.studioName} data-testid="studio-name">{studio.name}</span>
@@ -315,8 +328,7 @@ export function AppRail({ badges, team = [], credits = null, studio = DEMO_CHROM
       </nav>
       <ToolsPopover open={toolsOpen} anchor={toolsRef} onClose={() => setToolsOpen(false)} counts={badges?.tools ? { quotes: badges.tools } : undefined} />
       <ViewAsPopover open={viewAsOpen} anchor={studioRef} onClose={() => setViewAsOpen(false)} team={team} profile studios={studio.studios}
-                     places={studioPlaces.map((p) => ({ place: p, note: p.key === 'company' && companyWaits ? approvalsWords(companyWaits) : null }))} onCompany={() => setCompanyOpen(true)} />   {/* (pending modules S01) you first — Your profile */}
-      <CompanyPopover open={companyOpen} anchor={companyInStudio ? studioRef : companyRef} align={companyInStudio ? 'bottom' : 'top'} onClose={() => setCompanyOpen(false)} groups={companyGroupsFor(role)} awaiting={badges?.['company:templates'] ?? 0} proposed={badges?.['company:price-book'] ?? 0} asks={badges?.['company:plan'] ?? 0} money={badges?.['company:finance'] ?? 0} />
+                     places={studioPlaces.map((p) => ({ place: p }))} settingsNote={settingsWaits ? approvalsWords(settingsWaits) : null} />   {/* (pending modules S01) you first — Your profile · (One Settings, C14) its Settings row says what waits there */}
     </div>
   )
 }

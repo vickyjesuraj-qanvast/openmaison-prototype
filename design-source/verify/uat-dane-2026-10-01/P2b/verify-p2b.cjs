@@ -40,15 +40,16 @@ const PNG_1PX = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUl
   /* ── g-tabs (UAT 2.14): Studio · Lead management · Projects (soon) · Quotes & pricing · Finance (soon) · Notifications — strip, ghost, ⌘K ── */
   await step('g-tabs', async () => {
     await page.goto(`${BASE}/settings`); await ready(page)
-    const tabs = await page.locator('[role="tablist"] [role="tab"]').allInnerTexts()
+    // (One Settings 2026-11-27, a deliberate change) the module strip went: the modules are rows of Settings' list, named as the list names them
+    const tabs = await page.getByTestId('settings-list').locator('[data-testid="settings-row"][href^="/settings"]').evaluateAll((els) => els.map((e) => { const c = e.cloneNode(true); c.querySelectorAll('[aria-hidden="true"], .msr, .mso').forEach((n) => n.remove()); return c.textContent }))   // the rows' words, without their glyphs' ligatures
     // (pending modules S14, a deliberate change of this rule) the first module is named for what it holds — Roles & access
     // (pending modules S23, a deliberate change of this rule) Meetings is a module of its own, after Lead management — the co-pilot's parts,
     // the deal score, the checklists, the objection answers and the competitors (1.0's /copilot/settings)
     // (the calm UI build 2026-10-27, a deliberate change) 1-41: the last module reads "Studio notifications" (Your profile keeps Your notifications); the order and ?section=notifications stay
     // (the menu 2026-11-19, a deliberate change) REG-5464: Settings › Menu is a module of its own, after Roles & access
-    ok('g-tabs the strip reads in the new order', tabs.map((t) => t.trim()).join(' · ') === 'Roles & access · Menu · Lead management · Meetings · Projects · Quotes & pricing · Finance · Studio notifications', tabs.join(' · '))
+    ok('g-tabs the strip reads in the new order', tabs.map((t) => t.trim()).join(' · ') === 'Roles & access · Menu · Lead management · Meetings · Quote rules · Project rules · Finance rules · Studio notifications', tabs.join(' · '))   // (One Settings 2026-11-27, a deliberate change) the list's groups: Quote rules before Project rules
     // REG-921 (Projects round 1): Settings › Projects is live — and the gaps build's money out (F1, REG-1261…) made Finance live too
-    await page.locator('[role="tablist"] [role="tab"]', { hasText: 'Finance' }).click()
+    await page.getByTestId('settings-list').locator('[data-row="finance"]').click()   // (One Settings 2026-11-27, a deliberate change) the list's Finance rules
     await page.waitForURL(/section=finance/, { timeout: 8000 }).catch(() => {})
     ok('g-tabs Finance opens its own module (money out)', /section=finance/.test(page.url()))
     /* the loader as streamed: its tab bones follow the same list (Projects and Finance narrower than their neighbours) */
@@ -58,12 +59,13 @@ const PNG_1PX = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUl
     await probe.goto(`${BASE}/__ghost`); await probe.waitForTimeout(800)
     // (pending modules S23, a deliberate change of this rule) seven tabs: Meetings after Lead management
     // (the menu 2026-11-19, a deliberate change) eight tabs: Menu after Roles & access
-    const widths = await probe.evaluate(() => { const row = [...document.querySelectorAll('[aria-label="Loading settings"] [aria-hidden]')].find((el) => el.children.length === 8); return row ? [...row.children].map((c) => c.getBoundingClientRect().width) : [] })
+    // (One Settings 2026-11-27, a deliberate change) no strip to draw: the loader draws Settings' list — the same rows, the modules among them
+    const rowsDrawn = await probe.evaluate(() => [...document.querySelectorAll('[aria-label="Loading settings"] [data-variant="pane"] [data-ghost-row]')].map((e) => e.getAttribute('data-ghost-row')))
     await probe.close()
-    ok('g-tabs the ghost draws eight tabs in the same order', widths.length === 8 && widths[1] < widths[0] && widths[3] < widths[2] && widths[4] < widths[2] && widths[4] < widths[5] && widths[6] < widths[5], widths.map(Math.round).join(','))
+    ok('g-tabs the ghost draws eight tabs in the same order', ['roles', 'menu', 'leads', 'meetings', 'quotes', 'projects', 'finance', 'notifications'].every((k, i, a) => rowsDrawn.includes(k) && (i === 0 || rowsDrawn.indexOf(a[i - 1]) < rowsDrawn.indexOf(k))), rowsDrawn.join(','))
     await page.bringToFront(); await page.keyboard.press('Meta+k')
     await page.getByRole('combobox', { name: 'Search the studio' }).fill('pricing'); await page.waitForTimeout(900)
-    ok('g-tabs ⌘K still finds Quotes & pricing', /Quotes & pricing/.test(await page.locator('#gs-list').innerText()))
+    ok('g-tabs ⌘K still finds Quotes & pricing', /Quote rules/.test(await page.locator('#gs-list').innerText()))   // (One Settings 2026-11-27, a deliberate change) by the list's name, Quote rules — "pricing" still finds it
     await page.keyboard.press('Escape')
     await shot(page, 'g-tabs-studio-1440', { clip: { x: 0, y: 0, width: 1440, height: 260 } })
   })
@@ -292,7 +294,8 @@ const PNG_1PX = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUl
   await step('phone 390', async () => {
     const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
     const p = await phone.newPage(); p.setDefaultTimeout(12000)
-    for (const [u, n] of [['/settings', 'studio'], ['/settings?section=leads', 'leads'], ['/settings?section=quotes', 'quotes']]) {
+    /* (One Settings 2026-11-27, a deliberate change) a phone's /settings is Settings' list as a page (call C3) — Roles & access is its row, at its own address */
+    for (const [u, n] of [['/settings?section=studio', 'studio'], ['/settings?section=leads', 'leads'], ['/settings?section=quotes', 'quotes']]) {
       await p.goto(`${BASE}${u}`); await ready(p)
       const sw = await p.evaluate(() => document.documentElement.scrollWidth)
       ok(`phone ${n}: no sideways scroll at 390`, sw <= 390, String(sw))

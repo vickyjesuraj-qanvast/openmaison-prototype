@@ -30,5 +30,5 @@ export const depositWhy = {
   noQuote: 'Name the quote it signs first — the deposit is its first payment',
   noSchedule: (n: string) => `${n} has no payment schedule — add one on the quote first`,
   zero: (n: string) => `${n}’s first payment is S$0`,
-  noPay: (e: string) => `${e} has no PayNow or bank details — add them on Company › Profile first`,
+  noPay: (e: string) => `${e} has no PayNow or bank details — add them on Settings › Profile first`,
 } as const

@@ -149,7 +149,7 @@ export function OptionDialog({ open, projectId, choice, source, editing, gstPct,
             <TextField label={source === 'material' ? 'Search materials' : source === 'price_book' ? 'Search the Price book' : 'Search rooms and versions'} type="search" value={query} onChange={setQuery} trailingIcon="search" autoFocus />
             <div className={styles.sourceList} role="radiogroup" aria-label={label}>
               {!sources ? <div className={styles.sourceEmpty}>Loading…</div>
-                : !list.length ? <div className={styles.sourceEmpty}>{source === 'material' ? 'Company › Materials has no materials yet.' : source === 'price_book' ? 'The Price book has no items yet.' : 'No renders yet — make one in the AI Visualizer, then pick it here.'}</div>
+                : !list.length ? <div className={styles.sourceEmpty}>{source === 'material' ? 'Settings › Materials has no materials yet.' : source === 'price_book' ? 'The Price book has no items yet.' : 'No renders yet — make one in the AI Visualizer, then pick it here.'}</div>
                 : !found.length ? <div className={styles.sourceEmpty}>{`Nothing matches “${query.trim()}”.`}</div>
                 : groups.map((g) => (
                   <div key={g || 'all'} role="presentation">

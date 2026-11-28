@@ -213,7 +213,7 @@ const P = 'pm2s30'   // the probe's own rows
       await field(c).fill('6222 0188'); await c.getByTestId('sign-in-send').click(); await settle(c, 800)
       ok(/A code goes to a mobile — enter a number that starts with 8 or 9/.test(await fieldError(c)), 'a landline: a code goes to a mobile')
       await field(c).fill('81234567'); await c.getByTestId('sign-in-send').click(); await settle(c, 900)
-      ok(/No account found with this number/.test(await fieldError(c)) && /ask its Owner to add you on Company › Members/.test(await text(c.getByTestId('sign-in-no-account'))), 'nobody has the number: 1.0’s “No account found with this number”, and who to ask')
+      ok(/No account found with this number/.test(await fieldError(c)) && /ask its Owner to add you on Settings › Members/.test(await text(c.getByTestId('sign-in-no-account'))), 'nobody has the number: 1.0’s “No account found with this number”, and who to ask')   // (One Settings 2026-11-28, a deliberate change) the place's new name
       await shot(c, '03-no-account-1440')
       await field(c).fill('nobody@probe.example'); await c.getByTestId('sign-in-send').click(); await settle(c, 900)
       ok(/No account found with this email/.test(await fieldError(c)), '…or this email')

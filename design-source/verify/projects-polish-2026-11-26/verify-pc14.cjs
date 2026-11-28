@@ -54,6 +54,17 @@ const searchOf = (page) => page.locator('[class*="toolbar-search-module"]:visibl
 
 ;(async () => {
   if (!BEN || !KEVIN) { console.log('  ✗ the demo records are missing', { BEN, KEVIN }); process.exit(1) }
+  /* (round 15's closing run 2026-11-28, a deliberate change) Meetings' "Show: All ▾" pill stands only while a meeting waits on the studio (a planned
+     meeting already past = Needs notes); the demo's site visit is past or not by the hour, so the probe seeds one past meeting on Benjamin's lead
+     on its own scratch copy and removes it before it ends — the toolbar checks read the same state at any hour */
+  const BEN_LEAD = one(`select lead_id from projects where id = '${BEN}'`)
+  const SEEDED = 'pc14-probe-meeting'
+  /* …in both studios' databases: Urban Home Design is its own file beside the demo's (<db>.studios/urban-home.db, a copy of the demo's records) */
+  const UH_DB = `${DB}.studios/urban-home.db`
+  const dbs = [DB, ...(require('fs').existsSync(UH_DB) ? [UH_DB] : [])]
+  const sqlIn = (db, q) => execSync(`sqlite3 -cmd ".timeout 30000" "${db}" "${shq(q)}"`).toString().trim()
+  for (const db of dbs) if (sqlIn(db, `select count(*) from meetings m where m.lead_id = '${BEN_LEAD}' and m.status = 'planned' and m.deleted_at is null and m.starts_at < ${Date.now()}`) === '0')
+    sqlIn(db, `insert into meetings (id, lead_id, aim, where_kind, starts_at, status, member_ids, created_by, created_at) values ('${SEEDED}', '${BEN_LEAD}', 'follow_up', 'In person', ${Date.now() - 3 * 3600e3}, 'planned', '["dane"]', 'dane', ${Date.now()})`)
   const browser = await chromium.launch()
   const ctx = async (opts, studio = 'demo') => {
     const c = await browser.newContext({ ...opts, reducedMotion: 'reduce' })
@@ -231,6 +242,7 @@ const searchOf = (page) => page.locator('[class*="toolbar-search-module"]:visibl
     await c.close()
   })
 
+  for (const db of dbs) sqlIn(db, `delete from meetings where id = '${SEEDED}'`)   // leaves both scratch copies as found
   await browser.close()
   console.log(`\n${pass} passed · ${fail} failed`)
   process.exit(fail ? 1 : 0)

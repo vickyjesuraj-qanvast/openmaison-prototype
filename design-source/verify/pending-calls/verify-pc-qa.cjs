@@ -124,7 +124,7 @@ const ELEC = one(`select id from price_book_items where name = 'Electrical point
       as('dane')
       await page.goto(`${BASE}/settings?section=quotes#quote-approval`); await ready(page)
       const card = page.locator('[data-testid="quote-approver-manager"]')
-      ok('a third card, “Their manager”, with the card’s help line', (await words(card)).includes('Their manager') && (await words(card)).includes('A Designer’s quotes wait for the Manager they report to on Company › Members. With no Manager set, or one who is inactive, a quote waits for an Owner or an Admin. Owners and Admins can approve any quote.'))
+      ok('a third card, “Their manager”, with the card’s help line', (await words(card)).includes('Their manager') && (await words(card)).includes('A Designer’s quotes wait for the Manager they report to on Settings › Members. With no Manager set, or one who is inactive, a quote waits for an Owner or an Admin. Owners and Admins can approve any quote.'))   // (One Settings 2026-11-28, a deliberate change) the place's new name
       await card.click(); await page.waitForTimeout(900)
       ok('choosing it saves the rule (approver = manager)', await until(() => rulesNow().approver === 'manager'))
       ok('the snackbar says so, with Undo', /A Designer’s manager approves their quotes now/.test(await words(page.locator('body'))))
@@ -140,7 +140,7 @@ const ELEC = one(`select id from price_book_items where name = 'Electrical point
       await dlg.waitFor({ timeout: 8000 })
       ok('the dialog’s route is the manager’s', (await dlg.getAttribute('data-route')) === 'manager')
       const who = await words(page.locator('[data-testid="approval-who-manager"]'))
-      ok('“James — Your manager — you report to James on Company › Members”', who.includes('James') && who.includes('Your manager — you report to James on Company › Members'), who)
+      ok('“James — Your manager — you report to James on Settings › Members”', who.includes('James') && who.includes('Your manager — you report to James on Settings › Members'), who)   // (One Settings 2026-11-28, a deliberate change) the place's new name
       ok('“An Owner or Admin can approve it too. Send to an Owner or Admin instead”', /An Owner or Admin can approve it too\. Send to an Owner or Admin instead/.test(await words(dlg)))
       ok('the note reads “Note for James”', (await dlg.locator('label, [class*="label"]').allInnerTexts()).some((t) => t.includes('Note for James')) || (await words(dlg)).includes('Note for James'))
       await shot(page, 'c25-send-1440')

@@ -42,7 +42,8 @@ export function ReportsGhost({ tab: given, money }: { tab?: ReportsTab['key']; m
   const role = useSignedInRole()   // (S44O — C6) the page's own strip: Marketing's one tab
   const shown = REPORTS_TABS.filter((t) => opensPath(role, t.href))
   return (
-    <CompanyGhostFrame title={78} tabs={shown.map((t) => t.label)} active={shown.findIndex((t) => t.key === tab)} label="Loading reports">
+    /* (One Settings 2026-11-27 — C10) opened from somewhere, Reports' crumb is that page alone ("Leads /") — no "Company" after it */
+    <CompanyGhostFrame title={78} tabs={shown.map((t) => t.label)} active={shown.findIndex((t) => t.key === tab)} label="Loading reports" crumb={48}>
       {tab === 'leads' ? <InsightsGhost />
         : tab === 'projects' ? <ProjectInsightsGhost money={money} />
         : tab === 'meetings' ? <MeetingsReportGhost />

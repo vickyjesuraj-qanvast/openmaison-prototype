@@ -4,7 +4,7 @@ const { chromium } = require('playwright')
   const b = await chromium.launch(); const page = await b.newPage({ viewport: { width: 1440, height: 1024 } })
   await page.goto('http://localhost:3011/leads', { waitUntil: 'networkidle' })
   const measure = async (name, open) => { await open(); const m = page.getByRole('menu', { name }); await m.waitFor(); await page.waitForTimeout(400); const w = Math.round((await m.boundingBox()).width); await page.keyboard.press('Escape'); await page.waitForTimeout(200); return w }
-  const P = [['View as', () => page.getByRole('button', { name: /^Demo Studio/ }).click()], ['Company', () => page.locator('nav').getByRole('button', { name: /^Company/ }).first().click()], ['Apps', () => page.locator('nav').getByRole('button', { name: /^Apps/ }).first().click()]]   // (the menu default 2026-11-23, a deliberate change) REG-6112: the panel is called Apps
+  const P = [['View as', () => page.getByRole('button', { name: /^Demo Studio/ }).click()], ['Apps', () => page.locator('nav').getByRole('button', { name: /^Apps/ }).first().click()]]   // (the menu default 2026-11-23, a deliberate change) REG-6112: the panel is called Apps · (One Settings 2026-11-27, a deliberate change) Company's panel went — the menu's Settings is a link
   for (const [n, o] of P) console.log('normal order ·', n, await measure(n, o))
   // The worst case: a second copy of the menus sheet lands LAST (what a later route chunk does after Back).
   const moved = await page.evaluate(() => {

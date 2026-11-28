@@ -290,7 +290,7 @@ export function BrandKitView({ brand, previewDesign, previewName, sample, from, 
               how its documents look) */}
           <Link href={`${withFrom('/settings?section=finance', '/company/templates/brand')}#invoice-paper`} className={styles.kitLink} data-testid="paper-door">
             <span className={styles.kitLinkIcon}><Icon name="receipt_long" size={24} weight={300} /></span>
-            <span className={styles.kitLinkText}><span className={styles.kitLinkTitle}>Invoices, receipts and purchase orders</span><span className={styles.cardHelp}>They print with this kit’s logo and accent colour. Their own words — notes, terms, the acceptance block — are set in Settings › Finance.</span></span>
+            <span className={styles.kitLinkText}><span className={styles.kitLinkTitle}>Invoices, receipts and purchase orders</span><span className={styles.cardHelp}>They print with this kit’s logo and accent colour. Their own words — notes, terms, the acceptance block — are set in Settings › Finance rules.</span></span>
             <Icon name="chevron_right" size={24} weight={300} />
           </Link>
         </div>

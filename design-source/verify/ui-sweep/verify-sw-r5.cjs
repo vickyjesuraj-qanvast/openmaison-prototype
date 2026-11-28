@@ -52,7 +52,7 @@ const Q1 = sql(`select id from quotes where number='OM-10001'`)
     ok('All counts what the filters leave', new RegExp(`All · ${shown}$`).test(all.trim()), `${all.trim()} vs ${shown}`)
     ok('the Filters button wears its count', (await page.locator('[class*="filterBadge"]').innerText().catch(() => '')) === '1')
     // #16 a search with nothing: the house empty state
-    await page.getByRole('button', { name: /^Search items/ }).click().catch(() => {}); await page.getByRole('searchbox').first().fill('zzqq none'); await page.waitForTimeout(400)
+    await page.getByRole('button', { name: /^Search items/ }).click().catch(() => {}); await page.getByRole('searchbox').and(page.locator(':not([aria-label="Search settings"])')).first().fill('zzqq none'); await page.waitForTimeout(400)   // (One Settings 2026-11-28, a deliberate change) Settings' list has its own search at the frame's left — the page's is the other one
     ok('a search with nothing shows the house empty state', await page.getByTestId('search-empty').isVisible())
     // #26 Export (0) waits
     await page.getByRole('button', { name: 'More options', exact: true }).last().click(); await page.getByRole('menuitem', { name: 'Export items…' }).click(); await page.waitForTimeout(400)   // (the close-out round 2026-10-31, a deliberate change) C-122: the Price book is named, not "My Items" / "My Sections"

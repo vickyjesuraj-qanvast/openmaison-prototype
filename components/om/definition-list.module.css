@@ -10,6 +10,18 @@
 /* (sweep S4 #14) 768–1024: the four tracks fit the card — the Delete icon was half hidden by the table's overflow at 768–795 */
 @media (max-width: 1024px) { .head, .row { grid-template-columns: minmax(160px, 1fr) 80px 80px 112px; } }
 @media (max-width: 767px) { .head, .row { grid-template-columns: minmax(0, 1fr) 56px 56px; } }
+/* (One Settings 2026-11-28, sw-r4 — Vicky: "go with your recommendations") From 768 up a card narrower than its four tracks need — the question
+   bank in Settings' 492 frame on a portrait tablet, where Delete stood 91 past the card — draws the card table's own phone form: the switches
+   keep their columns and the four tools take a line of their own under the name, nothing rested. The card is its own container, so it answers
+   its frame (Settings' list beside it or not); 502 = the ≤1024 tracks (160 · 80 · 80 · 112), three 12 gaps, the 16 paddings and the border. */
+.table { container-type: inline-size; }
+@media (min-width: 768px) {
+  @container (max-width: 501px) {
+    .head, .row { grid-template-columns: minmax(0, 1fr) 80px 80px; }
+    .actionsHead { display: none; }
+    .actions { grid-column: 1 / -1; justify-content: flex-start; }
+  }
+}
 /* (responsive audit 2026-10-23, W6 — a bug fix, W4-17) On the narrowest phones (320 · 360) the two 56 switch columns and the handle left a
    question 52–92px: it broke one word a line, and at 320 the head's QUESTION ran into REQUIRED with 2px between them. There the name takes
    its own line and Required · Active sit under it, under their two labels (W4's fix — Price book's line rows on a phone do the same). From

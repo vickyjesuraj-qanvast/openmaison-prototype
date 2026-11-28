@@ -20,6 +20,10 @@ import { usualDeleteLine, usualNoSteps, usualRefusal } from '@/lib/leads/usual-t
 import { useAddedUndo, useUsualMark } from '@/components/leads/tasks/usual-todos'
 
 type Row = TaskTemplateRow & LibraryItem
+/* (One Settings 2026-11-28, fx13-f — Vicky: "go with your recommendations") Settings' list leaves this list a 1074 frame at 1440; it needs 1120, so
+   Updated by rests there (one press away in Column settings). The
+   width is the window it fits with nothing beside the page (its need + the 126 of rail and gutters) — inside the frame read less the list. */
+const REST_BELOW = { by: 1246 } as const
 const toRow = (t: TaskTemplateRow): Row => ({ ...t, title: t.name, updatedAt: t.updatedAt ?? t.createdAt })
 
 /**
@@ -64,7 +68,7 @@ export function TaskTemplatesGallery({ data, from, folders = [] }: { data: TaskT
   const pickable = leads.map((l) => ({ id: l.id, name: l.label }))
 
   return (
-    <LibraryGallery<Row> kind={kind} from={from} folders={{ library: 'tasks', list: folders, block: folderBlock(data.viewer) }} items={templates.map(toRow)} deleted={deleted.map(toRow)} now={now} ariaLabel={`${T.One} templates`} mayChange={(t) => templateChangeBlock(data.viewer, t.createdBy)} tableKey="task-templates"
+    <LibraryGallery<Row> kind={kind} from={from} folders={{ library: 'tasks', list: folders, block: folderBlock(data.viewer) }} items={templates.map(toRow)} deleted={deleted.map(toRow)} now={now} ariaLabel={`${T.One} templates`} mayChange={(t) => templateChangeBlock(data.viewer, t.createdBy)} tableKey="task-templates" restBelow={REST_BELOW}
       newMenu={(close, place) => (<>   {/* (Dane UAT 3.03) a template made inside a folder is filed there */}
         <DropdownItem onSelect={() => { close(); void create(() => createTaskTemplate({ source: { kind: 'blank' }, folderId: place.folderId }), 'create the template') }}>Blank template</DropdownItem>
         <DropdownDivider />

@@ -163,8 +163,11 @@ export function ContractsToolbar({ query, onQuery, onNew, onWho, onFilter, onCol
             {/* (UX audit C4) the reason names the document that holds it back */}
             <DropdownItem disabled={!!noBundle} title={noBundle ?? undefined} onSelect={pick(() => onMenu('bundle'))}>Send together for signature</DropdownItem>
             {opens('/company/templates/contracts') ? <DropdownItem onSelect={pick(() => onMenu('templates'))}>Manage templates</DropdownItem> : null}   {/* (the consistency round 2026-11-25 — REG-6382) only where it opens */}
-            {/* (pending modules S03, as the card recommends) Settings › Quotes & pricing › Contracts — the signing links' window */}
-            <DropdownItem onSelect={pick(() => onMenu('settings'))}>Contract settings</DropdownItem>
+            {/* (pending modules S03, as the card recommends) Settings › Quote rules › Contracts — the signing links' window. (One Settings
+                2026-11-27, REG-7153) every member who opens it (read only where they can't change it — C11), only where it opens (REG-6382);
+                `settings-door` is its handle. (the landing's review, REG-7167) its name stays **Contract settings**: C12 named the four doors it
+                drew, not this one, and it lands on the contracts' own card — someone in Contracts shouldn't need to know they sit in Quote rules */}
+            {opens('/settings?section=quotes') ? <DropdownItem testId="settings-door" onSelect={pick(() => onMenu('settings'))}>Contract settings</DropdownItem> : null}
             <DropdownItem onSelect={pick(() => onMenu('archived'))}>Archived contracts</DropdownItem>   {/* (sweep S2 · U-07) */}
             <DropdownItem onSelect={pick(() => onMenu('deleted'))}>Deleted contracts</DropdownItem>
           </Dropdown>

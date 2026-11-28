@@ -16,6 +16,10 @@ import { useHere } from '@/components/om/use-here'
 import { MetaChip } from '@/components/om/meta-chip'
 
 type Row = TextTemplateRow & LibraryItem
+/* (One Settings 2026-11-28, fx13-f — Vicky: "go with your recommendations") Settings' list leaves this list a 1074 frame at 1440; it needs 1250, so
+   Updated by rests there, and Updated too below 1090 (each one press away in Column settings). The
+   width is the window it fits with nothing beside the page (its need + the 126 of rail and gutters) — inside the frame read less the list. */
+const REST_BELOW = { by: 1376, updated: 1216 } as const
 const toRow = (t: TextTemplateRow): Row => ({ ...t, updatedAt: t.updatedAt ?? t.createdAt })
 const kindWord = (k: string) => (k === 'terms' ? 'Terms' : 'Notes')
 const usedLine = (t: TextTemplateRow) => `Default on ${t.usedBy} quote ${t.usedBy === 1 ? 'template' : 'templates'}`
@@ -37,7 +41,7 @@ export function TextTemplatesGallery({ data, from, folders = [] }: { data: TextT
   const create = async (k: TextKind, folderId: string | null = null) => { try { open(await newIdOf(createTextTemplate(k, { title: 'Untitled template', body: '' }, folderId))) } catch (e) { fail('create the template', reasonOf(e)) } }
 
   return (
-    <LibraryGallery<Row> kind={kind} from={from} folders={{ library: 'texts', list: folders, block: folderBlock(data.viewer) }} items={templates.map(toRow)} deleted={deleted.map(toRow)} now={now} ariaLabel="Terms and Notes templates" mayChange={(t) => templateChangeBlock(data.viewer, t.createdBy)} tableKey="text-templates"
+    <LibraryGallery<Row> kind={kind} from={from} folders={{ library: 'texts', list: folders, block: folderBlock(data.viewer) }} items={templates.map(toRow)} deleted={deleted.map(toRow)} now={now} ariaLabel="Terms and Notes templates" mayChange={(t) => templateChangeBlock(data.viewer, t.createdBy)} tableKey="text-templates" restBelow={REST_BELOW}
       newMenu={(close, place) => (<>
         <DropdownItem onSelect={() => { close(); void create('terms', place.folderId) }}>Terms and conditions</DropdownItem>
         <DropdownItem onSelect={() => { close(); void create('notes', place.folderId) }}>Additional notes</DropdownItem>

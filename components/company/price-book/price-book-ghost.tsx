@@ -13,6 +13,9 @@ import { useSeedFlag } from '@/lib/ghost-shape'   // (pending modules S41b-1)
    Used by, Updated and Updated by rest in Column settings), Unit 80 and Trade 136 */
 const TRACKS = ['minmax(318px, 1fr)', '176px', '80px', '120px', '120px', '130px', '136px', '160px']
 const CELLS = [64, 44, 72, 64, 72, 76, 84]
+/* (One Settings 2026-11-28, fx13-f) where its frame is narrower than the list needs, the page rests Markup, then Trade (price-book-items.tsx
+   `ITEMS_REST_BELOW`, for whoever sees costs): the ghost rests the same tracks, Markup's (4) first */
+const ITEMS_RESTS = [4, 6]
 
 /**
  * (REG-708 · UX audit S8) Price book › My Items' ghost, as the page picks its view: the list (the default since S8 — the listing's table model)
@@ -37,7 +40,7 @@ export function PriceBookItemsGhost({ todo }: { /** the page's own count of item
       {/* (the calm UI build 2026-10-27 — the closing regression) the pill says its noun at every width now ("Type: All", 4-24) and the to-do
           chip stands before it while an item waits ("1 approval", "1" ≤1024): on a phone the two push the tools onto a second line, as the page's do */}
       <LibraryGhostFor page="price-book-items" pill="Type: All" todos={waiting > 0 ? [{ label: `${waiting} ${waiting === 1 ? 'approval' : 'approvals'}`, short: String(waiting) }] : []}
-                       filters folders={2} cards={5} list={list ? { tracks, rows: 6, select: true, cells } : undefined} />
+                       filters folders={2} cards={5} list={list ? { tracks, rows: 6, select: true, cells, rests: costs ? ITEMS_RESTS : undefined } : undefined} />
     </CompanyGhostFrame>
   )
 }
@@ -45,6 +48,8 @@ export function PriceBookItemsGhost({ todo }: { /** the page's own count of item
 /** My Sections' list columns (price-book-sections.tsx): Items · Property type · Tags · Total · Used by · Updated · Updated by. */
 const SECTION_TRACKS = ['minmax(318px, 1fr)', '100px', '140px', '140px', '120px', '160px', '124px', '160px']   /* (Vicky's fixes 2026-11-26, F1 — REG-6667) the page's narrower tracks */
 const SECTION_CELLS = [32, 72, 80, 72, 84, 40, 96]
+/* (One Settings 2026-11-28, fx13-f) the page rests Tags, then Items, where its frame is narrower (price-book-sections.tsx `SECTIONS_REST_BELOW`) */
+const SECTION_RESTS = [3, 1]
 
 /**
  * (The calm UI build 2026-10-27, the UI audit's 4-37) Price book › My Sections' ghost: the page opens as the list now, as My Items does (one
@@ -55,7 +60,7 @@ export function PriceBookSectionsGhost() {
   const [list] = useFlagPref('om.price-book-sections.list', true)
   return (
     <CompanyGhostFrame title={100} tabs={PRICE_BOOK_TABS.map((t) => t.label)} label="Loading the Price book’s sections">
-      <LibraryGhostFor page="price-book-sections" folders={1} cards={4} list={list ? { tracks: SECTION_TRACKS, rows: 4, select: true, cells: SECTION_CELLS } : undefined} />
+      <LibraryGhostFor page="price-book-sections" folders={1} cards={4} list={list ? { tracks: SECTION_TRACKS, rows: 4, select: true, cells: SECTION_CELLS, rests: SECTION_RESTS } : undefined} />
     </CompanyGhostFrame>
   )
 }

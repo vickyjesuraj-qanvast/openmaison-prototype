@@ -736,7 +736,7 @@ export async function setProjectSplit(projectId: string, o: { rows: SplitRowInpu
   const rules = await fetchInvoiceRules()
   const raw = Array.isArray(o?.rows) ? o.rows.slice(0, 12) : []
   if (raw.some((r, i) => i > 0 && typeof r?.fixedMinor === 'number' && r.fixedMinor > 0)) return { error: 'Only the first stage may be a fixed amount' }
-  if (!rules.feeFirst && typeof raw[0]?.fixedMinor === 'number' && raw[0].fixedMinor > 0) return { error: 'A fixed first stage is off in Settings › Finance › Invoices' }   // (simplify S-15) the Invoices card lives in Settings › Finance now
+  if (!rules.feeFirst && typeof raw[0]?.fixedMinor === 'number' && raw[0].fixedMinor > 0) return { error: 'A fixed first stage is off in Settings › Finance rules › Invoices' }   // (simplify S-15) the Invoices card lives in Settings › Finance now
   const rows = raw.map((r, i) => ({
     name: clean(r?.name, 60), pct: typeof r?.pct === 'number' && Number.isFinite(r.pct) ? Math.round(r.pct * 100) / 100 : 0,
     fixedMinor: i === 0 && rules.feeFirst && typeof r?.fixedMinor === 'number' && Number.isFinite(r.fixedMinor) && r.fixedMinor > 0 ? Math.round(r.fixedMinor) : null,

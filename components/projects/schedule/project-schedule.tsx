@@ -1110,7 +1110,7 @@ export function ProjectSchedule({ data, crew: crewData = null, todos = null, pho
                   onSave={async (name) => {
                     let id: string | null = null
                     const ok = await run('save the template', async () => { const r = await saveScheduleAsTemplate(data.projectId, name); if ('id' in r) id = r.id; return r })
-                    if (ok) { setSaving(false); snackbar({ message: 'Saved to Company › Templates › Project schedules', actionLabel: 'Open', onAction: () => { if (id) router.push(withFrom(`/templates/schedules/${id}`, here())) } }) }
+                    if (ok) { setSaving(false); snackbar({ message: 'Saved to Settings › Templates › Project schedules', actionLabel: 'Open', onAction: () => { if (id) router.push(withFrom(`/templates/schedules/${id}`, here())) } }) }
                     return ok
                   }} />
       <ConfirmDialog open={!!deleting} nested={!!open} title={`Delete ${deleting?.title ?? 'this milestone'}?`} confirmLabel="Delete" tone="danger"

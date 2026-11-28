@@ -99,6 +99,9 @@ const PDF = Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n')
     const clientLines = Number(sql(`select count(*) from project_messages where project_id='${ben}' and channel='client' and author_kind='client' and deleted_at is null`))
     if (clientLines) ok(/·\s*Client/.test(await d.getByTestId('conversation-lines').innerText().catch(() => '')), 'the client’s lines say “Client” in the project’s conversation')
     await chips.getByTestId('conversation-channel-team').click(); await settle(d, 900)
+    /* (round 15's closing run 2026-11-28, a deliberate change) the view flips at once; the address follows by router.replace — up to ~1.2 s under four
+       workers' load — so the probe waits for it (5 s) rather than reading it at a fixed 900 ms */
+    await d.waitForURL(/channel=team/, { timeout: 5000 }).catch(() => {})
     ok(/channel=team/.test(d.url()) && await d.locator('[data-testid="project-conversation"]').getAttribute('data-conversation') === 'team', 'Team: its own conversation, the address says so')
     ok(/never sees/.test(await composer(d).innerText()), 'the composer says the client never sees it')
     await send(d, 'Probe team — the tall cabinet carcass came back chipped.')
