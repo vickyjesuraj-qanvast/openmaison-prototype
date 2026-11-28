@@ -162,7 +162,7 @@ export function MenuSettings({ state, team, canManage, studio, roleTable, editsR
   /* the drag: the rows move under the pointer, the order saves on the drop (or on each arrow press of a handle) */
   const [draft, setDraft] = useState<{ top: Slot[]; foot: Slot[] } | null>(null)
   const top = draft?.top ?? cfg.top
-  /* (REG-7084) a place the studio keeps in the studio menu (`menu.studio_menu`) is listed under "In the studio menu", not in the top's order; it
+  /* (REG-7084 · REG-7194) a place the studio keeps in the studio menu (Marketplace, Reports, Settings — every studio) is listed under "In the studio menu", not in the top's order; it
      keeps its place in the stored order, so a drag or a nudge of the others never moves it */
   const held = (x: Slot) => !isLineKey(x) && inStudioMenu(s, x)
   const withHeld = (shown: readonly Slot[], full: readonly Slot[]): Slot[] => { const q = [...shown]; return full.map((x) => (held(x) ? x : q.shift() ?? x)) }
@@ -287,7 +287,7 @@ export function MenuSettings({ state, team, canManage, studio, roleTable, editsR
                       studio menu's one Settings row (its ticks and ⋮, its line saying so) — never "Settings" twice in this group */}
                   <div role="rowgroup" aria-label="In the studio menu">
                     <div className={own.caption} role="row" data-card-caption=""><span role="cell">In the studio menu</span></div>
-                    {studioMenuKeys(s).filter((k) => !(IN_STUDIO_MENU.includes(k) && settingsInStudioMenu(s))).map((k) => placeRow(k, PLACES[k].zone, false))}
+                    {studioMenuKeys().filter((k) => !(IN_STUDIO_MENU.includes(k) && settingsInStudioMenu(s))).map((k) => placeRow(k, PLACES[k].zone, false))}
                   </div>
                 </div>
               </div>
@@ -440,10 +440,13 @@ function CallItDialog({ k, current, onClose, onSave }: { k: NamedPlace; current:
 const STUDIO_MENU_NOTE = 'Above Settings'
 /** (One Settings 2026-11-27 — C14) …and under the menu's Settings, kept there: it is that menu's Settings row, there for everyone; its ticks are who
     opens its pages (Profile, Members, Templates and the rest — Company's, until now) *(invented copy)* */
-const SETTINGS_HELD_NOTE = 'Always there · ticks: its pages'
+/* (the studio menu 2026-11-28 — REG-7195, the open list: "ticks: its pages" was terse) every studio's Settings row is held there now, so it says
+   what the menu's Settings row said on the rail — who its ticks open (`PLACES.company.help`, REG-7169), its ⓘ naming the pages. "Always there ·"
+   went: with it the line ran to two lines at 1440 and three at 1024 (measured), and the group's caption already says where it is. */
+const SETTINGS_HELD_NOTE = PLACES.company.help ?? 'Ticks: who opens its pages'
 /** (One Settings landing 2026-11-28, REG-7169 — the review: "the ticks don't say what they do") what the Settings row's ticks open, named in full
     behind its ⓘ: the line under the row has room for a few words only *(invented copy)* */
-/* (REG-7169) one line on a hover — the house tooltip never wraps under a pointer, so it is short enough to fit beside the row at 1280 */
+/* (REG-7169) one line on a hover when it was written — (REG-7196) the house tooltip now wraps a long one at 320 under a pointer too */
 const SETTINGS_TICKS_TIP = 'Its ticks open Profile, Plan & AI credits, Client portal, Integrations, Members, Questionnaire, Templates, Price book and Materials. The rules stay open to all.'
 
 /** One place's row: its handle, glyph and name (with where it stands), a box per ticked role, the Owners' fixed mark, its ⋮. */

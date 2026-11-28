@@ -82,7 +82,7 @@ export function ViewAsPopover({ open, anchor, onClose, onBack, team, profile = f
   profile?: boolean
   /** (pending modules S31) the studios on this prototype — the demo's and the ones started here — shown only once one was started */
   studios?: StudioChrome['studios']
-  /** (REG-7084) the places the studio keeps in this menu, above Settings (`studioMenuPlaces` — the knob `menu.studio_menu`): Marketplace, a link
+  /** (REG-7084) the places the studio keeps in this menu, above Settings (`studioMenuPlaces` — every studio since REG-7194): Marketplace and Reports, each a link
       to its page — (One Settings 2026-11-27, C14) never the menu's Settings, which is this menu's own Settings row */
   places?: readonly { place: Place; note?: string | null }[]
   /** (One Settings 2026-11-27, C14) what waits in Settings, on its row, where the studio keeps the menu's Settings here ("2 approvals") */

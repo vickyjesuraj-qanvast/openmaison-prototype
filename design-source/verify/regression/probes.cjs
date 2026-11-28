@@ -521,7 +521,7 @@ add('kn-kd', 'knobs-2026-11-27/verify-kn-kd.cjs', { args: ['$PORT', '$DB', '$L/s
 // (REG-7083 · 7085, Vicky 2026-11-27) a project header's phone chip holds Copy and WhatsApp inside its stroke, 20 tall, the ghost's width; touch
 // targets meet without overlapping; both studios, every width (writes nothing)
 add('phone-chip', 'phone-chip-2026-11-27/verify-phone-chip.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
-// (REG-7084 · 7085, Vicky 2026-11-27) the knob `menu.studio_menu`: Demo keeps Company and Marketplace on the rail; Urban Home has them in the studio
+// (REG-7084 · 7085, Vicky 2026-11-27; the knob retired 2026-11-28, REG-7194 — every studio now) the knob `menu.studio_menu`: Demo keeps Company and Marketplace on the rail; Urban Home has them in the studio
 // menu above Settings (Company's panel from the block, the phone's You sheet, Settings › Menu's group, the console's row); their pages open (puts
 // back the member it switches)
 add('studio-menu', 'studio-menu-2026-11-27/verify-studio-menu.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
@@ -538,4 +538,5 @@ add('os-l', 'one-settings-2026-11-27/verify-os-l.cjs', { args: ['$PORT', '$DB', 
 add('os-tip', 'one-settings-2026-11-27/verify-os-tip.cjs', { args: ['$PORT', '$DB', '$L/shots'] })   // (One Settings landing 2026-11-28 — REG-7173) Settings › Menu's ⓘ: one line inside the window at 1440 and 1280, both studios
 add('os-fx', 'one-settings-2026-11-27/verify-os-fx.cjs', { args: ['$PORT', '$DB', '$L/shots'] })   // (One Settings 2026-11-28 — REG-7182…7184) fx13-f option 1: Settings' tables rest their lowest columns beside the list; the bank's tools line (sw-r4)
 add('os-open', 'one-settings-2026-11-27/verify-os-open.cjs', { args: ['$PORT', '$DB', '$L/shots'] })   // (One Settings follow-ups 2026-11-28 — REG-7186 · 7187) Members rests Projects while a row's verb shows; Quote rules in the studio's word
+add('sm2', 'studio-menu-2026-11-28/verify-sm2.cjs', { args: ['$PORT', '$DB', '$L/shots'] })   // (the studio menu 2026-11-28 — REG-7194…7198) Marketplace · Reports · Settings in every studio's studio menu, off the rail; Settings › Menu's group and line; the long tooltip wraps; a project's ⋮ › Project rules; View as never crosses studios (puts back each studio's member)
 module.exports = P

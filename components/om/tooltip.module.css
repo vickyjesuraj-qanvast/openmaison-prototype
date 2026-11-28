@@ -20,10 +20,11 @@
   font: var(--om-type-body-s);
   padding: 4px 8px;
   border-radius: var(--om-radius-1);
-  white-space: nowrap;
 }
-/* (the restore 2026-10-31) A bubble a finger's tap opened — a Demo chip's sentence, a caption's — wraps inside the screen instead of running off it */
-.tip[data-tap] { width: max-content; max-width: min(320px, calc(100vw - 2 * 8px)); }
-.bubble[data-tap] { white-space: normal; overflow-wrap: anywhere; }
+/* (the restore 2026-10-31) A bubble a finger's tap opened — a Demo chip's sentence, a caption's — wraps inside the screen instead of running off it.
+   (REG-7196, the open list 2026-11-28: "long InfoTips overflow on hover") A pointer's bubble wraps the same way: a few words stay on one line as
+   before (the bubble is as wide as its words), and only words longer than 320 wrap there — Finance's vendor notes ran 1,550 wide, off the screen. */
+.tip { width: max-content; max-width: min(320px, calc(100vw - 2 * 8px)); }
+.bubble { white-space: normal; overflow-wrap: anywhere; }
 /* (REG-715) A control with a shortcut shows its keys after the label, on the bubble's own dark (Keys tone="inverse"). */
 .bubble[data-keys] { display: inline-flex; align-items: center; gap: var(--om-spacing-2); padding: 2px 4px 2px 8px; }

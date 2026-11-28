@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react'
 import { useParams, usePathname, useRouter } from 'next/navigation'
 import { DropdownDivider, DropdownItem, DropdownLabel, MENU_WIDTH } from '@/components/leads/dropdown'
+import { moduleLabel } from '@/lib/settings/modules'   // (REG-7197) the door says the row it opens
 import { useOpens } from '@/components/shell/access-gate'   // (One Settings 2026-11-27, REG-7152) Project settings only where it opens (REG-6382)
 import { withFrom } from '@/lib/nav'
 import { leaveThen } from '@/components/company/leave-guard'   // (One Settings landing, REG-7167) the unsaved-edits guard
@@ -101,7 +102,7 @@ export function ProjectMenuItems({ project, onPick, canRename = true, ends, edit
   const router = useRouter()
   const opens = useOpens()
   const settingsRow = grouped && opens(PROJECT_SETTINGS)
-    ? <DropdownItem testId="settings-door" onSelect={() => { onPick('settings'); const to = withFrom(PROJECT_SETTINGS, `${window.location.pathname}${window.location.search}`); leaveThen(() => router.push(to)) }}   /* (REG-7167) every in-app navigation asks the unsaved-edits guard */>Project settings</DropdownItem>
+    ? <DropdownItem testId="settings-door" onSelect={() => { onPick('settings'); const to = withFrom(PROJECT_SETTINGS, `${window.location.pathname}${window.location.search}`); leaveThen(() => router.push(to)) }}   /* (REG-7167) every in-app navigation asks the unsaved-edits guard · (REG-7197, the open list 2026-11-28) the row's own name, "Project rules": "Project settings" on a project's own ⋮ read as this project's */>{moduleLabel('projects')}</DropdownItem>
     : null
   if (grouped) return (
     <>

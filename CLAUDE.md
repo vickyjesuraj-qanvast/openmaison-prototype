@@ -68,7 +68,7 @@ entry — or a section above — says otherwise, this list wins (the superseded 
 - Quiet by default, everything one press away (a fold, a default, the row under the pointer). Keep a member's own choices and saved layouts. [simplify pass REG-4560…]
 - One door, not two: the thing already on screen is the door (the client's name opens Client details). Frequency decides place: rarely used things go in the contextual ⋮. Say a fact once per screen, and give each thing one name. [REG-6502 · 6503; round 10 R10–R11]
 - Each thing has one home, and doors elsewhere open it with `?from=`:
-  - Settings is one place for every studio: Company's pages are its rows (`SETTINGS_GROUPS`, `lib/company/sections.ts`), and every `/company/*` and `/settings?section=*` address stays. Finance and Reports are places on the menu. Settings › Finance rules holds every money rule. [REG-7100…7173, map 78]
+  - Settings is one place for every studio: Company's pages are its rows (`SETTINGS_GROUPS`, `lib/company/sections.ts`), and every `/company/*` and `/settings?section=*` address stays. Finance is a place on the menu. Settings, Marketplace and Reports sit in the studio menu (the studio block's, the phone's You sheet), never on the rail — one Settings, for every studio (`STUDIO_MENU_KEYS`). Settings › Finance rules holds every money rule. [REG-7100…7173, map 78; REG-7194, map 82]
   - Lead capture and Xero live in Integrations. Registrations, GST switch and Reg. No. live on Profile. Project capacity lives on Members.
   - Vendors and contractors are Finance › Vendors records, and their trades are Settings' Trades. [REG-1360…1380; S45B]
 - Every page answers What needs me → What's next → Where it stands. [REG-1445…]
@@ -196,7 +196,7 @@ entry — or a section above — says otherwise, this list wins (the superseded 
   - A snackbar replaces in place through `key`; one shows at a time at ≤1024.
   - A gallery's Back is `useHere(path)`, and every Company page honours `?from=`.
   - Every in-app navigation asks the unsaved-edits guard. Badges cap at 99+; menu items show dots. [REG-685…; REG-2671…; S16; REG-5475]
-- The house Tooltip answers a tap when its trigger isn't a control (a DS Button opts in with `tap`), and shows no key hint on touch. Tab in a contenteditable only indents a list. [REG-3444…; REG-2603…; REG-656…]
+- The house Tooltip answers a tap when its trigger isn't a control (a DS Button opts in with `tap`), and shows no key hint on touch. A bubble is as wide as its words up to 320, then wraps, under a pointer and a finger alike. Tab in a contenteditable only indents a list. [REG-3444…; REG-2603…; REG-656…; REG-7196]
 
 ### CSS and tables
 - Make an override order-proof with a doubled class (`.x.x`), never `!important`.
@@ -438,6 +438,7 @@ Where the code lives is below. **What each round built and decided lives in `des
 - 79 · The speed pass — measured; two read savings tried and withdrawn on the regression's findings; four unused files removed (REG-7174 · 7175 · 7181, 2026-11-28, uncommitted) → `79-the-speed-pass.md`
 - 80 · The code cleanup — unused declarations removed, nothing visible changed (REG-7183, 2026-11-28, uncommitted) → `80-the-code-cleanup.md`
 - 81 · The open items — Members' verb rests Projects, Quote rules in the studio's word, the speed savings back, the rest of the cleanup (REG-7186…7193, 2026-11-28, uncommitted) → `81-the-open-items.md`
+- 82 · The studio menu — one Settings, with Marketplace and Reports, in the studio menu for every studio; the open list as recommended (REG-7194…7199, 2026-11-28, uncommitted) → `82-the-studio-menu.md`
 
 ## Icons (self-hosted subset)
 

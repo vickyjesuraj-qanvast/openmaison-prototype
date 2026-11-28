@@ -88,7 +88,7 @@ export const URBAN_HOME_KNOBS: StudioKnobs = {
   'projects.schedule_payment_marks': 'hidden',
   'projects.schedule_todos': 'beside',
   'leads.suggest_todos_after_log': 'every_move',
-  'menu.studio_menu': 'marketplace_company',   // (REG-7084, Vicky 2026-11-27) Marketplace and Company in the studio menu, above Settings
+  /* (REG-7194) `menu.studio_menu` retired 28 Nov: every studio's studio menu holds Marketplace, Reports and Settings */
 }
 
 export const URBAN_HOME_KEY = 'urban-home'

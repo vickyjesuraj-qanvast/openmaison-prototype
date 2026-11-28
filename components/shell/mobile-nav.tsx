@@ -130,10 +130,12 @@ export function MobileChrome({ team = [], credits = null, badges, studio = DEMO_
     return rows.filter((r) => !r.href || opensPath(role, r.href)).map((r, i) => ({ r, i, k: r.href === home ? -1 : slotOf(r.href) })).sort((a, b) => a.k - b.k || a.i - b.i).map((x) => x.r)
   }
   const dock: readonly NavRow[] = desk ? fixedDock(MARKETING_DOCK) : books ? fixedDock(ACCOUNTING_DOCK) : studioDock
-  /* (REG-7084, Vicky 2026-11-27) a studio that keeps Marketplace and Company in the studio menu (`menu.studio_menu`): they leave More (the studio's
+  /* (REG-7084, Vicky 2026-11-27) a studio that keeps Marketplace and Company in the studio menu (`menu.studio_menu` — every studio since REG-7194): they leave More (the studio's
      roles lose them through `menuRows`, Accounting's and Marketing's fixed list here) for the You sheet — (One Settings 2026-11-27, C14) Marketplace
      above its one Settings row, which wears what waits there; the avatar wears Settings' dot while it counts (More no longer does) */
-  const studioPlaces = studioMenuPlaces(state, role, opensPlace)
+  /* (the studio menu 2026-11-28 — REG-7194) every studio keeps Marketplace, Reports and Settings in the studio menu now; a place a bookkeeper's or
+     the lead desk's own dock already holds (Reports, C15) stays only on that dock — one door, not two */
+  const studioPlaces = studioMenuPlaces(state, role, opensPlace).filter((p) => !(books && dock.some((d) => d.href && placeOfPath(d.href) === p.key)))
   const settingsHeld = settingsInStudioMenu(state)
   const settingsShown = settingsHeld && placeShows(state, 'company', role) && dotOn(state, 'company')
   const moreTop: readonly NavRow[] = !books ? studioMore : (MORE_TOP as readonly NavRow[]).filter((it) => railItemOpens(role, it.key === 'company' ? { ...it, door: 'settings' } : it) && !(books && dock.some((d) => d.href === it.href)) && !studioPlaces.some((p) => p.label === it.label) && !(it.key === 'company' && settingsHeld))

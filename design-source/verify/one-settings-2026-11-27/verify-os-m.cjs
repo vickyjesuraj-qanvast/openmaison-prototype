@@ -12,6 +12,11 @@
 //   the dots: Settings' = templates awaiting + Price book proposals + AI credits asks (the records'); Finance's = Finance's own Approvals figure
 //   Settings › Menu: Settings / Finance / Reports rows with ticks and ⋮; "In the studio menu" never lists Settings twice; a nudge keeps the studio
 //   menu's places where they are stored; See it as draws the new rail
+// (Studio menu 2026-11-28, a deliberate change — REG-7194, Vicky: "I just want one [Settings] and that should be inside the popover … remove from
+// the sidebar. Also, move the marketplace and report inside the popover window") EVERY studio: Settings (Company's key), Marketplace and Reports
+// leave the rail, the phone's dock and More for the studio menu — Your profile · Marketplace · Reports · Settings · Sign out, its Settings row
+// wearing what waits there, the studio block (the phone's avatar) its count; Finance stays on the rail; Settings › Menu lists the three under "In
+// the studio menu"; the knob is retired. Who reaches what (step 0) is unchanged — only where the doors sit.
 // Writes: `members.is_you` of each studio (put back), the demo's `menu` row (only while a step needs a saved menu — removed after, it had none)
 // and Urban Home's `menu` row (a nudge — put back byte for byte). Never local.db.
 // Usage: NODE_PATH=<repo>/node_modules node verify-os-m.cjs <port> <scratch.db> [shotDir]      (OS_M_WRITE_REACH=1: write the base table instead)
@@ -65,7 +70,8 @@ const rail = (page) => page.evaluate(() => {
   return { items, names }
 })
 const countIn = (aria, name) => { const m = new RegExp(`^${name} \\((\\d+) approvals?\\)`).exec(aria ?? ''); return m ? Number(m[1]) : 0 }
-const studioMenuIds = (page) => page.$$eval('[role="menu"] [data-testid], [role="dialog"] [data-testid]', (els) => els.map((e) => e.getAttribute('data-testid')).filter((t) => /^(studio-menu-(company|marketplace)|open-settings|sign-out|open-profile)$/.test(t)))
+const studioMenuIds = (page) => page.$$eval('[role="menu"] [data-testid], [role="dialog"] [data-testid]', (els) => els.map((e) => e.getAttribute('data-testid')).filter((t) => /^(studio-menu-(company|marketplace|reports)|open-settings|sign-out|open-profile)$/.test(t)))   // (Studio menu 2026-11-28, a deliberate change) Reports too
+const HELD = ['studio-menu-marketplace', 'studio-menu-reports', 'open-settings', 'sign-out']   // (Studio menu 2026-11-28, a deliberate change) every studio's studio menu, after Your profile
 const lastRow = (page, v) => page.evaluate((x) => { if (x === null) localStorage.removeItem('om.settings.last'); else localStorage.setItem('om.settings.last', x) }, v)
 const gated = (page) => page.locator('[data-testid="access-gate"]').count().then((n) => n > 0)
 const waitAway = async (page, from) => { await page.waitForURL((u) => `${u.pathname}${u.search}` !== from, { timeout: 10000 }).catch(() => {}); await settle(page, 600) }
@@ -130,7 +136,7 @@ const waitAway = async (page, from) => { await page.waitForURL((u) => `${u.pathn
        Finance and Reports already in Company's place, with Company's ticks; an older studio's row predates them and gets them on read */
     const uhTop0 = JSON.parse(MENU0.uh || '{}').top ?? []
     ok(MENU0.demo === '' && /"company"/.test(MENU0.uh) && (!/"finance"/.test(MENU0.uh) || uhTop0.indexOf('reports') === uhTop0.indexOf('finance') + 1 && uhTop0.indexOf('company') === uhTop0.indexOf('reports') + 1), 'the scratch base: the demo on OpenMaison’s menu (no row), Urban Home’s saved menu — predating Finance and Reports, or holding them in Company’s place (One Settings 2026-11-28, a deliberate change)', MENU0.uh.slice(0, 120))
-    ok(JSON.parse(uh(`select value from settings where key = 'knobs'`) || '{}')['menu.studio_menu'] === 'marketplace_company', 'Urban Home holds the studio menu knob')
+    /* (Studio menu 2026-11-28, a deliberate change) the knob `menu.studio_menu` is retired — a stored value is no longer read; both studios draw the same studio menu */
 
     let NOW = null
     await step('0 · reach: every role, both studios, every address — exactly the base’s (Finance and Reports took Company’s ticks)', async () => {
@@ -146,7 +152,7 @@ const waitAway = async (page, from) => { await page.waitForURL((u) => `${u.pathn
     const opens = (s, role, a) => (NOW ? NOW.reach : BASEJ.reach)[`${s}|${role}|${a}`]?.endsWith('open')
 
     for (const s of ['demo', 'uh']) {
-      await step(`1 · the rail (${s}) for every role: Finance · Reports · Settings in Company’s place, by each role’s reach`, async () => {
+      await step(`1 · the rail (${s}) for every role: Finance by the role’s reach; Settings, Marketplace and Reports in the studio menu ((Studio menu 2026-11-28, a deliberate change))`, async () => {
         for (const role of ROLES) {
           asRole(s, role)
           const D = await ctx({ inUh: STUDIOS[s].uh }); const page = D.p
@@ -156,22 +162,15 @@ const waitAway = async (page, from) => { await page.waitForURL((u) => `${u.pathn
           const has = (k) => keys.includes(k)
           ok(!names.some((n) => /^Company\b/.test(n)), `${role}: no "Company" on the rail`, names.join(' · '))
           ok(has('finance') === opens(s, role, '/company/finance'), `${role}: Finance on the rail exactly when the role opens Finance (${has('finance')})`)
-          ok(has('reports') === opens(s, role, '/company/reports'), `${role}: Reports on the rail exactly when the role opens Reports (${has('reports')})`)
-          if (s === 'demo') {
-            ok(has('company'), `${role}: Settings on the rail (OpenMaison’s menu)`)
-            const st = items.find((i) => i.key === 'company')
-            ok(!!st && /^Settings/.test(st.label) && !st.popup && st.kb === 'go.settings', `${role}: the item reads Settings, opens no panel, carries G S`, JSON.stringify(st))
-            ok(!!st && st.href === (opens(s, role, '/company/profile') ? '/company/profile' : '/settings'), `${role}: its drawn address is Profile, or /settings where the role doesn’t open Profile`, st?.href)
-            const seq = keys.filter((k) => ['marketplace', 'finance', 'reports', 'company', 'qanvast-ops'].includes(k))
-            const want = ['marketplace', 'finance', 'reports', 'company', 'qanvast-ops'].filter((k) => keys.includes(k))
-            ok(JSON.stringify(seq) === JSON.stringify(want), `${role}: the order Marketplace · Finance · Reports · Settings · Qanvast Ops`, seq.join(' · '))
-            const ix = (k) => keys.indexOf(k)
-            ok((!has('reports') || ix('company') - ix('reports') === 1) && (!has('finance') || !has('reports') || ix('reports') - ix('finance') === 1), `${role}: Finance and Reports right before Settings`, keys.join(' · '))
-          } else {
-            ok(!has('company') && !has('marketplace'), `${role}: neither Settings nor Marketplace on Urban Home’s rail (their knob)`, keys.join(' · '))
-            if (has('finance') && has('reports')) ok(keys.indexOf('reports') - keys.indexOf('finance') === 1, `${role}: Finance · Reports together, in Company’s place`, keys.join(' · '))
-          }
-          for (const k of ['finance', 'reports']) { const it = items.find((i) => i.key === k); if (it) ok(it.kb === (k === 'finance' ? 'go.finance' : 'go.reports') && it.href === `/company/${k}`, `${role}: ${k}’s link and key (${it.href}, ${it.kb})`) }
+          ok(!has('company') && !has('marketplace') && !has('reports') && !names.some((n) => /^(Settings|Marketplace|Reports)\b/.test(n)), `${role}: no Settings, Marketplace or Reports on the rail ((Studio menu 2026-11-28, a deliberate change))`, keys.join(' · '))
+          /* (Studio menu 2026-11-28, a deliberate change) Reports' door moved with the rule: in the studio menu exactly when the role opens Reports */
+          await page.locator('[data-testid="studio-block"]').click(); await settle(page, 400)
+          const ids = await studioMenuIds(page)
+          ok(ids.includes('studio-menu-reports') === opens(s, role, '/company/reports'), `${role}: Reports in the studio menu exactly when the role opens Reports (${ids.includes('studio-menu-reports')}) ((Studio menu 2026-11-28, a deliberate change))`, ids.join(' · '))
+          ok(ids.filter((t) => t === 'open-settings').length === 1 && !ids.includes('studio-menu-company'), `${role}: one Settings row in the studio menu ((Studio menu 2026-11-28, a deliberate change))`, ids.join(' · '))
+          await page.keyboard.press('Escape'); await settle(page, 300)
+          if (s === 'demo' && has('finance') && has('qanvast-ops')) ok(keys.indexOf('finance') < keys.indexOf('qanvast-ops'), `${role}: Finance before Qanvast Ops, in Company’s old place ((Studio menu 2026-11-28, a deliberate change))`, keys.join(' · '))
+          for (const k of ['finance']) { const it = items.find((i) => i.key === k); if (it) ok(it.kb === 'go.finance' && it.href === `/company/${k}`, `${role}: ${k}’s link and key (${it.href}, ${it.kb})`) }   // (Studio menu 2026-11-28, a deliberate change) Reports' key G R: step 4
           if (role === 'Owner') {
             await shot(page, `m-01-${s}-rail-owner-1440`, { clip: { x: 0, y: 0, width: 240, height: 1024 } })
             /* the rail pinned open: the words */
@@ -195,13 +194,12 @@ const waitAway = async (page, from) => { await page.waitForURL((u) => `${u.pathn
         await go(page, '/leads')
         const { items } = await rail(page)
         const block = await page.locator('[data-testid="studio-block"]').getAttribute('aria-label')
-        const nSettings = s === 'demo' ? countIn(items.find((i) => i.key === 'company')?.aria, 'Settings') : (() => { const m = /\(Settings: (\d+) approvals?\)/.exec(block ?? ''); return m ? Number(m[1]) : 0 })()
+        const nSettings = (() => { const m = /\(Settings: (\d+) approvals?\)/.exec(block ?? ''); return m ? Number(m[1]) : 0 })()   // (Studio menu 2026-11-28, a deliberate change) both studios: the studio block says it
         const nFinance = countIn(items.find((i) => i.key === 'finance')?.aria, 'Finance')
         ok(nSettings === setup, `${s}: Settings counts ${nSettings} = templates awaiting + proposals + asks (${setup})`)
         console.log(`    (${s}: Settings ${nSettings} + Finance ${nFinance}; Company counted ${BASEJ.approvals[s]} on the base the table was taken from)`)
         ok((nFinance > 0) === (await page.locator('nav[aria-label="Workspace"] [data-testid="company-finance-badge"]').count() > 0), `${s}: Finance’s dot carries the panel’s old handle (company-finance-badge)`)
-        if (s === 'demo') ok(!/\((Company|Settings):/.test(block ?? ''), 'demo: the studio block wears no count (the rail’s Settings does)', block)
-        else ok(!items.some((i) => i.key === 'company') && /\(Settings: \d+ approvals?\)/.test(block ?? '') === (setup > 0), 'uh: the studio block says Settings’ count, the rail has no Settings', block)
+        ok(!items.some((i) => i.key === 'company') && /\(Settings: \d+ approvals?\)/.test(block ?? '') === (setup > 0), `${s}: the studio block says Settings’ count, the rail has no Settings ((Studio menu 2026-11-28, a deliberate change))`, block)
         /* a tile gets its listing's own figure: Finance's dot is the To do's "Approvals · n" */
         await go(page, '/company/finance/todo', 1200)
         const chip = /Approvals · (\d+)/.exec(await page.locator('[data-testid="todo-chips"]').innerText().catch(() => ''))
@@ -210,13 +208,8 @@ const waitAway = async (page, from) => { await page.waitForURL((u) => `${u.pathn
         await page.locator('[data-testid="studio-block"]').click(); await settle(page, 500)
         const ids = await studioMenuIds(page)
         const note = page.locator('[data-testid="studio-menu-company-note"]')
-        if (s === 'demo') {
-          ok(JSON.stringify(ids.filter((t) => t !== 'open-profile')) === JSON.stringify(['open-settings', 'sign-out']), 'demo: the studio menu ends Settings · Sign out', ids.join(' · '))
-          ok(!(await note.count()), 'demo: its Settings row carries no count (said once, on the rail)')
-        } else {
-          ok(JSON.stringify(ids.filter((t) => t !== 'open-profile')) === JSON.stringify(['studio-menu-marketplace', 'open-settings', 'sign-out']), 'uh: Marketplace · Settings · Sign out — one Settings row, no Company row', ids.join(' · '))
-          ok(setup === 0 || (await note.count() && (await note.innerText()).startsWith(`${setup} approval`)), `uh: the Settings row says what waits there (${setup})`, await note.count() ? await note.innerText() : 'no note')
-        }
+        ok(JSON.stringify(ids.filter((t) => t !== 'open-profile')) === JSON.stringify(HELD), `${s}: Marketplace · Reports · Settings · Sign out — one Settings row, no Company row ((Studio menu 2026-11-28, a deliberate change))`, ids.join(' · '))
+        ok(setup === 0 || (await note.count() && (await note.innerText()).startsWith(`${setup} approval`)), `${s}: the Settings row says what waits there (${setup}) ((Studio menu 2026-11-28, a deliberate change))`, await note.count() ? await note.innerText() : 'no note')
         const settingsRows = await page.$$eval('[role="menu"] [role="menuitem"]', (els) => { const w = (e) => { const c = e.cloneNode(true); c.querySelectorAll('.msr, .mso').forEach((x) => x.remove()); return (c.textContent ?? '').trim() }; return els.filter((e) => /^Settings/.test(w(e))).length })
         ok(settingsRows === 1, `${s}: one "Settings" row in the studio menu`, String(settingsRows))
         await shot(page, `m-02-${s}-studio-menu-1440`)
@@ -228,11 +221,11 @@ const waitAway = async (page, from) => { await page.waitForURL((u) => `${u.pathn
     await step('3 · the door (desk): the last row, else Profile — a member who can’t open Profile lands on /settings; the item lights on its rows only', async () => {
       asRole('demo', 'Owner')
       const D = await ctx(); const page = D.p
-      const press = async (start, last, want, name, where = 'rail') => {
+      /* (Studio menu 2026-11-28, a deliberate change) the rail has no Settings: every press is the studio menu's Settings row */
+      const press = async (start, last, want, name) => {
         await go(page, start)
         await lastRow(page, last)
-        if (where === 'rail') await page.locator('nav[aria-label="Workspace"] [data-place="company"]').click()
-        else { await page.locator('[data-testid="studio-block"]').click(); await settle(page, 400); await page.locator('[data-testid="open-settings"]').click() }
+        await page.locator('[data-testid="studio-block"]').click(); await settle(page, 400); await page.locator('[data-testid="open-settings"]').click()
         await waitAway(page, start)
         ok(here(page) === want && !(await gated(page)), `${name} → ${want}`, here(page))
       }
@@ -240,24 +233,30 @@ const waitAway = async (page, from) => { await page.waitForURL((u) => `${u.pathn
       await press('/leads', '/settings?section=leads', '/settings?section=leads', 'Owner, Lead management last: there')
       await press('/leads', '/company/templates/quotes', '/company/templates/quotes', 'Owner, Templates last: there')
       await press('/leads', '/company/finance', '/company/profile', 'Owner, a remembered Finance is no row: Profile')
-      await press('/leads', '/settings?section=menu', '/settings?section=menu', 'Owner, from the studio menu: the same door', 'studio')
+      await press('/leads', '/settings?section=menu', '/settings?section=menu', 'Owner, from the studio menu: the same door')
       /* a new tab: the address freshens as the pointer reaches it */
       await go(page, '/leads'); await lastRow(page, '/settings?section=quotes')
-      const item = page.locator('nav[aria-label="Workspace"] [data-place="company"]')
+      await page.locator('[data-testid="studio-block"]').click(); await settle(page, 400)   // (Studio menu 2026-11-28, a deliberate change) the studio menu's Settings row
+      const item = page.locator('[data-testid="open-settings"]')
       await item.hover(); await page.waitForTimeout(200)
       ok(await item.evaluate((a) => new URL(a.href).pathname + new URL(a.href).search) === '/settings?section=quotes', 'a new tab (middle press) takes the door too')
-      /* where it lights */
-      for (const [url, lit] of [['/company/profile', 'company'], ['/settings?section=menu', 'company'], ['/company/templates/brand', 'company'], ['/company/finance', 'finance'], ['/company/reports/leads', 'reports'], ['/leads', 'leads']]) {
+      await page.keyboard.press('Escape'); await settle(page, 300)
+      /* where it lights — (Studio menu 2026-11-28, a deliberate change) a Settings row lights the studio menu's Settings row; Reports' page lights nothing on the rail */
+      for (const [url, lit] of [['/company/profile', 'settings'], ['/settings?section=menu', 'settings'], ['/company/templates/brand', 'settings'], ['/company/finance', 'finance'], ['/company/reports/leads', null], ['/leads', 'leads']]) {
         await go(page, url, 900)
         const cur = (await rail(page)).items.filter((i) => i.current === 'page').map((i) => i.key)
-        ok(JSON.stringify(cur) === JSON.stringify([lit]), `on ${url} only ${lit} is the place you’re on`, cur.join(' · '))
+        ok(JSON.stringify(cur) === JSON.stringify(lit && lit !== 'settings' ? [lit] : []), `on ${url} the rail marks ${lit && lit !== 'settings' ? lit : 'nothing'} ((Studio menu 2026-11-28, a deliberate change))`, cur.join(' · '))
+        await page.locator('[data-testid="studio-block"]').click(); await settle(page, 400)
+        const stLit = await page.locator('[data-testid="open-settings"]').getAttribute('aria-current')
+        ok((stLit === 'page') === (lit === 'settings'), `on ${url} the studio menu’s Settings is ${lit === 'settings' ? '' : 'not '}the place you’re on ((Studio menu 2026-11-28, a deliberate change))`, String(stLit))
+        await page.keyboard.press('Escape'); await settle(page, 300)
       }
       await go(page, '/company/members'); await shot(page, 'm-03-demo-settings-lit-1440')
       await D.c.close()
       for (const [role, last, want] of [['Accounting', null, '/settings'], ['Marketing', '/company/integrations', '/company/integrations'], ['Marketing', '/company/members', '/settings'], ['Designer', '/company/price-book', '/company/price-book']]) {
         asRole('demo', role)
         const R = await ctx(); await go(R.p, '/tasks'); await lastRow(R.p, last)
-        await R.p.locator('nav[aria-label="Workspace"] [data-place="company"]').click(); await waitAway(R.p, '/tasks')
+        await R.p.locator('[data-testid="studio-block"]').click(); await settle(R.p, 400); await R.p.locator('[data-testid="open-settings"]').click(); await waitAway(R.p, '/tasks')   // (Studio menu 2026-11-28, a deliberate change)
         ok(here(R.p) === want && !(await gated(R.p)), `${role}${last ? `, ${last} last` : ''}: lands on ${want}, a page they open`, here(R.p))
         if (role === 'Accounting') await shot(R.p, 'm-03-demo-accounting-door-1440')
         await R.c.close()
@@ -300,7 +299,7 @@ const waitAway = async (page, from) => { await page.waitForURL((u) => `${u.pathn
     })
 
     for (const s of ['demo', 'uh']) {
-      await step(`5 · the phone (${s}, Owner): More holds Finance · Reports${s === 'demo' ? ' · Settings (the list)' : ''}; You keeps Settings above Sign out`, async () => {
+      await step(`5 · the phone (${s}, Owner): More holds Finance; You holds Marketplace · Reports · Settings above Sign out ((Studio menu 2026-11-28, a deliberate change))`, async () => {
         asRole(s, 'Owner')
         const P = await ctx({ inUh: STUDIOS[s].uh, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }); const page = P.p
         await go(page, '/leads')
@@ -311,27 +310,17 @@ const waitAway = async (page, from) => { await page.waitForURL((u) => `${u.pathn
         const names = rows.map((r) => r.t)
         const at = (n) => names.findIndex((t) => t.startsWith(n))
         ok(!names.some((t) => /^Company/.test(t)), 'More: no Company row', names.join(' · '))
-        ok(at('Finance') >= 0 && at('Reports') === at('Finance') + 1, 'More: Finance · Reports, in the menu’s order', names.join(' · '))
-        if (s === 'demo') {
-          const st = rows.find((r) => r.place === 'company')
-          ok(!!st && st.href === '/settings' && /^Settings/.test(st.t) && at('Settings') === at('Reports') + 1, 'More: Settings (was Company) right after Reports, opening the list', JSON.stringify(st))
-          ok(/Settings \d+ approvals?/.test(moreAria ?? '') && /Finance \d+ approvals?/.test(moreAria ?? ''), 'More’s name counts what it holds — Settings’ and Finance’s', moreAria)
-        } else {
-          ok(!rows.some((r) => r.place === 'company') && at('Marketplace') < 0, 'More: neither Settings nor Marketplace (the studio menu holds them)', names.join(' · '))
-          ok(!/Settings \d/.test(moreAria ?? ''), 'More doesn’t count Settings (the avatar does)', moreAria)
-        }
+        ok(at('Finance') >= 0 && at('Reports') < 0, 'More: Finance; Reports in the You sheet ((Studio menu 2026-11-28, a deliberate change))', names.join(' · '))
+        ok(!rows.some((r) => r.place === 'company') && at('Marketplace') < 0 && at('Settings') < 0, 'More: neither Settings nor Marketplace (the studio menu holds them) ((Studio menu 2026-11-28, a deliberate change): both studios)', names.join(' · '))
+        ok(!/Settings \d/.test(moreAria ?? ''), 'More doesn’t count Settings (the avatar does) ((Studio menu 2026-11-28, a deliberate change))', moreAria)
         await shot(page, `m-05-${s}-390-more`)
-        if (s === 'demo') {
-          await page.locator('[role="dialog"][aria-label="More"] [data-place="company"]').click(); await waitAway(page, '/leads')
-          ok(here(page) === '/settings', 'More › Settings opens the list (/settings)', here(page))
-          await go(page, '/leads')
-        } else await page.keyboard.press('Escape')
+        await page.keyboard.press('Escape')
         await settle(page, 400)
         const avatar = await page.locator('[data-testid="phone-avatar"]').getAttribute('aria-label')
         await page.locator('[data-testid="phone-avatar"]').click(); await settle(page, 600)
         const ids = await studioMenuIds(page)
-        ok(JSON.stringify(ids.filter((t) => t !== 'open-profile')) === JSON.stringify(s === 'demo' ? ['open-settings', 'sign-out'] : ['studio-menu-marketplace', 'open-settings', 'sign-out']), `You: ${s === 'demo' ? 'Settings · Sign out' : 'Marketplace · Settings · Sign out'}`, ids.join(' · '))
-        if (s === 'uh') ok(/\(Settings: \d+ approvals?\)/.test(avatar ?? '') && await page.locator('[data-testid="studio-menu-company-note"]').count() === 1, 'the avatar and You’s Settings row say what waits in Settings', avatar)
+        ok(JSON.stringify(ids.filter((t) => t !== 'open-profile')) === JSON.stringify(HELD), 'You: Marketplace · Reports · Settings · Sign out ((Studio menu 2026-11-28, a deliberate change))', ids.join(' · '))
+        ok(/\(Settings: \d+ approvals?\)/.test(avatar ?? '') && await page.locator('[data-testid="studio-menu-company-note"]').count() === 1, 'the avatar and You’s Settings row say what waits in Settings ((Studio menu 2026-11-28, a deliberate change): both studios)', avatar)
         await shot(page, `m-06-${s}-390-you`)
         await page.locator('[data-testid="open-settings"]').click(); await waitAway(page, '/leads')
         ok(here(page) === '/settings', 'You › Settings opens the list on a phone', here(page))
@@ -341,7 +330,7 @@ const waitAway = async (page, from) => { await page.waitForURL((u) => `${u.pathn
       })
     }
 
-    await step('6 · the books on a phone: Settings in More (the list) where the studio menu doesn’t hold it', async () => {
+    await step('6 · the books on a phone: no Settings in More — the You sheet holds it ((Studio menu 2026-11-28, a deliberate change): both studios)', async () => {
       for (const s of ['demo', 'uh']) for (const role of ['Accounting', 'Marketing']) {
         asRole(s, role)
         const P = await ctx({ inUh: STUDIOS[s].uh, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }); const page = P.p
@@ -349,7 +338,7 @@ const waitAway = async (page, from) => { await page.waitForURL((u) => `${u.pathn
         await page.locator('nav[aria-label="Primary"] button[aria-haspopup="dialog"]').click(); await settle(page, 600)
         const rows = await page.$$eval('[role="dialog"][aria-label="More"] a, [role="dialog"][aria-label="More"] button', (els) => { const w = (e) => { const c = e.cloneNode(true); c.querySelectorAll('.msr, .mso').forEach((x) => x.remove()); return (c.textContent ?? '').trim() }; return els.map((e) => ({ t: w(e), href: e.getAttribute('href') })) })
         const st = rows.find((r) => /^Settings/.test(r.t))
-        ok(!rows.some((r) => /^Company/.test(r.t)) && (s === 'uh' ? !st : !!st && st.href === '/settings'), `${s} ${role}: ${s === 'uh' ? 'no Settings in More (the You sheet has it)' : 'More › Settings opens the list'}`, rows.map((r) => r.t).join(' · '))
+        ok(!rows.some((r) => /^Company/.test(r.t)) && !st, `${s} ${role}: no Settings in More (the You sheet has it) ((Studio menu 2026-11-28, a deliberate change))`, rows.map((r) => r.t).join(' · '))
         if (role === 'Accounting' && s === 'demo') await shot(page, 'm-07-demo-390-accounting-more')
         await P.c.close()
       }
@@ -370,8 +359,9 @@ const waitAway = async (page, from) => { await page.waitForURL((u) => `${u.pathn
         asRole('demo', 'Owner')
         const O = await ctx(); await go(O.p, '/leads')
         const items = (await rail(O.p)).items
-        ok(['company', 'finance'].every((k) => items.find((i) => i.key === k) && !items.find((i) => i.key === k).dot), 'an Owner: Settings and Finance wear no dot (Company’s was off)', items.filter((i) => ['company', 'finance'].includes(i.key)).map((i) => `${i.key}:${i.dot}`).join(' '))
-        ok(JSON.stringify(items.map((i) => i.key).filter((k) => ['marketplace', 'finance', 'reports', 'company'].includes(k))) === JSON.stringify(['marketplace', 'finance', 'reports', 'company']), 'Finance · Reports just before Settings in the saved order')
+        const blockO = await O.p.locator('[data-testid="studio-block"]').getAttribute('aria-label')
+        ok(!!items.find((i) => i.key === 'finance') && !items.find((i) => i.key === 'finance').dot && !/\(Settings:/.test(blockO ?? ''), 'an Owner: Finance wears no dot, nor the studio block Settings’ count (Company’s was off) ((Studio menu 2026-11-28, a deliberate change))', `${items.filter((i) => i.key === 'finance').map((i) => `${i.key}:${i.dot}`).join(' ')} | ${blockO}`)
+        ok(JSON.stringify(items.map((i) => i.key).filter((k) => ['marketplace', 'finance', 'reports', 'company'].includes(k))) === JSON.stringify(['finance']), 'the rail: Finance alone of them — Marketplace, Reports and Settings in the studio menu ((Studio menu 2026-11-28, a deliberate change))', items.map((i) => i.key).join(' · '))
         ok(demo(`select value from settings where key = 'menu'`).indexOf('"finance"') < 0, 'nothing was written: the stored menu still lacks them')
         await O.c.close()
       } finally { putMenu(demo, MENU0.demo); putBack() }
@@ -386,32 +376,26 @@ const waitAway = async (page, from) => { await page.waitForURL((u) => `${u.pathn
         const g = (l) => groups.find((x) => x.label === l)?.rows ?? []
         const top = g('Top of the menu'), held = g('In the studio menu')
         for (const k of ['finance', 'reports']) {
-          ok(top.some((r) => r.id === `menu-row-${k}`), `${k}: a row in the top list`)
+          ok((k === 'finance' ? top : held).some((r) => r.id === `menu-row-${k}`), `${k}: a row ${k === 'finance' ? 'in the top list' : 'under In the studio menu ((Studio menu 2026-11-28, a deliberate change))'}`)
           ok(await page.locator(`[data-testid="menu-more-${k}"]`).count() === 1 && await page.locator(`[data-testid="menu-tick-${k}-Designer"]`).count() === 1, `${k}: its ⋮ and its ticks`)
         }
         ok(held.filter((r) => /^Settings/.test(r.t)).length === 1, 'In the studio menu: one Settings row', held.map((r) => r.t.slice(0, 60)).join(' | '))
         const all = [...top, ...held].filter((r) => /^Settings/.test(r.t))
         ok(all.length <= 2 && new Set(all.map((r) => r.t)).size === all.length, 'every "Settings" row on the page has its own line saying which it is', all.map((r) => r.t).join(' | '))
-        if (s === 'demo') {
-          const co = top.find((r) => r.id === 'menu-row-company')
-          /* (One Settings landing 2026-11-28, REG-7169, a deliberate change) the row's line says what its ticks do — the studio menu's own Settings row
-             sits under "In the studio menu" — and an ⓘ beside its name lists the pages they open */
-          ok(!!co && /^Settings./.test(co.t) && /Ticks/.test(co.t), 'the top list: Settings in Company’s place, its line saying what its ticks open', co?.t)
-          ok(await page.locator('[data-testid="menu-row-company"] [data-testid="menu-settings-ticks-tip"]').count() === 1, 'the top list’s Settings row carries the ⓘ naming its pages')
-          ok(held.length === 1 && held[0].id === 'menu-row-settings', 'In the studio menu: the studio menu’s Settings', held.map((r) => r.id).join(' · '))
-          const order = top.map((r) => r.id.replace('menu-row-', '')).filter((k) => ['marketplace', 'finance', 'reports', 'company'].includes(k))
-          ok(JSON.stringify(order) === JSON.stringify(['marketplace', 'finance', 'reports', 'company']), 'Marketplace · Finance · Reports · Settings', order.join(' · '))
-        } else {
-          ok(!top.some((r) => ['menu-row-company', 'menu-row-marketplace'].includes(r.id)), 'the top list leaves out Settings and Marketplace (the studio menu holds them)')
-          ok(JSON.stringify(held.map((r) => r.id)) === JSON.stringify(['menu-row-marketplace', 'menu-row-company']), 'In the studio menu: Marketplace, Settings (the menu’s, held there)', held.map((r) => r.id).join(' · '))
-          ok(/Always there/.test(held.find((r) => r.id === 'menu-row-company')?.t ?? '') && /ticks/.test(held.find((r) => r.id === 'menu-row-company')?.t ?? ''), '…its line says it is always there and what its ticks are')
+        /* (Studio menu 2026-11-28, a deliberate change) both studios as Urban Home was: Marketplace, Reports and the menu's Settings held in the studio menu; Settings' line says what its
+           ticks open (REG-7195), its ⓘ names the pages */
+        ok(!top.some((r) => ['menu-row-company', 'menu-row-marketplace', 'menu-row-reports'].includes(r.id)), 'the top list leaves out Settings, Marketplace and Reports (the studio menu holds them) ((Studio menu 2026-11-28, a deliberate change))', top.map((r) => r.id).join(' · '))
+        ok(JSON.stringify(held.map((r) => r.id)) === JSON.stringify(['menu-row-marketplace', 'menu-row-reports', 'menu-row-company']), 'In the studio menu: Marketplace, Reports, Settings (the menu’s, held there) ((Studio menu 2026-11-28, a deliberate change))', held.map((r) => r.id).join(' · '))
+        ok(/Ticks: who opens its pages/.test(held.find((r) => r.id === 'menu-row-company')?.t ?? ''), '…its line says what its ticks open ((Studio menu 2026-11-28, a deliberate change): REG-7195)', held.find((r) => r.id === 'menu-row-company')?.t)
+        ok(await page.locator('[data-testid="menu-row-company"] [data-testid="menu-settings-ticks-tip"]').count() === 1, 'Settings’ row carries the ⓘ naming its pages')
+        if (s === 'uh') {
           for (const k of ['finance', 'reports']) ok(!(await page.locator(`[data-testid="menu-tick-${k}-Designer"]`).isChecked()) && await page.locator(`[data-testid="menu-tick-${k}-Admin"]`).isChecked(), `${k} took Company’s ticks: Designers off, Admins on`)
         }
         await page.locator('[data-testid="menu-preview-role"]').getByText('Owner', { exact: true }).click().catch(() => {})
         await settle(page, 300)
         const prev = await page.$$eval('[data-testid="menu-preview-rail"] li', (ls) => { const w = (e) => { const c = e.cloneNode(true); c.querySelectorAll('.msr, .mso').forEach((x) => x.remove()); return (c.textContent ?? '').trim() }; return ls.map(w).filter(Boolean) })
         const ix = (n) => prev.findIndex((t) => t.startsWith(n))
-        ok(ix('Finance') >= 0 && ix('Reports') === ix('Finance') + 1 && (s === 'demo' ? ix('Settings') === ix('Reports') + 1 : ix('Settings') < 0) && ix('Company') < 0, `See it as (Owner): ${s === 'demo' ? 'Finance · Reports · Settings' : 'Finance · Reports, no Settings'}`, prev.join(' · '))
+        ok(ix('Finance') >= 0 && ix('Reports') < 0 && ix('Settings') < 0 && ix('Marketplace') < 0 && ix('Company') < 0, 'See it as (Owner): Finance; no Reports, Settings or Marketplace ((Studio menu 2026-11-28, a deliberate change))', prev.join(' · '))
         await page.locator('[data-testid="menu-places"]').scrollIntoViewIfNeeded()
         await shot(page, `m-08-${s}-settings-menu-1440`, { fullPage: true })
         if (s === 'uh') {
@@ -420,10 +404,13 @@ const waitAway = async (page, from) => { await page.waitForURL((u) => `${u.pathn
           const handle = page.locator('[data-testid="menu-row-finance"] button[aria-label^="Drag to move"]')
           await handle.focus(); await page.keyboard.press('ArrowUp'); await settle(page, 1500)
           const stored = JSON.parse(uh(`select value from settings where key = 'menu'`))
-          /* (One Settings 2026-11-28, a deliberate change) the stored row before the nudge, as it read before Finance and Reports were stored in it */
-          const t0 = JSON.parse(MENU0.uh).top.filter((k) => k !== 'finance' && k !== 'reports')
-          const want = [...t0.slice(0, t0.indexOf('company'))]; want.splice(want.indexOf('line:2'), 0, 'finance'); want.push('reports', 'company', 'marketplace', ...t0.slice(t0.indexOf('marketplace') + 1))
-          ok(JSON.stringify(stored.top) === JSON.stringify(want), 'a nudge up: Finance above the line, Settings and Marketplace kept in their stored places', `${stored.top.join(' ')} (shown ${parsedTop.join(' ')})`)
+          /* (Studio menu 2026-11-28, a deliberate change) the rule, derived: the order as read (Finance and Reports just before Company where the row predates them), Finance one place up among
+             the shown slots, the studio menu's three (Marketplace, Reports, Settings) kept in their stored slots */
+          const HELDK = ['marketplace', 'reports', 'company']
+          const t0 = JSON.parse(MENU0.uh).top.filter((k) => k !== 'finance' && k !== 'reports'); t0.splice(t0.indexOf('company'), 0, 'finance', 'reports')
+          const shown = t0.filter((k) => !HELDK.includes(k)); const fi = shown.indexOf('finance'); if (fi > 0) [shown[fi - 1], shown[fi]] = [shown[fi], shown[fi - 1]]
+          const want = t0.map((k) => (HELDK.includes(k) ? k : shown.shift()))
+          ok(JSON.stringify(stored.top) === JSON.stringify(want), 'a nudge up: Finance one place up, Marketplace, Reports and Settings kept in their stored places ((Studio menu 2026-11-28, a deliberate change))', `${stored.top.join(' ')} (shown ${parsedTop.join(' ')}; want ${want.join(' ')})`)
           ok(stored.roles?.finance?.Designer === false && stored.roles?.reports?.Designer === false, 'the save stores Finance’s and Reports’ ticks — Company’s')
           putMenu(uh, MENU0.uh)
           ok(uh(`select value from settings where key = 'menu'`) === MENU0.uh, 'Urban Home’s menu put back')
@@ -450,12 +437,11 @@ const waitAway = async (page, from) => { await page.waitForURL((u) => `${u.pathn
       putBack()
     })
 
-    await step('9 · Qanvast Ops › Studios: the knob says Marketplace and Settings', async () => {
+    await step('9 · Qanvast Ops › Studios: the retired knob is gone ((Studio menu 2026-11-28, a deliberate change))', async () => {
       asRole('uh', 'Owner')
       const U = await ctx({ inUh: true }); await go(U.p, '/qanvast-ops/studios', 1500)
-      const row = U.p.locator('[data-testid="qanvast-knob"]').filter({ hasText: 'The studio menu holds' })
-      const t = await row.innerText().catch(() => '')
-      ok(/Marketplace and Settings/.test(t) && !/Company/.test(t), 'the knob’s value reads "Marketplace and Settings", nowhere Company', t.replace(/\s+/g, ' ').slice(0, 200))
+      ok(await U.p.locator('[data-testid="qanvast-knob"]').count() > 0 && await U.p.locator('[data-testid="qanvast-knob"]').filter({ hasText: 'The studio menu holds' }).count() === 0, 'the console lists knobs, none of them "The studio menu holds" ((Studio menu 2026-11-28, a deliberate change))')
+      ok(!/Company/.test(await U.p.locator('[data-testid="qanvast-knobs-shell"]').innerText().catch(() => '')), '…and nowhere Company')
       await U.c.close()
       putBack()
     })
@@ -467,11 +453,12 @@ const waitAway = async (page, from) => { await page.waitForURL((u) => `${u.pathn
         await go(page, '/leads')
         const keys = (await rail(page)).items.map((i) => i.key)
         const phone = w <= 767
-        if (!phone) ok(['finance', 'reports', 'company'].every((k) => keys.includes(k)), `${w}×${h}: Finance, Reports and Settings on the rail`, keys.join(' · '))
+        if (!phone) ok(keys.includes('finance') && !['reports', 'company', 'marketplace'].some((k) => keys.includes(k)), `${w}×${h}: Finance on the rail; Reports, Settings and Marketplace in the studio menu ((Studio menu 2026-11-28, a deliberate change))`, keys.join(' · '))
         else {
           await page.locator('nav[aria-label="Primary"] button[aria-haspopup="dialog"]').click(); await settle(page, 600)
           const more = await page.$$eval('[role="dialog"][aria-label="More"] a', (els) => els.map((e) => e.getAttribute('data-place')).filter(Boolean))
-          ok(['finance', 'reports', 'company'].every((k) => more.includes(k)), `${w}×${h}: Finance, Reports and Settings in More`, more.join(' · '))
+          ok(more.includes('finance') && !['reports', 'company', 'marketplace'].some((k) => more.includes(k)), `${w}×${h}: Finance in More; Reports, Settings and Marketplace in the You sheet ((Studio menu 2026-11-28, a deliberate change))`, more.join(' · '))
+          await page.keyboard.press('Escape'); await settle(page, 300)
         }
         ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), `${w}×${h}: no sideways scroll`)
         await shot(page, `m-10-demo-${w}x${h}`)

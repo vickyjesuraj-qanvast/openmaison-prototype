@@ -370,22 +370,29 @@ export function menuRows(s: MenuState, role: string | null | undefined, opens: (
 export const IN_STUDIO_MENU: readonly PlaceKey[] = ['settings']
 /** (REG-7084, Vicky 2026-11-27 — "for urban home the company tab can be inside the studio pop over window, just above the setting tab" · "also
     for urban home move the marketplace tab within the studio popover window") What the studio block's menu holds, in its order: Settings alone
-    (OpenMaison's standard), or — the studio's knob `menu.studio_menu` — Marketplace and Company above it. A place there leaves the rail and the
+    (OpenMaison's standard until 28 Nov), or — the studio's knob `menu.studio_menu`, retired 28 Nov (below) — Marketplace and Company above it. A place there leaves the rail and the
     phone's dock and More; who sees it (`placeShows`), its page (`menuOpens`), its keys and ⌘K are untouched.
     (One Settings 2026-11-27 — C14) Company is the menu's Settings now: the knob keeps it off the menu, and the studio menu draws Marketplace, then
     its one Settings row (the keys stay — `company` is listed here, so `menuRows` leaves it out). */
-export function studioMenuKeys(s: MenuState = installed()): readonly PlaceKey[] {
-  return knobOf('menu.studio_menu', s) === 'marketplace_company' ? ['marketplace', 'company', ...IN_STUDIO_MENU] : IN_STUDIO_MENU
+/* (the studio menu 2026-11-28 — REG-7194, Vicky: "there are two settings: one outside and one inside the studio popover. I just want one and that
+   should be inside the popover as it is today and remove from the sidebar. Also, move the marketplace and report inside the popover window")
+   **OpenMaison's standard for every studio**: the studio menu holds Marketplace, Reports, then its one Settings row (the menu's Settings, Company's
+   key) — they leave the rail, the phone's dock and More. Urban Home's knob (REG-7084) asked for Marketplace and Settings there; the standard now
+   holds both, and Reports, so the knob is retired (lib/studios/knobs.ts) and its stored value is no longer read. Who sees each (`placeShows`), its
+   page (`menuOpens`), its keys (G R, G S) and ⌘K are untouched. */
+export const STUDIO_MENU_KEYS: readonly PlaceKey[] = ['marketplace', 'reports', 'company', ...IN_STUDIO_MENU]
+export function studioMenuKeys(): readonly PlaceKey[] {
+  return STUDIO_MENU_KEYS
 }
-export const inStudioMenu = (s: MenuState, k: PlaceKey): boolean => studioMenuKeys(s).includes(k)
+export const inStudioMenu = (_s: MenuState, k: PlaceKey): boolean => STUDIO_MENU_KEYS.includes(k)
 /** (REG-7084) The places the studio menu draws above Settings for this role, in order — the ones it sees and opens (Settings draws itself).
     (One Settings 2026-11-27 — C14) never the menu's Settings (`company`): where the studio keeps it in the studio menu, it IS that menu's one
     Settings row, which carries its count (`settingsInStudioMenu`) — never two "Settings" rows in one menu. */
 export function studioMenuPlaces(s: MenuState, role: string | null | undefined, opens: (p: Place) => boolean = () => true): Place[] {
-  return studioMenuKeys(s).filter((k) => !IN_STUDIO_MENU.includes(k) && k !== 'company' && placeShows(s, k, role)).map((k) => PLACES[k]).filter(opens)
+  return STUDIO_MENU_KEYS.filter((k) => !IN_STUDIO_MENU.includes(k) && k !== 'company' && placeShows(s, k, role)).map((k) => PLACES[k]).filter(opens)
 }
-/** (One Settings 2026-11-27 — C14) Whether the studio keeps the menu's Settings in the studio menu (Urban Home's knob) — then the studio menu's
-    Settings row wears what waits there, and the studio block its dot. */
+/** (One Settings 2026-11-27 — C14) Whether the studio keeps the menu's Settings in the studio menu (Urban Home's knob; every studio since 28 Nov,
+    REG-7194) — then the studio menu's Settings row wears what waits there, and the studio block its dot. */
 export const settingsInStudioMenu = (s: MenuState = installed()): boolean => inStudioMenu(s, 'company')
 /** The foot as a role sees it, in order — Settings sits in the studio menu instead. */
 export function footPlaces(s: MenuState, role: string | null | undefined, opens: (p: Place) => boolean = () => true): Place[] {

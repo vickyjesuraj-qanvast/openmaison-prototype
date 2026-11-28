@@ -42,8 +42,10 @@ export const KNOBS = [
      urban home move the marketplace tab within the studio popover window") */
   /* (One Settings 2026-11-27 — C14) Company is the menu's Settings now: the knob keeps Settings off the menu (it is always in the studio menu) with
      Marketplace above it; Finance and Reports stay on the menu. The stored values never change, only their words. */
-  def({ key: 'menu.studio_menu', module: 'shell', values: ['settings', 'marketplace_company'], setBy: 'platform', label: 'The studio menu holds',
-    says: 'Marketplace and Settings leave the menu for the studio menu, Marketplace above Settings; who sees them and their pages stay as they are.', reg: 'REG-7084 · REG-7103' }),
+  /* (the studio menu 2026-11-28 — REG-7194) RETIRED: `menu.studio_menu` (values `settings` · `marketplace_company`, platform-set, "The studio menu
+     holds") — Vicky's word for every studio, "remove [Settings] from the sidebar … move the marketplace and report inside the popover window": the
+     studio menu holds Marketplace, Reports and Settings for every studio (lib/menu/model.ts `STUDIO_MENU_KEYS`), more than the knob's value did,
+     so nothing is left for it to change. A stored value is no longer read (`parseKnobs` drops a key it doesn't know); PLG's key goes with it. */
   def({ key: 'todos.group_by', module: 'todos', values: ['none', 'due'], setBy: 'platform', label: 'To-dos open grouped by',
     says: 'To-do lists open grouped by due date (Overdue · Today · Next 7 days · Later · Done); the due chips step aside.', reg: 'call 8 · REG-5492…5505' }),
   def({ key: 'todos.designer_scope', module: 'todos', values: ['all', 'mine'], setBy: 'platform', label: 'A Designer’s To-dos open on',
@@ -115,7 +117,6 @@ export const KNOB_MODULES: readonly { key: KnobModule; label: string }[] = [
 export const KNOB_VALUE_WORDS: { readonly [K in KnobKey]: Readonly<Record<KnobValue<K>, string>> } = {
   'projects.page': { standard: 'Overview first', schedule_first: 'Schedule first' },
   'lists.open_on': { open: 'Open ones', all: 'All' },
-  'menu.studio_menu': { settings: 'Settings', marketplace_company: 'Marketplace and Settings' },   // (REG-7084) · (One Settings 2026-11-27, C14) Company is Settings now
   'todos.group_by': { none: 'Not grouped', due: 'By due date' },
   'todos.designer_scope': { all: 'All to-dos', mine: 'My to-dos' },
   'todos.source_control': { bar: 'On the bar', filters: 'In Filters' },

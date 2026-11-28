@@ -146,7 +146,7 @@ export function AppRail({ badges, team = [], credits = null, studio = DEMO_CHROM
     if (key === 'tools' && quotesShown) return 0
     return badges?.[badgeKey] ?? 0
   }
-  /* (REG-7084, Vicky 2026-11-27) a studio that keeps Marketplace and Company in the studio menu (`menu.studio_menu`): Marketplace's row there,
+  /* (REG-7084, Vicky 2026-11-27) a studio that keeps Marketplace and Company in the studio menu (`menu.studio_menu` — every studio since REG-7194, Reports too): Marketplace's row there,
      above Settings — (One Settings 2026-11-27, C14) and the menu's Settings is that menu's one Settings row: it wears what waits there, and the
      studio block its dot (nothing hidden without a count), as Company's row did — only for a member the menu shows Settings to */
   const studioPlaces = studioMenuPlaces(state, role, opens)

@@ -127,8 +127,7 @@
     "ds-bypass": {},
     "row-fade": {},
     "icon-button-overlay": {
-      "components/leads/contracts/contracts-empty.module.css": 1,
-      "components/qanvast/qanvast-leads.module.css": 1
+      "components/leads/contracts/contracts-empty.module.css": 1
     },
     "copied-table": {}
   }
