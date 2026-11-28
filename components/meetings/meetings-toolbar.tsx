@@ -23,8 +23,8 @@ export type MeetingTodo = 'save' | 'write'
  */
 export function MeetingsToolbar({ title, bare, query, onQuery, onNew, onColumns, todos, onMenu, mayChange, hideNew = false, onReports, newLast = false }: {
   /** (the Projects polish 2026-11-26 — Vicky's shot 4) On a project the views end with their create, as Updates · Issues · Choices do (R8):
-      search · Column settings · + New meeting ▾ · ⋮. A lead's tab keeps its siblings' order (New ▾ first, the mocked Quotes · Contracts · Files ·
-      Notes tabs'). */
+      search · Column settings · + New meeting ▾ · ⋮. (round 15 2026-11-27, call 9 — his "as you recommend") a lead's tab too: one grammar on both
+      record pages, as the lead's To-dos tab already was. Off only where no create stands in the toolbar (Meeting Copilot's is its page header's). */
   newLast?: boolean
   /** Tools › Meeting Copilot keeps New Meeting ▾ in its page header (the Tasks page's shape, REG-466) */
   hideNew?: boolean

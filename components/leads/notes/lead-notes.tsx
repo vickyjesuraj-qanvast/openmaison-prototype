@@ -596,7 +596,7 @@ export function LeadNotes({ leadId, data, stage = null, base: baseIn, noun = 'le
       {/* (REG-293) The tab's own row, as every sibling has: the "All Notes & Logs (n) ▾" scope pill (the kind chips'
           successor) and the search on the left, New ▾ on the right — the lead listing's bar over one list. */}
       <NotesToolbar
-        query={query} onQuery={setQuery} views={views} newLast={noun === 'project'}   /* (the Projects polish 2026-11-26) a project's views end with their create */
+        query={query} onQuery={setQuery} views={views} newLast   /* (the Projects polish 2026-11-26) a project's views end with their create — (round 15 2026-11-27, call 9) a lead's tab too (was the mock's New first, 931:44865) */
         /* (REG-286) New ▾ leaves the current item without going through `select` — flush what it owes first. */
         onNew={(kind) => { flushLeft(DRAFT_ID); newItem(kind) }}
       />

@@ -184,7 +184,8 @@ const oneLine = (loc) => loc.evaluate((el) => { const r = document.createRange()
     await q.getByTestId('invoice-panel').waitFor({ timeout: 8000 })
     await q.waitForTimeout(800)
     const pay = (await q.getByTestId('invoice-panel-payment').first().innerText()).replace(/\s+/g, ' ')
-    ok(/Dane · 20 Sep/.test(pay) && !THIS_YEAR.test(pay), 'a payment\'s confirmed line: "Dane · 20 Sep"', pay)
+    /* (round 15's landing 2026-11-27, a deliberate change) the day moves with the demo's restore day (lib/db/demo-day.ts) — the rule is the shape: a day and a month, no this-year year */
+    ok(/Dane · \d{1,2} [A-Z][a-z]{2}\b/.test(pay) && !THIS_YEAR.test(pay), 'a payment\'s confirmed line: "Dane · {day} {month}", no year', pay)
     await q.close()
   })
 
@@ -195,7 +196,7 @@ const oneLine = (loc) => loc.evaluate((el) => { const r = document.createRange()
     const panel = p.getByTestId('bill-panel')
     await panel.waitFor({ timeout: 8000 })
     const text = await panel.innerText()
-    ok(/Issued\s+23 Nov/.test(text) && !THIS_YEAR.test(text), 'Bright Spark\'s bill: "Issued 23 Nov", "Due 6 Dec"', text.match(/.{0,24}’26/g))
+    ok(/Issued\s+\d{1,2} [A-Z][a-z]{2}\b/.test(text) && !THIS_YEAR.test(text), 'Bright Spark\'s bill: "Issued {day} {month}", no year (round 15\'s landing 2026-11-27, a deliberate change: the day moves with the restore day)', text.match(/.{0,24}’26/g))
     await p.close()
   })
 
@@ -339,7 +340,8 @@ const oneLine = (loc) => loc.evaluate((el) => { const r = document.createRange()
     if (await more.count()) { await more.first().click(); await p.waitForTimeout(500) }
     const row = p.getByTestId('money-to-refund')
     const t = (await row.count()) ? (await row.first().innerText()).replace(/\s+/g, ' ') : ''
-    ok(/Refund S\$\s1,090 to Benjamin/.test(t) && !/1,090\.00/.test(t), '"Refund S$ 1,090 to Benjamin (CN-2026-002)" — beside its amount "S$ 1,090"', t.slice(0, 80))
+    /* (round 15 2026-11-27, a deliberate change — call 13) the title no longer repeats the sum: "Refund Benjamin — CN-2026-002" beside its amount "S$ 1,090" */
+    ok(/Refund Benjamin — CN-2026-002/.test(t) && /S\$\s1,090\b/.test(t) && !/1,090\.00/.test(t) && !/Refund S\$/.test(t), '"Refund Benjamin — CN-2026-002" beside its amount "S$ 1,090" — whole dollars, the sum once (round 15 2026-11-27, a deliberate change)', t.slice(0, 80))
     await p.close()
   })
 

@@ -254,14 +254,16 @@ export async function fetchMoneyNeeds(projectId: string, viewer: Viewer, now: nu
     const creditable = m.invoices.filter((i) => i.status === 'sent' && creditableOf(i) > 0 && !isOutsideContract(i))
     if (m.toCreditMinor > 0 && creditable.length) {
       push({ key: `money:to-credit:${projectId}`, kind: 'money-to-credit', group: 'money', tab: 'money', tone: 'neutral', ref: `to-credit:${projectId}`, amountMinor: m.toCreditMinor,
-        title: `${money2(m.toCreditMinor)} billed above the contract`, meta: `The invoices sent come to more than the ${money2(m.contractMinor)} contract — give it back with a credit note`,
+        /* (round 15 2026-11-27, call 13 — his "as you recommend") the row's amount says the sum: its title no longer repeats it (R11) */
+        title: 'Billed above the contract', meta: `The invoices sent come to more than the ${money2(m.contractMinor)} contract — give it back with a credit note`,
         action: { label: 'Issue a credit note', href: href() } })
     }
     for (const c of books.credits.filter((x) => x.status !== 'void' && !x.refundMinor && x.kind !== 'overpayment')) {   // (pending modules S07) a held credit has its own row below
       const due = Math.min(m.invoices.find((i) => i.id === c.invoiceId)?.refundDueMinor ?? 0, c.amountMinor)
       if (due <= 0) continue
+      /* (round 15 2026-11-27, call 13) the figure is the row's amount — said once (was "Refund S$ 1,090 to Benjamin (CN-2026-002)") */
       push({ key: `money:to-refund:${c.id}`, kind: 'money-to-refund', group: 'money', tab: 'money', tone: 'neutral', ref: c.id, amountMinor: due,
-        title: `Refund ${money2(due)} to ${client.firstName} (${c.number})`, meta: `${client.firstName} paid more than ${c.invoiceLabel} owes after the credit note`,
+        title: `Refund ${client.firstName} — ${c.number}`, meta: `${client.firstName} paid more than ${c.invoiceLabel} owes after the credit note`,
         action: { label: 'Record', href: href(c.id) } })   // (the calm UI build 2026-10-27, W-602) the title says the refund
     }
   }

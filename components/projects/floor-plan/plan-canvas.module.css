@@ -29,6 +29,9 @@
 
 /* (responsive audit 2026-10-23, W3-08) the zoom bar's "100%" fits the plan — under a finger it is a 44 press like its − and + (it was 52 × 36) */
 @media (hover: none) and (max-width: 1024px) { .zoomLabel { min-height: 44px; } }
+/* (round 15 2026-11-27, call 18) in the phone's mark-up frame the bar sits in the row under the plan, at the caption's end (markup-frame.tsx) — no
+   longer over the plan's corner; the same bar, its place only */
+.zoom.zoom[data-under] { position: static; translate: none; max-width: none; }
 @media (max-width: 767px) {
   .zoom.zoom { right: var(--om-spacing-2); bottom: var(--om-spacing-2); }
   .scale { padding: var(--om-spacing-3); }

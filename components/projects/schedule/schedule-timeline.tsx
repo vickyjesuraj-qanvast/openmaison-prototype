@@ -14,7 +14,7 @@ import { spring } from '@/lib/motion'
 import { SCHEDULE_KEYS } from '@/lib/keys/registry'
 import { useShortcutsHere } from '@/lib/keys/store'
 import {
-  MILESTONE_STATUSES, STATUS_ICON, STATUS_LABEL, colorOf, criticalPath, dayLabel, isLate, linkLines, moveWith, predsOf, rangeLabel, rowLine, spanWord,
+  MILESTONE_STATUSES, STATUS_ICON, STATUS_LABEL, colorOf, criticalPath, dayLabel, isLate, linkLines, marksDone, moveWith, predsOf, rangeLabel, rowLine, spanWord,
   type ClientLayer, type Milestone, type MilestoneStatus,
 } from '@/lib/projects/schedule-model'
 import type { MilestonePhoto } from '@/lib/projects/updates'   // the type only — the read is the page's
@@ -467,9 +467,10 @@ export function ScheduleTimeline({ list, zoom, today, was, decider, waitingWho, 
                 <div className={styles.actCell} role="cell">
                   {/* (the consistency round 2026-11-25, A1-39) on hold a running row's Mark done waits in its ⋮ — the row reads Paused */}
                   {/* (Vicky 2026-11-25) Mark done is a tick in the house icon button's primary box — the listing's ⋮ look — its words on hover */}
-                  {mayChange && !held && (m.status === 'in_progress' || m.status === 'blocked') ? <Tooltip label="Mark done"><IconButton icon="check" variant="primary" label={`Mark ${m.title} done`} onClick={() => onAction(m0, { kind: 'status', status: 'done' })} data-testid="mark-done" /></Tooltip> : null}
+                  {/* (round 15 2026-11-27, call 8) the rule a phone's row follows too (`marksDone`) */}
+                  {mayChange && marksDone(m, held) ? <Tooltip label="Mark done"><IconButton icon="check" variant="primary" label={`Mark ${m.title} done`} onClick={() => onAction(m0, { kind: 'status', status: 'done' })} data-testid="mark-done" /></Tooltip> : null}
                   <RowMenu m={m0} first={list[0]?.id === m0.id} last={list[list.length - 1]?.id === m0.id} mayChange={mayChange} asked={asked} onAction={(a) => onAction(m0, a)}
-                           markDone={mayChange && held && (m.status === 'in_progress' || m.status === 'blocked')} />
+                           markDone={mayChange && held && marksDone(m)} />
                 </div>
               </div>
             )

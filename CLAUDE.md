@@ -21,7 +21,7 @@ Figma: `JCGkMBFLjeOyXYiEkOxFMO` (OpenMaison 2.0). Design system: `@openmaison/re
 5. **Remember rules.** When the user says "remember this", it goes into the register, the checklist and the memory directory (`~/.claude/projects/-Users-vicky-Documents-GitHub-openmaison-prototype/memory/`).
 6. Keep review workflows compact (the user dislikes long waits). Commit only when the user says so.
 7. **Handoffs go through `scripts/handoff.sh`, never raw git** (from Samarth, 2026-11-04). Developers build only from the `handoff` branch; `main` stays the working branch and new work never goes on `handoff`. Before any git action that hands work to the developers (a Cut is now a `ship --slug=cut-N`), fixes a bug they found, or syncs `handoff` with `main`, read [`HANDOFF_WORKFLOW.md`](HANDOFF_WORKFLOW.md) — its exit 3 means ask him, then re-run with `--yes`.
-8. **The regression runs only on Vicky's yes** (2026-11-26, his words: "going forward please always ask me whether to do it or not"). Before any regression run — a landing, a fix, a Cut — tell him which probes (`node design-source/verify/regression/select.cjs landing <files> --why`), how many and about how long (the full set ≈ 2.5 h), and wait. A guard hook refuses `run.cjs` / `reg.sh probes` / `heavy.sh probes` / `go.sh` without `OM_REG_OK=1`. Checking one change with its own probe, run directly, needs no yes (REG-6696).
+8. **The regression runs only on Vicky's yes** (2026-11-26, his words: "going forward please always ask me whether to do it or not"). Before any regression run — a landing, a fix, a Cut — tell him which probes (`node design-source/verify/regression/select.cjs landing <files> --why`), how many and about how long (the full set ≈ 2.5 h), and wait. A guard hook refuses `run.cjs` / `reg.sh probes` / `heavy.sh probes` / `go.sh` without `OM_REG_OK=1`. Checking one change with its own probe, run directly, needs no yes (REG-6696). **And not at every landing (2026-11-27, his words: "make sure the regression doesn't run for all the builds until we push and commit the changes"):** land and build with `tsc` · ESLint · `design:lint` · each change's own probe only; the regression runs once, before commit and push.
 
 ## Stack & conventions
 
@@ -430,6 +430,7 @@ Where the code lives is below. **What each round built and decided lives in `des
 - 73 · Round 12 — every pending call built to his answers (REG-6540…6622, 2026-11-25 → 26, uncommitted) → `73-round-12-every-pending-call-built-to-his-answers.md`
 - 74 · Round 13 — Vicky's fixes on round 12's list (REG-6630…6695, 2026-11-26, uncommitted) → `74-round-13-vicky-s-fixes-on-round-12-s-list.md`
 - 75 · Round 14 — the Projects module polished at every width (REG-6700…6873, 2026-11-26, uncommitted) → `75-round-14-the-projects-module-polished-at-every-width.md`
+- 76 · Round 15 — round 14's calls built as recommended, and the client's name underlined (REG-6880…6922, 2026-11-27, uncommitted) → `76-round-15-round-14-s-calls-built-as-recommended.md`
 
 ## Icons (self-hosted subset)
 

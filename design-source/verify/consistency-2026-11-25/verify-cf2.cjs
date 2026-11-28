@@ -211,9 +211,9 @@ const colourOf = (loc) => loc.first().evaluate((el) => getComputedStyle(el).colo
       await go(p, `/projects/${BEN}/schedule`)
       const facts = await words(p.locator('[data-testid="schedule-facts"]'))
       ok(facts && !/On track/.test(facts) && /later|overdue/.test(facts), 'the folded line takes the headline’s state', facts)   // (Overdue again 2026-11-25, a deliberate change)
-      await p.locator('[data-testid="schedule-details"]').click(); await p.waitForTimeout(400)
-      const det = p.locator('[data-testid="schedule-details-body"]')
-      ok((await det.locator('dl').count()) === 0, 'opened: the headline and the progress line — no figures said again')
+      /* (round 15 2026-11-27, a deliberate change — call 15) Details stands only where it adds to the folded line: on the standard page Ben's headline
+         ("Handover moves to …, 7 days later.") is that line again, so there is no Details — and no figures said again */
+      ok((await p.locator('[data-testid="schedule-details"]').count()) === 0 && (await p.locator('[data-testid="schedule-summary"] dl').count()) === 0, 'no Details where it would say the folded line again — and no figures said again (round 15 2026-11-27, a deliberate change)')
       await shot(p, 'cf2-05-ben-schedule-390')
       await ph.close()
     })

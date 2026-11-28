@@ -50,14 +50,25 @@ export const MEETING_COLUMN_DEFS: readonly TableColumnDef[] = [
 const TABLET_TRACKS: Record<string, string> = { title: 'minmax(200px, 1fr)', lead: '150px', when: '200px', where: '150px', people: '104px', status: '160px', score: '112px' }
 /** (the consistency round 2026-11-25 — A1-36) On a project the deal is won: Deal score (a lead's figure) rests in Column settings — one tick away —
     instead of opening as a column; a lead's Meetings and Meeting Copilot keep it. */
-export const meetingColumnDefs = (withLead: boolean, onProject = false) =>
-  MEETING_COLUMN_DEFS.filter((d) => d.key !== 'lead' || withLead).map((d) => (onProject && d.key === 'score' ? { ...d, hidden: true } : onProject ? { ...d, track: PROJECT_TRACKS[d.key] ?? d.track } : d))
+export const meetingColumnDefs = (withLead: boolean, onProject = false): TableColumnDef[] =>
+  MEETING_COLUMN_DEFS.filter((d) => d.key !== 'lead' || withLead).map((d) => (onProject && d.key === 'score' ? { ...d, hidden: true } : onProject ? { ...d, track: PROJECT_TRACKS[d.key] ?? d.track } : withLead ? copilotDef(d) : d))
 /** (the Projects polish 2026-11-26 — D2, "a table fits its frame, its tracks fit their longest value") On a project the deal score rests, so the
     meeting's fluid track held ~450 of empty room at 1440 while Where cut "SkyOasis @ Dawson, Queenstown" (195 in a 140 box) and Status cut "Its
     planned time has passed" (158 in 128): Where shares the room left (from 180, 0.7 of the meeting's share — the site address reads whole at 1440)
     and Status takes its longest line (158 + the cell's 40). Fits the frame at 1280 too (the meeting from 220). A lead's tab and Meeting Copilot keep
     round 13's tracks (their frames are full). */
 const PROJECT_TRACKS: Record<string, string> = { where: 'minmax(180px, 0.7fr)', status: '200px' }
+/** (round 15 2026-11-27, call 17 — Vicky's "as you recommend" on round 14's call 17) Meeting Copilot at a desk cut a long Where ("SkyOasis @ Dawson,
+    …") and "Its planned time has …" at 1440 and ran 140 past its frame at 1280. Deal score rests there in Column settings (`deskHidden` — one tick
+    brings it back; a phone's card keeps its deal score, a touch tablet keeps its own set) and its room goes to Where and Status: Status holds its
+    longest line (158 + the cell's 40) and Where shares the room left at twice the meeting's share (from 200), so a site address reads whole — a
+    Hangout's 81-letter place still ends in … with its tooltip. Below 1366 Members rests too (`deskHiddenBelow`, D2's next step): at 1280 Where
+    otherwise gets 176 of the 235 the address needs. The meeting from 180 (its longest name 160). A lead's and a project's Meetings keep theirs. */
+const COPILOT_TRACKS: Record<string, string> = { title: 'minmax(180px, 1fr)', where: 'minmax(200px, 2fr)', status: '200px' }
+const copilotDef = (d: TableColumnDef): TableColumnDef => ({
+  ...d, track: COPILOT_TRACKS[d.key] ?? d.track,
+  ...(d.key === 'score' ? { deskHidden: true } : d.key === 'people' ? { deskHiddenBelow: 1366 } : {}),
+})
 const COL_CLASS: Record<string, string | undefined> = { title: styles.colTitle, lead: styles.colLead, when: styles.colWhen, where: styles.colWhere, people: styles.colPeople, status: styles.colStatus, score: styles.colScore }
 
 /** The row's second line: how the meeting was recorded. (the calm UI build 2026-10-27, 2-20 · W-012) in a studio's words — "From the Met step",

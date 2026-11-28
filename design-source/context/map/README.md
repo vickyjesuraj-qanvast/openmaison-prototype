@@ -87,6 +87,7 @@ CLAUDE.md › Map › Rounds — never a paragraph in CLAUDE.md.
 73. [Round 12 — every pending call built to his answers (REG-6540…6622, 2026-11-25 → 26, uncommitted)](73-round-12-every-pending-call-built-to-his-answers.md)
 74. [Round 13 — Vicky's fixes on round 12's list (REG-6630…6695, 2026-11-26, uncommitted)](74-round-13-vicky-s-fixes-on-round-12-s-list.md)
 75. [Round 14 — the Projects module polished at every width (REG-6700…6873, 2026-11-26, uncommitted)](75-round-14-the-projects-module-polished-at-every-width.md)
+76. [Round 15 — round 14's calls built as recommended, and the client's name underlined (REG-6880…6922, 2026-11-27, uncommitted)](76-round-15-round-14-s-calls-built-as-recommended.md)
 
 ## The status paragraph that opened CLAUDE.md (as of 2026-11-26, kept verbatim)
 

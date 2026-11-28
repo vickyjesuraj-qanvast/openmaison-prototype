@@ -188,8 +188,12 @@ const VIVIEN = 'bb054aa5-7284-492e-b232-607bd4cfb0f6'   // Quote Sent · Won rea
     for (const c of ['needs', 'with-client', 'status', 'money', 'recent-activity']) ok(await p.locator(`[data-card="${c}"]`).first().isVisible(), `Overview card: ${c} (the standard page 2026-11-25, a deliberate change)`)
     ok(await p.locator('[data-card="client"], [data-card="team"]').count() === 0, 'no Client or Team card — the info column holds them')
     ok(/Collaborators|Members/.test(await p.locator('aside, [class*="info"]').first().innerText().catch(() => '')) || await p.getByText(/^(Collaborators|Members)$/).count() > 0 /* (the calm UI build 2026-10-27, a deliberate change) B2: "Members" */, 'the info column on the left: Members (the standard page 2026-11-25, a deliberate change)')
-    /* (the standard page 2026-11-25, a deliberate change) the client's name in the title opens Client details — the client and the Members, on both pages */
-    await p.locator('h1 [data-testid="project-client-door"]').click(); await p.waitForTimeout(900)
+    /* (the standard page 2026-11-25, a deliberate change) the client's name in the title opens Client details — the client and the Members, on both pages
+       — (round 15 2026-11-27, a deliberate change — call 11) on the standard page's Overview the info column is that record on screen: the name is the
+       title's words there, and the ⋮'s Client details row opens the popup */
+    ok(await p.locator('h1 [data-testid="project-client-door"]').count() === 0, 'the Overview: the client’s name is words, no door (round 15 2026-11-27, a deliberate change)')
+    await p.getByRole('button', { name: 'More options' }).first().click(); await p.waitForTimeout(400)
+    await p.locator('[data-testid="menu-panel-client"]').click(); await p.waitForTimeout(900)
     { const details = p.getByTestId('client-details-body')
       ok(await details.isVisible() && /Marcus Teo/.test(await details.innerText()) && await details.locator('section[aria-label="Members"]').count() === 1, 'the client’s name opens Client details: the client and the Members (the standard page 2026-11-25, a deliberate change)') }
     await p.keyboard.press('Escape'); await p.waitForTimeout(400)

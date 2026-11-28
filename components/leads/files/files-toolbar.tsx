@@ -56,8 +56,8 @@ export type FilesToolbarProps = {
   /** (Leads on the move, L4 — P-11 · C-09) A phone's first action: the camera at once, the photos landing in the open folder. */
   onPhoto?: () => void
   /** (the Projects polish 2026-11-26 — Vicky: "every other view ends with its New") On a project the row ends with its create, as the project's
-      other views (R8): search · Filters · the columns · the view · New folder · + New file ▾ · ⋮ (a phone: search · the camera · ⋮). A lead's tab
-      keeps the mocked order (931:40157: New file ▾ first). */
+      other views (R8): search · Filters · the columns · the view · New folder · + New file ▾ · ⋮ (a phone: search · the camera · ⋮). (round 15
+      2026-11-27, call 9) A lead's tab too — one grammar on both record pages (the mock, 931:40157, drew New file ▾ first). */
   newLast?: boolean
 }
 

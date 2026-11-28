@@ -3,7 +3,7 @@
 //  T1 · one toolbar grammar on a project's views (R8 · R9): which records is the house "Show: X ▾" pill IN the toolbar, before the search / Filters —
 //       Updates, Issues, Meetings, Choices' "Grouped by" — never a row of its own under it; on a phone the pill takes a line of its own
 //  T2 · the row ends with its create: + New meeting ▾ · + New file ▾ · + New note ▾ after the search (and the columns / view), + New plan after the
-//       download, the ⋮ last; a lead's tab keeps its mocked order (New ▾ first)
+//       download, the ⋮ last; (round 15 2026-11-27, a deliberate change) a lead's tab ends with its create too
 //  T3 · Meetings: no purple to-do toggle — "Needs notes · n" is a row of the Show pill's menu, and picking it narrows the list
 //  T4 · Notes & logs: a chip for every kind the list holds (Meeting log beside Contact log), each chip naming only its kind; a meeting log's row says
 //       its remarks or "No notes yet", and where it happened is the pane's Where — the pane no longer repeats the row word for word
@@ -183,12 +183,12 @@ const searchOf = (page) => page.locator('[class*="toolbar-search-module"]:visibl
     await c.close()
   })
 
-  await step('T2 · the lead keeps its mocked order: New ▾ first on Files, Notes & logs and Meetings', async () => {
+  await step('T2 · (round 15 2026-11-27, a deliberate change — call 9) the lead ends with its create too: + New … ▾ after the search on Files, Notes & logs and Meetings', async () => {
     const c = await ctx(DESK); const page = await c.newPage()
     for (const t of ['files', 'notes', 'meetings']) {
       await go(page, `/leads/${KEVIN}/${t}`)
       const search = await box(searchOf(page)), add = await box(page.locator('[data-kb="create"]'))
-      ok(!!search && !!add && add.x < search.x, `${t}: New ▾ before the search on a lead`, { search, add })
+      ok(!!search && !!add && add.x > search.x, `${t}: + New ▾ after the search on a lead (round 15 2026-11-27, a deliberate change)`, { search, add })
     }
     await c.close()
   })

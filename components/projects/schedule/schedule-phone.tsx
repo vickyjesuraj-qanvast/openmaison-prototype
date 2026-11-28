@@ -5,7 +5,7 @@ import { Icon } from '@/components/om/icon'
 import { Button } from '@/components/ds'
 import { PHONE_SIDEWAYS } from '@/lib/breakpoint'
 import { useFlagPref } from '@/lib/prefs'
-import { STATUS_ICON, STATUS_LABEL, colorOf, dayMonth, isLate, mondayOf, rangeLabel, rowLine, type ClientLayer, type Milestone } from '@/lib/projects/schedule-model'
+import { STATUS_ICON, STATUS_LABEL, colorOf, dayMonth, isLate, marksDone, mondayOf, rangeLabel, rowLine, type ClientLayer, type Milestone } from '@/lib/projects/schedule-model'
 import styles from './schedule.module.css'
 
 
@@ -59,7 +59,7 @@ export function scheduleSpan(list: Pick<Milestone, 'start' | 'end'>[], today: nu
  * - a **ruler** pinned at the card's top under the tab strip: the months in words, the weeks as ticks (with their day once every week has the
  *   room — a tablet held sideways), and **Today** over today's line, which is drawn once through the whole card, not a tick per row (PM-15);
  * - **Mark done** is the row's text verb on the name's line (the house Row grammar, REG-3065 — it was five outlined boxes, PM-16); "Done
- *   asked" stays words;
+ *   asked" stays words; (round 15 2026-11-27, call 8) on a running milestone only, where the desk ticks (`marksDone`);
  * - the done milestones **fold** into one row at the top, "Done · n" with their dates, opened in place and remembered per browser; late,
  *   running and next stay open.
  */
@@ -77,7 +77,8 @@ export function SchedulePhone({ list, today, was, waitingWho, client, onOpen, mo
   onOpen: (m: Milestone) => void
   /** (gaps build, package C — 5) the last day more time is asked for, for its line */
   moreTo?: (m: Milestone) => number | null
-  /** (simplify S-25 (4)) Done on each row not done yet — the Mark done sheet; absent for whoever may not change the schedule */
+  /** (simplify S-25 (4)) Done on a row — the Mark done sheet; absent for whoever may not change the schedule. (round 15 2026-11-27, call 8) on the
+      rows the desk ticks: a running milestone (in progress or blocked) while the project runs (`marksDone`) */
   onDone?: (m: Milestone) => void
 }) {
   const span = scheduleSpan(list, today)
@@ -99,7 +100,10 @@ export function SchedulePhone({ list, today, was, waitingWho, client, onOpen, mo
     const late = !held && isLate(m, today)
     const line = rowLine(m, today, { was: was.get(m.id) ?? null, waitingWho: waitingWho(m), client: client?.(m), moreTo: moreTo?.(m) ?? null, crew: crewLine?.(m.id) ?? null, held })
     const col = colorOf(m.color)   // (gaps build, package C — 12)
-    const verb = onDone && m.status !== 'done' && !held   // (the consistency round 2026-11-25, A1-39) on hold the row's panel keeps its Status — no Mark done on a paused row
+    /* (the consistency round 2026-11-25, A1-39) on hold the row's panel keeps its Status — no Mark done on a paused row. (round 15 2026-11-27 — Vicky:
+       "go ahead with as you recommend", call 8; reverses simplify S-25 (4) and the restore's R-128) the row offers Mark done exactly where the desk
+       shows its tick (schedule-timeline.tsx): a running milestone — one not started keeps its ›, its panel's Status → Done opening the same sheet */
+    const verb = !!onDone && marksDone(m, held)
     return (
       <div key={m.id} className={styles.phoneItem} data-moved={was.has(m.id) || undefined} data-verb={verb || undefined} data-testid="phone-milestone" data-status={m.status}>
         <button type="button" className={styles.phoneRow} onClick={() => onOpen(m)} data-kb-row data-kb-id={m.id} data-kb-open data-moved={was.has(m.id) || undefined}>
@@ -113,9 +117,10 @@ export function SchedulePhone({ list, today, was, waitingWho, client, onOpen, mo
           </span>
         </button>
         {/* (simplify S-25 (4)) a phone row marks its milestone done in two presses — Mark done, then the sheet's Mark done; a Done waiting for
-            approval says so instead. (the restore 2026-10-31, R-128) on every milestone not done yet. (Projects on the move 2026-11-02, P-12 (3))
-            the row's text verb on the name's line — the house Row grammar (REG-3065), not an outlined box */}
-        {verb ? (m.doneAsked
+            approval says so instead. (the restore 2026-10-31, R-128) on every milestone not done yet — (round 15 2026-11-27, call 8) on a running
+            milestone only, as the desk's tick. (Projects on the move 2026-11-02, P-12 (3)) the row's text verb on the name's line — the house Row
+            grammar (REG-3065), not an outlined box */}
+        {verb && onDone ? (m.doneAsked
           ? <span className={styles.phoneDone} data-testid="phone-done-asked">Done asked</span>
           : <span className={styles.phoneDone}><Button variant="primary" appearance="text" onPress={() => onDone(m)} aria-label={`Mark ${m.title} done`} data-testid="phone-done">Mark done</Button></span>) : null}
       </div>

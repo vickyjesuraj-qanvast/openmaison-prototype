@@ -127,6 +127,8 @@ const UH = { name: 'om_open_studio', value: 'urban-home', url: BASE }
       const crumb = page.locator('header').getByRole('link', { name: 'Projects', exact: true }).first()
       const cb = await crumb.boundingBox()
       ok(cb && await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('a'), [cb.x + cb.width / 2, cb.y + cb.height * 0.8]), 'the title’s door never covers the crumb above it')
+      /* (REG-6921, Vicky 2026-11-27, a deliberate change) the door's underline rests — it says the name opens Client details before a hover */
+      ok((await door.evaluate((e) => getComputedStyle(e).textDecorationLine)).includes('underline'), 'underlined at rest')
       await door.hover(); await page.waitForTimeout(250)
       ok((await door.evaluate((e) => getComputedStyle(e).textDecorationLine)).includes('underline'), 'underlined under the pointer')
       await door.click(); await page.waitForTimeout(600)

@@ -491,4 +491,12 @@ add('pm14', 'projects-polish-2026-11-26/verify-pm14.cjs', { args: ['$PORT', '$DB
 // chip for every kind in Notes & logs and a meeting log's pane that adds to its row, the project's meetings table fitting with nothing cut, touch and
 // phone sizes, the house field in the issue and write-up dialogs (writes nothing)
 add('pc14', 'projects-polish-2026-11-26/verify-pc14.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
+// (round 15 2026-11-27 — lane A, Vicky: "go ahead with as you recommend" on round 14's calls) a phone's Mark done where the desk ticks (call 8), the
+// hold's reason once a card (10), the client's name as words on the standard Overview with Client details in the ⋮ (11), the project Overview's one
+// card column at 1025–1365 (12), a range across a year with its year once (14), a phone's Details only when it adds (15); read-only
+add('c15a', 'calls-2026-11-27/verify-c15a.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
+// (round 15 2026-11-27 — lane B, round 14's calls 9 · 13 · 17 · 18 · 21 "as you recommend") a lead's tabs end with "+ New … ▾" as a project's views;
+// a money Needs row's title without its own sum; Meeting Copilot fitting a desk (Deal score rests, Members below 1366); the mark-up frame's zoom bar
+// under the plan on a phone (the studio's and the portal's); Finance's own lists with near days and whole record numbers (puts back what visits stamp)
+add('c15b', 'calls-2026-11-27/verify-c15b.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
 module.exports = P

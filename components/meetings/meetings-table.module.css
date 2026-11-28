@@ -135,3 +135,8 @@
   .ghostDesk { display: none !important; }
   .ghostTablet { display: block !important; }
 }
+/* (round 15 2026-11-27, call 17) Meeting Copilot's Members rests below 1366 (meetings-table.tsx `deskHiddenBelow`, read from the window's width as
+   the page reads it): its ghost's head and cells leave it out there too. A phone's ghost draws cards and a touch tablet's its own table. */
+@media (max-width: 1365px) {
+  .ghostPeopleRest.ghostPeopleRest { display: none; }
+}

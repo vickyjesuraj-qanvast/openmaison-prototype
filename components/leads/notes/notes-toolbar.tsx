@@ -18,7 +18,8 @@ export type NotesToolbarProps = {
   /** (simplify S-03 · Q-02) On a project: the Files & notes group's view switch in the "All Notes & Logs" title's place. */
   views?: ReactNode
   /** (the Projects polish 2026-11-26 — Vicky: "every other view ends with its New") On a project the row ends with "+ New note ▾", after the search,
-      as the project's other views (R8); a lead's tab keeps its siblings' order (New ▾ first). */
+      as the project's other views (R8). (round 15 2026-11-27, call 9) A lead's tab too — one grammar on both record pages (the mock, 931:44865,
+      drew New ▾ first). */
   newLast?: boolean
 }
 

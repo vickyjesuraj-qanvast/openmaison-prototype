@@ -171,8 +171,11 @@ button.avatarRow:focus-visible .avatar { outline: var(--om-border-2) solid var(-
 .avatar {
   width: 36px; height: 36px; flex-shrink: 0; border-radius: var(--om-radius-2);
   border: var(--om-border-1) solid var(--om-color-surface-variant);
-  object-fit: cover; display: block; cursor: pointer;
+  object-fit: cover; display: flex; cursor: pointer;
 }
+/* (round 15 2026-11-27, a bug fix — css-order-scan) the studio block is the house StudioMarkTile (REG-6388) wearing this class: its `.tile` says
+   `display: flex` (the initial centred, a logo filling it) at this rule's weight, so which one won was the build's chunk order — round 15's CSS
+   flipped it to `block` on 91 routes. Both say flex now, whichever loads last (it was `block` for the old <img>). */
 .studio { display: flex; flex-direction: column; min-width: 0; opacity: 0; transition: opacity var(--motion-toggle); }
 .panel[data-expanded] .studio { opacity: 1; }
 .studioName { font: var(--om-type-subtitle-m); color: var(--om-color-on-surface-default); }

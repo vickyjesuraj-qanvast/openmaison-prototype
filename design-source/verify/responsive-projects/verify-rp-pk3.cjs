@@ -60,6 +60,7 @@ const P = (n) => sql(`select id from projects where number='${n}'`)
 const RYAN = P('P-2026-001'), BEN = P('P-2026-002')
 const count = (id, where) => Number(sql(`select count(*) from project_milestones where project_id='${id}' and deleted_at is null${where ? ` and ${where}` : ''}`))
 const RYAN_ALL = count(RYAN), RYAN_DONE = count(RYAN, "status='done'")
+const RYAN_RUNNING = count(RYAN, "status in ('in_progress', 'blocked')")   // (round 15 2026-11-27, call 8) the rows the desk ticks
 const BEN_ALL = count(BEN), BEN_DONE = count(BEN, "status='done'")
 const PLAN = sql(`select id from project_floor_plans where project_id='${RYAN}' and put_away_at is null order by is_main desc, created_at limit 1`)
 const MSGS_BEN = Number(sql(`select count(*) from project_messages where project_id='${BEN}' and channel='client'`) || 0)
@@ -138,7 +139,9 @@ const HOLD_GHOST = () => { const o = performance.getEntriesByType.bind(performan
         return { h: Math.round(r.height), outlined: v.getAttribute('data-appearance') === 'outlined' || getComputedStyle(v).borderTopWidth !== '0px', onName: Math.abs(cy - (nr.top + 12)) <= 2, right: r.right }
       }))
       const shown = verbs.filter((v) => v.h)
-      ok(shown.length + verbs.filter((v) => v.asked).length === notDone && shown.length >= 1, `${tag}: Mark done on every row not done yet (${shown.length} + ${verbs.filter((v) => v.asked).length} asked of ${notDone}) — R-128's place kept`)
+      /* (round 15 2026-11-27, a deliberate change — call 8) Mark done stands where the desk ticks: a running milestone (in progress or blocked); a
+         milestone not started keeps its › (R-128's "every row not done" reversed) */
+      ok(shown.length + verbs.filter((v) => v.asked).length === RYAN_RUNNING && shown.length >= 1, `${tag}: Mark done on every running row, as the desk's tick (${shown.length} + ${verbs.filter((v) => v.asked).length} asked of ${RYAN_RUNNING} running; ${notDone} not done) (round 15 2026-11-27, a deliberate change)`)
       ok(shown.every((v) => v.h >= 44 && !v.outlined && v.onName), `${tag}: …each the row's text verb, 44 tall, centred on the name's first line (no outlined box — PM-16)`, JSON.stringify(shown))
       /* (2) the ruler: pinned under the tab strip once the page scrolls */
       ok(await p.locator('[data-testid="schedule-ruler"] [class*="__rulerMonth"]').count() >= 2 && await p.locator('[data-testid="schedule-ruler"] [class*="__rulerWeek"]:not([class*="__rulerWeeks"])').count() >= 4, `${tag}: the ruler names the months and ticks the weeks`)

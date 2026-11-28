@@ -201,7 +201,9 @@ async function measure(b, opts, url, blocks, max = 30, screens = 1) {
       ok(await p.getByTestId('meetings-workspace').isVisible(), 'Tools › Meeting Copilot is /meetings')
       const heads = (await p.getByTestId('meetings-table').locator('[role="columnheader"]').allInnerTexts()).map((t) => t.trim().toUpperCase())
       ok(heads.includes('LEAD'), 'the studio list has a Lead column', heads.join(' · '))
-      ok(heads.includes('DEAL SCORE'), 'the studio list shows Deal score by default', heads.join(' · '))   // (the restore 2026-10-31, a deliberate change) R-68
+      /* (round 15 2026-11-27, a deliberate change — call 17) at a desk Meeting Copilot rests Deal score in Column settings so Where and Status read whole
+         (a phone's card keeps it); (the restore 2026-10-31, a deliberate change) R-68 had it on by default */
+      ok(!heads.includes('DEAL SCORE') && heads.includes('WHERE') && heads.includes('STATUS'), 'the studio list rests Deal score at a desk — Where and Status keep its room (round 15 2026-11-27, a deliberate change)', heads.join(' · '))
       /* (the restore 2026-10-31, a deliberate change — R-70 · R-69) a meeting that needs its notes says why under its status; the row's hover pair is
          Open (Rejoin while live) and the ⋮ */
       const needs = p.getByTestId('meeting-row').filter({ has: p.getByTestId('meeting-status').filter({ hasText: 'Needs notes' }) })

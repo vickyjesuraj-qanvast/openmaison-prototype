@@ -11,7 +11,7 @@ import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
 import { CreditsTable } from '@/components/company/plan/credits-table'
 import { MOBILE, useMediaQuery } from '@/lib/breakpoint'
 import type { TableColumnDef } from '@/components/om/table-columns'
-import { displayDate, phoneLocal } from '@/lib/format'
+import { displayDate, displayDateNear, phoneLocal } from '@/lib/format'
 import { money2 } from '@/lib/quotes/math'
 import {
   BILL_STATE_LABEL, BILL_STATE_TONE, EXPENSE_STATE_LABEL, EXPENSE_STATE_TONE, EXTERNAL_PO_WORDS, PO_STATE_LABEL, PO_STATE_TONE, lateDeliveryWords, methodLabel, viaWords, type PayoutRecord, type Tone, type VendorRecord,
@@ -31,7 +31,10 @@ import fin from './finance.module.css'
  * (the row opens it), at most ONE text verb when a next step exists, the ⋮ always; the facts a row is about wrap to a second line instead of "…";
  * one Project cell (the client, then "P-2025-001 · BTO 4-Room"); a phone draws each row as a card (finance-cards.tsx); an empty cell is "—".
  */
-const day = (ms: number | null | undefined) => (ms ? displayDate(new Date(ms)) : '—')
+/** (round 15 2026-11-27, call 21 — Vicky's "as you recommend" on round 14's call 21, the fixes a project's Payments got, REG-6786) A list's day
+    without this year's year ("15 Oct", "15 Oct ’25" another year) on the host's clock (`now`, never Date.now() in render) — Finance's own lists
+    printed "15 Oct ’26". Without a clock (a caller that passes none), the full date as before. */
+const dayOf = (now?: number) => (ms: number | null | undefined) => (ms ? (now === undefined ? displayDate(new Date(ms)) : displayDateNear(new Date(ms), now)) : '—')
 export const tagOf = (label: string, tone: Tone) => (tone === 'default' ? <Tag appearance="outlined">{label}</Tag> : <Tag appearance="outlined" color={tone}>{label}</Tag>)
 /** `act` names what the step does (pay · approve · edit · accept · bill · send · submit) — the record's panel keeps its ⋮ from repeating its primary
     (simplify S-10 · F1 §6.9.2). */
@@ -97,7 +100,7 @@ export function projectLines(p: ProjectFacts | null | undefined): { first: strin
 /** One Project cell everywhere in Finance (5-26) — Money in, Money out, Commission. */
 export function ProjectCell({ project }: { project: ProjectFacts | null | undefined }) {
   const l = projectLines(project)
-  return <span className={money.stack}><span className={`${money.text} ${fin.wrapLine}`}>{l.first}</span>{l.second ? <span className={`${money.sub} ${fin.wrapLine}`}>{l.second}</span> : null}</span>
+  return <span className={money.stack}><span className={`${money.text} ${fin.wrapLine}`}>{l.first}</span>{l.second ? <span className={`${money.sub} ${fin.wrapLine}`}>{keepNumbersWhole(l.second)}</span> : null}</span>   /* (round 15, call 21) "P-2026-004" never breaks at its hyphen */
 }
 /** The record's name in the page's ink (the listing's rule — primary on the row's hover), opening it (5-12). */
 export const recordLink = `${money.nameLink} ${fin.ink}`
@@ -125,7 +128,7 @@ const nextCell = (next: Next, menu: ReactNode) => (
 
 /* ── Purchase orders ─────────────────────────────────────────────────────────────────────────────────────────────────────────── */
 
-export function PoTable({ pos, vendors, projectName, projectOf, studio, open, next, menu, focus, empty, actions, title = 'Purchase orders', help, table, billRef, entityOf }: {
+export function PoTable({ pos, vendors, projectName, projectOf, studio, open, next, menu, focus, empty, actions, title = 'Purchase orders', help, table, billRef, entityOf, now }: {
   pos: PoView[]; vendors: VendorRecord[]; projectName?: (id: string) => string; studio: boolean
   /** (the calm UI build, 5-26) the project's facts for the one Project cell — without it the cell says the project's name */ projectOf?: (id: string | null) => ProjectFacts | null
   open: (po: PoView) => void; next: (po: PoView) => Next; menu: (po: PoView) => RowAction[]
@@ -134,7 +137,9 @@ export function PoTable({ pos, vendors, projectName, projectOf, studio, open, ne
       flagged overdue a second time. Without it the cell still says "Billed — see its bill". */
   billRef?: (id: string) => string | undefined
   /** (parity map, MO-079) the row's issuing entity — given only with two or more (adds the Issued by column) */ entityOf?: (po: PoView) => string | null
+  /** (round 15, call 21) the host's clock — its days without this year's year */ now?: number
 }) {
+  const day = dayOf(now)
   const defs: TableColumnDef[] = [
     { key: 'po', label: 'Purchase order', track: 'minmax(220px, 220fr)', locked: true },
     ...(studio ? [{ key: 'project', label: 'Project', track: 'minmax(200px, 200fr)' }] : []),
@@ -150,7 +155,7 @@ export function PoTable({ pos, vendors, projectName, projectOf, studio, open, ne
   /* (simplify S-10 · F1 §6.9.8) one debt, one overdue flag: the bill on the PO carries it (its own row says overdue) — the PO says where */
   const billedWords = (p: PoView) => { const refs = p.billIds.map((id) => billRef?.(id)).filter(Boolean); return `Billed — see ${refs.length ? refs.join(', ') : p.billIds.length === 1 ? 'its bill' : 'its bills'}` }
   const owedWords = (p: PoView) => (p.overdueMinor && p.billIds.length ? billedWords(p) : p.overdueMinor ? `${money2(p.overdueMinor)} overdue` : p.balanceMinor ? `${money2(p.balanceMinor)} to pay` : 'Nothing to pay')
-  const owedSub = (p: PoView) => <span className={wrap} data-tone={p.overdueMinor && !p.billIds.length ? 'alert' : undefined}>{owedWords(p)}</span>
+  const owedSub = (p: PoView) => <span className={wrap} data-tone={p.overdueMinor && !p.billIds.length ? 'alert' : undefined}>{keepNumbersWhole(owedWords(p))}</span>   /* (round 15, call 21) "Billed — see" / "WC-2391", never "WC-" / "2391" */
   const amountSub = (p: PoView) => (p.advanceMinor ? `${money2(p.advanceMinor)} advance` : p.gstMinor ? `incl. ${money2(p.gstMinor)} GST` : null)
   const projectCell = (id: string) => (projectOf ? <ProjectCell project={projectOf(id)} /> : <span className={`${money.text} ${fin.wrapLine}`}>{projectName?.(id) ?? ''}</span>)
   const cell = (p: PoView, key: string): ReactNode => {
@@ -162,7 +167,7 @@ export function PoTable({ pos, vendors, projectName, projectOf, studio, open, ne
       case 'amount': { const sub = amountSub(p); return <span className={money.stack}><span className={money.num}>{money2(p.totalMinor)}</span>{sub ? <span className={wrap}>{sub}</span> : null}</span> }
       case 'paid': return p.paidMinor ? <span className={money.stack}><span className={money.num}>{money2(p.paidMinor)}</span>{owedSub(p)}</span>
         : p.overdueMinor ? <span className={money.stack}><span className={money.none}>—</span>{owedSub(p)}</span> : <span className={money.none}>—</span>
-      case 'status': { const s = statusSub(p); return <span className={money.tagStack}>{tagOf(PO_STATE_LABEL[p.state], PO_STATE_TONE[p.state])}{s ? <span className={wrap} data-tone={p.state === 'declined' ? 'alert' : undefined}>{s}</span> : null}</span> }
+      case 'status': { const s = statusSub(p); return <span className={money.tagStack}>{tagOf(PO_STATE_LABEL[p.state], PO_STATE_TONE[p.state])}{s ? <span className={wrap} data-tone={p.state === 'declined' ? 'alert' : undefined}>{keepNumbersWhole(s)}</span> : null}</span> }
       case 'next': return nextCell(next(p), <RowMenu label={`More actions for ${p.number}`} title={p.number} items={menu(p)} />)
       default: return null
     }
@@ -177,8 +182,8 @@ export function PoTable({ pos, vendors, projectName, projectOf, studio, open, ne
                            return {
                              title: p.number, open: () => open(p), openTestId: 'po-open', sub: p.title || null, amount: money2(p.totalMinor),
                              line: cardLine(vendor(p.vendorId), where(p), entityOf?.(p), amountSub(p), p.paidMinor ? `${money2(p.paidMinor)} paid` : null,
-                               p.paidMinor || p.overdueMinor ? <span key="o" className={p.overdueMinor && !p.billIds.length ? fin.late : undefined}>{owedWords(p)}</span> : null),
-                             status: <>{tagOf(PO_STATE_LABEL[p.state], PO_STATE_TONE[p.state])}{s ? <span className={p.state === 'declined' ? fin.late : undefined}>{s}</span> : null}</>,
+                               p.paidMinor || p.overdueMinor ? <span key="o" className={p.overdueMinor && !p.billIds.length ? fin.late : undefined}>{keepNumbersWhole(owedWords(p))}</span> : null),
+                             status: <>{tagOf(PO_STATE_LABEL[p.state], PO_STATE_TONE[p.state])}{s ? <span className={p.state === 'declined' ? fin.late : undefined}>{keepNumbersWhole(s)}</span> : null}</>,
                              next: next(p), menu: <RowMenu label={`More actions for ${p.number}`} title={p.number} items={menu(p)} />,
                            }
                          }} />
@@ -188,14 +193,16 @@ export function PoTable({ pos, vendors, projectName, projectOf, studio, open, ne
 
 /* ── Supplier bills ──────────────────────────────────────────────────────────────────────────────────────────────────────────── */
 
-export function BillTable({ bills, vendors, pos, projectName, projectOf, studio, open, next, menu, focus, empty, actions, title = 'Supplier bills', help, table, entityOf, checkWords }: {
+export function BillTable({ bills, vendors, pos, projectName, projectOf, studio, open, next, menu, focus, empty, actions, title = 'Supplier bills', help, table, entityOf, checkWords, now }: {
   bills: BillView[]; vendors: VendorRecord[]; pos: PoView[]; projectName?: (id: string | null) => string; studio: boolean
   /** (the calm UI build, 5-26) the project's facts for the one Project cell */ projectOf?: (id: string | null) => ProjectFacts | null
   open: (b: BillView) => void; next: (b: BillView) => Next; menu: (b: BillView) => RowAction[]
   focus: string | null; empty: ReactNode; actions?: ReactNode; title?: string; help?: ReactNode; table: string
   /** (parity map, MO-079) the row's issuing entity — given only with two or more */ entityOf?: (b: BillView) => string | null
   /** (UAT round 4, rows 561 · 361) its check in words, under its status — "Waiting on Germaine’s check" · "Checked by Germaine" */ checkWords?: (b: BillView) => string | null
+  /** (round 15, call 21) the host's clock — Issued and Due without this year's year */ now?: number
 }) {
+  const day = dayOf(now)
   const defs: TableColumnDef[] = [
     { key: 'bill', label: 'Bill', track: 'minmax(220px, 220fr)', locked: true },
     ...(studio ? [{ key: 'project', label: 'Project', track: 'minmax(190px, 190fr)' }] : []),
@@ -211,10 +218,10 @@ export function BillTable({ bills, vendors, pos, projectName, projectOf, studio,
   const poNumber = (b: BillView) => (b.poId ? pos.find((p) => p.id === b.poId)?.number ?? '—' : null)
   const cell = (b: BillView, key: string): ReactNode => {
     switch (key) {
-      case 'bill': return <span className={money.stack}><button type="button" className={`${recordLink} ${fin.wrapLine}`} onClick={() => open(b)} data-testid="bill-open">{vendor(b.vendorId)}</button><span className={wrap}>{b.reference}{b.docId ? ' · with its file' : ''}</span></span>
+      case 'bill': return <span className={money.stack}><button type="button" className={`${recordLink} ${fin.wrapLine}`} onClick={() => open(b)} data-testid="bill-open">{vendor(b.vendorId)}</button><span className={wrap}>{keepNumbersWhole(b.reference)}{b.docId ? ' · with its file' : ''}</span></span>
       case 'project': return projectOf ? <ProjectCell project={projectOf(b.projectId)} /> : <span className={`${money.text} ${fin.wrapLine}`}>{projectName?.(b.projectId) ?? ''}</span>
       case 'entity': return entityCell(entityOf?.(b))
-      case 'po': return b.poId ? <span className={money.text}>{poNumber(b)}</span> : <span className={money.none}>On its own</span>
+      case 'po': return b.poId ? <span className={money.text}>{keepNumbersWhole(poNumber(b) ?? '—')}</span> : <span className={money.none}>On its own</span>
       case 'issued': return <span className={money.num}>{day(b.issuedOn)}</span>
       case 'due': return <span className={money.stack}><span className={money.num}>{day(b.dueOn)}</span>{b.overdueMinor ? <span className={wrap} data-tone="alert">{money2(b.overdueMinor)} overdue</span> : null}</span>
       case 'amount': return <span className={money.stack}><span className={money.num}>{money2(b.totalMinor)}</span>{b.paidMinor && b.balanceMinor ? <span className={wrap}>{money2(b.balanceMinor)} to pay</span> : null}</span>
@@ -229,7 +236,7 @@ export function BillTable({ bills, vendors, pos, projectName, projectOf, studio,
   if (phone) {
     return <FinanceCards title={title} testId="costs-bills" rows={bills} rowKey={(b) => b.id} actions={actions} help={help} empty={empty} rowAttrs={attrs}
                          card={(b) => ({
-                           title: vendor(b.vendorId), open: () => open(b), openTestId: 'bill-open', sub: `${b.reference}${poNumber(b) ? ` · ${poNumber(b)}` : ' · on its own'}${b.docId ? ' · with its file' : ''}`,
+                           title: vendor(b.vendorId), open: () => open(b), openTestId: 'bill-open', sub: keepNumbersWhole(`${b.reference}${poNumber(b) ? ` · ${poNumber(b)}` : ' · on its own'}${b.docId ? ' · with its file' : ''}`),
                            amount: money2(b.totalMinor),
                            /* (the restore 2026-10-31 — R-278) the day the bill was issued, as the row's Issued column says it */
                            line: cardLine(studio ? projectLines(projectOf?.(b.projectId) ?? (b.projectId ? { number: '', name: projectName?.(b.projectId) ?? '', client: null } : null)).first : null, entityOf?.(b),
@@ -245,13 +252,15 @@ export function BillTable({ bills, vendors, pos, projectName, projectOf, studio,
 
 /* ── Expenses ────────────────────────────────────────────────────────────────────────────────────────────────────────────────── */
 
-export function ExpenseTable({ expenses, people, projectName, projectOf, studio, open, next, menu, focus, empty, actions, title = 'Expenses', help, table, entityOf }: {
+export function ExpenseTable({ expenses, people, projectName, projectOf, studio, open, next, menu, focus, empty, actions, title = 'Expenses', help, table, entityOf, now }: {
   expenses: ExpenseView[]; people: { id: string; name: string }[]; projectName?: (id: string | null) => string; studio: boolean
   /** (the calm UI build, 5-26) the project's facts for the one Project cell */ projectOf?: (id: string | null) => ProjectFacts | null
   open: (e: ExpenseView) => void; next: (e: ExpenseView) => Next; menu: (e: ExpenseView) => RowAction[]
   focus: string | null; empty: ReactNode; actions?: ReactNode; title?: string; help?: ReactNode; table: string
   /** (parity map, MO-079 · MO-058) the row's issuing entity — given only with two or more */ entityOf?: (e: ExpenseView) => string | null
+  /** (round 15, call 21) the host's clock — Paid on without this year's year */ now?: number
 }) {
+  const day = dayOf(now)
   const defs: TableColumnDef[] = [
     { key: 'expense', label: 'Expense', track: 'minmax(240px, 240fr)', locked: true },
     ...(studio ? [{ key: 'project', label: 'Project', track: 'minmax(190px, 190fr)' }] : []),
@@ -302,12 +311,14 @@ export function ExpenseTable({ expenses, people, projectName, projectOf, studio,
 
 /* ── Payments out (Finance) ──────────────────────────────────────────────────────────────────────────────────────────────────── */
 
-export function PayoutTable({ payouts, label, to, projectName, projectOf, menu, focus, empty, help, table, entityOf }: {
+export function PayoutTable({ payouts, label, to, projectName, projectOf, menu, focus, empty, help, table, entityOf, now }: {
   payouts: PayoutRecord[]; label: (p: PayoutRecord) => string; to: (p: PayoutRecord) => string; projectName: (id: string | null) => string
   /** (the calm UI build, 5-26) the project's facts for the one Project cell */ projectOf?: (id: string | null) => ProjectFacts | null
   menu: (p: PayoutRecord) => RowAction[]; focus: string | null; empty: ReactNode; help?: ReactNode; table: string
   /** (parity map, MO-079) the row's issuing entity — given only with two or more */ entityOf?: (p: PayoutRecord) => string | null
+  /** (round 15, call 21) the host's clock — Paid on without this year's year */ now?: number
 }) {
+  const day = dayOf(now)
   const defs: TableColumnDef[] = [
     { key: 'to', label: 'Paid to', track: 'minmax(220px, 220fr)', locked: true },
     { key: 'for', label: 'For', track: 'minmax(200px, 200fr)' },
@@ -322,12 +333,12 @@ export function PayoutTable({ payouts, label, to, projectName, projectOf, menu, 
   const cell = (p: PayoutRecord, key: string): ReactNode => {
     switch (key) {
       case 'to': return <span className={money.stack}><span className={`${money.name} ${fin.wrapLine}`}>{to(p)}</span><span className={wrap}>{whom(p)}</span></span>
-      case 'for': return <span className={`${money.text} ${fin.wrapLine}`}>{label(p)}</span>
+      case 'for': return <span className={`${money.text} ${fin.wrapLine}`}>{keepNumbersWhole(label(p))}</span>   /* (round 15, call 21) "Bill AF-7781 · PO-2026-005" whole */
       case 'project': return projectOf ? <ProjectCell project={projectOf(p.projectId)} /> : <span className={`${money.text} ${fin.wrapLine}`}>{projectName(p.projectId)}</span>
       case 'entity': return entityCell(entityOf?.(p))
       case 'paidOn': return <span className={money.num}>{day(p.paidOn)}</span>
       case 'amount': return <span className={money.stack}><span className={`${money.num}${p.reversedAt ? ` ${money.void}` : ''}`}>{money2(p.amountMinor)}</span>{p.reversedAt ? <span className={wrap} data-tone="alert">Reversed{p.reverseReason ? ` — “${p.reverseReason}”` : ''}</span> : null}</span>
-      case 'how': return <span className={money.stack}><span className={money.text}>{methodLabel(p.method)}</span>{p.reference ? <span className={money.sub}>{p.reference}</span> : null}</span>
+      case 'how': return <span className={money.stack}><span className={money.text}>{methodLabel(p.method)}</span>{p.reference ? <span className={money.sub}>{keepNumbersWhole(p.reference)}</span> : null}</span>
       case 'next': return <span className={money.rowActions}><RowMenu label={`More actions for the payment to ${to(p)}`} title="Payment" items={menu(p)} /></span>
       default: return null
     }
@@ -338,7 +349,7 @@ export function PayoutTable({ payouts, label, to, projectName, projectOf, menu, 
   if (phone) {
     return <FinanceCards title="Payments made" testId="costs-payouts" rows={payouts} rowKey={(p) => p.id} help={help} empty={empty} rowAttrs={attrs}
                          card={(p) => ({
-                           title: to(p), sub: `${whom(p)} · ${label(p)}`, amount: money2(p.amountMinor), faint: !!p.reversedAt,
+                           title: to(p), sub: keepNumbersWhole(`${whom(p)} · ${label(p)}`), amount: money2(p.amountMinor), faint: !!p.reversedAt,
                            line: cardLine(projectLines(projectOf?.(p.projectId) ?? (p.projectId ? { number: '', name: projectName(p.projectId), client: null } : null)).first, entityOf?.(p), day(p.paidOn),
                              `${methodLabel(p.method)}${p.reference ? ` · ${p.reference}` : ''}`),
                            status: p.reversedAt ? <span className={fin.late}>Reversed{p.reverseReason ? ` — “${p.reverseReason}”` : ''}</span> : undefined,

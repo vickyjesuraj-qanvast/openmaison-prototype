@@ -5,7 +5,7 @@ import { calendarDaysBetween, dayWords, displayDateNear, EMPTY, daysFromToday, d
 import { STAGE_LABEL, PROJECT_STAGES, type ProjectStage } from '@/lib/projects/model'
 import type { ProjectDetail } from '@/lib/projects/queries'
 import type { SetupAction } from '@/lib/projects/getting-started'
-import { holdSince, resumeDue, resumeLine } from '@/lib/projects/hold'   // (gaps build, package A — M-01)
+import { holdSince, resumeDue } from '@/lib/projects/hold'   // (gaps build, package A — M-01)
 import type { ProjectStep } from '../project-overview'
 import { Row } from './row'
 import styles from '../project-overview.module.css'
@@ -71,9 +71,10 @@ export function ProgressCard({ d, onStep, onSetup, onOpenSchedule }: {
               <CardRule inset={0} />
               <div className={styles.group} data-testid="status-hold">
                 {/* (gaps build, package A — M-01) since when; when it resumes and why read in full under it (REG-212) — (the restore 2026-10-31,
-                    R-118) as before the calm build: the hold's day on the row, its reason and when it resumes in the note */}
+                    R-118) as before the calm build: the hold's day on the row, its reason and when it resumes in the note — (round 15 2026-11-27 —
+                    Vicky: "go ahead with as you recommend", call 10; changes R-118, REG-3499) the row alone: the reason, when it resumes and that the
+                    client reads it are the brief's sentence, and the Needs row's (with Resume · Change) for whoever may resume it — said once a card */}
                 <Row icon="pending" state={resumeDue(hold, now) ? 'alert' : undefined} name={holdSince(hold, now)} testId="status-hold-row" />
-                <p className={styles.note} data-testid="status-hold-reason">{resumeLine(hold, now)}.{hold.reason ? <> “{hold.reason.replace(/[.!?]+$/, '')}” — {lead.name.split(/\s+/)[0]} reads this on their schedule.</> : null}</p>
               </div>
             </>
           ) : null}

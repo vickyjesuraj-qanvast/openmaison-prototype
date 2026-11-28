@@ -36,7 +36,7 @@ import { todoHref } from '@/lib/finance/sections'
 import { confirmPayment, markNotReceived, remindInvoice, undoConfirmPayment, undoNotReceived } from '@/app/projects/payment-actions'
 import { answerCommissionAsk, payMemberCommission, undoMemberCommission } from '@/app/finance/books-actions'
 import { retryXero } from '@/app/finance/xero-actions'
-import { ENTITY_COL, RowMenu, entityCell, recordLink, type Next, type RowAction } from '../cost-tables'
+import { ENTITY_COL, RowMenu, entityCell, keepNumbersWhole, recordLink, type Next, type RowAction } from '../cost-tables'   // (round 15 2026-11-27, call 21) record numbers whole
 import { FinanceCards, cardLine, type FinanceCard } from '../finance-cards'
 import { tabletSet, useMoneyForm } from '../money-form'
 import { useCosts } from '../use-costs'
@@ -294,11 +294,12 @@ export function TodoWorkspace({ data, open, todoCount }: { data: TodoData; open:
     const a = action(r)
     const proj = projectOf(r)
     return {
-      title: r.title, open: o ? ('href' in o ? () => router.push(o.href) : o.press) : undefined, openTestId: o && !('href' in o) ? 'todo-open' : undefined, sub: r.sub ?? undefined,
+      /* (round 15 2026-11-27, call 21) "PO-2026-003", "INV-2026-002", "RCT-2026-010" never break at a hyphen — the words wrap before them */
+      title: keepNumbersWhole(r.title), open: o ? ('href' in o ? () => router.push(o.href) : o.press) : undefined, openTestId: o && !('href' in o) ? 'todo-open' : undefined, sub: r.sub ? keepNumbersWhole(r.sub) : undefined,
       amount: r.amountMinor === null ? undefined : moneyCard(r.amountMinor),
-      line: cardLine(proj && proj !== '--' ? proj : null, entityChip(r.entity, options), r.asker ? `${r.asker}${r.askedAt ? ` · ${listDay(r.askedAt, data.now)}` : ''}` : null, r.about,
-        r.dueWords ? <span key="d" className={r.late ? t.late : undefined}>{r.dueWords}</span> : null, r.when, r.amountSub),
-      note: r.know ?? undefined,
+      line: cardLine(proj && proj !== '--' ? keepNumbersWhole(proj) : null, entityChip(r.entity, options), r.asker ? `${r.asker}${r.askedAt ? ` · ${listDay(r.askedAt, data.now)}` : ''}` : null, r.about ? keepNumbersWhole(r.about) : null,
+        r.dueWords ? <span key="d" className={r.late ? t.late : undefined}>{r.dueWords}</span> : null, r.when, r.amountSub ? keepNumbersWhole(r.amountSub) : null),
+      note: r.know ? keepNumbersWhole(r.know) : undefined,
       next: a ? { label: a.label, run: a.run, testId: a.testId } : null, nextIcon: a?.channel ? <WhatsAppGlyph /> : undefined, busy: busy === r.key,
       menu: <RowMenu label={`More for ${r.title}`} title={r.title} items={menu(r)} />,
     }
@@ -309,13 +310,15 @@ export function TodoWorkspace({ data, open, todoCount }: { data: TodoData; open:
      page's ink, the facts wrapping instead of "…", "—" for an empty cell (the calm UI build's 5-12 · 5-25 · T-08) */
   const first = (r: TodoRow) => {
     const o = opener(r)
-    const title = o && 'href' in o ? <Link href={o.href} className={`${recordLink} ${fin.wrapLine}`} data-kb-open="">{r.title}</Link>
-      : o ? <button type="button" className={`${recordLink} ${fin.wrapLine}`} onClick={o.press} data-testid="todo-open" data-kb-open="">{r.title}</button>
-      : <span className={`${money.name} ${fin.wrapLine}`}>{r.title}</span>
-    return <span className={money.stack}>{title}{r.sub ? <span className={`${money.sub} ${fin.wrapLine}`}>{r.sub}</span> : null}</span>
+    /* (round 15 2026-11-27, call 21) the record numbers a row names stay whole (cost-tables.tsx `keepNumbersWhole`, as Payments' rows) */
+    const words = keepNumbersWhole(r.title)
+    const title = o && 'href' in o ? <Link href={o.href} className={`${recordLink} ${fin.wrapLine}`} data-kb-open="">{words}</Link>
+      : o ? <button type="button" className={`${recordLink} ${fin.wrapLine}`} onClick={o.press} data-testid="todo-open" data-kb-open="">{words}</button>
+      : <span className={`${money.name} ${fin.wrapLine}`}>{words}</span>
+    return <span className={money.stack}>{title}{r.sub ? <span className={`${money.sub} ${fin.wrapLine}`}>{keepNumbersWhole(r.sub)}</span> : null}</span>
   }
   const amount = (r: TodoRow) => (r.amountMinor === null ? <span className={money.none}>—</span>
-    : <span className={money.stack}><span className={money.num}>{moneyCard(r.amountMinor)}</span>{r.amountSub ? <span className={`${money.sub} ${fin.wrapLine}`}>{r.amountSub}</span> : null}</span>)
+    : <span className={money.stack}><span className={money.num}>{moneyCard(r.amountMinor)}</span>{r.amountSub ? <span className={`${money.sub} ${fin.wrapLine}`}>{keepNumbersWhole(r.amountSub)}</span> : null}</span>)   /* (round 15, call 21) "Ref. INV-2026-002" whole */
   const next = (r: TodoRow) => {
     const a = action(r)
     return (
@@ -332,13 +335,13 @@ export function TodoWorkspace({ data, open, todoCount }: { data: TodoData; open:
   const cell = (r: TodoRow, key: string): ReactNode => {
     switch (key) {
       case 'what': case 'to': case 'client': return first(r)
-      case 'project': { const p = projectOf(r); return p && p !== '--' ? <span className={`${money.text} ${fin.wrapLine}`}>{p}</span> : <span className={money.none}>—</span> }
+      case 'project': { const p = projectOf(r); return p && p !== '--' ? <span className={`${money.text} ${fin.wrapLine}`}>{keepNumbersWhole(p)}</span> : <span className={money.none}>—</span> }
       case 'asked': return r.asker ? <span className={money.stack}><span className={money.text}>{r.asker}</span>{r.askedAt ? <span className={money.sub}>{listDay(r.askedAt, data.now)}</span> : null}</span> : <span className={money.none}>—</span>
-      case 'for': case 'invoice': return r.about ? <span className={`${money.text} ${fin.wrapLine}`}>{r.about}</span> : <span className={money.none}>—</span>
+      case 'for': case 'invoice': return r.about ? <span className={`${money.text} ${fin.wrapLine}`}>{keepNumbersWhole(r.about)}</span> : <span className={money.none}>—</span>
       case 'due': return r.dueWords ? <span className={`${money.num}${r.late ? ` ${t.late}` : ''}`}>{r.dueWords}</span> : <span className={money.none}>—</span>
       case 'when': return r.when ? <span className={money.text}>{r.when}</span> : <span className={money.none}>—</span>
       case 'amount': return amount(r)
-      case 'know': return r.know ? <span className={`${t.know} ${fin.wrapLine}`}>{r.know}</span> : <span className={money.none}>—</span>
+      case 'know': return r.know ? <span className={`${t.know} ${fin.wrapLine}`}>{keepNumbersWhole(r.know)}</span> : <span className={money.none}>—</span>
       case 'entity': return entityCell(entityChip(r.entity, options))   // (parity map, MO-079)
       case 'next': return next(r)
       default: return null
@@ -410,13 +413,14 @@ export function TodoWorkspace({ data, open, todoCount }: { data: TodoData; open:
       <ul className={t.recent}>
         {recentShown.map((r) => {
           const o = openRecent(r)
-          const title = o && 'href' in o ? <Link href={o.href} className={t.title} title={r.title}>{r.title}</Link>
-            : o ? <button type="button" className={t.title} onClick={o.press} title={r.title}>{r.title}</button> : <span className={t.titleText}>{r.title}</span>
+          const words = keepNumbersWhole(r.title)   // (round 15 2026-11-27, call 21) "… — RCT-2026-010" whole
+          const title = o && 'href' in o ? <Link href={o.href} className={t.title} title={r.title}>{words}</Link>
+            : o ? <button type="button" className={t.title} onClick={o.press} title={r.title}>{words}</button> : <span className={t.titleText}>{words}</span>
           const chipName = entityChip(r.entity, options)
           /* (the calm UI build 2026-10-27 — 5-24 · W-531 · W-460) the kind in words on the second line, never a CAPS tag; "Yesterday", never "1d ago" */
           return (
             <li key={r.key} className={t.recentRow} data-testid="todo-recent" data-kind={r.kind}>
-              <span className={t.recentText}>{title}<span className={t.recentSub}>{RECENT_KIND[r.kind]} · {r.project}{chipName ? ` · ${chipName}` : ''} · {recentWhen(r.at, data.now)}</span></span>
+              <span className={t.recentText}>{title}<span className={t.recentSub}>{RECENT_KIND[r.kind]} · {keepNumbersWhole(r.project)}{chipName ? ` · ${chipName}` : ''} · {recentWhen(r.at, data.now)}</span></span>
               <span className={t.recentAmount}>{r.amountMinor === null ? '—' : moneyCard(r.amountMinor)}</span>
             </li>
           )

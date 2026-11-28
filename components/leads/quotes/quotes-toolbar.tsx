@@ -4,6 +4,7 @@ import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the plac
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ds'
 import { Dropdown, DropdownItem } from '@/components/leads/dropdown'
+import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
 import { Tooltip } from '@/components/om/tooltip'
 import { ToolbarSearch } from '@/components/om/toolbar-search'
@@ -37,6 +38,11 @@ export type QuotesToolbarProps = {
       only on a phone, where the header has no room for it. The lead's tab keeps it (the mock's). (The restore 2026-10-31, R-199) both lists keep
       the toolbar's "All quotes" title. */
   createInHeader?: boolean
+  /** (round 15 2026-11-27, call 9 — Vicky's "as you recommend" on round 14's call 9) A lead's tab ends with its create, as a project's views and the
+      lead's To-dos tab do (R8): search · Filters · the columns · "+ New quote" · ⋮ — one grammar on both record pages (the mock, 910:36314, drew
+      Create Quote first). No ▾: the one button opens the Create Quote modal (REG-405). Apps › Quotes keeps its create in the page header
+      (`createInHeader`) and its phone glyph where it stood. */
+  newLast?: boolean
 }
 
 /**
@@ -46,7 +52,7 @@ export type QuotesToolbarProps = {
  * Copied from components/leads/tasks/tasks-toolbar.tsx — same geometry, the quotes' copy and menus.
  * Menus toggle on their own trigger (REG-153); every icon-only control carries a Tooltip (REG-75).
  */
-export function QuotesToolbar({ query, onQuery, searchPlaceholder = 'Search', onCreate, onFilter, onColumns, filterCount, onMenu, bare = false, todos = [], createInHeader = false }: QuotesToolbarProps) {
+export function QuotesToolbar({ query, onQuery, searchPlaceholder = 'Search', onCreate, onFilter, onColumns, filterCount, onMenu, bare = false, todos = [], createInHeader = false, newLast = false }: QuotesToolbarProps) {
   const [menu, setMenu] = useState<'more' | null>(null)
   const opens = useOpens()
   const sheet = useSheetLayout()   // (REG-354) the mobile canvas' one-row toolbar
@@ -82,6 +88,15 @@ export function QuotesToolbar({ query, onQuery, searchPlaceholder = 'Search', on
     return () => ro.disconnect()
   }, [todoKey, sheet])
 
+  /* (REG-354) ≤767 the canvas' toolbar is one row of glyphs, so the labelled primary is its icon — (K4) and on a touch tablet. (the calm UI build
+     2026-10-27, 1-11 · W-011) one create verb: New quote — (round 15, call 9) "+ New quote" where it ends a lead's row */
+  const create = createInHeader && !sheet ? null : folded ? (
+    <Tooltip label={`New ${wordsFor('quotes').one}`} shortcut="create">
+      <IconButton icon="add" label={`New ${wordsFor('quotes').one}`} variant="primary" onClick={onCreate} data-kb="create" />
+    </Tooltip>
+  ) : (
+    <Button variant="primary" appearance="outlined" iconStart={newLast ? <Icon name="add" size={20} /> : undefined} onPress={onCreate} data-kb="create">{`New ${wordsFor('quotes').one}`}</Button>
+  )
   return (
     <div className={styles.bar} ref={barRef}>
       <h2 className={styles.title}>All quotes</h2>   {/* (the restore 2026-10-31, R-199 — the calm UI build's 1-30 had left a spacer on Tools › Quotes) the list's title on both lists again, sentence case */}
@@ -97,15 +112,7 @@ export function QuotesToolbar({ query, onQuery, searchPlaceholder = 'Search', on
       ) : null}
       <div className={styles.actions}>
         {bare ? null : (<>
-        {/* (REG-354) ≤767 the canvas' toolbar is one row of glyphs, so the labelled primary is its icon — (K4) and on a touch tablet. */}
-        {/* (the calm UI build 2026-10-27, 1-11 · W-011) one create verb: New quote */}
-        {createInHeader && !sheet ? null : folded ? (
-          <Tooltip label={`New ${wordsFor('quotes').one}`} shortcut="create">
-            <IconButton icon="add" label={`New ${wordsFor('quotes').one}`} variant="primary" onClick={onCreate} data-kb="create" />
-          </Tooltip>
-        ) : (
-          <Button variant="primary" appearance="outlined" onPress={onCreate} data-kb="create">{`New ${wordsFor('quotes').one}`}</Button>
-        )}
+        {newLast ? null : create}
         <ToolbarSearch query={query} onQuery={onQuery} placeholder={searchPlaceholder} label="Search quotes" />
         <span className={styles.filterWrap}>
           <Tooltip label="Filters" shortcut="filters">
@@ -119,6 +126,7 @@ export function QuotesToolbar({ query, onQuery, searchPlaceholder = 'Search', on
             <IconButton icon="tune" label="Column settings" onClick={onColumns} />
           </Tooltip>
         ) : null}
+        {newLast ? create : null}   {/* (round 15, call 9) a lead's tab: the create at the right end, before ⋮ */}
         </>)}
         <span className={styles.menuWrap}>
           <Tooltip label="More options" disabled={menu === 'more'}>

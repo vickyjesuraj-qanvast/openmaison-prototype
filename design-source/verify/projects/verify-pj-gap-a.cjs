@@ -118,7 +118,9 @@ const reOf = (s) => new RegExp(s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
     await go(`/projects/${aisha}`)
     ok(/Resume/.test(await p.locator('[data-testid="project-primary"]').innerText()), 'the header’s one filled action is Resume')
     ok(/On hold/.test(await p.locator('[data-card="status"]').first().innerText()) && await p.locator('[data-testid="status-hold-row"]').count() === 1, 'the Status card says On hold, since when and when it resumes')
-    ok(/Aisha is away until mid-November/.test(await p.locator('[data-testid="status-hold-reason"]').innerText()) && /reads this on their schedule/.test(await p.locator('[data-testid="status-hold-reason"]').innerText()) && /Aisha is away until mid-November/.test(await p.locator('[data-testid="need-hold"]').innerText()), 'the reason reads in full under it, with who reads it — and on its Needs row')   /* (the restore 2026-10-31, a deliberate change) R-118: Progress says the hold's day, its reason and when it resumes again; the brief too */
+    /* (the restore 2026-10-31, a deliberate change) R-118: Progress says the hold's day, its reason and when it resumes again; the brief too — (round 15
+       2026-11-27, a deliberate change — call 10) Progress keeps its row alone: the reason, the resume day and who reads it are the brief's and the Needs row's */
+    ok(await p.locator('[data-testid="status-hold-reason"]').count() === 0 && /Aisha is away until mid-November/.test(await p.locator('[data-testid="need-hold"]').innerText()), 'the reason reads on its Needs row (and the brief) — Progress keeps its row alone (round 15 2026-11-27, a deliberate change)')
     { const brief = await p.locator('[class*="ai-brief"]').filter({ hasText: 'reads the reason on their schedule' }).first().innerText().catch(() => '')
       ok(/On hold since/.test(brief) && /Aisha is away until mid-November/.test(brief), 'the brief says the hold\'s day and its reason (R-118)', brief.slice(0, 120)) }
     /* (simplify S-01 · Q-14, a deliberate change of this rule) Needs you leads with the hold row (Resume · Change); what the hold pauses rests

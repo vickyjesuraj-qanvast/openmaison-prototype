@@ -253,7 +253,7 @@ export function FinanceWorkspace({ tab, data, todoCount, crew = null }: { tab: '
   let table: React.ReactNode = null
   if (kind === 'purchase-orders') {
     const shown = chip === 'todo' ? posTodo : chip === 'out' ? posOut : chip === 'done' ? posDone : pos
-    table = <PoTable table="finance-pos" pos={shown} vendors={c.vendors} studio projectName={projectName} projectOf={projectOf} open={c.openPo} next={c.poNext} menu={c.poMenu} focus={c.focus} billRef={billRef} entityOf={chipOf?.po}
+    table = <PoTable table="finance-pos" pos={shown} vendors={c.vendors} studio projectName={projectName} projectOf={projectOf} open={c.openPo} next={c.poNext} menu={c.poMenu} focus={c.focus} billRef={billRef} entityOf={chipOf?.po} now={data.now}   /* (round 15 2026-11-27, call 21) its days without this year's year */
                      help={data.viewer.seesFigures ? (scope ? scopedHelp : `${money2(s.committedMinor)} committed across the studio · ${money2(s.owedMinor)} to pay${s.overdueMinor ? ` · ${money2(s.overdueMinor)} overdue` : ''}`) : 'The POs of the projects you work on.'}
                      empty={q ? 'No PO matches.' : 'No purchase orders yet — a project’s team raises them from its Money tab, or here.'} />
   } else if (kind === 'bills') {
@@ -262,7 +262,7 @@ export function FinanceWorkspace({ tab, data, todoCount, crew = null }: { tab: '
     /* (UAT round 4, rows 561 · 361 — Style ID: "send each one to the respective person in charge … from one central page") the bills not checked
        yet, each to its project's person in charge, from one checklist */
     const askAll = c.checkable.length ? <Button appearance="text" onPress={() => c.askChecks(c.checkable.map((b) => b.id))} data-testid="finance-ask-checks">Ask for checks</Button> : undefined
-    table = <BillTable table="finance-bills" bills={shown} vendors={c.vendors} pos={s.pos} studio projectName={projectName} projectOf={projectOf} open={c.openBill} next={c.billNext} menu={c.billMenu} focus={c.focus} entityOf={chipOf?.bill}
+    table = <BillTable table="finance-bills" bills={shown} vendors={c.vendors} pos={s.pos} studio projectName={projectName} projectOf={projectOf} open={c.openBill} next={c.billNext} menu={c.billMenu} focus={c.focus} entityOf={chipOf?.bill} now={data.now}
                        checkWords={c.checkWords} actions={askAll}
                        help={runs ? 'Supplier bills on every project and the studio’s overhead. Drop a bill’s PDF and it is read for you.' : 'Supplier bills on the projects you work on.'}
                        empty={q ? 'No bill matches.' : 'No supplier bills recorded yet.'} />
@@ -272,12 +272,12 @@ export function FinanceWorkspace({ tab, data, todoCount, crew = null }: { tab: '
     table = <ProLocked feature="expense_management" kept={expenses.length ? `Your ${expenses.length} ${expenses.length === 1 ? 'expense is' : 'expenses are'} kept and still count in the reports` : null} testId="expenses-locked" />
   } else if (kind === 'expenses') {
     const shown = chip === 'waiting' ? expenses.filter((e) => e.state === 'pending' || e.state === 'sent_back') : chip === 'payback' ? expenses.filter((e) => e.state === 'to_pay_back') : chip === 'mine' ? expenses.filter((e) => e.createdBy === data.viewer.id || e.claimantId === data.viewer.id) : expenses
-    table = <ExpenseTable table="finance-expenses" expenses={shown} people={data.people} studio projectName={projectName} projectOf={projectOf} open={c.openExpense} next={c.expenseNext} menu={c.expenseMenu} focus={c.focus} entityOf={chipOf?.expense}
+    table = <ExpenseTable table="finance-expenses" expenses={shown} people={data.people} studio projectName={projectName} projectOf={projectOf} open={c.openExpense} next={c.expenseNext} menu={c.expenseMenu} focus={c.focus} entityOf={chipOf?.expense} now={data.now}
                           help={`${runs ? 'Every expense and claim — on projects and the studio’s overhead.' : 'Your expenses and claims, and those on the projects you work on.'}${data.viewer.seesFigures && s.claimsOwedMinor ? ` ${money2(s.claimsOwedMinor)} to pay back to the team.` : ''}`}
                           empty={q ? 'No expense matches.' : 'No expenses logged yet.'} />
   } else {
     const shown = chip === 'vendors' ? payouts.filter((p) => p.kind !== 'claim') : chip === 'claims' ? payouts.filter((p) => p.kind === 'claim') : payouts
-    table = <PayoutTable table="finance-payouts" payouts={shown} label={payoutLabel} to={payoutTo} projectName={projectName} projectOf={projectOf} menu={c.payoutMenu} focus={c.focus} entityOf={chipOf?.payout}
+    table = <PayoutTable table="finance-payouts" payouts={shown} label={payoutLabel} to={payoutTo} projectName={projectName} projectOf={projectOf} menu={c.payoutMenu} focus={c.focus} entityOf={chipOf?.payout} now={data.now}
                          help={`${money2(s.paidMinor - s.expenses.filter((e) => e.status === 'approved' && e.paidBy !== 'member').reduce((x, e) => x + e.amountMinor, 0))} paid out — a payment is recorded from its PO, bill or claim.`}
                          empty={q ? 'No payment matches.' : 'Nothing paid out yet — pay from a PO, a bill or a claim.'} />
   }

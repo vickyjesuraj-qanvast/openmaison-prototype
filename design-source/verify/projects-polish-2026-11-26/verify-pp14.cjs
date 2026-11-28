@@ -182,7 +182,9 @@ const oneRow = (page, words) => page.evaluate((w) => {
       await go(d.p, `/projects/${BEN}`)
       const ends = await d.p.evaluate(() => [...document.querySelectorAll('[data-card="needs"] [data-row-actions] button:not([aria-haspopup])')].filter((b) => b.getClientRects().length).map((b) => Math.round(b.closest('[data-row-actions]').getBoundingClientRect().right)))
       ok(ends.length >= 3 && Math.max(...ends) - Math.min(...ends) <= 2, '1440: the Needs card’s verbs end on one line', ends.join())
-      /* Client details from the title's name opens under the name — never over the rail (at 1440 it stood at the screen's left edge, x 16) */
+      /* Client details from the title's name opens under the name — never over the rail (at 1440 it stood at the screen's left edge, x 16) —
+         (round 15 2026-11-27, a deliberate change — call 11) the name is a door on every tab but the standard Overview's: read on Payments */
+      await go(d.p, `/projects/${BEN}/money`)
       await d.p.locator('h1 [data-testid="project-client-door"]').click(); await d.p.waitForTimeout(700)
       const pop = await d.p.evaluate(() => { const e = document.querySelector('[data-testid="client-details-popup"]'); const page = document.querySelector('[data-testid="project-page"]'); return e && page ? { left: e.getBoundingClientRect().left, page: page.getBoundingClientRect().left } : null })
       ok(pop && pop.left >= pop.page, 'Client details opens clear of the rail', JSON.stringify(pop))

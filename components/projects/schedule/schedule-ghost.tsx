@@ -28,6 +28,8 @@ export const CREW_SHAPE_KEY = 'om.shape.schedule.crew'
 export const COMPLIANCE_SHAPE_KEY = 'om.shape.schedule.compliance'
 /** (Vicky's Schedule layout 2026-11-25) …and Maison AI's offer of a to-do beside the To-dos column's "+ New to-do". */
 export const SUGGEST_SHAPE_KEY = 'om.shape.schedule.suggest'
+/** (round 15 2026-11-27, call 15) …and, on a phone, whether its one line of facts carried Details (only when it adds to the line). */
+export const DETAILS_SHAPE_KEY = 'om.shape.schedule.details'
 
 /** (Vicky's Schedule layout 2026-11-25) The door at the views row's end — Contractors — as this browser last drew it; a phone has it in ⋮, so none
     there (See every project left the Schedule the same day, REG-6501). The project ghost puts it in its views row (components/projects/project-ghost.tsx). */
@@ -93,6 +95,7 @@ export function ScheduleGhost({ first = false }: { first?: boolean }) {
   const [share] = useFlagPref(SHARE_SHAPE_KEY, false)   // (simplify S-24) the toolbar's Share N changes
   const [critical] = useFlagPref(CRITICAL_KEY, false)   // (p1-d7) the critical path's line under the legend
   const [todos] = useFlagPref(TODOS_SHAPE_KEY, true)   // (the calm project 2026-11-21, P1) the To-dos column
+  const [details] = useFlagPref(DETAILS_SHAPE_KEY, true)   // (round 15 2026-11-27, call 15) a phone's Details, where it adds to the line
   /* (Vicky 2026-11-25, REG-6512) Contractors at the toolbar's end on both studios' pages — `ScheduleDoorsGhost` (See every project went, REG-6501) */
   const none = useFirstRunShape(projectId ? `lead.${projectId}.schedule-none` : null)   // (the landing 2026-11-24) completed, handed over with no schedule
   const bars = [[2, 10], [12, 26], [22, 36], [34, 56], [58, 70], [71, 76], [77, 81]] as const
@@ -108,8 +111,9 @@ export function ScheduleGhost({ first = false }: { first?: boolean }) {
             <span className={styles.line}><Line w={cycle([120, 200, 180, 150, 130], i)} lh={20} h={12} /></span>
             <span className={styles.mini}><span className={styles.miniBar} style={{ left: `${a}%`, width: `${b - a}%` }} /></span>
           </div>
-          {/* (P-12 (3)) the rows not done carry Mark done as words */}
-          {i > 0 ? <span className={styles.phoneDone}><Line w={76} lh={44} h={12} /></span> : null}
+          {/* (P-12 (3)) the rows not done carry Mark done as words — (round 15 2026-11-27, call 8) the running one only, as the desk's tick: the
+              first row after the done ones' fold */}
+          {i === 1 ? <span className={styles.phoneDone}><Line w={76} lh={44} h={12} /></span> : null}
         </div>
       ))}
     </section>
@@ -164,7 +168,7 @@ export function ScheduleGhost({ first = false }: { first?: boolean }) {
       <section className={styles.summary}>
         {/* a phone's (and a phone held sideways') one line of facts and its Details — a phone held sideways keeps who sees it under the line */}
         <div className={`${styles.summaryInner} ${styles.gFacts}`} data-line="">
-          <div className={styles.factsRow}><span className={styles.facts}><Line w={phone ? 250 : 360} lh={24} h={14} /></span><Slot kind="btn" w={84} /></div>
+          <div className={styles.factsRow}><span className={styles.facts}><Line w={phone ? 250 : 360} lh={24} h={14} /></span>{details ? <Slot kind="btn" w={84} /> : null}</div>
           <span className={styles.gSidewaysOnly}><Line w={260} lh={28} h={10} /></span>
         </div>
         {/* the desk's: the headline, the progress line, then who sees it — (the consistency round 2026-11-25, A1-06) no sentence retelling the rows */}

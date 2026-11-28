@@ -188,6 +188,7 @@ export function LeadQuotes({ leadId, leadName, data, approval, canApprove = true
       <QuotesToolbar onColumns={phone ? undefined : () => setColumnsOpen(true)} bare={quotes.length === 0}   /* (REG-735) the empty card carries Create */
         todos={QUOTE_TODOS.map((t) => ({ key: t.key, label: QUOTE_TODO_LABEL[t.key](todoCounts[t.key]), count: todoCounts[t.key], icon: t.icon, selected: quick === t.key, onClick: () => setQuick((q) => (q === t.key ? '' : t.key)) }))}
         query={query} onQuery={setQuery}
+        newLast   /* (round 15 2026-11-27, call 9) "+ New quote" ends the lead's row, as a project's views and the To-dos tab (was the mock's first, 910:36314) */
         onCreate={openCreate}
         onFilter={() => setFiltersOpen(true)} filterCount={filterCount}
         onMenu={(a) => (a === 'templates' ? router.push(withFrom('/company/templates/quotes', `/leads/${leadId}/quotes`)) : a === 'settings' ? router.push(withFrom('/settings?section=quotes', `/leads/${leadId}/quotes`)) : a === 'archived' ? setArchivedOpen(true) : setDeletedOpen(true))}   /* (REG-516) Manage Templates goes to Company › Templates › Quotes; (REG-625) Quotes Settings → Settings › Quotes, Deleted Quotes → the sheet */

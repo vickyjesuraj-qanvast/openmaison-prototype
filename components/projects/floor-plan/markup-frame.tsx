@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useSyncExternalStore, type ReactNode } from 'react'
+import { createContext, useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ds'
 import { IconButton } from '@/components/om/icon-button'
@@ -12,6 +12,11 @@ import styles from './floor-plan.module.css'
 
 /* (the pending pass 2026-11-03, B-P1) The phone's mark-up frame, its address and the window's height — PK3's P-14 pieces, taken out of the
    project's Floor plan so the client's (components/portal/floor-plan/portal-floor-plan.tsx) opens the very same frame, never a copy. */
+
+/** (round 15 2026-11-27, call 18 — Vicky's "as you recommend" on round 14's call 18) Inside the mark-up frame the plan's zoom bar leaves the plan's
+    bottom-right corner, where it covered the plan, for the row under it, beside the caption: the frame hands the canvas this slot and plan-canvas.tsx
+    draws its bar there. Null everywhere else — the desk's, a tablet's and Make a 3D picture's canvas keep the bar over their corner. */
+export const MarkupZoomSlot = createContext<HTMLElement | null>(null)
 
 /** (P-14) the window's height follows a resize and a turn of the phone */
 const onResize = (cb: () => void) => { window.addEventListener('resize', cb); return () => window.removeEventListener('resize', cb) }
@@ -48,7 +53,7 @@ export function useMarkupParam(value: string): { param: boolean; open: () => voi
  * (Projects on the move 2026-11-02, P-14) A phone's mark-up frame — one job, full screen: the house 56 bar (← · Mark up over the plan's name ·
  * Done), the one tool row, the canvas (`touch-action: none` here alone) and its zoom bar. Above the page's dock and the Maison AI button (REG-2602's
  * rule: no button over the frame), under the menus and sheets it opens. Esc blurs a field first, then closes. (the pending pass 2026-11-03, B-P1)
- * The studio's and the client's.
+ * The studio's and the client's. (round 15, call 18) The zoom bar sits under the plan at the caption's row end, off the plan.
  */
 export function MarkupFrame({ title, subtitle, onClose, children }: { title: string; subtitle: string; onClose: () => void; children: ReactNode }) {
   const root = useRef<HTMLElement>(null)
@@ -60,12 +65,17 @@ export function MarkupFrame({ title, subtitle, onClose, children }: { title: str
     onClose()
   }, [onClose])
   useEscapeLayer(true, root, back)
+  const [zoomSlot, setZoomSlot] = useState<HTMLElement | null>(null)   // (round 15, call 18) the caption row's end, where the canvas draws its zoom bar
   return (
     <section ref={root} className={styles.markup} tabIndex={-1} aria-label={`${title} — ${subtitle}`} data-om-surface="" data-testid="plan-markup-frame">
       <ScreenBar title={title} subtitle={subtitle}
                  leading={<Tooltip label="Back to the floor plan"><IconButton icon="arrow_back" label="Back to the floor plan" variant="bare" iconSize={24} iconWeight={300} onClick={onClose} data-testid="plan-markup-back" /></Tooltip>}
                  trailing={<Button appearance="text" onPress={onClose} data-testid="plan-markup-done">Done</Button>} />
-      <div className={styles.markupBody}>{children}</div>
+      {/* (round 15, call 18) the body's last row: the caller's caption (the children's last) and, at its end, the zoom bar (floor-plan.module.css) */}
+      <div className={styles.markupBody}>
+        <MarkupZoomSlot.Provider value={zoomSlot}>{children}</MarkupZoomSlot.Provider>
+        <div ref={setZoomSlot} className={styles.markupZoom} data-testid="plan-markup-zoom" />
+      </div>
     </section>
   )
 }

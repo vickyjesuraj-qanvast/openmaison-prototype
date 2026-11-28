@@ -181,6 +181,11 @@ export function ProjectFrame({ d, tab, body, origin, views }: { d: ProjectDetail
      the door to Client details, on both pages and every tab; a project named by hand without it carries the name as a door on the chips' line
      instead, and the ⋮ keeps a Client details row (the chips step aside under 1025). Never Accounting's (their frame is the books'). */
   const clientWords = books ? null : [lead.name, titleCaseName(lead.name)].find((w) => !!w && (p.name === w || p.name.endsWith(` — ${w}`))) ?? null
+  /* (round 15 2026-11-27 — Vicky: "go ahead with as you recommend", call 11) …but on OpenMaison's standard page the Overview tab's info column IS that
+     record on screen, so there the name is the title's plain words (no underline, no press — one door, not two, REG-6502); every other tab, and
+     Schedule first's every tab, keep the door. The ⋮'s Client details row stands where the title is no door (the rule for a title without the name),
+     its popup under the ⋮. */
+  const nameDoor = !!clientWords && !(standard && tab === '')
   const stageFacts: ProjectStageFacts = { stage: p.stage, held: !!p.hold, startedAt: p.startedAt ? p.startedAt.getTime() : null, mayChange: d.mayChange, mayHold: d.may['project-hold'], changeWhy: tickRefusal(d.viewer, 'project-change'), holdWhy: tickRefusal(d.viewer, 'project-hold'),   // (ro2) the tick's words when the tick refused
     mayHandover: d.ending.mayHandover, runs: d.ending.runs, requested: !!d.ending.request }
   const runStage = (m: ProjectStageMove) => {
@@ -544,7 +549,7 @@ export function ProjectFrame({ d, tab, body, origin, views }: { d: ProjectDetail
           backLabel={backLabelFor(from, { leadName: lead.name, fallback: `Back to ${home.label}` })}
           crumbs={crumbs}
           title={p.name}
-          titleDoor={clientWords ? { words: clientWords, label: 'Client details', open: panel?.kind === 'client', onPress: () => togglePanel('client'), testId: 'project-client-door' } : undefined}
+          titleDoor={nameDoor && clientWords ? { words: clientWords, label: 'Client details', open: panel?.kind === 'client', onPress: () => togglePanel('client'), testId: 'project-client-door' } : undefined}
           titleDoorRef={clientRef}
           chipsNote={p.number}   /* (the consistency round 2026-11-25, A1-22) the number never leaves with the chips: "Projects / P-2026-001" while they're off */
           chips={
@@ -599,7 +604,7 @@ export function ProjectFrame({ d, tab, body, origin, views }: { d: ProjectDetail
                                      under the contextual menu in the three dots in the header") Activity, the Project group's last row on both pages — its popup
                                      anchored to the ⋮ (a sheet on a phone) */
                                   recordRows={panelOpens('activity') ? <DropdownItem onSelect={() => { setKebab(false); openPanel('activity') }} testId="menu-panel-activity">Activity</DropdownItem> : undefined}
-                                  clientRows={phoneSheet || !clientWords ? (
+                                  clientRows={phoneSheet || !nameDoor ? (
                                     <>
                                       {/* (the consistency round 2026-11-25, A3-39) ≤767 the record's popups head the Client group, each a bottom sheet — (the standard page
                                           2026-11-25) Client details beside the header's client name (and wherever the title doesn't carry it); Activity is the Project
@@ -735,7 +740,7 @@ export function ProjectFrame({ d, tab, body, origin, views }: { d: ProjectDetail
                              onOpenFile={(id) => { setContractOpen(false); router.push(href(`files/${id}`)) }} />
       {ending.node}
       {/* (the project page 2026-11-24, P5 · P6 · P7) the tab row's popups, one at a time — ≤767 each a bottom sheet from the ⋮ */}
-      <ClientDetailsPopup open={panel?.kind === 'client'} anchor={clientRef} onClose={guardedClose}
+      <ClientDetailsPopup open={panel?.kind === 'client'} anchor={clientWords && !nameDoor ? kebabRef : clientRef} onClose={guardedClose}   /* (round 15, call 11) under the ⋮ where the title's name is words */
                           onEdit={d.mayChange || (d.record.lead.direct && d.may['project-client']) ? () => { closePanel(); editDetails() } : null}>
         <InfoColumn
           variant="popup"

@@ -233,7 +233,8 @@ export function LeadMeetings({ leadId, lead, leads, rows, team, viewer, mayChang
     {header ? header({ add }) : null}
     <div className={styles.tab} data-testid="meetings-tab" data-studio={header ? '' : undefined}>
       <MeetingsToolbar title={views ?? 'All meetings'} bare={empty} hideNew={!!header} query={query} onQuery={setQuery} onNew={onNew} onColumns={phone ? undefined : () => setColumnsOpen(true)} onReports={onReports}
-        todos={{ save: counts.save, write: counts.write, total: rows.length, on: todo, onPick: setTodo }} mayChange={mayChange} newLast={onProject}
+        todos={{ save: counts.save, write: counts.write, total: rows.length, on: todo, onPick: setTodo }} mayChange={mayChange}
+        newLast={!header}   /* (round 15 2026-11-27, call 9) a lead's tab ends with "+ New meeting ▾" too, as a project's view — one grammar on both record pages; Meeting Copilot keeps New in its page header */
         onMenu={(m) => { if (m === 'settings') router.push(withFrom('/settings?section=meetings', here())); else { setDeletedOpen(true); void loadDeleted() } }} />
       {empty ? (
         /* (the restore 2026-10-31, R-71) what Meeting Copilot does is said again under the title — the calm build had cut it to one line */

@@ -208,6 +208,7 @@ export function LeadContracts({ leadId, data }: { leadId: string; data: LeadCont
     <div className={styles.tab}>
       <ContractsToolbar onColumns={phone ? undefined : () => setColumnsOpen(true)} bare={contracts.length === 0}   /* (REG-735) the empty card carries New Contract's ways in */
         query={query} onQuery={setQuery}
+        newLast   /* (round 15 2026-11-27, call 9) "+ New contract ▾" ends the lead's row, as a project's views and the To-dos tab (was the mock's first, 931:38682) */
         onNew={(kind) => (kind === 'blank' ? newBlank() : kind === 'template' ? setPickerOpen(true) : setImportOpen(true))}
         onFilter={() => setFiltersOpen(true)} filterCount={filterCount}
         onMenu={(a) => (a === 'templates' ? router.push(withFrom('/company/templates/contracts', from)) : a === 'archived' ? setArchivedOpen(true) : a === 'deleted' ? setDeletedOpen(true) : a === 'bundle' ? setBundleOpen(true) : a === 'settings' ? router.push(`${withFrom('/settings?section=quotes', from)}#contracts`) : comingSoon())}

@@ -1,6 +1,7 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState, type PointerEvent as RPointerEvent } from 'react'
+import { useCallback, useContext, useEffect, useRef, useState, type PointerEvent as RPointerEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { Button } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
@@ -11,6 +12,7 @@ import { useShortcutsHere } from '@/lib/keys/store'
 import { FLOOR_PLAN_KEYS } from '@/lib/keys/registry'
 import { lengthEcho, movedShape, parseLengthMm, TEXT_MAX, type HatchKey, type MarkShape, type MarkTool, type Pt, type Side } from '@/lib/projects/floor-plan-model'
 import { HatchDefs, MarkShapeSvg, type DrawMark } from './mark-shapes'
+import { MarkupZoomSlot } from './markup-frame'   // (round 15 2026-11-27, call 18) the phone's mark-up frame takes the zoom bar off the plan
 import styles from './plan-canvas.module.css'
 
 /**
@@ -33,6 +35,8 @@ type Gesture =
   | { kind: 'erase'; id: string; sx: number; sy: number }
 
 const ZMIN = 1, ZMAX = 8, STEP = 1.4
+/** (round 15, call 18) what the mark-up frame draws around the plan, top to bottom, on a phone (see `frameCap`) */
+const FRAME_AROUND = 212
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 const DRAG_TOOLS: readonly MarkTool[] = ['rect', 'arrow', 'hatch', 'cloud', 'callout', 'dimension']
 const TAP_TOOLS: readonly MarkTool[] = ['text', 'pin', 'photo', 'symbol']
@@ -66,6 +70,7 @@ export function PlanCanvas({
 }) {
   useShortcutsHere(FLOOR_PLAN_KEYS)
   const phone = useSheetLayout()
+  const zoomSlot = useContext(MarkupZoomSlot)   // (round 15, call 18) inside the mark-up frame: the caption row's end, not the plan's corner
   const wrap = useRef<HTMLDivElement>(null)
   const stage = useRef<HTMLDivElement>(null)
   const [box, setBox] = useState({ w: 0, vh: 800 })
@@ -78,7 +83,11 @@ export function PlanCanvas({
     return () => { ro.disconnect(); window.removeEventListener('resize', measure) }
   }, [])
   const aspect = plan.width / Math.max(1, plan.height)
-  const maxH = Math.min(maxHeight ?? Infinity, phone ? Math.round(box.vh * 0.62) : Math.max(360, box.vh - 280))
+  /* (round 15 2026-11-27, call 18) in the mark-up frame the plan shares the screen with the frame's bar (60), the body's 12 + 16, the tool row (44),
+     the zoom row under the plan (a finger's 54 — the bar left the plan for it) and their two 12 gaps: 210 + 2 to spare. The callers' cap (vh − 200)
+     reserved a caption's line, so on a phone held sideways the zoom row ran 10 under the screen's edge. */
+  const frameCap = zoomSlot ? Math.max(140, box.vh - FRAME_AROUND) : Infinity
+  const maxH = Math.min(maxHeight ?? Infinity, frameCap, phone ? Math.round(box.vh * 0.62) : Math.max(360, box.vh - 280))
   const fw = Math.max(0, Math.min(box.w, maxH * aspect)), fh = fw / aspect
 
   /* zoom + pan in one state: pan in screen px, the translate before the scale, bounded so the plan's edge never passes the frame's */
@@ -284,6 +293,14 @@ export function PlanCanvas({
     setTyping(null)
   }
 
+  /* the zoom bar: over the plan's bottom-right corner (1.0 F-187) — (round 15, call 18) under it, beside the caption, in the phone's mark-up frame */
+  const zoomBar = (
+    <div className={styles.zoom} data-overlay="" data-under={zoomSlot ? '' : undefined} role="toolbar" aria-label="Zoom">
+      <Tooltip label="Zoom out"><IconButton icon="remove" label="Zoom out" size={36} variant="bare" iconSize={20} disabled={zoom <= ZMIN} onClick={() => zoomAt(zoom / STEP, fw / 2, fh / 2)} /></Tooltip>
+      <Tooltip label="Fit the plan"><button type="button" className={styles.zoomLabel} onClick={fit} aria-label={`Zoom ${pct}%, fit the plan`} data-testid="plan-zoom">{pct}%</button></Tooltip>
+      <Tooltip label="Zoom in"><IconButton icon="add" label="Zoom in" size={36} variant="bare" iconSize={20} disabled={zoom >= ZMAX} onClick={() => zoomAt(zoom * STEP, fw / 2, fh / 2)} /></Tooltip>
+    </div>
+  )
   return (
     <div ref={wrap} className={styles.wrap} data-testid={testId}>
         {/* (the scale's steps sit over the plan's edge, never on it — both ends may be anywhere on the plan) */}
@@ -340,12 +357,10 @@ export function PlanCanvas({
           </div>
         ) : null}
 
-        <div className={styles.zoom} data-overlay="" role="toolbar" aria-label="Zoom">
-          <Tooltip label="Zoom out"><IconButton icon="remove" label="Zoom out" size={36} variant="bare" iconSize={20} disabled={zoom <= ZMIN} onClick={() => zoomAt(zoom / STEP, fw / 2, fh / 2)} /></Tooltip>
-          <Tooltip label="Fit the plan"><button type="button" className={styles.zoomLabel} onClick={fit} aria-label={`Zoom ${pct}%, fit the plan`} data-testid="plan-zoom">{pct}%</button></Tooltip>
-          <Tooltip label="Zoom in"><IconButton icon="add" label="Zoom in" size={36} variant="bare" iconSize={20} disabled={zoom >= ZMAX} onClick={() => zoomAt(zoom * STEP, fw / 2, fh / 2)} /></Tooltip>
-        </div>
+        {zoomSlot ? null : zoomBar}
       </div>
+      {/* (round 15, call 18) in the mark-up frame the bar leaves the plan — outside the stage, so its presses never reach the stage's tools */}
+      {zoomSlot ? createPortal(zoomBar, zoomSlot) : null}
     </div>
   )
 }

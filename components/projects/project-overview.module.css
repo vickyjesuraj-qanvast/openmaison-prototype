@@ -8,9 +8,18 @@
  */
 .grid { composes: grid from '../../app/leads/[id]/overview.module.css'; }
 .column { composes: column from '../../app/leads/[id]/overview.module.css'; }
-@media (min-width: 1025px) {
+@media (min-width: 1366px) {
   .grid > .act { flex: 53 1 0; }
   .grid > .glance { flex: 33 1 0; }
+}
+/* (round 15 2026-11-27 — Vicky: "go ahead with as you recommend", call 12) 1025–1365: beside the info column (360) and the Create strip the two
+   stacks were ~430 and ~270 — every Needs title wrapped to two or three lines. There the glance stack (Progress · Payments · Recent activity) drops
+   under the act stack: one card column beside the info column, in the page's reading order (the ≤1024 rule's shape, the lead's). The project's
+   Overview only — the lead's Overview keeps its mocked two columns down to 1025. The ghost draws the same (it wears these classes). Doubled, so the
+   lead grid's own `.grid` / `.column` (one class each, another file) never win on load order. */
+@media (min-width: 1025px) and (max-width: 1365px) {
+  .grid.grid { flex-direction: column; align-items: stretch; }
+  .grid.grid > .column { flex: none; width: 100%; }
 }
 .body { composes: body from '../leads/detail/stages-card.module.css'; }
 .group { composes: group from '../leads/detail/stages-card.module.css'; }

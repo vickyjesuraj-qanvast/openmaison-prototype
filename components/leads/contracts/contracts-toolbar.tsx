@@ -42,6 +42,10 @@ export type ContractsToolbarProps = {
   /** (the consistency round 2026-11-25 — A4-08 · A-09, REG-6344; additive) Apps › Contracts at a desk carries "+ New contract ▾" filled in its page
       header, as Apps › Quotes does (QuotesToolbar `createInHeader`): the toolbar then draws no New. A lead's tab passes none — unchanged. */
   createInHeader?: boolean
+  /** (round 15 2026-11-27, call 9 — Vicky's "as you recommend" on round 14's call 9) A lead's tab ends with its create, as a project's views and the
+      lead's To-dos tab do (R8): search · Filters · the columns · "+ New contract ▾" · ⋮ — one grammar on both record pages (the mock, 931:38682, drew
+      New Contract first); its menu opens to the left from the row's end. Apps › Contracts keeps its create in the page header and its phone + first. */
+  newLast?: boolean
 }
 
 /**
@@ -51,7 +55,7 @@ export type ContractsToolbarProps = {
  * Copied from components/leads/quotes/quotes-toolbar.tsx — same geometry, the contracts' copy.
  * Menus toggle on their own trigger (REG-153); every icon-only control carries a Tooltip (REG-75).
  */
-export function ContractsToolbar({ query, onQuery, onNew, onWho, onFilter, onColumns, filterCount, onMenu, bundleCount = 0, bundleBlock, awaiting, bare = false, createInHeader = false }: ContractsToolbarProps) {
+export function ContractsToolbar({ query, onQuery, onNew, onWho, onFilter, onColumns, filterCount, onMenu, bundleCount = 0, bundleBlock, awaiting, bare = false, createInHeader = false, newLast = false }: ContractsToolbarProps) {
   const noBundle = bundleBlock !== undefined ? bundleBlock : bundleCount < 2 ? 'needs two documents ready to go' : null
   const [menu, setMenu] = useState<'new' | 'more' | null>(null)
   const opens = useOpens()
@@ -86,6 +90,34 @@ export function ContractsToolbar({ query, onQuery, onNew, onWho, onFilter, onCol
     return () => ro.disconnect()
   }, [todoKey, sheet])
 
+  /* (round 15, call 9) the create — first on Apps › Contracts' phone row, last on a lead's ("+ New contract ▾") */
+  const create = createInHeader ? null : (
+    <span className={styles.menuWrap}>
+      {/* (REG-354) ≤767 the canvas' toolbar is one row of glyphs, so the labelled primary is its icon — (C4) and on a touch tablet;
+          the menu, its title and every action behind it are the same. (P-09) Tools' phone + asks who it is for first. */}
+      {folded ? (
+        <Tooltip shortcut="create" label="New contract">
+          <IconButton icon="add" label="New contract" variant="primary"
+                      aria-haspopup={sheet && onWho ? 'dialog' : 'menu'} aria-expanded={sheet && onWho ? undefined : menu === 'new'} data-kb="create" data-kb-label="New contract"
+                      onClick={() => { if (sheet && onWho) onWho(); else setMenu((m) => (m === 'new' ? null : 'new')) }} />
+        </Tooltip>
+      ) : (
+        <Button
+          variant="primary" appearance="outlined" iconStart={newLast ? <Icon name="add" size={20} /> : undefined}
+          iconEnd={<span className={styles.chev} data-open={menu === 'new' || undefined}><Icon name="keyboard_arrow_down" size={20} /></span>}
+          aria-haspopup="menu" aria-expanded={menu === 'new'} data-kb="create" data-kb-label="New contract"
+          onPress={() => setMenu((m) => (m === 'new' ? null : 'new'))}
+        >
+          New contract
+        </Button>
+      )}
+      <Dropdown open={menu === 'new'} onClose={() => setMenu(null)} align={newLast ? 'right' : 'left'} sheetTitle="New contract">
+        <DropdownItem onSelect={pick(() => onNew('blank'))}>From the studio agreement</DropdownItem>   {/* (sweep S2 #20) what it makes — the full agreement, as the picker says; "From Blank" made no blank */}
+        <DropdownItem onSelect={pick(() => onNew('template'))}>From a template</DropdownItem>   {/* (the calm UI build 2026-10-27, W-199 · T-13) sentence case, parallel */}
+        <DropdownItem onSelect={pick(() => onNew('import'))}>Import a file</DropdownItem>
+      </Dropdown>
+    </span>
+  )
   return (
     <div className={styles.bar} ref={barRef}>
       <h2 className={styles.title}>All contracts</h2>
@@ -99,31 +131,7 @@ export function ContractsToolbar({ query, onQuery, onNew, onWho, onFilter, onCol
       ) : null}
       <div className={styles.actions}>
         {bare ? null : (<>
-        {createInHeader ? null : <span className={styles.menuWrap}>
-          {/* (REG-354) ≤767 the canvas' toolbar is one row of glyphs, so the labelled primary is its icon — (C4) and on a touch tablet;
-              the menu, its title and every action behind it are the same. (P-09) Tools' phone + asks who it is for first. */}
-          {folded ? (
-            <Tooltip shortcut="create" label="New contract">
-              <IconButton icon="add" label="New contract" variant="primary"
-                          aria-haspopup={sheet && onWho ? 'dialog' : 'menu'} aria-expanded={sheet && onWho ? undefined : menu === 'new'} data-kb="create" data-kb-label="New contract"
-                          onClick={() => { if (sheet && onWho) onWho(); else setMenu((m) => (m === 'new' ? null : 'new')) }} />
-            </Tooltip>
-          ) : (
-            <Button
-              variant="primary" appearance="outlined"
-              iconEnd={<span className={styles.chev} data-open={menu === 'new' || undefined}><Icon name="keyboard_arrow_down" size={20} /></span>}
-              aria-haspopup="menu" aria-expanded={menu === 'new'} data-kb="create" data-kb-label="New contract"
-              onPress={() => setMenu((m) => (m === 'new' ? null : 'new'))}
-            >
-              New contract
-            </Button>
-          )}
-          <Dropdown open={menu === 'new'} onClose={() => setMenu(null)} align="left" sheetTitle="New contract">
-            <DropdownItem onSelect={pick(() => onNew('blank'))}>From the studio agreement</DropdownItem>   {/* (sweep S2 #20) what it makes — the full agreement, as the picker says; "From Blank" made no blank */}
-            <DropdownItem onSelect={pick(() => onNew('template'))}>From a template</DropdownItem>   {/* (the calm UI build 2026-10-27, W-199 · T-13) sentence case, parallel */}
-            <DropdownItem onSelect={pick(() => onNew('import'))}>Import a file</DropdownItem>
-          </Dropdown>
-        </span>}
+        {newLast ? null : create}
         <ToolbarSearch query={query} onQuery={onQuery} placeholder="Search client, title, quote number…" label="Search contracts" />
         <span className={styles.filterWrap}>
           <Tooltip label="Filters" shortcut="filters">
@@ -137,6 +145,7 @@ export function ContractsToolbar({ query, onQuery, onNew, onWho, onFilter, onCol
             <IconButton icon="tune" label="Column settings" onClick={onColumns} />
           </Tooltip>
         ) : null}
+        {newLast ? create : null}   {/* (round 15, call 9) a lead's tab: the create at the right end, before ⋮ */}
         </>)}
         <span className={styles.menuWrap}>
           <Tooltip label="More options" disabled={menu === 'more'}>

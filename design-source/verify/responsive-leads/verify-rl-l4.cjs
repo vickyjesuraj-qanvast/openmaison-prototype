@@ -300,7 +300,8 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
     await shot(p, 'm390-06-files')
     const bar = p.locator('[data-phone]').first()
     const glyphs = await bar.locator('button').evaluateAll((els) => els.filter((e) => e.offsetParent !== null).map((e) => e.getAttribute('aria-label') || e.innerText))
-    ok(glyphs.join(' · ') === 'Take a photo · Search files · More options', `one row of three: Take a photo · Search · ⋮ (${glyphs.join(' · ')})`)
+    /* (round 15 2026-11-27, a deliberate change — call 9) a lead's Files ends with its create as a project's does: Search · Take a photo · ⋮ (was camera first) */
+    ok(glyphs.join(' · ') === 'Search files · Take a photo · More options', `one row of three: Search · Take a photo · ⋮ (round 15 2026-11-27, a deliberate change) (${glyphs.join(' · ')})`)
     const cam = p.locator('[data-testid="files-camera"]')
     ok(await cam.getAttribute('accept') === 'image/*' && await cam.getAttribute('capture') === 'environment', 'Take a photo is the camera at once — pictures, the back camera')
     // a photo, taken: it lands in the open folder; the snackbar offers the next

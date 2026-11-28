@@ -161,11 +161,11 @@
    inside the heading's clip (the ellipsis needs `overflow: hidden`), given back as margin so the header doesn't move. ── */
 .title[data-door] { padding: 4px; margin: -4px; pointer-events: none; }   /* room for the focus ring; the heading's own box takes no press, so it never covers the crumb above (only the door does) */
 .door { font: inherit; color: inherit; background: none; border: 0; margin: 0; padding: 0; cursor: pointer; border-radius: var(--om-radius-1); text-align: inherit; pointer-events: auto; }
+/* (REG-6921, Vicky 2026-11-27: "add underline for the client name so that user knows they can click it") the door's underline rests at every width —
+   it was drawn on hover only, so nothing said the name opens Client details, and a finger, which never hovers, never saw it */
+.door.door { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
 @media (hover: none) {
   .title[data-door] { padding: 10px 4px; margin: -10px -4px; }
   .door { padding: 10px 0; margin: -10px 0; }   /* 44 under a finger — its margin gives the padding back, so the title's lines never grow (a button is an inline block) */
 }
 .door:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
-@media (hover: hover) {
-  .door:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
-}

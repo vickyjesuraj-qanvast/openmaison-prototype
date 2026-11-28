@@ -58,7 +58,7 @@ import { asksPastEnd } from '@/lib/projects/schedule-rules'   // (simplify Q-18)
 import { tellClientText, tellDay } from '@/lib/projects/tell-client'
 import { unsentWords } from '@/lib/notifications/held'   // (simplify round 2, R2-C)
 import { money2 } from '@/lib/quotes/math'
-import { COMPLIANCE_SHAPE_KEY, CREW_SHAPE_KEY, SHARE_SHAPE_KEY, SUGGEST_SHAPE_KEY, TODOS_SHAPE_KEY } from './schedule-ghost'
+import { COMPLIANCE_SHAPE_KEY, CREW_SHAPE_KEY, DETAILS_SHAPE_KEY, SHARE_SHAPE_KEY, SUGGEST_SHAPE_KEY, TODOS_SHAPE_KEY } from './schedule-ghost'
 import { isPausedStage, pausedLine } from '@/lib/portal/schedule-model'   // (simplify S-25 (1)) · (parity map, CP-064) P-F's paused line
 import { recordTaskSentOutside, setTaskAssignees, setTaskOutside, setTasksDone, undoTaskOutside, updateTask } from '@/app/leads/tasks-actions'
 import { ScheduleTimeline, type RowAction, type Zoom } from './schedule-timeline'
@@ -771,6 +771,8 @@ export function ProjectSchedule({ data, crew: crewData = null, todos = null, pho
   ) : workOnly.length && data.mayChange && !topKinds.has('vo-days') ? (
     <Button appearance="text" onPress={() => setVoFor(workOnly[0]!.id)} data-testid="vo-days">{workOnly.length === 1 ? `${workOnly[0]!.number}’s work to put on the schedule` : `${workOnly.length} changes to put on the schedule`}</Button>
   ) : null
+  /* (round 15 2026-11-27, call 15) what a phone's Details adds to its folded line — the headline itself is that line's own facts */
+  const detailsAdd = !!sum.line || !!progressLine || !!voChip
   const shareButton = shareLabel ? (
     <Button variant="primary" appearance="outlined" size={phone ? 'sm' : undefined} onPress={() => setShareOpen(true)} data-testid="schedule-share">{shareLabel}</Button>
   ) : null
@@ -901,10 +903,16 @@ export function ProjectSchedule({ data, crew: crewData = null, todos = null, pho
               <p className={styles.facts} data-alert={late.length > 0 || undefined} data-testid="schedule-facts">
                 {facts.map((f, i) => <span key={i}>{i ? ' · ' : ''}<span className={styles.fact} data-alert={f.alert || undefined}>{f.text}</span></span>)}
               </p>
-              <Button appearance="text" iconEnd={<Icon name={details ? 'expand_less' : 'expand_more'} size={20} />} aria-expanded={details} aria-controls="schedule-details"
-                      onPress={() => setDetails((v) => !v)} data-testid="schedule-details">Details</Button>
+              {/* (round 15 2026-11-27 — Vicky: "go ahead with as you recommend", call 15) Details only when it adds to the folded line: the headline's
+                  second sentence, the progress line or the days changes add — on the standard page a moved handover's Details said the line again
+                  ("7 days later · handover Sun 3 Jan" over "Handover moves to Sun 3 Jan, 7 days later."); the ghost remembers whether it stands */}
+              <RememberFlag k={DETAILS_SHAPE_KEY} on={detailsAdd} />
+              {detailsAdd ? (
+                <Button appearance="text" iconEnd={<Icon name={details ? 'expand_less' : 'expand_more'} size={20} />} aria-expanded={details} aria-controls="schedule-details"
+                        onPress={() => setDetails((v) => !v)} data-testid="schedule-details">Details</Button>
+              ) : null}
             </div>
-            {details ? (
+            {details && detailsAdd ? (
               <div className={styles.summaryMore} id="schedule-details" data-testid="schedule-details-body">
                 <p className={styles.headline} data-alert={late.length > 0 || undefined}><span className={styles.headlineLead}>{sum.headline}</span>{sum.line ? <span className={styles.headlineMore}>{` ${sum.line}`}</span> : null}</p>
                 {progressLine}
@@ -1094,6 +1102,12 @@ export function ProjectSchedule({ data, crew: crewData = null, todos = null, pho
 const LEGEND_KEYS: { s: Milestone['status']; waiting?: boolean; late?: boolean; label: string }[] = [
   { s: 'done', label: 'Done' }, { s: 'in_progress', label: 'In progress' }, { s: 'not_started', waiting: true, label: 'Waiting' }, { s: 'not_started', label: 'Not started' }, { s: 'not_started', late: true, label: 'Overdue' },   /* (Overdue again 2026-11-25, REG-6511) */
 ]
+/** (round 15 2026-11-27, call 15) Remembers a flag for the ghost while it is drawn — the phone's facts line is a branch past the page's hooks. */
+function RememberFlag({ k, on }: { k: string; on: boolean }) {
+  useEffect(() => { setFlagPref(k, on) }, [k, on])
+  return null
+}
+
 function ScheduleLegend({ words, full = false, moved = false }: { words: string; full?: boolean; /** some rows wear the moved-since-shared tint */ moved?: boolean }) {
   return (
     <p className={`${styles.legend} ${styles.legendKeys}`} data-testid={full ? undefined : 'schedule-legend'}>

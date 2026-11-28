@@ -47,10 +47,15 @@ export const dayLabel = (n: number): string => { const p = parts(n); return `${W
 export const dayMonth = (n: number): string => { const p = parts(n); return `${p.d} ${MON[p.m]}` }
 /** "Mon 26 Oct 2026" — a date field's value in the panel. */
 export const dayLabelYear = (n: number): string => `${dayLabel(n)} ${parts(n).y}`
-/** The canvas's range: "21 – 28 Aug", "31 Aug – 18 Sep", "28 Dec 2026 – 4 Jan 2027". */
+/** The canvas's range: "21 – 28 Aug", "31 Aug – 18 Sep", "28 Dec – 4 Jan 2027". (round 15 2026-11-27 — Vicky: "go ahead with as you recommend",
+    call 14) a range across a year says the year once: the end's year closes it and the start drops the year before it ("24 Dec 2026 – 2 Jan 2027"
+    carried this year's year); a range that spans more than one new year keeps both years, or its start would read as the year before its end's. A
+    range inside one year says no year, as before. One helper — the Schedule's rows, bars and panel, the Start card, Rebuild, the AI draft, the
+    share preview, the client portal's schedule and every sentence that names a range read it. */
 export function rangeLabel(a: number, b: number): string {
   const p = parts(a), q = parts(b)
   if (a === b) return `${p.d} ${MON[p.m]}`
+  if (q.y - p.y === 1) return `${p.d} ${MON[p.m]} – ${q.d} ${MON[q.m]} ${q.y}`
   if (p.y !== q.y) return `${p.d} ${MON[p.m]} ${p.y} – ${q.d} ${MON[q.m]} ${q.y}`
   if (p.m === q.m) return `${p.d} – ${q.d} ${MON[q.m]}`
   return `${p.d} ${MON[p.m]} – ${q.d} ${MON[q.m]}`
@@ -73,6 +78,11 @@ export const STATUS_LABEL: Record<MilestoneStatus, string> = { not_started: 'Not
     the Overview's Schedule card. (Vicky's pending calls 2026-11-25, R10-12) a milestone not started yet is an outlined clock (`schedule`), not the
     empty ring a to-do ticks with — the ring stays the to-dos'; it is a state, never a button. */
 export const STATUS_ICON: Record<MilestoneStatus, string> = { done: 'check_circle', in_progress: 'radio_button_checked', blocked: 'pending', not_started: 'schedule' }
+/** (round 15 2026-11-27 — Vicky: "go ahead with as you recommend", call 8) Where a row offers Mark done at rest — one rule for the desk's tick
+    (components/projects/schedule/schedule-timeline.tsx) and a phone's verb (schedule-phone.tsx): a running milestone (in progress or blocked) while
+    the project runs. On hold its Mark done waits in the desk row's ⋮ and the phone row's panel; a milestone not started reaches it through its panel's
+    Status → Done, the same Mark done sheet. */
+export const marksDone = (m: Pick<Milestone, 'status'>, held = false): boolean => !held && (m.status === 'in_progress' || m.status === 'blocked')
 export const isMilestoneStatus = (v: unknown): v is MilestoneStatus => typeof v === 'string' && (MILESTONE_STATUSES as readonly string[]).includes(v)
 
 export const WAITING_ON = ['client', 'member', 'supplier'] as const

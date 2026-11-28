@@ -117,7 +117,9 @@
    holds from 375 up. (`data-views`: the bar carries the Design group's switch in the title's place.) */
 @media (max-width: 374px) {
   .bar[data-views] { flex-wrap: wrap; }
-  .bar[data-views] > :not(.actions) { flex: 1 1 100%; }
+  /* (round 15 2026-11-27, a bug fix) one step more than project-views' `.views.views[data-pill] { flex: 0 0 auto }` (0,3,0): at the same weight
+     the build's chunk order decided it, and round 15's own CSS here reordered the chunks (rwd-c2 caught the pill and the tools back on one row) */
+  .bar.bar[data-views] > :not(.actions) { flex: 1 1 100%; }
   .bar[data-views] > .actions { margin-inline-start: auto; }
 }
 /* (the restore 2026-10-31, R-140) with the Main plan tag back beside the tools, the views (the calm build's segmented switch, wider than the chips
@@ -139,7 +141,14 @@
 .markupRow { display: flex; }
 .markup { position: fixed; inset: 0; z-index: 92; display: flex; flex-direction: column; background: var(--om-color-surface-bg); outline: none;
   padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
-.markupBody { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: var(--om-spacing-3); padding: var(--om-spacing-3) var(--om-spacing-4) var(--om-spacing-4); }
+.markupBody { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; gap: var(--om-spacing-3); padding: var(--om-spacing-3) var(--om-spacing-4) var(--om-spacing-4); }
+/* (round 15 2026-11-27, call 18 — Vicky's "as you recommend") the frame's rows, one under another as before (it was a column of flex items), and its
+   last row shared: the caller's caption, then at its end the plan's zoom bar (markup-frame.tsx's slot) — the bar sat over the plan's bottom-right
+   corner, over marks and the plan's own words. The desk and the tablets keep it over the corner (no frame there). */
+.markupBody > * { grid-column: 1 / -1; min-width: 0; }
+.markupBody > .caption { grid-column: 1; align-self: center; }
+.markupBody > .markupZoom { grid-column: 2; align-self: center; display: flex; }
+.markupBody > .markupZoom:empty { display: none; }
 /* the one row: the five tools at a finger's 44, tighter than the desk's row so they and More ▾ share a phone's width */
 .toolRow[data-compact] { flex-wrap: nowrap; gap: var(--om-spacing-2); }
 .toolRow[data-compact] > .toolChips { flex: 1 1 auto; flex-basis: auto; min-width: 0; }
