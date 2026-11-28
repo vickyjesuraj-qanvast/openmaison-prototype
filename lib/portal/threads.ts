@@ -1,9 +1,9 @@
 import 'server-only'
 import { and, asc, desc, eq, gt, inArray, isNull } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { leadAssignees, members, portalBellReads, projectMessages, projectTickets, projects, ticketReplies } from '@/lib/db/schema'
+import { portalBellReads, projectMessages, projectTickets, projects, ticketReplies } from '@/lib/db/schema'
 import { linesOf, fetchTicketCategories, tintMap, type TicketLine, type TicketPhoto } from '@/lib/projects/tickets'
-import { chatLines, readMark, type ChatLine } from '@/lib/projects/messages'
+import { readMark, type ChatLine } from '@/lib/projects/messages'
 import { forClient, lookUnder } from '@/lib/company/member-photo'
 import { liveCategories, type TicketStatus } from '@/lib/projects/tickets-model'
 import { firstName } from './model'
@@ -74,18 +74,6 @@ export async function fetchPortalIssues(visitor: PortalVisitor, slug: string): P
 }
 
 export type PortalChatHome = PortalThreadHome & { lines: ChatLine[]; more: boolean; readAt: number | null; team: { name: string; color: string }[] }
-export async function fetchPortalChats(visitor: PortalVisitor, slug: string): Promise<PortalChatHome[]> {
-  const homes = await homesOf(visitor)
-  const src = (id: string) => portalFileHref(slug, id)
-  const faces = await clientFaces(slug, visitor)   // (pending modules S13)
-  return Promise.all(homes.map(async (h) => {
-    const [{ lines, more }, readAt, team] = await Promise.all([
-      chatLines(h.projectId, { src }), readMark('client', visitor.homeownerId, h.projectId),
-      db.select({ name: members.name, color: members.color }).from(leadAssignees).innerJoin(members, eq(members.id, leadAssignees.memberId)).where(eq(leadAssignees.leadId, h.leadId)),
-    ])
-    return { ...h, lines: forClient(lines, faces), more, readAt, team: forClient(team.map((t) => ({ name: firstName(t.name), color: t.color })), faces) }   // (pending modules S01 · S13)
-  }))
-}
 
 /* ── the client's bell (lib/portal/notifications.ts fills these; lib/portal/notifications-model.ts rings them) ────────────────────── */
 export async function clientBellFacts(leadId: string, homeownerId: string, o: { issues: boolean; chat: boolean }): Promise<{ issues: BellIssueAnswer[]; chat: BellChatNews | null }> {

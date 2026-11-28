@@ -52,7 +52,6 @@ export type ProjectStageRowState = { label: string; move: ProjectStageMove | nul
 export const TEAM_RULE = 'the project’s team, Owners or Admins'
 export const RUNS_RULE = 'Owners or Admins'
 const ORDER: Record<ProjectStage, number> = { setting_up: 0, in_progress: 1, completed: 2 }
-export const PROJECT_STAGE_ROWS: readonly ProjectStageRow[] = ['setting_up', 'in_progress', 'completed', 'on_hold']
 
 /** A day in the house words: no year this year (R1) — `now` the page's clock; none known, the day as the browser reads it today. */
 const dayNear = (at: number, now?: number) => displayDateNear(new Date(at), now ?? at)

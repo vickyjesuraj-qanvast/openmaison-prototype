@@ -78,13 +78,6 @@ export const withoutProfit = (p: ProfitView): ProfitView => ({ ...p, state: 'no_
 
 /** The margin as words: "23.4%". */
 export const marginWords = (p: Pick<ProfitView, 'marginPct'>) => `${Number.isInteger(p.marginPct) ? p.marginPct : p.marginPct.toFixed(1)}%`
-/** The tile's line under the profit (F2-Q2). */
-export function profitHelp(p: ProfitView): string {
-  if (p.state === 'no_contract') return 'Needs a contract value'
-  if (p.state === 'no_costs') return 'No costs yet — it firms up as POs, bills and expenses come in'
-  if (p.state === 'early') return `Shown once costs pass a tenth of the contract — ${money2(p.committedMinor)} of costs so far`   // (simplify S-09) the figure waits too
-  return `${marginWords(p)} of ${contractWords(p)} · ${TIER_LABEL[p.tier!]}`   // (UAT round 4, row 560)
-}
 /* ── Profit shown (simplify S-09 · Q-08, the build's contract E) ─────────────────────────────────────────────────────────────────── */
 
 /**
@@ -208,8 +201,6 @@ export function insightsOf(i: InsightInput): Insight[] {
   }
   return out.sort((a, b) => TONE_ORDER[a.tone] - TONE_ORDER[b.tone])
 }
-export const INSIGHTS_SHOWN = 5
-export const NOTHING_STANDS_OUT = 'Nothing stands out — the numbers look healthy.'
 
 /* ── The closing numbers (parity map, PR-122 · PR-123) ─────────────────────────────────────────────────────────────────────────────── */
 /* The arithmetic of lib/finance/closing-numbers.ts (which reads the records and hands them in) — pure. One margin: the Money tab's (`profitOf`),

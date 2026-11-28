@@ -23,7 +23,6 @@ export const CAMERA_MOVES: CameraMove[] = [
   { id: 'raise', label: 'Raise the camera', v1: 'Look up', yaw: 0, pitch: -4, dx: 0, dy: 0.3, dz: 0 },
   { id: 'lower', label: 'Lower the camera', v1: 'Look down', yaw: 0, pitch: 4, dx: 0, dy: -0.3, dz: 0 },
 ]
-export const moveById = (id: string) => CAMERA_MOVES.find((m) => m.id === id) ?? null
 
 /** Where a camera stands and looks: position (metres; the photo's camera at 0,0,0 looking down −z) and its turn (radians). */
 export type Pose = { x: number; y: number; z: number; yaw: number; pitch: number }

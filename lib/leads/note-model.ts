@@ -40,9 +40,6 @@ export const draftFrom = (n: LeadNote): NoteDraft => ({
   nextStepMode: n.nextStepMode ?? '',
 })
 
-/** (REG-319) Every outcome may carry a schedule now — kept for the callers that still ask, always true. */
-export const nextStepFor = (_outcome: string): boolean => true
-
 /** Contact-log rules = the Move stage window's Contacted log (lib/leads/stage-data.ts validateStage), minus the mandatory screenshot.
     `now` (UAT round 2026-11-02, rows 390 · 433): given, a When after it is refused — the window's own rule. */
 export function validateDraft(d: NoteDraft, now?: Date): Record<string, string> {

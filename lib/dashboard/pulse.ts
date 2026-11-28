@@ -95,9 +95,6 @@ export const pulseShapeOf = (k: PulseKey, role: string | null | undefined): 'spa
 /** First response's mark: the report's Fast band (lib/leads/tat.ts `tatGrade` — within 8 hours). */
 export const RESPONSE_TARGET_MS = 8 * 3_600_000
 
-/** A figure's caption as one sentence (its accessible name, the ghost's words). */
-export const captionText = (parts: PulsePart[]) => parts.map((p) => p.t).join('')
-
 /** The comparison's words over two counts (invented copy): "▲ 3 vs last week" · "▼ 2 vs last week" · "Same as last week" — none when both are
     nothing (a quiet studio's strip says its own line, not "Same as before"). */
 export function countDelta(cur: number, prior: number, against: string, upIsGood: boolean | null = true): PulseDelta | undefined {

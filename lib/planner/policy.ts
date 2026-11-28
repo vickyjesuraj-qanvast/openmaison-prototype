@@ -32,8 +32,6 @@ export function layoutChangeBlock(v: Who, l: { createdBy: string | null; makerNa
   if (project) return worksOn(v, project.teamIds) ? null : project.lead ? leadRule(l.makerName) : projectRule(l.makerName)
   return personalRule(l.makerName)
 }
-/** Sharing with the client follows the same rule. */
-export const layoutShareBlock = layoutChangeBlock
 
 /** (J-Q14) The message a WhatsApp share drafts — the client's first name, the layout, the link. */
 export const shareDraft = (client: string | null, layout: string, url: string, sender: string | null) =>

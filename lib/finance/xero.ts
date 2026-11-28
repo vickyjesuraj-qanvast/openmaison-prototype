@@ -39,8 +39,6 @@ export const XERO_TAXES: XeroTax[] = [
   { code: 'TX', name: 'Standard-Rated Purchases 9%', rate: 9, side: 'purchase' },
   { code: 'NR', name: 'Purchases from non-GST-registered suppliers', rate: 0, side: 'purchase' },
 ]
-export const accountWords = (code: string | null | undefined) => { const a = XERO_ACCOUNTS.find((x) => x.code === code); return a ? `${a.code} · ${a.name}` : 'Not mapped' }
-export const taxWords = (code: string | null | undefined) => XERO_TAXES.find((x) => x.code === code)?.name ?? 'Not mapped'
 
 /* ── The studio's side: what maps to what ───────────────────────────────────────────────────────────────────────────────────────── */
 

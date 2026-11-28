@@ -284,7 +284,6 @@ export function addOnsFor(text: string, est: Estimate): Upsell[] {
 
 /* ── tags — 1.0's fifteen (tag-config.ts PREDEFINED_TAGS; "Villa owner" reads "Landed owner" in Singapore), found by rule ── */
 export const TAGS = ['Budget concern', 'Likes modern', 'Has kids', 'BTO owner', 'Landed owner', 'Condo owner', 'Timeline urgent', 'Comparing IDs', 'Wants kitchen', 'Wants bedroom', 'Wants bathroom', 'Price sensitive', 'Premium client', 'Spouse absent', 'First renovation'] as const
-export const MAX_TAGS = 20
 
 /** What the co-pilot reads in a meeting's words. */
 export type ChecklistRow = ChecklistDef & { ticked: boolean; auto: boolean; evidence: string | null }

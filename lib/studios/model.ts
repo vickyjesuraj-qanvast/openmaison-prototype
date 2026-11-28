@@ -30,7 +30,6 @@ export const SIGN_UP_KINDS: { key: SignUpKind; title: string; help: string }[] =
   { key: 'member', title: 'I work in a studio', help: 'Your studio’s Owner adds you — there’s nothing to set up.' },
   { key: 'solo', title: 'I work on my own', help: 'A studio of one — the same tools, no team to set up.' },
 ]
-export const isSignUpKind = (v: unknown): v is SignUpKind => v === 'studio' || v === 'member' || v === 'solo'
 
 /** The record of a studio's making — settings key `studio_origin`, written once when it is made. The demo has none (it is the demo). */
 export const ORIGIN_KEY = 'studio_origin'

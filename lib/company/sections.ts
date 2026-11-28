@@ -191,5 +191,3 @@ export function settingsGroupsFor(role: string | null | undefined): SettingsGrou
   }
   return SETTINGS_GROUPS.map((g) => ({ key: g.key, title: g.title, rows: g.rows.filter(keeps) })).filter((g) => g.rows.length > 0)
 }
-/** How many rows a member's list holds — one (Accounting's Finance rules) draws no list, as today's forced module drew no strip. */
-export const settingsRowCount = (role: string | null | undefined): number => settingsGroupsFor(role).reduce((n, g) => n + g.rows.length, 0)

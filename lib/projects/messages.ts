@@ -1,5 +1,5 @@
 import 'server-only'
-import { and, desc, eq, gt, inArray, isNull, lt, ne } from 'drizzle-orm'
+import { and, desc, eq, gt, inArray, isNull, lt } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { forClient, type ClientFaces } from '@/lib/company/member-photo'
 import { chatReads, homeownerHouseholdLinks, homeownerLeadLinks, homeownerProfiles, leadAssignees, leads, members, projectMessages, projects, type ConversationMessage } from '@/lib/db/schema'
@@ -396,13 +396,6 @@ export async function unreadInChat(projectId: string, memberId: string): Promise
   const read = (await readMark('member', memberId, projectId)) ?? 0
   const rows = await db.select({ id: projectMessages.id }).from(projectMessages)
     .where(and(eq(projectMessages.projectId, projectId), eq(projectMessages.authorKind, 'client'), eq(projectMessages.channel, 'client'), isNull(projectMessages.deletedAt), gt(projectMessages.createdAt, new Date(read))))
-  return rows.length
-}
-/** (parity map, UC-064) The team's conversation's count for this viewer — a teammate's lines they haven't read (the Team chip's). */
-export async function unreadInTeam(projectId: string, memberId: string): Promise<number> {
-  const read = (await readMark('member', memberId, readIdOf('team', projectId))) ?? 0
-  const rows = await db.select({ id: projectMessages.id }).from(projectMessages)
-    .where(and(eq(projectMessages.projectId, projectId), eq(projectMessages.channel, 'team'), ne(projectMessages.authorId, memberId), isNull(projectMessages.deletedAt), gt(projectMessages.createdAt, new Date(read))))
   return rows.length
 }
 

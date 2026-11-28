@@ -60,8 +60,6 @@ export const isLive = (rules: CollectionRules | null | undefined, m: string) => 
 export const clientMethods = (rules: CollectionRules | null | undefined) => CLIENT_METHODS.filter((m) => isLive(rules, m.value))
 /** A payment recorded by a way switched off — the server's refusal (null = fine). */
 export const methodRefusal = (rules: CollectionRules | null | undefined, m: string): string | null => (isPaymentMethod(m) && !isLive(rules, m) ? methodOffRule(m) : null)
-/** What a pay box and an invoice's How to pay may show: the bank while Bank transfer is on, PayNow (ID + QR) while PayNow is on. */
-export const payShows = (rules: CollectionRules | null | undefined): { bank: boolean; payNow: boolean } => ({ bank: isLive(rules, 'bank_transfer'), payNow: isLive(rules, 'paynow') })
 /** The same from a list of live method values (what a page hands a client component). */
 export const payShowsFrom = (live: readonly string[] | null | undefined): { bank: boolean; payNow: boolean } =>
   (live ? { bank: live.includes('bank_transfer'), payNow: live.includes('paynow') } : { bank: true, payNow: true })

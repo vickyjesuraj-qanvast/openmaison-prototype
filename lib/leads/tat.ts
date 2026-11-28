@@ -55,8 +55,6 @@ export function priorBounds(p: Period, now: number): { lo: number; hi: number } 
   if (isSpan(p)) { const len = p.to - p.from + 1; return { lo: p.from - len, hi: p.from - 1 } }
   return p === null ? null : { lo: now - 2 * p * DAY, hi: now - p * DAY - 1 }
 }
-/** How long a period runs, in days — what picks weeks or months for Over time. */
-export const periodDays = (p: Period, now: number, first: number): number => (isSpan(p) ? Math.round((p.to - p.from) / DAY) + 1 : p === null ? Math.round((now - first) / DAY) : p)
 /** "Last 90 days" · "1 Sep 2026 – 15 Oct 2026" — the export's head and Maison AI's sentence. */
 export const periodLabel = (p: Period): string => (isSpan(p) ? `${fieldDateWords(inputDate(new Date(p.from)))} – ${fieldDateWords(inputDate(new Date(p.to)))}` : rangeLabel(p))
 /** "last 90 days" · "from 1 Sep 2026 to 15 Oct 2026" — inside a sentence ("leads added from … to …"). */

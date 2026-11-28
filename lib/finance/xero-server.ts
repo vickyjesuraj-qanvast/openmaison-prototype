@@ -6,7 +6,6 @@ import {
   creditNotes, expenses, leads, members, paymentsOut, projectInvoices, projectPayments, projects, purchaseOrders, settings, supplierBills, vendors, xeroLinks, xeroSyncLog,
 } from '@/lib/db/schema'
 import { titleCaseName } from '@/lib/format'
-import { money2 } from '@/lib/quotes/math'
 import { fetchBrand } from '@/lib/templates/queries'
 import type { FeedRow, NotificationRules } from '@/lib/notifications/model'
 import { channelsOf } from '@/lib/notifications/queries'
@@ -225,7 +224,6 @@ export async function derivedXeroRows(rules: NotificationRules): Promise<FeedRow
   return [{ id: `xero-failed-${failed.length}-${at}`, kind: 'xero_failed', title: failed.length === 1 ? 'A push to Xero failed' : `${failed.length} pushes to Xero failed`,
     body: failed[0]!.error ?? 'It waits for Retry', href: '/company/finance/accounting', at, readAt: null, channels: channelsOf(rules, 'xero_failed'), derived: true }]
 }
-export const xeroAmount = (m: number | null) => (m === null ? '' : money2(m))
 /** (F2-Q13) *Push automatically*: after a money step, a sync runs when the studio is connected with the switch on (simulated — no queue). */
 export async function autoPushXero(by: string | null): Promise<void> {
   const s = await fetchXeroSettings()

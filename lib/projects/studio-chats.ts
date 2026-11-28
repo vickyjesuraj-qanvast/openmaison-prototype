@@ -1,7 +1,7 @@
 import 'server-only'
 import { and, desc, eq, inArray, isNull, lt } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { chatReads, conversationFiles, conversationMessages, conversationParticipants, conversations, homeownerHouseholdLinks, homeownerLeadLinks, homeownerProfiles, members, studioInvitations, type ConversationMessage, type ConversationRow } from '@/lib/db/schema'
+import { chatReads, conversationMessages, conversationParticipants, conversations, homeownerHouseholdLinks, homeownerLeadLinks, homeownerProfiles, members, studioInvitations, type ConversationMessage, type ConversationRow } from '@/lib/db/schema'
 import { imageAddress, rawAddress } from '@/lib/leads/file-store'
 import { opensWorkspace } from '@/lib/settings/roles'
 import { titleCaseName } from '@/lib/format'
@@ -170,10 +170,4 @@ export async function leadTeamConversations(): Promise<{ id: string; leadId: str
   if (!rows.length) return []
   const msgs = await db.select().from(conversationMessages).where(inArray(conversationMessages.conversationId, rows.map((r) => r.id))).orderBy(desc(conversationMessages.createdAt))
   return rows.filter((r) => r.leadId).map((r) => ({ id: r.id, leadId: r.leadId!, msgs: msgs.filter((m) => m.conversationId === r.id) })).filter((r) => r.msgs.length)
-}
-
-/** A members' conversation's file — its row, when the file is still with a line of it (a removed line's files close with it). */
-export async function chatFile(fileId: string): Promise<{ id: string; conversationId: string; name: string; mime: string | null } | null> {
-  const [f] = await db.select({ id: conversationFiles.id, conversationId: conversationFiles.conversationId, name: conversationFiles.name, mime: conversationFiles.mime }).from(conversationFiles).where(eq(conversationFiles.id, fileId)).limit(1)
-  return f ?? null
 }

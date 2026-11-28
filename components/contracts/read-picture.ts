@@ -3,7 +3,7 @@ import { readAsDataUrl } from '@/components/leads/files/file-pictures'
 import { tooBigLine } from '@/lib/leads/file-model'
 import type { PickedPdf } from '@/lib/contracts/pdf'
 import { NOT_A_CONTRACT_FILE, NOT_A_PHOTO, PHOTO_DIDNT_READ, PHOTO_READ_MAX, isPdfFile, isPictureFile, pictureNameOf } from '@/lib/contracts/picture'
-import { isPdfRefusal, readPickedPdf } from './read-pdf'
+import { readPickedPdf } from './read-pdf'
 
 /** What a kept photo may weigh as it travels — Files' own cap for a picture (components/leads/files/upload-picture.ts `PICTURE_CAP`): about 6 MB
     of JPEG, with room left in a request's 12 MB for the rest of the move. */
@@ -57,4 +57,3 @@ export async function readPickedContractFile(file: File, pictureName?: string): 
   if (!isPdfFile(file)) return { error: NOT_A_CONTRACT_FILE }
   return readPickedPdf(file)
 }
-export const isPickRefusal = (r: PickedPdf | { error: string }): r is { error: string } => isPdfRefusal(r)

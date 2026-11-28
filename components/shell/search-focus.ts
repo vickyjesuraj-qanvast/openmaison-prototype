@@ -13,10 +13,6 @@ const EVENT = 'om:focus-search'
 let targets = 0
 export const hasSearchTarget = () => targets > 0
 
-export function requestSearchFocus() {
-  window.dispatchEvent(new CustomEvent(EVENT))
-}
-
 function isTyping(el: EventTarget | null) {
   if (!(el instanceof HTMLElement)) return false
   return el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)

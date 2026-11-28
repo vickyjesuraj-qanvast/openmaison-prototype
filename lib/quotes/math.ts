@@ -103,8 +103,6 @@ function afterDiscount(gross: number, l: Discounted): number {
   if (l.discountMode === 'amount') { const off = Math.max(0, Number.isFinite(l.discountMinor ?? 0) ? l.discountMinor ?? 0 : 0); return Math.sign(gross) * Math.max(0, Math.abs(gross) - off) }
   return gross * (1 - clampPct(l.discountPct) / 100)
 }
-/** Whether the line carries a discount at all (a % above nothing, or an amount). */
-export const hasLineDiscount = (l: Discounted) => (l.discountMode === 'amount' ? (l.discountMinor ?? 0) > 0 : clampPct(l.discountPct) > 0)
 /** (item 3) A built-up line's sign: a variation order's omission (a minus quantity) credits the whole product; any other quantity — blank, 0,
     1 or 8 — leaves its parts' total as it is (row 419: "the line's quantity never multiplies it again"). */
 const partsSign = (qty: number) => (qty < 0 ? -1 : 1)

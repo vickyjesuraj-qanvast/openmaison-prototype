@@ -237,11 +237,6 @@ export function linesUsing<T extends { id: string; qtyRef?: string | null }>(lin
 /** (wave B landing, REG-4038) How many lines a list of rows is: a part counts as its built-up line — "Used by 1 line" for a product whose
     quantity and whose first part both follow the floor (Break into parts on a linked line carries the link to its first part). */
 export const lineCount = (rows: readonly { id: string; kind?: string; parentId?: string | null }[]): number => new Set(rows.map((r) => (r.kind === 'part' && r.parentId ? r.parentId : r.id))).size
-/** Whether a line's quantity is what its link reads today (a sent quote keeps its figure; a draft follows). */
-export const followsNow = (home: Pick<HomeAreas, 'rooms' | 'shape'>, line: { qty: number; qtyRef?: string | null }): boolean => {
-  const v = resolveRef(home, parseRef(line.qtyRef))
-  return v === null || round2(line.qty) === v
-}
 
 /* ── the Qty cell's words ── */
 /** A factor typed at the end: "× 1.05", "x1.05", "* 1.05", "×5%" (a waste of 5% → 1.05). */
@@ -273,8 +268,4 @@ export function filterOptions(options: readonly AreaOption[], typed: string): Ar
   const words = typed.toLowerCase().split(/\s+/).filter(Boolean)
   if (!words.length) return [...options]
   return options.filter((o) => { const t = o.label.toLowerCase(); return words.every((w) => t.includes(w)) })
-}
-/** The box's text for a link — "= Living and dining floor + Kitchen floor × 1.05". */
-export function exprOf(home: Pick<HomeAreas, 'rooms' | 'shape'>, ref: QtyRef): string {
-  return `= ${refWords(home, ref)}`
 }

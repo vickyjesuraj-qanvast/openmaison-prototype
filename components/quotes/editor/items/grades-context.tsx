@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useContext, useRef, useState, type ReactNode } from 'react'
+import { createContext, useContext, useRef, useState } from 'react'
 import type { QuoteItem } from '@/lib/db/schema'
 import { gradeName, hasSecond, SAME, type GradeNo, type QuoteGrades } from '@/lib/quotes/grades'
 import { groupTotals, lineTotalMinor, markupPct, money2, partsOf, pct, type PartsSum } from '@/lib/quotes/math'
@@ -125,11 +125,4 @@ function Markup2Box({ item, cost, markup, held, prefix, onPatch, onNote }: { ite
       <span className={styles.sub}>({pct(Number(share.toFixed(2)))})</span>
     </>
   )
-}
-
-/** The second grade's figure for a row's total cell — a section's sum, a graded line's own, else "Same". */
-export function secondTotal(g: ItemsGrades, item: QuoteItem, all: readonly QuoteItem[], total2: number | null): ReactNode {
-  if (!g.offer) return null
-  if (item.kind === 'group') return sectionGraded(all, item.id) ? money2(total2 ?? 0) : <SameCell />
-  return total2 === null ? <SameCell /> : money2(total2)
 }

@@ -116,8 +116,6 @@ export const sizeText = (w: number, d: number) => `${(w / 100).toFixed(2)} × ${
 export const areaText = (sqcm: number) => `${(sqcm / 10000).toFixed(1)} m²`
 export const roomArea = (r: Pick<Room, 'w' | 'd'>) => r.w * r.d
 export const planArea = (p: Pick<PlanDoc, 'rooms'>, indoorOnly = true) => p.rooms.filter((r) => !indoorOnly || !OUTDOOR.includes(r.kind)).reduce((n, r) => n + roomArea(r), 0)
-/** A piece's size: "210 × 90 × 85 cm" */
-export const pieceSizeText = (p: Pick<Piece, 'w' | 'd' | 'h'>) => `${p.w} × ${p.d} × ${p.h} cm`
 /** (parity map, TD-081) A measured length as a studio says it: "85 cm" under a metre, "2.35 m" past it. */
 export const lengthText = (cm: number) => (Math.abs(cm) < 100 ? `${Math.round(cm)} cm` : `${(cm / 100).toFixed(2)} m`)
 

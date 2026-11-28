@@ -265,9 +265,3 @@ export function demoFeed(today: Date): FeedPayload {
     ],
   }
 }
-
-/** The pictures the catalogue names, for the asset script and the repair's check. */
-export const DEMO_PICTURES = {
-  rooms: [...new Set(BRANDS.flatMap((b) => [b.cover, ...b.gallery]))],
-  logos: BRANDS.map((b) => ({ slug: b.slug, title: b.title })),
-}

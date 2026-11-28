@@ -145,6 +145,3 @@ export function draftTimeline(input: AiInput, start: number, skip: readonly stri
   ].filter(Boolean).join(' · ')
   return { drafts, notes, read, kind }
 }
-
-/** The plan's keys, in order — what the review's ticks name. */
-export const draftKeys = (p: AiPlan) => p.drafts.map((d) => d.key)

@@ -78,7 +78,6 @@ export const symbolOf = (key: unknown): SymbolDef | null => (typeof key === 'str
 
 /* ── Trade layers (1.0's LAYERS; `studio_only` is a RULE: stripped from the client's data on the server, refused on the client's write) ── */
 export type LayerDef = { key: string; label: string; hint: string; studioOnly?: boolean }
-export const DEFAULT_LAYER = 'general'
 export const CLIENT_LAYER = 'client'
 export const STUDIO_ONLY = 'studio_only'
 export const LAYERS: readonly LayerDef[] = [

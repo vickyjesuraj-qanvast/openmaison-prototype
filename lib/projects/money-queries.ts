@@ -443,9 +443,3 @@ export async function letterheadOf(brand: Awaited<ReturnType<typeof fetchBrand>>
   const extras = paperExtrasOf(entity, studio, list[0] ?? null, brand.kit.colors.accent ?? null)
   return { entity, letterhead: { ...letterhead, extras } }
 }
-
-/** The projects a member's newest invoice rows belong to, newest first — for the bell's links. */
-export async function projectOfInvoice(invoiceId: string): Promise<{ projectId: string; leadId: string } | null> {
-  const [r] = await db.select({ projectId: projectInvoices.projectId, leadId: projects.leadId }).from(projectInvoices).innerJoin(projects, eq(projects.id, projectInvoices.projectId)).where(eq(projectInvoices.id, invoiceId)).orderBy(desc(projectInvoices.createdAt)).limit(1)
-  return r ?? null
-}

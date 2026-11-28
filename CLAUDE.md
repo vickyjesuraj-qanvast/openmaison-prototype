@@ -435,6 +435,7 @@ Where the code lives is below. **What each round built and decided lives in `des
 - 77 · The studio knobs — OpenMaison's standard for every studio, a studio's own asks as knobs (REG-7000…7082, 2026-11-27, uncommitted) → `77-the-studio-knobs.md`
 - 78 · One Settings — Company and Settings become one place; Finance and Reports places of their own (REG-7083…7173, 2026-11-27 → 28, uncommitted) → `78-one-settings.md`
 - 79 · The speed pass — measured; two read savings tried and withdrawn on the regression's findings; four unused files removed (REG-7174 · 7175 · 7181, 2026-11-28, uncommitted) → `79-the-speed-pass.md`
+- 80 · The code cleanup — unused declarations removed, nothing visible changed (REG-7183, 2026-11-28, uncommitted) → `80-the-code-cleanup.md`
 
 ## Icons (self-hosted subset)
 

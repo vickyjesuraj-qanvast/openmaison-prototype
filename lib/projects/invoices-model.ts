@@ -23,7 +23,6 @@ export type InvoiceRules = { approval: boolean; termsDays: number
       on its own*, done for every order). Spread by default. */
   voBilling?: VoBilling }
 export type VoBilling = 'spread' | 'own'
-export const VO_BILLINGS: readonly VoBilling[] = ['spread', 'own']
 export const isVoBilling = (v: unknown): v is VoBilling => v === 'spread' || v === 'own'
 export const DEFAULT_INVOICE_RULES: InvoiceRules = { approval: true, termsDays: 7, feeFirst: false, voBilling: 'spread' }
 export const TERMS_MAX = 90

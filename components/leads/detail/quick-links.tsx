@@ -125,8 +125,6 @@ export type QuickLinksHandlers = {
 /** (S44O — call C6) Marketing's lead links: the lead's own records, in the strip's order. */
 const DESK_LINKS: Link[] = LINKS.filter((l) => l.kind === 'task' || l.kind === 'note' || l.kind === 'callLog')
 const linksOf = (set: 'lead' | 'project' | 'desk') => (set === 'project' ? PROJECT_LINKS : set === 'desk' ? DESK_LINKS : LINKS)
-/** (S44O — C6) How many glyphs the strip draws for a set — its ghost reads it. */
-export const quickLinkCount = (set: 'lead' | 'project' | 'desk' = 'lead') => linksOf(set).length
 /** A link pressed — the strip's tile or glyph, or its row in the ⋮ sheet: the same handler either way. */
 function fireLink(link: Link, h: QuickLinksHandlers, locked: readonly string[] = []) {
   if (link.label === h.busy) return

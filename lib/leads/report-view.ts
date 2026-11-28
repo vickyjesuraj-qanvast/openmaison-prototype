@@ -16,7 +16,6 @@ const DAY = 86_400_000
 
 /** The Filters' three groups: member ids, sources, property types. Empty = all. */
 export type ReportFilters = { members: string[]; sources: string[]; propertyTypes: string[] }
-export const NO_REPORT_FILTERS: ReportFilters = { members: [], sources: [], propertyTypes: [] }
 export const reportFilterCount = (f: ReportFilters) => (f.members.length ? 1 : 0) + (f.sources.length ? 1 : 0) + (f.propertyTypes.length ? 1 : 0)
 /** A lead with none of the Filters' facts set is counted under these words. */
 export const NO_SOURCE = 'No source'

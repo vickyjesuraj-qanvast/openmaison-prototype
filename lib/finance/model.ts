@@ -138,7 +138,6 @@ export function expenseState(e: Pick<ExpenseRecord, 'status' | 'paidBy' | 'amoun
 /** (F1-Q11) The expense categories a studio starts with (invented copy) — (pending modules S06) its own list is kept on Settings › Finance ›
     Money out (lib/finance/expense-categories.ts); this is the default and Xero's hints. */
 export const EXPENSE_CATEGORIES = ['Materials', 'Site supplies', 'Transport', 'Labour', 'Equipment', 'Meals', 'Office', 'Software', 'Marketing', 'Utilities', 'Other'] as const
-export const isExpenseCategory = (v: string) => (EXPENSE_CATEGORIES as readonly string[]).includes(v)
 /** (F1-Q12 = F-10's four) How money went out. */
 export const PAY_OUT_METHODS: { value: string; label: string }[] = [
   { value: 'bank_transfer', label: 'Bank transfer' }, { value: 'paynow', label: 'PayNow' }, { value: 'cheque', label: 'Cheque' }, { value: 'cash', label: 'Cash' },
@@ -194,9 +193,6 @@ export const REASON_MAX = 300
 export const REF_MAX = 40
 export const NAME_MAX = 120
 export const RECEIPTS_MAX = 5
-/** A receipt or a bill's file: up to 8 MB (E's FILE_UPLOAD_MAX) as read in the browser. */
-export const DOC_CAP = 8 * 1024 * 1024 * 1.37 + 100
-export const DOC_TYPES = 'image/jpeg,image/png,image/webp,application/pdf'
 
 /** (F1-Q5) Problems with a PO's lines, or null: at least one line with words and an amount; no line without words; quantities above zero. */
 export function poLinesProblem(lines: { description: string; qty: number; unitMinor: number }[]): string | null {
@@ -215,11 +211,6 @@ export function poMessage(o: { vendor: string; contact: string | null; studio: s
   const head = `Hi ${first}, ${o.studio} ${o.again ? 'has changed' : 'has sent you'} purchase order ${o.number}${o.where ? ` for ${o.where}` : ''}: ${money2(o.total)}, payment ${o.terms.replace(/^Paid /, '').toLowerCase()}.`
   return `${head}\n\nSee it, download it and accept it here: ${o.link}`
 }
-/** (F1-Q12) A claim paid back, in the member's words — the bell's line. */
-export const claimPaidWords = (amount: number, what: string) => `${money2(amount)} for “${what}” is paid back`
-
-/** A vendor's first contact name, else its name — what a message opens with. */
-export const vendorFirst = (v: Pick<VendorRecord, 'contactName' | 'name'>) => (v.contactName?.trim() || v.name).split(/\s+/)[0] ?? v.name
 /** Names are compared case-blind and space-blind (a duplicate vendor). */
 export const nameKey = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ').replace(/\b(pte|ltd|llp|private|limited|co|company)\b\.?/g, '').replace(/[^a-z0-9]+/g, '')
 

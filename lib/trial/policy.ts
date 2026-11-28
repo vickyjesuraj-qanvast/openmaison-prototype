@@ -85,7 +85,6 @@ export type TrialPayload = {
 /** Every surface a workspace may hold — each has its way home at sign-up (1.0's rule: "a surface with no materialiser cannot store work"). */
 export const SURFACES = ['leads', 'quote-digitizer', 'quote-xray'] as const
 export type Surface = (typeof SURFACES)[number]
-export const isSurface = (v: unknown): v is Surface => typeof v === 'string' && (SURFACES as readonly string[]).includes(v)
 /** 1.0's ANON_DIGITIZER_MAX_CLAIM_ATTEMPTS — a quote that fails to come over three times is let go, so it can't make a lead on every sign-in. */
 export const MAX_CLAIM_ATTEMPTS = 3
 

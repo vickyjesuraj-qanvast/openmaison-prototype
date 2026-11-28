@@ -17,7 +17,6 @@ export const COVER_LOOKS: { key: CoverLookKey; name: string; line: string }[] = 
   { key: 'bold', name: 'Bold statement', line: 'Confident, brand-forward' },
   { key: 'letterhead', name: 'Studio letterhead', line: 'Traditional, document feel' },
 ]
-export const isCoverLookKey = (v: unknown): v is CoverLookKey => typeof v === 'string' && (COVER_LOOK_KEYS as readonly string[]).includes(v)
 
 /** 1.0's Studio letterhead intro, as it wrote it. */
 const LETTERHEAD_INTRO = 'Thank you for the opportunity to design your space. The pages that follow detail our scope, materials, and timeline.'

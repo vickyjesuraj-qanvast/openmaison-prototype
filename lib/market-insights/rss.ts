@@ -27,8 +27,6 @@ export const NEWS_SOURCES: readonly NewsSource[] = [
   { name: 'Home & Decor', url: 'https://www.homeanddecor.com.sg/feed/' },
   { name: 'SquareRooms', url: 'https://www.squarerooms.com.sg/feed/' },
 ]
-/** How often the developers' scheduler reads the feeds — 1.0's cache. */
-export const REFRESH_MINUTES = 60
 /** A headline's id begins so — the editors' articles never do (lib/market-insights/feed.ts keeps each sync to its own). */
 export const RSS_PREFIX = 'rss-'
 /** 1.0 took the first five items of each feed. */

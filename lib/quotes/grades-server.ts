@@ -1,10 +1,10 @@
 import 'server-only'
-import { eq, inArray } from 'drizzle-orm'
+import { eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { quoteItems, settings, type Quote, type QuoteItem } from '@/lib/db/schema'
 import { fetchTrades } from '@/lib/settings/queries'
 import { isPart, partsOf, partsSum, perUnitOfParts, quoteTotals, parseDiscounts, type QuoteTotals } from './math'
-import { DEFAULT_TWO_GRADES, gradeAmountsOf, gradeFixes, gradesOf, hasSecond, inGrade, parseTwoGrades, pickOf, TWO_GRADES_KEY, type GradeNo, type TwoGradesRule } from './grades'
+import { DEFAULT_TWO_GRADES, gradeAmountsOf, gradeFixes, gradesOf, hasSecond, inGrade, parseTwoGrades, TWO_GRADES_KEY, type TwoGradesRule } from './grades'
 
 /* (UAT round 2026-11-01, wave C — item 1) Two grades on the server: the studio's rule, the rows kept in step with the graded trades after every
    write, and the quote's two amounts. lib/quotes/grades.ts holds the rules (pure). */
@@ -62,12 +62,3 @@ export function gradeTotals(q: Pricing & Pick<Quote, 'gradesJson' | 'kind'>, lin
 export function quoteAmounts(q: Pricing & Pick<Quote, 'gradesJson' | 'gradePick' | 'kind'>, lines: QuoteItem[]): { amountMinor: number; amount2Minor: number | null } {
   return gradeAmountsOf(q, lines, { additionalDiscountMode: q.additionalDiscountMode, additionalDiscountValue: q.additionalDiscountValue, gstEnabled: q.gstEnabled, discounts: parseDiscounts(q.discountsJson), gstRule: q.gstRule ?? null, totalRoundStep: q.totalRoundStep ?? null, totalRoundMode: q.totalRoundMode ?? null })
 }
-
-/** A quote's lines as stored, in order — for the readers that price a quote outside the Items actions. */
-export async function storedLinesOf(quoteIds: string[]): Promise<QuoteItem[]> {
-  if (!quoteIds.length) return []
-  return db.select().from(quoteItems).where(inArray(quoteItems.quoteId, quoteIds))
-}
-
-/** The grade a total of this quote counts as now: the chosen one, else the first. */
-export const countedGrade = (q: Pick<Quote, 'gradesJson' | 'gradePick' | 'kind'>): GradeNo => pickOf(q) ?? 1

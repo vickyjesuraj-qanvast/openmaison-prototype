@@ -40,7 +40,6 @@ export const BRIEF_ACTIONS = {
   /** (pending modules S14 — 1.0's review request to "project clients") a finished home is the moment a client reviews the studio */
   review: 'Ask for a review',
 } as const
-export type BriefAction = (typeof BRIEF_ACTIONS)[keyof typeof BRIEF_ACTIONS]
 
 /** (the calm project 2026-11-21, P5) A brief's button whose step a Needs your attention row offers under other words — the same door: the week's
     update ("Draft an update about this week" ↔ the "Send {client} this week’s update" row, both Updates' weekly draft). */

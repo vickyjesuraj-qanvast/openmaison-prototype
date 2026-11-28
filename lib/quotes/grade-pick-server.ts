@@ -5,7 +5,7 @@ import { notifications, quoteItems, quotes, type Quote } from '@/lib/db/schema'
 import { notify } from '@/lib/notifications/emit'
 import { leadMemberIds } from '@/lib/notifications/queries'
 import { money2 } from './math'
-import { awaitsPick, choseWords, gradeLabel, gradesOf, isGradeNo, PICK_RULE, type GradeNo, type QuoteGrades } from './grades'
+import { awaitsPick, choseWords, gradesOf, isGradeNo, type GradeNo, type QuoteGrades } from './grades'
 import { quoteAmounts, settleGrades } from './grades-server'
 
 /*
@@ -33,7 +33,6 @@ export async function pickAskOf(q: Quote, client: string): Promise<PickAsk | nul
 
 /** The refusal a yes without a pick answers with, and the ask to show (the house `{ error }`, carrying what the dialog needs). */
 export type PickRefusal = { error: string; pick: PickAsk }
-export const pickRefusal = (ask: PickAsk): PickRefusal => ({ error: PICK_RULE, pick: ask })
 
 /** The pick fields as they stand — what an Undo puts back. */
 export type PickWas = { pick: number | null; at: number | null; by: string | null; markedBy: string | null }
@@ -79,9 +78,6 @@ export async function restoreGradePick(quoteId: string, was: PickWas | null, sin
   await settleAmounts(quoteId)
   if (typeof since === 'number' && Number.isFinite(since)) await db.delete(notifications).where(and(eq(notifications.quoteId, quoteId), eq(notifications.kind, 'grade_chosen'), gte(notifications.createdAt, new Date(since - 1000))))
 }
-
-/** "E0 board" — a pick's words for a snackbar. */
-export const pickedWords = (g: QuoteGrades, n: GradeNo) => gradeLabel(g, n)
 
 /** (wave C — item 1) What a signing page offers for the quote an agreement names, while its client hasn't chosen: the two grades, the graded
     trades and each grade's grand total — the graded trades' own sums stay off a signing page (its quote's print decides those). Null otherwise. */

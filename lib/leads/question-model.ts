@@ -29,14 +29,6 @@ export function answerShown(q: Pick<Question, 'type' | 'answer'>): string {
   if (/^\d+$/.test(digits) && isSgPhone(digits)) return phoneLocal(digits)
   return t
 }
-
-/** (2-18 · W-065) The questionnaire in one line — the tab's summary and the Overview's card say the same: "7 of 11 answered · none by Olivia
-    yet" · "7 of 11 answered · 2 by Olivia". `client` = the client's first name ("the client" when it isn't known). */
-export function answeredLine(s: { total: number; clientAnswered: number; studioAnswered: number }, client: string): string {
-  const who = client.trim() || 'the client'
-  const answered = s.clientAnswered + s.studioAnswered
-  return `${answered} of ${s.total} answered · ${s.clientAnswered ? `${s.clientAnswered} by ${who}` : `none by ${who} yet`}`
-}
 /** The client's first name, as the questionnaire's words use it ("Ask Olivia"). */
 export const clientFirst = (name: string | null | undefined): string => (name ?? '').trim().split(/\s+/)[0] ?? ''
 

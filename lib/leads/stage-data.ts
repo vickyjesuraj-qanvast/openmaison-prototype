@@ -255,11 +255,6 @@ export function attachLabel(channel: string | null | undefined): string {
   return 'Add a screenshot'   // Call, Others, nothing chosen yet
 }
 
-/** Per-stage completeness — drives rail states and Save validation (A1). */
-export function stageComplete(stage: Stage, d: WizardData): boolean {
-  return Object.keys(validateStage(stage, d)).length === 0
-}
-
 /** Which WizardData fields belong to which stage — the journey reads a stage's details only from that stage's own log. (lead stages 2026-11-04)
     A studio stage owns its own entry of `studio` — `mergeStageData` takes that one alone. */
 export const STAGE_FIELDS: Record<(typeof STAGES)[number], (keyof WizardData)[]> = {

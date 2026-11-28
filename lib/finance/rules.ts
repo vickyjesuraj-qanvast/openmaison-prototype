@@ -180,7 +180,4 @@ export const BILL_WAITS_RULE = 'An Owner or an Admin approves this bill before i
     Accounting too — they pay the vendor. */
 export const changesVendor = (who: Member) => allows(who, 'vendor-change', runsMoney(roleOf(who)))   // (p1-b1) through the resolver — marking a vendor a contractor follows it
 export const seesBank = (role: string) => seesBooks(role)
-/** (parity map, MO-098) Changing someone else's bill or expense (before it is paid back): Owners, Admins and Accounting. An Owner's or an
-    Admin's edit of a sent-back expense still approves it (app/finance/cost-actions.ts) — Accounting's never does. */
-export const changesOthersCosts = (role: string) => runsMoney(role)
 export const changesCostRules = (role: string) => runsStudio(role)

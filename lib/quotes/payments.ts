@@ -1,7 +1,6 @@
 import type { QuotePayment } from '@/lib/db/schema'
 import { DEFAULT_MILESTONES } from '@/lib/leads/stage-data'
 import { displayDate, wallDate } from '@/lib/format'
-import { countedLines, flattenItems, lineTotalMinor, type Line } from './math'
 
 /**
  * Payment Schedule maths (1238:29290, REG-418) — client-safe. A schedule is rows of { name, description, pct, due }; every
@@ -219,38 +218,6 @@ export function presetRows(key: string | null | undefined, a: ScheduleAnchors, s
 /** A row the studio adds by hand ("Add a Payment"): nothing scheduled yet, due at handover until it is moved. */
 export function blankRow(a: ScheduleAnchors): PaymentRow {
   return { name: 'New payment', description: null, pct: 0, dueKind: 'estimate', dueAt: new Date(a.start.getTime() + a.weeks * WEEK_MS) }
-}
-
-/**
- * Add Payments with AI (owner 2026-09-11: derived from the quote's own items). A deposit on approval, then one payment per
- * SECTION of works in the order the lines run down the quote (a line's section, else its category), each sized to that
- * section's share of the total, and a completion payment at handover. 10 % deposit, 10 % completion, the rest by share
- * (whole percentages; the largest section absorbs the rounding). A quote with no priced lines gets the default split.
- * Kept for the Maison AI suggestions to come (REG-436 removed the button).
- */
-export function aiSchedule(items: (Line & { position: number; section: string | null; category: string | null })[], a: ScheduleAnchors): PaymentRow[] {
-  const lines = countedLines(flattenItems(items))
-  const total = lines.reduce((s, l) => s + lineTotalMinor(l), 0)
-  if (total <= 0) return presetRows(DEFAULT_SPLIT_ID, a)
-  const groups: { key: string; minor: number }[] = []
-  for (const l of lines) {
-    const key = (l.section ?? l.category ?? 'Works').trim() || 'Works'
-    const g = groups.find((x) => x.key.toLowerCase() === key.toLowerCase())
-    if (g) g.minor += lineTotalMinor(l); else groups.push({ key, minor: lineTotalMinor(l) })
-  }
-  const middle = 80
-  let pcts = groups.map((g) => Math.round((g.minor / total) * middle))
-  const largest = pcts.indexOf(Math.max(...pcts))
-  const kept = groups.map((g, i) => ({ ...g, pct: pcts[i]! })).filter((g, i) => g.pct > 0 || i === largest)
-  pcts = kept.map((g) => g.pct)
-  const li = kept.findIndex((g) => g.key === groups[largest]!.key)
-  pcts[li]! += middle - pcts.reduce((s, p) => s + p, 0)
-  const rows: PaymentRow[] = [
-    { name: 'Deposit', description: 'Upon signing', pct: 10, dueKind: 'approval', dueAt: null },
-    ...kept.map((g, i) => ({ name: g.key, description: `Ahead of ${g.key.toLowerCase()}`, pct: pcts[i]!, dueKind: 'estimate' as const, dueAt: null })),
-    { name: 'Completion', description: 'Handover', pct: 10, dueKind: 'estimate', dueAt: null },
-  ]
-  return withEstimates(rows, a)
 }
 
 /** The DUE cell (spec 06): "On signing" (was "On Approval") · "~ 21 Oct ’26" for an estimate · "21 Oct ’26" for a date the studio set. */

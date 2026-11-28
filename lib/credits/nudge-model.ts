@@ -46,8 +46,6 @@ export const isBlockingMoment = (v: unknown): v is BlockingMoment => typeof v ==
 
 /** R8 — the proactive offers, most important first (1.0's order, T1 out). */
 export const PROACTIVE_PRIORITY: readonly ProactiveTrigger[] = ['T9', 'T2', 'T10', 'T11', 'T12', 'T4', 'T3']
-/** R8 — T8 before T7; both before any proactive offer. */
-export const LIFECYCLE_PRIORITY: readonly LifecycleTrigger[] = ['T8', 'T7']
 /** R3 — offered once, ever (spent when shown). T6, T7 and T13–T17 repeat. */
 export const ONCE_EVER: ReadonlySet<NudgeTrigger> = new Set<NudgeTrigger>(['T1', 'T2', 'T3', 'T4', 'T8', 'T9', 'T10', 'T11', 'T12'])
 

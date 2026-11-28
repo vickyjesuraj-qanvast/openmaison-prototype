@@ -26,9 +26,6 @@ export { MIN_CONFIDENCE } from './chat'
 export type PictureReader = { name: string; read(file: File): Promise<PicturePage> }
 /** Why a picture gave no words: too big for the device, a HEIC this browser can't open, or the reader itself couldn't run here. */
 export type PictureRefusal = { error: 'too-big' | 'heic' | 'unavailable'; message: string }
-
-/** What the pickers offer as a picture — the same list the Files tab and the photo rows take. */
-export const PICTURE_TYPES = '.png,.jpg,.jpeg,.webp,.gif,.bmp,.heic,.heif,image/*'
 export const isPictureFile = (f: { name: string; type: string }) => /^image\//.test(f.type) || /\.(png|jpe?g|webp|gif|bmp|heic|heif)$/i.test(f.name)
 /** 20 MB — a phone's photo, never a video passed off as one. */
 const MAX_BYTES = 20 * 1024 * 1024
@@ -37,7 +34,6 @@ const TESSERACT: PictureReader = { name: 'tesseract.js (in the browser)', read: 
 const slot = serviceSlot<PictureReader>('picture-reader', TESSERACT)
 /** PRODUCTION: plug a vision model in once, in the browser (the shell's client modules), with an adapter that answers a PicturePage. */
 export function setPictureReader(r: PictureReader): void { slot.set(r) }
-export const pictureReaderIsStandIn = (): boolean => slot.standIn()
 
 /** A picture's words — through whatever reader is plugged in — or why it gave none. Never throws. */
 export async function readPictureText(file: File): Promise<PicturePage | PictureRefusal> {

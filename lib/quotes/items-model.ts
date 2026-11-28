@@ -3,13 +3,6 @@
  */
 export const ITEM_STATUSES = ['Pending', 'Approved', 'Declined'] as const
 export type ItemStatus = (typeof ITEM_STATUSES)[number]
-export const isItemStatus = (s: string): s is ItemStatus => (ITEM_STATUSES as readonly string[]).includes(s)
-/** Status chip (1260:31267 · 31303 · 31337): glyph + tint. */
-export const ITEM_STATUS_CHIP: Record<ItemStatus, { icon: string; tone: 'yellow' | 'green' | 'red' }> = {
-  Pending: { icon: 'hourglass_top', tone: 'yellow' },
-  Approved: { icon: 'check_circle', tone: 'green' },
-  Declined: { icon: 'warning', tone: 'red' },
-}
 
 /** Use Icon (1271:41123): the five item kinds and their glyphs; labels per the owner (Design · Fee · Labour · Delivery · Purchase). */
 export const ITEM_KINDS = ['design', 'fee', 'labour', 'delivery', 'purchase'] as const

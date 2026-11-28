@@ -1,7 +1,7 @@
 'use client'
 
 import { useSyncExternalStore } from 'react'
-import { alternatives, detectPlatform, keyText, keysPlain, stepsOf, type Platform } from '@/lib/keys/spec'
+import { alternatives, detectPlatform, keyText, stepsOf, type Platform } from '@/lib/keys/spec'
 import { keysOf } from '@/lib/keys/registry'
 import styles from './keys.module.css'
 
@@ -16,8 +16,6 @@ const noSubscribe = () => () => {}
 let cached: Platform | null = null
 const platformNow = (): Platform => (cached ??= detectPlatform())
 export const usePlatform = (): Platform => useSyncExternalStore(noSubscribe, platformNow, () => 'mac')
-/** A spec in words for the computer in front of you ("⌘Z" · "Ctrl+Z") — for a sentence, e.g. a snackbar. Browser only. */
-export const keysText = (spec: string): string => keysPlain(spec, platformNow())
 
 export function Keys({ spec, shortcut, tone = 'default', className, always = false }: {
   /** The keys as a spec ('mod+k', 'g l', 'j|down'). */

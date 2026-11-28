@@ -28,7 +28,6 @@ export type MoneyStage = { ref: string; name: string; pct: number; position: num
 /** (round 2) The milestone a stage is tied to — it falls due when the milestone starts or when it is done (`project_milestones.payment_due`). */
 export type MoneyMilestone = { id: string; title: string; status: string; due: 'start' | 'end'; start: number; end: number
   /** (gaps build B, items 5 · 8) when it was marked done — an invoice due at its end is ready from then */ doneAt?: number | null }
-export type VariationStatus = 'Draft' | 'Sent for Approval' | 'Approved' | 'Sent to Client' | 'Confirmed' | 'Signed'
 export type MoneyVariation = {
   id: string; number: string; title: string; status: string; amountMinor: number
   createdAt: number; clientSentAt: number | null; confirmedAt: number | null; confirmedBy: string | null; confirmedVia: string | null

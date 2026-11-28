@@ -5,7 +5,6 @@ import type { Pt } from './engine/pixels'
    `furniture-presets.ts` (B-78…B-82). Pure and client-safe. */
 
 export { FURNITURE_CATEGORIES, FURNITURE_PRESETS }
-export type FurnitureCategory = (typeof FURNITURE_CATEGORIES)[number]
 export type FurniturePreset = { id: string; label: string; category: string; description: string; styleAffinities: string[] }
 
 /** keep is the silent default; the row offers Remove · Replace · Customize (1.0 B-02). */
@@ -247,18 +246,4 @@ export function suggestReplacements(category: string, style: string, limit = 4, 
   const seen = new Set<string>(), out: FurniturePreset[] = []
   for (const p of [...exact.map((x) => x.p), ...generated, ...weak.map((x) => x.p)]) { const k = p.label.toLowerCase(); if (seen.has(k)) continue; seen.add(k); out.push(p); if (out.length >= limit) break }
   return out
-}
-
-/** (verify round 1, fresh-desktop) What a Replace swapped the piece for, in a few words the client can read: a Quick pick by its name
-    ("a Mid-Century coffee table" — the chip's value is the preset's long description), words of the studio's own cut at a word with "…". */
-export function replacementName(desc: string): string {
-  const d = desc.trim()
-  if (!d) return ''
-  const art = (x: string) => (/^(a|an|the|my|our)\s/i.test(x) ? x : `${/^[aeiou]/i.test(x) ? 'an' : 'a'} ${x}`)
-  const preset = FURNITURE_PRESETS.find((p) => p.description.trim() === d)
-  if (preset) return art(preset.label)
-  const gen = d.match(/^a (.+), in keeping with the room$/i)
-  if (gen) return art(`${gen[1]!.charAt(0).toUpperCase()}${gen[1]!.slice(1)}`.replace(/\btv\b/gi, 'TV'))
-  const first = d.split(/[.;\n]/)[0]!.trim()
-  return first.length <= 56 ? first : `${first.slice(0, 56).replace(/[\s,]+\S*$/, '')}…`
 }

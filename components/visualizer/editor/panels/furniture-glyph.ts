@@ -30,5 +30,3 @@ export function furnitureGlyph(label: string, category: string): string {
   for (const [re, glyph] of BY_WORD) if (re.test(l)) return glyph
   return BY_CATEGORY[category] ?? 'chair'
 }
-/** The glyphs this file can name — the subset must hold every one. */
-export const FURNITURE_GLYPHS = [...new Set([...BY_WORD.map(([, g]) => g), ...Object.values(BY_CATEGORY), 'chair'])]

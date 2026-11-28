@@ -48,7 +48,6 @@ const slot = serviceSlot<ListingService>('qanvast', STAND_IN)
 /** PRODUCTION: plug Qanvast's listing API in once, at start-up (lib/services/install.ts). */
 export function setQanvastListingService(s: ListingService): void { slot.set(s) }
 export const listingServiceIsStandIn = (): boolean => slot.standIn()
-export const listingServiceName = (): string => slot.use().name
 
 /** Send an application through the seam. The stand-in sends nothing (ref null). Never throws. */
 export async function submitListingApplication(p: ListingPayload): Promise<{ ref: string | null } | { error: string }> {

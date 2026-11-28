@@ -68,7 +68,6 @@ export function splitStageFiles(payload: unknown): { payload: unknown; file: Pic
   const { wonContractFile, quoteFile, wonQuoteFile, ...rest } = payload as Record<string, unknown> & { wonContractFile?: unknown; quoteFile?: unknown; wonQuoteFile?: unknown }
   return { payload: rest, file: pickedOf(wonContractFile), quoteFile: pickedOf(quoteFile), wonQuoteFile: pickedOf(wonQuoteFile) }
 }
-export const splitWonFile = (payload: unknown): { payload: unknown; file: PickedPdf | null } => { const s = splitStageFiles(payload); return { payload: s.payload, file: s.file } }
 
 /**
  * (pending modules S05) The Quote Sent step's uploaded quote, kept with its bytes in Files › Quotes & BOQ — once per name there: saving the step

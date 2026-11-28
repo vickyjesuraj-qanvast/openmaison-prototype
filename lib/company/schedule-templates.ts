@@ -55,8 +55,3 @@ export async function fetchScheduleTemplateEditor(id: string): Promise<ScheduleT
   const t = data.templates.find((x) => x.id === id)
   return t ? { template: t, now: data.now, viewer: data.viewer } : null
 }
-
-/** The live templates' count — the Start card says whether a template can be picked. */
-export async function countScheduleTemplates(): Promise<number> {
-  return (await db.select({ id: scheduleTemplates.id }).from(scheduleTemplates).where(isNull(scheduleTemplates.deletedAt))).length
-}

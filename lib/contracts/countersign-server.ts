@@ -152,8 +152,6 @@ export function contractPaperCountersign(c: Contract, rule: CountersignRule, stu
   if (awaitsCountersign(c)) return { state: 'after', studio: name }
   return rule.when === 'after' && c.status !== 'Signed' ? { state: 'after', studio: name } : null
 }
-/** Under After, the studio's live signature never prints before the countersign — the signing page's and the editor's box stays empty. */
-export const studioSignsNow = (p: PaperCountersign | null) => !p || p.state === 'done'
 /** The members' names, for "Countersigned by …". */
 export async function memberNames(): Promise<NameOf> {
   const team = await db.select({ id: members.id, name: members.name }).from(members)

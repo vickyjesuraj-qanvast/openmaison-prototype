@@ -90,8 +90,6 @@ export function checkersFor(o: { teamIds: readonly string[] | null; askerId: str
   const designs = (id: string) => !runsStudio(person(id)?.role)
   return [...team.filter(designs), ...team.filter((id) => !designs(id))]
 }
-/** The default: the project's person in charge — its first member who isn't the asker. */
-export const defaultChecker = (o: Parameters<typeof checkersFor>[0]): string | null => checkersFor(o)[0] ?? null
 /** A check that waits on its member. */
 export const checkWaits = (c: BillCheck | null | undefined): boolean => c?.state === 'asked'
 /** Whether this viewer answers the check (the member asked, while it waits). */

@@ -41,7 +41,6 @@ export class Masks {
   }
   unmask(text: string): string { return text.replace(/[\ue000-\uefff]/g, (c) => this.list[c.charCodeAt(0) - PUA] ?? '') }
 }
-export const isMask = (c: string) => c >= '\ue000' && c <= '\uefff'
 /** An atom read as a word inside a sentence (it is a name, a figure, a signature box). */
 export const ATOM_MARK = '\uf000'
 

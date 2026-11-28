@@ -31,6 +31,3 @@ export function ScreenBar({ leading, title, subtitle, trailing, titleId, as: Tag
     </div>
   )
 }
-
-/** A bar's icon control: the 36 house icon button with a 44 touch box (REG-312). */
-export const barControl = styles.ctl

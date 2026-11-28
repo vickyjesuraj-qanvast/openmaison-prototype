@@ -6,7 +6,7 @@
  * do. Pure and client-safe: the server computes the facts, the listing, the tiles, the rail badge and the Overview read the reasons.
  */
 import type { ProjectStage } from './model'
-import { calendarDaysBetween, dayWords, daysSince } from '@/lib/format'
+import { dayWords, daysSince } from '@/lib/format'
 import { UPDATE_GAP_DAYS } from './updates-model'
 import { COLLECTION_TRAIL_POINTS, READY_GRACE_DAYS, collectionTrail, readyDays } from './invoices-kinds'   // (gaps build B, item 8)
 import { countOf } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos
@@ -105,10 +105,6 @@ export function attentionReasons(f: AttentionFacts, now: number): string[] {
     .sort((a, b) => b.w - a.w)
     .map((x) => x.text)
 }
-
-/** (fix-A, A-07) Calendar days from `a` to `b` (both ms) — midnight to midnight, the Schedule's own count (B-21): negative once `b` has passed.
-    (parity P-29) The house count, `calendarDaysBetween` (lib/format.ts) — one rule for every record, listing and report. */
-export const calendarDays = (a: number, b: number): number => calendarDaysBetween(a, b)
 
 /* (fix-A, A-07) a running project whose target end has passed — unless the schedule's late milestone already says it */
 ATTENTION_REASONS.push({

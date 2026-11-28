@@ -188,8 +188,6 @@ export type MenuConfig = {
    (round 9's page, REG-6130…6254) and the listings on All. Missing reads as the standard. ── */
 export type ProjectPage = 'standard' | 'schedule'
 export type ListsOpenOn = 'open' | 'all'
-export const PROJECT_PAGES: readonly ProjectPage[] = ['standard', 'schedule']
-export const LISTS_OPEN_ON: readonly ListsOpenOn[] = ['open', 'all']
 
 /* ── A lead's and a project's tabs per role (Vicky 19 Nov, way A: Settings › Menu holds which places AND which tabs each role sees) ── */
 
@@ -610,7 +608,6 @@ export function withName(c: MenuConfig, k: NamedPlace, key: string): MenuConfig 
 
 /** Whether the studio's menu is OpenMaison's own. */
 export const isDefaultMenu = (c: MenuConfig): boolean => JSON.stringify(parseMenu(c)) === JSON.stringify(parseMenu(DEFAULT_MENU))
-export const sameMenu = (a: MenuConfig, b: MenuConfig): boolean => JSON.stringify(parseMenu(a)) === JSON.stringify(parseMenu(b))
 
 /** The places a role may land on: pages it sees. `opens` answers the app's own reach (Marketing's and Accounting's). */
 export function homeChoices(s: MenuState, role: MenuRole, opens: (path: string) => boolean = () => true): PlaceKey[] {

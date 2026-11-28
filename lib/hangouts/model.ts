@@ -34,11 +34,6 @@ export const BUDGET_BANDS = [
   { key: '100k+', label: 'S$100k and more', minor: 10_000_000 },
 ] as const
 export const budgetLabel = (k: string | null | undefined) => BUDGET_BANDS.find((b) => b.key === k)?.label ?? null
-/** The band a budget falls in — a lead's budget read back as the studio's words. */
-export function bandOf(minor: number | null | undefined): string | null {
-  if (!minor || minor <= 0) return null
-  return minor < 4_000_000 ? '20k-40k' : minor < 6_000_000 ? '40k-60k' : minor < 8_000_000 ? '60k-80k' : minor < 10_000_000 ? '80k-100k' : '100k+'
-}
 export const HOME_STATUSES = CONDITION_OPTIONS   // New · Resale · Renovated (1.0's Existing reads Renovated, REG-607)
 export const KEY_TIMES = KEY_COLLECTION_OPTIONS
 /** "Collected" · "Keys in 3 months" · "Later" — a key time as a chip says it */
@@ -67,7 +62,6 @@ export const DEFAULT_WEIGHTS: Weights = { propertyType: 20, propertyStatus: 15, 
 /** Who the studio would like to meet (1.0's hangout_studio_preferences.preferences): kinds of home, statuses, budget bands, one key time,
     areas, styles — and how much each weighs. An empty dimension is not weighed at all (1.0's rule). */
 export type StudioPrefs = { propertyType: string[]; propertyStatus: string[]; budgetRange: string[]; keyCollection: string | null; region: string[]; designStyle: string[]; weights: Weights }
-export const EMPTY_STUDIO: StudioPrefs = { propertyType: [], propertyStatus: [], budgetRange: [], keyCollection: null, region: [], designStyle: [], weights: { ...DEFAULT_WEIGHTS } }
 
 const strs = (v: unknown, allowed?: readonly string[]): string[] => (Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === 'string' && (!allowed || allowed.includes(x))))] : [])
 const one = (v: unknown, allowed?: readonly string[]): string | null => (typeof v === 'string' && v.trim() && (!allowed || allowed.includes(v)) ? v.trim().slice(0, 80) : null)

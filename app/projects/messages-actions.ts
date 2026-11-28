@@ -7,10 +7,10 @@ import { db } from '@/lib/db'
 import { conversationFiles, conversationMessages, conversations, leadFiles, leadMessages, notifications, projectMessages, projects } from '@/lib/db/schema'
 import { CHANGE_RULE } from '@/lib/projects/policy'
 import { keepChatPhotos, keepThreadPhotos, takeChatFilePiece, takeFilePiece, type FilePiece } from '@/lib/projects/thread-photos'
-import { chatLines, fetchConversation, fetchProjectChat, leadChatLines, lineOf, setReadMark, type ChatLine, type ConversationData, type ProjectChatData } from '@/lib/projects/messages'
+import { chatLines, fetchConversation, leadChatLines, lineOf, setReadMark, type ChatLine, type ConversationData } from '@/lib/projects/messages'
 import { CHAT_QUIET_MINUTES, FILE_PIECE, MESSAGE_FILES_MAX, MESSAGE_FILE_MAX, MESSAGE_MAX, MESSAGE_PHOTOS_MAX, MESSAGE_PHOTO_DATA_MAX, STUDIO_ROOM, VOICE_MAX_MS, chatFileAddress, conversationKey, firstWords, messageFileKind, messageGist, readIdOf, sizeWords, type MessageShare } from '@/lib/projects/messages-model'
 import { contactCards, mutedAmong, setPrefs, type ConversationPrefs } from '@/lib/projects/conversations'
-import { CONV_GONE, GONE, forConversation, hrefOfCtx, isRefusal, readIdOfCtx, writeRule, type Ctx, type Refusal } from '@/lib/projects/conversation-access'
+import { CONV_GONE, forConversation, hrefOfCtx, isRefusal, readIdOfCtx, writeRule, type Ctx, type Refusal } from '@/lib/projects/conversation-access'
 import { chatLineOf, chatLinesFor, leadTeamLines } from '@/lib/projects/studio-chats'
 import { imageAddress, rawAddress } from '@/lib/leads/file-store'
 import { tellClient } from '@/lib/portal/client-messages-send'
@@ -151,11 +151,6 @@ export async function sendInConversation(key: string, input: MessageInput): Prom
   touch(c.p?.id ?? null)
   return { line }
 }
-/** Write in a project's conversation with the client's side (the tab's and /chat's from before — `sendInConversation` takes any). */
-export async function sendMessage(projectId: string, input: MessageInput): Promise<{ line: ChatLine } | Refusal> {
-  { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
-  return sendInConversation(conversationKey('client', String(projectId ?? '')), input)
-}
 
 /** (UC-066) One piece of a file for a message (the browser sends a file in pieces, in order). The last piece files it in Files › Messages and
     answers its id, for the message to carry. (S26) A members' conversation keeps it with itself. */
@@ -234,12 +229,6 @@ export async function messageToVariation(messageId: string): Promise<{ id: strin
   if (!isRefusal(r)) touch(x.p.id)
   return r
 }
-
-/** The conversation read up to now by the viewer (opening it, or a new line arriving while it is open). */
-export async function markChatRead(projectId: string): Promise<{ ok: true } | Refusal> {
-  { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
-  return markConversationRead(conversationKey('client', String(projectId ?? '')))
-}
 export async function markConversationRead(key: string): Promise<{ ok: true } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const c = await forConversation(key); if (isRefusal(c)) return c
@@ -249,14 +238,6 @@ export async function markConversationRead(key: string): Promise<{ ok: true } | 
      at its `hrefOfCtx`) — they stayed unread after the chat was read, so the rail's Messages cleared while the bell kept counting */
   if (c.kind === 'client' || c.kind === 'lead') await db.update(notifications).set({ readAt: new Date() }).where(and(eq(notifications.memberId, c.me.id), eq(notifications.kind, 'chat_message'), isNull(notifications.readAt), eq(notifications.href, hrefOfCtx(c))))
   return { ok: true }
-}
-
-/** The conversation as it stands now (the open thread checks every few seconds), or the lines before `before` (Show earlier). */
-export async function readChat(projectId: string, input: { before?: number | null } = {}): Promise<ProjectChatData | { lines: ChatLine[]; more: boolean } | Refusal> {
-  { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
-  const c = await forProject(projectId); if (isRefusal(c)) return c
-  if (input?.before) return chatLines(c.p!.id, { before: Number(input.before) })
-  return (await fetchProjectChat(c.p!.id)) ?? { error: GONE }
 }
 /** (parity map) Any conversation as it stands now, or its lines before `before`. */
 export async function readConversation(key: string, input: { before?: number | null } = {}): Promise<ConversationData | { lines: ChatLine[]; more: boolean } | Refusal> {

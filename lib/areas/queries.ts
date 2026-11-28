@@ -96,12 +96,6 @@ export async function keepLeadArea(leadId: string, rooms?: Room[]): Promise<{ ar
   return { areaSqft: l?.areaSqft ?? null, areaRooms: rs.length }
 }
 
-/** Whether the lead's Area size is its rooms' (the form's figure read-only, a typed one ignored). */
-export async function areaFromRooms(leadId: string): Promise<boolean> {
-  const [l] = await db.select({ n: leads.areaRooms }).from(leads).where(eq(leads.id, leadId)).limit(1)
-  return (l?.n ?? 0) > 0
-}
-
 /* ── the Activity line, one per sitting: a member's changes to the key within 10 minutes read as one line ("Sarah changed Home & areas —
    Kitchen floor 9.30 → 9.80 m² · 2 lines moved"); the same figure typed twice keeps its first "from" ── */
 const SITTING_MS = 10 * 60_000

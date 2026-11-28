@@ -392,10 +392,6 @@ export function changeList(p: Pending, o: { reading: Detection | null; resolve: 
   if (p.tool) out.push({ id: 'tool', slot: 'tool', label: p.tool === 'empty' ? 'Empty the room' : 'Furnish the room', ids: [] })
   return out
 }
-/** (F197) The surfaces whose picked material no longer resolves (a swatch removed, a studio material deleted) — drop them. */
-export function danglingPicks(p: Pending, resolve: (id: string) => MaterialRef | null): string[] {
-  return Object.entries(p.materials).filter(([, mid]) => !resolve(mid)).map(([sid]) => sid)
-}
 
 export type Intent = { kind: PassKind | null; label: string; busy: string
   /** How many changes this Generate applies — the chips it uses. */
@@ -544,17 +540,5 @@ export function readingFor(room: { detection: Detection; sampleKey: string | nul
     ...d,
     surfaces: d.surfaces.filter((s) => !hidden.has(s.id) && (!f.reshaped || s.manual)),
     furniture: d.furniture.filter((x) => !hidden.has(x.id) && !f.removed.includes(x.id) && (!f.reshaped || x.manual)),
-  }
-}
-
-/** The summary each mode shows beside its name. */
-export function modeSummary(p: Pending): Record<'style' | 'surfaces' | 'furniture' | 'lighting' | 'tools', string> {
-  const n = Object.keys(p.materials).length, m = Object.values(p.furniture).filter((f) => f.action !== 'keep').length
-  return {
-    style: p.style || (p.transfer.refs.length ? 'Reference' : 'None'),
-    surfaces: n ? `${n} set` : '',
-    furniture: m ? `${m} changed` : '',
-    lighting: p.lighting.presetId ? presetById(p.lighting.presetId)?.label ?? 'Custom' : lightingSet(p.lighting.knobs, null, p.lighting.instruction) ? 'Custom' : 'Off',
-    tools: p.tool === 'empty' ? 'Empty the room' : p.tool === 'furnish' ? 'Auto furnish' : p.note.trim() ? 'Note added' : '',
   }
 }

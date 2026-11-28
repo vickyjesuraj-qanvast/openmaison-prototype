@@ -106,7 +106,6 @@ export async function fetchCreditSummary(now = Date.now()): Promise<CreditSummar
 /* ── Company › Plan & AI credits › Usage (REG-704) ─────────────────────────────────────────────────────────────────────────────── */
 
 export type UsageRange = 'this' | 'last' | '3m' | '6m'
-export const USAGE_RANGES: { key: UsageRange; label: string }[] = [{ key: 'this', label: 'This month' }, { key: 'last', label: 'Last month' }, { key: '3m', label: 'Last 3 months' }, { key: '6m', label: 'Last 6 months' }]
 export const parseRange = (v: string | undefined): UsageRange => (v === 'last' || v === '3m' || v === '6m' ? v : 'this')
 
 export type UsageMember = { id: string; name: string; role: string; color: string; used: number; renders: number; quotes: number; copilot: number; cap: number | null }
@@ -267,13 +266,6 @@ export async function fetchOpenAsks(): Promise<{ id: string; memberId: string; n
   const rows = await db.select({ id: creditRequests.id, memberId: creditRequests.memberId, name: members.name, kind: creditRequests.kind, needed: creditRequests.needed, at: creditRequests.createdAt })
     .from(creditRequests).innerJoin(members, eq(members.id, creditRequests.memberId)).where(eq(creditRequests.status, 'open')).orderBy(desc(creditRequests.createdAt))
   return rows.map((r) => ({ ...r, kind: r.kind as 'pool' | 'monthly', at: r.at.getTime() }))
-}
-
-/** What the shadow months would have used (Q-46's notice): the last full month of shadow rows. */
-export async function shadowUsage(periodStart: number): Promise<number> {
-  const [r] = await db.select({ total: sql<number>`coalesce(sum(${creditLedger.credits}), 0)` }).from(creditLedger)
-    .where(and(eq(creditLedger.reason, 'shadow_spend'), gte(creditLedger.createdAt, new Date(addMonths(periodStart, -1)))))
-  return Math.max(0, -Number(r?.total ?? 0))
 }
 
 

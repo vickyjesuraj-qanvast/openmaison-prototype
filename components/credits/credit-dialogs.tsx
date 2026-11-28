@@ -6,7 +6,6 @@ import { Button } from '@/components/ds'
 import { Dialog } from '@/components/om/dialog'
 import { Icon } from '@/components/om/icon'
 import { TextField } from '@/components/om/text-field'
-import { CreditToken } from '@/components/om/credit-token'
 import { ConfirmDialog } from '@/components/om/confirm-dialog'
 import { useSnackbar } from '@/components/om/snackbar'
 import { askForCredits, cancelAtPeriodEnd, completeCheckout, keepPlan, startTopUp, talkToUs, updateCard } from '@/app/credits/actions'
@@ -246,9 +245,4 @@ export function TalkToUsDialog({ open, onClose, summary, nested = false }: { ope
       </div>
     </Dialog>
   )
-}
-
-/** The Done step's token (Plans): the ring round the spark shows the level (REG-710). */
-export function DoneToken({ level }: { level: number }) {
-  return <CreditToken size={88} level={level} tone="healthy" className={styles.doneToken} />
 }

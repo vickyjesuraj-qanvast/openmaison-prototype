@@ -8,8 +8,8 @@ import { cleanLines } from '@/lib/xray/reading'
 import { trialStore } from '@/lib/trial/store'
 import { changeWork, isTrialRefusal, readTry, toolsOpen, workspaceForWrite, workspaceNow, type TrialRefusal } from '@/lib/trial/server'
 import { cleanGroups, cleanLeadData, readAsLines, readCount, readTotal } from '@/lib/trial/clean'
-import { GRANT, LEAD_LIMIT, LEADS_WORDS, QUOTE_WORDS, READ_LIMIT, READ_PRICE, TRIAL_WORDS, XRAY_LIMIT, XRAY_WORDS, workOf,
-  type TrialLead, type TrialLeadData, type TrialRead, type TrialReading, type TrialWork } from '@/lib/trial/policy'
+import { GRANT, LEAD_LIMIT, LEADS_WORDS, QUOTE_WORDS, READ_LIMIT, READ_PRICE, TRIAL_WORDS, XRAY_LIMIT, XRAY_WORDS,
+  type TrialLead, type TrialLeadData, type TrialRead, type TrialReading } from '@/lib/trial/policy'
 
 /*
  * (pending modules S41b-3 — 1.0's src/app/api/anon/{leads,quote-digitizer,quote-xray}/route.ts) The three tools' server steps for a visitor
@@ -24,12 +24,6 @@ const gone = (): TrialRefusal => ({ error: TRIAL_WORDS.couldnt('save it'), reaso
 const no = (error: string, reason: TrialRefusal['reason']): TrialRefusal => ({ error, reason })
 /** Every step refuses while the tools are switched off on this server (their pages are the site's 404 then; an action is still an address). */
 const off = (): TrialRefusal | null => (toolsOpen() ? null : { error: TRIAL_WORDS.off, reason: 'off' })
-
-/** What this browser has made, read fresh (after a write in another tab). Never refuses. */
-export async function readTrialWork(): Promise<TrialWork> {
-  const row = await workspaceNow()
-  return row ? workOf(row.payload, row.expiresAt) : workOf(null)
-}
 
 /* ── Leads (1.0's POST /api/anon/leads: three leads, the fourth opens the account gate) ── */
 

@@ -31,7 +31,6 @@ export const useKeysVersion = () => useSyncExternalStore(subscribe, () => versio
 
 /* ---- the ? panel ---- */
 let panelOpen = false
-export const shortcutsOpen = () => panelOpen
 export function openShortcuts() { if (!panelOpen) { panelOpen = true; emit() } }
 export function closeShortcuts() { if (panelOpen) { panelOpen = false; emit() } }
 export function toggleShortcuts() { panelOpen = !panelOpen; emit() }

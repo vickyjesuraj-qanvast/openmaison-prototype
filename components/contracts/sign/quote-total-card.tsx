@@ -34,6 +34,3 @@ export function QuoteTotalCard({ data, onPrinted }: { data: ClientQuote; onPrint
     </section>
   )
 }
-
-/** The total as a line for a hero or a bar — "S$68,176.00". */
-export const quoteTotalLine = (data: ClientQuote) => money2(docTotals(data.data).totalMinor)

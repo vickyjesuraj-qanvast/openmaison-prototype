@@ -66,7 +66,5 @@ export function closedLinkWords(c: Pick<LinkClosure, 'word'>, studio: string, wh
   const it = what === 'set' ? 'these documents are' : what === 'agreement' ? 'this agreement is' : 'this one is'
   return { title: 'This link has been closed', body: `Another quote from ${studio} has already been ${c.word}, so ${it} closed. Please ask ${studio} if you’d like it sent to you again.` }
 }
-/** What the studio reads on a quote whose links are closed (the lists' note, the editor's line). */
-export const closedForStudio = (c: Pick<LinkClosure, 'number' | 'word'>) => `Link closed — ${c.number} was ${c.word}`
 /** The refusal a closed link's actions answer. */
 export const LINK_CLOSED_RULE = 'This link has been closed — another quote was confirmed or signed'

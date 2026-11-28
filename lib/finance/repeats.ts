@@ -62,9 +62,3 @@ export const REPEAT_CATCH_UP = 60
 
 /** What a repeat says about itself — the panel's fact and the row's sub-line. */
 export type RepeatFacts = { every: RepeatEvery | null; next: number | null; stoppedAt: number | null; stoppedBy: string | null; rootId: string; isRoot: boolean }
-/** "Every month · next on 5 Nov" — the words a live repeat wears; a stopped one says so. `day` formats a day. */
-export function repeatLine(r: Pick<RepeatFacts, 'every' | 'next' | 'stoppedAt'>, day: (ms: number) => string): string | null {
-  if (r.every && r.next && !r.stoppedAt) return `${repeatLabel(r.every)} · next on ${day(r.next)}`
-  if (r.stoppedAt) return `Stopped repeating on ${day(r.stoppedAt)}`
-  return null
-}

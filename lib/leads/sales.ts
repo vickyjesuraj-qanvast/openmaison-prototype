@@ -21,7 +21,7 @@
 import { EMPTY, dayWords, durationWords, daysSince, studioMoment, studioParts } from '@/lib/format'   // (the consistency round 2026-11-25, R4) EMPTY, never "--"
 import { money2 } from '@/lib/quotes/math'
 import type { ChartSpec } from '@/lib/market-insights/markdown'
-import { countedMs, inPeriod, isSpan, median, periodBounds, periodLabel as reportPeriodLabel, periodWords, type LeadFacts, type Period } from './tat'
+import { countedMs, inPeriod, isSpan, median, periodBounds, periodLabel as reportPeriodLabel, type LeadFacts, type Period } from './tat'
 import { currentJourney, milestoneIndex } from './journey'   // (lead stages 2026-11-04 — REG-5020)
 
 const DAY = 86_400_000
@@ -32,11 +32,6 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 export type LeadReportKey = 'response' | 'sales'
 export const LEAD_REPORTS: { key: LeadReportKey; label: string }[] = [{ key: 'response', label: 'Response time' }, { key: 'sales', label: 'Sales' }]
 export const readLeadReport = (v: string | null | undefined): LeadReportKey => (v === 'sales' ? 'sales' : 'response')
-
-/** The journey a lead walks (lib/leads/enums.ts STAGES' order up to Won) — `reached` is an index into it. (lead stages 2026-11-04 — REG-5020)
-    These are the built-in MILESTONES: a studio's own stage counts as the built-in stage before it (lib/leads/journey.ts `milestoneOf`), so
-    every figure below reads exactly as before with no studio stage. */
-export const JOURNEY = ['New', 'Contacted', 'Met', 'Quote Sent', 'Won'] as const
 /** The milestones by name — `reached` compares against these, never a bare number. */
 export const REACH = { new: 0, contacted: 1, met: 2, quoted: 3, won: 4 } as const
 export const WON = REACH.won
@@ -282,7 +277,6 @@ export function salesReport(data: SalesData, days: Period, granularity: Granular
 /* ── the page's words, one place for the page and its ghost ─────────────────────────────────────────────────────────────────── */
 
 export const SALES_TITLE = 'Sales'
-export const SALES_HELP = 'Who brings leads in and wins them, where leads stop, which sources pay, and what is still in play.'
 export const SECTIONS = {
   members: { title: 'By member', help: 'Every member on a lead counts it, so these rows can add up to more than the studio’s.' },
   funnel: { title: 'Where leads stop', help: 'Each step counts the leads that reached at least that far.' },
@@ -348,10 +342,4 @@ export function salesSheet(r: SalesReport, /** (UAT round 2026-11-02, row 608) w
   body.push([], ['Member', 'Open leads', `Quiet over ${QUIET_DAYS} days`, 'Longest quiet'])
   for (const m of r.quietMembers) body.push([m.name, String(m.open), String(m.quiet), m.longest === null ? EMPTY : `${dayWords(m.longest)}${m.longestLead ? ` · ${m.longestLead}` : ''}`])
   return { head: [`Sales · ${reportPeriodLabel(r.range)} · ${plural(r.inRange, 'lead')} in range`, ...(filters ? [filters] : [])], body }
-}
-
-/** (S45A — H-UHD-3, 1.0's Sales Reports widget) The Dashboard's Sales tile: the report's own Won value and Won count on its range. */
-export function salesTile(r: SalesReport): { value: string; help: string } {
-  const won = r.tiles.find((t) => t.key === 'won')!, value = r.tiles.find((t) => t.key === 'value')!
-  return { value: value.value, help: r.inRange ? `${won.value} of ${plural(r.inRange, 'lead')} won · ${periodWords(r.range)}, before GST` : `No leads added · ${periodWords(r.range)}` }
 }

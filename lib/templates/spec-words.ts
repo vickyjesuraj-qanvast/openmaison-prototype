@@ -20,5 +20,3 @@ export function specRuns(line: string): SpecRun[] {
   if (parts.length === 1) return [{ text: line, bold: false }]
   return parts.map((text, i) => ({ text, bold: i % 2 === 1 })).filter((r) => r.text !== '')
 }
-/** Whether the line holds any spec word at all. */
-export const hasSpecWords = (line: string) => specRuns(line).some((r) => r.bold)

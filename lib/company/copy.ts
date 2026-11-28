@@ -12,8 +12,7 @@ import type { Linked } from '@/lib/settings/copy'
 export const PROFILE_DETAILS_HELP = 'What the templates print through their fields — {studio_name}, {studio_uen}, {studio_address} and the rest.'
 /** (Dane UAT 2.02) what "as you want them printed" means — a handle prints exactly as typed (REG-618) */
 /** (pending modules S31) the example is the studio's own handle — "@demostudio.sg" for the demo */
-export const profileSocialHelp = (studio: string) => `Handles or links, as you want them printed — e.g. @${studio.toLowerCase().replace(/[^a-z0-9]+/g, '') || 'yourstudio'}.sg. {studio_social} prints the filled ones in a line; the Social links element on a template prints each with its mark.`   // (the restore 2026-10-31, R-261)
-export const PROFILE_SOCIAL_HELP = profileSocialHelp('Demo Studio')
+export const profileSocialHelp = (studio: string) => `Handles or links, as you want them printed — e.g. @${studio.toLowerCase().replace(/[^a-z0-9]+/g, '') || 'yourstudio'}.sg. {studio_social} prints the filled ones in a line; the Social links element on a template prints each with its mark.`
 export const PROFILE_TAGLINE_HELPER = 'Prints where a template places {studio_tagline} — a cover, a footer.'   // (the restore 2026-10-31, R-261)
 export const PROFILE_REGISTRATIONS_HELP: Linked = { lead: 'The studio’s own, recorded once here. The ', link: 'Compliance Navigator', end: ' shows each one’s steps beside it; CaseTrust, once done, puts its deposit-protection disclosure on every signing page.' }
 /** the CaseTrust row's own line (what done puts on the signing pages) — in place of the Navigator's subtitle */

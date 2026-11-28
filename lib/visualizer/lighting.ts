@@ -38,8 +38,6 @@ export function lightingSet(k: RelightKnobs, presetId: string | null, instructio
   if (k.sunAngle !== RELIGHT_NEUTRAL.sunAngle || k.colorTemp !== RELIGHT_NEUTRAL.colorTemp || k.intensity !== RELIGHT_NEUTRAL.intensity || k.shadows !== RELIGHT_NEUTRAL.shadows) return true
   return Object.values(k.fixtures).some((t) => t !== 'unset')
 }
-/** The Lighting mode's summary: the preset, Custom, or Off. */
-export const lightingSummary = (k: RelightKnobs, presetId: string | null, instruction: string) => (presetId ? presetById(presetId)?.label ?? 'Custom' : lightingSet(k, null, instruction) ? 'Custom' : 'Off')
 
 /* ── (audit 2026-09-26, F188) the light a room already has: where its windows are (a night or a dusk preset darkens them to the sky)
    and where its fixtures hang (a fixture switched on glows where it is, never on an empty ceiling). Traced once on the sample photos,

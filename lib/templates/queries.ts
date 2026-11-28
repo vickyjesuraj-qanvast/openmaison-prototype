@@ -196,11 +196,6 @@ export function reviveSnapshot(json: string): { quote: Quote; items: QuoteItem[]
 export type KeptVersion = { version: number; current: number; at: Date; by: { name: string; color: string } | null; note: string | null; status: string; amountMinor: number
   /** (Yash's designs 2026-11-05, B16) 'send' — the version as it first went to the client (the one still being worked on); 'revise' — as Revise kept it */
   kind?: 'revise' | 'send' }
-/** (REG-565) A quote's kept versions, newest first — Version History. */
-export async function fetchQuoteVersions(quoteId: string): Promise<{ id: string; version: number; at: Date; by: { name: string; color: string } | null; note: string | null; status: string; amountMinor: number }[]> {
-  const [rows, team] = await Promise.all([db.select().from(quoteVersions).where(eq(quoteVersions.quoteId, quoteId)).orderBy(desc(quoteVersions.version)), db.select().from(members).then(withYou)])
-  return revisedRows(rows).map((r) => { const snap = reviveSnapshot(r.snapshotJson); return { id: r.id, version: r.version, at: r.createdAt, by: who(r.createdBy, team), note: r.note, status: snap?.quote.status ?? '', amountMinor: snap?.quote.amountMinor ?? 0 } })   // (B16) the versions Revise kept
-}
 
 /** (pending modules S41b-1) The template editor's Preview with: one quote's document data for the signed-in member — only a quote whose lead
     they may open (Who sees leads), its lines as they may see them (no cost, mark-up or rebate for whoever doesn't see costs). */

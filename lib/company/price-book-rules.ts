@@ -15,7 +15,6 @@ type Item = { status: string; createdBy: string | null }
 
 export const BOOK_RULE = 'Only an Owner or an Admin changes the price book'
 export const SECTION_RULE = 'Only an Owner or an Admin saves or changes the Price book’s sections'
-export const PROPOSED_LINE = 'Proposed — an Owner or an Admin approves it before the studio uses it'
 /** (row 551) A personal item's rule, said where it refuses — the maker's own, no one else's. */
 export const PERSONAL_RULE = 'A personal item is its maker’s own — only they change it'
 /** (row 551) What a personal item is, in one line — the dialog's, the menu's and the list's help. *(invented copy)* */

@@ -18,8 +18,6 @@ import { depthOf, type DepthMap } from '@/lib/visualizer/spatial/depth'
 export type RoomKey = 'living-room' | 'kitchen' | 'bedroom' | 'upload'
 export type BenchRoom = { key: RoomKey; name: string; url: string; reading: Detection | null }
 export type RoomRead = { status: 'reading' | 'done' | 'error'; photo?: Img; depth?: DepthMap; ms?: number; error?: string }
-
-export const SAMPLE_KEYS = SAMPLE_ROOMS.map((s) => s.key) as RoomKey[]
 const sampleRoom = (key: RoomKey): BenchRoom | null => {
   const s = SAMPLE_ROOMS.find((x) => x.key === key)
   return s ? { key, name: s.name, url: s.original, reading: sampleDetection(s) } : null

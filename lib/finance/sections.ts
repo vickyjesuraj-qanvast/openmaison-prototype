@@ -61,7 +61,6 @@ export const MONEY_OUT_KINDS: { key: MoneyOutKind; label: string; runners?: bool
   { key: 'expenses', label: 'Expenses', legacy: 'expenses' },
   { key: 'paid', label: 'Payments made', runners: true, legacy: 'payments' },
 ]
-export const isMoneyOutKind = (v: unknown): v is MoneyOutKind => MONEY_OUT_KINDS.some((k) => k.key === v)
 /** The kinds this viewer switches between. */
 export const moneyOutKindsFor = (runsStudio: boolean) => MONEY_OUT_KINDS.filter((k) => !k.runners || runsStudio)
 /** The kind an address asks for, as this viewer may see it — Purchase orders when it asks for none, or for one they may not. */

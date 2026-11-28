@@ -98,6 +98,3 @@ export const URBAN_HOME: Persona = { key: URBAN_HOME_KEY, name: 'Urban Home Desi
 export const PERSONAS: readonly Persona[] = [URBAN_HOME]
 export const isPersonaKey = (k: unknown): k is string => typeof k === 'string' && PERSONAS.some((p) => p.key === k)
 export const personaOf = (k: unknown): Persona | null => PERSONAS.find((p) => p.key === k) ?? null
-
-/** A persona's own sign-in address: its people land straight in it. */
-export const personaSignIn = (key: string): string => `/sign-in?studio=${encodeURIComponent(key)}`

@@ -45,8 +45,6 @@ const parts = (n: number) => { const u = new Date(n * DAY_MS); return { d: u.get
 export const dayLabel = (n: number): string => { const p = parts(n); return `${WD[p.w]} ${p.d} ${MON[p.m]}` }
 /** "13 Nov". */
 export const dayMonth = (n: number): string => { const p = parts(n); return `${p.d} ${MON[p.m]}` }
-/** "Mon 26 Oct 2026" — a date field's value in the panel. */
-export const dayLabelYear = (n: number): string => `${dayLabel(n)} ${parts(n).y}`
 /** The canvas's range: "21 – 28 Aug", "31 Aug – 18 Sep", "28 Dec – 4 Jan 2027". (round 15 2026-11-27 — Vicky: "go ahead with as you recommend",
     call 14) a range across a year says the year once: the end's year closes it and the start drops the year before it ("24 Dec 2026 – 2 Jan 2027"
     carried this year's year); a range that spans more than one new year keeps both years, or its start would read as the year before its end's. A
@@ -750,6 +748,3 @@ export function startedWords(m: Pick<Milestone, 'startedAt' | 'start' | 'plan'>)
   const d = planned !== null ? m.startedAt - planned : 0
   return `Started ${dayLabel(m.startedAt)}${planned !== null && d ? `, ${plural(Math.abs(d), 'day')} ${d > 0 ? 'late' : 'early'}` : ''}`
 }
-
-/** (5 · 8) What waits on an Owner or an Admin in a schedule — the attention line and the band read it. */
-export type ScheduleAsks = { more: string[]; done: string[]; share: boolean }

@@ -2,7 +2,7 @@
 
 import { randomUUID } from 'node:crypto'
 import { revalidatePath } from 'next/cache'
-import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm'
+import { asc, eq, inArray, isNull, sql } from 'drizzle-orm'
 import { changeBlock, changeableIds, nothingChangeable } from '@/lib/company/template-guard'
 import { SPLIT_DEFAULT_DELETE_RULE, TEMPLATE_DELETED_LINE, TEMPLATE_GONE_LINE, refuse, templateChangeBlock, type Refusal } from '@/lib/company/template-rules'
 import { landingFolder } from '@/lib/company/folder-landing'
@@ -10,7 +10,7 @@ import { fetchViewer } from '@/lib/leads/visibility'
 import { db } from '@/lib/db'
 import { paymentTemplates, quotePayments, quotes, quoteTemplates } from '@/lib/db/schema'
 import { sessionMemberId } from '@/lib/db/session'
-import { DEFAULT_SPLIT_ID, FEE_FIRST_RULE, PRESET_SPLITS, isFixedRow, parseSplitRows, parseSplitRule, type SplitRow, type SplitRule } from '@/lib/quotes/payments'
+import { DEFAULT_SPLIT_ID, FEE_FIRST_RULE, isFixedRow, parseSplitRows, parseSplitRule, type SplitRow, type SplitRule } from '@/lib/quotes/payments'
 import { fetchInvoiceRules } from '@/lib/projects/money-queries'   // (pending calls 2026-11-03, card p1-c7) the studio's fixed-fee rule
 import { SPLIT_RULE_RULE, lockedSplitBlock } from '@/lib/company/payment-templates'   // (UAT round 2026-11-01, rows 414 · 554)
 import { answersPaymentAsks } from '@/lib/settings/types'
@@ -159,13 +159,4 @@ export async function saveQuoteScheduleAsTemplate(quoteId: string, name: string)
   const id = await createPaymentTemplate({ name, source: { kind: 'quote', quoteId } })
   revalidatePath(`/quotes/${quoteId}`)
   return id
-}
-/** Repair / first run: the four presets as templates with their old keys as ids (idempotent). */
-export async function seedPaymentPresets(): Promise<void | Refusal> {
-  { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
-  const now = new Date()
-  for (const p of PRESET_SPLITS) {
-    const [exists] = await db.select({ id: paymentTemplates.id }).from(paymentTemplates).where(and(eq(paymentTemplates.id, p.id)))
-    if (!exists) await db.insert(paymentTemplates).values({ id: p.id, name: p.name, rowsJson: JSON.stringify(p.rows), isPreset: true, createdBy: null, createdAt: now, updatedAt: now })
-  }
 }

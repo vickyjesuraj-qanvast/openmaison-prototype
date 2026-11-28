@@ -66,8 +66,6 @@ export const ASK_GONE = 'This ask has been answered or withdrawn — reload to s
 export const ASK_SHARES = 'The payments must add up to 100% — change the shares so they do'
 export const ASK_NOTE = 'Say why — the Owner or Admin who answers reads it'
 export const CHANGED_SINCE = 'The schedule has changed since — nothing to undo'
-/** A status as a sentence's verb. */
-export const ASK_STATUS_WORD: Record<AskStatus, string> = { pending: 'waiting', approved: 'approved', sent_back: 'sent back', withdrawn: 'withdrawn' }
 
 /* ── the trail (Activity — the quote's own and its lead's; invented copy) ─────────────────────────────────────────────────────────── */
 

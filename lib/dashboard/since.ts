@@ -118,9 +118,6 @@ export const chipSentence = (words: SinceChip['words']) => words.map((w) => w.t)
 const ORDER: Record<SinceKind, number> = { 'payment-said': 0, 'quote-confirmed': 1, 'contract-signed': 2, 'ticket': 3, 'client-message': 4, 'quote-opened': 5, 'leads': 6, 'site-update': 7, 'article': 8 }
 export const orderChips = (chips: SinceChip[]): SinceChip[] => [...chips].sort((a, b) => ORDER[a.kind] - ORDER[b.kind] || b.at - a.at)
 
-/** A pressed chip leaves the row for this browser until something newer happens (its key names its newest record). */
-export const pressedKey = (chip: Pick<SinceChip, 'key'>) => `om.dash.since.${chip.key}`
-
 /**
  * (the calm pass 2026-10-26 — his "too busy … simplify", the Claude Design option he took, his correction 4) **The greeting's one link** in
  * place of the row of chips: nothing new — no link; one piece of news — its own sentence, opening that thing (a chip that stands for several,

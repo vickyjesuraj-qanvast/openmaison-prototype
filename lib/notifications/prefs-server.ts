@@ -11,7 +11,6 @@ import { emailModeOf, parseMuted, type EmailMode } from '@/lib/notifications/per
 export type NoticePrefs = { email: EmailMode; muted: ReadonlySet<EventKey> }
 const KNOWN = EVENTS.map((e) => e.key)
 export const prefsOf = (row: { noticeEmail: string | null; noticeMuted: string | null }): NoticePrefs => ({ email: emailModeOf(row.noticeEmail), muted: new Set(parseMuted(row.noticeMuted, KNOWN)) })
-export const NO_PREFS: NoticePrefs = { email: 'each', muted: new Set() }
 
 export async function noticePrefsOf(memberIds: readonly string[]): Promise<Map<string, NoticePrefs>> {
   const ids = [...new Set(memberIds.filter(Boolean))]

@@ -36,7 +36,6 @@ export const SOURCES = [
   'Qanvast', 'Instagram', 'Referral', 'Walk-in', 'Facebook', 'Organic',
   'Hangout', 'Website', 'Email', 'Google Ads', 'Meta Ads', 'Others',
 ] as const
-export type LeadSource = (typeof SOURCES)[number]
 
 export const PROPERTY_TYPE_GROUPS: ReadonlyArray<readonly string[]> = [
   ['HDB 2-Room', 'HDB 3-Room', 'HDB 4-Room', 'HDB 5-Room', 'HDB Executive'],
@@ -50,7 +49,6 @@ export const PROPERTY_TYPE_GROUPS: ReadonlyArray<readonly string[]> = [
 /** The house list — the seed of every studio's own (Settings › Lead management › Property types, lib/leads/property-types.ts, row 655) and
     the list Qanvast's own pages and the trial keep. A studio's pickers read its list (`usePropertyTypes`), its server writes `fetchPropertyTypes`. */
 export const PROPERTY_TYPES = PROPERTY_TYPE_GROUPS.flat()
-export type PropertyType = string
 /** (pending modules S05 — testers' L-3) A commercial client's property (an office, a shop): the lead form asks for the company and its UEN, not
     an NRIC — the lead's name is the contact person. The quote numbers' commercial sequence reads the same family (REG-586, `propertyFamily`). */
 /* (UAT round 2026-11-02, row 655) …and since the studio keeps its own property types, each says whether it is commercial work: `types` = the
@@ -79,8 +77,7 @@ export const TEAM = [
 /** Contact channels — Move Stage "Contacted via" chips (781:58292). */
 /** Task kinds (lib/db/schema.ts lead_tasks.kind, "General | Call (mock vocab)") — named here so a server
     action can validate against the vocabulary instead of trusting a client string (REG-285). */
-export const TASK_KINDS = ['General', 'Call', 'Follow-up'] as const   // (REG-608, parity Q-03) a follow-up is a task of its own kind — 1.0's LeadFollowUp
-export type TaskKind = (typeof TASK_KINDS)[number]
+export const TASK_KINDS = ['General', 'Call', 'Follow-up'] as const
 
 /** (REG-607, parity Q-17) "In person" is a channel in its own right — 1.0 logs a face-to-face contact beside a call; it used to be a next-step mode only. */
 export const CONTACT_CHANNELS = ['WhatsApp', 'Email', 'SMS', 'Call', 'In person', 'Others'] as const
@@ -150,11 +147,6 @@ export function holdDurationLabel(followUpAt: Date, from: number): string {
   const preset = HOLD_DURATIONS.find((d) => HOLD_DURATION_DAYS[d] === days)
   return preset ?? `Until ${studioLocale(followUpAt, { day: 'numeric', month: 'short', year: '2-digit' }).replace(/(\d{2})$/, '’$1')}`
 }
-
-/** Only style/condition/key-collection values visible anywhere in the mocks. */
-export const STYLES_SEEN = ['Contemporary'] as const
-export const CONDITIONS_SEEN = ['New'] as const
-export const KEY_COLLECTION_SEEN = ['Collected'] as const
 
 /** (REG-601) Member roles — Company › Members. Owners and Admins run the studio; a Manager runs a team of Designers. (parity map, FB-114)
     Accounting keeps the studio's books — Finance and each project's money, never a lead (lib/settings/roles.ts). (S44O — call C6) Marketing

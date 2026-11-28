@@ -377,9 +377,6 @@ export function groupLine(key: TodoGroupKey, rows: TodoRow[]): string {
   return `${n} to change${key === 'drafts' ? ' or send' : ''}`
 }
 
-/** (S-16) What waits for an Owner's or an Admin's OK — the rail's money badge and the Company panel's count of approvals. */
-export const toApproveCount = (rows: TodoRow[]) => rows.filter((r) => r.group === 'approve').length
-
 /* ── (parity map, MO-084 · FB-009) Recently — the studio's newest money records, 1.0's Operations › Overview › Recent activity ─────────────────
    The ten newest records of money in and out — invoices sent, client payments, variation orders, credit notes (money in, Owners and Admins: the
    server hands them in as `recentIn`) and POs, bills, expenses, payments out (money out, from the summary the viewer already reads — a member

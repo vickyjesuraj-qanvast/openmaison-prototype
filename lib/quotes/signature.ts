@@ -59,7 +59,6 @@ export function memberSignatureOf(m: { name: string; signatureKind: string | nul
  * either way.
  */
 export const SIGNATURE_CONSENTS = ['yes', 'no'] as const
-export type SignatureConsent = (typeof SIGNATURE_CONSENTS)[number]
 export const consentsToSign = (m: { signatureConsent?: string | null } | null | undefined) => m?.signatureConsent === 'yes'
 /** The signature a document prints for its preparer: their saved one, when they allowed it — else none. */
 export function appliedSignatureOf(m: { name: string; signatureKind: string | null; signatureName: string | null; signatureData: string | null; signatureConsent?: string | null } | null | undefined): MemberSignature | null {

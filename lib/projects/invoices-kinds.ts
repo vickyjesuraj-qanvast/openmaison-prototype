@@ -106,8 +106,6 @@ export function kindWords(i: Pick<InvoiceRecord, 'kind' | 'reason' | 'stageRef'>
   if (i.kind === 'one_off') return `One-off · ${reasonLabel(i.reason)}`
   return 'Payment stage'
 }
-/** An invoice in a sentence's words: "the Mid-Project invoice", "the Permit fees invoice", "INV-2026-008". */
-export const invoiceWords = (i: Pick<InvoiceRecord, 'stageName' | 'number' | 'externalRef'>) => i.number ?? i.externalRef ?? `the ${i.stageName} invoice`
 
 /* ── Its own due day (item 4 · 1.0 G-227) ─────────────────────────────────────────────────────────────────────────────────────── */
 

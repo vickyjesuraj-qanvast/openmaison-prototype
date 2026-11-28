@@ -53,6 +53,3 @@ export function linkLife(c: { status: string; signExpiresAt: Date | null }, now:
   if (left < DAY_MS) return { state: 'soon', until, text: `The link ${closesIn(left)}`, short: `Link ${closesIn(left)}` }
   return { state: 'open', until, text: `The link is open until ${shortDate(until)}`, short: `Open until ${shortDate(until)}` }
 }
-
-/** The line a send or a reminder says about the window it opens. */
-export const windowLine = (days: number) => `The link opens for ${days} days from when you send it.`

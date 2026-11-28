@@ -1,11 +1,7 @@
 'use server'
-
-import { randomUUID } from 'node:crypto'
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { leadFiles, quoteFiles, quotes, type LeadFile } from '@/lib/db/schema'
-import { sessionMemberId } from '@/lib/db/session'
-import { revalidateLead } from '@/lib/leads/queries'
 import { stampQuote } from '@/lib/quotes/stamp'
 import { deskRefusal, keepOffDesk, offDesk } from '@/lib/quotes/desk'   // (S44Z) the editors' role rule on the server
 import { quoteReachRefusal } from '@/lib/quotes/edit-guard'   // (Cut 9 2026-11-07 — G1)
@@ -34,26 +30,6 @@ export async function listQuoteFiles(quoteId: string): Promise<LeadFile[]> {
   return attached(quoteId)
 }
 
-/** The Attach files modal's answer: the whole set at once (new links added, unticked ones removed). Public endpoint: every id must be one of THIS lead's files. */
-export async function setQuoteFiles(quoteId: string, fileIds: string[]): Promise<{ updatedAt: number; files: LeadFile[] } | Refusal> {
-  const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before the quote is read
-  { const out = await quoteReachRefusal(quoteId); if (out) return out }   // (Cut 9 2026-11-07 — G1) Who sees leads: a member reading this only to answer it changes nothing else
-  const q = await quoteOf(quoteId)
-  const ids = [...new Set(fileIds.filter((id) => typeof id === 'string' && id.length <= 64))].slice(0, 200)
-  const valid = ids.length
-    ? (await db.select({ id: leadFiles.id }).from(leadFiles).where(and(eq(leadFiles.leadId, q.leadId), inArray(leadFiles.id, ids), isNull(leadFiles.deletedAt)))).map((r) => r.id).filter((id) => id)
-    : []
-  const now = new Date()
-  const current = (await db.select({ fileId: quoteFiles.fileId, createdAt: quoteFiles.createdAt }).from(quoteFiles).where(eq(quoteFiles.quoteId, quoteId)))
-  const keep = new Map(current.map((c) => [c.fileId, c.createdAt]))
-  await db.transaction(async (tx) => {
-    await tx.delete(quoteFiles).where(eq(quoteFiles.quoteId, quoteId))
-    if (valid.length) await tx.insert(quoteFiles).values(valid.map((fileId) => ({ quoteId, fileId, createdAt: keep.get(fileId) ?? now })))
-  })
-  const { updatedAt } = await stampQuote(quoteId)
-  return { updatedAt, files: await attached(quoteId) }
-}
-
 /** A tile's Delete (and the snackbar's Undo puts it back through `attachQuoteFiles`): the link goes, the lead keeps the file. */
 export async function detachQuoteFile(quoteId: string, fileId: string): Promise<{ updatedAt: number } | Refusal> {
   const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before the quote is read
@@ -76,23 +52,6 @@ export async function attachQuoteFiles(quoteId: string, fileIds: string[]): Prom
   if (valid.length) await db.insert(quoteFiles).values(valid.map((fileId) => ({ quoteId, fileId, createdAt: now })))
   const { updatedAt } = await stampQuote(quoteId)
   return { updatedAt, files: await attached(quoteId) }
-}
-
-/** A file dropped on the section (or picked in the modal's own dropzone): a new lead file — the mock's upload (REG-149) — attached at once. */
-export async function uploadQuoteFile(quoteId: string, name = 'Living Room'): Promise<{ updatedAt: number; file: LeadFile; files: LeadFile[] } | Refusal> {
-  const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before the quote is read
-  { const out = await quoteReachRefusal(quoteId); if (out) return out }   // (Cut 9 2026-11-07 — G1) Who sees leads: a member reading this only to answer it changes nothing else
-  const stampBy = await sessionMemberId()   // (pending modules S43A) who writes — this browser's member, read before any write
-  const q = await quoteOf(quoteId)
-  const id = randomUUID(); const now = new Date()
-  const clean = (typeof name === 'string' ? name : '').trim().slice(0, 120) || 'Living Room'
-  const pdf = /\.pdf$/i.test(clean)
-  await db.insert(leadFiles).values({ id, leadId: q.leadId, kind: pdf ? 'pdf' : 'image', name: clean, thumb: pdf ? null : '/figma-assets/file-thumb-1.png', createdAt: now, parentId: null, ownerId: stampBy, sizeBytes: 728064, mime: pdf ? 'application/pdf' : 'image/jpeg', updatedAt: now })
-  await db.insert(quoteFiles).values({ quoteId, fileId: id, createdAt: now })
-  revalidateLead(q.leadId)
-  const { updatedAt } = await stampQuote(quoteId)
-  const [file] = await db.select().from(leadFiles).where(eq(leadFiles.id, id))
-  return { updatedAt, file: file!, files: await attached(quoteId) }
 }
 
 /** The section-top eye (1238:33044): whether the client's view carries the files. */

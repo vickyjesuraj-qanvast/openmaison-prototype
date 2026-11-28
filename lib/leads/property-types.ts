@@ -50,9 +50,6 @@ export function parsePropertyTypes(v: unknown): PropertyTypeEntry[] {
   }
   return out.length ? out : DEFAULT_PROPERTY_TYPES
 }
-
-/** Every name the studio keeps — offered or retired — what a server write accepts. */
-export const propertyTypeNames = (list: readonly PropertyTypeEntry[]): string[] => list.map((t) => t.name)
 /** The names a picker offers: every live type, plus `keep` (the record's own type, retired or from before the list — editing never loses it). */
 export function livePropertyTypes(list: readonly PropertyTypeEntry[], keep?: string | null): string[] {
   const live = list.filter((t) => !t.retired).map((t) => t.name)
@@ -69,7 +66,6 @@ export function kindOf(list: readonly PropertyTypeEntry[] | null | undefined, na
   const hit = list?.find((x) => x.name === t)
   return hit ? hit.kind : houseKindOf(t)
 }
-export const isCommercialIn = (list: readonly PropertyTypeEntry[] | null | undefined, name: string | null | undefined) => kindOf(list, name) === 'commercial'
 
 /** Which of the house groups (HDB · BTO · condos · landed · commercial · Others) a name belongs to — its own or the house name it stands
     for; -1 for a studio's own type. */

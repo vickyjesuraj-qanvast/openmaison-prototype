@@ -173,7 +173,6 @@ export const goFor = (key: string) => GO.find((g) => g.key === key) ?? GO_ALIASE
 
 /** The page keys a marked control answers, by its `data-kb` value. */
 export const MARKED = ['create', 'filters', 'view', 'delete', 'clear', 'move-stage', 'assign', 'edit', 'back', 'preview'] as const
-export type MarkedId = (typeof MARKED)[number]
 
 /** (REG-714, Q-24) The keys every editor's tools name in their tooltips — the text tools and the one Undo. */
 export const FORMAT_KEYS: Record<string, string> = {

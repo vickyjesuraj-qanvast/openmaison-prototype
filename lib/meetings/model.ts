@@ -31,7 +31,6 @@ export const whereWords = (w: string | null | undefined): string => (w === 'Vide
 export const DEFAULT_LENGTH_MIN = 60
 
 export type MeetingStatus = 'planned' | 'live' | 'held' | 'cancelled'
-export const MEETING_STATUSES: readonly MeetingStatus[] = ['planned', 'live', 'held', 'cancelled']
 
 /**
  * What a list row says about where a meeting stands — one word in the Status column and, under it, what waits:
@@ -159,7 +158,6 @@ export type MeetingState = {
   /** the deal score as it moved: each change of tier, with its time */
   scores: { at: number; score: number }[]
 }
-export const EMPTY_STATE: MeetingState = { hand: {}, tickedAt: {}, dismissed: [], acted: [], seen: {}, tags: [], removedTags: [], boards: [], scores: [] }
 const strs = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').slice(0, 200) : [])
 const nums = (v: unknown): Record<string, number> => (v && typeof v === 'object' ? Object.fromEntries(Object.entries(v as Record<string, unknown>).filter(([, n]) => typeof n === 'number' && Number.isFinite(n)).slice(0, 300)) as Record<string, number> : {})
 export function parseState(v: unknown): MeetingState {
@@ -215,7 +213,6 @@ export function parseBrief(v: unknown): MeetingBrief | null {
 
 /** What the shared notes show the client (`share_json`): the summary and next steps always; the rough estimate and the mood boards when ticked. */
 export type ShareOptions = { estimate: boolean; boards: boolean }
-export const DEFAULT_SHARE: ShareOptions = { estimate: false, boards: true }
 export function parseShare(v: unknown): ShareOptions {
   let o: Record<string, unknown> = {}
   try { o = (typeof v === 'string' ? JSON.parse(v) : v) as Record<string, unknown> ?? {} } catch { o = {} }

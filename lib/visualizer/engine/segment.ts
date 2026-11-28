@@ -596,12 +596,6 @@ export function polygonMask(W: number, H: number, poly: Pt[]): Float32Array {
 
 /** How much of the photo a mask covers, 0…1. */
 export function maskCoverage(m: Float32Array): number { let s = 0; for (let i = 0; i < m.length; i++) s += m[i]!; return s / m.length }
-/** The mask's centre of mass — where a drawn surface's dot goes. */
-export function maskCentre(m: Float32Array, W: number, H: number): Pt {
-  let sx = 0, sy = 0, s = 0
-  for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) { const v = m[y * W + x]!; if (v > 0.5) { sx += x; sy += y; s++ } }
-  return s ? { x: sx / s / W, y: sy / s / H } : { x: 0.5, y: 0.5 }
-}
 
 /** A full-size mask held to the pixels `r` or more inside it (a square min filter over `m > 0.5`), softened by a pixel — the firm middle
     of a traced outline, well away from its line. */

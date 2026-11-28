@@ -1,6 +1,6 @@
 import 'server-only'
 import { randomUUID } from 'node:crypto'
-import { and, eq, inArray, isNull } from 'drizzle-orm'
+import { and, eq, isNull } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { isoDayOf } from '@/lib/format'
 import { conversationFiles, leadFiles } from '@/lib/db/schema'
@@ -44,13 +44,6 @@ export async function keepThreadPhotos(leadId: string, folder: 'Tickets' | 'Mess
     }
   })
   return ids
-}
-
-/** The live files among these ids that belong to the lead (a photo trashed from Files leaves the thread's tile out). */
-export async function liveFileIds(leadId: string, ids: readonly string[]): Promise<Set<string>> {
-  if (!ids.length) return new Set()
-  const rows = await db.select({ id: leadFiles.id }).from(leadFiles).where(and(eq(leadFiles.leadId, leadId), inArray(leadFiles.id, [...ids]), isNull(leadFiles.deletedAt)))
-  return new Set(rows.map((r) => r.id))
 }
 
 /* ── (parity map 2026-10-10, UC-066 · UC-067) a file in a message — a PDF, a document, a sheet, a video, a voice note — up to 25 MB ───────────

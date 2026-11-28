@@ -10,8 +10,6 @@ export const MESSAGE_PHOTOS_MAX = 3
 export const MESSAGE_PHOTO_DATA_MAX = 2_400_000
 /** The team's bell rings at most once per conversation in this long while the client's messages wait unread (G's quiet window). */
 export const CHAT_QUIET_MINUTES = 15
-/** How long a removed message can be put back — its Undo (the house snackbar's). */
-export const REMOVE_WORDS = 'Message removed'
 
 /** "Germaine · Designer" — how a line names who wrote it: the client by name and Client, a member by name. */
 export const whoLine = (o: { authorKind: 'client' | 'studio'; authorName: string; mine: boolean }) => (o.mine ? 'You' : o.authorName)

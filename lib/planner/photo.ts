@@ -112,9 +112,6 @@ export function roomSentence(rooms: PlaceRoom[]): string {
   return `${parts.map((x, i) => (i === 0 ? x : x.charAt(0).toLowerCase() + x.slice(1))).join(', ')} — ${total}`
 }
 
-/** The bedrooms and bathrooms a list holds — what 1.0's fidelity check counted (its gate: "the plan has 3 bedrooms, the render has 4"). */
-export const bedsAndBaths = (rooms: Pick<PlaceRoom, 'kind'>[]) => ({ beds: rooms.filter((r) => r.kind === 'master' || r.kind === 'bedroom').length, baths: rooms.filter((r) => r.kind === 'bathroom').length })
-
 /* ── the plan's size ─────────────────────────────────────────────────────────────────────────────────────────────────────────── */
 export const AREA_MIN = 15, AREA_MAX = 2000
 export const SQFT_PER_M2 = 10.7639

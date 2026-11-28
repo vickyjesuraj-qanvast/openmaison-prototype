@@ -19,8 +19,6 @@ export type PasteRead = { kind: 'number'; value: number; pct: boolean } | { kind
 
 const NUMBER = new Set(['qty', 'cost', 'markup', 'unitPrice', 'rebate', 'discount', 'gst', /* (Cut 9 2026-11-07) */ 'total', 'profit', 'optional'])
 const TEXT = new Set(['unit', 'room', 'category', 'section', 'vendor', 'clientQty'])
-/** The columns whose figures are money (dollars on the clipboard, cents on the line). */
-export const MONEY_COLUMNS = new Set(['cost', 'markup', 'unitPrice', 'rebate', 'total', 'profit', 'optional'])
 
 /** One pasted cell for its column — null when it can't be read there. */
 export function readPasted(col: string, text: string, gstRate = 9): PasteRead | null {

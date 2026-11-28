@@ -84,41 +84,6 @@ export type LeadEventKind = 'member_removed' | 'field_edited' | 'task_deleted' |
      starter tasks made with a new project (`n`) */
   | 'project_compliance_done' | 'project_compliance_not_needed' | 'project_compliance_reopened' | 'project_compliance_tasks'
   | 'project_layout_created' | 'project_layout_shared' | 'project_layout_share_updated' | 'project_layout_unshared' | 'project_layout_viewed' | 'project_layout_linked' | 'project_layout_deleted' | 'project_layout_restored'   // (gaps build J)
-export const LEAD_EVENT_KINDS: readonly LeadEventKind[] = ['member_removed', 'field_edited', 'task_deleted', 'note_deleted', 'file_trashed', 'file_deleted', 'return_undone', 'invite_sent', 'questionnaire_asked',
-  'return_evidence_removed',   // (pending modules S05)
-  'contract_unsigned', 'contract_archived', 'contract_restored', 'comparison_deleted', 'comparison_restored', 'comparison_purged', 'meeting_deleted', 'trial_claimed',
-  'design_deleted', 'design_restored', 'design_purged', 'room_deleted', 'room_restored', 'version_deleted', 'version_restored', 'share_stopped', 'share_renewed', 'share_reopened',
-  'task_completed', 'task_reopened', 'task_edited', 'task_assigned',
-  'project_created', 'project_renamed', 'project_started', 'project_edited',
-  'project_update_drafted', 'project_update_posted', 'project_update_submitted', 'project_update_approved', 'project_update_sent_back',
-  'project_update_edited', 'project_update_withdrawn', 'project_update_deleted',
-  'portal_opened', 'portal_withdrawn', 'file_shown', 'file_hidden',
-  'project_schedule_created', 'project_milestone_added', 'project_milestone_renamed', 'project_milestone_moved', 'project_milestone_status',
-  'project_milestone_edited', 'project_milestone_deleted', 'project_milestone_restored', 'project_schedule_shared',
-  'project_choice_added', 'project_choice_edited', 'project_choice_shared', 'project_choice_unshared', 'project_choice_chosen', 'project_choice_changed',
-  'project_choice_deleted', 'project_choice_option_added', 'project_choice_option_removed',
-  'project_stage_confirmed', 'project_stage_changes', 'project_stage_asked',
-  'project_handover_requested', 'project_handover_sent_back', 'project_completed', 'project_reopened',   // (Projects round 7)
-  'project_deleted', 'project_restored', 'project_purged', 'project_milestone_task',
-  'project_review_asked',   // (Vicky's pending calls 2026-11-25, R9-12)
-  'project_vo_created', 'project_vo_approved', 'project_money_rebalanced',   // (Projects round 5)
-  'project_invoice_submitted', 'project_invoice_sent_back', 'project_invoice_sent', 'project_invoice_voided', 'project_invoice_edited',
-  'household_added', 'household_invited', 'household_withdrawn', 'household_removed', 'household_opened', 'portal_reminded',   // (Projects round 9)
-  'project_payment_recorded', 'project_payment_submitted', 'project_payment_confirmed', 'project_payment_not_received', 'project_payment_reversed', 'project_invoice_reminded',   // (Projects round 6)
-  'project_vo_reopened',   // (fix-D, D-01)
-  'project_put_on_hold', 'project_resumed', 'project_client_edited',   // (gaps build, package A)
-  'project_invoice_created', 'project_invoice_removed', 'project_invoice_recorded', 'project_invoice_details', 'project_invoice_approver_reminded', 'project_split_set',   // (gaps build B)
-  'task_outside', 'task_sent_outside',   // (gaps build, package C)
-  'project_schedule_rebuilt', 'project_milestone_more_asked', 'project_milestone_more_approved', 'project_milestone_more_declined', 'project_milestone_more_withdrawn',
-  'project_milestone_done_asked', 'project_milestone_done_approved', 'project_milestone_done_sent_back', 'project_milestone_done_withdrawn',
-  'project_schedule_share_asked', 'project_schedule_share_sent_back', 'project_schedule_share_withdrawn', 'project_stage_resolved',
-  'project_choice_declined', 'project_vo_declined',   // (gaps build D)
-  'project_po_created', 'project_po_edited', 'project_po_submitted', 'project_po_withdrawn', 'project_po_sent_back', 'project_po_sent', 'project_po_answered', 'project_po_cancelled', 'project_po_closed', 'project_po_removed', 'project_bill_recorded', 'project_bill_edited', 'project_bill_removed', 'project_bill_approved', 'project_bill_check_asked', 'project_bill_check_answered', 'project_expense_logged', 'project_expense_edited', 'project_expense_approved', 'project_expense_sent_back', 'project_expense_removed', 'project_payout_recorded', 'project_payout_reversed',   // (gaps build F1)
-  'project_floor_plan_added', 'project_floor_plan_main', 'project_floor_plan_renamed', 'project_floor_plan_put_away', 'project_floor_plan_restored', 'project_floor_plan_scale', 'project_floor_plan_resolved', 'project_floor_plan_reopened', 'project_floor_plan_task', 'project_floor_plan_vo', 'project_floor_plan_confirmed',   // (gaps build G)
-  'project_credit_issued', 'project_credit_voided', 'project_credit_refunded', 'project_commission_paid', 'project_commission_reversed',   // (gaps build F2)
-  'project_ticket_raised', 'project_ticket_resolved', 'project_ticket_reopened', 'project_ticket_closed', 'project_ticket_escalated', 'project_ticket_assigned',   // (gaps build H)
-  'project_compliance_done', 'project_compliance_not_needed', 'project_compliance_reopened', 'project_compliance_tasks',   // (gaps build I)
-  'project_layout_created', 'project_layout_shared', 'project_layout_share_updated', 'project_layout_unshared', 'project_layout_viewed', 'project_layout_linked', 'project_layout_deleted', 'project_layout_restored']   // (gaps build J)
 export type FieldChange = { key: string; label: string; from: string; to: string }
 export type LeadEventDetail = {
   memberId?: string; name?: string; title?: string; kind?: string; when?: string | null; reason?: string | null; phone?: string

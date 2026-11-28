@@ -102,8 +102,6 @@ export const isStudioStage = (stage: string | null | undefined, custom: readonly
   !!stage && custom.some((c) => c.name === stage)
 export const studioStageOf = (stage: string | null | undefined, custom: readonly StudioStage[] = installedNow()): StudioStage | undefined =>
   stage ? custom.find((c) => c.name === stage) : undefined
-export const studioStageById = (id: string | null | undefined, custom: readonly StudioStage[] = installedNow()): StudioStage | undefined =>
-  id ? custom.find((c) => c.id === id) : undefined
 /** A live studio stage. */
 export const isLiveStudioStage = (stage: string | null | undefined, custom: readonly StudioStage[] = installedNow()): boolean =>
   !!stage && custom.some((c) => c.name === stage && !c.removedAt)

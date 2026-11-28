@@ -6,7 +6,7 @@
  */
 import { displayDayMonth, groupDigits, moneyCard, daysFromToday } from '@/lib/format'
 import { aimLabel, firstOf, whereWords, type Features, type MeetingBrief } from './model'
-import { dimLines, type Reading } from './engine'
+import { type Reading } from './engine'
 
 const list = (xs: string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`)
 const lower = (s: string) => s.replace(/^./, (c) => c.toLowerCase())
@@ -112,6 +112,3 @@ export function briefOf(i: BriefInput): MeetingBrief {
     edited: prior?.edited ?? [],
   }
 }
-
-/** The deal score's why, for the brief and the prep card: the weakest two dimensions' lines. */
-export const scoreWhy = (r: Pick<Reading, 'dims'>) => dimLines(r.dims).slice(0, 2).map((d) => d.line)

@@ -56,9 +56,6 @@ export function setFlagPref(key: string, next: boolean) {
   listeners.forEach((l) => l())
 }
 
-/** Clears every remembered flag — used by Maison AI › "Reset prototype to base", which clears all `om.*` keys. */
-export function clearFlagPrefs() { cache.clear(); written.clear(); counts.clear(); persisted.clear() }
-
 /* (pending modules S45A) A remembered COUNT — the flag's twin for a ghost that draws as many rows as its page drew last (REG-817's rule: the
    loader and the reveal draw the page's own shape). The server snapshot is the caller's fallback, as for a flag. */
 const counts = new Map<string, number>()

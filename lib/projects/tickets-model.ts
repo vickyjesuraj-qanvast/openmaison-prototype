@@ -53,17 +53,6 @@ export function parseCategories(v: unknown): TicketCategory[] {
 /** The categories a new ticket may take (a retired one stays on its tickets). */
 export const liveCategories = (list: readonly TicketCategory[]) => list.filter((c) => !c.retired).map((c) => c.name)
 
-/* ── Numbers — T-{YYYY}-{nnn}, counted per year across the studio ────────────────────────────────────────────────────────────── */
-export const ticketNumber = (year: number, seq: number) => `T-${year}-${String(seq).padStart(3, '0')}`
-export function nextTicketSeq(numbers: readonly string[], year: number): number {
-  let max = 0
-  for (const n of numbers) {
-    const m = /^T-(\d{4})-(\d+)$/.exec(n)
-    if (m && Number(m[1]) === year) max = Math.max(max, Number(m[2]))
-  }
-  return max + 1
-}
-
 /* ── Whose turn ──────────────────────────────────────────────────────────────────────────────────────────────────────────────── */
 export type TurnFacts = { status: string; lastClientAt: number | null; lastStudioAt: number | null; createdAt: number }
 /** Who should speak next on a ticket still live: the studio, when the client's newest word is newer than the studio's (or the studio has not

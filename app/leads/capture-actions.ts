@@ -105,10 +105,6 @@ export async function disconnectGmail(): Promise<LeadCapture> {
   await guard()
   return writeLeadCapture({ email: { connected: false } as Partial<LeadCapture['email']> as LeadCapture['email'] })
 }
-export async function setEmailPlatforms(platforms: string[], custom: string[]): Promise<LeadCapture> {
-  await guard()
-  return writeLeadCapture({ email: { platforms, custom } as Partial<LeadCapture['email']> as LeadCapture['email'] })
-}
 export async function syncGmail(): Promise<{ name: string; platform: string; outcome: 'created' | 'duplicate' }> {
   await guard()
   const cur = await fetchLeadCapture()

@@ -4,21 +4,18 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode, type
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import { anchoredSurface } from '@/lib/motion'
-import { Badge, Button } from '@/components/ds'
-import { Icon } from '@/components/om/icon'
-import { Tooltip } from '@/components/om/tooltip'
+import { Button } from '@/components/ds'
 import { SurfaceFoot, SurfaceHead } from '@/components/om/dialog'
 import { Sheet, useSheetLayout } from '@/components/om/sheet'
 import { useDialogFocus, useEscapeLayer } from '@/components/om/surface'
 import { useSnackbar } from '@/components/om/snackbar'
 import { PHONE_SIDEWAYS, useMediaQuery } from '@/lib/breakpoint'
-import tabStyles from '@/components/om/tabs.module.css'
 import { couldnt, refusalOf } from '@/components/leads/tasks/use-run'
 import { LeadActivity } from '@/components/leads/activity/lead-activity'
 import { leaveThen } from '@/components/company/leave-guard'
 import { readProjectActivity } from '@/app/projects/panel-actions'
 import type { LeadActivityData } from '@/lib/leads/activity'
-import { PROJECT_ACTIVITY_CHIPS, type ProjectPanel } from '@/lib/projects/tabs'
+import { PROJECT_ACTIVITY_CHIPS } from '@/lib/projects/tabs'
 import styles from './record-popups.module.css'
 
 /**
@@ -190,27 +187,6 @@ export function ClientDetailsPopup({ open, anchor, onClose, onEdit, children }: 
     <RecordPopup open={open} anchor={anchor} title="Client details" onClose={onClose} footer={footer} testId="client-details-popup" bodyClassName={styles.clientBody}>
       {children}
     </RecordPopup>
-  )
-}
-
-/** The popups' buttons at the right end of the tab row — quiet labelled text buttons (the Schedule toolbar's quietest look), lit while open.
-    (the consistency round 2026-11-25, A1-18 · A4-17f) `count` is what WAITS there, as every count on the strip — drawn in the tabs' own count
-    look (the DS count badge, quiet grey: om/tabs) — and none when nothing waits; a record's total is said by its popup's title. */
-export function PanelButton({ kind, icon, label, count, countLabel, open, onPress, anchor }: {
-  kind: ProjectPanel; icon: string; label: string; count?: number; /** what the count counts, said to assistive tech */ countLabel?: string
-  open: boolean; onPress: () => void; anchor: RefObject<HTMLSpanElement | null>
-}) {
-  const name = count ? `${label}, ${countLabel ?? count}` : label
-  return (
-    <span ref={anchor} className={styles.anchor}>
-      {/* the tooltip names it where a narrow row keeps only its glyph (REG-75) */}
-      <Tooltip label={label} disabled={open}>
-        <Button variant="secondary" appearance="text" iconStart={<Icon name={icon} size={20} weight={300} />} onPress={onPress} className={styles.panelBtn}
-                aria-haspopup="dialog" aria-expanded={open} aria-label={name} data-open={open || undefined} data-testid={`panel-${kind}`}>
-          <span data-panel-word="">{label}</span>{count ? <Badge variant="count" count={count} aria-hidden className={`${tabStyles.quietCount} ${styles.count}`} /> : null}
-        </Button>
-      </Tooltip>
-    </span>
   )
 }
 

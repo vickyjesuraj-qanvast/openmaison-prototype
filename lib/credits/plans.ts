@@ -39,7 +39,6 @@ export const PLAN_ROWS: PlanRow[] = [
   { id: 'max', name: 'Max', monthlyPrice: 7000, yearlyPrice: 77000, maxMembers: null, creditAllowance: 3000, signupCreditGrant: 0, minSeats: 1, extraSeatPriceCents: null, isContactSales: true, trialPeriodDays: 0, isHighlighted: false, featureFlags: flags(ALL_FLAGS) },
 ]
 export const planRow = (id: string): PlanRow => PLAN_ROWS.find((p) => p.id === id) ?? PLAN_ROWS[0]!
-export const isPaid = (id: string): boolean => id !== 'free'
 
 /** The website's card words (C §1.3), kept as they are. */
 export const PLAN_TAGLINE: Record<'free' | 'pro' | 'max', string> = {

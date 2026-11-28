@@ -35,9 +35,3 @@ export const useDockShrunk = () => useSyncExternalStore(shrunk.subscribe, shrunk
 /** Whether the docked field is on the page at all (the ✦ is drawn only then). */
 const present = store(false)
 export const setDockPresent = (v: boolean) => present.set(v)
-export const useDockPresent = () => useSyncExternalStore(present.subscribe, present.get, () => false)
-
-/** The ✦'s press: the dock opens its sheet. */
-const opened = store(0)
-export const openDockSheet = () => opened.set(opened.get() + 1)
-export const useDockOpenRequests = () => useSyncExternalStore(opened.subscribe, opened.get, () => 0)

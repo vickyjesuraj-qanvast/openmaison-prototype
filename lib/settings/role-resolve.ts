@@ -44,7 +44,6 @@ const slot = studioSlot<RoleTable>(EMPTY_ROLE_TABLE)
 const current = (): RoleTable => slot.get()
 /** Put the studio's table in place — the server once a request, the browser from the shell. */
 export function installRoleTable(t: RoleTable | null | undefined): void { slot.set(t ?? EMPTY_ROLE_TABLE) }
-export const currentRoleTable = (): RoleTable => current()
 /** Run `fn` against `t` and put the installed table back — synchronous, so nothing else runs in between (the roles table's columns, each
     worked out as its own role would be). */
 export function withRoleTable<T>(t: RoleTable, fn: () => T): T {
@@ -82,12 +81,6 @@ export const allows = (w: Who, key: string, builtin: boolean, t: RoleTable = cur
 export function blocks(w: Who, key: string, builtin: string | null, rule: string, t: RoleTable = current()): string | null {
   const o = override(w, key, t)
   return o === undefined ? builtin : o ? null : (builtin ?? rule)
-}
-
-/** The name a member's role reads under — their studio role's, else the built-in role. */
-export function roleNameOf(w: Who, t: RoleTable = current()): string {
-  const rk = roleKeyOf(w, t)
-  return t.roles.find((r) => r.id === rk)?.name ?? roleOf(w) ?? ''
 }
 
 /**

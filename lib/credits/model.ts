@@ -151,9 +151,6 @@ export type Refusal =
   | { error: 'member_cap_reached'; needed: number; remaining: number; cap: number }
   | { error: 'forbidden'; rule: string }
 export const isRefusal = (r: unknown): r is Refusal => !!r && typeof r === 'object' && 'error' in r && ['insufficient_credits', 'member_cap_reached', 'forbidden'].includes(String((r as { error: unknown }).error))
-
-/* ── the history's words (the Company page's Activity) ── */
-export type LedgerReason = 'spend' | 'refund' | 'topup' | 'refresh' | 'grant' | 'adjust' | 'shadow_spend'
 /** One row's words: "Pro render · High · 2 versions", "Render didn’t finish — credits back", "October’s AI credits are in". */
 export function ledgerWords(row: { reason: string; actionKey: string; credits: number; createdAt: number }): string {
   const month = studioLocale(row.createdAt, { month: 'long' })   // (Vicky's fixes 2026-11-26 — one clock) the studio's month

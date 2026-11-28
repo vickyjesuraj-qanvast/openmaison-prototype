@@ -41,7 +41,6 @@ export const DRIFT_LABEL: Record<DriftCategory, string> = {
   access: 'Something is out of reach',
   scope: 'Something you kept changed',
 }
-export const EMPTY_DRIFT: DriftReport = { violations: [], by: 'rule' }
 
 /** The passes the guard checks — 1.0's guarded passes (the whole-room restyle, the style transfer, Auto furnish) and its port's edit, with
     a note (which can restyle). A relight, Empty the room and Render from sketch keep the room by their own making (a grade, the room's empty
@@ -53,13 +52,6 @@ export const blockingViolations = (r: DriftReport | null | undefined) => (r?.vio
 export const hasBlockingDrift = (r: DriftReport | null | undefined) => blockingViolations(r).length > 0
 /** Lower is better; a blocking fault weighs ten warnings, so a "fix" that trades one for three warnings still wins (1.0). */
 export const driftScore = (r: DriftReport | null | undefined) => (r?.violations ?? []).reduce((n, v) => n + (v.severity === 'blocking' ? 10 : 1), 0)
-
-/** One line for a version's note: "No faults found", "The room or the camera moved: camera", "2 faults to check". */
-export function summariseDrift(r: DriftReport): string {
-  const b = blockingViolations(r)
-  if (!b.length) return r.violations.length ? `${r.violations.length} small ${r.violations.length === 1 ? 'thing' : 'things'} to check` : 'No faults found'
-  return b.length === 1 ? `${DRIFT_LABEL[b[0]!.category]}: ${b[0]!.object}` : `${b.length} faults to check`
-}
 
 /** (the developers' seam) 1.0's reader for a model's answer — never throws; a moved building or a blocked door is always blocking. */
 export function coerceDriftReport(raw: unknown): DriftReport {

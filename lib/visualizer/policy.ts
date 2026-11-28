@@ -9,7 +9,6 @@ import { blocks } from '@/lib/settings/role-resolve'   // (the pending calls bui
 const who = (name: string | null | undefined, fallback: string) => name?.trim() || fallback
 /** (wave E, gallery-2) A lead's design is never moved nor renamed (it sits with its lead and wears its name): its rule says only Delete. */
 export const designRule = (maker?: string | null, fixed = false) => `Only ${who(maker, 'whoever made it')}, an Owner or an Admin can ${fixed ? 'delete' : 'move, rename or delete'} this`
-export const DESIGN_RULE = designRule()
 export const designRestoreRule = (maker?: string | null) => `Only ${who(maker, 'whoever made it')}, an Owner or an Admin can restore this design`
 export const designPurgeRule = (maker?: string | null) => `Only ${who(maker, 'whoever made it')}, an Owner or an Admin can delete this design for good`
 /** The rule for several designs at once — whoever made each one differs (a many-at-once refusal, an Empty Trash that kept them all). */
@@ -17,7 +16,6 @@ export const DESIGN_PURGE_RULE = 'Only whoever made a design, an Owner or an Adm
 export const DESIGNS_DELETE_RULE = 'Only whoever made a design, an Owner or an Admin can delete it'
 export const DESIGNS_RESTORE_RULE = 'Only whoever made a design, an Owner or an Admin can restore it'
 export const materialRule = (maker?: string | null) => `Only ${who(maker, 'whoever added it')}, an Owner or an Admin can move, change or delete this material`
-export const MATERIAL_RULE = materialRule()
 export const materialRestoreRule = (maker?: string | null) => `Only ${who(maker, 'whoever added it')}, an Owner or an Admin can restore this material`
 export const materialPurgeRule = (maker?: string | null) => `Only ${who(maker, 'whoever added it')}, an Owner or an Admin can delete this material for good`
 export const MATERIAL_PURGE_RULE = 'Only whoever added a material, an Owner or an Admin can delete it for good'
@@ -63,6 +61,4 @@ export const PIN_LIMIT = 100
 export const PIN_CHARS = 2000
 export const SHARE_DAYS = 7
 export const SHARE_MAX_VERSIONS = 6
-/** 1.0's photo limit (B-34). */
-export const PHOTO_MAX_BYTES = 10 * 1024 * 1024
 export const PHOTO_ACCEPT = 'image/jpeg,image/png,image/webp'

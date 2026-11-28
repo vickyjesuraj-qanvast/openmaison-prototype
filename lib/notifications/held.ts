@@ -26,7 +26,6 @@ export const UNDO_SNACKBAR_MS = 8_000 + 2_000
 
 /** What an action held — the outbox rows its Undo may still take back — or what an Undo took back: the rows, and who they were to. */
 export type HeldMail = { ids: string[]; to: string[] }
-export const NO_HELD: HeldMail = { ids: [], to: [] }
 
 /** The held rows' ids an Undo carries back to the server — strings only, a handful at most (never trusted beyond the project's own lead). */
 export const heldIds = (x: unknown): string[] => (Array.isArray(x) ? x.filter((v): v is string => typeof v === 'string' && v.length > 0 && v.length <= 64).slice(0, 40) : [])

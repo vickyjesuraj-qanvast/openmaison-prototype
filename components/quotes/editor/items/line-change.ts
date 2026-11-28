@@ -71,11 +71,6 @@ export function moveWords(mk: LineMark, unit: string | null, /** (wave C — ite
   return parts.join(' · ')   // (invented copy, after the drawing's "Qty 582 → 586 sqft · S$6,984.00 → S$7,032.00")
 }
 
-/** The tag's words and its tooltip — every mark the line carries ("R1 · R2"), and what each said. */
-export function changeTag(c: LineChange, r = false, unit: string | null = null, grades: [string, string] | null = null): { label: string; help: string } {
-  return { label: c.marks.map((mk) => revName(mk.version, r)).join(' · '), help: c.marks.map((mk) => markWords(mk, r, unit, grades)).join(' — ') }
-}
-
 /** (item 5, row 570) The revisions the column can filter by — each with the lines it marked that are on the quote now, and the lines it took out. */
 export function revisionsOf(changes: LineChanges | null | undefined): { version: number; lines: number; removed: RemovedMark[] }[] {
   if (!changes?.revision) return []

@@ -1,5 +1,4 @@
 import { money2 } from '@/lib/quotes/math'
-import { moneyCompact } from '@/lib/format'
 import { BRAND_NOTES } from './brands'
 import { materialFindings } from './materials'
 import type { RefLine, RefQuote } from './reference'
@@ -73,7 +72,6 @@ export type XrayOverrides = { split?: [string, number][]; pair?: [string, number
 
 // ── Money (the house formats: the editor's two decimals, the header chips' compact figure) ─────────────────────────────
 export const money = money2
-export const moneyK = (minor: number) => `${minor < 0 ? '−' : ''}${moneyCompact(Math.abs(minor))}`
 
 // ── Words ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 /* (pending modules S12) STOP · SAME · stem · SHORT · tokens · tradeWords · sameTrade · normUnit moved to lib/quotes/line-words.ts unchanged —

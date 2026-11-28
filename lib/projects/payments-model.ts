@@ -33,7 +33,6 @@ export type PaymentStatus = 'to_confirm' | 'confirmed' | 'not_received' | 'rever
 export const PAYMENT_STATUS_LABEL: Record<PaymentStatus, string> = { to_confirm: 'To confirm', confirmed: 'Confirmed', not_received: 'Not received', reversed: 'Reversed' }
 export const PAYMENT_STATUS_TONE: Record<PaymentStatus, 'default' | 'green' | 'yellow' | 'red'> = { to_confirm: 'yellow', confirmed: 'green', not_received: 'red', reversed: 'default' }
 export const isPaymentStatus = (v: unknown): v is PaymentStatus => typeof v === 'string' && v in PAYMENT_STATUS_LABEL
-export type PaymentSource = 'studio' | 'client'
 
 /** Counts toward the invoice's Paid: Confirmed, or a client's proof trusted on arrival. */
 export const countsAsPaid = (p: { status: string; trusted: boolean }) => p.status === 'confirmed' || (p.status === 'to_confirm' && p.trusted)
@@ -151,8 +150,6 @@ export function daysOverdue(dueAt: number | null, now: number): number {
   if (!dueAt) return 0
   return Math.max(0, Math.floor((now - dueAt) / DAY))
 }
-/** "Payment overdue" · "2 payments overdue" — the listing's reason (Q-07's words). */
-export const overdueReason = (n: number) => (n === 1 ? 'Payment overdue' : `${n} payments overdue`)
 
 /* ── The WhatsApp reminder (F-14: one press drafts the client's message, opened on the press) ─────────────────────────────────── */
 

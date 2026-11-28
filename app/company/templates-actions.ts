@@ -11,7 +11,7 @@ import { STUDIO_KEY, fetchTemplateApproval, isApprover } from '@/lib/settings/qu
 import { fetchViewer } from '@/lib/leads/visibility'
 import { changeBlock, defaultBlock } from '@/lib/company/template-guard'
 import { landingFolder } from '@/lib/company/folder-landing'
-import { BRAND_RULE, TEMPLATE_AWAITING_DELETE_RULE, TEMPLATE_DEFAULT_DELETE_RULE, TEMPLATE_DELETED_LINE, TEMPLATE_GONE_LINE, TEMPLATE_IN_USE_RULE, TEMPLATE_PUBLISH_RULE, TEMPLATE_REVIEW_RULE, TEMPLATE_UNPUBLISHED_RULE, refuse, templateChangeBlock, type Refusal } from '@/lib/company/template-rules'
+import { BRAND_RULE, TEMPLATE_AWAITING_DELETE_RULE, TEMPLATE_DEFAULT_DELETE_RULE, TEMPLATE_DELETED_LINE, TEMPLATE_GONE_LINE, TEMPLATE_PUBLISH_RULE, TEMPLATE_REVIEW_RULE, TEMPLATE_UNPUBLISHED_RULE, refuse, templateChangeBlock, type Refusal } from '@/lib/company/template-rules'
 import { findSplit, presetOf } from '@/lib/quotes/payments'
 import { fetchPaymentSplits } from '@/lib/company/payment-templates'
 import { createPaymentTemplate } from '@/app/company/payment-templates-actions'
@@ -279,19 +279,6 @@ export async function restoreTemplate(id: string): Promise<void | Refusal> {
   if (!(await findTemplate(id))) return refuse(TEMPLATE_GONE_LINE)
   await db.update(quoteTemplates).set({ deletedAt: null, updatedAt: new Date(), updatedBy: await sessionMemberId() }).where(eq(quoteTemplates.id, id))
   touch(id)
-}
-/** Delete forever: only once no live quote is on the template — they would lose what they print through. */
-export async function deleteTemplateForever(id: string): Promise<void | Refusal> {
-  { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
-  const lock = await tplLock(); if (lock) return lock
-  const block = await changeBlock(undefined); if (block) return refuse(block)
-  const row = await findTemplate(id)
-  if (!row) return refuse(TEMPLATE_GONE_LINE)
-  if (!row.deletedAt) return refuse('Delete it first — only a deleted template can go for good')
-  const [uses] = await db.select({ n: sql<number>`count(*)` }).from(quotes).where(and(eq(quotes.templateId, id), isNull(quotes.deletedAt), isNull(quotes.archivedAt)))   // the gallery's usedBy predicate: live, unarchived quotes
-  if ((uses?.n ?? 0) > 0) return refuse(TEMPLATE_IN_USE_RULE)
-  await db.delete(quoteTemplates).where(eq(quoteTemplates.id, id))
-  touch()
 }
 
 /* ── the quote side (REG-489 / REG-490) ── */

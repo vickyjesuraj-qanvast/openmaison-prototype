@@ -1,5 +1,5 @@
 import 'server-only'   // libSQL never reaches the browser: every client import of this module is `import type`
-import { and, asc, desc, eq, inArray, isNull, ne } from 'drizzle-orm'
+import { and, desc, eq, inArray, isNull, ne } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { homeownerLeadLinks, homeownerProfiles, leadAssignees, leads, members, portalAddresses, projects, settings } from '@/lib/db/schema'
 import { mayAccessPortal } from '@/lib/projects/policy'   // (ro2) the row's tick
@@ -192,12 +192,4 @@ export async function fetchPortalSetup(): Promise<PortalSetup> {
 export async function homeownerByPhone(phone: string) {
   const [h] = await db.select().from(homeownerProfiles).where(eq(homeownerProfiles.phone, phone)).limit(1)
   return h ?? null
-}
-
-/** The links a homeowner opens: invited and not withdrawn, on a live lead — oldest first. */
-export async function openLinksOf(homeownerId: string) {
-  return db.select({ k: homeownerLeadLinks, l: leads }).from(homeownerLeadLinks).innerJoin(leads, eq(leads.id, homeownerLeadLinks.leadId))
-    .where(and(eq(homeownerLeadLinks.homeownerId, homeownerId), isNull(homeownerLeadLinks.withdrawnAt), isNull(leads.deletedAt)))
-    .orderBy(asc(homeownerLeadLinks.createdAt))
-    .then((rows) => rows.filter((r) => !!r.k.invitedAt))
 }

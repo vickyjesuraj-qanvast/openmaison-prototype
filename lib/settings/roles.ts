@@ -193,17 +193,5 @@ export const deletesLeads = (who: Who): boolean => allows(who, 'delete-lead', ru
 export const readsLeadReports = (who: Who): boolean => allows(who, 'insights', runsLeadSetup(roleOf(who)))
 /** Every email and WhatsApp the studio sent (else the member's own) — the app's rule: Owners and Admins. */
 export const readsStudioMessages = (who: Who): boolean => allows(who, 'sent-messages', runsStudio(roleOf(who)))
-/** The studio's own compliance steps and their certificates — the app's rule: Owners and Admins. */
-export const runsStudioCompliance = (who: Who): boolean => allows(who, 'studio-compliance', runsStudio(roleOf(who)))
-/** The issue categories and the messages clients get by themselves — the app's rule: Owners and Admins. */
-export const changesClientMessages = (who: Who): boolean => allows(who, 'client-messages', runsStudio(roleOf(who)))
-/** The About page clients read — the story, photos, awards and who is shown — the app's rule: Owners and Admins. */
-export const changesAboutPage = (who: Who): boolean => allows(who, 'about-page', runsStudio(roleOf(who)))
 /** Commission rates and shares, and answering rate requests — the app's rule: Owners and Admins. */
 export const runsCommission = (who: Who): boolean => allows(who, 'commission-run', runsStudio(roleOf(who)))
-/** Paying commission — the app's rule: whoever runs the money (Owners, Admins, Accounting). */
-export const paysCommission = (who: Who): boolean => allows(who, 'commission-pay', runsMoney(roleOf(who)))
-/** Issuing, voiding or refunding a credit note — the app's rule: whoever runs the money. */
-export const issuesCredit = (who: Who): boolean => allows(who, 'credit-issue', runsMoney(roleOf(who)))
-/** Connecting Xero and pushing the books — the app's rule: whoever runs the money. */
-export const runsXero = (who: Who): boolean => allows(who, 'xero', runsMoney(roleOf(who)))

@@ -1235,12 +1235,6 @@ export async function markLeadSeen(leadId: string): Promise<void> {
   await db.update(leads).set({ seenAt: new Date() }).where(and(eq(leads.id, leadId), isNull(leads.seenAt)))
   revalidatePath('/leads')
 }
-
-/** (S42 audit A-17) How many studios were started on this prototype — Reset's confirmation says they go too. */
-export async function prototypeStudioCount(): Promise<number> {
-  const { madeStudioKeys } = await import('@/lib/studios/registry')
-  return (await madeStudioKeys()).length
-}
 /** (the studio switch 2026-11-24) The studios Reset puts back — the demo and its personas, by name, once a persona is here — so the
     confirmation says both go back, for everyone looking at them; and how many started here go. */
 export async function resetReach(): Promise<{ made: number; base: string[] }> {

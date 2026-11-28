@@ -114,8 +114,6 @@ export function ruleFor(rules: CommissionRuleRecord[], memberId: string, project
   }
   return null
 }
-/** The rules as they stand today, per scope (the Settings card and the Commissions list show these). */
-export const currentRules = (rules: CommissionRuleRecord[]) => rules.filter((r) => r.endedAt === null)
 
 /** A project's shares: its own when they cover its team, else equal (the last taking the odd point). Always 10,000 bp in all. */
 export function sharesOf(projectId: string, team: string[], shares: ShareRecord[]): Map<string, number> {
@@ -240,7 +238,6 @@ export const COMMISSION_RULE_RULE = 'Only an Owner or an Admin sets commission r
 export const COMMISSION_PAY_RULE = 'Only an Owner, an Admin or Accounting pays commission'   // (parity map, FB-114 — a deliberate change of this rule)
 export const COMMISSION_ASK_RULE = 'You ask for a different rate only on a project you work on'
 export const COMMISSION_ANSWER_RULE = 'Only an Owner or an Admin answers a commission ask'
-export const COMMISSION_SEE_RULE = 'You see your own commission — Owners, Admins and Accounting see everyone’s'
 /** The most a rate may be (bp): 50%. */
 export const MAX_RATE_BP = 5_000
 export function validRule(r: { basis: CommissionBasis; rateBp: number; fixedMinor: number }): string | null {

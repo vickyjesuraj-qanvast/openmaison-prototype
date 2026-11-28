@@ -53,12 +53,6 @@ export const overlayFade = {
   exit: { opacity: 0, transition: { duration: 0.14 } },
 }
 
-export const sheetRise = {
-  initial: { opacity: 0, y: 24 },
-  animate: { opacity: 1, y: 0, transition: { duration: duration.sheet, ease: ease.decelerate } },
-  exit: { opacity: 0, y: 18, transition: { duration: duration.sheetExit, ease: ease.standard } },
-}
-
 /** Mobile bottom sheet (REG-353): the surface slides up off the bottom edge and back down — the canvas'
  *  presentation for every menu, popover, picker and form modal at ≤767 (screens 1d…3k). */
 export const bottomSheet = {

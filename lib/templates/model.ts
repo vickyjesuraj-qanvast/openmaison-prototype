@@ -170,8 +170,6 @@ export type KitColorKey = ColorKey | OwnColorKey
 export const isKitColorKey = (s: unknown): s is KitColorKey => isColorKey(s) || isOwnColorKey(s)
 /** (v1-hex) The studio's own colour by key, if the kit still holds it. */
 export const ownColorOf = (brand: Pick<BrandKit, 'own'>, key: string) => brand.own?.find((c) => c.key === key) ?? null
-/** (v1-hex) A kit colour's name — "Accent", "Gold". */
-export const kitColorLabel = (brand: Pick<BrandKit, 'own'>, key: KitColorKey) => (isColorKey(key) ? COLOR_LABEL[key] : ownColorOf(brand, key)?.name ?? 'Your colour')
 /** (v1-hex) The kit's colours as one map by key — the seven, each own colour's hex under its key and its name under `<key>:name` — for the
     pieces that take the colours as one object (the quote editor's `brandColors`, Settings' trade note). */
 export function kitColorMap(brand: Pick<BrandKit, 'colors' | 'own'>): Record<string, string> {

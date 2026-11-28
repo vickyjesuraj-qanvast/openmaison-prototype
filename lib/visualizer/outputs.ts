@@ -200,8 +200,6 @@ export function clientLines(v: { finishes: Finishes; applied: Applied }, detecti
     ("Sophia's loft", "HDB 4-room") keeps its casing. */
 const ROOM_WORD = /^(living|dining|master|common|guest|family|kids|children|bed\s*room|bedroom|bathroom|bath|toilet|powder|kitchen|dry|wet|pantry|study|office|balcony|patio|foyer|entrance|utility|service|yard|laundry|walk-in|wardrobe|store\s*room|storeroom|room|home|lounge)\b/i
 export const roomInSentence = (room: string) => (ROOM_WORD.test(room) && room.slice(1) === room.slice(1).toLowerCase() ? room.charAt(0).toLowerCase() + room.slice(1) : room)
-/** The rooms of a link inside a sentence — "your living room, master bedroom and kitchen". */
-export const roomsInSentence = (rooms: string[]) => joinWords(rooms.map(roomInSentence))
 /**
  * (UX audit V10) The client link's headline — and its WhatsApp preview — name whose it is, never the studio's name for a room ("A design idea
  * for your Original"): the lead ("2 design ideas for Kevin Ng"), else a personal design's own name when the studio gave it one, else "you".

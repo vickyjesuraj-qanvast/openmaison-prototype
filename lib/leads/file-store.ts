@@ -35,7 +35,6 @@ const IN_TABLES: FileStore = { name: 'database', put: async (o) => o.dataUrl, ge
 const slot = serviceSlot<FileStore>('storage', IN_TABLES)
 /** PRODUCTION: plug object storage in once, at start-up (lib/services/install.ts). */
 export function setFileStore(s: FileStore): void { slot.set(s) }
-export const fileStoreIsStandIn = (): boolean => slot.standIn()
 const REF = 'store:'
 /** What the table keeps: the data URL itself (the stand-in), or the store's reference to it. */
 async function toKept(fileId: string, part: 'bytes' | 'thumb', dataUrl: string): Promise<string> {

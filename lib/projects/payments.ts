@@ -6,7 +6,7 @@ import { and, asc, desc, eq, inArray, isNotNull, isNull } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { keepBytes } from '@/lib/leads/file-store'   // (pending modules S34)
 import {
-  creditNotes, homeownerProfiles, leadAssignees, leadFiles, leads, members, projectInvoices, projectMilestones, projectPayments, projectSelections, projects, quotePayments, quotes, settings,
+  creditNotes, homeownerProfiles, leadAssignees, leadFiles, leads, members, projectInvoices, projectMilestones, projectPayments, projects, quotePayments, quotes, settings,
   type Lead, type Project, type ProjectPayment,
 } from '@/lib/db/schema'
 import { canOpenLead, fetchViewer } from '@/lib/leads/visibility'
@@ -477,11 +477,6 @@ export async function variationsOfChoices(selectionIds: string[]): Promise<Map<s
 /** The live variation order already drafted from this choice, if any. */
 export async function variationOfChoice(selectionId: string): Promise<{ id: string; number: string } | null> {
   return (await variationsOfChoices([selectionId])).get(selectionId) ?? null
-}
-/** Is the choice on this project? (The action's guard before it drafts.) */
-export async function choiceOnProject(selectionId: string): Promise<{ projectId: string } | null> {
-  const [s] = await db.select({ projectId: projectSelections.projectId }).from(projectSelections).where(and(eq(projectSelections.id, selectionId), isNull(projectSelections.deletedAt))).limit(1)
-  return s ?? null
 }
 
 /* ── The client's name on a payment they sent ───────────────────────────────────────────────────────────────────────────────── */

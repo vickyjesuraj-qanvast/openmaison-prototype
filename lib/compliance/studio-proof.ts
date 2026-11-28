@@ -16,7 +16,7 @@
  * INVENTED COPY (REG-4420…): "On record since …", "UEN on record", the refusals.
  */
 import type { ComplianceAnswer } from './model'
-import { STUDIO_ACTIONS, type StudioActionState } from './studio-actions'
+import { STUDIO_ACTIONS } from './studio-actions'
 
 /** A project's checklist item → the studio registration that answers it (`STUDIO_ACTIONS` id). */
 export const STUDIO_PROOF: Readonly<Record<string, string>> = {
@@ -32,8 +32,6 @@ export const shortOf = (actionId: string) => NAME[actionId] ?? STUDIO_ACTIONS.fi
 
 /** The registration ACRA's business profile is. */
 export const ACRA_ID = 'ACRA_BIZFILE'
-/** A registration as the pages read it: the record, the recorder's name, and — when the studio's own data proves it — why. */
-export type ProvenState = StudioActionState & { byName: string | null; evidence?: string | null }
 /** (row 583 — 1.0's `complianceEvidence`) What the studio's own data proves: ACRA, while a UEN is on Company › Profile. */
 export function evidenceOf(o: { uens: readonly (string | null | undefined)[] }): Record<string, string> {
   return o.uens.some((u) => typeof u === 'string' && u.trim().length > 0) ? { [ACRA_ID]: 'UEN on record' } : {}

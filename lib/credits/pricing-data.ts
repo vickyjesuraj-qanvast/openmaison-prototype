@@ -3,7 +3,7 @@
  * captured 2026-09-28; C §1.4–1.6), read from one place so the app and the website never disagree (integration B-25). The one change
  * is the word: the website's "tokens" are 2.0's "AI credits" (Q-01), and FAQ answers name where things live in 2.0. Client-safe.
  */
-import { planRow, sgd, topupPrice, TOPUP_MAX, TOPUP_MIN, type FeatureKey, type PlanId } from './plans'
+import { planRow, sgd, topupPrice, TOPUP_MAX, TOPUP_MIN, type FeatureKey } from './plans'
 import { CREDIT_SCHEDULE } from './schedule'
 
 /** The comparison (C §1.5). A cell is ✓ (true), — (false) or a word. Rows 1.0 derives from `feature_flags` keep their flag. */
@@ -91,9 +91,4 @@ export const FAQ: { q: string; a: string }[] = [
   { q: 'What happens when we run out?', a: `The AI tools pause; nothing else does. Leads, quotes and projects keep working, and viewing or sharing past renders never costs anything. Top up any amount from ${fmt(TOPUP_MIN)} to ${fmt(TOPUP_MAX)} AI credits at ${sgd(topupPrice(100))} per 100, or move up a plan — top-ups never expire. The Owner can also turn on auto top-up in Settings › Plan & AI credits.` },
   { q: `Why is Studio ${count(STUDIO.minSeats)} seats?`, a: `Studio is priced for a team: it starts at ${count(STUDIO.minSeats)} seats and shares their AI credits across everyone, so any designer can draw from the same month. Extra seats are ${sgd(STUDIO.extraSeatPriceCents ?? 0)} each a month. If you work alone, Freelance is the same product at one seat.` },
   { q: 'Can we change plans later?', a: 'Anytime, in either direction. Upgrades start at once; downgrades and cancelling take effect at the end of the period you have paid for, and your top-ups stay. Change it from Settings › Plan & AI credits.' },
-]
-
-/** The allowance table's rows (C §1.4), for the plans Plans shows. */
-export const ALLOWANCE_ROWS: { id: PlanId | 'studio_seats'; label: string }[] = [
-  { id: 'free', label: 'Free' }, { id: 'pro_freelance', label: 'Pro Freelance' }, { id: 'studio_seats', label: 'Pro Studio' }, { id: 'max', label: 'Max, per seat' },
 ]

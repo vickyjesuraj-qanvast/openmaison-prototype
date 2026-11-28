@@ -73,23 +73,9 @@ export function HowCounted({ children, label = 'How these are counted', testId, 
 export function GhostPill({ name, value }: { name: string; value: string }) {
   return <span className={styles.wrap} aria-hidden><Slot kind="btn" w={pillWidth(`${name}: ${value}`)} /></span>
 }
-export const pillWidth = (label: string) => Math.round(label.length * 6.85) + 58   // measured: "Report: Sales" 148 · "Period: Last 90 days" 196 · "Report: Response time" 211
-/** (REG-708) HowCounted's ghost: its closed text button, in its own words. */
-export function GhostHowCounted({ label = 'How these are counted' }: { label?: string }) {
-  return <div className={styles.how} aria-hidden><GhostTextButton label={label} iconEnd /></div>
-}
+export const pillWidth = (label: string) => Math.round(label.length * 6.85) + 58
 
 /** (REG-708) The house chart's "Show the numbers" in a ghost — the chart draws it as the DS small text button (32), not the ghost kit's 36. */
 export function GhostShowNumbers() {
   return <GhostTextButton label="Show the numbers" className={styles.ghostSm} />
-}
-
-/** (the calm UI build 2026-10-27 — T-14 "long pages fold") A fold's text button under a list: "+ 9 sources with no wins yet", and back. */
-export function FoldButton({ open, more, less, onToggle, testId }: { open: boolean; more: string; less: string; onToggle: () => void; testId?: string }) {
-  return (
-    <span className={styles.fold}>
-      <Button appearance="text" aria-expanded={open} onPress={onToggle} data-testid={testId}
-              iconEnd={<span className={styles.chev} data-open={open || undefined}><Icon name="keyboard_arrow_down" size={20} /></span>}>{open ? less : more}</Button>
-    </span>
-  )
 }

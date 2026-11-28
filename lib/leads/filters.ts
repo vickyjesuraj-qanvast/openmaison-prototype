@@ -119,11 +119,6 @@ export const EMPTY_FILTERS: LeadFilters = {
   sort: 'newest', quick: [], propertyTypes: [], sources: [], assignees: [], datePreset: null, from: '', to: '',
 }
 
-/** Inverse of parseDMY — the d/m/yyyy the date fields accept. */
-export function toDMY(d: Date): string {
-  return `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`
-}
-
 export function parseDMY(s: string): Date | null {
   const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s.trim())
   if (!m) return null
