@@ -45,7 +45,7 @@ import { ActivityPopup, ClientDetailsPopup, closeGuarded } from './record-popups
 import { STAGE_LABEL, defaultProjectName } from '@/lib/projects/model'
 import { PROJECT_TABS, UNCOUNTED_VIEWS, countWords, groupOf, isProjectPanel, projectBase, projectHref, projectTabGroups, type ProjectPanel, type ProjectTabGroup } from '@/lib/projects/tabs'
 import { primaryDrawnOn, primaryDrawnOnStandard, scheduleHoldsTodos, standardViewCountsOf, viewCountsOf } from '@/lib/projects/needs-you'   // (the consistency round 2026-11-25) one count set · one door a screen — (the standard page 2026-11-25) on both pages
-import { ProjectViews, ViewsEndProvider, ViewsHosted } from './project-views'   // (the consistency round 2026-11-25, A3-08) the view switch's one home
+import { ProjectViews, ViewsEndProvider, ViewsWatchProvider, createViewsWatch, useViewsDrawn } from './project-views'   // (the consistency round 2026-11-25, A3-08) — (the Projects polish 2026-11-26, D1) the switch in the view's toolbar again
 import { ROLE_PLURAL, menuRoleOf, projectPageOf } from '@/lib/menu/model'   // (the consistency round 2026-11-25, A2-24) a closed tab says why — (the standard page 2026-11-25) the studio's page
 import { useSeedStudio } from '@/lib/ghost-shape'
 import type { ProjectDetail } from '@/lib/projects/queries'
@@ -116,6 +116,7 @@ export function ProjectFrame({ d, tab, body, origin, views }: { d: ProjectDetail
   const here = () => `${window.location.pathname}${window.location.search}`
   const [kebab, setKebab] = useState(false)
   const [viewsEnd, setViewsEnd] = useState<HTMLElement | null>(null)   // (Vicky's Schedule layout 2026-11-25) the views row's right end, for a view's doors
+  const [viewsWatch] = useState(createViewsWatch)   // (the Projects polish 2026-11-26, D1) the switches the body draws in its toolbar
   const kebabRef = useRef<HTMLSpanElement>(null)
   /* (parity P-08) the header's Stage ▾ — the lead's button and its stage menu */
   const [stageOpen, setStageOpen] = useState(false)
@@ -475,8 +476,12 @@ export function ProjectFrame({ d, tab, body, origin, views }: { d: ProjectDetail
   const openGroup = groupOf(tab)
   const switchHere = openGroup.views.filter((v) => viewOpen(v.slug)).length >= 2
   /* (the standard page 2026-11-25 — REG-6470) Schedule first's Schedule is one view now — (Vicky 2026-11-25, REG-6512) so it draws no row above the
-     timeline: Contractors sits in the chart card's toolbar, as on OpenMaison's standard page */
-  const rowHere = switchHere
+     timeline: Contractors sits in the chart card's toolbar, as on OpenMaison's standard page.
+     (the Projects polish 2026-11-26, D1) The switch is the view's toolbar's title again (the bodies' `ProjectViews`); the frame's row stands only
+     while the body draws none — Files inside a folder, whose crumb takes the title's place. Before the body's first paint is counted (the server's
+     render, hydration) it is read off the address: a folder open on Files. */
+  const viewsDrawn = useViewsDrawn(viewsWatch)
+  const rowHere = switchHere && (viewsDrawn === -1 ? tab === 'files' && !!params?.get('folder') : viewsDrawn === 0)
   const tabItems = projectTabGroups().flatMap((g) => {
     const v = firstView(g, viewOpen); if (v === null) return []
     const sum = g.views.reduce((n, x) => n + (viewCounted(x) ? counts[x.slug] ?? 0 : 0), 0)
@@ -643,14 +648,15 @@ export function ProjectFrame({ d, tab, body, origin, views }: { d: ProjectDetail
             {/* (simplify contract B) every tab's body reads the page's Needs you rows, counts and doors from here — (the project page 2026-11-24) and
                 the Overview's record and flows, for the tops that took its pieces in */}
             <ProjectContextProvider value={context}>
-              {/* (the consistency round 2026-11-25, A3-08) the view switch's one home: on its own row above EVERY view of a grouped tab (the Timeline's
-                  was the model) — the bodies' own title slot draws its note alone (`ViewsHosted`, components/projects/project-views.tsx) */}
+              {/* (the consistency round 2026-11-25, A3-08) the view switch drew on its own row above EVERY view of a grouped tab — (the Projects polish
+                  2026-11-26, D1) it is the view's toolbar title again; this row stands only while the body's toolbar holds no title place (Files inside a
+                  folder, `rowHere`) */}
               {/* (Vicky's Schedule layout 2026-11-25) …and its right end holds the view's doors out of the tab (the Schedule's See every project · Contractors) */}
               {rowHere ? <div className={styles.viewsRow}>{switchHere ? views ?? <ProjectViews key="views" slug={tab} /> : null}<span ref={setViewsEnd} className={styles.viewsEnd} data-testid="project-views-end" /></div> : null}
               {/* (the standard page 2026-11-25) OpenMaison's standard page's Overview — its cards, the brief, Needs your attention, as before 24 Nov */}
               {standard && tab === '' ? <ProjectOverview d={d} href={href} onSetup={onSetup} onOpenTab={(slug) => (slug === 'activity' ? openPanel('activity') : router.push(href(slug)))} onVisualizer={openVisualizer}
                                                          onHold={() => setHoldOpen(true)} onResume={resume} onStep={openStep} onRunItem={runItem} maison={maison} />
-                : <ViewsEndProvider value={{ present: rowHere, el: rowHere ? viewsEnd : null }}><ViewsHosted>{body}</ViewsHosted></ViewsEndProvider>}
+                : <ViewsEndProvider value={{ present: rowHere, el: rowHere ? viewsEnd : null }}><ViewsWatchProvider value={viewsWatch}>{body}</ViewsWatchProvider></ViewsEndProvider>}
             </ProjectContextProvider>
           </div>
           {/* (parity P-03 · D-02) the Create strip on the row's right, on every tab, as on a lead — the project's set (Q-21); (Projects on the move

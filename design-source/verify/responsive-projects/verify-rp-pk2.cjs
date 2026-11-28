@@ -412,7 +412,9 @@ const DESK_1025 = { viewport: { width: 1025, height: 900 } }
       const chips = p.locator('[data-testid="project-tiles"] button[data-testid^="tile-"]')
       const cb = await chips.evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { id: e.getAttribute('data-testid'), t: r.top, h: r.height } }))
       ok(cb.length > 0 && cb.every((x) => Math.round(x.h) >= 44 && Math.abs(x.t - cb[0].t) <= 1), `390: the summary is one row of 44 chips (${cb.map((x) => `${x.id} ${Math.round(x.h)}`).join(' · ')})`)
-      ok(await p.locator('[data-testid="project-tiles"] [role="group"]').count() === 1, '390: …on the house ChipRail')
+      /* (the Projects polish 2026-11-26, a deliberate change — REG-6705) the line also starts with Table · Timeline · Workload (the DS
+         SegmentedButton, its own role="group" "View"): the chips are the one ChipRail on it */
+      ok(await p.locator('[data-testid="project-tiles"] [role="group"][aria-label="Projects at a glance"]').count() === 1 && await p.locator('[data-testid="project-tiles"] [role="group"]').count() === 2, '390: …on the house ChipRail, after the view switch (the Projects polish 2026-11-26, a deliberate change)')
       await go(p, '/projects')
       await shot(p, '07-listing-390')
       const waiting = p.getByTestId('tile-waiting')

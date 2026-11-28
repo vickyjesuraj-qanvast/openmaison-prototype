@@ -136,9 +136,14 @@ export const TASK_COLUMN_DEFS: readonly TableColumnDef[] = [
 /** The rail's Tasks page (REG-466): the same columns with the task's Lead after Title — free, not pinned (owner's call).
     (parity P-27, Q-10) The head reads "For": the column holds leads, projects and the studio's own (the key stays `lead`, saved settings).
     (To-dos round 2, D7) For says the client first, the record under it; Creator and Status rest in Column settings, as on every to-do table. */
-export const STUDIO_TASK_COLUMN_DEFS: readonly TableColumnDef[] = [TASK_COLUMN_DEFS[0]!, { key: 'lead', label: 'For', track: '200' }, ...TASK_COLUMN_DEFS.slice(1)]
+/** (the Projects polish 2026-11-26, D2) where a second column stands after Title (For · Milestone), Tags rests below a 1440 window with a mouse
+    (`deskHiddenBelow`): at 1280 the six default columns ran past the frame and the parked band cut "TAGS" to "TAC" — Vicky's screenshot 1's
+    defect. One tick in Column settings brings it back; the lead's own table (no second column) keeps Tags at every desk (owner 2026-09-17). */
+const TAGS_RESTS_BELOW = 1440
+const withTagsResting = (defs: readonly TableColumnDef[]): readonly TableColumnDef[] => defs.map((c) => (c.key === 'tags' ? { ...c, deskHiddenBelow: TAGS_RESTS_BELOW } : c))
+export const STUDIO_TASK_COLUMN_DEFS: readonly TableColumnDef[] = withTagsResting([TASK_COLUMN_DEFS[0]!, { key: 'lead', label: 'For', track: '200' }, ...TASK_COLUMN_DEFS.slice(1)])
 /** (Projects round 2) A project's tasks (a lead that has one): the milestone each sits in, after Title. */
-export const PROJECT_TASK_COLUMN_DEFS: readonly TableColumnDef[] = [TASK_COLUMN_DEFS[0]!, { key: 'milestone', label: 'Milestone', track: '200' }, ...TASK_COLUMN_DEFS.slice(1)]
+export const PROJECT_TASK_COLUMN_DEFS: readonly TableColumnDef[] = withTagsResting([TASK_COLUMN_DEFS[0]!, { key: 'milestone', label: 'Milestone', track: '200' }, ...TASK_COLUMN_DEFS.slice(1)])
 /** (Leads on the move, L4 — C-07) A touch tablet's floors: Title from 200, the due day in its short words ("Mon 26 Oct · 10:00 AM"), the names
     and the tag chips narrower — Title · Members · Due date · Status and the frozen ⋮ fit a 736 frame's first screen. A dragged width wins. */
 const TABLET_TRACK: Record<string, number> = { title: 200, lead: 160, milestone: 160, assignees: 104, creator: 140, due: 176, status: 116, tags: 160 }

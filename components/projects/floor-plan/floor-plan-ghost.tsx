@@ -32,8 +32,9 @@ export function FloorPlanGhost({ first = false, title }: { first?: boolean; /** 
     <div className={styles.tab} aria-hidden>
       <div className={styles.bar} data-views={title ? '' : undefined} data-main="">
         {title ?? <Line w={220} lh={36} h={16} />}
-        {/* (the restore 2026-10-31, R-140) the Main plan tag · New plan · Download · ⋮ */}
-        <span className={styles.actions}><Slot kind="chip" w={96} /><Slot kind="btnFold" w={112} /><Slot kind="icon" /><Slot kind="icon" /></span>
+        {/* (the Projects polish 2026-11-26) the page's own tools: Download · + New plan · ⋮ (the Main plan tag left the bar with A1-16; the row ends with
+            its create, R8) */}
+        <span className={styles.actions}><Slot kind="icon" /><Slot kind="btnFold" w={124} /><Slot kind="icon" /></span>
       </div>
       {/* (simplify S-03) on a project the plan's name under the views — (the calm UI build 2026-10-27, 3-28) as words when there is one plan */}
       {title ? <Line w={168} lh={24} h={14} /> : null}

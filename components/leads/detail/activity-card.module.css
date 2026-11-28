@@ -38,3 +38,10 @@
 @media (max-width: 1024px) {
   .main { flex-wrap: wrap; }
 }
+/* (the Projects polish 2026-11-26) …and wherever the card is narrow at a desk too — a project's Overview draws it in its ~330 glance column, where
+   the event was left ~120 and read four lines a sentence. The same switch: the event drops under the date only when it would be narrower than
+   160; the lead's wider card keeps its two columns. */
+@media (min-width: 1025px) {
+  .row, .main { flex-wrap: wrap; }
+  .text { flex: 1 1 160px; }
+}

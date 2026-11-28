@@ -6,6 +6,34 @@
  */
 .views { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--om-spacing-3); }
 .rail.rail { flex: 0 1 auto; }   /* doubled: wins over ChipRail's own `.wrap { flex: 1 }` whichever sheet loads last */
+/* (the Projects polish 2026-11-26, D1 — Vicky: "I don't want any such issues") The switch stands in the view's toolbar again, where the title stood
+   (round 10 had moved it to a row of its own above every view, leaving each toolbar's left half empty). It keeps its natural width — never squeezed
+   to "Vi…", round 10's reason for the row — and the row's tools follow at the right end (its own auto margin: a tool behind a display-contents
+   tooltip anchor takes no margin of its own); when they don't fit beside it they wrap under it, still at the right (the last group's). The
+   bar is each body's own (its class composes the house tab toolbar's, in a layer); `:has(> .views)` names it whichever body it is, two classes'
+   weight so a body's one-class `.bar { height: 36px }` loses whatever the order the sheets land in. A phone's pill and a phone's two-view switch
+   (measured against the row's whole width) do the same. */
+@media (min-width: 768px) {
+  .views.views { flex: 0 0 auto; margin-right: auto; }
+  :global(*):has(> .views.views) { flex-wrap: wrap; height: auto; min-height: 36px; row-gap: var(--om-spacing-3); }
+  :global(*):has(> .views.views) > :global(*):last-child:not(.views) { margin-left: auto; }   /* the tools' group, wrapped, keeps the right end */
+}
+.views.views[data-pill] { flex: 0 0 auto; margin-right: auto; }
+:global(*):has(> .views[data-pill]) { flex-wrap: wrap; height: auto; min-height: 36px; row-gap: var(--om-spacing-3); }
+:global(*):has(> .views[data-pill]) > :global(*):last-child:not(.views) { margin-left: auto; }
+/* …and a phone's two views (the switch, where it is no wider than the row): its natural width too, the tools wrapping under it */
+@media (max-width: 767px) {
+  .views.views:not([data-pill]) { flex: 0 0 auto; margin-right: auto; }
+  :global(*):has(> .views.views:not([data-pill])) { flex-wrap: wrap; height: auto; min-height: 36px; row-gap: var(--om-spacing-3); }
+  :global(*):has(> .views.views:not([data-pill])) > :global(*):last-child:not(.views) { margin-left: auto; }
+}
+/* a phone's toolbar whose glyphs join the row one by one (Meetings' to-do chips' layout) would split them across two lines beside the pill — there
+   the pill takes its own line and the glyphs the next, together (`data-alone`, measured by project-views.tsx). Those glyphs keep the row's right
+   end as every view's tools do: they are the bar's items one by one (a `display: contents` group), so no one of them can take the auto margin —
+   the bar's own `::before` does, placed after the pill (the pill first by `order`, the empty item absorbing the free room on the glyphs' line);
+   a line set apart by its own `order` (Meetings' to-do chips, a "Show" pill) keeps its start. */
+.views.views[data-alone] { flex-basis: 100%; margin-right: 0; order: -1; }
+:global(*):has(> .views.views[data-alone])::before { content: ''; order: 0; flex: 1 1 0; min-width: 0; height: 0; }
 .note { flex: 0 1 auto; min-width: 0; font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 767px) {
   .note { display: none; }   /* a phone's row keeps the chips and the tools; the view says it in its own lead line */
@@ -35,12 +63,10 @@
   .ghostPill { display: contents; }
   .ghostSwitch[data-pill] { display: none; }
 }
-/* (the pending pass 2026-11-03) below 430 two views' switch doesn't fit beside the tools — the pill for two views too; from 430 they keep the switch */
-@media (max-width: 429px) {
-  .ghostSwitch.ghostSwitch { display: none; }
-}
-@media (min-width: 430px) and (max-width: 767px) {
-  .ghostPill[data-two] { display: none; }
+/* (the pending pass 2026-11-03) below 430 two views' switch didn't fit beside the tools — the pill for two views too — (the Projects polish
+   2026-11-26, D1) measured against the toolbar's whole row now, two views keep the switch on every phone (the tools wrap under it) */
+@media (max-width: 767px) {
+  .ghostPill[data-two].ghostPill { display: none; }
 }
 /* (the follow-ups 2026-11-03 — REG-4720) under a finger held upright (and a phone held sideways from 768) three or more views are the pill, as on a
    phone; two keep the switch — the page's `VIEWS_UPRIGHT` (project-views.tsx) */

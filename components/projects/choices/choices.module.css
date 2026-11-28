@@ -16,6 +16,16 @@
   .bar:has([data-om-search-open]) .actions { flex: 1 1 auto; flex-wrap: nowrap; }
 }
 @media (max-width: 767px) { .bar { flex-wrap: nowrap; } }
+/* (the Projects polish 2026-11-26) "Grouped by: Room ▾" is the toolbar's, before the search; on a phone a line of its own under the title and the
+   glyphs (`showLine`). Doubled: the phone `nowrap` above loses whatever the order the sheets land in. */
+.ghostGroupDesk { display: contents; }
+@media (max-width: 767px) {
+  .bar.bar:has(> .showLine) { flex-wrap: wrap; height: auto; row-gap: var(--om-spacing-3); }
+  .showLine { flex: 0 0 100%; display: flex; min-width: 0; order: 1; }   /* its own last line (D1's phone measure reads order-0 items only) */
+  .bar.bar:has(> .showLine) > .actions { margin-left: auto; }   /* the glyphs keep the right end when they wrap (D1 names the last group) */
+  .ghostGroupDesk { display: none; }
+}
+@media (min-width: 768px) { .showLine[data-ghost] { display: none; } }
 
 /* The groups: a room or a milestone each (the Updates tab's day head) */
 .groups { display: flex; flex-direction: column; gap: var(--om-spacing-8); }

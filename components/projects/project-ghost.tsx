@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
-import { usePathname } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
 import { Bone, GhostSheet } from '@/components/shell/skeleton'
 import { GhostTabs, Line, Slot } from '@/components/shell/ghost-kit'
 import hdr from '@/components/shell/page-header-l2.module.css'
@@ -16,7 +16,7 @@ import { viaTodoPlace } from '@/lib/menu/todo-door'   // (the consistency round 
 import { setCountPref, setFlagPref, useCountPref, useFlagPref } from '@/lib/prefs'
 import { groupOf, projectTabGroups } from '@/lib/projects/tabs'
 import { projectPageOf } from '@/lib/menu/model'   // (the standard page 2026-11-25) the studio's project page, as the shell installed it
-import { ProjectViewsGhost, ProjectViewsSlotGhost } from './project-views-ghost'   // (simplify S-03) a grouped view's title line — (the consistency round 2026-11-25) on its own row
+import { ProjectViewsGhost } from './project-views-ghost'   // (simplify S-03) a grouped view's title line — (the Projects polish 2026-11-26, D1) in the view's toolbar again
 import { DesignsGhost } from './designs/designs-ghost'   // (simplify S-03) Design › Designs
 import { UpdatesGhost } from './updates/updates-ghost'
 import { ScheduleGhost, TODOS_SHAPE_KEY } from './schedule/schedule-ghost'
@@ -156,6 +156,7 @@ export function ProjectGhost({ tab, shape, siteBar, primaryHere, primaryOff }: {
   /** (Projects on the move 2026-11-02, P-05) the header's filled action is this view's — on a phone it shows only there */ primaryHere?: boolean
   /** (the consistency round 2026-11-25, A1-02) the header draws no filled step here — its row carries the verb on this view, or there is none */ primaryOff?: boolean }) {
   const path = usePathname()?.split('/') ?? []
+  const search = useSearchParams()
   const asked = tab ?? path[3] ?? ''
   const projectId = path[2] ?? ''
   /* (parity map, PR-022) Accounting's project: the strip Money · Files, no Stage, no filled button, no ⋮, no Create strip; its address opens on
@@ -182,7 +183,11 @@ export function ProjectGhost({ tab, shape, siteBar, primaryHere, primaryOff }: {
      above the view, as the page does; the view's toolbar keeps its title's place empty (Compliance its grey note) — (Vicky 2026-11-25, REG-6512)
      Schedule first's Schedule (one view) draws no row: Contractors is in its toolbar, as on the standard page */
   const grouped = !books && !!slug && groupOf(slug, page).views.filter((v) => !opens || opens(v.slug)).length > 1
-  const title = books ? undefined : <ProjectViewsSlotGhost note={slug === 'compliance'} />   // every view the route hands its `ProjectViews` (Accounting's Files keeps its own title)
+  /* (the Projects polish 2026-11-26, D1) the switch is the view's toolbar title again, as the page draws it — on a row of its own only where the
+     page's is (Files inside a folder: the crumb takes the title's place); a group of one view keeps the body's own title (Schedule first's Notes &
+     logs, Accounting's Files) */
+  const folderOpen = slug === 'files' && !!search?.get('folder')
+  const title = grouped && !folderOpen ? <ProjectViewsGhost slug={slug} opens={opens ?? undefined} note={slug === 'compliance'} /> : undefined
   const booksBody = books ? (slug === 'money' ? <MoneyGhost band={first} /> : opensProjectView('Accounting', slug) ? null : <span />) : null
   const body = booksBody ?? (slug === 'updates' ? <UpdatesGhost first={first} title={title} /> : slug === 'schedule' ? <ScheduleGhost first={first} /> : slug === 'money' ? <MoneyGhost band={first} /> : slug === 'choices' ? <ChoicesGhost first={first} title={title} /> : slug === 'floor-plan' ? <FloorPlanGhost first={first} title={title} /> : slug === 'messages' ? <MessagesGhost title={title} /> : slug === 'tickets' ? <TicketsGhost first={first} title={title} /> : slug === 'compliance' ? <ComplianceGhost title={title} /> : slug === 'designs' ? <DesignsGhost first={first} title={title} /> : slug ? tabGhost(slug, first, title) : null)   // (REG-951 · Projects rounds 2 · 8) the project's own Updates, Schedule and Choices
   /* (the standard page 2026-11-25 — REG-6497) on the Schedule, while its Open to-dos card is drawn (as this browser last saw it, not the Start card, not a
@@ -235,7 +240,7 @@ export function ProjectGhost({ tab, shape, siteBar, primaryHere, primaryOff }: {
           <span className={frame.infoUprightGhost}><InfoUprightGhost /></span>
         </>}
         <div className={frame.centre}>
-          {grouped ? <div className={frame.viewsRow}><ProjectViewsGhost slug={slug} opens={opens ?? undefined} /></div> : null}
+          {grouped && folderOpen ? <div className={frame.viewsRow}><ProjectViewsGhost slug={slug} opens={opens ?? undefined} /></div> : null}
           {/* (simplify S-01) the Overview's body from its own layout: the brief, then act (Needs you · My tasks · With {client} · Coming up)
               and glance (Progress · Money · Recent activity) — components/projects/overview/overview-ghost.tsx */}
           {body ?? <OverviewGhost shape={s} />}

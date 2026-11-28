@@ -14,7 +14,7 @@ import { SendContractDialog } from '@/components/contracts/editor/dialogs'
 import { copyText } from '@/lib/clipboard'
 import { waLink } from '@/lib/portal/model'
 import type { EntityOption } from '@/lib/finance/entity-scope'
-import { displayDate, phoneLocal } from '@/lib/format'
+import { displayDate as fullDate, displayDateNear, phoneLocal } from '@/lib/format'
 import { money2 } from '@/lib/quotes/math'
 import { payable, type BillView, type CostSummary, type ExpenseView, type PoView } from '@/lib/finance/costs'
 import {
@@ -71,6 +71,9 @@ export type CostsHost = {
 type Panel = { kind: 'po' | 'bill' | 'expense'; id: string } | null
 
 export function useCosts(h: CostsHost) {
+  /* (the Projects polish 2026-11-26 — REG-6786, R1) every day these panels and their snackbars say is the house's near date — "23 Nov", this year's year
+     left out ("23 Nov ’26" read as another year's); a message that leaves the studio (the vendor's WhatsApp) keeps the full date */
+  const displayDate = (d: Date) => displayDateNear(d, h.now)
   const router = useRouter()
   const snackbar = useSnackbar()
   const { run } = useRun()
@@ -198,7 +201,7 @@ export function useCosts(h: CostsHost) {
     const v = vendorOf(po.vendorId)
     if (!v?.phone) { snackbar({ message: `No mobile on file for ${v?.name ?? 'the vendor'} — add one in Finance › Vendors` }); return }
     const p = projectOf(po.projectId)
-    window.open(waLink(v.phone, lateDeliveryMessage({ vendor: v.name, contact: v.contactName, studio: h.studio, number: po.number, expected: po.expectedOn ? displayDate(new Date(po.expectedOn)) : 'the day agreed', where: p?.address ?? p?.name ?? '' })), '_blank', 'noopener')
+    window.open(waLink(v.phone, lateDeliveryMessage({ vendor: v.name, contact: v.contactName, studio: h.studio, number: po.number, expected: po.expectedOn ? fullDate(new Date(po.expectedOn)) : 'the day agreed', where: p?.address ?? p?.name ?? '' })), '_blank', 'noopener')
   }
   const deliverable = (p: PoView) => records(p.projectId) && binds(p.state) && !p.deliveredAt
   const resend = (po: PoView) => setSendId(po.id)
@@ -537,7 +540,7 @@ export function useCosts(h: CostsHost) {
   /* (simplify S-10 · F1 §6.9.2) the panel's ⋮ never repeats its primary (Approve twice, Pay and Pay the vendor) — nor Open, the panel itself */
   const panelMenu = (items: RowAction[], n: Next) => items.filter((a) => a.label !== 'Open' && !(n?.act && a.act === n.act))
   const panelNode: ReactNode = panelPo ? (
-    <CostPanel open title={`${panelPo.number} · ${vendorOf(panelPo.vendorId)?.name ?? ''}`} testId="po-panel" onClose={() => setPanel(null)}
+    <CostPanel open title={`${panelPo.number} · ${vendorOf(panelPo.vendorId)?.name ?? ''}`} testId="po-panel" onClose={() => setPanel(null)} now={h.now}
                status={<>{tagOf(PO_STATE_LABEL[panelPo.state], PO_STATE_TONE[panelPo.state])}{panelPo.title ? <span className={money.sub}>{panelPo.title}</span> : null}</>}
                note={panelPo.deliveryLateDays > 0 ? { text: <>{lateDeliveryTitle(panelPo.number, panelPo.deliveryLateDays)} — it was expected on {displayDate(new Date(panelPo.expectedOn!))}.</> }   // (parity map, MO-094) the vendor's lateness: neutral (S-05)
                  : panelPo.state === 'changes' || panelPo.state === 'declined' ? { text: <>{vendorOf(panelPo.vendorId)?.name} {panelPo.state === 'changes' ? 'asked for changes' : 'declined it'}{panelPo.vendorAnswerNote ? `: “${panelPo.vendorAnswerNote}”` : ''}</>, tone: panelPo.state === 'declined' ? 'alert' : undefined }
@@ -570,7 +573,7 @@ export function useCosts(h: CostsHost) {
                actions={[...nextAsAction(poNext(panelPo)), ...(panelPo.deliveryLateDays > 0 && deliverable(panelPo) ? [{ label: 'Mark delivered', run: () => { void markDelivered(panelPo) }, primary: !poNext(panelPo), testId: 'panel-po-delivered' }] : [])]}
                menu={[...panelMenu(poMenu(panelPo), poNext(panelPo)).filter((a) => !(panelPo.deliveryLateDays > 0 && a.act === 'deliver')), ...(panelPo.deliveryLateDays > 0 ? [{ label: `Message ${vendorOf(panelPo.vendorId)?.name ?? 'the vendor'}`, run: () => messageVendor(panelPo), help: 'On WhatsApp — when to expect the delivery' }] : [])]} />
   ) : panelBill ? (
-    <CostPanel open title={`${vendorOf(panelBill.vendorId)?.name ?? 'Bill'} · ${panelBill.reference}`} testId="bill-panel" onClose={() => setPanel(null)}
+    <CostPanel open title={`${vendorOf(panelBill.vendorId)?.name ?? 'Bill'} · ${panelBill.reference}`} testId="bill-panel" onClose={() => setPanel(null)} now={h.now}
                status={tagOf(BILL_STATE_LABEL[panelBill.state], BILL_STATE_TONE[panelBill.state])}
                /* (S44R, C8) why it waits, and who OKs it — said where the record's own words go */
                note={panelBill.waits ? { text: <>{billWaitWords(panelBill.approvalWhy ?? 'limit', { limitMinor: h.rules.poLimitMinor, po: (() => { const o = panelBill.poId ? h.summary.pos.find((p) => p.id === panelBill.poId) : null; return o ? { number: o.number, totalMinor: o.totalMinor, billedMinor: o.billedMinor } : null })() }, money2)}. {BILL_WAITS_RULE}.</> } : panelBill.note ? { text: panelBill.note } : null}
@@ -597,7 +600,7 @@ export function useCosts(h: CostsHost) {
                history={panelBill.check?.log.length ? panelBill.check.log.map((e, k) => ({ key: `${k}`, at: e.at, text: checkEntryWords(e, (id) => (id === h.viewer.id ? 'You' : personName(id)), money2) })) : undefined}   /* (UAT round 4, row 561) the check's history */
                actions={nextAsAction(billNext(panelBill))} menu={panelMenu(billMenu(panelBill), billNext(panelBill))} />
   ) : panelExpense ? (
-    <CostPanel open title={panelExpense.description} testId="expense-panel" onClose={() => setPanel(null)}
+    <CostPanel open title={panelExpense.description} testId="expense-panel" onClose={() => setPanel(null)} now={h.now}
                status={tagOf(EXPENSE_STATE_LABEL[panelExpense.state], EXPENSE_STATE_TONE[panelExpense.state])}
                note={panelExpense.state === 'sent_back' && panelExpense.reviewNote ? { text: <>Sent back by {personName(panelExpense.reviewedBy)}: “{panelExpense.reviewNote}”</> } : panelExpense.note ? { text: panelExpense.note } : null}
                facts={[

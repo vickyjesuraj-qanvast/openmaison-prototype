@@ -1,0 +1,5 @@
+# Parity round 5 (REG-611, 2026-09-24)
+
+_Moved verbatim from CLAUDE.md › Map on 2026-11-26 (entry 8 of the round records, in the old order)._
+
+**Parity round 5 (REG-611, 2026-09-24)** — `app/leads/insights/` (since REG-1361 a redirect to Company › Reports › Leads; Owners / Admins, else the gate) + `components/leads/insights/insights-view.tsx` (since REG-1361 the body only, framed by `components/company/reports/reports-workspace.tsx`) (range chips · three tiles · awaiting chips · the By team member table on the listing's model + Column settings, Maison AI suggestions); `lib/leads/tat.ts` (pure: `LeadFacts` · `legMs` · `median` · `formatTat` · `tatGrade` · `insightsReport` · `responseTime` · `responseLine`) + `lib/leads/insights.ts` (`factsFrom` · `fetchInsights`); `LeadDetail.responseTime` → the LEAD STAGES card's Response time line (`responseTime` / `onOpenInsights`); the listing's Insights button navigates for runners (`openInsights`) and is dropped otherwise; probe `verify-parity-r5.cjs` (23).

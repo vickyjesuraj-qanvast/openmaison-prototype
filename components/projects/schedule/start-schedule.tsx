@@ -146,8 +146,11 @@ export function StartSchedule({ data, onCreate, onManageTemplates, draftAi = fal
         </div>
         <div className={styles.startDate}><DateField label="Works start on" value={date} onChange={setDate} today={today} disabled={!can} /></div>
         <SourcePicker value={src} onChange={setSrc} quotes={quotes} templates={s.templates} disabled={!can} blank templateHelp={preselectWords(data, src.templateId)} testId="start-sources" ai={ai} />
-        <div><Button type="submit" isDisabled={!can || busy || startDay === null || !source || (src.pick !== 'blank' && !drafts.length)} data-kb="create" data-testid="create-schedule">Create schedule</Button></div>
-        {onManageTemplates ? <span><Button appearance="text" onPress={onManageTemplates}>Manage schedule templates</Button></span> : null}
+        {/* (the Projects polish 2026-11-26) the form's one action and its door on one line — the door stood alone under it, 8 in from the button's edge */}
+        <div className={styles.startFoot}>
+          <Button type="submit" isDisabled={!can || busy || startDay === null || !source || (src.pick !== 'blank' && !drafts.length)} data-kb="create" data-testid="create-schedule">Create schedule</Button>
+          {onManageTemplates ? <Button appearance="text" onPress={onManageTemplates}>Manage schedule templates</Button> : null}
+        </div>
       </form>
       <aside className={styles.startAside} aria-label="What you will get">
         <span className={styles.legendLabel}>What you will get</span>

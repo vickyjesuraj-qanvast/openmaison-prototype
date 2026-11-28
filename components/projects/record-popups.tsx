@@ -53,12 +53,16 @@ export function RecordPopup({ open, anchor, title, onClose, footer, children, te
   const phone = sheetPhone || sideways
   const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false)
   const panel = useRef<HTMLDivElement | null>(null)
-  /* under its button, its right edge on the button's (kept inside the screen), as tall as the screen leaves it */
+  /* under its button, its right edge on the button's (kept inside the screen), as tall as the screen leaves it — (the Projects polish 2026-11-26)
+     and never over the rail: a button near the page's left (the title's client name) opens it from the button's own left instead (at 1440
+     Client details stood over the rail's icons) */
   const placeUnder = (el: HTMLElement | null, a: HTMLElement | null) => {
     if (!el || !a) return
     const r = a.getBoundingClientRect()
     const w = el.offsetWidth || 400
-    const left = Math.max(16, Math.min(r.right - w, window.innerWidth - w - 16))
+    const page = a.closest<HTMLElement>('[data-testid="project-page"]')?.getBoundingClientRect().left ?? 0
+    const floor = Math.max(16, page + 16)
+    const left = r.right - w >= floor ? Math.min(r.right - w, window.innerWidth - w - 16) : Math.max(floor, Math.min(r.left, window.innerWidth - w - 16))
     const top = Math.max(8, r.bottom + 4)
     el.style.left = `${left}px`
     el.style.top = `${top}px`

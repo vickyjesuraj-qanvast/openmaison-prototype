@@ -8,11 +8,11 @@ import styles from './workload.module.css'
  * card of people, each the avatar over the name and the role, the bar of slots and the state chip over the count. Drawn by the listing's
  * ghost (components/projects/projects-ghost.tsx) when the address says `?view=workload`.
  */
-export function WorkloadGhost() {
+export function WorkloadGhost({ lead = false }: { /** (the Projects polish 2026-11-26) the Members · Contractors switch first in the caption's row, as the page */ lead?: boolean } = {}) {
   return (
     <div className={styles.view} aria-hidden>
       {/* (the consistency round 2026-11-25, REG-6360 · 6361) Set capacity alone — the body's Reports went (the header's stays); the role alone under a name */}
-      <div className={styles.caption}><Line w={360} lh={20} h={10} /><span className={styles.captionActions}><Slot kind="btn" w={132} /></span></div>
+      <div className={styles.caption}>{lead ? <Slot kind="btn" w={204} /> : null}<Line w={360} lh={20} h={10} /><span className={styles.captionActions}><Slot kind="btn" w={132} /></span></div>
       <div className={styles.card}>
         {[3, 2, 4, 1, 2].map((n, i) => (
           <div key={i} className={styles.row}>

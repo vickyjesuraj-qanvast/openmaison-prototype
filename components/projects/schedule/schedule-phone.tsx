@@ -183,7 +183,9 @@ export function PhoneRuler({ span, today, className }: { span: { lo: number; hi:
   return (
     <div className={className ? `${styles.ruler} ${className}` : styles.ruler} aria-hidden data-testid="schedule-ruler">
       <div ref={laneRef} className={styles.rulerLane}>
-        <div className={styles.rulerMonths}>{laneW ? months.map((mo) => <span key={mo.at} className={styles.rulerMonth} style={{ left: pct(mo.at) }}>{mo.label}</span>) : null}</div>
+        {/* (the Projects polish 2026-11-26) a month that starts inside the span draws its first day's edge, as the desk's ruler does — "Oct" stood over
+            "28 Sep" and read as that week's month */}
+        <div className={styles.rulerMonths}>{laneW ? months.map((mo) => <span key={mo.at} className={styles.rulerMonth} data-starts={mo.at > lo ? '' : undefined} style={{ left: pct(mo.at) }}>{mo.label}</span>) : null}</div>
         <div className={styles.rulerWeeks}>
           {weeks.map((w) => {
             /* a week's day starts at its tick and runs right: it steps back where it would run under the Today flag */

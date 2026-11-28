@@ -375,7 +375,7 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
          says the total and its source again, as before 24 Nov */
       const line = m.getByTestId('money-contract-line')
       await line.scrollIntoViewIfNeeded(); await settle(m, 300)
-      ok(await line.isVisible() && await m.getByTestId('money-contract').count() === 0 && (await fontOf(line)).size === 14 && /^Contract S\$[\d,]+\.\d\d · /.test((await line.innerText()).trim()), `the To collect tile says the contract total and its source at 14 ("${(await line.innerText()).trim()}") (C-24) (the standard page 2026-11-25, a deliberate change)`)
+      ok(await line.isVisible() && await m.getByTestId('money-contract').count() === 0 && (await fontOf(line)).size === 14 && /^From (the signed quote )?OM-\d+/.test((await line.innerText()).trim()) && !/S\$/.test(await line.innerText()), `the To collect tile says where the contract comes from at 14 ("${(await line.innerText()).trim()}") — its total is the line above's, said once (C-24) (the Projects polish 2026-11-26, a deliberate change — REG-6784)`)
       ok((await fontOf(m.getByTestId('money-collected'))).size === 14, 'the tile’s help lines read 14 on touch')
       await shot(m, '15-m390-money-line')
     } else ok(false, 'a project with a signed quote and a contract is in the demo')

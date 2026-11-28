@@ -79,6 +79,9 @@
 .head.head { background: var(--om-color-surface-bg); }
 .head .headName.headName { grid-column: 2 / 5; font: var(--om-type-subheading-l); }
 .head .headLine.headLine { grid-column: 2 / 7; }
+/* (the Projects polish 2026-11-26) a head's words carry the head's own grey ground — the rows' words carry white so today's line passes behind them
+   (schedule.module.css, A3-27), and on a project's grey head that drew a white box behind its name and its line */
+.head.head .headName.headName, .head.head .headLine.headLine { background: var(--om-color-surface-bg); }
 /* a row in a clash: its bar wears the red outline too */
 .miniBar.miniBar[data-clash] { box-shadow: 0 0 0 var(--om-border-2) var(--om-color-tertiary-red-default); }
 

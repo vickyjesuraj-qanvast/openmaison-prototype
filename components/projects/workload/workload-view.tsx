@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type CSSProperties } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import { Button } from '@/components/ds'
 import { Avatar } from '@/components/om/avatar'
 import { Icon } from '@/components/om/icon'
@@ -24,7 +24,7 @@ const loadWords = (l: { state: 'room' | 'full' | 'over'; count: number; capacity
  * completed projects never count. One row per person (busiest first), their projects as blocks that open the project, a free slot for each
  * project they still have room for, a block past their capacity in red; the projects with no one on the team on a row of their own.
  */
-export function WorkloadView({ rows, people, viewer, studioDefault, sets, onOpen, onSetCapacity }: {
+export function WorkloadView({ rows, people, viewer, studioDefault, sets, onOpen, onSetCapacity, lead }: {
   rows: ProjectRow[]
   people: WorkloadPerson[]
   viewer: { id: string; role: string; teamIds: string[] }
@@ -35,20 +35,24 @@ export function WorkloadView({ rows, people, viewer, studioDefault, sets, onOpen
   /** (the consistency round 2026-11-25 — A4-19 · A4-27, REG-6360) no longer drawn: the page header's Reports (the outlined button with the chart) is
       the one door to the numbers on this screen; kept so a caller that passes it still compiles */
   onInsights?: () => void
+  /** (the Projects polish 2026-11-26 — D1's rule, lane S's ask) the Members · Contractors switch, first in the caption's row — it stood on a row of its
+      own above, the caption's left half empty under it (Contractors takes the same prop) */
+  lead?: ReactNode
 }) {
   const { lines, counted, completed } = workloadOf(rows, people, viewer, studioDefault)
   return (
     <div className={styles.view} data-testid="workload-view">
       {/* (the restore 2026-10-31, R-143) what the loads count, said on the line again — the running projects the list shows, the completed ones left out,
           and the studio's number (the calm build's short line and its tooltip are gone) */}
-      <p className={styles.caption} data-testid="workload-caption" data-counted={counted} data-completed={completed}>
-        <span>{`Counting ${plural(counted, 'running project')} the list shows${completed ? ` · ${plural(completed, 'completed one')} left out` : ''} · a person can run ${studioDefault} unless set otherwise`}</span>
+      <div className={styles.caption} data-testid="workload-caption" data-counted={counted} data-completed={completed}>   {/* a div now: the switch (a radiogroup) leads it */}
+        {lead}
+        <span className={styles.captionWords}>{`Counting ${plural(counted, 'running project')} the list shows${completed ? ` · ${plural(completed, 'completed one')} left out` : ''} · a person can run ${studioDefault} unless set otherwise`}</span>
         <span className={styles.captionActions}>
           {sets ? <Button variant="primary" appearance="text" iconStart={<Icon name="tune" size={20} />} onPress={onSetCapacity} data-testid="workload-set">Set capacity</Button> : null}
           {/* (the consistency round 2026-11-25 — A4-19 · A4-27, REG-6360) the body's "Reports" link is gone: the page header's Reports (the same door, the
               Leads listing's outlined button with the chart) stands right above it */}
         </span>
-      </p>
+      </div>
       <div className={styles.card} role="list" aria-label="Workload">
         {lines.length === 0 ? <div className={styles.empty}>No one to show — the people who run projects appear here.</div> : null}
         {lines.map((l) => <Line key={l.person?.id ?? 'nobody'} line={l} onOpen={onOpen} />)}

@@ -8,6 +8,7 @@
 .view { display: flex; flex-direction: column; gap: var(--om-spacing-4); min-width: 0; }
 .caption { display: flex; align-items: center; gap: var(--om-spacing-3); flex-wrap: wrap; margin: 0; font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
 .captionActions { margin-left: auto; display: inline-flex; gap: var(--om-spacing-2); }
+.captionWords { flex: 1 1 240px; min-width: 0; }   /* (the Projects polish 2026-11-26) after the Members · Contractors switch when it leads the row: beside it, wrapping its words, before taking a line of its own */
 
 .card { composes: card from '../../leads/detail/card.module.css'; overflow: hidden; }
 .row { display: grid; grid-template-columns: 220px minmax(0, 1fr) 176px; align-items: center; gap: var(--om-spacing-4); padding: var(--om-spacing-4) var(--om-spacing-5); min-height: 72px; }
@@ -77,4 +78,8 @@
   .row > .state { order: 1; flex: 0 1 auto; margin-left: auto; }
   .row > .bar { order: 2; flex: 1 1 100%; }
   .count { text-align: right; }
+}
+/* (the Projects polish 2026-11-26 — responsive.md: a sentence never under 14 on ≤1024) the caption's words at 14 under a finger and on a phone */
+@media (max-width: 767px), (hover: none) and (max-width: 1024px) {
+  .captionWords.captionWords { font: var(--om-type-body-m); }
 }

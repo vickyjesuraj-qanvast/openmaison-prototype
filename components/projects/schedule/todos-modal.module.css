@@ -2,3 +2,6 @@
    views as their tabs draw them, at the modal's width (the house xxl's padding — the Dialog's own) */
 .switch { display: inline-flex; align-items: center; }
 .body { min-width: 0; display: flex; flex-direction: column; }
+/* (the Projects polish 2026-11-26) the list's "+ New to-do" foot docks on the body's own bottom edge — sticky at 0 it stopped the body's 24 padding
+   above it, and the rows scrolled on in that gap under the foot */
+.body { --todo-foot-dock: calc(-1 * var(--om-spacing-6)); }

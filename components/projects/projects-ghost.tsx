@@ -109,11 +109,11 @@ export function ProjectsGhost({ divider }: { /** (round 9 2026-11-24 — lane PL
             </StatTiles>
             <div className={toolbar.bar}>
               <span className={toolbar.left}><Slot kind="pill" w={pillWidth()} /></span>   {/* (round 9, P16) "All projects · n" */}
-              <span className={toolbar.right}>{/* (parity Q-08) the 280 box from 768 up — 44 on a touch pointer, as the page's — the glyph on a phone */}<Slot kind="fieldS" w={280} className={sk.notMobile} /><Slot kind="icon" className={sk.mobileOnly} /><Slot kind="icon" />{workload || timeline ? null : <Slot kind="icon" desk />}<span className={toolbar.viewWrap}><Slot kind="btn" w={views ? 106 : 71} /></span></span>   {/* (the consistency round 2026-11-25 — A3-22, REG-6363) the switch in the page's own box: where the row can't hold it (a phone, the pill with its count) it takes the next line at the right, as the page's */}   {/* (round 6 2026-11-22) the view switch for everyone: Table · Timeline (· Workload), 36 a segment */}
+              <span className={toolbar.right}>{/* (parity Q-08) the 280 box from 768 up — 44 on a touch pointer, as the page's — the glyph on a phone */}<Slot kind="fieldS" w={280} className={sk.notMobile} /><Slot kind="icon" className={sk.mobileOnly} /><Slot kind="icon" />{workload || timeline ? null : <Slot kind="icon" desk />}<span className={`${toolbar.viewWrap} ${sk.notMobile}`}><Slot kind="btn" w={views ? 106 : 71} /></span></span>   {/* (the consistency round 2026-11-25 — A3-22, REG-6363) the switch in the page's own box: where the row can't hold it (a phone, the pill with its count) it takes the next line at the right, as the page's */}   {/* (round 6 2026-11-22) the view switch for everyone: Table · Timeline (· Workload), 36 a segment */}
             </div>
             {/* (the restore 2026-10-31) under the pill, where the page draws it — (Projects on the move 2026-11-02, P-11) one row of 44 chips */}
-            <div className={`${styles.phoneTiles} ${sk.mobileOnly}`}><span className={styles.phoneChipGhost}>{[172, 152, 148].map((w, i) => <Bone key={i} w={w} h={44} r="var(--om-radius-1)" />)}</span></div>
-            {timeline ? <TimelineGhost /> : contractors ? <ContractorsGhost chips={insights} bySite={bySite} /> : workload ? <><Slot kind="btn" w={204} /><WorkloadGhost /></> : (
+            <div className={`${styles.phoneTiles} ${sk.mobileOnly}`}><span className={styles.phoneView}><Slot kind="btn" w={views ? 106 : 71} /></span><span className={styles.phoneChipGhost}>{[172, 152, 148].map((w, i) => <Bone key={i} w={w} h={44} r="var(--om-radius-1)" />)}</span></div>
+            {timeline ? <TimelineGhost /> : contractors ? <ContractorsGhost chips={insights} bySite={bySite} /> : workload ? <WorkloadGhost lead={insights} /> : (
               <>
                 <GhostTable head={56} row={64} rows={6} className={`${sk.notMobile} ${styles.deskTableGhost}`} groupBefore={ghostDivider} cols={[
                   /* (parity P-22) the page's 40 track and its first column's 12 (REG-820): the kit pads 16, so the track gives the 4 back — the name lands at 52 */
@@ -122,11 +122,11 @@ export function ProjectsGhost({ divider }: { /** (round 9 2026-11-24 — lane PL
                   /* (Vicky's fixes 2026-11-26, F1) the desk's default set, as the page's: Project · Stage · Members · Contract value (who sees the money,
                      as the fifth tile) · Target end · Next milestone · Progress and the ⋮'s band — Number, Collected, Start date, Last activity and Last
                      update rest in Column settings; the band casts its shadow only below the 1264 the set needs */
-                  { basis: 240, grow: 1, head: 56, cell: (r) => [[176, 152, 196, 164][r % 4]!, [212, 188, 236, 170][r % 4]!] },
+                  { basis: 180, grow: 1, head: 56, cell: (r) => [[176, 152, 196, 164][r % 4]!, [212, 188, 236, 170][r % 4]!] },   /* (the Projects polish 2026-11-26, D2) the name's 180 floor */
                   { basis: 148, head: 40, cell: { slot: 'chip', w: 84 } },
                   { basis: 160, head: 56, cell: { node: <><Slot kind="avatar" /><Slot kind="avatar" /><Bone w={24} h={24} r="var(--om-radius-1)" className={core.ghostRest} /></> } },   // (parity P-17) Members, the lead's cell — (REG-6341) its person-plus waits
-                  ...(value ? [{ basis: 172, head: 104, cell: 72 }] : []),
-                  { basis: 136, head: 64, cell: 72 },   // Target end
+                  ...(value ? [{ basis: 172, head: 104, cell: 72, className: styles.ghostBelow1220 }] : []),   /* (D2) rests below 1220, as the page's */
+                  { basis: 136, head: 64, cell: 72, className: styles.ghostBelow1350 },   // Target end — (D2) rests below 1350, as the page's
                   { basis: 188, head: 100, cell: (r) => [[140, 120, 160, 110][r % 4]!, [60, 72, 56, 64][r % 4]!] },   // (Projects round 2) Next milestone
                   { basis: 132, head: 64, cell: 96 },   // Progress
                   { basis: 48, head: null, cell: null, band: true },   // (R10-26) the ⋮'s band at the visible right edge, as the page

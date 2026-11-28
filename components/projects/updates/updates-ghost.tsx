@@ -53,11 +53,12 @@ export function UpdatesGhost({ first = false, title }: { first?: boolean; /** (s
     <div className={styles.tab} aria-hidden>
       <div className={styles.bar}>
         {title ?? <Words as="h2" className={styles.title}>All Updates</Words>}
-        <span className={styles.actions}><Slot kind="search" /><Slot kind="btnFold" w={152} /></span>
+        {/* (the Projects polish 2026-11-26) the "Show: All ▾" pill is the toolbar's, before the search — on a phone a line of its own */}
+        <span className={styles.actions}><span className={styles.showDesk}><Slot kind="btn" w={104} /></span><Slot kind="search" /><Slot kind="btnFold" w={152} /></span>
+        <div className={styles.showLine} data-ghost=""><Slot kind="btn" w={104} /></div>
       </div>
-      {/* (the project page 2026-11-24, P1 · P10) the client's card as this project drew it last, then the "Show: All ▾" pill */}
+      {/* (the project page 2026-11-24, P1) the client's card as this project drew it last */}
       <ClientTopGhost projectId={projectId} />
-      <div className={styles.showRow}><Slot kind="btn" w={104} /></div>
       <div className={styles.feed}>
         <section className={styles.day}>
           <Line w={168} lh={24} h={14} />

@@ -14,7 +14,7 @@ Not a mockup: real database, real server actions, real state.
 | **[DESIGN-PRINCIPLES.md](DESIGN-PRINCIPLES.md)** | Vicky's design principles — and the one rule: **nothing a user can see changes without Vicky** |
 | **[CONTRIBUTING.md](CONTRIBUTING.md)** | The developer guide: running it, finding your way, the 1.0 → 2.0 migration maps, what production replaces, pull requests |
 | **[FROM-1.0-TO-2.0.md](FROM-1.0-TO-2.0.md)** | Where every part of 1.0 lives in 2.0: what changed, what was left out, the renamed words, the tables, and the stand-ins to plug in |
-| **[CLAUDE.md](CLAUDE.md)** › *Map* | Where every screen, action, table and rule lives, module by module |
+| **[CLAUDE.md](CLAUDE.md)** › *Map* | Where every screen, action, table and rule lives, module by module — each round's full record in [`design-source/context/map/`](design-source/context/map/README.md) |
 | [AGENTS.md](AGENTS.md) | The rules AI coding assistants follow in this repo |
 | [HANDOFF_WORKFLOW.md](HANDOFF_WORKFLOW.md) | Which branch to build from (`handoff`, not `main`), and how handoffs and fixes reach it |
 
@@ -157,7 +157,7 @@ scripts/                  preflight, migrations, the demo baseline and its repai
 design-source/            the design: DESIGN.md, REGISTER.md, specs, audits, migration maps, UAT, verified screenshots
 ```
 
-The module-by-module map — every screen, action, table and rule — is in [CLAUDE.md](CLAUDE.md) › *Map*.
+The module-by-module map — every screen, action, table and rule — is in [CLAUDE.md](CLAUDE.md) › *Map*, with each round's full record in [`design-source/context/map/`](design-source/context/map/README.md).
 
 ### Sign-in
 

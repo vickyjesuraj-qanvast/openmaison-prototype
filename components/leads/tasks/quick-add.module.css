@@ -6,7 +6,7 @@
  * button wherever the page has one (its 48 disc at right 16 / 24 and bottom 16 / 24 rests inside this bar, never on Add or a chip, C-08).
  */
 .quick {
-  position: sticky; bottom: 0; z-index: 4;
+  position: sticky; bottom: var(--todo-foot-dock, 0px); z-index: 4;   /* (the Projects polish 2026-11-26) a scroller with padding below — the to-dos modal's body — docks it on its edge (`--todo-foot-dock`, as the list's foot) */
   display: flex; flex-direction: column; gap: var(--om-spacing-2);
   padding: var(--om-spacing-4) var(--om-spacing-6);
   padding-bottom: calc(var(--om-spacing-4) + env(safe-area-inset-bottom, 0px));   /* (responsive audit 2026-10-23, W6 — W1's hand-off) docked at the screen's very foot: on a notched phone held sideways its plate runs under the home indicator and the field sits above it; 0 everywhere else */
@@ -52,7 +52,7 @@
   /* (Dane's Tasks review, 2026-10-27) docked edge to edge above the dock — the plate and its top rule, no card: out of the tab's 24 gutter,
      so the Maison AI button (right 16) rests inside the bar's kept right end instead of over a card's corner */
   .quick {
-    bottom: var(--app-mobile-dock-height); padding: var(--om-spacing-3) var(--quick-gutter, var(--om-spacing-4));   /* the + lines up with the cards */
+    bottom: var(--todo-foot-dock, var(--app-mobile-dock-height)); padding: var(--om-spacing-3) var(--quick-gutter, var(--om-spacing-4));   /* the + lines up with the cards — (the Projects polish 2026-11-26) inside the to-dos modal's sheet there is no dock under it: the modal's `--todo-foot-dock` docks it on the sheet's edge */
     margin-inline: calc(-1 * var(--quick-gutter, var(--om-spacing-4))); border-radius: 0;
     margin-top: auto;   /* a short list: the bar rests at the page's foot (tasks-table.module.css `.phoneList`) */   /* the page's gutter: 16 on a lead's / project's page, 24 on the rail's Tasks (lead-tasks.module.css) */
   }

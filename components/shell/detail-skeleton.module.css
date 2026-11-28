@@ -49,3 +49,8 @@ body:has(aside[aria-label='Create'][data-state='expanded']) .tools { width: 140p
 /* (the project page 2026-11-24, P8) the project strip's glyphs with their words — the live strip's 16 apart, each glyph over its word's 16 line */
 .toolsWords { gap: var(--om-spacing-4); margin: 0 calc(-1 * var(--om-spacing-6)); padding: 0 var(--om-spacing-1); align-items: center; }
 .toolWord { display: flex; flex-direction: column; align-items: center; gap: 7px; width: 64px; padding: var(--om-spacing-1) 0; }
+/* (the Projects polish 2026-11-26) a short screen with the strip (≤ 844 tall, a mouse from 768): the strip's links 8 apart with no inner pad, as quick-links.module.css draws them */
+@media (min-width: 768px) and (max-height: 844px) {
+  .toolsWords.toolsWords { gap: var(--om-spacing-2); }
+  .toolWord.toolWord { padding: 0; }
+}

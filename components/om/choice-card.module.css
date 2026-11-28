@@ -26,3 +26,7 @@
 /* (V1, Vicky 2026-11-02) a small drawing at the row's start — choices stacked in a narrow pane; the drawing carries its own paper */
 .card[data-picture-start] { gap: var(--om-spacing-3); padding: var(--om-spacing-2) var(--om-spacing-3) var(--om-spacing-2) var(--om-spacing-2); }
 .pictureStart { display: block; flex-shrink: 0; width: 80px; height: 56px; border-radius: var(--om-radius-1); background: var(--om-color-surface-bg); }
+/* (the Projects polish 2026-11-26 — responsive.md: a sentence never under 14 on ≤1024) a choice's help line at 14 under a finger and on a phone */
+@media (max-width: 767px), (hover: none) and (max-width: 1024px) {
+  .help.help { font: var(--om-type-body-m); }
+}

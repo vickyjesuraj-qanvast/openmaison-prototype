@@ -236,3 +236,26 @@
 .head > .bar.bar { align-items: flex-start; flex-wrap: nowrap; height: auto; min-height: 36px; }
 .head > .bar > .contractHead { flex: 1 1 auto; min-width: 0; padding-top: var(--om-spacing-2); }   /* its 20 line centred on New's 36 */
 .head > .bar > .actions { margin-left: auto; flex: none; }
+
+/* (the Projects polish 2026-11-26 — REG-6781, D2) A list whose rows show no verb at rest (billing-section.tsx `fitNext`): its *Next step* column is the
+   ⋮'s width, and its head says nothing — the label stays for a screen reader (and Column settings names it); "NEXT STEP" over a column of nothing
+   read as an empty column, and at the ⋮'s width it would be cut mid-word */
+[data-quiet-next] [role='columnheader'][data-col='next'] > :first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* (the Projects polish 2026-11-26 — REG-6785) "Outside the stages" is a group's head, not a record: the house divider's 40 (table-core `.divider`) on the
+   page's grey, its caption at the row's start — it stood a whole 64 row tall, an empty band across the table with a word at its left. Doubled over the
+   rows' own `height: auto; min-height: 64px` (finance.module.css `.grows`, the touch layer's) */
+.billing.billing [role='row'][data-kind='group'] { height: auto; min-height: 40px; }
+.billing.billing [role='row'][data-kind='group'] > [role='cell'] { padding-top: var(--om-spacing-2); padding-bottom: var(--om-spacing-2); }
+/* (REG-6780) the standard page's title sits on New ▾'s centre line — the head's row aligns its start for the contract's wrapping line */
+.head > .bar > .title { align-self: center; }
+/* (REG-6796, R6) the contract line's own press — Change · Add the value — wears the house text link's look (text-link.module.css lives in its layer, so the
+   line's unlayered ink would win over a composed class) */
+.docButton.docAction { font: var(--om-type-subheading-m); color: var(--om-color-primary-default); }
+.docButton.docAction:hover { color: var(--om-color-primary-hover); text-decoration: none; }
+/* (the Projects polish 2026-11-26 — REG-6797) under a finger the contract line is a short list, a door a row: each row starts with its capital ("From the
+   signed quote …", "Contract signed 20 Sep") — mid-sentence words led a row of their own in lower case */
+@media (max-width: 767px), (hover: none) and (max-width: 1024px) {
+  .contractHead .docPart.docPart { display: block; }
+  .contractHead .docLead.docLead { display: inline-block; min-height: 0; padding-block: 12px; }   /* a block container (its 20 line + 24 = still 44), so its own first letter can rise */
+  .contractHead .docPart::first-letter, .contractHead .docLead::first-letter { text-transform: uppercase; }
+}

@@ -8,7 +8,9 @@ import { aheadOfNow } from './stage-data'
 /* Lead Details › Notes (931-44865) — pure model shared by the list, the editors and the actions. */
 
 export type NoteKind = 'note' | 'contact'
-export type NoteFilter = 'all' | 'note' | 'contact'
+/** (the Projects polish 2026-11-26) `meeting`: the Met step's meeting logs — a contact-kind row the list titles "Meeting log" — a kind of its own in the
+    list's chips, so every kind the list holds has its chip ("Contact log" no longer holds them) */
+export type NoteFilter = 'all' | 'note' | 'contact' | 'meeting'
 
 /** Editor draft — dates as the app's d/m/yyyy, h:mmAM input strings (never typed, REG-119). */
 export type NoteDraft = {
@@ -90,7 +92,9 @@ export function bodyText(body: string): string {
     .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
 }
 
-export const filterNotes = <T extends LeadNote>(notes: T[], f: NoteFilter): T[] => (f === 'all' ? notes : notes.filter((n) => n.kind === f))
+/** The kind a row's chip names: a Met step's meeting log (`stageKind: 'Met'`, lib/leads/notes.ts) is a meeting log; the rest by their kind. */
+export const noteKindOf = (n: Pick<LeadNote, 'kind'> & { stageKind?: string | null }): Exclude<NoteFilter, 'all'> => (n.stageKind === 'Met' ? 'meeting' : n.kind === 'contact' ? 'contact' : 'note')
+export const filterNotes = <T extends LeadNote & { stageKind?: string | null }>(notes: T[], f: NoteFilter): T[] => (f === 'all' ? notes : notes.filter((n) => noteKindOf(n) === f))
 
 /**
  * (UAT round 2026-11-02 — Urban Home's row 393: "put a button to See Old Logs and directly move to notes from that page") The Move stage window's

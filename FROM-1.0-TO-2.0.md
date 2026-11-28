@@ -66,7 +66,7 @@ quote revisions as separate rows (427) and signing any lead file (426).
 | Every stand-in for a real service | `lib/services/registry.ts` (44 entries) |
 | 1.0's old addresses | `lib/links/old-addresses.ts` |
 | Who is signed in | `sessionMemberId()` in `lib/db/session.ts` |
-| Where each module lives, file by file | `CLAUDE.md` › *Map* |
+| Where each module lives, file by file | `CLAUDE.md` › *Map*, and each round's record in `design-source/context/map/` |
 | Why something is the way it is | `design-source/REGISTER.md`. Search the `REG-nnn` named in the code comment |
 
 URLs leave out route groups: `app/(editor)/quotes/[quoteId]` is `/quotes/<id>`.
@@ -1154,7 +1154,7 @@ One card per 1.0 module. Short names used on the cards:
   - results follow Who sees leads;
   - G then I became G then M (Messages); G then E is gone; G then B was added.
 - **Since 19 Oct (S46):** 1.0's G then I (→ Messages) and G then E (→ Tickets) work as quiet aliases; ⌘K knows 1.0's names (word maps in `lib/global-search/model.ts`).
-- **Read:** `CLAUDE.md` › Map › *The studio-wide search*, *Keyboard shortcuts*.
+- **Read:** `design-source/context/map/26-the-studio-wide-search.md` and `27-keyboard-shortcuts.md` (moved from `CLAUDE.md` › Map on 2026-11-26).
 
 ### Quotes, contracts and the price book
 

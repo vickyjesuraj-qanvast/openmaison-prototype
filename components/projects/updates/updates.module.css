@@ -141,9 +141,18 @@
 .compareRow { display: flex; align-items: center; gap: var(--om-spacing-2); }
 @media (max-width: 767px) { .compareFields { grid-template-columns: minmax(0, 1fr); } }
 
-/* (the project page 2026-11-24, P10) the states' "Show: All ▾" pill on a row of its own, under the client's card, over the feed */
-.showRow { display: flex; align-items: center; min-width: 0; }
+/* (the project page 2026-11-24, P10) the states' "Show: All ▾" pill — (the Projects polish 2026-11-26) in the toolbar, before the search; on a phone
+   a line of its own under the title and the glyphs (`showLine`), the glyphs one group at the row's right end. A doubled class: the bar's own
+   phone `nowrap` above loses whatever the order the sheets land in. */
 .show { display: inline-flex; }
+.showDesk { display: contents; }
+@media (max-width: 767px) {
+  .bar.bar:has(> .showLine) { flex-wrap: wrap; height: auto; row-gap: var(--om-spacing-3); }
+  .showLine { flex: 0 0 100%; display: flex; min-width: 0; order: 1; }   /* order 1: always its own last line — lane P's D1 measure (`data-alone`) reads only the row's order-0 items */
+  .bar.bar:has(> .showLine) > .actions { margin-left: auto; }   /* the glyphs keep the right end when they wrap under the view pill (320) — D1's rule names the last group, which the pill's line now is */
+  .showDesk { display: none; }   /* the ghost's pill: in the actions at the desk, on its own line on a phone */
+}
+@media (min-width: 768px) { .showLine[data-ghost] { display: none; } }
 /* (the consistency round 2026-11-25, A1-15 · A4-29 · R6) a band is the neutral surface with ink words — "waiting" read as purple content; the action
    inside keeps its purple. The data-tone stays (a handle). */
 .band.band[data-tone='await'] { background: var(--om-color-surface-bg); color: var(--om-color-on-surface-default); box-shadow: inset 0 calc(-1 * var(--om-border-1)) 0 var(--om-color-surface-variant); }

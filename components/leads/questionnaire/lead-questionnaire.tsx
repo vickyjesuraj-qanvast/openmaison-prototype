@@ -14,7 +14,7 @@ import { useRun } from '@/components/leads/tasks/use-run'
 import type { LeadQuestionsData } from '@/lib/leads/questions'
 import { answerWords, clientFirst, summarise } from '@/lib/leads/question-model'
 import { Dialog } from '@/components/om/dialog'
-import { displayDateTime } from '@/lib/format'
+import { displayWhenNear } from '@/lib/format'   // (the Projects polish 2026-11-26 — R1) the house day and time, no this year's year
 import { answerQuestion, askClientQuestions } from '@/app/leads/questions-actions'
 import { QuestionCard } from './question-card'
 import { SummaryCard } from './summary-card'
@@ -161,7 +161,7 @@ export function LeadQuestionnaire({ data, noun = 'lead', views, setUpHref = null
           </div>
           {summary ? (
             <div className={styles.summary}>
-              <SummaryCard total={summary.total} clientAnswered={summary.clientAnswered} studioAnswered={summary.studioAnswered} askedAt={askedAt} requiredOpen={questions.filter((q) => q.required && !q.answeredBy).length} client={first} />
+              <SummaryCard now={now} total={summary.total} clientAnswered={summary.clientAnswered} studioAnswered={summary.studioAnswered} askedAt={askedAt} requiredOpen={questions.filter((q) => q.required && !q.answeredBy).length} client={first} />
             </div>
           ) : null}
         </div>
@@ -175,7 +175,7 @@ export function LeadQuestionnaire({ data, noun = 'lead', views, setUpHref = null
         <ol className={styles.history} data-testid="question-history-list">
           {(historyOf ? history[historyOf] ?? [] : []).map((h, i) => (
             <li key={`${h.at}-${i}`} className={styles.historyRow}>
-              <span className={styles.historyWho}>{`${h.byName ?? (h.byKind === 'client' ? leadName : 'The studio')} · ${h.byKind === 'client' ? 'on the portal' : 'for the client'} · ${displayDateTime(new Date(h.at))}`}</span>
+              <span className={styles.historyWho}>{`${h.byName ?? (h.byKind === 'client' ? leadName : 'The studio')} · ${h.byKind === 'client' ? 'on the portal' : 'for the client'} · ${displayWhenNear(new Date(h.at), now)}`}</span>
               <span className={styles.historyChange}>{h.before === null ? <>First answer: <b>{answerWords(h.after)}</b></> : <><s>{answerWords(h.before)}</s>{' → '}<b>{answerWords(h.after)}</b></>}</span>
             </li>
           ))}

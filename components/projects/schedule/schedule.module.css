@@ -10,7 +10,9 @@
    a 320 column from 1200, 24 apart; under the schedule, the page's width, below 1200 and while What {client} sees stands beside the list */
 .withTodos { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--om-spacing-4); align-items: start; min-width: 0; }
 .main { display: flex; flex-direction: column; gap: var(--om-spacing-4); min-width: 0; }
-@media (min-width: 1200px) {
+/* (the Projects polish 2026-11-26) from 1400, not 1200: at 1280 the 320 column beside left the timeline a 250px window (four weeks, the bars cut
+   at both edges) between its 380 names and 104 actions — below 1400 the to-dos stand under the schedule, which takes the page's width */
+@media (min-width: 1400px) {
   .withTodos[data-todos]:not([data-pane]) { grid-template-columns: minmax(0, 1fr) 320px; column-gap: var(--om-spacing-6); }
 }
 
@@ -65,6 +67,13 @@
 .seesCount { color: var(--om-color-on-tertiary-blue-variant); }
 /* (responsive audit 2026-10-23, W3-05) the who-sees line opens the client's pane — under a finger it is a 44 row, not its 24 line */
 @media (hover: none) and (max-width: 1024px) { .sees { min-height: 44px; } }
+/* (the Projects polish 2026-11-26) …and its words are a sentence: 14 under a finger (the scale on the move — never under 14 for a sentence), as the
+   rows' lines are; the phone's bar lets them take the row and puts Share n changes · ⋮ under them, right, when the two don't fit side by side (at
+   320 the sentence stood seven lines tall in a 90px column beside the button) */
+@media (hover: none) and (max-width: 1024px) { .sees.sees { font: var(--om-type-body-m); } }
+.phoneBar.phoneBar { flex-wrap: wrap; row-gap: var(--om-spacing-1); }
+.phoneBar > .sees { flex: 1 1 200px; }
+.phoneBar > .toolActs { margin-left: auto; }
 
 /* ── The list that is also the timeline ── */
 .body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--om-spacing-4); align-items: start; }
@@ -90,6 +99,9 @@
 .scale { position: relative; display: flex; flex-direction: column; justify-content: flex-end; min-height: 56px; padding-top: var(--om-spacing-2); }
 .months, .weeks { position: relative; height: 16px; }
 .month { position: absolute; top: 0; font: var(--om-type-subheading-s); color: var(--om-color-on-surface-default); white-space: nowrap; padding-left: var(--om-spacing-1); }
+/* (the Projects polish 2026-11-26) a month that starts inside the range draws its first day's edge, as a week does — "Dec" reads as starting on
+   the 1st, between 30 Nov and 7 Dec, not as 30 Nov's; the name pinned at the frozen edge (data-pinned) is no edge and draws none */
+.month[data-starts] { border-left: var(--om-border-1) solid var(--om-color-surface-variant); }
 .weeks { height: 20px; margin-top: var(--om-spacing-0-5); }
 .week { position: absolute; top: 2px; font: var(--om-type-caption-xs); color: var(--om-color-on-surface-secondary); white-space: nowrap; padding-left: var(--om-spacing-1); border-left: var(--om-border-1) solid var(--om-color-surface-variant); }
 
@@ -191,6 +203,10 @@ a.msPhoto:focus-visible { outline: var(--om-border-2) solid var(--om-color-prima
 .paneTitle { font: var(--om-type-subheading-m); color: var(--om-color-on-surface-default); }
 .paneSub { font: var(--om-type-caption-s); color: var(--om-color-on-surface-secondary); }
 .paneBody { padding: var(--om-spacing-4); background: var(--om-color-surface-bg); }
+/* (the Projects polish 2026-11-26) beside the list the pane takes the timeline's height and scrolls its own body — its seven client rows used to make
+   the row taller than the timeline, so the legend dropped far below the chart over an empty white band */
+.body[data-pane] > .pane { align-self: stretch; contain: size; min-height: 360px; }
+.body[data-pane] > .pane > .paneBody { flex: 1; min-height: 0; overflow-y: auto; }
 .paneFoot { display: flex; align-items: center; gap: var(--om-spacing-1); padding: var(--om-spacing-2) var(--om-spacing-4); border-top: var(--om-border-1) solid var(--om-color-surface-variant); font: var(--om-type-caption-s); color: var(--om-color-on-surface-secondary); }
 
 /* ── The client's schedule (the share's preview, the pane, the portal's drawing) ── */
@@ -264,6 +280,7 @@ a.msPhoto:focus-visible { outline: var(--om-border-2) solid var(--om-color-prima
 .startTitle { margin: 0; font: var(--om-type-heading-h3); color: var(--om-color-on-surface-default); }
 .startHelp { margin: 0; font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); }
 .startDate { max-width: 280px; }
+.startFoot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--om-spacing-2) var(--om-spacing-4); }
 .sources { display: flex; flex-direction: column; gap: var(--om-spacing-2); }
 .legendLabel { font: var(--om-type-subtitle-s); color: var(--om-color-on-surface-secondary); }
 .startAside { flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: var(--om-spacing-3); padding: var(--om-spacing-8); box-sizing: border-box; background: var(--om-color-surface-bg); border-left: var(--om-border-1) solid var(--om-color-surface-variant); }
@@ -328,6 +345,7 @@ a.msPhoto:focus-visible { outline: var(--om-border-2) solid var(--om-color-prima
 .rulerLane { position: relative; }
 .rulerMonths, .rulerWeeks { position: relative; height: 20px; }
 .rulerMonth { position: absolute; top: 0; font: var(--om-type-subtitle-m); color: var(--om-color-on-surface-default); white-space: nowrap; }
+.rulerMonth[data-starts] { padding-left: var(--om-spacing-1); border-left: var(--om-border-1) solid var(--om-color-surface-variant); }   /* (the Projects polish 2026-11-26) where the month begins */
 .rulerWeek { position: absolute; bottom: 0; height: 6px; border-left: var(--om-border-1) solid var(--om-color-on-surface-disabled); }
 .rulerWeek[data-labelled] { height: 20px; padding-left: var(--om-spacing-1); box-sizing: border-box; font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); white-space: nowrap; border-left-color: var(--om-color-surface-variant); }
 /* the flag: a 12 eyebrow, on today's line, its stem down to the ruler's foot where the line goes on */
@@ -357,7 +375,7 @@ a.msPhoto:focus-visible { outline: var(--om-border-2) solid var(--om-color-prima
 .cellNextDays { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); white-space: nowrap; }
 .cellNextDays[data-late] { color: var(--om-color-tertiary-red-default); }
 
-@media (max-width: 1199px) {
+@media (max-width: 1399px) {   /* (the Projects polish 2026-11-26) WIDE in project-schedule.tsx */
   .body[data-pane] { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 767px) {
@@ -508,6 +526,7 @@ a.msPhoto:focus-visible { outline: var(--om-border-2) solid var(--om-color-prima
 .key { display: inline-flex; align-items: center; gap: var(--om-spacing-1); white-space: nowrap; }
 .swatch { composes: bar; }
 .swatch.swatch { position: relative; top: auto; display: inline-block; width: 20px; height: 12px; cursor: default; touch-action: auto; z-index: auto; flex-shrink: 0; }
+.movedSwatch { display: inline-block; flex-shrink: 0; width: 20px; height: 12px; border-radius: var(--om-radius-1); background: var(--om-color-tertiary-blue-variant2); box-shadow: inset 0 0 0 var(--om-border-1) var(--om-color-surface-variant); }   /* (the Projects polish 2026-11-26) the moved rows' ground */
 .swatch.swatch[data-late] { border-color: var(--om-color-tertiary-red-default); box-shadow: inset 0 0 0 var(--om-border-1) var(--om-color-tertiary-red-default); }
 .toolEnd.toolEnd { margin-left: auto; justify-content: flex-end; }
 /* (the consistency round 2026-11-25, A3-27) today's line passes behind the rows' words, as it does behind the verb: each word block carries the
@@ -517,6 +536,11 @@ a.msPhoto:focus-visible { outline: var(--om-border-2) solid var(--om-color-prima
 /* (the consistency round 2026-11-25, A1-15 · R6) the Schedule's bands (the start's and the end's prompt, the asks, the contractors on dates of their own)
    are content: the neutral surface with ink words; their verbs are text buttons */
 .nudge.nudge { background: var(--om-color-surface-bg); color: var(--om-color-on-surface-default); box-shadow: inset 0 0 0 var(--om-border-1) var(--om-color-surface-variant); }
+/* (the Projects polish 2026-11-26, R6) the milestone panel's asks (a Done to approve, more time asked) are the same content as the page's ask band
+   above the list — the neutral surface with ink words, never the quote editor's purple tint (purple is for the action: Approve); their buttons are a
+   finger's 44 under one */
+.askBand.askBand { background: var(--om-color-surface-bg); color: var(--om-color-on-surface-default); box-shadow: inset 0 0 0 var(--om-border-1) var(--om-color-surface-variant); }
+@media (hover: none) and (max-width: 1024px) { .askActions.askActions button { min-height: 44px; } }
 /* (the consistency round 2026-11-25, A3-19 · A3-21) the Schedule ghost's width rules in CSS (schedule-ghost.tsx) — the page's own rules
    (SCHEDULE_ROWS · SCHEDULE_SWITCH · PHONE_SIDEWAYS in schedule-phone.tsx / lib/breakpoint.ts) written out, so the server's first paint is the
    right shape before the browser says its width */
@@ -539,3 +563,11 @@ a.msPhoto:focus-visible { outline: var(--om-border-2) solid var(--om-color-prima
 .gTimelineTools { display: contents; }
 /* (Vicky's Schedule layout 2026-11-25) the ghost of the doors at the views row's end (`ScheduleDoorsGhost`) — the toolbar's gap between them */
 .gDoors { display: inline-flex; align-items: center; gap: var(--om-spacing-4); }
+/* (the Projects polish 2026-11-26) under a finger every sentence of the Schedule reads at 14 (responsive.md — never under 14 for a value, a name or a
+   sentence on ≤1024): the milestone panel's notes ("Started Tue 10 Nov.", "33 days. Push it later by"), a section's count, the legend and the
+   timeline's own row lines on a tablet held sideways */
+@media (hover: none) and (max-width: 1024px) {
+  .note.note, .push.push, .sectionMeta.sectionMeta, .legend.legend, .row .line.line, .shiftWord.shiftWord, .msMore.msMore, .switchHelp.switchHelp, .historyRow.historyRow,
+  .changeWords.changeWords, .voWords.voWords, .stat.stat dt, .getHead.getHead, .paneSub.paneSub, .paneFoot.paneFoot { font: var(--om-type-body-m); }
+  .getHead.getHead > :first-child { font: var(--om-type-subtitle-m); }   /* the stage's name beside its 14 dates, never smaller than them */
+}

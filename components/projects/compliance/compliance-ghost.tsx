@@ -1,8 +1,6 @@
 import type { ReactNode } from 'react'
 import { Bone } from '@/components/shell/skeleton'
 import { Line, Slot, Words, cycle } from '@/components/shell/ghost-kit'
-import chipRow from '@/components/om/chips.module.css'
-import rail from '@/components/om/chip-rail.module.css'
 import styles from './compliance.module.css'
 
 /**
@@ -15,11 +13,13 @@ export function ComplianceGhost({ title }: { /** (simplify S-03) the group's vie
     <div className={styles.tab} aria-hidden>
       <div className={styles.bar}>
         {title ?? <Line w={220} lh={36} h={16} />}
-        <span className={styles.actions}><Slot kind="btn" w={176} /></span>
+        {/* (the Projects polish 2026-11-26) the phase's "Show: … ▾" pill in the toolbar's row from 768, before the Navigator — as the page draws it */}
+        <span className={styles.actions}><span className={styles.gPillDesk}><Slot kind="btn" w={234} /></span><Slot kind="btn" w={176} /></span>
       </div>
-      {/* (the restore 2026-10-31, R-132) the phase chips and the progress line under them, as the page draws them */}
+      {/* (the restore 2026-10-31, R-132) the progress line — (the consistency round 2026-11-25, R9) one "Show: … ▾" pill, not chips: on a phone on its
+          own line over it */}
       <div className={styles.lead}>
-        <div className={rail.wrap}><div className={rail.rail}><div className={rail.track}><div className={chipRow.chips}>{[128, 144, 136].map((w, i) => <Slot key={i} kind="pill" w={w} />)}</div></div></div></div>
+        <span className={styles.gPillPhone}><Slot kind="btn" w={234} /></span>
         <Line w="70%" lh={20} h={12} />
       </div>
       <div className={styles.groups}>

@@ -30,6 +30,9 @@ function Section({ title, help, cols, tablet, rows, phone, tools = 1, list }: { 
 const BILL_CARD: PhoneRows = { card: 232, lines: 5 }
 const COST_CARD: PhoneRows = { card: 220, lines: 5 }
 const stack = (w: number[]) => (r: number) => [cycle(w, r), 60] as [number, number]
+/** (the Projects polish 2026-11-26 — REG-6781) a list's Next step column as the page mostly draws it: the ⋮'s width, no head words, nothing at rest
+    (billing-section.tsx `fitNext` — every verb is Needs your attention’s) */
+const QUIET_NEXT_COL: Col = { basis: 84, head: null, cell: null }
 /** (Contracts on the move, C4 — C-14) a tile's help line is 16 tall on a desk and 20 where a finger reads it at 14 (money.module.css `--tile-help-lh`) */
 const HELP_LH = { height: 'var(--tile-help-lh, 16px)' }
 
@@ -58,7 +61,7 @@ export function MoneyGhost({ band = false }: { /** (fix-D, D-39) the tab opens w
           {tops ? <>
           <p className={`${styles.contractHead} ${styles.ghostContractDesk}`}><Line w={costs || books ? 560 : 420} lh={20} h={12} /></p>
           <p className={`${styles.contractHead} ${styles.ghostContractList}`}>{[160, 220, 150, 170].map((w, i) => <Line key={i} w={w} lh={44} h={12} />)}</p>
-          </> : <span />}
+          </> : <Words as="h2" className={styles.title}>Payments</Words>}   {/* (the Projects polish 2026-11-26 — REG-6780) the standard page's title, as the page */}
           <span className={styles.actions}><Slot kind="btnFold" w={96} /></span>
         </div>
       </div>
@@ -86,7 +89,7 @@ export function MoneyGhost({ band = false }: { /** (fix-D, D-39) the tab opens w
           { basis: 124, grow: 150, head: 52, cell: stack([84, 84, 84, 84]) },
           { basis: 190, grow: 260, head: 48, cell: (r) => ({ slot: 'chip', w: cycle([44, 44, 64, 44], r) }) },
           { basis: 124, grow: 170, head: 32, cell: stack([84, 84, 40, 40]) },
-          { basis: 160, grow: 190, head: 64, cell: { slot: 'btn', w: 72 } },
+          QUIET_NEXT_COL,
         ]} />
         <Section list="costs" title="Costs" help="What the project costs the studio — purchase orders, bills and the team’s expenses." rows={3} tools={2} phone={COST_CARD} tablet={[0, 2, 4, 5]} cols={[
           { basis: 220, grow: 260, head: 36, cell: stack([150, 170, 120]) },
@@ -94,7 +97,7 @@ export function MoneyGhost({ band = false }: { /** (fix-D, D-39) the tab opens w
           { basis: 130, grow: 140, head: 52, cell: 84 },
           { basis: 130, grow: 150, head: 32, cell: 40 },
           { basis: 178, grow: 200, head: 44, cell: { slot: 'chip', w: 120 } },   /* (Cut 9 f1) the table's Status */
-          { basis: 160, grow: 170, head: 64, cell: { slot: 'btn', w: 64 } },
+          QUIET_NEXT_COL,
         ]} />
       </div>
     </div>

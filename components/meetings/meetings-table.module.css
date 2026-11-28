@@ -87,6 +87,9 @@
   .card[data-lead] .cell.colWhen { grid-row: 3 !important; }
   .card[data-lead] .cell.colStatus, .card[data-lead] .cell.colScore { grid-row: 4 !important; }
   .title { white-space: normal; }
+  /* (the Projects polish 2026-11-26) the card's name is a 44 press under a finger, its line kept (the extra given back as margin) — the lead's link's
+     way below; it was a 24 line (the capture's "target") */
+  .title.title { padding-block: 10px; margin-block: -10px; }
 }
 @media (max-width: 767px), (hover: none) and (max-width: 1024px) {
   .cell.colStatus[data-sub] { padding-block: 0; }

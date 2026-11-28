@@ -5,7 +5,7 @@ import { isDeletedProject } from '@/lib/projects/handover'
 import { readFrom, withFrom, withQuery } from '@/lib/nav'
 import { runsStudio } from '@/lib/settings/roles'
 import { fetchProjectDetail, projectLeadId } from '@/lib/projects/queries'
-import { PROJECT_MODAL_VIEWS, PROJECT_PANEL_VIEWS, PROJECT_TABS, isProjectPanel, isProjectTab, panelViewOf, projectBase, todosModalKey } from '@/lib/projects/tabs'
+import { PROJECT_MODAL_VIEWS, PROJECT_PANEL_VIEWS, PROJECT_TABS, isProjectPanel, groupOf, isProjectTab, panelViewOf, projectBase, todosModalKey } from '@/lib/projects/tabs'
 import { ProjectFrame } from '@/components/projects/project-frame'
 import { fetchLeadTasks } from '@/lib/leads/tasks'
 import { LeadTasks } from '@/components/leads/tasks/lead-tasks'
@@ -90,6 +90,11 @@ export default async function ProjectTabPage({ params, searchParams }: { params:
   }
   /* (the standard page 2026-11-25 — REG-6456 · 6470 · 6492) where a popup's address and a Schedule-first view's address land */
   const page = projectPageOf()
+  /* (the Projects polish 2026-11-26, D1) a body is handed the view switch as its toolbar's title only where its group has more than one view this
+     viewer opens (`viewsFor`'s rule) — a group of one (Schedule first's Notes & logs, a role the menu leaves one view) keeps the body's own title:
+     the switch, drawing nothing, had left that toolbar's left half empty */
+  const switchFor = (d: { viewer: { role?: string | null }; money?: unknown }, slug: string) =>
+    groupOf(slug, page).views.filter((v) => (v.slug !== 'money' || !!d.money) && opensProjectView(d.viewer.role, v.slug)).length > 1 ? <ProjectViews key="views" slug={slug} /> : undefined
   /* round 9's Notes & logs popup (`?panel=notes`) is a view again on both pages (REG-6492) — Files & notes' on the standard page, its own tab on Schedule
      first — keeping `?open=` and `?new=`; Client details (`?panel=client`, the header's client name — REG-6480) and Activity (`?panel=activity`, the
      header's ⋮ — REG-6490) stay popups: the frame opens them here */
@@ -125,12 +130,12 @@ export default async function ProjectTabPage({ params, searchParams }: { params:
   if (tab === 'updates') {   // (REG-951, round 3) the project's own tab — its updates to the client
     const [d, data] = await Promise.all([fetchProjectDetail(id), fetchProjectUpdates(id)])
     if (!d || !data) notFound()
-    return <ProjectFrame d={d} tab={tab} origin={origin} body={<ProjectUpdates data={data} detail={d} views={<ProjectViews key="views" slug="updates" />} />} />
+    return <ProjectFrame d={d} tab={tab} origin={origin} body={<ProjectUpdates data={data} detail={d} views={switchFor(d, 'updates')} />} />
   }
   if (tab === 'choices') {   // (Projects round 8) the client's choices
     const [d, data] = await Promise.all([fetchProjectDetail(id), fetchProjectChoices(id)])
     if (!d || !data) notFound()
-    return <ProjectFrame d={d} tab={tab} origin={origin} body={<ProjectChoices data={data} detail={d} views={<ProjectViews key="views" slug="choices" />} />} />
+    return <ProjectFrame d={d} tab={tab} origin={origin} body={<ProjectChoices data={data} detail={d} views={switchFor(d, 'choices')} />} />
   }
   if (tab === 'money') {   // (Projects round 5) where money lives; a project made before money gets its Drafts on this first read (idempotent)
     await draftInvoicesFor(id)
@@ -142,22 +147,22 @@ export default async function ProjectTabPage({ params, searchParams }: { params:
     const planId = typeof sp.plan === 'string' ? sp.plan : null
     const [d, data] = await Promise.all([fetchProjectDetail(id), fetchFloorPlanData(id, planId)])
     if (!d || !data) notFound()
-    return <ProjectFrame d={d} tab={tab} origin={origin} body={<ProjectFloorPlan data={data} views={<ProjectViews key="views" slug="floor-plan" />} />} />
+    return <ProjectFrame d={d} tab={tab} origin={origin} body={<ProjectFloorPlan data={data} views={switchFor(d, 'floor-plan')} />} />
   }
   if (tab === 'messages') {   // (gaps build H, H-Q11) the one conversation with the client's side
     const [d, data] = await Promise.all([fetchProjectDetail(id), fetchProjectChat(id)])
     if (!d || !data) notFound()
-    return <ProjectFrame d={d} tab={tab} origin={origin} body={<ProjectMessages data={data} views={<ProjectViews key="views" slug="messages" />} />} />
+    return <ProjectFrame d={d} tab={tab} origin={origin} body={<ProjectMessages data={data} views={switchFor(d, 'messages')} />} />
   }
   if (tab === 'tickets') {   // (gaps build H, H-Q2) the problems the client reports — `?open=` lands on one
     const [d, data] = await Promise.all([fetchProjectDetail(id), fetchProjectTickets(id)])
     if (!d || !data) notFound()
-    return <ProjectFrame d={d} tab={tab} origin={origin} body={<ProjectTickets data={data} views={<ProjectViews key="views" slug="tickets" />} />} />
+    return <ProjectFrame d={d} tab={tab} origin={origin} body={<ProjectTickets data={data} views={switchFor(d, 'tickets')} />} />
   }
   if (tab === 'meetings') {   // (pending modules S23) Client › Meetings — the lead's own meetings carried on: site meetings with the co-pilot and their briefs
     const [d, data] = await Promise.all([fetchProjectDetail(id), fetchLeadMeetings(leadId)])
     if (!d) notFound()
-    return <ProjectFrame d={d} tab={tab} origin={origin} body={<LeadMeetings leadId={leadId} lead={data.lead} rows={data.meetings} team={data.team} viewer={data.viewer} mayChange={data.mayChange} now={data.now} studioName={data.studioName} base={base} views={<ProjectViews key="views" slug="meetings" />} />} />
+    return <ProjectFrame d={d} tab={tab} origin={origin} body={<LeadMeetings leadId={leadId} lead={data.lead} rows={data.meetings} team={data.team} viewer={data.viewer} mayChange={data.mayChange} now={data.now} studioName={data.studioName} base={base} views={switchFor(d, 'meetings')} />} />
   }
   if (tab === 'compliance') {   // (gaps build I, I-Q9) Singapore's checklist for the kind of home
     const [d, data] = await Promise.all([fetchProjectDetail(id), fetchProjectCompliance(id)])
@@ -167,7 +172,7 @@ export default async function ProjectTabPage({ params, searchParams }: { params:
   if (tab === 'designs') {   // (simplify S-03) Design › Designs — the renders and 3D layouts the client sees, read where the portal reads them
     const [d, data] = await Promise.all([fetchProjectDetail(id), fetchProjectDesigns(id)])
     if (!d || !data) notFound()
-    return <ProjectFrame d={d} tab={tab} origin={origin} body={<ProjectDesigns data={data} views={<ProjectViews key="views" slug="designs" />} />} />
+    return <ProjectFrame d={d} tab={tab} origin={origin} body={<ProjectDesigns data={data} views={switchFor(d, 'designs')} />} />
   }
   if (tab === 'schedule') {   // (Projects round 2) the list that is also the timeline
     /* (the calm project 2026-11-21, P1 · P2) beside the timeline, the project's open to-dos as its To-dos tab reads them (`fetchLeadTasks`), and
@@ -187,12 +192,12 @@ export default async function ProjectTabPage({ params, searchParams }: { params:
   if (tab === 'tasks') {
     const [d, data] = await Promise.all([fetchProjectDetail(id), fetchLeadTasks(leadId)])
     if (!d) notFound()
-    return <ProjectFrame d={d} tab={tab} origin={origin} body={<LeadTasks leadId={leadId} data={data} base={base} views={<ProjectViews key="views" slug="tasks" />} />} />
+    return <ProjectFrame d={d} tab={tab} origin={origin} body={<LeadTasks leadId={leadId} data={data} base={base} views={switchFor(d, 'tasks')} />} />
   }
   if (tab === 'files') {
     const [d, data] = await Promise.all([fetchProjectDetail(id), fetchLeadFiles(leadId)])
     if (!d) notFound()
-    return <ProjectFrame d={d} tab={tab} origin={origin} body={<LeadFiles leadId={leadId} data={data} base={base} views={(await refusesWorkspace()) ? undefined : <ProjectViews key="views" slug="files" />} />} />   // (parity map, PR-022) Accounting's Files is the group's one view — its own title, no switch
+    return <ProjectFrame d={d} tab={tab} origin={origin} body={<LeadFiles leadId={leadId} data={data} base={base} views={(await refusesWorkspace()) ? undefined : switchFor(d, 'files')} />} />   // (parity map, PR-022) Accounting's Files is the group's one view — its own title, no switch
   }
   /* (gaps build, package A — M-02) the lead's own Notes & Logs and Questionnaire carried on — a direct project's client has no lead page;
      (the standard page 2026-11-25) Notes & logs is a view of Files & notes on OpenMaison's standard page (on Schedule first the tab row's popup —
@@ -200,14 +205,14 @@ export default async function ProjectTabPage({ params, searchParams }: { params:
   if (tab === 'notes') {
     const [d, data] = await Promise.all([fetchProjectDetail(id), fetchLeadNotes(leadId)])
     if (!d) notFound()
-    return <ProjectFrame d={d} tab={tab} origin={origin} body={<LeadNotes leadId={leadId} data={data} stage="Won" base={base} noun="project" views={<ProjectViews key="views" slug="notes" />} />} />   // (parity P-12) "this project"
+    return <ProjectFrame d={d} tab={tab} origin={origin} body={<LeadNotes leadId={leadId} data={data} stage="Won" base={base} noun="project" views={switchFor(d, 'notes')} />} />   // (parity P-12) "this project"
   }
   if (tab === 'questionnaire') {
     const [d, data] = await Promise.all([fetchProjectDetail(id), fetchLeadQuestions(leadId)])
     if (!d) notFound()
     /* (the calm UI build 2026-10-27 — B2's request) the empty state's way to Company › Questionnaire for whoever may set the bank up (Owners, Admins) */
     const setUpHref = runsStudio(d.viewer.role) ? withFrom('/company/questionnaire', `/projects/${id}/questionnaire`) : null
-    return <ProjectFrame d={d} tab={tab} origin={origin} body={<LeadQuestionnaire data={data} noun="project" setUpHref={setUpHref} views={<ProjectViews key="views" slug="questionnaire" />} />} />   // (parity P-12)
+    return <ProjectFrame d={d} tab={tab} origin={origin} body={<LeadQuestionnaire data={data} noun="project" setUpHref={setUpHref} views={switchFor(d, 'questionnaire')} />} />   // (parity P-12)
   }
   /* (the project page 2026-11-24, P7 · the standard page 2026-11-25, REG-6490) Activity is the header ⋮'s popup on both pages — its address redirected above */
   notFound()

@@ -9,7 +9,7 @@ import { Tooltip } from '@/components/om/tooltip'
 import { Dropdown, DropdownItem } from '@/components/leads/dropdown'
 import type { Question } from '@/lib/db/schema'
 import { QUESTION_TYPE_LABELS, answerShown, parseMulti, parseOptions, validateAnswer } from '@/lib/leads/question-model'
-import { displayDayShortMonth, relativeTime } from '@/lib/format'
+import { displayDate, displayDateNear, displayDayShortMonth, relativeTime } from '@/lib/format'
 import styles from './question-card.module.css'
 
 /**
@@ -105,7 +105,7 @@ export function QuestionCard({
           <p className={styles.a}><span className={styles.aLabel}>A: </span>{answerShown(question)}</p>   {/* (the restore 2026-10-31 — R-62) "A:" again */}
           {/* (Leads on the move, L4 — C-25) who answered is a line beside the when — (the calm UI build 2026-10-27 — 2-18) at every width now, the
               head's tag gone */}
-          <span className={styles.when}><span className={styles.by} data-testid="question-by">{`${by} · `}</span>{question.answeredAt ? relativeTime(question.answeredAt, today) : ''}</span>
+          <span className={styles.when}><span className={styles.by} data-testid="question-by">{`${by} · `}</span>{question.answeredAt ? answeredWhen(question.answeredAt, today) : ''}</span>
           {/* (gaps build D, item 9 — 1.0's clock icon) an answer changed since it was first given keeps every version: old → new, who, when */}
           {changes > 0 && onHistory ? (
             <Tooltip label="Answer history">
@@ -244,4 +244,11 @@ function SingleSelect({ label, options, value, onChange, error }: {
     <OptionMenuField label={label} options={options} display={value} error={error} role="menuitemradio"
                      icons={['radio_button_checked', 'radio_button_unchecked']} isOn={(o) => o === value} onPick={onChange} closeOnPick />
   )
+}
+
+/** (the Projects polish 2026-11-26 — R1) "yesterday", "4 days ago", then the day without this year's year ("10 Oct", "10 Oct ’25") — the house relative
+    time falls back to the long date with its year past 30 days */
+function answeredWhen(d: Date, today: Date): string {
+  const r = relativeTime(d, today)
+  return r === displayDate(d) ? displayDateNear(d, today.getTime()) : r
 }

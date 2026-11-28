@@ -8,9 +8,9 @@ import { ShowPill } from '@/components/projects/overview/show-pill'   // (the co
 import { Tooltip } from '@/components/om/tooltip'
 import { MetaChip } from '@/components/om/meta-chip'
 import { CreditsTable } from '@/components/company/plan/credits-table'
-import { RowMenu, type Next } from '@/components/finance/cost-tables'
+import { RowMenu, keepNumbersWhole, verbFirst, type Next } from '@/components/finance/cost-tables'
 import { FinanceCards, cardLine, type FinanceCard } from '@/components/finance/finance-cards'
-import { tabletSet, useMoneyForm } from '@/components/finance/money-form'
+import { fitNext, tabletSet, useMoneyForm } from '@/components/finance/money-form'
 import fin from '@/components/finance/finance.module.css'
 import textLink from '@/components/om/text-link.module.css'
 import type { TableColumnDef } from '@/components/om/table-columns'
@@ -47,11 +47,14 @@ const BILL_DEFS: readonly TableColumnDef[] = [
   { key: 'next', label: 'Next step', track: 'minmax(160px, 150fr)' },
 ]
 /* (Q-05) the Invoices view keeps today's *Invoices sent* columns */
+/* (the Projects polish 2026-11-26 — REG-6795, D2) the view's default columns fit a 1280 desk with its verb ("Record a payment" + ⋮): GST rests in Column
+   settings with a mouse below 1440 (lane S's `deskHiddenBelow`; a tablet already rests it), and the floors give 20 each — the table ran 16 past its
+   frame at 1280 */
 const INVOICE_DEFS: readonly TableColumnDef[] = [
-  { key: 'invoice', label: 'Invoice', track: 'minmax(170px, 170fr)', locked: true },
+  { key: 'invoice', label: 'Invoice', track: 'minmax(150px, 170fr)', locked: true },
   { key: 'stage', label: 'Payment', track: 'minmax(150px, 150fr)', tabletHidden: true },
-  { key: 'amount', label: 'Amount', track: 'minmax(140px, 140fr)' },
-  { key: 'gst', label: 'GST', track: 'minmax(110px, 110fr)', tabletHidden: true },
+  { key: 'amount', label: 'Amount', track: 'minmax(130px, 140fr)' },
+  { key: 'gst', label: 'GST', track: 'minmax(110px, 110fr)', tabletHidden: true, deskHiddenBelow: 1440 },
   { key: 'sent', label: 'Sent', track: 'minmax(120px, 120fr)', tabletHidden: true },
   { key: 'due', label: 'Due', track: 'minmax(120px, 120fr)' },
   { key: 'status', label: 'Status', track: 'minmax(178px, 178fr)' },   // (Cut 9 2026-11-07, f1 — REG-5374) "Waiting for approval" whole: 16 · the pill 138 · 24
@@ -66,7 +69,7 @@ const VO_DEFS: readonly TableColumnDef[] = [
 /* (Projects on the move 2026-11-02, P-18 — PM-27) a touch tablet's floors: the desk's were drawn for 1440, and at 768 the payment schedule ran
    768 wide in a 570 frame — Payment · Amount · Invoice · Paid (the schedule keeps all four), Invoice · Amount · Due · Status (the Invoices view),
    and the variation orders' three, each with the row's verb and ⋮ frozen at the right (finance.module.css `.endFrozen`) */
-const BILL_TABLET = { stage: 'minmax(140px, 170fr)', amount: 'minmax(112px, 150fr)', invoice: 'minmax(178px, 260fr)' /* (Cut 9 f1, REG-5374) its pill says "Waiting for approval" whole: 16 · 138 · 24 */, paid: 'minmax(104px, 170fr)', next: 'minmax(176px, 190fr)' }
+const BILL_TABLET = { stage: 'minmax(156px, 170fr)' /* (REG-6781) "Commencement" whole — the room the fitted Next step gave back */, amount: 'minmax(112px, 150fr)', invoice: 'minmax(178px, 260fr)' /* (Cut 9 f1, REG-5374) its pill says "Waiting for approval" whole: 16 · 138 · 24 */, paid: 'minmax(104px, 170fr)', next: 'minmax(176px, 190fr)' }
 const INVOICE_TABLET = { invoice: 'minmax(140px, 170fr)', amount: 'minmax(112px, 140fr)', due: 'minmax(112px, 120fr)', status: 'minmax(162px, 150fr)', next: 'minmax(160px, 170fr)' }
 const VO_TABLET = { vo: 'minmax(150px, 260fr)', change: 'minmax(104px, 150fr)', status: 'minmax(172px, 260fr)', next: 'minmax(150px, 170fr)' }   // (Cut 9 f1) "Approved by the client", the longest, whole: 16 · 148 · 8 (finance.module.css `.endFrozen`)
 
@@ -77,6 +80,9 @@ type Row =
   | { kind: 'extra'; key: string; i: InvoiceView }
 
 const pctWords = (n: number) => `${Number.isInteger(n) ? n : n.toFixed(1)}%`
+/* (the Projects polish 2026-11-26 — REG-6782) Costs' grammar under it on the same tab (the calm UI build's 5-25): a row's facts wrap to a second line
+   instead of "…" — "INV-2026-006 · sent 7 Nov · due 14 Nov · reminded 2× · las…", "Handover & defect chec…" were cut at 1280 */
+const wrap = `${styles.sub} ${fin.wrapLine}`
 /* (the consistency round 2026-11-25, R1) a day without this year's year — another year keeps it */
 /** (R3) a variation order's change in the record cards' shape: "+S$ 3,455" */
 const signedCard = (n: number) => `${n < 0 ? '−' : '+'}${moneyCard(Math.abs(n))}`
@@ -112,9 +118,9 @@ export function BillingSection({ data, inv, payments, cn, view, onView, admin, f
   /* (Projects on the move 2026-11-02, P-16 · P-18) a phone's cards (Finance's FinanceCards — one grammar for one invoice wherever it shows), a
      touch tablet's own sets; the desk as drawn */
   const { cards, tablet } = useMoneyForm()
-  const billT = tabletSet('project-money-billing', BILL_DEFS, tablet, BILL_TABLET)
-  const invoiceT = tabletSet('project-money-invoices', INVOICE_DEFS, tablet, INVOICE_TABLET)
-  const voT = tabletSet('project-money-variations', VO_DEFS, tablet, VO_TABLET)
+  const billT0 = tabletSet('project-money-billing', BILL_DEFS, tablet, BILL_TABLET)
+  const invoiceT0 = tabletSet('project-money-invoices', INVOICE_DEFS, tablet, INVOICE_TABLET)
+  const voT0 = tabletSet('project-money-variations', VO_DEFS, tablet, VO_TABLET)
   /* (the consistency round 2026-11-25, R9 · A1-11 · A3-13) which records the list shows is the house "Show: All ▾" pill — Costs' too, one look on the
      page (was a SegmentedButton here and chips on Costs; at 320 "Credit notes" ran off the screen) */
   const chips = admin ? (
@@ -136,7 +142,7 @@ export function BillingSection({ data, inv, payments, cn, view, onView, admin, f
     return (
       <span className={styles.rowActions}>
         {s && !rests ? <Button appearance="text" onPress={s.run} isDisabled={inv.busy === i.id} data-testid={s.testId}>{s.label}</Button> : null}
-        <RowMenu label={`More actions for the ${i.stageName} invoice`} title={i.number ?? `${i.stageName} invoice`} items={rests ? [{ label: s.label, run: s.run, testId: s.testId }, ...inv.menuItems(i)] : inv.menuItems(i)} />
+        <RowMenu label={`More actions for the ${i.stageName} invoice`} title={i.number ?? `${i.stageName} invoice`} items={rests ? verbFirst({ label: s.label, run: s.run, testId: s.testId }, inv.menuItems(i)) : inv.menuItems(i)} />
       </span>
     )
   }
@@ -147,7 +153,7 @@ export function BillingSection({ data, inv, payments, cn, view, onView, admin, f
         {/* (fix-D, D-34) an edit someone made, with its reason — a Draft off the schedule without a reason is out of step (Needs you), never "Differs" */}
         {i?.differsMinor ? <Tooltip label={`Differs from the schedule by ${money2(Math.abs(i.differsMinor))} — ${i.varianceReason ?? ''}`}><span data-testid="invoice-differs" tabIndex={0}><MetaChip>Differs</MetaChip></span></Tooltip> : null}
       </span>
-      <span className={styles.sub}>{[share, m.gstRate ? (gst ? `GST ${moneyCard(gst)} inside` : null) : 'No GST'].filter(Boolean).join(' · ')}</span>
+      <span className={wrap}>{[share, m.gstRate ? (gst ? `GST ${moneyCard(gst)} inside` : null) : 'No GST'].filter(Boolean).join(' · ')}</span>
     </span>
   )
   /** The merged facts of *Invoices sent*: "INV-2026-006 · sent 25 Sep · due 2 Oct · 7 days overdue · reminded 2×".
@@ -160,11 +166,12 @@ export function BillingSection({ data, inv, payments, cn, view, onView, admin, f
     const parts: ReactNode[] = []
     if (i.status === 'sent') {
       if (i.label) parts.push(<span key="n" className={styles.nowrap}>{i.label}</span>)
-      if (i.sentAt) parts.push(<Tooltip key="s" label={`${nameOf(i.sentBy)}${owes ? ` · ${sentAgo(i.sentAt, now)}` : ''}`} whenCut><span data-testid="invoice-sent-age">sent {shortDay(i.sentAt)}</span></Tooltip>)
-      if (i.paidOn) parts.push(<span key="p">paid {shortDay(i.paidOn)}</span>)
-      else if (i.dueAt) parts.push(<span key="d">due {shortDay(i.dueAt)}</span>)
+      if (i.sentAt) parts.push(<Tooltip key="s" label={`${nameOf(i.sentBy)}${owes ? ` · ${sentAgo(i.sentAt, now)}` : ''}`} whenCut><span className={styles.nowrap} data-testid="invoice-sent-age">sent {shortDay(i.sentAt)}</span></Tooltip>)
+      /* (the Projects polish 2026-11-26 — REG-6782) a day never breaks from its word ("paid 9" / "Sep" on a phone's card) — the line wraps between the parts */
+      if (i.paidOn) parts.push(<span key="p" className={styles.nowrap}>paid {shortDay(i.paidOn)}</span>)
+      else if (i.dueAt) parts.push(<span key="d" className={styles.nowrap}>due {shortDay(i.dueAt)}</span>)
       /* (the consistency round 2026-11-25, A4-04) the status says Overdue — its words are plain, and the days overdue are the Needs row's when it lists it */
-      if (age && !(age.late && listed.has(i.id))) parts.push(<span key="a" data-testid="invoice-age">{age.words}</span>)
+      if (age && !(age.late && listed.has(i.id))) parts.push(<span key="a" className={styles.nowrap} data-testid="invoice-age">{age.words}</span>)
       if (chased) parts.push(<span key="r" data-testid="invoice-reminded">{chased.replace(/^Reminded/, 'reminded')}</span>)
     } else if (i.state === 'awaiting') parts.push(<span key="w">{i.submittedBy === viewer.id ? 'You' : nameOf(i.submittedBy)} · {ago(i.submittedAt, now)}</span>)
     else if (i.status === 'draft' && i.reviewNote && i.reviewedAt) parts.push(<span key="b">Sent back by {nameOf(i.reviewedBy)}</span>)
@@ -180,7 +187,7 @@ export function BillingSection({ data, inv, payments, cn, view, onView, admin, f
     return (
       <span className={styles.tagStack}>
         {invoiceTag(i.state)}
-        {parts.length ? <span className={`${styles.sub} ${styles.dots}`}>{parts}</span> : null}
+        {parts.length ? <span className={`${wrap} ${styles.dots}`}>{parts}</span> : null}
       </span>
     )
   }
@@ -198,7 +205,7 @@ export function BillingSection({ data, inv, payments, cn, view, onView, admin, f
       <span className={styles.stack}>
         {i.paidMinor ? <span className={styles.num}>{moneyCard(i.paidMinor)}</span> : <span className={styles.none}>{EMPTY}</span>}
         {/* (pending modules S07) a cut line shows whole on hover — the house rule for a cut sub-line (REG-820) */}
-        {bits.length ? <Tooltip label={bits.join(' · ')} whenCut><span className={styles.sub} data-testid={i.creditedMinor ? 'invoice-credited' : undefined}>{bits.join(' · ')}</span></Tooltip> : null}
+        {bits.length ? <Tooltip label={bits.join(' · ')} whenCut><span className={wrap} data-testid={i.creditedMinor ? 'invoice-credited' : undefined}>{keepNumbersWhole(bits.join(' · '))}</span></Tooltip> : null}
       </span>
     )
   }
@@ -206,8 +213,8 @@ export function BillingSection({ data, inv, payments, cn, view, onView, admin, f
   const opensOnly = (i: InvoiceView) => !inv.nextStep(i) && ['sent', 'to_confirm', 'overdue', 'part_paid', 'paid', 'void', 'credited'].includes(i.state)
   const nameButton = (label: string, i: InvoiceView | null, sub: ReactNode, faint = false) => (
     <span className={styles.stack}>
-      {i ? ((b) => (opensOnly(i) ? <span className={styles.menuRow} data-testid="invoice-open">{b}</span> : b))(<button type="button" className={`${styles.nameLink}${faint ? ` ${styles.void}` : ''}`} onClick={() => onOpen(i.id)} data-testid="invoice-row-open">{label}</button>) : <span className={styles.name}>{label}</span>}
-      {sub ? (typeof sub === 'string' ? <Tooltip label={sub} whenCut><span className={styles.sub}>{sub}</span></Tooltip> : <span className={styles.sub}>{sub}</span>) : null}   {/* (the consistency round 2026-11-25, A1-33) a cut cell says itself whole */}
+      {i ? ((b) => (opensOnly(i) ? <span className={styles.menuRow} data-testid="invoice-open">{b}</span> : b))(<button type="button" className={`${styles.nameLink} ${fin.wrapLine}${faint ? ` ${styles.void}` : ''}`} onClick={() => onOpen(i.id)} data-testid="invoice-row-open">{label}</button>) : <span className={`${styles.name} ${fin.wrapLine}`}>{label}</span>}
+      {sub ? (typeof sub === 'string' ? <Tooltip label={sub} whenCut><span className={wrap}>{sub}</span></Tooltip> : <span className={wrap}>{sub}</span>) : null}   {/* (the consistency round 2026-11-25, A1-33) a cut cell says itself whole */}
     </span>
   )
   const milestoneWords = (s: StageView) => (s.milestone
@@ -253,6 +260,14 @@ export function BillingSection({ data, inv, payments, cn, view, onView, admin, f
     rows.push({ kind: 'group', key: 'group:outside' })
     for (const i of outside) rows.push(i.status === 'void' ? { kind: 'void', key: `void:${i.id}`, i } : { kind: 'extra', key: `extra:${i.id}`, i })
   }
+  /* (REG-6781) which lists show a verb at rest — the row's own step, unless Needs your attention lists it (its verb rests in the ⋮) */
+  const verbAtRest = (i: InvoiceView | null) => !!i && i.status !== 'void' && !!inv.nextStep(i) && !listed.has(i.id)
+  const billQuiet = !rows.some((r) => r.kind !== 'group' && verbAtRest(r.i))
+  const billT = { table: billT0.table, defs: fitNext(billT0.defs) }
+  const invoiceQuiet = !m.invoices.filter((i) => i.label && i.status !== 'draft').some((i) => verbAtRest(i))
+  const invoiceT = { table: invoiceT0.table, defs: fitNext(invoiceT0.defs) }
+  const voQuiet = !m.variations.some((v) => !!inv.voNext(v))
+  const voT = { table: voT0.table, defs: fitNext(voT0.defs) }
   const rowAttrs = (r: Row): Record<string, string | undefined> => {
     const i = r.kind === 'group' ? null : r.i
     return {
@@ -277,7 +292,7 @@ export function BillingSection({ data, inv, payments, cn, view, onView, admin, f
   const paidStatus = (i: InvoiceView) => {
     if (i.status === 'draft') return null
     const bits = [...(i.paidMinor ? [`${moneyCard(i.paidMinor)} paid`] : []), ...paidBits(i)]
-    return bits.length ? <span data-testid={i.creditedMinor ? 'invoice-credited' : undefined}>{bits.join(' · ')}</span> : null
+    return bits.length ? <span data-testid={i.creditedMinor ? 'invoice-credited' : undefined}>{keepNumbersWhole(bits.join(' · '))}</span> : null
   }
   const factsLine = (i: InvoiceView, s: StageView | null) => {
     const parts = invoiceParts(i, s, true)
@@ -293,7 +308,7 @@ export function BillingSection({ data, inv, payments, cn, view, onView, admin, f
   /* (the consistency round 2026-11-25, A1-05) a card Needs your attention lists rests its verb — the Needs row's — at the top of its ⋮ */
   const cardVerb = (i: InvoiceView): Next => (listed.has(i.id) ? null : cardStep(i))
   const cardMenu = (i: InvoiceView, title: string) => { const st = listed.has(i.id) ? cardStep(i) : null
-    return <RowMenu label={`More actions for ${title}`} title={i.number ?? title} items={st ? [{ label: st.label, run: st.run, testId: st.testId }, ...inv.menuItems(i)] : inv.menuItems(i)} /> }
+    return <RowMenu label={`More actions for ${title}`} title={i.number ?? title} items={st ? verbFirst({ label: st.label, run: st.run, testId: st.testId }, inv.menuItems(i)) : inv.menuItems(i)} /> }
   const opensName = (i: InvoiceView, label: string) => (opensOnly(i) ? <span data-testid="invoice-open">{label}</span> : label)
   const cardOf = (r: Row): FinanceCard => {
     if (r.kind === 'void') {
@@ -348,10 +363,10 @@ export function BillingSection({ data, inv, payments, cn, view, onView, admin, f
   const voCell = (v: VariationView, key: string): ReactNode => {
     if (key === 'vo') {
       const link = <Link href={voHref(v)} className={styles.nameLink}>{v.number}</Link>
-      return <span className={styles.stack}>{inv.voNext(v) ? link : <span className={styles.menuRow} data-testid="vo-open">{link}</span>}<span className={styles.sub}>{v.title}</span></span>
+      return <span className={styles.stack}>{inv.voNext(v) ? link : <span className={styles.menuRow} data-testid="vo-open">{link}</span>}<span className={wrap}>{v.title}</span></span>
     }
     if (key === 'change') return <span className={`${styles.num}${v.amountMinor < 0 ? ` ${styles.neg}` : ''}`}>{signedCard(v.amountMinor)}</span>
-    if (key === 'status') return <span className={styles.tagStack}>{voTag(v)}{voWords(v, styles.sub)}</span>
+    if (key === 'status') return <span className={styles.tagStack}>{voTag(v)}{voWords(v, wrap)}</span>
 
     if (key === 'next') {
       const s = inv.voNext(v)
@@ -382,7 +397,7 @@ export function BillingSection({ data, inv, payments, cn, view, onView, admin, f
           : view === 'invoices' ? (
             /* (Projects on the move 2026-11-02, P-16 · P-18) a phone's cards; a touch tablet's set with the verb frozen right; the desk as drawn */
             cards ? <FinanceCards title="Invoices" testId="money-invoices" rows={sentRows} rowKey={(i) => i.id} card={sentCard} actions={tools} rowAttrs={sentAttrs} help={sentHelp} empty={sentEmpty} /> : (
-            <div className={`${styles.contents} ${fin.endFrozen}`}>
+            <div className={`${styles.contents} ${fin.endFrozen} ${fin.grows}`} data-quiet-next={invoiceQuiet || undefined}>
               <CreditsTable table={invoiceT.table} title="Invoices" testId="money-invoices" defs={invoiceT.defs} rows={sentRows} rowKey={(i) => i.id}
                             cell={(i, key) => sentCell(i, key)} actions={tools} rowAttrs={sentAttrs} help={sentHelp} empty={sentEmpty} />
             </div>)
@@ -393,13 +408,13 @@ export function BillingSection({ data, inv, payments, cn, view, onView, admin, f
               {outsideRows.length ? <FinanceCards title="Outside the stages" testId="money-extras" rows={outsideRows} rowKey={(r) => r.key} card={cardOf} rowAttrs={rowAttrs} empty="" /> : null}
             </div>
           ) : (
-            <div onClick={onRow} className={`${styles.billing} ${fin.endFrozen}`}>
+            <div onClick={onRow} className={`${styles.billing} ${fin.endFrozen} ${fin.grows}`} data-quiet-next={billQuiet || undefined}>
               <CreditsTable table={billT.table} title="Client payments" testId="money-stages" defs={billT.defs} rows={rows} rowKey={(r) => r.key} cell={cell} actions={tools} rowAttrs={rowAttrs}
                             help={sub} empty="No payments in the schedule." />
             </div>
           )}
       {view === 'all' && showVos ? (
-        <div id="changes" className={fin.endFrozen}>
+        <div id="changes" className={`${fin.endFrozen} ${fin.grows}`} data-quiet-next={voQuiet || undefined}>
           {/* (the calm UI build 2026-10-27, 3-02 · W-134) "Variation orders" — the head and the link already said it */}
           {cards ? <FinanceCards title="Variation orders" testId="money-variations" rows={m.variations} rowKey={(v) => v.id} card={voCard} rowAttrs={voAttrs} help={voHelp} empty={voEmpty} actions={deletedVos} />
             : <CreditsTable table={voT.table} title="Variation orders" testId="money-variations" defs={voT.defs} rows={m.variations} rowKey={(v) => v.id} cell={voCell}

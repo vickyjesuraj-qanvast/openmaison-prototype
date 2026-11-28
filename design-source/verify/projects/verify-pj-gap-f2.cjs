@@ -97,9 +97,9 @@ const PHONE = { ben: '97731968' }
     await allNeeds(s)
     ok((await s.getByTestId('profit-insights').count()) === 0 && /INV-2026-006 · Mid-Project/.test(await text(s.getByTestId('invoice-overdue'))), 'no What the numbers say on the tab — the overdue invoice is its Needs you row')
     ok(/S\$\s?1,090 credited/.test(await text(s.locator(`[data-testid="money-stages"] [data-invoice="${INV('INV-2026-004')}"]`).last())), 'the invoice row says what is credited')   // (the consistency round 2026-11-25, a deliberate change) Payments' whole-dollar card money, "S$ 1,090"
-    ok(/Refund S\$1,090\.00 to |S\$1,090\.00 to refund/.test( /* (the calm UI build 2026-10-27, a deliberate change) 1-08 */await text(s.getByTestId('money-to-refund'))) && (await s.getByTestId('money-record-refund').count()) === 1, 'paid in full before the credit: the to-refund row — with its button now')
+    ok(/Refund S\$\s?1,090(\.00)? to |S\$\s?1,090(\.00)? to refund/.test( /* (the Projects polish 2026-11-26, a deliberate change) REG-6803 — Payments' Needs rows in whole dollars, the Dashboard's words */ /* (the calm UI build 2026-10-27, a deliberate change) 1-08 */await text(s.getByTestId('money-to-refund'))) && (await s.getByTestId('money-record-refund').count()) === 1, 'paid in full before the credit: the to-refund row — with its button now')
     await billingView(s, 'Credit notes')
-    ok(/CN-2026-002/.test(await text(s.getByTestId('money-credits'))) && /S\$90\.00/.test(await text(s.getByTestId('money-credits'))), 'the Credit notes view: CN-2026-002 with its GST at the invoice’s rate')
+    ok(/CN-2026-002/.test(await text(s.getByTestId('money-credits'))) && /S\$\s?90(\.00)?\b/.test(await text(s.getByTestId('money-credits'))), 'the Credit notes view: CN-2026-002 with its GST at the invoice’s rate (the Projects polish 2026-11-26, a deliberate change — REG-6801: the list in the record cards\' "S$ 90")')
     await billingView(s, 'All')
     await s.getByTestId('tile-profit').scrollIntoViewIfNeeded(); await settle(s, 300)
     await shot(s, 'f2-03-ben-money')

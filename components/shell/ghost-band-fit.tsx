@@ -7,6 +7,8 @@
 export function GhostBandFit({ fit, container }: { fit: number; container: string }) {
   /* …and a ghost drawn on a real table's own rows (`data-ghost-band-after`: a library's list, whose frame is drawn as a scroller) loses the core's
      band shadow (a layered rule — this one is not) once the container holds the whole table */
-  const css = `@media (hover: hover) and (min-width: 768px) { @container ${container} (max-width: ${fit - 0.02}px) { [data-band-fit='${fit}'] [data-ghost-band] { box-shadow: var(--om-shadow-frozen-column-mirrored); } } @container ${container} (min-width: ${fit}px) { [data-band-fit='${fit}'] [data-ghost-band-after]::after { box-shadow: none; } } }`
+  /* (the Projects polish 2026-11-26, D2) the page's band draws nothing at rest now (components/om/table-core.module.css) — its ghost casts no shadow
+     at any width; only the core's own band on a real table's rows is quietened, as before */
+  const css = `@media (hover: hover) and (min-width: 768px) { @container ${container} (min-width: ${fit}px) { [data-band-fit='${fit}'] [data-ghost-band-after]::after { box-shadow: none; } } }`
   return <style href={`om-ghost-band-${container}-${fit}`} precedence="default">{css}</style>
 }

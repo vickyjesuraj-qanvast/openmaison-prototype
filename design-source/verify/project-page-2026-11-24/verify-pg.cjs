@@ -181,7 +181,7 @@ const notesCount = () => {
       const n = notesCount()
       ok(await page.locator(`${STRIP} [role="tab"][aria-selected="true"]`).innerText().then((t) => t.trim().startsWith('Notes & logs')), 'Notes & logs is lit')
       ok(await page.locator('[aria-label="Search notes"]').count() > 0, 'its search')
-      ok(JSON.stringify((await page.locator('[role="radiogroup"][aria-label="Filter notes"] [role="radio"]').allInnerTexts()).map((t) => t.split('\n').pop().trim())) === JSON.stringify(['All', 'Notes', 'Contact log']), 'the kind chips All · Notes · Contact log')
+      ok(JSON.stringify((await page.locator('[role="radiogroup"][aria-label="Filter notes"] [role="radio"]').allInnerTexts()).map((t) => t.split('\n').pop().trim())) === JSON.stringify(['All', 'Notes', 'Contact log', 'Meeting log']), 'the kind chips All · Notes · Contact log · Meeting log (the Projects polish 2026-11-26, a deliberate change: a chip for every kind the list holds)')
       ok(await page.getByRole('button', { name: 'New note' }).isVisible(), 'New note ▾ on the tab’s bar')
       ok(await until(() => page.locator('[data-testid="note-item"]').count(), (c) => c >= n) === n, `the tab lists the notes and logs the DB holds (${n})`)
       await shot(page, 'pg-06-notes')

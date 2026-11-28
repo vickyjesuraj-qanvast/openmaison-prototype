@@ -33,3 +33,6 @@
   .wrap input { font: var(--om-type-body-l); }
   .wrap [aria-label='Clear search'] { min-width: 44px; min-height: 44px; margin: -12px; display: inline-flex; align-items: center; justify-content: center; }
 }
+/* (the Projects polish 2026-11-26) a placeholder longer than its box ends in "…" — under a finger the box types at 16 and the Projects listing's
+   "Search project, client, number…" stood cut mid-letter ("… client, nur") on a tablet */
+.wrap input, .wrap input::placeholder { text-overflow: ellipsis; }

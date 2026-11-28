@@ -39,7 +39,7 @@ export function ReceiptPage({ d, from, print }: { d: ReceiptDocData; from?: stri
   return (
     <PageReveal skeleton={<ReceiptGhost />}>
       <div className={styles.page} data-print={print || undefined} data-testid="receipt-page">
-        <header className={styles.bar}>
+        <header className={`${styles.bar} ${paper.paperBar}`}>   {/* (the Projects polish 2026-11-26 — REG-6794) */}
           <div className={styles.titleBlock}>
             <Crumbs className={styles.crumb} items={[projectsCrumb, { label: d.project.name, href: `/projects/${d.project.id}` }, { label: 'Payments', href: tabHref }]} />
             <div className={`${styles.titleRow} ${paper.headWrap}`}>

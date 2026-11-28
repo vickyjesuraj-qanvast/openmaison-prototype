@@ -4,6 +4,7 @@ import { useRef, useState } from 'react'
 import { DropdownItem } from '@/components/leads/dropdown'
 import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
+import { ChipRail } from '@/components/om/chip-rail'
 import { PortalMenu } from '@/components/om/portal-menu'
 import { Tooltip } from '@/components/om/tooltip'
 import { TabSearchEmpty } from '@/components/leads/tasks/tab-search-empty'
@@ -48,13 +49,18 @@ export type NotesListProps = {
   noun?: 'lead' | 'project'
   /** (the consistency round 2026-11-25, R1) the loader's clock — each row's moment without this year's year */
   now?: number
+  /** (the Projects polish 2026-11-26) the list holds a Met step's meeting log — its chip is drawn */
+  meetings?: boolean
 }
 
-/** Head chips (931:44884): All · Notes (sticky_note_2) · Contact Log (call_log, REG-278) — one per NoteFilter, in the mock's order. */
+/** Head chips (931:44884): All · Notes (sticky_note_2) · Contact Log (call_log, REG-278) — one per NoteFilter, in the mock's order.
+    (the Projects polish 2026-11-26 — Vicky's shot 5: the list held a "Meeting log" no chip named) Meeting log (the row's own `group` glyph) follows
+    them where the list holds one — a lead past Met, every project. */
 const FILTERS: { key: NoteFilter; label: string; icon?: string }[] = [
   { key: 'all', label: 'All' },
   { key: 'note', label: 'Notes', icon: 'sticky_note_2' },
   { key: 'contact', label: 'Contact log', icon: 'call_log' },   // (the calm UI build 2026-10-27 — T-13) one spelling
+  { key: 'meeting', label: 'Meeting log', icon: 'group' },
 ]
 
 /** (the calm UI build 2026-10-27 — T-11 · 2-24) A row's moment in the house words: "Tue, 6 Oct ’26 · 4:42 PM" (the list's own katakana dot is gone).
@@ -75,7 +81,7 @@ type OpenMenu = { kind: 'item'; id: string } | null
  * Menus toggle on their own trigger (REG-153); every icon-only control carries a Tooltip (REG-75).
  * The whole item (except the kebab) is the select button.
  */
-export function NotesList({ items, searching, onClearAll, selectedId, onSelect, onItemMenu, filter, onFilter, onNew, noun = 'lead', now }: NotesListProps) {
+export function NotesList({ items, searching, onClearAll, selectedId, onSelect, onItemMenu, filter, onFilter, onNew, noun = 'lead', now, meetings = false }: NotesListProps) {
   const [menu, setMenu] = useState<OpenMenu>(null)
   const close = () => setMenu(null)
   /* (REG-728) One menu at a time, through the body portal, anchored to the pressed kebab — inline, it hung inside the scrolling list. */
@@ -88,8 +94,11 @@ export function NotesList({ items, searching, onClearAll, selectedId, onSelect, 
           the "Choice" chips with a leading icon, 36 tall, on a 68px row with a bottom rule — back inside the column, where
           REG-293 had folded them into a toolbar pill. New ▾ and the search stay in the tab's toolbar row. */}
       <div className={styles.head}>
+        {/* (the Projects polish 2026-11-26) the house ChipRail: with Meeting log the four chips run past a phone's column (its 14px chips) — they scroll
+            with the rail's fade and pagers instead of running out of the card */}
+        <ChipRail label="Kinds" className={styles.chipRail}>
         <div className={styles.chips} role="radiogroup" aria-label="Filter notes">
-          {FILTERS.map((f) => (
+          {FILTERS.filter((f) => f.key !== 'meeting' || meetings || filter === 'meeting').map((f) => (
             <button
               key={f.key} type="button" role="radio" aria-checked={filter === f.key}
               className={styles.chip} data-selected={filter === f.key || undefined} data-icon={f.icon ? '' : undefined}
@@ -100,6 +109,7 @@ export function NotesList({ items, searching, onClearAll, selectedId, onSelect, 
             </button>
           ))}
         </div>
+        </ChipRail>
       </div>
       {/* (REG-275) Nothing left after the chips and the query — the tabs' shared no-results card, in the column.
           The unsaved draft is never filtered out, so this only ever answers a search / filter, never "no notes". */}
@@ -120,9 +130,9 @@ export function NotesList({ items, searching, onClearAll, selectedId, onSelect, 
                Clear All" beside an empty pane, which read as a dead end. The same card now names what is missing and
                offers to write it — the toolbar's New ▾ for that kind. Copy is invented. */
             <div className={emptyStyles.card} data-testid="notes-kind-empty">
-              <span className={emptyStyles.title}>{filter === 'note' ? 'No notes yet' : 'No contact logs yet'}</span>
-              <span className={emptyStyles.sub}>{filter === 'note' ? `Write the first note for this ${noun}.` : `Log the first call or message with this ${noun}.`}</span>
-              <button type="button" className={emptyStyles.clear} onClick={() => onNew(filter)}>{filter === 'note' ? 'New note' : 'New contact log'}</button>
+              <span className={emptyStyles.title}>{filter === 'note' ? 'No notes yet' : filter === 'meeting' ? 'No meeting logs yet' : 'No contact logs yet'}</span>
+              <span className={emptyStyles.sub}>{filter === 'note' ? `Write the first note for this ${noun}.` : filter === 'meeting' ? 'A meeting held at the Met step is logged here.' : `Log the first call or message with this ${noun}.`}</span>
+              {filter === 'meeting' ? null : <button type="button" className={emptyStyles.clear} onClick={() => onNew(filter === 'note' ? 'note' : 'contact')}>{filter === 'note' ? 'New note' : 'New contact log'}</button>}
             </div>
           )}
         </div>

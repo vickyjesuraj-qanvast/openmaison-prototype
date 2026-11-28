@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
 import { SegmentedButton, SegmentedButtonItem } from '@/components/ds'
@@ -37,14 +37,34 @@ export function viewsFor(slug: string, money: boolean, role?: string | null) {
  * probes read (role radio · aria-checked); the rail still scrolls on a short row.
  */
 /**
- * (the consistency round 2026-11-25 — lane F1, A3-08: "the view switch has one home") The frame draws a grouped tab's switch on its own row above
- * EVERY view — Schedule's To-dos and Compliance, Client's Messages and Issues… — as it drew the Timeline's; a view's own toolbar then starts with its
- * own tools (at 320 the switch read "Vi…" beside Compliance Navigator, at 1024 To-dos' tools clipped it). The bodies still hand a `ProjectViews` into
- * their title's place (the project's look of their toolbar keys off it): inside the frame's body (`ViewsHosted`) that one draws only its grey note
- * (Compliance's "Executive Condo · 4 to do now"), never a second switch.
+ * (the consistency round 2026-11-25 — lane F1, A3-08) The frame drew a grouped tab's switch on its own row above every view, and the bodies' own
+ * `ProjectViews` drew only its grey note — (the Projects polish 2026-11-26, D1 — Vicky: "I don't want any such issues") which left every view's
+ * toolbar with an empty left half (Choices, Updates, Meetings: the switch alone on a row, then the search and New pushed right on a second). The
+ * switch is back in the toolbar's title place, at its natural width — never squeezed to "Vi…" (round 10's reason for the row): the row's tools wrap
+ * under it, right-aligned, only when they don't fit beside it (project-views.module.css). The frame still draws the switch on a row of its own
+ * where a body's toolbar holds no title place at that moment (Files inside a folder: the crumb takes it) — a body's `ProjectViews` says it is
+ * there (`ViewsWatch`), and the frame's row stands only while none is.
  */
-const Hosted = createContext(false)
-export function ViewsHosted({ children }: { children: ReactNode }) { return <Hosted.Provider value>{children}</Hosted.Provider> }
+export type ViewsWatch = { add: () => () => void; subscribe: (fn: () => void) => () => void; count: () => number; settle: () => void }
+/** The frame's register of the switches its body draws — `count()` is −1 until the body's first paint has been counted. */
+export function createViewsWatch(): ViewsWatch {
+  let n = 0, settled = false
+  const subs = new Set<() => void>()
+  const emit = () => { for (const fn of subs) fn() }
+  return {
+    add: () => { n += 1; emit(); return () => { n -= 1; emit() } },
+    subscribe: (fn) => { subs.add(fn); return () => { subs.delete(fn) } },
+    count: () => (settled ? n : -1),
+    settle: () => { if (!settled) { settled = true; emit() } },
+  }
+}
+const Watch = createContext<ViewsWatch | null>(null)
+export const ViewsWatchProvider = Watch.Provider
+/** How many switches the body draws now — −1 before the first paint is counted (the server's render and hydration: the caller guesses). */
+export function useViewsDrawn(watch: ViewsWatch): number {
+  useEffect(() => watch.settle(), [watch])   // a parent's effect runs after its children's layout effects: every switch on screen has said so
+  return useSyncExternalStore(watch.subscribe, watch.count, () => -1)
+}
 
 /**
  * (Vicky's Schedule layout 2026-11-25) A view's doors out of the tab sit at the views row's right end — the Schedule's See every project and
@@ -62,8 +82,8 @@ export function ViewsEnd({ children }: { children: ReactNode }) {
 }
 
 export function ProjectViews(props: { slug: string; /** a grey line after the chips — Compliance's "n to do this phase" */ note?: ReactNode }) {
-  const hosted = useContext(Hosted)
-  if (hosted) return <div className={styles.views} data-testid="project-views-slot" data-hosted="">{props.note ? <span className={styles.note} data-testid="project-view-note">{props.note}</span> : null}</div>
+  const watch = useContext(Watch)
+  useLayoutEffect(() => watch?.add(), [watch])   // (D1) the frame's own row steps back while a body draws the switch in its toolbar
   return <ProjectViewsSwitch {...props} />
 }
 
@@ -131,45 +151,93 @@ function ProjectViewsSwitch({ slug, note }: { slug: string; note?: ReactNode }) 
   useEffect(() => {
     const el = root.current
     if (!phone || !el) return
+    /* (the Projects polish 2026-11-26) read only while the switch is drawn: the pill now keeps its own words' width (project-views.module.css), so
+       its box says nothing of the row's room — read there, the two shapes took turns (at 390 To-dos' switch stood cut to "All to-d"). A turned or
+       resized phone measures again: the switch is drawn unseen once more and the row's room read off it. */
+    /* (the Projects polish 2026-11-26, D1) the room is the toolbar's whole row: the switch keeps its natural width and the tools wrap under it when
+       they don't fit beside it (project-views.module.css), so two views take the pill only where the switch is wider than the row itself — at
+       390 and 320 To-dos' two stand whole on the toolbar's first line, nothing behind a sheet */
+    const rowOf = (n: HTMLElement): HTMLElement => { let p = n.parentElement; while (p && getComputedStyle(p).display === 'contents') p = p.parentElement; return p ?? n }
     const read = () => {
-      setRoom(el.clientWidth)
       const track = el.querySelector<HTMLElement>('[role="group"] > *')
-      if (track) setFit({ words: wordsNow.current, need: track.scrollWidth })
+      if (!track) return
+      setRoom(rowOf(el).clientWidth)
+      setFit({ words: wordsNow.current, need: track.scrollWidth })
     }
     const ro = new ResizeObserver(read)
     ro.observe(el)
     const track = el.querySelector<HTMLElement>('[role="group"] > *')
     if (track) ro.observe(track)
-    return () => ro.disconnect()
+    let width = window.innerWidth
+    const turned = () => { if (window.innerWidth !== width) { width = window.innerWidth; setFit(null) } }
+    window.addEventListener('resize', turned)
+    return () => { ro.disconnect(); window.removeEventListener('resize', turned) }
   }, [phone, pill, words])
   if (views.length < 2) return null   // (parity map, PR-022) a group of one view (Accounting's Files) needs no switch
   if (pill) {
-    const current = options.find((o) => o.value === picked) ?? options[0]!
-    /* (the consistency round 2026-11-25, A3-47) nothing hidden without a count: the pill says what waits in the views it folds away — "View:
-       Timeline · 2 more" — as the switch's segments did; the view you are on says its own in its top. *(invented copy: "n more")* */
-    const others = options.reduce((n, o) => n + (o.value === current.value ? 0 : o.n), 0)
-    return (
-      <div ref={root} className={styles.views} data-testid="project-views" data-pill="">
-        <ScopePill ref={pillRef} label={others ? `View: ${current.name} · ${others} more` : `View: ${current.name}`} open={menuOpen} onClick={() => setMenuOpen((o) => !o)} />
-        <PortalMenu open={menuOpen} anchor={pillRef} onClose={() => setMenuOpen(false)} align="left" width={MENU_WIDTH.wide} role="menu" sheetTitle={group.label}>
-          {options.map((o) => (
-            <DropdownItem key={o.value} role="menuitemradio" checked={o.value === picked} testId={`project-view-${o.value}`}
-                          meta={o.n > 0 || o.value === picked ? <span className={styles.menuMeta}>{o.n > 0 ? <span>{o.n}</span> : null}{o.value === picked ? <Icon name="check" size={20} className={styles.menuTick} /> : null}</span> : undefined}
-                          onSelect={() => { setMenuOpen(false); if (o.value === picked) return; setPicked(o.value); router.push(href(o.value)) }}>{o.name}</DropdownItem>
-          ))}
-        </PortalMenu>
-        {note ? <span className={styles.note} data-testid="project-view-note">{note}</span> : null}
-      </div>
-    )
+    return <ViewsPill root={root} options={options} picked={picked} group={group.label} note={note} menuOpen={menuOpen} setMenuOpen={setMenuOpen} pillRef={pillRef}
+                      onPick={(v) => { setPicked(v); router.push(href(v)) }} phone={phone} />
   }
   return (
-    <div ref={root} className={styles.views} data-testid="project-views" data-measuring={measuring || undefined}>
+    <div ref={root} className={styles.views} data-testid="project-views" data-project-views="" data-measuring={measuring || undefined}>
       <ChipRail label={`${group.label} views`} className={styles.rail}>
         <SegmentedButton aria-label={`${group.label} views`} selectedKeys={[picked]} data-testid="project-view-chips"
                          onSelectionChange={(keys) => { const v = String([...keys][0] ?? ''); if (!v || v === picked) return; setPicked(v); router.push(href(v)) }}>
           {options.map((o) => <SegmentedButtonItem key={o.value} id={o.value}>{o.label}</SegmentedButtonItem>)}
         </SegmentedButton>
       </ChipRail>
+      {note ? <span className={styles.note} data-testid="project-view-note">{note}</span> : null}
+    </div>
+  )
+}
+
+type ViewOption = { value: string; label: string; name: string; n: number }
+/** The flex items a bar lays out: its children, a display-contents child's children in its place. */
+const rowItems = (bar: Element): HTMLElement[] => [...bar.children].flatMap((c) => (getComputedStyle(c).display === 'contents' ? [...c.children] : [c])) as HTMLElement[]
+
+/**
+ * The group's pill — "View: Messages · 1 more ▾" — and its sheet (P-06 · PM-06; A3-47's "n more"). (the Projects polish 2026-11-26, D1) It
+ * stands in the toolbar's title place at its words' width; the tools follow at the right and wrap under it when the row is short. A toolbar whose
+ * glyphs join the row one by one (Meetings' — its to-do chips take a line of their own) would split them across two lines beside the pill: on a
+ * phone that is measured, and the pill then takes its own line (`data-alone`) so the glyphs stay together on the next — until the screen's width
+ * changes.
+ */
+function ViewsPill({ root, options, picked, group, note, menuOpen, setMenuOpen, pillRef, onPick, phone }: {
+  root: RefObject<HTMLDivElement | null>; options: ViewOption[]; picked: string; group: string; note?: ReactNode
+  menuOpen: boolean; setMenuOpen: (fn: (o: boolean) => boolean) => void; pillRef: RefObject<HTMLButtonElement | null>
+  onPick: (value: string) => void; phone: boolean
+}) {
+  const current = options.find((o) => o.value === picked) ?? options[0]!
+  /* (the consistency round 2026-11-25, A3-47) nothing hidden without a count: the pill says what waits in the views it folds away — "View:
+     Timeline · 2 more" — as the switch's segments did; the view you are on says its own in its top. *(invented copy: "n more")* */
+  const others = options.reduce((n, o) => n + (o.value === current.value ? 0 : o.n), 0)
+  const [alone, setAlone] = useState<number | null>(null)   // the screen width the pill took its own line at
+  useEffect(() => {
+    const el = root.current, bar = el?.parentElement
+    if (!phone || !el || !bar) return
+    const read = () => {
+      if (alone !== null) return
+      const top = el.getBoundingClientRect().top
+      const after = rowItems(bar).filter((i) => i !== el && !i.contains(el) && getComputedStyle(i).order === '0' && i.getClientRects().length)
+      const beside = after.filter((i) => Math.abs(i.getBoundingClientRect().top - top) < 8).length
+      if (beside > 0 && beside < after.length) setAlone(window.innerWidth)   // some glyphs beside the pill, some under it
+    }
+    read()
+    const ro = new ResizeObserver(read); ro.observe(bar)
+    const turned = () => { if (alone !== null && window.innerWidth !== alone) setAlone(null) }
+    window.addEventListener('resize', turned)
+    return () => { ro.disconnect(); window.removeEventListener('resize', turned) }
+  }, [phone, alone, root])
+  return (
+    <div ref={root} className={styles.views} data-testid="project-views" data-project-views="" data-pill="" data-alone={alone !== null || undefined}>
+      <ScopePill ref={pillRef} label={others ? `View: ${current.name} · ${others} more` : `View: ${current.name}`} open={menuOpen} onClick={() => setMenuOpen((o) => !o)} />
+      <PortalMenu open={menuOpen} anchor={pillRef} onClose={() => setMenuOpen(() => false)} align="left" width={MENU_WIDTH.wide} role="menu" sheetTitle={group}>
+        {options.map((o) => (
+          <DropdownItem key={o.value} role="menuitemradio" checked={o.value === picked} testId={`project-view-${o.value}`}
+                        meta={o.n > 0 || o.value === picked ? <span className={styles.menuMeta}>{o.n > 0 ? <span>{o.n}</span> : null}{o.value === picked ? <Icon name="check" size={20} className={styles.menuTick} /> : null}</span> : undefined}
+                        onSelect={() => { setMenuOpen(() => false); if (o.value === picked) return; onPick(o.value) }}>{o.name}</DropdownItem>
+        ))}
+      </PortalMenu>
       {note ? <span className={styles.note} data-testid="project-view-note">{note}</span> : null}
     </div>
   )

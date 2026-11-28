@@ -167,7 +167,7 @@ export function projectBriefs(f: ProjectBriefFacts): Brief[] {
       tag: 'On hold',
       text: [
         /* (the restore 2026-10-31, R-118) the hold's day and reason in the brief again, as on its Needs row and in Progress */
-        { t: `${holdSince(h)}${h.reason ? ` — “${stop(h.reason)}”` : ''}. ` },
+        { t: `${holdSince(h, f.now)}${h.reason ? ` — “${stop(h.reason)}”` : ''}. ` },
         { t: `${resumeLine(h, f.now)}.`, bold: true },
         /* (UAT round 2026-11-02 — row 436, checked against a project with blank fields) the client reads a reason only when one was given */
         ...(h.reason.trim() ? [{ t: ` ${f.client} reads the reason on their schedule.` }] : []),

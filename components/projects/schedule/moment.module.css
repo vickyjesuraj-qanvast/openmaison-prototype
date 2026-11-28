@@ -56,3 +56,8 @@
 @media (max-width: 767px) {
   .date, .when .date { max-width: none; flex-basis: 100%; }
 }
+/* (the Projects polish 2026-11-26) under a finger the sheets' sentences read at 14 — "16 days early — it was due…", a tick's help line, the
+   inline links — the scale on the move: never under 14 for a sentence on ≤1024 (responsive.md) */
+@media (hover: none) and (max-width: 1024px) {
+  .line.line, .help.help, .inline.inline { font: var(--om-type-body-m); }
+}

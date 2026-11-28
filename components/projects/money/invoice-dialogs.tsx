@@ -9,7 +9,7 @@ import { Chips } from '@/components/om/chips'
 import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
 import { Tooltip } from '@/components/om/tooltip'
-import { displayDate, inputDate, parseInputDate, startOfDay } from '@/lib/format'
+import { displayDateNear, inputDate, parseInputDate, startOfDay } from '@/lib/format'
 import { money2 } from '@/lib/quotes/math'
 import { gstOf, type InvoiceLine, type InvoiceView } from '@/lib/projects/money'
 import type { SplitEditor } from '@/lib/projects/money-queries'
@@ -42,7 +42,7 @@ function DueField({ mode, date, onMode, onDate, termsDays, handoverDay, today, e
   const options = [
     { value: 'terms', label: termsDays === 0 ? 'On receipt' : `${termsDays} day${termsDays === 1 ? '' : 's'} after it’s sent` },
     { value: 'date', label: 'On a day I pick' },
-    ...(handoverDay ? [{ value: 'handover', label: `On handover day, ${displayDate(new Date(handoverDay))}` }] : []),
+    ...(handoverDay ? [{ value: 'handover', label: `On handover day, ${displayDateNear(new Date(handoverDay), today.getTime())}` }] : []),   // (the Projects polish 2026-11-26 — REG-6786, R1)
   ]
   return (
     <div>

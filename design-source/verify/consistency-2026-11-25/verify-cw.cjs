@@ -141,7 +141,8 @@ const sig0 = sig()
       const views = await allWords(p.locator('[data-testid="project-views"] [role="radio"]'))
       const sbox = await p.locator('[data-testid="project-views"]').boundingBox().catch(() => null)
       const search0 = await p.getByPlaceholder('Search name, owner, type…').first().boundingBox().catch(() => null)
-      ok(JSON.stringify(views) === JSON.stringify(['Files', 'Notes & logs']) && !!sbox && sbox.x < 200 && !!search0 && search0.y > sbox.y + sbox.height - 1, 'the standard page: the switch “Files · Notes & logs” names the view on its own row, on the left (the standard page 2026-11-25, a deliberate change)', JSON.stringify({ views, sbox, search0 }))
+      /* (the Projects polish 2026-11-26, a deliberate change — D1) the switch is the toolbar's title again: on the left, the search on its line at the right */
+      ok(JSON.stringify(views) === JSON.stringify(['Files', 'Notes & logs']) && !!sbox && sbox.x < 200 && !!search0 && Math.abs((search0.y + search0.height / 2) - (sbox.y + sbox.height / 2)) < 8 && search0.x > sbox.x + sbox.width, 'the standard page: the switch “Files · Notes & logs” names the view on the toolbar’s left, the tools on its line at the right (the Projects polish 2026-11-26, a deliberate change)', JSON.stringify({ views, sbox, search0 }))
       ok(!!search0 && search0.x > 700, 'the tools sit on the right', JSON.stringify({ search: search0?.x }))
       await shot(p, 'project-files', { clip: { x: 0, y: 0, width: 1440, height: 520 } })
       /* (the standard page 2026-11-25, a deliberate change) A4-26 where Files is a tab alone — Schedule first: "All files" on the toolbar's left, the tools on the right */

@@ -109,7 +109,9 @@ const colourOf = (loc) => loc.first().evaluate((el) => getComputedStyle(el).colo
 
     await step('2 · Payments (Ryan): no title, the tops’ Needs card, one verb a row, card money, overdue, —', async () => {   // (Overdue again 2026-11-25, a deliberate change)
       await go(page, `/projects/${RYAN}/money`, 2200)
-      ok((await page.locator('[data-testid="project-money"] h2', { hasText: /^Payments$/ }).count()) === 0, 'no “Payments” title under the Payments tab')
+      /* (the Projects polish 2026-11-26, a deliberate change — REG-6780) OpenMaison's standard page has no contract line, so the head row's left holds the
+         tab's title, as before 24 Nov (A1-22's empty row is gone); one title, at the row's start, never a second one below it */
+      ok((await page.locator('[data-testid="project-money"] h2', { hasText: /^Payments$/ }).count()) === 1 && (await page.getByTestId('money-title').count()) === 1, 'the standard page: one “Payments” title, the head row\'s left (REG-6780)')
       const card = page.locator('[data-testid="money-needs"] [data-card="needs"]')
       ok((await card.count()) === 1, 'Needs your attention is the tops’ card (NeedsCard)')
       const verbs = await page.locator('[data-testid="money-needs"] [data-row-actions]').evaluateAll((els) => els.map((e) => e.querySelectorAll(':scope > span > button').length))

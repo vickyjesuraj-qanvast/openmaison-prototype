@@ -6,6 +6,7 @@ import { Button } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
 import { ShowPill } from '@/components/projects/overview/show-pill'   // (the consistency round 2026-11-25, R9)
 import { EmptyState } from '@/components/om/empty-state'
+import { useSheetLayout } from '@/components/om/sheet'
 import { PortalMenu } from '@/components/om/portal-menu'
 import { useSnackbar } from '@/components/om/snackbar'
 import { DropdownDivider, DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
@@ -62,6 +63,7 @@ export function ProjectCompliance({ data, grouped = false }: { data: ComplianceD
   const tallies = useMemo(() => Object.fromEntries(COMPLIANCE_PHASES.map((p) => [p.key, tallyOf(data.items.filter((i) => i.phase === p.key), answers)])) as Record<CompliancePhase, ReturnType<typeof tallyOf>>, [data.items, answers])
   const items = data.items.filter((i) => i.phase === phase)
   const groups = groupByCategory(items)
+  const phone = useSheetLayout()   // (the Projects polish 2026-11-26) a phone keeps the phase pill on its own line
   const t = tallies[phase]
   const toDoNow = tallies[data.phase].open   // (simplify S-06) the phase the project is in — the phase chip's own "n to do"
 
@@ -105,6 +107,10 @@ export function ProjectCompliance({ data, grouped = false }: { data: ComplianceD
   const onRecord = menuItem ? answers[menuItem.id]?.studio ?? null : null
   const recordHelp = onRecord ? recordRule(onRecord.short) : undefined
 
+  const phasePill = (
+    <ShowPill testId="compliance-phases" value={phase} defaultValue={data.phase} sheetTitle="Phase" onChange={(v) => { setPhase(v as CompliancePhase); setOpen(null) }}
+              options={COMPLIANCE_PHASES.map((p) => ({ value: p.key, label: `${p.label} · ${tallies[p.key].open ? `${tallies[p.key].open} to do` : 'all answered'}` }))} />
+  )
   return (
     <div className={styles.tab} data-testid="project-compliance">
       <div className={styles.bar}>
@@ -113,6 +119,9 @@ export function ProjectCompliance({ data, grouped = false }: { data: ComplianceD
         {grouped ? <ProjectViews slug="compliance" note={`${data.propertyType || data.kindLabel} · ${toDoNow ? `${toDoNow} to do now` : 'nothing to do now'}`} />
           : <h2 className={styles.title}>{`Compliance · ${data.kindLabel}`}</h2>}
         <div className={styles.actions}>
+          {/* (the Projects polish 2026-11-26, R8) which phase the list shows sits in the toolbar's row at a desk and on a tablet — the view's one
+              "which records" pill before its door — instead of on a row of its own under it; a phone keeps it on its own line (the row has no room) */}
+          {phone ? null : phasePill}
           <Button variant="secondary" appearance="text" iconStart={<Icon name="open_in_new" size={20} />} onPress={() => router.push(withFrom('/compliance', `${pathname}?phase=${phase}`))} data-testid="compliance-navigator">Compliance Navigator</Button>
         </div>
       </div>
@@ -121,8 +130,7 @@ export function ProjectCompliance({ data, grouped = false }: { data: ComplianceD
       <div className={styles.lead}>
         {/* (the consistency round 2026-11-25, R9 · A1-11) which phase the list shows is the house "Show: X ▾" pill — each row with what it has to do;
             the project's phase is the default (the applied dot off it) */}
-        <ShowPill testId="compliance-phases" value={phase} defaultValue={data.phase} sheetTitle="Phase" onChange={(v) => { setPhase(v as CompliancePhase); setOpen(null) }}
-                  options={COMPLIANCE_PHASES.map((p) => ({ value: p.key, label: `${p.label} · ${tallies[p.key].open ? `${tallies[p.key].open} to do` : 'all answered'}` }))} />
+        {phone ? phasePill : null}
         {/* (the consistency round 2026-11-25, A1-42) "4 to do" is said once — the view's note; the line keeps what is done and not needed */}
         <p className={styles.progress} data-testid="compliance-progress">
           <b>{`${t.done} of ${plural(t.total, 'item')} done`}</b>

@@ -219,7 +219,7 @@ export function TextField({
             }}
             onKeyDown={onControlKey}
           >
-            {value ? value : floated && placeholder ? <span className={styles.placeholder}>{placeholder}</span> : null}
+            {value ? <span className={styles.value}>{value}</span> : floated && placeholder ? <span className={styles.placeholder}>{placeholder}</span> : null}   {/* (the Projects polish 2026-11-26 — REG-6799) its own box, so a long value ends in "…" */}
           </button>
         )}
         {trailing ? <span className={styles.trailSlot}>{trailing}</span> : null}
@@ -265,7 +265,7 @@ export function TextField({
             }}
             onKeyDown={onControlKey}
           >
-            {value ? value : floated && placeholder ? <span className={styles.placeholder}>{placeholder}</span> : null}
+            {value ? <span className={styles.value}>{value}</span> : floated && placeholder ? <span className={styles.placeholder}>{placeholder}</span> : null}   {/* (the Projects polish 2026-11-26 — REG-6799) its own box, so a long value ends in "…" */}
           </button>
         )}
         {trailing ? <span className={styles.trailSlot}>{trailing}</span> : null}

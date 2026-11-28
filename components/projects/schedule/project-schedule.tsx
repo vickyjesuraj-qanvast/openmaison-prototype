@@ -89,7 +89,7 @@ import { MEMBERS_SAVED } from '@/lib/leads/assign-policy'   // (UAT round 2026-1
 /** "1st" · "2nd" · "3rd" · "11th" — a place in the list (REG-1070). */
 const nth = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`
 
-const WIDE = '(min-width: 1200px)'
+const WIDE = '(min-width: 1400px)'   // (the Projects polish 2026-11-26) was 1200: beside the list at 1280, What {client} sees (360) left the timeline a 240px window — below 1400 it opens in its drawer, as the to-dos column steps under (schedule.module.css)
 /** (B-30) The scale a viewer picked, kept per browser — (Vicky 2026-11-25) Day · Week · Month in a dropdown, Week by default: a new key, so every
     browser opens on Week once (the old Weeks/Months flag `om.schedule.months` is no longer read). Stored as a number (the house count pref). */
 const SCALE_KEY = 'om.schedule.scale'
@@ -536,7 +536,8 @@ export function ProjectSchedule({ data, crew: crewData = null, todos = null, pho
     : adding.after ? `It starts the next weekday after ${adding.after.title} ends, and moves with it. Drag it or open it to set its dates.`
       : !list.length ? `It starts on works start, ${dayLabel(dayOfIso(adding.start ?? '') ?? today)}. Open it to set its dates.`
         : 'It starts after the last one ends. Drag it or open it to set its dates.'
-  const addDialog = <NameDialog open={!!adding} title="Add milestone" label="Milestone name" initial="" action="Add" onClose={() => setAdding(null)} onSave={add} help={addHelp} />
+  /* (the Projects polish 2026-11-26, R10) the dialog New milestone opens is called what its button is — "Add milestone" was the button's old name */
+  const addDialog = <NameDialog open={!!adding} title="New milestone" label="Milestone name" initial="" action="Add" onClose={() => setAdding(null)} onSave={add} help={addHelp} />
 
   /* ── (gaps build, package C) the asks and their answers — each one sentence, each with Undo ── */
   const asks: PanelAsks = {
@@ -1009,7 +1010,7 @@ export function ProjectSchedule({ data, crew: crewData = null, todos = null, pho
         ) : null}
       </div>
       {/* (the restore 2026-10-31, R-127) how to read the chart, under it again on a desk and a tablet's chart — the "?" that held it is gone */}
-      {asRows ? null : <ScheduleLegend words={legend} />}
+      {asRows ? null : <ScheduleLegend words={legend} moved={was.size > 0} />}
       {asRows ? null : criticalLegend}
       </div>
       </div>
@@ -1025,7 +1026,7 @@ export function ProjectSchedule({ data, crew: crewData = null, todos = null, pho
             <span className={styles.fullEnd}>{fullButton}</span>
           </div>
           {timeline}
-          <ScheduleLegend words={legend} full />
+          <ScheduleLegend words={legend} full moved={was.size > 0} />
           {criticalLegend}
         </div>
       ) : null}
@@ -1093,7 +1094,7 @@ export function ProjectSchedule({ data, crew: crewData = null, todos = null, pho
 const LEGEND_KEYS: { s: Milestone['status']; waiting?: boolean; late?: boolean; label: string }[] = [
   { s: 'done', label: 'Done' }, { s: 'in_progress', label: 'In progress' }, { s: 'not_started', waiting: true, label: 'Waiting' }, { s: 'not_started', label: 'Not started' }, { s: 'not_started', late: true, label: 'Overdue' },   /* (Overdue again 2026-11-25, REG-6511) */
 ]
-function ScheduleLegend({ words, full = false }: { words: string; full?: boolean }) {
+function ScheduleLegend({ words, full = false, moved = false }: { words: string; full?: boolean; /** some rows wear the moved-since-shared tint */ moved?: boolean }) {
   return (
     <p className={`${styles.legend} ${styles.legendKeys}`} data-testid={full ? undefined : 'schedule-legend'}>
       {LEGEND_KEYS.map((k) => (
@@ -1101,6 +1102,9 @@ function ScheduleLegend({ words, full = false }: { words: string; full?: boolean
           <span className={styles.swatch} data-s={k.s} data-waiting={k.waiting ? '' : undefined} data-late={k.late ? '' : undefined} aria-hidden />{k.label}
         </span>
       ))}
+      {/* (the Projects polish 2026-11-26) the rows' blue ground has its key: it marks the milestones that moved since the client last saw the
+          schedule (what Share n changes sends) — without it, a run of tinted rows read as a stuck selection */}
+      {moved ? <span className={styles.key} data-testid="schedule-legend-moved"><span className={styles.movedSwatch} aria-hidden />Not shared yet</span> : null}
       {/* (Vicky 2026-11-25, a repeat) the chart already draws TODAY and its own looks — the sentence that explains them waits behind the house ⓘ
           (its words on hover, the same words on a tap) */}
       <InfoTip text={words} label="How to read the schedule" size={24} testId="schedule-legend-info" />

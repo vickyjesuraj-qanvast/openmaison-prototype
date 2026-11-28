@@ -1,0 +1,5 @@
+# Parity round 3 (REG-609, 2026-09-24)
+
+_Moved verbatim from CLAUDE.md › Map on 2026-11-26 (entry 6 of the round records, in the old order)._
+
+**Parity round 3 (REG-609, 2026-09-24)** — `findDuplicateLead` + the form's duplicate dialog (`lead-form.tsx`; the host's `onOpenExisting`), `createLead` `files` + the Designer's self-assign (`AssigneeField locked`, the form's `selfAssign`), Fill from a document (`DOCUMENT_FILL` in `lead-form.tsx`), `mergeImportRow` fills every empty field (the review sheet's 15-row merge table), `lib/leads/return-model.ts` (the seven reasons · sub-reasons · `returnWindow` — display-only rules) in `return-lead-wizard.tsx` + `lead_returns.sub_reasons` · `detail`, Qanvast Ops `window` / `qanvastId` columns + Export (`qanvast-leads.tsx`, `leads.qanvast_lead_id`), the portal records `lib/leads/portal.ts` + `app/leads/portal-actions.ts` (`askClient`; `invitePortal` removed REG-1690; tables `homeowner_profiles` · `homeowner_lead_links`, migration 0034, in the baseline lists), `LeadDetail.portal` · `returnsCount`, `QuestionnaireSummary.askedAt`, Activity's invite / ask lines, repair R43; probe `verify-parity-r3.cjs` (50).

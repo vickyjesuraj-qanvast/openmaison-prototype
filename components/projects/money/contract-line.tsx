@@ -40,8 +40,9 @@ export function ContractLine({ data, d, showValue }: { data: MoneyData; d: Proje
   const [docsOpen, setDocsOpen] = useState(false)
   const docsAt = useRef<HTMLButtonElement | null>(null)
   const keeper = d.viewer.role === 'Accounting'   // the quote opens as its paper for Accounting (Payments' own empty state's rule)
-  const doc = (words: string, to: string, testId: string) => (
-    <NextLink href={back(to)} className={styles.docLink} data-testid={testId}>{words}<Icon name="arrow_outward" size={16} className={styles.docArrow} /></NextLink>
+  /* `lead` — the door begins its part (a row of its own under a finger, where its first letter rises — money.module.css `.docLead`) */
+  const doc = (words: string, to: string, testId: string, lead = false) => (
+    <NextLink href={back(to)} className={`${styles.docLink}${lead ? ` ${styles.docLead}` : ''}`} data-testid={testId}>{words}<Icon name="arrow_outward" size={16} className={styles.docArrow} /></NextLink>
   )
   const approvedVos = m.variations.filter((v) => v.approved).length
   const vos = approvedVos ? ` + ${approvedVos} variation order${approvedVos === 1 ? '' : 's'}` : ''
@@ -55,14 +56,16 @@ export function ContractLine({ data, d, showValue }: { data: MoneyData; d: Proje
   else if (m.source === 'agreed' || m.contractMinor) parts.push(<span key="quote">{showValue ? (d.lead.direct ? 'agreed outside a quote' : 'the agreed value') : (d.lead.direct ? 'Agreed outside a quote' : 'The agreed value')}{vos}</span>)
   /* a value agreed outside a quote changes here (the Overview's Payments card's Change the value) */
   const changes = m.source !== 'quote' && !data.quote && d.mayChange && d.project.stage !== 'completed'
-  if (changes) parts.push(<button key="change" type="button" className={styles.docButton} onClick={(e) => ctx.run({ run: 'value' }, e.currentTarget)} data-testid="money-contract-change">{m.contractMinor ? 'Change' : 'Add the value'}</button>)
+  /* (the Projects polish 2026-11-26 — REG-6796, R6) a press, so the house text link's purple — in the line's ink it read as one more word, and under a finger
+     (no hover) nothing said it could be pressed */
+  if (changes) parts.push(<button key="change" type="button" className={`${styles.docButton} ${styles.docAction}`} onClick={(e) => ctx.run({ run: 'value' }, e.currentTarget)} data-testid="money-contract-change">{m.contractMinor ? 'Change' : 'Add the value'}</button>)
   /* the contract */
   const c = d.contract
-  if (c) parts.push(<span key="contract">{doc(c.signedAt ? `contract signed ${displayDateNear(c.signedAt, d.now)}` : c.status === 'Sent to Client' ? `contract sent${c.sentAt ? ` ${displayDateNear(c.sentAt, d.now)}` : ''}, not signed yet` : `contract ${contractStatusLabel(c.status).toLowerCase()}`, `/contracts/${c.id}`, 'money-contract-contract')}</span>)
+  if (c) parts.push(<span key="contract">{doc(c.signedAt ? `contract signed ${displayDateNear(c.signedAt, d.now)}` : c.status === 'Sent to Client' ? `contract sent${c.sentAt ? ` ${displayDateNear(c.sentAt, d.now)}` : ''}, not signed yet` : `contract ${contractStatusLabel(c.status).toLowerCase()}`, `/contracts/${c.id}`, 'money-contract-contract', true)}</span>)
   else if (d.contractFile) parts.push(<span key="contract">signed contract — {doc('the signed copy, in Files', `/projects/${d.project.id}/files/${d.contractFile.id}`, 'money-contract-contract')}</span>)
   /* its quotes and contracts: the lead's record keeps them — a direct project's are listed here */
   const leadQuotes = `/leads/${d.lead.id}/quotes`
-  if (!d.lead.direct && opensPath(d.viewer.role, leadQuotes)) parts.push(<span key="docs">{doc('its quotes and contracts', leadQuotes, 'money-contract-docs')}</span>)
+  if (!d.lead.direct && opensPath(d.viewer.role, leadQuotes)) parts.push(<span key="docs">{doc('its quotes and contracts', leadQuotes, 'money-contract-docs', true)}</span>)
   else if (d.lead.direct && d.documents.length) {
     parts.push(
       <span key="docs">

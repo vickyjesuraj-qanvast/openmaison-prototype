@@ -48,6 +48,11 @@ span.ring { cursor: inherit; }
 
 /* (K2) the faces — the list's stack and its "+n" box, 24 each */
 .faces { composes: memberStack from './tasks-table.module.css'; flex-shrink: 0; }
+/* (the Projects polish 2026-11-26) a line has the room: the faces stand 8 apart at every width — the list's touch-tablet stack (its Members cell's
+   88px, A13) reached the Open to-dos card on a tablet and half-covered an initial under the outside person's badge */
+.faces.faces { gap: var(--om-spacing-2); }
+.faces.faces > :not(:first-child) > [role='img'], .faces.faces > [role='img']:not(:first-child), .faces.faces > .plus:not(:first-child) { margin-left: 0; }
+.faces.faces [role='img'] { box-shadow: none; }
 .plus { composes: plusBox from './tasks-table.module.css'; }
 
 /* ── The add row (the list's TitleField, frame 194): the quiet ring, the bare box with the 2px primary ring, ✕ / ✓ under its right end ── */

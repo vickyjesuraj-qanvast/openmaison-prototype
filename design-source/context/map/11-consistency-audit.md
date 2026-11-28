@@ -1,0 +1,5 @@
+# Consistency audit (REG-614, 2026-09-24)
+
+_Moved verbatim from CLAUDE.md › Map on 2026-11-26 (entry 11 of the round records, in the old order)._
+
+**Consistency audit (REG-614, 2026-09-24)** — the rounds' UI on the house pieces: `components/om/chips.tsx` (`Chips`, single = radio group · `multiple` = toggle group) and `components/om/stat-tile.tsx` (`StatTile`, the X-Ray tile) are the chip group and the number tile for every surface; a table's selection column never hides (the listing's `.selBox` at rest, 16 in / content at 52); every `useColumnDrag` table merges the drag transform into `useColumnLayout`'s `style` (`const L = { ...L0, style: (k) => ({ ...L0.style(k), ...D.style(k) }) }`) and marks its root `data-drag-root`, so the whole column travels as in the Items grid; a settings list of switches is the Notifications event table (`.eventTable` in `app/settings/settings.module.css`; the same rules in `questionnaire-view.module.css`); the LEAD STAGES card's follow-up lines are stage rows under a rule; probes r2 · r5 follow; shots `design-source/verify/audit-2026-09-24/`.

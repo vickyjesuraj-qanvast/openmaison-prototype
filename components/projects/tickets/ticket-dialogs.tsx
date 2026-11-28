@@ -2,7 +2,7 @@
 import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word on the studio's side
 
 import { useRef, useState } from 'react'
-import { Button, TextArea } from '@/components/ds'
+import { Button } from '@/components/ds'
 import { Dialog } from '@/components/om/dialog'
 import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
@@ -99,7 +99,9 @@ export function NewTicketDialog({ open, categories, team, client, project, onClo
         <TextField label="Category" mode="select" options={categories} value={category} onChange={setCategory} required error={tried && !category ? MSG.required : undefined} />
         <TextField label="Subject" value={subject} onChange={(v) => setSubject(v.slice(0, SUBJECT_MAX))} maxLength={SUBJECT_MAX} required error={tried && !subject.trim() ? MSG.required : undefined} helper={subjectFocused ? 'A short line — e.g. Water stain under the kitchen sink' : undefined}
                    onFocus={() => setSubjectFocused(true)} onBlur={() => setSubjectFocused(false)} />
-        <TextArea label="What happened" value={body} onChange={(v: string) => setBody(v.slice(0, BODY_MAX))} className={styles.field} />
+        {/* (the Projects polish 2026-11-26) the house field, as Category and Subject above — the DS TextArea drew its label in another place and a resize
+            grip, the one box in the form that looked different */}
+        <TextField label="What happened" multiline={4} value={body} onChange={(v) => setBody(v.slice(0, BODY_MAX))} />
         {ph.view}
         {/* (Dane's Tickets review, merged 2026-10-28 — his changes 9 · 11 · 13) "Assigned to" (the calm build's "Handled by", W-244, gives way), only who
             can work on the project */}
@@ -117,7 +119,7 @@ export function ResolveDialog({ open, number, client, onClose, onSave }: { open:
     <Dialog open={open} onClose={onClose} title={`Mark ${number} resolved`} subtitle={`${client} reads your line and can reply to reopen it, or close it.`} size="modal" width={600}
             footer={<><Button variant="secondary" appearance="outlined" onPress={onClose}>Cancel</Button><Button onPress={() => { void save() }} isDisabled={busy} data-testid="resolve-save">{busy ? 'Saving…' : 'Mark resolved'}</Button></>}>
       <div className={styles.form}>
-        <TextArea label="A closing line to the client (optional)" value={note} onChange={(v: string) => setNote(v.slice(0, BODY_MAX))} className={styles.field} />
+        <TextField label="A closing line to the client (optional)" multiline={4} value={note} onChange={(v) => setNote(v.slice(0, BODY_MAX))} />
       </div>
     </Dialog>
   )

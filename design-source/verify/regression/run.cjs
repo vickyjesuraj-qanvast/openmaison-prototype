@@ -3,6 +3,8 @@
 //   RUN_DIR=<a scratch folder> node design-source/verify/regression/prepare.cjs        (copies local.db → base.db · empty.db · noleads.db)
 //   RUN_DIR=<same> node design-source/verify/regression/run.cjs <port> <id> [id…]      (ids in probes.cjs; two lanes on two ports is plenty)
 //   RUN_DIR=<same> node design-source/verify/regression/tally.cjs                       (n/n per probe from each lane's log)
+//   node design-source/verify/regression/select.cjs landing <changed files…>            (2026-11-26: which ids a change needs — or FULL)
+// For a real run, make the base fresh (migrate + restore into RUN_DIR) instead of prepare.cjs, which copies the live local.db.
 // Each probe runs on its own fresh copy of base.db with its own `next start -p <port>` (DATABASE_URL on the same command), as a patched
 // scratch copy of the probe (port, scratch paths, the repo root). Never touches local.db, :3000 or :3001.
 const fs = require('fs'), path = require('path'), { execSync, spawn } = require('child_process')
@@ -16,9 +18,9 @@ async function up() {
   for (let i = 0; i < 60; i++) { try { const r = await fetch(`${BASE}/leads`); if (r.status < 500) return true } catch {} await sleep(1000) }
   return false
 }
-;(async () => {
-  for (const id of ids) {
-    const c = CFG[id]; if (!c) { console.log('no config', id); continue }
+const { runProbe, stayAwake } = require(`${HERE}/run-probe.cjs`)   // (2026-11-26) a probe past its limit stops with what it started · the Mac stays awake
+stayAwake()
+async function attempt(id, c) {
     const L = `${R}/lanes/${id}`
     fs.rmSync(L, { recursive: true, force: true }); fs.mkdirSync(`${L}/shots`, { recursive: true })
     const db = `${L}/test.db`
@@ -43,14 +45,21 @@ async function up() {
     killPort(); await sleep(800)
     const srv = spawn('zsh', ['-c', `DATABASE_URL=file:${db} exec npx next start -p ${port}`], { cwd: REPO, detached: true, stdio: ['ignore', fs.openSync(`${L}/server.log`, 'w'), fs.openSync(`${L}/server.log`, 'a')] })
     srv.unref()
-    if (!(await up())) { fs.appendFileSync(`${R}/summary.txt`, `${id}\tSERVER DID NOT START\n`); killPort(); continue }
+    if (!(await up())) { fs.appendFileSync(`${R}/summary.txt`, `${id}\tSERVER DID NOT START\n`); killPort(); return 'no-server' }
     const env = { ...process.env, NODE_PATH: `${REPO}/node_modules`, S: L, TESTDB: db, DB: db, B: BASE, BASE, OUT: `${L}/shots`, SHOTS: `${L}/shots`, ...(c.env || {}) }
     const args = (c.args || []).map((a) => a.replace('$L', L).replace('$DB', db).replace('$BASE', BASE).replace('$PORT', String(port)))   // ($PORT, the to-do consistency round 2026-11-20 — its probes take the port first)
-    const t0 = Date.now(); let exit = 0
-    try { execSync(`node "${L}/probe.cjs" ${args.map((a) => JSON.stringify(a)).join(' ')} > "${L}/probe.log" 2>&1`, { env, cwd: REPO, timeout: (c.timeout || 900) * 1000 }) } catch (e) { exit = e.status ?? 'timeout' }
+    const t0 = Date.now()
+    const exit = await runProbe(`${L}/probe.cjs`, args, { env, cwd: REPO, limitMs: (c.timeout || 900) * 1000, logPath: `${L}/probe.log` })
     killPort(); await sleep(800)
     const log = fs.readFileSync(`${L}/probe.log`, 'utf8')
     const pass = (log.match(/^\s*(ok\b|✓|PASS\b)/gm) || []).length, fail = (log.match(/^\s*(FAIL\b|✗)/gm) || []).length
     fs.appendFileSync(`${R}/summary.txt`, `${id}\t${pass} ok\t${fail} fail\texit ${exit}\t${Math.round((Date.now() - t0) / 1000)}s\n`)
+    return exit
+}
+;(async () => {
+  for (const id of ids) {
+    const c = CFG[id]; if (!c) { console.log('no config', id); continue }
+    // (2026-11-26) a probe that ran past its limit gets one more run on a fresh copy of its database and a fresh server
+    if (await attempt(id, c) === 'timeout') { fs.appendFileSync(`${R}/summary.txt`, `${id}\ttimed out — once more on a fresh copy\n`); await attempt(id, c) }
   }
 })()

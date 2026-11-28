@@ -54,6 +54,9 @@
   /* `min-*` beats the DS `width/height: 36px` whatever the selector's specificity. */
   .touchBtn { min-width: 44px; min-height: 44px; }
   .viewToggle button { min-width: 44px; min-height: 44px; }
+  /* (the Projects polish 2026-11-26) New file ▾ stands as tall as the boxes beside it (it drew 36 among 44s on a touch tablet) — the notes toolbar's
+     rule for its New ▾ */
+  .menuWrap > :global(button) { min-height: 44px; }
   /* The crumb row's own line grows with the back button so the title never rides on top of it. */
   .crumbRow { min-height: 44px; }
 }

@@ -51,7 +51,13 @@ const TABLET_TRACKS: Record<string, string> = { title: 'minmax(200px, 1fr)', lea
 /** (the consistency round 2026-11-25 — A1-36) On a project the deal is won: Deal score (a lead's figure) rests in Column settings — one tick away —
     instead of opening as a column; a lead's Meetings and Meeting Copilot keep it. */
 export const meetingColumnDefs = (withLead: boolean, onProject = false) =>
-  MEETING_COLUMN_DEFS.filter((d) => d.key !== 'lead' || withLead).map((d) => (onProject && d.key === 'score' ? { ...d, hidden: true } : d))
+  MEETING_COLUMN_DEFS.filter((d) => d.key !== 'lead' || withLead).map((d) => (onProject && d.key === 'score' ? { ...d, hidden: true } : onProject ? { ...d, track: PROJECT_TRACKS[d.key] ?? d.track } : d))
+/** (the Projects polish 2026-11-26 — D2, "a table fits its frame, its tracks fit their longest value") On a project the deal score rests, so the
+    meeting's fluid track held ~450 of empty room at 1440 while Where cut "SkyOasis @ Dawson, Queenstown" (195 in a 140 box) and Status cut "Its
+    planned time has passed" (158 in 128): Where shares the room left (from 180, 0.7 of the meeting's share — the site address reads whole at 1440)
+    and Status takes its longest line (158 + the cell's 40). Fits the frame at 1280 too (the meeting from 220). A lead's tab and Meeting Copilot keep
+    round 13's tracks (their frames are full). */
+const PROJECT_TRACKS: Record<string, string> = { where: 'minmax(180px, 0.7fr)', status: '200px' }
 const COL_CLASS: Record<string, string | undefined> = { title: styles.colTitle, lead: styles.colLead, when: styles.colWhen, where: styles.colWhere, people: styles.colPeople, status: styles.colStatus, score: styles.colScore }
 
 /** The row's second line: how the meeting was recorded. (the calm UI build 2026-10-27, 2-20 · W-012) in a studio's words — "From the Met step",
@@ -129,7 +135,7 @@ export function MeetingsTable({ rows, team, columns, onReorder, onOpen, onAction
         const open = menu === r.id
         const noDelete = r.fromLog ? 'a Met log — edit it in the Move stage window' : canDelete(r)
         return (
-          <MeetingRowView key={r.id} r={r} open={open} onToggle={() => setMenu((m) => (m === r.id ? null : r.id))} onClose={() => setMenu(null)} phone={phone} onOpen={() => onOpen(r)}
+          <MeetingRowView key={r.id} r={r} open={open} onToggle={() => setMenu((m) => (m === r.id ? null : r.id))} onClose={() => setMenu(null)} phone={phone} onOpen={() => onOpen(r)} openShown={!phone && !touchTablet}
             pick={(a) => { setMenu(null); onAction(r, a) }} mayChange={mayChange} noDelete={noDelete} planned={s.word === 'Upcoming'} due={s.word === 'Needs notes'}>
             <div className={cell('title')} role="cell" data-col="title" data-pin-edge={L.edge('title') || undefined} style={L.style('title')}>
               <span className={styles.titleStack}>
@@ -175,7 +181,9 @@ export function MeetingsTable({ rows, team, columns, onReorder, onOpen, onAction
   )
 }
 
-function MeetingRowView({ r, open, onToggle, onClose, pick, mayChange, noDelete, planned, due, children, phone = false, onOpen }: {
+function MeetingRowView({ r, open, onToggle, onClose, pick, mayChange, noDelete, planned, due, children, phone = false, onOpen, openShown = false }: {
+  /** (the Projects polish 2026-11-26 — R11) the row's own Open stands beside the ⋮ (a desk): the menu doesn't say it a second time */
+  openShown?: boolean
   r: MeetingRow; open: boolean; onToggle: () => void; onClose: () => void; pick: (a: MeetingRowAction) => void
   mayChange: boolean; noDelete: string | null; planned: boolean; due: boolean; children: React.ReactNode
   /** (Leads on the move, L4 — C-11) a phone's card: a press anywhere that is not a control opens the meeting */
@@ -193,18 +201,19 @@ function MeetingRowView({ r, open, onToggle, onClose, pick, mayChange, noDelete,
       <span className={styles.actions} data-open={open || undefined}>
         <span className={styles.actionsInner}>
           {/* (the restore 2026-10-31, R-69) Open beside the ⋮ on the row's hover again — Rejoin while live. (the calm UI build 2026-10-27) the ⋮ is the
-              grey house IconButton. */}
+              grey house IconButton. (the Projects polish 2026-11-26) The desk's hover pair keeps the mock's primary ⋮ (606:75167); a phone's card
+              wears it at rest on every card, so there it is the neutral house IconButton, as the project and to-do cards' ⋮. */}
           <span className={styles.float}>
             <Button variant="primary" appearance="outlined" onPress={() => pick('open')}>{live ? 'Rejoin' : 'Open'}</Button>
           </span>
           <span className={styles.menuWrap} ref={kebab}>
             <span className={styles.float}>
               <Tooltip label="More actions" disabled={open}>
-                <IconButton icon="more_vert" variant="primary" label={`More actions for ${r.title}`} aria-haspopup="menu" aria-expanded={open} onClick={onToggle} />
+                <IconButton icon="more_vert" variant={phone ? undefined : 'primary'} label={`More actions for ${r.title}`} aria-haspopup="menu" aria-expanded={open} onClick={onToggle} />
               </Tooltip>
             </span>
             <PortalMenu open={open} anchor={kebab} onClose={onClose} align="right" width={MENU_WIDTH.wide} role="menu" sheetTitle={r.title}>
-              <DropdownItem onSelect={() => pick('open')}>{live ? 'Rejoin the meeting' : r.status === 'held' ? 'Open the summary' : 'Open'}</DropdownItem>
+              {openShown ? null : <DropdownItem onSelect={() => pick('open')}>{live ? 'Rejoin the meeting' : r.status === 'held' ? 'Open the summary' : 'Open'}</DropdownItem>}
               {mayChange && planned ? <DropdownItem onSelect={() => pick('start')}>Start the meeting</DropdownItem> : null}
               {mayChange && (planned || due) ? <DropdownItem onSelect={() => pick('edit')}>Change the plan</DropdownItem> : null}
               {mayChange && planned ? <DropdownItem onSelect={() => pick('invite')}>Send the invitation</DropdownItem> : null}

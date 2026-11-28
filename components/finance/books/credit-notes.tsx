@@ -13,8 +13,9 @@ import { CreditsTable } from '@/components/company/plan/credits-table'
 import { NoteDialog } from '@/components/templates/editor/review-bar'
 import { couldnt, refusalOf } from '@/components/leads/tasks/use-run'
 import type { TableColumnDef } from '@/components/om/table-columns'
-import { displayDate, inputDate, parseInputDate, EMPTY } from '@/lib/format'
+import { displayDate, displayDateNear, inputDate, moneyCard, parseInputDate, EMPTY } from '@/lib/format'
 import { money2 } from '@/lib/quotes/math'
+const cardMoney = (minor: number) => moneyCard(minor).replace(' ', '\u00a0')   // the record cards' shape, one line (the consistency round 2026-11-25, R3)
 import { PAY_OUT_METHODS, methodInLine } from '@/lib/finance/model'
 import { CREDIT_REASONS, CREDIT_REASON_MAX, creditGstOf, creditOfPct, creditableOf, heldNow, usableOn } from '@/lib/finance/credit-model'
 import type { CreditNoteView, ProjectBooks } from '@/lib/finance/books'
@@ -23,7 +24,7 @@ import { issueCreditNote, recordCreditRefund, undoCreditRefund, undoIssueCreditN
 import { undoApplyCredit, applyCredit } from '@/app/projects/payment-actions'   // (pending modules S07 — D-14) a client's credit used on a later invoice
 import { RowMenu, tagOf, type RowAction } from '../cost-tables'
 import { FinanceCards, cardLine, type FinanceCard } from '../finance-cards'
-import { tabletSet, useMoneyForm } from '../money-form'
+import { fitNext, tabletSet, useMoneyForm } from '../money-form'
 import fin from '../finance.module.css'
 import money from '@/components/projects/money/money.module.css'
 import b from './books.module.css'
@@ -37,22 +38,27 @@ import b from './books.module.css'
  * its panel (`menuItems` — Open · Record the refund · Void); the "S$x to credit" and "S$x to refund" bands are Needs you rows that call
  * `openOffer` and `openRefund` (the refund row has its button now, P3 §5 item 14).
  */
+/* (the Projects polish 2026-11-26 — REG-6795, D2) the view fits a 1280 desk with its verb ("Record the refund" + ⋮): GST rests in Column settings with a
+   mouse below 1440 (lane S's `deskHiddenBelow`; a tablet already rests it) and the floors give way, the reason wrapping — it ran 158 past its frame
+   at 1280 and 66 at 1440 */
 const DEFS: readonly TableColumnDef[] = [
-  { key: 'cn', label: 'Credit note', track: 'minmax(170px, 170fr)', locked: true },
-  { key: 'invoice', label: 'Invoice', track: 'minmax(170px, 170fr)', tabletHidden: true },
-  { key: 'reason', label: 'Reason', track: 'minmax(220px, 220fr)', tabletHidden: true },
-  { key: 'amount', label: 'Amount', track: 'minmax(130px, 130fr)' },
-  { key: 'gst', label: 'GST', track: 'minmax(110px, 110fr)', tabletHidden: true },
-  { key: 'issued', label: 'Issued', track: 'minmax(120px, 120fr)', tabletHidden: true },
-  { key: 'status', label: 'Status', track: 'minmax(170px, 170fr)' },
+  { key: 'cn', label: 'Credit note', track: 'minmax(150px, 170fr)', locked: true },
+  { key: 'invoice', label: 'Invoice', track: 'minmax(150px, 170fr)', tabletHidden: true },
+  { key: 'reason', label: 'Reason', track: 'minmax(170px, 220fr)', tabletHidden: true },
+  { key: 'amount', label: 'Amount', track: 'minmax(120px, 130fr)' },
+  { key: 'gst', label: 'GST', track: 'minmax(110px, 110fr)', tabletHidden: true, deskHiddenBelow: 1440 },
+  { key: 'issued', label: 'Issued', track: 'minmax(110px, 120fr)', tabletHidden: true },
+  { key: 'status', label: 'Status', track: 'minmax(150px, 170fr)' },
   { key: 'next', label: 'Next step', track: 'minmax(150px, 150fr)' },
 ]
 /* (Projects on the move 2026-11-02, P-18) the Credit notes view on a touch tablet: Credit note · Amount · Status, the verb and ⋮ frozen right */
 const TABLET = { cn: 'minmax(150px, 170fr)', amount: 'minmax(112px, 130fr)', status: 'minmax(170px, 170fr)', next: 'minmax(170px, 170fr)' }
 type Issue = { invoiceId: string | null; amountMinor: number | null; reason: string }
 
-export function useCreditNotes({ projectId, books, m, people, focus, records = false, client = 'the client' }: { projectId: string; books: ProjectBooks | null | undefined; m: MoneySummary | null; people: { id: string; name: string }[]; focus: string | null
-  /** (pending modules S07) this viewer records payments — and so takes a client's credit off an invoice */ records?: boolean; /** the client's first name */ client?: string }) {
+export function useCreditNotes({ projectId, books, m, people, focus, records = false, client = 'the client', now }: { projectId: string; books: ProjectBooks | null | undefined; m: MoneySummary | null; people: { id: string; name: string }[]; focus: string | null
+  /** (pending modules S07) this viewer records payments — and so takes a client's credit off an invoice */ records?: boolean; /** the client's first name */ client?: string
+  /** (the Projects polish 2026-11-26 — REG-6786, R1) the page's clock: an issue day this year is said without its year */ now?: number }) {
+  const issuedDay = (ms: number) => (now === undefined ? displayDate(new Date(ms)) : displayDateNear(new Date(ms), now))
   const router = useRouter()
   const snackbar = useSnackbar()
   const { cards, tablet } = useMoneyForm()   // (Projects on the move 2026-11-02, P-16 · P-18)
@@ -108,13 +114,15 @@ export function useCreditNotes({ projectId, books, m, people, focus, records = f
 
   const cell = (c: CreditNoteView, key: string): ReactNode => {
     const gone = c.status === 'void'
-    if (key === 'cn') return <span className={b.stack}><Link href={pageHref(c)} className={b.nameLink}>{c.number}</Link><span className={b.sub}>{nameOf(c.issuedBy)}</span></span>
-    if (key === 'invoice') return <span className={b.stack}><span>{c.invoiceLabel}</span><span className={b.sub}>{c.stageName}</span></span>
-    if (key === 'reason') return <span className={b.stack}><span>{c.reason}</span>{gone ? <span className={b.sub}>Void — {c.voidReason}</span> : isHeld(c) ? <span className={b.sub}>{heldLine(c)}</span> : null}</span>
-    if (key === 'amount') return <span className={`${b.num}${gone ? ` ${b.void}` : ''}`}>{money2(c.amountMinor)}</span>
-    if (key === 'gst') return <span className={b.num}>{c.gstMinor ? money2(c.gstMinor) : EMPTY}</span>
-    if (key === 'issued') return <span className={b.num}>{displayDate(new Date(c.issuedAt))}</span>
-    if (key === 'status') return <span className={b.stack}>{gone ? tagOf('Void', 'default') : isHeld(c) && heldOf(c) > 0 ? tagOf('Credit held', 'blue') : isHeld(c) && !c.refundMinor ? tagOf('Used', 'green') : c.refundMinor ? tagOf('Refunded', 'green') : tagOf('Issued', 'blue')}{c.refundMinor ? <span className={b.sub}>{money2(c.refundMinor)} by {methodInLine(c.refundMethod ?? '')}</span> : null}</span>
+    if (key === 'cn') return <span className={b.stack}><Link href={pageHref(c)} className={b.nameLink}>{c.number}</Link><span className={`${b.sub} ${fin.wrapLine}`}>{nameOf(c.issuedBy)}</span></span>
+    if (key === 'invoice') return <span className={b.stack}><span>{c.invoiceLabel}</span><span className={`${b.sub} ${fin.wrapLine}`}>{c.stageName}</span></span>
+    if (key === 'reason') return <span className={b.stack}><span>{c.reason}</span>{gone ? <span className={`${b.sub} ${fin.wrapLine}`}>Void — {c.voidReason}</span> : isHeld(c) ? <span className={`${b.sub} ${fin.wrapLine}`}>{heldLine(c)}</span> : null}</span>
+    /* (the Projects polish 2026-11-26 — REG-6801, R3) a list's figures in the record cards' shape, as the Client payments list beside it — the credit note's
+       own page keeps its cents */
+    if (key === 'amount') return <span className={`${b.num}${gone ? ` ${b.void}` : ''}`}>{cardMoney(c.amountMinor)}</span>
+    if (key === 'gst') return <span className={b.num}>{c.gstMinor ? cardMoney(c.gstMinor) : EMPTY}</span>
+    if (key === 'issued') return <span className={b.num}>{issuedDay(c.issuedAt)}</span>
+    if (key === 'status') return <span className={b.stack}>{gone ? tagOf('Void', 'default') : isHeld(c) && heldOf(c) > 0 ? tagOf('Credit held', 'blue') : isHeld(c) && !c.refundMinor ? tagOf('Used', 'green') : c.refundMinor ? tagOf('Refunded', 'green') : tagOf('Issued', 'blue')}{c.refundMinor ? <span className={`${b.sub} ${fin.wrapLine}`}>{cardMoney(c.refundMinor)} by {methodInLine(c.refundMethod ?? '')}</span> : null}</span>
     if (key === 'next') {
       const due = refundDueOf(c) > 0
       /* (pending modules S07) a held credit's one filled step is the next invoice it goes on; the refund rides the ⋮ then */
@@ -156,22 +164,23 @@ export function useCreditNotes({ projectId, books, m, people, focus, records = f
     const gone = c.status === 'void'
     const to = usableFor(c)[0]
     return {
-      title: c.number, open: () => router.push(pageHref(c)), sub: `${c.invoiceLabel} · ${c.stageName}`, amount: money2(c.amountMinor), faint: gone,
-      line: cardLine(c.reason, `issued ${displayDate(new Date(c.issuedAt))}`, `by ${nameOf(c.issuedBy)}`, c.gstMinor ? `GST ${money2(c.gstMinor)}` : null),
+      title: c.number, open: () => router.push(pageHref(c)), sub: `${c.invoiceLabel} · ${c.stageName}`, amount: cardMoney(c.amountMinor), faint: gone,
+      line: cardLine(c.reason, `issued ${issuedDay(c.issuedAt)}`, `by ${nameOf(c.issuedBy)}`, c.gstMinor ? `GST ${cardMoney(c.gstMinor)}` : null),
       note: gone ? `Void — ${c.voidReason}` : isHeld(c) ? heldLine(c) : undefined,
-      status: <>{statusTag(c)}{c.refundMinor ? <span>{money2(c.refundMinor)} by {methodInLine(c.refundMethod ?? '')}</span> : null}</>,
+      status: <>{statusTag(c)}{c.refundMinor ? <span>{cardMoney(c.refundMinor)} by {methodInLine(c.refundMethod ?? '')}</span> : null}</>,
       next: to ? { label: `Use on ${to.label ?? 'the invoice'}`, run: () => applyOn(c, to), testId: 'credit-use' } : issues && refundDueOf(c) > 0 ? { label: 'Record the refund', run: () => setRefunding(c), testId: 'credit-refund' } : null,
       busy: busy === `use-${c.id}`, menu: <RowMenu label={`More for ${c.number}`} title={c.number} items={menuItems(c)} />,
     }
   }
   /** (Q-05) the admin's Credit notes view — `actions` carries Billing's view chips into its head; (P-16 · P-18) cards on a phone, the tablet's set */
-  const cnT = tabletSet('project-money-credits', DEFS, tablet, TABLET)
+  const cnT0 = tabletSet('project-money-credits', DEFS, tablet, TABLET)
+  const cnT = { table: cnT0.table, defs: fitNext(cnT0.defs) }   // (the Projects polish 2026-11-26 — REG-6781) its verb and ⋮, never past their column
   const table = (actions?: ReactNode) => {
     const attrs = (c: CreditNoteView) => ({ 'data-credit': c.id, 'data-focus': focus === c.id ? '' : undefined })
     const help = 'A credit note takes money off its invoice, its GST at the invoice’s rate; an overpayment’s holds the client’s money for a later invoice or a refund. The client sees each on their portal.'
     return cards
       ? <FinanceCards title="Credit notes" testId="money-credits" rows={credits} rowKey={(c) => c.id} card={cardOf} actions={actions} rowAttrs={attrs} help={help} empty="No credit notes on this project." />
-      : <div className={`${money.contents} ${fin.endFrozen}`}><CreditsTable table={cnT.table} title="Credit notes" testId="money-credits" defs={cnT.defs} rows={credits} rowKey={(c) => c.id} cell={cell} actions={actions} rowAttrs={attrs} help={help} empty="No credit notes on this project." /></div>
+      : <div className={`${money.contents} ${fin.endFrozen} ${fin.grows}`}><CreditsTable table={cnT.table} title="Credit notes" testId="money-credits" defs={cnT.defs} rows={credits} rowKey={(c) => c.id} cell={cell} actions={actions} rowAttrs={attrs} help={help} empty="No credit notes on this project." /></div>
   }
   const refundDue = refunding ? refundDueOf(refunding) : 0
   const dialogs = (

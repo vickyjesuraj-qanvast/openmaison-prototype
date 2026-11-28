@@ -5,6 +5,9 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
 import { MetaChip } from '@/components/om/meta-chip'
+import { IconButton } from '@/components/om/icon-button'
+import { Tooltip } from '@/components/om/tooltip'
+import { useSheetLayout } from '@/components/om/sheet'
 import { withFrom } from '@/lib/nav'
 import type { ProjectChatData } from '@/lib/projects/messages'
 import { Conversation } from './conversation'
@@ -43,6 +46,8 @@ export function ProjectMessages({ data, views }: { data: ProjectChatData; /** (s
   const teamUnread = data.team.readAt === null ? data.team.lines.filter((l) => l.authorId !== data.me.id && !l.removed).length
     : data.team.lines.filter((l) => l.authorId !== data.me.id && !l.removed && l.at > (data.team.readAt ?? 0)).length
   const shown = channel === 'team' ? data.team : data
+  const phone = useSheetLayout()
+  const allConversations = () => router.push(withFrom(`/chat?open=${encodeURIComponent(shown.key)}`, `/projects/${data.project.id}/messages${channel === 'team' ? '?channel=team' : ''}`))
   const first = data.project.client.trim().split(/\s+/)[0] ?? data.project.client
   const chips = (
     <span className={styles.channel} data-testid="conversation-channel" data-channel={channel}>
@@ -63,7 +68,11 @@ export function ProjectMessages({ data, views }: { data: ProjectChatData; /** (s
       <div className={styles.bar}>
         {views ?? <h2 className={styles.title}>{`Messages with ${data.project.client}`}</h2>}
         <div className={styles.actions}>
-          <Button variant="secondary" appearance="outlined" iconStart={<Icon name="chat" size={20} />} onPress={() => router.push(withFrom(`/chat?open=${encodeURIComponent(shown.key)}`, `/projects/${data.project.id}/messages${channel === 'team' ? '?channel=team' : ''}`))}>All conversations</Button>
+          {/* (the Projects polish 2026-11-26 — Vicky: "especially mobile") on a phone the door is its glyph, named in its tooltip, as every phone
+              toolbar's tools are: the worded button had cut the view pill to "View: Messag…" at 390 */}
+          {phone
+            ? <Tooltip label="All conversations"><IconButton icon="chat" label="All conversations" onClick={allConversations} data-testid="messages-all" /></Tooltip>
+            : <Button variant="secondary" appearance="outlined" iconStart={<Icon name="chat" size={20} />} onPress={allConversations} data-testid="messages-all">All conversations</Button>}
         </div>
       </div>
       {/* (the restore 2026-10-31, R-155) the client's lines say "Client" here too, as they did */}

@@ -25,3 +25,16 @@ export function tabletSet(table: string, defs: readonly TableColumnDef[], tablet
   if (!tablet) return { table, defs }
   return { table: `${table}.tablet`, defs: defs.map((d) => ({ ...d, hidden: d.hidden || d.tabletHidden, track: tracks?.[d.key] ?? d.track })) }
 }
+
+/* (the Projects polish 2026-11-26 — REG-6781, D2) The *Next step* column fits its longest real value — `max-content`, the row's verb and its ⋮ — at every
+   width: at 1280 an empty 160 column sat beside cut facts, and under a finger the frozen column was narrower than "Record a payment" + ⋮, so the verb ran
+   out over its own edge. Where no row in the list shows a verb at rest (every verb is Needs your attention's, or there is none) the column holds only
+   the ⋮ — which waits for the pointer at a desk — and its head says nothing (`data-quiet-next`, money.module.css; the label stays for a screen reader
+   and Column settings names it). Cached per defs, so a table's columns keep one identity a render. */
+export const FIT_NEXT = 'max-content'
+const fitCache = new WeakMap<readonly TableColumnDef[], readonly TableColumnDef[]>()
+export function fitNext(defs: readonly TableColumnDef[]): readonly TableColumnDef[] {
+  let q = fitCache.get(defs)
+  if (!q) { q = defs.map((d) => (d.key === 'next' ? { ...d, track: FIT_NEXT } : d)); fitCache.set(defs, q) }
+  return q
+}

@@ -184,14 +184,14 @@ export function handoverChecklist(f: HandoverFacts, viewer?: FixViewer): Checkli
     ...(toSend && toSend.state !== 'awaiting' ? [{ kind: 'send-invoice' as const, invoiceId: toSend.id, mode: viewer.sends ? 'send' as const : 'submit' as const, label: `${viewer.sends ? 'Send' : 'Submit'} the ${toSend.stage} invoice` }] : []),
     ...(late ? [{ kind: 'remind-invoice' as const, invoiceId: late.id, label: 'Remind', number: late.number, stage: late.stage, owedMinor: late.owedMinor, dueAt: late.dueAt }] : []),
   ]
-  items.push({ key: 'money', label: 'Nothing is outstanding on money', met: !moneyWhy, why: moneyWhy, action: moneyWhy ? { label: 'Open Money', tab: 'money' } : null, open: moneyOpen, ...(moneyFixes.length ? { fixes: moneyFixes } : {}) })
+  items.push({ key: 'money', label: 'Nothing is outstanding on money', met: !moneyWhy, why: moneyWhy, action: moneyWhy ? { label: 'Open Payments', tab: 'money' } : null, open: moneyOpen, ...(moneyFixes.length ? { fixes: moneyFixes } : {}) })
   /* (gaps build, package A — 1.0 D-262's "No over-collection (refund due)") more collected than the contract: the client is owed the difference —
      raised only when it is so (Money's "S$x to credit"), deferrable with its reason ("refunded by bank transfer on 3 Oct") */
   if ((m.refundMinor ?? 0) > 0) {
     items.push({
       key: 'refund', label: `Nothing is owed back to ${first}`, met: false,
       why: `${money2(m.refundMinor!)} more was collected than the ${money2(m.contractMinor)} contract — refund or credit it.`,
-      action: { label: 'Open Money', tab: 'money' }, open: `${money2(m.refundMinor!)} to refund`,
+      action: { label: 'Open Payments', tab: 'money' }, open: `${money2(m.refundMinor!)} to refund`,
     })
   }
   /* (pending modules S07 — D-14; 1.0's "a refund / credit note is owed before closing") the client's money held as credit: raised only while some is
@@ -200,7 +200,7 @@ export function handoverChecklist(f: HandoverFacts, viewer?: FixViewer): Checkli
     items.push({
       key: 'credit-held', label: `Nothing of ${first}’s credit is left`, met: false,
       why: `${money2(m.heldMinor!)} of ${first}’s money is held as credit — take it off an invoice, or refund it.`,
-      action: { label: 'Open Money', tab: 'money' }, open: `${money2(m.heldMinor!)} held`,
+      action: { label: 'Open Payments', tab: 'money' }, open: `${money2(m.heldMinor!)} held`,
     })
   }
   /* (parity map, PR-121 · MO-101 — 1.0 D-260, deferrable as every row is) what the studio still owes its vendors — shown once the project has a

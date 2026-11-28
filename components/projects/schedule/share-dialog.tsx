@@ -101,7 +101,8 @@ export function ShareDialog({ open, onClose, onShare, onInvite, client, studio, 
               <Button onPress={() => { void sendBack() }} isDisabled={busy} data-testid="share-send-back-go">Send back</Button>
             </> : <>
               {ask && onSendBack && !asking ? <FootStart><Button appearance="text" onPress={() => setBack('')} isDisabled={busy} data-testid="share-send-back">Send back</Button></FootStart> : null}
-              <Button appearance="text" onPress={onClose}>Not now</Button>
+              {/* (the Projects polish 2026-11-26) the foot's dismiss in the house look — the secondary outlined button every other dialog's foot draws */}
+              <Button variant="secondary" appearance="outlined" onPress={onClose}>Not now</Button>
               {noPortal && onInvite ? <Button variant="secondary" appearance="outlined" onPress={onInvite} data-testid="share-invite">{portal.withdrawn ? 'Invite to Portal' : `Invite ${client}`}</Button> : null}
               <Button onPress={() => { void share() }} isDisabled={busy || (!first && count === 0)} data-testid="share-confirm">{action}</Button>
             </>}>

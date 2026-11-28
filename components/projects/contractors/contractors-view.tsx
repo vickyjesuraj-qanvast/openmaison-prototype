@@ -60,7 +60,10 @@ const JOB_TONE = { planned: 'default', on_site: 'blue', done: 'green' } as const
  * capacity keep their heads at 0 (the empty line under them), "0 free within 7 days" sits on the first busy head, the band keeps its head at
  * 0; By site keeps the four as one quiet summary line in the tiles' words, each part its tile (only No contractor yet narrows By site, as before).
  */
-export function ContractorsView({ board, shown, query, here }: { board: CrewBoardData; /** the listing's rows (scope, Filters, search) */ shown: ReadonlySet<string>; query: string; here: string }) {
+export function ContractorsView({ board, shown, query, here, lead }: { board: CrewBoardData; /** the listing's rows (scope, Filters, search) */ shown: ReadonlySet<string>; query: string; here: string
+  /** (the Projects polish 2026-11-26 — D1's one toolbar row) the view switch the workspace hands in (Members · Contractors), drawn first in the
+      tools row so the row has no empty left half; the tools keep the right and wrap under it when narrow. Nothing when absent. */
+  lead?: ReactNode }) {
   const router = useRouter()
   const today = studioDayNumber(board.now)
   /* (1.0's Window chips) how far the board looks for who is busy — the gaps and "free within 7 days" keep 1.0's seven */
@@ -134,6 +137,7 @@ export function ContractorsView({ board, shown, query, here }: { board: CrewBoar
   return (
     <div className={wl.view} data-testid="contractors-view">
       <div className={wl.caption} data-testid="contractors-tools">   {/* a div, not the Members view's <p>: the By chips are a radiogroup (a <div>), never inside a paragraph */}
+        {lead}
         <span className={wl.captionActions}>
           {/* (the restore 2026-10-31, R-147) how many, and that every running site counts — (the simplify pass 2026-11-02) no longer a line over the
               board: the house InfoTip beside the Window it explains (its words on a hover, a tap or a press), the caption's handle with it */}
@@ -276,9 +280,10 @@ function GapCard({ gaps, today, rows, figure, onAssign, onOpen }: { gaps: Unstaf
             <span className={styles.gapName}>{g.milestone.title}</span>
             <span className={styles.gapLine}>{[sameTrade(g.trade, g.milestone.title) ? null : g.trade, g.site.name, startWords(g, today)].filter(Boolean).join(' · ')}</span>
           </span>
-          {/* (the calm UI build 2026-10-27, 3-15 · T-03) outlined — the page's one filled button is the header's */}
-          {g.site.mayAssign ? <Button size="sm" variant="primary" appearance="outlined" onPress={() => onAssign(g)} data-testid="contractor-gap-add">Add a contractor</Button>
-            : <Button size="sm" variant="secondary" appearance="outlined" onPress={() => onOpen(g)}>Open</Button>}
+          {/* (the calm UI build 2026-10-27, 3-15 · T-03) outlined — the page's one filled button is the header's. (the Projects polish 2026-11-26)
+              the row's verb is the house Row's text button, as each contractor's Assign below it — the small outlined box stood 24 tall in a 64 row */}
+          {g.site.mayAssign ? <Button variant="primary" appearance="text" onPress={() => onAssign(g)} className={styles.gapVerb} data-testid="contractor-gap-add">Add a contractor</Button>
+            : <Button variant="secondary" appearance="text" onPress={() => onOpen(g)} className={styles.gapVerb}>Open</Button>}
         </div>
       )) : null}
     </section>
@@ -367,10 +372,10 @@ function SiteTable({ board, trades, gaps, shown, q, today, onOpen, onAssign }: {
   }
   const cell = (s: Site, key: string): ReactNode => {
     if (key === 'project') return <span className={styles.stack}><button type="button" className={styles.siteName} onClick={() => onOpen(s)} data-testid="site-open">{s.name}</button><span className={styles.siteSub}>{[s.number, s.onHold ? 'On hold' : null].filter(Boolean).join(' · ')}</span></span>
-    if (key === 'next') { const n = nextOf(s); return n ? <span className={styles.siteSub}>{n}</span> : <span className={styles.cellNone}>--</span> }
+    if (key === 'next') { const n = nextOf(s); return n ? <span className={styles.siteSub}>{n}</span> : <span className={styles.cellNone}>—</span> }
     if (key === 'qty' || key === 'checked' || key === 'remarks') {   // (UAT row 408) the site's crew rows, summed up — the trade cells' own rows
       const sum = siteCrewSummary(jobs.filter((j) => j.projectId === s.id))
-      if (!sum.qty || (key === 'remarks' && !sum.remarks.length)) return <span className={styles.cellNone}>--</span>
+      if (!sum.qty || (key === 'remarks' && !sum.remarks.length)) return <span className={styles.cellNone}>—</span>
       if (key === 'qty') return <Tooltip label={crewStateWords(sum)}><span className={styles.cellFact} data-testid="site-qty">{sum.qty}</span></Tooltip>
       if (key === 'checked') {
         const all = sum.checked === sum.qty
@@ -392,7 +397,7 @@ function SiteTable({ board, trades, gaps, shown, q, today, onOpen, onAssign }: {
       <span className={styles.stack} data-testid="site-cell">
         {on.length ? <span className={styles.cellChips}>{on.map((j) => <MetaChip key={j.id} color={JOB_TONE[j.state]}>{shortVendor(j.vendorName)}</MetaChip>)}</span> : null}
         {gap ? <span className={styles.cellGap} data-testid="site-gap"><span>{`Nobody yet · ${startWords(gap, today)}`}</span>{s.mayAssign ? <span><Link variant="primary" onPress={() => onAssign(s, trade, gap.milestone.id)}>Add one</Link></span> : null}</span> : null}
-        {!on.length && !gap ? <span className={styles.cellNone}>--</span> : null}
+        {!on.length && !gap ? <span className={styles.cellNone}>—</span> : null}
       </span>
     )
   }

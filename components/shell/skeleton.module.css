@@ -201,7 +201,7 @@
    the six and the band don't fit (under 1313 inside the frame, e.g. 1280) it covers what scrolls under it and casts the mirrored shadow, as the page does */
 @media (hover: hover) and (min-width: 768px) {
   .tableWrap { container: leads-ghost / inline-size; }
-  .deskBand { position: sticky; right: 0; z-index: 1; background: var(--om-color-surface-default); }
+  .deskBand { position: sticky; right: 0; z-index: 1; background: transparent; }   /* (the Projects polish 2026-11-26, D2) the page's band draws nothing at rest — its ghost neither */
   /* (Vicky's fixes 2026-11-26, F1 · F3) the shadow's width is the six's floor — 1313, or more where a studio's long stage widens Stage — written by
      GhostBandFit (components/shell/ghost-band-fit.tsx) for that width against this container */
 }

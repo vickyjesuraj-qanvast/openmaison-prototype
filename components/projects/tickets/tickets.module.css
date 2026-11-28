@@ -41,7 +41,8 @@
 .subNumber { white-space: nowrap; }
 .last { grid-column: 1; margin: 0; font: var(--om-type-body-s); color: var(--om-color-on-surface-default); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .side { grid-column: 2; grid-row: 1 / span 3; display: flex; flex-direction: column; align-items: flex-end; gap: var(--om-spacing-2); }
-.turn { font: var(--om-type-body-xs); color: var(--om-color-primary-default); white-space: nowrap; }
+/* (the Projects polish 2026-11-26) whose turn it is reads at the card's own caption size — it was 10 (the capture's "tiny", 1024 held sideways) */
+.turn { font: var(--om-type-body-s); color: var(--om-color-primary-default); white-space: nowrap; }
 .turn[data-turn='client'] { color: var(--om-color-on-surface-secondary); }
 /* (the calm UI build 2026-10-27, 1-22) who it is assigned to — the avatar, named in its tooltip ("Assigned to Germaine", Dane's word, merged 2026-10-28) */
 .handler { display: inline-flex; }
@@ -82,7 +83,7 @@
 .unpick { position: absolute; top: 0; right: 0; z-index: 1; width: 20px; height: 20px; border: 0; padding: 0; border-radius: var(--om-radius-1);
   display: inline-flex; align-items: center; justify-content: center; cursor: pointer; background: var(--om-color-surface-default); color: var(--om-color-on-surface-default); }
 .fileInput { display: none; }
-.help { margin: 0; font: var(--om-type-body-xs); color: var(--om-color-on-surface-secondary); }
+.help { margin: 0; font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }   /* (the Projects polish 2026-11-26) a field's help at the house helper's 12 — it was 10 */
 
 @media (max-width: 767px) {
   .card { grid-template-columns: 1fr; padding: var(--om-spacing-4); }
@@ -93,3 +94,19 @@
 .filterWrap { composes: filterWrap from '../../om/tab-toolbar.module.css'; }
 .filterBadge { composes: filterBadge from '../../om/tab-toolbar.module.css'; }
 .scopeRow { display: flex; align-items: center; justify-content: space-between; gap: var(--om-spacing-3); flex-wrap: wrap; }
+
+/* (the Projects polish 2026-11-26 — Vicky: "especially mobile") a project's Issues toolbar: the "Show: Open ▾" pill is the toolbar's, before Filters;
+   on a phone a line of its own under the title and the glyphs (`showLine`). Doubled: the house tab toolbar's phone rules are layered, these not. */
+.ghostShowDesk { display: contents; }
+@media (max-width: 767px) {
+  .bar.bar:has(> .showLine) { flex-wrap: wrap; height: auto; row-gap: var(--om-spacing-3); }
+  .showLine { flex: 0 0 100%; display: flex; min-width: 0; order: 1; }   /* its own last line (D1's phone measure reads order-0 items only) */
+  .bar.bar:has(> .showLine) > .actions { margin-left: auto; }   /* the glyphs keep the right end when they wrap (D1 names the last group) */
+  .ghostShowDesk { display: none; }
+}
+@media (min-width: 768px) { .ghostShowLine { display: none; } }
+/* (the Projects polish 2026-11-26) under a finger a card's words are 14 — a sentence, a name and a number never under 14 at ≤1024 (responsive.md);
+   the desk keeps the card's 12 */
+@media (max-width: 767px), (hover: none) and (max-width: 1024px) {
+  .number, .sub, .last, .turn { font: var(--om-type-body-m); }
+}

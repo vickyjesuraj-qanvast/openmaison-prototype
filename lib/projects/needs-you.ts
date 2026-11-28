@@ -135,7 +135,7 @@ export const NEED_PRODUCERS: NeedProducer[] = [
     if (!f.hold || f.stage === 'completed' || !can(f, 'project-hold')) return []
     const h = f.hold
     return [{ key: 'hold', kind: 'hold', group: 'stage', tab: '', tone: resumeDue(h, f.now) && h.until !== null && daysFromToday(h.until, f.now) < 0 ? 'late' : 'neutral',
-      title: holdSince(h), meta: `${resumeLine(h, f.now)}${h.reason ? ` — “${stop(h.reason)}”` : ''}`,
+      title: holdSince(h, f.now), meta: `${resumeLine(h, f.now)}${h.reason ? ` — “${stop(h.reason)}”` : ''}`,
       action: { label: 'Resume', run: 'resume' }, secondary: { label: 'Change' } }]   // the Overview opens the hold dialog for kind 'hold'
   },
   (f) => (f.stage === 'setting_up' && !f.hold && can(f, 'project-change')

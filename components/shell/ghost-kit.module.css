@@ -80,7 +80,7 @@
      table needs (the columns' floors, GhostTable's `data-band-fit`) — the rule is written per width by `GhostBandFit` (ghost-kit.tsx) against this
      container; where the table fits (every list's default set at 1440) the band is the rows' white end, as the page's */
   .table:has(.bandCell) { container: om-ghost-table / inline-size; }
-  .bandCell { position: sticky; right: 0; z-index: 1; align-self: stretch; background: var(--om-color-surface-default); }
+  .bandCell { position: sticky; right: 0; z-index: 1; align-self: stretch; background: transparent; }   /* (the Projects polish 2026-11-26, D2) the page's band draws nothing at rest — its ghost neither */
 }
 .tStack > .line { align-self: stretch; }
 
@@ -153,3 +153,11 @@
 }
 /* (S42 audit A-10) a tab on touch is at least 44 wide (REG-273) — its bone's box too, so the row measures as the live one */
 @media (hover: none) { .tabBone { min-width: 44px; } }
+
+/* (the Projects polish's landing 2026-11-26, a bug fix) a GhostField's helper line is the field's own support line: 16 at a desk (body-s), 20 under a
+   finger and on a phone, where text-field.module.css's `.support` reads at body-m (14/20) since this round — the ghost kept 16 and every form
+   below a helper landed 4px high (Germaine's public profile at 390, pm2-s27) */
+.fieldHelp { height: 16px; }
+@media (max-width: 767px), (hover: none) and (max-width: 1024px) {
+  .fieldHelp.fieldHelp { height: 20px; }
+}

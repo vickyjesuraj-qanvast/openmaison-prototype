@@ -30,9 +30,11 @@
 .lines .amt { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; padding-left: var(--om-spacing-4); }
 .lineSub { display: block; margin-top: 2px; font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
 /* (fix-D, D-38 · F-45) the figures end on the Amount column's edge: the labels take what the block leaves, the values sit at its right */
-.totals { align-self: flex-end; display: grid; grid-template-columns: minmax(0, 1fr) max-content; gap: var(--om-spacing-2) var(--om-spacing-8); margin: 0; min-width: 280px; }
+/* (the Projects polish 2026-11-26 — REG-6792) the 32 between a label and its figure is inside the figure's cell, so the total's rule is one line across
+   (the accounting layout's way, `.acctTotals`) — it broke into two rules at the column gap, on the screen and in the PDF */
+.totals { align-self: flex-end; display: grid; grid-template-columns: minmax(0, 1fr) max-content; gap: var(--om-spacing-2) 0; margin: 0; min-width: 280px; }
 .totals dt { color: var(--om-color-on-surface-secondary); }
-.totals dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.totals dd { margin: 0; padding-left: var(--om-spacing-8); text-align: right; font-variant-numeric: tabular-nums; }
 .totals .grand { font: var(--om-type-subheading-m); color: var(--om-color-on-surface-default); padding-top: var(--om-spacing-2); border-top: var(--om-border-1) solid var(--om-color-on-surface-default); }
 .pay { display: flex; gap: var(--om-spacing-6); align-items: flex-start; padding: var(--om-spacing-4) var(--om-spacing-5); border-radius: var(--om-radius-2); background: var(--om-color-surface-bg); flex-wrap: wrap; }
 .payText { flex: 1; min-width: 220px; display: flex; flex-direction: column; gap: var(--om-spacing-3); }
@@ -131,3 +133,15 @@
   .acctLines th, .acctLines td { padding: var(--om-spacing-2) var(--om-spacing-1); }
 }
 @media print { .acct { --acct-pad-x: 0px; --acct-pad-b: 0px; } }
+
+/* (the Projects polish 2026-11-26 — REG-6794) A money paper's bar (an invoice's, a receipt's — the studio's page and the client's no-login link) on a phone
+   or a phone held sideways: its title, chips and buttons wrap to two or three rows there (185 of a 640 screen at 320; most of a 390-tall one held
+   sideways), and the preview frame holds it sticky over the paper. There it stays at the page's top and scrolls away with it; a tablet and the desk keep
+   it held. Doubled over the quote preview's `.bar` (the same weight). */
+@media (max-width: 767px), (max-height: 500px) { .paperBar.paperBar { position: static; } }
+/* (the Projects polish 2026-11-26 — REG-6804) How to pay on the narrowest phones: each fact's label over its value, so a bank account number
+   ("072-904418-3") never breaks at its hyphen in a 100-wide column — the screen's only; a print keeps the desk's two columns */
+@media screen and (max-width: 359px) {
+  .payFacts.payFacts { grid-template-columns: minmax(0, 1fr); row-gap: 0; }
+  .payFacts.payFacts dd { margin-bottom: var(--om-spacing-2); }
+}

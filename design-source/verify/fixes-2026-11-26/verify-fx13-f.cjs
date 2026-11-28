@@ -124,13 +124,20 @@ const chipsIn = (page, sel, boxSel) => page.locator(sel).evaluateAll((els, boxSe
       }
     })
 
-    await step('F1 · the band still comes where the frame is narrower: Apps › Quotes and Meeting Copilot at 1280 run past and cast the band\'s shadow', async () => {
+    /* (the Projects polish 2026-11-26, a deliberate change — D2) the Projects listing fits its frame at every desk width now (columns rest below
+       1350 and 1220), and where a table still runs past (Apps › Quotes at 1280) the band draws nothing at rest — its plate and shadow come on the
+       row under the pointer (components/om/table-core.module.css) */
+    await step('F1 · where the frame is narrower (Apps › Quotes at 1280) the table runs past; the band draws nothing at rest, its shadow on the row under the pointer; Projects fits', async () => {
       const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } }); const p = await ctx.newPage()
-      for (const url of ['/quotes', '/projects']) {
-        await go(p, url); await away(p)
-        const ts = await bandTables(p)
-        ok(ts.length === 1 && ts[0].scroll > ts[0].client + 1 && ts[0].shadow === ts[0].rows, `${url} at 1280: runs past (${ts[0]?.scroll} in ${ts[0]?.client}) and every row's band casts its shadow`, ts)
-      }
+      await go(p, '/quotes'); await away(p)
+      const ts = await bandTables(p)
+      ok(ts.length === 1 && ts[0].scroll > ts[0].client + 1 && ts[0].shadow === 0, `/quotes at 1280: runs past (${ts[0]?.scroll} in ${ts[0]?.client}), no band at rest`, ts)
+      await p.locator('[role="table"] [role="row"]').nth(1).hover(); await p.waitForTimeout(300)
+      const hov = await bandTables(p)
+      ok(hov.length === 1 && hov[0].shadow === 1, '/quotes at 1280: the hovered row\'s band casts its shadow', hov)
+      await go(p, '/projects'); await away(p)
+      const pj = await bandTables(p)
+      ok(pj.length === 1 && pj[0].scroll <= pj[0].client + 1 && pj[0].shadow === 0, `/projects at 1280: fits its frame (${pj[0]?.scroll} in ${pj[0]?.client})`, pj)
       await shot(p, 'fx13f-projects-1280')
       await ctx.close()
     })
@@ -180,9 +187,10 @@ const chipsIn = (page, sel, boxSel) => page.locator(sel).evaluateAll((els, boxSe
         const at1440 = await held(1440, url)
         ok(at1440.length > 0 && at1440.every((s) => !s), `${url}'s ghost at 1440: ${at1440.length} band cells, no shadow`, at1440)
       }
+      /* (the Projects polish 2026-11-26, a deliberate change — D2) the page's band draws nothing at rest, so its ghost casts no shadow at 1280 either */
       for (const url of ['/quotes', '/projects']) {
         const at1280 = await held(1280, url)
-        ok(at1280.length > 0 && at1280.every(Boolean), `${url}'s ghost at 1280: its band casts the shadow, as the page's`, at1280)
+        ok(at1280.every((x) => !x), `${url}'s ghost at 1280: no band shadow, as the page's at rest`, at1280)
       }
     })
 

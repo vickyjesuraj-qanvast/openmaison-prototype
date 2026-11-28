@@ -11,6 +11,7 @@ import { SegmentedIconToggle } from '@/components/om/segmented'
 import { Tooltip } from '@/components/om/tooltip'
 import { ToolbarSearch } from '@/components/om/toolbar-search'
 import { useSheetLayout } from '@/components/om/sheet'
+import { TOUCH_TABLET, useMediaQuery } from '@/lib/breakpoint'
 import type { FileRow } from '@/lib/leads/file-model'
 import { ReachMark } from './files-grid'   // (UAT round 2026-11-02, row 639) the open folder's eye
 import grid from './files-grid.module.css'
@@ -54,6 +55,10 @@ export type FilesToolbarProps = {
   readOnly?: boolean
   /** (Leads on the move, L4 — P-11 · C-09) A phone's first action: the camera at once, the photos landing in the open folder. */
   onPhoto?: () => void
+  /** (the Projects polish 2026-11-26 — Vicky: "every other view ends with its New") On a project the row ends with its create, as the project's
+      other views (R8): search · Filters · the columns · the view · New folder · + New file ▾ · ⋮ (a phone: search · the camera · ⋮). A lead's tab
+      keeps the mocked order (931:40157: New file ▾ first). */
+  newLast?: boolean
 }
 
 /**
@@ -66,12 +71,15 @@ export type FilesToolbarProps = {
  * Copied from components/leads/contracts/contracts-toolbar.tsx — same geometry, the Files copy + the segmented view toggle.
  * Menus toggle on their own trigger (REG-153); every icon-only control carries a Tooltip (REG-75).
  */
-export function FilesToolbar({ trail, onGo, onNewFolder, onFolderMenu, query, onQuery, onNew, onFilter, filterCount = 0, onColumns, view, onView, onMenu, bare = false, views, readOnly = false, onPhoto, show = null }: FilesToolbarProps) {
+export function FilesToolbar({ trail, onGo, onNewFolder, onFolderMenu, query, onQuery, onNew, onFilter, filterCount = 0, onColumns, view, onView, onMenu, bare = false, views, readOnly = false, onPhoto, show = null, newLast = false }: FilesToolbarProps) {
   const [menu, setMenu] = useState<'new' | 'more' | 'folder' | null>(null)
   const folder = trail[trail.length - 1] ?? null
   const folderAnchor = useRef<HTMLElement | null>(null)
   const moreAnchor = useRef<HTMLSpanElement | null>(null)
   const sheet = useSheetLayout()   // (REG-354) the mobile canvas' one-row toolbar
+  /* (the Projects polish 2026-11-26) under a finger up to 1024 New folder is a row of the ⋮, as on a phone — the row's 44 boxes beside the view switch
+     ran 10px past an upright tablet and wrapped every tool under it; the desk keeps its glyph */
+  const touchTablet = useMediaQuery(TOUCH_TABLET) && !sheet
   const pick = (fn: () => void) => () => { setMenu(null); fn() }
   if (sheet) {
     /* (Leads on the move, L4 — P-11 · C-09 · C-15 · C-16) A phone's Files toolbar is ONE row of three glyphs, so the title owns its line at 320:
@@ -80,6 +88,12 @@ export function FilesToolbar({ trail, onGo, onNewFolder, onFolderMenu, query, on
        Inside a folder the title is the folder's name behind ← (up one level); the crumb's way to the top is the ← and All Files. */
     const parent = trail[trail.length - 2] ?? null
     const backTo = parent ? parent.name : 'All files'
+    const camera = bare || readOnly || !onPhoto ? null : (
+      /* (the calm UI build 2026-10-27 — T-03) the record page's one filled button is its header's: the camera is the toolbar's primary glyph */
+      <Tooltip label="Take a photo">
+        <IconButton icon="photo_camera" label="Take a photo" variant="primary" data-kb="create" data-kb-label="Take a photo" onClick={onPhoto} data-testid="files-take-photo" />
+      </Tooltip>
+    )
     return (
       <div className={styles.bar} data-phone="">
         {folder ? (
@@ -92,13 +106,9 @@ export function FilesToolbar({ trail, onGo, onNewFolder, onFolderMenu, query, on
           </div>
         ) : (views ?? <h2 className={styles.title}>All files</h2>)}
         <div className={styles.actions}>
-          {bare || readOnly || !onPhoto ? null : (
-            /* (the calm UI build 2026-10-27 — T-03) the record page's one filled button is its header's: the camera is the toolbar's primary glyph */
-            <Tooltip label="Take a photo">
-              <IconButton icon="photo_camera" label="Take a photo" variant="primary" data-kb="create" data-kb-label="Take a photo" onClick={onPhoto} data-testid="files-take-photo" />
-            </Tooltip>
-          )}
+          {newLast ? null : camera}
           {bare ? null : <ToolbarSearch query={query} onQuery={onQuery} placeholder="Search name, owner, type…" label="Search files" />}
+          {newLast ? camera : null}
           {readOnly && bare ? null : (
             <span className={styles.menuWrap} ref={moreAnchor}>
               <Tooltip label="More options" disabled={menu === 'more'}>
@@ -129,6 +139,7 @@ export function FilesToolbar({ trail, onGo, onNewFolder, onFolderMenu, query, on
     )
   }
 
+  const create = <FilesCreate readOnly={readOnly} menu={menu} setMenu={setMenu} onNewFolder={onNewFolder} onNew={onNew} end={newLast} pick={pick} folderGlyph={!touchTablet} />
   return (
     <div className={styles.bar}>
       {folder ? (
@@ -153,37 +164,7 @@ export function FilesToolbar({ trail, onGo, onNewFolder, onFolderMenu, query, on
       ) : (views ?? <h2 className={styles.title}>All files</h2>)}
       <div className={styles.actions}>
         {bare ? null : (<>
-        {readOnly ? null : <>
-        <Tooltip label="New folder">
-          <IconButton icon="create_new_folder" label="New folder" className={styles.touchBtn} onClick={onNewFolder} />
-        </Tooltip>
-        <span className={styles.menuWrap}>
-          {/* (REG-354) ≤767 the canvas' toolbar is one row of glyphs, so the labelled primary is its icon;
-              the menu, its title and every action behind it are the same. */}
-          {sheet ? (
-            <Tooltip shortcut="create" label="New file">
-              <IconButton icon="upload_file" label="New file" variant="primary"
-                          aria-haspopup="menu" aria-expanded={menu === 'new'} data-kb="create" data-kb-label="New file"
-                          onClick={() => setMenu((m) => (m === 'new' ? null : 'new'))} />
-            </Tooltip>
-          ) : (
-            <Button
-              variant="primary" appearance="outlined"
-              iconEnd={<span className={styles.chev} data-open={menu === 'new' || undefined}><Icon name="keyboard_arrow_down" size={20} /></span>}
-              aria-haspopup="menu" aria-expanded={menu === 'new'} data-kb="create" data-kb-label="New file"
-              onPress={() => setMenu((m) => (m === 'new' ? null : 'new'))}
-            >
-              New file
-            </Button>
-          )}
-          <Dropdown open={menu === 'new'} onClose={() => setMenu(null)} align="left" sheetTitle="New file">
-            {/* New File menu 931:40128 (200×118) — verbatim order, less From Company Files (pending modules S05: no such library exists).
-                (the calm UI build 2026-10-27 — T-10 · T-13 · W-564 · W-565) "New file ▾", and "From your computer" — never "local". */}
-            <DropdownItem onSelect={pick(() => onNew('local'))}>From your computer</DropdownItem>
-            <DropdownItem onSelect={pick(() => onNew('drive'))}>From Google Drive</DropdownItem>
-          </Dropdown>
-        </span>
-        </>}
+        {newLast ? null : create}
         {/* (REG-275) The box matches the file name, its owner, its type label and what it is attached to
             (lib/leads/file-model.ts). The placeholder names those fields; the aria-label stays the plain name. */}
         <ToolbarSearch query={query} onQuery={onQuery} placeholder="Search name, owner, type…" label="Search files" />
@@ -210,6 +191,7 @@ export function FilesToolbar({ trail, onGo, onNewFolder, onFolderMenu, query, on
             onChange={(v) => onView(v === 'list' ? 'list' : 'grid')}
           />
         </span>
+        {newLast ? create : null}
         </>)}
         {readOnly ? null : <span className={styles.menuWrap}>
           <Tooltip label="More options" disabled={menu === 'more'}>
@@ -220,11 +202,49 @@ export function FilesToolbar({ trail, onGo, onNewFolder, onFolderMenu, query, on
             />
           </Tooltip>
           <Dropdown open={menu === 'more'} onClose={() => setMenu(null)} align="right" sheetTitle="All files">
-            {/* Header kebab 931:40139 (200×46): the single item. */}
+            {/* Header kebab 931:40139 (200×46): the single item — (the Projects polish 2026-11-26) and New folder under a finger, as a phone's ⋮ */}
+            {touchTablet && !bare ? <DropdownItem onSelect={pick(onNewFolder)}>New folder</DropdownItem> : null}
             <DropdownItem onSelect={pick(() => onMenu('deleted'))}>Deleted files</DropdownItem>
           </Dropdown>
         </span>}
       </div>
     </div>
+  )
+}
+
+/* (the Projects polish 2026-11-26) the desk's create group — New folder · New file ▾ — drawn first on a lead's tab (its mock) and last on a project's,
+   "+ New file ▾" there as the project's other creates wear the + (R8). (A phone draws its own one row of glyphs above: the camera is its create.) */
+function FilesCreate({ readOnly, menu, setMenu, onNewFolder, onNew, end, pick, folderGlyph = true }: {
+  /** the New folder glyph beside New file ▾ (a desk); under a finger it is the ⋮'s row */
+  folderGlyph?: boolean
+  readOnly: boolean; menu: 'new' | 'more' | 'folder' | null; setMenu: (f: (m: 'new' | 'more' | 'folder' | null) => 'new' | 'more' | 'folder' | null) => void
+  onNewFolder: () => void; onNew: (kind: 'local' | 'drive') => void; /** the group ends the row: "+ New file ▾", its menu opening to the left */ end: boolean
+  pick: (fn: () => void) => () => void
+}) {
+  if (readOnly) return null
+  return (
+    <>
+      {folderGlyph ? (
+        <Tooltip label="New folder">
+          <IconButton icon="create_new_folder" label="New folder" className={styles.touchBtn} onClick={onNewFolder} />
+        </Tooltip>
+      ) : null}
+      <span className={styles.menuWrap}>
+        <Button
+          variant="primary" appearance="outlined" iconStart={end ? <Icon name="add" size={20} /> : undefined}
+          iconEnd={<span className={styles.chev} data-open={menu === 'new' || undefined}><Icon name="keyboard_arrow_down" size={20} /></span>}
+          aria-haspopup="menu" aria-expanded={menu === 'new'} data-kb="create" data-kb-label="New file"
+          onPress={() => setMenu((m) => (m === 'new' ? null : 'new'))}
+        >
+          New file
+        </Button>
+        <Dropdown open={menu === 'new'} onClose={() => setMenu(() => null)} align={end ? 'right' : 'left'} sheetTitle="New file">
+          {/* New File menu 931:40128 (200×118) — verbatim order, less From Company Files (pending modules S05: no such library exists).
+              (the calm UI build 2026-10-27 — T-10 · T-13 · W-564 · W-565) "New file ▾", and "From your computer" — never "local". */}
+          <DropdownItem onSelect={pick(() => onNew('local'))}>From your computer</DropdownItem>
+          <DropdownItem onSelect={pick(() => onNew('drive'))}>From Google Drive</DropdownItem>
+        </Dropdown>
+      </span>
+    </>
   )
 }

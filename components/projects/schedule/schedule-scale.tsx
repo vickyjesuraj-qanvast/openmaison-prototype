@@ -29,11 +29,14 @@ export const TICK_DAYS: Record<Zoom, number> = { days: 1, weeks: 7, months: 7 }
 const WEEK_LABEL_PX = 40, MONTH_LABEL_PX = 64, DAY_LABEL_PX = 22
 
 /** The days drawn from `lo` to `hi` (the caller's margins in), whole weeks — or whole quarters in Months — and the marks on them. */
-export function scaleOf(lo: number, hi: number, zoom: Zoom): Scale {
+/** (the Projects polish 2026-11-26, R1) `today` — the studio's day number — keeps this year's year off the ruler: the first month says its year
+    only when it isn't this year's ("Sep 2026" stood over a job running this year), a January always does ("Jan 2027"). */
+export function scaleOf(lo: number, hi: number, zoom: Zoom, today?: number): Scale {
   const f = zoom === 'months' ? firstOfQuarter(lo) : mondayOf(lo)   // Day and Week start on a Monday, so the weekend shading lines up
   const t = zoom === 'months' ? nextQuarter(hi) - 1 : mondayOf(hi) + 6
   const ms: Mark[] = []
-  for (let d = firstOfMonth(f); d <= t; d = nextMonth(d)) { const u = utc(d); ms.push({ at: Math.max(d, f), label: u.getUTCMonth() === 0 || ms.length === 0 ? `${MON[u.getUTCMonth()]} ${u.getUTCFullYear()}` : MON[u.getUTCMonth()]! }) }
+  const thisYear = today === undefined ? null : utc(today).getUTCFullYear()
+  for (let d = firstOfMonth(f); d <= t; d = nextMonth(d)) { const u = utc(d); ms.push({ at: Math.max(d, f), label: u.getUTCMonth() === 0 || (ms.length === 0 && u.getUTCFullYear() !== thisYear) ? `${MON[u.getUTCMonth()]} ${u.getUTCFullYear()}` : MON[u.getUTCMonth()]! }) }
   const ws: Mark[] = []
   if (zoom === 'weeks') for (let d = f; d <= t; d += 7) ws.push({ at: d, label: dayMonth(d) })
   if (zoom === 'days') for (let d = f; d <= t; d += 1) ws.push({ at: d, label: String(utc(d).getUTCDate()) })   // the day's date under its month
@@ -55,13 +58,23 @@ export function marksShown(s: Scale, trackW: number, zoom: Zoom): { months: Mark
     (the consistency round 2026-11-25, A1-35) labels never collide: a week label today's line would cross is left out (it used to slide right of
     the line, onto the next week's label — "23 Nov30 Nov"), and with `hideBefore` (the first day the scroller shows past its frozen column) a
     label the frozen column half covers is left out too, never a sliver at the edge. */
-export function ScheduleScale({ from, n, months, weeks, today, hideBefore = null, tick = 7 }: { from: number; n: number; months: Mark[]; weeks: Mark[]; today: number; hideBefore?: number | null; /** the days a lower mark stands for (Day: 1) */ tick?: number }) {
+export function ScheduleScale({ from, n, months, weeks, today, hideBefore = null, tick = 7, pxDay = 0 }: { from: number; n: number; months: Mark[]; weeks: Mark[]; today: number; hideBefore?: number | null; /** the days a lower mark stands for (Day: 1) */ tick?: number; /** the track's px a day (measured) — lets the month the scroller opens inside keep its name at the frozen edge */ pxDay?: number }) {
   const pct = (d: number) => `${((d - from) / n) * 100}%`
   const todayLeft = `calc(${pct(today)} + ${(0.5 / n) * 100}%)`
   const cut = (at: number) => hideBefore !== null && at < hideBefore && at > hideBefore - tick
+  /* (the Projects polish 2026-11-26) the month the scroller shows from keeps its name at the frozen column's edge — scrolled to 9 Nov, "Nov"
+     stood nowhere and the weeks under it read as no month's; a label whose start is behind the column steps out (never a sliver), and the pinned
+     name steps aside when the next month's own label is about to arrive */
+  const scrolled = hideBefore !== null && hideBefore > from
+  const holder = scrolled ? [...months].reverse().find((mo) => mo.at <= hideBefore!) ?? null : null
+  const next = holder ? months.find((mo) => mo.at > holder.at) ?? null : null
+  const pin = holder && holder.at < hideBefore! && (!next || !pxDay || (next.at - hideBefore!) * pxDay >= MONTH_LABEL_PX) ? holder : null
   return (
     <div className={styles.scale} role="columnheader" aria-label="Dates" data-scale="">
-      <div className={styles.months} aria-hidden>{months.map((mo) => <span key={mo.at} className={styles.month} style={{ left: pct(mo.at) }}>{mo.label}</span>)}</div>
+      <div className={styles.months} aria-hidden>
+        {months.map((mo) => (scrolled && mo.at < hideBefore! ? null : <span key={mo.at} className={styles.month} data-starts={mo.at > from ? '' : undefined} style={{ left: pct(mo.at) }} data-testid="scale-month">{mo.label}</span>))}
+        {pin ? <span key="pin" className={styles.month} data-pinned="" style={{ left: pct(hideBefore!) }} data-testid="scale-month">{pin.label}</span> : null}
+      </div>
       <div className={styles.weeks} aria-hidden>
         {weeks.map((w) => {
           const crossed = tick > 1 && today >= w.at && today < w.at + 5   // a day's own date stays: today's line passes behind it

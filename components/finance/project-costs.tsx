@@ -12,9 +12,9 @@ const moneyCard = (minor: number) => moneyCardSpaced(minor).replace(' ', '\u00a0
 import type { BillView, ExpenseView, PoView } from '@/lib/finance/costs'
 import { BILL_STATE_LABEL, BILL_STATE_TONE, EXPENSE_STATE_LABEL, EXPENSE_STATE_TONE, PO_STATE_LABEL, PO_STATE_TONE } from '@/lib/finance/model'
 import type { ProjectCostsData } from '@/lib/finance/queries'
-import { RowMenu, poStatusWords, recordLink, tagOf, type Next, type RowAction } from './cost-tables'
+import { RowMenu, poStatusWords, recordLink, tagOf, verbFirst, type Next, type RowAction } from './cost-tables'
 import { FinanceCards, cardLine, type FinanceCard } from './finance-cards'
-import { tabletSet, useMoneyForm } from './money-form'
+import { fitNext, tabletSet, useMoneyForm } from './money-form'
 import fin from './finance.module.css'
 import { useCosts } from './use-costs'
 import { WhereCostsGo } from './where-costs-go'
@@ -93,7 +93,7 @@ export function CostsSection({ h, onOrder, listed = new Set<string>() }: { h: Re
     return (
       <span className={money.rowActions}>
         {next && !rests ? <Button appearance="text" onPress={next.run} data-testid={next.testId}>{next.label}</Button> : null}
-        <RowMenu label={label} title={title} items={rests && next ? [{ label: next.label, run: next.run, testId: next.testId }, ...menu] : menu} />
+        <RowMenu label={label} title={title} items={rests && next ? verbFirst({ label: next.label, run: next.run, testId: next.testId }, menu) : menu} />
       </span>
     )
   }
@@ -104,9 +104,10 @@ export function CostsSection({ h, onOrder, listed = new Set<string>() }: { h: Re
     if (r.kind === 'po') {
       const p = r.p
       switch (key) {
-        case 'what': { const sub = poSub(p); return <span className={money.stack}><button type="button" className={`${recordLink} ${fin.wrapLine}`} onClick={() => c.openPo(p)} data-testid="po-open">{vendor(p.vendorId)} · {p.number}</button>{sub ? <span className={wrap}>{sub}</span> : null}</span> }
+        /* (the Projects polish 2026-11-26 — REG-6783) the PO's number never breaks at its hyphens ("PO-" / "2026-008") — the name wraps before it */
+        case 'what': { const sub = poSub(p); return <span className={money.stack}><button type="button" className={`${recordLink} ${fin.wrapLine}`} onClick={() => c.openPo(p)} data-testid="po-open">{vendor(p.vendorId)} · <span className={money.nowrap}>{p.number}</span></button>{sub ? <span className={wrap}>{sub}</span> : null}</span> }
         case 'kind': return <span className={money.text}>PO</span>
-        case 'amount': return <span className={money.stack}><span className={money.num}>{moneyCard(p.totalMinor)}</span>{p.advanceMinor ? <span className={money.sub}>{moneyCard(p.advanceMinor)} advance</span> : p.gstMinor ? <span className={money.sub}>incl. {moneyCard(p.gstMinor)} GST</span> : null}</span>
+        case 'amount': return <span className={money.stack}><span className={money.num}>{moneyCard(p.totalMinor)}</span>{p.advanceMinor ? <span className={wrap}>{moneyCard(p.advanceMinor)} advance</span> : p.gstMinor ? <span className={wrap}>incl. {moneyCard(p.gstMinor)} GST</span> : null}</span>
         case 'paid': return paidCell(p.paidMinor, p.overdueMinor, p.balanceMinor)
         case 'status': { const sub = poStatus(p); return <span className={money.tagStack}>{tagOf(PO_STATE_LABEL[p.state], PO_STATE_TONE[p.state])}{sub ? <span className={wrap} data-tone={p.state === 'declined' ? 'alert' : undefined}>{sub}</span> : null}</span> }
         case 'next': return nextCell(c.poNext(p), c.poMenu(p), `More actions for ${p.number}`, p.number, poListed(p))
@@ -116,9 +117,9 @@ export function CostsSection({ h, onOrder, listed = new Set<string>() }: { h: Re
     if (r.kind === 'bill') {
       const b = r.b
       switch (key) {
-        case 'what': return <span className={money.stack}><button type="button" className={`${recordLink} ${fin.wrapLine}`} onClick={() => c.openBill(b)} data-testid="bill-open">{vendor(b.vendorId)}</button><span className={money.sub}>Bill {b.reference}{b.poId ? ` · on ${s.pos.find((p) => p.id === b.poId)?.number ?? 'its PO'}` : ''}{b.docId ? ' · with its file' : ''}</span></span>
+        case 'what': return <span className={money.stack}><button type="button" className={`${recordLink} ${fin.wrapLine}`} onClick={() => c.openBill(b)} data-testid="bill-open">{vendor(b.vendorId)}</button><span className={wrap}>Bill {b.reference}{b.poId ? ` · on ${s.pos.find((p) => p.id === b.poId)?.number ?? 'its PO'}` : ''}{b.docId ? ' · with its file' : ''}</span></span>
         case 'kind': return <span className={money.text}>Bill</span>
-        case 'amount': return <span className={money.stack}><span className={money.num}>{moneyCard(b.totalMinor)}</span><span className={money.sub}>Due {day(b.dueOn)}</span></span>
+        case 'amount': return <span className={money.stack}><span className={money.num}>{moneyCard(b.totalMinor)}</span><span className={wrap}>Due {day(b.dueOn)}</span></span>
         case 'paid': return paidCell(b.paidMinor, b.overdueMinor, b.balanceMinor)
         case 'status': { const w = c.checkWords(b)   // (UAT round 4, row 561) on whom its check waits
           return w ? <span className={money.tagStack}>{tagOf(BILL_STATE_LABEL[b.state], BILL_STATE_TONE[b.state])}<span className={wrap} data-testid="bill-check-words">{w}</span></span> : tagOf(BILL_STATE_LABEL[b.state], BILL_STATE_TONE[b.state]) }
@@ -128,9 +129,9 @@ export function CostsSection({ h, onOrder, listed = new Set<string>() }: { h: Re
     }
     const e = r.e
     switch (key) {
-      case 'what': return <span className={money.stack}><button type="button" className={`${recordLink} ${fin.wrapLine}`} onClick={() => c.openExpense(e)} data-testid="expense-open">{e.description}</button><span className={money.sub}>{e.category}{e.series?.live && e.series.every ? <span data-testid="expense-repeat-words">{` · ${repeatLabel(e.series.every)}`}</span> : null}{e.paidBy === 'member' ? ` · ${c.personName(e.claimantId)}’s claim` : ''}{e.receipts.length ? ` · ${e.receipts.length} receipt${e.receipts.length === 1 ? '' : 's'}` : ''}</span></span>
+      case 'what': return <span className={money.stack}><button type="button" className={`${recordLink} ${fin.wrapLine}`} onClick={() => c.openExpense(e)} data-testid="expense-open">{e.description}</button><span className={wrap}>{e.category}{e.series?.live && e.series.every ? <span data-testid="expense-repeat-words">{` · ${repeatLabel(e.series.every)}`}</span> : null}{e.paidBy === 'member' ? ` · ${c.personName(e.claimantId)}’s claim` : ''}{e.receipts.length ? ` · ${e.receipts.length} receipt${e.receipts.length === 1 ? '' : 's'}` : ''}</span></span>
       case 'kind': return <span className={money.text}>Expense</span>
-      case 'amount': return <span className={money.stack}><span className={money.num}>{moneyCard(e.amountMinor)}</span><span className={money.sub}>{day(e.spentOn)}{e.gstMinor ? ` · incl. ${moneyCard(e.gstMinor)} GST` : ''}</span></span>
+      case 'amount': return <span className={money.stack}><span className={money.num}>{moneyCard(e.amountMinor)}</span><span className={wrap}>{day(e.spentOn)}{e.gstMinor ? ` · incl. ${moneyCard(e.gstMinor)} GST` : ''}</span></span>
       case 'paid': return e.paidBy === 'member' ? paidCell(e.paidBackMinor, 0, e.owedMinor) : <span className={money.stack}><span className={money.text}>The studio</span><span className={money.sub}>Logged by {c.personName(e.createdBy)}</span></span>
       case 'status': { const sub = e.state === 'sent_back' && e.reviewNote ? `“${e.reviewNote}”` : e.state === 'pending' ? 'An Owner or an Admin approves it' : null
         return <span className={money.tagStack}>{tagOf(EXPENSE_STATE_LABEL[e.state], EXPENSE_STATE_TONE[e.state])}{sub ? <span className={wrap}>{sub}</span> : null}</span> }
@@ -141,7 +142,7 @@ export function CostsSection({ h, onOrder, listed = new Set<string>() }: { h: Re
   /* (Projects on the move 2026-11-02, P-16 — PM-26) a phone's card: Finance › Costs' cards exactly (cost-tables.tsx — they are the same records):
      the record's name (a tap opens its panel) and its amount, what it is on, its facts, its status with its words, ONE verb and the ⋮; the Kind
      column's word is the name's own (PO-…, "Bill …") — an expense's facts start with it */
-  const withVerb = (id: string, next: Next, menu: RowAction[], force = false): RowAction[] => (next && (force || listed.has(id)) ? [{ label: next.label, run: next.run, testId: next.testId }, ...menu] : menu)
+  const withVerb = (id: string, next: Next, menu: RowAction[], force = false): RowAction[] => (next && (force || listed.has(id)) ? verbFirst({ label: next.label, run: next.run, testId: next.testId }, menu) : menu)
   const cardOf = (r: Row): FinanceCard => {
     if (r.kind === 'po') {
       const p = r.p
@@ -188,7 +189,11 @@ export function CostsSection({ h, onOrder, listed = new Set<string>() }: { h: Re
   const kindChips = all.length ? <ShowPill testId="costs-kind" value={kind} sheetTitle="Costs" onChange={(v) => setKind(v as Kind)}
                                            options={KINDS.map((k) => ({ ...k, count: k.value === 'all' ? all.length : k.value === 'bill' ? s.bills.length : all.filter((r) => r.kind === k.value).length }))} /> : undefined
   const costAttrs = (r: Row) => ({ [`data-${r.kind}`]: r.id, 'data-focus': c.focus === r.id ? '' : undefined })
-  const costsT = tabletSet('project-costs-list', DEFS, tablet, TABLET)
+  /* (REG-6781, D2) the Next step column fits its value at rest: where no row shows its verb (Needs your attention holds them, or there are none) it is the ⋮'s */
+  const verbAtRest = (r: Row) => (r.kind === 'po' ? !!c.poNext(r.p) && !poListed(r.p) : r.kind === 'bill' ? !!c.billNext(r.b) && !listed.has(r.b.id) : !!c.expenseNext(r.e) && !listed.has(r.e.id))
+  const quiet = !rows.some(verbAtRest)
+  const costsT0 = tabletSet('project-costs-list', DEFS, tablet, TABLET)
+  const costsT = { table: costsT0.table, defs: fitNext(costsT0.defs) }
   return (
     <section id="costs" className={money.list} aria-label="Costs" data-testid="project-costs" data-list="costs">
       {/* (parity map, MO-087 · FB-031) the Costs half opens with where the committed money goes — for whoever sees the figures; none with no costs */}
@@ -199,10 +204,12 @@ export function CostsSection({ h, onOrder, listed = new Set<string>() }: { h: Re
         /* (P-16) a phone's cards; the Kind chips ride the list's head as they do the table's */
         <FinanceCards title="Costs" testId="costs-list" rows={rows} rowKey={(r) => r.id} card={cardOf} help={costsHelp} actions={kindChips} rowAttrs={costAttrs} empty={empty} />
       ) : (
-        <div className={`${fin.grows} ${fin.endFrozen}`}><CreditsTable table={costsT.table} title="Costs" testId="costs-list" defs={costsT.defs} rows={rows} rowKey={(r) => r.id} cell={cell}
+        <div className={`${fin.grows} ${fin.endFrozen}`} data-quiet-next={quiet || undefined}><CreditsTable table={costsT.table} title="Costs" testId="costs-list" defs={costsT.defs} rows={rows} rowKey={(r) => r.id} cell={cell}
                     help={costsHelp} actions={kindChips} rowAttrs={costAttrs} empty={empty} /></div>
       )}
-      {c.dialogs}
+      {/* (the Projects polish 2026-11-26 — REG-6802, a bug fix) the cost dialogs and panels are the tab's (project-money.tsx): on a phone this list hides
+          behind the Client payments · Costs switch, and a dialog opened from New ▾ or a Needs row while Client payments showed opened inside a hidden
+          section — nothing appeared */}
     </section>
   )
 }

@@ -122,3 +122,14 @@ a.file:hover, a.share:hover { background: var(--om-color-hover-04p); }
   .line.line:not(:hover):not(:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible])) .kebabWrap:not(:has([aria-expanded='true'])) { opacity: 0; }
   .kebabWrap { transition: opacity var(--motion-hover); }
 }
+
+/* (the Projects polish 2026-11-26 — Vicky: "especially mobile") under a finger the conversation's small words reach the touch scale: who reads it (a
+   sentence) at 14, the day heads, "Suggested" and a file's size at 12 — they were 10 (the capture's "tiny" at 1024 · 768 · 844×390). On a phone the
+   box's words are 16, so iOS doesn't zoom the page when it takes the focus (it was 14). The desk keeps its sizes. */
+@media (max-width: 767px), (hover: none) and (max-width: 1024px) {
+  .hint { font: var(--om-type-body-m); }
+  .day, .suggestLabel, .fileMeta { font: var(--om-type-body-s); }
+}
+@media (max-width: 767px) {
+  .field.field textarea { font: var(--om-type-body-l); }
+}

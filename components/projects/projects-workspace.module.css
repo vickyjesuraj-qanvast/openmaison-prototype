@@ -33,6 +33,9 @@
    chip's picked look, "need your attention" in the overdue red; the open value closes the row as words. The underlined links took ~230px. */
 .phoneTiles { margin: 0; padding: 0 0 var(--om-spacing-2); display: flex; min-width: 0; }
 .phoneRail.phoneRail { flex: 1 1 auto; }
+/* (the Projects polish 2026-11-26) the view switch leads the line, the chips scroll after it (the toolbar's phone rule pushed it right) */
+.phoneTiles { align-items: center; }
+.phoneTiles > .phoneView.phoneView { flex: none; margin: 0 var(--om-spacing-3) 0 0; }
 .phoneChip { composes: chip from '../om/chips.module.css'; }
 .phoneChip[data-alert]:not([data-selected]) { color: var(--om-color-tertiary-red-default); }
 .phoneValue { flex-shrink: 0; padding: 0 var(--om-spacing-2); font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); white-space: nowrap; }
@@ -67,3 +70,7 @@
 
 /* (REG-6363) the upright ghost's wrapped name: two lines of the name over its line, as the page's cell */
 .ghostName { display: flex; flex-direction: column; min-width: 0; }
+
+/* (the Projects polish 2026-11-26, D2) the desk's ghost rests what the page rests below a window width (project-columns.tsx `deskHiddenBelow`) */
+@media (hover: hover) and (max-width: 1349px) { .ghostBelow1350.ghostBelow1350 { display: none; } }
+@media (hover: hover) and (max-width: 1219px) { .ghostBelow1220.ghostBelow1220 { display: none; } }

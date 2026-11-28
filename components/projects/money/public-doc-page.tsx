@@ -32,7 +32,7 @@ export function PublicDocPage({ invoice, receipt, print }: { invoice?: PublicInv
   return (
     <PageReveal skeleton={<PublicDocGhost />}>
       <div className={styles.page} data-print={print || undefined} data-testid={invoice ? 'public-invoice' : 'public-receipt'}>
-        <header className={styles.bar}>
+        <header className={`${styles.bar} ${paper.paperBar}`}>   {/* (the Projects polish 2026-11-26 — REG-6794) */}
           <div className={styles.titleBlock}>
             <span className={styles.crumb}>{studio}</span>
             <div className={`${styles.titleRow} ${paper.headWrap}`}>

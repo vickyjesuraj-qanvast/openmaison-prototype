@@ -113,8 +113,8 @@ export function ProjectViewGate({ view, moneyHref }: { view: string; moneyHref: 
   return (
     <div className={styles.body} data-testid="project-view-gate">
       <EmptyState icon="lock" tone="plain" testId="project-view-gate-notice" title={`You don’t have access to ${view}`}
-                  help="Accounting opens a project’s Money and Files — its schedule, its client’s pages and its design are its team’s." primaryLook="outlined"   /* (the consistency round 2026-11-25) one gate look */
-                  primary={{ label: 'Open Money', onPress: () => router.push(moneyHref), testId: 'project-view-gate-money' }} />
+                  help="Accounting opens a project’s Payments and Files — its schedule, its client’s pages and its design are its team’s." primaryLook="outlined"   /* (the consistency round 2026-11-25) one gate look — (the Projects polish 2026-11-26) the tab's own name, Payments */
+                  primary={{ label: 'Open Payments', onPress: () => router.push(moneyHref), testId: 'project-view-gate-money' }} />
     </div>
   )
 }

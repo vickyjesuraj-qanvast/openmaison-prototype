@@ -97,16 +97,22 @@ export function ProjectsToolbar({ scope, counts, shown, onScope, query, onQuery,
               <IconButton icon="tune" label="Column settings" onClick={onColumns} />
             </Tooltip>
           ) : null}
-          {view ? (
-            <span className={styles.viewWrap} data-kb="view" data-testid="projects-view">   {/* (REG-713) V presses the view you are not on */}
-              <SegmentedIconToggle label="View" value={view.value} onChange={(v) => view.onChange(v === 'workload' ? 'workload' : v === 'timeline' ? 'timeline' : 'list')}
-                                   options={[{ value: 'list', icon: 'view_list', label: 'Table view' },   /* (parity P-24) the lead's word for the table */
-                                     { value: 'timeline', icon: 'calendar_month', label: 'Timeline view' },   /* (round 6 2026-11-22, U-37) between the list and Workload, as drawn */
-                                     ...(view.workload ? [{ value: 'workload', icon: 'group', label: 'Workload view' }] : [])]} />
-            </span>
-          ) : null}
+          {view ? <ProjectsViewSwitch view={view} /> : null}
         </div>
       )}
     </div>
+  )
+}
+
+/** The listing's Table · Timeline · Workload switch — in the toolbar's right end at a desk and a tablet; (the Projects polish 2026-11-26) on a phone
+    it leads the line of at-a-glance chips under the toolbar (projects-workspace.tsx), where it stood alone at the right of a line of its own. */
+export function ProjectsViewSwitch({ view, className }: { view: NonNullable<Parameters<typeof ProjectsToolbar>[0]['view']>; className?: string }) {
+  return (
+    <span className={className ? `${styles.viewWrap} ${className}` : styles.viewWrap} data-kb="view" data-testid="projects-view">   {/* (REG-713) V presses the view you are not on */}
+      <SegmentedIconToggle label="View" value={view.value} onChange={(v) => view.onChange(v === 'workload' ? 'workload' : v === 'timeline' ? 'timeline' : 'list')}
+                           options={[{ value: 'list', icon: 'view_list', label: 'Table view' },   /* (parity P-24) the lead's word for the table */
+                             { value: 'timeline', icon: 'calendar_month', label: 'Timeline view' },   /* (round 6 2026-11-22, U-37) between the list and Workload, as drawn */
+                             ...(view.workload ? [{ value: 'workload', icon: 'group', label: 'Workload view' }] : [])]} />
+    </span>
   )
 }

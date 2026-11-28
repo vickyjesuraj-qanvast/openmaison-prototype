@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Button, Checkbox, TextArea } from '@/components/ds'
+import { Button, Checkbox } from '@/components/ds'
 import { Dialog } from '@/components/om/dialog'
 import { Chips } from '@/components/om/chips'
 import { TextField } from '@/components/om/text-field'
@@ -106,7 +106,8 @@ export function WriteUpDialog({ open, onClose, onSave, team, client, defaults, t
           </div>
         ) : null}
         <div className={styles.group}>
-          <TextArea className={styles.notesBox} label={from === 'recording' ? 'Its transcript, or your notes from it' : 'What was said'} value={v.notes} onChange={(x: string) => set({ notes: x })} data-testid="writeup-notes" />
+          {/* (the Projects polish 2026-11-26) the house field, as the dialog's others — the DS TextArea drew its label in another place and a resize grip */}
+          <div data-testid="writeup-notes"><TextField multiline={7} label={from === 'recording' ? 'Its transcript, or your notes from it' : 'What was said'} value={v.notes} onChange={(x) => set({ notes: x })} /></div>
           <p className={styles.checkHelp}>A line can start with who said it — “Client:” or “Me:” — so the tips read the client’s words.</p>
           {tried && errors.notes ? <p className={styles.error} role="alert">{from === 'recording' ? 'Paste the transcript or your notes' : 'Write what was said'}</p> : null}
         </div>

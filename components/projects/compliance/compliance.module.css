@@ -10,6 +10,12 @@
 .title { composes: title from '../../om/tab-toolbar.module.css'; }
 .actions { composes: actions from '../../om/tab-toolbar.module.css'; }
 @media (max-width: 767px) { .bar { flex-wrap: nowrap; } }
+/* (the Projects polish 2026-11-26) the toolbar's row holds the view switch (or the title), the phase pill and the Navigator: from a tablet up it
+   grows when they don't fit — the tools wrap under, right-aligned (D1) — instead of the house row's fixed 36 cutting them */
+@media (min-width: 768px) {
+  .bar.bar { height: auto; min-height: 36px; flex-wrap: wrap; row-gap: var(--om-spacing-2); }
+  .bar.bar > .actions { margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }
+}
 
 .lead { display: flex; flex-direction: column; gap: var(--om-spacing-3); }
 .progress { margin: 0; font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); }
@@ -78,3 +84,7 @@
   .row.row:not(:hover):not(:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible])) > .menuWrap:not([data-open]) { opacity: 0; }
   .row.row > .press, .row.row > .menuWrap { transition: opacity var(--motion-hover); }
 }
+/* (the Projects polish 2026-11-26) the ghost's phase pill where the page draws it — the toolbar's row from 768, its own line on a phone */
+.gPillDesk, .gPillPhone { display: inline-flex; }
+@media (max-width: 767px) { .gPillDesk { display: none; } }
+@media (min-width: 768px) { .gPillPhone { display: none; } }

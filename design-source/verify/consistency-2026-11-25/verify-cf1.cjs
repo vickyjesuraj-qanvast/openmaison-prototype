@@ -155,10 +155,12 @@ const titleCut = (page) => page.evaluate(() => { const h = document.querySelecto
       schedFirst(false)   // (the standard page 2026-11-25) 7 · 11 · 12 read the standard page
       for (const v of ['tasks', 'compliance', 'messages']) {
         await go(page, `/projects/${BEN}/${v}`)
+        /* (the Projects polish 2026-11-26, a deliberate change — D1) the switch is the view's toolbar title again: once, inside the view's own bar,
+           never on the frame's row above (that row now stands only inside a Files folder) */
         const sw = page.locator('[data-testid="project-views"]')
-        const inRow = await sw.evaluate((el) => !!el.closest('[class*="viewsRow"]')).catch(() => false)
-        ok((await sw.count()) === 1 && inRow, `${v}: one view switch, on its own row above the view`)
-        ok((await page.locator('[data-testid="project-views-slot"]').count()) >= 1, `${v}: the view’s toolbar keeps only its slot (no second switch)`)
+        const inRow = await sw.evaluate((el) => !!el.closest('[class*="viewsRow"]')).catch(() => true)
+        ok((await sw.count()) === 1 && !inRow, `${v}: one view switch, in the view's own toolbar row (the Projects polish 2026-11-26, a deliberate change)`)
+        ok((await page.locator('[data-testid="project-views-end"]').count()) === 0, `${v}: no row of its own above the view (the Projects polish 2026-11-26, a deliberate change)`)
       }
       await shot(page, '07-ben-messages')
     })
@@ -169,7 +171,7 @@ const titleCut = (page) => page.evaluate(() => { const h = document.querySelecto
       const setup = page.locator('[role="menuitem"]', { has: page.getByTestId('project-stage-row-setting_up') })
       ok((await setup.getAttribute('aria-disabled')) !== 'true' && (await setup.locator('[class*="done"]').count()) === 1, 'the passed stage carries the lead’s green tick, in ink')
       const st = await words(setup); const run = await words(page.locator('[role="menuitem"]', { has: page.getByTestId('project-stage-row-in_progress') }))
-      ok(/Done \d+ \w{3}$/.test(st) && /current · since \d+ \w{3}$/.test(run), `its days in the house words ("${st}" · "${run}")`)
+      ok(/Done \d+ \w{3}$/.test(st) && /Since \d+ \w{3}\s*current$/.test(run), `its days in the house words ("${st}" · "${run}")`)   // (the Projects polish 2026-11-26, a deliberate change) "Since 3 Oct" on the row's second line, as "Done 3 Oct"; "current" at its end
       await shot(page, '11-stage-menu')
       await page.keyboard.press('Escape')
     })

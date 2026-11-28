@@ -41,7 +41,7 @@ import { DUPLICATE_NAME, STAGE_LABEL, TEAM_NEEDED, type ProjectRow, type Project
 import { PROJECT_COLUMNS, projectColumns, projectStatement, tabletColumns } from './project-columns'
 import { ProjectsTable, type ProjectSort } from './projects-table'
 import { ProjectCards } from './project-cards'
-import { ProjectsToolbar, type ProjectsView } from './projects-toolbar'
+import { ProjectsViewSwitch, ProjectsToolbar, type ProjectsView } from './projects-toolbar'
 import { ProjectsTimeline } from './timeline/projects-timeline'   // (round 6 2026-11-22 — U-37) Projects › Timeline
 import { TIMELINE_KEY } from './timeline/keys'
 import type { TimelineProject } from '@/lib/projects/timeline-model'
@@ -332,6 +332,15 @@ export function ProjectsWorkspace({ data, url }: { data: ProjectsListData; url: 
   const oursLate = useMemo(() => rows.some((r) => inScope(r, 'attention', ctx) && r.attention.some(isOursLate)), [rows, ctx])
   const first = rows.length === 0
 
+  const viewSwitch = { value: view, onChange: setView, workload: !!wl || !!cb }
+  /* (the Projects polish 2026-11-26) Workload's Members · Contractors switch — drawn first in the open view's own row (WorkloadView · ContractorsView `lead`) */
+  const ofSwitch = wl && cb ? (
+    <SegmentedButton aria-label="Workload of" selectedKeys={[of]} data-testid="workload-of" className={styles.workloadOf}
+                     onSelectionChange={(keys) => { const v = String([...keys][0] ?? ''); if (v) setOf(v === 'contractors' ? 'contractors' : 'members') }}>
+      <SegmentedButtonItem id="members">Members</SegmentedButtonItem>
+      <SegmentedButtonItem id="contractors">Contractors</SegmentedButtonItem>
+    </SegmentedButton>
+  ) : null
   return (
     <PageReveal skeleton={<GhostShape first={first}><ProjectsGhost divider={workload || timeline ? null : ordered.divider} /></GhostShape>}>   {/* (round 9, P16) its divider where the page's falls */}
       <div className={pageStyles.body} style={{ position: 'relative' }} data-view={phone ? 'cards' : 'table'} data-testid="projects-workspace">
@@ -382,7 +391,7 @@ export function ProjectsWorkspace({ data, url }: { data: ProjectsListData; url: 
             </StatTiles>
           )}
           <ProjectsToolbar bare={first} reviews={viewer.reviews ?? mayReviewUpdate(viewer.role)} scope={scope} counts={counts} shown={filtered.length} onScope={setScope} query={query} onQuery={setQuery} onFilter={() => setFiltersOpen(true)} filterCount={filterCount} onColumns={phone || workload || timeline ? undefined : () => setColumnsOpen(true)}
-                           view={{ value: view, onChange: setView, workload: !!wl || !!cb }} />   {/* (round 6 2026-11-22, U-37) the Timeline is everyone's: the switch always shows */}
+                           view={phone ? undefined : viewSwitch} />   {/* (round 6 2026-11-22, U-37) the Timeline is everyone's: the switch always shows — (the Projects polish 2026-11-26) on a phone it leads the chips' line below */}
           {/* (the calm UI build 2026-10-27, 3-11 · T-15) a phone's tiles: one line under the pill, each fact a door to its scope (the same handles), the
               studio's open value after them — nothing in a tile is lost, nothing fills the first screen */}
           {/* (Projects on the move 2026-11-02, P-11 — PM-36) …as ONE row of 44 chips (the house ChipRail: it scrolls, its pagers say so), the same
@@ -390,6 +399,8 @@ export function ProjectsWorkspace({ data, url }: { data: ProjectsListData; url: 
               not a door */}
           {!first && phone ? (   /* (the restore 2026-10-31, R-103) on every view */
             <div className={styles.phoneTiles} data-testid="project-tiles">
+              {/* (the Projects polish 2026-11-26) the view switch first on this line: in the toolbar it took a line of its own at 390, alone at the right */}
+              <ProjectsViewSwitch view={viewSwitch} className={styles.phoneView} />
               <ChipRail label="Projects at a glance" className={styles.phoneRail}>
                 {PHONE_ORDER.filter((s) => counts[s] > 0).map((s) => (
                   <button key={s} type="button" className={styles.phoneChip} aria-pressed={scope === s} data-selected={scope === s || undefined} data-alert={(s === 'attention' && oursLate) || undefined} onClick={() => setScope(scope === s ? defaultScope() : s)} data-testid={`tile-${s}`}>{PHONE_WORDS[s]!(counts[s])}</button>
@@ -404,17 +415,12 @@ export function ProjectsWorkspace({ data, url }: { data: ProjectsListData; url: 
                         primary={{ label: 'New project', icon: 'add', onPress: openNew }} secondary={{ label: 'Open Leads', onPress: () => router.push('/leads') }} />
           ) : workload ? (   /* (gaps build I, I-Q2) the rows the list shows — scope, Filters, search; (S45B) Members · Contractors */
             <>
-              {/* (the calm UI build 2026-10-27, 3-08 · T-10) Members · Contractors is a view switch — the design system's SegmentedButton, not chips */}
-              {wl && cb ? (
-                <SegmentedButton aria-label="Workload of" selectedKeys={[of]} data-testid="workload-of" className={styles.workloadOf}
-                                 onSelectionChange={(keys) => { const v = String([...keys][0] ?? ''); if (v) setOf(v === 'contractors' ? 'contractors' : 'members') }}>
-                  <SegmentedButtonItem id="members">Members</SegmentedButtonItem>
-                  <SegmentedButtonItem id="contractors">Contractors</SegmentedButtonItem>
-                </SegmentedButton>
-              ) : null}
-              {of === 'contractors' && cb ? <ContractorsView board={cb} shown={new Set(filtered.map((r) => r.id))} query={query} here={`/projects?view=workload${wl ? '&of=contractors' : ''}`} />
+              {/* (the calm UI build 2026-10-27, 3-08 · T-10) Members · Contractors is a view switch — the design system's SegmentedButton, not chips —
+                  (the Projects polish 2026-11-26, D1's rule) first in its view's own row (`lead`): it stood on a row of its own, each view's row under it
+                  starting with an empty left half */}
+              {of === 'contractors' && cb ? <ContractorsView board={cb} shown={new Set(filtered.map((r) => r.id))} query={query} here={`/projects?view=workload${wl ? '&of=contractors' : ''}`} lead={ofSwitch} />
                 : wl ? <WorkloadView rows={filtered} people={team} viewer={{ id: viewer.id, role: viewer.role, teamIds: wl.teamIds }} studioDefault={wl.defaultCapacity} sets={wl.sets}
-                                     onOpen={open} onSetCapacity={() => setCapacityOpen(true)} onInsights={openInsights} /> : null}
+                                     onOpen={open} onSetCapacity={() => setCapacityOpen(true)} onInsights={openInsights} lead={ofSwitch} /> : null}
             </>
           ) : nothingMatches ? (
             <TabSearchEmpty noun="projects" searching={query.trim() !== ''} onClearAll={() => { setQuery(''); setFilters(EMPTY_PROJECT_FILTERS); setSort(null); setScope(defaultScope()) }} />
@@ -481,7 +487,7 @@ export function ProjectsWorkspace({ data, url }: { data: ProjectsListData; url: 
                            snackbar({ message: r.hold ? 'Hold changed' : `${r.name} is on hold`, actionLabel: 'Undo', onAction: holdUndo(res.undo, r.hold ? 'The hold is as it was' : `${r.name} is running again`) })
                          }, undefined, { refresh: true }) : Promise.resolve(false) }} />
       {ending.node}
-      <DeletedProjectsSheet open={trashOpen} onClose={() => setTrashOpen(false)} onChanged={() => router.refresh()} />
+      <DeletedProjectsSheet open={trashOpen} onClose={() => setTrashOpen(false)} onChanged={() => router.refresh()} now={now} />
     </PageReveal>
   )
 }

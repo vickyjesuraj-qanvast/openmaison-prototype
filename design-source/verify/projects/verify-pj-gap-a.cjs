@@ -98,7 +98,7 @@ const reOf = (s) => new RegExp(s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
     ok(await aRow.locator('[data-testid="stage-hold"]').count() === 1 && reOf(holdTill).test(await aRow.locator('[data-testid="row-hold"]').innerText()), `Aisha’s row: the hold’s glyph beside the stage and “${holdTill}” on its second line`)
     ok(await aRow.locator('[data-testid="row-attention"]').count() === 0, 'her row raises nothing while on hold (the reasons rest)')
     await aRow.locator('[data-testid="stage-hold"] [role="img"]').hover(); await p.waitForTimeout(500)
-    ok(reOf(`On hold since ${displayDateOf(HOLD_AT)} — Aisha is away until mid-November`).test(await p.locator('[role="tooltip"]').last().innerText().catch(() => '')), `the glyph’s tooltip: since when (${displayDateOf(HOLD_AT)}), why, when it resumes`)
+    ok(reOf(`On hold since ${nearDateOf(HOLD_AT)} — Aisha is away until mid-November`).test(await p.locator('[role="tooltip"]').last().innerText().catch(() => '')), `the glyph’s tooltip: since when (${nearDateOf(HOLD_AT)}), why, when it resumes`)   // (the Projects polish 2026-11-26, a deliberate change) R1: this year's day without its year
     await shot('listing-hold-1440')
     await go('/projects?scope=on_hold')
     ok(await p.locator('[data-kb-list="project"] [data-kb-row]').count() === 1 && /On hold( \(1\)| · 1)/.test(await p.locator('main, body').first().innerText()), 'the scope “On hold (1)” lists her project alone')   // (the calm UI build 2026-10-27, a deliberate change — 3-39) the pill reads "On hold · 1"; restated in the restore 2026-10-31 (the probe had not been run since)

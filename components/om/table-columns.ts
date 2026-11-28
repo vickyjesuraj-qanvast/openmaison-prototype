@@ -1,6 +1,6 @@
 'use client'
 
-import { useLayoutEffect, useMemo, useState, type CSSProperties, type RefObject } from 'react'
+import { useLayoutEffect, useMemo, useState, useSyncExternalStore, type CSSProperties, type RefObject } from 'react'
 import { resetColumnPrefs, saveColumnPrefs, useColumnPrefs } from '@/lib/column-prefs'
 import { clearColumnWidths, type ColumnWidths } from '@/lib/table-widths'
 import type { ColumnItem } from './column-settings'
@@ -19,15 +19,30 @@ import { reorderColumns } from './column-drag'
     default with a mouse (a desk, a window from 768 up) so the table's default set fits a 1440 page's frame with no sideways scroll and no band at
     rest — one press away in Column settings, as every off column; a phone's cards and a touch tablet's set read it as before (it is not
     `hidden`). A browser that saved its own set keeps it. */
-export type TableColumnDef = { key: string; label: string; track: string; locked?: boolean; hidden?: boolean; tabletHidden?: boolean; deskHidden?: boolean }
+/** (the Projects polish 2026-11-26, round 14 — D2: "a table fits its frame at a desk", at 1280 as at 1440) `deskHiddenBelow`: `deskHidden` up to
+    a width — off by default with a mouse while the window is narrower than this many px (the lowest-priority column a narrower desk can't hold
+    without the parked band cutting its head), on from that width; read on the client the way the defaults are (the server and a wide window
+    draw it), a saved set still wins, a phone's cards and a touch tablet's set never read it, one tick in Column settings brings it back. A
+    table's ghost hides the same column at the same width by CSS. */
+export type TableColumnDef = { key: string; label: string; track: string; locked?: boolean; hidden?: boolean; tabletHidden?: boolean; deskHidden?: boolean; deskHiddenBelow?: number }
 export type TableColumn = TableColumnDef & { visible: boolean; pinned: boolean }
 
 export function defaultColumns(defs: readonly TableColumnDef[]): TableColumn[] {
   return defs.map((d) => ({ ...d, visible: !d.hidden, pinned: !!d.locked }))
 }
 /** (Vicky's fixes 2026-11-26, F1) The desk's default set: the defaults less the columns marked `deskHidden`. */
-export function deskDefaultColumns(defs: readonly TableColumnDef[]): TableColumn[] {
-  return defs.map((d) => ({ ...d, visible: !d.hidden && !d.deskHidden, pinned: !!d.locked }))
+export function deskDefaultColumns(defs: readonly TableColumnDef[], below: readonly number[] = []): TableColumn[] {
+  return defs.map((d) => ({ ...d, visible: !d.hidden && !d.deskHidden && !(d.deskHiddenBelow && below.includes(d.deskHiddenBelow)), pinned: !!d.locked }))
+}
+/** (round 14, D2) The `deskHiddenBelow` widths the window is narrower than right now — '' on the server, and with no such column. */
+function useDeskBelow(defs: readonly TableColumnDef[]): number[] {
+  const marks = useMemo(() => [...new Set(defs.flatMap((d) => (d.deskHiddenBelow ? [d.deskHiddenBelow] : [])))], [defs])
+  const key = useSyncExternalStore(
+    (cb) => { if (!marks.length) return () => {}; window.addEventListener('resize', cb); return () => window.removeEventListener('resize', cb) },
+    () => marks.filter((w) => window.innerWidth < w).join(','),
+    () => '',
+  )
+  return useMemo(() => (key ? key.split(',').map(Number) : []), [key])
 }
 /** (P-11) The tablet default set: the desktop defaults less the columns marked `tabletHidden`. */
 export function tabletDefaultColumns(defs: readonly TableColumnDef[]): TableColumn[] {
@@ -39,7 +54,8 @@ export function tabletDefaultColumns(defs: readonly TableColumnDef[]): TableColu
     column shown on the desk stays shown there and the tablet's first screen keeps the amount and the actions. */
 export function useTableColumns(table: string, defs: readonly TableColumnDef[], phone = false, tablet = false) {
   const key = tablet ? `${table}.tablet` : table
-  const defaults = useMemo(() => (tablet ? tabletDefaultColumns(defs) : deskDefaultColumns(defs)), [defs, tablet])
+  const below = useDeskBelow(defs)   // (round 14, D2) the narrower desk's own defaults
+  const defaults = useMemo(() => (tablet ? tabletDefaultColumns(defs) : deskDefaultColumns(defs, below)), [defs, tablet, below])
   const phoneSet = useMemo(() => defaultColumns(defs), [defs])   // (Vicky's fixes 2026-11-26, F1) a phone's cards read every column but `hidden`, as before
   const prefs = useColumnPrefs<TableColumn>(key, defaults)
   const source = phone ? phoneSet : prefs

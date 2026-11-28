@@ -117,3 +117,16 @@
 .viewWrap { display: inline-flex; }
 /* (To-dos round 2, D14) the ghost's "Grouped by …" pill: the pill's own box, 8 after the scope pill or first in a tab's left */
 .groupGhost { flex: none; }
+
+/* (the Projects polish 2026-11-26, D1) A project's To-dos: the view switch is the toolbar's title again (project-views.tsx) and "Grouped by …"
+   follows it — the left keeps its natural width (the switch is never squeezed under the tools, as it was at 1024 before round 10's row) and the
+   tools wrap under it, at the right, only when the row can't hold both. "Grouped by …" stays beside the switch (the switch's own rule pushes the
+   next thing to the right end — not here, where the next thing is still the left's). */
+@media (min-width: 768px) {
+  .bar.bar:has(> .tabLeft > [data-project-views]) { flex-wrap: wrap; row-gap: var(--om-spacing-3); }
+  .tabLeft.tabLeft:has(> [data-project-views]) { flex: 1 0 auto; }
+  .tabLeft.tabLeft > .groupLine.groupLine.groupLine { margin-left: 0; }   /* over project-views.module.css's last-child rule (0,4,0) */
+  .tabLeft.tabLeft > [data-project-views] { margin-right: 0; }
+  .tabLeft.tabLeft:has(> [data-project-views]) { justify-content: flex-start; }
+  .bar.bar:has(> .tabLeft > [data-project-views]) > :last-child:not(.tabLeft) { margin-left: auto; }   /* the tools (the ghost's too) */
+}

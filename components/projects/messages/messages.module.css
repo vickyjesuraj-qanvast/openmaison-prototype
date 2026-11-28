@@ -15,6 +15,8 @@
 .foot { border-top: var(--om-border-1) solid var(--om-color-surface-variant); padding: var(--om-spacing-4) var(--om-spacing-5); }
 .note { margin: 0; font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
 .emptyWrap { flex: 1; display: flex; align-items: center; justify-content: center; }
+/* (the Projects polish 2026-11-26) the conversation's card is the box: its first-run words sit in it without a second border (a box in a box) */
+.emptyWrap.emptyWrap > section { border-color: transparent; }
 
 /* The /chat inbox: the list beside the open conversation (≥1025); a phone opens one at a time */
 .inbox { display: grid; grid-template-columns: minmax(280px, 360px) 1fr; gap: var(--om-spacing-5); align-items: start; min-width: 0; }

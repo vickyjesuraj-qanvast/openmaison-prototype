@@ -64,6 +64,9 @@
 .field[data-floated] .control::placeholder { opacity: 1; }   /* the placeholder only appears once the label has moved out of the way */
 .field[data-disabled] .control { color: var(--om-color-on-surface-disabled); }
 .placeholder { color: var(--om-color-on-surface-secondary); }
+/* (the Projects polish 2026-11-26 — REG-6799, a bug fix) a select's or a picker's value in a box of its own: the control is a flex box, where a bare text
+   node can't end in "…" — a long value ("No milestone — billed when you c") was cut mid-letter at the chevron */
+.value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .leading { color: var(--om-color-on-surface-default); font: var(--om-type-body-m); flex-shrink: 0; }
 .trail { color: var(--om-color-on-surface-secondary); display: inline-flex; flex-shrink: 0; transition: transform var(--motion-toggle); }
 .field[data-kind='select'][data-open] .trail { transform: rotate(180deg); }   /* select open → chevron up (user 2026-08-28) */
@@ -103,4 +106,9 @@
 .field[data-hide-label='all'] .label { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (min-width: 768px) {
   .field[data-hide-label='wide'] .label { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+/* (the Projects polish 2026-11-26 — responsive.md: a sentence never under 14 on ≤1024) the helper and the error message under a finger and on a
+   phone read at 14 — they were the desk's 12 */
+@media (max-width: 767px), (hover: none) and (max-width: 1024px) {
+  .support.support { font: var(--om-type-body-m); }
 }

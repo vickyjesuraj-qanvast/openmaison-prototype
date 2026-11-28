@@ -40,7 +40,7 @@ leave your data alone. A dev server already running when a `git pull` brings a m
 
 | You want | Look in |
 | --- | --- |
-| The module-by-module map of the code (where each screen, action, table and rule lives) | [`CLAUDE.md`](CLAUDE.md) › *Map* |
+| The module-by-module map of the code (where each screen, action, table and rule lives) | [`CLAUDE.md`](CLAUDE.md) › *Map*, and each round's record in [`design-source/context/map/`](design-source/context/map/README.md) |
 | What a screen must look like and do | `design-source/DESIGN.md`, `design-source/context/<module>/` |
 | Why something is the way it is | `design-source/REGISTER.md` — search the `REG-nnn` named in the code comment |
 | What 1.0 had, and where it went in 2.0 | the module's audit and migration map (below) |

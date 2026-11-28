@@ -285,7 +285,7 @@ button.confirmBtn { box-shadow: var(--om-elevation-level-2); background: var(--o
   display: flex; align-items: center;
   padding: var(--om-spacing-4) var(--om-spacing-6);
   border-top: var(--om-border-1) solid var(--om-color-surface-variant);
-  position: sticky; bottom: 0; z-index: 4;   /* above the frozen cells (2) and the head's (3): docked over a long list, the rows painted over it (owner 2026-09-16, REG-466) */
+  position: sticky; bottom: var(--todo-foot-dock, 0px); z-index: 4;   /* above the frozen cells (2) and the head's (3): docked over a long list, the rows painted over it (owner 2026-09-16, REG-466) — (the Projects polish 2026-11-26) a scroller with padding below (the to-dos modal's body) moves the dock onto its edge with `--todo-foot-dock` */
   background: var(--om-color-surface-default);
   border-radius: 0 0 var(--om-radius-2) var(--om-radius-2);
 }
@@ -621,3 +621,9 @@ button.confirmBtn { box-shadow: var(--om-elevation-level-2); background: var(--o
   .dueBtn.dueBtn { white-space: normal; text-align: left; overflow-wrap: anywhere; }
 }
 .duePart { white-space: nowrap; }
+
+/* (the Projects polish 2026-11-26, D2) the project's and the To-dos place's ghost leaves Tags out where the table rests it (`deskHiddenBelow` 1440 in
+   tasks-table.tsx): Tags is each ghost row's last cell but one (the parked actions' trail is the last) */
+@media (min-width: 1025px) and (max-width: 1439px) {
+  .ghostTagsRest > * > :nth-last-child(2):not(:first-child) { display: none; }
+}

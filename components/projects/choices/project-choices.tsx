@@ -204,16 +204,24 @@ export function ProjectChoices({ data, views, detail = null }: { data: ChoicesDa
     gstPct: data.gstPct,
   })
 
+  /* (the consistency round 2026-11-25, R9 · A1-11) grouping says "Grouped by: Room ▾" — the house pill, as the to-do lists group (the restore's chips,
+     R-135, read as a filter); its rows are the same two, remembered per browser as before. (the Projects polish 2026-11-26 — Vicky's shot 2) It sat
+     on a row of its own under the toolbar, whose left half stood empty; it is the toolbar's now, before the search (R8), and on a phone a line of
+     its own under the title and the glyphs. */
+  const grouped = milestones.length ? <ShowPill prefix="Grouped by" sheetTitle="Grouped by" value={by} onChange={(v) => pickGroup(v as ChoiceGroupBy)} testId="choices-group"
+                                                options={GROUP_OPTIONS.map((o) => ({ value: o.value, label: o.label.replace(/^By (\w)/, (_, c: string) => c.toUpperCase()) }))} /> : null
   return (
     <div className={styles.tab} data-testid="project-choices">
       <div className={styles.bar}>
         {views ?? <h2 className={styles.title}>All Choices</h2>}
         {first ? null : (
           <div className={styles.actions}>
+            {phone ? null : grouped}
             <ToolbarSearch query={query} onQuery={setQuery} placeholder="Search choices, rooms, options…" label="Search choices" />
             {add}
           </div>
         )}
+        {phone && !first && grouped ? <div className={styles.showLine}>{grouped}</div> : null}
       </div>
       {detail && projectPageOf() === 'schedule' ? <DesignTop d={detail} /> : null}   {/* (the standard page 2026-11-25 — REG-6457) Schedule first's top; the standard page's Overview lists the marks */}
       {first ? (
@@ -226,10 +234,6 @@ export function ProjectChoices({ data, views, detail = null }: { data: ChoicesDa
                     secondary={viewer.mayChange && !client.invited && !done ? { label: `Invite ${client.firstName}`, icon: 'person_add', onPress: () => setInviting(true), testId: 'choices-invite' } : null} />
       ) : (
         <>
-          {/* (the consistency round 2026-11-25, R9 · A1-11) grouping says "Grouped by: Room ▾" — the house pill, as the to-do lists group (the restore's
-              chips, R-135, read as a filter); its rows are the same two, remembered per browser as before */}
-          {milestones.length ? <div><ShowPill prefix="Grouped by" sheetTitle="Grouped by" value={by} onChange={(v) => pickGroup(v as ChoiceGroupBy)} testId="choices-group"
-                                              options={GROUP_OPTIONS.map((o) => ({ value: o.value, label: o.label.replace(/^By (\w)/, (_, c: string) => c.toUpperCase()) }))} /></div> : null}
           {found.length === 0 ? (
             <TabSearchEmpty noun="choices" searching={!!query.trim()} onClearAll={() => setQuery('')} />
           ) : (

@@ -299,6 +299,7 @@ export function LeadFiles({ leadId, data, base, views }: { leadId: string; data:
     <div className={styles.tab} {...dropHandlers}>
       {dropping ? <div className={styles.drop} aria-hidden><span className={styles.dropLine}>{`Drop to upload to ${folder?.name ?? 'All files'}`}</span></div> : null}
       <FilesToolbar onColumns={phone || view !== 'list' ? undefined : () => setColumnsOpen(true)} bare={files.length === 0} views={titleViews}   /* (REG-735) the empty card carries Upload and Create Folder */
+        newLast={!!projectId}   /* (the Projects polish 2026-11-26) a project's views end with their create (R8); a lead's tab keeps its mock */
         trail={trail} onGo={goTo} onNewFolder={() => openName({ mode: 'create' })}
         onFolderMenu={(action: FolderMenuAction) => { if (folder) itemMenu(folder, action) }}
         query={query} onQuery={setQuery}

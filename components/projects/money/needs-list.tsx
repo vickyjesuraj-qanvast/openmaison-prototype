@@ -10,6 +10,10 @@ import type { MoneyData, useInvoices } from './use-invoices'
 import type { usePayments } from './payments-section'
 import type { useCreditNotes } from '@/components/finance/books/credit-notes'
 import type { useProjectCosts } from '@/components/finance/project-costs'
+import { keepNumbersWhole } from '@/components/finance/cost-tables'
+/* (the Projects polish 2026-11-26 — REG-6803, R3 · R1) a row's words in the Dashboard's own words for the same rows (lib/dashboard/words.ts): whole dollars
+   beside the row's own amount ("Refund S$1,090.00 to Benjamin" beside "S$ 1,090"), the day without this year's year; a client's quoted words kept */
+import { dashWords } from '@/lib/dashboard/words'
 import { Row, RowMore } from '../overview/row'
 import { NeedsCard, type NeedHandlers } from '../overview/needs-card'
 import { needIcon } from '@/lib/projects/need-icon'
@@ -18,6 +22,7 @@ import styles from './money.module.css'
 
 type Btn = { label: string; run: () => void; testId?: string; busy?: boolean }
 type Drawn = { icon: string; testId: string; primary: Btn | null; secondary: Btn[]; attrs?: Record<string, string> }
+
 
 /** How many rows show before "Show n more" — 3 at a desk, 2 on a phone (P3 §6.2 · §6.3). */
 const SHOWN = 3
@@ -214,7 +219,7 @@ export function MoneyNeeds({ rows, data, inv, payments, cn, costs, onOpenInvoice
     const rest = d.secondary.map((b) => ({ label: b.label, onPress: () => b.run(), disabled: b.busy, testId: b.testId }))
     const menu = rest.length ? <RowMore items={rest} label="More actions" title={r.title} testId="money-need-more" /> : undefined
     return (
-      <Row key={r.key} two icon={needIcon(r.kind, r.tab)} name={<span className={styles.needWords}>{r.title}</span>} caption={r.meta ? <span className={styles.needDetail}>{r.meta}</span> : undefined}
+      <Row key={r.key} two icon={needIcon(r.kind, r.tab)} name={<span className={styles.needWords}>{keepNumbersWhole(dashWords(r.title, data.now))}</span>} caption={r.meta ? <span className={styles.needDetail}>{keepNumbersWhole(dashWords(r.meta, data.now))}</span> : undefined}
            meta={r.amountMinor ? <span className={styles.needAmount}>{moneyCard(r.amountMinor)}</span> : undefined}
            state={red ? 'alert' : undefined} tone={r.tone === 'approve' ? 'approve' : undefined} className={styles.needRow}
            actions={verb ? [verb] : []} menu={menu}

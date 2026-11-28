@@ -24,6 +24,9 @@
 /* a trade's heading inside the project's Contractors panel */
 .group { display: flex; flex-direction: column; gap: var(--om-spacing-1); min-width: 0; }
 .group + .group { margin-top: var(--om-spacing-4); }
+/* (the Projects polish 2026-11-26) in the Contractors panel the panel's own 16 already parts two trades — the margin above doubled it to 44 between a
+   row's chip and the next trade's head, against the lede's 16 to the first one */
+.panel > .group + .group { margin-top: 0; }
 .groupTitle { margin: 0; font: var(--om-type-subheading-m); color: var(--om-color-on-surface-default); }
 .panel { display: flex; flex-direction: column; gap: var(--om-spacing-4); min-width: 0; }
 .lede { margin: 0; font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); }

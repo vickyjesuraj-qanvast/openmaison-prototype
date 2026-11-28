@@ -37,3 +37,11 @@
 .barFill { composes: progressFill from './schedule/schedule.module.css'; }
 /* the reasons it needs attention, in red as the restore left them (R-104), at the card's 14 */
 .why.why { font: var(--om-type-body-m); }
+
+/* (the Projects polish 2026-11-26) The card's fact lines never end or start on a "·": a fact that wraps to the next line took its separator's place
+   with it and left the dot dangling at the line's end ("9651 3842 ⓦ ·", "Ends 23 Jan ’27 ·"). Each fact now leads with its own separator, and the
+   line's left 12 is clipped off — so the first fact on every line shows none, and every other keeps the 4 · 4 · 4 rhythm the dot had. The dot
+   spans stay in the markup for nothing (aria-hidden), hidden. Up and down and to the right the line still lets a tap box past its edge. */
+.info.info { --fact-sep: 12px; column-gap: 0; margin-left: calc(-1 * var(--fact-sep)); clip-path: inset(-24px -24px -24px var(--fact-sep)); }
+.info.info > .dot { display: none; }
+.info.info > :not(.dot)::before { content: '·'; display: inline-block; flex: none; width: var(--fact-sep); text-align: center; color: var(--om-color-on-surface-secondary); }

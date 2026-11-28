@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { Button } from '@/components/ds'
 import { Drawer } from '@/components/om/drawer'
 import { Icon } from '@/components/om/icon'
-import { displayDate } from '@/lib/format'
+import { displayDate, displayDateNear } from '@/lib/format'
 import { money2 } from '@/lib/quotes/math'
 import { RowMenu, type RowAction } from './cost-tables'
 import money from '@/components/projects/money/money.module.css'
@@ -29,8 +29,10 @@ export type PanelListRow = { id: string; text: ReactNode; sub?: ReactNode; statu
 export type PanelList = { title: string; rows: PanelListRow[]; empty?: string; testId?: string }
 export type PanelLink = { label: string; icon: string; run: () => void; testId?: string }
 
-export function CostPanel({ open, title, status, note, facts, lines, totals, docs, payments, history, actions, menu, onClose, testId, extra, amounts, links, lists }: {
+export function CostPanel({ open, title, status, note, facts, lines, totals, docs, payments, history, actions, menu, onClose, testId, extra, amounts, links, lists, now }: {
   open: boolean
+  /** (the Projects polish 2026-11-26 — REG-6786, R1) the host's clock: its history's days then leave this year's year out ("17 Nov", not "17 Nov ’26") */
+  now?: number
   title: string
   status: ReactNode
   /** the record's own words — a vendor's answer, a reason it was sent back */ note?: { text: ReactNode; tone?: 'alert' } | null
@@ -128,7 +130,7 @@ export function CostPanel({ open, title, status, note, facts, lines, totals, doc
           <section className={fin.section}>
             <h3 className={fin.sectionTitle}>History</h3>
             {history.length ? (
-              <ul className={fin.history}>{history.map((h) => <li key={h.key} className={fin.historyRow}><Icon name="history" size={16} weight={300} /> {h.text} · {displayDate(new Date(h.at))}</li>)}</ul>
+              <ul className={fin.history}>{history.map((h) => <li key={h.key} className={fin.historyRow}><Icon name="history" size={16} weight={300} /> {h.text} · {now === undefined ? displayDate(new Date(h.at)) : displayDateNear(new Date(h.at), now)}</li>)}</ul>
             ) : <span className={money.sub}>Nothing yet.</span>}
           </section>
         ) : null}

@@ -127,8 +127,10 @@ export function ProjectStageMenu({ open, anchor, onClose, facts, onPick, now }: 
     return (
       /* (the calm UI build 2026-10-27, 3-53) the running stage says since when — (the consistency round 2026-11-25, A1-30) after the lead's "current",
          in the house words: "current · since 18 Sep" */
-      <DropdownItem key={r} disabled={!!s.why} title={s.why ?? undefined} help={s.note ?? undefined} selected={s.current}
-                    meta={s.current ? (r === 'in_progress' && facts.startedAt ? `current · since ${dayNear(facts.startedAt, now)}` : 'current') : undefined}
+      /* (the Projects polish 2026-11-26) "since 3 Oct" on the row's second line, as Setting up's "Done 3 Oct" — beside the name at the row's end it
+         left "In progress" two lines in the 240 menu ("In / progress") */
+      <DropdownItem key={r} disabled={!!s.why} title={s.why ?? undefined} help={s.note ?? (s.current && r === 'in_progress' && facts.startedAt ? `Since ${dayNear(facts.startedAt, now)}` : undefined)} selected={s.current}
+                    meta={s.current ? 'current' : undefined}
                     onSelect={() => { onClose(); if (s.move) onPick(s.move) }}>
         <span className={ddStyles.itemText} data-testid={`project-stage-row-${r}`}>{s.label}</span>
         {s.done ? <span className={ddStyles.done} aria-hidden><Icon name="check_circle" size={20} fill /></span> : null}

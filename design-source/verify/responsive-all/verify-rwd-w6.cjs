@@ -525,8 +525,10 @@ const LAYOUT = sql(`select id from space_layouts where deleted_at is null and co
     }
     {
       const { c, p } = await page(1440, `/leads/${LEAD}`)
-      const pb = await p.evaluate(() => { const a = document.querySelector('[class*="quick-links-module__"][class*="__aside"]'); return a && getComputedStyle(a).paddingBottom })
-      ok(pb === '24px', `1440 · the quick-links strip keeps its 24 foot (${pb})`)
+      /* (the Projects polish 2026-11-26, a deliberate change) the strip's foot is the Maison AI button's clearance at every width now (quick-links
+         .aside: `--fab-clearance`) — its last link ends above the button; 1440 × 1024 looks as before (the links end well above it) */
+      const pb = await p.evaluate(() => { const a = document.querySelector('[class*="quick-links-module__"][class*="__aside"]'); if (!a) return null; const probe = document.createElement('div'); probe.style.height = 'var(--fab-clearance)'; a.appendChild(probe); const clr = getComputedStyle(probe).height; probe.remove(); return { pb: getComputedStyle(a).paddingBottom, clr } })
+      ok(!!pb && pb.pb === pb.clr, `1440 · the quick-links strip's foot is the Maison AI button's clearance (${pb && pb.pb} = ${pb && pb.clr})`)
       const pill = await p.evaluate(() => { const e = document.querySelector('button[class*="scope-pill-module__"]'); return e ? getComputedStyle(e, '::after').content : 'none' })
       ok(pill === 'none' || pill === 'normal', '1440 · a mouse meets no touch overlay on the scope pill')
       await c.close()

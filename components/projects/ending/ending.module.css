@@ -12,9 +12,10 @@
 .actionsHead { composes: actionsHead from '../../om/card-table.module.css'; }
 /* (fix-E, E-32) the actions column's head is named for a screen reader and drawn as nothing — Settings' rule */
 .srOnly { composes: srOnly from '../../../app/settings/settings.module.css'; }
-.head, .row { grid-template-columns: minmax(220px, 1fr) auto; }
-/* (simplify S-19) an item with its fixes in place may carry four buttons — they wrap under each other, the words keep their width */
-.actions { flex-wrap: wrap; max-width: 340px; }
+.head, .row { grid-template-columns: minmax(280px, 1fr) auto; }   /* (the Projects polish 2026-11-26) 220 → 280: the words and "Leave for after handover" keep one line beside three verbs */
+/* (simplify S-19) an item with its fixes in place may carry four buttons — they wrap under each other, the words keep their width — (the Projects
+   polish 2026-11-26) at 240 at most: three verbs beside the words squeezed "Nothing is outstanding on money" and its tick to two lines each */
+.actions { flex-wrap: wrap; max-width: 240px; }
 .item { display: inline-flex; align-items: flex-start; gap: var(--om-spacing-2); min-width: 0; }
 .item > span { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .why { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
@@ -61,3 +62,8 @@
 /* (the consistency round 2026-11-25, A1-15 · A3-32 · R6 · R7) the handover bar is content: the neutral surface with ink words in every state, its
    verbs text buttons (the page's one filled button is the header's) */
 .banner.banner[data-tone='await'], .banner.banner[data-tone='sent'] { background: var(--om-color-surface-bg); color: var(--om-color-on-surface-default); }
+
+/* (the Projects polish 2026-11-26) Delete project's subtitle: the project's name reads whole — the lead wizard's rule ellipsised it to "H…" beside
+   "Current stage: In progress" on a phone; here the stage takes the next line instead */
+.deleteSubtitle.deleteSubtitle { flex-wrap: wrap; row-gap: 0; }
+.deleteSubtitle.deleteSubtitle > span:first-child { white-space: normal; overflow: visible; text-overflow: clip; }

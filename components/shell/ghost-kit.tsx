@@ -113,7 +113,7 @@ export function GhostField({ helper, say, size, w }: { helper?: W | boolean; say
   return (
     <span className={k.fieldCol} style={w !== undefined ? { width: w } : undefined}>
       <Slot kind={size === 's' ? 'fieldS' : 'field'} w="100%" />
-      {say ? <span className={tf.support}><span className={k.words}><span className={k.wordBars}>{say}</span></span></span> : helper ? <Line w={helper === true ? '64%' : helper} lh={16} h={10} /> : null}
+      {say ? <span className={tf.support}><span className={k.words}><span className={k.wordBars}>{say}</span></span></span> : helper ? <Line w={helper === true ? '64%' : helper} lh={null} h={10} className={k.fieldHelp} /> : null}
     </span>
   )
 }
@@ -188,7 +188,10 @@ export type Cell = W | [W, W] | { slot: SlotKind; w?: W } | { node: ReactNode } 
 export type Col = { basis: number; grow?: number; head?: W | null; cell: Cell | ((row: number) => Cell); stick?: boolean
   /** (Vicky's pending calls 2026-11-25, R10-26 — additive) the trail the page's parked row actions float over: with a mouse it holds the visible
       right edge as the page's band does (the table core's `.band`) — white, its mirrored shadow — so a table that runs past its frame hands over
-      band to band */ band?: boolean }
+      band to band */ band?: boolean
+  /** (the Projects polish 2026-11-26 — additive) a class on the column's cells (head and rows) — a page that rests a column below a window width
+      (`deskHiddenBelow`) hides its ghost's by the same CSS media */
+  className?: string }
 
 const cellNode = (c: Cell) => {
   if (c === null) return null
@@ -224,7 +227,7 @@ export function GhostTable({ cols, rows = 8, head = 56, row = 64, foot, phone, c
     ) : null}
     <div className={`${k.table}${phone ? ` ${k.hasPhone}` : ''}${className ? ` ${className}` : ''}`} aria-hidden data-band-fit={fit ?? undefined}>
       <div className={k.tHead} style={{ height: head }}>
-        {cols.map((c, i) => <span key={i} className={c.band ? `${k.tCell} ${k.bandCell}` : k.tCell} style={style(c)} data-ghost-band={c.band ? '' : undefined}>{c.head === null ? null : <Bone w={c.head ?? 48} h={10} />}</span>)}
+        {cols.map((c, i) => <span key={i} className={`${c.band ? `${k.tCell} ${k.bandCell}` : k.tCell}${c.className ? ` ${c.className}` : ''}`} style={style(c)} data-ghost-band={c.band ? '' : undefined}>{c.head === null ? null : <Bone w={c.head ?? 48} h={10} />}</span>)}
       </div>
       {Array.from({ length: rows }, (_, r) => (
         <Fragment key={r}>
@@ -232,7 +235,7 @@ export function GhostTable({ cols, rows = 8, head = 56, row = 64, foot, phone, c
         <div className={k.tRow} style={{ height: row }}>
           {cols.map((c, i) => {
             const cell = typeof c.cell === 'function' ? c.cell(r) : c.cell
-            return <span key={i} className={`${Array.isArray(cell) ? `${k.tCell} ${k.tStack}` : k.tCell}${c.band ? ` ${k.bandCell}` : ''}`} style={style(c)} data-ghost-band={c.band ? '' : undefined}>{cellNode(cell)}</span>
+            return <span key={i} className={`${Array.isArray(cell) ? `${k.tCell} ${k.tStack}` : k.tCell}${c.band ? ` ${k.bandCell}` : ''}${c.className ? ` ${c.className}` : ''}`} style={style(c)} data-ghost-band={c.band ? '' : undefined}>{cellNode(cell)}</span>
           })}
         </div>
         </Fragment>

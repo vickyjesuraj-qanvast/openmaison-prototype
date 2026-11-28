@@ -141,6 +141,16 @@
 @media (hover: none) and (max-width: 1024px) {
   .aside { padding-bottom: var(--fab-clearance); }
 }
+/* (the Projects polish 2026-11-26) …and with a mouse too: at a desk the button rests in the same corner, over this column, and since the strip
+   carries its words (P8) its last link (3D) reached under it on a screen 800 tall (1280 × 800: the button slid half out of the window, REG-4865's
+   edge, for good). The column ends the clearance above the foot at every width; on a short screen (≤ 844 tall, where the links' 16 pitch would
+   reach the clearance) they sit 8 apart with no inner pad (44 a link — the eight end above it down to ~725 tall), below that the list scrolls
+   above it. 1440 × 1024 and 1440 × 900 are unchanged (the list ends 75+ above the clearance there). */
+.aside.aside { padding-bottom: var(--fab-clearance); }
+@media (min-width: 768px) and (max-height: 844px) {
+  .aside[data-set] .glyphs.glyphs { gap: var(--om-spacing-2); }
+  .glyph.glyph.glyph[data-word] { padding: 0; }
+}
 
 /* (wave E, tablet-11) A link whose work is running (AI Visualizer while the design opens): the glyph spins in its own 24 box, the press
    rests (no hover tint, the default cursor) until the page moves on. Reduced motion keeps the glyph still. */

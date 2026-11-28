@@ -291,7 +291,10 @@ const photosOf = () => {
       await go(p, `/projects/${P}/schedule`)
       ok(!(await sideways(p)), 'no sideways scroll at 1440')
       await p.setViewportSize({ width: 1280, height: 900 }); await settle(p, 600)
-      ok(!(await sideways(p)) && (await col(p).boundingBox())?.width === 320, 'at 1280: the column beside the timeline, no sideways scroll')
+      /* (the Projects polish 2026-11-26, a deliberate change — REG-6761) the column stands beside the timeline from 1400: at 1280 it stands under the
+         schedule, which takes the page's width (the timeline had a 250px window beside it) */
+      { const tl = await p.locator('[data-testid="schedule-timeline"]').first().boundingBox(), cb = await col(p).boundingBox()
+        ok(!(await sideways(p)) && !!tl && !!cb && cb.y >= tl.y + tl.height - 1 && cb.width > 320, 'at 1280: the column under the schedule, the timeline the page’s width, no sideways scroll') }
       await go(p, `/projects/${P}`)
       ok(!(await sideways(p)), 'the Overview at 1280: no sideways scroll')
       await c.close()

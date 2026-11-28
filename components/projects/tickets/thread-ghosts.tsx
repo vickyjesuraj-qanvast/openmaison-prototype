@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 import { Bone } from '@/components/shell/skeleton'
 import { Line, Para, Slot, Words } from '@/components/shell/ghost-kit'
-import chipRow from '@/components/om/chips.module.css'
 import empty from '@/components/om/empty-state.module.css'
 import thread from '../threads/thread.module.css'
 import msg from '../messages/messages.module.css'
@@ -53,8 +52,10 @@ export function TicketsGhost({ first = false, title }: { first?: boolean; /** (s
       {/* (the calm UI build 2026-10-27, 3-37 · 1-25) "Issues" · "New issue" · the "Label · n" chips — (Dane's Tickets review, merged 2026-10-28,
           changes 1 · 3) in his order All · Open · Closed; ≤767 the page's scope pill instead. The chips at the house chip's own radius, as the
           rail's Issues ghost (1-45) — the page's Chips are radius 1 */}
-      <div className={styles.bar}>{title ?? <Words as="h2" className={styles.title}>Issues</Words>}<span className={styles.actions}><Slot kind="icon" /><Slot kind="btnFold" w={120} /></span></div>
-      <div className={`${chipRow.chips} ${styles.ghostChips}`}>{[72, 84, 100].map((w, i) => <Bone key={i} w={w} h={32} r="var(--om-radius-1)" />)}</div><span className={styles.ghostPill}><Slot kind="pill" /></span>
+      {/* (the Projects polish 2026-11-26) the page's own toolbar: "Show: Open ▾" before Filters and "+ New issue" (a glyph on a phone, the pill a line of
+          its own there) — the chips row had stayed in the ghost after the page took the pill (R9) */}
+      <div className={styles.bar}>{title ?? <Words as="h2" className={styles.title}>Issues</Words>}<span className={styles.actions}><span className={styles.ghostShowDesk}><Slot kind="btn" w={128} /></span><Slot kind="icon" /><Slot kind="btnFold" w={136} /></span>
+        <div className={`${styles.showLine} ${styles.ghostShowLine}`}><Slot kind="btn" w={128} /></div></div>
       <div className={styles.list}>
         {[260, 200, 240].map((w, i) => (
           <div key={i} className={styles.card}>

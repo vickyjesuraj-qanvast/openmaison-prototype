@@ -38,6 +38,28 @@ export const tagOf = (label: string, tone: Tone) => (tone === 'default' ? <Tag a
 export type RowAction = { label: string; run: () => void; tone?: 'danger'; help?: string; disabled?: boolean; testId?: string; act?: string }
 export type Next = { label: string; run: () => void; testId?: string; act?: string } | null
 
+/** (the Projects polish 2026-11-26 — REG-6783) A record's number never breaks at its hyphens — "Stone & Tile Masonry Pte Ltd · PO-2026-" / "008" at
+    768: the words wrap before it. Every number the money rows name — PO-2026-008, INV-2026-006, RCT-2026-004, VO-1, OM-10005, EL-2207. */
+const RECORD_NUMBER = /\b[A-Z]{1,4}(?:-\d+)+\b/g
+export function keepNumbersWhole(text: string): ReactNode {
+  const out: ReactNode[] = []
+  let last = 0
+  for (const m of text.matchAll(RECORD_NUMBER)) {
+    const at = m.index ?? 0
+    if (at > last) out.push(text.slice(last, at))
+    out.push(<span key={at} className={money.nowrap}>{m[0]}</span>)
+    last = at + m[0].length
+  }
+  if (!out.length) return text
+  if (last < text.length) out.push(text.slice(last))
+  return out
+}
+/** (the Projects polish 2026-11-26 — REG-6790, a bug fix) A row's verb resting at the top of its ⋮ (Needs your attention holds it) is the menu's one
+    copy of it — the ⋮ listed "Record a payment" twice, its rested verb and the menu's own row. The menu's own row goes (the rested one keeps the
+    step's handle). */
+export function verbFirst(verb: RowAction, items: RowAction[]): RowAction[] {
+  return [verb, ...items.filter((a) => a.label !== verb.label)]
+}
 /** A row's ⋮ — the house PortalMenu anchored to its button, a sheet on a phone. (the calm UI build 2026-10-27) A row that carries a testid keeps it
     on its menu row — a control moved into the ⋮ keeps its handle. */
 export function RowMenu({ label, title, items }: { label: string; title: string; items: RowAction[] }) {

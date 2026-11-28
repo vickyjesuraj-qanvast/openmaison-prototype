@@ -26,6 +26,8 @@
   border-bottom: var(--om-border-1) solid var(--om-color-surface-variant);
 }
 .chips { display: flex; align-items: center; gap: var(--om-spacing-2); flex: 1; min-width: 0; }
+/* (the Projects polish 2026-11-26) the chips ride the house ChipRail (scrolls with its fade where they don't fit): doubled over the rail's own `.wrap` */
+.chipRail.chipRail { flex: 1; min-width: 0; }
 .chip {
   display: inline-flex; align-items: center; gap: var(--om-spacing-1);
   height: 36px; padding: 0 var(--om-spacing-3);
@@ -46,6 +48,8 @@
 /* Touch (REG-273 / REG-312): the 36 chip keeps its drawn size and takes a 44 box through ::after. */
 @media (max-width: 767px), (hover: none) and (max-width: 1024px) {
   .chip::after { content: ''; position: absolute; inset: -4px 0; }
+  /* (the Projects polish 2026-11-26) the rail scrolls, so it clips: 4 above and below keep each chip's 44 box inside it */
+  .chipRail [role='group'] { padding-block: 4px; }
 }
 
 /* No-results (REG-275): the tabs' shared card takes the items' place, inset 16 so it never touches the column's right

@@ -1,0 +1,5 @@
+# Parity round 2 (REG-608, 2026-09-24)
+
+_Moved verbatim from CLAUDE.md › Map on 2026-11-26 (entry 5 of the round records, in the old order)._
+
+**Parity round 2 (REG-608, 2026-09-24)** — follow-ups are tasks: `TASK_KINDS` + Follow-up, `MoveTask` in `app/leads/actions.ts` (the wizard's reminder rides dated and for the lead's members; `finishWithTasks` in `wizard.tsx`), `setFollowUp`, the Notes tab's Add tasks (`createTask` `assignLeadMembers`), `setQuoteDue`'s task; the LEAD STAGES card's Next follow-up line + `components/leads/detail/follow-up-dialog.tsx` (Overview computes `nextFollowUp` from `lead.tasks`); the listing's `nextFollowUp` column; `LeadFilters.quick` + `QUICK_FILTERS` (`lib/leads/filters.ts`, the modal's Quick filters tab); notifications `stage_changed` · `task_assigned` · `task_due_soon` · `hold_due` · `question_answered` (`lib/notifications/model.ts` events + templates; `derivedDue` in `queries.ts` derives the T−30 and hold rows; `notifyStageChange` in `app/leads/actions.ts` — also from `return-actions.ts`; `notifyAssigned` in `tasks-actions.ts`; `undoStageMove` deletes the rows its move raised), repair R42; probe `verify-parity-r2.cjs` (43).

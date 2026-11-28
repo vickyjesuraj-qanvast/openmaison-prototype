@@ -8,7 +8,7 @@
  * The columns (the contract between packages): `projects.on_hold_at` (timestamp ms, null = not on hold) · `on_hold_reason` (text, shown to
  * the client) · `on_hold_until` (a day's ms, may be null) · `on_hold_by` (member id).
  */
-import { displayDate, daysFromToday, daysSince, startOfDay } from '@/lib/format'
+import { displayDate, displayDateNear, daysFromToday, daysSince, startOfDay } from '@/lib/format'
 
 export type Hold = { since: number; reason: string; until: number | null; by: string | null }
 type HoldColumns = { onHoldAt: Date | number | null; onHoldReason: string | null; onHoldUntil: number | null; onHoldBy?: string | null }
@@ -33,15 +33,17 @@ export const dayStart = (t: number): number => startOfDay(new Date(t))   // (Vic
 /** The resume day has come round (today or before) — the bell row, the attention reason and the Status card's alert. */
 export const resumeDue = (h: Hold | null, now: number): boolean => !!h && h.until !== null && daysFromToday(h.until, now) <= 0   // (Vicky's pending calls 2026-11-25, R10-7)
 
-/** "On hold since 2 Oct ’26" — the Status card's row and the listing's tooltip. */
-export const holdSince = (h: Hold): string => `On hold since ${displayDate(new Date(h.since))}`
-/** "Resumes 16 Nov ’26" · "Was to resume 16 Nov ’26" · "No resume date yet". */
+/** "On hold since 2 Oct ’26" — the Status card's row and the listing's tooltip. (the Projects polish 2026-11-26 — R1) Given `now`, a day of this
+    year says no year ("On hold since 14 Nov"): the brief, the Needs row and Progress read "14 Nov ’26" in November ’26. */
+export const holdSince = (h: Hold, now?: number): string => `On hold since ${now === undefined ? displayDate(new Date(h.since)) : displayDateNear(new Date(h.since), now)}`
+/** "Resumes 16 Nov" · "Was to resume 16 Nov" · "No resume date yet" — (R1) this year's day without its year. */
 export function resumeLine(h: Hold, now: number): string {
   if (h.until === null) return 'No resume date yet'
-  return resumeDue(h, now) && daysSince(h.until, now) > 0 ? `Was to resume ${displayDate(new Date(h.until))}` : `Resumes ${displayDate(new Date(h.until))}`
+  const day = displayDateNear(new Date(h.until), now)
+  return resumeDue(h, now) && daysSince(h.until, now) > 0 ? `Was to resume ${day}` : `Resumes ${day}`
 }
 /** The listing's tooltip and the menu's help: since when, why, and when it resumes. */
-export const holdSummary = (h: Hold, now: number): string => `${holdSince(h)}${h.reason ? ` — ${h.reason.replace(/[.!?]+$/, '')}` : ''}. ${resumeLine(h, now)}.`
+export const holdSummary = (h: Hold, now: number): string => `${holdSince(h, now)}${h.reason ? ` — ${h.reason.replace(/[.!?]+$/, '')}` : ''}. ${resumeLine(h, now)}.`
 
 /** A refusal while on hold: what can't happen until it resumes. */
 export const ON_HOLD_START = 'This project is on hold — resume it before it starts'

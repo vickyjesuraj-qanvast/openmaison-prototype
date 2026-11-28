@@ -97,7 +97,7 @@ export function MembersCell({ row, onAssign, kb = false, card = false }: { row: 
 
 export const PROJECT_COLUMNS: ProjectColumn[] = [
   {
-    key: 'project', label: 'Project', track: 'minmax(240px, 1fr)', locked: true,
+    key: 'project', label: 'Project', track: 'minmax(180px, 1fr)', locked: true,   /* (the Projects polish 2026-11-26, D2) 240 → 180: the fluid name gives way first (ellipsis + its tooltip) */
     cell: () => null,   // the table draws the identity cell itself (name over client · property, the open press)
     sort: (a, b) => a.name.localeCompare(b.name), text: (r) => r.name,
   },
@@ -111,7 +111,10 @@ export const PROJECT_COLUMNS: ProjectColumn[] = [
   /* (parity P-17 · P-22) "Members" (REG-290) — the key stays `team` (the address' `?team=`, saved Column settings); the lead's cell, 160 as the
      lead's column; no sort (REG-468: several people per cell — the lead's Members lost its glyph) */
   { key: 'team', label: 'Members', track: '160px', cell: (r, { onAssign }) => <MembersCell row={r} onAssign={onAssign ? (el) => onAssign(r, el) : undefined} kb />, text: (r) => r.team.map((m) => m.name).join(', ') },
-  { key: 'value', tabletHidden: true, label: 'Contract value', track: '172px', money: true, cell: (r) => (r.contractValueMinor ? <span className={styles.oneLine}>{moneyCard(r.contractValueMinor)}</span> : <span className={styles.none}>—</span>), sort: (a, b) => (a.contractValueMinor ?? 0) - (b.contractValueMinor ?? 0), text: (r) => (r.contractValueMinor ? (r.contractValueMinor / 100).toFixed(2) : '') },
+  /* (the Projects polish 2026-11-26, D2 — Vicky's shot: at 1280 the band sat over Progress, the head cut "NEXT MILES|TONE" before) the default set
+     fits the frame at every desk width: from 1350 all seven (the name ≥ 200); below it Target end rests, below 1220 Contract value too — the touch
+     tablet's own order of what rests (`tabletHidden`) — one press away in Column settings; a saved layout keeps its own */
+  { key: 'value', tabletHidden: true, deskHiddenBelow: 1220, label: 'Contract value', track: '172px', money: true, cell: (r) => (r.contractValueMinor ? <span className={styles.oneLine}>{moneyCard(r.contractValueMinor)}</span> : <span className={styles.none}>—</span>), sort: (a, b) => (a.contractValueMinor ?? 0) - (b.contractValueMinor ?? 0), text: (r) => (r.contractValueMinor ? (r.contractValueMinor / 100).toFixed(2) : '') },
   /* (Projects round 6, F-19) what the client has paid of it — the payments that count; Owners and Admins, as Contract value */
   { key: 'collected', tabletHidden: true, deskHidden: true, label: 'Collected', track: '172px', money: true, cell: (r) => (r.collectedMinor ? <span className={styles.oneLine}>{moneyCard(r.collectedMinor)}</span> : <span className={styles.none}>—</span>), sort: (a, b) => (a.collectedMinor ?? 0) - (b.collectedMinor ?? 0), text: (r) => (r.collectedMinor ? (r.collectedMinor / 100).toFixed(2) : '') },
   /* (pending modules S45A — H-UHD-3; Urban Home Design's project summary, 1.0 4da810229 "Total Sales — Initial Amount bf GST") the sale as signed,
@@ -122,7 +125,7 @@ export const PROJECT_COLUMNS: ProjectColumn[] = [
   { key: 'signedOn', tabletHidden: true, label: 'Signed on', track: '136px', hidden: true, cell: (r, { now }) => signedOnCell(r, now), sort: (a, b) => (a.signedOn?.at ?? Infinity) - (b.signedOn?.at ?? Infinity), text: (r) => (r.signedOn ? displayDate(new Date(r.signedOn.at)) : '') },
   /* (parity P-22, B-09) 136, Target end's track: the head holds its label and its glyph (REG-723) */
   { key: 'started', tabletHidden: true, deskHidden: true, label: 'Start date', track: '136px', cell: (r, { now }) => dateCell(r.startDate, now), sort: byDate('startDate'), text: (r) => (r.startDate ? displayDate(r.startDate) : '') },
-  { key: 'targetEnd', tabletHidden: true, label: 'Target end', track: '136px', cell: (r, { now }) => dateCell(r.targetEndDate, now), sort: byDate('targetEndDate'), text: (r) => (r.targetEndDate ? displayDate(r.targetEndDate) : '') },
+  { key: 'targetEnd', tabletHidden: true, deskHiddenBelow: 1350, label: 'Target end', track: '136px', cell: (r, { now }) => dateCell(r.targetEndDate, now), sort: byDate('targetEndDate'), text: (r) => (r.targetEndDate ? displayDate(r.targetEndDate) : '') },
   { key: 'activity', tabletHidden: true, deskHidden: true, label: 'Last activity', track: '156px', cell: (r, { now }) => <Tooltip label={displayDateTime(r.lastActivity)}><span className={styles.oneLine}>{agoNear(r.lastActivity, now)}</span></Tooltip>, sort: byDate('lastActivity'), text: (r) => displayDateTime(r.lastActivity) },
   /* (Projects round 2) the schedule's: the next unfinished milestone with its day count (late ones first when sorted), and done of all */
   { key: 'nextMilestone', label: 'Next milestone', track: '188px',   /* (F1) 220 → 188: its milestone and its days (181 measured) */ cell: (r) => <NextMilestoneCell s={r.schedule} />, sort: (a, b) => nextKey(a) - nextKey(b), text: (r) => nextMilestoneText(r.schedule) },

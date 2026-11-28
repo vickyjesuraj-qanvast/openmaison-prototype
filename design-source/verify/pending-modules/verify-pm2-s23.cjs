@@ -186,7 +186,10 @@ async function measure(b, opts, url, blocks, max = 30, screens = 1) {
       const waits = Number(sql(`select count(*) from meetings where lead_id = '${KEVIN}' and deleted_at is null and status = 'held' and brief_at is not null and brief_saved_at is null`))
       const badge = (await p.locator('[role="tab"]').filter({ hasText: 'Meetings' }).first().innerText()).replace(/\D/g, '')
       ok(Number(badge || 0) === waits, 'the tab’s count is what waits on you (briefs to save)', `badge ${badge} · waits ${waits}`)
-      ok(await p.getByRole('button', { name: /Summaries to save · \d+/ }).isVisible(), 'the to-do chip says it: Summaries to save · n')   // (the calm UI build 2026-10-27, a deliberate change)
+      /* (the Projects polish 2026-11-26, a deliberate change — Vicky's shot 4) the to-dos are rows of the house "Show: All ▾" pill, no longer purple toggles */
+      await p.getByTestId('meetings-show-pill').locator('button').click(); await settle(p, 300)
+      ok(await p.getByRole('menuitemradio', { name: /^Summaries to save · \d+$/ }).isVisible(), 'the Show pill\'s row says it: Summaries to save · n')
+      await p.keyboard.press('Escape'); await settle(p, 200)
       await shot(p, '01-kevin-tab-1440')
 
       await go(p, `/leads/${OLIVIA}/meetings`)

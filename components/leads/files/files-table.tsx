@@ -62,7 +62,9 @@ export const FILE_COLUMN_DEFS: readonly TableColumnDef[] = [
   /* (Vicky's fixes 2026-11-26, F1 — "fewer default columns so they fit 1440") every column stays: the title's floor 418 → 400, Owner 240 → 160,
      Attached to 195 → 140, File type 119 → 104 and Client 120 → 112, each above its longest value measured (342 · 140 · 124 · 99 · 105) — so the list fits a lead's and a project's 1242 frame at 1440
      with no sideways scroll and no band at rest (the Client column and the ⋮'s trail had taken it 168 past the mock's 1242) */
-  { key: 'title', label: 'Title', track: 'minmax(400px, 1fr)', locked: true },
+  /* (the Projects polish 2026-11-26 — D2) the title gives way first below 1440: its floor 400 → 240 (the cut name says itself on hover, `whenCut`), so the
+     list fits a 1280 desk's 1083 frame too — the band had sat over "Attached to", cutting its head to "ATTACHED|" (his shot 1's defect). 1440 keeps 408. */
+  { key: 'title', label: 'Title', track: 'minmax(240px, 1fr)', locked: true },
   { key: 'owner', label: 'Owner', track: '160px' },
   { key: 'updated', label: 'Updated', track: '116px' },
   { key: 'type', label: 'File type', track: '104px', tabletHidden: true },   /* (F1) 119 → 104 (99 measured) */
@@ -227,10 +229,10 @@ function FileRowView({
         </span>
         {place !== undefined ? (
           <span className={styles.nameStack}>
-            <button type="button" className={styles.name} onClick={open} data-kb-open>{row.name}</button>
+            <Tooltip label={row.name} whenCut><button type="button" className={styles.name} onClick={open} data-kb-open>{row.name}</button></Tooltip>
             <span className={styles.place}><Icon name="folder" size={14} weight={300} />{place}</span>
           </span>
-        ) : <button type="button" className={styles.name} onClick={open} data-kb-open>{row.name}</button>}
+        ) : <Tooltip label={row.name} whenCut><button type="button" className={styles.name} onClick={open} data-kb-open>{row.name}</button></Tooltip>}
         {/* The chip opens the viewer's comments panel straight away — the Tasks title cell's interaction (REG-253). */}
         {row.commentCount > 0 ? (
           <Tooltip label="Open comments">

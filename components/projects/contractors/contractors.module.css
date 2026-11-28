@@ -17,6 +17,8 @@
 .gapText { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .gapName { font: var(--om-type-subtitle-m); color: var(--om-color-on-surface-default); overflow-wrap: anywhere; }
 .gapLine { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); overflow-wrap: anywhere; }
+/* (the Projects polish 2026-11-26) the gap's verb: the house Row's text button, 44 under a finger */
+@media (hover: none) and (max-width: 1024px) { .gapVerb.gapVerb { min-height: 44px; } }
 
 /* ── (the simplify pass 2026-11-02 — Urban Home's C-2; REG-4600…) By contractor, grouped by state ─────────────────────────────────────────────
    The band, then the groups, a step apart; each group = the Compliance tab's head (the label, its count, a quiet line) over the Members view's
@@ -77,6 +79,10 @@
 .cellNone { font: var(--om-type-body-m); color: var(--om-color-on-surface-disabled); }
 .siteName { composes: link from '../../om/text-link.module.css'; font: var(--om-type-subheading-m); text-align: left; }
 .whoName { composes: link from '../../om/text-link.module.css'; font: var(--om-type-subtitle-m); text-align: left; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* (the Projects polish 2026-11-26, R6) a name that opens its record reads in ink, as the Members view's names, the listing's and the Schedule's do —
+   the primary only under the pointer; purple stays for the row's action (Assign, Add a contractor) */
+.siteName.siteName, .whoName.whoName { color: var(--om-color-on-surface-default); }
+.siteName.siteName:hover, .whoName.whoName:hover { color: var(--om-color-primary-default); }
 /* (the calm UI build 2026-10-27, 3-15 · T-12) a contractor's name wraps to a second line rather than "AquaFlow Plumbing Wo…" */
 .whoName.whoName { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 .siteSub { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
@@ -109,4 +115,10 @@
   .freeSlot.freeSlot { display: none; }
   .bar.bar { grid-template-columns: repeat(var(--booked, 1), minmax(0, 1fr)); }
   .bar.bar:not([data-booked]) { display: none; }
+}
+/* (the Projects polish 2026-11-26) under a finger the view's sentences and values read at 14 (responsive.md): the band's help and each gap's line,
+   a contractor's trades, the opened row's count and code, By site's figures and a site's number */
+@media (hover: none) and (max-width: 1024px) {
+  .gapHelp.gapHelp, .gapLine.gapLine, .crowFoot.crowFoot, .summary.summary, .siteSub.siteSub, .crowWho.crowWho > :last-child, .groupSoon.groupSoon { font: var(--om-type-body-m); }
+  .crowWho.crowWho > :last-child { white-space: normal; }
 }

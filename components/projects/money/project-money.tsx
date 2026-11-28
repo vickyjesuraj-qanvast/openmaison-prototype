@@ -104,7 +104,7 @@ function MoneyTab({ data, books, costs, detail }: { data: MoneyData; books: Proj
   const [costsFirst, setCostsFirst] = useFlagPref('om.money.costs', false)
   const newAnchor = useRef<HTMLSpanElement>(null)
   const payments = usePayments(data, focus)
-  const cn = useCreditNotes({ projectId: project.id, books, m, people: data.people, focus, records: payments.canRecord, client: data.client.firstName })
+  const cn = useCreditNotes({ projectId: project.id, books, m, people: data.people, focus, records: payments.canRecord, client: data.client.firstName, now: data.now })
   const inv = useInvoices(data, { payments, cn, setFocus })
   const needs = useProjectNeeds().filter((r) => r.tab === 'money')
   const admin = seesBooks(viewer.role)   // (parity map, MI-007) Billing's four views are the books — Accounting reads them too
@@ -257,7 +257,11 @@ function MoneyTab({ data, books, costs, detail }: { data: MoneyData; books: Proj
      signed quote OM-10004", "Contract S$81,355.42 · OM-10004 + 1 variation order", "… · the agreed value" */
   const approvedVos = m.variations.filter((v) => v.approved).length
   const baseWords = m.source === 'quote' ? (data.quote ? data.quote.number : 'the signed quote') : m.source === 'agreed' ? 'the agreed value' : 'no value agreed yet'
-  const contractLine = `Contract ${money2(m.contractMinor)} · ${approvedVos ? `${m.source === 'quote' && !data.quote ? 'signed quote' : baseWords} + ${approvedVos} variation order${approvedVos === 1 ? '' : 's'}` : m.source === 'quote' && data.quote ? `signed quote ${data.quote.number}` : baseWords}`
+  /* (the Projects polish 2026-11-26 — REG-6784, R3 · R11) the line above it already says the contract's figure ("… collected of S$ 69,283"), so this
+     line says only where it comes from — it repeated the figure, in cents ("Contract S$69,283.13 · signed quote OM-10005") */
+  const vosWords = approvedVos ? ` + ${approvedVos} variation order${approvedVos === 1 ? '' : 's'}` : ''
+  const contractLine = m.source === 'quote' ? (data.quote ? (approvedVos ? `From ${data.quote.number}${vosWords}` : `From the signed quote ${data.quote.number}`) : `From the signed quote${vosWords}`)
+    : `${baseWords.charAt(0).toUpperCase()}${baseWords.slice(1)}${vosWords}`
   const paidPct = m.contractMinor ? Math.min(100, (m.collectedContractMinor / m.contractMinor) * 100) : 0
   const s = costs?.summary ?? null
   const seesCosts = !!costs?.data.viewer.seesFigures
@@ -363,7 +367,9 @@ function MoneyTab({ data, books, costs, detail }: { data: MoneyData; books: Proj
         <div className={styles.bar}>
           {/* (the project page 2026-11-24, P12's moved items) the contract's line: its value (where no tile says it), the signed quote, the contract and
               its other quotes and contracts — the Overview's Project info rows and the ⋮'s record links */}
-          {tops && detail ? <ContractLine data={data} d={detail} showValue={seesCosts || !!books?.profit} /> : <span />}
+          {/* (the Projects polish 2026-11-26 — REG-6780) OpenMaison's standard page has no contract line, and the row stood empty at its left with New ▾
+              alone at its right (R8): the tab's title holds the place, as it did before 24 Nov (the calm UI build's "Payments", 3-02) */}
+          {tops && detail ? <ContractLine data={data} d={detail} showValue={seesCosts || !!books?.profit} /> : <h2 className={styles.title} data-testid="money-title">Payments</h2>}
           <div className={styles.actions}>{newMenu}</div>
         </div>
       </div>
@@ -387,6 +393,7 @@ function MoneyTab({ data, books, costs, detail }: { data: MoneyData; books: Proj
       {payments.dialogs}
       {cn.dialogs}
       {inv.dialogs}
+      {costs ? costs.c.dialogs : null}   {/* (REG-6802) the cost dialogs and panels at the tab, never inside a list a phone hides */}
       <InvoicePanel focus={panel} data={data} inv={inv} payments={payments} cn={cn} onClose={() => setPanel(null)} />
       {costs ? <OrderFromQuoteDialog open={ordering} projectId={project.id} onClose={() => setOrdering(false)} onMade={(ids) => { setOrdering(false); if (ids[0]) costs.c.setFocus(ids[0]) }} /> : null}
     </div>

@@ -19,6 +19,9 @@
 /* (Projects on the move 2026-11-02, P-20 — PM-29) On a phone a record's totals are a full-width list — the label at the start, the amount at
    the end, at 16 (the To collect line at 16 semibold) — not the desk's right-hand block, which left the sheet's left half empty. Every money
    record's sheet (an invoice, a PO, a bill, an expense) reads its totals the same way; a tablet and the desk keep theirs. */
+/* (the Projects polish 2026-11-26 — REG-6788) …and on a tablet and at a desk too: in the panel's narrow column the right-hand block left its left half
+   empty under the lines and the facts that run across it, and the To collect rule broke at the block's 32 gap. The phone keeps its 16 type below. */
+.totals.totals { width: 100%; max-width: none; margin-left: 0; column-gap: 0; }
 @media (max-width: 767px) {
   .totals.totals { width: 100%; max-width: none; margin-left: 0; column-gap: 0; }   /* one rule above the To collect line, edge to edge */
   .totals.totals > dt, .totals.totals > dd { font: var(--om-type-body-l); }

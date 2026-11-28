@@ -14,7 +14,7 @@ import { IconButton } from '@/components/om/icon-button'
 import { Tooltip } from '@/components/om/tooltip'
 import { Dropdown, DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
 import { FileTile } from '@/components/leads/move-stage/fields'
-import { displayDate, displayDue, formatInputDateTime, parseInputDateTime } from '@/lib/format'
+import { displayDateNear, displayDue, formatInputDateTime, parseInputDateTime } from '@/lib/format'
 import type { Member, Tag } from '@/lib/db/schema'
 import type { TaskRow } from '@/lib/leads/tasks'
 import { clientOfTask } from '@/lib/leads/task-groups'   // (To-dos round 2, D11) the client first, the record under it — the list's words
@@ -293,7 +293,8 @@ export function TaskPanel({
     <div className={styles.prop}>
       <dt className={styles.key}>Created</dt>
       <dd className={styles.val} data-testid="panel-made-by">
-        <span className={styles.words}>{task.creator ? `${task.creator.name} · ${displayDate(task.createdAt)}` : displayDate(task.createdAt)}</span>
+        {/* (the Projects polish 2026-11-26, R1) the day it was made without this year's year — "25 Nov", "25 Nov ’25" */}
+        <span className={styles.words}>{task.creator ? `${task.creator.name} · ${displayDateNear(task.createdAt, today.getTime())}` : displayDateNear(task.createdAt, today.getTime())}</span>
       </dd>
     </div>
   )

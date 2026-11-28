@@ -3,8 +3,6 @@
 import type { ReactNode } from 'react'
 import { Bone } from '@/components/shell/skeleton'
 import { Line, Para, Slot, Words, cycle } from '@/components/shell/ghost-kit'
-import chipRow from '@/components/om/chips.module.css'
-import rail from '@/components/om/chip-rail.module.css'
 import empty from '@/components/om/empty-state.module.css'
 import { usePathname } from 'next/navigation'
 import { TopGhost } from '@/components/projects/overview/tab-top'
@@ -57,12 +55,13 @@ export function ChoicesGhost({ first = false, title }: { first?: boolean; /** (s
     <div className={styles.tab} aria-hidden>
       <div className={styles.bar}>
         {title ?? <Words as="h2" className={styles.title}>All Choices</Words>}
-        <span className={styles.actions}><Slot kind="search" /><Slot kind="btnFold" w={140} /></span>
+        {/* (the Projects polish 2026-11-26) "Grouped by: Room ▾" — the page's pill (R9) in the toolbar before the search, a line of its own on a phone;
+            the restore's two chips (R-135) had stayed in the ghost after the page took the pill */}
+        <span className={styles.actions}><span className={styles.ghostGroupDesk}><Slot kind="btn" w={160} /></span><Slot kind="search" /><Slot kind="btnFold" w={140} /></span>
+        <div className={styles.showLine} data-ghost=""><Slot kind="btn" w={160} /></div>
       </div>
       {/* (the project page 2026-11-24) Design's top, as this project drew it last */}
       <TopGhost projectId={projectId} needs="design" />
-      {/* (the restore 2026-10-31, R-135) the Group chips */}
-      <div><div className={rail.wrap}><div className={rail.rail}><div className={rail.track}><div className={chipRow.chips}>{[82, 112].map((w, k) => <Slot key={k} kind="pill" w={w} />)}</div></div></div></div></div>
       <div className={styles.groups}>
         <section className={styles.group}>
           <Line w={168} lh={24} h={14} />

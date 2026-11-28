@@ -146,6 +146,10 @@
   :is(.grid.grid, .tabTop.tabTop) :is([data-card='needs'], [data-card='with-client']) .row.row[data-two][data-testid] > .rowActions { flex: 1 1 100%; min-height: 44px; margin: 0; padding-left: calc(20px + var(--om-spacing-2)); justify-content: flex-start; }
   :is(.grid.grid, .tabTop.tabTop) :is([data-card='needs'], [data-card='with-client']) .row.row[data-two][data-testid] > .rowActions > .rowAction { margin: 0 0 0 calc(-1 * var(--om-spacing-3)); }
   :is(.grid.grid, .tabTop.tabTop) :is([data-card='needs'], [data-card='with-client']) .row.row[data-two][data-testid] > .rowActions > .rowMore { margin: 0 calc(-1 * var(--om-spacing-2)) 0 auto; }
+  /* (the Projects polish 2026-11-26) a row that only opens (no verb — "Last update to Benjamin", its chevron) keeps its chevron on the title's line:
+     the words took the line's whole width less the icon, and the chevron fell to a line of its own under them */
+  :is(.grid.grid, .tabTop.tabTop) :is([data-card='needs'], [data-card='with-client']) .row.row[data-two][data-testid]:has(> .chevron) > .label { flex-basis: calc(100% - 2 * (20px + var(--om-spacing-2))); }
+  :is(.grid.grid, .tabTop.tabTop) :is([data-card='needs'], [data-card='with-client']) .row.row[data-two][data-testid] > .chevron { align-self: flex-start; margin-top: 2px; }
   /* the ghost's Needs rows: their verb on its own line under the words, as the page's */
   :is(.grid.grid, .tabTop.tabTop) :is([data-card='needs'], [data-card='with-client']) .row[data-two]:has(> .ghostVerb) { flex-wrap: wrap; row-gap: 0; }
   .ghostVerb.ghostVerb { display: flex; flex: 1 1 100%; align-items: center; min-height: 44px; padding-left: calc(20px + var(--om-spacing-2)); }
@@ -183,3 +187,18 @@
    your attention (Before work starts while set up), With {client} — stacked as the tab's first block, 16 apart, the tab's own content after it. */
 .tabTop { display: flex; flex-direction: column; gap: var(--om-spacing-4); min-width: 0; }
 .tabTop:empty { display: none; }
+
+/* ── (the Projects polish 2026-11-26 — Vicky: "I don't want any such issues") The glance cards' one-line rows at a desk: a caption that doesn't fit
+   beside its name drops under it, as the stage row does ≤1024 (REG-269, stages-card) — at 1440 Payments read "Collected 40% · 43% of t…" and at
+   1280 Progress "Target end 37 d…". The meta keeps the row's right end; a row that fits is the one 36 line it was. Progress, Payments, Coming up,
+   the closing summary — on the Overview and in a tab's top. ── */
+@media (min-width: 1025px) {
+  :is(.grid, .tabTop) :is([data-card='progress'], [data-card='money'], [data-card='coming-up'], [data-card='closing-summary']) .row.row:not([data-two]) { height: auto; min-height: 36px; }
+  :is(.grid, .tabTop) :is([data-card='progress'], [data-card='money'], [data-card='coming-up'], [data-card='closing-summary']) .nameGroup.nameGroup { flex-wrap: wrap; row-gap: 0; }
+  /* …and on its own line it reads in full, wrapping at its spaces (at 1280 the glance column left it ~130) */
+  :is(.grid, .tabTop) :is([data-card='progress'], [data-card='money'], [data-card='coming-up'], [data-card='closing-summary']) .nameGroup > .till.till { white-space: normal; overflow: visible; text-overflow: clip; }
+}
+/* (the Projects polish 2026-11-26) A Needs row's ⋮ (waiting for the pointer at a desk, at rest under a finger) keeps its room — so a row without
+   one (Pay, Record a payment) ended its verb a ⋮ further right than its neighbours and the card's verbs and amounts stood ragged. Every row keeps
+   that room now: the verbs end on one line down the card (on a phone's own verb line it is the empty end of that line). */
+:is(.grid, .tabTop) :is([data-card='needs'], [data-card='with-client']) .row.row[data-two] > .rowActions:not(:has(> .rowMore))::after { content: ''; flex: none; width: 28px; }

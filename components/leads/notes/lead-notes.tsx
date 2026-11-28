@@ -40,6 +40,7 @@ import { NotesToolbar } from './notes-toolbar'
 import { AttachmentsColumn } from './attachments-column'
 import { DeleteNoteDialog } from './delete-dialog'
 import { LogSheet, type LogAskIn } from '@/components/leads/log/log-sheet'   // (Leads on the move, L2 — P-03 · C-21)
+import { useRememberShape } from '@/lib/ghost-shape'   // (the Projects polish 2026-11-26) the ghost's Meeting log chip
 import styles from './lead-notes.module.css'
 import { countOf, wordsFor } from '@/lib/menu/model'
 
@@ -93,9 +94,12 @@ const titleOf = (n: NoteRow, cur: NoteDraft) => (isMeetingRow(n) ? 'Meeting log'
 /** (the calm UI build 2026-10-27 — 3-43) The moment a row shows: a log's own time (when the call or the meeting happened — what its open view and
     the Meetings tab say), a note's creation. One meeting no longer shows 2:00 PM in the list and 12:00 PM when opened. */
 const shownAt = (n: NoteRow, cur: NoteDraft): Date => (cur.kind === 'contact' ? parseInputDateTime(cur.when) ?? n.contactedAt ?? n.createdAt : n.createdAt)
+/* (the Projects polish 2026-11-26 — Vicky's shot 5: "the read-only detail repeats the row (Where · When) word for word") a meeting log's second line is
+   its remarks, or "No notes yet" as a contact log's is (listSecondary) — where it happened is the pane's Where, said there once; the search still reads
+   it (the row's fields below). */
 const secondaryOf = (n: NoteRow, cur: NoteDraft) => {
   if (!isMeetingRow(n)) return listSecondary(cur)
-  return bodyText(cur.body).split('\n').map((l) => l.trim()).find(Boolean) ?? cur.channel ?? 'No notes yet'
+  return bodyText(cur.body).split('\n').map((l) => l.trim()).find(Boolean) ?? 'No notes yet'
 }
 
 /** `stage` (UX audit 2026-09-30, L2): the lead's stage — a contact log saved on a New lead offers the move to Contacted. */
@@ -207,8 +211,11 @@ export function LeadNotes({ leadId, data, stage = null, base: baseIn, noun = 'le
      strips the rich markup (REG-252) so "div" matches nothing. Rows carry their live fields (an unsaved edit
      included) so the search reads the same words the item shows. No phone column here — notes hold no numbers. */
   const rows = filterNotes(notes, filter).map((n) => ({ note: n, cur: edits[n.id] ?? draftFrom(n) }))
+  const hasMeetings = notes.some(isMeetingRow)
+  /* (the Projects polish 2026-11-26) the tab's ghost draws the Meeting log chip as the list last opened (components/leads/detail/tab-ghosts.tsx) */
+  useRememberShape(`lead.${base?.startsWith('/projects/') ? base.split('/')[2] : leadId}.notes.meetings`, hasMeetings)
   const matched = filterByQuery(rows, query, ({ note, cur }) => ({
-    fields: [titleOf(note, cur), secondaryOf(note, cur), bodyText(cur.body), noteWhen(shownAt(note, cur), now), noteWhen(shownAt(note, cur))],   // (the consistency round 2026-11-25) the row's words, and the long form a search may still type
+    fields: [titleOf(note, cur), secondaryOf(note, cur), bodyText(cur.body), noteWhen(shownAt(note, cur), now), noteWhen(shownAt(note, cur)), ...(isMeetingRow(note) && cur.channel ? [cur.channel] : [])],   // (the consistency round 2026-11-25) the row's words, and the long form a search may still type
   }))
   // The list, newest first (REG-262): the draft on top — it is the item being written, the newest of all, and it is
   // never filtered out (no chip and no query hides the thing you are typing) — then the matched notes (created desc).
@@ -589,7 +596,7 @@ export function LeadNotes({ leadId, data, stage = null, base: baseIn, noun = 'le
       {/* (REG-293) The tab's own row, as every sibling has: the "All Notes & Logs (n) ▾" scope pill (the kind chips'
           successor) and the search on the left, New ▾ on the right — the lead listing's bar over one list. */}
       <NotesToolbar
-        query={query} onQuery={setQuery} views={views}
+        query={query} onQuery={setQuery} views={views} newLast={noun === 'project'}   /* (the Projects polish 2026-11-26) a project's views end with their create */
         /* (REG-286) New ▾ leaves the current item without going through `select` — flush what it owes first. */
         onNew={(kind) => { flushLeft(DRAFT_ID); newItem(kind) }}
       />
@@ -605,6 +612,7 @@ export function LeadNotes({ leadId, data, stage = null, base: baseIn, noun = 'le
           filter={filter} onFilter={setFilter}
           onNew={newItem}   /* (REG-546) · (Leads on the move, L2) a contact log on the move is the log sheet */
           noun={noun}   /* (parity P-12) */
+          meetings={hasMeetings}   /* (the Projects polish 2026-11-26) the Meeting log chip, where the list holds one */
         />
       </div>
       <div className={styles.pane}>

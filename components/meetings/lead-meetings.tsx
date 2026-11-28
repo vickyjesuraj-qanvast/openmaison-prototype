@@ -32,6 +32,7 @@ import { PlanDialog, whenOf, type PlanValue } from './plan-dialog'
 import { WriteUpDialog, type WriteUpValue } from './write-up-dialog'
 import styles from './meetings.module.css'
 import { wordsFor } from '@/lib/menu/model'
+import { useProjectContext } from '@/components/projects/project-context'   // (the Projects polish 2026-11-26) a completed project's first-run card
 
 export type MeetingsLead = { id: string; name: string; phone: string; email: string | null; stage: string; propertyType: string; propertyAddress: string | null; reachedMet: boolean }
 
@@ -226,18 +227,23 @@ export function LeadMeetings({ leadId, lead, leads, rows, team, viewer, mayChang
 
   const add = mayChange ? <NewMeetingMenu filled onNew={onNew} /> : null
   const empty = rows.length === 0
+  const completed = useProjectContext().detail?.project.stage === 'completed'   // (the Projects polish 2026-11-26) the frame's record; null on a lead and Meeting Copilot
   return (
     <>
     {header ? header({ add }) : null}
     <div className={styles.tab} data-testid="meetings-tab" data-studio={header ? '' : undefined}>
       <MeetingsToolbar title={views ?? 'All meetings'} bare={empty} hideNew={!!header} query={query} onQuery={setQuery} onNew={onNew} onColumns={phone ? undefined : () => setColumnsOpen(true)} onReports={onReports}
-        todos={{ save: counts.save, write: counts.write, on: todo, onToggle: (k) => setTodo((t) => (t === k ? null : k)) }} mayChange={mayChange}
+        todos={{ save: counts.save, write: counts.write, total: rows.length, on: todo, onPick: setTodo }} mayChange={mayChange} newLast={onProject}
         onMenu={(m) => { if (m === 'settings') router.push(withFrom('/settings?section=meetings', here())); else { setDeletedOpen(true); void loadDeleted() } }} />
       {empty ? (
         /* (the restore 2026-10-31, R-71) what Meeting Copilot does is said again under the title — the calm build had cut it to one line */
         /* (the calm UI build 2026-10-27 — 2-04 · T-03, the orchestrator's ask) on a record page (a lead's or a project's Meetings) the first run's
            primary is outlined, as every record page's empty state (the house EmptyState's `primaryLook`); Tools › Meeting Copilot keeps it filled */
-        <EmptyState icon="event" testId="meetings-empty" primaryLook={studio ? 'filled' : 'outlined'}
+        /* (the Projects polish 2026-11-26) a completed project says what happened and offers nothing to start, as its Updates and Choices do (round 10,
+           A1-37) — New meeting ▾ stays in the Create strip and ⋮ for a defect visit */
+        completed
+          ? <EmptyState icon="event" tone="plain" testId="meetings-empty" title="No meetings were held" />
+          : <EmptyState icon="event" testId="meetings-empty" primaryLook={studio ? 'filled' : 'outlined'}
           title="No meetings yet"
           help="Plan the meeting, and in it Meeting Copilot keeps the checklist, the tips and the rough estimate — then makes the summary: what they want, the next steps and the message to send."
           primary={mayChange ? { label: 'Plan a meeting', icon: 'event', onPress: () => onNew('plan') } : null}

@@ -339,11 +339,13 @@ export function ProjectFloorPlan({ data, views }: { data: FloorPlanData; /** (si
           <div className={styles.actions}>
             {/* (the consistency round 2026-11-25, A1-16) no "Main plan" tag at rest — the plan chips say "· Main" when there is a choice, and the ⋮'s
                 "Make it the main plan" says it (disabled, with why) on the main one */}
+            {/* (the Projects polish 2026-11-26 — Vicky: "every other view ends with its New") the download first, then "+ New plan" — the row ends with
+                its create, as Updates · Issues · Choices (R8), the ⋮ after it */}
+            {plan ? <Tooltip label="Download PDF for the contractor"><IconButton icon="download" label="Download PDF for the contractor" onClick={() => router.push(withFrom(`/projects/${project.id}/floor-plan/${plan.id}`, here()))} data-testid="plan-export" /></Tooltip> : null}
             {mayAct ? (phone
               /* (the calm UI build 2026-10-27, 3-12 · W-474) one create grammar on every tab: "New plan" */
               ? <Tooltip label="New plan" shortcut="create"><IconButton icon="add" label="New plan" variant="primary" onClick={() => setAdding('upload')} data-kb="create" data-testid="plan-add" /></Tooltip>
               : <Button variant="primary" appearance="outlined" iconStart={<Icon name="add" size={20} />} onPress={() => setAdding('upload')} data-kb="create" data-testid="plan-add">New plan</Button>) : null}
-            {plan ? <Tooltip label="Download PDF for the contractor"><IconButton icon="download" label="Download PDF for the contractor" onClick={() => router.push(withFrom(`/projects/${project.id}/floor-plan/${plan.id}`, here()))} data-testid="plan-export" /></Tooltip> : null}
             <span ref={kebabRef} className={styles.anchor}>
               <Tooltip label="More options" disabled={kebab}><IconButton icon="more_vert" label="More options" aria-haspopup="menu" aria-expanded={kebab} onClick={() => setKebab((o) => !o)} data-testid="plan-kebab" /></Tooltip>
               <PortalMenu open={kebab} anchor={kebabRef} onClose={() => setKebab(false)} align="right" width={MENU_WIDTH.wide} role="menu" sheetTitle={plan?.name ?? 'Floor plan'}>

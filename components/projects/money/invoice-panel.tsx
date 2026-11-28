@@ -6,7 +6,7 @@ import { Tag } from '@/components/ds'
 import { useSheetLayout } from '@/components/om/sheet'
 import { CostPanel, type PanelHistory, type PanelList } from '@/components/finance/cost-panel'
 import { tagOf, type RowAction } from '@/components/finance/cost-tables'
-import { EMPTY, displayDateNear } from '@/lib/format'
+import { EMPTY, displayDateNear, moneyCard } from '@/lib/format'
 import { money2 } from '@/lib/quotes/math'
 import { INVOICE_STATE_LABEL, INVOICE_STATE_TONE, type InvoiceView, type StageView } from '@/lib/projects/money'
 import { CREDIT_METHOD, PAYMENT_STATUS_LABEL, PAYMENT_STATUS_TONE, methodLabel } from '@/lib/projects/payments-model'
@@ -72,7 +72,8 @@ export function InvoicePanel({ focus, data, inv, payments, cn, onClose }: {
       : i.differsMinor ? { text: <>Differs from the schedule by {money2(Math.abs(i.differsMinor))} — {i.varianceReason}</> } : null
 
   const facts: { label: string; value: ReactNode }[] = [
-    { label: outside ? 'Kind' : 'Stage', value: outside ? kindWords(i) : i.fixedMinor != null ? `${i.stageName} · a fixed fee` : `${i.stageName} · ${pctWords(i.pct)} of ${i.basis.issued ? money2(i.basis.contractMinor) : `the ${money2(m.contractMinor)} contract`}` },
+    /* (the Projects polish 2026-11-26 — REG-6787, R3) the contract's figure in a fact is the record cards' "S$ 69,283" — the invoice's own amounts below keep their cents */
+    { label: outside ? 'Kind' : 'Stage', value: outside ? kindWords(i) : i.fixedMinor != null ? `${i.stageName} · a fixed fee` : `${i.stageName} · ${pctWords(i.pct)} of ${i.basis.issued ? moneyCard(i.basis.contractMinor).replace(' ', '\u00a0') : `the ${moneyCard(m.contractMinor).replace(' ', '\u00a0')} contract`}` },
     ...(i.milestone ? [{ label: 'Milestone', value: `${i.milestone.title} · ${i.milestone.status === 'done' ? 'done' : i.milestone.status === 'not_started' ? 'not started' : i.milestone.status === 'blocked' ? 'blocked' : 'in progress'} — due at its ${i.milestone.due}` }]
       : !outside && stage?.onSigning ? [{ label: 'Milestone', value: 'Due on signing' }] : []),
     ...(i.state === 'awaiting' ? [{ label: 'Submitted', value: `${i.submittedBy === data.viewer.id ? 'You' : inv.nameOf(i.submittedBy)} · ${day(i.submittedAt)}` }] : []),
@@ -165,11 +166,15 @@ export function InvoicePanel({ focus, data, inv, payments, cn, onClose }: {
     ...inv.menuItems(i).filter((a) => a.label !== phoneStep?.label && !actions.some((x) => x.label === a.label) && paper(a)),
   ]
 
+  /* (the Projects polish 2026-11-26 — REG-6789) from 768 the foot holds the step and one more (Record a payment · Remind on WhatsApp); a third — Issue a
+     credit note — took a second line under them in the panel's 432, so it leads the head's ⋮ instead, as a phone's foot already puts its others there */
+  const deskActions = phone ? [] : actions.slice(0, 2)
+  const deskMenu: RowAction[] = phone ? [] : [...actions.slice(2).map((a): RowAction => ({ label: a.label, run: a.run, testId: a.testId, disabled: a.disabled })), ...menu]
   return (
-    <CostPanel open title={i.label ? `${i.label} · ${i.stageName}` : `${i.stageName} invoice`} testId="invoice-panel" onClose={onClose}
+    <CostPanel open title={i.label ? `${i.label} · ${i.stageName}` : `${i.stageName} invoice`} testId="invoice-panel" onClose={onClose} now={data.now}
                status={<>{invoiceTag(i.state)}{outside ? <span className={styles.sub}>{i.outside ? 'Outside the contract' : 'In the contract'}</span> : null}</>}
                note={note} facts={facts} lines={lines} totals={totals} amounts={amounts} links={links} lists={lists}
                history={history && history.stamp === stamp ? history.rows : []}
-               actions={phone ? (phoneStep ? [{ ...phoneStep, primary: true }] : []) : actions} menu={phone ? phoneMenu : menu} />
+               actions={phone ? (phoneStep ? [{ ...phoneStep, primary: true }] : []) : deskActions} menu={phone ? phoneMenu : deskMenu} />
   )
 }

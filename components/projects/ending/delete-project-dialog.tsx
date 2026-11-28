@@ -5,6 +5,7 @@ import { Button } from '@/components/ds'
 import { DangerButton, Dialog, DialogMessage } from '@/components/om/dialog'
 import { readProjectDelete, type DeleteRead } from '@/app/projects/ending-actions'
 import wizard from '@/components/leads/move-stage/wizard.module.css'   // (parity P-36) the lead's delete subtitle, its own class
+import styles from './ending.module.css'   // (the Projects polish 2026-11-26) the subtitle wraps on a phone
 
 /**
  * (Projects round 7, Q-26) Delete project… — ConfirmDialog's shape (the house head and foot, 400, the 14/20 message, Cancel + the red verb),
@@ -39,10 +40,10 @@ export function DeleteProjectDialog({ projectId, open, onClose, onDelete, onOpen
   return (
     /* (fix-E, E-27) a refusal is not a question: the title says what the body says */
     <Dialog open={open} onClose={onClose} title={d?.block ? 'This project can’t be deleted' : 'Delete this project?'} width={400} alert
-            subtitle={d ? <span className={wizard.subtitle} data-testid="delete-project-subtitle"><span>{d.name}</span>{stage ? <><span>·</span><span>Current stage: {stage}</span></> : null}</span> : undefined}
+            subtitle={d ? <span className={`${wizard.subtitle} ${styles.deleteSubtitle}`} data-testid="delete-project-subtitle"><span>{d.name}</span>{stage ? <><span>·</span><span>Current stage: {stage}</span></> : null}</span> : undefined}
             footer={<>
               <Button variant="secondary" appearance="outlined" onPress={onClose}>{d?.block || failed ? 'Close' : 'Cancel'}</Button>
-              {d?.block ? <Button onPress={onOpenMoney} data-testid="delete-open-money">Open Money</Button>
+              {d?.block ? <Button onPress={onOpenMoney} data-testid="delete-open-money">Open Payments</Button>
                 : failed ? null : <DangerButton onClick={onDelete} disabled={!d}>Delete</DangerButton>}
             </>}>
       <span data-testid="delete-project-dialog"><DialogMessage>{message}</DialogMessage></span>

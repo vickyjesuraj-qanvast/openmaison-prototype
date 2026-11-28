@@ -33,6 +33,13 @@
 .name { composes: name from '../../planner/project-layouts-dialog.module.css'; }
 .sub { composes: sub from '../../planner/project-layouts-dialog.module.css'; }
 .chips { display: inline-flex; flex-wrap: wrap; gap: var(--om-spacing-2); justify-content: flex-end; }
+/* (the Projects polish 2026-11-26) a layout's name reads as the shared set's above it (14 · subtitle-m) — the dialog's row it composes draws a 12 name
+   (a dialog's list); its line at the card's 12 (body-s), 14 under a finger (responsive.md). Doubled over the composed classes, whatever the order. */
+.name.name { font: var(--om-type-subtitle-m); }
+.sub.sub { font: var(--om-type-body-s); }
+@media (max-width: 767px), (hover: none) and (max-width: 1024px) {
+  .shareLine, .sub.sub, .tileName { font: var(--om-type-body-m); }
+}
 
 /* the renders filed in Files */
 .saved { display: flex; flex-wrap: wrap; gap: var(--om-spacing-3); padding: var(--om-spacing-2) var(--om-spacing-5) var(--om-spacing-5); }

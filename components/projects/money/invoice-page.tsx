@@ -15,7 +15,7 @@ import { couldnt, refusalOf, useRun } from '@/components/leads/tasks/use-run'
 import { SendContractDialog } from '@/components/contracts/editor/dialogs'
 import { PageReveal } from '@/components/shell/page-reveal'
 import { useRememberShape } from '@/lib/ghost-shape'
-import { displayDate } from '@/lib/format'
+import { displayDate, displayDateNear } from '@/lib/format'
 import { money2 } from '@/lib/quotes/math'
 import { INVOICE_STATE_LABEL, INVOICE_STATE_TONE } from '@/lib/projects/money'
 import { invoiceMessage } from '@/lib/projects/invoices-model'
@@ -91,7 +91,7 @@ export function InvoicePage({ d, from, print }: { d: InvoiceDocData; from?: stri
       if ('error' in r) { snackbar({ message: couldnt('send the invoice', refusalOf(r.error)) }); return }
       setSending(false)
       const renamed = d.nextInvoiceNumber && r.number !== d.nextInvoiceNumber ? ` — it went out as ${r.number}, not ${d.nextInvoiceNumber}; tell ${d.client.firstName}` : ''
-      snackbar({ message: `${r.number} sent to ${d.client.firstName} — ${onReceipt ? 'due on receipt' : `due ${displayDate(new Date(r.dueAt))}`}${renamed}` })
+      snackbar({ message: `${r.number} sent to ${d.client.firstName} — ${onReceipt ? 'due on receipt' : `due ${displayDateNear(new Date(r.dueAt), d.now)}`}${renamed}` })   // (the Projects polish 2026-11-26 — REG-6786, R1)
       router.refresh()
     } catch { snackbar({ message: couldnt('send the invoice') }) } finally { setBusy(false) }
   }
@@ -101,7 +101,7 @@ export function InvoicePage({ d, from, print }: { d: InvoiceDocData; from?: stri
   return (
     <PageReveal skeleton={<InvoiceGhost shape={shape} />}>
       <div className={styles.page} data-print={print || undefined} data-testid="invoice-page">
-        <header className={styles.bar}>
+        <header className={`${styles.bar} ${paper.paperBar}`}>   {/* (the Projects polish 2026-11-26 — REG-6794) */}
           <div className={styles.titleBlock}>
             <Crumbs className={styles.crumb} items={[projectsCrumb, { label: d.project.name, href: `/projects/${d.project.id}` }, { label: 'Payments', href: tabHref }]} />
             <div className={`${styles.titleRow} ${paper.headWrap}`}>
@@ -136,7 +136,7 @@ export function InvoicePage({ d, from, print }: { d: InvoiceDocData; from?: stri
                              onClose={() => setRecording(false)} onSave={record} />
         {sending ? (
           <SendContractDialog open={sending} onClose={() => setSending(false)} title={`Send the ${i.stageName} invoice`}
-                              subtitle={`${money2(i.amountMinor)}, ${onReceipt ? 'due on receipt' : `due ${displayDate(due)}`}. It’s numbered${d.nextInvoiceNumber ? ` ${d.nextInvoiceNumber}` : ''} and recorded as sent, and WhatsApp opens with the message.`}
+                              subtitle={`${money2(i.amountMinor)}, ${onReceipt ? 'due on receipt' : `due ${displayDateNear(due, d.now)}`}. It’s numbered${d.nextInvoiceNumber ? ` ${d.nextInvoiceNumber}` : ''} and recorded as sent, and WhatsApp opens with the message.`}
                               link={d.portalAccess ? `${origin}${d.portalUrl}` : undefined} phoneLabel="Client phone" copyDone="Portal link copied" sendLabel="Send on WhatsApp"
                               defaults={{ name: d.client.name, phone: d.client.phone }}
                               draft={(name) => invoiceMessage({ client: name, studio: d.studioName, stage: i.stageName, amount: money2(i.amountMinor), due: onReceipt ? null : displayDate(due), url: d.portalAccess ? `${origin}${d.portalUrl}` : null, number: d.nextInvoiceNumber ?? null, payTo: d.payTo ?? null, link: d.portalAccess ? null : link, oneOff: i.outside || i.kind === 'variation' })}

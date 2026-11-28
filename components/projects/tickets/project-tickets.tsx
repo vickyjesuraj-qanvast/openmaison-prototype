@@ -73,6 +73,7 @@ export function ProjectTickets({ data, views }: { data: ProjectTicketsData; /** 
   const pathname = usePathname()
   const params = useSearchParams()
   const snackbar = useSnackbar()
+  const phone = useSheetLayout()   // (the Projects polish 2026-11-26) the toolbar's phone shape: the create a glyph, the pill a line of its own
   const [scope, setScope] = useState<TicketScope>('open')
   const [openId, setOpenId] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
@@ -116,11 +117,19 @@ export function ProjectTickets({ data, views }: { data: ProjectTicketsData; /** 
       router.refresh(); return true
     } catch { snackbar({ message: 'Couldn’t add the issue — please try again' }); return false }
   }
+  /* (the consistency round 2026-11-25, R9 · A1-11) which issues the list shows: the house "Show: Open ▾" pill, each row with its count — the rail's
+     Issues keeps its own control (TicketScopeControl, lane L's page). (the Projects polish 2026-11-26 — Vicky: "I don't want any such issues") It
+     stood on a row of its own under the toolbar; it is the toolbar's now, before Filters (R8), and on a phone a line of its own under the glyphs. */
+  const showPill = (
+    <ShowPill testId="ticket-scope" value={scope} defaultValue="open" sheetTitle="Issue status" onChange={(v) => pickScope(v as TicketScope)}
+              options={scopeCounts(data.tickets).map((o) => ({ value: o.value, label: o.name, count: o.count }))} />
+  )
   return (
     <div className={styles.tab} data-testid="project-tickets">
       <div className={styles.bar}>
         {views ?? <h2 className={styles.title}>Issues</h2>}
         <div className={styles.actions}>
+          {data.tickets.length && !phone ? showPill : null}
           {data.tickets.length ? (
             <span className={styles.filterWrap}>
               <Tooltip label="Filters" shortcut="filters">
@@ -131,15 +140,16 @@ export function ProjectTickets({ data, views }: { data: ProjectTicketsData; /** 
           ) : null}
           {/* (the calm UI build 2026-10-27, 3-12 · 1-11 · T-03) "New issue", outlined — a tab body's create; the page's one filled button is the header's */}
           {/* (the consistency round 2026-11-25, R8 · A4-08) a record tab's create is "+ New {thing}" outlined primary at the toolbar's right end */}
-          {data.mayChange && data.tickets.length ? <Button variant="primary" appearance="outlined" iconStart={<Icon name="add" size={20} />} onPress={() => setAdding(true)} data-testid="new-ticket">{`New ${wordsFor('issues').one}`}</Button> : null}
+          {/* (the Projects polish 2026-11-26) on a phone the create is the glyph, as Updates' and Meetings' — the worded button had squeezed the view
+              pill to "View: Issues ·…" */}
+          {data.mayChange && data.tickets.length ? (phone
+            ? <Tooltip label={`New ${wordsFor('issues').one}`} shortcut="create"><IconButton icon="add" label={`New ${wordsFor('issues').one}`} variant="primary" onClick={() => setAdding(true)} data-kb="create" data-kb-label={`New ${wordsFor('issues').one}`} data-testid="new-ticket" /></Tooltip>
+            : <Button variant="primary" appearance="outlined" iconStart={<Icon name="add" size={20} />} onPress={() => setAdding(true)} data-kb="create" data-kb-label={`New ${wordsFor('issues').one}`} data-testid="new-ticket">{`New ${wordsFor('issues').one}`}</Button>) : null}
         </div>
+        {data.tickets.length && phone ? <div className={styles.showLine}>{showPill}</div> : null}
       </div>
       {data.tickets.length ? (
         <>
-          {/* (the consistency round 2026-11-25, R9 · A1-11) which issues the list shows: the house "Show: Open ▾" pill, each row with its count — the
-              rail's Issues keeps its own control (TicketScopeControl, lane L's page) */}
-          <div><ShowPill testId="ticket-scope" value={scope} defaultValue="open" sheetTitle="Issue status" onChange={(v) => pickScope(v as TicketScope)}
-                         options={scopeCounts(data.tickets).map((o) => ({ value: o.value, label: o.name, count: o.count }))} /></div>
           {list.length ? (
             <div className={styles.list} data-testid="ticket-list">
               {list.map((t) => <TicketCard key={t.id} t={t} now={data.now} onOpen={() => setOpenId(t.id)} />)}

@@ -157,12 +157,15 @@
      sits over that empty padding, but while columns run under the band the cell beside it is cut and its words can reach that 24 — so there the
      band reaches 24 further left (a grid row's ::after stretches into it), and the hovered pair covers no word in sight */
   [data-overflow]:not([data-at-end]) .band::after, [data-overflow]:not([data-at-end]) .bandHead::after { margin-left: calc(-1 * var(--om-spacing-6)); }
+  /* (the Projects polish 2026-11-26, D2 — Vicky's shot: the band a white strip with nothing in it at rest, over the last column in sight, cutting
+     its head "NEXT MILES|TONE") While columns run under it the band is drawn only where its pair is — the row under the pointer, the row whose menu
+     or picker is open, a row holding keyboard focus — its plate, its fill and its mirrored shadow as before. At rest it draws nothing: the columns
+     and their heads read to the frame's edge, and the head never wears it. Where the table fits, the band is the empty trail at its end, as
+     before. Layout untouched (the box keeps its track or its flex room), so nothing moves when it comes. */
+  [data-overflow]:not([data-at-end]) .band.band:not(:hover):not(:has([aria-expanded='true'], :focus-visible:not([data-react-aria-pressable]), [data-focus-visible]))::after,
+  [data-overflow]:not([data-at-end]) .bandHead.bandHead::after { background: transparent; box-shadow: none; }
+  /* (the Projects polish 2026-11-26, D2) the page's band draws nothing at rest now, so its ghost draws none either — the class stays, weightless */
   .ghostBand { position: relative; }
-  .ghostBand::after {
-    content: ''; position: absolute; top: 0; right: 0; bottom: 0; width: var(--ghost-band, 128px); z-index: 2;
-    background: var(--om-color-surface-default); box-shadow: var(--om-shadow-frozen-column-mirrored);
-    border-top-right-radius: var(--om-radius-2); border-bottom-right-radius: var(--om-radius-2);
-  }
 }
 
 /* ---- (round 9 2026-11-24 — lane PL, P16 · P17) A list's quiet divider: one row of the table, across every track, before the closed records in the

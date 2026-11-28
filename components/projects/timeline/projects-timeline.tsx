@@ -81,7 +81,7 @@ export function ProjectsTimeline({ projects, milestones, crew, today, onOpenCont
 /** The desk's and a sideways tablet's timeline. */
 function TimelineGrid({ tl, here }: { tl: Timeline; here: string }) {
   /* the Schedule's margins: three days before the first start, ten after the last end — whole weeks */
-  const scale = useMemo(() => scaleOf(tl.lo - 3, tl.hi + 10, 'weeks'), [tl.lo, tl.hi])
+  const scale = useMemo(() => scaleOf(tl.lo - 3, tl.hi + 10, 'weeks', tl.today), [tl.lo, tl.hi, tl.today])   // (the Projects polish 2026-11-26) no year on this year's first month
   const { from, n } = scale
   const pct = (d: number) => `${((d - from) / n) * 100}%`
   const width = (a: number, b: number) => `${((b - a + 1) / n) * 100}%`
@@ -111,6 +111,19 @@ function TimelineGrid({ tl, here }: { tl: Timeline; here: string }) {
   }, [font])
   const shown = marksShown(scale, trackW, 'weeks')
   const pxDay = trackW ? trackW / n : DAY_PX.weeks
+  /* (the Projects polish 2026-11-26) the first day the scroller shows past the frozen project column — the ruler keeps that month's name at the
+     column's edge (it opens scrolled to today, so "Nov" stood nowhere), as the Schedule's ruler does; read on scroll, once a frame */
+  const [scrollX, setScrollX] = useState(0)
+  useEffect(() => {
+    const el = scroller.current
+    if (!el) return
+    let raf = 0
+    const on = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => setScrollX(el.scrollLeft)) }
+    on()
+    el.addEventListener('scroll', on, { passive: true })
+    return () => { cancelAnimationFrame(raf); el.removeEventListener('scroll', on) }
+  }, [])
+  const hideBefore = trackW && scrollX > 0 ? from + scrollX / (trackW / n) : null
 
   /* opens with today about a third of the way into what shows of the timeline (the Schedule's B-31) */
   useLayoutEffect(() => {
@@ -131,7 +144,7 @@ function TimelineGrid({ tl, here }: { tl: Timeline; here: string }) {
           <div className={styles.headRow} role="row">
             {/* (the consistency round 2026-11-25 — A4-24, REG-6358) the house caption head, as the Schedule's MILESTONE and every table's */}
             <div className={styles.projHead} role="columnheader" data-proj-head=""><span className={sch.hLabel}>Project</span></div>
-            <ScheduleScale from={from} n={n} months={shown.months} weeks={shown.weeks} today={tl.today} />
+            <ScheduleScale from={from} n={n} months={shown.months} weeks={shown.weeks} today={tl.today} hideBefore={hideBefore} pxDay={trackW ? trackW / n : 0} />
           </div>
           {tl.rows.map((r, i) => (
             <div key={r.project.id} className={styles.row} role="row" style={{ gridRow: i + 2 }} data-kb-row data-kb-id={r.project.id} data-testid="timeline-row" data-project={r.project.id}>

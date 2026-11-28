@@ -108,7 +108,7 @@ export function ScheduleTimeline({ list, zoom, today, was, decider, waitingWho, 
     const extra = target ? [target.start, target.end] : []
     const lo = Math.min(today, ...list.map((m) => m.start), ...[...was.values()].map((w) => w.start), ...extra) - 3
     const hi = Math.max(today, ...list.map((m) => m.end), ...[...was.values()].map((w) => w.end), ...extra) + 10
-    return scaleOf(lo, hi, zoom)   // (round 6 2026-11-22) the shared ruler
+    return scaleOf(lo, hi, zoom, today)   // (round 6 2026-11-22) the shared ruler — (the Projects polish 2026-11-26) no year on this year's first month
   }, [list, was, today, zoom, target?.start, target?.end])   // eslint-disable-line react-hooks/exhaustive-deps
   const pct = (d: number) => `${((d - from) / n) * 100}%`
   const width = (a: number, b: number) => `${((b - a + 1) / n) * 100}%`
@@ -357,7 +357,7 @@ export function ScheduleTimeline({ list, zoom, today, was, decider, waitingWho, 
         <div ref={gridRef} className={styles.grid} style={vars} role="table" aria-label="Milestones">
           <div className={styles.headRow} role="row">
             <div className={styles.nameHead} role="columnheader"><span className={styles.hLabel}>Milestone</span><ColumnResizer table="schedule" column="name" label="Milestone" min={NAME_MIN} max={NAME_MAX} /></div>
-            <ScheduleScale from={from} n={n} months={monthsShown} weeks={weeksShown} today={today} hideBefore={hideBefore} tick={TICK_DAYS[zoom]} />
+            <ScheduleScale from={from} n={n} months={monthsShown} weeks={weeksShown} today={today} hideBefore={hideBefore} tick={TICK_DAYS[zoom]} pxDay={trackW ? trackW / n : 0} />
             <div className={styles.actHead} role="columnheader" aria-label="Actions" />
           </div>
 

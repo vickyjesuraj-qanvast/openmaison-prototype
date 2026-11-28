@@ -243,16 +243,35 @@ export function ProjectUpdates({ data, views, detail = null }: { data: ProjectUp
     <Button variant="primary" appearance="outlined" iconStart={<Icon name="add" size={20} />} onPress={() => setComposing('new')} data-kb="create" data-kb-label="New update" data-testid="updates-post">New update</Button>
   )) : null
 
+  /* (the project page 2026-11-24, P10) the states as the house "Show: All ▾" pill — its menu each state with its count; was the house chips on their
+     rail (REG-614), which read like the Client tab's view switch right above them. The hook `update-chips` stays on the pill's box.
+     (the Projects polish 2026-11-26 — Vicky: "I don't want any such issues") It sat on a row of its own under the toolbar (and under With {client} on
+     Schedule first); it is the toolbar's now, before the search, as Issues' and Choices' pills (R8 · R9) — on a phone a line of its own under the
+     title and the glyphs, where the row has no room for it. */
+  const showPill = chips.length > 2 ? (
+    <span className={styles.show} data-testid="update-chips">
+      <ScopePill ref={showRef} label={`Show: ${chips.find((c) => c.value === shown)?.label ?? 'All'}`} open={showOpen} scoped={shown !== 'all'} onClick={() => setShowOpen((o) => !o)} />
+      <PortalMenu open={showOpen} anchor={showRef} onClose={() => setShowOpen(false)} align={phone ? 'left' : 'right'} width={MENU_WIDTH.wide} role="menu" sheetTitle="Show">
+        {chips.map((c) => (
+          <DropdownItem key={c.value} role="menuitemradio" checked={shown === c.value} testId={`update-show-${c.value}`}
+                        onSelect={() => { setShowOpen(false); setShow(c.value as UpdateShow) }}>{`${c.label} · ${c.value === 'all' ? updates.length : counts[c.value as UpdateStatus] ?? 0}`}</DropdownItem>
+        ))}
+      </PortalMenu>
+    </span>
+  ) : null
+
   return (
     <div className={styles.tab} data-testid="project-updates">
       <div className={styles.bar}>
         {views ?? <h2 className={styles.title}>All Updates</h2>}
         {first ? null : (
           <div className={styles.actions}>
+            {phone ? null : showPill}
             <ToolbarSearch query={query} onQuery={setQuery} placeholder="Search titles, words, people…" label="Search updates" />
             {post}
           </div>
         )}
+        {phone && !first && showPill ? <div className={styles.showLine}>{showPill}</div> : null}
       </div>
       {tops && detail ? <ClientTop d={detail} onInvite={() => setInviting(true)} onPost={() => setComposing('new')} /> : null}
       {first ? (
@@ -267,21 +286,6 @@ export function ProjectUpdates({ data, views, detail = null }: { data: ProjectUp
                     secondary={!client.invited && viewer.mayPost && !tops ? { label: `Invite ${client.firstName}`, icon: 'person_add', onPress: () => setInviting(true), testId: 'updates-invite' } : null} />
       ) : (
         <>
-          {/* (the project page 2026-11-24, P10) the states as the house "Show: All ▾" pill — its menu each state with its count; was the house chips
-              on their rail (REG-614), which read like the Client tab's view switch right above them. The hook `update-chips` stays on the pill's box. */}
-          {chips.length > 2 ? (
-            <div className={styles.showRow}>
-              <span className={styles.show} data-testid="update-chips">
-                <ScopePill ref={showRef} label={`Show: ${chips.find((c) => c.value === shown)?.label ?? 'All'}`} open={showOpen} scoped={shown !== 'all'} onClick={() => setShowOpen((o) => !o)} />
-              </span>
-              <PortalMenu open={showOpen} anchor={showRef} onClose={() => setShowOpen(false)} align="left" width={MENU_WIDTH.wide} role="menu" sheetTitle="Show">
-                {chips.map((c) => (
-                  <DropdownItem key={c.value} role="menuitemradio" checked={shown === c.value} testId={`update-show-${c.value}`}
-                                onSelect={() => { setShowOpen(false); setShow(c.value as UpdateShow) }}>{`${c.label} · ${c.value === 'all' ? updates.length : counts[c.value as UpdateStatus] ?? 0}`}</DropdownItem>
-                ))}
-              </PortalMenu>
-            </div>
-          ) : null}
           {found.length === 0 ? (
             <TabSearchEmpty noun="updates" searching={!!query.trim()} onClearAll={() => { setQuery(''); setShow('all') }} />
           ) : (

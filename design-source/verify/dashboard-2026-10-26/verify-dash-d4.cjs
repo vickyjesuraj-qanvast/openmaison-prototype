@@ -227,7 +227,10 @@ const DAY = 86_400_000
     /* the clock every page reads a meeting by (the server's, as the meeting page and the agenda) — the probe runs beside its server */
     const at = (() => { const x = new Date(Date.now() + 2 * 3600e3); x.setMinutes(30, 0, 0); return x })()
     const kelvin = json(`select id, name, phone from leads where deleted_at is null and direct = 0 and phone <> '' order by created_at desc limit 1`)[0]
-    if (at.toDateString() === new Date().toDateString() && kelvin) {
+    /* (the Projects polish's landing 2026-11-26, a deliberate change) "later today" is the studio's day — Singapore's, as the Dashboard counts it
+       since round 13 (REG-6630…): on a machine in India after ~19:30 the +2h meeting falls on Singapore's tomorrow and the page rightly leaves it out */
+    const sgDay = (t) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'Asia/Singapore' })
+    if (sgDay(at.getTime()) === sgDay(Date.now()) && kelvin) {
       seeded = 'd4-probe-meeting'
       sql(`insert into meetings (id, lead_id, aim, where_kind, starts_at, status, member_ids, created_by, created_at) values ('${seeded}', '${kelvin.id}', 'follow_up', 'In person', ${at.getTime()}, 'planned', '["dane"]', 'dane', ${Date.now()})`)
       await go(d, '/dashboard', 1600)

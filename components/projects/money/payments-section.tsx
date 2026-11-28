@@ -11,13 +11,16 @@ import { NoteDialog } from '@/components/templates/editor/review-bar'
 import { CreditsTable } from '@/components/company/plan/credits-table'
 import { RowMenu, type RowAction } from '@/components/finance/cost-tables'
 import { FinanceCards, cardLine, type FinanceCard } from '@/components/finance/finance-cards'
-import { tabletSet, useMoneyForm } from '@/components/finance/money-form'
+import { fitNext, tabletSet, useMoneyForm } from '@/components/finance/money-form'
 import fin from '@/components/finance/finance.module.css'
 import type { TableColumnDef } from '@/components/om/table-columns'
 import { withFrom } from '@/lib/nav'
 import { EMPTY, displayDate, displayDateNear, moneyCard } from '@/lib/format'
 import { money2 } from '@/lib/quotes/math'
-import { ago } from '@/lib/templates/ago'
+import { ago as agoFull } from '@/lib/templates/ago'
+/** (the Projects polish 2026-11-26 — REG-6786, R1) "3 days ago" within the week, then the day without this year's year — billing-section's own rule
+    ("Dane · 20 Sep ’26" read as another year's) */
+const ago = (at: number | null | undefined, now: number) => (at && now - at >= 7 * 86_400_000 ? displayDateNear(new Date(at), now) : agoFull(at, now))
 import { waLink } from '@/lib/portal/model'
 import type { InvoiceView } from '@/lib/projects/money'
 import type { ProjectMoneyData } from '@/lib/projects/money-queries'
@@ -30,13 +33,14 @@ import {
 import { RecordPaymentDialog } from './payments-dialogs'
 import styles from './money.module.css'
 
+/* (the Projects polish 2026-11-26 — REG-6795, D2) the floors give way so the view fits a 1280 desk (it ran 88 past its frame) — the facts under them wrap */
 const DEFS: readonly TableColumnDef[] = [
-  { key: 'receipt', label: 'Receipt', track: 'minmax(170px, 170fr)', locked: true },
-  { key: 'invoice', label: 'Invoice', track: 'minmax(170px, 170fr)', tabletHidden: true },
-  { key: 'amount', label: 'Amount', track: 'minmax(130px, 130fr)' },
-  { key: 'paid', label: 'Paid on', track: 'minmax(150px, 150fr)', tabletHidden: true },
-  { key: 'from', label: 'From', track: 'minmax(180px, 180fr)', tabletHidden: true },
-  { key: 'status', label: 'Status', track: 'minmax(220px, 220fr)' },
+  { key: 'receipt', label: 'Receipt', track: 'minmax(150px, 170fr)', locked: true },
+  { key: 'invoice', label: 'Invoice', track: 'minmax(150px, 170fr)', tabletHidden: true },
+  { key: 'amount', label: 'Amount', track: 'minmax(120px, 130fr)' },
+  { key: 'paid', label: 'Paid on', track: 'minmax(140px, 150fr)', tabletHidden: true },
+  { key: 'from', label: 'From', track: 'minmax(160px, 180fr)', tabletHidden: true },
+  { key: 'status', label: 'Status', track: 'minmax(190px, 220fr)' },
   { key: 'next', label: 'Next step', track: 'minmax(150px, 150fr)' },
 ]
 const dayAt = (now: number) => (ms: number | null) => (ms ? displayDateNear(new Date(ms), now) : EMPTY)   // (the consistency round 2026-11-25, R1 · R4)
@@ -145,6 +149,8 @@ export function usePayments(data: ProjectMoneyData, focus: string | null = null)
     return out
   }
 
+  /* (the Projects polish 2026-11-26 — REG-6782) the facts wrap, the Client payments list's grammar ("PayNow · TXN 2108…" was cut at 1440) */
+  const wrapSub = `${styles.sub} ${fin.wrapLine}`
   /* ── the Payments view (Q-05: the admin's chip; today's columns) ── */
   const cell = (p: PaymentView, key: string): ReactNode => {
     if (key === 'receipt') return p.receiptNumber
@@ -153,13 +159,13 @@ export function usePayments(data: ProjectMoneyData, focus: string | null = null)
     if (key === 'invoice') return <span className={styles.stack}><span>{p.invoiceNumber ?? EMPTY}</span><span className={styles.sub}>{p.stageName}</span></span>
     if (key === 'amount') return <span className={`${styles.num}${p.status === 'reversed' || p.status === 'not_received' ? ` ${styles.void}` : ''}`}>{moneyCard(p.amountMinor)}</span>
     /* (fix-D, D-46) a cut method · reference shows whole on hover */
-    if (key === 'paid') { const how = `${methodLabel(p.method)}${p.reference ? ` · ${p.reference}` : ''}`; return <span className={styles.stack}><span className={styles.num}>{day(p.paidOn)}</span><Tooltip label={how} whenCut><span className={styles.sub}>{how}</span></Tooltip></span> }
+    if (key === 'paid') { const how = `${methodLabel(p.method)}${p.reference ? ` · ${p.reference}` : ''}`; return <span className={styles.stack}><span className={styles.num}>{day(p.paidOn)}</span><Tooltip label={how} whenCut><span className={wrapSub}>{how}</span></Tooltip></span> }
     /* (fix-D, D-30) From = who paid — the client, always; who recorded it is the line under */
-    if (key === 'from') return <span className={styles.stack}><span className={styles.text}>{client.name}</span><span className={styles.sub}>{p.source === 'client' ? 'Sent from their portal' : `Recorded by ${p.by}`}</span></span>
+    if (key === 'from') return <span className={styles.stack}><span className={styles.text}>{client.name}</span><span className={wrapSub}>{p.source === 'client' ? 'Sent from their portal' : `Recorded by ${p.by}`}</span></span>
     if (key === 'status') {
       const t = PAYMENT_STATUS_TONE[p.status]
       const sub = statusLine(p)
-      return <span className={styles.tagStack}>{t === 'default' ? <Tag appearance="outlined">{PAYMENT_STATUS_LABEL[p.status]}</Tag> : <Tag appearance="outlined" color={t}>{PAYMENT_STATUS_LABEL[p.status]}</Tag>}<Tooltip label={sub} whenCut><span className={styles.sub}>{sub}</span></Tooltip></span>
+      return <span className={styles.tagStack}>{t === 'default' ? <Tag appearance="outlined">{PAYMENT_STATUS_LABEL[p.status]}</Tag> : <Tag appearance="outlined" color={t}>{PAYMENT_STATUS_LABEL[p.status]}</Tag>}<Tooltip label={sub} whenCut><span className={wrapSub}>{sub}</span></Tooltip></span>
     }
     if (key === 'next') {
       const step = p.status === 'to_confirm' && pay.viewer.confirms ? <Button appearance="text" onPress={() => confirm(p)} isDisabled={busy === p.id} data-testid="payment-row-confirm">Confirm</Button>
@@ -187,16 +193,19 @@ export function usePayments(data: ProjectMoneyData, focus: string | null = null)
       busy: busy === p.id, menu: <RowMenu label={`More actions for the payment of ${moneyCard(p.amountMinor)}`} title={p.receiptNumber ?? `${moneyCard(p.amountMinor)} · ${p.stageName}`} items={menuItems(p)} />,
     }
   }
-  /** (Q-05) the admin's Payments view — `actions` carries Billing's view chips into its head; (Projects on the move 2026-11-02, P-16 · P-18) cards
+  /** (the Projects polish 2026-11-26 — REG-6793) its title is its view's word, "Collected" (the calm UI build's T-01: never a third "Payments" inside
+      the Payments tab's Client payments) — the pill said Collected, the list under it said Payments.
+      (Q-05) the admin's Payments view — `actions` carries Billing's view chips into its head; (Projects on the move 2026-11-02, P-16 · P-18) cards
       on a phone, the tablet's set with the verb frozen right */
-  const payT = tabletSet('project-money-payments', DEFS, tablet, TABLET)
+  const payT0 = tabletSet('project-money-payments', DEFS, tablet, TABLET)
+  const payT = { table: payT0.table, defs: fitNext(payT0.defs) }   // (the Projects polish 2026-11-26 — REG-6781) its verb and ⋮, never past their column
   const table = (actions?: ReactNode) => {
     const attrs = (p: PaymentView) => ({ 'data-payment': p.id, 'data-status': p.status, 'data-focus': focus === p.id || justMade === p.id ? '' : undefined })
     const help = `What ${client.firstName} has paid — confirmed with its receipt, or sent from the portal for ${confirmerNames || 'the studio'} to confirm.`
     const empty = `No payments yet — record one against a sent invoice, or ${client.firstName} says they paid from the portal.`
     return cards
-      ? <FinanceCards title="Payments" testId="money-payments" rows={pay.list} rowKey={(p) => p.id} card={cardOf} actions={actions} rowAttrs={attrs} help={help} empty={empty} />
-      : <div className={`${styles.contents} ${fin.endFrozen}`}><CreditsTable table={payT.table} title="Payments" testId="money-payments" defs={payT.defs} rows={pay.list} rowKey={(p) => p.id} cell={cell} actions={actions} rowAttrs={attrs} help={help} empty={empty} /></div>
+      ? <FinanceCards title="Collected" testId="money-payments" rows={pay.list} rowKey={(p) => p.id} card={cardOf} actions={actions} rowAttrs={attrs} help={help} empty={empty} />
+      : <div className={`${styles.contents} ${fin.endFrozen} ${fin.grows}`}><CreditsTable table={payT.table} title="Collected" testId="money-payments" defs={payT.defs} rows={pay.list} rowKey={(p) => p.id} cell={cell} actions={actions} rowAttrs={attrs} help={help} empty={empty} /></div>
   }
 
   const dialogs = (

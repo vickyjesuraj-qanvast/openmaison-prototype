@@ -17,6 +17,9 @@ export type NotesToolbarProps = {
   onNew: (kind: NoteKind) => void
   /** (simplify S-03 · Q-02) On a project: the Files & notes group's view switch in the "All Notes & Logs" title's place. */
   views?: ReactNode
+  /** (the Projects polish 2026-11-26 — Vicky: "every other view ends with its New") On a project the row ends with "+ New note ▾", after the search,
+      as the project's other views (R8); a lead's tab keeps its siblings' order (New ▾ first). */
+  newLast?: boolean
 }
 
 /**
@@ -31,9 +34,12 @@ export type NotesToolbarProps = {
  * New ▾ keeps the siblings' position (first control on the right, as Add Task / New Quote).
  * Menus toggle on their own trigger (REG-153); the chevron points up while open.
  */
-export function NotesToolbar({ query, onQuery, onNew, views }: NotesToolbarProps) {
+export function NotesToolbar({ query, onQuery, onNew, views, newLast = false }: NotesToolbarProps) {
   const [menu, setMenu] = useState<'new' | null>(null)
   const sheet = useSheetLayout()   // (REG-354) the mobile canvas' one-row toolbar
+  /* (REG-275) The box matches what a row SHOWS — title, secondary line, the printed date — plus the note's
+     body as plain text. The placeholder names the fields people reach for; the aria-label is the plain name. */
+  const search = <ToolbarSearch query={query} onQuery={onQuery} placeholder="Search title, note, outcome…" label="Search notes" />
   return (
     <div className={styles.bar}>
       {/* (REG-318, user 2026-09-02) The tab's title, as every sibling has ("All Tasks", "All Quotes"): the REG-293 scope
@@ -41,6 +47,7 @@ export function NotesToolbar({ query, onQuery, onNew, views }: NotesToolbarProps
       {views ?? <h2 className={styles.title}>All notes &amp; logs</h2>}   {/* (the calm UI build 2026-10-27 — T-13) */}
 
       <div className={styles.actions}>
+        {newLast ? search : null}
         <span className={styles.menuWrap}>
           {/* touchTarget: the 36px DS control takes a ≥40 target below 768 (REG-273), drawn unchanged. */}
           {/* (REG-354) ≤767 the canvas' toolbar is one row of glyphs, so the labelled primary is its icon;
@@ -54,7 +61,7 @@ export function NotesToolbar({ query, onQuery, onNew, views }: NotesToolbarProps
             </Tooltip>
           ) : (
             <Button
-              variant="primary" appearance="outlined" className={styles.touchTarget}
+              variant="primary" appearance="outlined" className={styles.touchTarget} iconStart={newLast ? <Icon name="add" size={20} /> : undefined}
               iconEnd={<span className={styles.chev} data-open={menu === 'new' || undefined}><Icon name="keyboard_arrow_down" size={20} /></span>}
               aria-haspopup="menu" aria-expanded={menu === 'new'} data-kb="create" data-kb-label="New note"
               onPress={() => setMenu((m) => (m === 'new' ? null : 'new'))}
@@ -67,9 +74,7 @@ export function NotesToolbar({ query, onQuery, onNew, views }: NotesToolbarProps
             <DropdownItem onSelect={() => { setMenu(null); onNew('contact') }}>Contact log</DropdownItem>
           </Dropdown>
         </span>
-        {/* (REG-275) The box matches what a row SHOWS — title, secondary line, the printed date — plus the note's
-            body as plain text. The placeholder names the fields people reach for; the aria-label is the plain name. */}
-        <ToolbarSearch query={query} onQuery={onQuery} placeholder="Search title, note, outcome…" label="Search notes" />
+        {newLast ? null : search}
       </div>
     </div>
   )

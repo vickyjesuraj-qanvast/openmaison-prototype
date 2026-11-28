@@ -474,4 +474,21 @@ add('fx13-e', 'fixes-2026-11-26/verify-fx13-e.cjs', { args: ['$PORT', '$DB', '$L
 add('fx13-f', 'fixes-2026-11-26/verify-fx13-f.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
 add('fx13-g', 'fixes-2026-11-26/verify-fx13-g.cjs', { args: ['$PORT', '$DB', '$L/shots'] })   // (Vicky's fixes 2026-11-26, round 13 lane G) the greeting's two lines, Since in the studio's words, the logo cropped
 add('r206', 'fixes-2026-11-26/verify-r206.cjs', { args: ['$PORT', '$DB', '$L/shots'] })   // (round 13's follow-up 2026-11-26, R206) the demo's moments on the studio's clock — the day as seeded, Response time, the phone ghost of Your day
+// (the Projects polish 2026-11-26 — round 14, lane P) the view switch in each view's toolbar row, the listing fitting every desk width, the house
+// band drawing nothing at rest, Workload's switch in its row, the phone listing's one toolbar row, the Overview's wrapping captions and one client door
+add('pp14', 'projects-polish-2026-11-26/verify-pp14.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
+// (the Projects polish 2026-11-26, round 14 lane S) the Schedule's ruler (the month it opens inside, month starts, no this-year year) and legend, the
+// panel's neutral ⋮ and asks, New milestone, Share's Not now, Create schedule's row, Compliance's pill row, a project's to-dos at 1280 (Tags rests,
+// `deskHiddenBelow`), the to-dos modal's foot, 14 under a finger, the Timeline's head words, Workload › Contractors in ink
+add('ps14', 'projects-polish-2026-11-26/verify-ps14.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
+// (the Projects polish 2026-11-26 — round 14, lane M, REG-6780…6801) a project's Payments: the standard page's title, every money list's Next step column
+// fitted to its value (quiet head where no verb rests), facts that wrap, record numbers whole, the tile's contract line once, the 40 group head, no
+// this-year year in a panel, the invoice panel's two-step foot, a ⋮'s verb once, the split's milestone, one-line total rules, Collected's title, the
+// papers' bar on a phone, the views fitting 1280, the contract line's Change and capitals, the money dialogs on a phone (read-only)
+add('pm14', 'projects-polish-2026-11-26/verify-pm14.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
+// (the Projects polish 2026-11-26 — round 14, lane C, REG-6820…) one toolbar grammar on a project's Client · Design · Files & notes views (the Show /
+// Grouped by pill in the toolbar, the row ending with its "+ New … ▾"; a lead keeps its mocked order), Meetings' to-dos as rows of its Show pill, a
+// chip for every kind in Notes & logs and a meeting log's pane that adds to its row, the project's meetings table fitting with nothing cut, touch and
+// phone sizes, the house field in the issue and write-up dialogs (writes nothing)
+add('pc14', 'projects-polish-2026-11-26/verify-pc14.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
 module.exports = P

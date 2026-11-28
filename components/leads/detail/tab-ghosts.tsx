@@ -117,7 +117,8 @@ export function TasksTabGhost({ studio = false, rows = 5, title, sources = true 
       <div className={kanban ? tasksTable.ghostListKanban : undefined}>
       {/* (the restore 2026-10-31 — R-90 · R-91 · R-92; the foot "+ New task" row back, Vicky 2026-10-29) — (To-dos round 2, D7) Creator and Status
           rest in Column settings at rest; For says the client and its record (two lines), away while grouped by client */}
-      <GhostTable className={tasksTable.ghostDesk} head={56} row={48} rows={rows} foot={53} groupBefore={groupRow} cols={[
+      {/* (the Projects polish 2026-11-26, D2) the project's and the To-dos place's Tags column rests below 1440 — the ghost leaves it out there too */}
+      <GhostTable className={studio || project ? `${tasksTable.ghostDesk} ${tasksTable.ghostTagsRest}` : tasksTable.ghostDesk} head={56} row={48} rows={rows} foot={53} groupBefore={groupRow} cols={[
         { basis: 56, head: null, cell: null },
         { basis: 450, grow: 1, head: 32, cell: (r) => ({ node: <><Bone w={18} h={18} r="50%" /><Line w={cycle(TASK_W, r)} lh={20} h={12} /></> }) },
         ...(forCol ? [{ basis: 200, head: 24, cell: (r: number) => [cycle([88, 72, 96, 80, 104], r), cycle([124, 72, 116], r)] as [number, number] }] : []),
@@ -225,12 +226,17 @@ export function ContractsTabGhost({ studio = false, rows = 3 }: { studio?: boole
 export function FilesTabGhost({ title }: { title?: ReactNode } = {}) {
   /* (pending modules S06) Accounting reads a project's files: no New Folder, New File or ⋮, nothing to select — the page as they see it */
   const reader = useViewerShape('role.accounting')
+  const onProject = usePathname()?.split('/')[1] === 'projects'
   return (
     <>
       <div className={filesBar.bar}>
         {title ?? <Words as="h2" className={filesBar.title}>All files</Words>}
         <span className={filesBar.actions}>{reader ? <><Slot kind="search" /><Slot kind="iconTouch" /><Slot kind="btn" w={71} desk /></>
-          : <><Slot kind="iconTouch" className={filesBar.ghostDesk} /><Slot kind="btnFold" w={114} className={filesBar.ghostDesk} /><Slot kind="iconTouch" className={filesBar.ghostPhone} /><Slot kind="search" /><Slot kind="iconTouch" className={filesBar.ghostDesk} /><Slot kind="btn" w={71} desk /><Slot kind="iconTouch" /></>}</span>   {/* (L4 — P-11) a phone: Take a photo · Search · ⋮ */}
+          : onProject
+            /* (the Projects polish 2026-11-26) a project's Files end with their create, as the page draws them: search · Filters · the view · New folder ·
+               + New file ▾ · ⋮ (a phone: Search · Take a photo · ⋮) */
+            ? <><Slot kind="search" /><Slot kind="iconTouch" className={filesBar.ghostDesk} /><Slot kind="btn" w={71} desk /><Slot kind="iconTouch" className={filesBar.ghostDesk} /><Slot kind="btnFold" w={138} className={filesBar.ghostDesk} /><Slot kind="iconTouch" className={filesBar.ghostPhone} /><Slot kind="iconTouch" /></>
+            : <><Slot kind="iconTouch" className={filesBar.ghostDesk} /><Slot kind="btnFold" w={114} className={filesBar.ghostDesk} /><Slot kind="iconTouch" className={filesBar.ghostPhone} /><Slot kind="search" /><Slot kind="iconTouch" className={filesBar.ghostDesk} /><Slot kind="btn" w={71} desk /><Slot kind="iconTouch" /></>}</span>   {/* (L4 — P-11) a phone: Take a photo · Search · ⋮ */}
       </div>
       <div className={filesGrid.groups}>
         <GhostFolderGroup count={2} check={!reader} />
@@ -251,16 +257,21 @@ export function FilesTabGhost({ title }: { title?: ReactNode } = {}) {
 }
 
 export function NotesTabGhost({ title }: { title?: ReactNode } = {}) {
+  const seg = usePathname()?.split('/') ?? []
+  const onProject = seg[1] === 'projects'
+  const meetings = useFirstRunShape(`lead.${seg[2] ?? '_'}.notes.meetings`)
   return (
     <>
       <div className={notesBar.bar}>
         {title ?? <Words as="h2" className={notesBar.title}>All notes &amp; logs</Words>}
-        <span className={notesBar.right}><Slot kind="btnFold" w={122} /><Slot kind="search" /></span>   {/* (the calm UI build) "New note ▾" */}
+        {/* (the calm UI build) "New note ▾" — (the Projects polish 2026-11-26) after the search on a project, "+ New note ▾" */}
+        <span className={notesBar.actions}>{onProject ? <><Slot kind="search" /><Slot kind="btnFold" w={146} /></> : <><Slot kind="btnFold" w={122} /><Slot kind="search" /></>}</span>
       </div>
       <div className={notes.card} data-composer="">   {/* (the restore 2026-10-31 — R-63) the phone's composer docked at rest again, as the page draws it */}
         <div className={notes.list}>
           <div className={notesList.column}>
-            <div className={notesList.head}><span className={notesList.chips}>{[39, 74, 111].map((w, i) => <Slot key={i} kind="pill" w={w} style={{ height: 36 }} />)}</span></div>
+            {/* (the Projects polish 2026-11-26) the Meeting log chip where the list held one last time (lead-notes.tsx remembers it) */}
+            <div className={notesList.head}><span className={notesList.chips}>{[39, 74, 111, ...(meetings ? [113] : [])].map((w, i) => <Slot key={i} kind="pill" w={w} style={{ height: 36 }} />)}</span></div>
             {[0, 1, 2, 3, 4].map((i) => (
               <div key={i} style={{ display: 'flex', gap: 12, height: 100, padding: 16, borderBottom: '1px solid var(--om-color-surface-variant)' }}>
                 <Bone w={20} h={20} r={4} />
@@ -366,8 +377,11 @@ export function MeetingsTabGhost({ studio = false, rows = 4, title, first = fals
   const seg = usePathname()?.split('/') ?? []
   const key = (seg[1] === 'leads' || seg[1] === 'projects') && seg[2] ? `lead.${seg[2]}.meetings` : 'meetings'
   const save = useFirstRunShape(`${key}.save`), write = useFirstRunShape(`${key}.write`)
-  const todos = [save ? TODO_MEETING_W.save : 0, write ? TODO_MEETING_W.write : 0].filter(Boolean)
-  const bar = <Bar bar={tasksBar.bar} title={tasksBar.title} words="All meetings" head={title}>{first ? <Slot kind="icon" /> : <>{todos.map((w, i) => <Slot key={i} kind="btn" w={w} className={tasksBar.todoGhost} />)}{studio ? null : <Slot kind="btnFold" w={150} />}<Slot kind="search" /><Slot kind="icon" desk /><Slot kind="icon" /></>}</Bar>
+  /* (the Projects polish 2026-11-26) the to-dos are one "Show: All ▾" pill now, standing while something waits; on a project "+ New meeting ▾"
+     follows the search and the columns, before ⋮ (meetings-toolbar.tsx `newLast`) */
+  const waits = save || write
+  const onProject = seg[1] === 'projects'
+  const bar = <Bar bar={tasksBar.bar} title={tasksBar.title} words="All meetings" head={title}>{first ? <Slot kind="icon" /> : <>{waits ? <Slot kind="btn" w={TODO_MEETING_W.show} /> : null}{studio || onProject ? null : <Slot kind="btnFold" w={150} />}<Slot kind="search" /><Slot kind="icon" desk />{!studio && onProject ? <Slot kind="btnFold" w={TODO_MEETING_W.add} /> : null}<Slot kind="icon" /></>}</Bar>
   if (first) return (<>{bar}<MeetingsFirstGhost /></>)
   return (
     <>
@@ -385,9 +399,10 @@ export function MeetingsTabGhost({ studio = false, rows = 4, title, first = fals
         { basis: 220, grow: 1, head: 56, cell: (r) => (cycle([1, 0, 1, 1], r) ? [cycle([132, 96, 150, 120], r), cycle([108, 96, 128, 96], r)] : cycle([132, 96, 150, 120], r)) },
         ...(studio ? [{ basis: 150, head: 32, cell: (r: number) => cycle([84, 96, 72, 88], r) }] : []),
         { basis: 200, head: 36, cell: 156 },
-        { basis: 180, head: 44, cell: 72 },
+        /* (the Projects polish 2026-11-26) a project's Where shares the room left and its Status takes its longest line (meetings-table.tsx PROJECT_TRACKS) */
+        { basis: 180, ...(onProject ? { grow: 0.7 } : {}), head: 44, cell: 72 },
         { basis: 120, head: 48, cell: { slot: 'avatar' } },
-        { basis: 168, head: 46, cell: (r) => meetingStatusBone(r) },
+        { basis: onProject ? 200 : 168, head: 46, cell: (r) => meetingStatusBone(r) },
         /* (the restore 2026-10-31, R-68) Deal score on again — "Maybe · 57", none a quiet cell — (the consistency round 2026-11-25 — A1-36) not on a
            project's Meetings, where it rests in Column settings */
         ...(seg[1] === 'projects' ? [] : [{ basis: 128, head: 76, cell: (r: number) => (cycle([1, 0, 1, 0], r) ? cycle([72, 64], r) : null) }]),
@@ -397,7 +412,7 @@ export function MeetingsTabGhost({ studio = false, rows = 4, title, first = fals
   )
 }
 /** (S42 audit C-19) The to-do chips' widths at a desk, as the page draws them (a count alone below 1025, `todoGhost`). */
-const TODO_MEETING_W = { save: 190, write: 150 }   // (the calm UI build) "Summaries to save · n" · "Needs notes · n" 
+const TODO_MEETING_W = { save: 190, write: 150, /** (the Projects polish 2026-11-26) the one "Show: All ▾" pill */ show: 112, /** "+ New meeting ▾" on a project */ add: 178 }   // (the calm UI build) "Summaries to save · n" · "Needs notes · n" 
 /** (responsive audit 2026-10-23, W6 — W5-33) The Quotes to-do pills' widths as the page draws them (lib/quotes/status-words.ts QUOTE_TODO_LABEL's
     words — the calm UI build 2026-10-27, 4-04 — "1 approval" · "With client · n" · "Expiring this week · n", a one-figure count). */
 const QUOTE_TODO_W = { approval: 130, waiting: 150, expiring: 201, countersign: 172 }   // (UAT round 2026-11-01, rows 621 · 623) "To countersign · n"

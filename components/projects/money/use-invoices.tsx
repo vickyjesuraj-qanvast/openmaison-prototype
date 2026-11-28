@@ -11,7 +11,7 @@ import { deleteQuotes, deleteQuotesForever, emptyQuoteTrash, listDeletedQuotes, 
 import { DELETE_RULE, canDeleteQuote } from '@/lib/quotes/policy'   // (parity map, MI-104)
 import type { RowAction } from '@/components/finance/cost-tables'
 import { withFrom } from '@/lib/nav'
-import { displayDate } from '@/lib/format'
+import { displayDate as fullDate, displayDateNear } from '@/lib/format'
 import { money2 } from '@/lib/quotes/math'
 import { variationDeleteBlock, type InvoiceView, type MoneySummary, type VariationView } from '@/lib/projects/money'
 import { SEND_RULE, VOID_RULE, invoiceMessage } from '@/lib/projects/invoices-model'   // (parity map, MI-007) the screen says the rule the server says
@@ -114,7 +114,8 @@ export function useInvoices(data: MoneyData, o: { payments: ReturnType<typeof us
     } catch { snackbar({ message: couldnt('send the invoice') }) } finally { setBusy(null) }
   }
   /** (fix-D, D-44) "due 13 Oct ’26", or "due on receipt" with no payment terms */
-  const dueWords = (dueAt: number) => (rules.termsDays === 0 ? 'due on receipt' : `due ${displayDate(new Date(dueAt))}`)
+  /* (the Projects polish 2026-11-26 — REG-6786, R1) on screen a day leaves this year's year out; the client's WhatsApp keeps the full date */
+  const dueWords = (dueAt: number) => (rules.termsDays === 0 ? 'due on receipt' : `due ${displayDateNear(new Date(dueAt), now)}`)
   /** What is worth knowing before an invoice goes — the milestone not reached, an amount off the schedule, (fix-D, D-10) a client without the portal */
   const sendNotes = (i: InvoiceView): string[] | undefined => {
     const out: string[] = []
@@ -342,14 +343,15 @@ export function useInvoices(data: MoneyData, o: { payments: ReturnType<typeof us
   /* (gaps build B, item 4) the day it falls due if it goes today — its own (a day picked, the handover day), else the terms */
   const dueOfDraft = (i: InvoiceView) => dueOf(i, { sentAt: today, termsDays: rules.termsDays, handoverDay })
   const dueTerms = (i: InvoiceView) => !i.dueMode && rules.termsDays === 0
-  const dueIfSentToday = sending ? displayDate(dueOfDraft(sending)) : ''
+  const dueIfSentToday = sending ? fullDate(dueOfDraft(sending)) : ''
+  const dueIfSentTodayNear = sending ? displayDateNear(dueOfDraft(sending), now) : ''
   const isExtra = (i: InvoiceView) => i.outside || i.kind === 'variation'
 
   const dialogs = (
     <>
       {sending ? (
         <SendContractDialog open={!!sending} onClose={() => setSending(null)} title={`Send the ${sending.stageName} invoice`}
-                            subtitle={`${money2(sending.amountMinor)}, ${dueTerms(sending) ? 'due on receipt' : `due ${dueIfSentToday}`}. It’s numbered${data.nextInvoiceNumber ? ` ${data.nextInvoiceNumber}` : ''} and recorded as sent, and WhatsApp opens with the message.`}
+                            subtitle={`${money2(sending.amountMinor)}, ${dueTerms(sending) ? 'due on receipt' : `due ${dueIfSentTodayNear}`}. It’s numbered${data.nextInvoiceNumber ? ` ${data.nextInvoiceNumber}` : ''} and recorded as sent, and WhatsApp opens with the message.`}
                             link={data.portalAccess ? `${origin}${data.portalUrl}` : undefined} phoneLabel="Client phone" copyDone="Portal link copied" sendLabel="Send on WhatsApp"
                             defaults={{ name: client.name, phone: client.phone }}
                             draft={(name) => invoiceMessage({ client: name, studio: data.studioName, stage: sending.stageName, amount: money2(sending.amountMinor), due: dueTerms(sending) ? null : dueIfSentToday, url: data.portalAccess ? `${origin}${data.portalUrl}` : null, number: data.nextInvoiceNumber ?? null, payTo: data.payTo ?? null, link: data.portalAccess ? null : linkOf(sending), oneOff: isExtra(sending) })}
