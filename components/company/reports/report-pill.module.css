@@ -13,7 +13,6 @@
 .tileValue { outline-offset: 2px; }
 
 /* (T-14) a fold's text button under a table, flush left */
-.fold { display: flex; justify-content: flex-start; }
 
 /* (REG-708) the house chart's small text button in a ghost: 32, as the DS `size="sm"` (doubled over the ghost kit's 36) */
 .ghostSm.ghostSm { height: 32px; }

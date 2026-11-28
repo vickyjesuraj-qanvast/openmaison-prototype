@@ -27,7 +27,6 @@
 .line { composes: line from '../planner/photo/photo-dialog.module.css'; }
 .note { composes: note from '../planner/photo/photo-dialog.module.css'; }
 .error { composes: error from '../planner/photo/photo-dialog.module.css'; }
-.chips { composes: chips from '../planner/photo/photo-dialog.module.css'; align-items: center; }
 .prototype { composes: demo from '../credits/credit-dialogs.module.css'; }
 .prototype > :first-child { flex-shrink: 0; margin-top: 1px; }
 /* (2026-10-27, REG-3073 — the restore 2026-10-31, R-378) the landing's one line about a studio's own plan on the prototype: quiet, under the

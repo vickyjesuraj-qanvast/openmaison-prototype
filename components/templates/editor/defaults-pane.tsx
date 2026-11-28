@@ -1,5 +1,6 @@
 'use client'
 
+import { moduleLabel } from '@/lib/settings/modules'   // (One Settings 2026-11-28) the row's name in the studio's word (Quote rules · Quotation rules)
 import { Button, Chip } from '@/components/ds'
 import { COLUMN_LABEL, RENDERABLE_COLUMNS, type ColumnKey } from '@/lib/quotes/items-model'
 import type { TemplateDefaults } from '@/lib/templates/model'
@@ -63,7 +64,7 @@ export function DefaultsPane({ defaults: d, textTemplates, paymentPresets, onCha
               <Sw label="Offer two grades" value={!!d.twoGrades} onChange={(v) => onChange({ twoGrades: v })} />
               <span className={`${styles.intro} ${styles.full}`} data-testid="defaults-two-grades">{twoGrades
                 ? `A new quote offers ${twoGrades.names[0]} and ${twoGrades.names[1]} on its ${twoGrades.trades.join(', ')} lines — two totals, and your client picks one.`
-                : 'Two grades are off for the studio — new quotes offer one price until an Owner or an Admin switches them on in Settings › Quote rules.'}</span>
+                : `Two grades are off for the studio — new quotes offer one price until an Owner or an Admin switches them on in Settings › ${moduleLabel('quotes')}.`}</span>
             </>
           ) : null}
           <Txt label="Starts with these sections (one per line)" value={d.starterGroups.join('\n')} multiline fields={false} onChange={(v) => onChange({ starterGroups: v.split('\n') }, 'groups')} />

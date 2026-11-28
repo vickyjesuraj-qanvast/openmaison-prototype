@@ -1,4 +1,5 @@
 import 'server-only'
+import { cache } from 'react'
 import { eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { leadAssignees, members } from '@/lib/db/schema'
@@ -19,12 +20,14 @@ export async function fetchViewer(): Promise<Viewer> {
 }
 /** (Cut 9 2026-11-07 — G1) The same reading for a named member, not the signed-in one: the bell's feed is read for a member (a delivery job reads it with
     nobody signed in), and a countersign asks whether a paper's preparer can still open its lead. */
-export async function viewerOfMember(id: string): Promise<Viewer> {
+/* (the speed pass 2026-11-28) one viewer per member per render — the Dashboard built it 73 times on one page; an action builds it fresh (React's cache
+   holds only inside a render) */
+export const viewerOfMember = cache(async (id: string): Promise<Viewer> => {
   const [team, visibility, costSight] = await Promise.all([db.select({ id: members.id, role: members.role, managerId: members.managerId }).from(members), fetchLeadVisibility(), fetchCostVisibility()])
   const me = team.find((m) => m.id === id) ?? null
   const role = me?.role ?? 'Owner'
   return { id, role, teamIds: me ? team.filter((m) => m.managerId === me.id).map((m) => m.id) : [], visibility, costs: seesCostsAs(role, costSight) }
-}
+})
 
 /** The ids of the leads `viewer` may see (null = every lead). (parity map, FB-114) Accounting reaches every record the books do — through
     Finance's rows and a project's Money, never the Leads pipeline (the pages' gate, `refusesWorkspace`). */

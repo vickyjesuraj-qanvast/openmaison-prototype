@@ -74,7 +74,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const tradeMarkups = (await import('@/lib/settings/cost-visibility')).seesCost(viewer) ? await (await import('@/lib/settings/trade-markups')).fetchTradeMarkups(trades.trades) : undefined
   const tradeSubs = await (await import('@/lib/settings/trade-subcategories')).readTradeSubs()   /* (sub-categories 2026-11-04) each trade's sub-categories */
   const projectUpdateReviewers = await fetchUpdateReviewers()   /* (gaps build D, item 10) — (one-home N-07) CaseTrust is read on Company › Profile, not here */
-  const [invoiceRules, invoiceNumbering, invoiceNumbers] = await Promise.all([fetchInvoiceRules(), fetchInvoiceNumbering(), fetchInvoiceNumbers()])   /* (Projects round 5) Settings › Projects › Invoices */
+  const [invoiceRules, invoiceNumbering, invoiceNumbers] = await Promise.all([fetchInvoiceRules(), fetchInvoiceNumbering(), fetchInvoiceNumbers()])   /* (Projects round 5) Settings › Finance rules › Money in › Invoices (was Settings › Projects › Invoices) */
   const [invoicePaper, entityNumbering] = await Promise.all([fetchInvoicePaper(), fetchEntityNumbering()])   /* (gaps build B, items 12 · 14) */
   /* (Projects round 7) Settings › Projects › Stages and handover · the studio's default start (the schedule templates to start from) — (one-home N-11) one card with the starts by project type */
   const [handoverRules, scheduleDefaults, scheduleTemplateRows, projectStart] = await Promise.all([fetchHandoverRules(), fetchScheduleDefaults(), templateOptions(), fetchProjectStart()])   // (S44R, C7) when a project starts

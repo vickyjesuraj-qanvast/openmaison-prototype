@@ -1,4 +1,5 @@
 import 'server-only'   // (REG-286) libSQL must never reach the browser bundle: every client import of this module is `import type`
+import { cache } from 'react'
 import { and, asc, desc, eq, isNull, or, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { canOpenLead, fetchViewer, visibleLeadIds } from '@/lib/leads/visibility'
@@ -43,14 +44,16 @@ import { fetchFontFaces } from '@/lib/company/studio-fonts'
 export const fallbackDesign = (): TemplateDesign => presetByKey('letter').design()
 
 /** The brand kit (settings key `brand`) with the studio record's name and phone on top — those two live in Settings already. */
-export async function fetchBrand(): Promise<BrandSetting> {
+/* (the speed pass 2026-11-28) read once per render — a Dashboard asked for the kit 39 times on one page; an action reads it fresh (React's cache holds
+   only inside a render) */
+export const fetchBrand = cache(async (): Promise<BrandSetting> => {
   const [row, studio, tradeNotes, rules, faces] = await Promise.all([db.select().from(settings).where(eq(settings.key, BRAND_KEY)).limit(1), fetchStudio(), fetchTradeNotes(), fetchQuoteRules(), fetchFontFaces()])
   let setting = DEFAULT_BRAND_SETTING
   if (row[0]) { try { setting = parseBrandSetting(JSON.parse(row[0].value)) } catch { setting = DEFAULT_BRAND_SETTING } }
   // (REG-617, parity Q-08) The trades' notes ride with the details so every renderer — preview, PDF, client view, the editor's sample — prints them.
   // (pending modules S11) The studio's own fonts ride with the kit, so every renderer can print them.
   return { kit: faces.length ? { ...setting.kit, faces } : setting.kit, details: { ...setting.details, name: studio.name, phone: studio.phone || setting.details.phone, tradeNotes, preparedByMode: rules.preparedBy, gstRegistered: studio.gstRegistered, gstPct: studio.gstPct } }   // (REG-618, parity Q-25) · (REG-645) the studio's GST registration · (S44Q, row 256) and its rate
-}
+})
 
 const stamp = (d: Date | null | undefined) => (d ? d.getTime() : null)
 const who = (id: string | null | undefined, team: Member[]) => { const m = id ? team.find((x) => x.id === id) : null; return m ? { name: m.name, color: m.color } : null }

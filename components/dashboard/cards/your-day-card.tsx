@@ -20,7 +20,7 @@ import { TaskPanelAnywhere } from '@/components/leads/tasks/task-panel-anywhere'
 import { DASHBOARD } from '@/lib/dashboard/model'
 import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos
 import { askMaisonAi } from '@/lib/maison-ai'
-import { dayActOf, dayExtrasOf, dotsOf, leftOf, type AgendaItem, type DayData } from '@/lib/dashboard/cards'
+import { agendaOrder, dayActOf, dayExtrasOf, dotsOf, leftOf, type AgendaItem, type DayData } from '@/lib/dashboard/cards'
 import { CardFrame } from './card-frame'
 import styles from './cards.module.css'
 
@@ -61,6 +61,10 @@ export function YourDayCard({ data }: { data: DayData | null }) {
   const settled = Object.keys(ticks).filter((id) => { const x = data?.items.find((i) => i.taskId === id); return !x || x.done === ticks[id] })
   if (settled.length) setTicks((t) => { const n = { ...t }; for (const id of settled) delete n[id]; return n })
   const [tickedHere, setTickedHere] = useState<ReadonlySet<string>>(() => new Set())
+  /* (the open items 2026-11-28, D8 — a bug fix) …and keeps its place: a to-do ticked during this visit is laid out by its row as it was before the tick
+     (late, its hour), as the To-dos list lays out its `kept` ones, so the server's answer — late gone, the hour dropped, the row sorted to the day's
+     end and past the fold — never moves it from under the pointer. Never remembered past the visit. */
+  const [asWas, setAsWas] = useState<Record<string, Pick<AgendaItem, 'late' | 'time'>>>({})
   const markHere = (id: string, on: boolean) => setTickedHere((s) => { if (s.has(id) === on) return s; const n = new Set(s); if (on) n.add(id); else n.delete(id); return n })
   /* (P-06 · "the call is remembered so Log the call is offered on return") back on the page after a call or a WhatsApp from a row — the
      Dashboard's one after-call piece, shared with Needs you (components/dashboard/after-call.tsx) */
@@ -70,7 +74,12 @@ export function YourDayCard({ data }: { data: DayData | null }) {
 
   const today = data?.today ?? 0
   const day = picked ?? today
-  const items = useMemo(() => (data?.items ?? []).map((x) => (x.taskId && x.taskId in ticks ? { ...x, done: ticks[x.taskId]!, late: ticks[x.taskId] ? false : x.late } : x)), [data, ticks])
+  const items = useMemo(() => {
+    const shownNow = (data?.items ?? []).map((x) => (x.taskId && x.taskId in ticks ? { ...x, done: ticks[x.taskId]!, late: ticks[x.taskId] ? false : x.late } : x))
+    if (!Object.keys(asWas).length) return shownNow
+    const placeOf = (x: AgendaItem): AgendaItem => (x.taskId && x.taskId in asWas ? { ...x, ...asWas[x.taskId] } : x)
+    return [...shownNow].sort((a, b) => agendaOrder(placeOf(a), placeOf(b)))
+  }, [data, ticks, asWas])
   if (!data) return null
   const list = items.filter((x) => x.day === day)
   const cap = phone ? DAY_SHOWN_PHONE : DAY_SHOWN
@@ -86,6 +95,7 @@ export function YourDayCard({ data }: { data: DayData | null }) {
     if (!x.taskId) return
     const id = x.taskId
     const to = !x.done
+    setAsWas((w) => (id in w ? w : { ...w, [id]: { late: x.late, time: x.time } }))   // (D8) its place, as it was before its first tick here
     setTicks((t) => ({ ...t, [id]: to }))
     markHere(id, to)
     let res: Awaited<ReturnType<typeof setTasksDone>>

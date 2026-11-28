@@ -1,5 +1,6 @@
 'use client'
 
+import { moduleLabel } from '@/lib/settings/modules'   // (One Settings 2026-11-28) the row's name in the studio's word (Quote rules · Quotation rules)
 import { useMemo, useState } from 'react'
 import { Button, Checkbox, TextArea } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
@@ -178,7 +179,7 @@ export function PasteItemsDialog({ open, text, grid, source, anchor, onClose, on
           {repeats ? <span className={styles.note}>{repeats === 1 ? '1 row repeats' : `${repeats} rows repeat`} an item earlier in the file — only the first is imported.</span> : null}
           {waiting ? <span className={styles.note} data-testid="import-waiting">{waiting === 1 ? '1 row matches an item' : `${waiting} rows match items`} waiting for approval — skipped until an Owner or an Admin approves {waiting === 1 ? 'it' : 'them'}.</span> : null}
           {nothingNew ? <span className={styles.note} role="status" data-testid="import-nothing-new">Nothing new to import — every row is already in the Price book or waiting for approval</span> : null}
-          {newTrades.length ? <span className={styles.note}>New {newTrades.length === 1 ? 'trade' : 'trades'} for Settings › Quote rules: {newTrades.join(', ')}.</span> : null}
+          {newTrades.length ? <span className={styles.note}>New {newTrades.length === 1 ? 'trade' : 'trades'} for Settings › {moduleLabel('quotes')}: {newTrades.join(', ')}.</span> : null}
           {all.length > IMPORT_LIMIT ? <span className={styles.note} data-tone="warn">Only the first {IMPORT_LIMIT} rows are imported — the file has {all.length}.</span> : null}
         </div>
       ) : null}

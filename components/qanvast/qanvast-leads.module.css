@@ -16,8 +16,6 @@
    toolbars: `.search { width: 280px }`). REG-275: this takes the place of the mock's inert 36px search icon
    (931:49232) — owner-directed, so the row is 244px wider here than the mock draws it and nothing else moves.
    The wrapper is the label the SearchBar sits in; it must not swallow the 280 (inline-flex hugs its child). */
-.searchWrap { display: inline-flex; min-width: 0; }
-.search { width: 280px; max-width: 100%; }
 
 /* ---- "All Leads" dropdown 200 wide (931:49435): the house group titles (DropdownLabel, 10/Medium uppercase with the 8px dot — "ACTIVE" ·
    "INACTIVE" · "LEAD RETURN", the Figma render uppercases the third title too) and rules (DropdownDivider). The one thing the house
@@ -53,9 +51,6 @@
 /* Sort is inert (coming soon) — the contracts / quotes table's sort-button look; unfold_more 16 on every head. */
 .hSort { composes: hSort from '../om/table-core.module.css'; }
 /* Name head: the tune 16 icon at the right = Customise view — components/leads/table.module.css .hTools/.hTune verbatim. */
-.hTools { margin-left: auto; display: inline-flex; }
-.hTune { border: 0; background: none; padding: 0; cursor: pointer; color: inherit; display: inline-flex; }
-.hTune:hover { color: var(--om-color-on-surface-default); }
 
 /* ---- Columns: widths live on the card's grid-template-columns above; each class pins its cell to its track ---- */
 .colName { grid-column: 1; }   /* the mock's full-height rule after Name (x 494) — the frozen-column edge (REG-144, quotes-table.module.css .colTitle) */
@@ -160,8 +155,6 @@
 @media (max-width: 767px), (hover: none) and (max-width: 1024px) {
   .hSort { position: relative; }
   .hSort::after { content: ''; position: absolute; inset: -14px -4px; }
-  .hTune { position: relative; }
-  .hTune::after { content: ''; position: absolute; inset: -14px; }
 }
 
 /* Touch ergonomics (REG-273): the head's sort buttons draw a 12px label + 16px glyph — a ~16px tall target.
@@ -169,7 +162,7 @@
    6 + 44 + 6 = 56), so the drawn head is the mock's to the pixel.
    (REG-307) Also on a touch pointer up to 1024, so an iPad gets the same boxes. */
 @media (max-width: 767px), (hover: none) and (max-width: 1024px) {
-  .hSort, .hTune { min-height: 44px; }
+  .hSort { min-height: 44px; }
   .head .hCell { padding-block: 6px; }   /* 16/16 → 6/6 over the core's head cell (the quotes table's form) */
 }
 
@@ -178,11 +171,6 @@
    the field carries a 4px transparent band (a label click focuses the field, so the band is a real target) and
    gives the space straight back as negative margin, and the clear button keeps its glyph inside a 44px ::after
    ring. The filter button next to it is an om IconButton, which grows itself (components/om/icon-button.module.css). */
-@media (hover: none) {
-  .searchWrap { padding-block: 4px; margin-block: -4px; }
-  .search button { position: relative; }
-  .search button::after { content: ''; position: absolute; inset: -12px; }
-}
 
 /* ── ≤767: the board is a list (REG-346) ──────────────────────────────────────────────────────────────
    The grid's tracks are a desktop table's; on a phone each lead becomes a block — name and phone, then

@@ -1,5 +1,6 @@
 'use client'
 
+import { moduleLabel } from '@/lib/settings/modules'   // (One Settings 2026-11-28) the row's name in the studio's word (Quote rules · Quotation rules)
 import { useState } from 'react'
 import { Button, Checkbox } from '@/components/ds'
 import { Dialog } from '@/components/om/dialog'
@@ -49,7 +50,7 @@ export function BulkEditDialog({ open, kind, count, categories, vendors: inBook,
   return (
     <Dialog open={open} onClose={onClose} title={TITLE[kind]} subtitle={items} size="form" width={400}
             footer={<><Button variant="secondary" appearance="outlined" onPress={onClose}>Cancel</Button><Button isDisabled={!ready} onPress={apply}>{kind === 'vendor' && clearVendor ? `Clear on ${items}` : `Apply to ${items}`}</Button></>}>
-      {kind === 'category' ? <TextField label="Trade" mode="select" placeholder="Choose a trade" options={[NO_CATEGORY, ...trades]} value={value} onChange={setValue} helper="The studio’s trades — Settings › Quote rules. No trade clears it."
+      {kind === 'category' ? <TextField label="Trade" mode="select" placeholder="Choose a trade" options={[NO_CATEGORY, ...trades]} value={value} onChange={setValue} helper={`The studio’s trades — Settings › ${moduleLabel('quotes')}. No trade clears it.`}
                                         action={{ label: 'New trade…', onSelect: () => setNaming(true), testId: 'new-category-row' }} />
         : kind === 'vendor' ? (
           <>

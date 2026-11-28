@@ -90,7 +90,6 @@
   .iconBtn { position: relative; width: 44px; height: 44px; margin: -10px; }
   /* (REG-312) 44px boxes on 24px marks 16 apart would overlap by 4, so the tools sit 20 apart on a touch pointer —
      spacing follows the target (responsive.md): no two button targets touch, and the bar still fits one line at 390. */
-  .toolbar { gap: var(--om-spacing-5); }
   /* The active-format lavender is drawn STATE, not target, so it stays the mocked 24px square — painted
      behind the glyph rather than on the grown button. */
   .iconBtn[aria-pressed='true'] { background: none; }

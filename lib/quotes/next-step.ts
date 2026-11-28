@@ -5,6 +5,7 @@
  * signature · Signed → Open contract (or Move to Won when there is none) · Expired → Revise. A variation order follows the same map in its own
  * words (it is approved on its link, never signed — REG-1066). Everything else lives behind ⋮.
  */
+import { moduleLabel } from '@/lib/settings/modules'   // (One Settings 2026-11-28) the row's name in the studio's word (Quote rules · Quotation rules)
 import { ago } from '@/lib/templates/ago'
 import { versionPhrase } from '@/lib/quotes/diff'   // (UAT round 2026-11-01, wave A — item 5)
 
@@ -97,7 +98,7 @@ export function nextStep(f: QuoteFacts, now: number): NextStep {
   /* (UAT round 2026-11-01, rows 621 · 623) the client signed first: the studio's countersign is what they wait on — the signed copy goes with it.
      It holds nothing up (the lead, the project), so the state's own next step follows it on ⋮ and in the desk's banners. *(invented copy)* */
   if (f.countersign && (f.status === 'Confirmed' || f.status === 'Signed')) {
-    return { primary: 'countersign', label: 'Countersign', lead: 'Next', icon: 'signature', text: `countersign it — ${first} ${f.countersign.word}${when(f.countersign.at, now)}. Your signature and the company’s stamp go on, and ${first} gets the signed copy.`, more: `The client signed first, as the studio signs after the client (Settings › Quote rules › When the studio signs).` }
+    return { primary: 'countersign', label: 'Countersign', lead: 'Next', icon: 'signature', text: `countersign it — ${first} ${f.countersign.word}${when(f.countersign.at, now)}. Your signature and the company’s stamp go on, and ${first} gets the signed copy.`, more: `The client signed first, as the studio signs after the client (Settings › ${moduleLabel('quotes')} › When the studio signs).` }
   }
   /* (landing fix 2026-10-22, REG-2601 — the Contracts audit's C-21) a contract raised from this quote and already with the client for
      signature is the live path: the line says where it stands and the primary opens it — never a second "Send for signature" while the

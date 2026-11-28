@@ -15,11 +15,7 @@
 .retry { composes: link from '../om/text-link.module.css'; }
 
 /* The tab row's buttons: the Schedule toolbar's quietest look (the DS text button, secondary), lit while its popup is open — what's on */
-.anchor { display: inline-flex; }
 /* 0,5,0 — over the design system's hovered / pressed text button (0,4,0), whatever the order the sheets land in */
-.anchor > .panelBtn.panelBtn[data-open][aria-expanded] { background: var(--om-color-primary-variant); color: var(--om-color-primary-default); }
-.count { font-variant-numeric: tabular-nums; }
 /* (the consistency round 2026-11-25, A4-17f) the count in the tabs' own count look (the DS count badge, quiet — om/tabs `.quietCount`), the tab's
    8 after its word */
-.count.count { margin-left: var(--om-spacing-2); }
 /* (Vicky's pending calls 2026-11-25, STD-8) the Notes & logs popup's rules (its flush body, New note ▾'s wrap, its foot stepping aside) went with it */

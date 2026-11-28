@@ -23,7 +23,6 @@
 @media (hover: hover) { .tile:hover .pic > img { transform: scale(1.03); } }
 .tileName { font: var(--om-type-body-m); color: var(--om-color-on-surface-default); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
 .tileFacts { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.count { font: var(--om-type-caption-s); color: var(--om-color-on-surface-secondary); }
 
 /* the work's pictures: the one picked large, the others a row of thumbs under it */
 .viewer { display: flex; flex-direction: column; gap: var(--om-spacing-3); min-width: 0; }

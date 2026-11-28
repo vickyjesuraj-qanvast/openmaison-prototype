@@ -7,7 +7,7 @@
  *   runsStudio   Owner · Admin            — approvals (invoices, POs, expenses, handovers), what was agreed (a project's value, its payment
  *                                           split, a variation order), commission rates and asks, every Settings rule. Unchanged.
  *   seesBooks    Owner · Admin · Accounting — every project's money, profit and margin, cost totals, vendors' balances and bank details,
- *                                           everyone's commission, Company › Reports › Finance.
+ *                                           everyone's commission, Reports › Finance.
  *   runsMoney    Owner · Admin · Accounting — what a money row offers that is neither an approval nor a change to what was agreed: record,
  *                                           confirm and reverse a client's payment, invoices and reminders, voids, credit notes and refunds,
  *                                           bills, expenses, paying out, a PO's delivery, a PO made elsewhere, vendors, Xero, exports.
@@ -18,13 +18,13 @@
  *
  * (S44O — call C6 · UAT row 313, IDL's "a marketing person sees only lead things"; as recommended — his UAT ask 2026-10-15) A SIXTH fixed role,
  * **Marketing**, on Accounting's pattern — the studio's lead desk: the Leads pipeline (every lead — the leads they hand out, so Who sees leads'
- * "only their own" never narrows it, as for Owners and Admins), putting any member on a lead, Company › Reports › Leads, Settings › Lead
- * management and Company › Integrations' lead capture (`runsLeadSetup`). Never a quote's or a contract's money, a project or Finance; no cost
+ * "only their own" never narrows it, as for Owners and Admins), putting any member on a lead, Reports › Leads, Settings › Lead
+ * management and Settings › Integrations' lead capture (`runsLeadSetup`). Never a quote's or a contract's money, a project or Finance; no cost
  * sight (lib/settings/cost-visibility.ts knows no Marketing switch); never put on a lead or a project themselves (`onLeads`). No roles editor
  * (REG-645 holds). What they open is `opensPath` too.
  *
  * (the pending calls build 2026-11-03, card p1-b1 — REVERSES REG-1824) The roles editor came: an Owner ticks what each role may do and gives a
- * member an exception (Settings › Roles & access, Company › Members). The predicates above stay the app's own rules for a role as it ships; the
+ * member an exception (Settings › Roles & access, Settings › Members). The predicates above stay the app's own rules for a role as it ships; the
  * actions a studio may change read them THROUGH the one resolver (lib/settings/role-resolve.ts `allows`) — the keyed rules at the end of this
  * file, and the domain rules that call `allows` with their own row's key. A studio role stands on a built-in role (`members.role` keeps it), so
  * every place that reads a role as the app ships it reads the same.
@@ -42,7 +42,7 @@ export const isMarketing = (role: string | null | undefined): boolean => role ==
 /** (S44O — call C6) Whose work is the whole pipeline: they see every lead under either Who sees leads rule and put any member on one —
     Owners, Admins and Marketing. */
 export const runsLeads = (role: string | null | undefined): boolean => runsStudio(role) || isMarketing(role)
-/** (S44O — call C6) Who changes the lead set-up — Settings › Lead management and Company › Integrations' lead capture — and reads Company ›
+/** (S44O — call C6) Who changes the lead set-up — Settings › Lead management and Settings › Integrations' lead capture — and reads
     Reports › Leads: Owners, Admins and Marketing. */
 export const runsLeadSetup = (role: string | null | undefined): boolean => runsStudio(role) || isMarketing(role)
 /** Owners and Admins: the approvals, the rules and what was agreed (the rule every gate read before the role came). */
@@ -58,13 +58,13 @@ export const onLeads = (role: string | null | undefined): boolean => !isAccounti
     sections. Accounting opens the books only (`opensPath`); (S44O — C6) Marketing the leads only — so neither takes an AI tools seat. */
 export const opensWorkspace = (role: string | null | undefined): boolean => !isAccounting(role) && !isMarketing(role)
 
-/** Accounting's own place — Company › Finance › To do (1.0 landed them on Finance, FR-040): the house gate's door, a project's crumb for them.
+/** Accounting's own place — Finance › To do (1.0 landed them on Finance, FR-040): the house gate's door, a project's crumb for them.
     (the Dashboard redesigned, Q-08) Their front door is the Dashboard now (`homeOfRole`); this stays the books' home. */
 export const ACCOUNTING_HOME = '/company/finance'
 /** (S44O — C6) Where a member lands when an address isn't theirs, and where View as takes them: every role's Dashboard (Marketing's is the
     leads' own). (the Dashboard redesigned, 2026-10-26 — his Q-08: "Accounting's front door: the Dashboard, in its money layout") Accounting's
     too now — its page is the books' (Owed to you · Coming in · You owe · GST, Finance's To do as Needs you, the week's money in and out); the
-    Finance › To do door stays in their rail (Company › Finance). */
+    Finance › To do door stays in their rail (Finance). */
 export const homeOfRole = (role: string | null | undefined, s: MenuState = currentMenu()): string =>
   /* (the menu, 2026-11-19 — REG-5460…) the role's home page from Settings › Menu: a studio's own choice, else the Dashboard for Owners and Admins
      while it's on (it comes in with the first project), else Leads. Accounting keeps its books' front door: the Dashboard while it's on, else
@@ -132,7 +132,7 @@ const ACCOUNTING_PATHS: readonly RegExp[] = [
 ]
 
 /* (S44O — call C6) The addresses a Marketing member opens: the Leads pipeline — every lead's Overview and its own tabs, but its Quotes, Contracts
-   and Meetings (a quote's money and the designer's meeting brief) — Reports › Leads, Settings (it opens on Lead management for them) and Company
+   and Meetings (a quote's money and the designer's meeting brief) — Reports › Leads, Settings (it opens on Lead management for them) and Settings
    › Integrations (lead capture). Never a quote, a contract, a project, Finance or a Tool. */
 const MARKETING_PATHS: readonly RegExp[] = [
   /^\/leads\/?$/,   // the listing
@@ -189,7 +189,7 @@ export const opensProjectView = (role: string | null | undefined, slug: string):
    customised each answers exactly as the built-in rule beside it. ── */
 /** Delete a lead (and restore or delete forever from Deleted Leads) — the app's rule: Owners and Admins. */
 export const deletesLeads = (who: Who): boolean => allows(who, 'delete-lead', runsStudio(roleOf(who)))
-/** Company › Reports › Leads — the app's rule: Owners, Admins and Marketing. */
+/** Reports › Leads — the app's rule: Owners, Admins and Marketing. */
 export const readsLeadReports = (who: Who): boolean => allows(who, 'insights', runsLeadSetup(roleOf(who)))
 /** Every email and WhatsApp the studio sent (else the member's own) — the app's rule: Owners and Admins. */
 export const readsStudioMessages = (who: Who): boolean => allows(who, 'sent-messages', runsStudio(roleOf(who)))

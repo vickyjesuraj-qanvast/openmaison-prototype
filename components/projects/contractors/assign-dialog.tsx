@@ -1,5 +1,6 @@
 'use client'
 
+import { moduleLabel } from '@/lib/settings/modules'   // (One Settings 2026-11-28) the row's name in the studio's word (Quote rules · Quotation rules)
 import { useMemo, useState } from 'react'
 import { Button, Link } from '@/components/ds'
 import { Dialog } from '@/components/om/dialog'
@@ -157,7 +158,7 @@ export function AssignDialog({ target, board, nested = false, onClose, onDone }:
               )}
               <TextField label="Trade" mode="select" searchable options={tradeOptions} value={f.trade} required error={tried ? tradeWhy : undefined}
                          onChange={(t) => set({ trade: t, vendorId: chosen && doesTrade(chosen, t) ? chosen.id : '' })}
-                         helper={suggested.length && !suggested.some((t) => sameTrade(t, f.trade)) ? `${chosenM?.title} reads as ${suggested.join(' and ')}` : 'The studio’s trades — Settings › Quote rules'} />
+                         helper={suggested.length && !suggested.some((t) => sameTrade(t, f.trade)) ? `${chosenM?.title} reads as ${suggested.join(' and ')}` : `The studio’s trades — Settings › ${moduleLabel('quotes')}`} />
               <div>
                 <span className={styles.fieldLabel}>Contractor</span>
                 {!f.trade ? <p className={styles.lede}>Pick the trade first — the contractors who do it are listed here.</p> : (

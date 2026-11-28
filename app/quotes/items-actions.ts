@@ -27,7 +27,7 @@ import { settleParts } from '@/lib/quotes/settle-parts'   // (items 3 · 4) the 
 import { bookItemFor, keptCostPatch, pricedFor, sectionFor, sightOf, withKeptCost, type CostSight } from '@/lib/quotes/cost-sight'   // (pending modules S41b-1)
 import { fetchViewer } from '@/lib/leads/visibility'
 import { quoteAmounts, settleGrades, fetchTwoGrades } from '@/lib/quotes/grades-server'   // (UAT round 2026-11-01, wave C — item 1) two grades
-import { GRADES_NONE_RULE, GRADES_OFF_RULE, GRADES_PICKED_RULE, GRADES_VO_RULE, gradesJson, gradesOf, inGradedTrade, pickOf, quoteGradesOf, settleSecond, twoGradesProblem, type QuoteGrades } from '@/lib/quotes/grades'
+import { GRADES_NONE_RULE, gradesOffRule, GRADES_PICKED_RULE, GRADES_VO_RULE, gradesJson, gradesOf, inGradedTrade, pickOf, quoteGradesOf, settleSecond, twoGradesProblem, type QuoteGrades } from '@/lib/quotes/grades'
 import { cleanRichHtml, cleanSectionHtml } from '@/lib/rich-html'   // (S44Q, triage §12.1) every description through the house allowlist
 // (the pending calls build 2026-11-03 — card c06) a confirmed or signed quote keeps its lines — the rule is asked through lib/quotes/edit-guard.ts since Cut 8
 import { cleanTotalStep, isTotalRoundMode } from '@/lib/quotes/math'   // (card p1-c13) the grand total rounded
@@ -1342,7 +1342,7 @@ export async function setQuoteGrades(quoteId: string, change: GradesChange): Pro
     await db.update(quotes).set({ gradesJson: null, amount2Minor: null }).where(eq(quotes.id, quoteId))
   } else {
     const rule = await fetchTwoGrades()
-    if (!rule.on) return refuse(GRADES_OFF_RULE)
+    if (!rule.on) return refuse(gradesOffRule())
     const want = change.restore?.grades ?? change.grades ?? quoteGradesOf(rule)
     const clean: QuoteGrades = { names: [want.names[0], want.names[1]], noun: want.noun, trades: want.trades }
     const problem = twoGradesProblem({ on: true, ...clean })

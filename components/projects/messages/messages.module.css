@@ -7,7 +7,6 @@
 .bar { composes: bar from '../../om/tab-toolbar.module.css'; }
 .title { composes: title from '../../om/tab-toolbar.module.css'; }
 .actions { composes: actions from '../../om/tab-toolbar.module.css'; }
-.who { margin: 0; font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
 
 /* The conversation: the detail card's box — the lines scroll, the composer stays at the foot */
 .card { composes: card from '../../leads/detail/card.module.css'; display: flex; flex-direction: column; min-height: 0; }
@@ -110,8 +109,6 @@
 /* (S26) under one's own newest line: who has read it — honest, from each reader's read mark */
 .seen { display: block; margin-top: var(--om-spacing-1); font: var(--om-type-body-xs); color: var(--om-color-on-surface-secondary); }
 /* (S26) the conversation head's start for a members' one: who is in it — it opens Details */
-.peopleBtn { composes: link from '../../om/text-link.module.css'; font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.peopleBtn:hover { color: var(--om-color-on-surface-default); }
 /* (S26) the list's filters (All · Unread · Clients · Team) under its search */
 .filters { display: flex; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .filters::-webkit-scrollbar { display: none; }

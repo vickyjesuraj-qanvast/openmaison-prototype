@@ -12,7 +12,6 @@
 .gallery[data-single] { grid-template-columns: minmax(0, 1fr); }
 .main { position: relative; border-radius: var(--om-radius-2); overflow: hidden; background: var(--om-color-surface-bg); min-width: 0; }
 .main > img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.mainEmpty { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; color: var(--om-color-on-surface-secondary); }
 .step { position: absolute; top: 50%; transform: translateY(-50%); z-index: 1; display: inline-flex; border-radius: var(--om-radius-1); background: var(--om-color-surface-default); box-shadow: var(--om-elevation-level-1); }
 .stepPrev { left: var(--om-spacing-3); }
 .stepNext { right: var(--om-spacing-3); }

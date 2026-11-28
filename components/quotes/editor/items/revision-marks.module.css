@@ -7,7 +7,6 @@
 .label { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
 .showing { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 var(--om-spacing-2); font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
 /* while one revision shows: what moved on a line, in its description's place */
-.moves { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
 @media (max-width: 767px) {
   .filter { padding: var(--om-spacing-3) var(--om-spacing-4); }
 }

@@ -537,4 +537,5 @@ add('os-d', 'one-settings-2026-11-27/verify-os-d.cjs', { args: ['$PORT', '$DB', 
 add('os-l', 'one-settings-2026-11-27/verify-os-l.cjs', { args: ['$PORT', '$DB', '$L/shots'] })   // (One Settings landing 2026-11-28 — REG-7173) the review's fixes: tab titles, Templates' count per role, Reports off a Designer's rail and gated, Settings' search finds Reports, the ⓘ, the phone's list
 add('os-tip', 'one-settings-2026-11-27/verify-os-tip.cjs', { args: ['$PORT', '$DB', '$L/shots'] })   // (One Settings landing 2026-11-28 — REG-7173) Settings › Menu's ⓘ: one line inside the window at 1440 and 1280, both studios
 add('os-fx', 'one-settings-2026-11-27/verify-os-fx.cjs', { args: ['$PORT', '$DB', '$L/shots'] })   // (One Settings 2026-11-28 — REG-7182…7184) fx13-f option 1: Settings' tables rest their lowest columns beside the list; the bank's tools line (sw-r4)
+add('os-open', 'one-settings-2026-11-27/verify-os-open.cjs', { args: ['$PORT', '$DB', '$L/shots'] })   // (One Settings follow-ups 2026-11-28 — REG-7186 · 7187) Members rests Projects while a row's verb shows; Quote rules in the studio's word
 module.exports = P

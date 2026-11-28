@@ -6,6 +6,7 @@
  * the MESSAGES are the copy each channel sends, with fields the platform fills. The delay and the stop rule are Cove's
  * "30 minutes" and "a closed lead gets no follow-up".
  */
+import { moduleLabel } from '@/lib/settings/modules'   // (One Settings 2026-11-28) the row's name in the studio's word (Quote rules · Quotation rules)
 
 export type Channel = 'in_app' | 'email' | 'whatsapp'
 export const CHANNELS: { key: Channel; label: string }[] = [{ key: 'in_app', label: 'In app' }, { key: 'email', label: 'Email' }, { key: 'whatsapp', label: 'WhatsApp' }]
@@ -86,7 +87,7 @@ export const EVENTS: EventDef[] = [
   /* (UAT round 2026-11-01, rows 621 · 623; invented copy) */
   /* (UAT round 2026-11-01, wave C — item 1; the proposal's "Activity and the bell: 'Vivien chose E0 board', sent to the quote's members") */
   { key: 'grade_chosen', label: 'A client chooses a grade', help: 'On a quote offering two grades — on its link, as they sign, or recorded by the studio.', who: 'The lead’s members and whoever made the quote', icon: 'layers' },
-  { key: 'countersign_due', label: 'A signed quote or contract waits for your countersign', help: 'The client signed or confirmed first, while the studio signs after the client (Quote rules › When the studio signs).', who: 'Who countersigns — the member who prepared it, or Owners and Admins', icon: 'signature' },
+  { key: 'countersign_due', label: 'A signed quote or contract waits for your countersign', get help() { return `The client signed or confirmed first, while the studio signs after the client (${moduleLabel('quotes')} › When the studio signs).` },   /* (One Settings 2026-11-28) the row's name in the studio's word */ who: 'Who countersigns — the member who prepared it, or Owners and Admins', icon: 'signature' },
   /* (REG-676, AI Visualizer Q-34) The client answers on a render link: a favourite, a note, a pin, a call back. */
   { key: 'render_feedback', label: 'A client responds to shared versions', help: 'A favourite, a note, a pin or a call back on the versions link.',   /* (the calm UI build 2026-10-27, 6-07) "version" — the app's word */ who: 'The lead’s or project’s members and whoever shared the link', icon: 'wand_shine' },
   /* (REG-703, AI credits Q-35 · Q-38) The heads-up and the asks: steps at 75% and 90% of the month and at 0, a member's ask and its answer,

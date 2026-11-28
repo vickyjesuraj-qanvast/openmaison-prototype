@@ -22,7 +22,6 @@
 .rowEnd { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: var(--om-spacing-3); }
 .label { font: var(--om-type-caption-s); text-transform: uppercase; color: var(--om-color-on-surface-secondary); margin: 0; }
 .line { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); margin: 0; max-width: 80ch; }
-.lineStrong { font: var(--om-type-body-m); color: var(--om-color-on-surface-default); margin: 0; }
 .wait { display: inline-flex; align-items: center; gap: var(--om-spacing-2); font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); margin: 0; }
 .refusal { font: var(--om-type-body-s); color: var(--om-color-tertiary-red-default); margin: 0; }
 .switchRow { composes: switchRow from '../../../app/settings/settings.module.css'; }

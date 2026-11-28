@@ -9,6 +9,7 @@
  * Pure and client-safe: the server reads the list (lib/settings/queries.ts `fetchPropertyTypes`), the pages hand it to the browser
  * (components/leads/property-types-context.tsx `usePropertyTypes`).
  */
+import { moduleLabel } from '@/lib/settings/modules'   // (One Settings 2026-11-28) the row's name in the studio's word (Quote rules · Quotation rules)
 import { PROPERTY_TYPE_GROUPS } from './enums'
 
 export type PropertyKind = 'home' | 'commercial'
@@ -101,7 +102,7 @@ export const othersOf = (list: readonly PropertyTypeEntry[] | null | undefined):
 
 /* ── the card's words and its rules (invented copy, row 655) ─────────────────────────────────────────────────────────────────────────── */
 export const PROPERTY_TYPES_TITLE = 'Property types'
-export const PROPERTY_TYPES_HELP = 'The kinds of home and work a lead can be — the lead form, the import, the filters and the reports offer these. A commercial type asks for the company and its UEN, and takes the commercial quote numbers when Quote rules keeps them. Stop offering a type to keep the leads that have it; a type nothing carries can be removed.'
+export const propertyTypesHelp = (): string => `The kinds of home and work a lead can be — the lead form, the import, the filters and the reports offer these. A commercial type asks for the company and its UEN, and takes the commercial quote numbers when ${moduleLabel('quotes')} keeps them. Stop offering a type to keep the leads that have it; a type nothing carries can be removed.`   // (One Settings 2026-11-28) read when drawn, in the studio's word
 export const PROPERTY_TYPES_RULE = 'Only Owners, Admins and Marketing change the property types'
 export const PROPERTY_TYPE_KIND_HELP = 'Commercial work asks for the company and its UEN, prints them on quotes and contracts, and takes the commercial quote numbers.'
 export const PROPERTY_TYPE_RENAME_NOTE = 'A new name carries every lead, quote, Price book section and portfolio work that has this type.'

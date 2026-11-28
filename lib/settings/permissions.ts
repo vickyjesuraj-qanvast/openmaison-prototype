@@ -9,6 +9,7 @@
  * `opensPath` — the Leads pipeline, a project's other views, the Tools and Company's other sections), so its cells say No — but for a project's
  * Money and Files, which they open.
  */
+import { moduleLabel } from '@/lib/settings/modules'   // (One Settings 2026-11-28) the row's name in the studio's word (Quote rules · Quotation rules)
 import { assignableIds, canSeeLead, runsStudio } from '@/lib/leads/assign-policy'
 import { canDeleteQuote } from '@/lib/quotes/policy'
 import { canDeleteContract, unsignBlock } from '@/lib/contracts/policy'
@@ -41,7 +42,7 @@ import { listingBlock } from '@/lib/qanvast-listing/model'   // (pending modules
 import { DEFAULT_COST_VISIBILITY, seesCostsAs, type CostVisibility } from '@/lib/settings/cost-visibility'   // (pending modules S41b-1)
 import { checksCrew, seesContractors } from '@/lib/projects/contractors-model'   // (S45B)
 
-/* (S44O — call C6) Marketing's column sits before Accounting's, as Company › Members lists the roles */
+/* (S44O — call C6) Marketing's column sits before Accounting's, as Settings › Members lists the roles */
 export const ROLE_COLUMNS = ['Owner', 'Admin', 'Manager', 'Designer', 'Marketing', 'Accounting'] as const
 export type RoleColumn = (typeof ROLE_COLUMNS)[number]
 
@@ -83,15 +84,17 @@ const PLAN: RulePlace = { href: '/company/plan', label: 'Settings › Plan & AI 
 /** (simplify S-20) Settings › Projects' first card, where every project approval is switched */
 const OWNER_OK = 'Project rules › Approvals'   // (the calm UI build, 5-33 · W-068) the card's name
 const OK_INVOICE: RulePlace = { href: '/settings?section=projects#invoice-approval', label: OWNER_OK }
+/* (One Settings 2026-11-28) a Quote rules card's place — the row's name read when the label is, in the studio's word (Quote rules · Quotation rules) */
+const quoteRulesPlace = (anchor: string, card: string): RulePlace => ({ href: `/settings?section=quotes#${anchor}`, get label() { return `${moduleLabel('quotes')} › ${card}` } })
 export const RULE_PLACES: Partial<Record<string, RulePlace>> = {
   members: MEMBERS, owner: MEMBERS, 'member-details': MEMBERS, 'member-paynow': MEMBERS,
   see: LEADS_VIS, assign: LEADS_VIS,
   'cost-line': COST_VIS, 'profit-see': COST_VIS,   // (pending modules S41b-1)
-  approve: { href: '/settings?section=quotes#quote-approval', label: 'Quote rules › Quote approval' },
-  publish: { href: '/settings?section=quotes#template-approval', label: 'Quote rules › Template approval' },
-  payments: { href: '/settings?section=quotes#payment-lock', label: 'Quote rules › Payment schedule' },
-  'payments-pick': { href: '/settings?section=quotes#payment-lock', label: 'Quote rules › Payment schedule' }, 'payments-approve': { href: '/settings?section=quotes#payment-lock', label: 'Quote rules › Payment schedule' },   // (UAT rows 554 · 642)
-  countersign: { href: '/settings?section=quotes#countersign', label: 'Quote rules › When the studio signs' },   // (UAT round 2026-11-01, rows 621 · 623)
+  approve: quoteRulesPlace('quote-approval', 'Quote approval'),
+  publish: quoteRulesPlace('template-approval', 'Template approval'),
+  payments: quoteRulesPlace('payment-lock', 'Payment schedule'),
+  'payments-pick': quoteRulesPlace('payment-lock', 'Payment schedule'), 'payments-approve': quoteRulesPlace('payment-lock', 'Payment schedule'),   // (UAT rows 554 · 642)
+  countersign: quoteRulesPlace('countersign', 'When the studio signs'),   // (UAT round 2026-11-01, rows 621 · 623)
   'price-book': BOOK, 'price-book-approve': BOOK, 'price-book-personal': BOOK,   // (UAT round 2026-11-01, row 551)
   'price-book-sections': { href: '/company/price-book/sections', label: 'Settings › Price book › Sections' },   // (the calm UI build, 4-39) the tab's name
   'ai-use': PLAN, 'ai-buy': PLAN, 'ai-amounts': PLAN, 'ai-plan': PLAN, 'ai-usage': PLAN,
@@ -109,7 +112,7 @@ export const RULE_PLACES: Partial<Record<string, RulePlace>> = {
   'project-milestone-done': { href: '/settings?section=projects#done-approval', label: OWNER_OK },
   'project-schedule-share': { href: '/settings?section=projects#share-approval', label: OWNER_OK },
   /* (gaps build F1) money out's two approvals — set with the costs (Settings › Projects' approvals card names them and links here) */
-  /* (the calm UI build, 5-28 · W-039) Settings' Finance module by its full path — Company › Finance › Costs is the list, this is its rules */
+  /* (the calm UI build, 5-28 · W-039) Settings' Finance module by its full path — Finance › Costs is the list, this is its rules */
   'po-send': { href: '/settings?section=finance#cost-settings', label: 'Settings › Finance rules › Costs' },
   'expense-log': { href: '/settings?section=finance#cost-settings', label: 'Settings › Finance rules › Costs' },
   'bill-approve': { href: '/settings?section=finance#cost-settings', label: 'Settings › Finance rules › Costs' },   // (S44R, C8)
@@ -212,7 +215,7 @@ export function permissionRows(rules: StudioRules): PermissionRow[] {
     }),
     row('delete-lead', 'Delete a lead', (r) => (deletesLeads({ id: ME, role: r }) ? 'yes' : 'no')),   // (p1-b1) every routed row reads the rule its gates read — through the resolver
     row('insights', 'See Reports › Leads', (r) => (readsLeadReports({ id: ME, role: r }) ? 'yes' : 'no')),   // (parity P-38) the page REG-1361 moved it to · (S44O — C6) Marketing's too
-    /* (S44O — call C6) the lead set-up: Settings › Lead management and Company › Integrations' lead capture */
+    /* (S44O — call C6) the lead set-up: Settings › Lead management and Settings › Integrations' lead capture */
     row('lead-setup', 'Change Settings › Lead management and Integrations’ lead capture', (r) => (runsLeadSetup(r) ? 'yes' : 'no')),
   ]
   /* (UAT round 2026-11-01, item 7) "Another member on the lead": a Manager or a Designer approves a quote sent to them; Owners and Admins any
@@ -244,7 +247,7 @@ export function permissionRows(rules: StudioRules): PermissionRow[] {
        may rename it — a template by its author (a quote template, which keeps no author, by an Owner or an Admin). */
     row('folders', 'Make, rename, move and delete folders in Templates and the Price book', (r) => (folderBlock({ role: r }) === null ? 'yes' : 'no')),
     row('file-template', 'Move a template into a folder', (r) => own(templateChangeBlock({ id: ME, role: r }, OTHER) === null, templateChangeBlock({ id: ME, role: r }, ME) === null)),
-    /* (REG-673, audit 2026-09-26 F076 · F124) The AI Visualizer and Company › Materials: whoever made it, an Owner or an Admin. */
+    /* (REG-673, audit 2026-09-26 F076 · F124) The AI Visualizer and Settings › Materials: whoever made it, an Owner or an Admin. */
     row('viz-design', 'Rename or delete an AI Visualizer design', (r) => own(designChangeBlock({ id: ME, role: r }, OTHER) === null, designChangeBlock({ id: ME, role: r }, ME) === null)),
     row('viz-room', 'Rename, change the photo of or delete a room in an AI Visualizer design', (r) => own(roomDeleteBlock({ id: ME, role: r }, OTHER, OTHER) === null, roomDeleteBlock({ id: ME, role: r }, ME, OTHER) === null)),
     row('viz-folder', 'Rename, move or delete an AI Visualizer folder', (r) => own(folderChangeBlockFor('visualizer', { id: ME, role: r }, OTHER) === null, folderChangeBlockFor('visualizer', { id: ME, role: r }, ME) === null)),
@@ -408,7 +411,7 @@ export function permissionRows(rules: StudioRules): PermissionRow[] {
     row('project-capacity', 'Set the most projects each member can run', (r) => (runsStudio(r) ? 'yes' : 'no')),
     row('project-compliance', 'Answer a project’s compliance checklist', onTeam('project-compliance')),
     row('studio-compliance', 'Mark the studio’s own compliance steps done, and add their certificates', (r) => (runsStudio(r) ? 'yes' : 'no')),   // (the pending pass 2026-11-03, PL item 3) a certificate follows its registration's rule
-    /* (pending modules S37) Company › Profile › Listed on Qanvast — 1.0's /verify was the owner's alone; 2.0's Profile rule */
+    /* (pending modules S37) Settings › Profile › Listed on Qanvast — 1.0's /verify was the owner's alone; 2.0's Profile rule */
     row('qanvast-listing', 'Apply to be listed on Qanvast, or change the listing', (r) => (listingBlock(r) === null ? 'yes' : 'no')),
   )
   /* (gaps build J, J-Q12) a project's 3D layout follows the change rule (its maker too — lib/planner/policy.ts); a personal one is its maker's,

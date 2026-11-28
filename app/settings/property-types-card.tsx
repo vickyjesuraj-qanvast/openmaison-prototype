@@ -11,7 +11,7 @@ import { useSnackbar } from '@/components/om/snackbar'
 import { couldnt, refusalOf } from '@/components/leads/tasks/use-run'
 import { listedAs, listedMatch } from '@/lib/settings/trades'
 import {
-  DEFAULT_PROPERTY_TYPES, PROPERTY_KINDS, PROPERTY_TYPE_NAME_MAX, PROPERTY_TYPE_RENAME_NOTE, PROPERTY_TYPES_HELP, PROPERTY_TYPES_TITLE, kindSuffix,
+  DEFAULT_PROPERTY_TYPES, PROPERTY_KINDS, PROPERTY_TYPE_NAME_MAX, PROPERTY_TYPE_RENAME_NOTE, propertyTypesHelp, PROPERTY_TYPES_TITLE, kindSuffix,
   type PropertyKind, type PropertyTypeEntry,
 } from '@/lib/leads/property-types'
 import { renamePropertyType, savePropertyTypes } from './property-types-actions'
@@ -94,7 +94,7 @@ export function PropertyTypesCard({ types: initial, managed, counts, used, canMa
     <div className={styles.setting} id="property-types" data-testid="property-types">
       <div className={styles.settingHead}>
         <span className={styles.settingTitle}>{PROPERTY_TYPES_TITLE}</span>
-        <span className={styles.settingHelp}>{PROPERTY_TYPES_HELP} {defaults}</span>
+        <span className={styles.settingHelp}>{propertyTypesHelp()} {defaults}</span>
       </div>
       <ul className={styles.trades} aria-label={PROPERTY_TYPES_TITLE}>
         {types.map((t, i) => {

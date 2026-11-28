@@ -1,5 +1,6 @@
 'use client'
 
+import { moduleLabel } from '@/lib/settings/modules'   // (One Settings 2026-11-28) the row's name in the studio's word (Quote rules · Quotation rules)
 import { Fragment, useEffect, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ds'
@@ -108,7 +109,7 @@ export function StudioSetupCard({ data, setFor }: { data: StudioSetupData; setFo
         {setFor.approval === 'required' ? ' and a Designer’s quote waits for an OK before it goes out. ' : ' and quotes go straight to the client. '}
         {'Change them under '}<HelpLink href="/settings?section=finance#document-numbers">Finance rules</HelpLink>{', '}
         <HelpLink href="/settings?section=leads#lead-stages">Lead management</HelpLink>{' or '}
-        <HelpLink href="/settings?section=quotes#quote-approval">Quote rules</HelpLink>{'.'}
+        <HelpLink href="/settings?section=quotes#quote-approval">{moduleLabel('quotes')}</HelpLink>{'.'}
       </p>
     </div>
   )

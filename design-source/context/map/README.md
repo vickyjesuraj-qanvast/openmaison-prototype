@@ -92,6 +92,7 @@ CLAUDE.md › Map › Rounds — never a paragraph in CLAUDE.md.
 78. [One Settings — Company and Settings become one place; Finance and Reports places of their own (REG-7083…7173, 2026-11-27 → 28, uncommitted)](78-one-settings.md)
 79. [The speed pass — measured; two read savings tried and withdrawn on the regression's findings; four unused files removed (REG-7174 · 7175 · 7181, 2026-11-28, uncommitted)](79-the-speed-pass.md)
 80. [The code cleanup — unused declarations removed, nothing visible changed (REG-7183, 2026-11-28, uncommitted)](80-the-code-cleanup.md)
+81. [The open items — Members' verb rests Projects, Quote rules in the studio's word, the speed savings back, the rest of the cleanup (REG-7186…7193, 2026-11-28, uncommitted)](81-the-open-items.md)
 
 ## The status paragraph that opened CLAUDE.md (as of 2026-11-26, kept verbatim)
 

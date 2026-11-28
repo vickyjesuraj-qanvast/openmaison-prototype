@@ -13,7 +13,6 @@
 }
 /* (the calm UI build 2026-10-27 — W-147) one heading in sentence case over the groups' house titles — two stacked caps headings were one too many */
 .title { display: block; margin-bottom: var(--om-spacing-1); padding: var(--om-spacing-1) var(--om-spacing-2); font: var(--om-type-subheading-m); color: var(--om-color-on-surface-default); }
-.groups { display: flex; flex-direction: column; gap: var(--om-spacing-2); }
 .group { display: flex; flex-direction: column; }
 /* (REG-728) A group's title is the house menu group title (DropdownLabel's: 10/500 uppercase, grey, 12 padding — components/leads/
    menus.module.css .label), composed; set 8 in, as the rows' own content, on the panel's 12. */
@@ -33,8 +32,7 @@
 .glyph { width: 36px; height: 36px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--om-radius-1); background: var(--om-color-surface-bg); color: var(--om-color-on-surface-default); }
 .row[data-on] .glyph { background: var(--om-color-surface-default); }
 .text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.label { font: var(--om-type-subheading-m); color: var(--om-color-on-surface-default); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* (REG-535) the label truncates like the help line — it used to run under the "n awaiting" badge */
-.help { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* (the restore 2026-10-31, R-240) */
+.label { font: var(--om-type-subheading-m); color: var(--om-color-on-surface-default); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* (REG-535) the label truncates like the help line — it used to run under the "n awaiting" badge */   /* (the restore 2026-10-31, R-240) */
 .soon { font: var(--om-type-caption-s); color: var(--om-color-on-surface-secondary); border: var(--om-border-1) solid var(--om-color-surface-variant); border-radius: var(--om-radius-1); padding: 1px 6px; flex-shrink: 0; }   /* (REG-729) a tag is r4, as the DS Tag */
 .sheetBody { padding: var(--om-spacing-2) var(--om-spacing-4) var(--om-spacing-4); }
 /* (the calm UI build 2026-10-27 — 1-03 · T-07) what waits there: a quiet grey count, not a tinted chip — red is for what is late and yours */

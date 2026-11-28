@@ -1,5 +1,6 @@
 'use client'
 
+import { moduleLabel } from '@/lib/settings/modules'   // (One Settings 2026-11-28) the row's name in the studio's word (Quote rules · Quotation rules)
 import { useEffect, useId, useState } from 'react'
 import { Button } from '@/components/ds'
 import { MSG } from '@/lib/forms'
@@ -56,9 +57,9 @@ const HISTORY_SHOWN = 6
 /** (the calm UI build 2026-10-27, the UI audit's 4-40) "How the Price book works". (The restore 2026-10-31, R-237) the field helpers are under
     their fields again, so the fold keeps only what they don't say: the old subtitle's rule, where the lists live and how to add to them, where
     vendors come from. */
-const HOW_ITEMS = [
+const howItems = () => [   // (One Settings 2026-11-28) read when drawn — the row's name in the studio's word
   'Lines already on a quote keep what they copied; new picks take these values.',
-  'Units and trades are the studio’s own lists — Settings › Quote rules. “New unit…” and “New trade…” at the foot of each list add one.',
+  `Units and trades are the studio’s own lists — Settings › ${moduleLabel('quotes')}. “New unit…” and “New trade…” at the foot of each list add one.`,
   'Vendor: who supplies it — the same product from two vendors is two items. Vendors come from Finance › Vendors.',
 ]
 /** (Dane UAT 3.10) The item changed under the open dialog (a Bring back, its Undo): each box the member left alone follows the item; a box
@@ -216,7 +217,7 @@ export function ItemDialog({ open, item, onClose, onSave, trades = [], proposing
                                                                                                                                   right={<WritingHelp label="Description" subject={d.name.trim() || undefined} kind="description" trigger="icon" nested testId="book-writing" sources={{}} read={() => ({ html: d.html })} apply={set('html')} />} /></div>}
           <div className={styles.pair}>
             <TextField label="Type" mode="select" options={ITEM_KINDS.map((k) => ITEM_KIND_LABEL[k])} value={d.kind} onChange={set('kind')} />   {/* (the calm UI build 2026-10-27, W-536) the quote's Items table calls it Type */}
-            <TextField label="Unit" mode="select" options={units} value={d.unit} onChange={set('unit')} searchable={units.length > 8} helper="The studio’s units — Settings › Quote rules"   /* (the restore 2026-10-31, R-237) */
+            <TextField label="Unit" mode="select" options={units} value={d.unit} onChange={set('unit')} searchable={units.length > 8} helper={`The studio’s units — Settings › ${moduleLabel('quotes')}`}   /* (the restore 2026-10-31, R-237) */
                        action={{ label: 'New unit…', onSelect: () => setNamingUnit(true), disabled: !canAddUnit, help: canAddUnit ? undefined : UNITS_RULE, testId: 'new-unit-row' }} />   {/* (S44I — M9) */}
           </div>
           {costs ? (
@@ -250,7 +251,7 @@ export function ItemDialog({ open, item, onClose, onSave, trades = [], proposing
         {item ? <BuiltFromParts linesJson={item.linesJson} costs={costs} /> : null}
         <ReadOnlyScope readOnly={!!readOnly}>
           <div className={styles.pair}>
-            <TextField label="Trade" mode="select" options={categories} value={d.category || NO_CATEGORY} onChange={(v) => set('category')(v === NO_CATEGORY ? '' : v)} helper="The studio’s trades — Settings › Quote rules"
+            <TextField label="Trade" mode="select" options={categories} value={d.category || NO_CATEGORY} onChange={(v) => set('category')(v === NO_CATEGORY ? '' : v)} helper={`The studio’s trades — Settings › ${moduleLabel('quotes')}`}
                        action={{ label: 'New trade…', onSelect: () => setNaming(true), disabled: !canAddTrade, help: canAddTrade ? undefined : TRADES_RULE, testId: 'new-category-row' }} />   {/* (S44P, row 319) */}
             {/* (one-home N-16) from Company › Finance › Vendors — the house text field with the directory under it */}
             <VendorNameField label="Vendor" value={d.vendor} onChange={set('vendor')} directory={vendors.list} onAdd={vendors.add} maxLength={80} helper="Who supplies it — the same product from two vendors is two items" testId="item-vendor" />
@@ -292,7 +293,7 @@ export function ItemDialog({ open, item, onClose, onSave, trades = [], proposing
           </div>
         </ReadOnlyScope>
         {/* (the calm UI build 2026-10-27, the UI audit's 4-40 · T-05) — (the restore 2026-10-31, R-237) only what the fields' own helpers don't say */}
-        <HowItWorks points={HOW_ITEMS} />
+        <HowItWorks points={howItems()} />
       </div>
         {item ? (
           <section className={styles.history} aria-label="History" data-testid="item-history">

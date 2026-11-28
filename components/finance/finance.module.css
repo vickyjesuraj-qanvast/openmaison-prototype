@@ -5,10 +5,6 @@
  */
 
 /* the Costs half on the Money tab: a section title above its tiles, like the tab's own head */
-.half { display: flex; flex-direction: column; gap: var(--om-spacing-6); min-width: 0; }
-.halfHead { display: flex; align-items: center; justify-content: space-between; gap: var(--om-spacing-3); flex-wrap: wrap; padding-top: var(--om-spacing-4); border-top: var(--om-border-1) solid var(--om-color-on-surface-border); }
-.halfTitle { margin: 0; font: var(--om-type-heading-h4); color: var(--om-color-on-surface-default); }
-.halfHelp { margin: 0; font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); max-width: 880px; }
 /* (simplify S-07 · merge) the house tiles grid — the Money tab's own `.tiles` went with its StatTiles (a composes from a class that is gone draws nothing) */
 .tiles3 { composes: tiles from '../om/stat-tile.module.css'; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 767px) { .tiles3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -41,14 +37,9 @@
 
 /* a quote line to pick (Add from the quote) — the house card row: tick · what · trade and qty · cost */
 .picks { display: flex; flex-direction: column; border: var(--om-border-1) solid var(--om-color-on-surface-border); border-radius: var(--om-radius-2); overflow: hidden; }
-.pickGroup { padding: var(--om-spacing-2) var(--om-spacing-4); font: var(--om-type-subheading-s); color: var(--om-color-on-surface-secondary); background: var(--om-color-surface-bg); }
-.pick { display: grid; grid-template-columns: 24px minmax(0, 1fr) max-content; gap: var(--om-spacing-3); align-items: center; min-height: 48px; padding: var(--om-spacing-2) var(--om-spacing-4); border-top: var(--om-border-1) solid var(--om-color-on-surface-border); cursor: pointer; }
-.pick:hover { background: var(--om-color-primary-variant); }
-.pick[data-taken] { cursor: default; color: var(--om-color-on-surface-secondary); }
 .pickName { font: var(--om-type-body-m); color: var(--om-color-on-surface-default); overflow-wrap: anywhere; }
 .pickMeta { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
 .pickAmt { font: var(--om-type-body-m); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.mine { display: inline-block; margin-left: var(--om-spacing-2); font: var(--om-type-body-s); color: var(--om-color-primary-default); }
 
 /* a cost record's files: the house square thumbnail at 56, the name under it */
 .docs { display: flex; flex-wrap: wrap; gap: var(--om-spacing-3); }
@@ -64,7 +55,6 @@
 .status { display: flex; align-items: center; gap: var(--om-spacing-2); flex-wrap: wrap; }
 .panelLines { display: flex; flex-direction: column; gap: var(--om-spacing-2); margin: 0; padding: 0; list-style: none; }
 .panelLine { display: grid; grid-template-columns: minmax(0, 1fr) max-content; gap: var(--om-spacing-3); font: var(--om-type-body-m); }
-.panelLine .sub { grid-column: 1 / -1; }
 .history { display: flex; flex-direction: column; gap: var(--om-spacing-2); margin: 0; padding: 0; list-style: none; }
 .historyRow { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
 .historyRow b { color: var(--om-color-on-surface-default); }
@@ -139,7 +129,6 @@
 /* the read file's band in the bill dialog */
 .readBand { display: flex; align-items: flex-start; gap: var(--om-spacing-2); padding: var(--om-spacing-3) var(--om-spacing-4); border-radius: var(--om-radius-2); background: var(--om-color-surface-bg); font: var(--om-type-body-m); color: var(--om-color-on-surface-default); }
 .readBand[data-tone='alert'] { background: var(--om-color-tertiary-yellow-variant2, var(--om-color-surface-bg)); }
-.readMark { font: var(--om-type-body-s); color: var(--om-color-primary-default); }
 
 /* (simplify S-10) the pay dialog's payee band: the name, then the account and PayNow lines, each with its copy */
 .payTo { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -156,8 +145,6 @@
 .below { display: block; margin-top: var(--om-spacing-2); }
 .gapTop { margin-top: var(--om-spacing-3); }
 .inlineRow { display: inline-flex; flex-wrap: wrap; gap: var(--om-spacing-2); }
-.totalsBox { margin-top: var(--om-spacing-2); }
-.grandValue { font: var(--om-type-subheading-m); }
 .wrapRow { flex-wrap: wrap; row-gap: var(--om-spacing-1); }   /* a PO's title and its chips wrap on a phone rather than push it sideways */
 
 /* region FN — (UAT round 4, rows 561 · 361) Ask for checks: the house card row of `.picks` — tick · the bill · its amount · who checks it */

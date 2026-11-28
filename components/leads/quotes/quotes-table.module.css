@@ -67,8 +67,7 @@
 .card[data-client] .colApproval { grid-column: 10; }
 .clientLink { font: var(--om-type-body-m); color: var(--om-color-primary-default); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: var(--om-radius-1); }   /* primary at rest: it is a link (REG-422) */
 .clientLink:hover { color: var(--om-color-on-primary-variant); text-decoration: underline; }
-.clientLink:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
-.subClient { display: none; }   /* the phone card prints the client on the title's second line instead of a column */
+.clientLink:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }   /* the phone card prints the client on the title's second line instead of a column */
 
 /* ---- Rows 1244×64 (910:36324) ---- */
 .row { composes: row band from '../../om/table-core.module.css'; }   /* (REG-727) 64, subgrid, hover · selected · selected + hover (REG-449) */
@@ -350,4 +349,3 @@
    (REG-733), holding the visible right edge while the table scrolls sideways under it. (Vicky's pending calls 2026-11-25, R10-26) written ONCE now
    in the table core (`.band` · `.bandHead`, composed on `.row` and `.head` above) for every table with a parked pair; the copy that stood here is
    gone. The Apps lists' ghosts draw it (components/leads/detail/tab-ghosts.tsx `studio`): the core's `.ghostBand`, the pair's 128. */
-.ghostBand { composes: ghostBand from '../../om/table-core.module.css'; }

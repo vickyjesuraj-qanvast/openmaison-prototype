@@ -8,7 +8,6 @@
 .cards > .card { grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
 .text { composes: text from '../editor/items/item-cards.module.css'; }
 .name { composes: name from '../editor/items/item-cards.module.css'; }
-.desc { composes: desc from '../editor/items/item-cards.module.css'; }
 .card .desc { -webkit-line-clamp: 3; white-space: pre-line; }
 .sub { composes: sub from '../editor/items/item-cards.module.css'; }
 .amount { composes: total from '../editor/items/item-cards.module.css'; }

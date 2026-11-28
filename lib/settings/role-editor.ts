@@ -14,6 +14,7 @@
  * another row, rows every member has, rows whose page reads the books' role (ro4), and an area closed to Accounting or Marketing. Every other row is ROUTED: its
  * server gates read the resolver (the list below — and the outcome's ledger names each gate).
  */
+import { moduleLabel } from '@/lib/settings/modules'   // (One Settings 2026-11-28) the row's name in the studio's word (Quote rules · Quotation rules)
 import { AREA_LABEL, permissionRows, REACH_LABEL, RULE_PLACES, type PermissionArea, type PermissionRow, type Reach, type StudioRules } from '@/lib/settings/permissions'
 import { BUILTIN_ROLES, EMPTY_ROLE_TABLE, withRoleTable, type BuiltinRole, type CustomRole, type RoleTable } from '@/lib/settings/role-resolve'
 import { roleScope } from '@/lib/settings/roles'
@@ -71,7 +72,7 @@ export function restReason(row: Pick<PermissionRow, 'key' | 'area'>, base: Built
   const followed = FOLLOWS[row.key]
   if (followed) { const f = rowsByKey?.get(followed); return f ? `Follows “${f.action}”.` : REST.own }
   if (EVERYONE.has(row.key)) return REST.everyone
-  if (row.key === 'payments' && !rules.paymentLock) return `Set under ${RULE_PLACES.payments?.label ?? 'Quote rules'} — every member changes it while it isn’t locked.`
+  if (row.key === 'payments' && !rules.paymentLock) return `Set under ${RULE_PLACES.payments?.label ?? moduleLabel('quotes')} — every member changes it while it isn’t locked.`
   if (ROUTED_KEYS.has(row.key)) return null
   /* (ro2 · ro3) every project-team row is a box now; what rests here is a rule whose page reads the books' role, not the row (pay commission,
      credit notes, Xero, see commission, Workload and Reports › Projects, project capacity, AI usage — his ro4: "when a studio asks") */

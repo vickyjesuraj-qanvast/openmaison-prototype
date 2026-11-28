@@ -24,7 +24,7 @@ import { NEW_ROLE, ROLES_EDIT_HELP } from '@/lib/settings/role-editor'   // (the
 import { INACTIVE_STAGES } from '@/lib/leads/enums'
 import { isStudioStage, journeyOf } from '@/lib/leads/journey'   // (lead stages 2026-11-04)
 import { useJourney } from '@/components/leads/journey-context'
-import { DEFAULT_PROPERTY_TYPES, PROPERTY_TYPES_HELP, PROPERTY_TYPES_TITLE } from '@/lib/leads/property-types'   // (UAT round 2026-11-02, row 655)
+import { DEFAULT_PROPERTY_TYPES, propertyTypesHelp, PROPERTY_TYPES_TITLE } from '@/lib/leads/property-types'   // (UAT round 2026-11-02, row 655)
 import { CHANNELS, IN_APP_ONLY, SUGGESTED_WHATSAPP } from '@/lib/notifications/model'
 import { AREA_WORDS, EVENT_AREAS } from '@/lib/notifications/areas'   // (REG-4874) the events by area
 import { DOCS, TICKET_DOC } from '@/lib/settings/document-numbers'
@@ -138,7 +138,7 @@ function SetupGhost() {
           </Fragment>
         ))}
       </div>
-      <Words className={`${styles.settingHelp} ${setupCard.foot}`}>Already set for you: invoices are numbered from INV-2026-0001, leads move one stage at a time and a Designer’s quote waits for an OK before it goes out. Change them under Finance rules, Lead management or Quote rules.</Words>
+      <Words className={`${styles.settingHelp} ${setupCard.foot}`}>{`Already set for you: invoices are numbered from INV-2026-0001, leads move one stage at a time and a Designer’s quote waits for an OK before it goes out. Change them under Finance rules, Lead management or ${moduleLabel('quotes')}.`}</Words>
     </div>
   )
 }
@@ -406,7 +406,7 @@ function LeadsCards({ runs }: { runs: boolean }) {
         {runs ? <div className={styles.addTrade}><GhostField /><Slot kind="btn" w={88} /></div> : null}
       </Setting>
       {/* (UAT round 2026-11-02, row 655) Property types, after Lead sources — the house list's 22 tokens in the defaults' words, the Add row with its Kind */}
-      <Setting title={PROPERTY_TYPES_TITLE} help={`${PROPERTY_TYPES_HELP} Not set yet — these are the defaults.`}>
+      <Setting title={PROPERTY_TYPES_TITLE} help={`${propertyTypesHelp()} Not set yet — these are the defaults.`}>
         <ul className={styles.trades}>{DEFAULT_PROPERTY_TYPES.map((t) => <GhostToken key={t.name} name={t.kind === 'commercial' ? `${t.name} · Commercial` : t.name} />)}</ul>
         {runs ? <div className={styles.addTrade}><GhostField /><span className={styles.gateField}><GhostField /></span><Slot kind="btn" w={88} /></div> : null}
       </Setting>

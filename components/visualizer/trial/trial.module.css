@@ -40,7 +40,6 @@
 .toolTitle > :last-child { margin-left: auto; color: var(--site-muted); }
 @media (hover: hover) { .toolButton:hover .toolTitle > :last-child { color: var(--site-accent); } }
 .toolLine { font: var(--site-type-body-s); color: var(--site-ink-soft); }
-.dialogNote { margin: 0 0 var(--om-spacing-4); font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); }
 
 /* ── a landing page's sections (1.0's trial-tool-marketing.tsx) ── */
 .recap { text-align: center; }

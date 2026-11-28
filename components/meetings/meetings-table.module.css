@@ -32,7 +32,6 @@
 .oneLine { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
 /* (Vicky's pending calls 2026-11-25, R10-1) the state's chip, at its own width over what waits */
 .statusChip { display: flex; min-width: 0; max-width: 100%; }
-.muted { color: var(--om-color-on-surface-secondary); }
 .waits { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .waits[data-late] { color: var(--om-color-on-surface-secondary); }   /* the client's lateness is never red — red is ours to fix (REG-1445) */
 .people { display: inline-flex; align-items: center; gap: var(--om-spacing-1); }

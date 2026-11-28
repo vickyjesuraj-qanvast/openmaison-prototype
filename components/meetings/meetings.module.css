@@ -14,7 +14,6 @@
 .check { display: flex; flex-direction: column; gap: var(--om-spacing-1); }
 .checkHelp { margin: 0; padding-left: 28px; font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
 .group .checkHelp { padding-left: 0; }
-.notesBox textarea { min-height: 160px; }
 .fileRow { display: flex; align-items: center; gap: var(--om-spacing-3); padding: var(--om-spacing-3) var(--om-spacing-4); border: var(--om-border-1) solid var(--om-color-surface-variant); border-radius: var(--om-radius-2); }
 .fileName { flex: 1; min-width: 0; font: var(--om-type-body-m); color: var(--om-color-on-surface-default); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .muted { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }

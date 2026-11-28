@@ -8,7 +8,7 @@ import { quotePayments, quotes, type QuotePayment } from '@/lib/db/schema'
 import { revalidateLead } from '@/lib/leads/queries'
 import { FEE_FIRST_ALONE, FEE_FIRST_ONLY, FEE_FIRST_RULE, FEE_FIRST_STAYS, fixedFeeOf, isDueKind, type DueKind } from '@/lib/quotes/payments'
 import { fetchPaymentSplits } from '@/lib/company/payment-templates'   // (pending calls 2026-11-03, card p1-c7)
-import { fetchInvoiceRules } from '@/lib/projects/money-queries'   // (parity map, MI-021) Settings › Finance › Invoices › May open with a fixed fee
+import { fetchInvoiceRules } from '@/lib/projects/money-queries'   // (parity map, MI-021) Settings › Finance rules › Money in › Invoices › May open with a fixed fee
 import { fetchQuoteRules } from '@/lib/settings/queries'
 import { changesPayments } from '@/lib/settings/types'
 import { fetchViewer } from '@/lib/leads/visibility'

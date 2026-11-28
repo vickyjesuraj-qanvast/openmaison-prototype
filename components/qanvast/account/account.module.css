@@ -9,7 +9,6 @@
 /* the bar over a view: its views (the title's place) and its tools */
 .bar { composes: bar from '../../om/tab-toolbar.module.css'; }
 .views { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--om-spacing-3); }
-.rail.rail { flex: 0 1 auto; }
 .tools { composes: actions from '../../om/tab-toolbar.module.css'; }
 /* (the calm UI build 2026-10-27, 2-10) the views at the second level: the house Tabs, set into the page — no strip of their own (no white plate,
    no shadow, no side padding), a 1px rule under them. Order-proof against the house tab strip (a doubled class). */
@@ -27,7 +26,6 @@
 .sectionHelp { margin: 0; font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
 .foot { margin: 0; font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
 .footLink { composes: link from '../../om/text-link.module.css'; font: var(--om-type-subheading-s); }   /* a link inside a body-s line keeps the line's 12/16 (the semibold twin of body-s) */
-.source { margin: 0; font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
 .note { margin: 0; padding: var(--om-spacing-3) var(--om-spacing-4); border-radius: var(--om-radius-2); background: var(--om-color-surface-bg); font: var(--om-type-body-m); color: var(--om-color-on-surface-default); display: flex; align-items: center; gap: var(--om-spacing-3); flex-wrap: wrap; }
 .noteText { flex: 1 1 240px; min-width: 0; }
 .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -46,7 +44,6 @@
 .cellLines { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .cellLine { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cellMain { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.row[data-kind='total'] .cellMain, .row[data-kind='brought'] .cellMain, .row[data-kind='carried'] .cellMain { font: var(--om-type-subheading-m); }
 .leadLink { composes: link from '../../om/text-link.module.css'; }
 
 /* ── Reviews ── */

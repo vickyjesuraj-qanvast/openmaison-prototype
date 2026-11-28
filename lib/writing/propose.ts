@@ -11,6 +11,7 @@
  * sources (`WritingSources` carries only words a client may read — never a cost, a markup, a vendor or a rebate) and the editors' own
  * saves stay exactly as they are. Pure and client-safe.
  */
+import { moduleLabel } from '@/lib/settings/modules'   // (One Settings 2026-11-28) the row's name in the studio's word (Quote rules · Quotation rules)
 import { addMissingClauses, addMissingDocClauses, addMissingParagraphs, addWords, coveredTopics, docClauses, NOTES_TOPICS, templateClauseFor, TERMS_TOPICS, type Clause, type Topic } from './expand'
 import { blocksOf, isBlank, isHeading, plainOf, wordCount } from './html'
 import { improveHtml, plainHtml, shortenHtml, tallyTotal, type DocNoun, type Tally } from './rules'
@@ -153,7 +154,7 @@ export function proposeWriting(input: WritingInput): Proposal {
         return { ...base, after: s.rewrite.html, lines: [blank ? `Written from ${what}` : `Written again from ${what} — what you wrote is replaced`], short: `From ${s.rewrite.from}`, none: null }
       }
       if (kind === 'description' || kind === 'section-note') {
-        if (!s.words) return none(kind === 'description' ? 'The Price book has no words for a line like this' : 'This section’s trade has no note in Settings › Quote rules')
+        if (!s.words) return none(kind === 'description' ? 'The Price book has no words for a line like this' : `This section’s trade has no note in Settings › ${moduleLabel('quotes')}`)
         if (same(s.words.html, html)) return none(`It already says ${s.words.from}`)
         return { ...base, after: s.words.html, lines: [`${s.words.from.charAt(0).toUpperCase()}${s.words.from.slice(1)}${blank ? '' : ' — what you wrote is replaced'}`], short: s.words.from, none: null }
       }
@@ -183,7 +184,7 @@ export function proposeWriting(input: WritingInput): Proposal {
         return { ...base, after: r.html, lines: [`Adds ${list(names)}`, `From ${list(froms)}`], short: names.length <= 2 ? `Adds ${list(names)}` : `Adds ${names.length} points: ${names.slice(0, 2).join(', ')}…`, none: null, added: r.added.length }
       }
       if (kind === 'description' || kind === 'section-note') {
-        if (!s.words) return none(kind === 'description' ? 'The Price book has no words for a line like this' : 'This section’s trade has no note in Settings › Quote rules')
+        if (!s.words) return none(kind === 'description' ? 'The Price book has no words for a line like this' : `This section’s trade has no note in Settings › ${moduleLabel('quotes')}`)
         const r = addWords(html, s.words.html)
         if (!r.added.length) return none(`It already has ${s.words.from}`)
         return { ...base, after: r.html, lines: [`Adds ${s.words.from}`], short: `Adds ${s.words.from}`, none: null }

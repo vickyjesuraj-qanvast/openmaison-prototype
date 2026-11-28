@@ -11,8 +11,6 @@
 .hero { display: flex; flex-direction: column; background: var(--om-color-surface-default); border: var(--om-border-1) solid var(--om-color-surface-variant); border-radius: var(--om-radius-2); padding: var(--om-spacing-3); }
 .heroTop { display: flex; align-items: center; flex-wrap: wrap; gap: var(--om-spacing-2); }
 .heroMeta { font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); }
-.chipLink { display: inline-flex; border-radius: var(--om-radius-1); text-decoration: none; }
-.chipLink:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
 .amount { margin-top: var(--om-spacing-2); font: var(--om-type-heading-h2); color: var(--om-color-on-surface-default); font-variant-numeric: tabular-nums; }
 .heroLine { font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); }
 .client { display: flex; align-items: center; gap: var(--om-spacing-3); margin-top: var(--om-spacing-3); padding-top: var(--om-spacing-3); border-top: var(--om-border-1) solid var(--om-color-surface-variant); }

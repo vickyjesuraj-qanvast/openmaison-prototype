@@ -12,8 +12,6 @@
 .nameGroup { composes: nameGroup from '../../leads/detail/stages-card.module.css'; }
 .name { composes: name from '../../leads/detail/stages-card.module.css'; }
 .till { composes: till from '../../leads/detail/stages-card.module.css'; }
-.meta { composes: meta from '../../leads/detail/stages-card.module.css'; }
-.chevron { composes: chevron from '../../leads/detail/stages-card.module.css'; }
 .row[data-state='done'] .icon { color: var(--om-color-tertiary-green-default); }
 .row[data-state='future'] .icon { color: var(--om-color-primary-default); }
 /* a checklist row carries a sentence: its line goes under the name and wraps (the row grows) */
@@ -47,7 +45,6 @@
 .phone { position: relative; width: 262px; height: 520px; flex: none; overflow: hidden; border: 6px solid var(--om-color-on-surface-default); border-radius: var(--om-radius-5); background: var(--om-color-surface-bg); }
 .phone iframe { position: absolute; top: 0; left: 0; width: 390px; height: 776px; border: 0; transform: scale(0.641); transform-origin: 0 0; }   /* (fix-G, G-17) it scrolls and reads as the client sees it — read-only on the server */
 .previewEmpty { margin: 0; padding: var(--om-spacing-4) 0; font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); text-align: center; }
-.link { composes: link from '../../om/text-link.module.css'; }
 
 /* the address dialog */
 .field { display: flex; flex-direction: column; gap: var(--om-spacing-3); }

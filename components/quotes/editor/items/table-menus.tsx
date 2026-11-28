@@ -1,5 +1,6 @@
 'use client'
 
+import { moduleLabel } from '@/lib/settings/modules'   // (One Settings 2026-11-28) the row's name in the studio's word (Quote rules · Quotation rules)
 import { useTiers } from './tier-context'   // (Cut 8 — Yash's INV-111, REG-5300…)
 import { takeTierHelp, takeTierLabel } from '@/lib/quotes/tiers'
 import { usePlanLock } from '@/components/credits/credits-client'
@@ -74,7 +75,7 @@ export function UnitMenu({ open, anchor, value, units, onClose, onPick }: { open
         <SearchBar size="md" appearance="filled" placeholder="Search or type a unit" aria-label="Search units" value={query} onChange={setQuery} onKeyDown={onSearchKey} onSubmit={submit} />
       </div>
       {matches.map((u) => <DropdownItem key={u} role="menuitemradio" checked={u === value} onSelect={() => take(u)}>{u}</DropdownItem>)}
-      {typed && !exact ? <DropdownItem onSelect={() => take(typed.slice(0, 40))} help="For this line — your units are in Settings › Quote rules"><span className={styles.menuIcon}><Icon name="add" size={20} /></span>{`Use “${typed.slice(0, 40)}”`}</DropdownItem> : null}
+      {typed && !exact ? <DropdownItem onSelect={() => take(typed.slice(0, 40))} help={`For this line — your units are in Settings › ${moduleLabel('quotes')}`}><span className={styles.menuIcon}><Icon name="add" size={20} /></span>{`Use “${typed.slice(0, 40)}”`}</DropdownItem> : null}
       {value ? <><DropdownDivider /><DropdownItem onSelect={() => take(null)}>Clear unit</DropdownItem></> : null}
     </PortalMenu>
   )

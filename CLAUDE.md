@@ -139,6 +139,7 @@ entry — or a section above — says otherwise, this list wins (the superseded 
 - A server component never calls a function from a `'use client'` module. [REG-656…]
 - Every Settings setter asserts Owner or Admin (`assertRunsStudio`). [REG-621…]
 - Every local DB connection waits 5 s for a lock and never leaks one (`lib/db/local-file.ts`). [S08b]
+- One request asks each read once: `lib/db/local-file.ts` holds a request's SELECT answers until anything writes, and a write forgets them all. Anything that changes a database file around the guarded clients inside a request (a child process, a copied or dropped file) calls `forgetReads()`. A reader a page asks many times is React `cache` (`viewerOfMember`, `fetchStudio`, `fetchBrand` …); never mutate what it returns. A list that re-sorts on the server's answer keeps a row the member just changed in its place for the visit (D8). [REG-7174 · 7175 · 7189 · 7190]
 - Register every stand-in and model seam in `lib/services/registry.ts`. Each cron job and webhook sits behind its own secret. [S34]
 - Every sent 1.0 link lands through `lib/links/old-links.ts` / `old-addresses.ts`. There is one app-wide `app/not-found.tsx`. [S41b-2; S46A]
 - Excel files are written only by `lib/leads/export.ts`. PDF quotes are read only by `lib/quotes/read-upload.ts`, never by file name. [REG-4730… QA; S42]
@@ -436,6 +437,7 @@ Where the code lives is below. **What each round built and decided lives in `des
 - 78 · One Settings — Company and Settings become one place; Finance and Reports places of their own (REG-7083…7173, 2026-11-27 → 28, uncommitted) → `78-one-settings.md`
 - 79 · The speed pass — measured; two read savings tried and withdrawn on the regression's findings; four unused files removed (REG-7174 · 7175 · 7181, 2026-11-28, uncommitted) → `79-the-speed-pass.md`
 - 80 · The code cleanup — unused declarations removed, nothing visible changed (REG-7183, 2026-11-28, uncommitted) → `80-the-code-cleanup.md`
+- 81 · The open items — Members' verb rests Projects, Quote rules in the studio's word, the speed savings back, the rest of the cleanup (REG-7186…7193, 2026-11-28, uncommitted) → `81-the-open-items.md`
 
 ## Icons (self-hosted subset)
 

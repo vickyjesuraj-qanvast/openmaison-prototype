@@ -7,7 +7,6 @@
 .studio { composes: studio from '../../contracts/render/contract-paper.module.css'; }
 .studioName { composes: studioName from '../../contracts/render/contract-paper.module.css'; }
 .studioLine { composes: studioLine from '../../contracts/render/contract-paper.module.css'; }
-.foot { composes: foot from '../../contracts/render/contract-paper.module.css'; }
 
 .body { flex: 1; display: flex; flex-direction: column; gap: var(--om-spacing-8); font: var(--om-type-body-m); color: var(--om-color-on-surface-default); }
 .top { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--om-spacing-6); flex-wrap: wrap; }

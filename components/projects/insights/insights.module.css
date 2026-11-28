@@ -16,9 +16,6 @@
 .sectionHelp { composes: sectionHelp from '../../leads/insights/insights-view.module.css'; }
 .empty { composes: empty from '../../leads/insights/insights-view.module.css'; }
 .foot { composes: foot from '../../leads/insights/insights-view.module.css'; }
-.gate { composes: gate from '../../leads/insights/insights-view.module.css'; }
-.gateTitle { composes: gateTitle from '../../leads/insights/insights-view.module.css'; }
-.gateBody { composes: gateBody from '../../leads/insights/insights-view.module.css'; }
 .memberCell { composes: memberCell from '../../leads/insights/insights-view.module.css'; }
 .memberText { composes: memberText from '../../leads/insights/insights-view.module.css'; }
 .memberName { composes: memberName from '../../leads/insights/insights-view.module.css'; }

@@ -1,5 +1,6 @@
 'use client'
 
+import { moduleLabel } from '@/lib/settings/modules'   // (One Settings 2026-11-28) the row's name in the studio's word (Quote rules · Quotation rules)
 import { createContext, useContext, useRef, useState } from 'react'
 import { Button } from '@/components/ds'
 import { Dialog, FootStart } from '@/components/om/dialog'
@@ -123,7 +124,7 @@ export function DescriptionDialog({ open, name, nameHtml = null, kind = 'item', 
           so the hint stays the one sentence */}
       {kind === 'section' && tradeNote && isBlankHtml(draft) ? (
         <div className={styles.tradeNoteRow}>
-          <p className={styles.descHint} data-testid="trade-note-hint">Left empty, this section prints its trade’s note from Settings › Quote rules: “{tradeNote}”</p>
+          <p className={styles.descHint} data-testid="trade-note-hint">Left empty, this section prints its trade’s note from Settings › {moduleLabel('quotes')}: “{tradeNote}”</p>
           {tradeAsHtml ? <span className={styles.tradeNoteUse}><Button variant="primary" appearance="text" onPress={useTradeNote} data-testid="trade-note-use">Use the trade’s note</Button></span> : null}
         </div>
       ) : null}

@@ -55,10 +55,14 @@ export type MemberLine = {
 
 /** The list's columns — ONE registry the table, Column settings and the phone card read. Projects only for whoever sees the Workload view;
     Leads and New leads shown to whoever assigns leads (`assigns`), in Column settings for a Designer; Signature and About page rest in Column
-    settings. A touch tablet opens without Projects (`tabletHidden`). */
-export function memberColumnDefs(projects: boolean, assigns = true): TableColumnDef[] {
+    settings. A touch tablet opens without Projects (`tabletHidden`).
+    (One Settings follow-up 2026-11-28, REG-7186) `verbs` — a row the list shows carries its verb (an invitation's Send again, a deactivated
+    member's Reactivate), so the trail is the pair's 128, not the ⋮'s 48: Projects then rests below the window its columns need (the default
+    floors + the pair + the desk's chrome, as REG-7182's marks), frame-aware beside Settings' list — at 1440 the six ran 80 past its 1074. A saved
+    set wins, a touch tablet's set is untouched, and Projects is one tick away in Column settings. */
+export function memberColumnDefs(projects: boolean, assigns = true, verbs = false): TableColumnDef[] {
   const C = MEMBER_LIST.columns
-  return [
+  const defs: TableColumnDef[] = [
     { key: 'member', label: C.member, track: 'minmax(260px, 260fr)', locked: true },
     { key: 'role', label: C.role, track: 'minmax(200px, 200fr)' },
     { key: 'reportsTo', label: C.reportsTo, track: 'minmax(218px, 218fr)' },   /* (One Settings 2026-11-28, fx13-f) 220 → 218: the six and the ⋮ fill Settings' 1074 frame at 1440 (they ran 2 past); a name here is ≤ 10 letters */
@@ -68,7 +72,13 @@ export function memberColumnDefs(projects: boolean, assigns = true): TableColumn
     { key: 'signature', label: C.signature, track: 'minmax(124px, 124fr)', hidden: true },
     { key: 'portal', label: C.portal, track: 'minmax(132px, 132fr)', hidden: true },
   ]
+  if (!verbs || !projects) return defs
+  const floor = (track: string) => Number(/minmax\((\d+)px/.exec(track)?.[1] ?? 0)
+  const need = defs.filter((d) => !d.hidden).reduce<number>((n, d) => n + floor(d.track), ACTIONS_TRAIL.pair)
+  return defs.map((d) => (d.key === 'projects' ? { ...d, deskHiddenBelow: need + DESK_CHROME } : d))
 }
+/** the rail, the gutters, the frame's padding and borders around a desk table — a `deskHiddenBelow` mark is the table's need + this (REG-7182) */
+const DESK_CHROME = 126
 /** (the house's touch-tablet tracks, the Projects table's TABLET_TRACKS) the floors a 1024 frame holds the five tablet columns on */
 const TABLET_TRACKS: Record<string, string> = { member: 'minmax(220px, 220fr)', role: 'minmax(160px, 160fr)', reportsTo: 'minmax(176px, 176fr)', leads: 'minmax(84px, 84fr)', newLeads: 'minmax(120px, 120fr)' }
 

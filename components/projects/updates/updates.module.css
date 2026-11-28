@@ -68,7 +68,6 @@
 .media { display: flex; flex-wrap: wrap; gap: var(--om-spacing-2); }
 .tile { composes: thumb from '../../om/thumb.module.css'; width: 136px; height: 136px; text-decoration: none; cursor: pointer; }
 .tile:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
-.tileIcon { width: 40%; height: auto; }
 .tileLabel { position: absolute; left: var(--om-spacing-1); bottom: var(--om-spacing-1); padding: 0 var(--om-spacing-1); border-radius: var(--om-radius-0-5); background: var(--om-color-on-surface-default); color: var(--om-color-surface-default); font: var(--om-type-caption-xs); }
 .docs { display: flex; flex-direction: column; gap: var(--om-spacing-2); }
 .doc { display: flex; align-items: center; gap: var(--om-spacing-3); min-width: 0; max-width: 480px; padding: var(--om-spacing-2); border-radius: var(--om-radius-1); text-decoration: none; color: inherit; }
@@ -96,7 +95,6 @@
 .upFailed { composes: toastFailed from '../../leads/files/upload-toast.module.css'; }
 .upRetry { composes: toastRetry from '../../leads/files/upload-toast.module.css'; }
 .upHelp { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
-.footNote { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
 
 /* "As the client sees it" — the portal's page ground under the client's card, at the phone's width (portal canvas, Updates) */
 .preview { display: flex; flex-direction: column; align-items: center; gap: var(--om-spacing-3); padding: var(--om-spacing-5) var(--om-spacing-4); border-radius: var(--om-radius-2); background: var(--om-color-surface-bg); }

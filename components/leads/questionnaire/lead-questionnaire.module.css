@@ -41,9 +41,7 @@
 /* Responsive (REG-269): ≤767 the toolbar wraps — the search drops to its own full-width row so no control
    is clipped (the audit measured the row ~85px wider than a 390 screen). */
 @media (max-width: 767px) {
-  .bar, .toolbar { flex-wrap: wrap; height: auto; row-gap: var(--om-spacing-3); }
-  .search, .searchWrap { width: 100%; flex-basis: 100%; }
-  .right, .actions { flex-wrap: wrap; }
+  .bar { flex-wrap: wrap; height: auto; row-gap: var(--om-spacing-3); }
 }
 
 /* ── Touch ergonomics (REG-273) ───────────────────────────────────────────────────────────────────────

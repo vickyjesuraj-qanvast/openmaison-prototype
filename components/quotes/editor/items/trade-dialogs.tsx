@@ -1,5 +1,6 @@
 'use client'
 
+import { moduleLabel } from '@/lib/settings/modules'   // (One Settings 2026-11-28) the row's name in the studio's word (Quote rules · Quotation rules)
 import { useState } from 'react'
 import { Button, Switch } from '@/components/ds'
 import { Dialog, FootStart } from '@/components/om/dialog'
@@ -142,7 +143,7 @@ export function RenameTradeDialog({ open, trade, onQuote, listed, runsStudio, co
     const into = sameTrade(typed, trade) ? null : tradeIn(onQuote, typed, trade)
     if (into) setMerge(into); else onSave(typed, null)
   }
-  const settings = 'Settings › Quote rules › Trades'
+  const settings = `Settings › ${moduleLabel('quotes')} › Trades`
   return (
     <>
       <Dialog open={open} onClose={onClose} title={RENAME_TITLE} width={400} size="form"

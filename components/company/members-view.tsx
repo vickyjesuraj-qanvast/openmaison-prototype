@@ -179,8 +179,11 @@ export function MembersView({ data, from, roles }: { data: MembersData; from?: s
   /* (Calm rule 5) the columns a role acts on: Projects for whoever sees the Workload view; Leads and New leads for whoever assigns them (Owners,
      Admins, a Manager for their team) — a Designer finds them in Column settings and on each member's panel */
   const viewerRole = data.viewer.role
-  const defs = useMemo(() => memberColumnDefs(seesWorkload(viewerRole), runsStudio(viewerRole) || viewerRole === 'Manager'), [viewerRole])
-  const columnPrefs = useTableColumns('members', defs, phone, touchTablet)
+  /* (REG-7186) two sets — the quiet list's, and the one for a list with a row's verb showing (a wider trail; Projects may rest): which one
+     applies is known once the shown rows are, below */
+  const workload = seesWorkload(viewerRole), assignsLeads = runsStudio(viewerRole) || viewerRole === 'Manager'
+  const quietDefs = useMemo(() => memberColumnDefs(workload, assignsLeads), [workload, assignsLeads])
+  const verbDefs = useMemo(() => memberColumnDefs(workload, assignsLeads, true), [workload, assignsLeads])
   /* the member whose panel is open — a row's press, the ⋮'s Open, a door's `?open=` (once the page shows, their row lit as before) */
   const [openId, setOpenId] = useState<string | null>(null)
   const [landed] = useState(() => (fresh && data.members.some((m) => m.id === fresh) ? fresh : null))
@@ -526,6 +529,9 @@ export function MembersView({ data, from, roles }: { data: MembersData; from?: s
   const invitedRows = active.filter((m) => waitingOn(stateOf(m)))
   const shownRows = scope === 'deactivated' ? inactive : scope === 'invited' ? invitedRows : active
   const lines = shownRows.map((m) => (scope === 'deactivated' ? inactiveLineOf(m) : lineOf(m)))
+  /* (One Settings follow-up 2026-11-28, REG-7186) a shown row with a verb (Send again, Reactivate) widens the trail to the pair's: Projects rests
+     where the six and the pair wouldn't fit (memberColumnDefs `verbs`) */
+  const columnPrefs = useTableColumns('members', lines.some((l) => l.verb) ? verbDefs : quietDefs, phone, touchTablet)
   const counts = { active: active.length, invited: invitedRows.length, deactivated: inactive.length }
   const scopeLabel = `${L.scopes[scope]} · ${counts[scope]}`
   const scopeAnchor = useRef<HTMLSpanElement>(null)

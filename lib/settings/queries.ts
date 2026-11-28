@@ -69,11 +69,12 @@ export async function fetchQuoteApprovalStored(): Promise<QuoteApproval> {
 export const STUDIO_KEY = 'studio'
 
 /** The studio record (REG-415): name + GST registration; the row is seeded by scripts/repair-demo-data.ts R23. */
-export async function fetchStudio(): Promise<Studio> {
+/* (the speed pass 2026-11-28) read once per render — the Dashboard asked it 124 times on one page; an action reads it fresh (React's cache holds only inside a render) */
+export const fetchStudio = cache(async (): Promise<Studio> => {
   const [row] = await db.select().from(settings).where(eq(settings.key, STUDIO_KEY)).limit(1)
   if (!row) return DEFAULT_STUDIO
   try { return parseStudio(JSON.parse(row.value)) } catch { return DEFAULT_STUDIO }
-}
+})
 
 export const TEMPLATE_APPROVAL_KEY = 'template_approval'
 
@@ -99,7 +100,8 @@ export async function fetchNumbering(): Promise<Numbering> {
 export const TRADES_KEY = 'trades'
 
 /** (REG-561) The studio's trades; unset → the categories its quotes already use, so nothing is invented for the demo. */
-export async function fetchTrades(): Promise<{ trades: string[]; managed: boolean }> {
+/* (the speed pass 2026-11-28) read once per render — the Dashboard asked it ~50 times on one page; an action reads it fresh (React's cache holds only inside a render) */
+export const fetchTrades = cache(async (): Promise<{ trades: string[]; managed: boolean }> => {
   const [row] = await db.select().from(settings).where(eq(settings.key, TRADES_KEY)).limit(1)
   if (row) { try { const t = parseTrades(JSON.parse(row.value)); return { trades: t, managed: true } } catch { /* fall through to the quotes' own */ } }
   /* (REG-651, price book parity Q-07) Unset, the trades are the categories the quotes and My Items already use — one list, never two. */
@@ -110,7 +112,7 @@ export async function fetchTrades(): Promise<{ trades: string[]; managed: boolea
   const seen = new Map<string, string>()
   for (const c of [...used, ...book].map((u) => u.category!.trim()).filter(Boolean)) if (!seen.has(c.toLowerCase())) seen.set(c.toLowerCase(), c)
   return { trades: [...seen.values()].sort((a, b) => a.localeCompare(b)), managed: false }
-}
+})
 
 export const TRADE_NOTES_KEY = 'trade_notes'
 
@@ -127,11 +129,12 @@ export async function fetchTradeNotes(list?: string[]): Promise<Record<string, s
 export const QUOTE_RULES_KEY = 'quote_rules'
 
 /** (REG-584 · 589 · 590) The studio's quote rules; unset → none of them on. */
-export async function fetchQuoteRules(): Promise<QuoteRules> {
+/* (the speed pass 2026-11-28) read once per render — the Dashboard asked it 40 times on one page; an action reads it fresh (React's cache holds only inside a render) */
+export const fetchQuoteRules = cache(async (): Promise<QuoteRules> => {
   const [row] = await db.select().from(settings).where(eq(settings.key, QUOTE_RULES_KEY)).limit(1)
   if (!row) return DEFAULT_QUOTE_RULES
   try { return parseQuoteRules(JSON.parse(row.value)) } catch { return DEFAULT_QUOTE_RULES }
-}
+})
 
 /** (REG-590) Who may approve a quote or a template: an Owner, an Admin, or one of the studio's backup approvers (card p1-c2: one or more). */
 /* (the pending calls build 2026-11-03, card p1-b1) Read through the one resolver, by its row: Approve a quote (`approve`, the default) or Publish a
@@ -182,19 +185,21 @@ export async function fetchPropertyTypeUsage(): Promise<Record<string, number>> 
 
 export const LEAD_VISIBILITY_KEY = 'lead_visibility'
 /** (REG-601) Who sees which leads. */
-export async function fetchLeadVisibility(): Promise<LeadVisibility> {
+/* (the speed pass 2026-11-28) read once per render — the Dashboard asked it 73 times on one page; an action reads it fresh (React's cache holds only inside a render) */
+export const fetchLeadVisibility = cache(async (): Promise<LeadVisibility> => {
   const [row] = await db.select().from(settings).where(eq(settings.key, LEAD_VISIBILITY_KEY)).limit(1)
   if (!row) return DEFAULT_LEAD_VISIBILITY
   try { return parseLeadVisibility(JSON.parse(row.value)) } catch { return DEFAULT_LEAD_VISIBILITY }
-}
+})
 
 /** (pending modules S41b-1 — 1.0's Cost & Margin Visibility) Who sees costs and margins, per role; a missing row reads as every role on. A failed
     read reads as on too (1.0: "a failed settings read falls back to everyone sees cost") — the role still decides whose screens carry costs. */
-export async function fetchCostVisibility(): Promise<CostVisibility> {
+/* (the speed pass 2026-11-28) read once per render — the Dashboard asked it 73 times on one page; an action reads it fresh (React's cache holds only inside a render) */
+export const fetchCostVisibility = cache(async (): Promise<CostVisibility> => {
   const [row] = await db.select().from(settings).where(eq(settings.key, COST_VISIBILITY_KEY)).limit(1)
   if (!row) return DEFAULT_COST_VISIBILITY
   try { return parseCostVisibility(JSON.parse(row.value)) } catch { return DEFAULT_COST_VISIBILITY }
-}
+})
 
 export const LEAD_CAPTURE_KEY = 'lead_capture'
 /** (REG-602) The website's intake address and the Meta connection. */

@@ -23,7 +23,6 @@
 .kebab { display: inline-flex; opacity: .45; transition: opacity var(--motion-hover); }
 .row:hover .kebab, .kebab[data-open], .kebab:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible]) { opacity: 1; }   /* (the bug-hunt 2026-11-21 — r5-C's question 5) keyboard focus only: a ⋮ pressed with the mouse rests once the pointer goes (it was :focus-within) */
 .used { composes: link from '../../../om/text-link.module.css'; border: 0; background: none; padding: 0; font: var(--om-type-body-m); cursor: pointer; white-space: nowrap; }
-.muted { color: var(--om-color-on-surface-secondary); }
 .foot { margin: calc(-1 * var(--om-spacing-2)) 0 0; font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
 
 /* ── ≤1024: the rooms as cards (the drawing's phone) ── */
@@ -222,7 +221,6 @@
 .hCell.hCell, .hNum.hNum { padding-top: 0; padding-bottom: 0; }
 .unitRow { display: flex; padding: var(--om-spacing-2) 0 var(--om-spacing-3); }   /* (Dane, 2026-11-06) Column settings › Area units */
 .drawerField { padding: var(--om-spacing-3) 0; }   /* (Dane, 2026-11-06) Column settings › Usual height */
-.drawerNote.drawerNote { padding-bottom: var(--om-spacing-2); }
 /* (Dane, 2026-11-06) the table ends the card, as the Items table does: no padding and no rule under its last row */
 .body:has(> .frame) { padding-bottom: 0; }
 .frame.frame { border-bottom-width: 0; }

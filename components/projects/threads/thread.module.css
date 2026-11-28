@@ -34,9 +34,6 @@
 .newRule { display: flex; align-items: center; gap: var(--om-spacing-2); font: var(--om-type-caption-s); color: var(--om-color-primary-default); }
 .newRule::before, .newRule::after { content: ''; flex: 1; height: var(--om-border-1); background: var(--om-color-primary-default); opacity: 0.4; }
 
-.day { align-self: center; font: var(--om-type-body-xs); color: var(--om-color-on-surface-secondary); }
-.earlier { align-self: center; }
-
 /* The composer: the DS TextArea, then one row — photos · the chosen photos · a hint · Send. */
 .composer { display: flex; flex-direction: column; gap: var(--om-spacing-2); }
 .field textarea { block-size: 64px; min-block-size: 64px; resize: none; }
@@ -128,7 +125,7 @@ a.file:hover, a.share:hover { background: var(--om-color-hover-04p); }
    box's words are 16, so iOS doesn't zoom the page when it takes the focus (it was 14). The desk keeps its sizes. */
 @media (max-width: 767px), (hover: none) and (max-width: 1024px) {
   .hint { font: var(--om-type-body-m); }
-  .day, .suggestLabel, .fileMeta { font: var(--om-type-body-s); }
+  .suggestLabel, .fileMeta { font: var(--om-type-body-s); }
 }
 @media (max-width: 767px) {
   .field.field textarea { font: var(--om-type-body-l); }

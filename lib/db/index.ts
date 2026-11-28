@@ -9,7 +9,7 @@ import { workUnitAsyncStorage } from 'next/dist/server/app-render/work-unit-asyn
 import { OPEN_STUDIO_COOKIE } from '@/lib/auth/paths'
 import { scopeSlotsBy } from '@/lib/studios/scope'
 import { DEMO_PORTAL_SLUG, PERSONAS } from '@/lib/studios/personas'
-import { BUSY_WAIT_MS, guardLocalFile } from './local-file'
+import { BUSY_WAIT_MS, forgetReads, guardLocalFile } from './local-file'
 import * as schema from './schema'
 
 /*
@@ -157,6 +157,7 @@ export function forgetStudioClient(studioUrl: string): void {
   const c = studios.clients.get(studioUrl)
   studios.clients.delete(studioUrl)
   files.seen.delete(studioUrl); files.migrated.delete(studioUrl); files.ready.delete(studioUrl)
+  forgetReads()   // (the speed pass 2026-11-28) a studio file dropped (Reset prototype to base): this request's held answers go with it
   try { c?.close() } catch { /* already closed */ }
 }
 
