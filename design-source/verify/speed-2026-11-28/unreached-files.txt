@@ -1,0 +1,15 @@
+app/settings/how-it-works.tsx
+components/dashboard/cards/day-ring.tsx
+components/leads/menu-side.ts
+components/leads/tasks/board-contract.ts
+components/om/card-table.module.css
+components/om/filters-modal.module.css
+components/projects/project-gone.tsx
+components/projects/schedule/schedule-card.tsx
+lib/port/archived-leads.ts
+lib/port/member-roles.ts
+lib/port/price-book-vendor-prices.ts
+lib/qanvast-account/api.ts
+lib/quotes/markup-check.ts
+lib/site/blog/types.ts
+lib/templates/origin.ts

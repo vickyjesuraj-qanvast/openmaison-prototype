@@ -1,0 +1,5 @@
+✓ pages: none gone
+✓ server actions a screen calls: none gone
+✓ control handles (data-testid · data-kb): none gone
+✓ keyboard shortcuts: none gone
+  new handles: 0

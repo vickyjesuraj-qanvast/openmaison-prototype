@@ -1,0 +1,11 @@
+Statements per page, dev, fresh base, Demo Studio (drizzle's own log, DB_LOGGING=true), before the change:
+  /notifications (a 404: the shell alone)  391
+  /leads                                   426
+  /leads/:id                               473
+  /projects/:id                            752
+  /tasks                                   3,030
+  /dashboard                               3,119   (1,392 of them distinct; `settings` by key 558 — `studio` 124 · lead_visibility 73 · cost_visibility 73 · quote_rules 40 · trade_notes 39 · brand 39)
+With REG-7174 (the request-wide read memory — WITHDRAWN, it broke bh-fx1) · 7175, statements that reached the file per page (a temporary counter, perf worktree only):
+  /dashboard  1,400 run · 1,221 answered from the request's held answers
+  /tasks      1,346 run · 1,193 answered
+  /leads        271 run ·   123 answered
