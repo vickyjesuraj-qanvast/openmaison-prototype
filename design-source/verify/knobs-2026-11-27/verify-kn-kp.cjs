@@ -228,8 +228,12 @@ const run = (cmd, db) => execSync(cmd, { cwd: REPO, env: { ...process.env, DATAB
       const owner = await places(page)
       as(DESIGNER); await go(page, '/leads')
       const demo = await places(page)
-      const WANT = ['issues', 'marketplace', 'qanvast-ops']
-      ok(WANT.every((k) => demo.includes(k)), 'a Demo Designer’s menu shows Issues, Marketplace and Qanvast Ops again (the rail before 19 Nov)', demo.join(' · '))
+      /* (Studio menu 2026-11-28, a deliberate change — REG-7194) Marketplace moved into the studio menu: the rail shows Issues and Qanvast Ops, the studio block's menu Marketplace */
+      const WANT = ['issues', 'qanvast-ops']
+      await page.locator('[data-testid="studio-block"]').click(); await page.waitForTimeout(500)
+      const inMenu = await page.locator('[data-testid="studio-menu-marketplace"]').count()
+      await page.keyboard.press('Escape'); await page.waitForTimeout(300)
+      ok(WANT.every((k) => demo.includes(k)) && inMenu === 1, 'a Demo Designer’s menu shows Issues and Qanvast Ops again (the rail before 19 Nov), Marketplace in the studio menu (Studio menu 2026-11-28, a deliberate change)', `${demo.join(' · ')} | studio menu Marketplace ${inMenu}`)
       ok(owner.filter((k) => !demo.includes(k)).every((k) => k === 'contractors' || k === 'settings' || k === 'reports'), '…every place the Owner’s shows, bar what a studio turns on or the role’s own reach closes', owner.filter((k) => !demo.includes(k)).join(' · '))   // (One Settings 2026-11-28, a deliberate change) REG-7165: Reports opens only for a role that reads one of its tabs — a Designer's reach closes it
       await shot(page, 'kp-07-demo-designer-rail-1440')
       await go(page, '/tickets')

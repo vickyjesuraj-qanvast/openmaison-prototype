@@ -16,3 +16,11 @@
 /* (S42E, call E·3) End's ticked next step and its line — the house tick-and-help pair (outside-person.module.css) */
 .follow { composes: ask from '../leads/tasks/outside-person.module.css'; }
 .followHelp { composes: askHelp from '../leads/tasks/outside-person.module.css'; }
+/* (the phone pass 2026-11-29 — B11, REG-7272; standard rule 2) a chat's card on a phone: its ⋮ at the corner of the who line, a bare glyph (it was a
+   purple square beside Start, on the foot); Start keeps the foot. ≥768 the card is as it was. */
+@media (max-width: 767px) {
+  .body.body { position: relative; }
+  .body.body .more { position: absolute; top: -6px; right: -8px; }
+  .body.body .more button[data-variant='primary'] { border-color: transparent; background: transparent; color: var(--om-color-on-surface-default); }
+  .body.body > [class*='cardTop'] > :first-child { padding-right: var(--om-spacing-8); }   /* the who line leaves the corner to the ⋮ */
+}

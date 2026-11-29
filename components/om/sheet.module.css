@@ -51,3 +51,6 @@
    DESKTOP modal's gutter; on a 390 screen it spent 12% of the width on air, and the sheets did not even agree
    with each other. Vertical padding is untouched. */
 .menuBody [role^='menuitem'], .menuBody [data-menu-label] { padding-left: var(--om-spacing-4); padding-right: var(--om-spacing-4); }
+
+/* (the phone pass 2026-11-29 — REG-7209, the ≤1024 scale's 48 foot buttons) a sheet's foot buttons stand 48 (a DS Button grows by min-height) */
+@media screen and (max-width: 767px) { .sheet .foot [class*='_button_'] { min-height: 48px; } }

@@ -963,6 +963,9 @@ export function ItemsTable({
           : d.kind === 'foot' ? { kind: 'foot' as const, section: d.section, empty: d.empty, top: d.top, ...(d.parts ? { parts: true } : {}) } : { kind: 'divider' as const, count: d.count }))}
                    items={items} selected={selected} groups={groups} labels={labels} brandColors={brandColors} h={h} collapsedBuckets={collapsedBuckets} onToggleBucket={onToggleBucket} showCost={costOn} showMarkup={markupOn} commentCounts={commentCounts} changes={changes}
                    openLine={openLine} openId={cards ? paneId : null} onOpenLine={cards ? openInPane : undefined} showSource={columns.includes('source')} noPrice={noPrice ?? undefined} />
+        {/* (the phone pass 2026-11-29 — REG-7397, a bug fix) Find on the cards says when nothing matches, as the grid's row does (sweep S1) — the
+            cards drew nothing at all */}
+        {q && found && !shown.some((d) => d.kind === 'row') ? <p className={styles.findEmptyCards} role="status" data-testid="find-empty">No items match “{query.trim()}”</p> : null}
         {inlinePane && paneItem && paneFields ? (
           <LinePane key={paneItem.id} item={paneItem} {...paneFields} focusName={paneFocus} onClose={() => setPaneId(null)} onDelete={() => h.onMenu(paneItem, 'remove')} />
         ) : null}

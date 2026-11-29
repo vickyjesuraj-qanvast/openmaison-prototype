@@ -283,12 +283,14 @@ const SIZE = {
         if (!reveal) return null
         const content = reveal.querySelector(':scope > [data-ready]'), ghost = [...reveal.children].find((e) => [...e.classList].some((c) => /__ghost$/.test(c)))
         if (!ghost || !content) return null
-        const at = (root, sel) => { const el = root.querySelector(sel); if (!el) return null; const r = el.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top)] }
+        const at = (root, sel) => { const el = root.querySelector(sel); if (!el || !el.getClientRects().length) return null; const r = el.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top)] }   // (the phone pass 2026-11-29) a line drawn but not shown isn't there
         /* (To-dos round 2 2026-11-20, a deliberate change) D3 · D14: grouped by due date (a browser that remembers nothing) the line under the pill is "Grouped by …" — the chips
            step aside — and the ghost draws that line where the page does */
         return { g: at(ghost, '[class*="tasks-toolbar-module__"][class*="__groupLine"]'), q: at(content, '[class*="tasks-toolbar-module__"][class*="__groupLine"]') }
       })
-      ok(m && m.g && m.q && Math.abs(m.g[0] - m.q[0]) <= 4 && Math.abs(m.g[1] - m.q[1]) <= 4, '390: the ghost draws the group line where the page does', m ? JSON.stringify(m) : 'no held reveal')
+      /* (the phone pass 2026-11-29, a deliberate change — REG-7264) on a phone Group by is the header ⋮'s first group: no "Grouped by …" line under the
+         scope — the page draws none and neither does its ghost (it was: the ghost draws the group line where the page does) */
+      ok(m && !m.g && !m.q, '390: no group line on a phone — the page draws none, nor does its ghost (Group by is in the ⋮)', m ? JSON.stringify(m) : 'no held reveal')
       await c.close()
     }
 

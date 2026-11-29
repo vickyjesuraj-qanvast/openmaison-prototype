@@ -280,3 +280,11 @@
 
 /* (the consistency round 2026-11-25 — A4-34, REG-6347) The parked View · ⋮ float over an empty band, never over a value. (Vicky's pending calls
    2026-11-25, R10-26) written ONCE now in the table core (`.band` · `.bandHead`, composed on `.row` and `.head` above); the copy that stood here is gone. */
+
+/* (the phone pass 2026-11-29 — B13, REG-7276; standard rule 2) a phone's contract card: the whole card is its door, so the inner chevron steps aside
+   (its markup stays); the ⋮ at the head's top-right is a bare glyph in the ink, never purple (it was the row's purple primary with its border
+   cleared). A tablet's frozen ⋮ column is as it was. */
+@media (max-width: 767px) {
+  .cardChev.cardChev { display: none; }
+  .actions.actions button[class*='icon-button'] { color: var(--om-color-on-surface-default); background: transparent; }
+}

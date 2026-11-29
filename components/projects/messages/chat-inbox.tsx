@@ -29,6 +29,7 @@ import { ChatInboxGhost, PICK_HELP, PICK_TITLE } from './chat-ghost'
 import { NewGroupDialog, NewMessageMenu } from './new-conversation'
 import pageStyles from '@/app/leads/leads.module.css'
 import styles from './messages.module.css'
+import own from './chat-inbox.module.css'   // (the phone pass 2026-11-29 — B8, REG-7270) /chat's own phone rules
 
 /** (pending modules S26) The chip a row wears: who the conversation is with, beyond a client's (which needs none). (the restore 2026-10-31, R-151)
     back as it was — Direct · Group · Studio on a members' one, Team on a team's, a lead's blue Client (the calm build's one "Team" tag went). */
@@ -186,11 +187,14 @@ export function ChatInbox({ rows: initial, now, start, initialOpen = null, initi
           ) : (
             <div className={styles.inbox} data-open={open ? '' : undefined}>
               <div className={styles.pane} data-slot="list">
+                {/* (the phone pass 2026-11-29 — B8, REG-7270) on a phone the search glyph ends the chips' row — it stood alone on a row of its own */}
+                <div className={own.listHead}>
                 <ToolbarSearch query={query} onQuery={setQuery} placeholder="Search messages" label="Search conversations" />   {/* (the calm UI build 2026-10-27, W-611) */}
-                <div className={styles.filters}>
+                <div className={`${styles.filters} ${own.chips}`}>
                   {/* (the consistency round 2026-11-25, A4-11) nothing hidden without a count: each chip says how many it holds ("Unread · 1") */}
                   <Chips label="Show" value={filter} onChange={(v) => setFilter(v as InboxFilter)} testId="chat-filters"
                          options={INBOX_FILTERS.map((f) => ({ ...f, label: `${f.label} · ${rows.filter((r) => keepsRow(f.value, r)).length}` }))} />
+                </div>
                 </div>
                 <div className={styles.list} role="list" data-testid="chat-list">
                   {list.length ? list.map((r) => (
@@ -201,8 +205,8 @@ export function ChatInbox({ rows: initial, now, start, initialOpen = null, initi
                         <KindChip r={r} />
                         {r.pinned || r.muted ? <span className={styles.rowMarks} aria-label={[r.pinned ? 'Pinned' : '', r.muted ? 'Muted' : ''].filter(Boolean).join(', ')} data-testid="chat-row-marks">{r.pinned ? <Icon name="push_pin" size={16} weight={300} /> : null}{r.muted ? <MetaChip>Muted</MetaChip> : null}</span> : null}
                       </span>
-                      <span className={styles.rowTime}>{r.last ? relativeTime(new Date(r.last.at), new Date(now)) : ''}</span>
-                      <span className={styles.rowLine}>{lineOf(r)}</span>
+                      <span className={`${styles.rowTime} ${own.time}`}>{r.last ? relativeTime(new Date(r.last.at), new Date(now)) : ''}</span>
+                      <span className={`${styles.rowLine} ${own.line}`} data-unread={r.unread ? '' : undefined}>{lineOf(r)}</span>
                       {r.unread ? <span className={styles.count} aria-label={`${r.unread} unread${r.muted ? ', muted' : ''}`}>{r.unread}</span> : null}
                     </button>
                   )) : <p className={styles.listNote} data-testid="chat-list-none">{query.trim() ? `No conversations match “${query.trim()}”.` : filter === 'unread' ? 'Nothing unread — you’re up to date.' : filter === 'clients' ? 'No conversations with a client yet.' : 'No team conversations yet — New message starts one.'}</p>}

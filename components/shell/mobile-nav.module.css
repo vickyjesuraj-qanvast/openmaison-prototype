@@ -114,7 +114,9 @@
 }
 .avatarBtn img { display: block; width: 100%; height: 100%; object-fit: cover; }
 /* (pending modules S01) the member's own avatar (components/om/avatar) fills the framed 36 — their photo, or their tinted initial */
-.avatarBtn > span { width: 100%; height: 100%; border-radius: 0; }
+/* (the phone pass 2026-11-29 — REG-7200, a bug fix) the avatar alone: `> span` also caught REG-7084's dot, a span too, and stretched it into a
+   red 36 square over the member's face — the frame's rules now name the avatar (`[data-size]`), never every span inside */
+.avatarBtn > span[data-size] { width: 100%; height: 100%; border-radius: 0; }
 .avatarBtn::after { content: ''; position: absolute; inset: -4px; }
 /* (responsive audit 2026-10-23, W1 — a bug fix) Two slips the phone bar drew on every level-1 page: the button's `overflow: hidden` clipped its
    own ::after, so the 44 touch box above was the 36 square; and the avatar's `data-size='36'` rule (0,2,0) outweighed `.avatarBtn > span` (0,1,1),
@@ -139,47 +141,38 @@
   display: inline-flex; align-items: center; justify-content: center;
   transition: background-color var(--motion-hover);
 }
-.dockItem:hover .dockIcon { background: var(--om-color-hover-08p); }
+@media (hover: hover) { .dockItem:hover .dockIcon { background: var(--om-color-hover-08p); } }   /* (REG-7206) a pointer's only */
 .dockItem[data-active] { color: var(--om-color-primary-default); }
 .dockItem[data-active] .dockIcon { background: var(--om-color-primary-variant); }
 .dockLabel { font: var(--om-type-subtitle-xs); white-space: nowrap; }
+/* (the phone pass 2026-11-29 — REG-7206, Vicky: "fix all the pages … navbar …") The dock, a native one: the active place wears a pill (52 × 32, round)
+   behind its glyph instead of a 36 square, and the names read at 12/16 (the DS caption) — 10 was under the ≤1024 floor for a word (REG-2540's 12
+   eyebrow); 32 + 2 + 16 = the drawn 50. A dot sits on the glyph's corner inside the pill. */
+.dockItem.dockItem { gap: 2px; }
+.dockItem > .dockIcon { width: 52px; height: 32px; border-radius: var(--om-radius-full); }
+.dockItem > .dockLabel { font: var(--om-type-caption-s); }
+.dockItem[data-active] > .dockLabel { font: var(--om-type-subheading-s); }
+.dockIcon > .moreDot { top: 3px; right: 12px; }
+.dockIcon > .dockBadge.dockBadge { top: -2px; right: 6px; }
+.dockIcon > .dockBadge.dockDot { top: 3px; right: 12px; }
 
-/* More sheet (1082:24995, REG-300): the layer sits above the dock and the FAB; the sheet rises from the bottom edge —
-   white, r16 on top, pb24, level-5 — a 56px head (subheading/l title + close 24, level-1 under it) over the rows. */
-.layer { position: fixed; inset: 0; z-index: 120; }
-@media (min-width: 768px) { .layer { display: none; } }
-.scrim { position: absolute; inset: 0; border: 0; padding: 0; margin: 0; background: var(--om-color-overlay-60p); cursor: default; }
-.sheet {
-  position: absolute; left: 0; right: 0; bottom: 0;
-  max-height: calc(100dvh - var(--app-mobile-bar-height));
-  background: var(--om-color-surface-default);
-  border-radius: var(--om-radius-4) var(--om-radius-4) 0 0;
-  padding-bottom: calc(var(--om-spacing-6) + env(safe-area-inset-bottom, 0px));   /* pb24 + the home-indicator inset (REG-308) */
-  box-shadow: var(--om-elevation-level-5);
-  display: flex; flex-direction: column; overflow: hidden;
-}
-.sheetHead {
-  position: relative; z-index: 1;
-  display: flex; align-items: center; gap: var(--om-spacing-4);
-  height: 56px; flex-shrink: 0; padding: var(--om-spacing-2) var(--om-spacing-4);
-  padding-right: calc(var(--om-spacing-4) + env(safe-area-inset-right, 0px));   /* (REG-308) off a landscape notch */
-  padding-left: calc(var(--om-spacing-4) + env(safe-area-inset-left, 0px));
-  box-shadow: var(--om-elevation-level-1);
-}
-.sheetTitle { flex: 1; min-width: 0; margin: 0; font: var(--om-type-subheading-l); color: var(--om-color-on-surface-default); }
-.sheetList { display: flex; flex-direction: column; gap: var(--om-spacing-2); padding: var(--om-spacing-2) 0; overflow-y: auto; }
+/* More sheet (1082:24995, REG-300) — (the phone pass 2026-11-29, REG-7206) the house bottom sheet now (mobile-nav.tsx `MoreSheet` on
+   components/om/sheet.tsx: the grabber, the house head, the scrim, safe-area padding); these are its list and rows. */
+.sheetList { display: flex; flex-direction: column; gap: var(--om-spacing-2); padding: var(--om-spacing-2) 0 var(--om-spacing-4); overflow-y: auto; }
 .sheetGroup { display: flex; flex-direction: column; }
-/* One Line (1082:25102): px16 py14, glyph 20 secondary, body/m label — 48 tall, a finger target as drawn. */
+/* One Line (1082:25102): px16 py14, glyph 20 secondary, body/m label — 48 tall, a finger target as drawn. (the phone pass 2026-11-29 — REG-7206)
+   …56 tall, the house list row of the You and Apps sheets beside it, the label at 16 (the ≤1024 scale's body) */
 .sheetItem {
   display: flex; align-items: center; gap: var(--om-spacing-4); width: 100%;
-  padding: 14px var(--om-spacing-4);
+  min-height: 56px; padding: var(--om-spacing-2) var(--om-spacing-4);
   padding-right: calc(var(--om-spacing-4) + env(safe-area-inset-right, 0px));   /* (REG-308) off a landscape notch */
   padding-left: calc(var(--om-spacing-4) + env(safe-area-inset-left, 0px));
   border: 0; background: none; cursor: pointer; text-decoration: none; text-align: left;
-  color: var(--om-color-on-surface-default); font: var(--om-type-body-m);
+  color: var(--om-color-on-surface-default); font: var(--om-type-body-l);
   transition: background-color var(--motion-hover);
 }
-.sheetItem:hover { background: var(--om-color-hover-04p); }
+@media (hover: hover) { .sheetItem:hover { background: var(--om-color-hover-04p); } }   /* (REG-7206) a pointer's only — a tap left the last row grey */
+.sheetItem:active { background: var(--om-color-hover-08p); }
 .sheetIcon { display: inline-flex; color: var(--om-color-on-surface-secondary); }
 .sheetLabel { flex: 1; min-width: 0; }
 .sheetMeta { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); flex-shrink: 0; }   /* (REG-667) View as · the member being viewed */
@@ -208,3 +201,6 @@
 /* (REG-7084) Company's dot on the avatar, for a studio that keeps Company in the studio menu: More's dot, at the avatar's top-right corner (the
    studio's mark holds the bottom-right) */
 .avatarDot { composes: moreDot; top: -3px; right: -3px; }
+/* (the phone pass 2026-11-29 — REG-7200) …the house 8 dot at the avatar's top-right corner, as the rail's: named with its host, so no rule for the
+   avatar's frame and no load order reaches it */
+.avatarBtn > .avatarDot.avatarDot { position: absolute; top: -3px; right: -3px; width: 8px; height: 8px; border-radius: var(--om-radius-full); }

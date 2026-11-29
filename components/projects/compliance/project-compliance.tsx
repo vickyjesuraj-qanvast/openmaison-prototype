@@ -7,6 +7,8 @@ import { Icon } from '@/components/om/icon'
 import { ShowPill } from '@/components/projects/overview/show-pill'   // (the consistency round 2026-11-25, R9)
 import { EmptyState } from '@/components/om/empty-state'
 import { useSheetLayout } from '@/components/om/sheet'
+import { Tooltip } from '@/components/om/tooltip'
+import { IconButton } from '@/components/om/icon-button'
 import { PortalMenu } from '@/components/om/portal-menu'
 import { useSnackbar } from '@/components/om/snackbar'
 import { DropdownDivider, DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
@@ -122,7 +124,13 @@ export function ProjectCompliance({ data, grouped = false }: { data: ComplianceD
           {/* (the Projects polish 2026-11-26, R8) which phase the list shows sits in the toolbar's row at a desk and on a tablet — the view's one
               "which records" pill before its door — instead of on a row of its own under it; a phone keeps it on its own line (the row has no room) */}
           {phone ? null : phasePill}
-          <Button variant="secondary" appearance="text" iconStart={<Icon name="open_in_new" size={20} />} onPress={() => router.push(withFrom('/compliance', `${pathname}?phase=${phase}`))} data-testid="compliance-navigator">Compliance Navigator</Button>
+          {/* (the phone pass 2026-11-29 — REG-7325) on a phone the door is its glyph beside the view switch — its words took a line of their own,
+              alone at the right; the name is the glyph's label and tooltip */}
+          {phone ? (
+            <Tooltip label="Compliance Navigator"><IconButton icon="open_in_new" label="Compliance Navigator" onClick={() => router.push(withFrom('/compliance', `${pathname}?phase=${phase}`))} data-testid="compliance-navigator" /></Tooltip>
+          ) : (
+            <Button variant="secondary" appearance="text" iconStart={<Icon name="open_in_new" size={20} />} onPress={() => router.push(withFrom('/compliance', `${pathname}?phase=${phase}`))} data-testid="compliance-navigator">Compliance Navigator</Button>
+          )}
         </div>
       </div>
       {/* (the restore 2026-10-31, R-132 · R-133) the phases as chips again, each with what it still has to do; then where it stands in today's words

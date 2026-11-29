@@ -6,6 +6,8 @@ import { Button } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
 import { ConfirmDialog } from '@/components/om/confirm-dialog'
 import { DefinitionDialog, DefinitionTable, type Definition } from '@/components/om/definition-list'
+import { DefinitionCards } from '@/components/company/definition-cards'   // (the phone pass 2026-11-29 — REG-7385) a phone's cards
+import cards from '@/components/company/definition-cards.module.css'
 import { useSnackbar } from '@/components/om/snackbar'
 import { CUSTOM_FIELD_TYPES, CUSTOM_FIELD_TYPE_LABELS, fieldNeedsOptions, type CustomFieldDef } from '@/lib/leads/custom-fields-model'
 import { saveCustomFields } from './actions'
@@ -48,9 +50,19 @@ export function CustomFieldsCard({ fields: initial, canManage }: { fields: Custo
       {fields.length === 0 ? (
         <span className={styles.settingHelp} data-testid="custom-fields-empty">No custom fields yet.</span>
       ) : (
-        <DefinitionTable items={fields} defOf={defOf} nameHead="Field" label="Custom fields" testId="custom-field" canEdit={canManage} named={(d) => d.name}
-                         onItems={setFields} onFlag={flag} onMove={move} onEdit={(f) => setEditing({ f })} onDelete={setDeleting}
-                         onOrder={(prev, now) => { void write(now, 'Order saved', prev) }} />
+        <>
+          <div className={cards.deskOnly}>
+            <DefinitionTable items={fields} defOf={defOf} nameHead="Field" label="Custom fields" testId="custom-field" canEdit={canManage} named={(d) => d.name}
+                             onItems={setFields} onFlag={flag} onMove={move} onEdit={(f) => setEditing({ f })} onDelete={setDeleting}
+                             onOrder={(prev, now) => { void write(now, 'Order saved', prev) }} />
+          </div>
+          {/* (the phone pass 2026-11-29 — REG-7385) a phone: one card a field — the two switches labelled, the order tools in the ⋮ */}
+          <div className={cards.phoneOnly}>
+            <DefinitionCards items={fields} defOf={defOf} label="Custom fields" testId="custom-field" canEdit={canManage} named={(d) => d.name}
+                             onItems={setFields} onFlag={flag} onMove={move} onEdit={(f) => setEditing({ f })} onDelete={setDeleting}
+                             onOrder={(prev, now) => { void write(now, 'Order saved', prev) }} />
+          </div>
+        </>
       )}
       {canManage ? <div><Button variant="secondary" appearance="outlined" iconStart={<Icon name="add" size={20} />} onPress={() => setEditing({ f: null })}>Add field</Button></div> : null}
       <DefinitionDialog open={!!editing} editing={!!cur} noun="field" nameLabel="Label" nameMax={60} types={CUSTOM_FIELD_TYPES} typeLabels={CUSTOM_FIELD_TYPE_LABELS} needsOptions={fieldNeedsOptions}

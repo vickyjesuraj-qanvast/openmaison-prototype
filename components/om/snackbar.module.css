@@ -19,7 +19,7 @@
    components/om/sheet.tsx `lowOnly`) and the bar rests 16 above that foot, whichever is higher — as above a phone's sheet (B-19). Nothing writes
    it at these widths otherwise, so the bar keeps its corner. */
 @media (min-width: 768px) and (max-width: 1024px) {
-  .host { bottom: max(calc(24px + var(--bottom-dock, 0px) + env(safe-area-inset-bottom, 0px)), calc(var(--sheet-foot, 0px) + 16px)); }
+  .host { bottom: max(calc(24px + var(--bottom-dock, 0px) + env(safe-area-inset-bottom, 0px)), calc(var(--sheet-foot, 0px) + 16px), calc(var(--page-foot, 0px) + 16px)); }
 }
 /* (the bug-hunt 2026-11-21 — FX3's question 1) A desk: a page may start the bar further right — the Dashboard, while it is arranged, writes where its
    cards start (`--snackbar-left`, components/dashboard/dashboard-view.tsx), so the left column's grips in the page's margin are never under it.
@@ -74,6 +74,6 @@
   /* (REG-298) …and rises above the bottom dock, 16 clear of it, keeping the bulk-bar offset on top. (quotes on the move 2026-10-22, B-19) …or
      above an open sheet's pinned foot, 16 clear of it, whichever is higher: `--sheet-foot` is the foot's height from the screen's bottom, written
      by the sheet while it is open (components/om/sheet.tsx useSheetFootLift) — off a level-1 page the dock is 0 and the snackbar covered Close. */
-  .host { left: var(--om-spacing-4); right: var(--snackbar-right, var(--om-spacing-4)); bottom: max(calc(var(--app-mobile-dock-height) + 16px + var(--bottom-dock, 0px)), calc(var(--sheet-foot, 0px) + 16px)); }   /* (audit 2026-09-26) the AI Visualizer narrows it off its rail's Generate on a phone held sideways */
+  .host { left: var(--om-spacing-4); right: var(--snackbar-right, var(--om-spacing-4)); bottom: max(calc(var(--app-mobile-dock-height) + 16px + var(--bottom-dock, 0px)), calc(var(--sheet-foot, 0px) + 16px), calc(var(--page-foot, 0px) + 16px)); }   /* (the phone pass 2026-11-29 — REG-7203) …or above a page's declared foot (`data-page-foot`: a composer, a sticky foot, the save bar — components/om/page-foot.ts) */   /* (audit 2026-09-26) the AI Visualizer narrows it off its rail's Generate on a phone held sideways */
   .bar { width: auto; min-width: 0; max-width: 100%; }
 }

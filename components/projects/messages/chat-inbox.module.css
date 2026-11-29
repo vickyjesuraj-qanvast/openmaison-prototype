@@ -1,0 +1,20 @@
+/*
+ * (the phone pass 2026-11-29 — B8, REG-7270) /chat's own phone rules, on top of the shared messages sheet (messages.module.css, which a
+ * project's Messages shares — left as it is). ≥768 nothing here applies: the list's head is `display: contents`, so the search and the chips
+ * stand where they stood.
+ *   · the list's head is ONE row: the chips (All · Unread · Clients · Team, scrolling sideways) and the search glyph at the row's end — the
+ *     glyph stood alone on a row of its own above them (standard rule 1); asked for, the box takes the row and the chips step aside;
+ *   · a row's words at the phone's scale (standard rule 8 — never under 14 for a value or a sentence): the time and the last line 14 — the
+ *     time read 10, the line 12; the name keeps its 14.
+ */
+.listHead { display: contents; }
+@media (max-width: 767px) {
+  .listHead { display: flex; align-items: center; gap: var(--om-spacing-2); min-width: 0; }
+  .listHead > .chips { order: -1; flex: 1 1 auto; min-width: 0; }   /* the chips first; the glyph (its tooltip's anchor is `display: contents`) after */
+  .listHead:has([data-om-search-open]) > .chips { display: none; }
+  .listHead > [data-om-search-open] { flex: 1 1 auto; }
+  .chips.chips > * { flex-wrap: nowrap; }   /* the chips keep one line beside the glyph and scroll sideways in their rail */
+  .time.time { font: var(--om-type-body-m); }
+  .line.line { font: var(--om-type-body-m); padding-block: 0; }   /* (a bug fix) at 14 a read line is as tall as an unread one (20) — the 2px that evened out the desk's 12 against its 20 made a read row 4 taller */
+  .line.line[data-unread] { font: var(--om-type-subtitle-m); }
+}

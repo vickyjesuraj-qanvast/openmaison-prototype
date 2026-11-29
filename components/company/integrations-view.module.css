@@ -63,3 +63,6 @@
 .readKey { margin: 0; font: var(--om-type-subheading-s); color: var(--om-color-on-surface-default); }
 .readValue { margin: 0; font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); max-width: 80ch; overflow-wrap: anywhere; }
 @media (max-width: 767px) { .readRow { grid-template-columns: minmax(0, 1fr); gap: 0; } }
+
+/* (the phone pass 2026-11-29 — REG-7402, the ≤1024 scale: "never under 14 for a sentence") a phone reads this page's help sentences at 14 */
+@media (max-width: 767px) { .cardHelp.cardHelp, .hint.hint { font: var(--om-type-body-m); } }

@@ -1,10 +1,9 @@
 'use client'
 
 import { openNotifications } from '@/components/shell/notifications-panel'
-import { useCallback, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
-import { AnimatePresence, motion } from 'motion/react'
 import { Icon } from '@/components/om/icon'
 import { ToolsPopover, onToolsPage, recordHome } from './tools-popover'
 import { readFrom } from '@/lib/nav'
@@ -17,13 +16,10 @@ import { Avatar } from '@/components/om/avatar'
 import type { SessionMember } from '@/lib/db/session'
 import type { CreditsChrome } from '@/lib/credits/chrome'
 import { CreditsSheet, MoreCredits } from './rail-credits'
-import { IconButton } from '@/components/om/icon-button'
 import { useComingSoon } from '@/components/om/snackbar'
-import { useDialogFocus, useEscapeLayer } from '@/components/om/surface'
-import { useScrollLock } from '@/components/om/use-scroll-lock'
+import { Sheet } from '@/components/om/sheet'
 import { openGlobalSearch } from './global-search'
 import { MOBILE, useMediaQuery } from '@/lib/breakpoint'
-import { duration, ease } from '@/lib/motion'
 import { badgeCount } from '@/lib/format'   // (pending modules S16) 99+, as 1.0's dock
 import { openMaisonAi, useFabHidden, useFabMounted } from '@/lib/maison-ai'   // (Projects on the move 2026-11-02, P-01)
 import { PLACES, currentMenu, dotOn, footPlaces, isPlaceKey, menuRows, phoneDock, placeOfPath, placeShows, settingsInStudioMenu, studioMenuPlaces, wordsFor, type MenuState, type Place } from '@/lib/menu/model'   // (the menu, 2026-11-19 — REG-5460…) · (the menu default, 2026-11-23) `phoneDock`
@@ -323,36 +319,10 @@ export function MobileChrome({ team = [], credits = null, badges, studio = DEMO_
  * contract (REG-286), the scroll lock (REG-287) and the Esc layer with it. The rows are the host's (`.sheetItem` · `.sheetIcon` · `.sheetLabel`).
  */
 export function MoreSheet({ open, onClose, children }: { open: boolean; onClose: () => void; children: ReactNode }) {
-  const layer = useRef<HTMLDivElement>(null)
-  useScrollLock(open)
-  useEscapeLayer(open, layer, onClose)
-  useDialogFocus(open, layer)
+  /* (the phone pass 2026-11-29 — REG-7206) the house bottom sheet (components/om/sheet.tsx) — the grabber, the house head (the 20/24 title, the bare
+     close, the rule inside), the scrim, the dialog contract, the scroll lock and the Esc layer — as the You and Apps sheets beside it already are:
+     More was the one sheet of its own (a 56 head with a shadow, no grabber) */
   return (
-    <AnimatePresence>
-      {open ? (
-        <div ref={layer} className={styles.layer} style={{ outline: 'none' }}
-             role="dialog" aria-modal="true" aria-label="More" tabIndex={-1}>
-          <motion.button
-            type="button" className={styles.scrim} aria-label="Close More"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1, transition: { duration: duration.modal, ease: ease.standard } }}
-            exit={{ opacity: 0, transition: { duration: duration.modalExit, ease: ease.standard } }}
-            onClick={onClose}
-          />
-          <motion.div
-            className={styles.sheet}
-            initial={{ y: '100%' }}
-            animate={{ y: 0, transition: { duration: duration.modal, ease: ease.decelerate } }}
-            exit={{ y: '100%', transition: { duration: duration.modalExit, ease: ease.standard } }}
-          >
-            <div className={styles.sheetHead}>
-              <h2 className={styles.sheetTitle}>More</h2>
-              <IconButton icon="close" label="Close" variant="bare" size={24} iconSize={24} onClick={onClose} />
-            </div>
-            <div className={styles.sheetList}>{children}</div>
-          </motion.div>
-        </div>
-      ) : null}
-    </AnimatePresence>
+    <Sheet open={open} onClose={onClose} title="More" bodyClassName={styles.sheetList}>{children}</Sheet>
   )
 }

@@ -122,8 +122,11 @@
      row — a nested group would have been laid out on its own whole-content width and thrown to a second line. */
   .left { flex: 0 1 auto; min-width: 0; margin-right: auto; }
   .right { display: contents; }
-  /* Request Leads is not in the canvas' row: it takes the full width under the glyphs. */
+  /* Request Leads is not in the canvas' row: it takes the full width under the glyphs. — (the phone pass 2026-11-29 — B11, REG-7272; standard
+     rule 1) …and a full row of chrome for it: on a phone it is the header ⋮'s Request leads (the same press, a door already there — R-83), so the
+     toolbar is the pill and the two glyphs alone */
   .right > button:first-child { order: 3; flex-basis: 100%; }
+  .right.right > button:first-child { display: none; }
 }
 
 /* Responsive (REG-269): a touch device has no hover, so hover-revealed row actions could never be reached.
@@ -206,6 +209,9 @@
   .colBudget::before { content: 'Budget\00a0\00b7\00a0S$'; }
   .cell > * { max-width: 100%; }
   .actions { opacity: 1; pointer-events: auto; }
+  /* (the phone pass 2026-11-29 — B11, REG-7272, a bug fix) the table core's rule between rows (`.row::after`, a grid item) stood as a stray line
+     at the top inside every card — a card is its own box: no rule (the meetings cards' way) */
+  .row.row::after { content: none; }
 }
 
 /* (REG-368, user 2026-09-06: "the tab header sticky in the leads detail page is correct but it's not the same in

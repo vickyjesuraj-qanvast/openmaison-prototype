@@ -66,3 +66,8 @@
   .headActions { justify-content: flex-start; }
   .legend { display: none; }
 }
+/* (the phone pass 2026-11-29 — REG-7401, the ≤1024 scale "never under 14 for a sentence") a phone reads the result's sentences at 14: what is
+   compared, the footnote under the tiles, a point's evidence and its "also", the page's foot */
+@media (max-width: 767px) {
+  .eyebrow, .footnote, .evidence, .also, .foot { font: var(--om-type-body-m); }
+}

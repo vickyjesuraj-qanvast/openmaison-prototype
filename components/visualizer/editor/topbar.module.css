@@ -47,3 +47,9 @@
 .bar[data-short] .rule { margin: 0 var(--om-spacing-1); }
 /* (UX audit V4) the tight bar's "Share": the filled DS button, kept whole (the title gives way first) */
 .share { flex-shrink: 0; white-space: nowrap; }
+
+/* (the phone pass 2026-11-29 — REG-7391, a bug fix) A compact bar's title ellipsizes before the tools at its end: the house Tooltip's anchor
+   around the name held the name's whole width (min-width: auto), so on a phone "SkyOasis — proposed layout" ran under the Shared button. */
+.bar[data-compact] .titles { overflow: hidden; }
+.bar[data-compact] .titles > * { min-width: 0; max-width: 100%; }
+.bar[data-compact] .titles .title { max-width: 100%; }   /* the name inside the tooltip's anchor (a box of no size): its own ellipsis */

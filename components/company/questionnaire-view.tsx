@@ -6,6 +6,9 @@ import { Button } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
 import { ConfirmDialog } from '@/components/om/confirm-dialog'
 import { DefinitionDialog, DefinitionTable, type Definition } from '@/components/om/definition-list'
+import { DefinitionCards } from './definition-cards'   // (the phone pass 2026-11-29 — REG-7385) a phone's cards
+import cards from './definition-cards.module.css'
+import { FoldText } from '@/components/om/phone-fold'   // (REG-7380) the card's help folds on a phone
 import { useSnackbar } from '@/components/om/snackbar'
 import { CompanyShell } from './company-shell'
 import { QuestionnaireGhost } from './company-ghosts'
@@ -62,16 +65,26 @@ export function QuestionnaireView({ questions: initial, viewer, from }: { questi
           <div className={styles.cardHead}>
             {/* (W-329) "Questions" — the page is already Questionnaire */}
             <div className={styles.titleRow}><h2 id="bank-title" className={styles.cardTitle}>Questions</h2></div>
-            <p className={styles.cardHelp}>{BANK_HELP}</p>
+            <FoldText as="p" className={styles.cardHelp}>{BANK_HELP}</FoldText>
           </div>
           {rows.length === 0 ? (
             <p className={styles.empty} data-testid="bank-empty">No questions yet — add the first one, and every new lead will start with it.</p>
           ) : (
             /* (REG-614 · REG-727) the card table: a bordered list under a caption head, every switch under its own column name, the actions
                (order · edit · delete) at the row's end */
-            <DefinitionTable items={rows} defOf={defOf} nameHead="Question" label="Questions" testId="bank-question" canEdit={canEdit} named={(d) => `“${d.name}”`}
-                             onItems={setRows} onFlag={flag} onMove={move} onEdit={(q) => setEditing({ q })} onDelete={setDeleting}
-                             onOrder={(prev, now) => { void run('move the question', () => reorderScopeQuestions(now.map((q) => q.id)), 'Order saved', prev) }} />
+            <>
+              <div className={cards.deskOnly}>
+                <DefinitionTable items={rows} defOf={defOf} nameHead="Question" label="Questions" testId="bank-question" canEdit={canEdit} named={(d) => `“${d.name}”`}
+                                 onItems={setRows} onFlag={flag} onMove={move} onEdit={(q) => setEditing({ q })} onDelete={setDeleting}
+                                 onOrder={(prev, now) => { void run('move the question', () => reorderScopeQuestions(now.map((q) => q.id)), 'Order saved', prev) }} />
+              </div>
+              {/* (the phone pass 2026-11-29 — REG-7385) a phone: one card a question — the two switches labelled, the order tools in the ⋮ */}
+              <div className={cards.phoneOnly}>
+                <DefinitionCards items={rows} defOf={defOf} label="Questions" testId="bank-question" canEdit={canEdit} named={(d) => `“${d.name}”`}
+                                 onItems={setRows} onFlag={flag} onMove={move} onEdit={(q) => setEditing({ q })} onDelete={setDeleting}
+                                 onOrder={(prev, now) => { void run('move the question', () => reorderScopeQuestions(now.map((q) => q.id)), 'Order saved', prev) }} />
+              </div>
+            </>
           )}
         </section>
       </div>

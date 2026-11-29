@@ -35,10 +35,10 @@ function PillBone({ label, short, icon, todo = false }: GhostPill) {
  * (REG-708) The Folders group's ghost on the house folder card's own classes (components/om/folders/folder-card): the group's head (the
  * select-all box and "Folders" — `check`), then the folder cards on the host's track (`min`: the galleries' 248, the Files tab's 299).
  */
-export function GhostFolderGroup({ count, min, check = false, head = true }: { count: number; /** the host's track; none = the card's own (299, 220 narrow) */ min?: number; check?: boolean; /** (the calm UI build 2026-10-27) FolderGroup's `head` */ head?: boolean }) {
+export function GhostFolderGroup({ count, min, check = false, head = true, headClass }: { count: number; /** the host's track; none = the card's own (299, 220 narrow) */ min?: number; check?: boolean; /** (the calm UI build 2026-10-27) FolderGroup's `head` */ head?: boolean; /** (the phone pass 2026-11-29) the head's own class — a desk-only head */ headClass?: string }) {
   return (
     <div className={folderStyles.group}>
-      {head ? <div className={folderStyles.groupHead}>{check ? <><Bone w={18} h={18} style={{ margin: 3 }} /><Bone w={50} h={14} /></> : <Bone w={64} h={16} className={styles.gLine} />}</div> : null}
+      {head ? <div className={`${folderStyles.groupHead}${headClass ? ` ${headClass}` : ''}`}>{check ? <><Bone w={18} h={18} style={{ margin: 3 }} /><Bone w={50} h={14} /></> : <Bone w={64} h={16} className={styles.gLine} />}</div> : null}
       <div className={folderStyles.row} style={min ? ({ '--folder-min': `${min}px`, '--folder-min-narrow': `${min}px` } as CSSProperties) : undefined}>
         {Array.from({ length: Math.min(count, 12) }, (_, i) => (
           <div key={i} className={`${folderStyles.folder} ${styles.gFolder}`}><span className={styles.gPick}><Bone w={24} h={24} /></span><Bone w={24} h={24} /><span className={styles.gFolderText}><Bone w="60%" h={14} className={styles.gFolderName} /><Bone w="36%" h={10} className={styles.gFolderCount} /></span></div>
@@ -82,6 +82,7 @@ export function LibraryGalleryGhost({ pill = false, todos = [], filters = false,
       ghost draws that many rows (and the folders as rows) there, and the cards from 768 up held sideways; the stylesheet picks. */
   rows?: number
 }) {
+  const free = !pill && !todos.length   // (the phone pass 2026-11-29 — REG-7386) no scope at the bar's left
   if (first) return (
     <>
       <div className={`${gallery.toolbar} ${styles.bar}`} aria-hidden>
@@ -94,7 +95,10 @@ export function LibraryGalleryGhost({ pill = false, todos = [], filters = false,
   return (
     <>
       <div className={`${gallery.toolbar} ${styles.bar}`} aria-hidden>
-        <div className={styles.where}><h2 className={styles.here}><Bone w={104} h={20} className={styles.gLine} /></h2></div>
+        {/* (the phone pass 2026-11-29 — REG-7386) a phone's bar with no scope: the folders' head at its left (the group under it headless there),
+            else the count — as the page draws them */}
+        {free && folders > 0 ? <span className={`${styles.barFolders} ${phoneOnly}`}><Bone w={20} h={20} r={4} /><Bone w={76} h={14} className={styles.gLine} /></span> : null}
+        <div className={styles.where}><h2 className={styles.here} data-phone-count={free && folders === 0 ? '' : undefined}><Bone w={104} h={20} className={styles.gLine} /></h2></div>
         {/* (wave E, gallery-9) the bar's two groups, as the page draws them — on a phone the pill at the left, the tools at the right, New
             Folder inside New ▾ */}
         <div className={`${gallery.toolbarEnd} ${styles.end}`}>
@@ -123,7 +127,7 @@ export function LibraryGalleryGhost({ pill = false, todos = [], filters = false,
       ) : null}
       {list ? <span className={styles.gListOnly}><LibraryTableGhost {...list} folders={folders} /></span> : null}
       <div className={`${styles.gridStack}${list ? ` ${styles.gGridOnly}` : ''}${rows ? ` ${styles.gNoRows}` : ''}`} aria-hidden>
-        {folders > 0 ? <GhostFolderGroup count={folders} min={248} /> : null}   {/* (the restore 2026-10-31, R-233) the gallery's folders under their head again */}
+        {folders > 0 ? <GhostFolderGroup count={folders} min={248} headClass={free ? styles.gDeskHead : undefined} /> : null}   {/* (the restore 2026-10-31, R-233) the gallery's folders under their head again */}
         {cards > 0 ? (
           <div className={`${gallery.grid} ${styles.cards}`}>
             {Array.from({ length: cards }, (_, i) => (

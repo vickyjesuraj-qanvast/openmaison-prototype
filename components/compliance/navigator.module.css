@@ -56,3 +56,15 @@
 .noteText { margin: 0; font: var(--om-type-body-m); color: var(--om-color-on-surface-default); white-space: pre-wrap; overflow-wrap: anywhere; }
 .noteMeta { display: inline-flex; align-items: center; gap: var(--om-spacing-3); font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
 .noteButtons { display: flex; justify-content: flex-end; gap: var(--om-spacing-2); }
+
+/* (the phone pass 2026-11-29 — REG-7330) A registration's card head on a phone (the phone standard's card): the title takes the line beside the
+   chevron and the ⋮ (two lines at most of it, where it stood squeezed beside the agency tag); the tag steps under the subtitle as the card's meta.
+   The whole head still opens the steps. */
+@media (max-width: 767px) {
+  .headToggle.headToggle { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'text chev' 'agency agency'; column-gap: var(--om-spacing-2); row-gap: var(--om-spacing-2); }
+  .headToggle.headToggle > .cardText { grid-area: text; }
+  .headToggle.headToggle > .agency { grid-area: agency; justify-self: start; }
+  .headToggle.headToggle > .chev { grid-area: chev; }
+  .cardTitle.cardTitle { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+  .cardSub.cardSub { font: var(--om-type-body-m); }   /* a sentence on a phone reads at 14 */
+}

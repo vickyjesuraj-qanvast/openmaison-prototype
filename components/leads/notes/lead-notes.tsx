@@ -707,7 +707,8 @@ export function LeadNotes({ leadId, data, stage = null, base: baseIn, noun = 'le
           Save is the canvas' way out of the composer, not a second commit path. Mounted only while
           `sheetLayout`, so ≥768 keeps the pane exactly as it was. */}
       {composerDraft ? (
-        <div className={styles.composer} ref={composerRef}>
+        /* (the phone pass 2026-11-29 — B3, REG-7268) a pinned foot: lane A's Maison AI rule rides the button above it, off the composer's Save */
+        <div className={styles.composer} ref={composerRef} data-page-foot="">
           <div className={styles.composerFields}>
             <NoteEditor
               key={draftKey}

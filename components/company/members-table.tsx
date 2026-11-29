@@ -198,7 +198,8 @@ export function RowMenu({ line, open, onToggle, onClose, card = false }: { line:
   if (!line.menu.length) return null
   const button = (
     <Tooltip label="More actions" disabled={open}>
-      <IconButton icon="more_vert" label={`More actions for ${line.m.name}`} variant="primary" aria-haspopup="menu" aria-expanded={open} onClick={onToggle} data-testid="member-more" />
+      {/* (the phone pass 2026-11-29 — REG-7383) a card's ⋮ is the bare glyph (a ⋮ is never purple, R5); the desk row's stays as it was */}
+      <IconButton icon="more_vert" label={`More actions for ${line.m.name}`} variant={card ? 'bare' : 'primary'} size={card ? 24 : undefined} iconSize={card ? 24 : undefined} iconWeight={card ? 300 : undefined} aria-haspopup="menu" aria-expanded={open} onClick={onToggle} data-testid="member-more" />
     </Tooltip>
   )
   return (
@@ -236,12 +237,14 @@ export function MemberCards({ lines, onOpen, freshId, inactive = false, label }:
               </span>
             </div>
             {inactive ? null : <p className={styles.mLine}>{state}</p>}
-            {l.verb || l.menu.length ? (
-              <div className={styles.mFoot}>
-                {l.verb ?? null}
+            {/* (the phone pass 2026-11-29 — REG-7383, rule 2) the card's ⋮ rides its top-right corner, a bare glyph in its 44 box — never a purple
+                square on a row of its own; the foot holds the row's verb alone (an invitation's Send again, a deactivated member's Reactivate) */}
+            {l.menu.length ? (
+              <span className={styles.mKebab}>
                 <RowMenu line={l} card open={menuRow === m.id} onToggle={() => setMenuRow((r) => (r === m.id ? null : m.id))} onClose={() => setMenuRow(null)} />
-              </div>
+              </span>
             ) : null}
+            {l.verb ? <div className={styles.mFoot}>{l.verb}</div> : null}
           </li>
         )
       })}

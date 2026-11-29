@@ -40,3 +40,6 @@
   }
   .entity { grid-template-areas: 'name name' 'prefix follow' 'example example'; }
 }
+
+/* (the phone pass 2026-11-29 — REG-7402, the ≤1024 scale: "never under 14 for a sentence") a phone reads this page's help sentences at 14 */
+@media (max-width: 767px) { .help.help { font: var(--om-type-body-m); } }

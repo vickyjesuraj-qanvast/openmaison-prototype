@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { Icon } from './icon'
 import { Tooltip } from './tooltip'
 import { snackbarRise } from '@/lib/motion'
+import { usePageFootWatch } from './page-foot'
 import { OFFLINE_REASON, offlineWords } from '@/lib/offline-words'
 import styles from './snackbar.module.css'
 
@@ -131,6 +132,7 @@ export function SnackbarProvider({ children }: { children: React.ReactNode }) {
   /** (row 416) The held snackbars' ids — they keep their key through a phone's one-at-a-time and a page's '*'. */
   const held = useRef(new Set<number>())
   const outer = useContext(WatchedContext)
+  usePageFootWatch()   // (the phone pass 2026-11-29 — REG-7203) a page's declared foot lifts the bar above it (snackbar.module.css `--page-foot`)
 
   const dismiss = useCallback((id: number) => {
     for (const [k, v] of keyed.current) if (v === id) keyed.current.delete(k)

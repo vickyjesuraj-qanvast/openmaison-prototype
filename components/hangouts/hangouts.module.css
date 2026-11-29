@@ -80,7 +80,14 @@
   .facts, .facts[data-three] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 767px) {
-  .views { flex-basis: 100%; }
+  /* (the phone pass 2026-11-29 — B11, REG-7272; standard rule 1) ONE row (`data-one-row`: the Hangouts list, a Hangout's chats): the chips
+     scroll sideways in their rail and the tools end the row — the Demo chip and the search glyph, the walk-in's square — they stood on a row
+     of their own under the chips. The open search box takes the row; the chips step aside. */
+  .bar.bar[data-one-row] { flex-wrap: nowrap; }
+  .bar[data-one-row] > .views { flex: 1 1 0; min-width: 0; }
+  .bar[data-one-row] > .tools.tools { flex: none; flex-wrap: nowrap; gap: var(--om-spacing-2); }
+  .bar[data-one-row]:has([data-om-search-open]) > .views { display: none; }
+  .bar[data-one-row]:has([data-om-search-open]) > .tools.tools { flex: 1 1 auto; }
   .content { padding: var(--om-spacing-4); padding-bottom: var(--fab-clearance); }
   .cardTop { flex-direction: column; align-items: stretch; }
   .press { align-self: flex-start; flex-wrap: wrap; }

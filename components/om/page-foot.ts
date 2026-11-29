@@ -1,0 +1,107 @@
+'use client'
+
+import { useEffect } from 'react'
+
+/**
+ * (the phone pass 2026-11-29 — REG-7203, Vicky: "fix all the pages … purely from the mobile experience pov"; the phone standard's rule 7: "nothing
+ * floats over what you need") **A page declares its foot; the floating things rest above it.**
+ *
+ * A page marks what it pins to the bottom of a phone screen — a composer, a sticky foot, a bottom action bar, the house save bar — with
+ * `data-page-foot` (`""` the Maison AI button rides above it · `"tuck"` the button tucks away while it shows). While such a foot is on screen and
+ * reaches the screen's bottom band, this watcher writes, on ≤767 and under a finger up to 1024 (the house touch rule, REG-307):
+ *  - `--page-foot` on the root: how far the highest foot's top edge sits above the screen's bottom (px) — the Maison AI button rests 16 above it
+ *    (components/shell/maison-fab.module.css), and so does the snackbar (components/om/snackbar.module.css);
+ *  - `body[data-om-page-foot]` = `ride` | `tuck`;
+ *  - `--page-foot-pinned` + `body[data-om-page-foot-pinned]` when the foot is pinned (fixed or sticky) — the page's end clearance grows by it
+ *    (app/globals.css `--fab-clearance`), so the last row is never under the foot and the button. An in-flow foot (a composer that ends the page)
+ *    lifts the button only: it is the page's end already.
+ * A foot inside a dialog or a sheet is the sheet's (the button is under the sheet; the sheet lifts the snackbar itself, `useSheetFootLift`).
+ * The desk (≥1025, and a mouse at 768–1024) never runs it — byte-identical. One watcher for the page however many pieces ask (the button, the
+ * snackbar host): counted.
+ */
+const QUERY = '(max-width: 767px), (hover: none) and (max-width: 1024px)'
+const OVERLAY = '[role="dialog"], [aria-modal="true"], [data-om-menu]'
+/** How close to the screen's bottom a foot must reach to count — the dock's band and a little: a foot above the dock reaches it, a card in the
+    page's middle never does. */
+const BAND = 96
+
+let users = 0
+let stop: (() => void) | null = null
+
+const pinnedOf = (el: Element): boolean => {
+  for (let n: Element | null = el; n && n !== document.body; n = n.parentElement) {
+    const p = getComputedStyle(n).position
+    if (p === 'fixed' || p === 'sticky') return true
+  }
+  return false
+}
+
+function start(): () => void {
+  const root = document.documentElement, body = document.body
+  const mq = window.matchMedia(QUERY)
+  let frame = 0
+  const clear = () => {
+    root.style.removeProperty('--page-foot'); root.style.removeProperty('--page-foot-pinned')
+    body.removeAttribute('data-om-page-foot'); body.removeAttribute('data-om-page-foot-pinned')
+  }
+  const measure = () => {
+    frame = 0
+    if (!mq.matches) { clear(); return }
+    const vh = window.innerHeight
+    let lift = 0, pinned = 0, tuck = false, any = false
+    for (const el of Array.from(document.querySelectorAll<HTMLElement>('[data-page-foot]'))) {
+      if (el.closest(OVERLAY)) continue
+      const r = el.getBoundingClientRect()
+      if (r.width < 1 || r.height < 1 || r.top >= vh || r.bottom < vh - BAND) continue
+      const cs = getComputedStyle(el)
+      if (cs.visibility === 'hidden' || Number(cs.opacity) < 0.05) continue
+      any = true
+      const h = Math.max(0, Math.round(vh - r.top))
+      lift = Math.max(lift, h)
+      if (pinnedOf(el)) pinned = Math.max(pinned, h)
+      if (el.getAttribute('data-page-foot') === 'tuck') tuck = true
+    }
+    if (!any) { clear(); return }
+    root.style.setProperty('--page-foot', `${lift}px`)
+    const mode = tuck ? 'tuck' : 'ride'
+    if (body.getAttribute('data-om-page-foot') !== mode) body.setAttribute('data-om-page-foot', mode)
+    if (pinned > 0) { root.style.setProperty('--page-foot-pinned', `${pinned}px`); if (!body.hasAttribute('data-om-page-foot-pinned')) body.setAttribute('data-om-page-foot-pinned', '') }
+    else { root.style.removeProperty('--page-foot-pinned'); body.removeAttribute('data-om-page-foot-pinned') }
+  }
+  const later = () => { if (!frame) frame = requestAnimationFrame(measure) }
+  const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(later)
+  const observeFeet = () => { ro?.disconnect(); for (const el of Array.from(document.querySelectorAll('[data-page-foot]'))) ro?.observe(el) }
+  const mo = new MutationObserver(() => { observeFeet(); later() })
+  let tick = 0, on = false
+  /* the observers run only where the rule applies (a phone, a touch tablet) — a desk never pays for them */
+  const enable = () => {
+    if (on) return
+    on = true
+    mo.observe(body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-page-foot', 'hidden'] })
+    observeFeet()
+    window.addEventListener('scroll', later, { passive: true, capture: true })
+    window.addEventListener('resize', later)
+    tick = window.setInterval(later, 1000)   // a slide (a foot that rises) moves no box an observer sees
+    measure()
+  }
+  const disable = () => {
+    if (!on) return
+    on = false
+    window.removeEventListener('scroll', later, { capture: true }); window.removeEventListener('resize', later)
+    window.clearInterval(tick); ro?.disconnect(); mo.disconnect(); if (frame) { cancelAnimationFrame(frame); frame = 0 }
+    clear()
+  }
+  const sync = () => (mq.matches ? enable() : disable())
+  sync()
+  mq.addEventListener('change', sync)
+  return () => { mq.removeEventListener('change', sync); disable() }
+}
+
+/** Mount the page-foot watcher (the Maison AI button and the snackbar host each ask; one runs). */
+export function usePageFootWatch(): void {
+  useEffect(() => {
+    users += 1
+    if (users === 1) stop = start()
+    return () => { users = Math.max(0, users - 1); if (users === 0 && stop) { stop(); stop = null } }
+  }, [])
+}

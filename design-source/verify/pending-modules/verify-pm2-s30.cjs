@@ -431,7 +431,7 @@ const P = 'pm2s30'   // the probe's own rows
       ok(/keep a mobile number or an email — you sign in with it/i.test(await snackText(c)) && sql(`select phone || '|' || email from members where id = 'dane'`) === '91112233|dane@demostudio.sg', 'taking both away is refused — “Keep a mobile number or an email — you sign in with it”')
       const S = await desk(); await S.addCookies([{ name: 'om_seen', value: 'out', url: BASE }]); const s = await page(S, 'new-number')
       await go(s, '/sign-in', 400); await signIn(s, '91112233')
-      ok(pathOf(s) === '/dashboard' && await studioBlock(s).getAttribute('aria-label') === 'Demo Studio. View as' && sessionsOf('dane').some((x) => !x.ended_at), 'the confirmed number signs Dane in')   // (S42 audit A-04, a deliberate change of this rule) · (pending modules S43A) his browser's session, never the flag
+      ok(pathOf(s) === '/dashboard' && (await studioBlock(s).getAttribute('aria-label'))?.replace(/ \(Settings: \d+ approvals?\)$/, '') === 'Demo Studio. View as' /* (Studio menu 2026-11-28, a deliberate change — REG-7194) the block also says what waits in Settings */ && sessionsOf('dane').some((x) => !x.ended_at), 'the confirmed number signs Dane in')   // (S42 audit A-04, a deliberate change of this rule) · (pending modules S43A) his browser's session, never the flag
       await S.close(); await C.close()
     }
 

@@ -13,6 +13,7 @@ import { IconButton } from '@/components/om/icon-button'
 import { PortalMenu } from '@/components/om/portal-menu'
 import { TextField } from '@/components/om/text-field'
 import { Tooltip } from '@/components/om/tooltip'
+import { useSheetLayout } from '@/components/om/sheet'
 import { Dialog } from '@/components/om/dialog'
 import { useSnackbar } from '@/components/om/snackbar'
 import { useHere } from '@/components/om/use-here'
@@ -55,6 +56,7 @@ export function MeetingsView({ data }: { data: HangoutView }) {
   const list = data.meetings.filter((r) => chatInScope(r, scope, me))
   const [ending, setEnding] = useState<{ row: HangoutMeetingRow; edit: boolean } | null>(null)
   const [walkIn, setWalkIn] = useState(false)
+  const phone = useSheetLayout()   // (the phone pass 2026-11-29 — B11) the walk-in's square on the chips' row
   const [busy, setBusy] = useState<string | null>(null)
   const [onBreak, setBreak] = useState(data.viewer.onBreak)
   const [seenBreak, setSeenBreak] = useState(data.viewer.onBreak)
@@ -118,7 +120,9 @@ export function MeetingsView({ data }: { data: HangoutView }) {
                     secondary={mayWalkIn ? { label: 'Add a walk-in', icon: 'person_add', onPress: () => setWalkIn(true) } : null} kb={false} />
       ) : (
         <>
-          <div className={styles.bar}>
+          {/* (the phone pass 2026-11-29 — B11, REG-7272; standard rule 1) on a phone ONE row — the chips, then Add a walk-in as its square (its words
+              its name and tooltip); it stood alone on a row under the chips. With the break switch there too, the row wraps as before. */}
+          <div className={styles.bar} data-one-row={breakShown(data) ? undefined : ''}>
             <div className={styles.views}>
                   <ChipRail label="Show" className={styles.rail}>
               <Chips label="Show" testId="hangout-chat-scope" value={scope} onChange={(v) => setScope(v as ChatScope)} options={chatScopes(data)} /></ChipRail>
@@ -130,7 +134,9 @@ export function MeetingsView({ data }: { data: HangoutView }) {
                   <span>On a break</span>
                 </label>
               ) : null}
-              {mayWalkIn ? <Button variant="secondary" appearance="outlined" iconStart={<Icon name="person_add" size={20} />} onPress={() => setWalkIn(true)} data-kb="create" data-kb-label="Add a walk-in" data-testid="hangout-walkin">Add a walk-in</Button> : null}
+              {mayWalkIn ? (phone && !breakShown(data)
+                ? <Tooltip label="Add a walk-in"><IconButton icon="person_add" label="Add a walk-in" onClick={() => setWalkIn(true)} data-kb="create" data-kb-label="Add a walk-in" data-testid="hangout-walkin" /></Tooltip>
+                : <Button variant="secondary" appearance="outlined" iconStart={<Icon name="person_add" size={20} />} onPress={() => setWalkIn(true)} data-kb="create" data-kb-label="Add a walk-in" data-testid="hangout-walkin">Add a walk-in</Button>) : null}
             </div>
           </div>
           {/* (S42E, E-12) someone who can't run the day's chats is told why, once, in place — not left with cards and no presses */}
@@ -181,7 +187,7 @@ function ChatCard({ r, data, here, busy, next, onStart, onEnd, onEdit, onTake, o
     : press?.kind === 'notes' && notesHref ? <Link href={notesHref} className={own.textLink} data-testid="chat-notes">{press.label}</Link> : null
   return (
     <Card title={chatTitle(r, minutes)} testId="hangout-chat">
-      <div className={styles.cardBody} data-kb-row data-kb-id={r.id} data-status={r.status} data-member={r.memberId ?? ''}>
+      <div className={`${styles.cardBody} ${own.body}`} data-kb-row data-kb-id={r.id} data-status={r.status} data-member={r.memberId ?? ''}>
         <div className={styles.cardTop}>
           <span className={styles.who}>
             {/* (S42E, E-19) the homeowner's own initials beside their name — the designer is named in "With …" under it */}
@@ -197,7 +203,8 @@ function ChatCard({ r, data, here, busy, next, onStart, onEnd, onEdit, onTake, o
           </span>
           <span className={styles.press}>
             {primary}
-            <span ref={kebab} className={styles.menuWrap}>
+            {/* (the phone pass 2026-11-29 — B11, REG-7272; standard rule 2) on a phone the ⋮ is the card's corner, a bare glyph (meetings-view.module.css) */}
+            <span ref={kebab} className={`${styles.menuWrap} ${own.more}`}>
               <Tooltip label="More actions" disabled={menu}><IconButton icon="more_vert" variant="primary" label={`More actions for ${r.leadName}’s chat`} aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((o) => !o)} /></Tooltip>
               <PortalMenu open={menu} anchor={kebab} onClose={() => setMenu(false)} align="right" width={MENU_WIDTH.detail} role="menu" sheetTitle={`${r.leadName}’s chat`}>
                 {r.canOpen ? <DropdownItem onSelect={() => { setMenu(false); router.push(leadHref) }}>Open the lead</DropdownItem> : null}

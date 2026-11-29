@@ -173,14 +173,15 @@ const closePanel = async (page) => { await page.getByRole('dialog').filter({ has
 
   /* (One Settings 2026-11-27, a deliberate change) More's Company row is Settings, opening Settings' list (/settings on a phone, lane F's list page) — Company's sheet went; the
      sections' help lines (R-240) live in the list's search */
-  await step('More › Settings on a phone', async () => {
+  await step('You › Settings on a phone', async () => {   // (Studio menu 2026-11-28, a deliberate change) was More › Settings
     const c = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
     const p = await c.newPage(); p.setDefaultTimeout(12000)
     await p.goto(`${BASE}/leads`); await ready(p)
-    await p.locator('nav[aria-label="Primary"]').getByRole('button', { name: /^More/ }).click(); await p.waitForTimeout(400)
-    await p.getByRole('dialog', { name: 'More' }).locator('a[data-place="company"]').click()
+    /* (Studio menu 2026-11-28, a deliberate change — REG-7194) Settings left More for the studio menu: on a phone, the You sheet (the dock's avatar) */
+    await p.locator('[data-testid="phone-avatar"]').click(); await p.waitForTimeout(600)
+    await p.locator('[data-testid="open-settings"]').filter({ visible: true }).first().click()
     await p.waitForURL((u) => u.pathname === '/settings'); await ready(p)
-    ok('More › Settings opens Settings’ list (One Settings 2026-11-27, a deliberate change)', new URL(p.url()).pathname === '/settings')
+    ok('You › Settings opens Settings’ list (One Settings 2026-11-27; Studio menu 2026-11-28, a deliberate change)', new URL(p.url()).pathname === '/settings' && !new URL(p.url()).searchParams.get('section'))
     await shot('08-phone-company-sheet', p)
     await p.getByRole('link', { name: /^Members/ }).first().click()
     await p.waitForURL(/\/company\/members/); await ready(p)

@@ -2,6 +2,9 @@
    (REG-729) The header is the house L2 (components/shell/page-header-l2) — the hand-rolled copy and its plates are gone. Its two
    actions ride as one group, 12 apart as the header's own, that may wrap where a 320 phone cannot hold them on one line. */
 .headActions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--om-spacing-3); min-width: 0; }
+/* (the phone pass 2026-11-29 — B6, REG-7269) a phone's header: the filled square and the ⋮ on the title's line, 12 apart */
+.phoneHead { display: inline-flex; align-items: center; gap: var(--om-spacing-3); }
+.phoneMore { position: relative; display: inline-flex; }
 
 /* (REG-729) The empty card's inner anatomy (components/om/empty-card.module.css — the art, 24, the texts 12 apart with the 20/24/600
    title, 24, the buttons 12 apart), on the page's own white: no card frame here, the page body is the card. */
@@ -142,6 +145,15 @@
   .cell:nth-child(3)::after { content: ' imported'; white-space: pre; }   /* (leads on the move, A-27 — a bug fix) its leading space collapsed: "4 of 5imported" */
   .cell:nth-child(5) { flex: 1 1 100%; color: var(--om-color-on-surface-secondary); font: var(--om-type-body-m); order: 4; }
   .cell:nth-child(6) { flex: 1 1 100%; order: 5; }
+  /* (the phone pass 2026-11-29 — B6, REG-7269) a card says no "None" and no "—" on lines of their own: a line with nothing to say goes; and the
+     title and the folding search share one row (the box took a row of its own) */
+  .cell.cell[data-empty] { display: none; }
+  /* the skipped rows' link: its 44 is its overlay alone (the min-height left a 24 band under it at the card's foot) */
+  .cell.cell:nth-child(6) .link.link { min-height: 0; }
+  .sectionTitle.sectionTitle { flex: 1 1 0; min-width: 0; }
+  .toolRight.toolRight { flex: 0 0 auto; }
+  .toolbar:has([data-om-search-open]) .sectionTitle { display: none; }
+  .toolbar:has([data-om-search-open]) .toolRight.toolRight { flex: 1 1 auto; }
 }
 
 /* Row hover is the DS primary tint on every table (REG-449, owner 2026-09-16: "keep it consistent with the primary tint color that we have from our DS"); a selected row hovered steps to primary-variant-hover so the hover still reads.

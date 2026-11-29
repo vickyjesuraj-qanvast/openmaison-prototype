@@ -74,6 +74,14 @@
 .phoneBar.phoneBar { flex-wrap: wrap; row-gap: var(--om-spacing-1); }
 .phoneBar > .sees { flex: 1 1 200px; }
 .phoneBar > .toolActs { margin-left: auto; }
+/* (the phone pass 2026-11-29 — REG-7332) …on a phone the line is the reason and its verb: who sees what, with the Schedule's ⋮ at its top-right
+   corner, and Share n changes under the words, at their start — not a group of tools alone at the right of a line of their own. The bar is the
+   phone's only (and its ghost's: the same places by position). */
+.phoneBar.phoneBar { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; column-gap: var(--om-spacing-2); row-gap: var(--om-spacing-2); }
+.phoneBar.phoneBar > :first-child { grid-column: 1; grid-row: 1; min-width: 0; }
+.phoneBar.phoneBar > .toolActs { display: contents; }
+.phoneBar.phoneBar > .toolActs > :last-child { grid-column: 2; grid-row: 1; }
+.phoneBar.phoneBar > .toolActs > :first-child:not(:last-child) { grid-column: 1 / -1; grid-row: 2; justify-self: start; }
 
 /* ── The list that is also the timeline ── */
 .body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--om-spacing-4); align-items: start; }
@@ -588,4 +596,12 @@ a.msPhoto:focus-visible { outline: var(--om-border-2) solid var(--om-color-prima
   .note.note, .push.push, .sectionMeta.sectionMeta, .legend.legend, .row .line.line, .shiftWord.shiftWord, .payWord.payWord, .msMore.msMore, .switchHelp.switchHelp, .historyRow.historyRow,
   .changeWords.changeWords, .voWords.voWords, .stat.stat dt, .getHead.getHead, .paneSub.paneSub, .paneFoot.paneFoot { font: var(--om-type-body-m); }
   .getHead.getHead > :first-child { font: var(--om-type-subtitle-m); }   /* the stage's name beside its 14 dates, never smaller than them */
+}
+/* (the phone pass 2026-11-29 — REG-7335) On a phone a milestone's Mark done (and "Done asked") stands on the row's foot line, under its dates and
+   its bar, at the words' start (the phone standard's card: the verb on the foot) — beside the name it took the name's room ("Carpentry
+   fabrication" squeezed to a line beside it). A tablet held upright keeps it on the name's line (P-12 (3)), the desk its tick. */
+@media (max-width: 767px) {
+  .phoneItem.phoneItem { grid-template-rows: var(--om-spacing-3) auto auto auto auto var(--om-spacing-3); }
+  .phoneDone.phoneDone { grid-column: 4 / 7; grid-row: 5; justify-self: start; margin-block: calc(var(--om-spacing-2) - 12px) -12px; padding-inline-start: 0; }
+  .phoneDone.phoneDone > :first-child { margin-inline-start: calc(-1 * var(--om-spacing-2)); }   /* the text button's own 8 inset: its word starts on the name's line */
 }

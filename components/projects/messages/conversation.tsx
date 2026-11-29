@@ -363,7 +363,7 @@ export function Conversation({ data: initial, onRead, headStart, onLeft, onStart
           </div>
         )}
       </div>
-      <div className={styles.foot}>
+      <div className={styles.foot} data-page-foot="">   {/* (the phone pass 2026-11-29 — REG-7333) the composer, declared to the shell's foot rule (lane A) */}
         {data.mayWrite ? (
           <ThreadComposer label={composerLabel(data)} maxPhotos={MESSAGE_PHOTOS_MAX} onSend={send} focusKey={focusKey} testId="conversation-composer"
                           hint={headReaders && !internal && data.people.invited && !data.chat && data.kind !== 'team' && data.kind !== 'lead-team' ? undefined : !internal && !data.people.invited && data.lead ? <>{`${firstOf(data.lead.client)} isn’t on their page yet`}{' · '}<button type="button" className={styles.inviteLink} onClick={() => setInviting(true)} data-testid="conversation-invite">Invite to Portal</button></> : hintOf(data)}

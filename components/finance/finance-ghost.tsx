@@ -12,6 +12,7 @@ import { MoneyInGhostBody } from './money-in/money-in-ghost'   // (parity map, F
 import books from './books/books.module.css'
 import plan from '@/components/company/plan/plan.module.css'
 import fin from './finance.module.css'
+import sk from '@/components/shell/skeleton.module.css'   // (the phone pass 2026-11-29 — REG-7324) the desk box and the phone glyph, each where it draws
 import todo from './todo/todo.module.css'
 
 /*
@@ -164,14 +165,23 @@ export function FinanceGhost({ tab: given, runs: told, asks, create }: { tab?: s
   if (BOOKS_TABS.includes(tab)) return frame(<div className={books.page}><BooksGhost tab={tab} runs={runs} asks={asks} /></div>)   // (S43D, F2-01) `asks` from the page's reveal
   /* (pending modules S17) the tab's chips are the house chips (32, 44 with a finger), its search the 36 search bar — the ghost drew 20 tall tags and a 48 field */
   const chipRow = (ws: number[], rail = false) => <GhostChips widths={ws} rail={rail} />
-  /* a phone's toolbar (finance.module.css phoneTools): the search and the "+" on one row, the chips on the next (then Money out's Status pill) */
-  const phoneTools = (chips: number[], pill = false, labels?: string[]) => (
-    <div className={`${fin.phoneTools} ${fin.ghostPhone}`}>
-      <div className={fin.phoneBar}><span className={fin.phoneSearch} style={{ display: 'flex' }}><Slot kind="btn" w="100%" /></span></div>   {/* (REG-6372) the "+" went up to the header */}
-      <div className={fin.kindRail}>{labels ? <GhostChips labels={labels} rail /> : chipRow(chips, true)}</div>
-      {pill ? <span className={fin.inlineRow}><Slot kind="btn" w={127} /></span> : null}   {/* (the calm UI build, 5-10) the scope pill keeps its name on a phone — "Status: All ▾" */}
-    </div>
-  )
+  /* a phone's toolbar (finance.module.css phoneTools) — (the phone pass 2026-11-29 — REG-7324) one row: Money out's "Status: All ▾" and the search
+     glyph, the chips under it; To do's chips and the glyph on the one row */
+  const phoneTools = (chips: number[], pill = false, labels?: string[]) => {
+    const rail = labels ? <GhostChips labels={labels} rail /> : chipRow(chips, true)
+    return (
+      <div className={`${fin.phoneTools} ${fin.ghostPhone}`}>
+        {pill ? (
+          <>
+            <div className={fin.phoneBar}><span className={fin.phoneLead}><Slot kind="btn" w={127} /></span><span className={fin.phoneEnd}><Slot kind="icon" /></span></div>
+            <div className={fin.kindRail}>{rail}</div>
+          </>
+        ) : (
+          <div className={fin.phoneBar}><div className={fin.phoneRail}>{rail}</div><span className={fin.phoneEnd}><Slot kind="icon" /></span></div>
+        )}
+      </div>
+    )
+  }
   /* (parity map, MO-098) the chips and groups of the To do this viewer reads: a runner's, Accounting's (approves nothing) or a member's */
   const todoChips = runs ? (keeper ? [64, 80, 96, 64, 168] : [64, 108, 82, 100, 74]) : [64, 104, 92, 136, 100]
   /* (pending modules S17) an Owner's or an Admin's groups as the demo has them — the chips' own words (with their counts), so a phone's wider
@@ -191,10 +201,10 @@ export function FinanceGhost({ tab: given, runs: told, asks, create }: { tab?: s
   )
   if (tab === 'vendors') return frame(
     <div className={fin.page}>
-      <div className={fin.toolbar}>
+      <div className={fin.toolbar} data-phone-row="">
         <GhostChips widths={crews ? [85, 112] : [85]} />   {/* (the calm UI build, 5-27) Active · Contractors; Inactive and All only while a vendor is inactive — (Vicky 2026-10-29: brought back) each with its count, data, so their desk widths */}
         <Slot kind="icon" />   {/* (UAT round 4, row 409) what the chips show — the house InfoTip */}
-        <span className={fin.toolEnd}><span className={fin.search} style={{ display: 'flex' }}><Slot kind="btn" w="100%" /></span></span>   {/* (REG-6375) the search on the right; New vendor is the header's */}
+        <span className={fin.toolEnd}><span className={sk.notMobile}><span className={fin.search} style={{ display: 'flex' }}><Slot kind="btn" w="100%" /></span></span><span className={sk.mobileOnly}><Slot kind="icon" /></span></span>   {/* (REG-6375) the search on the right; New vendor is the header's — (REG-7324) its glyph on a phone */}
       </div>
       <Section title="Vendors" help="The studio’s sub-contractors and suppliers. Merge a duplicate into the one that stays; deactivate one you no longer use." cols={VENDOR_COLS} rows={7} card={170} lines={3} />
     </div>,

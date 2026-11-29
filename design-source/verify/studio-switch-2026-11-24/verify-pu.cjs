@@ -50,8 +50,9 @@ const pick = async (p, label) => {
 }
 /* (One Settings 2026-11-27, a deliberate change) Finance and Reports are places of their own, in Company's place; `company` is the menu's Settings — on Urban Home's menu the studio menu
    knob (REG-7084) holds it and Marketplace */
-const OPENMAISON = 'dashboard todo issues projects leads marketplace finance reports company qanvast-ops'
-const LEADS_FIRST = 'leads quotes projects todo | dashboard issues | finance reports qanvast-ops'
+/* (Studio menu 2026-11-28, a deliberate change — REG-7194) Marketplace · Reports · Settings live in the studio menu for every studio, off the menu's top */
+const OPENMAISON = 'dashboard todo issues projects leads finance qanvast-ops'
+const LEADS_FIRST = 'leads quotes projects todo | dashboard issues | finance qanvast-ops'   // (Studio menu 2026-11-28, a deliberate change) Reports in the studio menu
 const P2 = 'a3f655a3-c603-42b0-af12-2767a0500138'   // P-2026-002, Benjamin Han's — in both studios (one set of records)
 /* (the standard page 2026-11-25, a deliberate change) a project's page is a studio setting (Settings › Menu › A project's page, REG-6462): the demo is OpenMaison's standard — the
    Overview and seven tabs; Urban Home Design is Schedule first — six tabs, no Overview */
@@ -171,7 +172,7 @@ const SCHEDULE_FIRST_TABS = 'Schedule · Payments · Files · Design · Client �
     // ── 6 · The demo shows OpenMaison's menu ─────────────────────────────────────────────────────────────────────────────────────────────
     console.log('6 · The demo shows OpenMaison’s menu')
     ok(sql(`select count(*) from settings where key = 'menu';`) === '0', 'the demo has no saved menu (R203 took R202’s away)')
-    ok(topOf(await places(bp)) === OPENMAISON, 'Dashboard · To-dos · Issues · Projects · Leads · Marketplace · Finance · Reports · Settings · Qanvast Ops (One Settings 2026-11-27, a deliberate change)', topOf(await places(bp)))
+    ok(topOf(await places(bp)) === OPENMAISON, 'Dashboard · To-dos · Issues · Projects · Leads · Finance · Qanvast Ops (One Settings 2026-11-27; Studio menu 2026-11-28, a deliberate change — Marketplace · Reports · Settings in the studio menu)', topOf(await places(bp)))
 
     // ── 7 · Urban Home's own sign-in ─────────────────────────────────────────────────────────────────────────────────────────────────────
     console.log('7 · A sign-in address for Urban Home Design')

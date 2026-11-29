@@ -42,6 +42,9 @@
    is clipped (the audit measured the row ~85px wider than a 390 screen). */
 @media (max-width: 767px) {
   .bar { flex-wrap: wrap; height: auto; row-gap: var(--om-spacing-3); }
+  /* (the phone pass 2026-11-29 — B15, REG-7277) the title (or a project's view switch) and the squares keep ONE row */
+  .bar.bar { flex-wrap: nowrap; gap: var(--om-spacing-3); }
+  .bar.bar > .anchor { flex: none; }
 }
 
 /* ── Touch ergonomics (REG-273) ───────────────────────────────────────────────────────────────────────

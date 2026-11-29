@@ -2,7 +2,7 @@
 // per card, each asserting the card's rule (never another round's count), its numbers read from the records:
 //  1 · c08       a dialog's subtitle reads 14/20 on a phone, 12/16 from 768 (the house head, REG-4860)
 //  2 · c03       Your profile's switch is "Open to new leads" (its line kept); ⌘K names the row so and still finds "take new leads" (REG-4861)
-//  3 · c04       Company › Profile's header button reads "Save changes"; the About card keeps its own Save (REG-4862)
+//  3 · c04       Company › Profile's header button reads "Save changes"; the About card keeps its own Save (REG-4862); a phone saves from its foot (the phone pass 2026-11-29, a deliberate change — REG-7204)
 //  4 · c02-r08   Team workload's key explains the bar's two marks — a filled dash "projects", a faint one "room"; the rows keep their words (REG-4863)
 //  5 · c02-r05   See all's All view gathers the projects' to-dos at its end under "Project to-dos · n · …", the first three with their verbs, then
 //                "Show m more project to-dos" opens the rest in place; every other row keeps its rank; a tab other than All lists as before (REG-4864)
@@ -151,9 +151,23 @@ const ROOM = 524   // a 390 × 844 phone with a 320 px keyboard up, on a page th
         const c = await ctxOf(o); const p = await page(c, `c04-${tag}`)
         await go(p, '/company/profile', 1800)
         const head = p.locator('header').first()
-        ok(await p.getByRole('button', { name: 'Save changes', exact: true }).count() === 1 && await p.getByRole('button', { name: 'Save', exact: true }).count() === 0, `${tag}: the header's button reads "Save changes" (and no bare "Save" is left beside it)`)
-        ok(await p.getByRole('button', { name: 'Save the About page' }).count() === 1, `${tag}: the About card keeps its own Save ("Save the About page" to a screen reader)`)
-        ok(await p.getByRole('button', { name: 'Save changes', exact: true }).isDisabled(), `${tag}: …greyed out while nothing in the company details changed`)
+        if (tag === '1440') {
+          ok(await p.getByRole('button', { name: 'Save changes', exact: true }).count() === 1 && await p.getByRole('button', { name: 'Save', exact: true }).count() === 0, `${tag}: the header's button reads "Save changes" (and no bare "Save" is left beside it)`)
+          ok(await p.getByRole('button', { name: 'Save the About page' }).count() === 1, `${tag}: the About card keeps its own Save ("Save the About page" to a screen reader)`)
+          ok(await p.getByRole('button', { name: 'Save changes', exact: true }).isDisabled(), `${tag}: …greyed out while nothing in the company details changed`)
+        } else {
+          /* (the phone pass 2026-11-29, a deliberate change — REG-7204) a phone saves from its foot: at rest no Save changes shows; a change brings
+             the save bar (Discard · Save changes), and Discard puts it away. The About card keeps its own Save. */
+          ok(await p.getByRole('button', { name: 'Save changes', exact: true }).count() === 0 && await p.getByRole('button', { name: 'Save', exact: true }).count() === 0 && await p.getByTestId('save-bar').count() === 0, `${tag}: at rest no Save changes and no bare "Save" — the phone saves from its foot (the phone pass 2026-11-29, a deliberate change)`)
+          ok(await p.getByRole('button', { name: 'Save the About page' }).count() === 1, `${tag}: the About card keeps its own Save ("Save the About page" to a screen reader)`)
+          const nameBox = p.getByRole('textbox', { name: 'Company name' }).first()
+          const was = await nameBox.inputValue()
+          await nameBox.fill(was + ' x'); await p.waitForTimeout(500)
+          const bar = p.getByTestId('save-bar')
+          ok(await bar.count() === 1 && await bar.getByRole('button', { name: 'Save changes', exact: true }).isEnabled() && await bar.getByRole('button', { name: 'Discard', exact: true }).count() === 1, `${tag}: a change brings the foot's Discard · Save changes (the phone pass 2026-11-29, a deliberate change)`)
+          await bar.getByRole('button', { name: 'Discard', exact: true }).click(); await p.waitForTimeout(600)
+          ok(await p.getByTestId('save-bar').count() === 0 && await nameBox.inputValue() === was, `${tag}: …Discard puts the name back and the bar away (the phone pass 2026-11-29, a deliberate change)`)
+        }
         void head
         await shot(p, `c04-profile-${tag}`)
         await c.close()

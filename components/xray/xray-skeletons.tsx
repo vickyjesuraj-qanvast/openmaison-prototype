@@ -31,7 +31,7 @@ export function XraySetupSkeleton({ scoped = false, intro = true, locked = false
         {/* (pending modules S19 — REG-708) the intro in the page's own classes and words: its title, the three points, the note and the close —
             the four bars it was drew it 40px short, and every block under it rose at the hand-off */}
         {intro ? (
-          <div className={ws.intro} aria-hidden>
+          <div className={`${ws.intro} ${ws.introBox}`} aria-hidden>
             <div className={ws.introText}>
               <Words className={ws.introTitle}>{XRAY_INTRO.title}</Words>
               <ul className={ws.introList}>
@@ -40,9 +40,9 @@ export function XraySetupSkeleton({ scoped = false, intro = true, locked = false
             </div>
             <Bone w={24} h={24} r={4} />
           </div>
-        ) : (
-          <div className={ws.lede} aria-hidden><Words>{XRAY_INTRO.lede}</Words><GhostTextButton label={XRAY_INTRO.how} /></div>
-        )}
+        ) : null}
+        {/* (the phone pass 2026-11-29 — REG-7407) the one line — a phone's from the first visit, as the page draws it */}
+        <div className={`${ws.lede}${intro ? ` ${ws.ledeFirst}` : ''}`} aria-hidden><Words>{XRAY_INTRO.lede}</Words><GhostTextButton label={XRAY_INTRO.how} /></div>
         <div className={styles.columns}>
           {/* (pending modules S21 — REG-708) the setup card in the page's own classes and words: the toggle, the lead (a field, or the page's lead
               with its quote when scoped), the dropzone as the page draws it, the foot — it was drawn 90px taller than the page before a lead */}
@@ -99,7 +99,7 @@ export function XrayRecordSkeleton() {
           <Bone w={96} h={12} />
           <div className={detail.titleRow}><Bone w={220} h={24} /><Line w={200} lh={20} h={10} /></div>   {/* (the restore 2026-10-31, R-360) the day · n items compared */}
         </div>
-        <div className={detail.actions}><Bone w={176} h={40} r={4} /></div>
+        <div className={`${detail.actions} ${k.desk}`}><Bone w={176} h={40} r={4} /></div>   {/* (the phone pass 2026-11-29 — REG-7394) a phone's New comparison is in the ⋮ */}
       </div>
       <div className={styles.column}>
         <div className={styles.card}>

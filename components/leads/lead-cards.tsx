@@ -1,10 +1,13 @@
 'use client'
 
-import { Fragment, useRef, type MouseEvent, type RefObject } from 'react'
+import { Fragment, useRef, useState, type MouseEvent, type RefObject } from 'react'
 import { Tag } from '@/components/ds'
 import { Avatar } from '@/components/om/avatar'
 import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
+import { PortalMenu } from '@/components/om/portal-menu'
+import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
+import { canReturnLead, projectHoldsDelete } from '@/lib/leads/stage-policy'
 import { highlightMatch, highlightPhone } from '@/components/leads/highlight'
 import type { LeadRow } from '@/lib/leads/queries'
 import { StageChip } from './stage-chip'   // (Vicky's fixes 2026-11-26, F3 · F4) the one stage chip
@@ -37,6 +40,20 @@ export type LeadCardsProps = {
   onToggleSelect?: (row: LeadRow) => void
   /** (round 9 2026-11-24 — lane PL, P17) The quiet line before the closed leads ("Won, on hold and lost · 31") — the table's divider, on the cards. */
   divider?: ListDivider | null
+  /** (the phone pass 2026-11-29 — B2, REG-7262) The card's ⋮: the desk row's hover Edit, its Copy phone number and its ⋮ (Open project ·
+   *  Return to Qanvast · Delete), moved onto the card so a phone loses none of them. Absent: no ⋮ (the card as it was). */
+  menu?: LeadCardMenu
+}
+
+/** What the desk row offers beyond the card's own controls (components/leads/table.tsx RowMenu + the hover Edit + Copy phone number). */
+export type LeadCardMenu = {
+  canDelete: boolean
+  onEdit: (row: LeadRow) => void
+  onCopyPhone: (row: LeadRow) => void
+  onDelete: (row: LeadRow) => void
+  onReturn: (row: LeadRow) => void
+  /** absent for Marketing (no project is theirs — the table's rule) */
+  onOpenProject?: (row: LeadRow) => void
 }
 
 /**
@@ -82,7 +99,7 @@ export function StagePill({ row, open, onStageClick, anchorRef, testId = 'lead-c
   )
 }
 
-export function LeadCards({ rows, now, query, openStageId, unseenIds, onSeen, onOpen, onStageClick, onTaskClick, onAssignClick, selected, onToggleSelect, divider = null }: LeadCardsProps) {
+export function LeadCards({ rows, now, query, openStageId, unseenIds, onSeen, onOpen, onStageClick, onTaskClick, onAssignClick, selected, onToggleSelect, divider = null, menu }: LeadCardsProps) {
   const selecting = !!selected && selected.size > 0
   return (
     <div className={styles.list}>
@@ -91,7 +108,7 @@ export function LeadCards({ rows, now, query, openStageId, unseenIds, onSeen, on
           {divider && divider.at === i ? <CardsDivider label={divider.label} /> : null}
           <LeadCard row={row} now={now} query={query} stageOpen={row.id === openStageId} unseen={!!unseenIds?.has(row.id)} onSeen={onSeen}
                     onOpen={onOpen} onStageClick={onStageClick} onTaskClick={onTaskClick} onAssignClick={onAssignClick}
-                    selected={!!selected?.has(row.id)} selecting={selecting} onToggleSelect={onToggleSelect} />
+                    selected={!!selected?.has(row.id)} selecting={selecting} onToggleSelect={onToggleSelect} menu={menu} />
         </Fragment>
       ))}
     </div>
@@ -108,10 +125,38 @@ export function CardsDivider({ label }: { label: string }) {
   return <p className={styles.divider} data-testid="list-divider"><span data-testid="list-divider-label">{label}</span></p>
 }
 
-function LeadCard({ row, now, query, stageOpen, unseen, onSeen, onOpen, onStageClick, onTaskClick, onAssignClick, selected, selecting, onToggleSelect }: {
+/** (the phone pass 2026-11-29 — B2, REG-7262; standard rule 2) The card's ⋮ at its top-right corner: a bare glyph in a 44 box (never a purple
+    square), a bottom sheet headed by the lead's name. It holds what the desk row offers beyond the card — the hover Edit, Copy phone number, and
+    the row's ⋮ (Open project · Return to Qanvast / Appeal the return · Delete), in the row's own words and rules; nothing new is said. */
+function CardMenu({ row, menu }: { row: LeadRow; menu: LeadCardMenu }) {
+  const [open, setOpen] = useState(false)
+  const anchor = useRef<HTMLSpanElement>(null)
+  const pick = (run: () => void) => () => { setOpen(false); run() }
+  return (
+    <span ref={anchor} className={styles.more}>
+      <IconButton icon="more_vert" variant="bare" label={`More actions for ${row.name}`} aria-haspopup="menu" aria-expanded={open}
+                  onClick={() => setOpen((o) => !o)} data-testid="lead-card-more" />
+      <PortalMenu open={open} anchor={anchor} onClose={() => setOpen(false)} align="right" width={MENU_WIDTH.standard} role="menu" sheetTitle={row.name}>
+        <DropdownItem testId="lead-card-edit" onSelect={pick(() => menu.onEdit(row))}>Edit</DropdownItem>
+        <DropdownItem testId="lead-card-copy" onSelect={pick(() => menu.onCopyPhone(row))}>Copy phone number</DropdownItem>
+        {row.project && menu.onOpenProject ? <DropdownItem testId="lead-card-project" help={row.project.number} onSelect={pick(() => menu.onOpenProject?.(row))}>Open project</DropdownItem> : null}
+        {canReturnLead(row) ? (
+          <DropdownItem testId="lead-card-return" onSelect={pick(() => menu.onReturn(row))}>{row.returnStatus === 'rejected' ? 'Appeal the return' : 'Return to Qanvast'}</DropdownItem>
+        ) : null}
+        {menu.canDelete ? (
+          <DropdownItem testId="lead-card-delete" tone="danger" disabled={!!row.project} title={row.project ? projectHoldsDelete(row.project.number) : undefined}
+                        onSelect={pick(() => menu.onDelete(row))}>Delete</DropdownItem>
+        ) : null}
+      </PortalMenu>
+    </span>
+  )
+}
+
+function LeadCard({ row, now, query, stageOpen, unseen, onSeen, onOpen, onStageClick, onTaskClick, onAssignClick, selected, selecting, onToggleSelect, menu }: {
   row: LeadRow; now: number; query: string; stageOpen: boolean; unseen: boolean; onSeen?: (row: LeadRow) => void
   onOpen: (row: LeadRow) => void; onStageClick: (row: LeadRow, anchor: HTMLElement) => void; onTaskClick: (row: LeadRow, anchor: HTMLElement) => void
   onAssignClick: (row: LeadRow, anchor: HTMLElement) => void; selected: boolean; selecting: boolean; onToggleSelect?: (row: LeadRow) => void
+  menu?: LeadCardMenu
 }) {
   const first = row.tasks[0]
   const overdue = !parked(row) && row.tasks.some((t) => isOverdue(t.dueAt, now))   // (A-28) a parked lead's follow-ups wait
@@ -135,18 +180,24 @@ function LeadCard({ row, now, query, stageOpen, unseen, onSeen, onOpen, onStageC
       {/* (REG-344, 1082:25586 "CellDataGroup") The name row and the info line are ONE block 4px apart, not two
           children of the card's 12px rhythm — the mock's 48-tall group above the task row. */}
       <div className={styles.identity}>
+      {/* (the phone pass 2026-11-29 — B2, REG-7261 · 7262; standard rule 2) ONE head line on every card: the name (it ellipsises) · its age and
+          the chevron (the head is the lead's door) · the card's ⋮ at the corner. The Not opened tag no longer sits beside the name on one card and
+          under it on the next: it takes a fixed line of its own under the head, on every new card alike. */}
+      <div className={styles.headRow}>
       <button type="button" className={styles.head} onClick={() => onOpen(row)}>
         <span className={styles.nameRow}>
           <span className={styles.name}>{highlightMatch(row.name, query)}</span>
-          {/* (the restore 2026-10-31 — R-33) the tag beside the name again (A-01), in today's word for a lead nobody opened (the calm build's "Not opened") */}
-          {unseen ? <Tag color="blue" appearance="outlined">Not opened</Tag> : null}
         </span>
         <span className={styles.meta}>
           {/* The mock's "1d ago": the lead's age — (the calm UI build — 2-35, W-067) named and in words, "Added 2 days ago", as the kanban's Updated */}
-          <span>Added {addedWords(row.createdAt, now)}</span>   {/* (REG-6353) the shared rule */}
-          <Icon name="keyboard_arrow_right" size={20} weight={300} />
+          <span><span className={styles.added}>Added </span>{addedWords(row.createdAt, now)}</span>   {/* (REG-6353) the shared rule */}
+          <Icon name="keyboard_arrow_right" size={20} weight={300} className={styles.chev} />
         </span>
       </button>
+      {menu ? <CardMenu row={row} menu={menu} /> : null}
+      </div>
+      {/* (the restore 2026-10-31 — R-33) the tag for a lead nobody opened (A-01), in today's word (the calm build's "Not opened") — (REG-7261) on its own line */}
+      {unseen ? <span className={styles.tagLine} data-testid="lead-card-unseen"><Tag color="blue" appearance="outlined">Not opened</Tag></span> : null}
       <p className={styles.info}>
         {/* (UX audit L11) On a phone the number calls: the house's copy / WhatsApp live on the lead's page, a card's number dials. */}
         <span className={styles.telWrap}>

@@ -18,6 +18,7 @@ import { PAYMENT_STATUS_LABEL, PAYMENT_STATUS_TONE } from '@/lib/projects/paymen
 import type { ReceiptDocData } from '@/lib/projects/payments'
 import { ReceiptPaper } from './payments-receipt'
 import { ReceiptGhost } from './payments-receipt-ghost'
+import { PaperBack } from './paper-chrome'   // (the phone pass 2026-11-29 — REG-7327) the ← on a phone
 import styles from '@/components/quotes/preview/quote-preview.module.css'
 import paper from './invoice-paper.module.css'
 
@@ -39,20 +40,21 @@ export function ReceiptPage({ d, from, print }: { d: ReceiptDocData; from?: stri
   return (
     <PageReveal skeleton={<ReceiptGhost />}>
       <div className={styles.page} data-print={print || undefined} data-testid="receipt-page">
-        <header className={`${styles.bar} ${paper.paperBar}`}>   {/* (the Projects polish 2026-11-26 — REG-6794) */}
+        <header className={`${styles.bar} ${paper.paperBar} ${paper.phoneHead}`}>   {/* (the Projects polish 2026-11-26 — REG-6794) · (the phone pass 2026-11-29 — REG-7327) a record's head on a phone */}
+          <PaperBack label={paperBackLabel(from, 'Payments')} onBack={() => router.push(back)} />
           <div className={styles.titleBlock}>
-            <Crumbs className={styles.crumb} items={[projectsCrumb, { label: d.project.name, href: `/projects/${d.project.id}` }, { label: 'Payments', href: tabHref }]} />
+            <Crumbs className={`${styles.crumb} ${paper.deskOnly}`} items={[projectsCrumb, { label: d.project.name, href: `/projects/${d.project.id}` }, { label: 'Payments', href: tabHref }]} />
             <div className={`${styles.titleRow} ${paper.headWrap}`}>
               <h1 className={styles.title}>{d.paper.payment.number}</h1>
               <span className={styles.chips}>
                 {/* (fix-D, D-41) the Payments table's word and tone for the payment's state: Confirmed green, Reversed plain */}
                 {reversed ? <MetaChip>{PAYMENT_STATUS_LABEL.reversed}</MetaChip> : <MetaChip color={PAYMENT_STATUS_TONE.confirmed}>{PAYMENT_STATUS_LABEL.confirmed}</MetaChip>}
-                <MetaChip className={paper.chipFit}>{d.paper.invoice.stageName} · {money2(d.paper.payment.amountMinor)}</MetaChip>
+                <MetaChip className={`${paper.chipFit} ${paper.deskOnly}`}>{d.paper.invoice.stageName} · {money2(d.paper.payment.amountMinor)}</MetaChip>
               </span>
             </div>
           </div>
           <div className={styles.actions}>
-            <Button variant="secondary" appearance="outlined" onPress={() => router.push(back)}>{paperBackLabel(from, 'Payments')}</Button>
+            <Button variant="secondary" appearance="outlined" className={paper.deskOnly} onPress={() => router.push(back)}>{paperBackLabel(from, 'Payments')}</Button>
             {d.payment.shareToken ? <Tooltip label="Copy the receipt link"><IconButton icon="link" label="Copy the receipt link" onClick={copyLink} data-testid="receipt-copy-link" /></Tooltip> : null}
             <Tooltip label="Download PDF"><IconButton icon="download" label="Download PDF" onClick={() => printPaper()} /></Tooltip>
           </div>

@@ -19,6 +19,11 @@
 .show { display: inline-flex; align-items: center; flex: 0 0 auto; margin-left: auto; min-width: 0; }
 @media (max-width: 767px) {
   .show.show { order: 3; flex: 1 0 100%; margin-left: 0; }
+  /* (the phone pass 2026-11-29 — B3, REG-7265) a lead's tab: the pill in the title's place, the search at the end — one row; the heading kept for a
+     screen reader (the ghost's bar is the same bar, tab-ghosts.tsx) */
+  .bar.bar[data-pill-first] > .title { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+  .bar.bar[data-pill-first] > .show.show { order: 0; flex: 1 1 auto; }
+  .bar.bar[data-pill-first] { flex-wrap: nowrap; }
 }
 
 /* (activity by date 2026-10-24 — his "group the activities by date and add type icons …") The desk's timeline is the house one

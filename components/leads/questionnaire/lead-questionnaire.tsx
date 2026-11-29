@@ -2,11 +2,15 @@
 
 import { useRouter } from 'next/navigation'
 
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
 import { spring } from '@/lib/motion'
 import { Button } from '@/components/ds'
 import { Tooltip } from '@/components/om/tooltip'
+import { IconButton } from '@/components/om/icon-button'
+import { PortalMenu } from '@/components/om/portal-menu'
+import { useSheetLayout } from '@/components/om/sheet'
+import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
 import { Chips } from '@/components/om/chips'
 import { TABLET_DOWN, useMediaQuery } from '@/lib/breakpoint'
 import { useSnackbar } from '@/components/om/snackbar'
@@ -114,9 +118,18 @@ export function LeadQuestionnaire({ data, noun = 'lead', views, setUpHref = null
   const addBank = () => { void (async () => { try { const n = await addStudioQuestions(leadId); snackbar({ message: `${n} question${n === 1 ? '' : 's'} added` }); router.refresh() } catch { snackbar({ message: 'Couldn’t add the questions — please try again' }) } })() }
   /* (the calm UI build 2026-10-27 — 2-18 · W-008) "Ask {client}", named for the person. (the restore 2026-10-31 — R-61) Frame 201: disabled
      while there are no questions, the tooltip saying why (REG-75) — as before the calm build hid it. */
+  /* (the phone pass 2026-11-29 — B15, REG-7277; standard rule 1) on a phone Ask {client} is the toolbar's square (its words its name and tooltip)
+     and the studio's new questions a row of the toolbar's ⋮ — beside a project's view switch the labelled button stood alone on a second row */
+  const phone = useSheetLayout()
+  const [moreOpen, setMoreOpen] = useState(false)
+  const moreAnchor = useRef<HTMLSpanElement>(null)
+  const askWords = first ? `Ask ${first}` : 'Ask the client'
+  const bankWords = `Add the studio’s ${bankCount} new question${bankCount === 1 ? '' : 's'}`
   const askButton = (
     <span className={styles.anchor}>
-      <Button variant="primary" appearance="outlined" isDisabled={noQuestions} onPress={() => setAskOpen(true)} data-testid="ask-client">{first ? `Ask ${first}` : 'Ask the client'}</Button>
+      {phone
+        ? <IconButton icon="send" variant="primary" label={askWords} disabled={noQuestions} onClick={() => setAskOpen(true)} data-testid="ask-client" />
+        : <Button variant="primary" appearance="outlined" isDisabled={noQuestions} onPress={() => setAskOpen(true)} data-testid="ask-client">{askWords}</Button>}
     </span>
   )
 
@@ -124,8 +137,16 @@ export function LeadQuestionnaire({ data, noun = 'lead', views, setUpHref = null
     <div className={styles.tab} data-testid="lead-questionnaire">
       <div className={styles.bar}>
         {views ?? <h2 className={styles.title}>All questions</h2>}
-        {!noQuestions && bankCount > 0 ? <Button appearance="text" onPress={addBank}>{`Add the studio’s ${bankCount} new question${bankCount === 1 ? '' : 's'}`}</Button> : null}   {/* (REG-612) */}
-        {noQuestions ? <Tooltip label="No questions yet">{askButton}</Tooltip> : askButton}
+        {!noQuestions && bankCount > 0 && !phone ? <Button appearance="text" onPress={addBank}>{bankWords}</Button> : null}   {/* (REG-612) */}
+        {noQuestions ? <Tooltip label="No questions yet">{askButton}</Tooltip> : phone ? <Tooltip label={askWords}>{askButton}</Tooltip> : askButton}
+        {!noQuestions && bankCount > 0 && phone ? (
+          <span ref={moreAnchor} className={styles.anchor}>
+            <IconButton icon="more_vert" label="More options" aria-haspopup="menu" aria-expanded={moreOpen} onClick={() => setMoreOpen((o) => !o)} data-testid="questionnaire-more" />
+            <PortalMenu open={moreOpen} anchor={moreAnchor} onClose={() => setMoreOpen(false)} align="right" width={MENU_WIDTH.wide} role="menu" sheetTitle="All questions">
+              <DropdownItem testId="questionnaire-add-bank" onSelect={() => { setMoreOpen(false); addBank() }}>{bankWords}</DropdownItem>
+            </PortalMenu>
+          </span>
+        ) : null}
       </div>
 
       {noQuestions ? (

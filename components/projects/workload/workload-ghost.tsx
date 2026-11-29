@@ -17,8 +17,8 @@ export function WorkloadGhost({ lead = false }: { /** (the Projects polish 2026-
         {[3, 2, 4, 1, 2].map((n, i) => (
           <div key={i} className={styles.row}>
             <span className={styles.who}><Bone w={36} h={36} r="50%" /><span className={styles.whoText}><Line w={cycle([96, 72, 88], i)} lh={20} h={12} /><Line w={cycle([60, 52, 64], i)} lh={16} h={10} /></span></span>
-            <span className={styles.bar} style={{ '--slots': 4 } as CSSProperties}>
-              {Array.from({ length: 4 }, (_, k) => (k < n ? <Bone key={k} w="100%" h={36} r="var(--om-radius-1)" /> : <span key={k} className={styles.slot} />))}
+            <span className={styles.bar} data-people="" style={{ '--slots': 4 } as CSSProperties}>
+              {Array.from({ length: 4 }, (_, k) => (k < n ? <span key={k} className={styles.ghostBlock} data-ghost-block=""><Bone w="100%" h={36} r="var(--om-radius-1)" /></span> : <span key={k} className={styles.slot} />))}
             </span>
             <span className={styles.state}><Slot kind="chip" w={104} /><Line w={72} lh={16} h={10} /></span>
           </div>

@@ -675,7 +675,7 @@ export function ProjectFrame({ d, tab, body, origin, views }: { d: ProjectDetail
         </div>
         {/* (simplify Q-04 · P2 §6.4) the phone's site bar — drawn ≤767 only (the dock frame's own rule); Maison AI and the snackbar ride above it */}
         {siteBar ? (
-          <nav className={styles.siteBar} aria-label="On site" data-testid="project-site-bar">
+          <nav className={styles.siteBar} aria-label="On site" data-testid="project-site-bar" data-page-foot="">   {/* (the phone pass 2026-11-29 — REG-7333) declared to the shell's foot rule (lane A) */}
             <button type="button" className={styles.siteItem} onClick={() => photosInput.current?.click()} data-testid="site-photos">
               <span className={styles.siteIcon}><Icon name="photo_camera" size={24} weight={300} /></span><span className={styles.siteLabel}>Photos</span>
             </button>

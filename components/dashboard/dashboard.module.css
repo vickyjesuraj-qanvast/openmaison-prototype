@@ -141,9 +141,14 @@
   .helloLine { font: var(--om-type-body-m); }
   .helloNeeds { font: var(--om-type-subtitle-m); }
   .hello { align-items: flex-start; }
-  .helloEnd { margin-left: auto; }
-  /* (the restore 2026-10-31 — R-03) Whole studio · Just me and the page's ⋮ take their own row under the greeting again, at its end (the calm
-     UI build had moved the scope into the ⋮ and kept the ⋮ on the title's line) */
+  /* (the restore 2026-10-31 — R-03) Whole studio · Just me and the page's ⋮ take their own row under the greeting again (the calm UI build had
+     moved the scope into the ⋮ and kept the ⋮ on the title's line). (the phone pass 2026-11-29 — B1, REG-7260) …one row the card's width: the
+     switch left-aligned under the greeting's words, the ⋮ at the row's end — it sat off-centre at the end with a gap at its left. Where there is
+     no switch (a Designer) the ⋮ stays on the greeting's line rather than standing alone on a row of its own (standard rule 1). */
+  .helloEnd { flex: 1 1 100%; margin-left: 0; }
+  .helloEnd > .dashMenu { margin-left: auto; margin-right: calc(-1 * var(--om-spacing-2)); }
+  .hello:not(:has([data-switch])) > .helloText { flex-basis: 0; }
+  .hello:not(:has([data-switch])) > .helloEnd { flex: 0 0 auto; }
 }
 /* Since you were last here — the line's one link (the design system's Link, in the line's own type), kept whole on its line where it fits (a
    narrow screen takes it to the next line as one); on touch its press reaches the house 44 above and below the words without moving them */

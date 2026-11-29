@@ -3,7 +3,8 @@
 import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the place in the studio's word
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ds'
-import { Dropdown, DropdownItem } from '@/components/leads/dropdown'
+import { Dropdown, DropdownDivider, DropdownItem, DropdownLabel } from '@/components/leads/dropdown'
+import { headOrderWords, type QuoteHeadSort, type QuoteSortKey } from '@/lib/leads/quote-filters'
 import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
 import { Tooltip } from '@/components/om/tooltip'
@@ -43,7 +44,13 @@ export type QuotesToolbarProps = {
       Create Quote first). No ▾: the one button opens the Create Quote modal (REG-405). Apps › Quotes keeps its create in the page header
       (`createInHeader`) and its phone glyph where it stood. */
   newLast?: boolean
+  /** (the phone pass 2026-11-29 — B13, REG-7276) A phone's home for the desk's sort heads (Status · Total · Follow up · Valid until): the ⋮'s
+      first group, "Sort by" — the order Filters holds, then each head's two orders in its own words (`headOrderWords`). The host's head sort. */
+  sort?: { value: QuoteHeadSort; onChange: (s: QuoteHeadSort) => void; base: string }
 }
+
+/** The heads a phone sorts by from the ⋮ — the desk list's sortable columns at rest. */
+const PHONE_SORTS: readonly [QuoteSortKey, string][] = [['status', 'Status'], ['total', 'Total'], ['due', 'Follow up'], ['valid', 'Valid until']]
 
 /**
  * Lead Details › Quotes — toolbar row (910:36314 "Section items", spec design-source/context/lead-quotes/01-listing-table.txt):
@@ -52,7 +59,7 @@ export type QuotesToolbarProps = {
  * Copied from components/leads/tasks/tasks-toolbar.tsx — same geometry, the quotes' copy and menus.
  * Menus toggle on their own trigger (REG-153); every icon-only control carries a Tooltip (REG-75).
  */
-export function QuotesToolbar({ query, onQuery, searchPlaceholder = 'Search', onCreate, onFilter, onColumns, filterCount, onMenu, bare = false, todos = [], createInHeader = false, newLast = false }: QuotesToolbarProps) {
+export function QuotesToolbar({ query, onQuery, searchPlaceholder = 'Search', onCreate, onFilter, onColumns, filterCount, onMenu, bare = false, todos = [], createInHeader = false, newLast = false, sort }: QuotesToolbarProps) {
   const [menu, setMenu] = useState<'more' | null>(null)
   const opens = useOpens()
   const sheet = useSheetLayout()   // (REG-354) the mobile canvas' one-row toolbar
@@ -137,6 +144,18 @@ export function QuotesToolbar({ query, onQuery, searchPlaceholder = 'Search', on
             />
           </Tooltip>
           <Dropdown open={menu === 'more'} onClose={() => setMenu(null)} align="right" sheetTitle="All quotes">
+            {sheet && sort && !bare ? (
+              <>
+                <DropdownLabel>Sort by</DropdownLabel>
+                <div role="group" aria-label="Sort by" data-testid="quotes-sort-menu">
+                  <DropdownItem role="menuitemradio" checked={!sort.value} onSelect={pick(() => sort.onChange(null))} testId="quotes-sort-base">{sort.base}</DropdownItem>
+                  {PHONE_SORTS.flatMap(([key, label]) => (['asc', 'desc'] as const).map((dir) => (
+                    <DropdownItem key={`${key}-${dir}`} role="menuitemradio" checked={sort.value?.key === key && sort.value.dir === dir} onSelect={pick(() => sort.onChange({ key, dir }))} testId={`quotes-sort-${key}-${dir}`}>{`${label} · ${headOrderWords(key, dir)}`}</DropdownItem>
+                  )))}
+                </div>
+                <DropdownDivider />
+              </>
+            ) : null}
             {/* (the calm UI build 2026-10-27, W-250 · T-13) sentence case */}
             {opens('/company/templates') ? <DropdownItem onSelect={pick(() => onMenu('templates'))}>Manage templates</DropdownItem> : null}   {/* (the consistency round 2026-11-25 — REG-6382) only where it opens */}
             {/* (One Settings 2026-11-27 — Vicky's mark C12 "as recommended", REG-7154) the list's one door to its settings, Settings › Quote rules

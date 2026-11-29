@@ -1,6 +1,7 @@
 'use client'
 
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState, type ReactNode } from 'react'
+import { useEdgeFade } from '@/components/om/edge-fade'   // (the phone pass 2026-11-29 — REG-7406 · REG-7201) the phone's format row says which edge has more
 import { useShortcutsHere } from '@/lib/keys/store'
 import { DOC_KEYS } from '@/lib/keys/registry'
 import { FORMAT_KEYS } from '@/lib/keys/registry'
@@ -236,9 +237,11 @@ export const RichEditor = forwardRef<RichEditorHandle, {
     focus: () => body.current?.focus(),
   }), [emit])
 
+  const edges = useRef<HTMLDivElement>(null)
+  useEdgeFade(edges, readOnly)   // (REG-7406) data-more-start / data-more-end on the toolbar — a phone fades the edge that has more (re-read when the toolbar comes back)
   return (
     <div className={styles.editor} data-framed={framed || undefined} data-fill={fill || undefined} data-dense={dense || undefined} data-readonly={readOnly || undefined}>
-      {readOnly ? null : <div className={styles.toolbar} role="toolbar" aria-label={`${label} formatting`}>
+      {readOnly ? null : <div className={styles.toolbar} ref={edges} role="toolbar" aria-label={`${label} formatting`}>
         <div className={styles.tools}>
           {shownGroups.map((g, gi) => (
             <span key={gi} className={styles.group}>

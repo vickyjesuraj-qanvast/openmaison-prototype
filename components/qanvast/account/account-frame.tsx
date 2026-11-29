@@ -1,12 +1,16 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import pageStyles from '@/app/leads/leads.module.css'
 import leadsStyles from '@/components/qanvast/qanvast-leads.module.css'
 import { DemoNote } from '@/components/om/demo-note'
 import { EmptyState } from '@/components/om/empty-state'
+import { PortalMenu } from '@/components/om/portal-menu'
+import { ScopePill } from '@/components/om/scope-pill'
+import { useSheetLayout } from '@/components/om/sheet'
 import { Tabs } from '@/components/om/tabs'
+import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
 import { PageHeader } from '@/components/shell/page-header'
 import { PageReveal } from '@/components/shell/page-reveal'
 import { QANVAST_LEADS_HREF, QANVAST_TAB_ITEMS } from '@/components/qanvast/qanvast-tabs'
@@ -27,6 +31,29 @@ import styles from './account.module.css'
  * a finger never opened. (REG-4868, his call 2 on c02-r73 — the pending calls build 2026-11-03) the foot sentence is the house Demo chip in the
  * view's bar again, word for word: the house tooltip answers a tap since the restore's touch fix (RS1). A connected Qanvast drops the chip.
  */
+/** (the phone pass 2026-11-29 — B11, REG-7273) On a phone a tab's three views (Overview · Transactions · Contracts, Reviews · Ranking · Feedback)
+    are the house "View: X ▾" pill — the standing rule for three or more views held upright (a project's views' words: "View: Reviews · 2 more") —
+    rather than a second tab strip under Qanvast Ops' own; each row goes to its view's address, as the tab did. */
+function ViewPill({ views, view, label }: { views: readonly { value: string; label: string; href: string }[]; view: string; label: string }) {
+  const router = useRouter()
+  const [open, setOpen] = useState(false)
+  const anchor = useRef<HTMLSpanElement>(null)
+  const current = views.find((v) => v.value === view) ?? views[0]
+  const others = views.length - 1
+  if (!current) return null
+  return (
+    <span ref={anchor} className={styles.viewPill} data-testid="qanvast-account-view-pill">
+      <ScopePill label={others ? `View: ${current.label} · ${others} more` : `View: ${current.label}`} open={open} onClick={() => setOpen((o) => !o)} />
+      <PortalMenu open={open} anchor={anchor} onClose={() => setOpen(false)} align="left" width={MENU_WIDTH.standard} role="menu" sheetTitle={label}>
+        {views.map((v) => (
+          <DropdownItem key={v.value} role="menuitemradio" checked={v.value === current.value} testId={`qanvast-account-view-${v.value}`}
+                        onSelect={() => { setOpen(false); if (v.value !== current.value) router.push(v.href) }}>{v.label}</DropdownItem>
+        ))}
+      </PortalMenu>
+    </span>
+  )
+}
+
 export function AccountFrame({ tab, views, view, tools, actions, ghost, state, children, testId }: {
   tab: 'credits' | 'reviews'
   views: readonly { value: string; label: string; href: string }[]
@@ -42,6 +69,8 @@ export function AccountFrame({ tab, views, view, tools, actions, ghost, state, c
 }) {
   const router = useRouter()
   const path = usePathname()
+  const phone = useSheetLayout()
+  const pillViews = phone && views.length >= 3   // (REG-7273) three or more views on a phone: the View pill
   const viewHref = views.find((v) => v.value === view)?.href ?? views[0]?.href ?? ''
   const standIn = !state.gate && state.standIn
   const tabHref = tab === 'credits' ? QANVAST_TAB_ITEMS[2]!.href : QANVAST_TAB_ITEMS[3]!.href
@@ -69,9 +98,14 @@ export function AccountFrame({ tab, views, view, tools, actions, ghost, state, c
                         primary={{ label: 'Try again', onPress: () => router.refresh(), testId: 'qanvast-account-retry' }} />
           ) : (
             <>
+              {/* (the phone pass 2026-11-29 — B11, REG-7273; standard rule 1) ≥768 the row is `display: contents` — the views' strip and the bar stand
+                  as they did. On a phone ONE row: the View pill, then the view's tools and the Demo chip at its end (the chip stood alone on a row) */}
+              <div className={styles.viewRow}>
+              {pillViews ? <ViewPill views={views} view={view} label={tab === 'credits' ? 'Lead credits' : 'Reviews'} /> : (
               <div className={styles.viewTabsWrap} data-testid="qanvast-account-views">
                 <Tabs items={views.map((v) => ({ label: v.label, href: v.href }))} activeHref={viewHref} aria-label={`${tab === 'credits' ? 'Lead credits' : 'Reviews'} views`} className={styles.viewTabs} />
               </div>
+              )}
               {tools || standIn ? (
                 <div className={styles.bar} data-testid="qanvast-account-bar">
                   <div className={styles.views} />
@@ -81,6 +115,7 @@ export function AccountFrame({ tab, views, view, tools, actions, ghost, state, c
                   </div>
                 </div>
               ) : null}
+              </div>
               {children}
             </>
           )}

@@ -84,6 +84,12 @@
   .cell[data-label]::before { content: attr(data-label) '\00a0\00b7\00a0'; flex-shrink: 0; color: var(--om-color-on-surface-secondary); }
   /* A meter reads on its label's line — "Used · ▬▬▬" — its words under the bar (the Insights cards' turnarounds, the same rule). */
   .cell:has(> .used) { align-items: baseline; }
+  /* (the phone pass 2026-11-29 — REG-7387) …the meter's words on its label's line ("Used · 1 render") and the bar under them across the card —
+     the bar sat beside the label and pushed the words under it, indented ("Used · ▬▬ / 1 render") */
+  .cell:has(> .used) { flex-wrap: wrap; align-items: center; row-gap: 6px; }
+  .cell > .used { display: contents; }
+  .cell > .used > .usedLine { order: 1; flex: 1 1 0; min-width: 0; }
+  .cell > .used > .meter { order: 2; flex: 1 0 100%; max-width: none; }
 }
 
 /* cells */
@@ -151,3 +157,20 @@
 
 /* (UX audit S5) The pace tile's way to buy, for the Owner while the credits run low: the top-up and Plans, under the tile's words. */
 .tileActions { display: flex; flex-wrap: wrap; gap: var(--om-spacing-2); margin-top: var(--om-spacing-2); }
+
+/* (the phone pass 2026-11-29 — REG-7384, rule 2) A table that names its ⋮ column (CreditsTable `phoneCorner` — Settings › Client portal ›
+   Clients): on a phone that cell rides the card's top-right corner, a bare ⋮ in its 44 box, and the card's first line keeps the corner free; the
+   section's head reads its title and its tools on one line, the help under them across the width. Opt-in: other tables are untouched. */
+@media (max-width: 767px) {
+  [data-phone-corner] .row { position: relative; }
+  [data-phone-corner] .cell[data-corner] { position: absolute; top: var(--om-spacing-1); right: var(--om-spacing-1); z-index: 3; display: inline-flex; }   /* over the first line's opaque (frozen) cell */
+  [data-phone-corner] .row > .cell:first-child { padding-right: 40px; }
+  [data-phone-corner] > .sectionHead { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--om-spacing-3); row-gap: 2px; }
+  [data-phone-corner] > .sectionHead > .sectionTitles { display: contents; }
+  [data-phone-corner] > .sectionHead .sectionTitle { grid-column: 1; grid-row: 1; }
+  [data-phone-corner] > .sectionHead > .sectionTools { grid-column: 2; grid-row: 1; }
+  [data-phone-corner] > .sectionHead .sectionHelp { grid-column: 1 / -1; grid-row: 2; font: var(--om-type-body-m); }
+}
+
+/* (the phone pass 2026-11-29 — REG-7402, the ≤1024 scale: "never under 14 for a sentence") a phone reads this page's help sentences at 14 */
+@media (max-width: 767px) { .sectionHelp.sectionHelp { font: var(--om-type-body-m); } }

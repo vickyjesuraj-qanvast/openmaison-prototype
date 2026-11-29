@@ -39,6 +39,8 @@ const SORTS: { key: ContractSort; label: string }[] = [
   { key: 'newest', label: 'Newest at the top' },
   { key: 'oldest', label: 'Oldest at the top' },
 ]
+/** (the phone pass 2026-11-29 — B13, REG-7276) the Sort pane's words by key — the phone toolbar ⋮'s first Sort row says the order Filters holds */
+export const CONTRACT_SORT_WORDS = Object.fromEntries(SORTS.map((x) => [x.key, x.label])) as Record<ContractSort, string>
 /** "Choice" chips (quotes 910:36448), left → right. */
 const PRESETS: { key: Exclude<ContractDatePreset, ''>; label: string }[] = [
   { key: 'today', label: 'Today' },

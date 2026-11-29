@@ -342,7 +342,7 @@ export function QanvastSkeleton() {
         <div className={styles.toolbar}>
           <Bone w={124} h={36} r="var(--om-radius-1)" />   {/* (the calm UI build 2026-10-27, 2-11) "All leads · n" */}
           <div className={styles.toolbarRight}>
-            <Bone w={128} h={36} r="var(--om-radius-1)" />   {/* (the restore 2026-10-31, R-83) Request leads */}
+            <span className={kit.desk}><Bone w={128} h={36} r="var(--om-radius-1)" /></span>   {/* (the restore 2026-10-31, R-83) Request leads — (the phone pass 2026-11-29, REG-7272) a phone's is the header ⋮'s row */}
             <span className={`${kit.slot} ${kit.search}`}><Bone w="100%" h={36} r="var(--om-radius-1)" /></span>
             <Bone w={36} h={36} r="var(--om-radius-1)" />
             <span className={kit.desk}><Bone w={36} h={36} r="var(--om-radius-1)" /></span>   {/* Column settings — a desk tool */}
@@ -385,8 +385,11 @@ export function ImportsSkeleton() {
         <Bone w={24} h={24} r={12} />
         <span className={styles.titleBlock}><Bone w={48} h={10} /><Bone w={196} h={22} /></span>
         <div className={styles.headerActions}>
-          <Bone w={188} h={36} r="var(--om-radius-1)" />
-          <Bone w={104} h={36} r="var(--om-radius-1)" />
+          {/* (the phone pass 2026-11-29, REG-7269) a phone draws Download the template · Import leads as two squares on the title's line */}
+          <span className={kit.desk}><Bone w={188} h={36} r="var(--om-radius-1)" /></span>
+          <span className={kit.desk}><Bone w={104} h={36} r="var(--om-radius-1)" /></span>
+          <span className={kit.phoneOnly}><Bone w={36} h={36} r="var(--om-radius-1)" /></span>
+          <span className={kit.phoneOnly}><Bone w={36} h={36} r="var(--om-radius-1)" /></span>
         </div>
       </div>
       <div className={pageStyles.content}>

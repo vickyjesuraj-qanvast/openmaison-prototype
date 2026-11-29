@@ -7,6 +7,7 @@ import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
 import { Chips } from '@/components/om/chips'
 import { ChipRail } from '@/components/om/chip-rail'
+import { ToolbarSearch } from '@/components/om/toolbar-search'   // (the phone pass 2026-11-29 — REG-7324) a phone's search glyph
 import { MetaChip } from '@/components/om/meta-chip'
 import { PortalMenu } from '@/components/om/portal-menu'
 import { ScopePill } from '@/components/om/scope-pill'
@@ -354,10 +355,10 @@ export function MoneyInWorkspace({ data, todoCount }: { data: MoneyInData; todoC
     <FinanceFrame tab="money-in" runs={runs} todoCount={todoCount}>
       <div className={fin.page} data-testid="finance-money-in" data-kind={kind}>
         {phone ? (
+          /* (the phone pass 2026-11-29 — REG-7324) one row: Status (and Issued by) on the left, the search glyph and Export at the end; the kinds under it */
           <div className={fin.phoneTools}>
-            <div className={fin.phoneBar}><span className={fin.phoneSearch}>{search}</span>{exportBtn}</div>
+            <div className={fin.phoneBar}><span className={fin.phoneLead}>{statusPill}{entityPill}</span><span className={fin.phoneEnd}><ToolbarSearch query={query} onQuery={setQuery} placeholder={placeholder} label={placeholder} />{exportBtn}</span></div>
             <ChipRail label="Kind" className={fin.kindRail}>{kindChips}</ChipRail>
-            <span className={fin.inlineRow}>{statusPill}{entityPill}</span>
           </div>
         ) : (
           /* (the consistency round 2026-11-25 — A4-26, REG-6375) Finance's every list in the listing's order: the kinds and the pills on the left, the

@@ -29,7 +29,7 @@ const markEdges = (el: HTMLElement) => {
  * Column settings drawer from the section's tune button. A section head carries the title, one help line and the section's own tools.
  * (REG-727) The rules are the table core's (components/om/table-core.module.css, composed in plan.module.css); ≤767 each row is a card.
  */
-export function CreditsTable<T>({ table, title, help, defs, rows, rowKey, cell, actions, empty, noResults, testId, rowAttrs, headTips }: {
+export function CreditsTable<T>({ table, title, help, defs, rows, rowKey, cell, actions, empty, noResults, testId, rowAttrs, headTips, phoneCorner }: {
   table: string
   title: string
   help?: ReactNode
@@ -46,6 +46,10 @@ export function CreditsTable<T>({ table, title, help, defs, rows, rowKey, cell, 
   rowAttrs?: (r: T) => Record<string, string | undefined>
   /** (UAT round 4, row 409) what a head's figure counts — a house InfoTip (size 24) after its label, by column key */
   headTips?: Partial<Record<string, ReactNode>>
+  /** (the phone pass 2026-11-29 — REG-7384, the phone standard's rule 2) the column (its key) whose cell is the card's ⋮: on a phone it rides the
+      card's top-right corner and names nothing (never "Actions · ⋮"), and the section's head reads its title and tools on one line with the help
+      under them. Opt-in — the tables that don't pass it draw as before. */
+  phoneCorner?: string
 }) {
   const mobile = useMediaQuery(MOBILE)
   const prefs = useTableColumns(table, defs, mobile)
@@ -69,7 +73,7 @@ export function CreditsTable<T>({ table, title, help, defs, rows, rowKey, cell, 
     return () => ro.disconnect()
   }, [])
   return (
-    <section className={styles.section} aria-label={title} data-testid={testId}>
+    <section className={styles.section} aria-label={title} data-testid={testId} data-phone-corner={phoneCorner ? '' : undefined}>
       <div className={styles.sectionHead}>
         <div className={styles.sectionTitles}>
           <h2 className={styles.sectionTitle}>{title}</h2>
@@ -98,7 +102,7 @@ export function CreditsTable<T>({ table, title, help, defs, rows, rowKey, cell, 
                   (the calm UI build 2026-10-27 — 3-05) The row's actions — the "Next step" column (its verb and ⋮) — are the card's foot and name
                   nothing: never "Next step · Open ⋮". A column of facts keyed `next` with its own head (Contractors' "Next on site") keeps it. */}
               {prefs.columns.map((c) => (
-                <div key={c.key} className={`${styles.cell}${pin(c.key)}`} role="cell" data-col={c.key} data-label={c.locked || c.label === ACTIONS_HEAD ? undefined : c.label} data-pin-edge={L.edge(c.key) || undefined} style={L.style(c.key)}>{cell(r, c.key)}</div>
+                <div key={c.key} className={`${styles.cell}${pin(c.key)}`} role="cell" data-col={c.key} data-label={c.locked || c.label === ACTIONS_HEAD || c.key === phoneCorner ? undefined : c.label} data-corner={c.key === phoneCorner || undefined} data-pin-edge={L.edge(c.key) || undefined} style={L.style(c.key)}>{cell(r, c.key)}</div>
               ))}
             </div>
           ))}

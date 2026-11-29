@@ -26,6 +26,7 @@ import tasksTable from '@/components/leads/tasks/tasks-table.module.css'   // (L
 import taskCard from '@/components/leads/tasks/task-card.module.css'
 import quick from '@/components/leads/tasks/quick-add.module.css'
 import meetingsTable from '@/components/meetings/meetings-table.module.css'
+import meetingsBar from '@/components/meetings/meetings-toolbar.module.css'   // (the phone pass 2026-11-29, REG-7265) the phone row's pill-first ghost
 import { knobOf, wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
 import { studioTodoGroup, useTodoGroup, useTodoView, type TodoPlace } from '@/lib/leads/todo-prefs'   // (To-dos round 2, D14) the view and grouping this browser remembers
 
@@ -308,7 +309,8 @@ export function NotesTabGhost({ title }: { title?: ReactNode } = {}) {
 export function QuestionnaireTabGhost({ title }: { title?: ReactNode } = {}) {
   return (
     <>
-      <div className={quest.bar}>{title ?? <Words as="h2" className={quest.title}>All questions</Words>}<Slot kind="btn" w={101} /></div>
+      {/* (the phone pass 2026-11-29, REG-7277) Ask {client} folds to its square on a phone, as the page's */}
+      <div className={quest.bar}>{title ?? <Words as="h2" className={quest.title}>All questions</Words>}<Slot kind="btnFold" w={101} /></div>
       <div className={quest.layout}>
         {/* (L4 — P-12) "4 to answer · 7 answered" and the two chips, where the page reads first */}
         <div className={`${quest.readFirst} ${quest.ghostReadFirst}`}><Line w={188} lh={24} h={14} /><span className={chipRow.chips}><Slot kind="pill" w={120} /><Slot kind="pill" w={116} /></span></div>
@@ -344,7 +346,7 @@ export function ActivityTabGhost({ title }: { title?: ReactNode } = {}) {
       {/* the house tab toolbar's search — the 280 box, its glyph at ≤1024 — as the tab draws it (the classes it named were gone) */}
       {/* (the close-out round 2026-10-31, C-43) the "Show: All ▾" pill between the title and the search, on the tab's own `.show` box — the row
           under the toolbar on a phone, as the page draws it (was the chips' own row on the house ChipRail) */}
-      <div className={activity.bar}>{title ?? <Words as="h2" className={activity.title}>All activities</Words>}<span className={activity.show}><Slot kind="btn" w={SHOW_PILL_W} /></span><span className={activity.actions}><Slot kind="search" /></span></div>
+      <div className={activity.bar} data-pill-first={title ? undefined : ''}>{title ?? <Words as="h2" className={activity.title}>All activities</Words>}<span className={activity.show}><Slot kind="btn" w={SHOW_PILL_W} /></span><span className={activity.actions}><Slot kind="search" /></span></div>
       {/* (L4 — P-12 · C-12) by day where the page groups it: the day's words over a card of rows — (activity by date 2026-10-24) the type glyph,
           the time, the sentence */}
       <div className={`${activity.days} ${activity.ghostDays}`}>
@@ -392,7 +394,9 @@ export function MeetingsTabGhost({ studio = false, rows = 4, title, first = fals
      follows the search and the columns, before ⋮ (meetings-toolbar.tsx `newLast`) — (round 15 2026-11-27, call 9) on a lead's tab too */
   const waits = save || write
   const onProject = seg[1] === 'projects'
-  const bar = <Bar bar={tasksBar.bar} title={tasksBar.title} words="All meetings" head={title}>{first ? <Slot kind="icon" /> : <>{waits ? <Slot kind="btn" w={TODO_MEETING_W.show} /> : null}<Slot kind="search" /><Slot kind="icon" desk />{studio ? null : <Slot kind="btnFold" w={TODO_MEETING_W.add} />}<Slot kind="icon" /></>}</Bar>
+  /* (the phone pass 2026-11-29, REG-7265) the page's phone row: the pill in the title's place where the title is words (meetings-toolbar.tsx) */
+  const pillFirst = !!waits && !first && !title
+  const bar = <Bar bar={pillFirst ? `${tasksBar.bar} ${meetingsBar.ghostBar}` : tasksBar.bar} title={pillFirst ? `${tasksBar.title} ${meetingsBar.ghostTitle}` : tasksBar.title} words="All meetings" head={title}>{first ? <Slot kind="icon" /> : <>{waits ? <Slot kind="btn" w={TODO_MEETING_W.show} className={pillFirst ? meetingsBar.ghostPill : undefined} /> : null}<Slot kind="search" /><Slot kind="icon" desk />{studio ? null : <Slot kind="btnFold" w={TODO_MEETING_W.add} />}<Slot kind="icon" /></>}</Bar>
   if (first) return (<>{bar}<MeetingsFirstGhost /></>)
   return (
     <>

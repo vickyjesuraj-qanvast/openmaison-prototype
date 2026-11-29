@@ -17,6 +17,8 @@ import { receiptStateLabel, type SelectionReceiptData } from '@/lib/projects/cho
 import { SelectionReceiptGhost, SelectionReceiptPaper } from './selection-receipt'
 import styles from '@/components/quotes/preview/quote-preview.module.css'
 import receipt from './selection-receipt.module.css'
+import { PaperBack } from '@/components/projects/money/paper-chrome'   // (the phone pass 2026-11-29 — REG-7327) the ← on a phone
+import paper from '@/components/projects/money/invoice-paper.module.css'
 
 /**
  * (gaps build D, item 7) A confirmed pick's selection receipt as a page — the payment receipt's frame (the quote preview's bar and stage): the
@@ -33,20 +35,21 @@ export function SelectionReceiptPage({ d, from, print }: { d: SelectionReceiptDa
   return (
     <PageReveal skeleton={<SelectionReceiptPageGhost />}>
       <div className={styles.page} data-print={print || undefined} data-testid="selection-receipt-page">
-        <header className={styles.bar}>
+        <header className={`${styles.bar} ${paper.phoneHead}`}>   {/* (the phone pass 2026-11-29 — REG-7327) a record's head on a phone */}
+          <PaperBack label={paperBackLabel(from, 'Choices')} onBack={() => router.push(back)} />
           <div className={styles.titleBlock}>
-            <Crumbs className={styles.crumb} items={[projectsCrumb, { label: d.project.name, href: `/projects/${d.projectId}` }, { label: 'Choices', href: tabHref }]} />
+            <Crumbs className={`${styles.crumb} ${paper.deskOnly}`} items={[projectsCrumb, { label: d.project.name, href: `/projects/${d.projectId}` }, { label: 'Choices', href: tabHref }]} />
             <div className={`${styles.titleRow} ${receipt.headWrap}`}>
               <h1 className={styles.title}>Selection receipt</h1>
               <span className={styles.chips}>
                 {/* (parity map, TD-044) a no's receipt says which answer it records */}
                 <MetaChip color={d.answer ? 'default' : 'green'}>{receiptStateLabel(d)}</MetaChip>
-                <MetaChip className={receipt.chipFit}>{`${d.choice.title}${picked ? ` · ${picked.name}` : ''}`}</MetaChip>
+                <MetaChip className={`${receipt.chipFit} ${paper.deskOnly}`}>{`${d.choice.title}${picked ? ` · ${picked.name}` : ''}`}</MetaChip>
               </span>
             </div>
           </div>
           <div className={styles.actions}>
-            <Button variant="secondary" appearance="outlined" onPress={() => router.push(back)}>{paperBackLabel(from, 'Choices')}</Button>
+            <Button variant="secondary" appearance="outlined" className={paper.deskOnly} onPress={() => router.push(back)}>{paperBackLabel(from, 'Choices')}</Button>
             <Tooltip label="Download PDF"><IconButton icon="download" label="Download PDF" onClick={() => printPaper()} data-testid="selection-receipt-download" /></Tooltip>
           </div>
         </header>
@@ -65,12 +68,13 @@ export function SelectionReceiptPageGhost() {
   return (
     <GhostSheet label="Loading the selection receipt">
       <div className={styles.page} aria-hidden>
-        <div className={styles.bar}>
+        <div className={`${styles.bar} ${paper.phoneHead}`}>   {/* (the phone pass 2026-11-29 — REG-7327) the record's head on a phone */}
+          <Slot kind="icon" className={paper.phoneBack} />
           <div className={styles.titleBlock}>
-            <Line w={220} lh={16} h={10} />
-            <div className={`${styles.titleRow} ${receipt.headWrap}`}><Line w={200} lh={32} h={20} /><span className={styles.chips}><Slot kind="chip" w={76} /><Slot kind="chip" w={190} /></span></div>
+            <Line w={220} lh={16} h={10} className={paper.deskOnly} />
+            <div className={`${styles.titleRow} ${receipt.headWrap}`}><Line w={200} lh={32} h={20} /><span className={styles.chips}><Slot kind="chip" w={76} /><Slot kind="chip" w={190} className={paper.deskOnly} /></span></div>
           </div>
-          <div className={styles.actions}><Slot kind="btn" w={140} /><Slot kind="icon" /></div>
+          <div className={styles.actions}><Slot kind="btn" w={140} className={paper.deskOnly} /><Slot kind="icon" /></div>
         </div>
         <div className={styles.body}>
           <div className={styles.column}>

@@ -123,7 +123,9 @@ export function LeadActivity({ data, chips = SHOW, views, variant = 'tab' }: { d
 
   return (
     <div className={styles.tab} data-testid="activity-feed" data-variant={popup ? 'popup' : undefined}>
-      <div className={styles.bar}>
+      {/* (the phone pass 2026-11-29 — B3, REG-7265) a lead's tab on a phone: "Show: All ▾" stands in the title's place — "All activities" and "Show:
+          All" said the same — with the search at the row's end: ONE row (the pill had a row of its own). A project's view switch keeps its line. */}
+      <div className={styles.bar} data-pill-first={!popup && !views ? '' : undefined}>
         {popup ? null : views ?? <h2 className={styles.title}>All activities</h2>}   {/* (the calm UI build 2026-10-27 — T-13) */}
         {/* (the close-out round 2026-10-31, C-43 · 3-08) the kinds as one pill in the toolbar, before the search (a gallery's order: what narrows
             the list, then the search); on a phone it takes the row under the toolbar, where the chips were. Was: the house Chips on a ChipRail

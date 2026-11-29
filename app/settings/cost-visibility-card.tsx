@@ -5,6 +5,7 @@ import { ReadOnlyNote } from '@/components/company/read-only-note'
 import { COST_ROLES, COST_ROLE_HELP, COST_VISIBILITY_HELP, COST_VISIBILITY_RULE, MARKETING_COST_HELP, type CostRole, type CostVisibility } from '@/lib/settings/cost-visibility'
 import styles from './settings.module.css'
 import own from './cost-visibility-card.module.css'
+import { FoldText } from '@/components/om/phone-fold'   // (the phone pass 2026-11-29 — REG-7380)
 
 const plural = (r: 'Owner' | CostRole) => (r === 'Accounting' ? 'Accounting' : `${r}s`)
 
@@ -29,7 +30,7 @@ export function CostVisibilityCard({ value, counts, owner, onChange }: {
     <div className={styles.setting} data-testid="cost-visibility" id="cost-visibility">
       <div className={styles.settingHead}>
         <span className={styles.settingTitle}>Who sees costs and margins</span>
-        <span className={styles.settingHelp}>{COST_VISIBILITY_HELP}</span>
+        <FoldText className={styles.settingHelp}>{COST_VISIBILITY_HELP}</FoldText>   {/* (the phone pass 2026-11-29 — REG-7380) a phone folds it to its first sentence */}
       </div>
       {owner ? null : <ReadOnlyNote text={`${COST_VISIBILITY_RULE}.`} />}
       <div className={`${styles.eventTable} ${own.table}`} role="table" aria-label="Who sees costs and margins" data-card-table="">

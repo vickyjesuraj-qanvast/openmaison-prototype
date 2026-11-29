@@ -33,7 +33,7 @@ import { CreateQuoteModal } from '@/components/quotes/create-quote-modal'
 import { QuotesToolbar } from './quotes-toolbar'
 import { QuotesTable, type QuoteRowAction } from './quotes-table'
 import { QuotesEmpty } from './quotes-empty'
-import { QuotesFiltersModal } from './quotes-filters-modal'
+import { QUOTE_SORT_WORDS, QuotesFiltersModal } from './quotes-filters-modal'
 import { DeleteQuotesDialog } from './delete-dialog'
 import { ColumnSettingsDrawer } from '@/components/om/column-settings'
 import { useTableColumns } from '@/components/om/table-columns'
@@ -189,6 +189,8 @@ export function LeadQuotes({ leadId, leadName, data, approval, canApprove = true
         todos={QUOTE_TODOS.map((t) => ({ key: t.key, label: QUOTE_TODO_LABEL[t.key](todoCounts[t.key]), count: todoCounts[t.key], icon: t.icon, selected: quick === t.key, onClick: () => setQuick((q) => (q === t.key ? '' : t.key)) }))}
         query={query} onQuery={setQuery}
         newLast   /* (round 15 2026-11-27, call 9) "+ New quote" ends the lead's row, as a project's views and the To-dos tab (was the mock's first, 910:36314) */
+        /* (the phone pass 2026-11-29 — B13, REG-7276) a phone sorts from the ⋮: the heads' own sort (one sort holds — Filters' goes back to Newest) */
+        sort={{ value: headSort, base: QUOTE_SORT_WORDS[filters.sort], onChange: (s) => { setHeadSort(s); if (s) setFilters((f) => (f.sort === 'newest' ? f : { ...f, sort: 'newest' })) } }}
         onCreate={openCreate}
         onFilter={() => setFiltersOpen(true)} filterCount={filterCount}
         onMenu={(a) => (a === 'templates' ? router.push(withFrom('/company/templates/quotes', `/leads/${leadId}/quotes`)) : a === 'settings' ? router.push(withFrom('/settings?section=quotes', `/leads/${leadId}/quotes`)) : a === 'archived' ? setArchivedOpen(true) : setDeletedOpen(true))}   /* (REG-516) Manage Templates goes to Company › Templates › Quotes; (REG-625) Quotes Settings → Settings › Quotes, Deleted Quotes → the sheet */

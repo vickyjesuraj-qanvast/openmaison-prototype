@@ -97,8 +97,8 @@ export function DayGhost({ rows, quietWeek = false, acts = DAY_ACT_SAMPLE, menus
 
 /** A row's one action as a bone: Directions a link's width; Call the text button with its glyph at a desk (62 — the house Row's text button since 2026-10-27, was the outlined 84), the 36 glyph button on a phone (the card's own). */
 function ActBone({ act }: { act: DayAct }) {
-  if (act === 'link') return <Bone w={70} h={20} r={4} />
-  if (act === 'call') return <><span className={`${deskOnly} ${styles.actSlot}`}><Bone w={62} h={36} r={4} /></span><span className={phoneOnly}><Bone w={36} h={36} r={4} /></span></>
+  if (act === 'link') return <span className={styles.actLink}><Bone w={70} h={20} r={4} /></span>   /* (the phone pass 2026-11-29, a bug fix) the link's 44 under a finger, as the page's */
+  if (act === 'call') return <span className={styles.actSlot}><Bone w={62} h={36} r={4} /></span>   /* (the phone pass 2026-11-29, REG-7260) the text verb at every width */
   return null
 }
 

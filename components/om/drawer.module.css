@@ -58,3 +58,6 @@
 @media (max-width: 767px) {
   .drawer .head, .body, .drawer .footer { padding-left: var(--om-spacing-4); padding-right: var(--om-spacing-4); }
 }
+
+/* (the phone pass 2026-11-29 — REG-7209, the ≤1024 scale's 48 foot buttons) a phone's drawer (a full-width sheet) stands its foot's buttons 48 */
+@media screen and (max-width: 767px) { .drawer .footer [class*='_button_'] { min-height: 48px; } }

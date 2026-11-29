@@ -69,7 +69,7 @@ export function PortalSetupGhost({ runs }: { runs?: boolean }) {
   const studio = useSeedStudio()
   return (
     /* (pending modules S17) the header's Live tag, Pause the portal and See it as {client}, at their widths — they wrapped to a third line on a phone */
-    <CompanyGhostFrame title={112} actions={mayRun ? [38, 136, 150] : [38, 150]} tabs={TABS} label="Loading the client portal">
+    <CompanyGhostFrame title={112} actions={mayRun ? [{ fold: 38 }, { desk: 136 }, { fold: 150 }] : [{ fold: 38 }, { fold: 150 }]} tabs={TABS} label="Loading the client portal">   {/* (the phone pass 2026-11-29 — REG-7399, a bug fix) a phone's header: the state and the ⋮ on the title's line, as the page's */}
       <div className={styles.page}>
         {mayRun ? null : <p className={note.note}><Bone w={20} h={20} r={4} /><Words>Only Owners and Admins change the portal’s set-up.</Words></p>}
         <div className={styles.grid}>
@@ -114,12 +114,12 @@ export function PortalClientsGhost() {
   return (
     <CompanyGhostFrame title={112} tabs={TABS} label="Loading clients">
       <div className={styles.page}>
-        <section className={plan.section}>
+        <section className={plan.section} data-phone-corner="">   {/* (the phone pass 2026-11-29 — REG-7384) the page's phone head: title and search on one line */}
           <div className={plan.sectionHead}>
             <div className={plan.sectionTitles}><Words as="h2" className={plan.sectionTitle}>Clients</Words><Words className={plan.sectionHelp}>Every project’s client, and every lead you have invited — who can open the portal, and when they last did</Words></div>
             <div className={plan.sectionTools}><Slot kind="search" /><Slot kind="icon" desk /></div>
           </div>
-          <GhostTable head={56} row={64} rows={4} phone={{ card: 168, lines: 5 }} cols={[
+          <GhostTable head={56} row={64} rows={4} phone={{ card: 160, lines: 5 }} cols={[
             { basis: 220, grow: 220, head: 44, cell: [120, 72], stick: true },
             { basis: 260, grow: 260, head: 36, cell: 190 },
             { basis: 190, grow: 190, head: 48, cell: { slot: 'chip', w: 120 } },

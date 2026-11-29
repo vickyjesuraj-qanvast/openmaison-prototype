@@ -78,3 +78,22 @@
 @media (max-width: 767px), (hover: none) and (max-width: 1024px) {
   .editor[data-dense] .tool::after { inset: -4px; }   /* touching 36 boxes: a 44 reach each, never a neighbour's whole box */
 }
+
+/* (the phone pass 2026-11-29 — REG-7406, built to the recommendation on his "build each open point"; changes REG-437's phone wrap — a tablet and a
+   desk keep it) A phone's format bar is ONE row that scrolls sideways — the tools at their 44 pitch, a rule between groups, Write with AI ·
+   Insert a field at the row's end — with a soft fade on the edge that has more (`data-more-start` / `-end`, components/om/edge-fade.ts `useEdgeFade`), as
+   the house rails do: three rows of chrome (two of tools, one of buttons) became one. The dense inspector's bar is untouched. */
+@media (max-width: 767px) {
+  .editor:not([data-dense]) > .toolbar.toolbar { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; gap: 0; min-height: 0; padding: var(--om-spacing-1) var(--om-spacing-2); }
+  /* (the regression 2026-11-29) the one row's tools never widen what holds it: without this the row's 539 min-content propped a flex row's
+     column open (the Price book's Edit item fields at 541 on a 390 phone) — the row takes its holder's width and scrolls inside it */
+  .editor:not([data-dense]) > .toolbar.toolbar { contain: inline-size; }
+  .editor:not([data-dense]) > .toolbar::-webkit-scrollbar { display: none; }
+  .editor:not([data-dense]) > .toolbar > .tools.tools { flex: none; flex-basis: auto; flex-wrap: nowrap; overflow: visible; }
+  .editor:not([data-dense]) > .toolbar .rule.rule { display: block; flex: none; height: 24px; margin: 0 var(--om-spacing-1); }
+  .editor:not([data-dense]) > .toolbar > .right.right { flex: none; flex-basis: auto; gap: var(--om-spacing-2); padding: 0 var(--om-spacing-2) 0 var(--om-spacing-3); }
+  .editor:not([data-dense]) > .toolbar > .right > * { flex: none; }
+  .editor:not([data-dense]) > .toolbar[data-more-end] { mask-image: linear-gradient(to right, var(--om-color-surface-default) calc(100% - 40px), transparent); }
+  .editor:not([data-dense]) > .toolbar[data-more-start] { mask-image: linear-gradient(to left, var(--om-color-surface-default) calc(100% - 40px), transparent); }
+  .editor:not([data-dense]) > .toolbar[data-more-start][data-more-end] { mask-image: linear-gradient(to right, transparent, var(--om-color-surface-default) 40px, var(--om-color-surface-default) calc(100% - 40px), transparent); }
+}

@@ -252,3 +252,22 @@
   .gRows.gRows { display: flex; }
   .gNoRows.gNoRows { display: none; }
 }
+/* (the phone pass 2026-11-29 — REG-7386, rule 1) A phone's bar with no scope: its left holds the folders' head — the select-all and
+   "Folders · n", the group's own head stepping aside — or the count of what it shows ("3 materials"), so the tools never sit alone on a row. */
+.barFolders { display: inline-flex; align-items: center; gap: var(--om-spacing-2); min-width: 0; min-height: 44px; }
+.barFoldersPick { display: inline-flex; flex-shrink: 0; }
+.barFoldersTitle { font: var(--om-type-subheading-m); color: var(--om-color-on-surface-default); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 767px) {
+  .bar .where.where:has(> h2[data-phone-count]) { display: flex; flex: 1 1 auto; }
+  .bar .where:has(> h2[data-phone-count]) > .here { font: var(--om-type-subheading-m); color: var(--om-color-on-surface-secondary); }
+  .bar .where:has(> .barFolders) { flex: 1 1 auto; }
+  .bar:has(> .where > h2[data-phone-count], > .where > .barFolders) .end { flex: 0 1 auto; }
+}
+/* the ghost's folder head where the bar carries it on a phone (library-gallery.skeleton.tsx) */
+@media (max-width: 767px) { .gDeskHead.gDeskHead { display: none; } }
+/* (the phone pass 2026-11-29 — REG-7386) a bar with a to-do chip, its scope pill and four tools (the Price book's Items) shares one row at 390:
+   the two pills and the two groups close up to 4 — the tools keep their 44 pitch. Narrower, the tools still take the next line whole. */
+@media (max-width: 767px) {
+  .bar .end:has(.todo) { column-gap: 4px; }
+  .end:has(.todo) .scopes { gap: 4px; }
+}

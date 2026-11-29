@@ -26,7 +26,7 @@ import { MEMBERS_SAVED, assignableIds, assignHint, type Viewer } from '@/lib/lea
 import { LeadCards } from '@/components/leads/lead-cards'
 import { useShortcut } from '@/lib/keys/store'
 import { MOBILE, TABLET_DOWN, TOUCH_TABLET, usableViewportHeight, useMediaQuery } from '@/lib/breakpoint'
-import { Dropdown, DropdownItem, DropdownDivider } from '@/components/leads/dropdown'
+import { Dropdown, DropdownItem, DropdownDivider, DropdownLabel } from '@/components/leads/dropdown'
 import { AssignPopover } from '@/components/leads/assign-popover'
 import { BulkBar } from '@/components/leads/bulk-bar'
 import { suggestMember, type MemberStats } from '@/lib/leads/suggest'
@@ -332,6 +332,16 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
   }
   /** (parity P-18) A lead opened from the table, the kanban or a card: seen, then opened with the way back to this listing as it is. */
   const openLead = (lead: LeadRow) => { markSeen(lead); router.push(withFrom(`/leads/${lead.id}`, here())) }
+  /* (REG-287) `phoneDisplay` is the app's one copy/export format — the literal "+65 ${row.phone}" template this replaced was a second rule that
+     only agreed with it by luck. (the phone pass 2026-11-29 — B2) one handler for the table's copy glyph and the card's ⋮ › Copy phone number */
+  const copyPhone = async (row: LeadRow) => {
+    try {
+      await copyText(phoneDisplay(row.phone))
+      snackbar({ message: 'Copied to clipboard' })
+    } catch {
+      snackbar({ message: phoneDisplay(row.phone) })
+    }
+  }
   // Pipeline: stage scope (pill) → Filters modal → live search.
   /* (UX audit L3) …or the pill's attention scope: Mine, Overdue follow-ups (parked and Lost leads left out), Unassigned, Unseen (the band's own rule). */
   const scopeCtx = useMemo(() => ({ now: nowTick, viewerId: viewer.id, unseen: (r: LeadRow) => unseenIds.has(r.id) }), [nowTick, viewer.id, unseenIds])
@@ -585,6 +595,21 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
      "Reports" row the calm build put beside it went: the same press, a button apart. */
   const kebabMenu = (
     <Dropdown open={kebabOpen} onClose={() => setKebabOpen(false)} align="right" sheetTitle="Leads">
+      {/* (the phone pass 2026-11-29 — B13's rule on the listing, REG-7276) a phone's cards have no heads to press: the ⋮'s first group sorts them
+          as the desk's heads do — the order Filters holds, then Lead name · Last contact · Budget each way (the head sort, in the address) */}
+      {mobile ? (
+        <>
+          <DropdownLabel>Sort by</DropdownLabel>
+          <div role="group" aria-label="Sort by" data-testid="leads-sort-menu">
+            <DropdownItem role="menuitemradio" checked={!sort} testId="leads-sort-base" onSelect={() => { setKebabOpen(false); setSort(null) }}>{filters.sort === 'oldest' ? 'Oldest at the top' : 'Newest at the top'}</DropdownItem>
+            {PHONE_SORTS.map(([key, dir, words]) => (
+              <DropdownItem key={`${key}-${dir}`} role="menuitemradio" checked={sort?.key === key && sort.dir === dir} testId={`leads-sort-${key}-${dir}`}
+                            onSelect={() => { setKebabOpen(false); setSort({ key, dir }) }}>{words}</DropdownItem>
+            ))}
+          </div>
+          <DropdownDivider />
+        </>
+      ) : null}
       <DropdownItem onSelect={() => { setKebabOpen(false); router.push('/leads/imports') }}>Import history</DropdownItem>
       <DropdownItem onSelect={() => { setKebabOpen(false); setNowTick(Date.now()); setExportPicked(null); setExportOpen(true) }}>Export all…</DropdownItem>
       <DropdownItem onSelect={() => { setKebabOpen(false); setDeletedOpen(true) }}>Deleted leads</DropdownItem>
@@ -708,6 +733,12 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
                 onTaskClick={openTasks}
                 onAssignClick={(row, anchor) => setAssign((a) => (a?.id === row.id ? null : { id: row.id, ...anchorRect(anchor) }))}
                 selected={liveSelected} onToggleSelect={(row) => toggleSelect(row.id)}   /* (UAT round 2026-11-02 — row 458) hold to select, the bulk bar on a phone */
+                /* (the phone pass 2026-11-29 — B2, REG-7262) the desk row's Edit, Copy phone number and ⋮ on the card's own ⋮ — the table's handlers */
+                menu={{
+                  canDelete, onEdit: (row) => setLeadForm({ mode: 'edit', lead: row }), onCopyPhone: copyPhone, onDelete: (row) => { openDelete([row.id]) },
+                  onReturn: (row) => { void openReturn(row) },
+                  onOpenProject: desk ? undefined : (row) => { if (row.project) router.push(withFrom(`/projects/${row.project.id}`, here())) },
+                }}
               />
             ) : view === 'kanban' ? (
               <KanbanBoard
@@ -766,16 +797,7 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
                 onDeleteRow={(row) => { openDelete([row.id]) }}
                 onOpenProject={desk ? undefined : (row) => { if (row.project) router.push(withFrom(`/projects/${row.project.id}`, here())) }}   /* (fix-E, A-09) */
                 onReturnRow={(row) => { void openReturn(row) }}
-                onCopyPhone={async (row) => {
-                  // (REG-287) `phoneDisplay` is the app's one copy/export format — the literal "+65 ${row.phone}"
-                  // template this replaced was a second rule that only agreed with it by luck.
-                  try {
-                    await copyText(phoneDisplay(row.phone))
-                    snackbar({ message: 'Copied to clipboard' })
-                  } catch {
-                    snackbar({ message: phoneDisplay(row.phone) })
-                  }
-                }}
+                onCopyPhone={copyPhone}
               />
             )}
           </div>
@@ -817,6 +839,8 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
       {mobile || view === 'table' ? (   /* (UAT round 2026-11-02 — row 458) a phone's held cards carry the same bar */
         <BulkBar count={liveSelected.size} onClear={() => setSelected(new Set())}
                  actions={[
+                   /* (the phone pass 2026-11-29 — B2 parity, REG-7275) the desk head's select-all box, a phone's way too: the cards hold to select */
+                   ...(mobile && filtered.some((r) => !liveSelected.has(r.id)) ? [{ label: 'Select all', onClick: toggleSelectAll }] : []),
                    ...(assignHintText ? [] : [{ label: 'Assign', onClick: (e: React.MouseEvent<HTMLButtonElement>) => { setBulkIds(null); setAssign({ id: BULK, ...anchorRect(e.currentTarget) }) } }]),
                    /* (UAT round 2026-11-02 — row 458) park the selection — the dialogs' own verbs */
                    { label: PARK_VERB['On Hold'], onClick: () => openBulkPark('On Hold') },
@@ -1179,6 +1203,14 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
     </PageReveal>
   )
 }
+
+
+/** (the phone pass 2026-11-29, REG-7276) the heads a phone sorts its cards by from the ⋮, each way, in words (the quotes' `headOrderWords` way) */
+const PHONE_SORTS: readonly ['name' | 'lastContact' | 'budget', 'asc' | 'desc', string][] = [
+  ['name', 'asc', 'Lead name · A to Z'], ['name', 'desc', 'Lead name · Z to A'],
+  ['lastContact', 'desc', 'Last contact · newest first'], ['lastContact', 'asc', 'Last contact · oldest first'],
+  ['budget', 'desc', 'Budget · highest first'], ['budget', 'asc', 'Budget · lowest first'],
+]
 
 export function LeadsWorkspace(props: { rows: LeadRow[]; team: Member[]; now: number; deleted: DeletedLead[]; review: ReviewRow[]; urlView: ListingView | null; stageMovement: StageMovement; sources: string[]; liveSources: string[]; importSources: string[]; viewer: Viewer; leadReasons: LeadReasons; customFields: CustomFieldDef[]; memberStats: MemberStats; hangout?: { id: string; leadIds: string[] } | null }) {
   return <Workspace {...props} />

@@ -26,3 +26,11 @@
 .hint { display: flex; align-items: center; gap: var(--om-spacing-3); min-height: 44px; padding: var(--om-spacing-1) var(--om-spacing-4); background: var(--om-color-primary-variant); color: var(--om-color-on-primary-variant); font: var(--om-type-body-m); flex-shrink: 0; }
 .hintText { flex: 1; min-width: 0; }
 @media (max-width: 767px) { .stage { padding: var(--om-spacing-4); } .hint { align-items: flex-start; padding: var(--om-spacing-2) var(--om-spacing-3); } }
+/* (the phone pass 2026-11-29 — REG-7395) a phone's view note: the words at 14, and "See it as printed" at its end opens the house paper viewer */
+@media (max-width: 767px) {
+  .readOnlyNote { flex-wrap: wrap; align-items: center; row-gap: 0; font: var(--om-type-body-m); padding-block: var(--om-spacing-1); }
+  .readOnlyNote > .noteWords { flex: 1 1 0; min-width: 0; padding-block: var(--om-spacing-1); }
+  .readOnlyNote > :first-child { flex: none; }
+  .paperOpen { display: inline-flex; margin-left: auto; }
+}
+.paperOpen { display: inline-flex; }

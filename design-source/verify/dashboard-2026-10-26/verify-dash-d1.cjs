@@ -133,7 +133,7 @@ const minorOf = (s) => { const neg = /^[−-]/.test(String(s).trim()); const n =
       ok(new URL(p.url()).pathname === '/dashboard', `${who}: \`/\` lands on the Dashboard (${new URL(p.url()).pathname})`)
       if (who === 'priya') {
         const rail = p.locator('nav[aria-label="Workspace"]')
-        ok(await rail.locator('a[data-place="dashboard"]').count() === 1 /* (the menu 2026-11-19, a deliberate change) REG-5479: the logo links home too */ && await rail.locator('a[data-place="finance"]').count() === 1 && await rail.locator('a[data-place="company"]').count() === 1, 'priya: her rail keeps the Dashboard, Finance (a place of its own now) and Settings (Company’s key) (One Settings 2026-11-27, a deliberate change)')
+        ok(await rail.locator('a[data-place="dashboard"]').count() === 1 /* (the menu 2026-11-19, a deliberate change) REG-5479: the logo links home too */ && await rail.locator('a[data-place="finance"]').count() === 1 && await rail.locator('a[data-place="company"]').count() === 0 && await p.locator('[data-testid="studio-block"]').count() === 1, 'priya: her rail keeps the Dashboard and Finance (a place of its own now — One Settings 2026-11-27, a deliberate change); Settings in the studio block’s menu, off the rail (Studio menu 2026-11-28, a deliberate change — REG-7194)')
         ok(JSON.stringify(await figures(p)) === JSON.stringify(['owed', 'coming', 'owe', 'gst']), `priya: the page is the books’ (${(await figures(p)).join(' · ')})`)
         ok(await p.locator('[data-slot="pipeline"], [data-slot="projects"], [data-slot="team"], [data-slot="site"]').count() === 0, 'priya: no workspace cards')
         await shot(p, '01-accounting-1440')

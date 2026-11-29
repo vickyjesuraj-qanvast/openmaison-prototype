@@ -17,4 +17,7 @@
   .empty { padding: 48px var(--om-spacing-4); }
   /* a phone's buttons take the card's width, one under the other — the thumb's reach, the primary first */
   .actions { flex-direction: column; align-items: stretch; width: 100%; max-width: 360px; }
+  /* (the phone pass 2026-11-29 — REG-7208) …one width: a button inside a wrapper (a Tooltip's, a menu's anchor) took its words' width under the
+     full-width ones — the stack is one column of one width, the text button's hit area with it */
+  .actions > *, .actions > * > button { width: 100%; }
 }

@@ -5,7 +5,7 @@ import { useParams, usePathname } from 'next/navigation'
 import { QuoteTasksDialog } from '@/components/projects/schedule/suggest-tasks-dialog'   // (parity map, TD-022) P-E's one entry
 import { readQuoteTaskSuggestions } from '@/app/projects/schedule-actions'
 import { Button, SegmentedButton, SegmentedButtonItem } from '@/components/ds'
-import { Dropdown, DropdownDivider, DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
+import { Dropdown, DropdownDivider, DropdownItem, DropdownLabel, MENU_WIDTH } from '@/components/leads/dropdown'
 import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
 import { ScopePill } from '@/components/om/scope-pill'
@@ -133,17 +133,33 @@ export function AddTaskButton({ onAdd, header = false }: { onAdd: (kind: 'new' |
     caller again — the rail's Tasks page too (the calm build's 1-42 had dropped it there); `deleteAll={false}` stays for a caller that wants it out.
     (To-dos round 2, D3) Its "Group by project" (gaps build, package C — 16) is retired: the "Grouped by …" pill at the top of the list holds
     every grouping, Client among them; a browser that had it on opens Grouped by client (lib/leads/todo-prefs.ts). */
-export function TasksMoreButton({ onMenu, deleteAll = true, templates = true }: { onMenu: (action: TasksMenuAction) => void; deleteAll?: boolean
+export function TasksMoreButton({ onMenu, deleteAll = true, templates = true, group }: { onMenu: (action: TasksMenuAction) => void; deleteAll?: boolean
   /** (the consistency round 2026-11-25 — A2-02, REG-6365) false: the viewer's menu doesn't open Company › Templates — no Templates row (a door to a gate) */
-  templates?: boolean }) {
+  templates?: boolean
+  /** (the phone pass 2026-11-29 — B3 · B7, REG-7264) On a phone "Grouped by …" leaves the toolbar for this ⋮ — its choices first, as a radio
+      group under "Group by" (moved, not removed): the pill had a row of its own there, a second row of chrome over the list. */
+  group?: TasksToolbarProps['group'] }) {
   const [open, setOpen] = useState(false)
+  const sheet = useSheetLayout()
   const pick = (fn: () => void) => () => { setOpen(false); fn() }
+  const grouping = sheet && group ? group : null
   return (
     <span className={styles.menuWrap}>
       <Tooltip label="More options" disabled={open}>
-        <IconButton icon="more_vert" label="More options" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)} />
+        <IconButton icon="more_vert" label="More options" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)} data-testid="todo-more" />
       </Tooltip>
       <Dropdown open={open} onClose={() => setOpen(false)} align="right" sheetTitle={`All ${wordsFor('todo').many}`}>
+        {grouping ? (
+          <>
+            <DropdownLabel>Group by</DropdownLabel>
+            <div role="group" aria-label="Group by" data-testid="todo-group-menu">
+              {grouping.choices.map((k) => (
+                <DropdownItem key={k} role="menuitemradio" checked={grouping.value === k} onSelect={pick(() => grouping.onChange(k))} testId={`todo-group-${k}`}>{TASK_GROUP_BY_LABEL[k]}</DropdownItem>
+              ))}
+            </div>
+            <DropdownDivider />
+          </>
+        ) : null}
         <DropdownItem onSelect={pick(() => onMenu('saveAll'))}>Save as a template</DropdownItem>
         {templates ? <DropdownItem onSelect={pick(() => onMenu('manage'))}>Templates</DropdownItem> : null}
         <DropdownItem onSelect={pick(() => onMenu('export'))}>Export all…</DropdownItem>
@@ -231,7 +247,8 @@ export function TasksToolbar({ query, onQuery, onAdd, onFilter, onColumns, filte
   const pillScoped = !!scope && (scope.value !== home || (sourceInPill && !!source && source.value !== 'all'))
   const T = wordsFor('todo')
 
-  const groupPill = group && !bare ? <GroupPill group={group} /> : null
+  /* (the phone pass 2026-11-29 — B3 · B7, REG-7264) a phone keeps "Grouped by …" in the ⋮ (TasksMoreButton's Group by) — one row of chrome */
+  const groupPill = group && !bare && !sheet ? <GroupPill group={group} /> : null
   const chips = todos?.length ? (
     <span className={styles.todos} data-testid="task-todos" data-spelled={spelled || undefined}>
       {/* (responsive audit W2-04) a phone's chips have a line of their own — (the calm UI build 2026-10-27, 1-27) and keep their words;
@@ -315,7 +332,7 @@ export function TasksToolbar({ query, onQuery, onAdd, onFilter, onColumns, filte
             search, Filters, Column settings and the view — then ⋮; it stood first, before the search */}
         {inHeader ? null : <AddTaskButton onAdd={onAdd} />}
         </>)}
-        {inHeader ? null : <TasksMoreButton onMenu={onMenu} templates={templates} />}
+        {inHeader ? null : <TasksMoreButton onMenu={onMenu} templates={templates} group={bare ? undefined : group} />}
       </div>
     </div>
   )

@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { Button, Switch } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
 import { useSnackbar } from '@/components/om/snackbar'
+import { SavePair } from '@/components/om/save-bar'
 import { CompanyShell } from '@/components/company/company-shell'
 import { LeaveGuard } from '@/components/company/leave-guard'
 import { useHashLanding } from '@/components/company/use-hash-landing'
@@ -180,10 +181,10 @@ export function YourProfileView({ data, from, accepting: acceptingIn }: { data: 
   const n = data.notices, hasEmail = !!me.email?.trim()
   const ghostNotices = { mode: n.email, noEmail: !hasEmail, summary: n.email === 'daily' && hasEmail ? summaryLine(n.lastSummary, shownAt) : null, read: !!n.lastSummary, muted: mutedLine(n.events.filter((e) => n.muted.includes(e.key)).map((e) => e.label)), news: n.news ? NEWS.line(n.news) : null }
   return (
-    <CompanyShell title="Your profile" from={from} crumb="" origin={origin} skeleton={<YourProfileGhost notices={ghostNotices} />} actions={<>
-      <Button variant="secondary" appearance="outlined" onPress={discard} isDisabled={!dirty || busy}>Discard</Button>
-      <Button onPress={() => { void save() }} isDisabled={!dirty || busy} data-testid="profile-save">{busy ? 'Saving…' : 'Save changes'}</Button>
-    </>}>
+    <CompanyShell title="Your profile" from={from} crumb="" origin={origin} skeleton={<YourProfileGhost notices={ghostNotices} />} actions={
+      /* (the phone pass 2026-11-29 — B12, REG-7271; standard rule 4) a phone saves from a foot, not the header: lane A's house SavePair draws
+         these two buttons as they are at ≥768 and, on a phone, a sticky foot bar that shows only while there is something to save */
+      <SavePair dirty={dirty} busy={busy} onSave={() => { void save() }} onDiscard={discard} saveTestId="profile-save" />}>
       <LeaveGuard dirty={dirty} what="your details" onSave={save} onDiscard={discard} />
       <div className={profile.layout} data-testid="your-profile">
         <div className={profile.form}>

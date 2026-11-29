@@ -43,6 +43,8 @@ const SORTS: { key: QuoteSort; label: string }[] = [
   { key: 'oldest', label: 'Oldest at the top' },
   { key: 'valid', label: 'Valid until — soonest first' },   /* (UX audit Q5) the Valid until head's own order */
 ]
+/** (the phone pass 2026-11-29 — B13, REG-7276) the Sort pane's words by key — the phone toolbar ⋮'s first Sort row says the order Filters holds */
+export const QUOTE_SORT_WORDS = Object.fromEntries(SORTS.map((x) => [x.key, x.label])) as Record<QuoteSort, string>
 /** (UX audit Q5) The quote's Valid until: this week (today and the six days after) · already passed. */
 const VALIDS: { key: QuoteValid; label: string }[] = [
   { key: 'all', label: 'All' },

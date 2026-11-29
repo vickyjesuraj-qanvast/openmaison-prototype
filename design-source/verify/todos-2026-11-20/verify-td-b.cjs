@@ -130,7 +130,8 @@ async function main() {
       ok((await words(c.locator('[data-testid="task-board-title"]'))) === titleOf(pid), 'the title')
       const dueWords = await words(c.locator('[data-testid="task-board-due"]'))
       const d = new Date(Number(dueOf(pid)) * 1000)
-      ok(new RegExp(`^(Today|Tomorrow|${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()]} ${d.getDate()} [A-Z][a-z]{2})( · \\d{1,2}:\\d{2} [AP]M)?$`).test(dueWords), 'the due day in short words', dueWords)
+      /* (the regression 2026-11-29, a probe fix) a due in another year carries its year (“Fri 1 Jan ’27”) — only this year's is left out (round 10 R1) */
+      ok(new RegExp(`^(Today|Tomorrow|${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()]} ${d.getDate()} [A-Z][a-z]{2}( ’\\d{2})?)( · \\d{1,2}:\\d{2} [AP]M)?$`).test(dueWords), 'the due day in short words', dueWords)
       ok(await c.locator('[data-testid="task-board-faces"] [role="img"]').count() >= 1, 'the members’ faces')
       /* a lead card: "Kelvin Goh · Lead · New" style */
       const lid = one(`select t.id from lead_tasks t join leads l on l.id = t.lead_id where t.done = 0 and l.deleted_at is null and not exists (select 1 from projects p where p.lead_id = l.id and p.deleted_at is null) limit 1`)

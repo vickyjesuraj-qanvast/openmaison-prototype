@@ -59,7 +59,7 @@ export function YourProfileGhost({ notices = NOTICES_AT_REST }: { notices?: Noti
   const company = opens('/company/members')
   const news = notices.news !== undefined ? notices.news : owner ? NEWS.line({ on: false, at: null }) : null   // (REG-4966)
   return (
-    <CompanyGhostFrame title={112} actions={[92, 126]} label="Loading your profile">
+    <CompanyGhostFrame title={112} actions={[{ desk: 92 }, { desk: 126 }]} label="Loading your profile">   {/* (the phone pass 2026-11-29, REG-7204) Discard · Save changes leave a phone's header for its foot bar */}
       <div className={profile.layout}>
         <div className={profile.form}>
           <section className={profile.card}>
@@ -116,6 +116,7 @@ export function YourProfileGhost({ notices = NOTICES_AT_REST }: { notices?: Noti
           {keeper || !company ? null : <div className={profile.kitLink}>
             <Bone w={40} h={40} r="var(--om-radius-full)" style={{ flexShrink: 0 }} />
             <span className={profile.kitLinkText}><Words className={profile.kitLinkTitle}>Your public profile</Words><Words className={profile.cardHelp}>{PUBLIC_LINK_HELP}</Words></span>
+            <span style={{ width: 24, flexShrink: 0 }} />   {/* (the phone pass 2026-11-29, a bug fix) the page's chevron's room: at 14 on a phone the help wraps where the page's does */}
           </div>}
           {/* (the calm UI build 2026-10-27 — the audit's 1-39) New leads: the switch itself, then the way to your lead preferences on Members */}
           {keeper || desk ? null : <section className={profile.card}>
@@ -124,6 +125,7 @@ export function YourProfileGhost({ notices = NOTICES_AT_REST }: { notices?: Noti
             {company ? <div className={profile.kitLink}>
               <Bone w={40} h={40} r="var(--om-radius-full)" style={{ flexShrink: 0 }} />
               <span className={profile.kitLinkText}><Words className={profile.kitLinkTitle}>Lead preferences</Words><Words className={profile.cardHelp}>{MEMBERS_LINK_HELP}</Words></span>
+              <span style={{ width: 24, flexShrink: 0 }} />   {/* the chevron's room, as above */}
             </div> : null}
           </section>}
         </div>

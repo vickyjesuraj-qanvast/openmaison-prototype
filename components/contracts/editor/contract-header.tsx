@@ -19,7 +19,7 @@ import { HeaderTitle, type HeaderTitleEdit } from './title-input'
  * The reference's row (Actions ▾ · comment · automation · link · download · Preview · Send) maps onto ours: Preview and
  * the icon buttons in `actions`, the rest in the kebab. ≤1024 the foldable actions live in the kebab, as the quote's do.
  */
-export function ContractHeader({ crumbs, title, titleEdit, siblings, currentId, onSwitch, chips, savedLabel, statusSlot, primary, actions, foldedItems, menu, onClose }: {
+export function ContractHeader({ crumbs, title, titleEdit, siblings, currentId, onSwitch, chips, savedLabel, statusSlot, primary, actions, foldedItems, menu, onClose, primaryCloses = false }: {
   /** (REG-536) Every segment with an href is a link. */
   crumbs: CrumbItem[]
   title: string
@@ -40,12 +40,15 @@ export function ContractHeader({ crumbs, title, titleEdit, siblings, currentId, 
   /** The kebab's rows (DropdownItem / DropdownDivider). */
   menu: ReactNode
   onClose: () => void
+  /** (the phone pass 2026-11-29 — REG-7403, additive) the primary only closes (a library editor's Done, which autosaves): on a phone it takes the
+      close's place on the title's line — Done, not a second door beside ✕ — and no row of its own under the title. A desk is unchanged. */
+  primaryCloses?: boolean
 }) {
   const [open, setOpen] = useState<'switch' | 'more' | null>(null)
   const folded = useMediaQuery(TABLET_DOWN)
   const canSwitch = !!siblings && siblings.length > 0 && !!onSwitch
   return (
-    <header className={styles.header} data-testid="contract-header">
+    <header className={styles.header} data-testid="contract-header" data-primary-closes={primaryCloses && primary ? '' : undefined}>
       <div className={styles.titleBlock}>
         <Crumbs className={styles.crumb} items={crumbs} />
         <div className={styles.titleRow}>
@@ -103,7 +106,7 @@ export function ContractHeader({ crumbs, title, titleEdit, siblings, currentId, 
           </Dropdown>
         </span>
         <span className={`${styles.rule} ${styles.foldable}`} aria-hidden />
-        <Tooltip label="Close"><IconButton icon="close" label="Close" onClick={onClose} /></Tooltip>
+        <span className={styles.closeSlot}><Tooltip label="Close"><IconButton icon="close" label="Close" onClick={onClose} /></Tooltip></span>
       </div>
     </header>
   )

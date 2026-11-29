@@ -275,20 +275,23 @@ export function XrayWorkspace({ data, leadId: initialLead, quoteId: initialQuote
           <PageHeader title="Quote X-Ray" />
         )}
         <div className={styles.content}>
+          {/* (the phone pass 2026-11-29 — REG-7407, built to the recommendation on his "build each open point") a phone reads the dismissed
+              state's own pair — the one line and How it works — from the first visit; the box (≈9 lines at 390) is a desk's and a tablet's
+              until dismissed, as R-348 restored it. Both are drawn while the box shows and the width picks one (`.introBox` · `.ledeFirst`), so
+              the first paint is already the phone's. */}
           {showIntro ? (
-            <section className={styles.intro} aria-label="What Quote X-Ray does">
+            <section className={`${styles.intro} ${styles.introBox}`} aria-label="What Quote X-Ray does">
               <div className={styles.introText}>
                 <span className={styles.introTitle}>{XRAY_INTRO.title}</span>
                 <IntroPoints />
               </div>
               <Tooltip label="Dismiss"><IconButton icon="close" label="Dismiss" size={24} variant="bare" iconSize={20} onClick={() => setIntroHidden(true)} /></Tooltip>
             </section>
-          ) : (
-            <div className={styles.lede} data-testid="xray-lede">
-              <span>{XRAY_INTRO.lede}</span>
-              <Button appearance="text" onPress={() => setHowOpen(true)} data-testid="xray-how">{XRAY_INTRO.how}</Button>
-            </div>
-          )}
+          ) : null}
+          <div className={`${styles.lede}${showIntro ? ` ${styles.ledeFirst}` : ''}`} data-testid="xray-lede">
+            <span>{XRAY_INTRO.lede}</span>
+            <Button appearance="text" onPress={() => setHowOpen(true)} data-testid="xray-how">{XRAY_INTRO.how}</Button>
+          </div>
 
           <div className={styles.columns}>
             {/* (pending modules S19 — 1.0's plan gating: Quote X-Ray is Pro) on Free the setup is the lock — what X-Ray does and the way on;

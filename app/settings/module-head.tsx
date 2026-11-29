@@ -1,6 +1,7 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { useId, useRef, useState, type ReactNode } from 'react'
+import { useEdgeFade } from '@/components/om/edge-fade'   // (the phone pass 2026-11-29 — REG-7201) the house rails' edge marks
 import { usePathname, useRouter } from 'next/navigation'
 import { Button } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
@@ -11,6 +12,7 @@ import { withFrom } from '@/lib/nav'
 import { moduleLabel, moduleOfName } from '@/lib/settings/modules'   // (One Settings 2026-11-27) one name per module
 import styles from './settings.module.css'
 import { useOpens } from '@/components/shell/access-gate'   // (the consistency round 2026-11-25 — REG-6382) a door only where it opens
+import { FoldPress, firstSentence } from '@/components/om/phone-fold'   // (the phone pass 2026-11-29 — REG-7380) a phone's fold
 
 /**
  * (pending modules S46C · M2 — his "fix everything" 2026-10-19 after the findability audit, findings N-3 · L-6) 1.0's Settings was each
@@ -53,23 +55,38 @@ export function ModuleHead({ id, title, help, readOnly = false, links = [], afte
      menu drops them, and the line with them when none is left (it would lead only to the gate) */
   const opens = useOpens()
   const doors = links.filter((l) => opens(l.href))
+  /* (the phone pass 2026-11-29 — REG-7380, rule 5 "words before content stay short") On a phone the head reads its first sentence and *More*;
+     the rest of the help, the line `after` it, the pointer lines a module sets under its head (its host's `.settingHelp` siblings) and the words
+     "Your own details, signature and notifications:" wait one press away; the doors — Related's and Your profile — are one row of chips that
+     scrolls sideways under it. A desk draws the head exactly as before: the press is not drawn, the rest runs on, the wrappers are no boxes. */
+  const [open, setOpen] = useState(false)
+  const foldId = useId()
+  const [first, rest] = firstSentence(help)
+  const edges = useRef<HTMLDivElement>(null)
+  useEdgeFade(edges)
   return (
-    <div className={styles.sectionHead}>
+    <div className={styles.sectionHead} data-fold={open ? 'open' : 'shut'} data-module-head="">
       {/* (One Settings 2026-11-27 — Vicky's mark C1, "as recommended") the frame's header names the row ("Lead management", "Quote rules"), so
           the module's own title is said once: kept for assistive tech as the section's name, in the list's words, and not drawn */}
       <h2 id={id} className="visually-hidden">{rowNameOf(title)}</h2>
-      <p className={styles.sectionHelp}>{help}</p>
-      {after}
+      {/* a desk reads the help as one run of text, exactly as before (a split at the sentence moved its letters by a subpixel); a phone the split */}
+      <p className={styles.sectionHelp}><span className={styles.helpWhole}>{help}</span><span className={styles.helpSplit}>{first}{rest ? <span className={styles.foldRest}>{' '}{rest}</span> : null}{' '}<FoldPress open={open} onToggle={() => setOpen((o) => !o)} controls={foldId} /></span></p>
+      <div className={styles.foldAfter} id={foldId}>
+        {after}
+        <span className={styles.foldYours}>{YOURS_LINE.words} {YOURS_LINE.label}.</span>
+      </div>
       {readOnly ? <ReadOnlyNote /> : null}
-      {doors.length ? (
-        <div className={styles.moduleLinks} data-testid="module-links">
-          <span className={styles.settingHelp}>{RELATED_WORDS}</span>   {/* (One Settings — C9) was "Kept in Company:" — the same doors, now rows of the same list */}
-          {doors.map((l) => <Button key={l.href} appearance="text" iconStart={<Icon name={l.icon} size={18} />} onPress={() => leaveThen(() => router.push(l.href))}>{l.label}</Button>)}
+      <div className={styles.headDoors} ref={edges} role="group" aria-label={RELATED_WORDS.replace(/:$/, '')}>
+        {doors.length ? (
+          <div className={styles.moduleLinks} data-testid="module-links">
+            <span className={styles.settingHelp}>{RELATED_WORDS}</span>   {/* (One Settings — C9) was "Kept in Company:" — the same doors, now rows of the same list */}
+            {doors.map((l) => <Button key={l.href} appearance="text" iconStart={<Icon name={l.icon} size={18} />} onPress={() => leaveThen(() => router.push(l.href))}>{l.label}</Button>)}
+          </div>
+        ) : null}
+        <div className={styles.moduleLinks} data-testid="module-yours">
+          <span className={styles.settingHelp}>{YOURS_LINE.words}</span>
+          <Button appearance="text" iconStart={<Icon name={YOURS_LINE.icon} size={18} />} onPress={() => leaveThen(() => router.push(withFrom('/profile', here)))}>{YOURS_LINE.label}</Button>
         </div>
-      ) : null}
-      <div className={styles.moduleLinks} data-testid="module-yours">
-        <span className={styles.settingHelp}>{YOURS_LINE.words}</span>
-        <Button appearance="text" iconStart={<Icon name={YOURS_LINE.icon} size={18} />} onPress={() => leaveThen(() => router.push(withFrom('/profile', here)))}>{YOURS_LINE.label}</Button>
       </div>
     </div>
   )

@@ -32,12 +32,13 @@ export function ReceiptGhost() {
   return (
     <GhostSheet label="Loading the receipt">
       <div className={frame.page} aria-hidden>
-        <div className={frame.bar}>
+        <div className={`${frame.bar} ${paper.phoneHead}`}>   {/* (the phone pass 2026-11-29 — REG-7327) the record's head on a phone */}
+          <Slot kind="icon" className={paper.phoneBack} />
           <div className={frame.titleBlock}>
-            <Line w={200} lh={16} h={10} />
-            <div className={`${frame.titleRow} ${paper.headWrap}`}><Line w={150} lh={32} h={20} /><span className={frame.chips}><Slot kind="chip" w={84} /><Slot kind="chip" w={170} /></span></div>
+            <Line w={200} lh={16} h={10} className={paper.deskOnly} />
+            <div className={`${frame.titleRow} ${paper.headWrap}`}><Line w={150} lh={32} h={20} /><span className={frame.chips}><Slot kind="chip" w={84} /><Slot kind="chip" w={170} className={paper.deskOnly} /></span></div>
           </div>
-          <div className={frame.actions}><Slot kind="btn" w={132} /><Slot kind="icon" /></div>
+          <div className={frame.actions}><Slot kind="btn" w={132} className={paper.deskOnly} /><Slot kind="icon" /></div>
         </div>
         <div className={frame.body}>
           <div className={frame.column}>

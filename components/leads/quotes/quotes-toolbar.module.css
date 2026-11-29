@@ -15,6 +15,12 @@
 .todos { display: inline-flex; align-items: center; gap: var(--om-spacing-2); flex-shrink: 0; }
 @media (max-width: 767px) {
   .todos { order: 3; flex: 1 0 100%; flex-wrap: wrap; }
+  /* (the phone pass 2026-11-29 — B13, REG-7276; standard rule 1) …as ONE chip rail: the chips keep one line and swipe sideways to the screen's
+     edges (the To-dos chips' way) — they wrapped into a stack of lines when two or three waited */
+  .todos.todos { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain;
+    margin-inline: calc(-1 * var(--om-spacing-4)); padding: var(--om-spacing-1) var(--om-spacing-4); margin-block: calc(-1 * var(--om-spacing-1)); }
+  .todos.todos::-webkit-scrollbar { display: none; }
+  .todos.todos > * { flex: none; }
 }
 
 /* ── Touch ergonomics (REG-273) ───────────────────────────────────────────────────────────────────────

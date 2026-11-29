@@ -452,7 +452,7 @@ export function QuotePreview({ data, from, print, send: sendCtx, readOnly = fals
           )}
         </div>
       </div>
-      {phone && sendSlot ? <div className={styles.foot} data-testid="preview-foot"><span className={header.anchor}>{sendSlot}</span></div> : null}
+      {phone && sendSlot ? <div className={styles.foot} data-testid="preview-foot" data-page-foot=""><span className={header.anchor}>{sendSlot}</span></div> : null}
       {/* (K3 — P-05 · Q-06) the house "As printed" viewer over the cards: the A4 fit to the width, one page per swipe, pinch to zoom, Download in its bar */}
       {phone && reading ? (
         <PaperViewer open={viewerOpen} onClose={closeViewer} title="As printed" subtitle={`${quote.number}${pages ? ` · ${pages} ${pages === 1 ? 'page' : 'pages'}` : ''}`} onDownload={() => { if (downloadHold) snackbar({ message: downloadHold }); else printPaper() }} onFit={onFit}>

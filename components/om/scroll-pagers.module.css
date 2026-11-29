@@ -22,3 +22,5 @@
 /* (REG-347) On touch the rail is swiped, and the 28px arrow sits ON the last chip — it is both under the floor and
    steals that chip's tap. The rail keeps its own overflow-x, so hiding the arrows loses nothing. */
 @media (hover: none) { .arrow { display: none; } }
+/* (the phone pass 2026-11-29 — REG-7202) a scroller that masks its own edges on a phone and under a finger (ChipRail) needs no veil there */
+@media (max-width: 767px), (hover: none) and (max-width: 1024px) { .fade[data-masked] { display: none; } }

@@ -104,7 +104,8 @@ function sourceGuard() {
   const pathOf = (p) => { const u = new URL(p.url()); return u.pathname + u.search }
   const sideways = (p) => p.evaluate(() => document.documentElement.scrollWidth - screen.width)
   const block = (p) => p.locator('button[aria-haspopup="menu"][aria-label^="Demo Studio"]')
-  const blockLabel = async (p) => (await block(p).count()) ? (await block(p).first().getAttribute('aria-label')) ?? '' : ''
+  /* (Studio menu 2026-11-28, a deliberate change — REG-7194) the studio block also says what waits in Settings, "(Settings: n approvals)": who the browser is reads before it */
+  const blockLabel = async (p) => ((await block(p).count()) ? (await block(p).first().getAttribute('aria-label')) ?? '' : '').replace(/ \(Settings: \d+ approvals?\)$/, '')
   const openMenu = async (p) => { await block(p).first().click(); await settle(p, 600); await openDemo(p); return p.locator('[role="menu"][aria-label="View as"]') }
   /* the ticked members (the plans group below has its own tick): each radio reads its initial, name and role */
   const ticked = async (p) => { const m = await openMenu(p); const t = await m.locator('[role="menuitemradio"][aria-checked="true"]').allInnerTexts(); await p.keyboard.press('Escape'); await settle(p, 300); return t.map((x) => x.replace(/\s+/g, ' ').trim()) }

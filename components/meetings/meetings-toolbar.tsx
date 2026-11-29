@@ -59,7 +59,12 @@ export function MeetingsToolbar({ title, bare, query, onQuery, onNew, onColumns,
                 ]} />
     </span>
   ) : null
-  const pillLine = phone && !bare && !!show
+  /* (the phone pass 2026-11-29 — B3 · B10, REG-7265) a lead's tab and Meeting Copilot (the title is words): on a phone the pill stands in the
+     title's place — "All meetings" and "Show: All" said the same — and the ⋮ stays with the glyphs, ONE row of chrome (it was the title and the
+     glyphs, then the pill with a lone ⋮ on a row of its own). The heading stays for a screen reader. A project's view switch keeps its line. */
+  const words = typeof title === 'string'
+  const pillFirst = !bare && !!show && words
+  const pillLine = phone && !bare && !!show && !words
   const more = (
     <span className={styles.menuWrap} data-more="">
       <Tooltip label="More options" disabled={menu === 'more'}>
@@ -74,11 +79,11 @@ export function MeetingsToolbar({ title, bare, query, onQuery, onNew, onColumns,
     </span>
   )
   return (
-    <div className={styles.bar} data-new-last={newLast || undefined}>
+    <div className={styles.bar} data-new-last={newLast || undefined} data-pill-first={pillFirst || undefined}>
       {typeof title === 'string' ? <h2 className={styles.title}>{title}</h2> : title}
       <div className={styles.actions}>
         {bare ? null : (<>
-          {phone ? null : show}
+          {phone && !words ? null : show}
           {newLast ? null : add}
           <ToolbarSearch query={query} onQuery={onQuery} placeholder="Search meetings…" label="Search meetings" />
           {onColumns ? <Tooltip label="Column settings"><IconButton icon="tune" label="Column settings" onClick={onColumns} /></Tooltip> : null}
@@ -100,9 +105,11 @@ export function NewMeetingMenu({ onNew, filled = false, plus = false }: { onNew:
   const pick = (k: NewMeetingKind) => () => { setOpen(false); onNew(k) }
   return (
     <span className={styles.menuWrap}>
+      {/* (the phone pass 2026-11-29 — B10, REG-7274) in a page header (Meeting Copilot) the phone's square is filled, as the desk's button is — the
+          place's one filled button (it read outlined on a phone); a record tab's stays outlined */}
       {sheet ? (
         <Tooltip shortcut="create" label="New meeting">
-          <IconButton icon="add" label="New meeting" variant="primary" aria-haspopup="menu" aria-expanded={open} data-kb="create" data-kb-label="New meeting" onClick={() => setOpen((o) => !o)} />
+          <IconButton icon="add" label="New meeting" variant={filled ? 'filled' : 'primary'} aria-haspopup="menu" aria-expanded={open} data-kb="create" data-kb-label="New meeting" onClick={() => setOpen((o) => !o)} />
         </Tooltip>
       ) : (
         <Button variant="primary" appearance={filled ? 'filled' : 'outlined'} iconStart={plus ? <Icon name="add" size={20} /> : undefined} iconEnd={<span className={styles.chev} data-open={open || undefined}><Icon name="keyboard_arrow_down" size={20} /></span>}

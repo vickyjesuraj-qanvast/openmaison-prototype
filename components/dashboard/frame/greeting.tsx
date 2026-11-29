@@ -58,7 +58,7 @@ export function Greeting({ data, hidden, onScope, onCards, busy, arranging = fal
           <SinceLink data={data.since} />
         </p>
       </div>
-      <div className={styles.helloEnd}>
+      <div className={styles.helloEnd} data-switch={data.canSwitchScope && onScope ? '' : undefined}>
         {data.canSwitchScope && onScope ? (
           <SegmentedButton aria-label="Show the whole studio or just your own work" selectedKeys={[data.scope]} isDisabled={busy} className={styles.track}
                            onSelectionChange={(keys) => { const k = [...keys][0]; if ((k === 'studio' || k === 'mine') && k !== data.scope) onScope(k) }} data-testid="scope-switch">

@@ -1,7 +1,7 @@
 // The whole-app responsiveness audit, lane W6 — the closing lane: the five lanes' hand-offs, a load order that cannot flip the desk, and the
 // sweep before → after (his "run a overall responsiveness audit and fix all the issues across devices and breakpoints based on your
 // recommendations", 2026-10-23). Each fix asserted as the rule it keeps, by real taps (touch at ≤1024, a mouse at 1280 / 1440), never a count:
-//  1 · the blockers: the definition list stacks its name over Required · Active at 320 and keeps three tracks at 390 (W4-17); Reports › Meetings'
+//  1 · the blockers: the definition list stacks its name over Required · Active at 320 and keeps three tracks at 390 (W4-17) — a phone's cards since the phone pass (2026-11-29, a deliberate change — REG-7385); Reports › Meetings'
 //      coaching words keep their width at 320 (W4-15); the house Dropdown is a bottom sheet on a phone held sideways, every row on the screen
 //      (W5-31); the Company popover fits a 390-tall screen and scrolls (W5-36); at a lead's / a project's end on a phone held sideways no
 //      quick-link glyph is under the Maison AI button (W1 → W2 · W3)
@@ -87,19 +87,21 @@ const LAYOUT = sql(`select id from space_layouts where deleted_at is null and co
     console.log('1 · the blockers')
     for (const w of [320, 390]) {
       const { c, p } = await page(w, '/company/questionnaire')
+      /* (the phone pass 2026-11-29, a deliberate change — REG-7385) a phone draws the bank as one card a question: the name on the head line
+         (beside the handle, the ⋮ in the corner), Required and Active each beside its word on one line under it — no column heads to stack */
       const m = await p.evaluate(() => {
-        const t = [...document.querySelectorAll('[role="table"]')].find((x) => [...x.querySelectorAll('[role="columnheader"]')].some((h) => /Required/i.test(h.innerText)))
-        t.scrollIntoView({ block: 'start' })
-        const hs = [...t.querySelectorAll('[role="columnheader"]')].slice(0, 3).map((h) => { const r = h.getBoundingClientRect(); const g = document.createRange(); g.selectNodeContents(h); const tr = g.getBoundingClientRect(); return { l: r.left, t: r.top, textR: tr.right } })
-        const name = t.querySelector('[role="row"]:not(:first-child) [class*="__name"]'); const nr = name.getBoundingClientRect()
-        return { hs, name: { w: nr.width, h: nr.height } }
+        const card = document.querySelector('[data-testid="bank-question-card"]'); if (!card) return null
+        card.scrollIntoView({ block: 'start' })
+        const name = card.querySelector('[class*="__name"]').getBoundingClientRect()
+        const flags = [...card.querySelectorAll('label')].filter((l) => /Required|Active/.test(l.innerText)).map((l) => l.getBoundingClientRect())
+        const desk = [...document.querySelectorAll('[role="table"]')].filter((x) => x.getBoundingClientRect().height > 0 && [...x.querySelectorAll('[role="columnheader"]')].some((h) => /Required/i.test(h.innerText))).length
+        return { name: { w: name.width, h: name.height, b: name.bottom }, flags: flags.map((r) => ({ t: r.top, l: r.left, r: r.right })), desk }
       })
-      if (w === 320) {
-        ok(m.hs[1].t > m.hs[0].t + 8, '320 · W4-17 the question bank head: Required · Active stand on their own line under QUESTION')
-        ok(m.name.w >= 150 && m.name.h <= 24, `320 · W4-17 a question reads on one line (${Math.round(m.name.w)} × ${Math.round(m.name.h)})`)
-      } else {
-        ok(Math.abs(m.hs[1].t - m.hs[0].t) < 2 && m.hs[0].textR < m.hs[1].l, '390 · W4-17 the three tracks hold, as drawn (QUESTION · REQUIRED · ACTIVE on one line, apart)')
-      }
+      ok(!!m && m.desk === 0, `${w} · W4-17 the question bank is one card a question — no table head to stack (the phone pass 2026-11-29, a deliberate change)`)
+      /* at 390 on one line; at 320 the row wraps (its flex-wrap) — Active under Required, each still beside its word */
+      if (w === 320) ok(!!m && m.flags.length === 2 && m.flags.every((f) => f.t >= m.name.b - 2) && (Math.abs(m.flags[0].t - m.flags[1].t) < 2 ? m.flags[0].r < m.flags[1].l : m.flags[1].t > m.flags[0].t), `320 · W4-17 Required · Active each beside its word, under the name (the phone pass 2026-11-29, a deliberate change)`, JSON.stringify(m && m.flags))
+      else ok(!!m && m.flags.length === 2 && Math.abs(m.flags[0].t - m.flags[1].t) < 2 && m.flags.every((f) => f.t >= m.name.b - 2) && m.flags[0].r < m.flags[1].l, `${w} · W4-17 Required · Active each beside its word, on one line under the name, apart (the phone pass 2026-11-29, a deliberate change)`, JSON.stringify(m && m.flags))
+      if (w === 320) ok(!!m && m.name.w >= 150, `320 · W4-17 a question's name has the card's width (${m && Math.round(m.name.w)} wide) (the phone pass 2026-11-29, a deliberate change)`)
       await shot(p, `1-question-bank-${w}`); await c.close()
     }
     for (const w of [320, 390]) {

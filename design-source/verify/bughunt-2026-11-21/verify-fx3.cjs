@@ -12,7 +12,7 @@
 //                          too; a picture of another lead's file is never signed; the studio's own Preview keeps its addresses
 //  R6 · photo targets      a tablet held sideways (touch), the Schedule's Timeline: each milestone photo answers a finger 6 around its drawn 32
 //                          (44), two side by side split the 4 between them; drawn 32 × 32, radius 4; a mouse unchanged
-//  N1 · 320 Needs rows     at 320 the Dashboard's Needs rows give the words the row's width (the verb on its own line under them); 390 unchanged
+//  N1 · 320 Needs rows     at 320 the Dashboard's Needs rows give the words the row's width (the verb on its own line under them); 390 the same since the phone pass (2026-11-29, a deliberate change — REG-7260)
 // Run against `next start` on a scratch copy of the demo DB — never local.db. Every row it changes is put back.
 // Usage: NODE_PATH=<repo>/node_modules node verify-fx3.cjs <port> <scratch.db> [shotDir]
 const { chromium } = require('playwright')
@@ -335,16 +335,18 @@ const P = 'a3f655a3-c603-42b0-af12-2767a0500138'   // P-2026-002, Benjamin Han
         const rows = await p.locator(`${PAGE} [data-slot="needs"] [data-inbox-row]`).evaluateAll((rs) => rs.filter((r) => r.getBoundingClientRect().height > 0).map((r) => {
           const main = r.firstElementChild, act = r.querySelector('[data-row-actions]'), row = r.getBoundingClientRect()
           const m = main.getBoundingClientRect(), a = act ? act.getBoundingClientRect() : null
-          return { row: Math.round(row.width), main: Math.round(m.width), actTop: a ? Math.round(a.top) : null, mainBottom: Math.round(m.bottom), actRight: a ? Math.round(row.right - a.right) : null }
+          const more = r.querySelector(':scope > :last-child [aria-haspopup="menu"]'), k = more ? more.getBoundingClientRect() : null
+          return { row: Math.round(row.width), main: Math.round(m.width), actTop: a ? Math.round(a.top) : null, actMid: a ? Math.round(a.top + a.height / 2) : null, mainBottom: Math.round(m.bottom), actRight: a ? Math.round(row.right - a.right) : null,
+                   moreTop: k ? Math.round(k.top - row.top) : null, moreRight: k ? Math.round(row.right - k.right) : null }
         }))
         ok(rows.length >= 1, `${w}: Needs your attention draws rows (${rows.length})`)
         const sideways = await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)
-        if (narrow) {
-          ok(rows.every((r) => r.main >= r.row - 20), `320: the words take the row's width (${rows.map((r) => `${r.main}/${r.row}`).join(' ')})`)
-          ok(rows.filter((r) => r.actTop !== null).every((r) => r.actTop >= r.mainBottom - 2), '320: the verb on its own line under them')
-        } else {
-          ok(rows.filter((r) => r.actTop !== null).every((r) => r.actTop < r.mainBottom), `390: unchanged — the verb beside the words (${rows.map((r) => r.main).join(' ')})`)
-        }
+        /* (the phone pass 2026-11-29, a deliberate change — REG-7260) every phone width now: the words take the row's width less the ⋮'s
+           top-right corner, and the one verb sits on the row's foot line under them (its text button reaches 4 up into the words' line) */
+        void narrow
+        ok(rows.every((r) => r.main >= r.row - 60), `${w}: the words take the row's width beside the ⋮'s corner (${rows.map((r) => `${r.main}/${r.row}`).join(' ')}) (the phone pass 2026-11-29, a deliberate change)`)
+        ok(rows.filter((r) => r.actMid !== null).every((r) => r.actMid > r.mainBottom), `${w}: the verb on its own line under them (the phone pass 2026-11-29, a deliberate change)`)
+        ok(rows.every((r) => r.moreTop !== null && r.moreTop <= 8 && r.moreRight <= 8), `${w}: the row's ⋮ at its top-right corner (${rows.map((r) => `${r.moreTop},${r.moreRight}`).join(' ')}) (the phone pass 2026-11-29, a deliberate change)`)
         ok(!sideways, `${w}: no sideways scroll`)
         await p.locator(`${PAGE} [data-slot="needs"]`).first().scrollIntoViewIfNeeded().catch(() => {})
         await p.locator(`${PAGE} [data-slot="needs"]`).first().screenshot({ path: path.join(dir, `fx3-n1-needs-${w}.png`) }).catch(() => {})

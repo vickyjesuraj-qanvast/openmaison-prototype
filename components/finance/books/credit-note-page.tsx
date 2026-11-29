@@ -16,6 +16,8 @@ import { money2 } from '@/lib/quotes/math'
 import type { CreditDocData } from '@/lib/finance/credit-paper'
 import { CreditNotePaper } from './credit-note-paper'
 import styles from '@/components/quotes/preview/quote-preview.module.css'
+import { PaperBack } from '@/components/projects/money/paper-chrome'   // (the phone pass 2026-11-29 — REG-7327) the ← on a phone
+import paper from '@/components/projects/money/invoice-paper.module.css'
 
 /**
  * (gaps build F2 — F2-Q9) A credit note as a page — the receipt page's frame (the quote preview's bar and stage): the crumb back to the project's
@@ -30,9 +32,10 @@ export function CreditNotePage({ d, from, print }: { d: CreditDocData; from?: st
   return (
     <PageReveal skeleton={<ReceiptGhost />}>
       <div className={styles.page} data-print={print || undefined} data-testid="credit-note-page">
-        <header className={styles.bar}>
+        <header className={`${styles.bar} ${paper.phoneHead}`}>   {/* (the phone pass 2026-11-29 — REG-7327) a record's head on a phone */}
+          <PaperBack label={paperBackLabel(from, 'Money')} onBack={() => router.push(back)} />
           <div className={styles.titleBlock}>
-            <Crumbs className={styles.crumb} items={[projectsCrumb, { label: d.project.name, href: `/projects/${d.project.id}` }, { label: 'Money', href: tabHref }]} />
+            <Crumbs className={`${styles.crumb} ${paper.deskOnly}`} items={[projectsCrumb, { label: d.project.name, href: `/projects/${d.project.id}` }, { label: 'Money', href: tabHref }]} />
             <div className={styles.titleRow}>
               <h1 className={styles.title}>{d.paper.credit.number}</h1>
               <span className={styles.chips}>
@@ -40,12 +43,12 @@ export function CreditNotePage({ d, from, print }: { d: CreditDocData; from?: st
                 {d.status === 'void' ? <MetaChip>Void</MetaChip> : d.paper.credit.kind === 'overpayment'
                   ? ((d.paper.credit.leftMinor ?? 0) > 0 ? <MetaChip color="blue">Credit held</MetaChip> : <MetaChip color="green">{d.paper.credit.refund ? 'Refunded' : 'Used'}</MetaChip>)
                   : <MetaChip color="green">Issued</MetaChip>}
-                <MetaChip>{d.paper.invoice.number ?? d.paper.invoice.stageName} · {money2(d.paper.credit.amountMinor)}</MetaChip>
+                <MetaChip className={paper.deskOnly}>{d.paper.invoice.number ?? d.paper.invoice.stageName} · {money2(d.paper.credit.amountMinor)}</MetaChip>
               </span>
             </div>
           </div>
           <div className={styles.actions}>
-            <Button variant="secondary" appearance="outlined" onPress={() => router.push(back)}>{paperBackLabel(from, 'Money')}</Button>
+            <Button variant="secondary" appearance="outlined" className={paper.deskOnly} onPress={() => router.push(back)}>{paperBackLabel(from, 'Money')}</Button>
             <Tooltip label="Download PDF"><IconButton icon="download" label="Download PDF" onClick={() => printPaper()} /></Tooltip>
           </div>
         </header>

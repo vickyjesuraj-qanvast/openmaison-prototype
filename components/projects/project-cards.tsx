@@ -1,7 +1,6 @@
 'use client'
 
 import { Fragment, useRef, useState } from 'react'
-import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
 import { PortalMenu } from '@/components/om/portal-menu'
 import { highlightMatch } from '@/components/leads/highlight'
@@ -52,12 +51,18 @@ export function ProjectCards({ rows, query, now, onOpen, onMenu, onAssign, reaso
         {divider && divider.at === i ? <CardsDivider label={divider.label} /> : null}
         <article className={styles.card} data-kb-row data-kb-id={r.id}>
           <div className={styles.identity}>
-            <button type="button" className={styles.head} onClick={() => onOpen(r)} data-kb-open>
-              <span className={styles.name}>{hit(r.name)}</span>
-              {/* (parity P-23, Q-09) the corner is the record's age, as the lead card's — (the calm UI build 2026-10-27, 3-11) said as what it is */}
-              {/* (the consistency round 2026-11-25 — A3-35, REG-6353) one "Added" rule with the lead card's (`addedWords`): words for a week, then the day */}
-              <span className={styles.meta}><span data-testid="card-age">{`Added ${addedWords(r.createdAt, now)}`}</span><Icon name="keyboard_arrow_right" size={20} weight={300} /></span>
-            </button>
+            {/* (the phone pass 2026-11-29 — REG-7320, the phone standard's card) the head line: the name (two lines at most) and its age, then the row's
+                ⋮ at the card's top-right corner, a bare glyph in its 44 box — it stood alone in an outlined square at the foot's end. The head stays
+                the one press that opens the project; its chevron gave its place to the ⋮ (the name is the door, the ⋮ says the rest). */}
+            <div className={styles.headLine}>
+              <button type="button" className={styles.head} onClick={() => onOpen(r)} data-kb-open>
+                <span className={styles.name}>{hit(r.name)}</span>
+                {/* (parity P-23, Q-09) the corner is the record's age, as the lead card's — (the calm UI build 2026-10-27, 3-11) said as what it is */}
+                {/* (the consistency round 2026-11-25 — A3-35, REG-6353) one "Added" rule with the lead card's (`addedWords`): words for a week, then the day */}
+                <span className={styles.meta}><span data-testid="card-age">{`Added ${addedWords(r.createdAt, now)}`}</span></span>
+              </button>
+              <CardMenu row={r} onPick={(a) => onMenu(r, a)} now={now} />
+            </div>
             <p className={styles.info}>
               {/* (parity P-23) the client's number dials, as the lead card's first fact (UX audit L11) */}
               {r.phone ? <><span className={lead.telWrap}><a className={lead.tel} href={`tel:${phoneDisplay(r.phone).replace(/\s/g, '')}`} aria-label={`Call ${r.client}, ${phoneLocal(r.phone)}`} data-testid="card-tel">{q ? highlightPhone(phoneLocal(r.phone), q) : phoneLocal(r.phone)}</a>
@@ -93,7 +98,6 @@ export function ProjectCards({ rows, query, now, onOpen, onMenu, onAssign, reaso
           <div className={styles.foot}>
             <div className={styles.members}><MembersCell row={r} onAssign={onAssign ? (el) => onAssign(r, el) : undefined} card /></div>   {/* (parity P-17) the lead card's foot */}
             <StageTag stage={r.stage} hold={r.hold} now={now} />
-            <CardMenu row={r} onPick={(a) => onMenu(r, a)} now={now} />
           </div>
         </article>
         </Fragment>
@@ -108,7 +112,8 @@ function CardMenu({ row, onPick, now }: { row: ProjectRow; onPick: (a: ProjectMe
   return (
     <span ref={anchor} className={styles.menuWrap}>
       {/* (the consistency round 2026-11-25 — R5, REG-6354) a ⋮ is the house's neutral IconButton, never the purple-outlined box (the lead card's foot) */}
-      <IconButton icon="more_vert" label={`More actions for ${row.name}`} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)} />
+      {/* (the phone pass 2026-11-29 — REG-7320) bare: a card's ⋮ is a glyph, never a square of its own (the phone standard's card) */}
+      <IconButton icon="more_vert" label={`More actions for ${row.name}`} variant="bare" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)} data-testid="card-menu" />
       <PortalMenu open={open} anchor={anchor} onClose={() => setOpen(false)} align="right" width={PROJECT_MENU_WIDTH} role="menu" sheetTitle={row.name}>   {/* (parity P-11) the project menu's one width, K-A2's */}
         <ProjectMenuItems project={{ direct: row.direct, quoteId: row.quoteId, contractId: row.contractId, stage: row.stage, hold: row.hold ? holdSummary(row.hold, now) : null }} ends={row.ends} canRename={row.ends?.mayHandover ?? true} edit onPick={(a) => { setOpen(false); onPick(a) }} />
       </PortalMenu>

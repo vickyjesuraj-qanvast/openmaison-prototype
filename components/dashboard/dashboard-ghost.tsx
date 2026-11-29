@@ -137,11 +137,12 @@ export function DashboardGhost({ order }: {
                 {noSince ? null : <>{helloBreaks & 2 ? breakBefore : '\u00a0'}<Words className={helloBreaks & 2 ? undefined : styles.helloDate}>{'4\u00a0new\u00a0since\u00a0Friday'}</Words></>}
               </p>
             </div>
-            <div className={styles.helloEnd}>
+            <div className={styles.helloEnd} data-switch={runs ? '' : undefined}>
               {/* Studio / Mine: the track's own box (its height is the page's `--dash-track-h`: 40, 44 on touch) */}
-              {/* (the calm UI build 2026-10-27) "Whole studio · Just me" — (the restore 2026-10-31, R-03) at every width again, on a phone its own row */}
+              {/* (the calm UI build 2026-10-27) "Whole studio · Just me" — (the restore 2026-10-31, R-03) at every width again, on a phone its own row
+                  — (the phone pass 2026-11-29, REG-7260) left under the words, the ⋮ at the row's end, as the page draws them */}
               {runs ? <Bone w={TRACK_W} r={8} style={{ height: 'var(--dash-track-h)' }} /> : null}
-              <Slot kind="icon" />
+              <span className={styles.dashMenu}><Slot kind="icon" /></span>
             </div>
           </div>
         ))}

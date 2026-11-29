@@ -7,6 +7,7 @@ import { Button } from '@/components/ds'
 import { PageReveal } from '@/components/shell/page-reveal'
 import { PageHeaderL2 } from '@/components/shell/page-header-l2'
 import { Card } from '@/components/leads/detail/card'
+import { Dropdown, DropdownItem } from '@/components/leads/dropdown'
 import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
 import { MetaChip } from '@/components/om/meta-chip'
@@ -81,13 +82,32 @@ export function BrandPage({ data, from }: { data: BrandPageData; from?: string }
     ? <Button iconStart={<Icon name="chat" size={20} />} onPress={() => market.whatsapp(b)} aria-label={`WhatsApp ${b.name}`} data-testid="brand-whatsapp">{phone ? 'WhatsApp' : `WhatsApp ${b.name}`}</Button>
     : email ? <Button iconStart={<Icon name="mail" size={20} />} onPress={() => { window.location.href = email }} aria-label={`Email ${b.name}`} data-testid="brand-email">{phone ? 'Email' : `Email ${b.name}`}</Button> : null
   const demoLinks = links.some((l) => isDemoAddress(l.url))
+  /* (the phone pass 2026-11-29 — REG-7396, rule 3 "a record's header: ← · title · ⋮") a phone's header holds the brand's name, its one way to
+     reach them (WhatsApp, else Email) as the filled glyph, and ⋮ — Add to my vendors moved into it (never removed); nothing stacks under the
+     title. A desk keeps its two buttons. */
+  const [phoneMenu, setPhoneMenu] = useState(false)
+  const phoneActions = phone ? (
+    <>
+      {b.whatsapp ? <Tooltip label={`WhatsApp ${b.name}`}><IconButton icon="chat" variant="filled" label={`WhatsApp ${b.name}`} onClick={() => market.whatsapp(b)} data-testid="brand-whatsapp" /></Tooltip>
+        : email ? <Tooltip label={`Email ${b.name}`}><IconButton icon="mail" variant="filled" label={`Email ${b.name}`} onClick={() => { window.location.href = email }} data-testid="brand-email" /></Tooltip> : null}
+      {vendor ? null : (
+        <span className={styles.phoneMenu}>
+          <Tooltip label="More options" disabled={phoneMenu}><IconButton icon="more_vert" label="More options" aria-haspopup="menu" aria-expanded={phoneMenu} onClick={() => setPhoneMenu((o) => !o)} data-testid="brand-more" /></Tooltip>
+          <Dropdown open={phoneMenu} onClose={() => setPhoneMenu(false)} align="right" sheetTitle={b.name}>
+            <DropdownItem disabled={market.adding === b.id} onSelect={() => { setPhoneMenu(false); void addVendor() }} testId="brand-add-vendor">Add to my vendors</DropdownItem>
+          </Dropdown>
+        </span>
+      )}
+    </>
+  ) : null
 
   return (
     <PageReveal skeleton={<BrandGhost />}>
       <div className={pageStyles.body} data-testid="market-brand-page">
         <PageHeaderL2 backHref={back} crumbs={[{ label: 'Marketplace', href: '/marketplace' }]} title={b.name} backLabel={backName ? `Back to ${backName}` : undefined}
                       chips={b.featuredRank != null ? <span className={styles.chipHost} data-testid="brand-featured"><MetaChip icon="star">Featured</MetaChip></span> : undefined}
-                      actions={<>
+                      titleActions={phoneActions ?? undefined}
+                      actions={phone ? undefined : <>
                         {vendor ? null : <Button variant="secondary" appearance="outlined" onPress={() => { void addVendor() }} isDisabled={market.adding === b.id} data-testid="brand-add-vendor">Add to my vendors</Button>}
                         {primary}
                       </>} />

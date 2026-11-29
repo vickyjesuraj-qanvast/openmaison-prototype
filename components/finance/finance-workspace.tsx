@@ -9,6 +9,7 @@ import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
 import { Chips } from '@/components/om/chips'
 import { ChipRail } from '@/components/om/chip-rail'
+import { ToolbarSearch } from '@/components/om/toolbar-search'   // (the phone pass 2026-11-29 — REG-7324) a phone's search glyph
 import { PortalMenu } from '@/components/om/portal-menu'
 import { ScopePill } from '@/components/om/scope-pill'
 import { Tooltip } from '@/components/om/tooltip'
@@ -166,11 +167,12 @@ export function FinanceWorkspace({ tab, data, todoCount, crew = null }: { tab: '
          the toolbar reads as every list's — which rows on the left (the chips and what they show), the search on the right */
       <FinanceFrame tab="vendors" runs={runs} todoCount={todoCount} create={phone ? <Tooltip label="New vendor" shortcut="create"><IconButton icon="add" label="New vendor" variant="filled" onClick={() => setAdding(true)} data-kb="create" data-kb-label="New vendor" data-testid="finance-new-vendor" /></Tooltip> : newBtn('New vendor', () => setAdding(true), 'finance-new-vendor')}>
         <div className={fin.page} data-testid="finance-vendors">
-          <div className={fin.toolbar}>
+          <div className={fin.toolbar} data-phone-row="">
             <Chips label="Show" options={chipOptions} value={chip} onChange={setChip} testId="finance-chips" />
             {/* (UAT round 4, row 409 — "Vendors, Suppliers and Contractors … overlapping categories") what each chip lists, said once beside them */}
             <InfoTip label="What these show" text={VENDOR_CHIPS_TIP} testId="vendor-chips-tip" />
-            <span className={fin.toolEnd}><span className={fin.search}><SearchBar appearance="outlined" size="md" placeholder="Search vendors, trades, people" aria-label="Search vendors, trades, people" value={query} onChange={setQuery} /></span></span>
+            {/* (the phone pass 2026-11-29 — REG-7324) on a phone the search is the house glyph at the row's end, beside the chips (it took a line of its own) */}
+            <span className={fin.toolEnd}>{phone ? <ToolbarSearch query={query} onQuery={setQuery} placeholder="Search vendors, trades, people" label="Search vendors, trades, people" /> : <span className={fin.search}><SearchBar appearance="outlined" size="md" placeholder="Search vendors, trades, people" aria-label="Search vendors, trades, people" value={query} onChange={setQuery} /></span>}</span>
           </div>
           <div className={fin.grows}><VendorTable table="finance-vendors" vendors={shown} counts={counts} figures={data.viewer.seesFigures} open={vp.open} menu={vp.menu} focus={c.focus}
                        help={data.viewer.changesVendor ? 'The studio’s sub-contractors and suppliers. Merge a duplicate into the one that stays; deactivate one you no longer use.' : 'The studio’s sub-contractors and suppliers — add one when you need it.'}
@@ -287,10 +289,10 @@ export function FinanceWorkspace({ tab, data, todoCount, crew = null }: { tab: '
         {/* (the consistency round 2026-11-25 — A4-26, REG-6375) every list's order: the kinds and the pills on the left, the search on the right;
             New went up to the header */}
         {phone ? (
+          /* (the phone pass 2026-11-29 — REG-7324) one row: Status (and Issued by) on the left, the search glyph at the end; the kinds under it */
           <div className={fin.phoneTools}>
-            <div className={fin.phoneBar}><span className={fin.phoneSearch}>{search}</span></div>
+            <div className={fin.phoneBar}><span className={fin.phoneLead}>{statusPill}{entityPill}</span><span className={fin.phoneEnd}><ToolbarSearch query={query} onQuery={setQuery} placeholder={placeholder} label={placeholder} /></span></div>
             <ChipRail label="Kind" className={fin.kindRail}>{kindChips}</ChipRail>
-            {entityPill ? <span className={fin.inlineRow}>{statusPill}{entityPill}</span> : <span>{statusPill}</span>}
           </div>
         ) : (
           <div className={fin.toolbar}>

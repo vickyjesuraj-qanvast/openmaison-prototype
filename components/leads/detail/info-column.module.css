@@ -280,6 +280,14 @@
   .viewInfo { display: flex; }
   .viewInfo > * { flex: 1; }
   .viewInfo button { width: 100%; }
+  /* (the phone pass 2026-11-29 — B4, REG-7266; say a fact once) the record's header names the lead (a project's, its client) right above this
+     block: on a phone the block drops the repeated name and the pencil comes to the end of the number's row — the number · Copy · WhatsApp ·
+     the email · the address · Edit · View details all stay where they were. Only the page's column; Client details' popup keeps its name. */
+  .column.column > .identity { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--om-spacing-4); align-items: start; }
+  .column.column > .identity > .nameRow { display: contents; }
+  .column.column > .identity .name { display: none; }
+  .column.column > .identity .nameActions { grid-column: 2; grid-row: 1; }
+  .column.column > .identity > .contact { grid-column: 1; grid-row: 1; min-width: 0; }
 }
 .infoSheet {
   display: flex; flex-direction: column; gap: var(--om-spacing-6);

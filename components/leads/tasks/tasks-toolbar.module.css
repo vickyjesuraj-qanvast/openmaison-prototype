@@ -127,6 +127,17 @@
 .viewWrap { display: inline-flex; }
 /* (To-dos round 2, D14) the ghost's "Grouped by …" pill: the pill's own box, 8 after the scope pill or first in a tab's left */
 .groupGhost { flex: none; }
+/* (the phone pass 2026-11-29 — B3 · B7, REG-7264) on a phone "Grouped by …" lives in the ⋮ (TasksMoreButton): the ghost draws no pill either, and
+   a line that held only the pill takes no room */
+@media (max-width: 767px) {
+  .groupGhost.groupGhost { display: none; }
+  .groupLine.groupLine:has(> .groupGhost:only-child) { display: none; }
+  /* (B16) a project's view switch has its own row and the tools sit under it at the row's end (lane C's layout) — beside the switch at 320 the
+     tools drew over its pill; with Grouped by in the ⋮ the tools are one row of four at 320 */
+  .bar.bar:has(> .tabLeft > [data-project-views]) { flex-wrap: wrap; height: auto; row-gap: var(--om-spacing-3); }
+  .bar.bar:has(> .tabLeft > [data-project-views]) > .tabLeft, .bar.bar > .tabLeft > [data-project-views] { flex: 1 0 100%; }   /* the switch itself where the left steps aside (the ghost's) */
+  .bar.bar:has(> .tabLeft > [data-project-views]) > .actions { margin-left: auto; flex-wrap: nowrap; }
+}
 
 /* (the Projects polish 2026-11-26, D1) A project's To-dos: the view switch is the toolbar's title again (project-views.tsx) and "Grouped by …"
    follows it — the left keeps its natural width (the switch is never squeezed under the tools, as it was at 1024 before round 10's row) and the

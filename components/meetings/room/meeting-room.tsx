@@ -566,7 +566,8 @@ export function MeetingRoom({ data, from }: { data: MeetingRoomData; from?: stri
           <Card title="Summary" testId="brief-missing"><div className={styles.cardBody}><p className={styles.line}>This meeting has no summary yet — write its notes up to make one.</p>{data.mayChange ? <span className={styles.cardAct}><Button onPress={() => setWriteUpOpen(true)}>Write it up</Button></span> : null}</div></Card>
         )}
         </div>
-        {footed && (primary || secondary) ? <div ref={footRef} className={styles.foot} data-testid="room-foot">{secondary}{primary}</div> : null}
+        {/* (the phone pass 2026-11-29 — B10, REG-7268) a pinned foot: lane A's Maison AI rule rides the button above it (`data-page-foot`) */}
+        {footed && (primary || secondary) ? <div ref={footRef} className={styles.foot} data-testid="room-foot" data-page-foot="">{secondary}{primary}</div> : null}
       </div>
 
       <ConfirmDialog open={confirmEnd} title="End the meeting?" message="Meeting Copilot stops and the summary is made from what was said. You can edit it after." confirmLabel="End the meeting" onCancel={() => setConfirmEnd(false)} onConfirm={() => { void end() }} />

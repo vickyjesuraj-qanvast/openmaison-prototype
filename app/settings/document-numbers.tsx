@@ -14,6 +14,7 @@ import { nextTicketNumber } from '@/lib/projects/tickets-model'   // (parity map
 import { readTicketNumbering, setDocumentNumbers } from './document-numbers-actions'
 import s from './settings.module.css'
 import d from './document-numbers.module.css'
+import { FoldText } from '@/components/om/phone-fold'   // (the phone pass 2026-11-29 — REG-7380)
 
 /**
  * (simplify S-15 — P3 §6.7 · F1 §6.8, his "build everything" 2026-10-09) Settings › Finance › **Document numbers**: a row per document —
@@ -82,7 +83,7 @@ export function DocumentNumbersSetting({ data, canManage }: { data: DocumentNumb
       <div className={s.setting} id="document-numbers" data-testid="document-numbers">
         <div className={s.settingHead}>
           <span className={s.settingTitle}>Document numbers</span>
-          <span className={s.settingHelp}>{DOCUMENT_NUMBERS_HELP}</span>   {/* (the restore 2026-10-31, R-288) the rules in the help again, not behind How numbers work */}
+          <FoldText className={s.settingHelp}>{DOCUMENT_NUMBERS_HELP}</FoldText>   {/* (the restore 2026-10-31, R-288) the rules in the help again, not behind How numbers work */}
         </div>
         <div className={d.rows}>
           {DOCS.map((x) => {

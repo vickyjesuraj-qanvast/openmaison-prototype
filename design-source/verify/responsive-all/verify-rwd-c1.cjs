@@ -363,7 +363,9 @@ const SIZE = {
         const rb = await box(req)
         ok(t.lines === 1, `${size}: "Qanvast Ops" on one line`, `${t.lines} lines`)
         ok(rb.l >= 0 && rb.r <= +size && await onTop(req) && (rb.t >= t.tb - 1 || (rb.t < t.tb && rb.b > t.tt)), `${size}: Request reviews on screen, on top — beside a one-line title or under it`)
-        if (size === '320') { ok(rb.t >= t.tb - 1, '320: …under it'); await shot(p, 'g-320-reviews') }
+        /* (the phone pass 2026-11-29, a deliberate change — REG-7205) a header's action with its leading icon is that icon on a phone, a square on the
+           title's line — it was: at 320 …under it */
+        if (size === '320') { ok(rb.t < t.tb && rb.b > t.tt && rb.r - rb.l <= 48, '320: …its glyph, beside the one-line title', JSON.stringify(rb)); await shot(p, 'g-320-reviews') }
         for (const r of ['/leads', '/tasks', '/projects', '/profile', '/company/members', '/meetings']) {
           await go(p, r, 1200)
           const x = await titleLines(p).catch(() => null)

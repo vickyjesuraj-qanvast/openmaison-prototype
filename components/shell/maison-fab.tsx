@@ -3,6 +3,7 @@
 import { useEffect, useRef, type PointerEvent as ReactPointerEvent, type RefObject } from 'react'
 import { animate } from 'motion/react'
 import { Tooltip } from '@/components/om/tooltip'
+import { usePageFootWatch } from '@/components/om/page-foot'
 import { MOBILE, useMediaQuery } from '@/lib/breakpoint'
 import { FAB_MOVES, isAskKey, keyboardHeldElsewhere, saveFabPlace, useFabHidden, useFabPlaces, useFabPresence, useOpenRequest, type FabClass } from '@/lib/maison-ai'
 import { markUsed } from '@/lib/keys/store'
@@ -30,6 +31,7 @@ export function MaisonFab({ onPress, raised = false, className, quietTop = false
   const left = movable && place?.side === 'left'
   const hidden = useFabHidden()
   useFabPresence()
+  usePageFootWatch()   // (the phone pass 2026-11-29 — REG-7203) a page's declared foot (`data-page-foot`): the button rides above it, or tucks
   useTuckOnScroll(wrap, quietTop)
   useStepAside(wrap, !className)   // (REG-4865) an app frame's own spot (the Visualizer's, beside its rail) never slides
   useAskKey(onPress)
@@ -230,6 +232,20 @@ const EDGE_SLIDE = 28
 const FILLED = '[data-appearance="filled"]'
 /** an open conversation — it has its own composer at the foot, which the button never sits on (B3's `project-conversation`) */
 const CONVERSATION = '[data-testid="project-conversation"]'
+/** (the phone pass 2026-11-29 — REG-7203) a place someone writes — a composer, a form's field row (the Notes tab's Save row, "Add a to-do…"): under a
+    finger the button never rests on one, declared foot or not; a page that declares its foot (`data-page-foot`) has the button ride above it instead */
+const WRITING = 'form, [data-page-foot], [data-composer]'
+const FIELD = 'textarea, [contenteditable="true"], input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"])'
+/** a field's own box, or a composer-sized box (≤ 260 tall — a Save row, a quick-add row) holding a field: a page's tall frame that happens to hold a
+    search box far above never counts */
+const writingUnder = (n: Element): boolean => {
+  if (n.closest(WRITING) || n.closest(FIELD)) return true
+  for (let e: Element | null = n, i = 0; e && e !== document.body && i < 4; e = e.parentElement, i++) {
+    if (e.getBoundingClientRect().height > 260) break
+    if (e.querySelector(FIELD)) return true
+  }
+  return false
+}
 const OVERLAY = '[role="dialog"], [aria-modal="true"], [data-om-menu], [data-om-snackbar], [data-maison-fab]'
 const CONTROL = 'button, a[href], input, textarea, select, [role="button"], [role="link"], [role="tab"], [role="radio"], [role="switch"], [role="checkbox"], [contenteditable="true"]'
 /** Below this movement a resting finger's jitter is not a scroll. */
@@ -304,7 +320,7 @@ function useStepAside(wrap: RefObject<HTMLDivElement | null>, edge = true) {
         if (top.closest(OVERLAY)) return false   // something over the page is where the button is — the page isn't under it
         if (!seen(top)) continue
         /* under a finger: a control it would hide (P-02), a filled button (6-28), an open conversation's composer (1-43) */
-        if (!desk.matches) { const ctl = top.closest(CONTROL); if ((ctl && (hides(ctl, box) || inkHides(ctl, top, box))) || top.closest(FILLED) || top.closest(CONVERSATION)) return true; continue }
+        if (!desk.matches) { const ctl = top.closest(CONTROL); if ((ctl && (hides(ctl, box) || inkHides(ctl, top, box))) || top.closest(FILLED) || top.closest(CONVERSATION) || writingUnder(top)) return true; continue }
         if (top.closest(CONTROL)) return true
         if (top.tagName === 'IMG' || textUnder(top, box)) return true
       }

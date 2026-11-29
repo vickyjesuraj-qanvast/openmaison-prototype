@@ -28,12 +28,14 @@ export function InvoiceGhost({ shape }: { /** the reveal's knowledge — the loa
   return (
     <GhostSheet label="Loading the invoice">
       <div className={frame.page} aria-hidden>
-        <div className={frame.bar}>
+        {/* (the phone pass 2026-11-29 — REG-7327) on a phone the record's head: ←, the number and its state, the icons; the next step in the foot */}
+        <div className={`${frame.bar} ${paper.phoneHead}`}>
+          <Slot kind="icon" className={paper.phoneBack} />
           <div className={frame.titleBlock}>
-            <Line w={200} lh={16} h={10} />
-            <div className={`${frame.titleRow} ${paper.headWrap}`}><Line w={150} lh={32} h={20} /><span className={frame.chips}><Slot kind="chip" w={64} /><Slot kind="chip" w={150} /></span></div>
+            <Line w={200} lh={16} h={10} className={paper.deskOnly} />
+            <div className={`${frame.titleRow} ${paper.headWrap}`}><Line w={150} lh={32} h={20} /><span className={frame.chips}><Slot kind="chip" w={64} /><Slot kind="chip" w={150} className={paper.deskOnly} /></span></div>
           </div>
-          <div className={frame.actions}><Slot kind="btn" w={132} />{s.copy ? <Slot kind="icon" /> : null}<Slot kind="icon" />{s.next ? <Slot kind="btn" w={64} /> : null}{s.record ? <Slot kind="btn" w={148} /> : null}</div>
+          <div className={frame.actions}><Slot kind="btn" w={132} className={paper.deskOnly} />{s.copy ? <Slot kind="icon" /> : null}<Slot kind="icon" />{s.next || s.record ? <span className={paper.phoneFoot}>{s.next ? <Slot kind="btn" w={64} /> : null}{s.record ? <Slot kind="btn" w={148} /> : null}</span> : null}</div>
         </div>
         <div className={frame.body}>
           <div className={frame.column}>

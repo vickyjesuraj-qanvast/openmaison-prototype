@@ -14,6 +14,7 @@ import { Tooltip } from '@/components/om/tooltip'
 import { useCopy } from '@/components/om/use-copy'
 import { useSnackbar } from '@/components/om/snackbar'
 import { couldnt, refusalOf } from '@/components/leads/tasks/use-run'
+import { Dropdown, DropdownItem } from '@/components/leads/dropdown'
 import { ClientAccessPanel, useOrigin } from '@/components/portal/client-access-panel'
 import { setPortalAddress, setPortalPaused, undoPortalAddress } from '@/app/portal/studio-actions'
 import { CLIENT_PORTAL_TABS } from '@/lib/company/sections'
@@ -50,6 +51,7 @@ export function PortalSetupView({ data, from }: { data: PortalSetup; from?: stri
   useEffect(() => { setFlagPref(PORTAL_RUNS_KEY, data.mayRun) }, [data.mayRun])
   const [addressOpen, setAddressOpen] = useState(false)
   const [pausing, setPausing] = useState(false)
+  const [headMenu, setHeadMenu] = useState(false)   // (REG-7399) the phone header's ⋮
   const [busy, setBusy] = useState(false)
   const [accessFor, setAccessFor] = useState<string | null>(null)
   const { slug, settings, mayRun, sample } = data
@@ -148,11 +150,30 @@ export function PortalSetupView({ data, from }: { data: PortalSetup; from?: stri
   ]
   const done = steps.filter((s) => s.done).length
 
+  const stateChip = <span data-testid="portal-state">{closed ? <MetaChip>Closed by OpenMaison</MetaChip> : settings.paused ? <MetaChip color="yellow">Paused</MetaChip> : <MetaChip color="green">Live</MetaChip>}</span>
+  /* (the phone pass 2026-11-29 — REG-7399, rule 3) a phone's header: ← · Client portal · the state · ⋮ — Pause (or Go live again) and See it as
+     {client} moved into the ⋮ (never removed), so nothing runs past a 320 screen under the title */
+  const phoneActions = (
+    <>
+      {stateChip}
+      {(mayRun || testHref) ? (
+        <span className={styles.headMenu}>
+          <Tooltip label="More options" disabled={headMenu}><IconButton icon="more_vert" label="More options" aria-haspopup="menu" aria-expanded={headMenu} onClick={() => setHeadMenu((o) => !o)} data-testid="portal-head-menu" /></Tooltip>
+          <Dropdown open={headMenu} onClose={() => setHeadMenu(false)} align="right" sheetTitle="Client portal">
+            {testHref ? <DropdownItem onSelect={() => { setHeadMenu(false); openTest() }} testId="portal-test">{testLabel}</DropdownItem> : null}
+            {mayRun ? (settings.paused
+              ? <DropdownItem disabled={busy} onSelect={() => { setHeadMenu(false); void pause(false) }} testId="portal-go-live">Go live again</DropdownItem>
+              : <DropdownItem disabled={busy} onSelect={() => { setHeadMenu(false); setPausing(true) }} testId="portal-pause">Pause the portal</DropdownItem>) : null}
+          </Dropdown>
+        </span>
+      ) : null}
+    </>
+  )
   return (
-    <CompanyShell title="Client portal" tabs={[...CLIENT_PORTAL_TABS]} from={from} skeleton={<PortalSetupGhost runs={mayRun} />}
+    <CompanyShell title="Client portal" tabs={[...CLIENT_PORTAL_TABS]} from={from} skeleton={<PortalSetupGhost runs={mayRun} />} phoneActions={phoneActions}
       actions={
         <>
-          <span data-testid="portal-state">{closed ? <MetaChip>Closed by OpenMaison</MetaChip> : settings.paused ? <MetaChip color="yellow">Paused</MetaChip> : <MetaChip color="green">Live</MetaChip>}</span>   {/* (parity map, CP-148) */}
+          {stateChip}   {/* (parity map, CP-148) */}
           {mayRun ? (settings.paused
             ? <Button variant="secondary" appearance="outlined" isDisabled={busy} onPress={() => void pause(false)} data-testid="portal-go-live">Go live again</Button>
             : <Button variant="secondary" appearance="outlined" isDisabled={busy} onPress={() => setPausing(true)} data-testid="portal-pause">Pause the portal</Button>) : null}

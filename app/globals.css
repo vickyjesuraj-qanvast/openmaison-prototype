@@ -39,6 +39,13 @@
    content clears dock + gap + FAB + gap = 70 + 16 + 48 + 16 — plus the home-indicator inset the dock grew by (REG-308). */
 @media (max-width: 767px) {
   :root { --fab-clearance: calc(150px + env(safe-area-inset-bottom, 0px)); }
+  /* (the phone pass 2026-11-29 — REG-7203) …and above a pinned foot a page declared (`data-page-foot`, components/om/page-foot.ts writes
+     `--page-foot-pinned`: the foot's top from the screen's bottom): the last row clears the foot, the Maison AI button riding 16 above it and 16
+     more. Doubled: over any page's own body-level redefinition. */
+  body[data-om-page-foot-pinned][data-om-page-foot-pinned] { --fab-clearance: max(calc(150px + env(safe-area-inset-bottom, 0px)), calc(var(--page-foot-pinned, 0px) + 80px)); }
+  /* (the phone pass 2026-11-29 — REG-7212, the ≤1024 scale's inputs at 16) the DS search bar types at 16 on a phone in every engine, as the house
+     field does (components/om/text-field.module.css) — REG-306's iOS guard below stays for the rest */
+  [class*='_searchBar_'] input { font: var(--om-type-body-l); }
 }
 
 /* (REG-314, reversed by REG-344) ≤767 used to read body/m at 16/24 — the responsive brief's "minimum readable body

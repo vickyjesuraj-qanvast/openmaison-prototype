@@ -13,6 +13,7 @@ import { ColumnSettingsDrawer } from '@/components/om/column-settings'
 import { useTableColumns, type TableColumnDef } from '@/components/om/table-columns'
 import { Button } from '@/components/ds'
 import { ExportDialog } from '@/components/leads/export-dialog'
+import { PhoneRangeBar } from './phone-range-bar'   // (the phone pass 2026-11-29 — REG-7328) a phone's one row
 import { ArticleChart } from '@/components/market-insights/article-chart'
 import { useMaisonAi, type MaisonSuggestion } from '@/lib/maison-ai'
 import { MOBILE, useMediaQuery } from '@/lib/breakpoint'
@@ -140,6 +141,11 @@ export function StudioHealthReport({ data, initialRange = DEFAULT_RANGE }: { dat
     <div data-testid="studio-health" data-range={rangeParam(range)}>
       {/* (the restore 2026-10-31 — R-298 · R-309) the range chips, then what the range filters on beside Export, as they were (the calm UI build
           had made them one Period pill with the line in its tooltip) */}
+      {mobile ? (
+        <PhoneRangeBar testId="health-range-pill" exportTestId="health-export" captionTestId="health-caption" caption={CAPTION} onExport={() => setExporting(true)}
+                       options={RANGES.map((r) => ({ value: rangeParam(r.key), label: r.label }))} value={rangeParam(range)} defaultValue={rangeParam(DEFAULT_RANGE)}
+                       onChange={(v) => pick(v === 'all' ? null : (Number(v) as HealthRange))} />
+      ) : (
       <div className={styles.bar}>
         <ChipRail label="Range">
           <Chips label="Range" testId="health-range" options={RANGES.map((r) => ({ value: rangeParam(r.key), label: r.label }))} value={rangeParam(range)}
@@ -150,6 +156,7 @@ export function StudioHealthReport({ data, initialRange = DEFAULT_RANGE }: { dat
           <Button variant="secondary" appearance="outlined" iconStart={<Icon name="download" size={20} />} onPress={() => setExporting(true)} data-testid="health-export">Export</Button>
         </span>
       </div>
+      )}
 
       {/* (the restore 2026-10-31 — R-308) every group with all its tiles on the page, as it was (the calm UI build had opened on four tiles with
           the rest under "Show all figures") */}

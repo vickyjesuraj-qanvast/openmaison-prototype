@@ -412,7 +412,9 @@ export function ProjectsWorkspace({ data, url }: { data: ProjectsListData; url: 
               {/* (the Projects polish 2026-11-26) the view switch first on this line: in the toolbar it took a line of its own at 390, alone at the right */}
               <ProjectsViewSwitch view={viewSwitch} className={styles.phoneView} />
               <ChipRail label="Projects at a glance" className={styles.phoneRail}>
-                {PHONE_ORDER.filter((s) => counts[s] > 0).map((s) => (
+                {/* (the phone pass 2026-11-29 — REG-7321) every tile the desk shows is a chip here, its figure 0 too — Completing this month (and In
+                    progress) went missing on a phone whenever it held none, while the desk's tile said 0 */}
+                {PHONE_ORDER.map((s) => (
                   <button key={s} type="button" className={styles.phoneChip} aria-pressed={scope === s} data-selected={scope === s || undefined} data-alert={(s === 'attention' && oursLate) || undefined} onClick={() => setScope(scope === s ? defaultScope() : s)} data-testid={`tile-${s}`}>{PHONE_WORDS[s]!(counts[s])}</button>
                 ))}
                 {total !== null ? <span className={styles.phoneValue} data-testid="tile-value">{`${moneyCompact(total)} open`}</span> : null}

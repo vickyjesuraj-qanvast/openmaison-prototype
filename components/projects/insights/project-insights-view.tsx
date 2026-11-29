@@ -8,6 +8,7 @@ import { StatTile, StatTiles } from '@/components/om/stat-tile'
 import { useSnackbar } from '@/components/om/snackbar'
 import { Button } from '@/components/ds'
 import { ExportDialog } from '@/components/leads/export-dialog'
+import { PhoneRangeBar } from '@/components/company/reports/phone-range-bar'   // (the phone pass 2026-11-29 — REG-7328) a phone's one row
 import { MetaChip } from '@/components/om/meta-chip'
 import { Avatar } from '@/components/om/avatar'
 import { Icon } from '@/components/om/icon'
@@ -91,6 +92,12 @@ export function ProjectInsightsView({ data, initialRange = DEFAULT_RANGE }: { da
               {/* (the restore 2026-10-31 — R-298 · R-310) the range chips, then what the range filters on with the count in it beside Export — a
                   Manager reads that it is his team's projects only — as they were (the calm UI build had made them one Period pill, the line its
                   tooltip) */}
+              {mobile ? (
+                <PhoneRangeBar testId="project-insights-range-pill" exportTestId="project-insights-export" captionTestId="project-insights-scope" onExport={() => setExporting(true)}
+                               caption={`${data.scope === 'team' ? 'Your team’s projects · ' : ''}Filtering on start and completion dates · ${plural(report.inRange, 'project')} in range`}
+                               options={INSIGHT_RANGES.map((r) => ({ value: r.key === null ? 'all' : String(r.key), label: r.label }))} value={range === null ? 'all' : String(range)} defaultValue={DEFAULT_RANGE === null ? 'all' : String(DEFAULT_RANGE)}
+                               onChange={(v) => setRange(v === 'all' ? null : (Number(v) as InsightsRange))} />
+              ) : (
               <div className={styles.bar}>
                 <ChipRail label="Range">
                   <Chips label="Range" testId="project-insights-range" options={INSIGHT_RANGES.map((r) => ({ value: r.key === null ? 'all' : String(r.key), label: r.label }))} value={range === null ? 'all' : String(range)} onChange={(v) => setRange(v === 'all' ? null : (Number(v) as InsightsRange))} />
@@ -103,6 +110,7 @@ export function ProjectInsightsView({ data, initialRange = DEFAULT_RANGE }: { da
                   <Button variant="secondary" appearance="outlined" iconStart={<Icon name="download" size={20} />} onPress={() => setExporting(true)} data-testid="project-insights-export">Export</Button>
                 </span>
               </div>
+              )}
               {/* (parity P-30) the house tile row: one row from 1025, 3 + 2 on a tablet, two per row on a phone */}
               <StatTiles className={styles.tiles} testId="project-insights-tiles">
                 <StatTile size="compact" testId="tile-started" label="Projects started" value={report.started} help={range === null ? 'Since the first project' : 'Started in this range'} />

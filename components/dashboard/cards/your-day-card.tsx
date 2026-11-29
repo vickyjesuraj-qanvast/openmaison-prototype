@@ -147,7 +147,7 @@ export function YourDayCard({ data }: { data: DayData | null }) {
           <p className={styles.quietLine} data-testid="day-empty">{day === today ? 'Nothing planned today' : `Nothing planned on ${dayName?.full.split(' ')[0] ?? 'this day'}`}</p>
         ) : (
           <>
-            {shown.map((x) => <AgendaRow key={x.key} x={x} phone={phone} ticked={!!x.taskId && tickedHere.has(x.taskId)} onTick={() => { void tick(x) }}
+            {shown.map((x) => <AgendaRow key={x.key} x={x} ticked={!!x.taskId && tickedHere.has(x.taskId)} onTick={() => { void tick(x) }}
                                          onCall={(c) => { afterCall.remember({ leadId: x.leadId!, who: x.who ?? 'them', channel: c }) }} onOpenTask={setOpenTask} />)}
             {hidden > 0 || more ? (
               <button type="button" className={styles.moreLink} onClick={() => setMore((m) => !m)} data-testid="day-more" aria-expanded={more}>
@@ -183,7 +183,7 @@ const keepWhole = (caption: string): ReactNode[] => caption.split(/(\b[A-Z]{1,4}
 const plainPress = (e: ReactMouseEvent) => e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey
 
 /** One agenda row: the time column · a tick or a dot · its words, opening the record (a to-do: its panel, here) · one action · its ⋮. */
-function AgendaRow({ x, phone, ticked = false, onTick, onCall, onOpenTask }: { x: AgendaItem; phone: boolean; /** (To-dos round 2, D8) ticked here this visit: the check pops in */ ticked?: boolean; onTick: () => void; onCall: (channel: 'Call' | 'WhatsApp') => void
+function AgendaRow({ x, ticked = false, onTick, onCall, onOpenTask }: { x: AgendaItem; /** (To-dos round 2, D8) ticked here this visit: the check pops in */ ticked?: boolean; onTick: () => void; onCall: (channel: 'Call' | 'WhatsApp') => void
   /** (the to-do consistency round 2026-11-20, K5) a to-do's press: its own panel, over the Dashboard */ onOpenTask: (taskId: string) => void }) {
   const [menu, setMenu] = useState(false)
   const anchor = useRef<HTMLSpanElement>(null)
@@ -220,11 +220,11 @@ function AgendaRow({ x, phone, ticked = false, onTick, onCall, onOpenTask }: { x
         {x.caption || whenWords ? <span className={styles.caption}>{whenWords}{x.caption ? keepWhole(x.caption) : null}</span> : null}
       </Link>
       <span className={styles.act}>
-        {call ? (phone ? (
-          <Tooltip label="Call"><IconButton icon="call" label={`Call ${x.who ?? ''}`.trim()} onClick={() => { onCall('Call'); window.location.assign(call) }} variant="secondary" data-testid="day-call" data-href={call} /></Tooltip>
-        ) : (
+        {/* (the phone pass 2026-11-29 — B1, REG-7260) a phone's Call is the row's text verb on its foot line, as the desk's and Needs you's — it was a
+            square beside the words (`phone` no longer picks it) */}
+        {call ? (
           <Button appearance="text" iconStart={<Icon name="call" size={20} weight={300} />} onPress={() => { onCall('Call'); window.location.assign(call) }} data-testid="day-call" data-href={call} className={styles.verb}>Call</Button>
-        )) : maps ? (
+        ) : maps ? (
           <a href={maps} target="_blank" rel="noopener noreferrer" className={styles.textLink} data-testid="day-directions" data-href={maps}>Directions</a>
         ) : null}
       </span>

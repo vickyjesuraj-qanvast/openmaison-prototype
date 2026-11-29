@@ -73,7 +73,7 @@ function Line({ line: l, onOpen }: { line: WorkloadLine<ProjectRow>; onOpen: (r:
           <span className={styles.role}>{l.person ? l.person.role : 'Projects with no one on the team'}</span>
         </span>
       </span>
-      <span className={styles.bar} style={{ '--slots': slots } as CSSProperties} aria-label={l.person ? `${l.person.name}: ${l.count} of ${l.capacity}` : 'Projects with no one on the team'}>
+      <span className={styles.bar} data-people="" style={{ '--slots': slots } as CSSProperties} aria-label={l.person ? `${l.person.name}: ${l.count} of ${l.capacity}` : 'Projects with no one on the team'}>
         {Array.from({ length: slots }, (_, i) => {
           const p = l.projects[i]
           if (!p) return <span key={`free-${i}`} className={styles.slot} aria-hidden />

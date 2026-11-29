@@ -31,11 +31,14 @@ import styles from './company-shell.module.css'
  * Finance rules) gets no list either, as today's forced module drew no strip. Each row remembers itself as it opens, for Settings' door
  * (lib/settings/door.ts).
  */
-export function CompanyShell({ title, tabs, actions, after, from, activeHref, crumb = 'Settings', origin: originName, backLabel, skeleton, onSoon, row: rowKey, reveal = true, children }: {
+export function CompanyShell({ title, tabs, actions, phoneActions, after, from, activeHref, crumb = 'Settings', origin: originName, backLabel, skeleton, onSoon, row: rowKey, reveal = true, children }: {
   title: string
   /** The section's peers as routed tabs; omit for a section with none (Profile). A tab marked `soon` is inert (`onSoon`). */
   tabs?: { label: string; href: string; soon?: boolean; /** (simplify S-10) what waits on you there — Finance's To do — the house Tabs' count */ count?: number }[]
   actions?: ReactNode
+  /** (the phone pass 2026-11-29 — REG-7398, additive) what a phone's header holds in place of `actions`, on the title's line (← · title · these):
+      a page whose labelled buttons would stack under its title gives its state and its ⋮ here. Omitted = `actions` everywhere, as before. */
+  phoneActions?: ReactNode
   /** (Members calm 2026-11-22 — additive) what stands beside the title: an ⓘ about the page (PageHeader's `after`; the L2 header's title line) */
   after?: ReactNode
   /** (REG-538) Where the page was opened from — an editor's Manage Templates: the L2 header with Back, and the tabs keep it. */
@@ -71,15 +74,17 @@ export function CompanyShell({ title, tabs, actions, after, from, activeHref, cr
   /* (C3) the row remembers itself for Settings' door — a module by its `section`, a Company row by its address (its tab included) */
   const remembered = row ? (row.module ? settingsHref(row.module) : pathname) : null
   useEffect(() => { if (remembered) rememberSettingsRow(remembered) }, [remembered])
+  /* (REG-7398) a phone's header takes the page's phone line when it gives one */
+  const phoneLine = phone && phoneActions !== undefined
   const items = from && tabs ? tabs.map((t) => (t.soon ? t : { ...t, href: withFrom(t.href, from) })) : tabs
   /* (REG-1361, bug fix) the tabs carry `from`, so the page's own tab is matched with it too — opened from somewhere, a tab was never marked */
   const active = from ? withFrom(activeHref ?? pathname, from) : activeHref ?? pathname
   const origin = from ? originName ?? originOf(from, crumb) : null
   const header = from ? (
-    <PageHeaderL2 backHref={from} backLabel={backLabel ?? `Back to ${origin}`} crumbs={crumb ? [{ label: origin!, href: from }, { label: crumb }] : [{ label: origin!, href: from }]} title={title} chips={after} actions={actions} scrollShadow={!tabs} />
+    <PageHeaderL2 backHref={from} backLabel={backLabel ?? `Back to ${origin}`} crumbs={crumb ? [{ label: origin!, href: from }, { label: crumb }] : [{ label: origin!, href: from }]} title={title} chips={after} actions={phoneLine ? undefined : actions} titleActions={phoneLine ? phoneActions : undefined} scrollShadow={!tabs} />
   ) : framed && phone ? (
     /* (C3) a phone: the row is a screen of its own, Back to Settings' list */
-    <PageHeaderL2 backHref={SETTINGS_LIST} backLabel="Back to Settings" crumbs={[{ label: 'Settings', href: SETTINGS_LIST }]} title={title} chips={after} actions={actions} scrollShadow={!tabs} />
+    <PageHeaderL2 backHref={SETTINGS_LIST} backLabel="Back to Settings" crumbs={[{ label: 'Settings', href: SETTINGS_LIST }]} title={title} chips={after} actions={phoneLine ? undefined : actions} titleActions={phoneLine ? phoneActions : undefined} scrollShadow={!tabs} />
   ) : (
     <PageHeader title={title} after={after} actions={actions} scrollShadow={!tabs} />
   )

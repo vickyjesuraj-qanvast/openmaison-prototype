@@ -96,7 +96,7 @@ export function HangoutsHome({ data }: { data: HangoutsData }) {
                         help="When Qanvast plans a Hangout — clients meeting designers at tables in one venue — it shows here, and you can apply for a place." />
           ) : (
             <>
-              <div className={styles.bar}>
+              <div className={styles.bar} data-one-row="">   {/* (the phone pass 2026-11-29, REG-7272) one row on a phone */}
                 <div className={styles.views}>
                   <ChipRail label="Show" className={styles.rail}>
                   <Chips label="Show" testId="hangouts-scope" value={scope} onChange={(v) => setScope(v as Scope)}

@@ -117,6 +117,9 @@ export function FilesToolbar({ trail, onGo, onNewFolder, onFolderMenu, query, on
               {filterCount > 0 ? <span className={styles.filterBadge} aria-hidden>{filterCount}</span> : null}
               <PortalMenu open={menu === 'more'} anchor={moreAnchor} onClose={() => setMenu(null)} align="right" width={MENU_WIDTH.standard} role="menu" sheetTitle={folder?.name ?? 'All files'}>
                 {readOnly ? null : <DropdownItem onSelect={pick(() => onNew('local'))} help="From your phone’s photos or files">Choose files</DropdownItem>}
+                {/* (the phone pass 2026-11-29 — B3 parity, REG-7267) the desk's New file ▾ › From Google Drive, a phone's way in too (it answers as
+                    the desk's row does) */}
+                {readOnly ? null : <DropdownItem onSelect={pick(() => onNew('drive'))} testId="files-phone-drive">From Google Drive</DropdownItem>}
                 {readOnly ? null : <DropdownItem onSelect={pick(onNewFolder)}>New folder</DropdownItem>}
                 {bare ? null : <DropdownItem onSelect={pick(onFilter)} help={filterCount ? `${filterCount} on` : undefined}>Filters</DropdownItem>}
                 {readOnly ? null : <DropdownItem onSelect={pick(() => onMenu('deleted'))}>Deleted files</DropdownItem>}

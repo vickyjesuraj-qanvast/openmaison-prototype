@@ -156,11 +156,14 @@ export function XrayResult({ record, from }: { record: XrayRecord; from: string 
                       /* (the calm UI build 2026-10-27, 6-08 · W-085 — T-06) the day and the send as one plain meta line, not capitals chips;
                          (the restore 2026-10-31, R-360) the count of items compared back in it, between them, as before the calm UI build */
                       chips={<span className={styles.headMeta} data-testid="xray-head-meta">{displayDate(new Date(record.createdAt))} · <span data-testid="xray-head-count">{r.compared} {r.compared === 1 ? 'item' : 'items'} compared</span>{record.sent ? <> · <span>Sent {displayDate(new Date(record.sent.at))}</span></> : null}</span>}
-                      actions={<Button appearance="outlined" variant="secondary" iconStart={<Icon name="add" size={20} />} onPress={() => router.push(scopedSetup)}>New comparison</Button>}
+                      /* (the phone pass 2026-11-29 — REG-7394, rule 3) a phone's record header is ← · title · ⋮ — New comparison moves into the ⋮'s
+                         first row (moved, never removed); a desk keeps its button */
+                      actions={phone ? undefined : <Button appearance="outlined" variant="secondary" iconStart={<Icon name="add" size={20} />} onPress={() => router.push(scopedSetup)}>New comparison</Button>}
                       titleActions={<>
                         <span className={styles.anchor}>
                           <Tooltip label="More options" disabled={kebab}><IconButton icon="more_vert" label="More options" aria-haspopup="menu" aria-expanded={kebab} onClick={() => setKebab((o) => !o)} /></Tooltip>
                           <Dropdown open={kebab} onClose={() => setKebab(false)} align="right" sheetTitle={name}>
+                            {phone ? <DropdownItem onSelect={() => { setKebab(false); router.push(scopedSetup) }} testId="xray-new-comparison">New comparison</DropdownItem> : null}
                             {record.quote?.live ? <DropdownItem disabled={rerunning} onSelect={() => { void runAgain() }}>Run again</DropdownItem> : null}
                             {quoteHref ? <DropdownItem onSelect={() => { setKebab(false); router.push(quoteHref) }}>Open the quote</DropdownItem> : null}
                             <DropdownItem tone="danger" disabled={!record.canDelete} help={record.canDelete ? undefined : COMPARISON_DELETE_RULE} onSelect={() => { setKebab(false); setDeleting(true) }}>Delete</DropdownItem>   {/* (REG-728) the rule in the row, not a native title */}

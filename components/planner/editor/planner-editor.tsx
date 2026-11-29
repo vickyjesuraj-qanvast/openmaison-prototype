@@ -797,6 +797,9 @@ function Editor({ data, from, initialView = 'top', initialShare = false, initial
       <PortalMenu open={!!menuEl} anchor={menuRef} onClose={() => setMenuEl(null)} align="right" width={280} role="menu" sheetTitle={name}>
         {/* (S42 D-05 · D·3, as recommended) ≤1024 the dock and the camera-app bar are full, so Maison AI is the ⋮'s first row — the same sheet */}
         {compact && !presentingNow ? <><DropdownItem onSelect={() => { setMenuEl(null); setAiOpen(true) }} help="Furnish a room, find what overlaps, each room’s size">Maison AI</DropdownItem><DropdownDivider /></> : null}
+        {/* (the phone pass 2026-11-29 — REG-7405, parity) the compact bar draws no Undo / Redo (the desk bar's pair): on a phone and a tablet they are
+            the ⋮'s next rows, so a move made by a finger can be taken back */}
+        {compact && !readOnly && !presentingNow ? <><DropdownItem disabled={!canUndo} onSelect={() => { setMenuEl(null); undo() }} keys="mod+z" testId="planner-menu-undo">Undo</DropdownItem><DropdownItem disabled={!canRedo} onSelect={() => { setMenuEl(null); redo() }} keys="mod+shift+z" testId="planner-menu-redo">Redo</DropdownItem><DropdownDivider /></> : null}
         <DropdownItem onSelect={() => { setMenuEl(null); setRenaming(name) }} disabled={readOnly} title={data.mayChange ?? undefined}>Rename…</DropdownItem>
         <DropdownItem onSelect={doDuplicate} help="A personal copy you can change">Duplicate</DropdownItem>
         {isTemplate ? <DropdownItem onSelect={startFromTemplate} help="A new personal layout from this template">Start a layout from it</DropdownItem>

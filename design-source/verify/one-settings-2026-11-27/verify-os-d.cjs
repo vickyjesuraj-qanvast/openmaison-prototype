@@ -68,7 +68,7 @@ const SURFACES = (r) => [
   { key: 'contracts', url: '/contracts', open: 'toolbar', door: 'Contract settings' /* (One Settings landing 2026-11-28, REG-7167, a deliberate change) */, section: 'quotes', hash: 'contracts', card: 'settings-contracts', place: 'mock', rest: ['Send together for signature', 'Manage templates?', 'Archived contracts', 'Deleted contracts'] },
   { key: 'lead-contracts', url: `/leads/${r.lead}/contracts`, open: 'toolbar', door: 'Contract settings' /* (One Settings landing 2026-11-28, REG-7167, a deliberate change) */, section: 'quotes', hash: 'contracts', card: 'settings-contracts', place: 'mock', rest: ['Send together for signature', 'Manage templates?', 'Archived contracts', 'Deleted contracts'] },
   { key: 'projects', url: '/projects', open: 'kebab', door: 'Project settings', section: 'projects', place: 'end', rest: ['Export all as…', 'Deleted projects'] },
-  { key: 'project', url: `/projects/${r.project}`, open: 'header', door: 'Project settings', section: 'projects', place: 'ending' },
+  { key: 'project', url: `/projects/${r.project}`, open: 'header', door: 'Project rules' /* (Studio menu 2026-11-28, a deliberate change — a project's own ⋮ says "Project rules", REG-7197) */, section: 'projects', place: 'ending' },
 ].map((s) => ({ roles: ['Owner', 'Admin', 'Manager', 'Designer'], ...s }))
 /* who may change the row it opens (Settings' own `canManage`: Owners and Admins; Marketing for Lead management) — the others land read only */
 const changes = (role, section) => role === 'Owner' || role === 'Admin' || (role === 'Marketing' && section === 'leads')
@@ -95,7 +95,7 @@ const said = (rows) => (rows || []).map((r) => r.sep ? '—' : r.label ? `[${r.l
 function checkMenu(rows, s, tag, opensTemplates) {
   const items = rows.filter((r) => r.name !== undefined)
   const doors = items.filter((r) => r.testid === 'settings-door')
-  const byWord = items.filter((r) => /\bsettings$/i.test(r.name))
+  const byWord = items.filter((r) => /\b(settings|rules)$/i.test(r.name))   // "… rules" too: a project's own ⋮ (Studio menu 2026-11-28, a deliberate change)
   ok(doors.length === 1, `${tag}: one row carries the settings door's handle`, said(rows))
   ok(byWord.length === 1 && (doors[0] ?? byWord[0])?.name === s.door, `${tag}: one row into its settings, named "${s.door}" (one name for its row)`, byWord.map((r) => r.name).join(' · '))
   const door = doors[0] ?? byWord[0]

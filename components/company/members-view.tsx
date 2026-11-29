@@ -683,7 +683,9 @@ export function MembersView({ data, from, roles }: { data: MembersData; from?: s
             </PortalMenu>
           </span>
           <span className={styles.barEnd}>
-            {tune}
+            {/* (the phone pass 2026-11-29 — REG-7404, parity) a phone's header draws no ⓘ beside the title, so How roles work stands at the list
+                bar's end, where Column settings stands at a desk */}
+            {phone ? <InfoTip label={L.rulesLabel} text={linkedText(MEMBERS_HELP)} testId="members-rules-phone" /> : tune}
           </span>
         </div>
         {/* (pending modules S09) more members use the AI tools than the plan has seats: said, with the way to Plans — never a refusal */}

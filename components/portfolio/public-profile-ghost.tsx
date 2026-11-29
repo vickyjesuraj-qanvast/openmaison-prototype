@@ -32,7 +32,7 @@ export function PublicProfileGhost() {
               <div className={styles.switchRow}><span className={styles.switchText}><Words className={styles.switchLabel}>Show on your client portal</Words><Words className={profile.cardHelp}>Clients see it under Our team.</Words></span><Slot kind="switch" /></div>
             </section>
             <section className={profile.card}>
-              <div className={profile.cardHead}><Line w={88} lh={24} h={14} className={profile.cardTitle} /><GhostLines className={`${profile.cardHelp} ${styles.ghostLines}`} lh={16} h={10} lines={[520, 180, [120, 'phone']]} /></div>
+              <div className={profile.cardHead}><Line w={88} lh={24} h={14} className={profile.cardTitle} /><GhostLines className={`${profile.cardHelp} ${styles.ghostLines}`} lh={16} phoneLh={20} h={10} lines={[520, 180, [120, 'phone']]} /></div>
               <div className={styles.works}>
                 <div className={styles.work}>
                   <span className={styles.workPic} />
@@ -45,7 +45,7 @@ export function PublicProfileGhost() {
               <Slot kind="btn" w={121} />
             </section>
             <section className={profile.card}>
-              <div className={profile.cardHead}><Words as="h2" className={profile.cardTitle}>How clients see it</Words><Line w={100} lh={16} h={10} className={profile.cardHelp} /></div>
+              <div className={profile.cardHead}><Words as="h2" className={profile.cardTitle}>How clients see it</Words><GhostLines className={`${profile.cardHelp} ${styles.ghostLines}`} lh={16} phoneLh={20} h={10} lines={[100]} /></div>   {/* (the phone pass 2026-11-29, a bug fix) the help reads 14 on a phone (REG-7402), its line 20 */}
               <div className={styles.preview}><DesignerCardGhost /></div>
               <div className={styles.where}>{[260, 300, 200].map((w) => <Line key={w} w={w} lh={20} h={12} />)}</div>
             </section>

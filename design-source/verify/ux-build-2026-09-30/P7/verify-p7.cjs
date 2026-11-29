@@ -390,8 +390,14 @@ const step = async (name, fn) => { console.log(name); try { await fn() } catch (
     check('More’s To-dos shows its count in its name', (await todos.count()) === 1)   // (the studio switch 2026-11-24, a deliberate change)
     check('the dock’s Dashboard is a live link (S22)', (await dash.count()) === 1)   // (the studio switch 2026-11-24, a deliberate change) on the dock, not in More
     // (pending modules S24, a deliberate change of this rule) the Marketplace is built — More's row is a live link, no Soon
-    check('…and Marketplace is a live row', (await p.getByRole('dialog', { name: 'More' }).getByRole('link', { name: 'Marketplace' }).count()) === 1)
+    /* (Studio menu 2026-11-28, a deliberate change — REG-7194) Marketplace left More for the studio menu: on a phone, the You sheet (the dock's avatar) holds its live row */
+    check('…and Marketplace is no row of More (Studio menu 2026-11-28, a deliberate change)', (await p.getByRole('dialog', { name: 'More' }).getByRole('link', { name: 'Marketplace' }).count()) === 0)
     await shot(p, 'v3-phone-more')
+    await p.keyboard.press('Escape'); await p.waitForTimeout(400)
+    await p.locator('[data-testid="phone-avatar"]').click(); await p.waitForTimeout(600)
+    { const mk = p.locator('a[data-testid="studio-menu-marketplace"]').filter({ visible: true })
+      check('…Marketplace is a live row of the You sheet (Studio menu 2026-11-28, a deliberate change)', (await mk.count()) === 1 && ((await mk.first().getAttribute('href')) ?? '').startsWith('/marketplace')) }
+    await p.keyboard.press('Escape'); await p.waitForTimeout(300)
     await p.goto(`${B}/quotes`); await p.waitForTimeout(1500)
     check('V7 · the dock lights Apps on /quotes (Quotes sits in Apps)', (await p.locator('nav[aria-label="Primary"] button', { hasText: 'Apps' }).first().getAttribute('data-active')) === 'true')   // (the studio switch 2026-11-24, a deliberate change) OpenMaison's menu: Quotes in Apps (REG-6111)
     await ph.close()

@@ -28,6 +28,7 @@ import { setLeadStageRules } from './actions'
 import { HOW_LEADS_MOVE_NOTE, LEAD_STAGES_HELP, STAGE_ASK_WORDS, STAGE_RECORDS, STUDIO_STAGE_RECORD, STUDIO_STAGES_LINE } from '@/lib/settings/copy'
 import styles from './settings.module.css'
 import css from './lead-stages-card.module.css'
+import { FoldText } from '@/components/om/phone-fold'   // (the phone pass 2026-11-29 — REG-7380)
 
 /* What moving into each stage keeps on the lead, and the two steps' words — (pending modules S17) kept once in lib/settings/copy.ts, which the
    module's ghost reads too. */
@@ -160,7 +161,7 @@ export function LeadStagesCard({ counts, rules: initial, canManage, from, mode, 
     <div className={styles.setting} data-testid="lead-stages" id="lead-stages">
       <div className={styles.settingHead}>
         <span className={styles.settingTitle}>Lead stages</span>
-        <span className={styles.settingHelp}>{LEAD_STAGES_HELP}</span>
+        <FoldText className={styles.settingHelp}>{LEAD_STAGES_HELP}</FoldText>   {/* (the phone pass 2026-11-29 — REG-7380) a phone folds it to its first sentence */}
       </div>
       {/* (S42 B-12) Manage Stages lands here (#lead-stages), past the module's own note: a member who may only read it is told so in the card */}
       {canManage ? null : <ReadOnlyNote text={`${locked}.`} />}

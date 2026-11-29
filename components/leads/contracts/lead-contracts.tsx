@@ -39,7 +39,7 @@ import { DeletedContractsSheet } from '@/components/contracts/deleted-contracts-
 import { ContractsToolbar } from './contracts-toolbar'
 import { ContractsTable, contractColumnDefs, type ContractRowAction } from './contracts-table'
 import { ContractsEmpty } from './contracts-empty'
-import { ContractsFiltersModal } from './contracts-filters-modal'
+import { CONTRACT_SORT_WORDS, ContractsFiltersModal } from './contracts-filters-modal'
 import { DeleteContractsDialog } from './delete-dialog'
 import { ColumnSettingsDrawer } from '@/components/om/column-settings'
 import { useTableColumns } from '@/components/om/table-columns'
@@ -209,6 +209,8 @@ export function LeadContracts({ leadId, data }: { leadId: string; data: LeadCont
       <ContractsToolbar onColumns={phone ? undefined : () => setColumnsOpen(true)} bare={contracts.length === 0}   /* (REG-735) the empty card carries New Contract's ways in */
         query={query} onQuery={setQuery}
         newLast   /* (round 15 2026-11-27, call 9) "+ New contract ▾" ends the lead's row, as a project's views and the To-dos tab (was the mock's first, 931:38682) */
+        /* (the phone pass 2026-11-29 — B13, REG-7276) a phone sorts from the ⋮: the heads' own sort (one sort holds — Filters' goes back to Newest) */
+        sort={{ value: headSort, base: CONTRACT_SORT_WORDS[filters.sort], onChange: (s) => { setHeadSort(s); if (s) setFilters((f) => (f.sort === 'newest' ? f : { ...f, sort: 'newest' })) } }}
         onNew={(kind) => (kind === 'blank' ? newBlank() : kind === 'template' ? setPickerOpen(true) : setImportOpen(true))}
         onFilter={() => setFiltersOpen(true)} filterCount={filterCount}
         onMenu={(a) => (a === 'templates' ? router.push(withFrom('/company/templates/contracts', from)) : a === 'archived' ? setArchivedOpen(true) : a === 'deleted' ? setDeletedOpen(true) : a === 'bundle' ? setBundleOpen(true) : a === 'settings' ? router.push(`${withFrom('/settings?section=quotes', from)}#contracts`) : comingSoon())}

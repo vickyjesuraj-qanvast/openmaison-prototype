@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type InputHTMLAttributes } from 'react'
 import { Button } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
+import { SavePair } from '@/components/om/save-bar'
 import { IconButton } from '@/components/om/icon-button'
 import { TextField } from '@/components/om/text-field'
 import { Tooltip } from '@/components/om/tooltip'
@@ -30,6 +31,7 @@ import { readFileAsDataUrl } from '@/lib/templates/files'
 import { hexOf, hexTyped } from '@/lib/format'
 import styles from '../profile-view.module.css'
 import { ReadOnlyScope } from '@/components/om/read-only'
+import { FoldPress } from '@/components/om/phone-fold'   // (the phone pass 2026-11-29 — REG-7390) the preview line's notes fold on a phone
 import { ReadOnlyNote } from '@/components/company/read-only-note'
 import { LeaveGuard } from '@/components/company/leave-guard'
 
@@ -149,10 +151,11 @@ export function BrandKitView({ brand, previewDesign, previewName, sample, from, 
      preview — so a colour, a font or the logo changed here moves the preview at once (the note below says what the template keeps on paper) */
   const kitDesign = useMemo<TemplateDesign | null>(() => (previewDesign ? { ...previewDesign, brand: {} } : null), [previewDesign])
 
+  const [notesOpen, setNotesOpen] = useState(false)   // (REG-7390) the preview line's notes on a phone
   return (
     <CompanyShell title="Templates" tabs={templateTabs()} from={from} skeleton={<BrandKitGhost />} actions={!canRun ? null : <>
-      <Button variant="secondary" appearance="outlined" onPress={discard} isDisabled={!dirty || busy}>Discard</Button>
-      <Button onPress={() => { void save() }} isDisabled={!dirty || busy}>{busy ? 'Saving…' : 'Save changes'}</Button>
+      {/* (the phone pass 2026-11-29 — REG-7389 · REG-7204) the pair as before at a desk; a phone's sticky save bar while there is something to save */}
+      <SavePair dirty={dirty} busy={busy} onSave={() => { void save() }} onDiscard={discard} />
     </>}>
       {canRun ? null : <ReadOnlyNote />}
       <StudioFontFaces faces={faces} />
@@ -295,13 +298,16 @@ export function BrandKitView({ brand, previewDesign, previewName, sample, from, 
           </Link>
         </div>
         </ReadOnlyScope>
-        <aside className={styles.preview} aria-label="Preview" data-testid="brand-kit-preview">
+        {/* (the phone pass 2026-11-29 — REG-7390, rule 5) on a phone the line above the kit reads its label and Preview; its two notes (how it redraws,
+            what the default template keeps of its own) wait behind More, so "Your logo, colours and fonts…" is the first words under the tabs */}
+        <aside className={styles.preview} aria-label="Preview" data-testid="brand-kit-preview" data-fold={notesOpen ? 'open' : 'shut'}>
           <span className={styles.previewLabel}>{previewName ? `Default template · ${previewName}` : 'Sample quote'}</span>
           <div className={styles.previewPage}>
             {kitDesign ? <TemplateThumb design={kitDesign} brand={shownKit} data={previewData} width={276} /> : <span className={styles.cardHelp}>Publish a template to see it here.</span>}
           </div>
           {/* (Dane UAT 2.01 · 3.34) Every page, large — at every width; ≤1024 the first page steps out and this stays beside the label. */}
           {previewDesign ? <span className={styles.previewOpen}><Button appearance="text" iconStart={<Icon name="visibility" size={20} weight={300} />} onPress={() => setPreviewOpen(true)} data-testid="brand-kit-preview-open">Preview</Button></span> : null}
+          <span className={styles.previewFold}><FoldPress open={notesOpen} onToggle={() => setNotesOpen((o) => !o)} /></span>
           <Tooltip label="The first page of the studio's default template, drawn with the kit as you edit it">
             {/* (Dane UAT · Figma 1517:11) the stamp is a mark a template places — Letter places none, Form does */}
             <span className={styles.previewHint}><Icon name="info" size={16} weight={300} /><span>Redraws as you edit. The stamp prints only where a template places it.</span></span>

@@ -1,0 +1,7 @@
+/* (the phone pass 2026-11-29 — REG-7328) A report's range on a phone (phone-range-bar.tsx): the pill at the row's start, the glyphs at its end, one
+   44 row; what the range filters on under it at 14 (the house's floor for a sentence on a phone). The report's own 16 under the bar. */
+.wrap { display: flex; flex-direction: column; gap: var(--om-spacing-2); margin-bottom: var(--om-spacing-4); min-width: 0; }
+.bar { display: flex; align-items: center; gap: var(--om-spacing-2); min-width: 0; }
+.pill { display: inline-flex; min-width: 0; flex: 0 1 auto; }
+.end { display: inline-flex; align-items: center; gap: var(--om-spacing-2); margin-left: auto; flex: none; }
+.caption { margin: 0; font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); overflow-wrap: anywhere; }

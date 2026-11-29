@@ -19,3 +19,6 @@
 }
 /* (pending modules S13) the Privacy and terms card's landing — Getting it live's row and ⌘K bring it into view */
 .anchor { min-width: 0; scroll-margin-top: var(--om-spacing-6); }
+
+/* (the phone pass 2026-11-29 — REG-7402, the ≤1024 scale: "never under 14 for a sentence") a phone reads this page's help sentences at 14 */
+@media (max-width: 767px) { .help.help { font: var(--om-type-body-m); } }

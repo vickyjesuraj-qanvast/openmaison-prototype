@@ -66,6 +66,23 @@
 .phoneBar { display: flex; align-items: center; gap: var(--om-spacing-3); min-width: 0; }
 .phoneSearch { flex: 1 1 0; min-width: 0; }
 .phoneTools { display: flex; flex-direction: column; gap: var(--om-spacing-3); min-width: 0; }
+/* (the phone pass 2026-11-29 — REG-7324) A Finance list's phone toolbar is ONE row, then the kinds' rail: the pills that narrow the list on the left
+   ("Status: All ▾", Issued by), the search glyph — and Export — at the row's end (the house ToolbarSearch: the glyph opens the box in the row,
+   and the pills step aside while it is open); the kinds scroll on the line under it. Where a tab has no pill (Needs your attention) its chips
+   take the row's start and the glyph its end. Before: the search box, the chips and the pill took three lines before the first card. */
+.phoneLead { display: inline-flex; align-items: center; gap: var(--om-spacing-2); min-width: 0; flex: 0 1 auto; }
+.phoneRail { flex: 1 1 auto; min-width: 0; }
+.phoneEnd { display: inline-flex; align-items: center; gap: var(--om-spacing-2); margin-left: auto; flex: none; }
+.phoneBar:has([data-om-search-open]) > .phoneLead, .phoneBar:has([data-om-search-open]) > .phoneRail { display: none; }
+.phoneBar:has([data-om-search-open]) > .phoneEnd { flex: 1 1 auto; min-width: 0; }
+/* A toolbar that keeps its one row on a phone (Vendors: its chips and ⓘ on the left, the search glyph at the end — the Finance report: the Period
+   pill, Export's glyph at the end): its end keeps the row's right end instead of a line of its own (the search box's ≤767 rule below); the open
+   box takes the row. Where the row can't hold them (320) the end wraps under, still at the right. */
+@media (max-width: 767px) {
+  .toolbar.toolbar[data-phone-row]:has([data-om-search-open]) > :not(.toolEnd) { display: none; }
+  .toolbar.toolbar[data-phone-row]:has([data-om-search-open]) > .toolEnd { flex: 1 1 auto; min-width: 0; }
+  .toolbar.toolbar[data-phone-row] > .toolEnd { flex: none; margin-left: auto; }
+}
 /* the ghosts draw both toolbars and let the width pick one, as the page's own switch does once it knows the width */
 .ghostDesk { display: flex; }
 .ghostPhone { display: none; }

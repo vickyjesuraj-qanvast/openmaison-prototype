@@ -18,6 +18,7 @@ import { useTableColumns, type TableColumn, type TableColumnDef } from '@/compon
 import { Button } from '@/components/ds'
 import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
 import { ExportDialog } from '@/components/leads/export-dialog'
+import { PhoneRangeBar } from './phone-range-bar'   // (the phone pass 2026-11-29 — REG-7328) a phone's one row
 import { CardRule } from '@/components/leads/detail/card'
 import { Row } from '@/components/projects/overview/row'
 import { useMaisonAi, type MaisonSuggestion } from '@/lib/maison-ai'
@@ -141,6 +142,12 @@ export function MeetingsReport({ data, initialRange = DEFAULT_RANGE }: { data: M
     <div data-testid="meeting-report">
       {/* (the restore 2026-10-31 — R-298 · R-306) the range chips, then what the range filters on and how many meetings it holds beside Export,
           as they were (the calm UI build had made them one Period pill with the line in its tooltip) */}
+      {mobile ? (
+        <PhoneRangeBar testId="meeting-report-range-pill" exportTestId="meeting-report-export" captionTestId="meeting-report-caption" onExport={() => setExporting(true)}
+                       caption={`Filtering on meeting date · ${plural(report.held, 'meeting')} held in range`}
+                       options={RANGES.map((r) => ({ value: r.key === null ? 'all' : String(r.key), label: r.label }))} value={range === null ? 'all' : String(range)} defaultValue={DEFAULT_RANGE === null ? 'all' : String(DEFAULT_RANGE)}
+                       onChange={(v) => setRange(v === 'all' ? null : (Number(v) as MeetingsRange))} />
+      ) : (
       <div className={styles.bar}>
         <ChipRail label="Range">
           <Chips label="Range" testId="meeting-report-range" options={RANGES.map((r) => ({ value: r.key === null ? 'all' : String(r.key), label: r.label }))} value={range === null ? 'all' : String(range)} onChange={(v) => setRange(v === 'all' ? null : (Number(v) as MeetingsRange))} />
@@ -151,6 +158,7 @@ export function MeetingsReport({ data, initialRange = DEFAULT_RANGE }: { data: M
           <Button variant="secondary" appearance="outlined" iconStart={<Icon name="download" size={20} />} onPress={() => setExporting(true)} data-testid="meeting-report-export">Export</Button>
         </span>
       </div>
+      )}
 
       <StatTiles className={styles.tiles} testId="meeting-report-tiles">
         {tiles.map((t, i) => <StatTile size="compact" key={t.label} testId={`meeting-tile-${['held', 'ahead', 'score', 'length', 'tips'][i]}`} label={t.label} value={t.value} help={t.help} />)}

@@ -170,3 +170,9 @@
   .dialog[data-height='xl'] { height: calc(100dvh - 16px - env(safe-area-inset-bottom, 0px)); }
   .dialog[data-fluid] { height: calc(100dvh - 16px - env(safe-area-inset-bottom, 0px)); }
 }
+
+/* (the phone pass 2026-11-29 — REG-7209, the ≤1024 scale's "48 foot buttons", REG-2540) A phone's dialog foot — a sheet's and an alert's: its buttons
+   stand 48, side by side where they were (a DS Button grows by min-height; the danger button with them). ≥768 untouched. */
+@media screen and (max-width: 767px) {
+  .dialog .foot [class*='_button_'], .dialog .foot .dangerButton { min-height: 48px; }
+}

@@ -19,6 +19,7 @@ import type { PoDoc } from '@/lib/finance/queries'
 import { PoPaper } from './po-paper'
 import frame from '@/components/quotes/preview/quote-preview.module.css'
 import paper from '@/components/projects/money/invoice-paper.module.css'
+import { PaperBack } from '@/components/projects/money/paper-chrome'   // (the phone pass 2026-11-29 — REG-7327) the ← on a phone
 import fin from './finance.module.css'
 
 /**
@@ -36,16 +37,17 @@ export function PoPage({ d, from, print }: { d: PoDoc; from?: string; print: boo
   return (
     <PageReveal skeleton={<PoGhost />}>
       <div className={frame.page} data-print={print || undefined} data-testid="po-page">
-        <header className={frame.bar}>
+        <header className={`${frame.bar} ${paper.phoneHead}`}>   {/* (the phone pass 2026-11-29 — REG-7327) a record's head on a phone */}
+          <PaperBack label={paperBackLabel(from, 'Money')} onBack={() => router.push(back)} />
           <div className={frame.titleBlock}>
-            <Crumbs className={frame.crumb} items={[projectsCrumb, { label: d.project.name, href: `/projects/${d.project.id}` }, { label: 'Money', href: tabHref }]} />
+            <Crumbs className={`${frame.crumb} ${paper.deskOnly}`} items={[projectsCrumb, { label: d.project.name, href: `/projects/${d.project.id}` }, { label: 'Money', href: tabHref }]} />
             <div className={`${frame.titleRow} ${fin.wrapRow}`}>
               <h1 className={frame.title}><span className={paper.nowrap}>{d.po.number}</span></h1>
-              <span className={frame.chips}><MetaChip color={PO_STATE_TONE[state]}>{PO_STATE_LABEL[state]}</MetaChip><MetaChip>{d.vendor.name} · {money2(d.po.totalMinor)}</MetaChip></span>
+              <span className={frame.chips}><MetaChip color={PO_STATE_TONE[state]}>{PO_STATE_LABEL[state]}</MetaChip><MetaChip className={paper.deskOnly}>{d.vendor.name} · {money2(d.po.totalMinor)}</MetaChip></span>
             </div>
           </div>
           <div className={frame.actions}>
-            <Button variant="secondary" appearance="outlined" onPress={() => router.push(back)}>{paperBackLabel(from, 'Money')}</Button>
+            <Button variant="secondary" appearance="outlined" className={paper.deskOnly} onPress={() => router.push(back)}>{paperBackLabel(from, 'Money')}</Button>
             <Tooltip label="Download PDF"><IconButton icon="download" label="Download PDF" onClick={() => printPaper()} /></Tooltip>
           </div>
         </header>
@@ -61,12 +63,13 @@ export function PoGhost({ bar = true }: { bar?: boolean }) {
     <GhostSheet label="Loading the purchase order">
       <div className={frame.page} aria-hidden>
         {bar ? (
-          <div className={frame.bar}>
+          <div className={`${frame.bar} ${paper.phoneHead}`}>   {/* (the phone pass 2026-11-29 — REG-7327) the record's head on a phone */}
+            <Slot kind="icon" className={paper.phoneBack} />
             <div className={frame.titleBlock}>
-              <Line w={200} lh={16} h={10} />
-              <div className={frame.titleRow}><Line w={130} lh={32} h={20} /><span className={frame.chips}><Slot kind="chip" w={72} /><Slot kind="chip" w={190} /></span></div>
+              <Line w={200} lh={16} h={10} className={paper.deskOnly} />
+              <div className={frame.titleRow}><Line w={130} lh={32} h={20} /><span className={frame.chips}><Slot kind="chip" w={72} /><Slot kind="chip" w={190} className={paper.deskOnly} /></span></div>
             </div>
-            <div className={frame.actions}><Slot kind="btn" w={132} /><Slot kind="icon" /></div>
+            <div className={frame.actions}><Slot kind="btn" w={132} className={paper.deskOnly} /><Slot kind="icon" /></div>
           </div>
         ) : null}
         <div className={frame.body}>

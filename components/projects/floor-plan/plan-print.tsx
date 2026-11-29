@@ -18,6 +18,10 @@ import { HatchDefs, MarkShapeSvg } from './mark-shapes'
 import { PlanPrintGhost } from './plan-print-ghost'
 import frame from '@/components/quotes/preview/quote-preview.module.css'
 import styles from './plan-print.module.css'
+import paper from '@/components/projects/money/invoice-paper.module.css'   // (the phone pass 2026-11-29 — REG-7336) the paper pages' phone head
+import { PaperBack } from '@/components/projects/money/paper-chrome'
+import { PortalMenu } from '@/components/om/portal-menu'
+import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
 
 /** The plan's box on the first page, in CSS px at 96 dpi: A4 landscape less its margins, its head and its foot. */
 const BOX = { w: 1030, h: 600 }
@@ -133,21 +137,25 @@ export function PlanPrint({ data, from, print }: { data: FloorPlanData; from?: s
   }
   const page = (
     <div className={frame.page} data-print={print || undefined} data-testid="plan-print">
-      <header className={frame.bar}>
+      {/* (the phone pass 2026-11-29 — REG-7336) on a phone the paper pages' record head (REG-7327): ← · the plan's name (and Main plan) · Download
+          PDF · ⋮, one row — "Include Studio only" is the ⋮'s tick there (the same state), the crumb, Back's words and the legend's count rest */}
+      <header className={`${frame.bar} ${paper.phoneHead}`}>
+        <PaperBack label="Back to the plan" onBack={() => router.push(back)} />
         <div className={frame.titleBlock}>
-          <Crumbs className={frame.crumb} items={[{ label: 'Projects', href: '/projects' }, { label: data.project.name, href: `/projects/${data.project.id}` }, { label: 'Floor plan', href: back }]} />
-          <div className={frame.titleRow}>
+          <Crumbs className={`${frame.crumb} ${paper.deskOnly}`} items={[{ label: 'Projects', href: '/projects' }, { label: data.project.name, href: `/projects/${data.project.id}` }, { label: 'Floor plan', href: back }]} />
+          <div className={`${frame.titleRow} ${paper.headWrap}`}>
             <h1 className={frame.title}>{plan.name}</h1>
-            <span className={frame.chips}>{plan.isMain ? <MetaChip icon="star">Main plan</MetaChip> : null}<MetaChip>{`${legend.length} in the legend`}</MetaChip></span>
+            <span className={frame.chips}>{plan.isMain ? <MetaChip icon="star">Main plan</MetaChip> : null}<MetaChip className={paper.deskOnly}>{`${legend.length} in the legend`}</MetaChip></span>
           </div>
         </div>
         <div className={frame.actions}>
-          <label className={styles.switchRow}>
+          <label className={`${styles.switchRow} ${paper.deskOnly}`}>
             <Switch size="sm" isSelected={withStudioOnly} onChange={setWithStudioOnly} aria-label="Include Studio only marks" />
             <span>Include Studio only</span>
           </label>
-          <Button variant="secondary" appearance="outlined" onPress={() => router.push(back)}>Back to the plan</Button>
+          <Button variant="secondary" appearance="outlined" className={paper.deskOnly} onPress={() => router.push(back)}>Back to the plan</Button>
           <Tooltip label="Download PDF"><IconButton icon="download" label="Download PDF" onClick={() => printPaper()} data-testid="plan-print-download" /></Tooltip>
+          {phone ? <PrintMenu title={plan.name} studioOnly={withStudioOnly} onStudioOnly={setWithStudioOnly} /> : null}
         </div>
       </header>
       <div className={frame.body}>
@@ -203,5 +211,19 @@ function LegendRow({ m, num, name }: { m: MarkView; num: string; name: string })
         {m.photos.length ? <span className={styles.said}>{`${m.photos.length} site ${m.photos.length === 1 ? 'photo' : 'photos'}${m.shape.takenOn ? `, ${displayDate(new Date(`${m.shape.takenOn}T12:00:00`))}` : ''}`}</span> : null}
       </td>
     </tr>
+  )
+}
+
+/** (the phone pass 2026-11-29 — REG-7336) The marked plan's ⋮ on a phone: "Include Studio only" as its tick — the desk's switch, the same state. */
+function PrintMenu({ title, studioOnly, onStudioOnly }: { title: string; studioOnly: boolean; onStudioOnly: (v: boolean) => void }) {
+  const [open, setOpen] = useState(false)
+  const anchor = useRef<HTMLSpanElement>(null)
+  return (
+    <span ref={anchor}>
+      <Tooltip label="More options" disabled={open}><IconButton icon="more_vert" label="More options" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)} data-testid="plan-print-menu" /></Tooltip>
+      <PortalMenu open={open} anchor={anchor} onClose={() => setOpen(false)} align="right" width={MENU_WIDTH.wide} role="menu" sheetTitle={title}>
+        <DropdownItem role="menuitemcheckbox" checked={studioOnly} onSelect={() => { setOpen(false); onStudioOnly(!studioOnly) }} testId="plan-print-studio-only">Include Studio only</DropdownItem>
+      </PortalMenu>
+    </span>
   )
 }

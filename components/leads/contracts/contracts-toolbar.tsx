@@ -2,7 +2,8 @@
 
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ds'
-import { Dropdown, DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
+import { Dropdown, DropdownDivider, DropdownItem, DropdownLabel, MENU_WIDTH } from '@/components/leads/dropdown'
+import type { ContractHeadSort, ContractSortKey } from '@/lib/leads/contract-filters'
 import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
 import { Tooltip } from '@/components/om/tooltip'
@@ -46,6 +47,9 @@ export type ContractsToolbarProps = {
       lead's To-dos tab do (R8): search · Filters · the columns · "+ New contract ▾" · ⋮ — one grammar on both record pages (the mock, 931:38682, drew
       New Contract first); its menu opens to the left from the row's end. Apps › Contracts keeps its create in the page header and its phone + first. */
   newLast?: boolean
+  /** (the phone pass 2026-11-29 — B13, REG-7276) A phone's home for the desk's sort heads: the ⋮'s first group, "Sort by" — the order Filters
+      holds, then each head's two orders. The host's head sort. */
+  sort?: { value: ContractHeadSort; onChange: (s: ContractHeadSort) => void; base: string }
 }
 
 /**
@@ -55,7 +59,12 @@ export type ContractsToolbarProps = {
  * Copied from components/leads/quotes/quotes-toolbar.tsx — same geometry, the contracts' copy.
  * Menus toggle on their own trigger (REG-153); every icon-only control carries a Tooltip (REG-75).
  */
-export function ContractsToolbar({ query, onQuery, onNew, onWho, onFilter, onColumns, filterCount, onMenu, bundleCount = 0, bundleBlock, awaiting, bare = false, createInHeader = false, newLast = false }: ContractsToolbarProps) {
+/** (the phone pass 2026-11-29 — B13, REG-7276) The heads a phone sorts by from the ⋮ (the desk's Status · Created · Sent), each order in words —
+    the quotes' `headOrderWords` way: the journey for the status, the days for a date. */
+const PHONE_SORTS: readonly [ContractSortKey, string][] = [['status', 'Status'], ['created', 'Created'], ['sent', 'Sent']]
+const orderWords = (key: ContractSortKey, dir: 'asc' | 'desc'): string => (key === 'status' ? (dir === 'asc' ? 'Draft first' : 'Signed first') : dir === 'asc' ? 'oldest first' : 'newest first')
+
+export function ContractsToolbar({ query, onQuery, onNew, onWho, onFilter, onColumns, filterCount, onMenu, bundleCount = 0, bundleBlock, awaiting, bare = false, createInHeader = false, newLast = false, sort }: ContractsToolbarProps) {
   const noBundle = bundleBlock !== undefined ? bundleBlock : bundleCount < 2 ? 'needs two documents ready to go' : null
   const [menu, setMenu] = useState<'new' | 'more' | null>(null)
   const opens = useOpens()
@@ -157,6 +166,18 @@ export function ContractsToolbar({ query, onQuery, onNew, onWho, onFilter, onCol
           </Tooltip>
           {/* (REG-728) 240: Send together's row carries its reason as a second line (UX audit C4 names the document) */}
           <Dropdown open={menu === 'more'} onClose={() => setMenu(null)} align="right" width={MENU_WIDTH.wide} sheetTitle="All contracts">
+            {sheet && sort && !bare ? (
+              <>
+                <DropdownLabel>Sort by</DropdownLabel>
+                <div role="group" aria-label="Sort by" data-testid="contracts-sort-menu">
+                  <DropdownItem role="menuitemradio" checked={!sort.value} onSelect={pick(() => sort.onChange(null))} testId="contracts-sort-base">{sort.base}</DropdownItem>
+                  {PHONE_SORTS.flatMap(([key, label]) => (['asc', 'desc'] as const).map((dir) => (
+                    <DropdownItem key={`${key}-${dir}`} role="menuitemradio" checked={sort.value?.key === key && sort.value.dir === dir} onSelect={pick(() => sort.onChange({ key, dir }))} testId={`contracts-sort-${key}-${dir}`}>{`${label} · ${orderWords(key, dir)}`}</DropdownItem>
+                  )))}
+                </div>
+                <DropdownDivider />
+              </>
+            ) : null}
             {/* Quotes kebab 910:36729 with "Quotes Settings" → "Contracts Settings", "Deleted Quotes" → "Deleted Contracts". */}
             {/* (REG-591) Send together: every unsigned document of the lead under one signing link. */}
             {/* (sweep S2 #23) greyed with its reason — (REG-728) in the row's own reason line, under its words */}

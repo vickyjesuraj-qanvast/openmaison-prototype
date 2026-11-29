@@ -245,6 +245,15 @@ entry — or a section above — says otherwise, this list wins (the superseded 
   - passes over controls that wait for the pointer;
   - holds its place on keyboard focus;
   - waits for the page's end on a touch tablet. [REG-2930…; REG-4049; REG-5490…; pending pass PH; REG-2657…2670]
+- The phone standard (≤767; the phone pass, map 83):
+  - One row of chrome per level under a header, plus at most one sideways rail. Never a lone ⋮ or search on a row of its own.
+  - A phone card: name · amount or state · a bare ⋮ in the head's top-right corner; at most two meta lines; tag and verbs on one foot line. A ⋮ is never a purple square.
+  - A header is one line: an action with a leading icon becomes its square on the title's line (`components/shell/header-phone-fit.ts`); a labelled secondary goes in the header's ⋮ (`data-phone-fold` + `phoneMenu`); a page whose first heading repeats the title passes `phoneTitle`. Its ghost declares those actions `{ fold: w }` (or `{ desk: w }` when they leave the header).
+  - A form saves from a foot: `SavePair` / `SaveBar` (`components/om/save-bar.tsx`), never Discard · Save in a phone's header.
+  - Words before the content fold to their first sentence and More: `FoldText` (`components/om/phone-fold.tsx`), never a hand-rolled fold.
+  - A sideways rail fades the edge that has more and brings the picked item in with the one before it peeking: `useEdgeFade` · `bringIntoRail` (`components/om/edge-fade.ts`). `Tabs` and `ChipRail` do it already.
+  - A pinned composer, foot or action bar is marked `data-page-foot` (or `="tuck"`); the Maison AI button and the snackbar rest above it (`components/om/page-foot.ts`).
+  - Every desk control has a home on a phone (in place, in a ⋮, in a sheet; a list's sort is "Sort by" in its ⋮). Check a page with `design-source/verify/phone-2026-11-29/audit/page-parity.cjs`. [REG-7200…7440]
 
 ### Leads, to-dos and stages
 - Order stages by the journey (`journeyOf` / `useJourney`), never by `STAGES`.
@@ -439,6 +448,7 @@ Where the code lives is below. **What each round built and decided lives in `des
 - 80 · The code cleanup — unused declarations removed, nothing visible changed (REG-7183, 2026-11-28, uncommitted) → `80-the-code-cleanup.md`
 - 81 · The open items — Members' verb rests Projects, Quote rules in the studio's word, the speed savings back, the rest of the cleanup (REG-7186…7193, 2026-11-28, uncommitted) → `81-the-open-items.md`
 - 82 · The studio menu — one Settings, with Marketplace and Reports, in the studio menu for every studio; the open list as recommended (REG-7194…7199, 2026-11-28, uncommitted) → `82-the-studio-menu.md`
+- 83 · The phone pass — every module redesigned for a phone, and the desk ↔ phone parity check (REG-7200…7442, 2026-11-29 overnight, uncommitted) → `83-the-phone-pass.md`
 
 ## Icons (self-hosted subset)
 

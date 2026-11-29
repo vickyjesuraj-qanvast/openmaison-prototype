@@ -1,0 +1,10 @@
+/* (the phone pass 2026-11-29, REG-7380) The phone fold: a desk draws the text whole and no press; a phone (≤767) shows the first sentence and
+   *More*, the rest one press away. The press is the house text link (components/om/text-link.module.css), composed — inline after the sentence,
+   with a finger's 44 box paid back so the line keeps its height (REG-273's inline link). */
+.press { composes: link from './text-link.module.css'; display: none; }
+@media (max-width: 767px) {
+  .press { display: inline-flex; align-items: center; min-height: 44px; margin-block: -12px; padding-inline: 2px; vertical-align: baseline; font: var(--om-type-subheading-m); }
+  .fold[data-fold='shut'] .rest { display: none; }
+}
+.split { display: none; }
+@media (max-width: 767px) { .whole { display: none; } .split { display: inline; } }

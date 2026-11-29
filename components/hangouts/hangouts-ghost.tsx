@@ -21,7 +21,7 @@ export function HangoutsGhost() {
       <GhostHead title={120} />
       <GhostTabs labels={QANVAST_TAB_ITEMS.map((t) => t.label)} active={QANVAST_TAB_ITEMS.findIndex((t) => t.label === 'Hangouts')} />   {/* (S43E, F3-03 W3-04) the open tab’s place, so the strip never jumps sideways at the hand-over (S42 A-10’s rule, here too) */}
       <div className={styles.content}>
-        <div className={styles.bar}>
+        <div className={styles.bar} data-one-row="">
           <div className={styles.views}><GhostChips widths={[59, 121, 107, 77]} rail /></div>
           <div className={styles.tools}>{sample ? <GhostChip label="Demo" icon /> : null}<Slot kind="search" w={280} /></div>   {/* (REG-4867) the samples' Demo chip */}
         </div>

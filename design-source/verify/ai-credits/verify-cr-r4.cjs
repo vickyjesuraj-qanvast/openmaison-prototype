@@ -25,7 +25,9 @@ const fmt = (n) => n.toLocaleString('en-SG')
   /* (One Settings 2026-11-27, a deliberate change) Company's panel went: the rail's Settings opens a row of Settings' list, where Plan & AI credits is a row (lane F's list) */
   console.log('Settings’ list')
   await page.goto(`${BASE}/leads`, { waitUntil: 'networkidle' })
-  await page.locator('nav[aria-label="Workspace"] [data-place="company"]').click()
+  /* (Studio menu 2026-11-28, a deliberate change — REG-7194) Settings left the rail for the studio menu: the studio block, then its Settings row */
+  await page.locator('[data-testid="studio-block"]').click(); await page.waitForTimeout(400)
+  await page.locator('[data-testid="open-settings"]').click()
   await page.waitForURL(/\/(company|settings)/, { timeout: 10000 })
   const panelRow = page.getByRole('link', { name: /Plan & AI credits/ }).first()
   await panelRow.waitFor({ timeout: 5000 })

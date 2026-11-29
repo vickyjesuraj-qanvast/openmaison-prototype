@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react'
 import { Button } from '@/components/ds'
+import { FoldText } from '@/components/om/phone-fold'
 import type { Next } from './cost-tables'
 import plan from '@/components/company/plan/plan.module.css'
 import c from './finance-cards.module.css'
@@ -9,7 +10,7 @@ import c from './finance-cards.module.css'
 /**
  * (the calm UI build 2026-10-27 — 5-10 · T-15, his "make it absolutely simple") A Finance list on a phone, on the Leads card model
  * (components/leads/lead-cards.tsx — its card, composed): line 1 the record's name (a tap opens it) and its amount, line 2 the project and when it is
- * due (red only when it is ours and late), its status chip with the status words, then ONE text verb and the ⋮ — never the table turned sideways
+ * due (red only when it is ours and late), its status chip with the status words, then ONE text verb — the ⋮ in the head's corner (REG-7323) — never the table turned sideways
  * into six label lines. The section head is the house table's (plan.module.css), so the page and its ghost keep their places. Every value a
  * row's cells showed is on its card; each card keeps its row's marks (`data-po` · `data-bill` · … · `data-focus`) and the cells' testids.
  * Desks and tablets keep the tables; this is ≤767 only (the house `MOBILE`).
@@ -58,7 +59,7 @@ export function FinanceCards<T>({ title, help, actions, rows, rowKey, card, empt
       <div className={plan.sectionHead}>
         <div className={plan.sectionTitles}>
           <h2 className={plan.sectionTitle}>{title}</h2>
-          {help ? <span className={plan.sectionHelp}>{help}</span> : null}
+          {help ? <HelpFold help={help} /> : null}
         </div>
         {actions ? <div className={plan.sectionTools}>{actions}</div> : null}
       </div>
@@ -74,15 +75,17 @@ export function FinanceCards<T>({ title, help, actions, rows, rowKey, card, empt
                     {s.sub ? <span className={c.sub}>{s.sub}</span> : null}
                   </span>
                   {s.amount ? <span className={c.amount}>{s.amount}</span> : null}
+                  {/* (the phone pass 2026-11-29 — REG-7323, the phone standard's card) the ⋮ takes the card's top-right corner, after the amount — it
+                      stood at the foot's start, and alone on a line of its own where a card had no verb (Vendors, a closed PO) */}
+                  {s.menu ? <span className={c.menu}>{s.menu}</span> : null}
                 </div>
                 {s.line ? <p className={c.line}>{s.line}</p> : null}
                 {s.note ? <p className={c.note}>{s.note}</p> : null}
                 {s.status ? <div className={c.status}>{s.status}</div> : null}
-                {s.next || s.also || s.menu ? (
+                {s.next || s.also ? (
                   <div className={c.foot}>
                     {s.next ? <Button appearance="text" onPress={s.next.run} isDisabled={s.busy} iconStart={s.nextIcon} data-testid={s.next.testId}>{s.next.label}</Button> : null}
                     {s.also ? <Button appearance="text" onPress={s.also.run} data-testid={s.also.testId}>{s.also.label}</Button> : null}
-                    {s.menu}
                   </div>
                 ) : null}
               </li>
@@ -98,4 +101,14 @@ export function FinanceCards<T>({ title, help, actions, rows, rowKey, card, empt
 export function cardLine(...parts: (ReactNode | null | undefined | false)[]): ReactNode {
   const xs = parts.filter((p): p is ReactNode => p !== null && p !== undefined && p !== false && p !== '')
   return xs.length ? xs.map((p, i) => <span key={i}>{i ? ' · ' : ''}{p}</span>) : null
+}
+
+/**
+ * (the phone pass 2026-11-29 — REG-7334) A list's help on a phone reads its first sentence — the figures — and "More", which opens the rest in place
+ * (the phone standard's rule 5: words before the content stay short, nothing deleted) — the house fold (`components/om/phone-fold.tsx`). Words that
+ * aren't a plain string read whole. These cards are the phone's only (≤767), so the fold always applies.
+ */
+function HelpFold({ help }: { help: ReactNode }) {
+  if (typeof help !== 'string') return <span className={plan.sectionHelp}>{help}</span>
+  return <FoldText className={plan.sectionHelp} min={0} testId="finance-help" pressTestId="finance-help-more">{help}</FoldText>
 }

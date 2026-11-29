@@ -11,12 +11,15 @@ import styles from './scroll-pagers.module.css'
  * visible width). Optional surface-colour fades. Mount it as a sibling of the scroller inside a
  * `position: relative` wrapper and pass the scroller's ref.
  */
-export function ScrollPagers({ scrollRef, step, fades = true, labels = ['Scroll left', 'Scroll right'] }: {
+export function ScrollPagers({ scrollRef, step, fades = true, labels = ['Scroll left', 'Scroll right'], maskOnTouch = false }: {
   scrollRef: RefObject<HTMLElement | null>
   /** px per page, or a function of the visible width. */
   step?: number | ((clientWidth: number) => number)
   fades?: boolean
   labels?: [string, string]
+  /** (the phone pass 2026-11-29 — REG-7202, additive) the scroller masks its own edges on a phone and under a finger (ChipRail): the veils step
+   *  aside there; the desk keeps them. */
+  maskOnTouch?: boolean
 }) {
   const [edges, setEdges] = useState({ left: false, right: false })
 
@@ -44,7 +47,7 @@ export function ScrollPagers({ scrollRef, step, fades = true, labels = ['Scroll 
 
   return (
     <>
-      {fades ? <><span className={`${styles.fade} ${styles.fadeLeft}`} data-on={edges.left || undefined} aria-hidden /><span className={`${styles.fade} ${styles.fadeRight}`} data-on={edges.right || undefined} aria-hidden /></> : null}
+      {fades ? <><span className={`${styles.fade} ${styles.fadeLeft}`} data-on={edges.left || undefined} data-masked={maskOnTouch || undefined} aria-hidden /><span className={`${styles.fade} ${styles.fadeRight}`} data-on={edges.right || undefined} data-masked={maskOnTouch || undefined} aria-hidden /></> : null}
       {edges.left ? (
         <Tooltip label={labels[0]}>
           <button type="button" className={`${styles.arrow} ${styles.arrowLeft}`} aria-label={labels[0]} onClick={() => page(-1)}>

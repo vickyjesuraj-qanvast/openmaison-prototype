@@ -244,7 +244,7 @@ const notesCount = () => {
       const caps = (await menu.locator('[data-menu-label]').allInnerTexts()).map((t) => t.trim().toLowerCase())
       ok(JSON.stringify(caps) === JSON.stringify(['project', 'client', 'money']), 'Project · Client · Money', JSON.stringify(caps))
       const rows = (await menu.locator('[role="menuitem"]').allInnerTexts()).map((t) => t.split('\n')[0].trim())
-      ok(JSON.stringify(rows) === JSON.stringify(['Edit details', 'Duplicate project', 'Copy link', 'Activity', 'Client portal', 'See it as Benjamin', 'Open the lead’s record', 'Commission', 'Project settings', 'Complete handover', 'Delete']), 'the rows in order — Activity the Project group’s last (the standard page 2026-11-25, a deliberate change); Project settings its own block before the ending (One Settings 2026-11-27, a deliberate change — REG-7152)', JSON.stringify(rows))
+      ok(JSON.stringify(rows) === JSON.stringify(['Edit details', 'Duplicate project', 'Copy link', 'Activity', 'Client portal', 'See it as Benjamin', 'Open the lead’s record', 'Commission', 'Project rules', 'Complete handover', 'Delete']), 'the rows in order — Activity the Project group’s last (the standard page 2026-11-25, a deliberate change); Project settings its own block before the ending (One Settings 2026-11-27, a deliberate change — REG-7152), reading "Project rules" (Studio menu 2026-11-28, a deliberate change — REG-7197)', JSON.stringify(rows))
       ok(!rows.some((r) => /signed quote|contract/i.test(r)), 'no Open the signed quote / Open the contract')
       ok(!(await menu.getByText('Its quotes and contracts').count()), 'no “Its quotes and contracts”')
       await shot(page, 'pg-10-kebab')

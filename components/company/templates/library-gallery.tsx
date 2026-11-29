@@ -409,6 +409,15 @@ export function LibraryGallery<T extends LibraryItem>(p: LibraryGalleryProps<T>)
   /* Selection is for the library's own bulk actions, or for someone who runs the folders; anyone else files what they may one at a time
      from its menu — a Designer's list keeps no ticks (REG-654), not a row of boxes most of which Move to Folder would refuse. */
   const selectable = !!p.bulk || (!!F && !F.block)
+  /* (the phone pass 2026-11-29 — REG-7386, rule 1 "one row of chrome") A phone's bar with no scope at its left (Materials, a library with no
+     Status / Kind / Type pill) gives that left to what the page shows: the folders' head while folders lead the grid, else the count ("3
+     materials") — never the tools right-aligned on an empty row. Inside a folder the crumb keeps it, as before. */
+  const phoneFree = phone && !firstRun && !(F && openFolderRow) && !(p.filters?.length)
+  const barFolders = phoneFree && !rowsView && view !== 'list' && shownFolders.length > 0
+  const phoneCount = phoneFree && !barFolders
+  const foldersOn = shownFolders.filter((f) => liveSelected.has(f.id)).length
+  const foldersAll = shownFolders.length > 0 && foldersOn === shownFolders.length
+  const toggleFolders = () => setSelected((cur) => { const next = new Set(cur); shownFolders.forEach((f) => (foldersAll ? next.delete(f.id) : next.add(f.id))); return next })
   const isFolderId = (id: string) => flist.some((f) => f.id === id)
 
   const openLabel = (t: T) => (typeof p.openLabel === 'function' ? p.openLabel(t) : p.openLabel ?? 'Open')
@@ -586,7 +595,14 @@ export function LibraryGallery<T extends LibraryItem>(p: LibraryGalleryProps<T>)
         <div className={styles.where}>
           {F && openFolderRow ? (
             <FolderCrumbs root={root} trail={trail} onGo={go} menuOpen={folderMenu === openFolderRow.id} onMenu={(el) => openFolderMenu(openFolderRow, el)} />
-          ) : <h2 className={styles.here}>{F ? root : `${faceted.length} ${faceted.length === 1 ? noun.one : noun.many}`}</h2>}   {/* (the restore 2026-10-31, R-373 — RS6's row, in this file) a library with no folders counts what it shows in its title again ("5 layouts"), as before the calm build */}
+          ) : barFolders ? (
+            /* (the phone pass 2026-11-29 — REG-7386, rule 1) a phone whose bar has no scope: the folders' head takes the bar's left — its select-all
+               and "Folders · n" — so the tools no longer sit alone on a row with the "☐ Folders" row under it; the group below draws no head */
+            <span className={styles.barFolders} data-testid="library-bar-folders">
+              {selectable ? <span className={styles.barFoldersPick}><Checkbox isSelected={foldersAll} isIndeterminate={foldersOn > 0 && !foldersAll} onChange={toggleFolders} aria-label="Select all folders" /></span> : null}
+              <span className={styles.barFoldersTitle}>{`Folders · ${shownFolders.length}`}</span>
+            </span>
+          ) : <h2 className={styles.here} data-phone-count={phoneCount || undefined}>{F && !phoneCount ? root : `${faceted.length} ${faceted.length === 1 ? noun.one : noun.many}`}</h2>}   {/* (the restore 2026-10-31, R-373 — RS6's row, in this file) a library with no folders counts what it shows in its title again ("5 layouts"), as before the calm build */}
         </div>
         <div className={`${gallery.toolbarEnd} ${styles.end}`}>
           {/* (wave E, gallery-9) Two groups — what narrows the list, and the tools. From 768 up both melt into the one cluster (display:
@@ -719,7 +735,8 @@ export function LibraryGallery<T extends LibraryItem>(p: LibraryGalleryProps<T>)
           {shownFolders.length ? (
             /* (the restore 2026-10-31, R-233) the "☐ Folders" head with its select-all box is back over the folder cards, as before the calm build —
                every grid of every library (Templates, the Price book, the Visualizer, the Planner); the list view's Select all stays */
-            <FolderGroup ids={shownFolders.map((f) => f.id)} selected={liveSelected} onSelect={selectable ? (next) => setSelected(next) : undefined} min={248}>
+            <FolderGroup ids={shownFolders.map((f) => f.id)} selected={liveSelected} onSelect={selectable ? (next) => setSelected(next) : undefined} min={248}
+                         head={!barFolders} label={phone ? `Folders · ${shownFolders.length}` : undefined}>
               {shownFolders.map((f) => (
                 <FolderCard key={f.id} name={f.name} count={folderCount(f)} selected={liveSelected.has(f.id)} onToggle={selectable ? () => toggleOne(f.id) : undefined}
                             onOpen={() => go(f.id)} menuOpen={folderMenu === f.id} onMenu={(el) => openFolderMenu(f, el)} />

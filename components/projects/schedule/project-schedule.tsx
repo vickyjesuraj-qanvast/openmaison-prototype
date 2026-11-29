@@ -1076,7 +1076,8 @@ export function ProjectSchedule({ data, crew: crewData = null, todos = null, pho
         </div>
       ) : null}
 
-      {phone && data.mayChange ? <div className={styles.dock}><Button variant="primary" appearance="outlined" onPress={() => setAdding({ after: null })} data-testid="add-milestone">New milestone</Button></div> : null}
+      {/* (the phone pass 2026-11-29 — REG-7333) the foot declared to the shell (lane A's `data-page-foot`): the Maison AI button rides above it */}
+      {phone && data.mayChange ? <div className={styles.dock} data-page-foot=""><Button variant="primary" appearance="outlined" onPress={() => setAdding({ after: null })} data-testid="add-milestone">New milestone</Button></div> : null}
 
       <Drawer open={pane && (!wide || phone)} title={`What ${client} sees`} onClose={() => setPane(false)}>{clientPane}</Drawer>
       <MilestonePanel milestone={open} list={list} payments={data.payments} tasks={data.tasks} team={data.team} client={client} decider={data.decider} mayChange={data.mayChange} today={today} readOnlyWhy={completedBlock(data.stage, 'schedule')}

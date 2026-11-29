@@ -11,6 +11,14 @@
 .foot { composes: foot from '../leads/lead-cards.module.css'; }
 .members { composes: members from '../leads/lead-cards.module.css'; }
 .menuWrap { position: relative; display: inline-flex; margin-right: calc(-1 * var(--om-spacing-2)); }
+/* (the phone pass 2026-11-29 — REG-7320) The head line: the name and its age share the line with the row's ⋮, which takes the card's top-right
+   corner — its 36 drawn centred on the name's first 24 line (−6 above), its glyph on the card's 12 inset (−8 at the right), its 44 box the
+   house overlay. The name keeps its two lines; the age its corner beside it. */
+.headLine { display: flex; align-items: flex-start; min-width: 0; }
+.headLine > .head.head { flex: 1 1 auto; width: auto; min-width: 0; }
+.headLine > .menuWrap { flex: none; margin-top: -6px; margin-bottom: -6px; }
+/* the name keeps wrapping whole (the Projects polish's rule: the client's name, after the property, is the part a designer reads — never cut);
+   at 390 every demo name holds two lines beside its age and ⋮ */
 /* (REG-914) the reasons it needs attention: the red of an overdue task, the info line's type */
 .why { margin: 0; font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
 /* (the consistency round 2026-11-25 — A3-36, REG-6352) one reason red — the first that is ours and late — the rest the card's grey; "+ n more" the
@@ -45,3 +53,5 @@
 .info.info { --fact-sep: 12px; column-gap: 0; margin-left: calc(-1 * var(--fact-sep)); clip-path: inset(-24px -24px -24px var(--fact-sep)); }
 .info.info > .dot { display: none; }
 .info.info > :not(.dot)::before { content: '·'; display: inline-block; flex: none; width: var(--fact-sep); text-align: center; color: var(--om-color-on-surface-secondary); }
+/* the ghost's head line: the name's bones fill the line before the ⋮'s (projects-ghost.tsx) */
+.ghostHead { flex: 1 1 auto; min-width: 0; }

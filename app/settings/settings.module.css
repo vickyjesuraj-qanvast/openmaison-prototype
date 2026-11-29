@@ -270,3 +270,50 @@
   .areaToggle { padding: var(--om-spacing-2) var(--om-spacing-3); }
   .areaMessages { padding: 0 var(--om-spacing-3) var(--om-spacing-3); }
 }
+
+/* (the phone pass 2026-11-29 — Vicky: "fix all the pages … purely from the mobile experience pov"; REG-7380, the phone standard's rule 5) A
+   module's head on a phone: the help's first sentence at 14 and *More* (components/om/phone-fold.tsx); the rest of the help, the line after
+   it, "Your own details, signature and notifications: Your profile." and the pointer lines its host sets under it (`.settingHelp` siblings — Lead
+   management's Who sees leads, Project rules' two, Finance rules' Profile) wait one press away; Related's doors and Your profile are one row of
+   chips that scrolls sideways under it, a soft fade on the edge that has more. A desk draws the head exactly as before: the wrappers are no
+   boxes (`display: contents`), the phone's line is not drawn. */
+.foldAfter, .headDoors { display: contents; }
+.foldYours { display: none; }
+.helpSplit { display: none; }
+@media (max-width: 767px) { .helpWhole { display: none; } .helpSplit { display: inline; } }
+@media (max-width: 767px) {
+  [data-module-head] > .sectionHelp { font: var(--om-type-body-m); }
+  [data-module-head][data-fold='shut'] .foldRest, [data-module-head][data-fold='shut'] > .foldAfter { display: none; }
+  [data-module-head] > .foldAfter { display: flex; flex-direction: column; gap: var(--om-spacing-1); }
+  [data-module-head] > .foldAfter .settingHelp { font: var(--om-type-body-m); }
+  [data-module-head] .foldYours { display: block; font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); }
+  /* a host's pointer lines under the head fold with it, at 14 when shown */
+  .sectionHead:has(> [data-module-head][data-fold='shut']) > .settingHelp { display: none; }
+  .sectionHead:has(> [data-module-head]) > .settingHelp { font: var(--om-type-body-m); }
+  /* nested in its host's head block, the module's head gives its lines to the host's column, so the chips can close the block after the pointers */
+  .sectionHead > [data-module-head] { display: contents; }
+  .headDoors.headDoors {
+    order: 1; display: flex; flex-wrap: nowrap; align-items: center; gap: var(--om-spacing-2);
+    margin: var(--om-spacing-2) calc(-1 * var(--om-spacing-4)) 0; padding: 0 var(--om-spacing-4);
+    overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; scroll-padding-inline: var(--om-spacing-4);
+  }
+  .headDoors::-webkit-scrollbar { display: none; }
+  .headDoors[data-more-end] { mask-image: linear-gradient(to right, var(--om-color-surface-default) calc(100% - 40px), transparent); }
+  .headDoors[data-more-start] { mask-image: linear-gradient(to left, var(--om-color-surface-default) calc(100% - 40px), transparent); }
+  .headDoors[data-more-start][data-more-end] { mask-image: linear-gradient(to right, transparent, var(--om-color-surface-default) 40px, var(--om-color-surface-default) calc(100% - 40px), transparent); }
+  .headDoors > .moduleLinks.moduleLinks { flex: none; flex-wrap: nowrap; gap: var(--om-spacing-2); margin: 0; }
+  .headDoors > .moduleLinks > span:first-child { display: none; }
+  /* each door a house chip's face (components/om/chips.module.css .chip): the 1px stroke, r4, a finger's 44 */
+  .headDoors > .moduleLinks > button[data-size] {
+    flex: none; min-height: 44px; height: auto; padding: 0 var(--om-spacing-3);
+    border: var(--om-border-1) solid var(--om-color-on-surface-border); border-radius: var(--om-radius-1);
+    background: var(--om-color-surface-default); white-space: nowrap;
+  }
+}
+/* the ghost's doors (settings-ghost.tsx): a phone draws each in the chip's box, as the page's doors are */
+@media (max-width: 767px) {
+  .headDoors > .moduleLinks > .doorGhost.doorGhost { flex: none; min-height: 44px; padding: 0 var(--om-spacing-3); border: var(--om-border-1) solid var(--om-color-on-surface-border); border-radius: var(--om-radius-1); }
+}
+
+/* (the phone pass 2026-11-29 — REG-7402, the ≤1024 scale: "never under 14 for a sentence") a phone reads this page's help sentences at 14 */
+@media (max-width: 767px) { .settingHelp.settingHelp, .eventHelp.eventHelp { font: var(--om-type-body-m); } }

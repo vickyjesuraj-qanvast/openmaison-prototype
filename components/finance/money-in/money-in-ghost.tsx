@@ -69,9 +69,9 @@ export function MoneyInGhostBody({ kind }: { kind: MoneyInKind }) {
         <span className={fin.toolEnd}><span className={fin.search} style={{ display: 'flex' }}><Slot kind="btn" w="100%" /></span><Slot kind="btn" w={104} /></span>
       </div>
       <div className={`${fin.phoneTools} ${fin.ghostPhone}`}>
-        <div className={fin.phoneBar}><span className={fin.phoneSearch} style={{ display: 'flex' }}><Slot kind="btn" w="100%" /></span><Slot kind="icon" /></div>
+        {/* (the phone pass 2026-11-29 — REG-7324) one row: "Status: All ▾" (named on a phone, the calm UI build's 5-10), the search glyph and Export */}
+        <div className={fin.phoneBar}><span className={fin.phoneLead}><Slot kind="btn" w={127} /></span><span className={fin.phoneEnd}><Slot kind="icon" /><Slot kind="icon" /></span></div>
         <div className={fin.kindRail}><GhostChips labels={labels} rail /></div>
-        <span className={fin.inlineRow}><Slot kind="btn" w={127} /></span>   {/* (the calm UI build, 5-10) "Status: All ▾", named on a phone */}
       </div>
       <div className={fin.kindBody}>
         <section className={plan.section}>

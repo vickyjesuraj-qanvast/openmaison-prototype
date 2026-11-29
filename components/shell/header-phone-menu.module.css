@@ -1,0 +1,4 @@
+/* (the phone pass 2026-11-29 — REG-7205) A header's phone ⋮ (header-phone-menu.tsx): only ≤767 — the desk keeps its labelled buttons. The anchor
+   holds the menu's card where a phone held sideways keeps the anchored menu. */
+.anchor { position: relative; display: none; flex-shrink: 0; }
+@media screen and (max-width: 767px) { .anchor { display: inline-flex; } }

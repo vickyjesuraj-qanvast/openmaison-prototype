@@ -9,6 +9,8 @@ import { anchoredSurface } from '@/lib/motion'
 import { stampOn, wallDate, wallOf } from '@/lib/format'
 import { PortalMenu } from './portal-menu'
 import { Sheet, useSheetLayout } from './sheet'
+import { Button } from '@/components/ds'
+import { PHONE_SIDEWAYS, useMediaQuery } from '@/lib/breakpoint'
 import menuStyles from '@/components/leads/menus.module.css'
 import styles from './date-picker.module.css'
 
@@ -105,7 +107,11 @@ export function DatePicker({
   /* (REG-728) ≤767 the picker is a bottom sheet, as every other picker on a phone (REG-353; the owner, 2026-09-29, "as recommended"):
      the same calendar in the house Sheet — its head, grabber, scrim — instead of a 256px card anchored to a field. The close rules
      below hold as they are: a press outside the calendar (the scrim, the sheet's close) closes it, as does Esc. */
-  const sheet = useSheetLayout()
+  /* (the phone pass 2026-11-29 — REG-7211) …and on a phone held sideways too, as every menu there is (PortalMenu, the house Dropdown): the anchored
+     card's 32 days stood under a finger's 44. Sideways the sheet lays the month and its pager beside the grid (a 390-tall screen holds six 44
+     rows, not a title above them too) — `sideways` below. */
+  const phone = useSheetLayout(), sideways = useMediaQuery(PHONE_SIDEWAYS) && !phone
+  const sheet = phone || sideways
 
   // Position from the anchor before paint (DOM write only); flips above when there is no room below.
   // A layout effect, not a callback ref: motion's ref wrapper only invokes the ref on mount.
@@ -155,10 +161,11 @@ export function DatePicker({
     const onResize = () => onClose()
     window.addEventListener('pointerdown', onDown, true)
     window.addEventListener('keydown', onKey, true)
-    window.addEventListener('resize', onResize)
-    document.addEventListener('scroll', onScroll, true)
+    /* (REG-7211) a sheet sits on the screen's foot, anchored to nothing: a scroll (its own body's, the page's under the scrim) or a resize (the
+       on-screen keys, the browser's bars) never floats it away — only the anchored card closes on them */
+    if (!sheet) { window.addEventListener('resize', onResize); document.addEventListener('scroll', onScroll, true) }
     return () => { window.removeEventListener('pointerdown', onDown, true); window.removeEventListener('keydown', onKey, true); window.removeEventListener('resize', onResize); document.removeEventListener('scroll', onScroll, true) }
-  }, [open, onClose, anchorRef])
+  }, [open, onClose, anchorRef, sheet])
 
   /* (REG-286) Focus restore. Picking a day with Enter closed the picker with focus still on that day button, and
      the panel then unmounted — focus fell to <body> and the next Tab restarted from the top of the page. Its own
@@ -266,23 +273,36 @@ export function DatePicker({
         ))}
       </div>
     )}
-    {withTime && mode === 'days' ? (
-      <div className={styles.timeRow} role="group" aria-label="Time">
+    {withTime && mode === 'days' && !sheet ? timeRow(false) : null}
+    </>
+  )
+  /** The time row: hh : mm AM · Done. (REG-7211) In a phone's sheet it is the sheet's foot, pinned over the home indicator — the selects and Done
+      stand 48 and Done is the sheet's one filled button (the house foot); the desk card keeps its row and its text Done. */
+  function timeRow(foot: boolean) {
+    const done = () => { focusAnchor(anchorRef.current); onClose() }
+    return (
+      <div className={foot ? `${styles.timeRow} ${styles.timeFoot}` : styles.timeRow} role="group" aria-label="Time">
         <TimeSelect label="Hour" value={hour12} options={HOURS} placeholder="hh" onChange={setHour12} />
         <span className={styles.colon} aria-hidden>:</span>
         <TimeSelect label="Minute" value={minute} options={MINUTES} placeholder="mm" onChange={setMinute} />
         <TimeSelect label="AM or PM" value={period} options={PERIODS} placeholder="AM" onChange={setPeriod} />
-        <button type="button" className={styles.done} onClick={() => { focusAnchor(anchorRef.current); onClose() }}>Done</button>
+        {foot ? <Button size="lg" className={styles.doneFoot} onPress={done} data-testid="date-picker-done">Done</Button>
+          : <button type="button" className={styles.done} onClick={done}>Done</button>}
       </div>
-    ) : null}
-    </>
-  )
+    )
+  }
   if (sheet) {
     return (
-      <Sheet open={open} onClose={onClose} title={label}>
-        <div ref={panel} id={PANEL_ID} className={styles.sheetPanel} data-time={withTime || undefined} role="group" aria-label={label}
+      /* (REG-7211) sideways: no head row above the grid (the month, its pager and the field's name stand beside it — `.sideLabel`); the scrim,
+         Esc and a pick close it, as a bare menu sheet */
+      <Sheet open={open} onClose={onClose} title={sideways ? undefined : label} label={label}
+             footer={withTime && mode === 'days' && !sideways ? timeRow(true) : undefined}>
+        <div ref={panel} id={PANEL_ID} className={styles.sheetPanel} data-time={withTime || undefined} data-sideways={sideways || undefined} role="group" aria-label={label}
              onPointerDown={(e) => e.preventDefault() /* keep the anchor field focused while picking */}>
+          {sideways ? <span className={styles.sideLabel} aria-hidden>{label}</span> : null}
           {body}
+          {/* sideways the time row stands in the side column, under the month — a foot under six 44 rows would not fit a 390-tall screen */}
+          {sideways && withTime && mode === 'days' ? timeRow(true) : null}
         </div>
       </Sheet>
     )

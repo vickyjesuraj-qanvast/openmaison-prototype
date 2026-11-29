@@ -630,12 +630,14 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice,
      from another grouping), so it can be let go (REG-5659: a `?due=` landing no longer stands there); grouped by client or not grouped they are
      back as before */
   const chipsAside = shownGroup === 'due'
+  /* (D3) "Grouped by …" — the toolbar's pill, and on a phone the ⋮'s Group by (the phone pass 2026-11-29, REG-7264): one control, two places */
+  const groupCtl = { value: shownGroup, choices: listView === 'kanban' ? choices.filter((c) => c !== 'none') : choices, onChange: setGroup }
   return (
     <UsualTodosProvider value={usualOffer}>
     {/* (REG-735) with no task yet the header's Add Task steps back too — the empty card carries both ways in */}
     {/* (the restore 2026-10-31, R-97) the rail page's ⋮ keeps Delete all again, as the lead tab's (the calm UI build, 1-42, had dropped it there) —
         select all + the bulk bar's Delete all stays the second way */}
-    {header ? header({ add: tasks.length === 0 && !adding ? null : <AddTaskButton header onAdd={(kind) => (kind === 'new' ? startAdd() : setChooseTemplate(true))} />, more: <TasksMoreButton onMenu={menuAction} templates={mayManageTemplates} /> }) : null}
+    {header ? header({ add: tasks.length === 0 && !adding ? null : <AddTaskButton header onAdd={(kind) => (kind === 'new' ? startAdd() : setChooseTemplate(true))} />, more: <TasksMoreButton onMenu={menuAction} templates={mayManageTemplates} group={tasks.length === 0 && !adding ? undefined : groupCtl} /> }) : null}
     <div className={styles.tab} data-open={openId ? '' : undefined} data-studio={studio || undefined}>
       {notice}
       <TasksToolbar onColumns={phone || listView === 'kanban' ? undefined : () => setColumnsOpen(true)}   /* (D2) the Kanban has no columns to set */
@@ -650,7 +652,7 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice,
         onMenu={menuAction} inHeader={!!header} bare={tasks.length === 0 && !adding} templates={mayManageTemplates}
         views={views}
         source={sourceInBar ? { value: source, onChange: (v) => { setBarSource(v); setTodo(null) } } : undefined}   /* (the studio knobs 2026-11-27 — call 10) the standard: in the bar, as at the handoff */
-        group={{ value: shownGroup, choices: listView === 'kanban' ? choices.filter((c) => c !== 'none') : choices, onChange: setGroup }}   /* (D3) */
+        group={groupCtl}   /* (D3) */
         view={kanbanOffered ? { value: listView, onChange: setView } : undefined}   /* (D2) */
       />
       {tasks.length === 0 && !adding ? (
@@ -716,6 +718,8 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice,
       <DetailBulkBar count={selected.size} actions={bulkActions} onClear={() => setSelected(new Set())} />
       <PortalMenu open={bulkMore && selected.size > 0} anchor={bulkMoreAnchor} onClose={() => setBulkMore(false)} role="menu" width={MENU_WIDTH.standard} sheetTitle={`${selected.size} selected`}>
         <div data-testid="tasks-bulk-more">
+          {/* (the phone pass 2026-11-29 — B7 parity, REG-7275) the desk head's select-all box, a phone's way too: every to-do the list shows */}
+          {selected.size < visible.length ? <DropdownItem testId="tasks-bulk-select-all" onSelect={() => { setBulkMore(false); setSelected(new Set(visible.map((t) => t.id))) }}>Select all</DropdownItem> : null}
           {allTasks ? null : <DropdownItem onSelect={() => { setBulkMore(false); setSaveTemplateFor(selectedIds) }}>Save as a template</DropdownItem>}
           {allTasks ? null : <DropdownItem onSelect={() => { setBulkMore(false); setSelected(new Set()); void run(`duplicate the ${T.many}`, () => duplicateTasks(selectedIds), `${countOf(selectedIds.length, 'todo')} duplicated`) }}>Duplicate</DropdownItem>}
           <DropdownItem tone="danger" onSelect={() => { setBulkMore(false); setDeleting({ ids: selectedIds, all: allTasks }) }}>{allTasks ? 'Delete all' : 'Delete'}</DropdownItem>

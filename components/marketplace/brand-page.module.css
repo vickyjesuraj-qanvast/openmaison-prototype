@@ -121,3 +121,5 @@ a.row:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-d
    and its asked line — the words wrap now, never cut; a product's description) */
 .ghostPhone { display: none; }
 @media (max-width: 767px) { .ghostPhone.ghostPhone { display: flex; flex-direction: column; } }
+/* (the phone pass 2026-11-29 — REG-7396) the phone header's ⋮ anchors its menu */
+.phoneMenu { position: relative; display: inline-flex; }

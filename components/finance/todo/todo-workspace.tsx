@@ -11,6 +11,7 @@ import { IconButton } from '@/components/om/icon-button'
 import { Chips } from '@/components/om/chips'
 import { ScopePill } from '@/components/om/scope-pill'
 import { ChipRail } from '@/components/om/chip-rail'
+import { ToolbarSearch } from '@/components/om/toolbar-search'   // (the phone pass 2026-11-29 — REG-7324) a phone's search glyph
 import { EmptyState } from '@/components/om/empty-state'
 import { PortalMenu } from '@/components/om/portal-menu'
 import { Tooltip } from '@/components/om/tooltip'
@@ -437,6 +438,7 @@ export function TodoWorkspace({ data, open, todoCount }: { data: TodoData; open:
     </section>
   ) : null
   const search = <SearchBar appearance="outlined" size="md" placeholder="Search what, who, project…" aria-label="Search Needs your attention" value={query} onChange={setQuery} />   // (the calm UI build, T-01) the tab's own name
+  const phoneSearch = <ToolbarSearch query={query} onQuery={setQuery} placeholder="Search what, who, project…" label="Search Needs your attention" />   // (the phone pass 2026-11-29 — REG-7324) the same box, folded to its glyph
   const visible = chip === 'all' ? groups : groups.filter((g) => g === chip)
   const nothing = rows.length === 0
   const noMatch = !nothing && q && visible.every((g) => of(g).length === 0)
@@ -447,10 +449,17 @@ export function TodoWorkspace({ data, open, todoCount }: { data: TodoData; open:
       {/* (the consistency round 2026-11-25 — A4-26, REG-6375) every list's order: which rows (the chips, Issued by) on the left, the search on the
           right; New went up to the header */}
       {phone ? (
+        /* (the phone pass 2026-11-29 — REG-7324) one row: the chips (or Issued by, where the studio has two entities — then the chips under it) and
+           the search glyph at the end */
         <div className={fin.phoneTools}>
-          <div className={fin.phoneBar}><span className={fin.phoneSearch}>{search}</span></div>
-          <ChipRail label="Show" className={t.rail}>{chips}</ChipRail>
-          {entityPill ? <span>{entityPill}</span> : null}
+          {entityPill ? (
+            <>
+              <div className={fin.phoneBar}><span className={fin.phoneLead}>{entityPill}</span><span className={fin.phoneEnd}>{phoneSearch}</span></div>
+              <ChipRail label="Show" className={t.rail}>{chips}</ChipRail>
+            </>
+          ) : (
+            <div className={fin.phoneBar}><ChipRail label="Show" className={`${t.rail} ${fin.phoneRail}`}>{chips}</ChipRail><span className={fin.phoneEnd}>{phoneSearch}</span></div>
+          )}
         </div>
       ) : (
         <div className={fin.toolbar}>

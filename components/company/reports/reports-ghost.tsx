@@ -10,6 +10,7 @@ import { InsightsGhost, MEMBER_GHOST_CELL } from '@/components/leads/insights/in
 import { ProjectInsightsGhost } from '@/components/projects/insights/project-insights-ghost'
 import { Bone } from '@/components/shell/skeleton'
 import { GhostChips, GhostField, GhostTable, HelpLines, Line, Slot, Words, cycle, deskOnly } from '@/components/shell/ghost-kit'
+import { PhoneRangeBarGhost } from './phone-range-bar'
 import { StatTiles } from '@/components/om/stat-tile'
 import { useFlagPref } from '@/lib/prefs'
 import { useSeedFlag } from '@/lib/ghost-shape'
@@ -76,9 +77,10 @@ function FinanceReportsGhost() {
       <div className={books.block}>
         <span className={`${books.search} ${books.phoneOnly}`}><GhostField /></span>
         <GhostChips labels={reports.map((x) => x.label)} className={deskOnly} />
-        <div className={books.toolbar}>
+        {/* (the phone pass 2026-11-29 — REG-7328, a bug fix) on a phone Export is its glyph at the Period pill's row end, as the page draws it */}
+        <div className={books.toolbar} data-phone-row={r.key === 'statement' ? undefined : ''}>
           {period ? <GhostPill name="Period" value={period} /> : null}
-          <span className={books.toolEnd}><Slot kind="btn" w={100} /></span>
+          <span className={books.toolEnd}><Slot kind="btnFold" w={100} /></span>
         </div>
       </div>
       <div className={books.head}><Words as="h2" className={books.headTitle}>{period ? `${r.label} · ${period}` : r.label}</Words><Words as="p" className={books.headHelp}>{`${r.help}.`}</Words></div>
@@ -160,7 +162,8 @@ export function MeetingsReportGhost() {
   return (
     <div>
       {/* (the restore 2026-10-31 — R-298 · R-306) the range chips, the caption and Export, as the page draws them again */}
-      <div className={m.bar}>
+      <PhoneRangeBarGhost />   {/* (the phone pass 2026-11-29 — REG-7328) a phone's one row */}
+      <div className={`${m.bar} ${deskOnly}`}>
         <GhostChips labels={RANGES.map((r) => r.label)} rail />
         <span className={m.barEnd}><Line w={320} lh={16} h={10} /><Slot kind="btn" w={104} /></span>
       </div>
@@ -258,7 +261,8 @@ export function StudioHealthGhost() {
   /* (the restore 2026-10-31 — R-298 · R-308 · R-309) the range chips, the caption and Export; every group with its tiles, as the page draws them */
   return (
     <div>
-      <div className={h.bar}>
+      <PhoneRangeBarGhost />   {/* (the phone pass 2026-11-29 — REG-7328) a phone's one row */}
+      <div className={`${h.bar} ${deskOnly}`}>
         <GhostChips labels={HEALTH_RANGES.map((r) => r.label)} rail />
         <span className={h.barEnd}><Words className={h.caption}>{HEALTH_CAPTION}</Words><Slot kind="btn" w={100} /></span>   {/* Export: the outlined button with its icon, 100 wide */}
       </div>

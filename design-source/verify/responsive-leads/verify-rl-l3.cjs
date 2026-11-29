@@ -120,7 +120,8 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
     ok(unseenNames.length > 0 && marked.length === unseenNames.length && marked.every((n) => unseenNames.includes(n)), `the new mark sits on the unseen lead(s) only (${marked.join(', ')}) — A-01`)
     const u0 = card(m, unseenNames[0])
     /* (the restore 2026-10-31, a deliberate change — R-33) the band and the tag beside the name again, in today's word "Not opened" */
-    ok(await u0.locator('[class*="band"]').count() === 1 && /^Not opened$/i.test((await u0.locator('[class*="nameRow"] > :not([class*="name"])').first().innerText()).trim()), `${unseenNames[0]} wears the band and a Not opened tag`)
+    /* (the phone pass 2026-11-29, a deliberate change — REG-7261) the Not opened tag takes a fixed line of its own under the head, on every new card alike */
+    ok(await u0.locator('[class*="band"]').count() === 1 && /^Not opened$/i.test((await u0.getByTestId('lead-card-unseen').first().innerText()).trim()), `${unseenNames[0]} wears the band and a Not opened tag, on its own line under the head (the phone pass 2026-11-29, a deliberate change)`)
     const c0 = card(m, OWNED_NEW)
     const infoItems = await c0.locator('[class*="info"] > span:not([class*="dot"])').count()
     const infoText = (await c0.locator('[class*="info"]').innerText()).replace(/\s+/g, ' ')

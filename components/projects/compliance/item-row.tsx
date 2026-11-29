@@ -5,6 +5,7 @@ import { Button } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
 import { Tooltip } from '@/components/om/tooltip'
+import { useSheetLayout } from '@/components/om/sheet'
 import { MetaChip } from '@/components/om/meta-chip'
 import { displayDate, displayDateNear } from '@/lib/format'
 import type { ComplianceAnswer, ComplianceItem, ComplianceState, ComplianceTask } from '@/lib/compliance/model'
@@ -43,6 +44,7 @@ export function ItemRow({ item, answer, task, open, fresh, onToggle, onDone, onM
 }) {
   const state: ComplianceState = answer?.state ?? 'todo'
   const project = !!onMenu
+  const phone = useSheetLayout()
   /* (simplify round 2) a project's row is a row of its group's card table, under `ItemHead` — the item · Mark done · ⋮ (its detail a cell
      spanning them); the Navigator's row, one column that only reads, stays an item of its list */
   const cell = 'cell'   // (simplify round 2) the Navigator's rule list is a card table with its head too — rows and cells on both
@@ -78,7 +80,9 @@ export function ItemRow({ item, answer, task, open, fresh, onToggle, onDone, onM
             {mayChange && state === 'todo' && onDone ? (
               /* (the calm UI build 2026-10-27, 3-19 · W-253) one Mark done look in every list — the Schedule's outlined "Mark done" */
               /* (the consistency round 2026-11-25, A1-25) one size — the Schedule's row's Mark done */
-              <Button variant="primary" appearance="outlined" isDisabled={busy} onPress={onDone} data-testid="compliance-done">Mark done</Button>
+              /* (the phone pass 2026-11-29 — REG-7337) on a phone the row's verb is the house text button — one look on phones, as the Schedule's
+                 phone rows; twelve outlined purple boxes stood one per open item on the Execution phase. The desk and the tablet keep the box. */
+              <Button variant="primary" appearance={phone ? 'text' : 'outlined'} isDisabled={busy} onPress={onDone} data-testid="compliance-done">Mark done</Button>
             ) : null}
           </span>
           <span className={styles.menuWrap} role="cell" data-open={menuOpen || undefined}>

@@ -230,7 +230,7 @@ export function QuoteScreen({
         </div>
       </div>
       {/* the sticky foot: Edit, and the one filled button this state needs (Q-07) */}
-      <div className={styles.foot} data-testid="quote-foot">
+      <div className={styles.foot} data-testid="quote-foot" data-page-foot="">   {/* (the phone pass 2026-11-29 — REG-7400) the foot declared for the shell's Maison AI rule (lane A): the button rides above it */}
         <Button variant="secondary" appearance="outlined" size="lg" onPress={onEdit} data-kb="edit" data-testid="quote-edit">{review ? 'Details' : 'Edit'}</Button>
         {primary ? <span className={`${styles.anchor} ${styles.primary}`}>{primary}</span> : null}
       </div>

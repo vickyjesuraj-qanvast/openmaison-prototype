@@ -17,6 +17,17 @@
 /* the ghost's strip (components/shell/ghost-kit.tsx GhostTabs) set in the same way, so the hand-over lands in place */
 .viewTabsWrap.viewTabsWrap > div { background: transparent; box-shadow: inset 0 calc(-1 * var(--om-border-1)) 0 var(--om-color-surface-variant); padding-left: 0; padding-right: 0; }
 .menuWrap { composes: menuWrap from '../../om/tab-toolbar.module.css'; }
+/* (the phone pass 2026-11-29 — B11, REG-7273) the view row: nothing of its own at ≥768 (its children stand where they stood); on a phone the View
+   pill (or a short view strip) and the bar's tools and Demo chip on ONE row */
+.viewRow { display: contents; }
+.viewPill { position: relative; display: inline-flex; min-width: 0; }
+@media (max-width: 767px) {
+  .viewRow { display: flex; align-items: center; gap: var(--om-spacing-3); min-width: 0; }
+  .viewRow > .viewTabsWrap, .viewRow > .viewPill { flex: 1 1 auto; min-width: 0; }
+  .viewRow > .viewPill { justify-content: flex-start; }
+  .viewRow > .bar.bar { flex: 0 0 auto; width: auto; }
+  .viewRow > .bar > .views { display: none; }
+}
 
 /* a section of a view: its title over a help line, then its body */
 .section { display: flex; flex-direction: column; gap: var(--om-spacing-3); min-width: 0; }

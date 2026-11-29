@@ -57,8 +57,13 @@
 .chipBox.chipBoxIcon { padding-left: var(--om-spacing-1); gap: var(--om-spacing-1); }   /* (REG-4867) MetaChip[data-icon]: p-left 4, the 12 icon, gap 4 */
 .chipIcon { flex: none; width: 12px; height: 12px; }
 /* (pending modules S17) A line a phone draws and a desk doesn't (a name that wraps to a second line in a phone's narrow column). */
-.phoneOnly { display: none; }
+/* (the phone pass 2026-11-29, a bug fix) Doubled, so the hide is order-proof against a page class on the same element that sets its own display
+   (the account's view pill, a report's phone range bar): at ≥768 it stood at a desk when that stylesheet loaded after this one. */
+.phoneOnly.phoneOnly { display: none; }
 @media (max-width: 767px) { .phoneOnly.phoneOnly { display: flex; } }
+/* (the phone pass 2026-11-29, a bug fix) GhostLines' `phoneLh`: each line's box the desk's height at ≥768, the phone's ≤767 */
+.lhPhone { --ghost-lh: var(--ghost-lh-desk); }
+@media (max-width: 767px) { .lhPhone.lhPhone { --ghost-lh: var(--ghost-lh-phone); } }
 /* (pending modules S17) A labelled cell's name, where the page's stylesheet prints it (a phone): a bar of the bone colour, the letters hidden. */
 .labelled::before { color: transparent !important; background: linear-gradient(to bottom, transparent 22%, var(--om-color-surface-variant) 22%, var(--om-color-surface-variant) 78%, transparent 78%); border-radius: var(--om-radius-1); }
 
@@ -109,6 +114,9 @@
   .tabs { padding: 0 var(--om-spacing-4); gap: var(--om-spacing-5); }
   .tabs.tabsScroll { padding: 0; gap: 0; }
   .tabsRow { padding: 0 var(--om-spacing-4); gap: var(--om-spacing-5); transform: translateX(calc(-1 * clamp(0px, var(--ghost-tab-centre) - 50cqw, var(--ghost-tab-total) - 100cqw))); }
+  /* (the phone pass 2026-11-29 — REG-7201) …where the live strip brings it now: 0 while the open tab ends 56 inside the frame (its 16 end and the 40
+     peek), else its start less 40 — the step is `min(start − 40, (end + 56 − frame) × 1000)`, which is ≤ 0 (so 0) exactly when it fits */
+  .tabsRow.tabsRow { transform: translateX(calc(-1 * clamp(0px, min(var(--ghost-tab-start, 0px) - 40px, (var(--ghost-tab-end, 0px) + 56px - 100cqw) * 1000), var(--ghost-tab-total) - 100cqw))); }
   .table { overflow-x: auto; }
   .tHead, .tRow { width: max-content; min-width: 100%; }
 }
@@ -147,6 +155,8 @@
   /* (REG-724) the page's L2 header gives its actions the whole second line on a phone (page-header-l2.module.css .actions ≤767) —
      the ghost kept them beside the title, 36px short of the page (Profile opened from Plan & billing) */
   .head2 .headActions { order: 2; flex: 1 1 100%; justify-content: flex-start; }
+  /* (the phone pass 2026-11-29 — REG-7205) …unless they are its icons: on the title's line, as the page's (`data-phone-inline`) */
+  .head2[data-inline] .headActions { order: 0; flex: 0 0 auto; }
   .crumb { display: none; }
   .toolbar { flex-wrap: wrap; row-gap: var(--om-spacing-3); }
   .toolbarEnd { flex-wrap: wrap; }

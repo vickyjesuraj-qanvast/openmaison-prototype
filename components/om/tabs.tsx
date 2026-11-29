@@ -4,6 +4,7 @@ import { useEffect, useRef, type KeyboardEvent, type MouseEvent, type PointerEve
 import Link from 'next/link'
 import { Badge } from '@/components/ds'
 import { Tooltip, showTooltipFor } from './tooltip'
+import { RAIL_NARROW, bringIntoRail, useEdgeFade } from './edge-fade'
 import styles from './tabs.module.css'
 
 /**
@@ -60,13 +61,20 @@ export function Tabs({
     if (!list || list.scrollWidth <= list.clientWidth) return
     const active = list.querySelector<HTMLElement>('[aria-selected="true"]')
     if (!active) return
+    /* (the phone pass 2026-11-29 — REG-7201) ≤1024 the active tab is brought in the calm way: a row whose tabs up to it fit stays at its start,
+       else the active tab rests a little in from the start with the tab before it peeking under the fade — centred, the strip began mid-word
+       ("ontracts", "&Cs & Notes") and ended mid-word. The desk keeps its centring (its rows fit; byte-identical where one doesn't). */
+    if (window.matchMedia(RAIL_NARROW).matches) { bringIntoRail(list, active); return }
     const target = active.offsetLeft - (list.clientWidth - active.offsetWidth) / 2
     list.scrollLeft = Math.max(0, Math.min(target, list.scrollWidth - list.clientWidth))
   }, [activeHref])
+  useEdgeFade(listRef, items.length)   // (REG-7201) `data-more-start` / `data-more-end` — the fades below, ≤1024 only
 
   return (
     /* (REG-713) `data-kb-tabs`: the numbers 1–9 switch these tabs (the key layer presses the tab), and each tab's tooltip names its number */
     <div ref={listRef} role="tablist" aria-label={ariaLabel} className={className ? `${styles.tabs} ${className}` : styles.tabs} onKeyDown={onKeyDown} data-kb-tabs="">
+      {/* (REG-7201) the edge that has more fades (≤1024; nothing at a desk — `display: none` there, so its row is the mock's) */}
+      <span className={styles.fadeStart} aria-hidden />
       {items.map((t, i) => {
         const selected = t.href === activeHref
         if (t.soon) return <button key={t.href} type="button" role="tab" aria-selected={false} tabIndex={-1} className={styles.tab} onClick={onSoon}>{t.label}</button>
@@ -95,6 +103,7 @@ export function Tabs({
           </Tooltip>
         )
       })}
+      <span className={styles.fadeEnd} aria-hidden />
     </div>
   )
 }

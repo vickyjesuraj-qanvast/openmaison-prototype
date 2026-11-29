@@ -372,7 +372,9 @@ const viewAs = async (page, who) => {
     // (pending modules S22, a deliberate change of this rule) the dock's Dashboard is live — Qanvast Ops' Lead credits tab says Coming soon
     // (pending modules S41b-5, a deliberate change of this rule) Lead credits is live — Request Leads says Coming soon
     await p.goto(`${BASE}/qanvast-ops`); await p.waitForTimeout(1500)
-    await p.getByRole('button', { name: 'Request leads' }).first().tap()   // (the restore 2026-10-31, a deliberate change) R-83: the toolbar's button again
+    /* (the phone pass 2026-11-29, a deliberate change — REG-7272) a phone's Request leads is the header ⋮'s row (the toolbar's full row went) */
+    await p.getByRole('button', { name: 'More options' }).first().tap(); await p.waitForTimeout(500)
+    await p.getByTestId('qanvast-request-leads').first().tap()
     let pressHeld = false
     const touched = await lifetime(p, /Coming soon in OpenMaison 2\.0/, { max: 20000, during: async () => {
       await p.waitForTimeout(1000)

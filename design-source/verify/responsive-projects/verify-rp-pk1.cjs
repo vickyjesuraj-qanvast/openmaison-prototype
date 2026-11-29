@@ -99,6 +99,13 @@ const FAB = '[data-maison-fab]'
   }, FAB)
   const stored = (p) => p.evaluate(() => { try { return JSON.parse(localStorage.getItem('om.fab.place') || '{}') } catch { return {} } })
   const dockTop = (p) => p.evaluate(() => { const d = document.querySelector('nav[aria-label="Primary"]'); const r = d && d.getBoundingClientRect(); return r && r.height ? r.top : innerHeight })
+  /* (the phone pass 2026-11-29, a deliberate change — REG-7203) the button's floor is the dock, or a page's declared foot above it (To-dos' pinned
+     quick add): it rests 16 above whichever is higher */
+  const floorTop = (p) => p.evaluate(() => {
+    const d = document.querySelector('nav[aria-label="Primary"]'), r = d && d.getBoundingClientRect(); let top = r && r.height ? r.top : innerHeight
+    if (document.body.hasAttribute('data-om-page-foot')) for (const f of document.querySelectorAll('[data-page-foot]')) { if (f.closest('[role="dialog"]')) continue; const b = f.getBoundingClientRect(); if (b.height && b.bottom >= innerHeight - 96 && b.top < innerHeight) top = Math.min(top, b.top) }
+    return top
+  })
   const railRight = (p) => p.evaluate(() => { const d = document.querySelector('nav[aria-label="Workspace"]'); const r = d && d.getBoundingClientRect(); return r && r.width ? r.right : 0 })
   /* a finger: touchStart → n moves → touchEnd, through the browser's own touch input (pointer events and the click it makes) */
   const touch = async (p, from, to, steps = 12) => {
@@ -121,9 +128,12 @@ const FAB = '[data-maison-fab]'
     {
       const c = await ctxOf(PHONE); const p = await c.newPage(); watch(p, 'drag-390')
       await go(p, TASKS)
+      /* (the phone pass 2026-11-29, a deliberate change — REG-7203) the button rides 16 above To-dos' pinned quick add, over the list's ⋮ column,
+         where it rightly tucks for a card's ⋮ (REG-4049) — at the page's end the clearance under the last card is clear */
+      await p.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); await settle(p, 900)
       let f = await fab(p)
-      const dock = await dockTop(p)
-      ok(f.shown && Math.round(f.vw - f.r) === 16 && Math.abs(dock - 16 - f.b) <= 1 && !f.side, `390: at rest at the mock's place — 16 in from the right, 16 above the dock (${Math.round(f.vw - f.r)} · ${Math.round(dock - f.b)})`)
+      const dock = await floorTop(p)
+      ok(f.shown && Math.round(f.vw - f.r) === 16 && Math.abs(dock - 16 - f.b) <= 1 && !f.side, `390: at rest at the mock's place — 16 in from the right, 16 above its floor (the dock, or the page's declared foot) (${Math.round(f.vw - f.r)} · ${Math.round(dock - f.b)}) (the phone pass 2026-11-29, a deliberate change)`)
       /* a press that doesn't travel is a tap; a 5 px wobble too */
       await touch(p, centre(f), { x: centre(f).x - 4, y: centre(f).y - 3 }, 3); await settle(p, 900)
       ok(await sheetOpen(p), '390: a press that travels under 8 px is a tap — Maison AI opens')
@@ -131,7 +141,8 @@ const FAB = '[data-maison-fab]'
       f = await fab(p)
       /* (To-dos round 2 2026-11-20, a deliberate change) the toolbar is a line taller (Grouped by …), so a fixed 420 put the button over the first card's ring — a control, which it
          rightly tucks for after a reload (REG-4049). It is dropped beside the first card's client line instead: nothing to press there, at any height */
-      const forY = await p.evaluate(() => { const e = document.querySelector('[data-testid="task-card-for"]'); const r = e.getBoundingClientRect(); return Math.round(r.top + r.height / 2) })
+      /* (the phone pass 2026-11-29, a deliberate change) read at the page's end: the last client line in sight */
+      const forY = await p.evaluate(() => { const es = [...document.querySelectorAll('[data-testid="task-card-for"]')].filter((e) => { const r = e.getBoundingClientRect(); return r.top > 120 && r.bottom < innerHeight - 160 }); const r = es[es.length - 1].getBoundingClientRect(); return Math.round(r.top + r.height / 2) })
       const drop = { x: 60, y: forY }
       await touch(p, centre(f), drop); await settle(p, 900)
       f = await fab(p)
@@ -141,7 +152,9 @@ const FAB = '[data-maison-fab]'
       const s1 = await stored(p)
       ok(s1.phone?.side === 'left' && s1.phone.y > 0 && !s1.tablet, `390: remembered for the phone only — om.fab.place ${JSON.stringify(s1)}`)
       await shot(p, '01-390-left')
-      /* lifted, the tuck slides it past its own edge, and it comes back on the way up */
+      /* lifted, the tuck slides it past its own edge, and it comes back on the way up — (the phone pass 2026-11-29, a deliberate change) from the
+         list's top, since the checks above stood at its end */
+      await p.evaluate(() => window.scrollTo(0, 0)); await settle(p, 900)
       await p.evaluate(() => window.scrollBy(0, 400)); await settle(p, 900)
       const down = await fab(p)
       ok(down.tucked && down.r <= 0, `390: scrolling down tucks it out past its left edge, not down across the page (right edge ${Math.round(down.r)})`)
@@ -149,6 +162,7 @@ const FAB = '[data-maison-fab]'
       const up = await fab(p)
       ok(!up.tucked && Math.round(up.x) === 16 && Math.abs(up.y - f.y) <= 1, '390: scrolling up brings it back to its place')
       await go(p, TASKS)
+      await p.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); await settle(p, 900)   // (the phone pass 2026-11-29, a deliberate change) where it was dropped: the list's end
       const again = await fab(p)
       ok(again.side === 'left' && Math.abs(again.y - f.y) <= 1, `390: a reload keeps the place (${Math.round(again.x)} · ${Math.round(again.y)})`)
       /* dropped near the top: kept under the top bar + 16 */
@@ -157,9 +171,10 @@ const FAB = '[data-maison-fab]'
       const bar = await p.evaluate(() => { const h = document.querySelector('header'); const r = h && h.getBoundingClientRect(); return r ? r.bottom : 0 })
       ok(!top.side && Math.round(top.vw - top.r) === 16 && top.y >= bar + 16 - 1, `390: dropped at the top on the right half — 16 in from the right, kept 16 under the top bar (${Math.round(top.y)} ≥ ${Math.round(bar + 16)})`)
       /* dropped near its floor: it rests on the floor, as the mock draws it */
-      await touch(p, centre(top), { x: 340, y: dock - 30 }); await settle(p, 900)
+      const floorAt = await floorTop(p)   // (the phone pass 2026-11-29, a deliberate change) the page's foot when it declares one
+      await touch(p, centre(top), { x: 340, y: floorAt - 30 }); await settle(p, 900)
       const floor = await fab(p)
-      ok(!floor.lifted && Math.abs(dock - 16 - floor.b) <= 1 && Math.round(floor.vw - floor.r) === 16, `390: dropped within 24 of its floor, it rests on it (${Math.round(dock - floor.b)} above the dock)`)
+      ok(!floor.lifted && Math.abs(floorAt - 16 - floor.b) <= 1 && Math.round(floor.vw - floor.r) === 16, `390: dropped within 24 of its floor, it rests on it (${Math.round(floorAt - floor.b)} above its floor)`)
       ok((await stored(p)).phone?.y === 0, '390: the floor is remembered as y 0')
       await c.close()
     }
@@ -167,6 +182,7 @@ const FAB = '[data-maison-fab]'
       /* the spring: without reduced motion the drop travels to its place and lands there */
       const c = await ctxOf(PHONE, 'no-preference'); const p = await c.newPage(); watch(p, 'spring-390')
       await go(p, TASKS)
+      await p.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); await settle(p, 900)   // (the phone pass 2026-11-29, a deliberate change) at rest clear of the cards' ⋮
       const f = await fab(p)
       await touch(p, centre(f), { x: 120, y: 380 }); await p.waitForTimeout(60)
       const mid = await fab(p)
@@ -178,7 +194,9 @@ const FAB = '[data-maison-fab]'
     for (const [tag, o] of [['768 upright', UPRIGHT], ['844 sideways', SIDEWAYS], ['1024 sideways', TABLET_SIDE]]) {
       const c = await ctxOf(o); await c.addInitScript(() => { try { if (!localStorage.getItem('om.fab.seeded')) { localStorage.setItem('om.fab.place', JSON.stringify({ phone: { side: 'left', y: 200 } })); localStorage.setItem('om.fab.seeded', '1') } } catch { /* */ } })
       const p = await c.newPage(); watch(p, `drag-${tag}`)
-      await go(p, TASKS)
+      /* (the phone pass 2026-11-29, a deliberate change — REG-7203) To-dos' quick add is a declared foot: at the page's end it lifts the button onto the
+         last row's ⋮ — the tablet's place is read on Projects, whose end is clear */
+      await go(p, '/projects')
       await p.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); await settle(p, 900)   // a touch tablet shows it at the page's end
       let f = await fab(p)
       ok(f.shown && !f.side && Math.round(f.vw - f.r) === 24, `${tag}: a phone's stored place doesn't move a tablet's button — 24 in from the right (${Math.round(f.vw - f.r)})`)
@@ -212,7 +230,10 @@ const FAB = '[data-maison-fab]'
     console.log('2 · P-01 — hide it for this session')
     {
       const c = await ctxOf(PHONE); const p = await c.newPage(); watch(p, 'hide-390')
-      await go(p, TASKS)
+      /* (the phone pass 2026-11-29, a deliberate change — REG-7203) on To-dos the button rides above the pinned quick add, over the cards' ⋮ where it
+         tucks (REG-4049): it is pressed where it rests clear, at the list's end */
+      const toRest = async (q) => { await q.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); await settle(q, 900) }
+      await go(p, TASKS); await toRest(p)
       await p.locator(`${FAB} button`).tap(); await settle(p, 800)
       const rows = await p.locator('[role="dialog"]').filter({ has: p.getByTestId('maison-sheet') }).locator('button').allInnerTexts()
       const hi = rows.findIndex((t) => /Hide this button/.test(t)), re = rows.findIndex((t) => /Reset prototype to base/.test(t))
@@ -265,6 +286,7 @@ const FAB = '[data-maison-fab]'
       ok(await p.getByTestId('more-maison-ai').count() === 0, '390: …and More no longer carries Maison AI')
       await p.keyboard.press('Escape'); await settle(p, 400)
       /* the session ends it */
+      await toRest(p)
       await p.locator(`${FAB} button`).tap(); await settle(p, 800); await p.getByTestId('maison-fab-hide').tap(); await settle(p, 700)
       const c2 = await ctxOf(PHONE); const p2 = await c2.newPage(); await go(p2, TASKS)
       ok((await fab(p2)).display !== 'none', '390: a new session shows it again')
@@ -272,7 +294,7 @@ const FAB = '[data-maison-fab]'
     }
     for (const [tag, o] of [['768 upright', UPRIGHT], ['1440', DESK]]) {
       const c = await ctxOf(o); const p = await c.newPage(); watch(p, `foot-${tag}`)
-      await go(p, TASKS)
+      await go(p, tag === '1440' ? TASKS : '/projects')   // (the phone pass 2026-11-29, a deliberate change) a touch tablet's on Projects, whose end is clear (To-dos' quick add lifts it onto the last row)
       if (tag !== '1440') { await p.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); await settle(p, 900) }
       await (tag === '1440' ? p.locator(`${FAB} button`).click() : p.locator(`${FAB} button`).tap()); await settle(p, 800)
       const hide = await p.getByTestId('maison-fab-hide').isVisible().catch(() => false)
@@ -284,8 +306,9 @@ const FAB = '[data-maison-fab]'
     console.log('3 · P-02 — under a finger it never rests on a control')
     {
       const c = await ctxOf(PHONE); const p = await c.newPage(); watch(p, 'aside-390')
-      /* the rule, on a control put exactly under its resting place */
-      await go(p, TASKS)
+      /* the rule, on a control put exactly under its resting place — (the phone pass 2026-11-29, a deliberate change) on Finance, where its resting
+         place is clear: on To-dos it rides above the pinned quick add, over the cards' ⋮, and is tucked before the probe's own control comes */
+      await go(p, '/finance')
       const f = await fab(p)
       await p.evaluate((b) => { const x = document.createElement('button'); x.textContent = 'Under'; x.setAttribute('data-probe-under', ''); x.style.cssText = `position:fixed;left:${b.x - 8}px;top:${b.y - 8}px;width:${b.w + 16}px;height:${b.w + 16}px;z-index:89`; document.body.appendChild(x); x.addEventListener('click', () => { x.dataset.pressed = '1' }) }, f)
       await settle(p, 1500)
@@ -320,7 +343,7 @@ const FAB = '[data-maison-fab]'
     }
     {
       const c = await ctxOf(UPRIGHT); const p = await c.newPage(); watch(p, 'aside-768')
-      await go(p, TASKS)
+      await go(p, '/projects')   // (the phone pass 2026-11-29, a deliberate change) its end is clear — To-dos' quick add lifts the button onto the last row
       await p.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); await settle(p, 900)
       const f = await fab(p)
       await p.evaluate((b) => { const x = document.createElement('a'); x.href = '#under'; x.textContent = 'Under'; x.style.cssText = `position:fixed;left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.w}px;z-index:89`; document.body.appendChild(x) }, f)

@@ -9,3 +9,6 @@
 /* (responsive audit 2026-10-23, W4-03) the Company cards' phone padding, 24 → 16 (REG-729 — Profile's, Plan's): the bank's questions get the 16 back */
 @media (max-width: 767px) { .card { padding: var(--om-spacing-4); } }
 .empty { margin: 0; padding: var(--om-spacing-6); font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); border: var(--om-border-1) dashed var(--om-color-surface-variant); border-radius: var(--om-radius-2); text-align: center; }
+
+/* (the phone pass 2026-11-29 — REG-7402, the ≤1024 scale: "never under 14 for a sentence") a phone reads this page's help sentences at 14 */
+@media (max-width: 767px) { .cardHelp.cardHelp { font: var(--om-type-body-m); } }

@@ -7,7 +7,9 @@ import tile from '@/components/om/stat-tile.module.css'
 import chart from '@/components/market-insights/chart.module.css'
 import { StatTiles } from '@/components/om/stat-tile'
 import { Bone, GhostSheet } from '@/components/shell/skeleton'
-import { GhostChip, GhostChips, GhostHead, GhostTable, GhostTabs, Line, Para, Slot, Words, cycle, type Col, type PhoneRows } from '@/components/shell/ghost-kit'
+import { GhostChip, GhostChips, GhostHead, GhostTable, GhostTabs, Line, Para, Slot, Words, cycle, deskOnly, phoneOnly, type Col, type PhoneRows } from '@/components/shell/ghost-kit'
+/** (the phone pass 2026-11-29, REG-7273) the phone's "View: … · 2 more ▾" pill, as the house scope pill draws it at 390 */
+const VIEW_PILL_W = { credits: 210, reviews: 200 } as const
 import { QANVAST_TAB_ITEMS } from '@/components/qanvast/qanvast-tabs'
 import empty from '@/components/om/empty-state.module.css'
 import { useSeedFlag, useViewerShape } from '@/lib/ghost-shape'
@@ -31,13 +33,17 @@ export function CreditsGhost({ view }: { view: CreditViewKey }) {
         {owner ? <>
         {/* (the calm UI build 2026-10-27, 2-10) the views as the second-level tabs, then the bar of the view's tools — (the restore 2026-10-31, R-87)
             the stand-in's line is under the view again, no Demo chip in the bar · (REG-4868) the stand-in's Demo chip in the bar again */}
-        <div className={styles.viewTabsWrap}><GhostTabs labels={CREDIT_VIEWS.map((v) => v.label)} active={Math.max(0, CREDIT_VIEWS.findIndex((v) => v.value === view))} /></div>
+        {/* (the phone pass 2026-11-29, REG-7273) the page's view row: on a phone the View pill with the tools and the Demo chip at its end */}
+        <div className={styles.viewRow}>
+        <div className={`${styles.viewTabsWrap} ${deskOnly}`}><GhostTabs labels={CREDIT_VIEWS.map((v) => v.label)} active={Math.max(0, CREDIT_VIEWS.findIndex((v) => v.value === view))} /></div>
+        <span className={`${styles.viewPill} ${phoneOnly}`}><Slot kind="btn" w={VIEW_PILL_W.credits} /></span>
         {view === 'transactions' || standIn ? (
           <div className={styles.bar}>
             <div className={styles.views} />
             <div className={styles.tools}>{view === 'transactions' ? <Slot kind="btn" w={160} /> : null}{standIn ? <GhostChip label="Demo" icon /> : null}</div>
           </div>
         ) : null}
+        </div>
         {view === 'overview' ? <CreditsOverviewGhost /> : view === 'transactions' ? (
           <div className={styles.statement}><TableSection title={W.statement('October 2026')} titleBar help={W.statementHelp} rows={8} phone={{ card: 132, lines: 4 }} cols={[
             { basis: 120, grow: 120, head: 32, cell: (r) => (r === 0 || r > 5 ? null : 64) },
@@ -142,12 +148,15 @@ export function ReviewsGhost({ view }: { view: ReviewViewKey }) {
   const standIn = useSeedFlag('qanvast.standIn', true)   // (REG-4868) the stand-in's Demo chip in the view's bar
   return (
     <GhostSheet label="Loading reviews" l1>
-      <GhostHead title={120} actions={owner ? [163] : []} />
+      <GhostHead title={120} actions={owner ? [{ fold: 163 }] : []} />   {/* (the phone pass 2026-11-29 — REG-7205, a bug fix) Request reviews is its glyph on the title's line on a phone */}
       <GhostTabs labels={QANVAST_TAB_ITEMS.map((t) => t.label)} active={QANVAST_TAB_ITEMS.findIndex((t) => t.label === 'Reviews')} />
       <div className={pageStyles.content}>
         {owner ? <>
-        <div className={styles.viewTabsWrap}><GhostTabs labels={REVIEW_VIEWS.map((v) => v.label)} active={Math.max(0, REVIEW_VIEWS.findIndex((v) => v.value === view))} /></div>
+        <div className={styles.viewRow}>
+        <div className={`${styles.viewTabsWrap} ${deskOnly}`}><GhostTabs labels={REVIEW_VIEWS.map((v) => v.label)} active={Math.max(0, REVIEW_VIEWS.findIndex((v) => v.value === view))} /></div>
+        <span className={`${styles.viewPill} ${phoneOnly}`}><Slot kind="btn" w={VIEW_PILL_W.reviews} /></span>
         {standIn ? <div className={styles.bar}><div className={styles.views} /><div className={styles.tools}><GhostChip label="Demo" icon /></div></div> : null}
+        </div>
         {view === 'reviews' ? <ReviewsListGhost /> : view === 'ranking' ? <RankingGhost /> : <FeedbackGhost />}
         </> : <GateGhost words={GATE_WORDS.reviews} />}
       </div>

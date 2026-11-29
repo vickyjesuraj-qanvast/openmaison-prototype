@@ -63,3 +63,9 @@
 
 /* (Projects round 9, Q-42) someone from the household sits under their client: the name indented by the initials' width, their line quieter */
 .household { padding-left: var(--om-spacing-5); border-left: 2px solid var(--om-color-surface-variant); }
+/* (the phone pass 2026-11-29 — REG-7399) the phone header's ⋮ anchors its menu */
+.headMenu { position: relative; display: inline-flex; }
+
+/* (the phone pass 2026-11-29 — REG-7402, the ≤1024 scale: "never under 14 for a sentence") a phone reads this page's help sentences at 14 */
+@media (max-width: 767px) { .sub.sub, .previewHelp.previewHelp { font: var(--om-type-body-m); } }
+@media (max-width: 767px) { .row[data-stack] .till.till { font: var(--om-type-body-m); } }   /* (REG-7402) the set-up steps' sentences at 14 on a phone */

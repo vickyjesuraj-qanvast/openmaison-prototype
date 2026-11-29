@@ -244,7 +244,7 @@ export function TaskTemplateEditor({ data, from }: { data: TaskTemplateEditorDat
                        titleEdit={{ value: name, label: 'Template name', placeholder: 'Template name', maxLength: 120, onChange: (v) => { setName(v); queue() }, onDone: () => { void flushRef.current() } }}
                        /* (the restore 2026-10-31, R-231 · R-232) the count and the usage tag; (the to-do consistency round) the count in the studio's word ("3 to-dos", was "3 steps") */
                        chips={<><MetaChip kind="fact">{countOf(steps.length, 'todo')}</MetaChip><MetaChip kind="fact">{usedBy === 0 ? 'Not used yet' : `Added to ${usedBy} ${usedBy === 1 ? 'lead' : 'leads'}`}</MetaChip></>}
-                       savedLabel={savedLabel(updatedAt, clock)} primary={{ label: 'Done', onPress: close }}
+                       savedLabel={savedLabel(updatedAt, clock)} primary={{ label: 'Done', onPress: close }} primaryCloses
                        menu={<>
                          {/* (the to-do consistency round) a project's to-dos are its lead's — the dialog lists them by the client's name */}
                          <DropdownItem onSelect={() => setAddOpen(true)} disabled={steps.length === 0} help={steps.length === 0 ? usualNoSteps() : undefined}>Add to a lead or project…</DropdownItem>   {/* (REG-728) the reason in the row */}

@@ -7,6 +7,7 @@ import { useShortcutsHere } from '@/lib/keys/store'
 import { TEMPLATE_KEYS } from '@/lib/keys/registry'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ds'
+import { PaperViewer } from '@/components/quotes/confirm/paper-viewer'   // (the phone pass 2026-11-29 — REG-7395) a phone's view of the paper
 import { Icon } from '@/components/om/icon'
 import { Drawer } from '@/components/om/drawer'
 import { ConfirmDialog } from '@/components/om/confirm-dialog'
@@ -121,6 +122,11 @@ export function TemplateEditor({ data, initialPreview = false, origin = null, in
   const docData: DocData = useMemo(() => (source.kind === 'quote' ? source.data : withNewQuoteDefaults(source.kind === 'sample' ? withSampleRevision(sample, design) : emptyData, defaults, newQuoteLib)), [source, sample, emptyData, defaults, newQuoteLib, design])
   const fieldPreview = useMemo(() => fieldValues(docData, docTotals(docData), undefined, design.page.dateFormat), [docData, design.page.dateFormat])   /* (REG-569) what a {field} prints as, under the inspector's boxes */
   const [zoomMode, setZoomMode] = useState<'fit' | number>('fit')
+  /* (the phone pass 2026-11-29 — REG-7395, "Paper is a viewer") a phone reads the template in the house viewer — fit to the width, one page a
+     swipe, a pinch to zoom — never only the page shrunk to the screen (4px type); the page under the note stays its overview and opens it */
+  const [paperOpen, setPaperOpen] = useState(false)
+  const [paperW, setPaperW] = useState(0)
+  const onPaperFit = useCallback((w: number) => setPaperW(w), [])
   const areaRef = useRef<HTMLDivElement>(null)
   const [areaW, setAreaW] = useState(0)
   useEffect(() => {
@@ -424,7 +430,7 @@ export function TemplateEditor({ data, initialPreview = false, origin = null, in
           <Button appearance="text" onPress={() => setHintSeen(true)}>Got it</Button>
         </div>
       ) : null}
-      {readOnly ? <div className={styles.readOnlyNote}><Icon name="info" size={16} weight={300} /> {awaitingLock && !phone ? 'Waiting for approval — the design is locked until it is published or changes are requested.' : 'Templates are edited on a tablet or computer. This is a view.'}</div> : null}
+      {readOnly ? <div className={styles.readOnlyNote}><Icon name="info" size={16} weight={300} /> <span className={styles.noteWords}>{awaitingLock && !phone ? 'Waiting for approval — the design is locked until it is published or changes are requested.' : 'Templates are edited on a tablet or computer. This is a view.'}</span>{phone && !preview ? <span className={styles.paperOpen}><Button appearance="text" iconStart={<Icon name="description" size={20} />} onPress={() => setPaperOpen(true)} data-testid="template-paper-open">See it as printed</Button></span> : null}</div> : null}
       {deleted ? (
         <div className={styles.readOnlyNote} data-testid="deleted-bar"><Icon name="delete" size={16} weight={300} /> {/* (the calm UI build 2026-10-27, W-408) a never-published draft says so — it printed nothing, so no "v0" */}{meta.status === 'draft' || !meta.version ? 'This draft is deleted.' : <>This template is deleted — the {meta.usedBy ? `${meta.usedBy} quote${meta.usedBy === 1 ? '' : 's'} on it keep` : 'quotes on it would keep'} printing v{meta.version}.</>} <Button appearance="text" isDisabled={busy} onPress={() => { setBusy(true); void restoreTemplate(template.id).then((r) => { if (isRefusal(r)) { snackbar({ message: couldnt('restore', refusalOf(r.error)) }); return } setDeleted(false); snackbar({ message: `${name} restored` }); router.refresh() }).catch(() => snackbar({ message: 'Couldn’t restore — please try again' })).finally(() => setBusy(false)) }}>Restore</Button></div>
       ) : null}
@@ -440,7 +446,7 @@ export function TemplateEditor({ data, initialPreview = false, origin = null, in
               <Button appearance="outlined" variant="secondary" iconStart={<Icon name="tune" size={20} />} onPress={() => setRightOpen(true)}>{selection ? 'Edit selection' : 'Edit'}</Button>
             </div>
           ) : null}
-          <div className={styles.stage} onPointerDown={(e) => { if (e.target === e.currentTarget) setSelection(null) }}>
+          <div className={styles.stage} onPointerDown={(e) => { if (e.target === e.currentTarget) setSelection(null) }} onClick={phone && readOnly && !preview ? () => setPaperOpen(true) : undefined}>
             {/* (Dane UAT, Figma g-watermark) the sample wears "Sample" across its pages in the editor alone — never on Preview, the print or the
                 client's pages; a design with its own watermark keeps it */}
             <TemplateDocument design={design} brand={brand} data={docData} zoom={zoom} interactive={preview || readOnly ? undefined : interactive} onPaginated={onPaginated} watermark={source.kind === 'sample' && !design.page.watermark ? 'Sample' : undefined}
@@ -449,6 +455,12 @@ export function TemplateEditor({ data, initialPreview = false, origin = null, in
         </div>
         {!preview && !compact ? <aside className={styles.right}>{right}</aside> : null}
       </div>
+      {phone ? (
+        /* (the phone pass 2026-11-29 — REG-7395) the house viewer over the view: the pages fit to the width, a swipe a page, a pinch to zoom */
+        <PaperViewer open={paperOpen} onClose={() => setPaperOpen(false)} title={name} subtitle={`${paginated.pages} ${paginated.pages === 1 ? 'page' : 'pages'}`} backLabel={`Back to ${name}`} onFit={onPaperFit}>
+          <TemplateDocument design={design} brand={brand} data={docData} zoom={paperW ? Math.max(0.3, paperW / pageW) : 0.45} watermark={source.kind === 'sample' && !design.page.watermark ? 'Sample' : undefined} />
+        </PaperViewer>
+      ) : null}
       {compact ? <>
         <Drawer open={leftOpen} onClose={() => setLeftOpen(false)} title="This template" label="Template panes" width="narrow">{left}</Drawer>
         <Drawer open={rightOpen} onClose={() => setRightOpen(false)} title={rightTab === 'reference' ? 'Reference' : 'Edit'} label="Edit the selection" width="narrow">{right}</Drawer>

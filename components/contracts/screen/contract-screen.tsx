@@ -219,7 +219,7 @@ export function ContractScreen({
         </div>
       </div>
       {/* the sticky foot: Edit (not on a signed copy), and the one filled button this state needs (Q-07) */}
-      <div className={qs.foot} data-testid="contract-foot">
+      <div className={qs.foot} data-testid="contract-foot" data-page-foot="">   {/* (the phone pass 2026-11-29 — REG-7400) declared for the shell's Maison AI rule (lane A) */}
         {signed ? null : <Button variant="secondary" appearance="outlined" size="lg" onPress={onEdit} data-kb="edit" data-testid="contract-edit">Edit</Button>}
         {primary ? <span className={`${qs.anchor} ${qs.primary}`}>{primary}</span> : null}
       </div>

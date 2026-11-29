@@ -7,6 +7,8 @@ import { Icon } from '@/components/om/icon'
 import { Tooltip } from '@/components/om/tooltip'
 import styles from './page-header-l2.module.css'
 import { useWindowScrolled } from './use-window-scrolled'
+import { HeaderPhoneMenu, type PhoneMenuItem } from './header-phone-menu'
+import { usePhoneActions } from './header-phone-fit'
 
 /**
  * Page Header / Leads - L2 (858:24783) — 72px: back arrow → `backHref`, then "{crumb} / " over the title with
@@ -26,6 +28,8 @@ export function PageHeaderL2({
   chipsNote,
   titleDoor,
   titleDoorRef,
+  phoneMenu,
+  phoneTitle,
 }: {
   /** (REG-331 · REG-369) This header owns its block's shadow. Off where a sticky tab strip follows it: the mock draws
    *  ONE level-1 under the header + tabs block (1186:2554), carried by whichever piece is at its bottom edge — the
@@ -59,12 +63,21 @@ export function PageHeaderL2({
   titleDoor?: { words: string; label: string; open: boolean; onPress: () => void; testId?: string }
   /** the door's element, for a popup that hangs from it (its own prop: a ref inside an object reads as a ref read during render) */
   titleDoorRef?: RefObject<HTMLButtonElement | null>
+  /** (the phone pass 2026-11-29 — REG-7205, additive) On a phone (≤767) the header's ⋮ holds these — the labelled secondaries the page marks
+   *  `data-phone-fold` (they leave the header's row there). Nothing at ≥768. A header with its own ⋮ (`titleActions`) adds the rows to it instead. */
+  phoneMenu?: PhoneMenuItem[]
+  /** (REG-7205, additive) What the title reads on a phone, where the page's own first heading says the title right under it (a Market Insights
+   *  article: the header names its place, "Market Insights", and the article's heading names the article — said once). The desk reads `title`. */
+  phoneTitle?: string
 }) {
   const scrolled = useWindowScrolled()
   const { header: headerRef, title: titleRef, chips: chipsRef, actions: actionsRef, kebab: kebabRef } = useTitleFit(`${title ?? ''}|${!!chips}|${!!actions}|${!!titleActions}`)
   const crumbText = crumb ?? (crumbs ?? []).map((c) => c.label).join(' / ')
   const door = !!titleDoor && !!title && title.endsWith(titleDoor.words)   // a door is the title's own last words, or none
   const backText = backLabel ?? `Back to ${crumbText}`
+  /* (REG-7205) a phone's header: what folded leaves the action row; icon-bearing actions show as their icons on the title's line (header-phone-fit.ts) */
+  usePhoneActions(headerRef, actionsRef, titleRef, 'l2', `${title ?? ''}|${!!actions}|${phoneMenu?.length ?? 0}`)
+  const phoneSwap = phoneTitle !== undefined && title !== undefined && !door
   return (
     <header ref={headerRef} className={styles.header} data-scrolled={(scrollShadow && scrolled) || undefined}
             data-owns-shadow={scrollShadow || undefined}>
@@ -83,7 +96,7 @@ export function PageHeaderL2({
             <h1 ref={titleRef} className={styles.title} data-door={door ? '' : undefined}>
               {door && titleDoor ? <>{title.slice(0, title.length - titleDoor.words.length)}<Tooltip label={titleDoor.label} disabled={titleDoor.open}>
                 <button ref={titleDoorRef} type="button" className={styles.door} aria-haspopup="dialog" aria-expanded={titleDoor.open} onClick={titleDoor.onPress} data-testid={titleDoor.testId}>{titleDoor.words}</button>
-              </Tooltip></> : title}
+              </Tooltip></> : phoneSwap ? <><span className={styles.deskTitle}>{title}</span><span className={styles.phoneTitle}>{phoneTitle}</span></> : title}
             </h1>
             {chips ? <div ref={chipsRef} className={styles.chips}>{chips}</div> : null}
           </div>
@@ -91,6 +104,7 @@ export function PageHeaderL2({
       </div>
       {actions ? <div ref={actionsRef} className={styles.actions}>{actions}</div> : null}
       {titleActions ? <div ref={kebabRef} className={styles.titleActions}>{titleActions}</div> : null}
+      {phoneMenu?.length ? <span className={styles.phoneMenu}><HeaderPhoneMenu items={phoneMenu} title={title ?? crumbText} /></span> : null}
     </header>
   )
 }

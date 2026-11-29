@@ -160,7 +160,7 @@ export function PaymentTemplateEditor({ data, from }: { data: PaymentTemplateEdi
                        /* (the restore 2026-10-31, R-231 · R-232) the header's tags as before the calm build — the split, Studio default, where it is a default —
                           and the old name row's count (its "n milestones · split" note; the close-out round took that row, REG-3438) as a tag before them */
                        chips={<><MetaChip kind="fact">{rows.length} {rows.length === 1 ? 'payment' : 'payments'}</MetaChip><MetaChip kind="fact">{splitWord(rows)}</MetaChip>{isDefault ? <MetaChip kind="fact">Studio default</MetaChip> : null}{template.usedBy ? <MetaChip kind="fact">Default on {template.usedBy} quote {template.usedBy === 1 ? 'template' : 'templates'}</MetaChip> : null}</>}
-                       savedLabel={savedLabel(updatedAt, clock)} primary={{ label: 'Done', onPress: close }}
+                       savedLabel={savedLabel(updatedAt, clock)} primary={{ label: 'Done', onPress: close }} primaryCloses
                        menu={<>
                          <DropdownItem onSelect={() => { void flushRef.current().then(() => duplicatePaymentTemplate(template.id)).then((id) => { snackbar({ message: 'Template duplicated' }); router.push(`/templates/payments/${id}${from ? `?from=${encodeURIComponent(from)}` : ''}`) }, () => snackbar({ message: 'Couldn’t duplicate the template — please try again' })) }}>Duplicate</DropdownItem>
                          <DropdownDivider />

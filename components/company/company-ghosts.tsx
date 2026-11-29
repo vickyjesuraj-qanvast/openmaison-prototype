@@ -18,6 +18,8 @@ import profile from './profile-view.module.css'
 import members from './members-view.module.css'
 import bank from './questionnaire-view.module.css'
 import defs from '@/components/om/definition-list.module.css'   // (pending modules S17) the bank is the studio's definitions list
+import defCards from './definition-cards.module.css'   // (the phone pass 2026-11-29 — REG-7385) a phone's cards
+import { FOLD_WORDS, FoldWordsGhost } from '@/components/om/phone-fold'   // (REG-7380)
 import note from './read-only-note.module.css'
 import integ from './integrations-view.module.css'
 import { INTAKE_READ } from './integrations-read'   // (UAT round 2026-11-02, row 640)
@@ -54,7 +56,7 @@ export function ProfileGhost() {
   const runs = useViewerShape('role.runs')
   const studio = useSeedStudio()   // (pending modules S31) the social links' example is the studio's own handle
   return (
-    <CompanyGhostFrame title={60} actions={runs ? [92, 126] : []} label="Loading the company profile">   {/* (REG-4862) Discard · Save changes */}
+    <CompanyGhostFrame title={60} actions={runs ? [{ desk: 92 }, { desk: 126 }] : []} label="Loading the company profile">   {/* (REG-4862) Discard · Save changes — (the phone pass 2026-11-29, REG-7204) a phone saves from its foot bar, so its header draws no pair */}
       {runs ? null : <ReadOnlyGhost />}
       <div className={profile.layout}>
         <div className={profile.form}>
@@ -182,7 +184,7 @@ export function MembersGhost() {
   const manager = useSeedFlag('dashboard.manager', false)   // (the shell's seed) a Manager's list carries Leads, Projects and New leads too
   const assigns = runs || manager
   return (
-    <CompanyGhostFrame title={86} actions={runs ? [143] : []} after={['icon']} label="Loading members">
+    <CompanyGhostFrame title={86} actions={runs ? [{ fold: 143 }] : []} after={['icon']} label="Loading members">   {/* (the phone pass 2026-11-29, REG-7205) Add member is its glyph on the title's line on a phone */}
       <div className={members.layout}>
         {runs ? null : <ReadOnlyGhost text={MEMBERS_READ_ONLY} />}
         <div className={members.list}>
@@ -207,7 +209,7 @@ export function MembersGhost() {
             <li key={i} className={members.mCard}>
               <div className={members.mHead}><Bone w={36} h={36} r={4} /><span className={members.whoText}><Line w={m.name + 16} lh={24} h={16} /><Line w={m.role + 20} lh={20} h={12} /></span></div>
               <Line w={cycle(['64%', '52%', '72%', '58%', '48%'], i)} lh={20} h={12} />
-              <div className={members.mFoot}><Slot kind="iconTouch" /></div>
+              <span className={members.mKebab}><Bone w={24} h={24} r={4} /></span>   {/* (the phone pass 2026-11-29 — REG-7383) the ⋮ in the card's corner */}
             </li>
           ))}
         </ul>
@@ -224,15 +226,25 @@ export function QuestionnaireGhost() {
   const runs = useViewerShape('role.runs')
   return (
     /* (the calm UI build 2026-10-27 — 5-29 · W-329) New question in the page header; the card is "Questions", its one line and How this works */
-    <CompanyGhostFrame title={134} actions={runs ? [140] : []} label="Loading the questions">
+    <CompanyGhostFrame title={134} actions={runs ? [{ fold: 140 }] : []} label="Loading the questions">   {/* (the phone pass 2026-11-29, REG-7205) New question is its glyph on the title's line on a phone */}
       <div className={bank.layout}>
         {runs ? null : <ReadOnlyGhost text="Only Owners and Admins change the questions." />}
         <section className={bank.card}>
           <div className={bank.cardHead}>
             <div className={bank.titleRow}><Words as="h2" className={bank.cardTitle}>Questions</Words></div>
-            <Words as="p" className={bank.cardHelp}>{BANK_HELP}</Words>   {/* (the restore 2026-10-31, R-265) the whole help, no fold */}
+            <FoldWordsGhost as="p" className={bank.cardHelp} text={BANK_HELP} />   {/* (the restore 2026-10-31, R-265) the whole help at a desk · (the phone pass 2026-11-29 — REG-7380) a phone's first sentence and More */}
           </div>
-          <div className={defs.table} data-reorder={runs || undefined}>
+          {/* (the phone pass 2026-11-29 — REG-7385) a phone draws one card a question, as the page does — inside the page's own width switch
+              (a wrapper each, as questionnaire-view.tsx draws them: the switch's display never meets the table's or the cards' own) */}
+          <div className={defCards.phoneOnly}><ul className={defCards.cards}>
+            {[0, 1, 2, 3, 4, 5].map((i) => (
+              <li key={i} className={defCards.card}>
+                <div className={defCards.head}>{runs ? <span className={defCards.handle}><Bone w={20} h={20} r={4} /></span> : null}<span className={defCards.text}><Line w={cycle([150, 176, 140, 132, 180, 150], i)} lh={24} h={14} /><Line w={cycle([72, 48, 52, 96, 64], i)} lh={20} h={12} /></span>{runs ? <span className={defCards.kebab}><Bone w={24} h={24} r={4} /></span> : null}</div>
+                <div className={defCards.flags}><span className={defCards.flag}><Slot kind="switch" /><Line w={60} lh={20} h={12} /></span><span className={defCards.flag}><Slot kind="switch" /><Line w={40} lh={20} h={12} /></span></div>
+              </li>
+            ))}
+          </ul></div>
+          <div className={defCards.deskOnly}><div className={defs.table} data-reorder={runs || undefined}>
             <div className={defs.head}><Bone w={64} h={10} /><span className={defs.col}><Bone w={56} h={10} /></span><span className={defs.col}><Bone w={40} h={10} /></span><span className={defs.actionsHead} /></div>
             {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => (
               <div key={i} className={defs.row} data-active="">
@@ -246,7 +258,7 @@ export function QuestionnaireGhost() {
                 <span className={defs.actions}>{runs ? [0, 1, 2, 3].map((j) => <Bone key={j} w={24} h={24} r={4} />) : null}</span>
               </div>
             ))}
-          </div>
+          </div></div>
         </section>
       </div>
     </CompanyGhostFrame>
@@ -428,7 +440,7 @@ export function BillingGhost() {
 export function BrandKitGhost() {
   const runs = useViewerShape('role.runs')   // (pending modules S17) Discard · Save changes are an Owner's or an Admin's
   return (
-    <CompanyGhostFrame title={100} actions={runs ? [92, 126] : []} tabs={TEMPLATE_TABS} label="Loading the brand kit">
+    <CompanyGhostFrame title={100} actions={runs ? [{ desk: 92 }, { desk: 126 }] : []} tabs={TEMPLATE_TABS} label="Loading the brand kit">   {/* (the phone pass 2026-11-29, REG-7204) Discard · Save changes leave a phone's header for its foot bar */}
       {runs ? null : <ReadOnlyGhost />}
       <div className={profile.layout}>
         <div className={profile.form}>
@@ -452,13 +464,14 @@ export function BrandKitGhost() {
             <div className={profile.colours}>{[0, 1, 2, 3, 4, 5, 6].map((i) => <div key={i} className={profile.colour}><Bone w={48} h={48} r={4} /><span className={profile.colourField}><GhostField /></span></div>)}</div>
           </section>
         </div>
-        <aside className={profile.preview}>
+        <aside className={profile.preview} data-fold="shut">   {/* (the phone pass 2026-11-29 — REG-7390) a phone folds the two notes behind More */}
           {/* (pending modules S17) the default template's name, the hint and the note in their own words (the demo's default) — on a phone
               they stand above the cards and wrap there */}
           <Words className={profile.previewLabel}>Default template · Default Quote PDF</Words>
           <div className={profile.previewPage}><Bone w={276} h={390} r={2} /></div>
           {/* (Dane UAT 2.01 · 3.34) Preview, the hint, and the note on what the default template sets itself */}
           <span className={profile.previewOpen}><GhostTextButton icon label="Preview" /></span>
+          <span className={profile.previewFold}><Words>{FOLD_WORDS.more}</Words></span>
           <span className={profile.previewHint}><Bone w={16} h={16} r={4} /><Words>Redraws as you edit. The stamp prints only where a template places it.</Words></span>
           <Words as="p" className={profile.previewNote}>When it prints, Default Quote PDF keeps its own Brand ink, Brand grey and Table band colours, and its own fonts.</Words>
         </aside>

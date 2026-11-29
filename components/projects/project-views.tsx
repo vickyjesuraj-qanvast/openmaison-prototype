@@ -173,13 +173,36 @@ function ProjectViewsSwitch({ slug, note }: { slug: string; note?: ReactNode }) 
     window.addEventListener('resize', turned)
     return () => { ro.disconnect(); window.removeEventListener('resize', turned) }
   }, [phone, pill, words])
+  /* (the phone pass 2026-11-29 — REG-7326) On a phone the switch and the view's tools share ONE row where they fit (Compliance: the switch and the
+     Navigator's glyph); where they don't (To-dos: the switch and four tools) the switch takes the row across the screen — the native segmented
+     control, its two halves equal — and the view's pill ("Grouped by …") and its tools share the line under it. Before, the switch stood alone,
+     the tools wrapped under it alone at the right, and the pill took a third line. Measured with the switch at its own width: are the row's other
+     items (its tools — not a line set apart by its own `order`) beside it? Kept for the screen width it was measured at, as the pill's `alone`. */
+  const [full, setFull] = useState<number | null>(null)
+  useEffect(() => {
+    const el = root.current
+    if (!phone || pill || measuring || !el) return
+    const bar = (() => { let p = el.parentElement; while (p && getComputedStyle(p).display === 'contents') p = p.parentElement; return p })()
+    if (!bar) return
+    const read = () => {
+      if (full !== null) return
+      const top = el.getBoundingClientRect().top
+      const others = rowItems(bar).filter((i) => i !== el && !i.contains(el) && getComputedStyle(i).order === '0' && i.getClientRects().length)
+      if (others.some((i) => Math.abs(i.getBoundingClientRect().top - top) > 8)) setFull(window.innerWidth)
+    }
+    read()
+    const ro = new ResizeObserver(read); ro.observe(bar)
+    const turned = () => { if (full !== null && window.innerWidth !== full) setFull(null) }
+    window.addEventListener('resize', turned)
+    return () => { ro.disconnect(); window.removeEventListener('resize', turned) }
+  }, [phone, pill, measuring, full])
   if (views.length < 2) return null   // (parity map, PR-022) a group of one view (Accounting's Files) needs no switch
   if (pill) {
     return <ViewsPill root={root} options={options} picked={picked} group={group.label} note={note} menuOpen={menuOpen} setMenuOpen={setMenuOpen} pillRef={pillRef}
                       onPick={(v) => { setPicked(v); router.push(href(v)) }} phone={phone} />
   }
   return (
-    <div ref={root} className={styles.views} data-testid="project-views" data-project-views="" data-measuring={measuring || undefined}>
+    <div ref={root} className={styles.views} data-testid="project-views" data-project-views="" data-measuring={measuring || undefined} data-full={(phone && full !== null) || undefined}>
       <ChipRail label={`${group.label} views`} className={styles.rail}>
         <SegmentedButton aria-label={`${group.label} views`} selectedKeys={[picked]} data-testid="project-view-chips"
                          onSelectionChange={(keys) => { const v = String([...keys][0] ?? ''); if (!v || v === picked) return; setPicked(v); router.push(href(v)) }}>

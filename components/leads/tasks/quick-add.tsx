@@ -109,7 +109,8 @@ export function QuickAddTask({ now, members, onAssign, onSubmit, lead, focusKey 
   )
   if (sheet) return (
     <>
-      <div className={styles.quick} data-testid="task-quick-add">
+      {/* (the phone pass 2026-11-29 — B3 · B7, REG-7268) a pinned foot: lane A's Maison AI rule rides the button above it (`data-page-foot`) */}
+      <div className={styles.quick} data-testid="task-quick-add" data-page-foot="">
         <button type="button" className={styles.rest} onClick={() => setSheetOpen(true)} aria-haspopup="dialog" data-testid="task-quick-open">
           <Icon name="add" size={24} className={styles.lead} />
           <span className={styles.restWords}>{`Add ${T.a}…`}</span>
@@ -126,7 +127,7 @@ export function QuickAddTask({ now, members, onAssign, onSubmit, lead, focusKey 
     </>
   )
   return (
-    <div ref={box} className={styles.quick} data-open={open || undefined} data-testid="task-quick-add"
+    <div ref={box} className={styles.quick} data-open={open || undefined} data-testid="task-quick-add" data-page-foot=""
          onFocus={() => setActive(true)}
          onBlur={(e) => {
            if (e.relatedTarget instanceof Node && box.current?.contains(e.relatedTarget)) return

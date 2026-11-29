@@ -152,14 +152,15 @@ export function ProjectsGhost({ divider }: { /** (round 9 2026-11-24 — lane PL
                   { basis: 48, head: null, cell: { node: <Bone w={16} h={24} r="var(--om-radius-1)" /> } },
                 ]} />
                 {/* (parity P-26) the phone's cards, in the project card's own classes (project-cards.module.css → the lead card's): the name and
-                    its age, the phone · client · property line, the number and dates, a rule, then the members, the stage tag and ⋮ */}
+                    its age and ⋮, the phone · client · property line, the number and dates, a rule, then the members and the stage tag */}
                 <div className={`${cardStyles.list} ${sk.mobileOnly}`}>
                   {CARD_NAME_W.map((w, i) => (
                     <Fragment key={i}>
                     {line && line.at === i ? <Words as="p" className={leadCards.divider}>{line.label}</Words> : null}
                     <div className={cardStyles.card}>
                       <div className={cardStyles.identity}>
-                        <div className={sk.cardHead}><Bone w={w} h={16} /><Bone w={48} h={12} /></div>
+                        {/* (the phone pass 2026-11-29 — REG-7320) the head line ends in the card's ⋮, as the page's */}
+                        <div className={cardStyles.headLine}><div className={`${sk.cardHead} ${cardStyles.ghostHead}`}><Bone w={w} h={16} /><Bone w={48} h={12} /></div><span className={cardStyles.menuWrap}><Bone w={36} h={36} r="var(--om-radius-1)" /></span></div>
                         <div className={sk.cardInfo}><Bone w={[236, 212, 248, 224][i]!} h={14} /></div>
                       </div>
                       <div className={sk.cardInfo}><Bone w={[256, 232, 264, 240][i]!} h={14} /></div>
@@ -169,7 +170,6 @@ export function ProjectsGhost({ divider }: { /** (round 9 2026-11-24 — lane PL
                       <div className={cardStyles.foot}>
                         <span className={cardStyles.members}><Slot kind="avatar" /><Slot kind="avatar" /><Bone w={24} h={24} r="var(--om-radius-1)" /></span>
                         <Bone w={84} h={24} r="var(--om-radius-1)" />
-                        <Bone w={36} h={36} r="var(--om-radius-1)" />
                       </div>
                     </div>
                     </Fragment>

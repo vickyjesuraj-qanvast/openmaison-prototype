@@ -1,6 +1,7 @@
 'use client'
 
-import { GhostChips, GhostTable, Line, Slot, Words } from '@/components/shell/ghost-kit'
+import { GhostChips, GhostTable, Line, Slot, Words, deskOnly } from '@/components/shell/ghost-kit'
+import { PhoneRangeBarGhost } from '@/components/company/reports/phone-range-bar'
 import { MEDIANS_NOTE } from '@/lib/leads/tat'
 import { INSIGHT_RANGES } from '@/lib/projects/insights-model'
 import { StatTiles } from '@/components/om/stat-tile'
@@ -29,7 +30,8 @@ export function ProjectInsightsGhost({ money }: { money?: boolean }) {
   return (
       <>
         {/* (the restore 2026-10-31 — R-298 · R-310) the range chips, the scope line and Export, as the page draws them again */}
-        <div className={styles.bar}>
+        <PhoneRangeBarGhost lines={2} />   {/* (the phone pass 2026-11-29 — REG-7328) a phone's one row */}
+        <div className={`${styles.bar} ${deskOnly}`}>
           <GhostChips labels={INSIGHT_RANGES.map((r) => r.label)} rail />   {/* (pending modules S17) the chips' own widths: they wrapped to two rows on a phone */}
           <span className={styles.barEnd}><Line w={300} lh={16} h={10} /><Slot kind="btn" w={104} /></span>
         </div>

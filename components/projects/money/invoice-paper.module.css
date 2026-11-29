@@ -144,3 +144,27 @@
   .payFacts.payFacts { grid-template-columns: minmax(0, 1fr); row-gap: 0; }
   .payFacts.payFacts dd { margin-bottom: var(--om-spacing-2); }
 }
+
+/* (the phone pass 2026-11-29 — REG-7327) A paper page's head on a phone is a record's: ← (where Back went — the same place, `?from=` honoured),
+   the number with its state, the paper's icons (the link, Download PDF) at the row's end — one row. The crumb, the Back button's words and the
+   chip that repeats the paper's own total rest on a phone (`deskOnly`); the desk and the tablet keep the bar as it was. A page's one next step
+   (an invoice's Send · Record a payment) stands in a foot across the screen, over the dock (`phoneFoot`). Doubled over the quote preview's
+   ≤767 `.bar` / `.actions` (the same weight). */
+.phoneBack.phoneBack { display: none; }
+.phoneFoot { display: contents; }
+@media (max-width: 767px) {
+  .phoneHead.phoneHead { flex-wrap: nowrap; align-items: flex-start; column-gap: var(--om-spacing-1); padding-left: var(--om-spacing-2); }
+  .phoneHead.phoneHead > :last-child { flex: none; flex-wrap: nowrap; gap: var(--om-spacing-1); min-width: 0; }
+  .phoneBack.phoneBack { display: inline-flex; flex: none; }
+  .deskOnly.deskOnly { display: none; }
+  .phoneFoot.phoneFoot {
+    position: fixed; left: 0; right: 0; bottom: var(--app-mobile-dock-height, 0px); z-index: 30;
+    display: flex; gap: var(--om-spacing-3); padding: var(--om-spacing-3) var(--om-spacing-4);
+    background: var(--om-color-surface-default); box-shadow: inset 0 var(--om-border-1) 0 var(--om-color-surface-variant);
+  }
+  .phoneFoot.phoneFoot > * { flex: 1 1 0; min-height: 48px; }
+  /* the paper's end clears the foot */
+  .phoneHead.phoneHead:has(.phoneFoot) ~ * { padding-bottom: 80px; }
+}
+/* a print is the paper alone — never the foot */
+@media print { .phoneFoot.phoneFoot { display: none; } }

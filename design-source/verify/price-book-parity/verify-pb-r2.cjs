@@ -39,7 +39,7 @@ const PAINT = sql(`select id from price_book_items where name='Painting, whole u
     ok('the Proposed to-do counts it', await page.getByRole('button', { name: '1 approval', exact: true }).count() === 1)   // (the calm UI build 2026-10-27, a deliberate change) T-01: the to-do chip counts Approvals   // (REG-666) the segment became a to-do chip
     ok('the bell told the Owner', sql(`select count(*) from notifications where member_id='dane' and kind='price_book_proposed' and title like 'Sarah proposed “Skirting, PVC 80 mm”%'`) === '1')
     /* (One Settings 2026-11-27, a deliberate change) Company's panel went: the rail's Settings counts the set-up's approvals — the templates awaiting and this proposal among them */
-    { const n = Number((/^Settings \((\d+) approvals?\)/.exec(await page.locator('nav[aria-label="Workspace"] [data-place="company"]').getAttribute('aria-label') ?? '') ?? [])[1] ?? 0)
+    { const n = Number((/\(Settings: (\d+) approvals?\)/.exec(await page.locator('[data-testid="studio-block"]').getAttribute('aria-label') ?? '') ?? [])[1] ?? 0)   /* (Studio menu 2026-11-28, a deliberate change — REG-7194) Settings left the rail for the studio menu: the studio block says what waits there */
       ok('Settings counts the proposal (One Settings 2026-11-27, a deliberate change)', n === Number(sql(`select count(*) from quote_templates where submitted_at is not null and deleted_at is null`)) + 1, String(n)) }
     await page.getByRole('button', { name: /^(Open|Edit) Skirting,\ PVC\ 80\ mm$/ }).click()
     const dlg = page.getByTestId('item-dialog'); await dlg.waitFor(); await page.waitForTimeout(700)
@@ -77,7 +77,7 @@ const PAINT = sql(`select id from price_book_items where name='Painting, whole u
     as('sarah')
     await page.goto(`${BASE}/company/price-book`); await ready(page)
     /* (One Settings 2026-11-27, a deliberate change) her Settings counts no proposal: what it says is the templates awaiting alone (a Designer answers no Price book queue) */
-    { const n = Number((/^Settings \((\d+) approvals?\)/.exec(await page.locator('nav[aria-label="Workspace"] [data-place="company"]').getAttribute('aria-label') ?? '') ?? [])[1] ?? 0)
+    { const n = Number((/\(Settings: (\d+) approvals?\)/.exec(await page.locator('[data-testid="studio-block"]').getAttribute('aria-label') ?? '') ?? [])[1] ?? 0)   /* (Studio menu 2026-11-28, a deliberate change — REG-7194) Settings left the rail for the studio menu: the studio block says what waits there */
       ok('her Settings has no Price book queue to answer (One Settings 2026-11-27, a deliberate change)', n === 0, String(n)) }   // (One Settings 2026-11-28, a deliberate change) nor a templates queue: awaiting templates count only for who can publish them, never a Designer (lib/leads/tasks.ts railBadges)
     await page.getByTestId('new-template').click(); await page.waitForTimeout(300)
     ok('New ▾ offers Propose an item', await page.getByRole('menuitem', { name: 'Propose an item' }).count() === 1)

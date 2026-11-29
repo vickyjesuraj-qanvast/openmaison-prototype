@@ -88,3 +88,8 @@
 .gPillDesk, .gPillPhone { display: inline-flex; }
 @media (max-width: 767px) { .gPillDesk { display: none; } }
 @media (min-width: 768px) { .gPillPhone { display: none; } }
+/* (the phone pass 2026-11-29 — REG-7337) a phone row's Mark done is the house text button: its word starts on the title's line (the button's own
+   8 inset paid back), its 44 under a finger paid back as margin so the row keeps its rhythm */
+@media (max-width: 767px) {
+  .press.press > [data-appearance='text'] { margin-inline-start: calc(-1 * var(--om-spacing-2)); min-height: 44px; margin-block: -4px; }
+}

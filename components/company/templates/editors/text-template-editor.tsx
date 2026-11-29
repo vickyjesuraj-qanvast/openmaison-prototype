@@ -95,7 +95,7 @@ export function TextTemplateEditor({ data, from }: { data: TextTemplateEditorDat
                        /* (the close-out round 2026-10-31, C-123 · 4-17) the name once, renamed in the header — the second row that repeated it is gone */
                        titleEdit={{ value: title, label: 'Template name', placeholder: 'Template name', maxLength: 120, onChange: (v) => { setTitle(v); queue() }, onDone: () => { void flushRef.current() } }}
                        chips={<><MetaChip kind="fact">{label}</MetaChip><MetaChip kind="fact">{template.usedBy === 0 ? 'Not a default yet' : `Default on ${template.usedBy} quote ${template.usedBy === 1 ? 'template' : 'templates'}`}</MetaChip></>}   /* (the restore 2026-10-31, R-231) the kind, and the usage tag after it again */
-                       savedLabel={savedLabel(updatedAt, clock)} primary={{ label: 'Done', onPress: close }}
+                       savedLabel={savedLabel(updatedAt, clock)} primary={{ label: 'Done', onPress: close }} primaryCloses
                        menu={<>
                          <DropdownItem onSelect={() => { void flushRef.current().then(() => orThrow(duplicateTextTemplate(template.id))).then((id) => { snackbar({ message: 'Template duplicated' }); router.push(`/templates/terms/${id}${from ? `?from=${encodeURIComponent(from)}` : ''}`) }, () => snackbar({ message: 'Couldn’t duplicate the template — please try again' })) }}>Duplicate</DropdownItem>
                          <DropdownDivider />

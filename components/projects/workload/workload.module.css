@@ -83,3 +83,13 @@
 @media (max-width: 767px), (hover: none) and (max-width: 1024px) {
   .captionWords.captionWords { font: var(--om-type-body-m); }
 }
+/* (the phone pass 2026-11-29 — REG-7322) A person's projects on a phone, whole: a project takes a line of its own across the card (its name read
+   in full, "HDB 5-Room — Aisha Rahman", where four slots a line cut it to "HDB 5…"), the free slots share the line after them. A slot is still a
+   slot — its count, its colour, its press; only the line it sits on changed. Contractors' bar (its own data) is untouched. */
+@media (max-width: 767px) {
+  .bar.bar[data-people] { display: flex; flex-wrap: wrap; }
+  .bar.bar[data-people] .slot, .bar.bar[data-people] .block, .bar.bar[data-people] [data-ghost-block] { flex: 1 1 0; min-width: 0; }
+  .bar.bar[data-people] .block.block, .bar.bar[data-people] [data-ghost-block][data-ghost-block] { flex: 1 1 100%; }   /* a block may sit in its tooltip's anchor (display: contents) */
+}
+/* the ghost's project bone in its slot (workload-ghost.tsx) — a block of its own, so a phone's line rule above reaches it */
+.ghostBlock { display: flex; min-width: 0; }

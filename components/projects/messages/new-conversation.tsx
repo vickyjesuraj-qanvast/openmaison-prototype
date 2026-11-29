@@ -38,9 +38,10 @@ export function NewMessageMenu({ start, onMember, onGroup, onClient }: {
   const toggle = () => { setOpen((o) => !o); setSub(null) }
   return (
     <span className={toolbar.menuWrap}>
+      {/* (the phone pass 2026-11-29 — B8, REG-7270, a bug fix) the phone's square filled, as the note below says it stays — it drew outlined */}
       {sheet ? (
         <Tooltip shortcut="create" label="New message">
-          <IconButton icon="add" label="New message" variant="primary" aria-haspopup="menu" aria-expanded={open} data-kb="create" data-kb-label="New message" onClick={toggle} data-testid="chat-new" />
+          <IconButton icon="add" label="New message" variant="filled" aria-haspopup="menu" aria-expanded={open} data-kb="create" data-kb-label="New message" onClick={toggle} data-testid="chat-new" />
         </Tooltip>
       ) : (
         /* (the calm UI build 2026-10-27, 1-21 · T-03) outlined — the open conversation's Send is the screen's one filled button (the phone's "+"

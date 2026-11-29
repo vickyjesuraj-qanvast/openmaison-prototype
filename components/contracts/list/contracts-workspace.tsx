@@ -19,7 +19,7 @@ import { useRun } from '@/components/leads/tasks/use-run'
 import { ContractsToolbar } from '@/components/leads/contracts/contracts-toolbar'
 import { ContractsTable, contractColumnDefs, type ContractRowAction } from '@/components/leads/contracts/contracts-table'
 import { ContractsEmpty } from '@/components/leads/contracts/contracts-empty'
-import { ContractsFiltersModal } from '@/components/leads/contracts/contracts-filters-modal'
+import { CONTRACT_SORT_WORDS, ContractsFiltersModal } from '@/components/leads/contracts/contracts-filters-modal'
 import { DeleteContractsDialog } from '@/components/leads/contracts/delete-dialog'
 import { ColumnSettingsDrawer } from '@/components/om/column-settings'
 import { useTableColumns } from '@/components/om/table-columns'
@@ -224,6 +224,8 @@ export function ContractsWorkspace({ data }: { data: StudioContractsData }) {
         <PageHeader title="Contracts" actions={phone || contracts.length === 0 ? undefined : <NewContractButton onNew={onNew} />} />
         <div className={styles.frame}>
           <ContractsToolbar createInHeader={!phone} onColumns={phone ? undefined : () => setColumnsOpen(true)} bare={contracts.length === 0} query={query} onQuery={setQuery} onNew={onNew} onWho={() => setWhoOpen(true)} onFilter={() => setFiltersOpen(true)} filterCount={filterCount}
+                            /* (the phone pass 2026-11-29 — B13, REG-7276) a phone's sort lives in the toolbar's ⋮ (the desk sorts by its heads) */
+                            sort={{ value: headSort, base: CONTRACT_SORT_WORDS[filters.sort], onChange: (s) => { setHeadSort(s); if (s) setFilters((f) => (f.sort === 'newest' ? f : { ...f, sort: 'newest' })) } }}
                             onMenu={(a) => (a === 'templates' ? router.push(withFrom('/company/templates/contracts', from)) : a === 'archived' ? setArchivedOpen(true) : a === 'deleted' ? setDeletedOpen(true) : a === 'bundle' ? setBundlePick(true) : a === 'settings' ? router.push(`${withFrom('/settings?section=quotes', from)}#contracts`) : comingSoon())}
                             bundleBlock={bundleBlock}   /* (UX audit C4) */
                             awaiting={{ count: awaitingCount, on: awaitingOn, onToggle: () => setFilters((f) => ({ ...f, status: awaitingOn ? [] : ['Sent to Client'] })) }} />

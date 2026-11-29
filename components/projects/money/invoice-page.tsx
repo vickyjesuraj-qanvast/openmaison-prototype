@@ -24,6 +24,7 @@ import type { InvoiceDocData } from '@/lib/projects/money-queries'
 import { sendInvoice, submitInvoice } from '@/app/projects/money-actions'
 import { recordPayment, undoRecordPayment } from '@/app/projects/payment-actions'   // (simplify S-08) a sent invoice's page is never a dead end
 import { RecordPaymentDialog } from './payments-dialogs'
+import { PaperBack } from './paper-chrome'   // (the phone pass 2026-11-29 — REG-7327) the ← on a phone
 import { InvoicePaper } from './invoice-paper'
 import { InvoiceGhost, invoiceGhostKeys, type InvoiceGhostShape } from './invoice-ghost'
 import styles from '@/components/quotes/preview/quote-preview.module.css'
@@ -101,23 +102,30 @@ export function InvoicePage({ d, from, print }: { d: InvoiceDocData; from?: stri
   return (
     <PageReveal skeleton={<InvoiceGhost shape={shape} />}>
       <div className={styles.page} data-print={print || undefined} data-testid="invoice-page">
-        <header className={`${styles.bar} ${paper.paperBar}`}>   {/* (the Projects polish 2026-11-26 — REG-6794) */}
+        <header className={`${styles.bar} ${paper.paperBar} ${paper.phoneHead}`}>   {/* (the Projects polish 2026-11-26 — REG-6794) · (the phone pass 2026-11-29 — REG-7327) a record's head on a phone */}
+          <PaperBack label={paperBackLabel(from, 'Payments')} onBack={() => router.push(back)} />
           <div className={styles.titleBlock}>
-            <Crumbs className={styles.crumb} items={[projectsCrumb, { label: d.project.name, href: `/projects/${d.project.id}` }, { label: 'Payments', href: tabHref }]} />
+            <Crumbs className={`${styles.crumb} ${paper.deskOnly}`} items={[projectsCrumb, { label: d.project.name, href: `/projects/${d.project.id}` }, { label: 'Payments', href: tabHref }]} />
             <div className={`${styles.titleRow} ${paper.headWrap}`}>
               <h1 className={styles.title}><span className={paper.nowrap}>{i.label ?? `${i.stageName} invoice`}</span></h1>
               <span className={styles.chips}>
                 <MetaChip color={tone}>{INVOICE_STATE_LABEL[i.state]}</MetaChip>
-                <MetaChip className={paper.chipFit}>{i.stageName} · {money2(i.amountMinor)}</MetaChip>
+                <MetaChip className={`${paper.chipFit} ${paper.deskOnly}`}>{i.stageName} · {money2(i.amountMinor)}</MetaChip>
               </span>
             </div>
           </div>
           <div className={styles.actions}>
-            <Button variant="secondary" appearance="outlined" onPress={() => router.push(back)}>{paperBackLabel(from, 'Payments')}</Button>
+            <Button variant="secondary" appearance="outlined" className={paper.deskOnly} onPress={() => router.push(back)}>{paperBackLabel(from, 'Payments')}</Button>
             {link && i.status !== 'draft' && i.kind !== 'external' ? <Tooltip label="Copy the invoice link"><IconButton icon="link" label="Copy the invoice link" onClick={copyLink} data-testid="invoice-copy-link" /></Tooltip> : null}
             <Tooltip label="Download PDF"><IconButton icon="download" label="Download PDF" onClick={() => printPaper()} /></Tooltip>
-            {next ? <Button variant="primary" onPress={next.run} isDisabled={busy} data-testid="invoice-page-next">{next.label}</Button> : null}
-            {records ? <Button variant="primary" onPress={() => setRecording(true)} isDisabled={busy} data-testid="invoice-page-record">Record a payment</Button> : null}
+            {/* (the phone pass 2026-11-29 — REG-7327) the page's one next step: in the bar at a desk, in a foot across a phone's screen (`phoneFoot`
+                is `display: contents` from 768 up), declared to the shell's foot rule (lane A's `data-page-foot`: the Maison AI button rides above it) */}
+            {next || records ? (
+              <span className={paper.phoneFoot} data-page-foot="">
+                {next ? <Button variant="primary" onPress={next.run} isDisabled={busy} data-testid="invoice-page-next">{next.label}</Button> : null}
+                {records ? <Button variant="primary" onPress={() => setRecording(true)} isDisabled={busy} data-testid="invoice-page-record">Record a payment</Button> : null}
+              </span>
+            ) : null}
           </div>
         </header>
         <div className={styles.body}>

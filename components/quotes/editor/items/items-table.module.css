@@ -497,6 +497,7 @@
 .commentCount:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
 @media (hover: none) { .commentCount { position: relative; } .commentCount::after { content: ''; position: absolute; inset: -12px -4px; } }
 /* (sweep S1) Find with nothing to show: one quiet row where the lines would be. */
+.findEmptyCards { margin: 0; padding: var(--om-spacing-5) var(--om-spacing-4); font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); text-align: center; }   /* (REG-7397) Find on the cards */
 .findEmpty { grid-column: 1 / -1; padding: var(--om-spacing-5) var(--om-spacing-6); font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); border-top: var(--om-border-1) solid var(--om-color-surface-variant); }
 
 /* (wave E, tablet-4) A section's name keeps its room in a narrow ITEM cell (≤1024 the cell is 240; a dragged one can be too): the cell is a

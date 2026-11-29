@@ -21,6 +21,13 @@
 /* (REG-344, 1082:25586) Name row + info line = the mock's CellDataGroup: 48 tall, its two rows 4 apart, and the
    card's 12px rhythm applies to the group as a whole. */
 .identity { display: flex; flex-direction: column; gap: var(--om-spacing-1); min-width: 0; }
+/* (the phone pass 2026-11-29 — B2, REG-7261 · 7262) the head line: the head button (name · age · chevron) takes the width, the card's ⋮ sits at
+   the corner — its 36 (a finger's 44) reaches 8 into the card's padding, paid back with margin, so the glyph's edge is the card's 16 inset */
+.headRow { display: flex; align-items: center; gap: var(--om-spacing-1); min-width: 0; }
+.headRow > .head { flex: 1 1 auto; min-width: 0; }
+.more { flex: none; display: inline-flex; margin: -6px -8px -6px 0; }
+/* the Not opened tag's own line under the head — the same place on every new card */
+.tagLine { display: flex; min-width: 0; }
 
 .head {
   display: flex; align-items: center; gap: var(--om-spacing-2);
@@ -37,6 +44,9 @@
 /* (the restore 2026-10-31 — R-33) the tag reads "Not opened" now (the calm build's word for it, five letters longer than the mock's "New"): when the
    name and the tag don't fit side by side the tag steps under the name, so the name is never cut for it (T-12) */
 .nameRow.nameRow { flex-wrap: wrap; row-gap: var(--om-spacing-1); }
+/* (REG-7261) on the narrowest phones (≤359, the house's own step) the chevron yields its 24 to the name: the head still opens the lead */
+/* …and "Added" leaves the age its words ("2 days ago"), so the name keeps some room beside it and the ⋮ */
+@media (max-width: 359px) { .chev.chev { display: none; } .added.added { display: none; } }
 /* (leads on the move, P-13) the lead's age is a value: 14, never the canvas's 12 */
 .meta { display: inline-flex; align-items: center; gap: var(--om-spacing-1); flex-shrink: 0; font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); }
 

@@ -76,3 +76,22 @@
   .ghostSwitch[data-pill] { display: none; }
   .ghostPill[data-two] { display: none; }
 }
+
+/* (the phone pass 2026-11-29 — REG-7326) A phone's switch whose tools don't fit beside it (`data-full`, measured — To-dos' switch and its four
+   tools): the switch takes the toolbar's first line across the screen, its two halves equal (the native segmented control), and the line under it
+   holds the view's pill at its start ("Grouped by …", ordered up from its own line) and the tools at the end — two lines where there were three,
+   and never a line of tools alone. The tools keep their own auto margin (the bar's rules). */
+@media (max-width: 767px) {
+  .views.views[data-full] { flex: 1 1 100%; order: -2; margin-right: 0; }
+  .views.views[data-full] > .rail { flex: 1 1 auto; width: 100%; }
+  .views.views[data-full] :global(*):has(> [role='radiogroup']), .views.views[data-full] :global(*):has(> * > [role='radiogroup']) { width: 100%; }
+  .views.views[data-full] [role='radiogroup'] { display: flex; width: 100%; }
+  .views.views[data-full] [role='radiogroup'] > [role='radio'] { flex: 1 1 0; min-width: 0; }
+  .views.views[data-full] ~ :global(*):not(:has([data-spelled])) { order: -1; flex: 0 1 auto; min-width: 0; }   /* a line of to-do chips keeps its own line (tasks-toolbar's rule) */
+  /* the pill keeps the line's start — the switch's own rule above (0,5,0) pushed its last sibling to the right; this one outweighs it (0,6,0) */
+  :global(*):has(> .views.views[data-full][data-full]) > :global(*):not(.views):not(:has([data-spelled])) { margin-left: 0; }
+}
+/* …and its ghost (project-views-ghost.tsx): the switch's bone across the row */
+@media (max-width: 767px) {
+  .views.views[data-full] .ghostSwitch :global(*), .views.views[data-full] .ghostSeg.ghostSeg { width: 100%; }
+}

@@ -87,6 +87,10 @@
 .mLine { margin: 0; font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); overflow-wrap: anywhere; }
 .mFoot { display: flex; align-items: center; gap: var(--om-spacing-2); min-height: 44px; margin-bottom: calc(-1 * var(--om-spacing-2)); }
 .mCard .you { font: var(--om-type-body-m); }
+/* (the phone pass 2026-11-29 — REG-7383, rule 2) the card's ⋮ in its top-right corner (a bare 24 glyph in its 44 box, 4 from the edges, as the
+   library cards' and the lead cards' corners); the head keeps the corner's width free so a long name never runs under it */
+.mKebab { position: absolute; top: var(--om-spacing-2); right: var(--om-spacing-2); display: inline-flex; }
+.mCard:has(> .mKebab) > .mHead { padding-right: 36px; }
 
 /* ── The list's foot: the two doors to Settings › Roles & access ── */
 .listFoot { margin: 0; display: flex; align-items: center; flex-wrap: wrap; gap: var(--om-spacing-1) var(--om-spacing-2); font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }

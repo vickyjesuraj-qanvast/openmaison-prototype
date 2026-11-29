@@ -77,9 +77,11 @@ async function pick(page, combo, option) { await combo.click(); await page.getBy
     await leave().getByRole('button', { name: 'Keep editing' }).click(); await leave().waitFor({ state: 'hidden' })
     /* (One Settings 2026-11-27, a deliberate change) Company's panel went — the rail's Settings is its door (the row last opened, read at the press), and asks too */
     await page.evaluate(() => localStorage.setItem('om.settings.last', '/company/members'))
-    await page.locator('nav[aria-label="Workspace"] [data-place="company"]').click()
+    /* (Studio menu 2026-11-28, a deliberate change — REG-7194) Settings left the rail for the studio menu: the studio block, then its Settings row */
+    await page.locator('[data-testid="studio-block"]').click(); await page.waitForTimeout(400)
+    await page.locator('[data-testid="open-settings"]').click()
     await leave().waitFor()
-    ok('S2 the rail’s Settings (its door, read at the press) asks too (One Settings 2026-11-27, a deliberate change)', page.url().includes('/settings'))
+    ok('S2 the studio menu’s Settings (its door, read at the press) asks too (One Settings 2026-11-27; Studio menu 2026-11-28, a deliberate change)', page.url().includes('/settings'))
     await shot('s2-02-settings-leave-from-company-panel')
     await leave().getByRole('button', { name: 'Discard' }).click(); await page.waitForURL(/\/company\/members/)
     ok('S2 …and goes on after Discard', page.url().includes('/company/members'))
@@ -137,7 +139,7 @@ async function pick(page, combo, option) { await combo.click(); await page.getBy
   await step('S5', async () => {
     await page.goto(`${BASE}/company/plan`); await page.getByTestId('tile-pace').waitFor(); await ready(page)
     ok('S5 a healthy month: no buy in the pace tile', await page.getByTestId('pace-buy').count() === 0)
-    await page.getByRole('button', { name: /View as$/ }).first().click()
+    await page.locator('[data-testid="studio-block"]').click()   // (Studio menu 2026-11-28, a deliberate change) its name also says what waits in Settings: "… View as (Settings: n approvals)" 
     /* (the calm UI build 2026-10-27, a deliberate change — the audit's 1-40) the studio block's menu opens Your profile · Sign out; the studio's plan
        (demo only) sits under its Demo fold — opened before the plan's row is pressed (the fold is remembered per browser once open) */
     { const fold = page.getByTestId('demo-fold'); await fold.waitFor({ timeout: 8000 }).catch(() => {}); if (await fold.count() && (await fold.getAttribute('aria-expanded')) !== 'true') { await fold.click(); await page.waitForTimeout(300) } }

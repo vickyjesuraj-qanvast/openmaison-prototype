@@ -44,7 +44,9 @@ async function footCheck(page, conf, label) {
   const danger = m.btns.find((b) => b.t === 'Cancel the plan'), keep = m.btns.find((b) => b.t === 'Keep Pro — Studio')
   ok(!!danger && !!keep, `${label}: the two answers — Keep Pro — Studio · Cancel the plan`)
   if (!danger || !keep) return
-  ok(danger.h === 36 && danger.lines === 1 && !danger.spill, `${label}: the red button is one line in its 36 box (h ${danger.h}, lines ${danger.lines})`)
+  /* (the phone pass 2026-11-29, a deliberate change — REG-7208 · 7209) a phone's dialog foot stands its buttons 48 (the ≤1024 scale); 36 above */
+  const footH = /^(390|320)\b/.test(label) ? 48 : 36
+  ok(danger.h === footH && danger.lines === 1 && !danger.spill, `${label}: the red button is one line in its ${footH} box (h ${danger.h}, lines ${danger.lines})${footH === 48 ? ' (the phone pass 2026-11-29, a deliberate change)' : ''}`)
   ok(keep.lines === 1, `${label}: Keep is one line`)
   const inside = (b) => b.l >= m.box.l + 15 && b.r <= m.box.r - 15
   ok(inside(keep) && inside(danger), `${label}: both inside the alert (${Math.round(Math.min(keep.l, danger.l) - m.box.l)} · ${Math.round(m.box.r - Math.max(keep.r, danger.r))} from its edges)${keep.top !== danger.top ? ' — on two rows' : ''}`)

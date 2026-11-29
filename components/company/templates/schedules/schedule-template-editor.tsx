@@ -128,7 +128,7 @@ export function ScheduleTemplateEditor({ data, from }: { data: ScheduleTemplateE
                        /* (the restore 2026-10-31, R-231 · R-232) the milestone count and how many schedules started from it, as before the calm build (the old
                           name row's weeks are the card's foot, "Handover about n weeks after works start") */
                        chips={<><MetaChip kind="fact">{plural(items.length, 'milestone')}</MetaChip>{template.usedBy ? <MetaChip kind="fact">{plural(template.usedBy, 'schedule')} started from it</MetaChip> : null}</>}
-                       savedLabel={savedLabel(updatedAt, clock)} primary={{ label: 'Done', onPress: close }}
+                       savedLabel={savedLabel(updatedAt, clock)} primary={{ label: 'Done', onPress: close }} primaryCloses
                        menu={<>
                          <DropdownItem onSelect={() => { void flushRef.current().then(() => duplicateScheduleTemplate(template.id)).then((r) => { if (typeof r !== 'string') { snackbar({ message: couldnt('duplicate the template', refusalOf(r.error)) }); return } snackbar({ message: 'Template duplicated' }); router.push(`/templates/schedules/${r}${from ? `?from=${encodeURIComponent(from)}` : ''}`) }, () => snackbar({ message: 'Couldn’t duplicate the template — please try again' })) }}>Duplicate</DropdownItem>
                          <DropdownDivider />

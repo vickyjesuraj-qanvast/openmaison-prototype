@@ -138,3 +138,21 @@
 /* (REG-4877, card c16) while a field holds the keys on a page the keyboard resized (Android; components/shell/keyboard-room.tsx) the button steps
    away — it would ride on the keys; ⌘J and More › Maison AI still open it */
 :global(html[data-om-typing]) .wrap { visibility: hidden; pointer-events: none; }
+
+/* ── (the phone pass 2026-11-29 — REG-7203, the phone standard's rule 7: "nothing floats over what you need") A page's declared foot (`data-page-foot`
+   — a composer, a sticky foot, the house save bar; components/om/page-foot.ts writes `body[data-om-page-foot]` and `--page-foot`, the foot's top
+   from the screen's bottom): on a phone and a touch tablet the button rests 16 above the foot, never on it — the higher of its own floor and that;
+   `tuck` — the page asked the button out of the way while the foot shows (More › Maison AI and ⌘K still open it). Lifted above a foot, a scroll's
+   tuck slides it out past its edge (as a lifted one does), never down across the foot. The desk never gets the flag. ── */
+@media (max-width: 767px) {
+  :global(body[data-om-page-foot]) .wrap.wrap { bottom: max(calc(var(--app-mobile-dock-height) + 16px), calc(var(--page-foot, 0px) + 16px)); }
+}
+@media (hover: none) and (min-width: 768px) and (max-width: 1024px) {
+  :global(body[data-om-page-foot]) .wrap.wrap { bottom: max(calc(24px + env(safe-area-inset-bottom, 0px)), calc(var(--page-foot, 0px) + 16px)); }
+}
+@media (max-width: 767px), (hover: none) and (max-width: 1024px) {
+  :global(body[data-om-page-foot]) .wrap.wrap[data-tucked]:not(:has(:focus-visible)) { transform: translateX(calc(100% + 48px)); }
+  :global(body[data-om-page-foot]) .wrap.wrap[data-side='left'][data-tucked]:not(:has(:focus-visible)) { transform: translateX(calc(-100% - 48px)); }
+  :global(body[data-om-page-foot='tuck']) .wrap.wrap:not(:has(:focus-visible)) { transform: translateX(calc(100% + 48px)); opacity: 0; pointer-events: none; }
+  :global(body[data-om-page-foot='tuck']) .wrap.wrap[data-side='left']:not(:has(:focus-visible)) { transform: translateX(calc(-100% - 48px)); }
+}

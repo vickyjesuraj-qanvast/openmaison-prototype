@@ -109,3 +109,13 @@
 .chipLink { display: inline-flex; border-radius: var(--om-radius-1); text-decoration: none; }
 .chipLink:hover > span { background: var(--om-color-hover-04p); color: var(--om-color-on-surface-default); }
 .chipLink:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
+
+/* (the phone pass 2026-11-29 — REG-7403) the close's slot (a box at no width from 768 up, so nothing moves); a library editor's Done — a primary
+   that only closes (ContractHeader `primaryCloses`) — stands on the title's line in the close's place on a phone: one door, no row under the title */
+.closeSlot { display: contents; }
+@media (max-width: 767px) {
+  .header[data-primary-closes] { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .header[data-primary-closes] .send { grid-row: 1; grid-column: 3; align-self: start; margin-top: -6px; }
+  .header[data-primary-closes] .sendBtn > *, .header[data-primary-closes] .sendBtn button { width: auto; }
+  .header[data-primary-closes] .closeSlot, .header[data-primary-closes] .rule { display: none; }
+}

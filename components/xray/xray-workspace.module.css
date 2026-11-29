@@ -75,3 +75,10 @@
   .foot { flex-direction: column; align-items: stretch; }
   .foot > :last-child { align-self: flex-end; }
 }
+
+/* (the phone pass 2026-11-29 — REG-7407) while the box shows, the one line waits for a phone, and a phone hides the box */
+.ledeFirst { display: none; }
+@media (max-width: 767px) {
+  .introBox.introBox { display: none; }
+  .lede.ledeFirst { display: flex; }
+}

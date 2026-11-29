@@ -26,3 +26,7 @@
 .foot { display: flex; align-items: center; gap: var(--om-spacing-2); min-height: 44px; margin-bottom: calc(-1 * var(--om-spacing-2)); }
 .foot button { min-height: 44px; }
 .card[data-faint] .name, .card[data-faint] .amount { text-decoration: line-through; color: var(--om-color-on-surface-secondary); }
+/* (the phone pass 2026-11-29 — REG-7323) the card's ⋮ in the head's top-right corner, after the amount: the bare 36 centred on the name's first 24
+   line (−6 above and below), its glyph on the card's inset (−8 at the right), the house 44 box round it. The head's baseline row aligns the name
+   and the amount; the ⋮ sits at the row's top. */
+.menu { flex: none; align-self: flex-start; display: inline-flex; margin: -6px calc(-1 * var(--om-spacing-2)) -6px calc(-1 * var(--om-spacing-1)); }

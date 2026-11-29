@@ -31,7 +31,7 @@ export function HangoutGhost() {
   const titleWords = useSeedWords(`hangout.${id ?? ''}.title`)   // (the consistency round 2026-11-25) the header's title as the page sets it
   return (
     <GhostSheet label="Loading the Hangout">
-      <GhostHead2 crumb={150} title={300} titleWords={titleWords} chips={[52, 58]} actions={view === 'plan' || view === 'meetings' ? [206] : []} />   {/* Your booking page ▾ — an ended Hangout (How it went's) has none · (REG-4867) the Demo chip, 58 */}
+      <GhostHead2 crumb={150} title={300} titleWords={titleWords} chips={[52, 58]} actions={view === 'plan' || view === 'meetings' ? [{ fold: 206 }] : []} />   {/* (the phone pass 2026-11-29 — REG-7205, a bug fix) its glyph on the title's line on a phone, as the page's */}   {/* Your booking page ▾ — an ended Hangout (How it went's) has none · (REG-4867) the Demo chip, 58 */}
       {view ? <GhostTabs labels={LABELS} active={(['plan', 'meetings', 'results'] as const).indexOf(view)} /> : null}   {/* (S43E, F3-03 W3-04) the open view’s place */}
       <div className={styles.content}>
         <div className={styles.stack}>
@@ -128,7 +128,8 @@ function Plan({ taking }: { taking: boolean }) {
 function Chats() {
   return (
     <div className={styles.section}>
-      <div className={styles.bar}><div className={styles.views}><GhostChips widths={[59, 87, 81, 77]} rail /></div><div className={styles.tools}><Slot kind="btn" w={148} /></div></div>
+      {/* (the phone pass 2026-11-29 — REG-7272, a bug fix) on a phone ONE row, as the page's: the chips, then Add a walk-in as its square at the row's end */}
+      <div className={styles.bar} data-one-row=""><div className={styles.views}><GhostChips widths={[59, 87, 81, 77]} rail /></div><div className={styles.tools}><Slot kind="btnFold" w={148} /></div></div>
       <div className={own.list}>
         {[0, 1, 2].map((i) => (
           <section key={i} className={cardStyles.card}>

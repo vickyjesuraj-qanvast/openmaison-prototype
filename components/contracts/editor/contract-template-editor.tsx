@@ -265,7 +265,7 @@ export function ContractTemplateEditor({ data, from, defaultBlock = null }: { da
                            before the calm build: what it is (Template · Standard PDF), At handover, and how many contracts started from it */
                         chips={<><MetaChip kind="fact">{pdf ? 'Standard PDF' : 'Template'}</MetaChip>{template.useAtHandover ? <MetaChip kind="fact">At handover</MetaChip> : null}<MetaChip kind="fact">{usedBy === 0 ? 'Not used yet' : `Used by ${usedBy} ${usedBy === 1 ? 'contract' : 'contracts'}`}</MetaChip></>}
                         savedLabel={savedLabel(updatedAt, clock)}
-                        primary={{ label: 'Done', onPress: close }}
+                        primary={{ label: 'Done', onPress: close }} primaryCloses
                         menu={<>
                           {/* (4-17) the name renames here too — (the restore 2026-10-31) a second door beside the header's own field */}
                           <DropdownItem onSelect={() => setRenaming(title)} disabled={!!changeBlock} title={changeBlock ?? undefined}>Rename…</DropdownItem>

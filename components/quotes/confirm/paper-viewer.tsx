@@ -35,7 +35,8 @@ export function PaperViewer({ open, onClose, title, subtitle, onDownload, childr
   title: string
   /** (K3) one line under the title — the number and the page count */
   subtitle?: ReactNode
-  onDownload: () => void
+  /** (the phone pass 2026-11-29 — REG-7395, additive) omitted = no Download in the bar — a quote template's view prints nothing of its own */
+  onDownload?: () => void
   children: ReactNode
   /** The width the document should be drawn at — the body's inner width (less the gutters), times the zoom, measured as it opens and whenever either changes. */
   onFit: (width: number) => void
@@ -192,7 +193,7 @@ export function PaperViewer({ open, onClose, title, subtitle, onDownload, childr
       {/* (REG-725) the house head: the back arrow leading, the title, Download as its one action — no close, the arrow is the way back */}
       <SurfaceHead className={styles.bar} title={title} subtitle={subtitle}
                    leading={<Tooltip label={backLabel}><IconButton icon="arrow_back" label={backLabel} size={24} variant="bare" iconSize={24} iconWeight={300} className={styles.barBtn} onClick={onClose} data-testid="paper-viewer-back" /></Tooltip>}
-                   actions={<Tooltip label="Download a copy"><IconButton icon="download" label="Download a copy" size={24} variant="bare" iconSize={24} iconWeight={300} className={styles.barBtn} onClick={onDownload} data-testid="paper-viewer-download" /></Tooltip>} />
+                   actions={onDownload ? <Tooltip label="Download a copy"><IconButton icon="download" label="Download a copy" size={24} variant="bare" iconSize={24} iconWeight={300} className={styles.barBtn} onClick={onDownload} data-testid="paper-viewer-download" /></Tooltip> : undefined} />
       <div ref={body} className={styles.body} data-zoomed={zoomed || undefined} onScroll={onScroll} style={vars}>
         <div ref={box} className={styles.box}>{children}</div>
       </div>

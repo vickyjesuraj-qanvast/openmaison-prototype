@@ -10,6 +10,12 @@ import { useSearchTarget } from '@/components/shell/search-focus'
 import { SlashSlot } from '@/components/om/slash-slot'
 import { ColumnResizer, useColumnWidths } from '@/components/om/column-resize'
 import { Icon } from '@/components/om/icon'
+import { IconButton } from '@/components/om/icon-button'
+import { PortalMenu } from '@/components/om/portal-menu'
+import { useSheetLayout } from '@/components/om/sheet'
+import { Tooltip } from '@/components/om/tooltip'
+import { ToolbarSearch } from '@/components/om/toolbar-search'
+import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
 import { useSnackbar } from '@/components/om/snackbar'
 import { ImportWizard, TEMPLATE_HREF, type ImportPayload, type ImportResult } from '@/components/leads/import-wizard'
 import { displayDate } from '@/lib/format'
@@ -36,14 +42,37 @@ const noteWords = (note: string | null): string => {
   return note.replace(/\d+ errors? detected across (\d+) skipped leads?/, (_m, n: string) => `${n} lead${n === '1' ? '' : 's'} skipped`)
 }
 
+const downloadTemplate = () => { const a = document.createElement('a'); a.href = TEMPLATE_HREF; a.download = ''; a.click() }
+
 function TemplateButton() {
   // The DS Button is the activation target and drives the download itself
   // (a react-aria button nested inside <a download> is not a reliable click path).
   return (
     <Button variant="secondary" appearance="outlined" iconStart={<Icon name="download" size={20} />}
-            onPress={() => { const a = document.createElement('a'); a.href = TEMPLATE_HREF; a.download = ''; a.click() }}>
+            onPress={downloadTemplate}>
       Download the template
     </Button>
+  )
+}
+
+/** (the phone pass 2026-11-29 — B6, REG-7269; standard rule 3) A phone's header: the header's two labelled buttons stacked into two rows under the
+    title. There Import leads is the header's one filled square (its glyph, its words its name) and Download the template a row of the header's ⋮ —
+    moved, not removed. ≥768 the header is as it was. */
+function PhoneHeadActions({ onImport }: { onImport: () => void }) {
+  const [open, setOpen] = useState(false)
+  const anchor = useRef<HTMLSpanElement>(null)
+  return (
+    <span className={styles.phoneHead}>
+      <Tooltip label="Import leads">
+        <IconButton icon="upload" variant="filled" label="Import leads" onClick={onImport} data-testid="imports-import" />
+      </Tooltip>
+      <span ref={anchor} className={styles.phoneMore}>
+        <IconButton icon="more_vert" label="More options" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)} data-testid="imports-more" />
+        <PortalMenu open={open} anchor={anchor} onClose={() => setOpen(false)} align="right" width={MENU_WIDTH.standard} role="menu" sheetTitle="Import history">
+          <DropdownItem testId="imports-template" onSelect={() => { setOpen(false); downloadTemplate() }}>Download the template</DropdownItem>
+        </PortalMenu>
+      </span>
+    </span>
   )
 }
 
@@ -55,6 +84,7 @@ function View({ imports, sources, liveSources, team }: { imports: ImportBatch[];
   useSearchTarget(searchRef)
   const router = useRouter()
   const snackbar = useSnackbar()
+  const phone = useSheetLayout()   // (the phone pass 2026-11-29 — B6) the header's and the toolbar's phone form
   const [wizardOpen, setWizardOpen] = useState(false)
   const [query, setQuery] = useState('')
   // Rest state shows the neutral sort glyph (mock); clicking cycles desc → asc → rest.
@@ -95,7 +125,9 @@ function View({ imports, sources, liveSources, team }: { imports: ImportBatch[];
               level-1 only while the page scrolls under it, the back arrow's hover plate, and Esc as Back once nothing is open (REG-713).
               The hand-rolled copy wore its shadow always and drew no stroke. The two actions wrap as one group on the narrowest phones. */}
           <PageHeaderL2 backHref="/leads" crumb="Leads" title="Import history"
-                        actions={<span className={styles.headActions}><TemplateButton />{uploadButton}</span>} />
+                        actions={phone ? undefined : <span className={styles.headActions}><TemplateButton />{uploadButton}</span>}
+                        /* (REG-7269) a phone: the two squares ride the title's line, the header's own place for its ⋮ — the empty card carries both ways in */
+                        titleActions={phone && imports.length ? <PhoneHeadActions onImport={() => setWizardOpen(true)} /> : undefined} />
 
           {imports.length === 0 ? (
             <div className={styles.empty}>
@@ -128,6 +160,9 @@ function View({ imports, sources, liveSources, team }: { imports: ImportBatch[];
                       stylesheet borrowed across features is exactly the coupling the audit warns about.
                       The box matches the file name, the displayed date, both row counts and the error text
                       (REG-275); the placeholder names them and the aria-label stays plain. */}
+                  {/* (the phone pass 2026-11-29 — B6, REG-7269; standard rule 1) a phone: the house folding search — a glyph on the title's row, the
+                      box on that row when asked (it had a full-width row of its own under the title) */}
+                  {phone ? <ToolbarSearch query={query} onQuery={setQuery} placeholder="Search file name, date, rows…" label="Search imports" /> : (
                   <span ref={(el) => { searchRef.current = el?.querySelector('input') ?? null }} className={styles.searchWrap}>
                     <SlashSlot empty={query === ''}><SearchBar
                       appearance="outlined" size="md"
@@ -136,6 +171,7 @@ function View({ imports, sources, liveSources, team }: { imports: ImportBatch[];
                       className={styles.search}
                     /></SlashSlot>
                   </span>
+                  )}
                   {/* (pending modules S05 — the card's "Imports › Filters (1.0 had none) · revisit: build or hide") Hidden: the search reads every
                       column the row shows and the Date head sorts, so a Filters press that answered "Coming soon" had nothing left to do. */}
                 </div>
@@ -172,8 +208,9 @@ function View({ imports, sources, liveSources, team }: { imports: ImportBatch[];
                       <div className={`${styles.cell} ${styles.fileName}`} style={colStyle('file', 285)} role="cell"><span>{b.fileName}</span></div>
                       <div className={styles.cell} style={colStyle('total', 118)} role="cell"><span>{b.totalRows}</span></div>
                       <div className={styles.cell} style={colStyle('imported', 142)} role="cell"><span>{b.importedRows}</span></div>
-                      <div className={styles.cell} style={colStyle('errors', 396)} role="cell"><span>{noteWords(b.errorNote)}</span></div>
-                      <div className={styles.cell} style={colStyle('log', 232)} role="cell">
+                      {/* (the phone pass 2026-11-29 — B6, REG-7269) a phone's card leaves out the lines with nothing to say ("None", "—") — the table keeps them */}
+                      <div className={styles.cell} style={colStyle('errors', 396)} role="cell" data-empty={b.errorNote ? undefined : ''}><span>{noteWords(b.errorNote)}</span></div>
+                      <div className={styles.cell} style={colStyle('log', 232)} role="cell" data-empty={b.skippedRows > 0 ? undefined : ''}>
                         {b.skippedRows > 0 ? (
                           <a className={styles.link} href={`/leads/imports/${b.id}/skipped`} download>Download skipped</a>
                         ) : <span className={styles.none}>—</span>}

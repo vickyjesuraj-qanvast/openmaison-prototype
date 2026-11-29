@@ -4,6 +4,10 @@
 .inner { max-width: 1200px; margin: 0 auto; padding: 80px 48px; box-sizing: border-box; }
 @media (max-width: 1024px) { .inner { padding: 64px 40px; } }
 @media (max-width: 767px) { .inner { padding: 64px 24px; } }
+/* (the phone pass 2026-11-29 — REG-7207, a bug fix) ≤1024 the site's bottom bar (site-shell.module.css `.phoneBar`: 56 + its 8 and the raised Demo's
+   20 above it, the home indicator under it) comes back at the page's end and sat on the footer's last line — the market flag and Instagram ·
+   LinkedIn: the footer ends clear of it, 16 above. Doubled: over the two width rules above, in any order. */
+@media (max-width: 1024px) { .inner.inner { padding-bottom: calc(64px + 84px + env(safe-area-inset-bottom, 0px)); } }
 .top { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 2fr); gap: 48px; }
 @media (max-width: 1024px) { .top { grid-template-columns: minmax(0, 1fr); } }
 .logo { display: inline-flex; align-items: center; gap: var(--om-spacing-2); text-decoration: none; border-radius: var(--om-radius-1); }

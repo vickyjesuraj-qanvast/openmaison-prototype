@@ -9,6 +9,7 @@ import pageStyles from '@/app/leads/leads.module.css'
 import empty from '@/components/om/empty-state.module.css'
 import thread from '../threads/thread.module.css'
 import styles from './messages.module.css'
+import own from './chat-inbox.module.css'   // (the phone pass 2026-11-29, REG-7270) the list head's phone row
 
 /** (S42 audit C-25) The empty pane's words — the page and its ghost read the same ones. *(invented copy)* (the restore 2026-10-31, R-154) the
     help line back, as it was. */
@@ -30,8 +31,10 @@ export function ChatInboxGhost() {
       <div className={pageStyles.content} aria-hidden>
         <div className={styles.inbox} data-open={opened ? '' : undefined}>
           <div className={styles.pane} data-slot="list">
+            <div className={own.listHead}>
             <Slot kind="search" />
-            <div className={styles.filters}><GhostChips labels={INBOX_FILTERS.map((f) => `${f.label} · 0`)} />   {/* (the consistency round 2026-11-25) the chips carry their counts */}</div>   {/* (S26) All · Unread · Clients · Team */}
+            <div className={`${styles.filters} ${own.chips}`}><GhostChips labels={INBOX_FILTERS.map((f) => `${f.label} · 0`)} />   {/* (the consistency round 2026-11-25) the chips carry their counts */}</div>   {/* (S26) All · Unread · Clients · Team */}
+            </div>
             <div className={styles.list}>
               {[220, 180, 240, 200, 160].map((w, i) => (
                 <div key={i} className={styles.row}><Line w={w} lh={20} h={14} /><Line w={44} lh={16} h={10} /><Line w="80%" lh={20} h={12} /></div>

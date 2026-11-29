@@ -1,0 +1,282 @@
+
+## /leads/imports (1)
+  DATE
+
+## /leads/<id> (13)
+  Leads | Collapse lead details | Add | Collapse Members | Actions for Dane | Actions for James | Actions for Michelle | Collapse Lead | Collapse Property | Collapse Other | Won — | Expand links | Won
+
+## /leads?view=kanban (133)
+  Column | Table view | Kanban view | ACTIVE | More actions for Rahul Menon | More actions for Chloe Tan | More actions for Lim Wei Ling | More actions for Nur Aisyah | To-dos for Nur Aisyah | More actions for Kelvin Goh | To-dos for Kelvin Goh | More actions for Marcus Chen | To-dos for Marcus Chen | More actions for Olivia Martinez | To-dos for Olivia Martinez | Assign members to Olivia Martinez | More actions for Cheryl Lim | To-dos for Cheryl Lim | More actions for Priya Nair | To-dos for Priya Nair | More actions for Farah Ahmad | To-dos for Farah Ahmad | More actions for Gavin See | More actions for Jasmine Lee | More actions for Jonathan Teo | To-dos for Jonathan Teo | More actions for Gerald Tan | To-dos for Gerald Tan | More actions for Grace Lim | To-dos for Grace Lim | More actions for Kevin Ng | To-dos for Kevin Ng | More actions for Vivien Lee | To-dos for Vivien Lee | More actions for Serena Koh | To-dos for Serena Koh | More actions for Harpreet Kaur | More actions for Aisha Rahman | To-dos for Aisha Rahman | Assign members to Aisha Rahman | More actions for Benjamin Han | To-dos for Benjamin Han | Assign members to Benjamin Han | More actions for Ryan D’Souza | To-dos for Ryan D’Souza
+
+## /leads (70)
+  Column | Table view | Kanban view | Select all leads | LEAD NAME | STAGE | LAST CONTACT | BUDGET (S$) | Select Rahul Menon | Copy Rahul Menon's number | Edit | More actions for Rahul Menon | Select Chloe Tan | Copy Chloe Tan's number | More actions for Chloe Tan | Select Lim Wei Ling | Copy Lim Wei Ling's number | More actions for Lim Wei Ling | Select Nur Aisyah | Copy Nur Aisyah's number | More actions for Nur Aisyah | Select Kelvin Goh | Copy Kelvin Goh's number | More actions for Kelvin Goh | Select Cheryl Lim | Copy Cheryl Lim's number | More actions for Cheryl Lim | Select Priya Nair | Copy Priya Nair's number | More actions for Priya Nair | Select Marcus Chen | Copy Marcus Chen's number | More actions for Marcus Chen | Select Olivia Martinez | Copy Olivia Martinez's number | Assign members to Olivia Martinez | More actions for Olivia Martinez | Select Farah Ahmad | Copy Farah Ahmad's number | More actions for Farah Ahmad | Select Gavin See | Copy Gavin See's number | More actions for Gavin See | Select Jasmine Lee | Copy Jasmine Lee's number
+
+## /dashboard (20)
+  Ask Maison AI about needs your attention | Stone & Tile Masonry Pte Ltd PO-#-# Benjamin Han from Germ | Germaine’s expense: Grab to site — tile selection with Benjamin Ben | Bright Spark Electrical Bill EL-# Benjamin Han from Priya | Ask Maison AI about your day | Order the cabinets Benjamin Han P-#-# | Site visit Benjamin Han SkyOasis @ Dawson, Queenstown with Germaine # min | Qanvast Hangout Marina Bay Marina Bay Sands Expo, Hall B until #:# PM | First consultation Priya Nair Showroom # h | Mark “Call Cheryl back about her budget” | Call Cheryl back about her budget Cheryl Lim Lead Contacted | More on “Call Cheryl back about her budget” | Ask Maison AI about site photos from the last # days | Ask Maison AI about pipeline | Ask Maison AI about projects | Ask Maison AI about team workload | Ask | Move to the other column | Scroll right | WhatsApp Cheryl
+
+## /leads/<id>/tasks (23)
+  Leads | Column | List view | Kanban view | Select all to-dos | Sort by Due date | Sort by Status | Select Site measurement visit | Open Site measurement visit | Assign members to Site measurement visit | Due Sat, # Nov ’# #:# AM, overdue — change due date | Tags for Site measurement visit | Expand links | To-do | Quote | Contract | Note | Contact log | Meeting | AI Visualizer | Quote X-Ray | 3D Space Planner | Won
+
+## /leads/<id>/quotes (11)
+  Leads | Expand links | To-do | Contract | Note | Contact log | Meeting | AI Visualizer | Quote X-Ray | 3D Space Planner | Won
+
+## /leads/<id>/contracts (11)
+  Leads | Expand links | To-do | Quote | Note | Contact log | Meeting | AI Visualizer | Quote X-Ray | 3D Space Planner | Won
+
+## /leads/<id>/files (17)
+  Leads | List view | Grid view | New file | Expand links | To-do | Quote | Contract | Note | Contact log | Meeting | AI Visualizer | Quote X-Ray | 3D Space Planner | Won | From your computer | From Google Drive
+
+## /leads/<id>/questionnaire (3)
+  Leads | Expand links | Won
+
+## /leads/<id>/notes (3)
+  Leads | Expand links | Won
+
+## /leads/<id>/meetings (13)
+  Leads | Column | Open | Expand links | To-do | Quote | Contract | Note | Contact log | AI Visualizer | Quote X-Ray | 3D Space Planner | Won
+
+## /leads/<id>/activity (37)
+  Leads | You invited Kevin Ng to the portal. | You replied on V2 of “Living room”: “Yes — we’d use a performance velvet that wi | Kevin Ng opened the shared versions . | Kevin Ng pinned a on V2 of “Living room”: “Is the velvet easy to keep clean | Kevin Ng left a on V2 of “Living room”: “Love the walnut floor — could the | Kevin Ng picked V2 of “Living room” as the favourite. | You saved “Render - Master bedroom - V1.jpg” from the AI Visualizer to Files. | You saved “Render - Living room - V3.jpg” from the AI Visualizer to Files. | You shared # versions with Kevin Ng on WhatsApp. | You saved “Render - Living room - V2.jpg” from the AI Visualizer to Files. | You created the “Renders” for versions from the AI Visualizer. | Kevin Ng opened the shared versions. | Michelle shared # versions with Kevin Ng on WhatsApp. | Michelle rendered V1 of “Kitchen” — Scandinavian. | Michelle rendered V1 of “Master bedroom” — Relit Golden Hour. | You pinned a on V2 of “Living room”: “Walnut sample is at the showroom — I’ | You rendered V3 of “Living room” — Relit Golden Hour. | You rendered V2 of “Living room” — Walls, Floor +#. | You rendered V1 of “Living room” — Japandi. | Michelle added the room “Kitchen” to the AI Visualizer. | Michelle added the room “Master bedroom” to the AI Visualizer. | You added the room “Living room” to the AI Visualizer. | You uploaded the file “Kitchen.jpg”. | You uploaded the file “Master bedroom.jpg”. | You uploaded the file “Living room.jpg”. | You created the “Site photos”. | You wrote up a first consultation with Kevin Ng on # Sep・#:# PM. | The lead moved from Contacted to Met. | You created the to-do “Site measurement visit”. | The lead moved from New to Contacted. | Michelle was added to the lead. | James was added to the lead. | You were added to the lead. | Lead created from Website. | Expand links | Won
+
+## /tasks (239)
+  Open Dashboard | All | Column | List view | Kanban view | Select all to-dos | Sort by Due date | Sort by Status | Select Meet Benjamin — site visit | Open Meet Benjamin — site visit | Benjamin Han P-#-# HDB #-Room | Assign members to Meet Benjamin — site visit | Due Sun, # Nov ’# #:# AM — change due date | Select Meet Priya — first consultation | Open Meet Priya — first consultation | Priya Nair Lead Contacted | Assign members to Meet Priya — first consultation | Due Sun, # Nov ’# #:# PM — change due date | Select Call Cheryl back about her budget | Open Call Cheryl back about her budget | Cheryl Lim Lead Contacted | Assign members to Call Cheryl back about her budget | Select Meet Jonathan — first consultation | Open Meet Jonathan — first consultation | Jonathan Teo Lead Contacted | Assign members to Meet Jonathan — first consultation | Due Tue, # Dec ’# #:# PM — change due date | Select Respond to Qanvast team | Open Respond to Qanvast team | Muthu Vinay Lead Lost | Assign members to Respond to Qanvast team | Due Tue, # Oct ’# #:# PM, overdue — change due date | David Koh Lead Lost | Emily Han Lead Lost | Select Order the cabinets | Open Order the cabinets | Assign members to Order the cabinets | Due Tue, # Nov ’# #:# AM, overdue — change due date | Select Revise quote per feedback | Open Revise quote per feedback | Serena Koh Lead Quote Sent | Assign members to Revise quote per feedback | Due Fri, # Nov ’# #:# AM, overdue — change due date | Select Site measurement visit | Open Site measurement visit
+
+## /projects (19)
+  Needs your attention # | Waiting on client # | Completing this month # | Column | Select all projects | PROJECT | STAGE | CONTRACT VALUE | TARGET END | NEXT MILESTONE | PROGRESS | Select Condo #-bedder — Marcus Teo | Condo #-bedder — Marcus Teo | Select HDB #-Room — Aisha Rahman | HDB #-Room — Aisha Rahman | Select HDB #-Room — Benjamin Han | HDB #-Room — Benjamin Han | Select Executive Condo — Ryan D’Souza | Executive Condo — Ryan D’Souza
+
+## /projects?view=workload (3)
+  Needs your attention # | Waiting on client # | Completing this month #
+
+## /projects/<id> (17)
+  Projects | Collapse project details | Add | Collapse Members | Actions for Dane | Actions for Germaine | Collapse Project | OM-# | Signed # Sep | Collapse Property | Collapse Other | Pay | Record a payment | Completion invoice sent when Handover & defect is | Completed — | Expand links | Remind on WhatsApp
+
+## /projects/<id>/compliance (3)
+  Projects | Review the update | Expand links
+
+## /projects/<id>/tasks (94)
+  Projects | Review the update | Column | List view | Kanban view | Select all to-dos | Sort by Due date | Sort by Status | Select Meet Benjamin — site visit | Open Meet Benjamin — site visit | Put Meet Benjamin — site visit in a milestone | Assign members to Meet Benjamin — site visit | Due Sun, # Nov ’# #:# AM — change due date | Select Measure the on site | Open Measure the on site | Milestone: Carpentry fabrication — change | Assign members to Measure the on site | Due Fri, # Oct ’# #:# PM — change due date | Select Confirm the laminate finishes with Benjamin | Open Confirm the laminate finishes with Benjamin | Assign members to Confirm the laminate finishes with Benjamin | Due Wed, # Oct ’# #:# PM — change due date | Select Shop drawings approved | Open Shop drawings approved | Assign members to Shop drawings approved | Due Sun, # Oct ’# #:# PM — change due date | Select Kitchen carcasses fabricated | Open Kitchen carcasses fabricated | Assign members to Kitchen carcasses fabricated | Due Fri, # Nov ’# #:# PM — change due date | Select Master wardrobe carcasses fabricated | Open Master wardrobe carcasses fabricated | Assign members to Master wardrobe carcasses fabricated | Due Wed, # Nov ’# #:# PM — change due date | Select Study desk carcass fabricated | Open Study desk carcass fabricated | Assign members to Study desk carcass fabricated | Due Sat, # Nov ’# #:# PM — change due date | Select Order the cabinets | Open Order the cabinets | Assign members to Order the cabinets | Due Tue, # Nov ’# #:# AM, overdue — change due date | Select Wardrobe laminate delivered | Open Wardrobe laminate delivered | Assign members to Wardrobe laminate delivered
+
+## /projects/<id>/schedule (45)
+  Projects | Review the update | Week | Today | Contractors # | Full screen | Move Hacking & demolition in the — drag, or Move up / down in its | Hacking & demolition #% # Oct Done # – # Oct | Hacking & demolition, Done, # – # Oct. Arrow keys it a day, Shift a week, | More for Hacking & demolition | Move Masonry & tiling in the — drag, or Move up / down in its | Masonry & tiling Shared # Nov Benjamin confirmed it # Nov | Open living-room-flooring.jpg | Masonry & tiling, Done, # Oct – # Nov. Arrow keys it a day, Shift a week, | More for Masonry & tiling | Move Electrical & in the — drag, or Move up / down in its | Electrical & #% # Nov Shared # Nov waiting for Benjamin to confi | Open bathroom-water-test.jpg | Electrical & plumbing, Done, # Oct – # Nov. Arrow keys it a day, Shift a | More for Electrical & | Move Carpentry fabrication in the — drag, or Move up / down in its | Carpentry fabrication +# days Ends Tue # Dec was Tue # Dec # of # to-dos d | Open kitchen-cabinets-fixed.jpg | Open kitchen-moodboard.jpg | Carpentry fabrication, In progress, # Nov – # Dec. Arrow keys it a day, S | More for Carpentry fabrication | Move Painting in the — drag, or Move up / down in its | Painting Waiting on Benjamin for paint colours # days starts Fri # Dec w | Painting, Not started, # – # Dec. Arrow keys it a day, Shift a week, Alt | More for Painting | Move Cleaning & touch-up in the — drag, or Move up / down in its | Cleaning & touch-up Starts Mon # Dec was Mon # Dec | Cleaning & touch-up, Not started, # Dec – # Jan #. Arrow keys it a day, | More for Cleaning & touch-up | Move Handover & defect in the — drag, or Move up / down in its | Handover & defect #% # Jan Starts Sat # Jan was Sat # Dec | Handover & defect check, Not started, # – # Jan. Arrow keys it a day, Shift | More for Handover & defect | Scroll the columns left | Scroll the columns right | How to read the | Expand links | Day | Month | Show the critical path The milestones that set the handover date
+
+## /projects/<id>/updates (2)
+  Projects | Expand links
+
+## /projects/<id>/questionnaire (3)
+  Projects | Review the update | Expand links
+
+## /projects/<id>/tickets (3)
+  Projects | Review the update | Expand links
+
+## /projects/<id>/messages (51)
+  Projects | Review the update | Expand links | 😀 | 😊 | 😂 | 🙂 | 😉 | 😍 | 🥳 | 😎 | 🤔 | 😮 | 😢 | 🙏 | 👍 | 👎 | 👏 | 🙌 | 👌 | ✌️ | 🤝 | 💪 | 👋 | 🫶 | ❤️ | 🎉 | ✅ | ❌ | ⚠️ | ⭐ | 🔥 | 💯 | 📌 | 📎 | 📷 | 🏠 | 🛠️ | 🧱 | 🪵 | 🎨 | 🚿 | 💡 | 🛋️ | 🚚
+
+## /projects/<id>/choices (3)
+  Projects | Review the update | Expand links
+
+## /projects/<id>/designs (3)
+  Projects | Review the update | Expand links
+
+## /projects/<id>/floor-plan (43)
+  Projects | Review the update | Select | Pen | Box | Arrow | Text | Pin | Photo | Zone | Cloud | Callout | Stamp | Measure | Erase | Scroll right | Colour and thickness | General | Undo your last mark | Set the scale again | Zoom out | Zoom #%, fit the plan | Zoom in | Expand links | To-do | Note | Contact log | Meeting | Update | Variation order | AI Visualizer | 3D Space Planner | The studio’s colour | Red | Orange | Green | Blue | Black | Thin | Medium | Thick | Dashed line | Studio only The client never sees these #
+
+## /projects/<id>/files (18)
+  Projects | Review the update | List view | Grid view | New file | Select Floor plan — SkyOasis @ Dawson.pdf (double-click opens) | Select Site measurements.pdf (double-click opens) | Expand links | To-do | Note | Contact log | Meeting | Update | Variation order | AI Visualizer | 3D Space Planner | From your computer | From Google Drive
+
+## /projects/<id>/notes (3)
+  Projects | Review the update | Expand links
+
+## /projects/<id>/money (16)
+  Projects | Review the update | Column | Bright Spark Electrical | More actions for bill EL-# | Stone & Tile Masonry Pte Ltd PO-#-# | More actions for PO-#-# | Grab to site — tile selection with Benjamin | More actions for Grab to site — tile selection with Benjamin | AquaFlow Plumbing Works PO-#-# | Bill AF-# S$ #,# with its file | Expand links | All # | Purchase orders # | Bills # | Expenses #
+
+## /quotes (33)
+  Column | Select all quotes | Sort by Status | Sort by Total | Sort by Follow up | Sort by Valid until | Select Aisha Rahman — Whole-home renovation, OM-# | Whole-home renovation, OM-# — Aisha Rahman | Aisha Rahman | Status Signed — change status | Set a follow-up date for Whole-home renovation | View | Select Olivia Martinez — Whole-home renovation, OM-# | Whole-home renovation, OM-# — Olivia Martinez | Olivia Martinez | Status Draft — change status | Select Vivien Lee — Whole-home renovation, OM-# | Whole-home renovation, OM-# — Vivien Lee | Vivien Lee | Status Approved — change status | Select Serena Koh — Whole-home renovation, OM-# | Whole-home renovation, OM-# — Serena Koh | Serena Koh | Status With client — change status | Select Harpreet Kaur — Whole-home renovation, OM-# | Whole-home renovation, OM-# — Harpreet Kaur | Harpreet Kaur | Select Benjamin Han — Whole-home renovation, OM-# | Whole-home renovation, OM-# — Benjamin Han | Benjamin Han | Select Ryan D’Souza — Whole-home renovation, OM-# | Whole-home renovation, OM-# — Ryan D’Souza | Ryan D’Souza
+
+## /quotes/<id>/preview (15)
+  Back to the editor | Olivia Martinez | OM-# | Change template | Internal copy | What your client sees | Copy | Download PDF | Manage templates | List view | Grid view | Open HDB | # of # Quotation Date # Sep ’# Attn Mr & Mrs Tan IC SXXXX888A Address Blk # | Cancel | On this quote
+
+## /quotes/<id>?edit=1 (322)
+  Leads | Olivia Martinez | Quotes | Whole-home renovation — quote | Contract: Draft | Draft | Send | Client view | Preview | Comments | More options | General | Measurements | Items # | Payment | Files # | Terms and conditions | Additional | Signature | Activity | Add a second client | HDB #-Room | Dane | # Nov # | Change | Edit template | Save as new template | Find items | New section | Undo | Redo | Column | Row density | Expand all | View by: None | Maison AI | Create | Expand | Offer two grades | Select all items | Add column | Add item below Bathrooms | Drag to reorder Bathrooms | Add items near Bathrooms | Select Bathrooms
+
+## /quotes/<id> (293)
+  Leads | Olivia Martinez | Quotes | Whole-home renovation — quote | Contract: Draft | Client view | Comments | General | Measurements | Items # | Payment | Files # | Terms and conditions | Additional | Signature | Activity | Add a second client | HDB #-Room | Dane | # Nov # | Change | Save as new template | Find items | New section | Undo | Redo | Column | Row density | Expand all | View by: None | Maison AI | Create | Expand | Offer two grades | Select all items | Add column | Add item below Bathrooms | Drag to reorder Bathrooms | Add items near Bathrooms | Select Bathrooms | Expand Bathrooms | Section name | Add trade | Common Bathroom | Add label
+
+## /contracts/<id>/preview (5)
+  Back to | Olivia Martinez | Interior Design Service Agreement | Copy | Download PDF
+
+## /contracts (26)
+  Column | Select all contracts | Sort by Status | Sort by Created | Sort by Sent | Select Aisha Rahman — Interior Design Service Agreement for OM-# | Interior Design Service Agreement for OM-# — Aisha Rahman | Status Signed — change status | Interior Design Service Agreement.pdf | View | Select Olivia Martinez — Interior Design Service Agreement for OM-# | Interior Design Service Agreement for OM-# — Olivia Martinez | Status Draft — change status | Select Benjamin Han — Interior Design Service Agreement for OM-# | Interior Design Service Agreement for OM-# — Benjamin Han | Select Ryan D’Souza — Interior Design Service Agreement for OM-# | Interior Design Service Agreement for OM-# — Ryan D’Souza | Select Priscilla Ho — Signed agreement — Priscilla Ho | Signed agreement — Priscilla Ho — Priscilla Ho | Signed agreement — Priscilla Ho.pdf | Select Lionel Tay — Signed agreement — Lionel Tay | Signed agreement — Lionel Tay — Lionel Tay | Signed agreement — Lionel Tay.pdf | From the studio agreement | From a template | Import a file
+
+## /quote-x-ray/<id> (3)
+  Olivia Martinez | Quote X-Ray | Column
+
+## /contracts/<id> (51)
+  Leads | Olivia Martinez | Contracts | Interior Design Service Agreement — | Reminders | Copy — marks it Waiting for | Contract | Olivia Martinez # # | Quote: OM-# S$#,#.# Draft | # Oct # | Undo | Redo | Normal text | Bold | Italic | Underline | Highlight | Alignment: Align left | Bulleted | Numbered | Link | Image | Outline | Write with AI | Insert a field | Signatures | Hide outline | Interior Design Service Agreement Draft current | Rename… | Choose a year | Today | Previous month | Next month | # September # | # October # | # November # | Heading # | Align left | Align centre | Align right | Improve the writing Nothing to fix — it already reads cleanly | Shorten From # words to # | Add what’s missing It already has every clause of “Interior Design Service Agree | Back to the template’s wording It already has the template’s wording | Plain English # changes to everyday words
+
+## /visualizer (2)
+  List view | Grid view
+
+## /planner (2)
+  List view | Grid view
+
+## /visualizer/<id> (19)
+  Draw a surface | Add a surface | Walls: change all # | Expand Walls | Warm Oak Wall Panels: change it | Add another Warm Oak Wall Panels | Take Warm Oak Wall Panels off the | Oak Veneer TV Cabinet: change it | Add another Oak Veneer TV Cabinet | Take Oak Veneer TV Cabinet off the | Beige Stone Floor: change it | Add another Beige Stone Floor | Take Beige Stone Floor off the | White Ceiling: change it | Add another White Ceiling | Take White Ceiling off the | e.g. walnut floor, sage green walls, warmer evening | Speak your change | Change
+
+## /projects/<id>/activity (91)
+  Projects | Collapse project details | Add | Collapse Members | Actions for Dane | Actions for Germaine | Collapse Project | OM-# | Signed # Sep | Collapse Property | Collapse Other | Pay | Record a payment | Completion invoice sent when Handover & defect is | Completed — | Expand links | To-do | Note | Contact log | Meeting | Update | Variation order | AI Visualizer | 3D Space Planner | Germaine planned a site visit with Benjamin Han for # Nov・#:# AM. | Germaine created the to-do “Meet Benjamin — site visit”. | Germaine showed “Floor plan — SkyOasis @ Dawson.pdf” to Benjamin Han. | You marked Bright Spark Electrical on site for Electrical. | Germaine sent the update “Feature wall panels have arrived” with # photos for re | Priya Tan recorded Bright Spark Electrical’s bill “EL-#” — S$#,#.#, due # | You sent the update “Wardrobe carcass is up in the master bedroom” back — “Add a | Germaine sent the update “Wardrobe carcass is up in the master bedroom” with a p | You posted the update “Kitchen cabinets are in” with # photos — the client can s | You put Bright Spark Electrical on the project for Electrical. | # messages in the team chat. | # message with Benjamin Han — # from their side. | Germaine reminded Benjamin Han on WhatsApp about the Mid-Project invoice “INV-# | Germaine gave T-#-# to Germaine. | Mei Ling Han reported an issue on their portal: T-#-# — “Water stain under | The file “Photo from Mei Ling Han #-#-#.jpg” was added to Files. | Benjamin Han opened the 3D layout “SkyOasis — proposed layout”. | Germaine submitted the purchase order “PO-#-#” to Stone & Tile Masonry Pte | Germaine made the purchase order “PO-#-#” to Stone & Tile Masonry Pte Ltd — | Germaine marked “Electrical & plumbing” resolved: “Moved both sockets up | Germaine sent the to-do “Install the quartz countertop” to Ah Seng Stone Works o
+
+## /planner/<id> (30)
+  View | Undo | Redo | Add a room | Draw a room | Bedroom # study #.# × #.# m #.# m² | Master bedroom #.# × #.# m #.# m² | Bedroom # #.# × #.# m #.# m² | Living and dining #.# × #.# m #.# m² | Open #.# × #.# m #.# m² | More actions for the floor plan | Show the floor plan | Faint | Half | Strong | Move the floor plan | Set its size… | Take it away | + Add a level | Bedroom #.# × #.# m | Master bedroom #.# × #.# m | Bathroom #.# × #.# m | Kitchen #.# × #.# m | Living room #.# × #.# m | Dining #.# × #.# m | Study #.# × #.# m | Store #.# × #.# m | Service yard #.# × #.# m | Balcony #.# × #.# m | Remove floor plan
+
+## /meetings/<id> (2)
+  Leads | Kevin Ng
+
+## /marketplace?view=deals (1)
+  Next banner
+
+## /marketplace (4)
+  Next banner | See the deal: #% off every sofa for design studios | See the deal: Buy three pendants, get the fourth free | See the deal: Kitchen month: #% off every worktop
+
+## /meetings (2)
+  Column | Open
+
+## /marketplace/mkb-4101 (1)
+  Marketplace
+
+## /market-insights/mi-demo-budget-benchmark (1)
+  Market Insights
+
+## /company/profile (17)
+  Search | Profile | Plan & AI credits | Integrations | Members | Roles & access | Menu | Lead management | Questionnaire | Meetings | Quote rules | Templates | Price book | Materials | Project rules | Finance rules | Studio
+
+## /company/questionnaire (18)
+  Search | Profile | Plan & AI credits | Client portal | Integrations | Members | Roles & access | Menu | Lead management | Questionnaire | Meetings | Quote rules | Templates | Price book | Materials | Project rules | Finance rules | Studio
+
+## /company/integrations (17)
+  Search | Profile | Plan & AI credits | Client portal | Integrations | Members | Roles & access | Menu | Lead management | Questionnaire | Quote rules | Templates | Price book | Materials | Project rules | Finance rules | Studio
+
+## /company/materials (20)
+  Search | Profile | Plan & AI credits | Client portal | Integrations | Members | Roles & access | Menu | Lead management | Questionnaire | Meetings | Quote rules | Templates | Price book | Materials | Project rules | Finance rules | Studio | List view | Grid view
+
+## /company/portal (18)
+  Search | Profile | Plan & AI credits | Client portal | Integrations | Members | Roles & access | Menu | Lead management | Questionnaire | Meetings | Quote rules | Templates | Price book | Materials | Project rules | Finance rules | Studio
+
+## /company/portal/clients (19)
+  Search | Profile | Plan & AI credits | Client portal | Integrations | Members | Roles & access | Menu | Lead management | Questionnaire | Meetings | Quote rules | Templates | Price book | Materials | Project rules | Finance rules | Studio | Column
+
+## /company/members (29)
+  Search | Profile | Plan & AI credits | Client portal | Integrations | Members | Roles & access | Menu | Lead management | Questionnaire | Meetings | Quote rules | Templates | Price book | Materials | Project rules | Finance rules | Studio | How roles work | Column | Open Dane | Open Hui Min | Open James | Open Alex | Open Germaine | Open Michelle | Open Sarah | Open Nurul Huda | Open Priya Tan
+
+## /company/templates/quotes (20)
+  Search | Profile | Plan & AI credits | Client portal | Integrations | Members | Roles & access | Menu | Lead management | Questionnaire | Meetings | Quote rules | Templates | Price book | Materials | Project rules | Finance rules | Studio | List view | Grid view
+
+## /company/templates/contracts (23)
+  Search | Profile | Plan & AI credits | Client portal | Integrations | Members | Roles & access | Menu | Lead management | Questionnaire | Meetings | Quote rules | Templates | Price book | Materials | Project rules | Finance rules | Studio | List view | Grid view | Select all folders | Select Completion & Warranty Letter | Select Letter of Appointment
+
+## /company/templates/tasks (20)
+  Search | Profile | Plan & AI credits | Client portal | Integrations | Members | Roles & access | Menu | Lead management | Questionnaire | Meetings | Quote rules | Templates | Price book | Materials | Project rules | Finance rules | Studio | List view | Grid view
+
+## /company/templates/brand (18)
+  Search | Profile | Plan & AI credits | Client portal | Integrations | Members | Roles & access | Menu | Lead management | Questionnaire | Meetings | Quote rules | Templates | Price book | Materials | Project rules | Finance rules | Studio
+
+## /company/templates/terms (20)
+  Search | Profile | Plan & AI credits | Client portal | Integrations | Members | Roles & access | Menu | Lead management | Questionnaire | Meetings | Quote rules | Templates | Price book | Materials | Project rules | Finance rules | Studio | List view | Grid view
+
+## /company/templates/payments (20)
+  Search | Profile | Plan & AI credits | Client portal | Integrations | Members | Roles & access | Menu | Lead management | Questionnaire | Meetings | Quote rules | Templates | Price book | Materials | Project rules | Finance rules | Studio | List view | Grid view
+
+## /company/templates/schedules (20)
+  Search | Profile | Plan & AI credits | Client portal | Integrations | Members | Roles & access | Menu | Lead management | Questionnaire | Meetings | Quote rules | Templates | Price book | Materials | Project rules | Finance rules | Studio | List view | Grid view
+
+## /templates/<id> (75)
+  Preview with Sample quote | Zoom out | Zoom #% | Zoom in | Undo | Redo | History | More options | Preview | Waiting for | Request changes | Approve and | Page | Brand | Quote | Page setup A4 | Find a part of the page | Cover Its own page | Hide Cover | Header Every page | Hide Header | Quote details | Hide Quote details | Title & intro Scope of works | Hide Title & intro | Items By room # columns | Hide Items | Totals # lines | Hide Totals | Payment Cards layout | Hide Payment | Additional | Hide Additional | Terms and Conditions | Hide Terms and Conditions | Signature # columns | Hide Signature | Footer Every page | Hide Footer | Add to the page | Sample quote # lines | Empty quote | OM-# Olivia Martinez Draft | OM-# Aisha Rahman Signed | OM-# Vivien Lee Approved
+
+## /company/price-book/sections (26)
+  Search | Profile | Plan & AI credits | Client portal | Integrations | Members | Roles & access | Menu | Lead management | Questionnaire | Meetings | Quote rules | Templates | Price book | Materials | Project rules | Finance rules | Studio | Column | List view | Grid view | Select all | SECTION | TOTAL | USED BY | UPDATED
+
+## /company/price-book (27)
+  Search | Profile | Plan & AI credits | Client portal | Integrations | Members | Roles & access | Menu | Lead management | Questionnaire | Meetings | Quote rules | Templates | Price book | Materials | Project rules | Finance rules | Studio | Column | List view | Grid view | Select all | ITEM | STATUS | COST | UNIT PRICE | SUB-CATEGORY
+
+## /company/plan/billing (19)
+  Search | Profile | Plan & AI credits | Client portal | Integrations | Members | Roles & access | Menu | Lead management | Questionnaire | Meetings | Quote rules | Templates | Price book | Materials | Project rules | Finance rules | Studio | Column
+
+## /company/plan (19)
+  Search | Profile | Plan & AI credits | Client portal | Integrations | Members | Roles & access | Menu | Lead management | Questionnaire | Meetings | Quote rules | Templates | Price book | Materials | Project rules | Finance rules | Studio | Column
+
+## /company/finance/todo (1)
+  Column
+
+## /company/finance/money-in (1)
+  Column
+
+## /company/finance/vendors (3)
+  Column | What Committed counts | What To pay counts
+
+## /company/finance/accounting (1)
+  Column
+
+## /company/finance/commissions (1)
+  Column
+
+## /company/finance/money-out (1)
+  Column
+
+## /company/reports/leads (1)
+  Column
+
+## /company/reports/projects (1)
+  Column
+
+## /company/reports/meetings (1)
+  Column
+
+## /company/reports/finance (1)
+  Column
+
+## /company/reports/health (1)
+  Column
+
+## /company/reports/leads?report=sales (1)
+  Column
+
+## /settings (34)
+  Settings › Menu | Your profile | Settings › Members | Everyone sees every lead The whole studio works from one list. Owners and Admins | Only the leads assigned to them Managers see their own leads and their team’s; D | Owners always see costs and margins | Admins see costs and margins | Managers see costs and margins | Designers see costs and margins | Accounting see costs and margins | Marketing never sees costs and margins | New role | Open all | Admin — change this role | Manager — change this role | Designer — change this role | Marketing — change this role | Accounting — change this role | STUDIO # actions | Admin: Read the emails and WhatsApp messages the studio sent | Manager: Read the emails and WhatsApp messages the studio sent | Designer: Read the emails and WhatsApp messages the studio sent | Marketing: Read the emails and WhatsApp messages the studio sent | Accounting: Read the emails and WhatsApp messages the studio sent | LEADS # actions | PROJECTS # actions | CLIENT PORTAL # actions | QUOTES AND CONTRACTS # actions | TEMPLATES AND THE PRICE BOOK # actions | CLIENT PAYMENTS # actions | COSTS # actions | PROFIT AND COMMISSION # actions | DESIGN TOOLS # actions | AI CREDITS AND THE PLAN # actions
+
+## /settings?section=leads (15)
+  Search | Profile | Plan & AI credits | Client portal | Roles & access | Menu | Lead management | Meetings | Quote rules | Templates | Price book | Materials | Project rules | Finance rules | Studio
+
+## /settings?section=finance (17)
+  Search | Plan & AI credits | Client portal | Integrations | Members | Roles & access | Menu | Lead management | Questionnaire | Meetings | Quote rules | Templates | Price book | Project rules | Finance rules | Studio | Open larger
+
+## /settings?section=meetings (19)
+  Search | Profile | Plan & AI credits | Client portal | Integrations | Members | Roles & access | Menu | Lead management | Questionnaire | Meetings | Quote rules | Templates | Price book | Materials | Project rules | Finance rules | Studio | Scroll right
+
+## /settings?section=notifications (18)
+  Search | Profile | Plan & AI credits | Client portal | Integrations | Members | Roles & access | Menu | Lead management | Questionnaire | Meetings | Quote rules | Templates | Price book | Materials | Project rules | Finance rules | Studio
+
+## /settings?section=studio (21)
+  Search | Plan & AI credits | Client portal | Integrations | Roles & access | Menu | Lead management | Questionnaire | Meetings | Quote rules | Templates | Price book | Materials | Project rules | Finance rules | Studio | Admin — change this role | Manager — change this role | Designer — change this role | Marketing — change this role | Accounting — change this role
+
+## /settings?section=projects (14)
+  Search | Profile | Plan & AI credits | Integrations | Roles & access | Menu | Lead management | Questionnaire | Meetings | Quote rules | Price book | Materials | Project rules | Studio
+
+## /settings?section=quotes (16)
+  Search | Profile | Plan & AI credits | Client portal | Integrations | Members | Roles & access | Menu | Lead management | Questionnaire | Meetings | Quote rules | Materials | Project rules | Finance rules | Studio
+
+## /qanvast-ops/credits (1)
+  Column
+
+## /confirm/<id> (1)
+  Decline the changes
+
+## /sign/<id> (3)
+  Signing record | Quote OM-# | Close
+
+## /qanvast-ops/leads (5)
+  Column | NAME | CREDITS | BUDGET (S$) | CREATED
+
+## /sign-in (20)
+  Ask Maison AI about needs your attention | Stone & Tile Masonry Pte Ltd PO-#-# Benjamin Han from Germ | Germaine’s expense: Grab to site — tile selection with Benjamin Ben | Bright Spark Electrical Bill EL-# Benjamin Han from Priya | Ask Maison AI about your day | Order the cabinets Benjamin Han P-#-# | Site visit Benjamin Han SkyOasis @ Dawson, Queenstown with Germaine # min | Qanvast Hangout Marina Bay Marina Bay Sands Expo, Hall B until #:# PM | First consultation Priya Nair Showroom # h | Mark “Call Cheryl back about her budget” | Call Cheryl back about her budget Cheryl Lim Lead Contacted | More on “Call Cheryl back about her budget” | Ask Maison AI about site photos from the last # days | Ask Maison AI about pipeline | Ask Maison AI about projects | Ask Maison AI about team workload | Ask | Move to the other column | Scroll right | WhatsApp Cheryl
+
+## /sign-up (20)
+  Ask Maison AI about needs your attention | Stone & Tile Masonry Pte Ltd PO-#-# Benjamin Han from Germ | Germaine’s expense: Grab to site — tile selection with Benjamin Ben | Bright Spark Electrical Bill EL-# Benjamin Han from Priya | Ask Maison AI about your day | Order the cabinets Benjamin Han P-#-# | Site visit Benjamin Han SkyOasis @ Dawson, Queenstown with Germaine # min | Qanvast Hangout Marina Bay Marina Bay Sands Expo, Hall B until #:# PM | First consultation Priya Nair Showroom # h | Mark “Call Cheryl back about her budget” | Call Cheryl back about her budget Cheryl Lim Lead Contacted | More on “Call Cheryl back about her budget” | Ask Maison AI about site photos from the last # days | Ask Maison AI about pipeline | Ask Maison AI about projects | Ask Maison AI about team workload | Ask | Move to the other column | Scroll right | WhatsApp Cheryl

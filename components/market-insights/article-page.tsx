@@ -29,6 +29,9 @@ export function ArticlePage({ data, from }: { data: ArticleData; from?: string }
   const back = from ?? '/market-insights'
   const backName = from && !from.startsWith('/market-insights') ? fromLabel(from) : null
   const sections = sectionsOf(data.blocks)
+  /* (the phone pass 2026-11-29 — REG-7393, rule 3 "never repeat the header's title as the page's first heading") a phone's header names the
+     place — Market Insights — and the article's title is said once, as its headline under it; a desk keeps the title in the header (R-335).
+     The house header's `phoneTitle` draws both and CSS picks one, so the first paint is already right (no swap after hydration). */
 
   /* (S10's rule) Maison AI answers from the article itself: what it covers (each section a row that scrolls to it), and what to read next */
   const suggestions: MaisonSuggestion[] = [
@@ -43,7 +46,7 @@ export function ArticlePage({ data, from }: { data: ArticleData; from?: string }
     <PageReveal skeleton={<ArticleGhost />}>
       <div className={pageStyles.body} data-testid="insight-article" data-article={a.id}>
         {/* (the restore 2026-10-31, R-335) the article's title in the header again — in view while reading, as before the calm UI build */}
-        <PageHeaderL2 backHref={back} crumbs={[{ label: 'Market Insights', href: '/market-insights' }]} title={a.title} backLabel={backName ? `Back to ${backName}` : undefined}
+        <PageHeaderL2 backHref={back} crumbs={[{ label: 'Market Insights', href: '/market-insights' }]} title={a.title} phoneTitle="Market Insights" backLabel={backName ? `Back to ${backName}` : undefined}
                       chips={a.featured ? <MetaChip icon="star">Featured</MetaChip> : undefined} />
         <div className={styles.content}>
           <article className={styles.article}>

@@ -26,7 +26,9 @@ export function ProjectViewsGhost({ slug, opens, note = false }: { slug: string
   const pill = views.length >= 3
   const current = views.find((v) => v.slug === slug)?.label ?? views[0]?.label ?? ''
   return (
-    <div className={styles.views} aria-hidden data-project-views="">
+    /* (the phone pass 2026-11-29 — REG-7326) To-dos' switch takes a phone's row across the screen, its tools on the line under it, as the page
+       measures it (project-views.tsx `full`) — the one two-view group whose tools never fit beside it at a phone's width */
+    <div className={styles.views} aria-hidden data-project-views="" data-full={slug === 'tasks' && !pill ? '' : undefined}>
       <div className={`${rail.wrap} ${styles.rail} ${styles.ghostSwitch}`} data-pill={pill || undefined}><div className={rail.rail}><div className={rail.track}>
         <Slot kind="btn" className={styles.ghostSeg} w={views.reduce((n, v) => n + segW(v.label), 0)} />
       </div></div></div>

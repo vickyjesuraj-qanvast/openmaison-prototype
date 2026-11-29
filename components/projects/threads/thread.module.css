@@ -130,3 +130,17 @@ a.file:hover, a.share:hover { background: var(--om-color-hover-04p); }
 @media (max-width: 767px) {
   .field.field textarea { font: var(--om-type-body-l); }
 }
+
+/* (the phone pass 2026-11-29 — REG-7331) The composer on a phone is ONE row, as a phone's chat is: + · the box · Send, the box growing with its
+   words (to three lines, then it scrolls); what was picked, a hint and who reads it go under the row. Before, the box stood 64 tall on a line of
+   its own and + and Send on the line under it. Every conversation's composer — the project's Messages, an issue's thread, the client's portal. */
+@media (max-width: 767px) {
+  .composer.composer { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: end; column-gap: var(--om-spacing-2); row-gap: var(--om-spacing-2); }
+  .composer.composer > .row { display: contents; }
+  .composer.composer > *, .composer.composer > .row > * { grid-column: 1 / -1; }
+  .composer.composer > .fieldWrap { grid-column: 2; grid-row: 1; min-width: 0; }
+  .composer.composer > .row > .plusSlot, .composer.composer > .row [data-testid='thread-add-photo'] { grid-column: 1; grid-row: 1; }
+  .composer.composer > .row > .send { grid-column: 3; grid-row: 1; margin-left: 0; }
+  .composer.composer > .row > .send button { min-height: 44px; }
+  .field.field textarea { block-size: auto; min-block-size: 44px; max-block-size: 132px; field-sizing: content; }
+}

@@ -1,0 +1,4412 @@
+{
+ "demo/Owner": {
+  "rail": [
+   {
+    "name": "OpenMaison — your home page",
+    "href": "/dashboard"
+   },
+   {
+    "name": "Collapse navigation",
+    "href": ""
+   },
+   {
+    "name": "Expand navigation",
+    "href": ""
+   },
+   {
+    "name": "Search",
+    "href": ""
+   },
+   {
+    "name": "Dashboard",
+    "href": "/dashboard"
+   },
+   {
+    "name": "To-dos (1 overdue)",
+    "href": "/tasks"
+   },
+   {
+    "name": "Issues",
+    "href": "/tickets"
+   },
+   {
+    "name": "Projects (3 need attention)",
+    "href": "/projects"
+   },
+   {
+    "name": "Leads (2 not opened yet)",
+    "href": "/leads"
+   },
+   {
+    "name": "Finance (4 approvals)",
+    "href": "/company/finance"
+   },
+   {
+    "name": "Qanvast Ops",
+    "href": "/qanvast-ops"
+   },
+   {
+    "name": "11,610 AI credits. Open AI credits",
+    "href": ""
+   },
+   {
+    "name": "Apps",
+    "href": ""
+   },
+   {
+    "name": "Chat",
+    "href": "/chat"
+   },
+   {
+    "name": "Notifications (16 unread)",
+    "href": ""
+   },
+   {
+    "name": "Demo Studio. View as (Settings: 2 approvals)",
+    "href": ""
+   }
+  ],
+  "studioMenu": [
+   {
+    "name": "D Dane Your profile chevron_right",
+    "href": "/profile"
+   },
+   {
+    "name": "Open to new leads",
+    "href": ""
+   },
+   {
+    "name": "storefront Marketplace",
+    "href": "/marketplace"
+   },
+   {
+    "name": "analytics Reports",
+    "href": "/company/reports"
+   },
+   {
+    "name": "settings Settings 2 approvals",
+    "href": "/company/profile"
+   },
+   {
+    "name": "logout Sign out",
+    "href": ""
+   },
+   {
+    "name": "storefront Demo Studio OpenMaison’s standard check",
+    "href": ""
+   },
+   {
+    "name": "storefront Urban Home Design Their settings",
+    "href": ""
+   },
+   {
+    "name": "D Dane Owner check",
+    "href": ""
+   },
+   {
+    "name": "H Hui Min Admin",
+    "href": ""
+   },
+   {
+    "name": "James Manager",
+    "href": ""
+   },
+   {
+    "name": "A Alex Designer",
+    "href": ""
+   },
+   {
+    "name": "G Germaine Designer",
+    "href": ""
+   },
+   {
+    "name": "M Michelle Designer · reports to James",
+    "href": ""
+   },
+   {
+    "name": "S Sarah Designer · reports to James",
+    "href": ""
+   },
+   {
+    "name": "N Nurul Huda Marketing",
+    "href": ""
+   },
+   {
+    "name": "P Priya Tan Accounting",
+    "href": ""
+   },
+   {
+    "name": "diamond Free 30 AI credits a month · Upgrade",
+    "href": ""
+   },
+   {
+    "name": "diamond Pro — Studio · trial 14 days free, then monthly",
+    "href": ""
+   },
+   {
+    "name": "diamond Pro — Studio The base plan · your AI credits check",
+    "href": ""
+   },
+   {
+    "name": "diamond Almost out 15 AI credits left · the warnings",
+    "href": ""
+   },
+   {
+    "name": "diamond Payment failed Pro in its 14 days of grace",
+    "href": ""
+   },
+   {
+    "name": "diamond Not counted yet AI tools free for a month’s notice",
+    "href": ""
+   }
+  ],
+  "apps": [
+   {
+    "name": "Quotes",
+    "href": ""
+   },
+   {
+    "name": "Quote X-Ray",
+    "href": ""
+   },
+   {
+    "name": "Contracts",
+    "href": ""
+   },
+   {
+    "name": "AI Visualizer",
+    "href": ""
+   },
+   {
+    "name": "Floorplan to 3D Isometric, beta",
+    "href": ""
+   },
+   {
+    "name": "Market Insights",
+    "href": ""
+   },
+   {
+    "name": "Compliance Navigator",
+    "href": ""
+   },
+   {
+    "name": "3D Space Planner",
+    "href": ""
+   },
+   {
+    "name": "Meeting Copilot",
+    "href": ""
+   }
+  ],
+  "bar": [
+   {
+    "name": "OpenMaison — your home page",
+    "href": "/dashboard"
+   },
+   {
+    "name": "Search",
+    "href": ""
+   },
+   {
+    "name": "Chat",
+    "href": "/chat"
+   },
+   {
+    "name": "Notifications (16 unread)",
+    "href": ""
+   },
+   {
+    "name": "You — Dane, in Demo Studio (Settings: 2 approvals)",
+    "href": ""
+   }
+  ],
+  "dock": [
+   {
+    "name": "dashboard Dashboard",
+    "href": "/dashboard"
+   },
+   {
+    "name": "Leads (2 not opened yet)",
+    "href": "/leads"
+   },
+   {
+    "name": "apps Apps",
+    "href": ""
+   },
+   {
+    "name": "Projects (3 need attention)",
+    "href": "/projects"
+   },
+   {
+    "name": "More (To-dos 1 overdue, Finance 4 approvals)",
+    "href": ""
+   }
+  ],
+  "more": [
+   {
+    "name": "Close More",
+    "href": ""
+   },
+   {
+    "name": "Close",
+    "href": ""
+   },
+   {
+    "name": "11,610 AI credits. Open AI credits",
+    "href": ""
+   },
+   {
+    "name": "To-dos (1 overdue)",
+    "href": "/tasks"
+   },
+   {
+    "name": "handyman Issues",
+    "href": "/tickets"
+   },
+   {
+    "name": "Finance (4 approvals)",
+    "href": "/company/finance"
+   },
+   {
+    "name": "account_balance Qanvast Ops",
+    "href": "/qanvast-ops"
+   },
+   {
+    "name": "swap_horiz View as Dane",
+    "href": ""
+   }
+  ],
+  "you": [
+   {
+    "name": "Close",
+    "href": ""
+   },
+   {
+    "name": "D Dane Your profile chevron_right",
+    "href": "/profile"
+   },
+   {
+    "name": "Open to new leads",
+    "href": ""
+   },
+   {
+    "name": "storefront Marketplace",
+    "href": "/marketplace"
+   },
+   {
+    "name": "analytics Reports",
+    "href": "/company/reports"
+   },
+   {
+    "name": "settings Settings 2 approvals",
+    "href": "/company/profile"
+   },
+   {
+    "name": "logout Sign out",
+    "href": ""
+   },
+   {
+    "name": "storefront Demo Studio OpenMaison’s standard check",
+    "href": ""
+   },
+   {
+    "name": "storefront Urban Home Design Their settings",
+    "href": ""
+   },
+   {
+    "name": "D Dane Owner check",
+    "href": ""
+   },
+   {
+    "name": "H Hui Min Admin",
+    "href": ""
+   },
+   {
+    "name": "James Manager",
+    "href": ""
+   },
+   {
+    "name": "A Alex Designer",
+    "href": ""
+   },
+   {
+    "name": "G Germaine Designer",
+    "href": ""
+   },
+   {
+    "name": "M Michelle Designer · reports to James",
+    "href": ""
+   },
+   {
+    "name": "S Sarah Designer · reports to James",
+    "href": ""
+   },
+   {
+    "name": "N Nurul Huda Marketing",
+    "href": ""
+   },
+   {
+    "name": "P Priya Tan Accounting",
+    "href": ""
+   },
+   {
+    "name": "diamond Free 30 AI credits a month · Upgrade",
+    "href": ""
+   },
+   {
+    "name": "diamond Pro — Studio · trial 14 days free, then monthly",
+    "href": ""
+   },
+   {
+    "name": "diamond Pro — Studio The base plan · your AI credits check",
+    "href": ""
+   },
+   {
+    "name": "diamond Almost out 15 AI credits left · the warnings",
+    "href": ""
+   },
+   {
+    "name": "diamond Payment failed Pro in its 14 days of grace",
+    "href": ""
+   },
+   {
+    "name": "diamond Not counted yet AI tools free for a month’s notice",
+    "href": ""
+   }
+  ],
+  "appsSheet": [
+   {
+    "name": "Close",
+    "href": ""
+   },
+   {
+    "name": "Quotes",
+    "href": ""
+   },
+   {
+    "name": "Quote X-Ray",
+    "href": ""
+   },
+   {
+    "name": "Contracts",
+    "href": ""
+   },
+   {
+    "name": "AI Visualizer",
+    "href": ""
+   },
+   {
+    "name": "Floorplan to 3D Isometric, beta",
+    "href": ""
+   },
+   {
+    "name": "Market Insights",
+    "href": ""
+   },
+   {
+    "name": "Compliance Navigator",
+    "href": ""
+   },
+   {
+    "name": "3D Space Planner",
+    "href": ""
+   },
+   {
+    "name": "Meeting Copilot",
+    "href": ""
+   }
+  ],
+  "deskOnly": [
+   "Collapse navigation",
+   "Expand navigation",
+   "Demo Studio. View as"
+  ],
+  "phoneOnly": [
+   "You — Dane, in Demo Studio",
+   "More",
+   "Close More",
+   "Close",
+   "View as Dane"
+  ]
+ },
+ "demo/Admin": {
+  "rail": [
+   {
+    "name": "OpenMaison — your home page",
+    "href": "/dashboard"
+   },
+   {
+    "name": "Collapse navigation",
+    "href": ""
+   },
+   {
+    "name": "Expand navigation",
+    "href": ""
+   },
+   {
+    "name": "Search",
+    "href": ""
+   },
+   {
+    "name": "Dashboard",
+    "href": "/dashboard"
+   },
+   {
+    "name": "To-dos",
+    "href": "/tasks"
+   },
+   {
+    "name": "Issues",
+    "href": "/tickets"
+   },
+   {
+    "name": "Projects (3 need attention)",
+    "href": "/projects"
+   },
+   {
+    "name": "Leads (2 not opened yet)",
+    "href": "/leads"
+   },
+   {
+    "name": "Finance (4 approvals)",
+    "href": "/company/finance"
+   },
+   {
+    "name": "Qanvast Ops",
+    "href": "/qanvast-ops"
+   },
+   {
+    "name": "11,610 AI credits. Open AI credits",
+    "href": ""
+   },
+   {
+    "name": "Apps",
+    "href": ""
+   },
+   {
+    "name": "Chat (2 unread)",
+    "href": "/chat"
+   },
+   {
+    "name": "Notifications (8 unread)",
+    "href": ""
+   },
+   {
+    "name": "Demo Studio, viewing as Hui Min. View as (Settings: 2 approvals)",
+    "href": ""
+   }
+  ],
+  "studioMenu": [
+   {
+    "name": "H Hui Min Your profile chevron_right",
+    "href": "/profile"
+   },
+   {
+    "name": "Open to new leads",
+    "href": ""
+   },
+   {
+    "name": "storefront Marketplace",
+    "href": "/marketplace"
+   },
+   {
+    "name": "analytics Reports",
+    "href": "/company/reports"
+   },
+   {
+    "name": "settings Settings 2 approvals",
+    "href": "/company/profile"
+   },
+   {
+    "name": "logout Sign out",
+    "href": ""
+   },
+   {
+    "name": "storefront Demo Studio OpenMaison’s standard check",
+    "href": ""
+   },
+   {
+    "name": "storefront Urban Home Design Their settings",
+    "href": ""
+   },
+   {
+    "name": "D Dane Owner",
+    "href": ""
+   },
+   {
+    "name": "H Hui Min Admin check",
+    "href": ""
+   },
+   {
+    "name": "James Manager",
+    "href": ""
+   },
+   {
+    "name": "A Alex Designer",
+    "href": ""
+   },
+   {
+    "name": "G Germaine Designer",
+    "href": ""
+   },
+   {
+    "name": "M Michelle Designer · reports to James",
+    "href": ""
+   },
+   {
+    "name": "S Sarah Designer · reports to James",
+    "href": ""
+   },
+   {
+    "name": "N Nurul Huda Marketing",
+    "href": ""
+   },
+   {
+    "name": "P Priya Tan Accounting",
+    "href": ""
+   },
+   {
+    "name": "diamond Free 30 AI credits a month · Upgrade",
+    "href": ""
+   },
+   {
+    "name": "diamond Pro — Studio · trial 14 days free, then monthly",
+    "href": ""
+   },
+   {
+    "name": "diamond Pro — Studio The base plan · your AI credits check",
+    "href": ""
+   },
+   {
+    "name": "diamond Almost out 15 AI credits left · the warnings",
+    "href": ""
+   },
+   {
+    "name": "diamond Payment failed Pro in its 14 days of grace",
+    "href": ""
+   },
+   {
+    "name": "diamond Not counted yet AI tools free for a month’s notice",
+    "href": ""
+   }
+  ],
+  "apps": [
+   {
+    "name": "Quotes",
+    "href": ""
+   },
+   {
+    "name": "Quote X-Ray",
+    "href": ""
+   },
+   {
+    "name": "Contracts",
+    "href": ""
+   },
+   {
+    "name": "AI Visualizer",
+    "href": ""
+   },
+   {
+    "name": "Floorplan to 3D Isometric, beta",
+    "href": ""
+   },
+   {
+    "name": "Market Insights",
+    "href": ""
+   },
+   {
+    "name": "Compliance Navigator",
+    "href": ""
+   },
+   {
+    "name": "3D Space Planner",
+    "href": ""
+   },
+   {
+    "name": "Meeting Copilot",
+    "href": ""
+   }
+  ],
+  "bar": [
+   {
+    "name": "OpenMaison — your home page",
+    "href": "/dashboard"
+   },
+   {
+    "name": "Search",
+    "href": ""
+   },
+   {
+    "name": "Chat (2 unread)",
+    "href": "/chat"
+   },
+   {
+    "name": "Notifications (8 unread)",
+    "href": ""
+   },
+   {
+    "name": "You — Hui Min, in Demo Studio (Settings: 2 approvals)",
+    "href": ""
+   }
+  ],
+  "dock": [
+   {
+    "name": "dashboard Dashboard",
+    "href": "/dashboard"
+   },
+   {
+    "name": "Leads (2 not opened yet)",
+    "href": "/leads"
+   },
+   {
+    "name": "apps Apps",
+    "href": ""
+   },
+   {
+    "name": "Projects (3 need attention)",
+    "href": "/projects"
+   },
+   {
+    "name": "More (Finance 4 approvals)",
+    "href": ""
+   }
+  ],
+  "more": [
+   {
+    "name": "Close More",
+    "href": ""
+   },
+   {
+    "name": "Close",
+    "href": ""
+   },
+   {
+    "name": "11,610 AI credits. Open AI credits",
+    "href": ""
+   },
+   {
+    "name": "task_alt To-dos",
+    "href": "/tasks"
+   },
+   {
+    "name": "handyman Issues",
+    "href": "/tickets"
+   },
+   {
+    "name": "Finance (4 approvals)",
+    "href": "/company/finance"
+   },
+   {
+    "name": "account_balance Qanvast Ops",
+    "href": "/qanvast-ops"
+   },
+   {
+    "name": "swap_horiz View as Hui Min",
+    "href": ""
+   }
+  ],
+  "you": [
+   {
+    "name": "Close",
+    "href": ""
+   },
+   {
+    "name": "H Hui Min Your profile chevron_right",
+    "href": "/profile"
+   },
+   {
+    "name": "Open to new leads",
+    "href": ""
+   },
+   {
+    "name": "storefront Marketplace",
+    "href": "/marketplace"
+   },
+   {
+    "name": "analytics Reports",
+    "href": "/company/reports"
+   },
+   {
+    "name": "settings Settings 2 approvals",
+    "href": "/company/profile"
+   },
+   {
+    "name": "logout Sign out",
+    "href": ""
+   },
+   {
+    "name": "storefront Demo Studio OpenMaison’s standard check",
+    "href": ""
+   },
+   {
+    "name": "storefront Urban Home Design Their settings",
+    "href": ""
+   },
+   {
+    "name": "D Dane Owner",
+    "href": ""
+   },
+   {
+    "name": "H Hui Min Admin check",
+    "href": ""
+   },
+   {
+    "name": "James Manager",
+    "href": ""
+   },
+   {
+    "name": "A Alex Designer",
+    "href": ""
+   },
+   {
+    "name": "G Germaine Designer",
+    "href": ""
+   },
+   {
+    "name": "M Michelle Designer · reports to James",
+    "href": ""
+   },
+   {
+    "name": "S Sarah Designer · reports to James",
+    "href": ""
+   },
+   {
+    "name": "N Nurul Huda Marketing",
+    "href": ""
+   },
+   {
+    "name": "P Priya Tan Accounting",
+    "href": ""
+   },
+   {
+    "name": "diamond Free 30 AI credits a month · Upgrade",
+    "href": ""
+   },
+   {
+    "name": "diamond Pro — Studio · trial 14 days free, then monthly",
+    "href": ""
+   },
+   {
+    "name": "diamond Pro — Studio The base plan · your AI credits check",
+    "href": ""
+   },
+   {
+    "name": "diamond Almost out 15 AI credits left · the warnings",
+    "href": ""
+   },
+   {
+    "name": "diamond Payment failed Pro in its 14 days of grace",
+    "href": ""
+   },
+   {
+    "name": "diamond Not counted yet AI tools free for a month’s notice",
+    "href": ""
+   }
+  ],
+  "appsSheet": [
+   {
+    "name": "Close",
+    "href": ""
+   },
+   {
+    "name": "Quotes",
+    "href": ""
+   },
+   {
+    "name": "Quote X-Ray",
+    "href": ""
+   },
+   {
+    "name": "Contracts",
+    "href": ""
+   },
+   {
+    "name": "AI Visualizer",
+    "href": ""
+   },
+   {
+    "name": "Floorplan to 3D Isometric, beta",
+    "href": ""
+   },
+   {
+    "name": "Market Insights",
+    "href": ""
+   },
+   {
+    "name": "Compliance Navigator",
+    "href": ""
+   },
+   {
+    "name": "3D Space Planner",
+    "href": ""
+   },
+   {
+    "name": "Meeting Copilot",
+    "href": ""
+   }
+  ],
+  "deskOnly": [
+   "Collapse navigation",
+   "Expand navigation",
+   "Demo Studio, viewing as Hui Min. View as"
+  ],
+  "phoneOnly": [
+   "You — Hui Min, in Demo Studio",
+   "More",
+   "Close More",
+   "Close",
+   "View as Hui Min"
+  ]
+ },
+ "demo/Manager": {
+  "rail": [
+   {
+    "name": "OpenMaison — your home page",
+    "href": "/dashboard"
+   },
+   {
+    "name": "Collapse navigation",
+    "href": ""
+   },
+   {
+    "name": "Expand navigation",
+    "href": ""
+   },
+   {
+    "name": "Search",
+    "href": ""
+   },
+   {
+    "name": "Dashboard",
+    "href": "/dashboard"
+   },
+   {
+    "name": "To-dos",
+    "href": "/tasks"
+   },
+   {
+    "name": "Issues",
+    "href": "/tickets"
+   },
+   {
+    "name": "Projects (3 need attention)",
+    "href": "/projects"
+   },
+   {
+    "name": "Leads (2 not opened yet)",
+    "href": "/leads"
+   },
+   {
+    "name": "Finance",
+    "href": "/company/finance"
+   },
+   {
+    "name": "Qanvast Ops",
+    "href": "/qanvast-ops"
+   },
+   {
+    "name": "0 AI credits used this month. Open AI credits",
+    "href": ""
+   },
+   {
+    "name": "Apps",
+    "href": ""
+   },
+   {
+    "name": "Chat (2 unread)",
+    "href": "/chat"
+   },
+   {
+    "name": "Notifications (4 unread)",
+    "href": ""
+   },
+   {
+    "name": "Demo Studio, viewing as James. View as",
+    "href": ""
+   }
+  ],
+  "studioMenu": [
+   {
+    "name": "James Your profile chevron_right",
+    "href": "/profile"
+   },
+   {
+    "name": "Open to new leads",
+    "href": ""
+   },
+   {
+    "name": "storefront Marketplace",
+    "href": "/marketplace"
+   },
+   {
+    "name": "analytics Reports",
+    "href": "/company/reports"
+   },
+   {
+    "name": "settings Settings",
+    "href": "/company/profile"
+   },
+   {
+    "name": "logout Sign out",
+    "href": ""
+   },
+   {
+    "name": "storefront Demo Studio OpenMaison’s standard check",
+    "href": ""
+   },
+   {
+    "name": "storefront Urban Home Design Their settings",
+    "href": ""
+   },
+   {
+    "name": "D Dane Owner",
+    "href": ""
+   },
+   {
+    "name": "H Hui Min Admin",
+    "href": ""
+   },
+   {
+    "name": "James Manager check",
+    "href": ""
+   },
+   {
+    "name": "A Alex Designer",
+    "href": ""
+   },
+   {
+    "name": "G Germaine Designer",
+    "href": ""
+   },
+   {
+    "name": "M Michelle Designer · reports to James",
+    "href": ""
+   },
+   {
+    "name": "S Sarah Designer · reports to James",
+    "href": ""
+   },
+   {
+    "name": "N Nurul Huda Marketing",
+    "href": ""
+   },
+   {
+    "name": "P Priya Tan Accounting",
+    "href": ""
+   },
+   {
+    "name": "diamond Free 30 AI credits a month · Upgrade",
+    "href": ""
+   },
+   {
+    "name": "diamond Pro — Studio · trial 14 days free, then monthly",
+    "href": ""
+   },
+   {
+    "name": "diamond Pro — Studio The base plan · your AI credits check",
+    "href": ""
+   },
+   {
+    "name": "diamond Almost out 15 AI credits left · the warnings",
+    "href": ""
+   },
+   {
+    "name": "diamond Payment failed Pro in its 14 days of grace",
+    "href": ""
+   },
+   {
+    "name": "diamond Not counted yet AI tools free for a month’s notice",
+    "href": ""
+   }
+  ],
+  "apps": [
+   {
+    "name": "Quotes",
+    "href": ""
+   },
+   {
+    "name": "Quote X-Ray",
+    "href": ""
+   },
+   {
+    "name": "Contracts",
+    "href": ""
+   },
+   {
+    "name": "AI Visualizer",
+    "href": ""
+   },
+   {
+    "name": "Floorplan to 3D Isometric, beta",
+    "href": ""
+   },
+   {
+    "name": "Market Insights",
+    "href": ""
+   },
+   {
+    "name": "Compliance Navigator",
+    "href": ""
+   },
+   {
+    "name": "3D Space Planner",
+    "href": ""
+   },
+   {
+    "name": "Meeting Copilot",
+    "href": ""
+   }
+  ],
+  "bar": [
+   {
+    "name": "OpenMaison — your home page",
+    "href": "/dashboard"
+   },
+   {
+    "name": "Search",
+    "href": ""
+   },
+   {
+    "name": "Chat (2 unread)",
+    "href": "/chat"
+   },
+   {
+    "name": "Notifications (4 unread)",
+    "href": ""
+   },
+   {
+    "name": "You — James, in Demo Studio",
+    "href": ""
+   }
+  ],
+  "dock": [
+   {
+    "name": "dashboard Dashboard",
+    "href": "/dashboard"
+   },
+   {
+    "name": "Leads (2 not opened yet)",
+    "href": "/leads"
+   },
+   {
+    "name": "apps Apps",
+    "href": ""
+   },
+   {
+    "name": "Projects (3 need attention)",
+    "href": "/projects"
+   },
+   {
+    "name": "More",
+    "href": ""
+   }
+  ],
+  "more": [
+   {
+    "name": "Close More",
+    "href": ""
+   },
+   {
+    "name": "Close",
+    "href": ""
+   },
+   {
+    "name": "0 AI credits used this month. Open AI credits",
+    "href": ""
+   },
+   {
+    "name": "task_alt To-dos",
+    "href": "/tasks"
+   },
+   {
+    "name": "handyman Issues",
+    "href": "/tickets"
+   },
+   {
+    "name": "finance Finance",
+    "href": "/company/finance"
+   },
+   {
+    "name": "account_balance Qanvast Ops",
+    "href": "/qanvast-ops"
+   },
+   {
+    "name": "swap_horiz View as James",
+    "href": ""
+   }
+  ],
+  "you": [
+   {
+    "name": "Close",
+    "href": ""
+   },
+   {
+    "name": "James Your profile chevron_right",
+    "href": "/profile"
+   },
+   {
+    "name": "Open to new leads",
+    "href": ""
+   },
+   {
+    "name": "storefront Marketplace",
+    "href": "/marketplace"
+   },
+   {
+    "name": "analytics Reports",
+    "href": "/company/reports"
+   },
+   {
+    "name": "settings Settings",
+    "href": "/company/profile"
+   },
+   {
+    "name": "logout Sign out",
+    "href": ""
+   },
+   {
+    "name": "storefront Demo Studio OpenMaison’s standard check",
+    "href": ""
+   },
+   {
+    "name": "storefront Urban Home Design Their settings",
+    "href": ""
+   },
+   {
+    "name": "D Dane Owner",
+    "href": ""
+   },
+   {
+    "name": "H Hui Min Admin",
+    "href": ""
+   },
+   {
+    "name": "James Manager check",
+    "href": ""
+   },
+   {
+    "name": "A Alex Designer",
+    "href": ""
+   },
+   {
+    "name": "G Germaine Designer",
+    "href": ""
+   },
+   {
+    "name": "M Michelle Designer · reports to James",
+    "href": ""
+   },
+   {
+    "name": "S Sarah Designer · reports to James",
+    "href": ""
+   },
+   {
+    "name": "N Nurul Huda Marketing",
+    "href": ""
+   },
+   {
+    "name": "P Priya Tan Accounting",
+    "href": ""
+   },
+   {
+    "name": "diamond Free 30 AI credits a month · Upgrade",
+    "href": ""
+   },
+   {
+    "name": "diamond Pro — Studio · trial 14 days free, then monthly",
+    "href": ""
+   },
+   {
+    "name": "diamond Pro — Studio The base plan · your AI credits check",
+    "href": ""
+   },
+   {
+    "name": "diamond Almost out 15 AI credits left · the warnings",
+    "href": ""
+   },
+   {
+    "name": "diamond Payment failed Pro in its 14 days of grace",
+    "href": ""
+   },
+   {
+    "name": "diamond Not counted yet AI tools free for a month’s notice",
+    "href": ""
+   }
+  ],
+  "appsSheet": [
+   {
+    "name": "Close",
+    "href": ""
+   },
+   {
+    "name": "Quotes",
+    "href": ""
+   },
+   {
+    "name": "Quote X-Ray",
+    "href": ""
+   },
+   {
+    "name": "Contracts",
+    "href": ""
+   },
+   {
+    "name": "AI Visualizer",
+    "href": ""
+   },
+   {
+    "name": "Floorplan to 3D Isometric, beta",
+    "href": ""
+   },
+   {
+    "name": "Market Insights",
+    "href": ""
+   },
+   {
+    "name": "Compliance Navigator",
+    "href": ""
+   },
+   {
+    "name": "3D Space Planner",
+    "href": ""
+   },
+   {
+    "name": "Meeting Copilot",
+    "href": ""
+   }
+  ],
+  "deskOnly": [
+   "Collapse navigation",
+   "Expand navigation",
+   "Demo Studio, viewing as James. View as"
+  ],
+  "phoneOnly": [
+   "You — James, in Demo Studio",
+   "More",
+   "Close More",
+   "Close",
+   "View as James"
+  ]
+ },
+ "demo/Designer": {
+  "rail": [
+   {
+    "name": "OpenMaison — your home page",
+    "href": "/dashboard"
+   },
+   {
+    "name": "Collapse navigation",
+    "href": ""
+   },
+   {
+    "name": "Expand navigation",
+    "href": ""
+   },
+   {
+    "name": "Search",
+    "href": ""
+   },
+   {
+    "name": "Dashboard",
+    "href": "/dashboard"
+   },
+   {
+    "name": "To-dos",
+    "href": "/tasks"
+   },
+   {
+    "name": "Issues",
+    "href": "/tickets"
+   },
+   {
+    "name": "Projects (3 need attention)",
+    "href": "/projects"
+   },
+   {
+    "name": "Leads (2 not opened yet)",
+    "href": "/leads"
+   },
+   {
+    "name": "Finance",
+    "href": "/company/finance"
+   },
+   {
+    "name": "Qanvast Ops",
+    "href": "/qanvast-ops"
+   },
+   {
+    "name": "0 AI credits used this month. Open AI credits",
+    "href": ""
+   },
+   {
+    "name": "Apps",
+    "href": ""
+   },
+   {
+    "name": "Chat (2 unread)",
+    "href": "/chat"
+   },
+   {
+    "name": "Notifications (1 unread)",
+    "href": ""
+   },
+   {
+    "name": "Demo Studio, viewing as Alex. View as",
+    "href": ""
+   }
+  ],
+  "studioMenu": [
+   {
+    "name": "A Alex Your profile chevron_right",
+    "href": "/profile"
+   },
+   {
+    "name": "Open to new leads",
+    "href": ""
+   },
+   {
+    "name": "storefront Marketplace",
+    "href": "/marketplace"
+   },
+   {
+    "name": "settings Settings",
+    "href": "/company/profile"
+   },
+   {
+    "name": "logout Sign out",
+    "href": ""
+   },
+   {
+    "name": "storefront Demo Studio OpenMaison’s standard check",
+    "href": ""
+   },
+   {
+    "name": "storefront Urban Home Design Their settings",
+    "href": ""
+   },
+   {
+    "name": "D Dane Owner",
+    "href": ""
+   },
+   {
+    "name": "H Hui Min Admin",
+    "href": ""
+   },
+   {
+    "name": "James Manager",
+    "href": ""
+   },
+   {
+    "name": "A Alex Designer check",
+    "href": ""
+   },
+   {
+    "name": "G Germaine Designer",
+    "href": ""
+   },
+   {
+    "name": "M Michelle Designer · reports to James",
+    "href": ""
+   },
+   {
+    "name": "S Sarah Designer · reports to James",
+    "href": ""
+   },
+   {
+    "name": "N Nurul Huda Marketing",
+    "href": ""
+   },
+   {
+    "name": "P Priya Tan Accounting",
+    "href": ""
+   },
+   {
+    "name": "diamond Free 30 AI credits a month · Upgrade",
+    "href": ""
+   },
+   {
+    "name": "diamond Pro — Studio · trial 14 days free, then monthly",
+    "href": ""
+   },
+   {
+    "name": "diamond Pro — Studio The base plan · your AI credits check",
+    "href": ""
+   },
+   {
+    "name": "diamond Almost out 15 AI credits left · the warnings",
+    "href": ""
+   },
+   {
+    "name": "diamond Payment failed Pro in its 14 days of grace",
+    "href": ""
+   },
+   {
+    "name": "diamond Not counted yet AI tools free for a month’s notice",
+    "href": ""
+   }
+  ],
+  "apps": [
+   {
+    "name": "Quotes",
+    "href": ""
+   },
+   {
+    "name": "Quote X-Ray",
+    "href": ""
+   },
+   {
+    "name": "Contracts",
+    "href": ""
+   },
+   {
+    "name": "AI Visualizer",
+    "href": ""
+   },
+   {
+    "name": "Floorplan to 3D Isometric, beta",
+    "href": ""
+   },
+   {
+    "name": "Market Insights",
+    "href": ""
+   },
+   {
+    "name": "Compliance Navigator",
+    "href": ""
+   },
+   {
+    "name": "3D Space Planner",
+    "href": ""
+   },
+   {
+    "name": "Meeting Copilot",
+    "href": ""
+   }
+  ],
+  "bar": [
+   {
+    "name": "OpenMaison — your home page",
+    "href": "/dashboard"
+   },
+   {
+    "name": "Search",
+    "href": ""
+   },
+   {
+    "name": "Chat (2 unread)",
+    "href": "/chat"
+   },
+   {
+    "name": "Notifications (1 unread)",
+    "href": ""
+   },
+   {
+    "name": "You — Alex, in Demo Studio",
+    "href": ""
+   }
+  ],
+  "dock": [
+   {
+    "name": "dashboard Dashboard",
+    "href": "/dashboard"
+   },
+   {
+    "name": "Leads (2 not opened yet)",
+    "href": "/leads"
+   },
+   {
+    "name": "apps Apps",
+    "href": ""
+   },
+   {
+    "name": "Projects (3 need attention)",
+    "href": "/projects"
+   },
+   {
+    "name": "More",
+    "href": ""
+   }
+  ],
+  "more": [
+   {
+    "name": "Close More",
+    "href": ""
+   },
+   {
+    "name": "Close",
+    "href": ""
+   },
+   {
+    "name": "0 AI credits used this month. Open AI credits",
+    "href": ""
+   },
+   {
+    "name": "task_alt To-dos",
+    "href": "/tasks"
+   },
+   {
+    "name": "handyman Issues",
+    "href": "/tickets"
+   },
+   {
+    "name": "finance Finance",
+    "href": "/company/finance"
+   },
+   {
+    "name": "account_balance Qanvast Ops",
+    "href": "/qanvast-ops"
+   },
+   {
+    "name": "swap_horiz View as Alex",
+    "href": ""
+   }
+  ],
+  "you": [
+   {
+    "name": "Close",
+    "href": ""
+   },
+   {
+    "name": "A Alex Your profile chevron_right",
+    "href": "/profile"
+   },
+   {
+    "name": "Open to new leads",
+    "href": ""
+   },
+   {
+    "name": "storefront Marketplace",
+    "href": "/marketplace"
+   },
+   {
+    "name": "settings Settings",
+    "href": "/company/profile"
+   },
+   {
+    "name": "logout Sign out",
+    "href": ""
+   },
+   {
+    "name": "storefront Demo Studio OpenMaison’s standard check",
+    "href": ""
+   },
+   {
+    "name": "storefront Urban Home Design Their settings",
+    "href": ""
+   },
+   {
+    "name": "D Dane Owner",
+    "href": ""
+   },
+   {
+    "name": "H Hui Min Admin",
+    "href": ""
+   },
+   {
+    "name": "James Manager",
+    "href": ""
+   },
+   {
+    "name": "A Alex Designer check",
+    "href": ""
+   },
+   {
+    "name": "G Germaine Designer",
+    "href": ""
+   },
+   {
+    "name": "M Michelle Designer · reports to James",
+    "href": ""
+   },
+   {
+    "name": "S Sarah Designer · reports to James",
+    "href": ""
+   },
+   {
+    "name": "N Nurul Huda Marketing",
+    "href": ""
+   },
+   {
+    "name": "P Priya Tan Accounting",
+    "href": ""
+   },
+   {
+    "name": "diamond Free 30 AI credits a month · Upgrade",
+    "href": ""
+   },
+   {
+    "name": "diamond Pro — Studio · trial 14 days free, then monthly",
+    "href": ""
+   },
+   {
+    "name": "diamond Pro — Studio The base plan · your AI credits check",
+    "href": ""
+   },
+   {
+    "name": "diamond Almost out 15 AI credits left · the warnings",
+    "href": ""
+   },
+   {
+    "name": "diamond Payment failed Pro in its 14 days of grace",
+    "href": ""
+   },
+   {
+    "name": "diamond Not counted yet AI tools free for a month’s notice",
+    "href": ""
+   }
+  ],
+  "appsSheet": [
+   {
+    "name": "Close",
+    "href": ""
+   },
+   {
+    "name": "Quotes",
+    "href": ""
+   },
+   {
+    "name": "Quote X-Ray",
+    "href": ""
+   },
+   {
+    "name": "Contracts",
+    "href": ""
+   },
+   {
+    "name": "AI Visualizer",
+    "href": ""
+   },
+   {
+    "name": "Floorplan to 3D Isometric, beta",
+    "href": ""
+   },
+   {
+    "name": "Market Insights",
+    "href": ""
+   },
+   {
+    "name": "Compliance Navigator",
+    "href": ""
+   },
+   {
+    "name": "3D Space Planner",
+    "href": ""
+   },
+   {
+    "name": "Meeting Copilot",
+    "href": ""
+   }
+  ],
+  "deskOnly": [
+   "Collapse navigation",
+   "Expand navigation",
+   "Demo Studio, viewing as Alex. View as"
+  ],
+  "phoneOnly": [
+   "You — Alex, in Demo Studio",
+   "More",
+   "Close More",
+   "Close",
+   "View as Alex"
+  ]
+ },
+ "demo/Marketing": {
+  "rail": [
+   {
+    "name": "OpenMaison — your home page",
+    "href": "/dashboard"
+   },
+   {
+    "name": "Collapse navigation",
+    "href": ""
+   },
+   {
+    "name": "Expand navigation",
+    "href": ""
+   },
+   {
+    "name": "Search",
+    "href": ""
+   },
+   {
+    "name": "Dashboard",
+    "href": "/dashboard"
+   },
+   {
+    "name": "To-dos",
+    "href": "/tasks"
+   },
+   {
+    "name": "Leads (2 not opened yet)",
+    "href": "/leads"
+   },
+   {
+    "name": "Notifications (1 unread)",
+    "href": ""
+   },
+   {
+    "name": "Demo Studio, viewing as Nurul Huda. View as",
+    "href": ""
+   }
+  ],
+  "studioMenu": [
+   {
+    "name": "N Nurul Huda Your profile chevron_right",
+    "href": "/profile"
+   },
+   {
+    "name": "analytics Reports",
+    "href": "/company/reports"
+   },
+   {
+    "name": "settings Settings",
+    "href": "/settings"
+   },
+   {
+    "name": "logout Sign out",
+    "href": ""
+   },
+   {
+    "name": "storefront Demo Studio OpenMaison’s standard check",
+    "href": ""
+   },
+   {
+    "name": "storefront Urban Home Design Their settings",
+    "href": ""
+   },
+   {
+    "name": "D Dane Owner",
+    "href": ""
+   },
+   {
+    "name": "H Hui Min Admin",
+    "href": ""
+   },
+   {
+    "name": "James Manager",
+    "href": ""
+   },
+   {
+    "name": "A Alex Designer",
+    "href": ""
+   },
+   {
+    "name": "G Germaine Designer",
+    "href": ""
+   },
+   {
+    "name": "M Michelle Designer · reports to James",
+    "href": ""
+   },
+   {
+    "name": "S Sarah Designer · reports to James",
+    "href": ""
+   },
+   {
+    "name": "N Nurul Huda Marketing check",
+    "href": ""
+   },
+   {
+    "name": "P Priya Tan Accounting",
+    "href": ""
+   },
+   {
+    "name": "diamond Free 30 AI credits a month · Upgrade",
+    "href": ""
+   },
+   {
+    "name": "diamond Pro — Studio · trial 14 days free, then monthly",
+    "href": ""
+   },
+   {
+    "name": "diamond Pro — Studio The base plan · your AI credits check",
+    "href": ""
+   },
+   {
+    "name": "diamond Almost out 15 AI credits left · the warnings",
+    "href": ""
+   },
+   {
+    "name": "diamond Payment failed Pro in its 14 days of grace",
+    "href": ""
+   },
+   {
+    "name": "diamond Not counted yet AI tools free for a month’s notice",
+    "href": ""
+   }
+  ],
+  "apps": null,
+  "bar": [
+   {
+    "name": "OpenMaison — your home page",
+    "href": "/dashboard"
+   },
+   {
+    "name": "Search",
+    "href": ""
+   },
+   {
+    "name": "Notifications (1 unread)",
+    "href": ""
+   },
+   {
+    "name": "You — Nurul Huda, in Demo Studio",
+    "href": ""
+   }
+  ],
+  "dock": [
+   {
+    "name": "dashboard Dashboard",
+    "href": "/dashboard"
+   },
+   {
+    "name": "task_alt To-dos",
+    "href": "/tasks"
+   },
+   {
+    "name": "Leads (2 not opened yet)",
+    "href": "/leads"
+   },
+   {
+    "name": "analytics Reports",
+    "href": "/company/reports/leads"
+   },
+   {
+    "name": "More",
+    "href": ""
+   }
+  ],
+  "more": [
+   {
+    "name": "Close More",
+    "href": ""
+   },
+   {
+    "name": "Close",
+    "href": ""
+   },
+   {
+    "name": "swap_horiz View as Nurul Huda",
+    "href": ""
+   }
+  ],
+  "you": [
+   {
+    "name": "Close",
+    "href": ""
+   },
+   {
+    "name": "N Nurul Huda Your profile chevron_right",
+    "href": "/profile"
+   },
+   {
+    "name": "settings Settings",
+    "href": "/settings"
+   },
+   {
+    "name": "logout Sign out",
+    "href": ""
+   },
+   {
+    "name": "storefront Demo Studio OpenMaison’s standard check",
+    "href": ""
+   },
+   {
+    "name": "storefront Urban Home Design Their settings",
+    "href": ""
+   },
+   {
+    "name": "D Dane Owner",
+    "href": ""
+   },
+   {
+    "name": "H Hui Min Admin",
+    "href": ""
+   },
+   {
+    "name": "James Manager",
+    "href": ""
+   },
+   {
+    "name": "A Alex Designer",
+    "href": ""
+   },
+   {
+    "name": "G Germaine Designer",
+    "href": ""
+   },
+   {
+    "name": "M Michelle Designer · reports to James",
+    "href": ""
+   },
+   {
+    "name": "S Sarah Designer · reports to James",
+    "href": ""
+   },
+   {
+    "name": "N Nurul Huda Marketing check",
+    "href": ""
+   },
+   {
+    "name": "P Priya Tan Accounting",
+    "href": ""
+   },
+   {
+    "name": "diamond Free 30 AI credits a month · Upgrade",
+    "href": ""
+   },
+   {
+    "name": "diamond Pro — Studio · trial 14 days free, then monthly",
+    "href": ""
+   },
+   {
+    "name": "diamond Pro — Studio The base plan · your AI credits check",
+    "href": ""
+   },
+   {
+    "name": "diamond Almost out 15 AI credits left · the warnings",
+    "href": ""
+   },
+   {
+    "name": "diamond Payment failed Pro in its 14 days of grace",
+    "href": ""
+   },
+   {
+    "name": "diamond Not counted yet AI tools free for a month’s notice",
+    "href": ""
+   }
+  ],
+  "appsSheet": null,
+  "deskOnly": [
+   "Collapse navigation",
+   "Expand navigation",
+   "Demo Studio, viewing as Nurul Huda. View as"
+  ],
+  "phoneOnly": [
+   "You — Nurul Huda, in Demo Studio",
+   "More",
+   "Close More",
+   "Close",
+   "View as Nurul Huda"
+  ]
+ },
+ "demo/Accounting": {
+  "rail": [
+   {
+    "name": "OpenMaison — your home page",
+    "href": "/dashboard"
+   },
+   {
+    "name": "Collapse navigation",
+    "href": ""
+   },
+   {
+    "name": "Expand navigation",
+    "href": ""
+   },
+   {
+    "name": "Search",
+    "href": ""
+   },
+   {
+    "name": "Dashboard",
+    "href": "/dashboard"
+   },
+   {
+    "name": "To-dos",
+    "href": "/tasks"
+   },
+   {
+    "name": "Finance",
+    "href": "/company/finance"
+   },
+   {
+    "name": "Notifications (2 unread)",
+    "href": ""
+   },
+   {
+    "name": "Demo Studio, viewing as Priya Tan. View as",
+    "href": ""
+   }
+  ],
+  "studioMenu": [
+   {
+    "name": "P Priya Tan Your profile chevron_right",
+    "href": "/profile"
+   },
+   {
+    "name": "analytics Reports",
+    "href": "/company/reports"
+   },
+   {
+    "name": "settings Settings",
+    "href": "/settings"
+   },
+   {
+    "name": "logout Sign out",
+    "href": ""
+   },
+   {
+    "name": "storefront Demo Studio OpenMaison’s standard check",
+    "href": ""
+   },
+   {
+    "name": "storefront Urban Home Design Their settings",
+    "href": ""
+   },
+   {
+    "name": "D Dane Owner",
+    "href": ""
+   },
+   {
+    "name": "H Hui Min Admin",
+    "href": ""
+   },
+   {
+    "name": "James Manager",
+    "href": ""
+   },
+   {
+    "name": "A Alex Designer",
+    "href": ""
+   },
+   {
+    "name": "G Germaine Designer",
+    "href": ""
+   },
+   {
+    "name": "M Michelle Designer · reports to James",
+    "href": ""
+   },
+   {
+    "name": "S Sarah Designer · reports to James",
+    "href": ""
+   },
+   {
+    "name": "N Nurul Huda Marketing",
+    "href": ""
+   },
+   {
+    "name": "P Priya Tan Accounting check",
+    "href": ""
+   },
+   {
+    "name": "diamond Free 30 AI credits a month · Upgrade",
+    "href": ""
+   },
+   {
+    "name": "diamond Pro — Studio · trial 14 days free, then monthly",
+    "href": ""
+   },
+   {
+    "name": "diamond Pro — Studio The base plan · your AI credits check",
+    "href": ""
+   },
+   {
+    "name": "diamond Almost out 15 AI credits left · the warnings",
+    "href": ""
+   },
+   {
+    "name": "diamond Payment failed Pro in its 14 days of grace",
+    "href": ""
+   },
+   {
+    "name": "diamond Not counted yet AI tools free for a month’s notice",
+    "href": ""
+   }
+  ],
+  "apps": null,
+  "bar": [
+   {
+    "name": "OpenMaison — your home page",
+    "href": "/dashboard"
+   },
+   {
+    "name": "Search",
+    "href": ""
+   },
+   {
+    "name": "Notifications (2 unread)",
+    "href": ""
+   },
+   {
+    "name": "You — Priya Tan, in Demo Studio",
+    "href": ""
+   }
+  ],
+  "dock": [
+   {
+    "name": "dashboard Dashboard",
+    "href": "/dashboard"
+   },
+   {
+    "name": "task_alt To-dos",
+    "href": "/tasks"
+   },
+   {
+    "name": "finance Finance",
+    "href": "/company/finance"
+   },
+   {
+    "name": "analytics Reports",
+    "href": "/company/reports/finance"
+   },
+   {
+    "name": "More",
+    "href": ""
+   }
+  ],
+  "more": [
+   {
+    "name": "Close More",
+    "href": ""
+   },
+   {
+    "name": "Close",
+    "href": ""
+   },
+   {
+    "name": "swap_horiz View as Priya Tan",
+    "href": ""
+   }
+  ],
+  "you": [
+   {
+    "name": "Close",
+    "href": ""
+   },
+   {
+    "name": "P Priya Tan Your profile chevron_right",
+    "href": "/profile"
+   },
+   {
+    "name": "settings Settings",
+    "href": "/settings"
+   },
+   {
+    "name": "logout Sign out",
+    "href": ""
+   },
+   {
+    "name": "storefront Demo Studio OpenMaison’s standard check",
+    "href": ""
+   },
+   {
+    "name": "storefront Urban Home Design Their settings",
+    "href": ""
+   },
+   {
+    "name": "D Dane Owner",
+    "href": ""
+   },
+   {
+    "name": "H Hui Min Admin",
+    "href": ""
+   },
+   {
+    "name": "James Manager",
+    "href": ""
+   },
+   {
+    "name": "A Alex Designer",
+    "href": ""
+   },
+   {
+    "name": "G Germaine Designer",
+    "href": ""
+   },
+   {
+    "name": "M Michelle Designer · reports to James",
+    "href": ""
+   },
+   {
+    "name": "S Sarah Designer · reports to James",
+    "href": ""
+   },
+   {
+    "name": "N Nurul Huda Marketing",
+    "href": ""
+   },
+   {
+    "name": "P Priya Tan Accounting check",
+    "href": ""
+   },
+   {
+    "name": "diamond Free 30 AI credits a month · Upgrade",
+    "href": ""
+   },
+   {
+    "name": "diamond Pro — Studio · trial 14 days free, then monthly",
+    "href": ""
+   },
+   {
+    "name": "diamond Pro — Studio The base plan · your AI credits check",
+    "href": ""
+   },
+   {
+    "name": "diamond Almost out 15 AI credits left · the warnings",
+    "href": ""
+   },
+   {
+    "name": "diamond Payment failed Pro in its 14 days of grace",
+    "href": ""
+   },
+   {
+    "name": "diamond Not counted yet AI tools free for a month’s notice",
+    "href": ""
+   }
+  ],
+  "appsSheet": null,
+  "deskOnly": [
+   "Collapse navigation",
+   "Expand navigation",
+   "Demo Studio, viewing as Priya Tan. View as"
+  ],
+  "phoneOnly": [
+   "You — Priya Tan, in Demo Studio",
+   "More",
+   "Close More",
+   "Close",
+   "View as Priya Tan"
+  ]
+ },
+ "uh/Owner": {
+  "rail": [
+   {
+    "name": "OpenMaison — your home page",
+    "href": "/dashboard"
+   },
+   {
+    "name": "Collapse navigation",
+    "href": ""
+   },
+   {
+    "name": "Expand navigation",
+    "href": ""
+   },
+   {
+    "name": "Search",
+    "href": ""
+   },
+   {
+    "name": "Leads (2 not opened yet)",
+    "href": "/leads"
+   },
+   {
+    "name": "Quotes",
+    "href": "/quotes"
+   },
+   {
+    "name": "Projects (3 need attention)",
+    "href": "/projects"
+   },
+   {
+    "name": "To-dos (1 overdue)",
+    "href": "/tasks"
+   },
+   {
+    "name": "Dashboard",
+    "href": "/dashboard"
+   },
+   {
+    "name": "Issues",
+    "href": "/tickets"
+   },
+   {
+    "name": "Finance (4 approvals)",
+    "href": "/company/finance"
+   },
+   {
+    "name": "Qanvast Ops",
+    "href": "/qanvast-ops"
+   },
+   {
+    "name": "11,610 AI credits. Open AI credits",
+    "href": ""
+   },
+   {
+    "name": "Apps",
+    "href": ""
+   },
+   {
+    "name": "Chat (1 unread)",
+    "href": "/chat"
+   },
+   {
+    "name": "Notifications (16 unread)",
+    "href": ""
+   },
+   {
+    "name": "Urban Home Design. View as (Settings: 2 approvals)",
+    "href": ""
+   }
+  ],
+  "studioMenu": [
+   {
+    "name": "D Dane Your profile chevron_right",
+    "href": "/profile"
+   },
+   {
+    "name": "Open to new leads",
+    "href": ""
+   },
+   {
+    "name": "storefront Marketplace",
+    "href": "/marketplace"
+   },
+   {
+    "name": "analytics Reports",
+    "href": "/company/reports"
+   },
+   {
+    "name": "settings Settings 2 approvals",
+    "href": "/company/profile"
+   },
+   {
+    "name": "logout Sign out",
+    "href": ""
+   },
+   {
+    "name": "storefront Demo Studio OpenMaison’s standard",
+    "href": ""
+   },
+   {
+    "name": "storefront Urban Home Design Their settings check",
+    "href": ""
+   },
+   {
+    "name": "D Dane Owner check",
+    "href": ""
+   },
+   {
+    "name": "H Hui Min Admin",
+    "href": ""
+   },
+   {
+    "name": "James Manager",
+    "href": ""
+   },
+   {
+    "name": "A Alex Designer",
+    "href": ""
+   },
+   {
+    "name": "G Germaine Designer",
+    "href": ""
+   },
+   {
+    "name": "M Michelle Designer · reports to James",
+    "href": ""
+   },
+   {
+    "name": "S Sarah Designer · reports to James",
+    "href": ""
+   },
+   {
+    "name": "N Nurul Huda Marketing",
+    "href": ""
+   },
+   {
+    "name": "P Priya Tan Accounting",
+    "href": ""
+   },
+   {
+    "name": "diamond Free 30 AI credits a month · Upgrade",
+    "href": ""
+   },
+   {
+    "name": "diamond Pro — Studio · trial 14 days free, then monthly",
+    "href": ""
+   },
+   {
+    "name": "diamond Pro — Studio The base plan · your AI credits check",
+    "href": ""
+   },
+   {
+    "name": "diamond Almost out 15 AI credits left · the warnings",
+    "href": ""
+   },
+   {
+    "name": "diamond Payment failed Pro in its 14 days of grace",
+    "href": ""
+   },
+   {
+    "name": "diamond Not counted yet AI tools free for a month’s notice",
+    "href": ""
+   }
+  ],
+  "apps": [
+   {
+    "name": "Quote X-Ray",
+    "href": ""
+   },
+   {
+    "name": "Contracts",
+    "href": ""
+   },
+   {
+    "name": "AI Visualizer",
+    "href": ""
+   },
+   {
+    "name": "Floorplan to 3D Isometric, beta",
+    "href": ""
+   },
+   {
+    "name": "Market Insights",
+    "href": ""
+   },
+   {
+    "name": "Compliance Navigator",
+    "href": ""
+   },
+   {
+    "name": "3D Space Planner",
+    "href": ""
+   },
+   {
+    "name": "Meeting Copilot",
+    "href": ""
+   }
+  ],
+  "bar": [
+   {
+    "name": "OpenMaison — your home page",
+    "href": "/dashboard"
+   },
+   {
+    "name": "Search",
+    "href": ""
+   },
+   {
+    "name": "Chat (1 unread)",
+    "href": "/chat"
+   },
+   {
+    "name": "Notifications (16 unread)",
+    "href": ""
+   },
+   {
+    "name": "You — Dane, in Urban Home Design (Settings: 2 approvals)",
+    "href": ""
+   }
+  ],
+  "dock": [
+   {
+    "name": "dashboard Dashboard",
+    "href": "/dashboard"
+   },
+   {
+    "name": "Leads (2 not opened yet)",
+    "href": "/leads"
+   },
+   {
+    "name": "request_quote Quotes",
+    "href": "/quotes"
+   },
+   {
+    "name": "Projects (3 need attention)",
+    "href": "/projects"
+   },
+   {
+    "name": "More (To-dos 1 overdue, Finance 4 approvals)",
+    "href": ""
+   }
+  ],
+  "more": [
+   {
+    "name": "Close More",
+    "href": ""
+   },
+   {
+    "name": "Close",
+    "href": ""
+   },
+   {
+    "name": "11,610 AI credits. Open AI credits",
+    "href": ""
+   },
+   {
+    "name": "To-dos (1 overdue)",
+    "href": "/tasks"
+   },
+   {
+    "name": "handyman Issues",
+    "href": "/tickets"
+   },
+   {
+    "name": "Finance (4 approvals)",
+    "href": "/company/finance"
+   },
+   {
+    "name": "account_balance Qanvast Ops",
+    "href": "/qanvast-ops"
+   },
+   {
+    "name": "apps Apps",
+    "href": ""
+   },
+   {
+    "name": "swap_horiz View as Dane",
+    "href": ""
+   }
+  ],
+  "you": [
+   {
+    "name": "Close",
+    "href": ""
+   },
+   {
+    "name": "D Dane Your profile chevron_right",
+    "href": "/profile"
+   },
+   {
+    "name": "Open to new leads",
+    "href": ""
+   },
+   {
+    "name": "storefront Marketplace",
+    "href": "/marketplace"
+   },
+   {
+    "name": "analytics Reports",
+    "href": "/company/reports"
+   },
+   {
+    "name": "settings Settings 2 approvals",
+    "href": "/company/profile"
+   },
+   {
+    "name": "logout Sign out",
+    "href": ""
+   },
+   {
+    "name": "storefront Demo Studio OpenMaison’s standard",
+    "href": ""
+   },
+   {
+    "name": "storefront Urban Home Design Their settings check",
+    "href": ""
+   },
+   {
+    "name": "D Dane Owner check",
+    "href": ""
+   },
+   {
+    "name": "H Hui Min Admin",
+    "href": ""
+   },
+   {
+    "name": "James Manager",
+    "href": ""
+   },
+   {
+    "name": "A Alex Designer",
+    "href": ""
+   },
+   {
+    "name": "G Germaine Designer",
+    "href": ""
+   },
+   {
+    "name": "M Michelle Designer · reports to James",
+    "href": ""
+   },
+   {
+    "name": "S Sarah Designer · reports to James",
+    "href": ""
+   },
+   {
+    "name": "N Nurul Huda Marketing",
+    "href": ""
+   },
+   {
+    "name": "P Priya Tan Accounting",
+    "href": ""
+   },
+   {
+    "name": "diamond Free 30 AI credits a month · Upgrade",
+    "href": ""
+   },
+   {
+    "name": "diamond Pro — Studio · trial 14 days free, then monthly",
+    "href": ""
+   },
+   {
+    "name": "diamond Pro — Studio The base plan · your AI credits check",
+    "href": ""
+   },
+   {
+    "name": "diamond Almost out 15 AI credits left · the warnings",
+    "href": ""
+   },
+   {
+    "name": "diamond Payment failed Pro in its 14 days of grace",
+    "href": ""
+   },
+   {
+    "name": "diamond Not counted yet AI tools free for a month’s notice",
+    "href": ""
+   }
+  ],
+  "appsSheet": [
+   {
+    "name": "Close",
+    "href": ""
+   },
+   {
+    "name": "Quote X-Ray",
+    "href": ""
+   },
+   {
+    "name": "Contracts",
+    "href": ""
+   },
+   {
+    "name": "AI Visualizer",
+    "href": ""
+   },
+   {
+    "name": "Floorplan to 3D Isometric, beta",
+    "href": ""
+   },
+   {
+    "name": "Market Insights",
+    "href": ""
+   },
+   {
+    "name": "Compliance Navigator",
+    "href": ""
+   },
+   {
+    "name": "3D Space Planner",
+    "href": ""
+   },
+   {
+    "name": "Meeting Copilot",
+    "href": ""
+   }
+  ],
+  "deskOnly": [
+   "Collapse navigation",
+   "Expand navigation",
+   "Urban Home Design. View as"
+  ],
+  "phoneOnly": [
+   "You — Dane, in Urban Home Design",
+   "More",
+   "Close More",
+   "Close",
+   "View as Dane"
+  ]
+ },
+ "uh/Admin": {
+  "rail": [
+   {
+    "name": "OpenMaison — your home page",
+    "href": "/dashboard"
+   },
+   {
+    "name": "Collapse navigation",
+    "href": ""
+   },
+   {
+    "name": "Expand navigation",
+    "href": ""
+   },
+   {
+    "name": "Search",
+    "href": ""
+   },
+   {
+    "name": "Leads (2 not opened yet)",
+    "href": "/leads"
+   },
+   {
+    "name": "Quotes",
+    "href": "/quotes"
+   },
+   {
+    "name": "Projects (3 need attention)",
+    "href": "/projects"
+   },
+   {
+    "name": "To-dos",
+    "href": "/tasks"
+   },
+   {
+    "name": "Dashboard",
+    "href": "/dashboard"
+   },
+   {
+    "name": "Issues",
+    "href": "/tickets"
+   },
+   {
+    "name": "Finance (4 approvals)",
+    "href": "/company/finance"
+   },
+   {
+    "name": "Qanvast Ops",
+    "href": "/qanvast-ops"
+   },
+   {
+    "name": "11,610 AI credits. Open AI credits",
+    "href": ""
+   },
+   {
+    "name": "Apps",
+    "href": ""
+   },
+   {
+    "name": "Chat (2 unread)",
+    "href": "/chat"
+   },
+   {
+    "name": "Notifications (8 unread)",
+    "href": ""
+   },
+   {
+    "name": "Urban Home Design, viewing as Hui Min. View as (Settings: 2 approvals)",
+    "href": ""
+   }
+  ],
+  "studioMenu": [
+   {
+    "name": "H Hui Min Your profile chevron_right",
+    "href": "/profile"
+   },
+   {
+    "name": "Open to new leads",
+    "href": ""
+   },
+   {
+    "name": "storefront Marketplace",
+    "href": "/marketplace"
+   },
+   {
+    "name": "analytics Reports",
+    "href": "/company/reports"
+   },
+   {
+    "name": "settings Settings 2 approvals",
+    "href": "/company/profile"
+   },
+   {
+    "name": "logout Sign out",
+    "href": ""
+   },
+   {
+    "name": "storefront Demo Studio OpenMaison’s standard",
+    "href": ""
+   },
+   {
+    "name": "storefront Urban Home Design Their settings check",
+    "href": ""
+   },
+   {
+    "name": "D Dane Owner",
+    "href": ""
+   },
+   {
+    "name": "H Hui Min Admin check",
+    "href": ""
+   },
+   {
+    "name": "James Manager",
+    "href": ""
+   },
+   {
+    "name": "A Alex Designer",
+    "href": ""
+   },
+   {
+    "name": "G Germaine Designer",
+    "href": ""
+   },
+   {
+    "name": "M Michelle Designer · reports to James",
+    "href": ""
+   },
+   {
+    "name": "S Sarah Designer · reports to James",
+    "href": ""
+   },
+   {
+    "name": "N Nurul Huda Marketing",
+    "href": ""
+   },
+   {
+    "name": "P Priya Tan Accounting",
+    "href": ""
+   },
+   {
+    "name": "diamond Free 30 AI credits a month · Upgrade",
+    "href": ""
+   },
+   {
+    "name": "diamond Pro — Studio · trial 14 days free, then monthly",
+    "href": ""
+   },
+   {
+    "name": "diamond Pro — Studio The base plan · your AI credits check",
+    "href": ""
+   },
+   {
+    "name": "diamond Almost out 15 AI credits left · the warnings",
+    "href": ""
+   },
+   {
+    "name": "diamond Payment failed Pro in its 14 days of grace",
+    "href": ""
+   },
+   {
+    "name": "diamond Not counted yet AI tools free for a month’s notice",
+    "href": ""
+   }
+  ],
+  "apps": [
+   {
+    "name": "Quote X-Ray",
+    "href": ""
+   },
+   {
+    "name": "Contracts",
+    "href": ""
+   },
+   {
+    "name": "AI Visualizer",
+    "href": ""
+   },
+   {
+    "name": "Floorplan to 3D Isometric, beta",
+    "href": ""
+   },
+   {
+    "name": "Market Insights",
+    "href": ""
+   },
+   {
+    "name": "Compliance Navigator",
+    "href": ""
+   },
+   {
+    "name": "3D Space Planner",
+    "href": ""
+   },
+   {
+    "name": "Meeting Copilot",
+    "href": ""
+   }
+  ],
+  "bar": [
+   {
+    "name": "OpenMaison — your home page",
+    "href": "/dashboard"
+   },
+   {
+    "name": "Search",
+    "href": ""
+   },
+   {
+    "name": "Chat (2 unread)",
+    "href": "/chat"
+   },
+   {
+    "name": "Notifications (8 unread)",
+    "href": ""
+   },
+   {
+    "name": "You — Hui Min, in Urban Home Design (Settings: 2 approvals)",
+    "href": ""
+   }
+  ],
+  "dock": [
+   {
+    "name": "dashboard Dashboard",
+    "href": "/dashboard"
+   },
+   {
+    "name": "Leads (2 not opened yet)",
+    "href": "/leads"
+   },
+   {
+    "name": "request_quote Quotes",
+    "href": "/quotes"
+   },
+   {
+    "name": "Projects (3 need attention)",
+    "href": "/projects"
+   },
+   {
+    "name": "More (Finance 4 approvals)",
+    "href": ""
+   }
+  ],
+  "more": [
+   {
+    "name": "Close More",
+    "href": ""
+   },
+   {
+    "name": "Close",
+    "href": ""
+   },
+   {
+    "name": "11,610 AI credits. Open AI credits",
+    "href": ""
+   },
+   {
+    "name": "task_alt To-dos",
+    "href": "/tasks"
+   },
+   {
+    "name": "handyman Issues",
+    "href": "/tickets"
+   },
+   {
+    "name": "Finance (4 approvals)",
+    "href": "/company/finance"
+   },
+   {
+    "name": "account_balance Qanvast Ops",
+    "href": "/qanvast-ops"
+   },
+   {
+    "name": "apps Apps",
+    "href": ""
+   },
+   {
+    "name": "swap_horiz View as Hui Min",
+    "href": ""
+   }
+  ],
+  "you": [
+   {
+    "name": "Close",
+    "href": ""
+   },
+   {
+    "name": "H Hui Min Your profile chevron_right",
+    "href": "/profile"
+   },
+   {
+    "name": "Open to new leads",
+    "href": ""
+   },
+   {
+    "name": "storefront Marketplace",
+    "href": "/marketplace"
+   },
+   {
+    "name": "analytics Reports",
+    "href": "/company/reports"
+   },
+   {
+    "name": "settings Settings 2 approvals",
+    "href": "/company/profile"
+   },
+   {
+    "name": "logout Sign out",
+    "href": ""
+   },
+   {
+    "name": "storefront Demo Studio OpenMaison’s standard",
+    "href": ""
+   },
+   {
+    "name": "storefront Urban Home Design Their settings check",
+    "href": ""
+   },
+   {
+    "name": "D Dane Owner",
+    "href": ""
+   },
+   {
+    "name": "H Hui Min Admin check",
+    "href": ""
+   },
+   {
+    "name": "James Manager",
+    "href": ""
+   },
+   {
+    "name": "A Alex Designer",
+    "href": ""
+   },
+   {
+    "name": "G Germaine Designer",
+    "href": ""
+   },
+   {
+    "name": "M Michelle Designer · reports to James",
+    "href": ""
+   },
+   {
+    "name": "S Sarah Designer · reports to James",
+    "href": ""
+   },
+   {
+    "name": "N Nurul Huda Marketing",
+    "href": ""
+   },
+   {
+    "name": "P Priya Tan Accounting",
+    "href": ""
+   },
+   {
+    "name": "diamond Free 30 AI credits a month · Upgrade",
+    "href": ""
+   },
+   {
+    "name": "diamond Pro — Studio · trial 14 days free, then monthly",
+    "href": ""
+   },
+   {
+    "name": "diamond Pro — Studio The base plan · your AI credits check",
+    "href": ""
+   },
+   {
+    "name": "diamond Almost out 15 AI credits left · the warnings",
+    "href": ""
+   },
+   {
+    "name": "diamond Payment failed Pro in its 14 days of grace",
+    "href": ""
+   },
+   {
+    "name": "diamond Not counted yet AI tools free for a month’s notice",
+    "href": ""
+   }
+  ],
+  "appsSheet": [
+   {
+    "name": "Close",
+    "href": ""
+   },
+   {
+    "name": "Quote X-Ray",
+    "href": ""
+   },
+   {
+    "name": "Contracts",
+    "href": ""
+   },
+   {
+    "name": "AI Visualizer",
+    "href": ""
+   },
+   {
+    "name": "Floorplan to 3D Isometric, beta",
+    "href": ""
+   },
+   {
+    "name": "Market Insights",
+    "href": ""
+   },
+   {
+    "name": "Compliance Navigator",
+    "href": ""
+   },
+   {
+    "name": "3D Space Planner",
+    "href": ""
+   },
+   {
+    "name": "Meeting Copilot",
+    "href": ""
+   }
+  ],
+  "deskOnly": [
+   "Collapse navigation",
+   "Expand navigation",
+   "Urban Home Design, viewing as Hui Min. View as"
+  ],
+  "phoneOnly": [
+   "You — Hui Min, in Urban Home Design",
+   "More",
+   "Close More",
+   "Close",
+   "View as Hui Min"
+  ]
+ },
+ "uh/Manager": {
+  "rail": [
+   {
+    "name": "OpenMaison — your home page",
+    "href": "/leads"
+   },
+   {
+    "name": "Collapse navigation",
+    "href": ""
+   },
+   {
+    "name": "Expand navigation",
+    "href": ""
+   },
+   {
+    "name": "Search",
+    "href": ""
+   },
+   {
+    "name": "Leads (2 not opened yet)",
+    "href": "/leads"
+   },
+   {
+    "name": "Quotes",
+    "href": "/quotes"
+   },
+   {
+    "name": "Projects (3 need attention)",
+    "href": "/projects"
+   },
+   {
+    "name": "To-dos",
+    "href": "/tasks"
+   },
+   {
+    "name": "Dashboard",
+    "href": "/dashboard"
+   },
+   {
+    "name": "Issues",
+    "href": "/tickets"
+   },
+   {
+    "name": "Finance",
+    "href": "/company/finance"
+   },
+   {
+    "name": "Qanvast Ops",
+    "href": "/qanvast-ops"
+   },
+   {
+    "name": "0 AI credits used this month. Open AI credits",
+    "href": ""
+   },
+   {
+    "name": "Apps",
+    "href": ""
+   },
+   {
+    "name": "Chat (2 unread)",
+    "href": "/chat"
+   },
+   {
+    "name": "Notifications (4 unread)",
+    "href": ""
+   },
+   {
+    "name": "Urban Home Design, viewing as James. View as",
+    "href": ""
+   }
+  ],
+  "studioMenu": [
+   {
+    "name": "James Your profile chevron_right",
+    "href": "/profile"
+   },
+   {
+    "name": "Open to new leads",
+    "href": ""
+   },
+   {
+    "name": "storefront Marketplace",
+    "href": "/marketplace"
+   },
+   {
+    "name": "analytics Reports",
+    "href": "/company/reports"
+   },
+   {
+    "name": "settings Settings",
+    "href": "/company/profile"
+   },
+   {
+    "name": "logout Sign out",
+    "href": ""
+   },
+   {
+    "name": "storefront Demo Studio OpenMaison’s standard",
+    "href": ""
+   },
+   {
+    "name": "storefront Urban Home Design Their settings check",
+    "href": ""
+   },
+   {
+    "name": "D Dane Owner",
+    "href": ""
+   },
+   {
+    "name": "H Hui Min Admin",
+    "href": ""
+   },
+   {
+    "name": "James Manager check",
+    "href": ""
+   },
+   {
+    "name": "A Alex Designer",
+    "href": ""
+   },
+   {
+    "name": "G Germaine Designer",
+    "href": ""
+   },
+   {
+    "name": "M Michelle Designer · reports to James",
+    "href": ""
+   },
+   {
+    "name": "S Sarah Designer · reports to James",
+    "href": ""
+   },
+   {
+    "name": "N Nurul Huda Marketing",
+    "href": ""
+   },
+   {
+    "name": "P Priya Tan Accounting",
+    "href": ""
+   },
+   {
+    "name": "diamond Free 30 AI credits a month · Upgrade",
+    "href": ""
+   },
+   {
+    "name": "diamond Pro — Studio · trial 14 days free, then monthly",
+    "href": ""
+   },
+   {
+    "name": "diamond Pro — Studio The base plan · your AI credits check",
+    "href": ""
+   },
+   {
+    "name": "diamond Almost out 15 AI credits left · the warnings",
+    "href": ""
+   },
+   {
+    "name": "diamond Payment failed Pro in its 14 days of grace",
+    "href": ""
+   },
+   {
+    "name": "diamond Not counted yet AI tools free for a month’s notice",
+    "href": ""
+   }
+  ],
+  "apps": [
+   {
+    "name": "Quote X-Ray",
+    "href": ""
+   },
+   {
+    "name": "Contracts",
+    "href": ""
+   },
+   {
+    "name": "AI Visualizer",
+    "href": ""
+   },
+   {
+    "name": "Floorplan to 3D Isometric, beta",
+    "href": ""
+   },
+   {
+    "name": "Market Insights",
+    "href": ""
+   },
+   {
+    "name": "Compliance Navigator",
+    "href": ""
+   },
+   {
+    "name": "3D Space Planner",
+    "href": ""
+   },
+   {
+    "name": "Meeting Copilot",
+    "href": ""
+   }
+  ],
+  "bar": [
+   {
+    "name": "OpenMaison — your home page",
+    "href": "/leads"
+   },
+   {
+    "name": "Search",
+    "href": ""
+   },
+   {
+    "name": "Chat (2 unread)",
+    "href": "/chat"
+   },
+   {
+    "name": "Notifications (4 unread)",
+    "href": ""
+   },
+   {
+    "name": "You — James, in Urban Home Design",
+    "href": ""
+   }
+  ],
+  "dock": [
+   {
+    "name": "Leads (2 not opened yet)",
+    "href": "/leads"
+   },
+   {
+    "name": "request_quote Quotes",
+    "href": "/quotes"
+   },
+   {
+    "name": "Projects (3 need attention)",
+    "href": "/projects"
+   },
+   {
+    "name": "task_alt To-dos",
+    "href": "/tasks"
+   },
+   {
+    "name": "More",
+    "href": ""
+   }
+  ],
+  "more": [
+   {
+    "name": "Close More",
+    "href": ""
+   },
+   {
+    "name": "Close",
+    "href": ""
+   },
+   {
+    "name": "0 AI credits used this month. Open AI credits",
+    "href": ""
+   },
+   {
+    "name": "dashboard Dashboard",
+    "href": "/dashboard"
+   },
+   {
+    "name": "handyman Issues",
+    "href": "/tickets"
+   },
+   {
+    "name": "finance Finance",
+    "href": "/company/finance"
+   },
+   {
+    "name": "account_balance Qanvast Ops",
+    "href": "/qanvast-ops"
+   },
+   {
+    "name": "apps Apps",
+    "href": ""
+   },
+   {
+    "name": "swap_horiz View as James",
+    "href": ""
+   }
+  ],
+  "you": [
+   {
+    "name": "Close",
+    "href": ""
+   },
+   {
+    "name": "James Your profile chevron_right",
+    "href": "/profile"
+   },
+   {
+    "name": "Open to new leads",
+    "href": ""
+   },
+   {
+    "name": "storefront Marketplace",
+    "href": "/marketplace"
+   },
+   {
+    "name": "analytics Reports",
+    "href": "/company/reports"
+   },
+   {
+    "name": "settings Settings",
+    "href": "/company/profile"
+   },
+   {
+    "name": "logout Sign out",
+    "href": ""
+   },
+   {
+    "name": "storefront Demo Studio OpenMaison’s standard",
+    "href": ""
+   },
+   {
+    "name": "storefront Urban Home Design Their settings check",
+    "href": ""
+   },
+   {
+    "name": "D Dane Owner",
+    "href": ""
+   },
+   {
+    "name": "H Hui Min Admin",
+    "href": ""
+   },
+   {
+    "name": "James Manager check",
+    "href": ""
+   },
+   {
+    "name": "A Alex Designer",
+    "href": ""
+   },
+   {
+    "name": "G Germaine Designer",
+    "href": ""
+   },
+   {
+    "name": "M Michelle Designer · reports to James",
+    "href": ""
+   },
+   {
+    "name": "S Sarah Designer · reports to James",
+    "href": ""
+   },
+   {
+    "name": "N Nurul Huda Marketing",
+    "href": ""
+   },
+   {
+    "name": "P Priya Tan Accounting",
+    "href": ""
+   },
+   {
+    "name": "diamond Free 30 AI credits a month · Upgrade",
+    "href": ""
+   },
+   {
+    "name": "diamond Pro — Studio · trial 14 days free, then monthly",
+    "href": ""
+   },
+   {
+    "name": "diamond Pro — Studio The base plan · your AI credits check",
+    "href": ""
+   },
+   {
+    "name": "diamond Almost out 15 AI credits left · the warnings",
+    "href": ""
+   },
+   {
+    "name": "diamond Payment failed Pro in its 14 days of grace",
+    "href": ""
+   },
+   {
+    "name": "diamond Not counted yet AI tools free for a month’s notice",
+    "href": ""
+   }
+  ],
+  "appsSheet": [
+   {
+    "name": "Close",
+    "href": ""
+   },
+   {
+    "name": "Quote X-Ray",
+    "href": ""
+   },
+   {
+    "name": "Contracts",
+    "href": ""
+   },
+   {
+    "name": "AI Visualizer",
+    "href": ""
+   },
+   {
+    "name": "Floorplan to 3D Isometric, beta",
+    "href": ""
+   },
+   {
+    "name": "Market Insights",
+    "href": ""
+   },
+   {
+    "name": "Compliance Navigator",
+    "href": ""
+   },
+   {
+    "name": "3D Space Planner",
+    "href": ""
+   },
+   {
+    "name": "Meeting Copilot",
+    "href": ""
+   }
+  ],
+  "deskOnly": [
+   "Collapse navigation",
+   "Expand navigation",
+   "Urban Home Design, viewing as James. View as"
+  ],
+  "phoneOnly": [
+   "You — James, in Urban Home Design",
+   "More",
+   "Close More",
+   "Close",
+   "View as James"
+  ]
+ },
+ "uh/Designer": {
+  "rail": [
+   {
+    "name": "OpenMaison — your home page",
+    "href": "/leads"
+   },
+   {
+    "name": "Collapse navigation",
+    "href": ""
+   },
+   {
+    "name": "Expand navigation",
+    "href": ""
+   },
+   {
+    "name": "Search",
+    "href": ""
+   },
+   {
+    "name": "Leads (2 not opened yet)",
+    "href": "/leads"
+   },
+   {
+    "name": "Quotes",
+    "href": "/quotes"
+   },
+   {
+    "name": "Projects (3 need attention)",
+    "href": "/projects"
+   },
+   {
+    "name": "To-dos",
+    "href": "/tasks"
+   },
+   {
+    "name": "Notifications (1 unread)",
+    "href": ""
+   },
+   {
+    "name": "Urban Home Design, viewing as Alex. View as",
+    "href": ""
+   }
+  ],
+  "studioMenu": [
+   {
+    "name": "A Alex Your profile chevron_right",
+    "href": "/profile"
+   },
+   {
+    "name": "Open to new leads",
+    "href": ""
+   },
+   {
+    "name": "settings Settings",
+    "href": "/settings"
+   },
+   {
+    "name": "logout Sign out",
+    "href": ""
+   },
+   {
+    "name": "storefront Demo Studio OpenMaison’s standard",
+    "href": ""
+   },
+   {
+    "name": "storefront Urban Home Design Their settings check",
+    "href": ""
+   },
+   {
+    "name": "D Dane Owner",
+    "href": ""
+   },
+   {
+    "name": "H Hui Min Admin",
+    "href": ""
+   },
+   {
+    "name": "James Manager",
+    "href": ""
+   },
+   {
+    "name": "A Alex Designer check",
+    "href": ""
+   },
+   {
+    "name": "G Germaine Designer",
+    "href": ""
+   },
+   {
+    "name": "M Michelle Designer · reports to James",
+    "href": ""
+   },
+   {
+    "name": "S Sarah Designer · reports to James",
+    "href": ""
+   },
+   {
+    "name": "N Nurul Huda Marketing",
+    "href": ""
+   },
+   {
+    "name": "P Priya Tan Accounting",
+    "href": ""
+   },
+   {
+    "name": "diamond Free 30 AI credits a month · Upgrade",
+    "href": ""
+   },
+   {
+    "name": "diamond Pro — Studio · trial 14 days free, then monthly",
+    "href": ""
+   },
+   {
+    "name": "diamond Pro — Studio The base plan · your AI credits check",
+    "href": ""
+   },
+   {
+    "name": "diamond Almost out 15 AI credits left · the warnings",
+    "href": ""
+   },
+   {
+    "name": "diamond Payment failed Pro in its 14 days of grace",
+    "href": ""
+   },
+   {
+    "name": "diamond Not counted yet AI tools free for a month’s notice",
+    "href": ""
+   }
+  ],
+  "apps": null,
+  "bar": [
+   {
+    "name": "OpenMaison — your home page",
+    "href": "/leads"
+   },
+   {
+    "name": "Search",
+    "href": ""
+   },
+   {
+    "name": "Notifications (1 unread)",
+    "href": ""
+   },
+   {
+    "name": "You — Alex, in Urban Home Design",
+    "href": ""
+   }
+  ],
+  "dock": [
+   {
+    "name": "Leads (2 not opened yet)",
+    "href": "/leads"
+   },
+   {
+    "name": "request_quote Quotes",
+    "href": "/quotes"
+   },
+   {
+    "name": "Projects (3 need attention)",
+    "href": "/projects"
+   },
+   {
+    "name": "task_alt To-dos",
+    "href": "/tasks"
+   },
+   {
+    "name": "More",
+    "href": ""
+   }
+  ],
+  "more": [
+   {
+    "name": "Close More",
+    "href": ""
+   },
+   {
+    "name": "Close",
+    "href": ""
+   },
+   {
+    "name": "swap_horiz View as Alex",
+    "href": ""
+   }
+  ],
+  "you": [
+   {
+    "name": "Close",
+    "href": ""
+   },
+   {
+    "name": "A Alex Your profile chevron_right",
+    "href": "/profile"
+   },
+   {
+    "name": "Open to new leads",
+    "href": ""
+   },
+   {
+    "name": "settings Settings",
+    "href": "/settings"
+   },
+   {
+    "name": "logout Sign out",
+    "href": ""
+   },
+   {
+    "name": "storefront Demo Studio OpenMaison’s standard",
+    "href": ""
+   },
+   {
+    "name": "storefront Urban Home Design Their settings check",
+    "href": ""
+   },
+   {
+    "name": "D Dane Owner",
+    "href": ""
+   },
+   {
+    "name": "H Hui Min Admin",
+    "href": ""
+   },
+   {
+    "name": "James Manager",
+    "href": ""
+   },
+   {
+    "name": "A Alex Designer check",
+    "href": ""
+   },
+   {
+    "name": "G Germaine Designer",
+    "href": ""
+   },
+   {
+    "name": "M Michelle Designer · reports to James",
+    "href": ""
+   },
+   {
+    "name": "S Sarah Designer · reports to James",
+    "href": ""
+   },
+   {
+    "name": "N Nurul Huda Marketing",
+    "href": ""
+   },
+   {
+    "name": "P Priya Tan Accounting",
+    "href": ""
+   },
+   {
+    "name": "diamond Free 30 AI credits a month · Upgrade",
+    "href": ""
+   },
+   {
+    "name": "diamond Pro — Studio · trial 14 days free, then monthly",
+    "href": ""
+   },
+   {
+    "name": "diamond Pro — Studio The base plan · your AI credits check",
+    "href": ""
+   },
+   {
+    "name": "diamond Almost out 15 AI credits left · the warnings",
+    "href": ""
+   },
+   {
+    "name": "diamond Payment failed Pro in its 14 days of grace",
+    "href": ""
+   },
+   {
+    "name": "diamond Not counted yet AI tools free for a month’s notice",
+    "href": ""
+   }
+  ],
+  "appsSheet": null,
+  "deskOnly": [
+   "Collapse navigation",
+   "Expand navigation",
+   "Urban Home Design, viewing as Alex. View as"
+  ],
+  "phoneOnly": [
+   "You — Alex, in Urban Home Design",
+   "More",
+   "Close More",
+   "Close",
+   "View as Alex"
+  ]
+ },
+ "uh/Marketing": {
+  "rail": [
+   {
+    "name": "OpenMaison — your home page",
+    "href": "/leads"
+   },
+   {
+    "name": "Collapse navigation",
+    "href": ""
+   },
+   {
+    "name": "Expand navigation",
+    "href": ""
+   },
+   {
+    "name": "Search",
+    "href": ""
+   },
+   {
+    "name": "Leads (2 not opened yet)",
+    "href": "/leads"
+   },
+   {
+    "name": "To-dos",
+    "href": "/tasks"
+   },
+   {
+    "name": "Dashboard",
+    "href": "/dashboard"
+   },
+   {
+    "name": "Notifications (1 unread)",
+    "href": ""
+   },
+   {
+    "name": "Urban Home Design, viewing as Nurul Huda. View as",
+    "href": ""
+   }
+  ],
+  "studioMenu": [
+   {
+    "name": "N Nurul Huda Your profile chevron_right",
+    "href": "/profile"
+   },
+   {
+    "name": "analytics Reports",
+    "href": "/company/reports"
+   },
+   {
+    "name": "settings Settings",
+    "href": "/settings"
+   },
+   {
+    "name": "logout Sign out",
+    "href": ""
+   },
+   {
+    "name": "storefront Demo Studio OpenMaison’s standard",
+    "href": ""
+   },
+   {
+    "name": "storefront Urban Home Design Their settings check",
+    "href": ""
+   },
+   {
+    "name": "D Dane Owner",
+    "href": ""
+   },
+   {
+    "name": "H Hui Min Admin",
+    "href": ""
+   },
+   {
+    "name": "James Manager",
+    "href": ""
+   },
+   {
+    "name": "A Alex Designer",
+    "href": ""
+   },
+   {
+    "name": "G Germaine Designer",
+    "href": ""
+   },
+   {
+    "name": "M Michelle Designer · reports to James",
+    "href": ""
+   },
+   {
+    "name": "S Sarah Designer · reports to James",
+    "href": ""
+   },
+   {
+    "name": "N Nurul Huda Marketing check",
+    "href": ""
+   },
+   {
+    "name": "P Priya Tan Accounting",
+    "href": ""
+   },
+   {
+    "name": "diamond Free 30 AI credits a month · Upgrade",
+    "href": ""
+   },
+   {
+    "name": "diamond Pro — Studio · trial 14 days free, then monthly",
+    "href": ""
+   },
+   {
+    "name": "diamond Pro — Studio The base plan · your AI credits check",
+    "href": ""
+   },
+   {
+    "name": "diamond Almost out 15 AI credits left · the warnings",
+    "href": ""
+   },
+   {
+    "name": "diamond Payment failed Pro in its 14 days of grace",
+    "href": ""
+   },
+   {
+    "name": "diamond Not counted yet AI tools free for a month’s notice",
+    "href": ""
+   }
+  ],
+  "apps": null,
+  "bar": [
+   {
+    "name": "OpenMaison — your home page",
+    "href": "/leads"
+   },
+   {
+    "name": "Search",
+    "href": ""
+   },
+   {
+    "name": "Notifications (1 unread)",
+    "href": ""
+   },
+   {
+    "name": "You — Nurul Huda, in Urban Home Design",
+    "href": ""
+   }
+  ],
+  "dock": [
+   {
+    "name": "Leads (2 not opened yet)",
+    "href": "/leads"
+   },
+   {
+    "name": "task_alt To-dos",
+    "href": "/tasks"
+   },
+   {
+    "name": "dashboard Dashboard",
+    "href": "/dashboard"
+   },
+   {
+    "name": "analytics Reports",
+    "href": "/company/reports/leads"
+   },
+   {
+    "name": "More",
+    "href": ""
+   }
+  ],
+  "more": [
+   {
+    "name": "Close More",
+    "href": ""
+   },
+   {
+    "name": "Close",
+    "href": ""
+   },
+   {
+    "name": "swap_horiz View as Nurul Huda",
+    "href": ""
+   }
+  ],
+  "you": [
+   {
+    "name": "Close",
+    "href": ""
+   },
+   {
+    "name": "N Nurul Huda Your profile chevron_right",
+    "href": "/profile"
+   },
+   {
+    "name": "settings Settings",
+    "href": "/settings"
+   },
+   {
+    "name": "logout Sign out",
+    "href": ""
+   },
+   {
+    "name": "storefront Demo Studio OpenMaison’s standard",
+    "href": ""
+   },
+   {
+    "name": "storefront Urban Home Design Their settings check",
+    "href": ""
+   },
+   {
+    "name": "D Dane Owner",
+    "href": ""
+   },
+   {
+    "name": "H Hui Min Admin",
+    "href": ""
+   },
+   {
+    "name": "James Manager",
+    "href": ""
+   },
+   {
+    "name": "A Alex Designer",
+    "href": ""
+   },
+   {
+    "name": "G Germaine Designer",
+    "href": ""
+   },
+   {
+    "name": "M Michelle Designer · reports to James",
+    "href": ""
+   },
+   {
+    "name": "S Sarah Designer · reports to James",
+    "href": ""
+   },
+   {
+    "name": "N Nurul Huda Marketing check",
+    "href": ""
+   },
+   {
+    "name": "P Priya Tan Accounting",
+    "href": ""
+   },
+   {
+    "name": "diamond Free 30 AI credits a month · Upgrade",
+    "href": ""
+   },
+   {
+    "name": "diamond Pro — Studio · trial 14 days free, then monthly",
+    "href": ""
+   },
+   {
+    "name": "diamond Pro — Studio The base plan · your AI credits check",
+    "href": ""
+   },
+   {
+    "name": "diamond Almost out 15 AI credits left · the warnings",
+    "href": ""
+   },
+   {
+    "name": "diamond Payment failed Pro in its 14 days of grace",
+    "href": ""
+   },
+   {
+    "name": "diamond Not counted yet AI tools free for a month’s notice",
+    "href": ""
+   }
+  ],
+  "appsSheet": null,
+  "deskOnly": [
+   "Collapse navigation",
+   "Expand navigation",
+   "Urban Home Design, viewing as Nurul Huda. View as"
+  ],
+  "phoneOnly": [
+   "You — Nurul Huda, in Urban Home Design",
+   "More",
+   "Close More",
+   "Close",
+   "View as Nurul Huda"
+  ]
+ },
+ "uh/Accounting": {
+  "rail": [
+   {
+    "name": "OpenMaison — your home page",
+    "href": "/dashboard"
+   },
+   {
+    "name": "Collapse navigation",
+    "href": ""
+   },
+   {
+    "name": "Expand navigation",
+    "href": ""
+   },
+   {
+    "name": "Search",
+    "href": ""
+   },
+   {
+    "name": "To-dos",
+    "href": "/tasks"
+   },
+   {
+    "name": "Dashboard",
+    "href": "/dashboard"
+   },
+   {
+    "name": "Finance",
+    "href": "/company/finance"
+   },
+   {
+    "name": "Notifications (2 unread)",
+    "href": ""
+   },
+   {
+    "name": "Urban Home Design, viewing as Priya Tan. View as",
+    "href": ""
+   }
+  ],
+  "studioMenu": [
+   {
+    "name": "P Priya Tan Your profile chevron_right",
+    "href": "/profile"
+   },
+   {
+    "name": "analytics Reports",
+    "href": "/company/reports"
+   },
+   {
+    "name": "settings Settings",
+    "href": "/settings"
+   },
+   {
+    "name": "logout Sign out",
+    "href": ""
+   },
+   {
+    "name": "storefront Demo Studio OpenMaison’s standard",
+    "href": ""
+   },
+   {
+    "name": "storefront Urban Home Design Their settings check",
+    "href": ""
+   },
+   {
+    "name": "D Dane Owner",
+    "href": ""
+   },
+   {
+    "name": "H Hui Min Admin",
+    "href": ""
+   },
+   {
+    "name": "James Manager",
+    "href": ""
+   },
+   {
+    "name": "A Alex Designer",
+    "href": ""
+   },
+   {
+    "name": "G Germaine Designer",
+    "href": ""
+   },
+   {
+    "name": "M Michelle Designer · reports to James",
+    "href": ""
+   },
+   {
+    "name": "S Sarah Designer · reports to James",
+    "href": ""
+   },
+   {
+    "name": "N Nurul Huda Marketing",
+    "href": ""
+   },
+   {
+    "name": "P Priya Tan Accounting check",
+    "href": ""
+   },
+   {
+    "name": "diamond Free 30 AI credits a month · Upgrade",
+    "href": ""
+   },
+   {
+    "name": "diamond Pro — Studio · trial 14 days free, then monthly",
+    "href": ""
+   },
+   {
+    "name": "diamond Pro — Studio The base plan · your AI credits check",
+    "href": ""
+   },
+   {
+    "name": "diamond Almost out 15 AI credits left · the warnings",
+    "href": ""
+   },
+   {
+    "name": "diamond Payment failed Pro in its 14 days of grace",
+    "href": ""
+   },
+   {
+    "name": "diamond Not counted yet AI tools free for a month’s notice",
+    "href": ""
+   }
+  ],
+  "apps": null,
+  "bar": [
+   {
+    "name": "OpenMaison — your home page",
+    "href": "/dashboard"
+   },
+   {
+    "name": "Search",
+    "href": ""
+   },
+   {
+    "name": "Notifications (2 unread)",
+    "href": ""
+   },
+   {
+    "name": "You — Priya Tan, in Urban Home Design",
+    "href": ""
+   }
+  ],
+  "dock": [
+   {
+    "name": "dashboard Dashboard",
+    "href": "/dashboard"
+   },
+   {
+    "name": "task_alt To-dos",
+    "href": "/tasks"
+   },
+   {
+    "name": "finance Finance",
+    "href": "/company/finance"
+   },
+   {
+    "name": "analytics Reports",
+    "href": "/company/reports/finance"
+   },
+   {
+    "name": "More",
+    "href": ""
+   }
+  ],
+  "more": [
+   {
+    "name": "Close More",
+    "href": ""
+   },
+   {
+    "name": "Close",
+    "href": ""
+   },
+   {
+    "name": "swap_horiz View as Priya Tan",
+    "href": ""
+   }
+  ],
+  "you": [
+   {
+    "name": "Close",
+    "href": ""
+   },
+   {
+    "name": "P Priya Tan Your profile chevron_right",
+    "href": "/profile"
+   },
+   {
+    "name": "settings Settings",
+    "href": "/settings"
+   },
+   {
+    "name": "logout Sign out",
+    "href": ""
+   },
+   {
+    "name": "storefront Demo Studio OpenMaison’s standard",
+    "href": ""
+   },
+   {
+    "name": "storefront Urban Home Design Their settings check",
+    "href": ""
+   },
+   {
+    "name": "D Dane Owner",
+    "href": ""
+   },
+   {
+    "name": "H Hui Min Admin",
+    "href": ""
+   },
+   {
+    "name": "James Manager",
+    "href": ""
+   },
+   {
+    "name": "A Alex Designer",
+    "href": ""
+   },
+   {
+    "name": "G Germaine Designer",
+    "href": ""
+   },
+   {
+    "name": "M Michelle Designer · reports to James",
+    "href": ""
+   },
+   {
+    "name": "S Sarah Designer · reports to James",
+    "href": ""
+   },
+   {
+    "name": "N Nurul Huda Marketing",
+    "href": ""
+   },
+   {
+    "name": "P Priya Tan Accounting check",
+    "href": ""
+   },
+   {
+    "name": "diamond Free 30 AI credits a month · Upgrade",
+    "href": ""
+   },
+   {
+    "name": "diamond Pro — Studio · trial 14 days free, then monthly",
+    "href": ""
+   },
+   {
+    "name": "diamond Pro — Studio The base plan · your AI credits check",
+    "href": ""
+   },
+   {
+    "name": "diamond Almost out 15 AI credits left · the warnings",
+    "href": ""
+   },
+   {
+    "name": "diamond Payment failed Pro in its 14 days of grace",
+    "href": ""
+   },
+   {
+    "name": "diamond Not counted yet AI tools free for a month’s notice",
+    "href": ""
+   }
+  ],
+  "appsSheet": null,
+  "deskOnly": [
+   "Collapse navigation",
+   "Expand navigation",
+   "Urban Home Design, viewing as Priya Tan. View as"
+  ],
+  "phoneOnly": [
+   "You — Priya Tan, in Urban Home Design",
+   "More",
+   "Close More",
+   "Close",
+   "View as Priya Tan"
+  ]
+ }
+}

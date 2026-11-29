@@ -171,8 +171,10 @@ const TOKEN = sql(`select json_extract(value,'$.webhooks[0].token') from setting
     await page.goto(`${BASE}/settings?section=leads`); await ready(page)
     const nameW = await page.getByTestId('add-reason-lost').getByRole('textbox').first().evaluate((e) => e.closest('[class*="field"]')?.getBoundingClientRect().width ?? e.getBoundingClientRect().width)
     ok('390: the Lost reason’s name box has room', nameW > 150, `${Math.round(nameW)}px`)
-    const head = await page.getByRole('table', { name: 'Custom fields' }).locator('[role="row"]').first().evaluate((e) => getComputedStyle(e).display)
-    ok('390: the custom fields keep their head', head !== 'none', head)
+    /* (the phone pass 2026-11-29, a deliberate change — REG-7385) a phone draws the custom fields as one card a field, each switch beside its word —
+       the table's head isn't needed to say which is which */
+    const cards = await page.getByTestId('custom-field-card').evaluateAll((cs) => cs.map((c) => [...c.querySelectorAll('label')].map((l) => l.innerText.trim()).filter(Boolean).join(' · ')))
+    ok('390: the custom fields are one card a field, Required · Active labelled on each (the phone pass 2026-11-29, a deliberate change)', cards.length >= 1 && cards.every((t) => /Required/.test(t) && /Active/.test(t)), JSON.stringify(cards.slice(0, 3)))
     await shot(page, '07-leads-390')
     await page.setViewportSize({ width: 320, height: 800 })
     await page.goto(`${BASE}/settings?section=notifications`); await ready(page)

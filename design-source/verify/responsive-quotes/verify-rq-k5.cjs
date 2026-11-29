@@ -68,6 +68,9 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
   const sideways = (p) => p.evaluate(() => document.documentElement.scrollWidth - screen.width)
   const box = (loc) => loc.evaluate((el) => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, cx: r.x + r.width / 2, cy: r.y + r.height / 2 } })
   /* what a tap at (x, y) lands on: the nearest ancestor matching `sel` (its label, test id or its words — an icon's ligature text left out), or the element's own description */
+  /* (the phone pass 2026-11-29, a deliberate change — REG-7209) a phone's foot stands its buttons 48: a finger's 44 is inside the box itself, so the
+     reach is read 2px inside its top edge; a 36 box still answers 3px past it through the house overlay (REG-344) */
+  const reach = async (p, b, sel, want, past = 'above') => b.h >= 44 ? (await hit(p, b.cx, past === 'above' ? b.y + 2 : b.y + b.h - 2, sel)) === want : (await hit(p, b.cx, past === 'above' ? b.y - 3 : b.y + b.h + 3, sel)) === want
   const hit = (p, x, y, sel) => p.evaluate(([x, y, sel]) => { const el = document.elementFromPoint(x, y); if (!el) return null; const m = el.closest(sel); if (!m) return `${el.tagName.toLowerCase()}.${String(el.className).slice(0, 30)}`; const c = m.cloneNode(true); c.querySelectorAll('[aria-hidden]').forEach((n) => n.remove()); return m.getAttribute('aria-label') || m.getAttribute('data-testid') || c.textContent.trim().slice(0, 40) }, [x, y, sel])
   /* Send ▾ › a row, by real taps: the menu's row is waited for, then the dialog it opens (an open step that never races the menu's rise; a tap
      leaves no mouse hover on the sheet behind) */
@@ -122,7 +125,7 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
     ok(/^7475\.7[01]$/.test(await amountBox.inputValue()), `typing 15% gives the amount of 15% at once (${await amountBox.inputValue()})`)
     const doneBtn = sheet.getByTestId('payment-sheet-done')
     const db = await box(doneBtn)
-    ok(await hit(m, db.cx, db.y - 3, '[data-testid="payment-sheet-done"]') === 'payment-sheet-done', 'Done answers 3px above its 36 box — the foot’s 44 overlay (B-16)')
+    ok(db.h >= 44 && await reach(m, db, '[data-testid="payment-sheet-done"]', 'payment-sheet-done'), `Done stands 48 in the phone's foot — a finger's 44 inside its own box (B-16) (${Math.round(db.h)}) (the phone pass 2026-11-29, a deliberate change)`)
     await tap(m, db.cx, db.cy); await settle(m, 1200)
     ok(!(await sheet.isVisible().catch(() => false)), 'Done closes the sheet')
     ok((await share.innerText()).trim().startsWith('15%'), `the card reads the new share (${(await share.innerText()).trim()})`)
@@ -172,7 +175,7 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
     ok(sql(`select terms_html like '%rqk5probe%' from quotes where id = '${DRAFT}'`) === '1', 'a word typed in the sheet autosaves')
     const edDone = ed.getByTestId('text-sheet-done')
     const edb = await box(edDone)
-    ok(await hit(m, edb.cx, edb.y - 3, '[data-testid="text-sheet-done"]') === 'text-sheet-done', 'Done answers 3px above its box (B-16)')
+    ok(await reach(m, edb, '[data-testid="text-sheet-done"]', 'text-sheet-done'), `Done answers a finger's 44 — inside its box at 48, past it at 36 (B-16) (${Math.round(edb.h)}) (the phone pass 2026-11-29, a deliberate change)`)
     await tap(m, edb.cx, edb.cy); await settle(m, 800)
     ok(!(await ed.isVisible().catch(() => false)), 'Done closes the editor')
     ok(await m.getByTestId('text-row').first().isVisible(), '…back to the row')
@@ -225,7 +228,7 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
     ok(over <= 0, `the whole sheet is in view at 390×844 — the body does not scroll (${over > 0 ? `${over}px over` : `${-over}px to spare`}); iOS types at 16 (REG-306) and scrolls a little under the pinned foot`)
     const sendBtn = conf.getByRole('button', { name: /^Send (via|on) WhatsApp/ }), copyBtn = conf.getByRole('button', { name: /Copy link|Copied/ })   // (the calm UI build 2026-10-27, a deliberate change) W-058: "Send on WhatsApp"
     const sb = await box(sendBtn), cpb = await box(copyBtn)
-    ok(await hit(m, sb.cx, sb.y - 3, 'button') === 'Send on WhatsApp' && /^Copy link|^Copied/.test(await hit(m, cpb.cx, cpb.y + cpb.h + 3, 'button') || ''), 'Send via WhatsApp and Copy link answer 3px past their 36 boxes — the house touch overlay on every DS md button (B-16 · REG-344)')   // (the calm UI build 2026-10-27, a deliberate change) W-058: "Send on WhatsApp"
+    ok(sb.h >= 44 && cpb.h >= 44 && await reach(m, sb, 'button', 'Send on WhatsApp') && /^Copy link|^Copied/.test(await hit(m, cpb.cx, cpb.y + cpb.h - 2, 'button') || ''), `Send via WhatsApp and Copy link stand 48 in the phone's foot — a finger's 44 inside their own boxes (B-16 · REG-344) (${Math.round(sb.h)} · ${Math.round(cpb.h)}) (the phone pass 2026-11-29, a deliberate change)`)   // (the calm UI build 2026-10-27, a deliberate change) W-058: "Send on WhatsApp"
     await m.keyboard.press('Escape'); await settle(m, 600)
     // the contract template list
     const picker = await openSend(m, /^Send to sign/, 'Which agreement should they sign?')   /* (the calm UI build 2026-10-27, a deliberate change) W-358: the row reads Send to sign */   // (the calm UI build 2026-10-27, a deliberate change) W-136: the picker's title

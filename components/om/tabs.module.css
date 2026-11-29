@@ -48,3 +48,21 @@ button.tab { border: 0; background: none; cursor: pointer; }   /* (REG-645) a mo
 .quietCount.quietCount { background: var(--om-color-surface-variant); color: var(--om-color-on-surface-default); }
 /* (the project page 2026-11-24, P9) a count that says what it counts on a tap — its own box, so a finger can reach it beside the tab's word */
 .countTap { display: inline-flex; align-items: center; }
+
+/* ── (the phone pass 2026-11-29 — REG-7201, Vicky: "fix all the pages … purely from the mobile experience pov") A strip that runs past its edge fades
+   on the edge that has more (tabs.tsx `useEdgeFade` writes `data-more-start` / `data-more-end`), so no word is cut by the screen's edge: two veils of
+   the strip's own surface, 32 wide, pinned to the strip's edges as it scrolls (sticky, outset by the strip's padding so they sit flush with its
+   sides), taking no room in the row (their margins give back their width and the row's gap) and no press. The strip paints its own white and its
+   level-1 under it, so a mask (which would fade those too) is no good here. ≤1024 only — at a desk they are `display: none` and the row is the
+   mock's. ── */
+.fadeStart, .fadeEnd { display: none; }
+@media (max-width: 1024px) {
+  .tabs { --tabs-pad: var(--om-spacing-4); --tabs-gap: var(--om-spacing-5); }
+  .fadeStart, .fadeEnd {
+    display: block; position: sticky; z-index: 2; flex: 0 0 32px; align-self: stretch; pointer-events: none;
+    opacity: 0; transition: opacity var(--motion-toggle);
+  }
+  .fadeStart { left: calc(-1 * var(--tabs-pad)); margin-left: calc(-1 * var(--tabs-pad)); margin-right: calc(var(--tabs-pad) - 32px - var(--tabs-gap)); background: linear-gradient(to right, var(--om-color-surface-default) 20%, transparent); }
+  .fadeEnd { right: calc(-1 * var(--tabs-pad)); margin-left: calc(-32px - var(--tabs-gap)); margin-right: calc(-1 * var(--tabs-pad)); background: linear-gradient(to left, var(--om-color-surface-default) 20%, transparent); }
+  .tabs[data-more-start] > .fadeStart, .tabs[data-more-end] > .fadeEnd { opacity: 1; }
+}

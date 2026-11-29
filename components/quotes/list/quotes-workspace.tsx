@@ -22,7 +22,7 @@ import { useRun } from '@/components/leads/tasks/use-run'
 import { QuotesToolbar } from '@/components/leads/quotes/quotes-toolbar'
 import { QuotesTable, type QuoteRowAction } from '@/components/leads/quotes/quotes-table'
 import { QuotesEmpty } from '@/components/leads/quotes/quotes-empty'
-import { QuotesFiltersModal } from '@/components/leads/quotes/quotes-filters-modal'
+import { QUOTE_SORT_WORDS, QuotesFiltersModal } from '@/components/leads/quotes/quotes-filters-modal'
 import { DeleteQuotesDialog } from '@/components/leads/quotes/delete-dialog'
 import { CreateQuoteModal } from '@/components/quotes/create-quote-modal'
 import { createQuoteFromDraft } from '@/app/quotes/draft-actions'
@@ -200,6 +200,8 @@ export function QuotesWorkspace({ data, newTemplateId, templateId, todo }: { dat
         <PageHeader title={wordsFor('quotes').place} actions={phone || quotes.length === 0 ? undefined : <Button iconStart={<Icon name="add" size={20} />} onPress={() => setCreateOpen(true)} data-kb="create">{`New ${wordsFor('quotes').one}`}</Button>} />
         <div className={styles.frame}>
           <QuotesToolbar createInHeader onColumns={phone ? undefined : () => setColumnsOpen(true)} bare={quotes.length === 0} query={query} onQuery={setQuery} searchPlaceholder="Search title, number, client…" onCreate={() => setCreateOpen(true)} onFilter={() => setFiltersOpen(true)} filterCount={filterCount}
+                         /* (the phone pass 2026-11-29 — B13, REG-7276) a phone's sort lives in the toolbar's ⋮ (the desk sorts by its heads) */
+                         sort={{ value: headSort, base: QUOTE_SORT_WORDS[filters.sort], onChange: (s) => { setHeadSort(s); if (s) setFilters((f) => (f.sort === 'newest' ? f : { ...f, sort: 'newest' })) } }}
                          todos={QUOTE_TODOS.map((t) => ({ key: t.key, label: QUOTE_TODO_LABEL[t.key](todoCounts[t.key]), count: todoCounts[t.key], icon: t.icon, selected: quick === t.key, onClick: () => setQuick((q) => (q === t.key ? '' : t.key)) }))}
                          onMenu={(a) => (a === 'templates' ? router.push(withFrom('/company/templates/quotes', '/quotes')) : a === 'settings' ? router.push(withFrom('/settings?section=quotes', '/quotes')) : a === 'archived' ? setArchivedOpen(true) : setDeletedOpen(true))}   /* (REG-516) Manage Templates goes to Company › Templates › Quotes */ />
           {templateFilter ? (

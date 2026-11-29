@@ -169,3 +169,30 @@
   .door { padding: 10px 0; margin: -10px 0; }   /* 44 under a finger — its margin gives the padding back, so the title's lines never grow (a button is an inline block) */
 }
 .door:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
+
+/* ── (the phone pass 2026-11-29 — REG-7205, the phone standard's rule 3: "← · title (two lines max) · ⋮; header buttons never stack into two rows")
+   A record's / sub-page's header on a phone (page-header-l2.tsx `usePhoneActions`, header-phone-fit.ts):
+   · what a page folds (`data-phone-fold` — the save pair, a secondary now in the header's ⋮) leaves the action row; a row left empty takes no line;
+   · actions that carry their icon show as it (`data-phone-icons`: a DS Button's leading icon in a 36 square, its words kept as its name, 44 under a
+     finger) and the row sits on the title's line, at its end (`data-phone-inline`) — the name keeps the room, two lines at most;
+   · a row of labelled actions without icons (a lead's Stage · Move to …, mock 1186:2453) keeps its own line, as before;
+   · the header's phone ⋮ (`phoneMenu`) sits last on the title's line;
+   · `phoneTitle`: a phone reads the place's name where the page's own heading names the record (said once).
+   Doubled where the DS Button's own size rules (one class and an attribute) must lose. ── */
+.phoneMenu { display: none; }
+.phoneTitle { display: none; }
+@media screen and (max-width: 767px) {
+  .actions [data-phone-fold] { display: none; }
+  .header[data-phone-actions='none'] .actions { display: none; }
+  .header[data-phone-inline] .actions { order: 1; flex: 0 0 auto; }
+  /* the square: a 44 box (the finger's — the house overlay would be clipped) drawn as the 36 of the header's other squares — a 4 clear border
+     the fill and the stroke stay inside (`background-clip`, the DS stroke is an inset shadow) and given back as margin — the leading icon centred,
+     the words pushed past the square's clip (they stay the button's name) */
+  .header[data-phone-icons] .actions [data-icon-start][data-icon-start] {
+    width: 44px; min-width: 44px; height: 44px; min-height: 44px; margin: -4px; padding: 0 0 0 8px; gap: 20px; justify-content: flex-start; overflow: hidden;
+    border: 4px solid transparent; background-clip: padding-box; border-radius: var(--om-radius-2);
+  }
+  .phoneMenu { display: inline-flex; order: 1; flex-shrink: 0; }
+  .deskTitle { display: none; }
+  .phoneTitle { display: inline; }
+}

@@ -90,3 +90,5 @@
 .milestones[data-fee] { --share-col: 132px; --share-col-s: 120px; }
 /* on a phone the name's column is narrow: "Bill Deposit as" over its two chips */
 @media (max-width: 767px) { .feeRow { flex-wrap: wrap; white-space: normal; row-gap: var(--om-spacing-2); } }
+/* (the phone pass 2026-11-29 — REG-7402) a phone reads the library editors' help sentences at 14 */
+@media (max-width: 767px) { .cardHelp.cardHelp, .note.note { font: var(--om-type-body-m); } }

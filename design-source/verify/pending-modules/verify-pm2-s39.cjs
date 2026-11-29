@@ -74,6 +74,9 @@ async function measure(b, opts, url, blocks, max = 30, screens = 1) {
     const pageText = new Map()
     for (const el of content.querySelectorAll('*')) for (const k of keyOf(el)) { if (!pageText.has(k)) pageText.set(k, []); pageText.get(k).push(el.textContent.replace(/\s+/g, ' ').trim()) }
     for (const el of ghost.querySelectorAll('[class*="ghost-kit-module__"][class*="__words"]')) {
+      /* (the phone pass 2026-11-29, a deliberate change — REG-7328) a word the ghost doesn't draw at this width isn't compared: on a phone a report's
+         range is one pill and its caption under it (PhoneRangeBar), and the desk's bar with its caption — drawn by the ghost for a desk, hidden here — isn't on the page */
+      if (!el.getClientRects().length) continue
       const ks = keyOf(el); if (!ks.length) continue
       const t = el.textContent.replace(/\s+/g, ' ').trim()
       if (!ks.some((k) => (pageText.get(k) || []).includes(t))) words.push(`[${ks[0]}] “${t.slice(0, 90)}”`)

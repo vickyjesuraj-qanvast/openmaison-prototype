@@ -123,6 +123,9 @@ export function GhostField({ helper, say, size, w }: { helper?: W | boolean; say
     glyph on a phone). */
 export type Action = number | 'icon' | { fold: number } | { desk: number }
 const isAction = (a: unknown): a is Action => typeof a === 'number' || a === 'icon' || (typeof a === 'object' && a !== null && ('fold' in a || 'desk' in a))
+/** (the phone pass 2026-11-29, a bug fix) every action leaves a phone's header (`{ desk: w }` — a SavePair's Discard · Save changes): the actions'
+    row leaves with them, as the page's header draws none there — an empty row cost the wrapped head its 12 row gap */
+const deskAll = (actions: Action[]) => actions.length > 0 && actions.every((a) => typeof a === 'object' && 'desk' in a)
 const act = (a: Action, i: number) => (typeof a === 'object' ? ('fold' in a ? <Slot key={i} kind="btnFold" w={a.fold} /> : <Slot key={i} kind="btn" w={a.desk} desk />) : <Slot key={i} kind={a === 'icon' ? 'icon' : 'btn'} w={a === 'icon' ? undefined : a} />)
 
 /** The L1 page header (PageHeader): the title, the actions at the right; on a phone the actions wrap under the title when they do not fit.
@@ -131,7 +134,7 @@ export function GhostHead({ title, actions = [], after = [] }: { title: number; 
   return (
     <div className={k.head}>
       <span className={k.headTitle}><Bone w={title} h={28} />{after.length ? <span className={k.headAfter}>{after.map(act)}</span> : null}</span>
-      {actions.length ? <span className={k.headActions}>{actions.map(act)}</span> : null}
+      {actions.length ? <span className={deskAll(actions) ? `${k.headActions} ${k.desk}` : k.headActions}>{actions.map(act)}</span> : null}
     </div>
   )
 }
@@ -140,14 +143,19 @@ export function GhostHead({ title, actions = [], after = [] }: { title: number; 
 export function GhostHead2({ crumb = 96, title, titleWords, chips = [], actions = [] }: { crumb?: number; /** (the calm UI build 2026-10-27, 6-34) none: PageHeaderL2's crumb-only form */ title?: number
   /** (the consistency round 2026-11-25) the record's own title when the ghost knows it (its layout's seed): set in the header's own title class, so on
       a phone it wraps to two lines where the page's does (page-header-l2.module.css ≤767) */ titleWords?: string | null; chips?: number[]; actions?: Action[] }) {
+  /* (the phone pass 2026-11-29 — REG-7205) the page's header puts actions that are their icons on a phone on the title's line (header-phone-fit.ts):
+     a ghost whose actions all fold to their glyph (or are squares) draws them there too, so the hand-over lands in place */
+  /* (a bug fix) a desk-only action isn't on a phone's header at all, so it doesn't keep the others off the title's line (Client portal's Pause) */
+  const phoneActs = actions.filter((a) => !(typeof a === 'object' && 'desk' in a))
+  const inline = phoneActs.length > 0 && phoneActs.every((a) => a === 'icon' || (typeof a === 'object' && 'fold' in a))
   return (
-    <div className={k.head2}>
+    <div className={k.head2} data-inline={inline || undefined}>
       <Bone w={24} h={24} r={4} />
       <span className={k.head2Title}>
         <span className={k.crumb}><Line w={crumb} lh={16} h={10} /></span>
         {title !== undefined || titleWords || chips.length ? <span style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>{titleWords ? <Words className={hl2.title}>{titleWords}</Words> : title !== undefined ? <Line w={title} lh={24} h={20} /> : null}{chips.map((c, i) => <Slot key={i} kind="chip" w={c} className={k.crumb} />)}</span> : null}
       </span>
-      {actions.length ? <span className={k.headActions}>{actions.map(act)}</span> : null}
+      {actions.length ? <span className={deskAll(actions) ? `${k.headActions} ${k.desk}` : k.headActions}>{actions.map(act)}</span> : null}
     </div>
   )
 }
@@ -162,11 +170,14 @@ export function GhostTabs({ labels, active = 0 }: { labels: readonly string[]
   /* ≤1024 the row's own padding 16 and gap 20 (the live strip's); a tab on touch is at least 44 wide (REG-273) — the centre of the open one and
      the row's whole width, as the live strip measures them */
   const box = widths.map((w) => Math.max(44, w))
-  const centre = 16 + box.slice(0, active).reduce((s, w) => s + w + 20, 0) + box[active]! / 2
+  const start = 16 + box.slice(0, active).reduce((s, w) => s + w + 20, 0)
+  const centre = start + box[active]! / 2
   const total = 16 + box.reduce((s, w) => s + w, 0) + 20 * (box.length - 1) + 16
+  /* (the phone pass 2026-11-29 — REG-7201) the live strip no longer centres the open tab: it stays at its start when the tabs up to it fit, else rests
+     the open tab 40 in from the start (components/om/edge-fade.ts `bringIntoRail`) — the ghost stands there too (`--ghost-tab-start` · `-end`) */
   return (
     <div className={`${k.tabs} ${k.tabsScroll}`} aria-hidden>
-      <div className={k.tabsRow} data-active="" style={{ '--ghost-tab-centre': `${centre}px`, '--ghost-tab-total': `${total}px` } as CSSProperties}>
+      <div className={k.tabsRow} data-active="" style={{ '--ghost-tab-centre': `${centre}px`, '--ghost-tab-start': `${start}px`, '--ghost-tab-end': `${start + box[active]!}px`, '--ghost-tab-total': `${total}px` } as CSSProperties}>
         {widths.map((w, i) => <span key={i} className={k.tabBone}><Bone w={w} h={14} /></span>)}
       </div>
     </div>

@@ -30,7 +30,8 @@ import { AREA_WORDS, EVENT_AREAS } from '@/lib/notifications/areas'   // (REG-48
 import { DOCS, TICKET_DOC } from '@/lib/settings/document-numbers'
 import { ACCOUNTING, MARKETING, opensPath } from '@/lib/settings/roles'
 import styles from './settings.module.css'
-import { RELATED_WORDS, YOURS_LINE } from './module-head'   // (pending modules S46C · M2) · (One Settings 2026-11-27 — C9) Related:
+import { RELATED_WORDS, YOURS_LINE } from './module-head'
+import { FOLD_WORDS, FoldWordsGhost, firstSentence, foldClass } from '@/components/om/phone-fold'   // (the phone pass 2026-11-29 — REG-7380) the head's phone fold   // (pending modules S46C · M2) · (One Settings 2026-11-27 — C9) Related:
 import { useOpens } from '@/components/shell/access-gate'   // (the consistency round 2026-11-25 — REG-6382)
 import choice from '@/components/om/choice-card.module.css'
 import updateReview from '@/components/projects/updates/update-review-setting.module.css'
@@ -76,13 +77,15 @@ const headsFor = (STUDIO: string): Record<SettingsModule, Head> => ({
   finance: { title: moduleLabel('finance'), help: financeModuleHelp(STUDIO), nested: true, pointers: [FINANCE_PROFILE_POINTER] },
   notifications: { title: 'Studio notifications', help: NOTIFICATIONS_HELP, door: WORDING_WORDS.sent },
 })
+/** (the phone pass 2026-11-29 — REG-7380) the card helps the page folds on a phone (FoldText) — the ghost folds the same ones */
+const FOLDED_HELPS = new Set<string>([LEAD_STAGES_HELP, COST_VISIBILITY_HELP, `${VISIBILITY_HELP}${linkedText(WHO_SEES_LEADS_MORE)}`])
 const said = (t: string | Linked) => (typeof t === 'string' ? t : linkedText(t))
 /** (One Settings 2026-11-27) The header's title is the row's name in Settings' list — each one's bar as wide as it reads in the header's type
     (heading/h3, measured at 1440). */
 const ROW_TITLE_W: Record<string, number> = { roles: 146, menu: 55, leads: 181, meetings: 92, quotes: 113, projects: 123, finance: 131, notifications: 191 }
 
 function Setting({ title, help, children, action }: { title: string; help: string; children: ReactNode; action?: number }) {
-  const head = <div className={styles.settingHead}><Words className={styles.settingTitle}>{title}</Words><Words className={styles.settingHelp}>{help}</Words></div>
+  const head = <div className={styles.settingHead}><Words className={styles.settingTitle}>{title}</Words>{FOLDED_HELPS.has(help) ? <FoldWordsGhost className={styles.settingHelp} text={help} /> : <Words className={styles.settingHelp}>{help}</Words>}</div>
   return (
     <div className={styles.setting}>
       {action ? <div className={styles.settingHeadRow}>{head}<Slot kind="btn" w={action} /></div> : head}
@@ -149,18 +152,26 @@ function SetupGhost() {
 function ModuleHeadGhost({ head, links: all, readOnly }: { head: Head; links: readonly ModuleLink[]; readOnly: boolean }) {
   const opens = useOpens()   // (the consistency round 2026-11-25 — REG-6382) the doors the page draws: only where they open
   const links = all.filter((l) => opens(l.path))
+  const [first, rest] = firstSentence(head.help)
+  /* (the phone pass 2026-11-29 — REG-7380) the head as ModuleHead draws it now: on a phone the first sentence and *More*, the rest folded, the
+     doors one row of chips; a desk the same lines as before (the wrappers are no boxes there) */
   const inner = (
-    <div className={styles.sectionHead}>
+    <div className={styles.sectionHead} data-module-head="" data-fold="shut">
       {/* (One Settings 2026-11-27 — C1) the module's title is the frame header's now — said once, so the head starts at its help */}
-      <Words as="p" className={styles.sectionHelp}>{head.help}</Words>
-      {head.under ? <Words className={styles.settingHelp}>{head.under}</Words> : null}
-      {head.door ? <Words className={styles.headDoor}>{head.door}</Words> : null}
+      <p className={styles.sectionHelp}><span className={styles.helpWhole}><Words>{head.help}</Words></span><span className={styles.helpSplit}><Words>{first}</Words>{rest ? <span className={styles.foldRest}><Words>{` ${rest}`}</Words></span> : null} <span className={foldClass.press}><Words>{FOLD_WORDS.more}</Words></span></span></p>
+      <div className={styles.foldAfter}>
+        {head.under ? <Words className={styles.settingHelp}>{head.under}</Words> : null}
+        {head.door ? <Words className={styles.headDoor}>{head.door}</Words> : null}
+        <Words className={styles.foldYours}>{`${YOURS_LINE.words} ${YOURS_LINE.label}.`}</Words>
+      </div>
       {/* (pending modules S14 — found on the way) the one read-only line every module draws under its title for whoever may only read it
           (ModuleHead `readOnly`) — the ghost drew none, so a Designer's page moved down on reveal */}
       {readOnly ? <p className={note.note}><Bone w={20} h={20} r={4} /><Words>Only Owners and Admins change these.</Words></p> : null}
-      {links.length ? <div className={styles.moduleLinks}><Words className={styles.settingHelp}>{RELATED_WORDS}</Words>{links.map((l) => <GhostTextButton key={l.label} icon label={l.label} />)}</div> : null}
-      {/* (pending modules S46C · M2) the line every module draws for every role: where a member's own settings are */}
-      <div className={styles.moduleLinks}><Words className={styles.settingHelp}>{YOURS_LINE.words}</Words><GhostTextButton icon label={YOURS_LINE.label} /></div>
+      <div className={styles.headDoors}>
+        {links.length ? <div className={styles.moduleLinks}><Words className={styles.settingHelp}>{RELATED_WORDS}</Words>{links.map((l) => <GhostTextButton key={l.label} icon label={l.label} className={styles.doorGhost} />)}</div> : null}
+        {/* (pending modules S46C · M2) the line every module draws for every role: where a member's own settings are */}
+        <div className={styles.moduleLinks}><Words className={styles.settingHelp}>{YOURS_LINE.words}</Words><GhostTextButton icon label={YOURS_LINE.label} className={styles.doorGhost} /></div>
+      </div>
     </div>
   )
   const pointers = (head.pointers ?? []).map((t) => <Words key={said(t)} className={styles.settingHelp}>{said(t)}</Words>)
@@ -503,7 +514,7 @@ function FinanceCards({ runs, keeper }: { runs: boolean; keeper: boolean }) {
   return (
     <>
       <div className={styles.setting}>
-        <div className={styles.settingHead}><Words className={styles.settingTitle}>Document numbers</Words><Words className={styles.settingHelp}>{DOCUMENT_NUMBERS_HELP}</Words></div>   {/* (the restore 2026-10-31, R-288) the rules in the help */}
+        <div className={styles.settingHead}><Words className={styles.settingTitle}>Document numbers</Words><FoldWordsGhost className={styles.settingHelp} text={DOCUMENT_NUMBERS_HELP} /></div>   {/* (the restore 2026-10-31, R-288) the rules in the help */}
         <div className={docs.rows}>
           {docRows.map((x) => (
             <div key={x.label} className={docs.row}>

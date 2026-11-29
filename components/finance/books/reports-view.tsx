@@ -20,6 +20,7 @@ import { ENTITY_PARAM, ENTITY_SCOPE_WORD, entityMenu, entityOf, entityOptions, e
 import { useSheetLayout } from '@/components/om/sheet'
 import { FINANCE_REPORT_COOKIE, rememberReport } from '@/lib/finance/report-memory'
 import { ExportDialog } from '@/components/leads/export-dialog'
+import { IconButton } from '@/components/om/icon-button'
 import type { TableColumnDef } from '@/components/om/table-columns'
 import { buildTable, downloadBlob, type ExportFormat } from '@/lib/leads/export'
 import {
@@ -150,7 +151,7 @@ export function ReportsView({ books, report, period, project, entity }: { books:
         {phone
           ? <span className={b.search} data-testid="report-chips"><TextField label="Report" mode="select" options={reports.map((x) => x.label)} value={reports.find((x) => x.key === key)?.label ?? ''} onChange={(label) => pickReport(reports.find((x) => x.label === label)?.key ?? key)} /></span>
           : <Chips label="Report" options={reports.map((x) => ({ value: x.key, label: x.label }))} value={key} onChange={pickReport} testId="report-chips" />}
-        <div className={b.toolbar}>
+        <div className={b.toolbar} data-phone-row={key === 'statement' ? undefined : ''}>   {/* (REG-7328) Export's glyph keeps the Period's row on a phone */}
           {usesPeriod ? <PickPill name="Period" testId="report-period" options={PERIODS.map((x) => ({ value: x.value, label: x.label }))} value={per} onChange={pickPeriod}
                                   scoped={per !== (key === 'gst' ? 'this_quarter' : 'this_year')} /> : null}
           {key === 'statement' ? (
@@ -166,7 +167,10 @@ export function ReportsView({ books, report, period, project, entity }: { books:
               </PortalMenu>
             </span>
           ) : null}
-          <span className={b.toolEnd}><Button variant="secondary" appearance="outlined" iconStart={<Icon name="download" size={20} />} onPress={() => { if (key === 'expenses' && expLocked) { openPlanLock('expense_management'); return } setExporting(true) }} data-testid="report-export">Export</Button></span>
+          {/* (the phone pass 2026-11-29 — REG-7328) on a phone Export is its glyph at the Period pill's row end — its words took a line of their own */}
+          <span className={b.toolEnd}>{phone
+            ? <Tooltip label="Export"><IconButton icon="download" label="Export" onClick={() => { if (key === 'expenses' && expLocked) { openPlanLock('expense_management'); return } setExporting(true) }} data-testid="report-export" /></Tooltip>
+            : <Button variant="secondary" appearance="outlined" iconStart={<Icon name="download" size={20} />} onPress={() => { if (key === 'expenses' && expLocked) { openPlanLock('expense_management'); return } setExporting(true) }} data-testid="report-export">Export</Button>}</span>
         </div>
       </div>
       <div className={b.head} data-testid="report-head">

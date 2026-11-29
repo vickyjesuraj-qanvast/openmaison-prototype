@@ -89,6 +89,7 @@ import { MeetingsSettings } from './meetings-settings'   // (pending modules S23
 import type { MeetingsSettingsData } from './meetings-actions'
 import styles from './settings.module.css'
 import { PageReveal } from '@/components/shell/page-reveal'   // (One Settings landing 2026-11-28) one reveal over the list page and the row
+import { FoldText } from '@/components/om/phone-fold'   // (the phone pass 2026-11-29 — REG-7382)
 
 export function SettingsView({ leadStages, stageMovement, quoteApproval, templateApproval, numbering, trades, tradesManaged, tradeNotes = {}, tradeNoteColors, tradeMarkups, tradeSubs, units = [], unitsManaged = false, meName, section = 'studio', from, rules, team, leadSources, sourcesManaged, sourceCounts, propertyTypes, leadVisibility, studioName, notificationRules, messageTemplates, leadReasons, reasonsManaged, reasonCounts, canManage, customFields, studio, quoteNumbers, newQuoteDefaults, projectNumbering, projectNumbers, projectUpdateReview = true, projectInvoices, projectEnding, projectStart = 'quote', projectUpdateReviewers = [], projectCosts, booksSettings, projectTickets, clientMessages, projectsI, contractRules, countersignRule, onlyBooks = false, onlyLeads = false, sectionAsked = false, origin, backTo, setup = null, meetings = null, costVisibility = DEFAULT_COST_VISIBILITY, twoGrades, roleTable, editsRoles = false, menu }: {
   /** (UAT round 2026-11-01, wave C — item 1) Settings › Quotes & pricing › Two grades */
@@ -542,7 +543,8 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
       <div className={styles.setting} data-testid="lead-visibility" id="lead-visibility">
         <div className={styles.settingHead}>
           <span className={styles.settingTitle}>Who sees leads</span>
-          <span className={styles.settingHelp}>{VISIBILITY_HELP}{WHO_SEES_LEADS_MORE.lead}<HelpLink href="/company/members">{WHO_SEES_LEADS_MORE.link}</HelpLink>{WHO_SEES_LEADS_MORE.end}</span>
+          {/* (the phone pass 2026-11-29 — REG-7382) a phone folds it to its first sentence + More; a desk reads it as before */}
+          <FoldText className={styles.settingHelp} after={<>{WHO_SEES_LEADS_MORE.lead}<HelpLink href="/company/members">{WHO_SEES_LEADS_MORE.link}</HelpLink>{WHO_SEES_LEADS_MORE.end}</>}>{VISIBILITY_HELP}</FoldText>
         </div>
         <div className={styles.choices} role="radiogroup" aria-label="Who sees leads">
           {LEAD_VISIBILITY_OPTIONS.map((o) => (

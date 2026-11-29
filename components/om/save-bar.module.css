@@ -1,0 +1,19 @@
+/* (the phone pass 2026-11-29 — REG-7204) The phone's save bar (save-bar.tsx): the house foot's look — white, the 1px top rule — pinned to the screen's foot on a level-2 page (the home indicator's band its own padding), or just above the dock on a level-1 page
+   (the dock frames the bottom; mobile-nav.module.css). Discard hugs its words at the start; Save changes fills the rest. 48 buttons (the ≤1024
+   scale's foot), 16 gutters, 12 above and below. Under the sheets (100+) and the snackbar (135), over the page and the Maison AI button's floor —
+   the button rides above it (page-foot.ts). Only ever drawn ≤767 (save-bar.tsx reads the phone query). */
+.bar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 84;
+  display: flex; align-items: center; gap: var(--om-spacing-3);
+  padding: var(--om-spacing-3) calc(var(--om-spacing-4) + env(safe-area-inset-right, 0px)) calc(var(--om-spacing-3) + env(safe-area-inset-bottom, 0px)) calc(var(--om-spacing-4) + env(safe-area-inset-left, 0px));
+  background: var(--om-color-surface-default);
+  border-top: var(--om-border-1) solid var(--om-color-surface-variant);
+}
+:global(body:has([data-om-l1-header])) .bar { bottom: var(--app-mobile-dock-height); padding-bottom: var(--om-spacing-3); }
+.discard.discard { flex: 0 0 auto; min-height: 48px; }
+.save.save { flex: 1 1 auto; min-width: 0; min-height: 48px; }
+
+/* SavePair's header pair: as if it weren't there at ≥768 (the header's row lays out the two buttons, as before); a phone's header doesn't carry it —
+   the bar does. Print keeps the desk's layout. */
+.deskPair { display: contents; }
+@media screen and (max-width: 767px) { .deskPair { display: none; } }

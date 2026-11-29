@@ -186,7 +186,7 @@ export function PortalClientsView({ data, from }: { data: PortalSetup; from?: st
       <div className={styles.page} data-testid="portal-clients">
         {/* (fix-G, G-19) what stays the Owners' and Admins' is the set-up — access is the client's team's, as each row's menu shows */}
         {mayRun ? null : <ReadOnlyNote text="Only Owners and Admins change the portal’s set-up. A client’s team invites them and withdraws their access." />}
-        <CreditsTable table="portal-clients" title="Clients" testId="portal-clients-table" defs={DEFS} rows={rows} rowKey={(r) => r.p?.id ?? r.c.leadId} cell={cell}
+        <CreditsTable table="portal-clients" title="Clients" testId="portal-clients-table" defs={DEFS} rows={rows} rowKey={(r) => r.p?.id ?? r.c.leadId} cell={cell} phoneCorner="actions"
                       rowAttrs={(r) => ({ 'data-lead': r.c.leadId, 'data-household': r.p ? r.p.id : undefined })}
                       help="Every project’s client, and every lead you have invited — who can open the portal, and when they last did"
                       actions={<ToolbarSearch query={query} onQuery={setQuery} placeholder="Search clients" label="Search clients" />}

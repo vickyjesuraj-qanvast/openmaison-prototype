@@ -112,3 +112,14 @@
 @media (max-width: 767px), (hover: none) and (max-width: 1024px) {
   .support.support { font: var(--om-type-body-m); }
 }
+
+/* (the phone pass 2026-11-29 — REG-7212, the ≤1024 scale's "inputs, textareas and selects at 16" — REG-2540; responsive.md "a phone types at 16")
+   A phone's field types at 16 in every engine — it did only on iOS (REG-306's guard), so Android and every check under emulation typed at 14 —
+   and the label resting inside it reads at 16 with it, so the word doesn't jump a size when it floats away (the floated label keeps the DS 12).
+   The box keeps its 48: a multi-line box's padding gives the 24 line its room (12 + 24 + 12). ≥768 untouched. */
+@media screen and (max-width: 767px) {
+  .control.control { font: var(--om-type-body-l); }
+  .field:not([data-floated]) .label { font: var(--om-type-body-l); }
+  .field[data-multiline] .box { padding-top: var(--om-spacing-3); padding-bottom: var(--om-spacing-3); }
+  .leading { font: var(--om-type-body-l); }
+}

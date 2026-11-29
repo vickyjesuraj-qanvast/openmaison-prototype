@@ -26,7 +26,8 @@ const ok = (c, n, m) => { if (c) { pass++; console.log('  ✓', n) } else { fail
     const bub = p.locator('[role="tooltip"]').last()
     const bb = await bub.boundingBox()
     ok(bb && bb.x >= 0 && bb.x + bb.width <= w, `${s} ${w}: the bubble sits inside the window`, JSON.stringify(bb))
-    ok(bb && bb.height <= 40, `${s} ${w}: …on one line`, JSON.stringify(bb))
+    // (Studio menu 2026-11-28, a deliberate change — REG-7196: every bubble is as wide as its words up to 320, then wraps; this ⓘ wraps too)
+    ok(bb && bb.width <= 320.5 && bb.height > 40, `${s} ${w}: …as wide as 320 at most, its words wrapping inside it`, JSON.stringify(bb))
     if (bb) await p.screenshot({ path: path.join(dir, `${s}-tip-${w}.png`), clip: { x: 0, y: Math.max(0, bb.y - 90), width: w, height: 160 } })
     await c.close()
   }

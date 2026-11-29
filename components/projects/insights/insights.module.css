@@ -31,3 +31,9 @@
 .row { composes: row from '../../leads/insights/insights-view.module.css'; }
 .cell { composes: cell from '../../leads/insights/insights-view.module.css'; }
 .pin { composes: pin from '../../leads/insights/insights-view.module.css'; }
+/* (the phone pass 2026-11-29 — REG-7329) a tile's change against the window before ("↓ 20% vs prior · improving") keeps inside its tile on a phone:
+   two tiles a row left it 150 wide and the tag ran past the tile's edge — it wraps its words onto a second line, the arrow at its first */
+@media (max-width: 767px) {
+  .tileDelta.tileDelta { display: flex; min-width: 0; max-width: 100%; }
+  .tileDelta.tileDelta > * { min-width: 0; max-width: 100%; height: auto; white-space: normal; align-items: flex-start; text-align: left; padding-block: 2px; }
+}

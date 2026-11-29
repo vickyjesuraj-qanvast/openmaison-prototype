@@ -3,3 +3,15 @@
 .rail { flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; scroll-behavior: smooth; overscroll-behavior-x: contain; scroll-padding-inline: 44px; }   /* scrollIntoView keeps a chip clear of the pagers + fades */
 .rail::-webkit-scrollbar { display: none; }
 .track { display: flex; align-items: center; gap: var(--om-spacing-3); width: max-content; }
+
+/* (the phone pass 2026-11-29 — REG-7202) A phone, and a tablet under a finger (where the pagers already step aside, REG-347): the rail fades on
+   the edge that has more (chip-rail.tsx `useEdgeFade` writes `data-more-start` / `data-more-end`) — a mask, so the chips fade into whatever the
+   rail sits on (a card's white, the page's grey); the veils of the desk step aside (scroll-pagers `maskOnTouch`). */
+@media (max-width: 767px), (hover: none) and (max-width: 1024px) {
+  .rail[data-more-start] { -webkit-mask-image: linear-gradient(to right, transparent, var(--om-color-on-surface-default) 32px); mask-image: linear-gradient(to right, transparent, var(--om-color-on-surface-default) 32px); }
+  .rail[data-more-end] { -webkit-mask-image: linear-gradient(to left, transparent, var(--om-color-on-surface-default) 32px); mask-image: linear-gradient(to left, transparent, var(--om-color-on-surface-default) 32px); }
+  .rail[data-more-start][data-more-end] {
+    -webkit-mask-image: linear-gradient(to right, transparent, var(--om-color-on-surface-default) 32px, var(--om-color-on-surface-default) calc(100% - 32px), transparent);
+    mask-image: linear-gradient(to right, transparent, var(--om-color-on-surface-default) 32px, var(--om-color-on-surface-default) calc(100% - 32px), transparent);
+  }
+}
