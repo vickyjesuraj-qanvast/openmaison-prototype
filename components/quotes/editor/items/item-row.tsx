@@ -21,7 +21,7 @@ import { TierMark } from './tier-context'   // (Cut 8 — Yash's INV-111, REG-53
 import { PortalMenu } from '@/components/om/portal-menu'
 import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
 import { costGstLabel, costGstOf } from '@/lib/quotes/internal-figures'
-import { FROM_PARTS_COLUMNS, shortLink, TOTAL_COL } from '@/lib/quotes/items-model'
+import { capitalFirst, FROM_PARTS_COLUMNS, shortLink, TOTAL_COL } from '@/lib/quotes/items-model'
 import sec from './items-section.module.css'
 import type { ItemPatch } from '@/app/quotes/items-actions'
 import { LinkCell, MoneyCell, NumberCell, TextCell, TypedFigure } from './cell-input'
@@ -104,6 +104,8 @@ export type RowHandlers = {
   onPrintAs: (item: QuoteItem, v: PrintAs | null) => void
   onHighlight: (item: QuoteItem, v: Highlight | null) => void
   onUploadImage: (item: QuoteItem) => void
+  /** (Dane's Items round 2026-11-10) take the line's photo off, with Undo */
+  onRemoveImage: (item: QuoteItem) => void
   /** (sweep S1 · U-04) the line that asked: the new label lands on it · (one-home N-16) a vendor's `name` given goes to the directory at once */
   onAddLabel: (kind: 'room' | 'category' | 'section' | 'vendor', itemId?: string, name?: string) => void
   /** (REG-623) A cell's word to the studio — a link that is not a web address. */
@@ -534,7 +536,7 @@ export function ItemRow({ item, all, number, columns, colW, details, density, se
         ) : null}
         {/* (Dane UAT 6.11, g-photowell) A section or sub-section never prints a picture (slices.tsx prints line photos only) — no well on its
             row, so its name has the room; a line keeps the mock's well (1260:31253), as the phone's cards already do. */}
-        {details.images && !isGroup && locked ? (
+        {details.images && !isGroup && locked && item.thumb ? (
           /* (card c06) the line's picture as it stands — no Upload, no icon to pick */
           <span className={styles.thumbBtn} data-locked="">
             <span className={styles.thumb} data-empty={item.thumb || kind ? undefined : ''}>
@@ -544,7 +546,7 @@ export function ItemRow({ item, all, number, columns, colW, details, density, se
               ) : kind ? <Icon name={ITEM_KIND_ICON[kind]} size={24} weight={300} /> : null}
             </span>
           </span>
-        ) : details.images && !isGroup ? (
+        ) : details.images && !isGroup && item.thumb ? (   /* (Dane's Items round 2026-11-10) the box only for a line with a photo; ⋮ › Add image… adds one */
           <Tooltip label="Image" disabled={menu === 'thumb'}>
             <button ref={thumbRef} type="button" className={styles.thumbBtn} aria-haspopup="menu" aria-expanded={menu === 'thumb'} aria-label={`Image for ${item.name}`} onClick={() => toggle('thumb')}>
               <span className={styles.thumb} data-empty={item.thumb || kind ? undefined : ''}>
@@ -557,8 +559,8 @@ export function ItemRow({ item, all, number, columns, colW, details, density, se
             </button>
           </Tooltip>
         ) : null}
-        {isGroup ? null : <ThumbMenu open={menu === 'thumb'} anchor={thumbRef} icon={kind} onClose={() => setMenu(null)}
-                   onUpload={() => h.onUploadImage(item)} onIcon={(k) => patch({ icon: k, thumb: null, thumbCount: 0 })} />}
+        {isGroup ? null : <ThumbMenu open={menu === 'thumb'} anchor={item.thumb && details.images ? thumbRef : kebabRef} icon={kind} onClose={() => setMenu(null)}
+                   onUpload={() => h.onUploadImage(item)} onIcon={(k) => patch({ icon: k, thumb: null, thumbCount: 0 })} onRemove={item.thumb ? () => h.onRemoveImage(item) : undefined} />}
         {isGroup ? (
           /* (REG-2526, the team's sections prototype) the fold leads the row, pointing down while open and turned −90° when folded */
           <Tooltip label={item.collapsed ? 'Expand section' : 'Collapse section'}>
@@ -574,7 +576,7 @@ export function ItemRow({ item, all, number, columns, colW, details, density, se
               /* (S44I — call C2) the name as it prints — its emphasis, its breaks, its kit colour — opening Words on this line */
               locked ? <span className={styles.nameRich} data-testid="name-rich" dangerouslySetInnerHTML={{ __html: nameShown }} /> : <button type="button" className={styles.nameRich} data-testid="name-rich" aria-label={`${item.name} — edit the words on this line`} onClick={() => setDescOpen(true)} dangerouslySetInnerHTML={{ __html: nameShown }} />
             ) : (
-              <TextCell value={item.name} kind="name" inputRef={nameRef} placeholder={isGroup ? (depth ? 'New sub-section' : 'New section') : 'Type item name'} onCommit={(v) => patch({ name: v })} ariaLabel={isGroup ? 'Section name' : isPartRow ? 'Part name' : 'Item name'} readOnly={locked}
+              <TextCell value={item.name} kind="name" inputRef={nameRef} placeholder={isGroup ? (depth ? 'New sub-section' : 'New section') : 'Type item name'} tidy={capitalFirst} onCommit={(v) => patch({ name: v })} ariaLabel={isGroup ? 'Section name' : isPartRow ? 'Part name' : 'Item name'} readOnly={locked}
                         onEscape={chained ? (v) => h.onChainKey(item, 'escape', v) : undefined}
                         suggest={isGroup && labels.trades.length ? { title: 'Your trades', help: 'Its lines file under this trade', options: (typed) => tradesFor(labels.trades, typed, item.name), onPick: (t) => h.onTradePick(item, t) } : undefined} />
             )}
@@ -626,7 +628,7 @@ export function ItemRow({ item, all, number, columns, colW, details, density, se
                     onMouseDown={(e) => { e.preventDefault(); setEditing(true); requestAnimationFrame(() => descRef.current?.focus()) }}>
                 {item.description || 'Add a description'}
               </span>
-              <TextCell value={item.description ?? ''} kind="desc" inputRef={descRef} placeholder="Add a description" onCommit={(v) => patch({ description: v })} ariaLabel="Description" />
+              <TextCell value={item.description ?? ''} kind="desc" tidy={capitalFirst} inputRef={descRef} placeholder="Add a description" onCommit={(v) => patch({ description: v })} ariaLabel="Description" />
             </>
           )}
           {!isGroup && details.description && !chained && !locked ? (
@@ -665,7 +667,7 @@ export function ItemRow({ item, all, number, columns, colW, details, density, se
           </Tooltip>
         </span>
         <RowMenu open={menu === 'row'} anchor={kebabRef} item={item} groups={groups} all={all} selectedCount={selected ? selectedCount : 1} brandColors={brandColors} compact={touchGrid}
-                 onClose={() => setMenu(null)} onAction={(a) => { if (a === 'description') setDescOpen(true); else if (a === 'edit') h.onOpenLine?.(item); else if (a === 'editAll') h.onEditAll?.(item); else h.onMenu(item, a) }} onChooseGroup={(g) => h.onChooseGroup(item, g)}
+                 onClose={() => setMenu(null)} onAction={(a) => { if (a === 'description') setDescOpen(true); else if (a === 'image') setMenu('thumb'); else if (a === 'edit') h.onOpenLine?.(item); else if (a === 'editAll') h.onEditAll?.(item); else h.onMenu(item, a) }} onChooseGroup={(g) => h.onChooseGroup(item, g)}
                  onPrintAs={(v) => h.onPrintAs(item, v)} onHighlight={(v) => h.onHighlight(item, v)} onAddSeveral={(n, where) => h.onAddSeveral(item, n, where)} />
       </div>
     </div>

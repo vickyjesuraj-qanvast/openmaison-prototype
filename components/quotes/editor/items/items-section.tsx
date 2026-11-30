@@ -38,7 +38,7 @@ import type { OpenLine } from './item-cards'
 import { carried as carriedOf, categoryShares, counts, depthOf, descendantIds, flattenItems, groupLevel, isPart, lineTotalMinor, money2, moveTargets, partsOf, pct, quoteTotals, rollUp, unitPriceE4, unitPriceMinor, type QuoteTotals } from '@/lib/quotes/math'
 import { scrollParentOf } from '@/components/om/use-stuck'
 import { EXPORT_HEAD, exportCells, exportRows, toTsv, type PasteLine } from '@/lib/quotes/clipboard'
-import { COST_COLUMNS, FROM_PARTS_COLUMNS } from '@/lib/quotes/items-model'   // (pending modules S41b-1) · (Cut 9 — f2)
+import { capitalFirst, capitalFirstHtml, COST_COLUMNS, FROM_PARTS_COLUMNS } from '@/lib/quotes/items-model'   // (pending modules S41b-1) · (Cut 9 — f2)
 import { ExportDialog } from '@/components/leads/export-dialog'
 import { type ExportFormat } from '@/lib/leads/export'
 import { downloadQuoteItems } from '@/lib/quotes/items-export'   // (UAT round 2026-11-01, row 612) one sheet for the editor and the lists
@@ -542,6 +542,9 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
     if (Object.keys(patch).some((k) => k !== 'collapsed') && refusedByLock()) return   // (card c06) a fold is the only change a locked quote's lines take
     /* (Cut 9 2026-11-07 — G1) …and for a member who reads it only to answer it, a fold is this page's own: the server keeps nothing of theirs */
     if (lockRef.current?.review) { setItems((cur) => cur.map((i) => (i.id === id ? { ...i, ...patch } as QuoteItem : i))); return }
+    if (typeof patch.name === 'string') patch = { ...patch, name: capitalFirst(patch.name) }   // (Dane's Items round 2026-11-10) a saved name starts with a capital
+    if (typeof patch.description === 'string') patch = { ...patch, description: capitalFirst(patch.description) }   // …and a description
+    if (typeof patch.descriptionHtml === 'string') patch = { ...patch, descriptionHtml: capitalFirstHtml(patch.descriptionHtml) }
     /* (UAT round 2026-11-01 — item 6b) the markup's rule at once — a held % works its amount from a new cost, a line on the default takes its
        section's or its trade's — as the server keeps it (lib/quotes/markup.ts) */
     { const cur = itemsRef.current.find((i) => i.id === id); if (cur && (cur.kind === 'item' || cur.kind === 'part') && costs) patch = withMarkupRule(itemsRef.current, cur, patch, seed.tradeMarkups ?? {}, seed.trades, (c, m, u) => roundToStep(c, m, seed.roundStep, u)) }   // (item 3) a part too
@@ -761,6 +764,7 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
   }, [chain])
   const create = async (input: Parameters<typeof createQuoteItem>[1], focusName = false, opts: { chain?: boolean } = {}) => {
     chainHandoff.current = !!opts.chain
+    if (input && typeof input.name === 'string') input = { ...input, name: capitalFirst(input.name) }   // (Dane's Items round 2026-11-10) the Add Item box's typed name too
     const r = await structural('add the item', () => addQuoteItem(quoteId, input))
     if (r.ok) {
       attention([r.value.id], { focus: focusName })
@@ -1999,6 +2003,13 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
 
   /* ── (RBI2 — Yash's INV-112 · INV-119, REG-5180…5189) The line's drawer's Price book block and the rows' source words: the names a source points at,
      the book as the editor shows it, when each item's price moved; Unlink · Update this line · Save to Price book — each with the table's Undo. ── */
+  /* (Dane's Items round 2026-11-10) the line's photo off — the image menu's Remove image and the line sheet's — with the table's Undo (invented copy) */
+  const removeImage = (item: QuoteItem) => {
+    if (refusedByLock()) return
+    const before = itemsRef.current.map((i) => ({ ...i }))
+    patchItem(item.id, { thumb: null, thumbCount: 0 })
+    snackbar({ message: 'Image removed', actionLabel: 'Undo', onAction: ownUndo(before) })
+  }
   const unlinkLine = (item: QuoteItem) => {
     if (refusedByLock()) return
     const before = itemsRef.current.map((i) => ({ ...i }))
@@ -2305,6 +2316,7 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
               onPrintAs: (item, v) => { if (v === 'custom') { setPrintAsFor({ ids: [item.id], text: item.printAs === 'custom' ? item.printAsText : null, section: item.kind === 'group' }); setPrintAsOpen(true) } else setPrintAs([item.id], v, null, item.kind === 'group') },
               onHighlight: (item, v) => setHighlight([item.id], v),
               onUploadImage: (item) => setImageFor(item),
+              onRemoveImage: removeImage,
               onAddLabel: (kind, itemId, name) => { if (kind === 'vendor' && name) void addVendor(name, itemId); else setNaming({ kind, itemId }) },   // (one-home N-16)
               onNote: (message) => snackbar({ message }),
               onComments: (item) => onOpenComments?.(item.id),

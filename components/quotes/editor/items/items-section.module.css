@@ -65,6 +65,13 @@
 .fullPage { position: fixed; inset: 0; z-index: 40; background: var(--om-color-surface-bg); padding: var(--om-spacing-6); display: flex; flex-direction: column; --items-head-top: 0px; }   /* the card's body is the scroller here: the column heads hold at its top (REG-570) */
 .fullPage > * { flex: 1; min-height: 0; }
 @media (max-width: 767px) { .fullPage { padding: var(--om-spacing-4); } }
+/* (Dane's Items round 2026-11-10) Expand fills the screen edge to edge: no ground round the card, its corners and frame squared to the
+   screen's (REG-434 drew the canvas' 24 all round). Doubled class: the layer's own padding and the card's frame load from other sheets. */
+.fullPage.fullPage { padding: 0; }
+.fullPage.fullPage > * { border: 0; border-radius: 0; }
+/* (Dane's Items round 2026-11-10) …and the summary ends 96 above the screen's foot, not 22: the last thing in the scroll clears the Maison AI
+   button (56 + its 24) and reads as an end, not a cut */
+.fullPage .below { padding-bottom: calc(var(--om-spacing-6) * 4); }
 .seg { display: inline-flex; }
 .seg > :last-child button { margin-left: -1px; }   /* the two 1px borders share one line — on the BUTTON: the Tooltip wrapper around it has no box, so a margin there did nothing and the divider read as 2px (owner 2026-09-17) */
 .seg > :first-child button { border-top-right-radius: 0; border-bottom-right-radius: 0; }   /* each button sits in its Tooltip's span, so `button:first-child` matched both and squared every corner (REG-432) */

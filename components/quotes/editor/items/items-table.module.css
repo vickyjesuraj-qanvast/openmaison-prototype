@@ -203,6 +203,11 @@
   border-color: var(--om-color-on-surface-border); background: var(--om-color-surface-default);
 }
 .row[data-active] .cell .input[data-fit]:not([data-name]):not([data-desc]), .input[data-fit]:not([data-name]):not([data-desc]):focus { width: auto; }
+/* (Dane's Items round 2026-11-10, bug fix) While the row is active its "(x%)" is hidden (.sub below), so the markup box no longer shares
+   its cell: it takes the cell like COST and UNIT PRICE do (1271:40867 draws MARKUP 134 wide), instead of shrinking to its figure and
+   cutting it ("S$0.("). The plain and the graded markup both sit in .markupBox. */
+.row[data-active] .cell .markupBox { flex: 1 1 auto; min-width: 0; }
+.row[data-active] .cell .markupBox .input[data-fit]:not([data-name]):not([data-desc]) { width: calc(100% + 2 * var(--om-spacing-2)); max-width: none; }
 .row[data-active] .cell .input:not([data-name]):not([data-desc]):focus, .input:not([data-name]):not([data-desc]):focus { border-color: var(--om-color-primary-default); box-shadow: inset 0 0 0 1px var(--om-color-primary-default); }
 /* (REG-417) The active row's boxes need the cell's room: QTY (65) keeps 49 for its 36px input (spec 03 "QTY input 36 (p8)"),
    the UNIT / ROOM selects and the COST / MARKUP / UNIT PRICE boxes take their cells at p8 (1271:40867: 99 / 134 / 109) — the
@@ -648,6 +653,9 @@
 .band .colSel, .band .colNum, .band .colItem { background: var(--om-color-surface-default); }
 .band .colSel { z-index: 3; }   /* its name runs on over the # and Item cells of the frozen block */
 .band .colItem { border-right-color: var(--om-color-surface-variant); }
+/* (Dane's Items round 2026-11-10) the two bands' names sit over a rule, the table's own line, so "Your client sees" and "Internal · never
+   printed" read as titles of the columns under them rather than floating over the heads */
+.band .cell { border-bottom: var(--om-border-1) solid var(--om-color-surface-variant); }
 .bandName { position: relative; white-space: nowrap; }   /* over the later cells of its own block, under the frozen ones (the client's rides its frozen cell's z 3) */
 .colClientQty { width: 110px; }
 .colCostGst { width: 132px; }
@@ -655,6 +663,16 @@
 .colTotalIn .total { padding-right: 0; }
 /* the frozen end holds the row's ⋮ only: 72 = 24 in + the 36 button + 12 */
 .colTotal.colTotal[data-actions] { width: 72px; padding: 0; border-left-width: 0; }
+/* (Dane's Items round 2026-11-10, bug fix) …but it keeps the house frozen column's 1px rule at rest (CLAUDE.md › Listing: "1px inner border
+   at rest, shadow only while scrolled sideways"): with no rule, the shadow alone vanished on the internal block's grey and the columns
+   ran under the ⋮ with no edge. The section's foot keeps none (it reads as one straight row, REG-2529). */
+.colTotal.colTotal[data-actions]:not(.footRow *) { border-left: var(--om-border-1) solid var(--om-color-surface-variant); }
+/* (Dane's Items round 2026-11-10, bug fix) …and its scroll shadow runs the column's whole height: the shadow is drawn just outside the cell
+   (REG-2530's strip), and every cell clips its overflow, so only the band (overflow visible) ever showed it. The cell holds the ⋮ alone. */
+.colTotal.colTotal[data-actions] { overflow: visible; }
+/* …starting at its own 1px rule: the strip's left −4 is the wide Total's 4px rule, and on this column it set the shadow's edge 3px off the
+   rule — a second line beside it */
+.wrap[data-more] .colTotal.colTotal[data-actions]::after { left: calc(-1 * var(--om-border-1)); }
 /* the internal block's light grey — on every row; a selected row, a run and a column's tint still read over it */
 .head .cell[data-internal], .band .cell[data-internal], .row:not([data-selected]) .cell[data-internal]:not([data-run]), .sumRow .cell[data-internal], .footRow .cell[data-internal], .dividerRow .cell[data-internal] { background-color: var(--om-color-surface-bg); }
 .wrap[data-internal-block] .row:not([data-selected]) .colTotal[data-actions], .wrap[data-internal-block] .head .colTotal[data-actions], .wrap[data-internal-block] .band .colTotal[data-actions], .wrap[data-internal-block] .footRow .colTotal[data-actions] { background-color: var(--om-color-surface-bg); }
@@ -687,6 +705,12 @@
 .row[data-holds]:not([data-child]) .colItem { padding-left: var(--om-spacing-3); }
 .row[data-depth='3'] .colItem, .footRow[data-depth='3'] .colItem { padding-left: calc(var(--om-spacing-15) + var(--om-spacing-9)); }
 .gPass[data-level='3'], .gBranch[data-level='3'], .gStem[data-level='3'] { left: 81px; }
+/* (Dane's Items round 2026-11-10) A line under a branch keeps 8 between the elbow and its words: the elbow stops 2 short of 40 · 68 · 96,
+   where the picture box used to start; with no box (change 4) the name and description met it. A section and a line that holds parts
+   keep their place, so the fold stays over its guide; the touch grid has its own indents. */
+.wrap:not([data-touch-grid]) .row[data-child]:not([data-group]):not([data-holds]) .colItem { padding-left: calc(var(--om-spacing-10) + var(--om-spacing-2)); }
+.wrap:not([data-touch-grid]) .row[data-depth='2']:not([data-group]):not([data-holds]) .colItem { padding-left: calc(var(--om-spacing-15) + var(--om-spacing-4)); }
+.wrap:not([data-touch-grid]) .row[data-depth='3']:not([data-group]):not([data-holds]) .colItem { padding-left: calc(var(--om-spacing-15) + var(--om-spacing-9) + var(--om-spacing-2)); }
 .partMark { font: var(--om-type-caption-s); color: var(--om-color-on-surface-secondary); text-transform: none; }   /* the drawing's lower-case "part" — the # column's caps are for its head */
 .fromParts { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 0; }
 .fromPartsWord { font: var(--om-type-caption-s); color: var(--om-color-on-surface-secondary); white-space: nowrap; }

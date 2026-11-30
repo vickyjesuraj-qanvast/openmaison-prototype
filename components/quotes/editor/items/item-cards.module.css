@@ -124,3 +124,6 @@
 
 /* (Cut 9 2026-11-07) The Total and the Profit as boxes in the line's sheet: the field's own width in its pair. */
 .figureBox { display: flex; flex-direction: column; min-width: 0; }
+
+/* (Dane's Items round 2026-11-10) Change image · Remove image side by side, wrapping on a narrow sheet */
+.imageActions { display: flex; flex-wrap: wrap; gap: var(--om-spacing-2); }

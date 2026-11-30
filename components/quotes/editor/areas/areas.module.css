@@ -284,3 +284,5 @@
    hover keeps its overlay on top (a background-image), a ticked row keeps its own colour */
 .cell[data-tint].cell[data-tint] { background-color: var(--om-color-tertiary-yellow-variant2); }
 .row[data-selected] .cell[data-tint].cell[data-tint] { background-color: var(--om-color-primary-variant); }
+/* (Dane, 2026-11-11) "Optional" on the head's right as plain words, Terms' "Show in client view" type (14/400 ink), no chip */
+.optionalWord { font: var(--om-type-body-m); color: var(--om-color-on-surface-default); white-space: nowrap; }

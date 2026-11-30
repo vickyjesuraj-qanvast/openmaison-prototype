@@ -233,11 +233,11 @@ function ItemCard({ item, number, all, selected, groups, labels, brandColors, h,
         </ul>
       ) : null}
       <RowMenu open={menu} anchor={kebabRef} item={item} groups={groups} all={all} selectedCount={selected ? selectedCount : 1} brandColors={brandColors} compact
-               onClose={() => setMenu(false)} onAction={(a) => { if (a === 'description') setWords(true); else if (a === 'edit') openFields(); else h.onMenu(item, a) }} onChooseGroup={(g) => h.onChooseGroup(item, g)}
+               onClose={() => setMenu(false)} onAction={(a) => { if (a === 'description') setWords(true); else if (a === 'image') h.onUploadImage(item); else if (a === 'edit') openFields(); else h.onMenu(item, a) }} onChooseGroup={(g) => h.onChooseGroup(item, g)}
                onPrintAs={(v) => h.onPrintAs(item, v)} onHighlight={(v) => h.onHighlight(item, v)} onAddSeveral={(n, where) => h.onAddSeveral(item, n, where)} />
       {onOpenLine ? null : (
         <LineSheet open={sheet.open} focusName={sheet.focusName} item={item} labels={labels} onClose={() => setSheet({ open: false, focusName: false })} onDelete={() => { setSheet({ open: false, focusName: false }); h.onMenu(item, 'remove') }}
-                   onPatch={patch} onAddLabel={h.onAddLabel} onNote={h.onNote} onUploadImage={() => h.onUploadImage(item)} total={total} showCost={showCost} showMarkup={showMarkup} brandColors={brandColors} all={all} />
+                   onPatch={patch} onAddLabel={h.onAddLabel} onNote={h.onNote} onUploadImage={() => h.onUploadImage(item)} onRemoveImage={() => h.onRemoveImage(item)} total={total} showCost={showCost} showMarkup={showMarkup} brandColors={brandColors} all={all} />
       )}
       <DescriptionDialog open={words} name={item.name} nameHtml={item.nameHtml} kind={isGroup ? 'section' : 'item'} value={item.description ?? ''} html={item.descriptionHtml} onClose={() => setWords(false)} tradeNote={isGroup ? labels.tradeNotes?.[item.name.trim().toLowerCase()] : undefined} line={{ priceBookItemId: item.priceBookItemId, category: item.category }} brandColors={brandColors}
                          tradeNoteHtml={noteDialog.tradeNoteHtml} onClear={noteDialog.onClear} onSave={noteDialog.onSave ?? ((p) => patch(p))} />
@@ -266,7 +266,7 @@ function UnderRow({ item, all, labels, brandColors, h, showCost, showMarkup, ope
       </button>
       {onOpenLine ? null : (
         <LineSheet open={sheet.open} focusName={sheet.focusName} item={item} labels={labels} onClose={() => setSheet({ open: false, focusName: false })} onDelete={() => { setSheet({ open: false, focusName: false }); h.onMenu(item, 'remove') }}
-                   onPatch={(p) => h.onPatch(item.id, p)} onAddLabel={h.onAddLabel} onNote={h.onNote} onUploadImage={() => h.onUploadImage(item)} total={total} showCost={showCost} showMarkup={showMarkup} brandColors={brandColors} all={all} />
+                   onPatch={(p) => h.onPatch(item.id, p)} onAddLabel={h.onAddLabel} onNote={h.onNote} onUploadImage={() => h.onUploadImage(item)} onRemoveImage={() => h.onRemoveImage(item)} total={total} showCost={showCost} showMarkup={showMarkup} brandColors={brandColors} all={all} />
       )}
     </li>
   )
@@ -274,7 +274,7 @@ function UnderRow({ item, all, labels, brandColors, h, showCost, showMarkup, ope
 
 type FieldsProps = {
   item: QuoteItem; labels: CardLabels; onPatch: (p: ItemPatch) => void
-  onAddLabel: (kind: 'room' | 'category' | 'section' | 'vendor', itemId?: string) => void; onNote: (message: string) => void; onUploadImage: () => void; total: number
+  onAddLabel: (kind: 'room' | 'category' | 'section' | 'vendor', itemId?: string) => void; onNote: (message: string) => void; onUploadImage: () => void; /** (Dane's Items round 2026-11-10) */ onRemoveImage?: () => void; total: number
   /** (Dane UAT 12.08) The Cost and Markup boxes show only while the table's columns do — a phone turned to the client never shows them. */
   showCost: boolean; showMarkup: boolean
   brandColors: Record<string, string>
@@ -289,7 +289,7 @@ type FieldsProps = {
  * number keypad. `mode="rest"` is the tablet grid's pane: Qty, Unit and the price are edited in place there, so the pane leads with the
  * words and the cost. A section's sheet is its name, its note and its labels.
  */
-export function LineFields({ item, labels, onPatch, onAddLabel, onNote, onUploadImage, total, showCost, showMarkup, brandColors, all = [], mode = 'all', nested = false, focusName = false }: FieldsProps & {
+export function LineFields({ item, labels, onPatch, onAddLabel, onNote, onUploadImage, onRemoveImage, total, showCost, showMarkup, brandColors, all = [], mode = 'all', nested = false, focusName = false }: FieldsProps & {
   mode?: 'all' | 'rest'
   /** The description dialog stacks over a sheet or a drawer (z 120). */
   nested?: boolean
@@ -461,7 +461,11 @@ export function LineFields({ item, labels, onPatch, onAddLabel, onNote, onUpload
   /* (REG-623, parity Q-08 · Q-09) who supplies the line, and its product or spec page — never printed · (one-home N-16) Company › Finance › Vendors, type-ahead */
   const vendor = select('Vendor', item.vendor, labels.vendors, (v) => onPatch({ vendor: v }), () => onAddLabel('vendor', item.id), true)
   const link = field('Website Link', item.link ?? '', (v) => { const u = cleanLink(v); if (u === undefined) onNote('Not a web address — a link starts with https://'); else onPatch({ link: u }) }, { helper: 'A product or spec page — never printed' })
-  const image = <Button key="image" variant="secondary" appearance="outlined" iconStart={<Icon name="add_photo_alternate" size={20} />} onPress={onUploadImage}>{item.thumb ? 'Change image' : 'Add an image'}</Button>
+  const change = <Button variant="secondary" appearance="outlined" iconStart={<Icon name="add_photo_alternate" size={20} />} onPress={onUploadImage}>{item.thumb ? 'Change image' : 'Add an image'}</Button>
+  /* (Dane's Items round 2026-11-10) a photo comes off beside its Change (invented copy) */
+  const image = item.thumb && onRemoveImage
+    ? <div key="image" className={styles.imageActions}>{change}<Button variant="secondary" appearance="outlined" iconStart={<Icon name="delete" size={20} />} onPress={onRemoveImage}>Remove image</Button></div>
+    : <span key="image" className={styles.imageActions}>{change}</span>
   /* the two layers, by what the screen is for */
   /* (item 6) the two groups lead the line's sheet; the tablet grid's pane (Qty, Unit and the price edited in place) leads with the words, the client qty
      and the internal group */

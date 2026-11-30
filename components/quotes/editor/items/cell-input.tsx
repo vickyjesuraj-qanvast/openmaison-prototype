@@ -46,7 +46,9 @@ export function useSelectOnPress() {
 /** (S44I — row 290) Words a box offers as it is typed in — a section's name offers the studio's trades. */
 export type Suggest = { title: string; help?: string; options: (typed: string) => string[]; onPick: (v: string) => void }
 
-export function TextCell({ value, placeholder, onCommit, kind = 'text', ariaLabel, autoFocus, inputRef, onEscape, suggest, readOnly = false }: {
+export function TextCell({ value, placeholder, onCommit, kind = 'text', ariaLabel, autoFocus, inputRef, onEscape, suggest, readOnly = false, tidy }: {
+  /** (Dane's Items round 2026-11-10) how the text is kept when saved — a name's first capital; it also saves an unchanged value it would tidy */
+  tidy?: (v: string) => string
   /** (the pending calls build 2026-11-03 — card c06) a confirmed or signed quote: read, never typed */
   readOnly?: boolean
   value: string
@@ -78,7 +80,7 @@ export function TextCell({ value, placeholder, onCommit, kind = 'text', ariaLabe
   const { cancel, takeCancel } = useCancel()
   const wrap = useRef<HTMLSpanElement>(null)
   const listId = useId()
-  const commit = () => { if (!takeCancel() && draft !== null && draft !== value) onCommit(draft); setDraft(null) }
+  const commit = () => { const raw = draft ?? (tidy && !readOnly ? value : null); const next = raw === null ? null : tidy ? tidy(raw) : raw; if (!takeCancel() && next !== null && next !== value) onCommit(next); setDraft(null) }
   const shown = draft ?? value
   const options = suggest && focused && !shut ? suggest.options(draft ?? '') : []
   const listOpen = options.length > 0 && (ready || draft !== null) && !readOnly

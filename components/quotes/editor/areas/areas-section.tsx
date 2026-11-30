@@ -37,7 +37,6 @@ import { roomAcross, roomDown } from './areas-keys'
 import { coverNote, useNoteCover } from './typical-note'
 import { leadFileAsFile, readPlanFile } from './read-plan-file'
 import { ReviewRooms, type ReviewRow, type ReviewState } from './review-rooms'
-import { MetaChip } from '@/components/om/meta-chip'
 import styles from './areas.module.css'
 
 /**
@@ -372,7 +371,7 @@ export function AreasCard({ quoteId, leadId, leadName, propertyType, files = [],
     </span>
   )
   /* (Dane, 2026-11-06 — invented copy) the section is a help, never a step: an "Optional" fact chip on the head's right side, while the home has no rooms */
-  const optional = <MetaChip kind="fact">Optional</MetaChip>
+  const optional = <span className={styles.optionalWord} data-testid="areas-optional">Optional</span>   // (Dane, 2026-11-11) plain words, as Terms' "Show in client view", no chip
   const tools = !home.rooms.length ? null : touch ? (
     <>
       <Tooltip label="Add room"><IconButton icon="add" label="Add room" variant="bare" onClick={() => add()} data-testid="areas-add-room" /></Tooltip>

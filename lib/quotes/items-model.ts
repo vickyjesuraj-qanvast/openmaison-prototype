@@ -21,6 +21,23 @@ export type Visibility = (typeof VISIBILITIES)[number]
 export const VISIBILITY_LABEL: Record<Visibility, string> = { hidden: 'Hide Items', 'no-price': 'Show Items without Pricing', visible: 'Show Items with Pricing' }
 export const isVisibility = (s: string): s is Visibility => (VISIBILITIES as readonly string[]).includes(s)
 
+/** (Dane's Items round 2026-11-10) A line's or section's name starts with a capital once saved: "bathroom cabinet" → "Bathroom cabinet".
+ *  Only the first letter moves; a name whose second letter is already a capital ("iPad", "eSIM") is kept as typed. */
+export function capitalFirst(name: string): string {
+  const first = name.charAt(0)
+  const second = name.charAt(1)
+  if (!first || first === first.toUpperCase()) return name
+  if (second && second !== second.toLowerCase()) return name
+  return first.toUpperCase() + name.slice(1)
+}
+
+/** (Dane's Items round 2026-11-10) The same for a formatted description: the first letter of its text, past any opening tags and spaces. */
+export function capitalFirstHtml(html: string): string {
+  const m = /^(?:\s|<[^>]*>)*/.exec(html)
+  const at = m ? m[0].length : 0
+  return html.slice(0, at) + capitalFirst(html.slice(at))
+}
+
 export const ITEM_VIEWS = ['none', 'category', 'room', 'section'] as const
 export type ItemsView = (typeof ITEM_VIEWS)[number]
 /** (REG-567) The grid's groups are called sections now, so the free "Section" label reads "Section label" wherever the two could meet. */
@@ -183,6 +200,7 @@ export type RowMenuAction = 'library' | /** (REG-653) */ 'libraryUpdate' | 'addF
   | /** (RBI1 — Yash's INV-110 · 121) a line's ⋮ › Set a lump sum for “{trade}”… (View by: Room · None · Print group); a variation order's line ›
        Omit · Restore */ 'lumpSum' | 'omit' | 'restore'
   | /** (RBI2 — Yash's INV-112, REG-5180) the desk's ⋮ › Edit all details: the line's drawer, every field and its Price book */ 'editAll'
+  | /** (Dane's Items round 2026-11-10) ⋮ › Add image… — the row's picture menu, now that an empty line shows no box */ 'image'
   | /** (Cut 8 — Yash's INV-111, REG-5300…) ⋮ › Price book › Use the tier price: the line takes its Price book item's price for its quantity again */ 'useTier'
   | /** (Urban Home's sheet 2026-11-21 — UHD-154) a top section's ⋮ › Add a picture… / Change picture… · Remove picture */ 'picture' | 'removePicture'
 

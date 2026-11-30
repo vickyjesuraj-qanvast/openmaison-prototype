@@ -116,8 +116,10 @@ export function VisibilityMenu({ open, anchor, value, onClose, onPick }: { open:
  * anchored menu has no side panels). (pending modules S04 — card held:quotes, "Upload Logo … Coming soon · 1.0 had neither · revisit: drop or
  * define") The mock's third row, Upload Logo, is dropped: a line's picture is Upload Image's, and nothing in 1.0 or 2.0 gave a line a logo.
  */
-export function ThumbMenu({ open, anchor, icon, onClose, onUpload, onIcon }: {
+export function ThumbMenu({ open, anchor, icon, onClose, onUpload, onIcon, onRemove }: {
   open: boolean; anchor: Anchor; icon: ItemKind | null; onClose: () => void; onUpload: () => void; onIcon: (k: ItemKind) => void
+  /** (Dane's Items round 2026-11-10) the line has a photo: Remove image takes it off, with Undo */
+  onRemove?: () => void
 }) {
   const [sub, setSub] = useState<'icons' | null>(null)
   const level = useLevelFocus(sub)
@@ -142,6 +144,7 @@ export function ThumbMenu({ open, anchor, icon, onClose, onUpload, onIcon }: {
           <>
             <DropdownItem onSelect={() => { close(); onUpload() }}>Upload Image<span className={styles.menuTrail}><Icon name="chevron_right" size={20} /></span></DropdownItem>
             <DropdownItem submenu onSelect={() => setSub('icons')}>Use Icon<span className={styles.menuTrail}><Icon name="chevron_right" size={20} /></span></DropdownItem>
+            {onRemove ? <><DropdownDivider /><DropdownItem tone="danger" onSelect={() => { close(); onRemove() }} testId="thumb-remove">Remove image</DropdownItem></> : null}   {/* (Dane's Items round 2026-11-10, invented copy) */}
           </>
         )}
       </div>
@@ -404,6 +407,8 @@ export function RowMenu({ open, anchor, item, groups, all, selectedCount: _selec
             {holdsPicture(item) ? <DropdownItem onSelect={() => act('picture')} testId="row-section-picture">{item.thumb ? PICTURE_CHANGE : PICTURE_ADD}</DropdownItem> : null}
             {holdsPicture(item) && item.thumb ? <DropdownItem onSelect={() => act('removePicture')} testId="row-section-picture-remove">{PICTURE_REMOVE}</DropdownItem> : null}
             <DropdownItem onSelect={() => act('showFull')}>Show full content</DropdownItem>
+            {/* (Dane's Items round 2026-11-10) a line shows its picture box only once it has a photo — this is the way in: Upload Image · Use Icon as the box gave (invented copy) */}
+            {isItem ? <DropdownItem onSelect={() => act('image')} testId="row-image">{item.thumb ? 'Change image…' : 'Add image…'}</DropdownItem> : null}
             {/* (RBI2 — Yash's INV-112, REG-5180) the desk: every field of the line in the house drawer, with its Price book — never Enter (REG-475) */}
             {isItem && !compact ? <DropdownItem onSelect={() => act('editAll')} testId="row-edit-all">Edit all details</DropdownItem> : null}
             {isItem ? <DropdownItem onSelect={() => act('comment')}>Comment</DropdownItem> : null}   {/* (REG-627, parity Q-30) the line's thread */}

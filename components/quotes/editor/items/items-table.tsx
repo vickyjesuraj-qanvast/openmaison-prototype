@@ -940,7 +940,7 @@ export function ItemsTable({
   /* the fields of the line a tablet's pane holds — the same handlers the cards and the grid write through */
   const paneFields = paneItem ? {
     labels, brandColors, showCost: costOn, showMarkup: markupOn, all: items,   // (UAT round 2026-11-01 — item 6b) a line's default comes from its section or trade
-    onPatch: (p: Parameters<typeof h.onPatch>[1]) => h.onPatch(paneItem.id, p), onAddLabel: h.onAddLabel, onNote: h.onNote, onUploadImage: () => h.onUploadImage(paneItem),
+    onPatch: (p: Parameters<typeof h.onPatch>[1]) => h.onPatch(paneItem.id, p), onAddLabel: h.onAddLabel, onNote: h.onNote, onUploadImage: () => h.onUploadImage(paneItem), onRemoveImage: () => h.onRemoveImage(paneItem),
     total: paneItem.kind === 'group' ? groupTotals(items, paneItem.id).totalMinor : lineTotalMinor(paneItem),
   } : null
   /* (P-07) the rest of a line in the house 400 drawer — non-modal at a tablet, so the grid or the cards stay live beside it. (RBI2 — Yash's INV-112,

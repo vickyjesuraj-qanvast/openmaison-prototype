@@ -323,6 +323,10 @@ taken: they are Vicky's to give if he keeps it.
     exclusions only; the phone's room sheet gains an **OTHER** group between Area and Exclude; Vicky's room-name pills and the Level
     pills' press guard stay in the sheet; Vicky's locked-quote rule on the how-to band stays, with Dane's new words. **For Vicky:**
     "Minus off nothing" is our wording of his row, check it.
+68. **"Optional" as plain words** (Dane, 2026-11-11). The head's right side on a home with no rooms read "Optional" in the house fact chip
+    (`MetaChip`); it now reads "Optional" as plain 14/400 words in the ink colour, the type of Terms' "Show in client view", no chip
+    (`.optionalWord`, handle `areas-optional`).
+
 ### Data (additive)
 
 Migrations `drizzle/0126_dane_home_areas.sql` (`lead_rooms.length_mm · width_mm · openings_m2 · floor_own · wall_own · source`,
