@@ -115,10 +115,20 @@ const fadeOf = (loc, suffix) => loc.evaluate((el, s) => {
 
     await step('U3 · every Hangout sentence says "…arrives as a lead" — never "source Hangout"', async () => {
       const ctx = await b.newContext({ viewport: { width: 1440, height: 1024 } }); const p = await page(ctx)
+      /* (Studio notifications as 1.0 has it 2026-11-30, a deliberate change — REG-7443 · 7446 · 7455) the single-event rows and their help left
+         Settings › Notifications: the rule is a line of the Leads row's Edit wording drawer (its name and Who), and its help is printed where a
+         member mutes it, Your profile › Your notifications › Choose — the same EVENTS help */
       await go(p, '/settings?section=notifications', 1800)
+      await p.getByTestId('wording-leads').click(); await p.getByTestId('notification-wording').waitFor().catch(() => {}); await p.waitForTimeout(500)
+      const listed = await p.getByTestId('wording-event-hangout_registered').innerText().catch(() => '')
       const body = await p.locator('body').innerText()
-      ok(body.includes('On your Hangout page or at your table — they arrive as a lead.') && !/source Hangout/.test(body),
-        'Settings › Notifications: the Hangout bell rule’s help', { has: /they arrive as a lead/.test(body), stale: /source Hangout/.test(body) })
+      await p.keyboard.press('Escape'); await p.waitForTimeout(300)
+      await go(p, '/profile#notifications', 1500)
+      await p.getByTestId('notices-choose').click(); await p.getByTestId('notices-list').waitFor().catch(() => {}); await p.waitForTimeout(400)
+      const ruleHelp = await p.getByTestId('notice-hangout_registered').innerText().catch(() => '')
+      await p.getByTestId('notices-done').click().catch(() => {}); await p.waitForTimeout(300)
+      ok(/Someone books a chat at a Hangout/.test(listed) && !/source Hangout/.test(body) && ruleHelp.includes('On your Hangout page or at your table — they arrive as a lead.') && !/source Hangout/.test(ruleHelp),
+        'Settings › Notifications: the Hangout bell rule’s help (Studio notifications as 1.0 has it 2026-11-30, a deliberate change)', { listed: !!listed, has: /they arrive as a lead/.test(ruleHelp), stale: /source Hangout/.test(body + ruleHelp) })
       youAre('germaine')
       await go(p, '/qanvast-ops/hangouts/hge-qh-2026-marina?view=meetings', 1800)
       await p.locator('body').click({ position: { x: 5, y: 600 } }).catch(() => {}); await p.keyboard.press('c'); await settle(p, 600)
