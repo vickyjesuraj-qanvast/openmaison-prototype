@@ -41,10 +41,13 @@ const waiting = (m: SentMessage) => m.status === 'held' || m.status === 'sending
  * (pending modules S34) While it does, the help line says "Simulated on this prototype"; once a real provider is plugged in and reports back,
  * a sent message reads Delivered, then Read (its receipts, lib/notifications/delivery.ts `applyReceipts`).
  */
+const SENT_FIRST = 5
+
 export function SentMessages() {
   const [channel, setChannel] = useState<'all' | SentChannel>('all')
   const [event, setEvent] = useState<'all' | SentEvent>('all')
-  const [limit, setLimit] = useState(SENT_PAGE)
+  /* (REG-7460) a log under settings: the latest five at rest, the rest one press away ("Show n more", a page at a time — a filter shows a page) */
+  const [limit, setLimit] = useState(SENT_FIRST)
   const [page, setPage] = useState<SentPage | null>(null)
   const [failed, setFailed] = useState(false)
   const [tries, setTries] = useState(0)

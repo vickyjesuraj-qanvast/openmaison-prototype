@@ -2,7 +2,7 @@
 
 import { usePlanLock } from '@/components/credits/credits-client'
 import { ProTag } from '@/components/credits/pro-tag'
-import { useRef, useState, type SyntheticEvent } from 'react'
+import { Fragment, useRef, useState, type SyntheticEvent } from 'react'
 import { Button, Switch, TextArea } from '@/components/ds'
 import { Dialog, FootStart } from '@/components/om/dialog'
 import { Icon } from '@/components/om/icon'
@@ -13,7 +13,8 @@ import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
 import { couldnt, refusalOf } from '@/components/leads/tasks/use-run'
 import { HelpLink } from '@/components/company/help-link'
 import { renderTemplate } from '@/lib/notifications/model'
-import { AREA_WORDS } from '@/lib/notifications/areas'   // (REG-4874) the messages' words, folded into one row
+import { Drawer } from '@/components/om/drawer'   // (REG-7448) a message's words, behind its row's Edit wording
+import { CLIENTS_CARD, WORDING_WORDS } from '@/lib/settings/copy'
 import { setClientChannel, setClientTemplate } from '@/app/notifications/client-messages-actions'
 import { slugFromName } from '@/lib/portal/model'   // (pending modules S31)
 import { CLIENT_CHANNELS, CLIENT_EVENTS, CLIENT_FIELDS, SAMPLE_CLIENT_FIELDS, clientTemplateFor, houseClientTemplate, type ClientChannel, type ClientEvent, type ClientMessageRules, type ClientTemplate } from '@/lib/portal/client-messages'
@@ -27,7 +28,25 @@ import styles from './settings.module.css'
  * (REG-4874, his call 2 on c02-pages — the pending calls build 2026-11-03) the table stays as it is; its messages' words fold into one row, "The
  * words of these messages · n messages, WhatsApp and email", one press away. The card left the read-only scope so a reader opens the fold too —
  * its switches and its Edit say no to a reader themselves.
+ * (Studio notifications as 1.0 has it, 2026-11-30 — REG-7448, Vicky's pick "Keep 18, made compact") **Your clients** — 1.0's Customer
+ * Notifications card, with 2.0's eighteen messages: the team table's grammar (the message · Email · WhatsApp · Edit wording), no Who column (the
+ * help says it once), and the fold gone — a row's Edit wording (See wording for a reader) opens that message's email and WhatsApp in the house
+ * Drawer, each with its Edit (the same message dialog).
  */
+/* (REG-7457) the eighteen messages under four captions, in the order a client meets them; a message no group names joins The project, so a
+   new one can never leave the table *(invented copy: the four captions)* */
+const GROUPS: { label: string; events: ClientEvent[] }[] = [
+  { label: 'Payments', events: ['client_invoice_sent', 'client_payment_due', 'client_receipt'] },
+  { label: 'The project', events: ['client_schedule_shared', 'client_update', 'client_choice', 'client_floor_plan', 'client_floor_plan_ask', 'client_message', 'client_issue_answered', 'client_paused', 'client_resumed', 'client_handed_over'] },
+  { label: 'Signing and questions', events: ['client_to_answer', 'client_signed', 'client_questions'] },
+  { label: 'Meetings', events: ['client_meeting', 'client_hangout'] },
+]
+const GROUPED = (() => {
+  const named = new Set(GROUPS.flatMap((g) => g.events))
+  const rest = CLIENT_EVENTS.filter((e) => !named.has(e.key))
+  return GROUPS.map((g, i) => ({ label: g.label, events: [...g.events.flatMap((k) => CLIENT_EVENTS.filter((e) => e.key === k)), ...(i === 1 ? rest : [])] })).filter((g) => g.events.length > 0)
+})()
+
 export function ClientMessagesSettings({ rules: initial, readOnly, studio = 'Demo Studio' }: { rules: ClientMessageRules; readOnly: boolean; /** (pending modules S31) the open studio's name — the samples print it and its portal's address */ studio?: string }) {
   const sample = studio === 'Demo Studio' ? SAMPLE_CLIENT_FIELDS : { ...SAMPLE_CLIENT_FIELDS, '{studio}': studio, '{link}': `https://app.openmaison.sg/my/${slugFromName(studio)}` }
   const snackbar = useSnackbar()
@@ -35,7 +54,7 @@ export function ClientMessagesSettings({ rules: initial, readOnly, studio = 'Dem
   const [draft, setDraft] = useState<ClientTemplate | null>(null)
   const [caret, setCaret] = useState<number | null>(null)
   const [fieldsOpen, setFieldsOpen] = useState(false)
-  const [wordsOpen, setWordsOpen] = useState(false)   // (REG-4874) the messages' words, folded
+  const [wordsFor, setWordsFor] = useState<ClientEvent | null>(null)   // (REG-7448) the message whose words are open in the drawer
   const anchor = useRef<HTMLSpanElement>(null)
   const box = useRef<HTMLDivElement>(null)
   const label = (e: ClientEvent) => CLIENT_EVENTS.find((x) => x.key === e)?.label ?? e
@@ -71,51 +90,59 @@ export function ClientMessagesSettings({ rules: initial, readOnly, studio = 'Dem
   }
   return (
     <>
-      <div className={styles.setting} data-testid="client-messages">
+      <div className={styles.setting} id="client-messages" data-testid="client-messages">
         <div className={styles.settingHead}>
-          <span className={styles.settingTitle}>Messages to clients</span>
-          <span className={styles.settingHelp}>What reaches a client by itself — to the client and anyone from their household invited to their page, on the email and mobile you hold for them, with the link to the thing on their page. Nothing goes while the portal is paused, for a section switched off under <HelpLink href="/company/portal">Settings › Client portal</HelpLink>, or to a client not invited yet.</span>
+          <span className={styles.settingTitle}>{CLIENTS_CARD.title}</span>
+          <span className={styles.settingHelp}>{CLIENTS_CARD.help.lead}<HelpLink href="/company/portal">{CLIENTS_CARD.help.link}</HelpLink>{CLIENTS_CARD.help.end}</span>
         </div>
-        <div className={styles.eventTable} role="table" aria-label="Messages to clients" data-card-table="">
+        <div className={`${styles.eventTable} ${styles.clientTable}`} role="table" aria-label={CLIENTS_CARD.title} data-card-table="">
           <div className={styles.eventHead} role="row">
-            <span role="columnheader">Event</span><span role="columnheader">Who</span>
+            <span role="columnheader">{CLIENTS_CARD.column}</span>
             {CLIENT_CHANNELS.map((c) => <span key={c.key} role="columnheader" className={styles.eventCol}>{c.label}</span>)}
+            <span role="columnheader" className={styles.srOnly}>{WORDING_WORDS.column}</span>
           </div>
-          {CLIENT_EVENTS.map((e) => (
+          {GROUPED.map((g) => (
+            <Fragment key={g.label}>
+            <div className={styles.groupRow} role="row" data-card-caption="" data-testid="client-group"><span role="cell">{g.label}</span></div>
+          {g.events.map((e) => (
             <div key={e.key} className={styles.eventRow} role="row" data-testid={`client-event-${e.key}`}>
               <span role="cell" className={styles.eventName}><Icon name={e.icon} size={20} weight={300} /><span><span>{e.label}</span><span className={styles.eventHelp}>{e.help}</span></span></span>
-              <span role="cell" className={styles.eventWho} data-label="Who">The client and their household</span>
               {CLIENT_CHANNELS.map((c) => (
                 <span key={c.key} role="cell" className={styles.eventCol} data-label={c.label}>
                   <Switch size="sm" isSelected={rules.channels[e.key][c.key]} isDisabled={readOnly} onChange={(on: boolean) => { void toggle(e.key, c.key, on) }} aria-label={`${e.label} — ${c.label} to the client`} />
                 </span>
               ))}
+              <span role="cell" className={`${styles.eventCol} ${styles.wordingCell} ${styles.quietVerb}`}>
+                <Button appearance="text" onPress={() => setWordsFor(e.key)} aria-haspopup="dialog" aria-expanded={wordsFor === e.key} aria-label={`${readOnly ? WORDING_WORDS.see : WORDING_WORDS.edit} — ${e.label}`} data-testid={`client-wording-${e.key}`}>
+                  {readOnly ? WORDING_WORDS.see : WORDING_WORDS.edit}
+                </Button>
+              </span>
             </div>
           ))}
+            </Fragment>
+          ))}
         </div>
-        <section className={styles.areaFold} data-open={wordsOpen || undefined} aria-label={AREA_WORDS.clientWords}>
-          <button type="button" className={styles.areaToggle} aria-expanded={wordsOpen} onClick={() => setWordsOpen((o) => !o)} data-testid="client-words-fold">
-            <Icon name={wordsOpen ? 'expand_less' : 'expand_more'} size={20} weight={300} />
-            <span className={styles.areaName}>{AREA_WORDS.clientWords}</span><span className={styles.areaCount}>{AREA_WORDS.messages(CLIENT_EVENTS.length * 2)}</span>
-          </button>
-        <ul className={`${styles.messages} ${styles.areaMessages}`} hidden={!wordsOpen}>
-          {CLIENT_EVENTS.map((e) => (['email', 'whatsapp'] as const).map((ch) => {
-            const t = clientTemplateFor(rules.templates, e.key, ch)
-            const on = rules.channels[e.key][ch]
-            return (
-              <li key={`${e.key}-${ch}`} className={styles.message} data-off={on ? undefined : ''} data-testid={`client-message-${e.key}-${ch}`}>
-                <div className={styles.messageHead}>
-                  <span className={styles.messageTitle}><Icon name={ch === 'whatsapp' ? 'chat' : 'mail'} size={18} weight={300} />{e.label} · {ch === 'whatsapp' ? 'WhatsApp' : 'Email'}{on && !(ch === 'whatsapp' && waLock.locked) ? '' : ' · off'}{ch === 'whatsapp' && waLock.locked ? <> <ProTag /></> : null}</span>
-                  {readOnly ? null : <Button appearance="text" onPress={() => { setCaret(null); setDraft({ ...t }) }}>Edit</Button>}
-                </div>
-                {ch === 'email' && t.subject ? <span className={styles.messageSubject}>{renderTemplate(t.subject, sample)}</span> : null}
-                <p className={styles.messageBody}>{renderTemplate(t.body, sample)}</p>
-              </li>
-            )
-          }))}
-        </ul>
-        </section>
       </div>
+      {/* (REG-7448) one message's words — its email and its WhatsApp, each with its Edit (the dialog below, over the drawer) */}
+      <Drawer open={!!wordsFor} onClose={() => setWordsFor(null)} title={wordsFor ? label(wordsFor) : ''} crumb={CLIENTS_CARD.title} width="widest" label={`${WORDING_WORDS.title} — ${wordsFor ? label(wordsFor) : ''}`}>
+        {wordsFor ? (
+          <div className={styles.wordingList} data-testid="client-wording">
+            {(['email', 'whatsapp'] as const).map((ch) => {
+              const t = clientTemplateFor(rules.templates, wordsFor, ch)
+              return (
+                <div key={ch} className={styles.message} data-testid={`client-message-${wordsFor}-${ch}`}>
+                  <div className={styles.messageHead}>
+                    <span className={styles.messageTitle}><Icon name={ch === 'whatsapp' ? 'chat' : 'mail'} size={18} weight={300} />{ch === 'whatsapp' ? 'WhatsApp' : 'Email'}{ch === 'whatsapp' && waLock.locked ? <> <ProTag /></> : null}</span>
+                    {readOnly ? null : <Button appearance="text" onPress={() => { setCaret(null); setDraft({ ...t }) }}>Edit</Button>}
+                  </div>
+                  {ch === 'email' && t.subject ? <span className={styles.messageSubject}>{renderTemplate(t.subject, sample)}</span> : null}
+                  <p className={styles.messageBody}>{renderTemplate(t.body, sample)}</p>
+                </div>
+              )
+            })}
+          </div>
+        ) : null}
+      </Drawer>
       <Dialog open={!!draft} onClose={() => setDraft(null)} title={draft ? `To the client · ${label(draft.event)} · ${draft.channel === 'whatsapp' ? 'WhatsApp' : 'Email'}` : 'Message'} size="modal" width={600}
               subtitle="The fields fill themselves when the message goes — the preview shows a sample client."
               footer={<>

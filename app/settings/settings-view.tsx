@@ -91,7 +91,7 @@ import styles from './settings.module.css'
 import { PageReveal } from '@/components/shell/page-reveal'   // (One Settings landing 2026-11-28) one reveal over the list page and the row
 import { FoldText } from '@/components/om/phone-fold'   // (the phone pass 2026-11-29 — REG-7382)
 
-export function SettingsView({ leadStages, stageMovement, quoteApproval, templateApproval, numbering, trades, tradesManaged, tradeNotes = {}, tradeNoteColors, tradeMarkups, tradeSubs, units = [], unitsManaged = false, meName, section = 'studio', from, rules, team, leadSources, sourcesManaged, sourceCounts, propertyTypes, leadVisibility, studioName, notificationRules, messageTemplates, leadReasons, reasonsManaged, reasonCounts, canManage, customFields, studio, quoteNumbers, newQuoteDefaults, projectNumbering, projectNumbers, projectUpdateReview = true, projectInvoices, projectEnding, projectStart = 'quote', projectUpdateReviewers = [], projectCosts, booksSettings, projectTickets, clientMessages, projectsI, contractRules, countersignRule, onlyBooks = false, onlyLeads = false, sectionAsked = false, origin, backTo, setup = null, meetings = null, costVisibility = DEFAULT_COST_VISIBILITY, twoGrades, roleTable, editsRoles = false, menu }: {
+export function SettingsView({ leadStages, stageMovement, quoteApproval, templateApproval, numbering, trades, tradesManaged, tradeNotes = {}, tradeNoteColors, tradeMarkups, tradeSubs, units = [], unitsManaged = false, meName, section = 'studio', from, rules, team, leadSources, sourcesManaged, sourceCounts, propertyTypes, leadVisibility, studioName, notificationRules, messageTemplates, leadReasons, reasonsManaged, reasonCounts, canManage, customFields, studio, quoteNumbers, newQuoteDefaults, projectNumbering, projectNumbers, projectUpdateReview = true, projectInvoices, projectEnding, projectStart = 'quote', projectUpdateReviewers = [], projectCosts, booksSettings, projectTickets, clientMessages, noMobile = 0, projectsI, contractRules, countersignRule, onlyBooks = false, onlyLeads = false, sectionAsked = false, origin, backTo, setup = null, meetings = null, costVisibility = DEFAULT_COST_VISIBILITY, twoGrades, roleTable, editsRoles = false, menu }: {
   /** (UAT round 2026-11-01, wave C — item 1) Settings › Quotes & pricing › Two grades */
   twoGrades?: TwoGradesRule
   /** (the pending calls build 2026-11-03, card p1-b1) the studio's roles table — Roles & access › What each role can do edits it for an Owner */
@@ -165,6 +165,7 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
   /** (gaps build F1) Settings › Finance › Costs: the approvals, the limit, the terms, the PO numbers — (pending modules S06) and the expense categories */ projectCosts?: { rules: CostRules; numbers: string[]; categories?: ExpenseCategoriesData }
   /** (gaps build F2) Settings › Finance › Commission; (simplify S-15) the credit notes' numbering is on Finance's Document numbers */ booksSettings?: BooksSettings | null
   /** (gaps build H) Settings › Projects › Ticket categories (with how many tickets hold each) · Notifications › Messages to clients */ projectTickets?: TicketCategoriesData; clientMessages?: ClientMessageRules
+  /** (REG-7456) how many active members have no mobile number — Studio notifications says so while WhatsApp is on */ noMobile?: number
   /** (gaps build I) Settings › Projects › Workload · Compliance */ projectsI?: { capacity: number; starterTasks: boolean }
   /** (pending modules S03) Settings › Quotes & pricing › Contracts — the signing links' window */ contractRules?: ContractRules
   /** (UAT round 2026-11-01, rows 621 · 623) Settings › Quotes & pricing › When the studio signs */ countersignRule?: CountersignRule
@@ -595,7 +596,7 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
           ) : section === 'meetings' && meetings ? (   /* (pending modules S23) the co-pilot's playbook — 1.0's Accounts › AI & Copilot */
             <MeetingsSettings data={meetings} studio={short} canManage={canManage} from={fromHere('meetings')} />
           ) : section === 'notifications' ? (
-            <NotificationsSettings rules={notificationRules} templates={messageTemplates} canManage={canManage} clientMessages={clientMessages} studio={short} />
+            <NotificationsSettings rules={notificationRules} templates={messageTemplates} canManage={canManage} clientMessages={clientMessages} studio={short} noMobile={noMobile} />
           ) : section === 'leads' ? (
             <section className={styles.panel} aria-labelledby="settings-leads-title" data-testid="settings-leads">
               {/* (pending modules S14) the head, then one line under it, as Projects' — who sees which leads is kept under Roles & access

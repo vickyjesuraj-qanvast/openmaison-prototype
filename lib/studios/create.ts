@@ -82,7 +82,9 @@ const PROTOTYPE: StudioProvisioner = {
              written: a new studio starts like Demo Studio, on "What OpenMaison suggests" (no stored rules read as `DEFAULT_RULES`,
              lib/notifications/model.ts). Round 6 started every new studio on Reminders only — Urban Home's ask (U-40 · U-41); they keep it
              through their own stored rules (lib/studios/personas-make.ts), and any Owner picks it on Settings › Studio notifications. No
-             `knobs` row either: unset is OpenMaison's standard. */
+             `knobs` row either: unset is OpenMaison's standard.
+             (Studio notifications as 1.0 has it, 2026-11-30 — REG-7444) Still none written, but what no rules read is the quiet start now:
+             every event in the bell, email and WhatsApp for the reminders alone (`DEFAULT_RULES`). */
         ]),
         /* the plans (1.0's rows) and Free from today: 1.0's welcome AI credits with the top-ups (they never expire, B-08), then 30 a month (S19) */
         d.insert(plans).values(PLAN_ROWS.map((p) => ({ id: p.id, name: p.name, monthlyPrice: p.monthlyPrice, yearlyPrice: p.yearlyPrice, maxMembers: p.maxMembers, creditAllowance: p.creditAllowance, signupCreditGrant: p.signupCreditGrant, featureFlags: JSON.stringify(p.featureFlags), minSeats: p.minSeats, extraSeatPriceCents: p.extraSeatPriceCents, isContactSales: p.isContactSales, trialPeriodDays: p.trialPeriodDays, isHighlighted: p.isHighlighted, isActive: true }))),

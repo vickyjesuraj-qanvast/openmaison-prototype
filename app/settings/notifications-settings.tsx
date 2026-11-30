@@ -3,22 +3,21 @@ import { inStudioWords } from '@/lib/menu/words'   // (Call it…, REG-5469) the
 
 import { usePlanLock } from '@/components/credits/credits-client'
 import { ProTag } from '@/components/credits/pro-tag'
-import { EVENTS_CARD, EVENTS_PERSONAL, NOTIFICATIONS_HELP, QUIETER_WORDS, REACH_WORDS, WORDING_WORDS, reachOptions, untouchedPointer } from '@/lib/settings/copy'   // (pending modules S17) the words the ghost reads too
-import { Fragment, useRef, useState, type SyntheticEvent } from 'react'
+import { AREAS_CARD, NOTIFICATIONS_HELP, NO_MOBILE, STOP_WHEN_CLOSED, WORDING_WORDS, areaUndone } from '@/lib/settings/copy'   // (pending modules S17) the words the ghost reads too
+import { useRef, useState, type SyntheticEvent } from 'react'
 import { Button, Switch, TextArea } from '@/components/ds'
 import { Dialog, FootStart } from '@/components/om/dialog'
 import { Drawer } from '@/components/om/drawer'
 import { Icon } from '@/components/om/icon'
 import { TextField } from '@/components/om/text-field'
 import { useSnackbar } from '@/components/om/snackbar'
-import { CHANNELS, DEFAULT_RULES, EVENTS, FIELDS, IN_APP_ONLY, SAMPLE_FIELDS, SUGGESTED_WHATSAPP, UNTOUCHED_OPTIONS, DEFAULT_TEMPLATES, outsideChanges, reachChannels, reachOf, renderTemplate, sampleFieldsFor, templateFor, type Channel, type EventKey, type MessageTemplate, type NotificationReach, type NotificationRules } from '@/lib/notifications/model'
-import { AREA_WORDS, EVENT_AREAS, wordedEvents, type AreaKey } from '@/lib/notifications/areas'   // (REG-4874) the folds by area
-import { applyQuieterDefaults, setMessageTemplate, setNotificationReach, setNotificationRules, undoNotificationReach } from '@/app/notifications/actions'
-import { couldnt, refusalOf } from '@/components/leads/tasks/use-run'   // (the pending pass 2026-11-03, PL item 2)
+import { CHANNELS, EVENTS, FIELDS, IN_APP_ONLY, SAMPLE_FIELDS, DEFAULT_TEMPLATES, renderTemplate, sampleFieldsFor, templateFor, type Channel, type EventKey, type MessageTemplate, type NotificationRules } from '@/lib/notifications/model'
+import { EVENT_AREAS, wordedEvents, type AreaKey, type EventArea } from '@/lib/notifications/areas'
+import { setMessageTemplate, setNotificationRules } from '@/app/notifications/actions'
 import { ReadOnlyScope } from '@/components/om/read-only'
-import { ChoiceCard } from '@/components/om/choice-card'   // (round 6 2026-11-22) What reaches email and WhatsApp
 import { ModuleHead } from './module-head'
 import { Tooltip } from '@/components/om/tooltip'
+import { InfoTip } from '@/components/om/info-tip'
 import { PortalMenu } from '@/components/om/portal-menu'
 import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
 import { HelpLink } from '@/components/company/help-link'
@@ -28,27 +27,28 @@ import type { ClientMessageRules } from '@/lib/portal/client-messages'
 import styles from './settings.module.css'
 
 /**
- * (REG-604) Settings › Notifications, no mock — the Settings shell's cards on the DS: which channels carry each event and who
- * receives it, the follow-up delay and the stop rule, and every message with its fields, previewed as a recipient would read it.
- * The sending is the platform's; the rules and the copy live here.
- * (the calm UI build 2026-10-27, 5-05 · T-14) each event's row ends in **Edit wording** (*See wording* for whoever may only read), which opens that
- * event's WhatsApp and Email messages in the house Drawer — each previewed, each with its Edit (the same message dialog). The events card sits
- * outside the read-only scope so a reader can open the wording too — its switches still say no to them (`isDisabled`). Sent messages has a door
- * in the head.
- * (the restore 2026-10-31, R-296) the *Message wording* card is back on the page, every event's WhatsApp and Email open as before with its Edit
- * (`notification-messages`, `message-<event>-<channel>`); the row's *Edit wording* stays as a second door (its drawer's test ids are its own:
- * `notification-wording`, `wording-message-<event>-<channel>`).
- * (REG-4874, his call 2 on c02-pages — the pending calls build 2026-11-03) the page folds by area (lib/notifications/areas.ts): the events gather
- * under eleven area heads with their counts, the first open and any area holding a change (a channel off the house defaults · a message off
- * the house draft) open too; Message wording folds by the same areas; each of the two cards' heads has Open all. Every event, switch and
- * message stays on the page — a closed area's rows are there, hidden, one press away.
- * (round 6 2026-11-22 — Urban Home U-40 · U-41, question 6; the Analysis tab's screen 8) Over the events table, one choice: **What reaches email
- * and WhatsApp** — Reminders only · What OpenMaison suggests · Your own choice, the house choice cards. A preset moves every event's email and
- * WhatsApp at once (In app never), the snackbar says how many with Undo; a hand switch on an email or a WhatsApp makes it Your own choice. The
- * pending pass's "Use the quieter defaults" line and press became What OpenMaison suggests and Your own choice's count (their handles kept:
- * `notifications-quieter` on that card, `notifications-differ` in that caption). Owners and Admins choose; everyone else reads it.
+ * (REG-604) Settings › Notifications, no mock — the Settings shell's cards on the DS.
+ * (Studio notifications as 1.0 has it, 2026-11-30 — REG-7443…7452, Vicky: "folks are too confused about the studio notification page … let's
+ * not overdo anything and build what is required and what's there in 1.0") **The page is 1.0's Notification Settings** — its Studio
+ * Notifications card (one row per category: In-app · Email · WhatsApp, and Edit template) and its Customer Notifications card, in 2.0's words:
+ *  · **Your team** — one row per area (lib/notifications/areas.ts, the Reminders row first), each with In app · Email · WhatsApp. A switch sets
+ *    that channel for every event in the area; it reads on while any of them has it. *Edit wording* (*See wording* for a reader) opens the
+ *    area's events in the house Drawer: who receives each, and its WhatsApp and Email with their Edit. Under the table, the one rule kept
+ *    from the old Follow-ups card: no reminders once a lead is closed.
+ *  · **Your clients** — the messages that reach a client by themselves (ClientMessagesSettings), the same grammar.
+ *  · **Sent messages** — the log, the module head's door to it.
+ * Gone from the page (REG-7446): the three cards of What reaches email and WhatsApp (REG-5900…5906 — their server actions stay), the 105 single
+ * events with their Who column and three switches each, the area folds and Open all (REG-4874), the Message wording card (REG-3570 — every
+ * message is behind its area's Edit wording), the Follow-ups card's head and its pointer to Lead management, and the second door to Your profile
+ * (the module's own line keeps the first). 1.0's Digest is the member's own daily summary on Your profile, and its Recipients picker is 2.0's
+ * "the people on the record" (Vicky's picks, 2026-11-30).
+ * (the same day, his "rest are all fine" on the list of what was still unclear — REG-7453…7460) Each row says what is in it, one line under its
+ * name; the rows follow the studio's journey; the area's name opens its events and Edit wording rests for the pointer at a desk (the calm rest
+ * rule); the drawer is a list — an event a line, its two messages one press away; an area's switch offers Undo; WhatsApp on while members have
+ * no mobile number says so; the closed-lead rule is said as what it does, its fine print in an InfoTip. In app stays a column, as 1.0 has it.
  */
-export function NotificationsSettings({ rules: initial, templates: initialTemplates, canManage = true, clientMessages, studio = 'Demo Studio' }: { rules: NotificationRules; templates: MessageTemplate[]; /** (REG-646, settings parity Q-07 · Q-08) Owners and Admins change it; everyone else reads it. */ canManage?: boolean
+export function NotificationsSettings({ rules: initial, templates: initialTemplates, canManage = true, clientMessages, studio = 'Demo Studio', noMobile = 0 }: { rules: NotificationRules;
+  /** (REG-7456) how many active members have no mobile number — WhatsApp can't reach them */ noMobile?: number; templates: MessageTemplate[]; /** (REG-646, settings parity Q-07 · Q-08) Owners and Admins change it; everyone else reads it. */ canManage?: boolean
   /** (pending modules S31) the open studio's name — the messages' samples print it (the demo's in its base) */
   studio?: string
   /** (gaps build H, H-Q18) the messages that reach a client by themselves */ clientMessages?: ClientMessageRules }) {
@@ -62,46 +62,28 @@ export function NotificationsSettings({ rules: initial, templates: initialTempla
   const [templates, setTemplates] = useState(initialTemplates)
   const [edit, setEdit] = useState<MessageTemplate | null>(null)
   const [draft, setDraft] = useState<MessageTemplate | null>(null)
-  const save = async (patch: Partial<NotificationRules>, done: string) => {
+  const save = async (patch: Partial<NotificationRules>, done: string, undo?: () => void) => {
     const prev = rules
     setRules((r) => ({ ...r, ...patch, channels: { ...r.channels, ...(patch.channels ?? {}) } }))
-    try { const next = await setNotificationRules(patch); setRules(next); snackbar({ message: done }) }
+    try { const next = await setNotificationRules(patch); setRules(next); snackbar({ key: 'notification-rules', message: done, ...(undo ? { actionLabel: 'Undo', onAction: undo } : {}) }) }
     catch { setRules(prev); snackbar({ message: 'Couldn’t save the notification setting — please try again' }) }   // (sweep S4 #28) says what failed
   }
-  /* (round 6 2026-11-22) What reaches email and WhatsApp — the choice as it stands (the studio's kept one, else read from the switches), and
-     how far the switches are from what OpenMaison suggests (email and WhatsApp only — the choice's own channels), said in Your own choice's
-     caption while they differ. (the pending pass 2026-11-03, PL item 2) "Use the quieter defaults" is What OpenMaison suggests: the same
-     press, the same server-kept Undo. */
-  const reach = reachOf(rules)
-  const differ = outsideChanges(rules.channels, DEFAULT_RULES.channels)
-  const [reaching, setReaching] = useState(false)
-  const undoReach = async () => {
-    try {
-      const r = await undoNotificationReach()
-      if ('error' in r) { snackbar({ message: couldnt(QUIETER_WORDS.undo, refusalOf(r.error)) }); return }
-      setRules(r.rules); snackbar({ key: 'notifications-reach', message: QUIETER_WORDS.undone })
-    } catch (e) { snackbar({ message: couldnt(QUIETER_WORDS.undo, refusalOf(e)) }) }
-  }
-  const chooseReach = async (to: NotificationReach) => {
-    if (readOnly || reaching || to === reach) return
-    const prev = rules
-    const title = REACH_WORDS[to].title
-    /* the switches below follow at once (the house live-apply), put back if the server says no */
-    setRules((r) => ({ ...r, channels: to === 'own' ? r.channels : reachChannels(to, r.channels), reach: to }))
-    setReaching(true)
-    try {
-      const r = to === 'suggested' ? await applyQuieterDefaults() : await setNotificationReach(to)
-      if ('error' in r) { setRules(prev); snackbar({ message: couldnt(REACH_WORDS.choose(title), refusalOf(r.error)) }); return }
-      setRules(r.rules)
-      snackbar({ key: 'notifications-reach', message: to === 'own' ? REACH_WORDS.ownDone : REACH_WORDS.done(title, r.changed), actionLabel: 'Undo', onAction: () => { void undoReach() } })
-    } catch (e) { setRules(prev); snackbar({ message: couldnt(REACH_WORDS.choose(title), refusalOf(e)) }) }
-    finally { setReaching(false) }
-  }
-  const toggle = (event: EventKey, channel: Channel, on: boolean) => {
-    const label = inStudioWords(EVENTS.find((e) => e.key === event)?.label ?? event)   // (Call it…, REG-5469)
-    /* (round 6) a hand switch on an email or a WhatsApp is Your own choice — the card follows at once, and the snackbar says so when it leaves a preset */
-    const leaves = channel !== 'in_app' && reach !== 'own'
-    void save({ channels: { ...rules.channels, [event]: { ...rules.channels[event], [channel]: on } }, ...(channel !== 'in_app' ? { reach: 'own' as const } : {}) }, `${label}: ${CHANNELS.find((c) => c.key === channel)?.label} ${on ? 'on' : 'off'}${leaves ? REACH_WORDS.nowOwn : ''}`)
+  /* (REG-7443) an area's channel: on while any of its events has it — email and WhatsApp only where the event is in the bell too (REG-647: they
+     go out with it) and has messages to send (an offer stays in the app) */
+  const areaHas = (a: EventArea, ch: Channel): boolean => ch === 'in_app'
+    ? a.events.some((e) => rules.channels[e.key].in_app)
+    : wordedEvents(a).some((e) => rules.channels[e.key].in_app && rules.channels[e.key][ch])
+  /* a switch sets the channel for every event in the area (an offer's email and WhatsApp stay off); the server makes an email or WhatsApp
+     switch the studio's own choice (setNotificationRules, REG-5903) */
+  const setArea = (a: EventArea, ch: Channel, on: boolean) => {
+    const channels = { ...rules.channels }
+    for (const e of a.events) {
+      if (ch !== 'in_app' && IN_APP_ONLY.has(e.key)) continue
+      channels[e.key] = { ...channels[e.key], [ch]: on }
+    }
+    /* (REG-7459) one press moves every event in the area — Undo puts each back as it was (a mixed area's own switches too) */
+    const was = rules.channels, name = inStudioWords(a.label), channel = CHANNELS.find((c) => c.key === ch)?.label ?? ch
+    void save({ channels }, `${name}: ${channel} ${on ? 'on' : 'off'}`, () => { void save({ channels: was }, areaUndone(name, channel)) })
   }
   const openEdit = (t: MessageTemplate) => { setCaret(null); setEdit(t); setDraft({ ...t }) }
   /* (sweep S4 #21) Insert a field where the caret is — the template inspector's Insert a field menu (a portal of named fields), not a row of
@@ -134,213 +116,126 @@ export function NotificationsSettings({ rules: initial, templates: initialTempla
     catch { snackbar({ message: 'Couldn’t save the message — please try again' }) }
   }
   const house = (t: MessageTemplate) => DEFAULT_TEMPLATES.find((d) => d.event === t.event && d.channel === t.channel)!
-  /* the events card's head — (round 6 2026-11-22) the pending pass's quieter-defaults line moved into the choice below it (Your own choice's count) */
-  const eventsHead = (
-    <div className={styles.settingHead}>
-      <span className={styles.settingTitle}>{EVENTS_CARD.title}</span>
-      {/* (pending modules S18) a member's own mute and daily summary live on Your profile — the way there */}
-      <span className={styles.settingHelp}>{EVENTS_CARD.help}{EVENTS_PERSONAL.lead}<HelpLink href="/profile#notifications" testId="events-personal-link">{EVENTS_PERSONAL.link}</HelpLink>{EVENTS_PERSONAL.end}</span>
-      {waLock.locked ? <span className={styles.settingHelp} data-testid="whatsapp-locked"><ProTag /> WhatsApp notifications come with Pro — on Free none goes out, and the column reads off; your choices are kept for Pro.</span> : null}
-    </div>
-  )
-  /* (REG-4874) which areas are open, per card: the first, and any that holds a change — read once, on arrival. (round 6) A change is measured
-     from the studio's choice: on Reminders only its quiet emails and WhatsApps are the choice, not changes (else every area opened); In app
-     from the house defaults as before */
-  const [openEvents, setOpenEvents] = useState<ReadonlySet<AreaKey>>(() => {
-    const from = reachChannels(reachOf(initial) === 'reminders' ? 'reminders' : 'suggested', DEFAULT_RULES.channels)
-    return new Set(EVENT_AREAS.filter((a, i) => i === 0 || a.events.some((e) => CHANNELS.some((c) => !(c.key !== 'in_app' && IN_APP_ONLY.has(e.key)) && !!initial.channels[e.key]?.[c.key] !== from[e.key][c.key]))).map((a) => a.key))
-  })
-  const [openWords, setOpenWords] = useState<ReadonlySet<AreaKey>>(() => new Set(EVENT_AREAS.filter((a, i) => i === 0 || wordedEvents(a).some((e) => (['whatsapp', 'email'] as const).some((ch) => {
-    const t = templateFor(initialTemplates, e.key, ch), h = house(t)
-    return t.body !== h.body || t.subject !== h.subject
-  }))).map((a) => a.key)))
-  const flip = (set: (f: (s: ReadonlySet<AreaKey>) => ReadonlySet<AreaKey>) => void, key: AreaKey) => set((s) => { const n = new Set(s); if (n.has(key)) n.delete(key); else n.add(key); return n })
-  const wordAreas = EVENT_AREAS.filter((a) => wordedEvents(a).length > 0)
-  const allEventsOpen = EVENT_AREAS.every((a) => openEvents.has(a.key)), allWordsOpen = wordAreas.every((a) => openWords.has(a.key))
-  /* the head's Open all (Close all once every area is open) — the house text button */
-  const openAll = (all: boolean, on: () => void, off: () => void, testId: string) => (
-    <Button appearance="text" iconStart={<Icon name={all ? 'unfold_less' : 'unfold_more'} size={20} weight={300} />} onPress={all ? off : on} data-testid={testId}>{all ? AREA_WORDS.closeAll : AREA_WORDS.openAll}</Button>
-  )
-  /* the event card's head row: the head, then Open all — (round 6 2026-11-22) the pending pass's "Use the quieter defaults" press beside it is
-     the choice's What OpenMaison suggests now, under the head */
-  const eventsTools = (
-    <span className={styles.areaTools}>
-      {openAll(allEventsOpen, () => setOpenEvents(new Set(EVENT_AREAS.map((a) => a.key))), () => setOpenEvents(new Set()), 'events-open-all')}
-    </span>
-  )
-  /* (round 6 2026-11-22 — the Analysis tab's screen 8) What reaches email and WhatsApp: the house choice cards (one line of caption each),
-     stacked full width at every width, inside the read-only scope (a reader sees the studio's choice, disabled) — the events card's switches
-     stay outside it so a reader can still open each event's wording */
-  const reachChoice = (
-    <ReadOnlyScope readOnly={readOnly}>
-      <div className={styles.reasonGroup} id="notification-reach" data-testid="notification-reach" data-reach={reach}>
-        <span className={styles.reasonLabel} id="notification-reach-label">{REACH_WORDS.title}</span>
-        <div className={styles.choices} role="radiogroup" aria-labelledby="notification-reach-label">
-          {reachOptions(SUGGESTED_WHATSAPP).map((o) => (
-            <ChoiceCard key={o.key} title={o.title} selected={reach === o.key} onSelect={() => { void chooseReach(o.key) }}
-                        /* the pending pass's handles kept: its press is What OpenMaison suggests, its count is Your own choice's */
-                        testId={o.key === 'suggested' ? 'notifications-quieter' : `notification-reach-${o.key}`}
-                        help={o.key === 'own' && reach === 'own' && differ > 0
-                          ? <>{REACH_WORDS.own.help}<span data-testid="notifications-differ">{REACH_WORDS.own.differ(differ)}</span></>
-                          : o.help} />
-          ))}
-        </div>
-      </div>
-    </ReadOnlyScope>
-  )
-  /* (the calm UI build, 5-05) the event whose wording is open in the drawer */
-  const [wordingFor, setWordingFor] = useState<EventKey | null>(null)
-  const wordingEvent = EVENTS.find((e) => e.key === wordingFor) ?? null
+  /* (the calm UI build, 5-05 · REG-7443) the area whose events are open in the drawer */
+  const [wordingFor, setWordingFor] = useState<AreaKey | null>(null)
+  const wordingArea = EVENT_AREAS.find((a) => a.key === wordingFor) ?? null
+  /* (REG-7455) the drawer is a list: an event is one line, and the one pressed shows its two messages */
+  const [openEvent, setOpenEvent] = useState<EventKey | null>(null)
+  const openWording = (key: AreaKey) => { setOpenEvent(null); setWordingFor(key) }
+  /* (REG-7456) WhatsApp is on somewhere, and some members have no mobile number to send it to */
+  const whatsappOn = !waLock.locked && EVENT_AREAS.some((a) => areaHas(a, 'whatsapp'))
   return (
     <section className={styles.panel} aria-labelledby="settings-notifications-title" data-testid="settings-notifications">
       <ModuleHead id="settings-notifications-title" title="Studio notifications" readOnly={readOnly}
                   help={NOTIFICATIONS_HELP} after={<span className={styles.headDoor}><HelpLink href="#sent-messages" testId="notifications-sent-link" standalone>{WORDING_WORDS.sent}</HelpLink></span>} />
 
-      <div className={styles.setting} data-testid="notification-channels">
-        {/* (REG-4874) Open all beside the head · (round 6 2026-11-22) then What reaches email and WhatsApp, over the table it sets */}
-        <div className={styles.settingHeadRow}>
-          {eventsHead}
-          {eventsTools}
+      {/* (REG-7443) Your team — 1.0's Studio Notifications: one row per area, its three channels, its Edit wording. The table sits outside the
+          read-only scope so a reader can open the wording too — its switches still say no to them (`isDisabled`). */}
+      <div className={styles.setting} id="notification-channels" data-testid="notification-channels">
+        <div className={styles.settingHead}>
+          <span className={styles.settingTitle}>{AREAS_CARD.title}</span>
+          <span className={styles.settingHelp}>{AREAS_CARD.help}</span>
+          {waLock.locked ? <span className={styles.settingHelp} data-testid="whatsapp-locked"><ProTag /> WhatsApp notifications come with Pro — on Free none goes out, and the column reads off; your choices are kept for Pro.</span> : null}
+          {whatsappOn && noMobile > 0 ? <span className={styles.settingHelp} data-testid="whatsapp-no-mobile">{NO_MOBILE.lead(noMobile)}<HelpLink href="/company/members" testId="no-mobile-link">{NO_MOBILE.link}</HelpLink>{NO_MOBILE.end}</span> : null}
         </div>
-        {reachChoice}
-        <div className={`${styles.eventTable} ${styles.wording}`} role="table" aria-label="Events and channels" data-card-table="">
+        <div className={`${styles.eventTable} ${styles.areaTable}`} id="notification-messages" role="table" aria-label={AREAS_CARD.title} data-card-table="">
           <div className={styles.eventHead} role="row">
-            <span role="columnheader">Event</span><span role="columnheader">Who</span>
+            <span role="columnheader">{AREAS_CARD.column}</span>
             {CHANNELS.map((c) => <span key={c.key} role="columnheader" className={styles.eventCol}>{c.label}</span>)}
             <span role="columnheader" className={styles.srOnly}>{WORDING_WORDS.column}</span>
           </div>
-          {EVENT_AREAS.map((a) => { const areaOpen = openEvents.has(a.key); return (
-            <Fragment key={a.key}>
-            {/* (REG-4874) the area's head: its name and count, the fold's one press — its events under it, hidden while it is closed */}
-            <div className={styles.areaRow} role="row" data-open={areaOpen || undefined} data-card-caption="">{/* (REG-5080) the area's head, not a row */}
-              <span role="cell" className={styles.areaCell}>
-                <button type="button" className={styles.areaToggle} aria-expanded={areaOpen} onClick={() => flip(setOpenEvents, a.key)} data-testid={`events-area-${a.key}`}>
-                  <Icon name={areaOpen ? 'expand_less' : 'expand_more'} size={20} weight={300} />
-                  <span className={styles.areaName}>{inStudioWords(a.label)}</span><span className={styles.areaCount}>{AREA_WORDS.events(a.events.length)}</span>
-                </button>
-              </span>
-            </div>
-          {a.events.map((e) => (
-            <div key={e.key} className={styles.eventRow} role="row" data-testid={`event-${e.key}`} hidden={!areaOpen}>
-              <span role="cell" className={styles.eventName}><Icon name={e.icon} size={20} weight={300} /><span><span>{inStudioWords(e.label)}</span><span className={styles.eventHelp}>{inStudioWords(e.help)}</span></span></span>
-              <span role="cell" className={styles.eventWho} data-label="Who">{e.who}</span>   {/* (sweep S4 #9) stacked on a phone, it says what it is */}
-              {CHANNELS.map((c) => {
-                /* (REG-647, settings parity Q-14 · E-103) Email and WhatsApp go out with the in-app notice: with In app off they show off and say why — their own choice is kept for when it comes back on. */
-                const rides = c.key !== 'in_app' && !rules.channels[e.key].in_app
-                /* (pending modules S41b-4) an upgrade offer stays in the app — 1.0 never sent one by email or WhatsApp; the switch says so */
-                const appOnly = c.key !== 'in_app' && IN_APP_ONLY.has(e.key)
-                const waLocked = c.key === 'whatsapp' && waLock.locked
-                const sw = <Switch size="sm" isSelected={rules.channels[e.key][c.key] && !rides && !waLocked && !appOnly} isDisabled={readOnly || rides || appOnly} onChange={(on: boolean) => { if (waLocked) { waLock.open(); return } toggle(e.key, c.key, on) }} aria-label={`${e.label} — ${c.label}`} />
-                return (
-                  <span key={c.key} role="cell" className={styles.eventCol} data-label={c.label}>
-                    {appOnly ? <Tooltip label="Offers stay in the app — never sent by email or WhatsApp"><span>{sw}</span></Tooltip>
-                      : rides ? <Tooltip label="Goes out with the in-app notification — switch In app on first"><span>{sw}</span></Tooltip> : sw}
-                  </span>
-                )
-              })}
-              {/* (the calm UI build, 5-05) the event's messages — a notice that stays in the app has none to word */}
-              <span role="cell" className={`${styles.eventCol} ${styles.wordingCell}`}>
-                {IN_APP_ONLY.has(e.key) ? null : (
-                  <Button appearance="text" onPress={() => setWordingFor(e.key)} aria-haspopup="dialog" aria-expanded={wordingFor === e.key} aria-label={`${readOnly ? WORDING_WORDS.see : WORDING_WORDS.edit} — ${e.label}`} data-testid={`wording-${e.key}`}>
+          {EVENT_AREAS.map((a) => {
+            const name = inStudioWords(a.label)
+            /* (REG-647, settings parity Q-14 · E-103) Email and WhatsApp go out with the in-app notification: with In app off for the area they
+               show off and say why — their own choice is kept for when it comes back on */
+            const quiet = !areaHas(a, 'in_app')
+            /* (pending modules S41b-4) an area of offers alone would have nothing to send */
+            const appOnly = wordedEvents(a).length === 0
+            return (
+              <div key={a.key} className={styles.eventRow} role="row" data-testid={`area-${a.key}`}>
+                {/* (REG-7453) the area's name is the door to its events (the thing on screen is the door), over what is in it */}
+                <span role="cell" className={styles.eventName}><span>
+                  <button type="button" className={styles.areaDoor} onClick={() => openWording(a.key)} aria-haspopup="dialog" data-testid={`area-door-${a.key}`}>{name}</button>
+                  <span className={styles.eventHelp}>{inStudioWords(a.help)}</span>
+                </span></span>
+                {CHANNELS.map((c) => {
+                  const rides = c.key !== 'in_app' && quiet
+                  const offers = c.key !== 'in_app' && appOnly
+                  const waLocked = c.key === 'whatsapp' && waLock.locked
+                  const sw = <Switch size="sm" isSelected={areaHas(a, c.key) && !rides && !waLocked && !offers} isDisabled={readOnly || rides || offers} onChange={(on: boolean) => { if (waLocked) { waLock.open(); return } setArea(a, c.key, on) }} aria-label={`${name} — ${c.label}`} />
+                  return (
+                    <span key={c.key} role="cell" className={styles.eventCol} data-label={c.label}>
+                      {offers ? <Tooltip label="Offers stay in the app — never sent by email or WhatsApp"><span>{sw}</span></Tooltip>
+                        : rides ? <Tooltip label="Goes out with the in-app notification — switch In app on first"><span>{sw}</span></Tooltip> : sw}
+                    </span>
+                  )
+                })}
+                {/* (REG-7461) the verb is always in sight — grey at rest at a desk, purple under the pointer or on focus; under a finger it stays purple (REG-7453 hid it at rest, and nothing said a message could be edited) */}
+                <span role="cell" className={`${styles.eventCol} ${styles.wordingCell} ${styles.quietVerb}`}>
+                  <Button appearance="text" onPress={() => openWording(a.key)} aria-haspopup="dialog" aria-expanded={wordingFor === a.key} aria-label={`${readOnly ? WORDING_WORDS.see : WORDING_WORDS.edit} — ${name}`} data-testid={`wording-${a.key}`}>
                     {readOnly ? WORDING_WORDS.see : WORDING_WORDS.edit}
                   </Button>
-                )}
-              </span>
-            </div>
-          ))}
-            </Fragment>
-          ) })}
-        </div>
-      </div>
-      <ReadOnlyScope readOnly={readOnly}>
-
-      <div className={styles.setting} data-testid="notification-followups">
-        <div className={styles.settingHead}>
-          <span className={styles.settingTitle}>Follow-ups</span>
-          <span className={styles.settingHelp}>{inStudioWords('A task with a time is raised 30 minutes before it; the rule below keeps closed leads quiet.')}</span>
-          {/* (UX audit S9) The untouched-lead delay is a response rule — it lives under Lead management now; this line says where. */}
-          <span className={styles.settingHelp} data-testid="untouched-pointer">{untouchedPointer(UNTOUCHED_OPTIONS.find((o) => o.minutes === rules.untouchedMinutes)?.label ?? '30 minutes')}<HelpLink href="/settings?section=leads#untouched-leads" testId="untouched-link">Lead management › Untouched leads</HelpLink>.</span>
-        </div>
-        {/* (Projects round 7, Q-29) The rule as derivedDue keeps it (lib/notifications/queries.ts, REG-920): a Won lead's tasks carry on as its
-            project's, so their reminders keep coming while the project runs — the line said "Won" and was not true. */}
-        <label className={styles.switchRow} data-testid="stop-when-closed">
-          <Switch size="sm" isSelected={rules.stopWhenClosed} isDisabled={readOnly} onChange={(on: boolean) => { void save({ stopWhenClosed: on }, on ? 'Closed leads get no follow-ups' : 'Follow-ups continue on closed leads') }} aria-label="No follow-ups once a lead is Lost, On hold, or Won with no open project" />
-          <span>No follow-ups once a lead is Lost, On Hold, or Won with no open project <span className={styles.settingHelp}>{inStudioWords('· a project’s tasks keep their reminders until the project is completed')}</span></span>
-        </label>
-      </div>
-
-      </ReadOnlyScope>
-
-      {/* (one-home N-08) "Message wording" — "Messages" is the client conversations' word (the rail's Messages, a project's Messages tab)
-          (the restore 2026-10-31, R-296) back on the page — every event's words, open · (REG-4874) folded by the events' areas, the first open; it
-          sits outside the read-only scope so a reader opens its folds too (its Edit is an Owner's or an Admin's, as before) */}
-      <div className={styles.setting} data-testid="notification-messages">
-        <div className={styles.settingHeadRow}>
-          <div className={styles.settingHead}>
-            <span className={styles.settingTitle}>{WORDING_WORDS.title}</span>
-            <span className={styles.settingHelp}>Every email and WhatsApp the rules can send, with its fields filled the way a recipient reads it. The link always points at the record.</span>
-          </div>
-          <span className={styles.areaTools}>{openAll(allWordsOpen, () => setOpenWords(new Set(wordAreas.map((a) => a.key))), () => setOpenWords(new Set()), 'words-open-all')}</span>
-        </div>
-        <div className={styles.areaFolds}>
-        {wordAreas.map((a) => { const areaOpen = openWords.has(a.key); return (
-        <section key={a.key} className={styles.areaFold} data-open={areaOpen || undefined} aria-label={a.label}>
-          <button type="button" className={styles.areaToggle} aria-expanded={areaOpen} onClick={() => flip(setOpenWords, a.key)} data-testid={`words-area-${a.key}`}>
-            <Icon name={areaOpen ? 'expand_less' : 'expand_more'} size={20} weight={300} />
-            <span className={styles.areaName}>{a.label}</span><span className={styles.areaCount}>{AREA_WORDS.messages(wordedEvents(a).length * 2)}</span>
-          </button>
-        <ul className={`${styles.messages} ${styles.areaMessages}`} hidden={!areaOpen}>
-          {wordedEvents(a).map((e) => (['whatsapp', 'email'] as const).map((ch) => {   /* (pending modules S41b-4) nothing to word for a notice that stays in the app */
-            const t = templateFor(templates, e.key, ch)
-            const on = rules.channels[e.key][ch]
-            return (
-              <li key={`${e.key}-${ch}`} className={styles.message} data-off={on ? undefined : ''} data-testid={`message-${e.key}-${ch}`}>
-                <div className={styles.messageHead}>
-                  <span className={styles.messageTitle}><Icon name={ch === 'whatsapp' ? 'chat' : 'mail'} size={18} weight={300} />{e.label} · {ch === 'whatsapp' ? 'WhatsApp' : 'Email'}{on ? '' : ' · off'}</span>
-                  {readOnly ? null : <Button appearance="text" onPress={() => openEdit(t)}>Edit</Button>}
-                </div>
-                {/* (the calm UI build 2026-10-27 — B1's request, 5-47) the sample's link is the event's own place (sampleFieldsFor), not always a lead */}
-                {ch === 'email' && t.subject ? <span className={styles.messageSubject}>{renderTemplate(t.subject, sampleFieldsFor(e.key, sample))}</span> : null}
-                <p className={styles.messageBody}>{renderTemplate(t.body, sampleFieldsFor(e.key, sample))}</p>
-              </li>
+                </span>
+              </div>
             )
-          }))}
-        </ul>
-        </section>
-        ) })}
+          })}
         </div>
+        {/* (Projects round 7, Q-29 · REG-7443) the old Follow-ups card's one rule, under the table it quiets: a Won lead's to-dos carry on as its
+            project's, so their reminders keep coming while the project runs */}
+        <ReadOnlyScope readOnly={readOnly}>
+          <div className={styles.switchLine} id="notification-followups">
+            <label className={styles.switchRow} data-testid="stop-when-closed">
+              <Switch size="sm" isSelected={rules.stopWhenClosed} isDisabled={readOnly} onChange={(on: boolean) => { void save({ stopWhenClosed: on }, on ? STOP_WHEN_CLOSED.on : STOP_WHEN_CLOSED.off) }} aria-label={STOP_WHEN_CLOSED.label} />
+              <span>{STOP_WHEN_CLOSED.label}</span>
+            </label>
+            {/* (REG-7458) when a lead counts as closed — beside the label, outside it (a press on the tip must not move the switch) */}
+            <InfoTip text={inStudioWords(STOP_WHEN_CLOSED.tip)} label={STOP_WHEN_CLOSED.tipLabel} testId="stop-when-closed-tip" />
+          </div>
+        </ReadOnlyScope>
       </div>
-      {clientMessages ? <ClientMessagesSettings rules={clientMessages} readOnly={readOnly} studio={studio} /> : null}   {/* (gaps build H, H-Q18) · (REG-4874) outside the read-only scope: its switches and Edit say no to a reader themselves, its fold opens for everyone */}
+
+      {clientMessages ? <ClientMessagesSettings rules={clientMessages} readOnly={readOnly} studio={studio} /> : null}   {/* (gaps build H, H-Q18) · its switches and Edit say no to a reader themselves */}
 
       {/* (gaps build E, item 5) what the rules above sent — readable by everyone (their own messages), so it sits outside the read-only scope */}
       <SentMessages />
 
-      {/* (the calm UI build, 5-05 · W-259) one event's wording — what the old Message wording card drew for it (one-home N-08: "Message wording",
-          as "Messages" is the client conversations' word), its Edit the message dialog below (over the drawer) */}
-      <Drawer open={!!wordingEvent} onClose={() => setWordingFor(null)} title={wordingEvent?.label ?? ''} crumb={WORDING_WORDS.title} width="widest" label={`${WORDING_WORDS.title} — ${wordingEvent?.label ?? ''}`}>
-        {wordingEvent ? (
+      {/* (the calm UI build, 5-05 · REG-7443) an area's events, each with who receives it and its two messages — Edit opens the message dialog
+          below (over the drawer). A notice that stays in the app says so. */}
+      <Drawer open={!!wordingArea} onClose={() => setWordingFor(null)} title={wordingArea ? inStudioWords(wordingArea.label) : ''} crumb="Studio notifications" width="widest" label={`${WORDING_WORDS.title} — ${wordingArea ? inStudioWords(wordingArea.label) : ''}`}>
+        {wordingArea ? (
           <div className={styles.wordingList} data-testid="notification-wording">
             <p className={styles.settingHelp}>{WORDING_WORDS.help}</p>
-            {(['whatsapp', 'email'] as const).map((ch) => {
-              const t = templateFor(templates, wordingEvent.key, ch)
-              const on = rules.channels[wordingEvent.key][ch]
-              return (
-                <div key={ch} className={styles.message} data-off={on ? undefined : ''} data-testid={`wording-message-${wordingEvent.key}-${ch}`}>
-                  <div className={styles.messageHead}>
-                    <span className={styles.messageTitle}><Icon name={ch === 'whatsapp' ? 'chat' : 'mail'} size={18} weight={300} />{ch === 'whatsapp' ? 'WhatsApp' : 'Email'}{on ? '' : ' · off'}</span>
-                    {readOnly ? null : <Button appearance="text" onPress={() => openEdit(t)}>Edit</Button>}
+            {wordingArea.events.map((e) => { const shown = openEvent === e.key; return (
+              <section key={e.key} className={styles.areaFold} data-open={shown || undefined} aria-label={inStudioWords(e.label)} data-testid={`wording-event-${e.key}`}>
+                <button type="button" className={styles.areaToggle} aria-expanded={shown} onClick={() => setOpenEvent(shown ? null : e.key)} data-testid={`wording-open-${e.key}`}>
+                  <Icon name={shown ? 'expand_less' : 'expand_more'} size={20} weight={300} />
+                  <span className={styles.wordingEventText}><span className={styles.areaName}>{inStudioWords(e.label)}</span><span className={styles.areaCount}>{`Who · ${inStudioWords(e.who)}`}</span></span>
+                </button>
+                {shown ? (
+                  <div className={styles.wordingMessages}>
+                    {IN_APP_ONLY.has(e.key) ? <p className={styles.messageBody}>{WORDING_WORDS.appOnly}</p> : (['whatsapp', 'email'] as const).map((ch) => {
+                      const t = templateFor(templates, e.key, ch)
+                      return (
+                        <div key={ch} className={styles.message} data-testid={`wording-message-${e.key}-${ch}`}>
+                          <div className={styles.messageHead}>
+                            <span className={styles.messageTitle}><Icon name={ch === 'whatsapp' ? 'chat' : 'mail'} size={18} weight={300} />{ch === 'whatsapp' ? 'WhatsApp' : 'Email'}</span>
+                            {readOnly ? null : <Button appearance="text" onPress={() => openEdit(t)}>Edit</Button>}
+                          </div>
+                          {/* (the calm UI build 2026-10-27 — B1's request, 5-47) the sample's link is the event's own place (sampleFieldsFor), not always a lead */}
+                          {ch === 'email' && t.subject ? <span className={styles.messageSubject}>{renderTemplate(t.subject, sampleFieldsFor(e.key, sample))}</span> : null}
+                          <p className={styles.messageBody}>{renderTemplate(t.body, sampleFieldsFor(e.key, sample))}</p>
+                        </div>
+                      )
+                    })}
                   </div>
-                  {/* (the calm UI build 2026-10-27 — B1's request, 5-47) the sample's link is the event's own place (sampleFieldsFor), not always a lead */}
-                  {ch === 'email' && t.subject ? <span className={styles.messageSubject}>{renderTemplate(t.subject, sampleFieldsFor(wordingEvent.key, sample))}</span> : null}
-                  <p className={styles.messageBody}>{renderTemplate(t.body, sampleFieldsFor(wordingEvent.key, sample))}</p>
-                </div>
-              )
-            })}
+                ) : null}
+              </section>
+            ) })}
           </div>
         ) : null}
       </Drawer>
 
-      <Dialog open={!!edit} onClose={() => setEdit(null)} title={edit ? `${EVENTS.find((e) => e.key === edit.event)?.label} · ${edit.channel === 'whatsapp' ? 'WhatsApp' : 'Email'}` : 'Message'} size="modal" width={600}
+      <Dialog open={!!edit} onClose={() => setEdit(null)} title={edit ? `${inStudioWords(EVENTS.find((e) => e.key === edit.event)?.label ?? '')} · ${edit.channel === 'whatsapp' ? 'WhatsApp' : 'Email'}` : 'Message'} size="modal" width={600}
               subtitle="The fields fill themselves when the message is sent — the preview shows a sample lead."
               footer={<>
                 {/* (responsive audit 2026-10-23, W4-23) the house FootStart, not a spacer: at 320 the reset ran 71px off the foot's left edge */}

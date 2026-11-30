@@ -22,7 +22,8 @@ export const projectsModuleHelp = (studio: string) => `Applies to every project 
 export const financeModuleHelp = (studio: string) => `Applies to ${studio}’s money — what clients are invoiced and pay, what is paid out to vendors and the team, and the team’s commission.`
 /* (the restore 2026-10-31, R-297) the channel rule is said again: in app rows land in the bell, email and WhatsApp ride with them and are listed
    under Sent messages; and the words each message uses are on the page again (the Message wording card, R-296) */
-export const NOTIFICATIONS_HELP = 'What the studio hears about, on which channels, and the words each message uses. In app rows land in the bell; email and WhatsApp go out with them, sent by the platform with the same words — every one is listed under Sent messages.'
+/** (Studio notifications as 1.0 has it, 2026-11-30 — REG-7447) one sentence — the bell, the channels and Sent messages each said once *(invented copy)* */
+export const NOTIFICATIONS_HELP = 'How your team and your clients hear about what happens: in the bell, by email or on WhatsApp.'
 
 /* Roles & access */
 export const WHO_SEES_LEADS_MORE: Linked = { lead: ' Roles and who reports to whom are set under ', link: 'Settings › Members', end: '.' }
@@ -104,8 +105,6 @@ export const HOW_LEADS_MOVE_NOTE = 'On hold and Lost always ask for a reason, an
 export const UNTOUCHED_HELP = 'A new lead nobody has contacted is flagged after this time, to the members on it.'
 /** (the calm UI build, W-335) the delay's field */
 export const UNTOUCHED_LABEL = 'Mark a new lead untouched after'
-/** (the calm UI build, 5-32) Notifications › Follow-ups' line that says where the delay is set — in the delay's own words */
-export const untouchedPointer = (delay: string) => `A new lead nobody has contacted is flagged after ${delay} — set under `
 export const LEAD_SOURCES_HELP = 'Where a lead can come from — the Lead source field, the import mapping and the Source filter offer these. Stop offering a source to keep its leads; a source with no leads can be removed.'
 
 /* Meetings — (pending modules S23 — Meetings and the Meeting Co-Pilot; 1.0's Accounts › AI & Copilot) the module's head and its five cards'
@@ -172,41 +171,30 @@ export const VO_BILLING_WORDS = {
 export const FEE_FIRST_WORDS = { label: 'May open with a fixed fee', help: '· “Design fees S$3,000” first, the shares splitting what is left — on a quote’s Payment Schedule and on a project’s own split' } as const
 
 /* Notifications */
-export const EVENTS_CARD = { title: 'Events and channels', help: 'Who receives each event is fixed by the event; the channels are yours to switch.' } as const
-/** (round 6 2026-11-22 — Urban Home U-40 · U-41, question 6; the Analysis tab's screen 8) **What reaches email and WhatsApp** — the events
-    card's one choice over its table: its label, each answer's title and one-line caption, the snackbars. The page and its ghost read these.
-    The drawing's "(follow-ups and appointments)" is gone: the reminder comes for every to-do with a time, and for an overdue one.
-    *(invented copy: the captions as written here, the snackbars)* */
-export const REACH_WORDS = {
-  title: 'What reaches email and WhatsApp',
-  reminders: { title: 'Reminders only', help: () => `${wordsFor('todo').A} coming due or overdue, and an On hold date. Everything else stays in the bell.` },
-  suggested: { title: 'What OpenMaison suggests', help: (whatsapp: number) => `Things addressed to one person by email, and the ${whatsapp} events below on WhatsApp.` },
-  /** the old "Your rules differ from the quieter defaults in n places" moved here — said while the studio's own switches differ from them */
-  own: { title: 'Your own choice', help: 'Switch each event below', differ: (n: number) => ` · differs from what OpenMaison suggests in ${n} ${n === 1 ? 'place' : 'places'}` },
-  done: (title: string, n: number) => (n ? `${title} — ${n} ${n === 1 ? 'switch' : 'switches'} changed` : `${title} — the switches already match`),
-  ownDone: 'Your own choice — switch each event below',
-  /** a hand switch that leaves Reminders only or What OpenMaison suggests says where the choice went */
-  nowOwn: ' · now Your own choice',
-  choose: (title: string) => `choose ${title}`,
+/** (Studio notifications as 1.0 has it, 2026-11-30 — REG-7443 · 7447) the page's two tables, 1.0's Studio Notifications and Customer
+    Notifications in 2.0's words; the rule kept from the old Follow-ups card. The page and its ghost read these. *(invented copy)* */
+export const AREAS_CARD = { title: 'Your team', column: 'Area', help: 'Each notification goes to the people it concerns. Edit wording shows who gets it and lets you change what it says.' } as const
+export const CLIENTS_CARD = { title: 'Your clients', column: 'Message', help: { lead: 'What reaches a client and their household by itself, with a link to their page. Nothing goes while the portal is paused, for a section switched off under ', link: 'Settings › Client portal', end: ', or before the client is invited.' } } as const
+/** (REG-7458) said as what it does, the fine print one hover or tap away (the house InfoTip) *(invented copy: the label and the tip)* */
+export const STOP_WHEN_CLOSED = {
+  label: 'Stop reminders when a lead closes',
+  tip: 'Once a lead is Lost, On hold, or Won with no open project. A project’s tasks keep their reminders until the project is completed.',
+  tipLabel: 'When a lead counts as closed',
+  on: 'Closed leads get no reminders', off: 'Reminders continue on closed leads',
 } as const
-/** The ghost's and the page's captions, in the choice's order (the page adds Your own choice's count while it differs). */
-export const reachOptions = (whatsapp: number) => [
-  { key: 'reminders' as const, title: REACH_WORDS.reminders.title, help: REACH_WORDS.reminders.help() },
-  { key: 'suggested' as const, title: REACH_WORDS.suggested.title, help: REACH_WORDS.suggested.help(whatsapp) },
-  { key: 'own' as const, title: REACH_WORDS.own.title, help: `${REACH_WORDS.own.help}.` },
-]
-/** (the pending pass 2026-11-03, PL item 2 — LC's held question 5) The events card's way back to the quieter defaults: its line, its button, its
-    snackbars. (round 6 2026-11-22) The line and the button became REACH_WORDS — What OpenMaison suggests is that press, its count is Your own
-    choice's — and the Undo's words stay the choice's. *(invented copy)* */
-export const QUIETER_WORDS = {
-  undone: 'Your notification rules are back as they were',
-  undo: 'put your rules back',
+/** (REG-7456) WhatsApp is on for an area while members have no mobile number — said once, in the team card's head, with the way to add it
+    *(invented copy)* */
+export const NO_MOBILE = {
+  lead: (n: number) => `${n} ${n === 1 ? 'member has' : 'members have'} no mobile number, so WhatsApp can’t reach them — add it under `,
+  link: 'Settings › Members', end: '.',
 } as const
-/** (the calm UI build 2026-10-27, 5-05 · W-259) Each event's messages, behind its row's *Edit wording* (the drawer): the old card's title and help,
-    the row's verb for whoever sets them and for whoever only reads them, the module head's door to what was sent. *(invented copy: edit · see)* */
+/** (REG-7459) an area's switch moves many events at once — its snackbar's way back *(invented copy)* */
+export const areaUndone = (area: string, channel: string) => `${area}: ${channel} is back as it was`
+/** (the calm UI build 2026-10-27, 5-05 · W-259) Each area's messages, behind its row's *Edit wording* (the drawer): the drawer's name for a
+    reader's ear, the row's verb for whoever sets them and for whoever only reads them, the module head's door to what was sent. (REG-7443) the
+    drawer lists the area's events — who receives each and its two messages. *(invented copy: edit · see · the help · appOnly)* */
 export const WORDING_WORDS = {
   title: 'Message wording', column: 'Wording', edit: 'Edit wording', see: 'See wording', sent: 'Sent messages',
-  help: 'Every email and WhatsApp this event can send, with its fields filled the way a recipient reads it. The link always points at the record.',
+  help: 'Who receives each one, and the words of its email and WhatsApp, filled in the way a recipient reads them. The link always points at the record.',
+  appOnly: 'Stays in the app — never sent by email or WhatsApp.',
 } as const
-/** (pending modules S18) the members' own choices have their own home — said under the studio's table (invented copy) */
-export const EVENTS_PERSONAL: Linked = { lead: ' Each member can mute one for themselves, or take their emails as one daily summary, on ', link: 'Your profile', end: '.' }

@@ -220,6 +220,41 @@
   .wording .wordingCell { justify-content: flex-start; margin-left: calc(-1 * var(--om-spacing-2)); }
 }
 .wordingList { display: flex; flex-direction: column; gap: var(--om-spacing-3); }
+/* (Studio notifications as 1.0 has it, 2026-11-30 — REG-7443) 1.0's two tables: an area (Your team) or a client message (Your clients) · its
+   channels · Edit wording — no Who column (who receives each one is in its wording). Their tracks at the house tables' weight plus one (0,2,0),
+   restated for a tablet and a phone (the stack: one column, each switch labelled, the verb at the row's start). The drawer lists an area's
+   events, each its name and who over its two messages. */
+.areaTable .eventHead, .areaTable .eventRow { grid-template-columns: minmax(200px, 1fr) repeat(3, 88px) minmax(120px, auto); }
+.clientTable .eventHead, .clientTable .eventRow { grid-template-columns: minmax(200px, 1fr) repeat(2, 88px) minmax(120px, auto); }
+@media screen and (min-width: 768px) and (max-width: 1024px) {
+  .areaTable .eventHead, .areaTable .eventRow { grid-template-columns: minmax(150px, 1fr) repeat(3, 72px) minmax(104px, auto); }
+  .clientTable .eventHead, .clientTable .eventRow { grid-template-columns: minmax(150px, 1fr) repeat(2, 72px) minmax(104px, auto); }
+}
+@media screen and (max-width: 767px) {
+  /* a phone: each switch under its label's line, label left and switch right as Roles & access stacks them (`.roleTable .eventCol`); the
+     name and what is in it keep the row's width, Edit wording under the switches at the row's start (REG-7453: beside the name it squeezed
+     the line under it to three) */
+  .areaTable .eventHead, .areaTable .eventRow, .clientTable .eventHead, .clientTable .eventRow { grid-template-columns: minmax(0, 1fr); }
+  .areaTable .eventCol, .clientTable .eventCol { justify-content: space-between; }
+  .areaTable .wordingCell, .clientTable .wordingCell { justify-content: flex-start; margin-left: calc(-1 * var(--om-spacing-2)); }
+}
+/* (REG-7453…7458) the area's name as its door — the row's own type, a press like a link's (underlined under the pointer, the house focus
+   ring); Edit wording rests for the pointer at a desk (the calm rest rule, written once in table-core) and its ghost is not drawn there; the
+   drawer's events are the house folds (`.areaFold`), the name over who, the two messages inside the open one; the closed-lead rule's line. */
+.areaDoor { padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; border-radius: var(--om-radius-1); }
+@media (hover: hover) { .areaDoor:hover { text-decoration: underline; } }
+.areaDoor:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
+/* (REG-7461, Vicky 2026-11-30: "until i hover i don't know i can edit the message") Edit wording is always in sight: at a desk it rests in the
+   secondary ink and takes the action's purple under the pointer or on keyboard focus (the calm rule: purple for the action in hand); under a
+   finger it stays purple. Above the DS text button's own weight (0,3,0). */
+@media (hover: hover) and (min-width: 768px) {
+  [role='row']:not(:hover):not(:has(:focus-visible, [data-focus-visible])):not(:has([aria-expanded='true'])) .quietVerb.quietVerb button[data-appearance='text'] { color: var(--om-color-on-surface-secondary); }
+}
+.wordingEventText { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.wordingMessages { display: flex; flex-direction: column; gap: var(--om-spacing-3); padding: var(--om-spacing-1) var(--om-spacing-4) var(--om-spacing-4); }
+.switchLine { display: flex; align-items: center; gap: var(--om-spacing-1); flex-wrap: wrap; }
+/* (REG-7457) Your clients' messages under their group's caption — a caption, not a row (REG-5080) */
+.groupRow { display: flex; align-items: center; min-height: 40px; padding: var(--om-spacing-2) var(--om-spacing-4); border-top: var(--om-border-1) solid var(--om-color-surface-variant); font: var(--om-type-subtitle-m); color: var(--om-color-on-surface-default); }
 /* (the calm UI build, 5-05) a door in a module head — Notifications' Sent messages: the house text link's face, for its ghost's words */
 .headDoor { font: var(--om-type-subheading-m); color: var(--om-color-primary-default); }
 

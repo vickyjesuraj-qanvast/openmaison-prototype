@@ -10,10 +10,10 @@ import { settingsRowOfModule } from '@/lib/company/sections'   // (One Settings 
 import { SettingsListPageGhost, useHasSettingsList } from '@/components/company/settings-list'
 import { DEFAULT_LEAD_SOURCES, DEFAULT_LEAD_VISIBILITY, DEFAULT_QUOTE_APPROVAL, DEFAULT_QUOTE_RULES, DEFAULT_TEMPLATE_APPROVAL, LEAD_VISIBILITY_OPTIONS, QUOTE_APPROVAL_OPTIONS, QUOTE_APPROVER_OPTIONS, SEND_CHECKS_WORDS, HOLD_DOWNLOADS_WORDS, STAGE_MOVEMENT_OPTIONS, TEMPLATE_APPROVAL_OPTIONS, VISIBILITY_HELP, VISIBILITY_POINTER } from '@/lib/settings/types'
 import {
-  APPROVAL_RULES, COST_APPROVALS_WORDS, DOCUMENT_NUMBERS_HELP, EVENTS_CARD, EVENTS_PERSONAL, FEE_FIRST_WORDS, FINANCE_GROUP_LABELS, VO_BILLING_WORDS, FINANCE_PROFILE_POINTER, HOW_LEADS_MOVE_NOTE, INVOICES_HELP,
+  APPROVAL_RULES, AREAS_CARD, COST_APPROVALS_WORDS, DOCUMENT_NUMBERS_HELP, FEE_FIRST_WORDS, STOP_WHEN_CLOSED, FINANCE_GROUP_LABELS, VO_BILLING_WORDS, FINANCE_PROFILE_POINTER, HOW_LEADS_MOVE_NOTE, INVOICES_HELP,
   INVOICE_APPROVAL_POINTER, LEAD_SOURCES_HELP, LEAD_STAGES_HELP, NOTIFICATIONS_HELP, OWNER_APPROVALS_HELP, OWNER_APPROVALS_TITLE, PROJECTS_MONEY_POINTER, PROJECTS_VISIBILITY_POINTER, ROLES_TITLE, WORDING_WORDS,
   PAYMENT_TERMS_HELPER, PROJECT_NUMBERS_HELP, PROJECT_NUMBER_HELPERS, STAGE_ASK_WORDS, STAGE_RECORDS, STUDIO_STAGE_RECORD, STUDIO_STAGES_LINE, UNTOUCHED_HELP, UPDATE_REVIEW_WORDS, WHO_MAY_HELP, WHO_SEES_LEADS_MORE,
-  financeModuleHelp, leadsModuleHelp, linkedText, REACH_WORDS, reachOptions, MENU_CARDS, MENU_DOOR, dashboardSwitchLine, menuModuleHelp, projectsModuleHelp, quotesModuleHelp, studioHelp, type Linked,
+  financeModuleHelp, leadsModuleHelp, linkedText, MENU_CARDS, MENU_DOOR, dashboardSwitchLine, menuModuleHelp, projectsModuleHelp, quotesModuleHelp, studioHelp, type Linked,
   MEETINGS_WORDS, MEETING_CARDS, checklistWordsLine, meetingsModuleHelp, weightsTotalLine,
 } from '@/lib/settings/copy'
 import { AIMS, DIMENSIONS, FEATURES } from '@/lib/meetings/model'   // (pending modules S23) the Meetings module's rows and fields
@@ -25,8 +25,9 @@ import { INACTIVE_STAGES } from '@/lib/leads/enums'
 import { isStudioStage, journeyOf } from '@/lib/leads/journey'   // (lead stages 2026-11-04)
 import { useJourney } from '@/components/leads/journey-context'
 import { DEFAULT_PROPERTY_TYPES, propertyTypesHelp, PROPERTY_TYPES_TITLE } from '@/lib/leads/property-types'   // (UAT round 2026-11-02, row 655)
-import { CHANNELS, IN_APP_ONLY, SUGGESTED_WHATSAPP } from '@/lib/notifications/model'
-import { AREA_WORDS, EVENT_AREAS } from '@/lib/notifications/areas'   // (REG-4874) the events by area
+import { CHANNELS } from '@/lib/notifications/model'
+import { EVENT_AREAS } from '@/lib/notifications/areas'   // (REG-7443) the page's rows
+import { inStudioWords } from '@/lib/menu/words'   // (Call it…, REG-5469) the rows' words, as the page says them
 import { DOCS, TICKET_DOC } from '@/lib/settings/document-numbers'
 import { ACCOUNTING, MARKETING, opensPath } from '@/lib/settings/roles'
 import styles from './settings.module.css'
@@ -544,32 +545,24 @@ function FinanceCards({ runs, keeper }: { runs: boolean; keeper: boolean }) {
   )
 }
 
-/** Notifications: the events, each with who hears it and its three channels — every event the page lists, each channel labelled on a phone.
-    (REG-4874) by area, as the page opens: the card's Open all, the first area's head and its events, then every other area's head, folded.
-    (round 6 2026-11-22) What reaches email and WhatsApp under the head — its three cards in the page's own words. */
+/** Notifications: (Studio notifications as 1.0 has it, 2026-11-30 — REG-7443) Your team as the page opens — its head, the table's head, every
+    area's row (its name, its three switches, Edit wording — See wording for a reader), each channel labelled on a phone, then the closed-lead
+    rule under the table. */
 function NotificationsCards({ runs }: { runs: boolean }) {
-  const head = <div className={styles.settingHead}><Words className={styles.settingTitle}>{EVENTS_CARD.title}</Words><Words className={styles.settingHelp}>{`${EVENTS_CARD.help}${linkedText(EVENTS_PERSONAL)}`}</Words></div>
   return (
     <div className={styles.setting}>
-      <div className={styles.settingHeadRow}>{head}<span className={styles.areaTools}><GhostTextButton icon label={AREA_WORDS.openAll} /></span></div>
-      <div className={styles.reasonGroup}><Words className={styles.reasonLabel}>{REACH_WORDS.title}</Words><Choices options={reachOptions(SUGGESTED_WHATSAPP)} /></div>
-      <div className={`${styles.eventTable} ${styles.wording}`}>
-        <div className={styles.eventHead}><Bone w={48} h={10} /><Bone w={32} h={10} /><span className={styles.eventCol}><Bone w={40} h={10} /></span><span className={styles.eventCol}><Bone w={36} h={10} /></span><span className={styles.eventCol}><Bone w={60} h={10} /></span><span /></div>
-        {EVENT_AREAS.map((a, i) => (
-          <Fragment key={a.key}>
-          <div className={styles.areaRow}><span className={styles.areaCell}><span className={styles.areaToggle}><Bone w={20} h={20} r={4} /><Words className={styles.areaName}>{a.label}</Words><Words className={styles.areaCount}>{AREA_WORDS.events(a.events.length)}</Words></span></span></div>
-          {i === 0 ? a.events.map((e) => (
-          <div key={e.key} className={styles.eventRow}>
-            <EventName label={e.label} help={e.help} />
-            <span {...labelled(styles.eventWho, 'Who')}><Words>{e.who}</Words></span>
+      <div className={styles.settingHead}><Words className={styles.settingTitle}>{AREAS_CARD.title}</Words><Words className={styles.settingHelp}>{AREAS_CARD.help}</Words></div>
+      <div className={`${styles.eventTable} ${styles.areaTable}`}>
+        <div className={styles.eventHead}><Bone w={36} h={10} /><span className={styles.eventCol}><Bone w={40} h={10} /></span><span className={styles.eventCol}><Bone w={36} h={10} /></span><span className={styles.eventCol}><Bone w={60} h={10} /></span><span /></div>
+        {EVENT_AREAS.map((a) => (
+          <div key={a.key} className={styles.eventRow}>
+            <EventName icon={false} label={inStudioWords(a.label)} help={inStudioWords(a.help)} />
             {CHANNELS.map((c) => <span key={c.key} {...labelled(styles.eventCol, c.label)}><Slot kind="switch" /></span>)}
-            {/* (the calm UI build, 5-05) the row's Edit wording (See wording for a reader) — none on a notice that stays in the app */}
-            <span className={`${styles.eventCol} ${styles.wordingCell}`}>{IN_APP_ONLY.has(e.key) ? null : <GhostTextButton label={runs ? WORDING_WORDS.edit : WORDING_WORDS.see} />}</span>
+            <span className={`${styles.eventCol} ${styles.wordingCell}`}><GhostTextButton label={runs ? WORDING_WORDS.edit : WORDING_WORDS.see} /></span>
           </div>
-          )) : null}
-          </Fragment>
         ))}
       </div>
+      <span className={styles.switchLine}><SwitchWords label={STOP_WHEN_CLOSED.label} /><Bone w={24} h={24} r="50%" /></span>
     </div>
   )
 }

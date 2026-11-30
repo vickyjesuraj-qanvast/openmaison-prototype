@@ -81,7 +81,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const [scheduleRules, typeDefaults] = await Promise.all([fetchScheduleRules(), fetchTypeDefaults()])   /* (gaps build, package C) Settings › Projects › Schedule */
   const [paymentRules, receiptNumbering, receiptNumbers] = await Promise.all([fetchPaymentRules(), fetchReceiptNumbering(), fetchReceiptNumbers()])   /* (Projects round 6) Settings › Projects › Payments */
   const [costRules, poNumbers, expenseCategories, categoryCounts] = await Promise.all([fetchCostRules(), fetchPoNumbers(), fetchExpenseCategories(), expenseCategoryCounts()])   /* (pending modules S06) Money out › Expense categories */   /* (gaps build F1) Settings › Finance › Costs; (one-home N-12) the books' credit-note numbering below goes to Settings › Projects */
-  const [ticketCategories, ticketCounts, clientMessages] = await Promise.all([fetchTicketCategories(), ticketCategoryCounts(), fetchClientMessageRules()])   /* (gaps build H) Settings › Projects › Ticket categories · Notifications › Messages to clients */
+  const [ticketCategories, ticketCounts, clientMessages, noMobile] = await Promise.all([fetchTicketCategories(), ticketCategoryCounts(), fetchClientMessageRules(),
+    /* (REG-7456) the active members WhatsApp can't reach — a count alone, no number leaves the server */
+    db.select({ n: sql<number>`count(*)` }).from(members).where(and(eq(members.isActive, true), sql`coalesce(trim(${members.phone}), '') = ''`)).then((r) => Number(r[0]?.n ?? 0))])   /* (gaps build H) Settings › Projects › Ticket categories · Notifications › Messages to clients */
   /* (pending modules S05) Lead stages: what a step asks for, and the live leads in each stage (the listing's own count) */
   /* (S42 B-04 — a Designer who sees only her own leads was shown the studio's numbers) every count on these cards is the viewer's own, as the
      listing's: Who sees leads applies (`visibleLeadIds`; Owners and Admins see every lead) */
@@ -131,7 +133,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                        projectStart={projectStart.startsWhen}
                        projectEnding={desk ? undefined : { handoverReview: handoverRules.review, scheduleTemplate: scheduleDefaults.templateId, templates: scheduleTemplateRows.map((t) => ({ id: t.id, name: t.name })), schedule: { rules: scheduleRules, typeDefaults } }}
                        projectCosts={desk ? undefined : { rules: costRules, numbers: poNumbers, categories: { ...expenseCategories, counts: categoryCounts } }} booksSettings={desk ? null : await fetchBooksSettings()}
-                       projectTickets={desk ? undefined : { categories: ticketCategories, counts: ticketCounts }} clientMessages={desk ? undefined : clientMessages}
+                       projectTickets={desk ? undefined : { categories: ticketCategories, counts: ticketCounts }} clientMessages={desk ? undefined : clientMessages} noMobile={noMobile}
                        projectsI={{ capacity: await (await import('@/lib/projects/workload-queries')).fetchDefaultCapacity(), starterTasks: await (await import('@/lib/compliance/queries')).fetchStarterTasksOn() }}
                        contractRules={await (await import('@/lib/contracts/link-server')).fetchContractRules()}
                        countersignRule={await (await import('@/lib/contracts/countersign-server')).fetchCountersignRule()}

@@ -30,7 +30,7 @@ export async function fetchSentMessages(q: Partial<SentQuery> = {}): Promise<Sen
   const mine = everyone ? null : eq(notificationOutbox.memberId, me?.id ?? '')
   const channel = q.channel === 'email' || q.channel === 'whatsapp' ? q.channel : null
   const event = q.event && q.event !== 'all' && ALL_EVENTS.includes(q.event) ? q.event : null
-  const limit = Math.min(500, Math.max(SENT_PAGE, Math.round(Number(q.limit) || SENT_PAGE)))
+  const limit = Math.min(500, Math.max(1, Math.round(Number(q.limit) || SENT_PAGE)))   // (REG-7460) the page asks for its latest five at rest; a missing limit is still a page
   const where = and(...([mine, channel ? eq(notificationOutbox.channel, channel) : null, event ? eq(notificationOutbox.event, event) : null].filter(Boolean) as SQL[]))
   const [rows, [n], held] = await Promise.all([
     db.select().from(notificationOutbox).where(where).orderBy(desc(notificationOutbox.createdAt), desc(notificationOutbox.id)).limit(limit),
