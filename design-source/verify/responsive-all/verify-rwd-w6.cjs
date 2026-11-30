@@ -362,7 +362,10 @@ const LAYOUT = sql(`select id from space_layouts where deleted_at is null and co
     }
     {
       const { c, p } = await page(320, '/settings?section=notifications')
-      await tap(p, p.getByTestId('message-new_lead-whatsapp').getByRole('button', { name: 'Edit' }))   // (the restore 2026-10-31, a deliberate change) R-296: the Message wording card is on the page again — its message's Edit
+      /* (Studio notifications as 1.0 has it 2026-11-30, a deliberate change) a message's Edit sits in its area's drawer: Leads → A new lead arrives → WhatsApp */
+      await tap(p, p.getByTestId('area-door-leads')); await p.waitForTimeout(600)
+      await tap(p, p.getByTestId('wording-open-new_lead')); await p.waitForTimeout(300)
+      await tap(p, p.getByTestId('wording-message-new_lead-whatsapp').getByRole('button', { name: 'Edit' }))
       const m = await p.evaluate(() => { const f = document.querySelector('[role="dialog"] [data-surface-foot]'); if (!f) return null; const bs = [...f.querySelectorAll('button')].filter((x) => /^(Cancel|Save)/.test(x.innerText.trim())).map((x) => x.getBoundingClientRect().top); return bs })
       ok(!!m && m.length === 2 && Math.abs(m[0] - m[1]) < 2, '320 · a dialog foot with a start action keeps Cancel · Save on one line (W4)', JSON.stringify(m))
       await shot(p, '4-message-foot-320'); await c.close()

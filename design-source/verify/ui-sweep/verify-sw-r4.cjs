@@ -106,8 +106,10 @@ const TOKEN = sql(`select json_extract(value,'$.webhooks[0].token') from setting
     await page.getByRole('option', { name: 'The nearest S$5' }).click(); await page.waitForTimeout(900)
     ok('the rounding line keeps S$', /round to the nearest S\$5/.test(await snack(page)), await snack(page))
     await page.goto(`${BASE}/settings?section=notifications`); await ready(page)
-    // (the restore 2026-10-31, a deliberate change) R-296: the Message wording card is on the page again — the message's own Edit
-    await page.getByTestId('message-new_lead-whatsapp').getByRole('button', { name: 'Edit' }).click()
+    // (Studio notifications as 1.0 has it 2026-11-30, a deliberate change) a message's own Edit sits in its area's drawer
+    await page.getByTestId('area-door-leads').click(); await page.waitForTimeout(500)
+    await page.getByTestId('wording-open-new_lead').click(); await page.waitForTimeout(300)
+    await page.getByTestId('wording-message-new_lead-whatsapp').getByRole('button', { name: 'Edit' }).click()
     const mdlg = page.getByRole('dialog').filter({ has: page.getByRole('textbox', { name: 'Message' }) }); await mdlg.waitFor()
     const ta = mdlg.getByRole('textbox', { name: 'Message' })
     await ta.evaluate((t) => { t.focus(); t.setSelectionRange(0, 0) }); await page.keyboard.press('Shift')
@@ -166,8 +168,9 @@ const TOKEN = sql(`select json_extract(value,'$.webhooks[0].token') from setting
     sql(`insert into lead_custom_fields (id, label, field_type, options, is_required, order_index, is_active, created_at) values ('probe-cf', 'Probe field', 'text', null, 1, 0, 1, strftime('%s','now'))`)
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }); const page = await ctx.newPage(); page.setDefaultTimeout(12000)
     await page.goto(`${BASE}/settings?section=notifications`); await ready(page)
-    const who = await page.getByTestId('event-new_lead').locator('[data-label="Who"]').evaluate((e) => getComputedStyle(e, '::before').content)
-    ok('390: the stacked Who is labelled', /Who/.test(who), who)
+    /* (Studio notifications as 1.0 has it 2026-11-30, a deliberate change) the rows are areas, no Who column — each stacked switch says its channel */
+    const labels = await page.getByTestId('area-leads').locator('[data-label]').evaluateAll((els) => els.map((e) => getComputedStyle(e, '::before').content).join(' '))
+    ok('390: the stacked switches are labelled', /In app/.test(labels) && /Email/.test(labels) && /WhatsApp/.test(labels), labels)
     await page.goto(`${BASE}/settings?section=leads`); await ready(page)
     const nameW = await page.getByTestId('add-reason-lost').getByRole('textbox').first().evaluate((e) => e.closest('[class*="field"]')?.getBoundingClientRect().width ?? e.getBoundingClientRect().width)
     ok('390: the Lost reason’s name box has room', nameW > 150, `${Math.round(nameW)}px`)
@@ -193,7 +196,7 @@ const TOKEN = sql(`select json_extract(value,'$.webhooks[0].token') from setting
   await step('768 tables', async () => {
     const ctx = await browser.newContext({ viewport: { width: 768, height: 1024 }, isMobile: true, hasTouch: true }); const page = await ctx.newPage(); page.setDefaultTimeout(12000)
     await page.goto(`${BASE}/settings?section=notifications`); await ready(page)
-    const wa = await page.getByRole('table', { name: 'Events and channels' }).evaluate((t) => { const h = [...t.querySelectorAll('[role="columnheader"]')].pop().getBoundingClientRect(); return h.right - t.getBoundingClientRect().right })
+    const wa = await page.getByRole('table', { name: 'Your team' /* (Studio notifications as 1.0 has it 2026-11-30, a deliberate change) the table's name */ }).evaluate((t) => { const h = [...t.querySelectorAll('[role="columnheader"]')].pop().getBoundingClientRect(); return h.right - t.getBoundingClientRect().right })
     ok('768: the WhatsApp column is in view', wa <= 0, `${Math.round(wa)}px`)
     await shot(page, '08-notifications-768')
     await ctx.close()

@@ -48,6 +48,10 @@ export const EVENT_AREAS: EventArea[] = (() => {
   return areas.filter((a) => a.events.length > 0)
 })()
 
+/** (REG-7466) the ghost seed's key for the WhatsApp line's count (lib/ghost-shapes.server.ts → settings-ghost.tsx) */
+export const NO_MOBILE_PREFIX = 'notifications.noMobile.'
+export const NO_MOBILE_SHAPE = (n: number) => `${NO_MOBILE_PREFIX}${n}`
+
 /** Each area's events that have messages to word (a notice that stays in the app has none). */
 export const wordedEvents = (a: EventArea) => a.events.filter((e) => !IN_APP_ONLY.has(e.key))
 

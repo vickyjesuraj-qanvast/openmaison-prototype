@@ -96,9 +96,12 @@ const STUDIO0 = sql(`select value from settings where key='studio'`)
   // R-259…R-261: Company › Profile is one page, its helpers say the template fields, the Brand kit's door card at its foot
   await step('Notifications’ words and Profile’s one page are back', async () => {
     await page.goto(`${BASE}/settings?section=notifications`); await page.getByTestId('settings-notifications').waitFor(); await ready(page)
-    ok('the head says the channel rule', /email and WhatsApp go out with them, sent by the platform with the same words — every one is listed under Sent messages/.test(await page.getByTestId('settings-notifications').innerText()))
-    ok('the Message wording card is on the page, every message open', await page.getByTestId('notification-messages').isVisible() && await page.getByTestId('message-new_lead-whatsapp').count() === 1 && await page.getByTestId('message-new_lead-email').count() === 1)
-    ok('…and each event keeps its Edit wording door', await page.getByTestId('wording-new_lead').count() === 1)
+    /* (Studio notifications as 1.0 has it 2026-11-30, a deliberate change) the head says it in one sentence; every message's words sit behind its area's Edit wording */
+    ok('the head says the channels in one sentence', /How your team and your clients hear about what happens: in the bell, by email or on WhatsApp\./.test(await page.getByTestId('settings-notifications').innerText()))
+    await page.getByTestId('wording-leads').click(); await page.waitForTimeout(500)
+    await page.getByTestId('wording-open-new_lead').click(); await page.waitForTimeout(300)
+    ok('each area keeps its Edit wording door, every message behind it', await page.getByTestId('wording-message-new_lead-whatsapp').count() === 1 && await page.getByTestId('wording-message-new_lead-email').count() === 1)
+    await page.keyboard.press('Escape'); await page.waitForTimeout(300)
     await page.goto(`${BASE}/company/profile`); await page.getByTestId('profile').waitFor(); await ready(page)
     ok('Profile is one page — no tabs, every card', await page.getByRole('tab', { name: 'Bank & entities' }).count() === 0 && await page.getByTestId('entities').count() === 1 && await page.getByTestId('registrations').count() === 1 && await page.getByTestId('profile-about').count() === 1)
     ok('the helpers name the template fields', /\{studio_name\}/.test(await page.locator('#details').innerText()) && /\{studio_tagline\}/.test(await page.locator('#details').innerText()))

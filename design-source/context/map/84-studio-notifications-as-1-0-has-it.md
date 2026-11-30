@@ -1,4 +1,4 @@
-# Studio notifications as 1.0 has it — one row per area, the quiet start, nothing more (REG-7443…7460, 2026-11-30, uncommitted)
+# Studio notifications as 1.0 has it — one row per area, the quiet start, nothing more (REG-7443…7465, 2026-11-30; committed 72d7d77c, then the testing rule)
 
 Vicky, 30 Nov: "folks are too confused about the studio notification page. They are not very clear what it has and seems to be duplicates and not
 intuitive and too much cognitive load". He asked whether what we built is useful or just extensive. The evidence said it was extensive:
@@ -47,3 +47,18 @@ His picks: build now · quiet start · keep 2.0's recipients · keep the 18 clie
 - The ghost was changed in code and not looked at loading.
 
 Probe: `design-source/verify/notifications-1to1-2026-11-30/verify-nt1.cjs` (`nt1`, 38/38), shots beside it.
+
+**Testing in three sizes, the same afternoon** (REG-7462…7465). He asked "why do we need regression and probe everytime?", then said "ok go
+ahead and do it" on the lighter rule:
+- **Always:** a change's own probe.
+- **Before every commit:** the commit set, `design-source/verify/regression/commit-set.sh` (`select.cjs commit`: the changed probes, the smoke
+  set and the nearest, about 20 min), with no yes.
+- **The full regression:** only before a handoff or when a shared piece changed, on his yes.
+
+What came out of it:
+- The picker's registry check had read every probe as changed (REG-7463).
+- Playwright's own Chromium was missing, so the first run was void.
+- This page's Your profile door lands on `#notifications` again (REG-7464).
+- The ghost draws the WhatsApp line by the shell's seed, so its rows stand where the page's land (REG-7466, found by pm2-s17).
+- The preset actions are unreachable from outside now that nothing calls them.
+- Ten probes were restated for this page (REG-7465). Thirteen more old-page probes wait for the next full regression.

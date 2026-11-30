@@ -108,7 +108,7 @@ const rel = (u) => { const x = new URL(u); return x.pathname + x.search + x.hash
       ['escalations', 'Go to', 'Issues'], ['quote digitizer', 'Create', 'Upload a quote'], ['usage & credits', 'Go to', 'Usage'], ['invoices', 'Go to', 'Client payments'],
       ['accounts setup', 'Go to', 'Roles & access'], ['operations', 'Go to', 'Finance'], ['homeowner portal', 'Go to', 'Client portal'], ['3-d space planner', 'Go to', '3D Space Planner'],
       ['reviews & rankings', 'Go to', 'Reviews'], ['my settings', 'Go to', 'Your profile'], ['approvals', 'Go to', 'Dashboard'], ['ticket categories', 'Go to', 'Issue categories'],
-      ['messages to clients', 'Go to', 'Messages to clients'], ['close project', 'Go to', 'Complete handover'], ['selections', 'Go to', 'Choices'], ['deleted projects', 'Go to', 'Deleted projects' /* (the calm UI build 2026-10-27, a deliberate change) T-13 */],
+      ['messages to clients', 'Go to', 'Your clients' /* (Studio notifications as 1.0 has it 2026-11-30, a deliberate change) */], ['close project', 'Go to', 'Complete handover'], ['selections', 'Go to', 'Choices'], ['deleted projects', 'Go to', 'Deleted projects' /* (the calm UI build 2026-10-27, a deliberate change) T-13 */],
       ['new ticket', 'Create', 'New issue'], ['start a meeting', 'Create', 'Start a meeting'], ['xray', 'Go to', 'Quote X-Ray'], ['visualiser', 'Go to', 'AI Visualizer'],
     ]
     for (const [q, g, t] of DANE) { await search(d, q); ok(await row(d, g, t).count() === 1, `Dane: “${q}” → ${g} › ${t}`) }

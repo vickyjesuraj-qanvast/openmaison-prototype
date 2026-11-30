@@ -6,7 +6,7 @@ import { MIN_DECIDED, MIN_SIDE, NO_FIGURES, briefFiguresFor, halfWithin, moreOft
 import { briefsFor, type BriefLead } from '../../../lib/leads/briefs'
 import { BUDGET_BANDS, budgetBand } from '../../../lib/leads/budget-bands'
 import { reachedOf } from '../../../lib/leads/sales'
-import { CHANNELS, DEFAULT_RULES, EVENTS, IN_APP_ONLY, changesFromDefaults } from '../../../lib/notifications/model'
+import { CHANNELS, SUGGESTED_RULES as DEFAULT_RULES, EVENTS, IN_APP_ONLY, changesFromDefaults } from '../../../lib/notifications/model'   // (Studio notifications as 1.0 has it 2026-11-30, a deliberate change — REG-7444) the quieter defaults are SUGGESTED_RULES now; the count still measures from them
 import { CERTIFICATE_TYPES, certificateHref, certificateKind } from '../../../lib/compliance/certificates'
 
 let pass = 0, fail = 0

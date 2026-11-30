@@ -169,10 +169,10 @@ const TASK = sql(`select t.id from lead_tasks t join task_assignees a on a.task_
     console.log('5 · a muted notice never reaches the member who muted it')
     /* the studio sends comments by email too (Settings › Notifications, as Dane) — so a summary member's email can be seen to wait */
     as('dane'); await go(d, '/settings?section=notifications')
-    if ((await d.getByTestId('events-area-tasks').getAttribute('aria-expanded')) !== 'true') { await d.getByTestId('events-area-tasks').click(); await settle(d, 300) }   // (the pending calls build 2026-11-03, a deliberate change) c02-pages: the events fold by area — Tasks and files opens first
-    await d.getByTestId('event-task_comment').locator('[data-label="Email"] label').first().click(); await settle(d, 1300)
+    /* (Studio notifications as 1.0 has it 2026-11-30, a deliberate change) the rows are areas — To-dos and files' Email switches its comments with its other events */
+    await d.getByTestId('area-tasks').getByRole('switch', { name: /— Email$/ }).locator('xpath=ancestor::label[1]').click(); await settle(d, 1300)
     ok(sql(`select json_extract(value, '$.channels.task_comment.email') from settings where key = 'notification_rules'`) === '1', 'Settings › Notifications: comments go by email too (the studio’s switch)')
-    ok(/\/profile/.test(await d.getByTestId('events-personal-link').getAttribute('href') || '') && /mute one for themselves, or take their emails as one daily summary, on Your profile/.test(await text(d.getByTestId('notification-channels'))), '…and its table says each member mutes for themselves on Your profile (a link)')
+    ok(await d.getByTestId('module-yours').count() === 1 /* (Studio notifications as 1.0 has it 2026-11-30, a deliberate change): the module's own line is the one door to each member's choices */, '…and its table says each member mutes for themselves on Your profile (a link)')
     await comment(d, 'Probe S18 one')
     const n1 = sql(`select id from notifications where kind = 'task_comment' and member_id = 'sarah' and body like '%Probe S18 one%'`)
     ok(!!n1 && n(`select count(*) from notification_outbox where key = 'n:${n1}:email' and member_id = 'sarah'`) === 1, 'Sarah hears Dane’s comment — in her bell and by email, as it happens')
@@ -300,7 +300,7 @@ const TASK = sql(`select t.id from lead_tasks t join task_assignees a on a.task_
       ok(await sideways(p) <= 0, `${w}: Settings › Notifications has no sideways scroll`)
       if (w === 390) {
         /* a Designer reads the studio's rules (read-only) — the way to her own choices still opens */
-        await p.getByTestId('events-personal-link').click(); await p.waitForURL(/\/profile/); await settle(p, 1200)
+        await p.getByTestId('module-yours').getByRole('button').click(); await p.waitForURL(/\/profile/); await settle(p, 1200)   // (Studio notifications as 1.0 has it 2026-11-30, a deliberate change)
         ok(new URL(p.url()).hash === '#notifications' && await card(p).count() === 1, `${w}: from the read-only Settings › Notifications, “Your profile” opens Sarah’s own choices`)
       }
       await go(p, '/leads')

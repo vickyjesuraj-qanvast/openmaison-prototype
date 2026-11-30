@@ -14,9 +14,9 @@
 //  8 · c02-rs6   (a) the whose chip sits above the name in the 3D Space Planner and the AI Visualizer, the name whole; (b) a phone's
 //                Visualizer card foot wraps whole; (c) a deal's words wrap in the ribbon, under Featured; (d) the deal dialog says the end in its
 //                chip and only the start in its line; (e) "Rules for" and the kind chips on one line (REG-4869…4873)
-//  9 · c02-pages Studio notifications folds by area: eleven heads whose counts are every event, the first open, the rest hidden but on the
-//                page; Open all / Close all; Message wording folds by the same areas; Messages to clients folds its words; a reader opens the
-//                folds too (REG-4874)
+//  9 · c02-pages Studio notifications by area (REG-4874) — (Studio notifications as 1.0 has it 2026-11-30, a deliberate change: REG-7443)
+//                the areas are the page's rows now, 1.0's categories; the folds, Open all and Message wording left it; the areas' drawers
+//                list every event once; a reader opens them too; the page is short; 390 has no sideways scroll
 // 10 · p1-a5     Add member is refused once every seat on the plan is used — the line is the reason, the button rests and says "Add a seat
 //                first"; a member who takes no seat is never refused; the server refuses in the same words; an Admin reads who changes the
 //                seats (REG-4875)
@@ -105,7 +105,12 @@ const ROOM = 524   // a 390 × 844 phone with a 320 px keyboard up, on a page th
       for (const [tag, o, size] of [['390', PHONE, '14px/20px'], ['1440', DESK, '12px/16px']]) {
         const c = await ctxOf(o); const p = await page(c, `c08-${tag}`)
         await go(p, '/settings?section=notifications', 1800)
-        const edit = p.getByTestId('message-new_lead-whatsapp').getByRole('button', { name: 'Edit' })
+        /* (Studio notifications as 1.0 has it 2026-11-30, a deliberate change) a message's Edit sits in its area's drawer: Leads → A new lead arrives */
+        const door = p.getByTestId('area-door-leads'); if (tag === '390') await door.tap(); else await door.click()
+        await settle(p, 500)
+        const open = p.getByTestId('wording-open-new_lead'); if (tag === '390') await open.tap(); else await open.click()
+        await settle(p, 300)
+        const edit = p.getByTestId('wording-message-new_lead-whatsapp').getByRole('button', { name: 'Edit' })
         if (tag === '390') await edit.tap(); else await edit.click()
         await settle(p, 700)
         const sub = p.locator('[role="dialog"] [data-surface-head] h2 + span').first()
@@ -406,68 +411,48 @@ const ROOM = 524   // a 390 × 844 phone with a 320 px keyboard up, on a page th
       await q.close()
     }
 
-    // ── 9 · c02-pages — Studio notifications folds by area ───────────────────────────────────────────────────────────────────────────
+    // ── 9 · c02-pages — Studio notifications by area (Studio notifications as 1.0 has it 2026-11-30, a deliberate change — REG-7443) ──────
     if (want(9)) {
-      console.log('9 · c02-pages — Studio notifications folds by area')
+      console.log('9 · c02-pages — Studio notifications by area (as 1.0 has it, 2026-11-30)')
       as(OWNER)
       const c = await ctxOf(DESK); const p = await page(c, 'c02-pages')
       await go(p, '/settings?section=notifications', 2200)
-      const heads = p.locator('[data-testid^="events-area-"]')
-      const nHeads = await heads.count()
-      const counts = (await heads.allInnerTexts()).map((t) => Number(/· (\d+) events?/.exec(t)?.[1] ?? 0))
-      const rows = await p.locator('[data-testid="notification-channels"] [data-testid^="event-"]').count()
-      ok(nHeads === 11 && counts.reduce((a, x) => a + x, 0) === rows, `eleven area heads whose counts are every event on the page (${counts.join(' + ')} = ${rows})`)
-      ok(/^Leads · \d+ events?$/.test((await heads.first().innerText()).replace(/\s+/g, ' ').replace(/^expand_less /, '').trim()) && await heads.first().getAttribute('aria-expanded') === 'true', 'Leads first, open')
-      const visible = await p.locator('[data-testid="notification-channels"] [data-testid^="event-"]:visible').count()
-      ok(visible === counts[0], `only the open area's events are drawn (${visible} of ${rows}) — the rest are on the page, hidden, one press away`)
+      const rows = p.locator('[data-testid="notification-channels"] [data-testid^="area-"][role="row"]')
+      const keys = await rows.evaluateAll((els) => els.map((e) => e.getAttribute('data-testid').slice(5)))
+      ok(keys.length >= 10 && await p.locator('[data-testid^="events-area-"], [data-testid^="words-area-"], [data-testid="events-open-all"], [data-testid="notification-messages"] [data-testid^="message-"]').count() === 0, `one row per area (${keys.length}) — no folds, no Open all, no Message wording card`)
+      /* every event in exactly one area: the drawers together list each once */
+      const listed = []
+      for (const key of keys) {
+        await p.getByTestId(`wording-${key}`).click(); await settle(p, 400)
+        listed.push(...await p.locator('[data-testid^="wording-event-"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid').slice('wording-event-'.length))))
+        await p.keyboard.press('Escape'); await settle(p, 300)
+      }
+      ok(listed.length >= 100 && new Set(listed).size === listed.length, `the areas' drawers list every event once (${listed.length})`)
       const h0 = await p.evaluate(() => document.documentElement.scrollHeight)
-      ok(h0 < 12000, `the page is folded (${h0} px at 1440; 27,792 before)`)
+      ok(h0 < 6000, `the page is short (${h0} px at 1440; 27,792 before the folds)`)
       await shot(p, 'c02-pages-notifications-1440', { fullPage: true, clip: { x: 0, y: 0, width: 1440, height: Math.min(h0, 2400) } })
-      /* a closed area opens in place */
-      const tasks = p.getByTestId('events-area-tasks')
-      await tasks.click(); await settle(p, 300)
-      ok(await tasks.getAttribute('aria-expanded') === 'true' && await p.getByTestId('event-task_comment').isVisible(), 'a press opens Tasks and files in place — its events with their switches')
-      await p.getByTestId('events-open-all').click(); await settle(p, 400)
-      ok(await p.locator('[data-testid="notification-channels"] [data-testid^="event-"]:visible').count() === rows && /Close all/.test(await text(p.getByTestId('events-open-all'))), 'Open all draws every event; the press then reads "Close all"')
-      await p.getByTestId('events-open-all').click(); await settle(p, 400)
-      ok(await p.locator('[data-testid="notification-channels"] [data-testid^="event-"]:visible').count() === 0, 'Close all folds every area')
-      /* Message wording by the same areas */
-      const wheads = p.locator('[data-testid^="words-area-"]')
-      const wn = await wheads.count()
-      const msgs = (await wheads.allInnerTexts()).map((t) => Number(/· (\d+) messages?, WhatsApp and email/.exec(t.replace(/\s+/g, ' '))?.[1] ?? 0))
-      const allMsgs = await p.locator('[data-testid="notification-messages"] [data-testid^="message-"]').count()
-      ok(wn >= 10 && msgs.reduce((a, x) => a + x, 0) === allMsgs, `Message wording folds by the same areas, each "n messages, WhatsApp and email" (${msgs.join(' + ')} = ${allMsgs})`)
-      ok(await wheads.first().getAttribute('aria-expanded') === 'true' && await p.getByTestId('message-new_lead-whatsapp').isVisible() && !(await p.getByTestId('message-project_created-email').isVisible()), '…its first area open, the others folded')
-      const proj = p.getByTestId('words-area-projects'); await proj.click(); await settle(p, 300)
-      ok(await p.getByTestId('message-project_created-email').isVisible(), '…a press opens Projects\' messages, each with its Edit')
-      /* Messages to clients: its table as it was, its words folded into one row */
+      /* Your clients keeps its table; each message's words behind its Edit wording */
       const cm = p.getByTestId('client-messages')
       if (await cm.count()) {
-        const fold = p.getByTestId('client-words-fold')
         const events = await cm.locator('[data-testid^="client-event-"]').count()
-        ok(events > 0 && await cm.locator('[data-testid^="client-event-"]:visible').count() === events, `Messages to clients keeps its table (${events} events)`)
-        ok(/^The words of these messages · \d+ messages, WhatsApp and email$/.test((await fold.innerText()).replace(/\s+/g, ' ').replace(/^\S+ /, '').trim()) && await fold.getAttribute('aria-expanded') === 'false' && await cm.locator('[data-testid^="client-message-"]:visible').count() === 0, '…and folds its messages\' words into one row: "The words of these messages · n messages, WhatsApp and email"')
-        await fold.click(); await settle(p, 300)
-        ok(await cm.locator('[data-testid^="client-message-"]:visible').count() === events * 2, '…one press opens every one')
+        ok(events > 0 && await cm.locator('[data-testid^="client-wording-"]').count() === events && await p.getByTestId('client-words-fold').count() === 0, `Your clients keeps its table (${events} messages), each with its Edit wording — no fold`)
       }
       await c.close()
-      /* a reader opens the folds too (their switches and Edit still say no) */
+      /* a reader opens the drawers too (their switches and Edit still say no) */
       if (DESIGNER) {
         as(DESIGNER)
         const r = await ctxOf(DESK); const d = await page(r, 'c02-pages-reader')
         await go(d, '/settings?section=notifications', 2000)
-        await d.getByTestId('events-area-projects').click(); await settle(d, 300)
-        await d.getByTestId('words-area-projects').click(); await settle(d, 300)
-        ok(await d.getByTestId('events-area-projects').getAttribute('aria-expanded') === 'true' && await d.getByTestId('words-area-projects').getAttribute('aria-expanded') === 'true' && await d.getByTestId('message-project_created-email').isVisible(), 'a Designer (a reader) opens the events\' and the wording\'s folds')
-        ok(await d.getByTestId('event-project_created').locator('input').first().isDisabled() && await d.getByTestId('message-project_created-email').getByRole('button', { name: 'Edit' }).count() === 0, '…their switches stay off-limits and no Edit is offered')
+        await d.getByTestId('area-door-projects').click(); await settle(d, 400)
+        await d.getByTestId('wording-open-project_created').click(); await settle(d, 300)
+        ok(await d.getByTestId('wording-message-project_created-email').isVisible(), 'a Designer opens an area’s events and reads a message')
+        ok(await d.getByTestId('area-projects').getByRole('switch').first().isDisabled() && await d.getByTestId('wording-message-project_created-email').getByRole('button', { name: 'Edit' }).count() === 0, '…the switches stay off-limits and no Edit is offered')
         await r.close()
         as(OWNER)
       }
       const q = await ctxOf(PHONE); const m = await page(q, 'c02-pages-390')
       await go(m, '/settings?section=notifications', 2000)
       ok(await sideways(m) <= 1, '390: no sideways scroll')
-      const hh = await m.getByTestId('events-area-leads').evaluate((e) => Math.round(e.getBoundingClientRect().height))
-      ok(hh >= 44, `390: an area's head is a 44 target (${hh})`)
       await shot(m, 'c02-pages-notifications-390')
       await q.close()
     }

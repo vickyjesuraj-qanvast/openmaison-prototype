@@ -15,5 +15,6 @@ These are copies, unchanged; the originals stay where every round's record point
 | `common-template.md` | `.claude/calm-build/uh-r13/common.md` | the shared rules every lane of a round reads — copy, then update "Where" and the dates |
 
 Copy a script into the new round's folder and set its paths (`L`, `R`, `BASE`, the lane names) before using it.
-**The regression runs only on Vicky's yes** (his rule, 2026-11-26): `reg-template.sh probes` is refused by the guard hook unless the command
-starts with `OM_REG_OK=1`. Which probes to propose: `node design-source/verify/regression/select.cjs landing --from <union.txt> --why`.
+**The full regression runs only on Vicky's yes** (his rule, 2026-11-26; since 2026-11-30 only before a handoff or when a shared piece changed):
+`reg-template.sh probes` is refused by the guard hook unless the command starts with `OM_REG_OK=1`. Which probes to propose:
+`node design-source/verify/regression/select.cjs landing --from <union.txt> --why`. Before an ordinary commit, `../commit-set.sh` (no yes, ~20 min).

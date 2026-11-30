@@ -126,7 +126,7 @@ export function NotificationsSettings({ rules: initial, templates: initialTempla
   const whatsappOn = !waLock.locked && EVENT_AREAS.some((a) => areaHas(a, 'whatsapp'))
   return (
     <section className={styles.panel} aria-labelledby="settings-notifications-title" data-testid="settings-notifications">
-      <ModuleHead id="settings-notifications-title" title="Studio notifications" readOnly={readOnly}
+      <ModuleHead id="settings-notifications-title" title="Studio notifications" readOnly={readOnly} yoursHash="notifications"
                   help={NOTIFICATIONS_HELP} after={<span className={styles.headDoor}><HelpLink href="#sent-messages" testId="notifications-sent-link" standalone>{WORDING_WORDS.sent}</HelpLink></span>} />
 
       {/* (REG-7443) Your team — 1.0's Studio Notifications: one row per area, its three channels, its Edit wording. The table sits outside the

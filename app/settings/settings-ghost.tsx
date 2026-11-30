@@ -10,7 +10,7 @@ import { settingsRowOfModule } from '@/lib/company/sections'   // (One Settings 
 import { SettingsListPageGhost, useHasSettingsList } from '@/components/company/settings-list'
 import { DEFAULT_LEAD_SOURCES, DEFAULT_LEAD_VISIBILITY, DEFAULT_QUOTE_APPROVAL, DEFAULT_QUOTE_RULES, DEFAULT_TEMPLATE_APPROVAL, LEAD_VISIBILITY_OPTIONS, QUOTE_APPROVAL_OPTIONS, QUOTE_APPROVER_OPTIONS, SEND_CHECKS_WORDS, HOLD_DOWNLOADS_WORDS, STAGE_MOVEMENT_OPTIONS, TEMPLATE_APPROVAL_OPTIONS, VISIBILITY_HELP, VISIBILITY_POINTER } from '@/lib/settings/types'
 import {
-  APPROVAL_RULES, AREAS_CARD, COST_APPROVALS_WORDS, DOCUMENT_NUMBERS_HELP, FEE_FIRST_WORDS, STOP_WHEN_CLOSED, FINANCE_GROUP_LABELS, VO_BILLING_WORDS, FINANCE_PROFILE_POINTER, HOW_LEADS_MOVE_NOTE, INVOICES_HELP,
+  APPROVAL_RULES, AREAS_CARD, NO_MOBILE, COST_APPROVALS_WORDS, DOCUMENT_NUMBERS_HELP, FEE_FIRST_WORDS, STOP_WHEN_CLOSED, FINANCE_GROUP_LABELS, VO_BILLING_WORDS, FINANCE_PROFILE_POINTER, HOW_LEADS_MOVE_NOTE, INVOICES_HELP,
   INVOICE_APPROVAL_POINTER, LEAD_SOURCES_HELP, LEAD_STAGES_HELP, NOTIFICATIONS_HELP, OWNER_APPROVALS_HELP, OWNER_APPROVALS_TITLE, PROJECTS_MONEY_POINTER, PROJECTS_VISIBILITY_POINTER, ROLES_TITLE, WORDING_WORDS,
   PAYMENT_TERMS_HELPER, PROJECT_NUMBERS_HELP, PROJECT_NUMBER_HELPERS, STAGE_ASK_WORDS, STAGE_RECORDS, STUDIO_STAGE_RECORD, STUDIO_STAGES_LINE, UNTOUCHED_HELP, UPDATE_REVIEW_WORDS, WHO_MAY_HELP, WHO_SEES_LEADS_MORE,
   financeModuleHelp, leadsModuleHelp, linkedText, MENU_CARDS, MENU_DOOR, dashboardSwitchLine, menuModuleHelp, projectsModuleHelp, quotesModuleHelp, studioHelp, type Linked,
@@ -26,7 +26,7 @@ import { isStudioStage, journeyOf } from '@/lib/leads/journey'   // (lead stages
 import { useJourney } from '@/components/leads/journey-context'
 import { DEFAULT_PROPERTY_TYPES, propertyTypesHelp, PROPERTY_TYPES_TITLE } from '@/lib/leads/property-types'   // (UAT round 2026-11-02, row 655)
 import { CHANNELS } from '@/lib/notifications/model'
-import { EVENT_AREAS } from '@/lib/notifications/areas'   // (REG-7443) the page's rows
+import { EVENT_AREAS, NO_MOBILE_PREFIX } from '@/lib/notifications/areas'   // (REG-7443) the page's rows · (REG-7466) the WhatsApp line's count
 import { inStudioWords } from '@/lib/menu/words'   // (Call it…, REG-5469) the rows' words, as the page says them
 import { DOCS, TICKET_DOC } from '@/lib/settings/document-numbers'
 import { ACCOUNTING, MARKETING, opensPath } from '@/lib/settings/roles'
@@ -39,7 +39,7 @@ import updateReview from '@/components/projects/updates/update-review-setting.mo
 import own from './studio-settings.module.css'   // (parity P-38) Who may do what's group bands
 import docs from './document-numbers.module.css'   // (simplify S-15) Finance's Document numbers rows
 import stagesCard from './lead-stages-card.module.css'   // (pending modules S05) Lead stages
-import { useSeedFlag, useSeedStudio, useViewerShape } from '@/lib/ghost-shape'   // (parity map, FB-114) · (pending modules S31) the studio's name, a studio of one
+import { useSeedFlag, useSeedFlags, useSeedStudio, useViewerShape } from '@/lib/ghost-shape'   // (parity map, FB-114) · (pending modules S31) the studio's name, a studio of one
 import { SETUP_GROUPS, SETUP_ITEMS } from '@/lib/studio-setup/model'   // (pending modules S08)
 import ov from '@/components/projects/project-overview.module.css'
 import menuCss from './menu-settings.module.css'   // (the menu, 2026-11-19 — REG-5460…)
@@ -549,9 +549,13 @@ function FinanceCards({ runs, keeper }: { runs: boolean; keeper: boolean }) {
     area's row (its name, its three switches, Edit wording — See wording for a reader), each channel labelled on a phone, then the closed-lead
     rule under the table. */
 function NotificationsCards({ runs }: { runs: boolean }) {
+  /* (REG-7466) the WhatsApp line under the head, when the shell's seed says the page draws it — with the page's count */
+  const flags = useSeedFlags()
+  const noMobile = Number(Object.keys(flags).find((k) => k.startsWith(NO_MOBILE_PREFIX) && flags[k])?.slice(NO_MOBILE_PREFIX.length) ?? 0)
   return (
     <div className={styles.setting}>
-      <div className={styles.settingHead}><Words className={styles.settingTitle}>{AREAS_CARD.title}</Words><Words className={styles.settingHelp}>{AREAS_CARD.help}</Words></div>
+      <div className={styles.settingHead}><Words className={styles.settingTitle}>{AREAS_CARD.title}</Words><Words className={styles.settingHelp}>{AREAS_CARD.help}</Words>
+        {noMobile > 0 ? <Words className={styles.settingHelp}>{`${NO_MOBILE.lead(noMobile)}${NO_MOBILE.link}${NO_MOBILE.end}`}</Words> : null}</div>
       <div className={`${styles.eventTable} ${styles.areaTable}`}>
         <div className={styles.eventHead}><Bone w={36} h={10} /><span className={styles.eventCol}><Bone w={40} h={10} /></span><span className={styles.eventCol}><Bone w={36} h={10} /></span><span className={styles.eventCol}><Bone w={60} h={10} /></span><span /></div>
         {EVENT_AREAS.map((a) => (

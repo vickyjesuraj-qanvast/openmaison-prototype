@@ -95,7 +95,7 @@ CLAUDE.md › Map › Rounds — never a paragraph in CLAUDE.md.
 81. [The open items — Members' verb rests Projects, Quote rules in the studio's word, the speed savings back, the rest of the cleanup (REG-7186…7193, 2026-11-28, uncommitted)](81-the-open-items.md)
 82. [The studio menu — one Settings, with Marketplace and Reports, in the studio menu for every studio; the open list as recommended (REG-7194…7199, 2026-11-28, uncommitted)](82-the-studio-menu.md)
 83. [The phone pass — every module redesigned for a phone, and the desk ↔ phone parity check (REG-7200…7277 · 7320…7337 · 7380…7408 · 7440…7442, 2026-11-29 overnight, uncommitted)](83-the-phone-pass.md)
-84. [Studio notifications as 1.0 has it — one row per area, the quiet start, nothing more (REG-7443…7461, 2026-11-30, uncommitted)](84-studio-notifications-as-1-0-has-it.md)
+84. [Studio notifications as 1.0 has it — one row per area, the quiet start, nothing more (REG-7443…7466, 2026-11-30)](84-studio-notifications-as-1-0-has-it.md)
 
 ## The status paragraph that opened CLAUDE.md (as of 2026-11-26, kept verbatim)
 

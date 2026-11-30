@@ -37,7 +37,7 @@ const rowNameOf = (title: string) => { const m = moduleOfName(title); return m ?
  * under it — the calm build's one *Related:* line at the module's end, which held them, is gone (it would say every door twice).
  * (the calm UI build 2026-10-27, 5-05) `after`: a door that belongs to the head — Notifications' *Sent messages* — kept.
  */
-export function ModuleHead({ id, title, help, readOnly = false, links = [], after }: {
+export function ModuleHead({ id, title, help, readOnly = false, links = [], after, yoursHash }: {
   id: string
   title: string
   help: string
@@ -48,6 +48,9 @@ export function ModuleHead({ id, title, help, readOnly = false, links = [], afte
   kept?: string
   /** (the calm UI build, 5-05) one door that belongs to the head — Notifications' *Sent messages* (its card is the module's last) */
   after?: ReactNode
+  /** (REG-7464) where on Your profile its door lands — Studio notifications' opens the member's own notifications (`#notifications`), as the
+      events card's second door did before it left (REG-7446) */
+  yoursHash?: string
 }) {
   const router = useRouter()
   const here = useHere(usePathname(), [])   // the module as it is open (`?section=`, its own `?from=`) — Your profile's Back returns here
@@ -85,7 +88,7 @@ export function ModuleHead({ id, title, help, readOnly = false, links = [], afte
         ) : null}
         <div className={styles.moduleLinks} data-testid="module-yours">
           <span className={styles.settingHelp}>{YOURS_LINE.words}</span>
-          <Button appearance="text" iconStart={<Icon name={YOURS_LINE.icon} size={18} />} onPress={() => leaveThen(() => router.push(withFrom('/profile', here)))}>{YOURS_LINE.label}</Button>
+          <Button appearance="text" iconStart={<Icon name={YOURS_LINE.icon} size={18} />} onPress={() => leaveThen(() => router.push(`${withFrom('/profile', here)}${yoursHash ? `#${yoursHash}` : ''}`))}>{YOURS_LINE.label}</Button>
         </div>
       </div>
     </div>

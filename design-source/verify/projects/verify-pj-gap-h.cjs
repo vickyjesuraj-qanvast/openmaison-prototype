@@ -351,7 +351,13 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
       ok((await d.locator('[data-testid="activity-feed"]').innerText()).includes(created), '…and its own “created the task” line is under the Tasks chip')
     }
     await go(d, '/settings?section=notifications')
-    ok(/To the client · The studio answers an issue/.test(await d.locator('[data-testid="notification-sent"]').innerText().catch(() => '')), 'Sent messages lists the client’s messages')
+    /* (Studio notifications as 1.0 has it 2026-11-30, a deliberate change — REG-7460) the log opens on its latest five; Show more opens the rest */
+    const sent = d.locator('[data-testid="notification-sent"]')
+    for (let i = 0; i < 10 && !/To the client · The studio answers an issue/.test(await sent.innerText().catch(() => '')); i++) {
+      const more = sent.getByRole('button', { name: /^Show \d+ more$/ }); if (!(await more.count())) break
+      await more.click(); await settle(d, 700)
+    }
+    ok(/To the client · The studio answers an issue/.test(await sent.innerText().catch(() => '')), 'Sent messages lists the client’s messages')
 
     // ── 12 · The phone, 320 ────────────────────────────────────────────────────────────────────────────────────────────────────
     console.log('12 · The phone')

@@ -32,6 +32,10 @@ import { sentToClientDates } from '@/lib/quotes/sent-to-client'
 import { gradeFigures } from '@/lib/quotes/grade-figures'
 import { itemVisible } from '@/lib/company/price-book-rules'   // (calm-build regression fix F) the Price book's to-do seed, by the page's own rule
 import { USUAL_SHAPE_KEY } from '@/lib/leads/usual-todos'   // (To-dos round 2, 2026-11-20 — D12)
+import { fetchNotificationRules } from '@/lib/notifications/queries'   // (REG-7466) Studio notifications' WhatsApp line
+import { EVENTS, IN_APP_ONLY } from '@/lib/notifications/model'
+import { NO_MOBILE_SHAPE } from '@/lib/notifications/areas'
+import { requirePlan } from '@/lib/credits/plan-gate'
 import { dueBucketOf } from '@/lib/leads/task-groups'   // (the calm lists 2026-11-21) the Overview's Open to-dos rows, by the card's own groups
 import { offersUsual } from '@/lib/leads/usual-todos-server'
 import { loadMenu } from '@/lib/menu/queries'   // (the bug-hunt 2026-11-21) a project's seed reads the menu's tabs per role
@@ -252,10 +256,23 @@ export async function fetchFirstRunShapes(): Promise<Record<string, boolean>> {
        the page's own counts (`quoteTodoCounts`), under the keys the page remembers — the ghost draws the line they take */
     ...(await quoteTodosSeed(sees, viewer).catch(() => ({}))),
     /* (S45B · H-UHD-2) Finance › Vendors shows its *Contractors* chip while an active vendor works on site — the ghost draws the same four */
+    /* (REG-7466) Studio notifications says "n members have no mobile number" while WhatsApp is on for some area — its ghost draws the line */
+    ...(await noMobileSeed().catch(() => ({}))),
     'fin.contractors': await db.select({ n: sql<number>`count(*)` }).from(vendors)
       .where(and(eq(vendors.isContractor, true), eq(vendors.isActive, true), isNull(vendors.mergedInto)))
       .then((r) => Number(r[0]?.n ?? 0) > 0).catch(() => false),
   }
+}
+
+/** (REG-7466) The page's own rule (notifications-settings.tsx `whatsappOn` · `noMobile`): some event in the bell with its WhatsApp on, the plan
+    sending WhatsApp, and active members with no mobile number. The seed is flags, so the count rides in the key (`notifications.noMobile.<n>`):
+    the line's words are the page's, number and all. */
+async function noMobileSeed(): Promise<Record<string, boolean>> {
+  const rules = await fetchNotificationRules()
+  const on = EVENTS.some((e) => !IN_APP_ONLY.has(e.key) && rules.channels[e.key]?.in_app && rules.channels[e.key]?.whatsapp)
+  if (!on || await requirePlan('whatsapp_notifications')) return {}
+  const n = Number((await db.select({ n: sql<number>`count(*)` }).from(members).where(and(eq(members.isActive, true), sql`coalesce(trim(${members.phone}), '') = ''`)))[0]?.n ?? 0)
+  return n > 0 ? { [NO_MOBILE_SHAPE(n)]: true } : {}
 }
 
 /** (the Dashboard redesigned, 2026-10-26 — lane D1) The Dashboard's shape for its loader, by the cards' own rules read light: the cards a member
