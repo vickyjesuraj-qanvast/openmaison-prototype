@@ -293,8 +293,11 @@ const PHOTO = path.join(REPO, 'public/uat-files/kitchen-moodboard.jpg')
     // ── F1-04 · the demo's month is never a loss ─────────────────────────────────────────────────────────────────────────────────────
     console.log('F1-04 · the demo’s month')
     {
-      const inv = json(`select i.id, i.number, i.status, i.kind, i.reason, i.amount_minor, i.sent_by, i.file_id, i.share_token, strftime('%Y-%m', i.sent_at, 'unixepoch', 'localtime') = strftime('%Y-%m', 'now', 'localtime') AS today, i.sent_at <= strftime('%s','now') AS past FROM project_invoices i WHERE i.project_id = '${AISHA_P}' AND i.kind = 'one_off' AND i.reason = 'upgrade'`)
-      ok(inv.length === 1 && inv[0].status === 'sent' && /^INV-\d{4}-\d{3}$/.test(inv[0].number) && inv[0].today === 1 && inv[0].past === 1 && inv[0].file_id && inv[0].share_token, 'R147: one upgrade invoice on Aisha’s project — sent this month (not after now; a morning restore can re-date it late yesterday — S44 closing regression), numbered, filed, with its link', JSON.stringify(inv))
+      /* (the full regression 2026-12-01, a probe fix — R147's own head) money dated on the demo day is "this month" on every restore save one
+         made in the first hours of the 1st: the last day's squeeze (lib/db/demo-day.ts — nothing after now) eases the demo day's morning onto the
+         month's eve. So: this month, or — when the month is a day old — the day before it. The front door below reads the month from the records. */
+      const inv = json(`select i.id, i.number, i.status, i.kind, i.reason, i.amount_minor, i.sent_by, i.file_id, i.share_token, strftime('%Y-%m', i.sent_at, 'unixepoch', 'localtime') = strftime('%Y-%m', 'now', 'localtime') AS today, (strftime('%d', 'now', 'localtime') = '01' AND date(i.sent_at, 'unixepoch', 'localtime') = date('now', 'localtime', 'start of month', '-1 day')) AS eve, i.sent_at <= strftime('%s','now') AS past FROM project_invoices i WHERE i.project_id = '${AISHA_P}' AND i.kind = 'one_off' AND i.reason = 'upgrade'`)
+      ok(inv.length === 1 && inv[0].status === 'sent' && /^INV-\d{4}-\d{3}$/.test(inv[0].number) && (inv[0].today === 1 || inv[0].eve === 1) && inv[0].past === 1 && inv[0].file_id && inv[0].share_token, 'R147: one upgrade invoice on Aisha’s project — sent this month (not after now; a morning restore can re-date it late yesterday — S44 closing regression; on the 1st, the month’s eve — the full regression 2026-12-01, a probe fix), numbered, filed, with its link', JSON.stringify(inv))
       const id = inv[0]?.id ?? ''
       const pay = json(`select status, receipt_number, receipt_file_id, method, amount_minor from project_payments where invoice_id = '${id}'`)
       ok(pay.length === 1 && pay[0].status === 'confirmed' && /^RCT-/.test(pay[0].receipt_number) && pay[0].receipt_file_id && pay[0].amount_minor === inv[0]?.amount_minor, '…paid in full by PayNow with its receipt and file')
@@ -308,7 +311,10 @@ const PHOTO = path.join(REPO, 'public/uat-files/kitchen-moodboard.jpg')
       /* (the calm pass 2026-10-26, a deliberate change — lane C1) the figure names its month: "Profit · October" */
       /* (the calm UI build 2026-10-27, a deliberate change — the audit's 1-17, W-043) "Profit in October … on S$ 50.8K billed" (was "Profit · October …
          invoiced") — the same figure, the same rule */
-      ok(/Profit in \w+/i.test(tile) && !/−S\$/.test(tile) && /on S\$ [\d.,]+K? billed/.test(tile), 'the front door: Profit this month is not a loss, on what was invoiced', tile)
+      /* (the full regression 2026-12-01, a probe fix) "on S$ … billed" while the records hold an invoice sent in the studio's month (the tile's own
+         rule, lib/dashboard/pulse-queries.ts); on the 1st, before anything is billed, "Nothing billed this month" — never a loss either way */
+      const billed = Number(sql(`select count(*) from project_invoices where status = 'sent' and sent_at >= cast(strftime('%s', date('now', '+8 hours', 'start of month')) as integer) - 28800 and sent_at <= strftime('%s','now')`))
+      ok(/Profit in \w+/i.test(tile) && !/−S\$/.test(tile) && (billed > 0 ? /on S\$ [\d.,]+K? billed/.test(tile) : /Nothing billed this month/.test(tile)), `the front door: Profit this month is not a loss, on what was invoiced (${billed} sent this month)`, tile)
       await shot(p, '12-dashboard-profit-1440')
       await go(p, `/projects/${AISHA_P}/money`, 1500)
       ok(/Bedroom flooring upgrade/.test(await text(p.locator('main'))) && /PAID/i.test(await text(p.locator('[data-testid="money-stages"] [data-kind="extra"]').filter({ hasText: 'Bedroom flooring upgrade' }))), 'Aisha’s Money: the upgrade sits outside the stages, Paid')
