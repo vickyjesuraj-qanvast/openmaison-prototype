@@ -540,8 +540,12 @@ INSERT INTO conversation_messages (id, conversation_id, author_id, author_name, 
       await shot(d, 's26-12-project-team-details-1440')
       await d.keyboard.press('Escape'); await settle(d, 300)
       await go(d, '/settings?section=notifications')
-      ok(await d.getByTestId('event-member_message').count() === 1 && /A teammate messages you/.test(await d.getByTestId('event-member_message').innerText()), 'Settings › Notifications: “A teammate messages you” (member_message)')
-      ok(/A teammate writes in a team chat/.test(await d.getByTestId('event-team_message').innerText()), '…and the team chat’s notice names a lead’s or a project’s')
+      /* (Studio notifications as 1.0 has it 2026-11-30, a deliberate change — REG-7443 · 7455) the single-event rows left the page: both notices
+         are listed in Issues and messages' Edit wording drawer, each its own line */
+      await d.getByTestId('wording-issues').click(); await d.getByTestId('notification-wording').waitFor().catch(() => {}); await settle(d, 500)
+      ok(await d.getByTestId('wording-event-member_message').count() === 1 && /A teammate messages you/.test(await d.getByTestId('wording-event-member_message').innerText()), 'Settings › Notifications: “A teammate messages you” (member_message) (Studio notifications as 1.0 has it 2026-11-30, a deliberate change)')
+      ok(/A teammate writes in a team chat/.test(await d.getByTestId('wording-event-team_message').innerText()), '…and the team chat’s notice names a lead’s or a project’s')
+      await d.keyboard.press('Escape'); await settle(d, 300)
       await go(d, '/profile#notifications')
       await d.getByTestId('notices-choose').click(); await d.getByTestId('notices-list').waitFor().catch(() => {}); await settle(d, 400)
       const area = await d.getByTestId('notice-member_message').evaluate((e) => { let n = e; while (n && n.previousElementSibling === null) n = n.parentElement; let h = null; for (let x = e.closest('section, div'); x && !h; x = x.parentElement) h = x.querySelector('h3'); return h ? h.textContent : '' }).catch(() => '')
