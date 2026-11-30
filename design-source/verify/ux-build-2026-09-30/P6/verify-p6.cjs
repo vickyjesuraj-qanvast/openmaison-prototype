@@ -128,11 +128,10 @@ async function pick(page, combo, option) { await combo.click(); await page.getBy
     await snack(page, 'New leads nobody has contacted are flagged after 1 hour')   // (the calm UI build 2026-10-27, a deliberate change) W-097 · W-335
     ok('S9 the delay writes the notification rule', sql(`select value from settings where key='notification_rules'`).includes('"untouchedMinutes":60'))
     await shot('s9-01-untouched-under-lead-management')
-    await page.goto(`${BASE}/settings?section=notifications`); await page.getByTestId('untouched-pointer').waitFor(); await ready(page)
-    const line = await page.getByTestId('untouched-pointer').innerText()
-    ok('S9 Notifications says where it lives now, with the delay', /1 hour/.test(line) && (await page.getByTestId('untouched-link').getAttribute('href')).includes('section=leads'))
-    ok('S9 …and no longer holds the select', await page.getByTestId('notification-followups').getByRole('combobox').count() === 0)
-    await page.getByTestId('untouched-pointer').scrollIntoViewIfNeeded(); await shot('s9-02-notifications-points-there')
+    /* (Studio notifications as 1.0 has it 2026-11-30, a deliberate change) the Follow-ups card and its pointer left Studio notifications (REG-7446): the delay lives in Lead management alone */
+    await page.goto(`${BASE}/settings?section=notifications`); await page.getByTestId('notification-channels').waitFor(); await ready(page)
+    ok('S9 Notifications holds no untouched-lead delay and no pointer to it', await page.getByTestId('untouched-pointer').count() === 0 && await page.getByTestId('settings-notifications').getByRole('combobox').count() === 0)
+    await page.getByTestId('stop-when-closed').scrollIntoViewIfNeeded(); await shot('s9-02-notifications')
   })
 
   /* ── S5 · the pace tile buys, for the Owner, when low ── */

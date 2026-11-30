@@ -61,4 +61,4 @@ What came out of it:
 - This page's Your profile door lands on `#notifications` again (REG-7464).
 - The ghost draws the WhatsApp line by the shell's seed, so its rows stand where the page's land (REG-7466, found by pm2-s17).
 - The preset actions are unreachable from outside now that nothing calls them.
-- Ten probes were restated for this page (REG-7465). Thirteen more old-page probes wait for the next full regression.
+- Ten probes were restated for this page (REG-7465), then the other nine the regression runs (REG-7467, 9 / 9 green). Four old-page probe files aren't in the regression and were left as they are.

@@ -10,7 +10,7 @@ import { validateLeadForm } from '../../../lib/leads/lead-input'
 import { insightsReport, inPeriod, periodLabel, periodWords, type LeadFacts } from '../../../lib/leads/tat'
 import { salesReport, defaultGranularity, type SalesFacts } from '../../../lib/leads/sales'
 import { narrowLeads, narrowTeam, readReportView, writeReportView, spanOf, filtersLine, reportFilterCount, customStart } from '../../../lib/leads/report-view'
-import { DEFAULT_RULES, EVENTS } from '../../../lib/notifications/model'
+import { SUGGESTED_RULES as DEFAULT_RULES, EVENTS } from '../../../lib/notifications/model'   // (Studio notifications as 1.0 has it 2026-11-30, a deliberate change — REG-7444) rows 606 · 336's quieter set is SUGGESTED_RULES now, kept for the server's preset; the standard is the quiet start (verify-ul-lc.cjs step 606 reads it on the page)
 import { parsePreferences } from '../../../lib/company/preferences'
 
 let pass = 0, fail = 0

@@ -153,7 +153,7 @@ const closePanel = async (page) => { await page.getByRole('dialog').filter({ has
     as('alex')
     await page.goto(`${BASE}/settings?section=notifications`); await page.getByTestId('settings-notifications').waitFor(); await ready(page)
     ok('Notifications: the read-only line', (await page.getByTestId('read-only-line').count()) === 1)
-    ok('Notifications: switches disabled, no Edit', await page.getByTestId('event-new_lead').locator('input[type="checkbox"]').first().isDisabled() && (await page.getByRole('button', { name: 'Edit', exact: true }).count()) === 0)   // exact: the rail's AI credits button (REG-699) holds "edit"
+    ok('Notifications: switches disabled, no Edit (Studio notifications as 1.0 has it 2026-11-30, a deliberate change)', await page.getByTestId('area-leads').locator('input[type="checkbox"]').first().isDisabled() && (await page.getByRole('button', { name: 'Edit', exact: true }).count()) === 0)   // exact: the rail's AI credits button (REG-699) holds "edit"
     await shot('05-designer-notifications')
     await page.goto(`${BASE}/company/profile`); await page.getByTestId('profile').waitFor(); await ready(page)
     ok('Profile: read-only, no Save', (await page.getByTestId('read-only-line').count()) === 1 && (await page.getByRole('button', { name: /^(Save|Save changes)$/ }).count()) === 0 && await page.getByLabel('Company name').isDisabled())   // (the calm UI build 2026-10-27, a deliberate change) the header's one Save (5-18)

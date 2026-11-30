@@ -145,9 +145,12 @@ const SCHEDULE_FIRST_TABS = 'Schedule · Payments · Files · Design · Client �
     menu = await studioMenu(a)
     await menu.getByRole('menuitemradio').filter({ hasText: 'Dane' }).click(); await settle(a, 2500)
     await go(a, '/settings?section=notifications')
-    ok((await a.getByTestId('notification-reach').getAttribute('data-reach')) === 'reminders', 'Studio notifications: Reminders only')
+    /* (Studio notifications as 1.0 has it 2026-11-30, a deliberate change) the choice cards left the page; Urban Home's stored Reminders only and OpenMaison's standard (the demo, nothing stored) are the same
+       rows now — the quiet start (REG-7444) */
+    const row = (pg, area, ch) => pg.locator(`[data-testid="area-${area}"]`).getByRole('switch', { name: new RegExp(`— ${ch}$`) }).isChecked().catch(() => null)
+    ok(await row(a, 'reminders', 'Email') === true && await row(a, 'leads', 'Email') === false, 'Studio notifications: Reminders only — the Reminders row alone on Email')
     await go(bp, '/settings?section=notifications')
-    ok((await bp.getByTestId('notification-reach').getAttribute('data-reach')) !== 'reminders', 'the demo keeps its own choice')
+    ok(await row(bp, 'reminders', 'Email') === true && await row(bp, 'leads', 'Email') === false, 'the demo reads OpenMaison’s standard, the quiet start — the same rows')
     await go(a, '/company/profile')
     ok(/Urban Home Design/.test(await a.locator('main').innerText()) && !/Demo Studio/.test(await a.locator('main').innerText()), 'Company › Profile names Urban Home Design')
     await go(a, `/projects/${P2}`)

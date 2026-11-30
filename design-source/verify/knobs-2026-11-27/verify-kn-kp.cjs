@@ -11,7 +11,7 @@
 //  8  Issues opens on the open ones for Demo and on All for Urban Home; the pill's first row and the address follow
 //  9  a restore: Urban Home holds a value for every knob, the demo none, its menu carries no project page / lists / dashboardAuto (a scratch copy)
 // 10  repair R207 on an Urban Home made before the knobs: the knobs, the menu's own choices kept, idempotent; a demo row of defaults is cleaned
-// 11  (last) a new studio (through the sign-up) stores no notification rules and no knobs — What OpenMaison suggests, as Demo Studio
+// 11  (last) a new studio (through the sign-up) stores no notification rules and no knobs — the quiet start, as Demo Studio (Studio notifications as 1.0 has it 2026-11-30, a deliberate change)
 // 12  every width: no sideways scroll on the console, Settings › Menu and Issues — both studios; 320 is the gate
 // Run against `next start` on a scratch DB (with its `<db>.studios/urban-home.db`, holding this round's knobs — a restore or R207) — never local.db.
 // What it writes is put back. Usage: NODE_PATH=<repo>/node_modules node verify-kn-kp.cjs <port> <scratch.db> [shotDir]
@@ -361,7 +361,8 @@ const run = (cmd, db) => execSync(cmd, { cwd: REPO, env: { ...process.env, DATAB
         ok(n(`select count(*) from settings where key in ('notification_rules', 'knobs')`) === '0', 'its first records: no notification rules, no knobs — OpenMaison’s standard')
         await go(p, '/settings?section=notifications', 1500)
         const dlg = p.getByRole('dialog').filter({ hasText: /^Welcome,/ }); if (await dlg.count()) { await dlg.getByRole('button', { name: 'Not now' }).click().catch(() => {}); await settle(p, 400) }
-        ok(await p.locator('[data-testid="notifications-quieter"]').getAttribute('aria-checked') === 'true', 'its Settings › Studio notifications reads What OpenMaison suggests, as Demo Studio’s')
+        const row = (a, ch) => p.locator(`[data-testid="area-${a}"]`).getByRole('switch', { name: new RegExp(`— ${ch}$`) }).isChecked().catch(() => null)
+        ok(await row('reminders', 'Email') === true && await row('leads', 'Email') === false && await row('quotes', 'WhatsApp') === false, 'its Settings › Studio notifications reads the quiet start, as Demo Studio’s (Studio notifications as 1.0 has it 2026-11-30, a deliberate change)')
         await shot(p, 'kp-11-new-studio-notifications-1440')
         await go(p, '/qanvast-ops/studios')
         const rows = await knobRows(p)

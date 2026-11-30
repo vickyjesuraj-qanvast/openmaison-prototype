@@ -177,7 +177,7 @@ const chip = (page, testid, name) => page.getByTestId(testid).filter({ has: page
 
   await step('Email and WhatsApp go out with the in-app notice', async () => {
     await page.goto(`${BASE}/settings?section=notifications`); await page.getByTestId('notification-channels').waitFor(); await ready(page)
-    const row = page.getByTestId('event-new_lead')
+    const row = page.getByTestId('area-leads')   // (Studio notifications as 1.0 has it 2026-11-30, a deliberate change) the rows are areas — Leads
     const boxes = row.getByRole('switch'), labels = row.locator('label[data-react-aria-pressable]')
     await labels.nth(0).click()
     await snack(page, 'In app off')

@@ -150,9 +150,10 @@ const fmt = (n) => n.toLocaleString('en-SG')
 
   console.log('Settings: the new events and the rules')
   await page.goto(`${BASE}/settings?section=notifications`, { waitUntil: 'networkidle' }); await page.waitForTimeout(600)
-  /* (the pending calls build 2026-11-03, a deliberate change — card c02-pages) Studio notifications folds by area: Open all before reading */
-  if (await page.getByTestId('events-open-all').count()) { const t = await page.getByTestId('events-open-all').innerText(); if (/Open all/.test(t)) { await page.getByTestId('events-open-all').click(); await page.waitForTimeout(400) } }
-  const notif = await page.locator('main').innerText()
+  /* (Studio notifications as 1.0 has it 2026-11-30, a deliberate change) the events sit behind their area's Edit wording: AI credits and plan */
+  await page.getByTestId('wording-credits').click(); await page.waitForTimeout(600)
+  const notif = await page.getByTestId('notification-wording').innerText()
+  await page.keyboard.press('Escape'); await page.waitForTimeout(300)
   ok(['AI credits are running low', 'A member asks for more AI credits', 'This month’s AI credits are in', 'A payment for the plan doesn’t go through', 'A receipt for a purchase'].every((t) => notif.includes(t)), 'Settings › Notifications lists the credit events')
   await page.goto(`${BASE}/settings`, { waitUntil: 'networkidle' }); await page.waitForTimeout(600)
   await page.getByTestId('roles-open-all').click().catch(() => {}); await page.waitForTimeout(300)   // (the pending calls build 2026-11-03, a deliberate change) c02-pages: the roles table's areas fold — Open all

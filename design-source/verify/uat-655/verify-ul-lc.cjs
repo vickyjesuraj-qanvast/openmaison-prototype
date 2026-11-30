@@ -293,15 +293,20 @@ const ACTIVE = Number(one(`select count(*) from members where is_active = 1 and 
     // ── 606 · 336 · quieter email ─────────────────────────────────────────────────────────────────────────────────────────────────────
     await step('606 · Settings › Notifications reads the quieter defaults', async () => {
       await go(p, '/settings?section=notifications')
-      await p.getByTestId('events-open-all').click(); await p.waitForTimeout(400)   // (the pending calls build 2026-11-03, a deliberate change) c02-pages: the events fold by area — Open all draws every switch
-      const sw = (key, i) => p.getByTestId(`event-${key}`).getByRole('switch').nth(i).isChecked()
-      ok(await sw('assigned', 1), 'a lead or project assigned to you: Email on')
-      ok(!(await sw('new_lead', 1)) && !(await sw('task_assigned', 1)) && !(await sw('quote_signed', 1)), 'a new lead, a task given to you, a signed contract: Email off by default')
-      ok(await sw('quote_approval', 1) && await sw('payment_failed', 1), 'an approval waiting for you and the urgent few: Email on')
-      ok(await sw('new_lead', 0) && await sw('quote_signed', 0), '…every notice still reaches the app')
+      /* (Studio notifications as 1.0 has it 2026-11-30, a deliberate change) row 606's "only the most important" is OpenMaison's standard now — the quiet start, by area: email and WhatsApp for the reminders
+         alone, every notice still in the app. Row 336 (a lead assigned by WhatsApp) is one press: the Leads row's WhatsApp, with its Undo */
+      const sw = (area, i) => p.getByTestId(`area-${area}`).getByRole('switch').nth(i).isChecked()
+      ok(await sw('reminders', 1) && await sw('reminders', 2), 'the reminders: Email and WhatsApp on')
+      ok(!(await sw('leads', 1)) && !(await sw('quotes', 1)) && !(await sw('tasks', 1)) && !(await sw('credits', 1)), 'a lead, a quote or contract, a to-do, the plan: Email off by default')
+      ok(await sw('leads', 0) && await sw('quotes', 0) && await sw('credits', 0), '…every notice still reaches the app')
       const wa = await p.getByTestId('whatsapp-locked').count()
-      if (!wa) ok(await sw('assigned', 2), '336: a lead assigned to you rides WhatsApp by default')
-      await p.getByTestId('event-assigned').scrollIntoViewIfNeeded(); await shot(p, '606-01-notifications')
+      if (!wa) {
+        await p.getByTestId('area-leads').getByRole('switch').nth(2).locator('xpath=ancestor::label[1]').click(); await p.waitForTimeout(1300)
+        ok(sql(`select json_extract(value, '$.channels.assigned.whatsapp') from settings where key = 'notification_rules'`) === '1', '336: one press — the Leads row’s WhatsApp — and a lead assigned to you rides WhatsApp')
+        await p.getByRole('button', { name: 'Undo' }).last().click(); await p.waitForTimeout(1300)
+        ok(sql(`select json_extract(value, '$.channels.assigned.whatsapp') from settings where key = 'notification_rules'`) === '0', '…and its Undo puts it back')
+      }
+      await p.getByTestId('area-leads').scrollIntoViewIfNeeded(); await shot(p, '606-01-notifications')
     })
 
     ok(errors.length === 0, 'no page errors', errors.join(' | '))
