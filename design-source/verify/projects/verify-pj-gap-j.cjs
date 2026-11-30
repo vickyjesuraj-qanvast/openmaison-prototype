@@ -248,7 +248,10 @@ const planOf = (id) => JSON.parse(sql(`select plan from space_layouts where id='
     ok(await d.getByText(/opened the 3D layout/).count() > 0, 'the client’s first open is on Activity')
     ok(Number(sql(`select count(*) from notifications where kind='layout_viewed' and member_id='germaine'`)) >= 1, 'the bell told whoever shared it')
     await go(d, '/settings?section=notifications', 1500)
-    ok(await d.getByText('A client opens a shared 3D layout').count() > 0, 'Settings › Notifications lists the event')
+    /* (Studio notifications as 1.0 has it 2026-11-30, a deliberate change — REG-7443 · 7455) the event is listed in its area's Edit wording drawer (Leads) */
+    await d.getByTestId('wording-leads').click(); await d.getByTestId('notification-wording').waitFor().catch(() => {}); await d.waitForTimeout(500)
+    ok(/A client opens a shared 3D layout/.test(await d.getByTestId('wording-event-layout_viewed').innerText().catch(() => '')), 'Settings › Notifications lists the event (Studio notifications as 1.0 has it 2026-11-30, a deliberate change)')
+    await d.keyboard.press('Escape'); await d.waitForTimeout(300)
     await go(d, '/planner', 1200)
     await d.keyboard.press('Meta+k'); await settle(d, 500)
     await d.keyboard.type('SkyOasis'); await settle(d, 1500)
