@@ -5,6 +5,8 @@ import styles from './project-views.module.css'
 
 /** A segment's desk width from its words: the label at ~7.4 a letter, 16 + 16 padding. */
 const segW = (label: string) => Math.round(label.length * 7.4) + 32
+/** The view pill's width from its words: ~7.8 a letter, its padding and ▾ 64. */
+const pillW = (words: string) => Math.round(words.length * 7.8) + 64
 
 /**
  * (REG-708 · simplify S-03) The view switch's ghost — the switch in the title's place, on the rail's own classes, (the calm UI build 2026-10-27,
@@ -34,7 +36,9 @@ export function ProjectViewsGhost({ slug, opens, note = false }: { slug: string
       </div></div></div>
       {/* (the pending pass 2026-11-03) the page draws the pill for two views too where their switch doesn't fit the row — on a phone below 430
           (project-views.module.css) */}
-      {views.length >= 2 ? <span className={styles.ghostPill} data-two={pill ? undefined : ''}><Slot kind="btn" w={Math.round(`View: ${current}`.length * 7.8) + 64} /></span> : null}
+      {/* (the phone pass's call q19, Vicky 2026-12-01 — REG-7817) the pill's words as the page says them: the view alone on a phone, "View: …" on a
+          touch tablet (project-views.module.css picks the width) */}
+      {views.length >= 2 ? <span className={styles.ghostPill} data-two={pill ? undefined : ''} style={{ ['--ghost-pill-tab' as string]: `${pillW(`View: ${current}`)}px`, ['--ghost-pill-phone' as string]: `${pillW(current)}px` }}><Slot kind="btn" w="var(--ghost-pill-w)" /></span> : null}
       {note ? <span className={styles.note}><Line w={180} lh={20} h={12} /></span> : null}
     </div>
   )

@@ -43,7 +43,8 @@ function ViewPill({ views, view, label }: { views: readonly { value: string; lab
   if (!current) return null
   return (
     <span ref={anchor} className={styles.viewPill} data-testid="qanvast-account-view-pill">
-      <ScopePill label={others ? `View: ${current.label} · ${others} more` : `View: ${current.label}`} open={open} onClick={() => setOpen((o) => !o)} />
+      {/* (the phone pass's call q19, Vicky 2026-12-01 — REG-7817) a phone's pill says the view alone, "Reviews · 2 more" (it shows on a phone only) */}
+      <ScopePill label={others ? `${current.label} · ${others} more` : current.label} open={open} onClick={() => setOpen((o) => !o)} />
       <PortalMenu open={open} anchor={anchor} onClose={() => setOpen(false)} align="left" width={MENU_WIDTH.standard} role="menu" sheetTitle={label}>
         {views.map((v) => (
           <DropdownItem key={v.value} role="menuitemradio" checked={v.value === current.value} testId={`qanvast-account-view-${v.value}`}

@@ -234,6 +234,9 @@ function ViewsPill({ root, options, picked, group, note, menuOpen, setMenuOpen, 
   /* (the consistency round 2026-11-25, A3-47) nothing hidden without a count: the pill says what waits in the views it folds away — "View:
      Timeline · 2 more" — as the switch's segments did; the view you are on says its own in its top. *(invented copy: "n more")* */
   const others = options.reduce((n, o) => n + (o.value === current.value ? 0 : o.n), 0)
+  /* (the phone pass's call q19, Vicky 2026-12-01 — REG-7817, "drop 'View:' from the view pill at ≤767 only") on a phone the pill says the view
+     alone — "Questionnaire · 1 more ▾" — so a tab's one tool shares its row; a touch tablet keeps "View: …" (REG-4720) */
+  const head = phone ? current.name : `View: ${current.name}`
   const [alone, setAlone] = useState<number | null>(null)   // the screen width the pill took its own line at
   useEffect(() => {
     const el = root.current, bar = el?.parentElement
@@ -253,7 +256,7 @@ function ViewsPill({ root, options, picked, group, note, menuOpen, setMenuOpen, 
   }, [phone, alone, root])
   return (
     <div ref={root} className={styles.views} data-testid="project-views" data-project-views="" data-pill="" data-alone={alone !== null || undefined}>
-      <ScopePill ref={pillRef} label={others ? `View: ${current.name} · ${others} more` : `View: ${current.name}`} open={menuOpen} onClick={() => setMenuOpen((o) => !o)} />
+      <ScopePill ref={pillRef} label={others ? `${head} · ${others} more` : head} open={menuOpen} onClick={() => setMenuOpen((o) => !o)} />
       <PortalMenu open={menuOpen} anchor={pillRef} onClose={() => setMenuOpen(() => false)} align="left" width={MENU_WIDTH.wide} role="menu" sheetTitle={group}>
         {options.map((o) => (
           <DropdownItem key={o.value} role="menuitemradio" checked={o.value === picked} testId={`project-view-${o.value}`}

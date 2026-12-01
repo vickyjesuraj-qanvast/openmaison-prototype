@@ -195,8 +195,10 @@ const DESK_1025 = { viewport: { width: 1025, height: 900 } }
       await go(p, ryanHere('messages'))
       const pill = p.locator('[data-testid="project-views"][data-pill] button[aria-haspopup="menu"]')
       const pillWords = (await words(pill))[0] ?? ''
-      const MORE = (v) => new RegExp(`^View: ${v}( · \\d+ more)?$`)   // (the consistency round 2026-11-25, a deliberate change — F1 A3-47) "View: Messages · 1 more"
-      ok(await radios(p).count() === 0 && MORE('Messages').test(pillWords), `390: Client's views are one pill — "${pillWords}" (the consistency round 2026-11-25, a deliberate change)`)
+      /* (the consistency round 2026-11-25, a deliberate change — F1 A3-47) "· 1 more" — (the phone pass's calls, 2026-12-01, a deliberate change —
+         REG-7817, q19) a phone's pill says the view alone: "Messages · 1 more"; 768 under a finger keeps "View:" (above) */
+      const MORE = (v) => new RegExp(`^${v}( · \\d+ more)?$`)
+      ok(await radios(p).count() === 0 && MORE('Messages').test(pillWords), `390: Client's views are one pill — "${pillWords}" (the consistency round 2026-11-25, a deliberate change) (the phone pass's calls, 2026-12-01, a deliberate change)`)
       const pb = await pill.evaluate((e) => { const r = e.getBoundingClientRect(), a = getComputedStyle(e, '::after'); return { h: r.height, after: a.content !== 'none' ? parseFloat(a.top) : null } })
       ok(pb.h >= 36 && pb.after !== null, '390: the pill is the house ScopePill (36 drawn, its 44 overlay)')
       await pill.tap(); await settle(p, 800)

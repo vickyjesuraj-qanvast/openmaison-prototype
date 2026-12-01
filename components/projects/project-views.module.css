@@ -58,10 +58,12 @@
 .menuMeta { display: inline-flex; align-items: center; gap: var(--om-spacing-2); color: var(--om-color-on-surface-secondary); }
 .menuTick { color: var(--om-color-primary-default); }
 /* the ghost's two shapes — the switch's box at the desk and on tablets (44 under a finger), the pill on a phone for three or more views */
-.ghostPill { display: none; }
+.ghostPill { display: none; --ghost-pill-w: var(--ghost-pill-tab); }
 @media (max-width: 767px) {
   .ghostPill { display: contents; }
   .ghostSwitch[data-pill] { display: none; }
+  /* (the phone pass's call q19, Vicky 2026-12-01 — REG-7817) a phone's pill says the view alone: the width of its words without "View: " */
+  .ghostPill.ghostPill { --ghost-pill-w: var(--ghost-pill-phone); }
 }
 /* (the pending pass 2026-11-03) below 430 two views' switch didn't fit beside the tools — the pill for two views too — (the Projects polish
    2026-11-26, D1) measured against the toolbar's whole row now, two views keep the switch on every phone (the tools wrap under it) */

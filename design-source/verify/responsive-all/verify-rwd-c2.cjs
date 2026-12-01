@@ -163,9 +163,10 @@ const HOLD_GHOST = () => { const o = performance.getEntriesByType.bind(performan
       if (!v || !a || !bar) return null
       const rv = v.getBoundingClientRect(), ra = a.getBoundingClientRect(), rb = bar.getBoundingClientRect()
       /* (Projects on the move 2026-11-02, a deliberate change) on a phone Design's three views are one "View: Floor plan ▾" pill (P-06): the view you
-         are on is the pill's words, whole on the screen; a rail is still read where one is drawn */
+         are on is the pill's words, whole on the screen; a rail is still read where one is drawn — (the phone pass's calls, 2026-12-01, a deliberate
+         change — REG-7817, q19) on a phone the pill says the view alone, "Floor plan ▾" */
       const railEl = v.querySelector('[role="group"]'), pill = v.matches('[data-pill]') ? v.querySelector('button') : null
-      if (pill) { const r = pill.getBoundingClientRect(), c = pill.cloneNode(true); c.querySelectorAll('.msr, .mso').forEach((x) => x.remove()); return { split: ra.top >= rv.bottom - 1, atEnd: Math.abs(ra.right - rb.right) <= 2, chipWhole: r.left >= 0 && r.right <= innerWidth && /^View: Floor plan$/.test(c.textContent.replace(/\s+/g, ' ').trim()), railW: Math.round(r.width), pill: true } }
+      if (pill) { const r = pill.getBoundingClientRect(), c = pill.cloneNode(true); c.querySelectorAll('.msr, .mso').forEach((x) => x.remove()); return { split: ra.top >= rv.bottom - 1, atEnd: Math.abs(ra.right - rb.right) <= 2, chipWhole: r.left >= 0 && r.right <= innerWidth && /^Floor plan( · \d+ more)?$/.test(c.textContent.replace(/\s+/g, ' ').trim()), railW: Math.round(r.width), pill: true } }
       const rail = railEl.getBoundingClientRect(), chip = v.querySelector('[role="radio"][aria-checked="true"]').getBoundingClientRect()
       return { split: ra.top >= rv.bottom - 1, atEnd: Math.abs(ra.right - rb.right) <= 2, chipWhole: chip.left >= rail.left - 1 && chip.right <= rail.right + 1, railW: Math.round(rail.width) }
     })
