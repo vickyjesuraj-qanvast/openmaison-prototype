@@ -50,7 +50,11 @@
 /* (the phone pass's call q33, Vicky 2026-12-01 — REG-7819) a 44 press on the name without moving a line, as the Questionnaire's names have: the
    button reaches 18 up into the card's empty top (its 8 and the body's 10) and 2 down into the 4 gap — never over the line under it (the lead's
    link, the due line's Assign), and the three-line clamp shows no fourth line in it */
-.name { padding: 18px 0 2px; margin: -18px 0 -2px; }
+/* (REG-7821 — the PLG port's review, 2026-12-01) under a finger only, a phone or a touch tablet: the desk, and a mouse at 768–1024, keep the name's
+   own box (its focus ring included) byte-identical */
+@media (max-width: 767px), (hover: none) and (max-width: 1024px) {
+  .name { padding: 18px 0 2px; margin: -18px 0 -2px; }
+}
 .name[data-unseen] { font: var(--om-type-heading-h4); }
 .card[data-done] .name { color: var(--om-color-on-surface-secondary); }
 .name:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; border-radius: var(--om-radius-1); }
