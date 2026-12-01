@@ -8,7 +8,8 @@
 //   C · q19 (REG-7817) at ≤767 a view pill says the view alone ("Questionnaire · 1 more ▾", Qanvast Ops' "Reviews · 2 more ▾"); a touch tablet
 //       keeps "View: …" (REG-4720)
 //   D · q31 (REG-7818) a touch tablet: To-dos' quick add held on the screen's bottom lifts the Maison AI button; resting at its place at the
-//       page's end it lifts nothing (the button at its own floor, 24); a phone: the button rides 16 above the pinned quick add
+//       page's end it lifts nothing (the button at its own floor, 24) — and (REG-7820) the page ends on the house clearance, so there the button
+//       is shown, over neither the quick add nor a row's ⋮; a phone: the button rides 16 above the pinned quick add
 //   E · q33 (REG-7819) under a finger a to-do card's name, an Apps › Quotes and Apps › Contracts card's name, Quote X-Ray's quote link and a help
 //       sentence's link each take a 44 press that is their own at its top and its foot — and no line moved (the card or the sentence measures
 //       the same with the press taken away); the desk keeps the help link's own line
@@ -206,6 +207,15 @@ const pressOf = (p, sel, card) => p.evaluate(async ({ sel, card }) => {
       const end = await state()
       ok(end.end && !!end.quick && end.quick.bottom < end.vh - 1, `at the page's end the quick add rests at its own place (${JSON.stringify(end.quick)})`)
       ok(end.flag === null && end.fab === 24, `…and lifts nothing: the button at its own floor, 24 (${end.flag} · ${end.fab})`)
+      /* (REG-7820, q31's follow-up) the page ends on the house clearance, so at its end the button is shown — on neither the quick add nor a row's ⋮ */
+      const seen = await p.evaluate(() => {
+        const f = document.querySelector('[data-maison-fab]'), cs = getComputedStyle(f), r = f.getBoundingClientRect()
+        const hit = (e) => { const b = e.getBoundingClientRect(); return b.width > 0 && b.right > r.left && b.left < r.right && b.bottom > r.top && b.top < r.bottom }
+        const quick = document.querySelector('[data-testid="task-quick-add"]')
+        const kebabs = [...document.querySelectorAll('button[aria-label^="More actions for"]')].filter((e) => e.getBoundingClientRect().height > 0)
+        return { shown: Number(cs.opacity) > 0.9 && !f.hasAttribute('data-aside') && !f.hasAttribute('data-tucked'), onQuick: !!quick && hit(quick), onKebab: kebabs.some(hit), kebabs: kebabs.length }
+      })
+      ok(seen.shown && !seen.onQuick && !seen.onKebab && seen.kebabs > 0, `…the button is shown at the page's end, over neither the quick add nor a row's ⋮ (REG-7820) (${JSON.stringify(seen)})`)
       await shot(p, 'phe-d-tasks-end-768')
       await c.close()
     })
