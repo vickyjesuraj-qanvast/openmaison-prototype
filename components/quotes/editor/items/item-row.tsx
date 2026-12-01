@@ -535,8 +535,9 @@ export function ItemRow({ item, all, number, columns, colW, details, density, se
           </Tooltip>
         ) : null}
         {/* (Dane UAT 6.11, g-photowell) A section or sub-section never prints a picture (slices.tsx prints line photos only) — no well on its
-            row, so its name has the room; a line keeps the mock's well (1260:31253), as the phone's cards already do. */}
-        {details.images && !isGroup && locked && item.thumb ? (
+            row, so its name has the room; a line keeps the mock's well (1260:31253), as the phone's cards already do. (REG-7801, the mock wins)
+            Every line, with a photo or without: Dane's round (0fde7483) drew it only with a photo, and the line lost its "Image for…" door. */}
+        {details.images && !isGroup && locked ? (
           /* (card c06) the line's picture as it stands — no Upload, no icon to pick */
           <span className={styles.thumbBtn} data-locked="">
             <span className={styles.thumb} data-empty={item.thumb || kind ? undefined : ''}>
@@ -546,7 +547,7 @@ export function ItemRow({ item, all, number, columns, colW, details, density, se
               ) : kind ? <Icon name={ITEM_KIND_ICON[kind]} size={24} weight={300} /> : null}
             </span>
           </span>
-        ) : details.images && !isGroup && item.thumb ? (   /* (Dane's Items round 2026-11-10) the box only for a line with a photo; ⋮ › Add image… adds one */
+        ) : details.images && !isGroup ? (
           <Tooltip label="Image" disabled={menu === 'thumb'}>
             <button ref={thumbRef} type="button" className={styles.thumbBtn} aria-haspopup="menu" aria-expanded={menu === 'thumb'} aria-label={`Image for ${item.name}`} onClick={() => toggle('thumb')}>
               <span className={styles.thumb} data-empty={item.thumb || kind ? undefined : ''}>
@@ -559,7 +560,7 @@ export function ItemRow({ item, all, number, columns, colW, details, density, se
             </button>
           </Tooltip>
         ) : null}
-        {isGroup ? null : <ThumbMenu open={menu === 'thumb'} anchor={item.thumb && details.images ? thumbRef : kebabRef} icon={kind} onClose={() => setMenu(null)}
+        {isGroup ? null : <ThumbMenu open={menu === 'thumb'} anchor={details.images ? thumbRef : kebabRef} icon={kind} onClose={() => setMenu(null)}
                    onUpload={() => h.onUploadImage(item)} onIcon={(k) => patch({ icon: k, thumb: null, thumbCount: 0 })} onRemove={item.thumb ? () => h.onRemoveImage(item) : undefined} />}
         {isGroup ? (
           /* (REG-2526, the team's sections prototype) the fold leads the row, pointing down while open and turned −90° when folded */
