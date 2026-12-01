@@ -219,7 +219,11 @@ const URL1 = `/quotes/${OM1}`
       await kebab(VINYL)
       const rows = await menu().getByRole('menuitem').allInnerTexts()
       const k = rows.findIndex((r) => /^Show full content/.test(r))
-      ok(k >= 0 && /^Edit all details/.test(rows[k + 1] ?? ''), 'the ⋮: Edit all details right after Show full content', rows.join(' | '))
+      /* (Dane's Items review, approved 2026-12-01, a deliberate change) REG-7807: the line's image row (row-image, "Add image…" / "Change image…")
+         sits right after Show full content, and Edit all details (row-edit-all) right after it */
+      const handles = await menu().getByRole('menuitem').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid') ?? ''))
+      ok(k >= 0 && /^(Add|Change) image…/.test(rows[k + 1] ?? '') && handles[k + 1] === 'row-image' && /^Edit all details/.test(rows[k + 2] ?? '') && handles[k + 2] === 'row-edit-all',
+         "the ⋮: the image row right after Show full content, Edit all details right after it (Dane's Items review, approved 2026-12-01, a deliberate change)", rows.join(' | '))
       await menu().getByTestId('row-edit-all').click(); await page.waitForTimeout(700)
       const aside = page.locator('aside[role="dialog"]')
       ok(await drawer().isVisible() && (await words(aside.locator('h2, [class*="title"]').first())).startsWith('Vinyl flooring'), 'it opens the house drawer, titled with the item’s name')

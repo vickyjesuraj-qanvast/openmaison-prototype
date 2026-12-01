@@ -103,8 +103,15 @@ const PARTS_LINE = 'probe-qe-floor', PART_IDS = ['probe-qe-tile', 'probe-qe-raw'
       /* (Yash's designs 2026-11-05, a deliberate change) RBI2 — REG-5180: the desk's ⋮ carries "Edit all details" right after Show full content (the
          line's drawer) — the thirteen stay as they were around it */
       const editAll = top.indexOf('Edit all details')
-      const top13 = top.filter((_t, k) => k !== lump && k !== editAll)
-      ok(top13.length === 13 && (lump < 0 || top[lump - 1] === 'Print as') && (editAll < 0 || top[editAll - 1] === 'Show full content'), `a line's ⋮ shows 13 rows, the lump sum row after Print as and Edit all details after Show full content (${top.length}: ${top.join(' | ')})`)
+      /* (Dane's Items review, approved 2026-12-01, a deliberate change) REG-7806 · REG-7807: a line's ⋮ carries its image row, "Add image…" or
+         "Change image…" (handle row-image), right after Show full content, and Edit all details (row-edit-all) right after the image row — the
+         thirteen stay as they were around them */
+      const image = top.findIndex((t) => /^(Add|Change) image…$/.test(t))
+      const handles = await menu.locator('[role^="menuitem"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid') ?? ''))
+      const top13 = top.filter((_t, k) => k !== lump && k !== editAll && k !== image)
+      ok(top13.length === 13 && (lump < 0 || top[lump - 1] === 'Print as') && image > 0 && top[image - 1] === 'Show full content' && handles[image] === 'row-image'
+         && (editAll < 0 || (editAll === image + 1 && handles[editAll] === 'row-edit-all')),
+         `a line's ⋮ shows 13 rows, the lump sum row after Print as, the image row after Show full content and Edit all details after the image row (Dane's Items review, approved 2026-12-01, a deliberate change) (${top.length}: ${top.join(' | ')})`)
       ok(top[0] === 'Price book' && top.includes('Add item') && top.includes('Move') && top.at(-1) === 'Remove', 'Price book › leads, Add item › and Move › carry the folded rows, Remove last')
       ok(!top.some((t) => /^(Update the item|Save as|Save to Price book|Break into parts|Add section|Move item|Move to section)/.test(t)), 'no saved row, Break into parts, Add section, Move item or Move to section at the top')
       const rem = await menu.getByRole('menuitem', { name: 'Remove' }).boundingBox()
