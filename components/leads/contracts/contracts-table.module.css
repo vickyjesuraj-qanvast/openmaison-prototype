@@ -197,6 +197,8 @@
   /* line 1 — the press that opens: a bare button, the name's own ink and weight, one line */
   .cardName { display: block; width: 100%; min-height: 24px; border: 0; background: none; padding: 0; margin: 0; cursor: pointer; text-align: left; font: var(--om-type-heading-h4); color: var(--om-color-on-surface-default); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: var(--om-radius-1); }
   .cardName:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
+  /* (the phone pass's call q33, Vicky 2026-12-01 — REG-7819) the Quotes card's twin: a 44 press without moving a line, lifted over line 2's top */
+  .cardName.cardName { position: relative; padding-block: 10px; margin-block: -10px; }
   .title { display: none; }
   /* 40 clear at the right: past the ⋮ in the corner, and past the Maison AI button's disc for whichever card's first line meets it */
   .cardAmount { display: flex; align-items: center; justify-content: flex-end; grid-column: 2; grid-row: 1; min-height: 24px; padding-right: calc(var(--om-spacing-8) + var(--om-spacing-2)); font: var(--om-type-heading-h3); font-variant-numeric: tabular-nums; color: var(--om-color-on-surface-default); white-space: nowrap; }

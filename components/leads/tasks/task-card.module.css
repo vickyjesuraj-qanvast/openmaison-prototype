@@ -47,6 +47,10 @@
   width: 100%; min-height: 24px; padding: 0; border: 0; background: none; cursor: pointer; text-align: left;
   font: var(--om-type-body-l); color: var(--om-color-on-surface-default); overflow-wrap: anywhere;
 }
+/* (the phone pass's call q33, Vicky 2026-12-01 — REG-7819) a 44 press on the name without moving a line, as the Questionnaire's names have: the
+   button reaches 18 up into the card's empty top (its 8 and the body's 10) and 2 down into the 4 gap — never over the line under it (the lead's
+   link, the due line's Assign), and the three-line clamp shows no fourth line in it */
+.name { padding: 18px 0 2px; margin: -18px 0 -2px; }
 .name[data-unseen] { font: var(--om-type-heading-h4); }
 .card[data-done] .name { color: var(--om-color-on-surface-secondary); }
 .name:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; border-radius: var(--om-radius-1); }
