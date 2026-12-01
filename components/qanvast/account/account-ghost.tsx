@@ -202,7 +202,7 @@ function ReviewsListGhost() {
               <div className={styles.figure}><Line w={64} lh={32} h={24} /><Words className={styles.figureLabel}>Average rating</Words></div>
             </div>
             <div className={styles.spread}>{[0, 1, 2, 3, 4].map((i) => <Line key={i} w="100%" lh={16} h={8} />)}</div>
-            <div className={styles.sideLinks}><Words className={styles.link}>{W.seeAll}</Words><Words className={styles.textButton}>{W.askHomeowners}</Words></div>
+            <div className={styles.sideLinks}><Words className={styles.link}>{W.seeAll}</Words></div>{/* (REG-7816) the page's one link */}
           </div>
         </section>
       </aside>
