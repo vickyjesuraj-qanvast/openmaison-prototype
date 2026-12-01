@@ -82,10 +82,12 @@ function YourStudio({ data }: { data: NavigatorData }) {
     <div className={styles.page} data-testid="navigator-studio">
       {/* (the restore 2026-10-31, R-361) the intro as it was before the calm UI build: what the page is, how many are done, and that the steps
           carry the studio's name and UEN from Company › Profile, where each is recorded */}
-      {/* (the phone pass 2026-11-29 — REG-7330) on a phone the first sentence and "More" — the rest one press away, in place (the house fold) */}
+      {/* (the phone pass 2026-11-29 — REG-7330) on a phone the first sentence and "More" — the rest one press away, in place (the house fold).
+          (REG-7803, bug fix — found by the PLG port's pj lane) The space before the link rides at the start of `after`: the fold trims its text, so a
+          trailing space was lost on a phone once opened ("…fromSettings › Profile"); the desk reads the same words as before. */}
       <FoldText as="p" className={styles.intro} min={0} testId="navigator-progress" pressTestId="navigator-intro-more"
-                after={<><button type="button" className={styles.link} onClick={() => router.push(profile)}>Settings › Profile</button>{data.mayChange ? ', where each one is recorded as done.' : '. Owners and Admins record them there.'}</>}>
-        {`The studio’s own registrations and accreditations — ${done} of ${STUDIO_ACTIONS.length} done. The steps carry ${data.legalName || 'your company’s name'}${data.uen ? ` and UEN ${data.uen}` : ''} from `}
+                after={<>{' '}<button type="button" className={styles.link} onClick={() => router.push(profile)}>Settings › Profile</button>{data.mayChange ? ', where each one is recorded as done.' : '. Owners and Admins record them there.'}</>}>
+        {`The studio’s own registrations and accreditations — ${done} of ${STUDIO_ACTIONS.length} done. The steps carry ${data.legalName || 'your company’s name'}${data.uen ? ` and UEN ${data.uen}` : ''} from`}
       </FoldText>
       <div className={styles.actions}>
         {STUDIO_ACTIONS.map((a) => <StudioCard key={a.id} a={a} data={data} profile={profile} open={open === a.id} onToggle={() => setOpen(open === a.id ? null : a.id)} />)}
