@@ -17,7 +17,7 @@ import { dueChip, pastDay, pastWhen } from '@/components/leads/tasks/task-card-w
 import type { LeadRow } from '@/lib/leads/queries'
 import { BLANK, daysInStage, stageAge, stageSinceText } from '@/lib/leads/row-text'
 import { canReturnLead, projectHoldsDelete } from '@/lib/leads/stage-policy'
-import { channelLabel, stageLabel } from '@/lib/leads/enums'
+import { INACTIVE_STAGES, channelLabel, stageLabel } from '@/lib/leads/enums'
 import { TOUCH_TABLET, useMediaQuery } from '@/lib/breakpoint'
 import { stageColumnWidth, stageGive } from '@/lib/leads/stage-chip'   // (Vicky's fixes 2026-11-26, F3) the Stage column holds the studio's longest stage
 import { useJourney } from '@/components/leads/journey-context'
@@ -178,10 +178,20 @@ function RowMenu({ row, open, canDelete, onToggle, onClose, onDelete, onReturn, 
   )
 }
 
-function sortValue(row: LeadRow, key: ColumnKey): string | number {
+/** (the phone pass's call q13, Vicky 2026-12-01 — REG-7815, "give the desk's Stage head the journey's order") Where a stage sits for the Stage
+    head's sort: the studio's journey (its own stages in place — `useJourney`, the standing rule "order stages by the journey, never by STAGES"),
+    then On hold and Lost, then any stage the journey no longer holds (a removed studio stage). Was the stored name A–Z. */
+const stageRank = (stage: string, journey: readonly string[]): number => {
+  const i = journey.indexOf(stage)
+  if (i >= 0) return i
+  const parked = (INACTIVE_STAGES as readonly string[]).indexOf(stage)
+  return journey.length + (parked >= 0 ? parked : INACTIVE_STAGES.length)
+}
+
+function sortValue(row: LeadRow, key: ColumnKey, journey: readonly string[]): string | number {
   switch (key) {
     case 'name': return row.name.toLowerCase()
-    case 'stage': return row.stage
+    case 'stage': return stageRank(row.stage, journey)
     case 'assignees': return row.assignees.length
     case 'source': return row.source
     case 'budget': return row.budgetMinor
@@ -192,6 +202,17 @@ function sortValue(row: LeadRow, key: ColumnKey): string | number {
     case 'inStage': return -row.stageSince.getTime()   /* (UX audit L3) ascending = the fewest days in the stage first */
     default: return ''
   }
+}
+
+/** The rows in a head's order (ties keep the order they came in) — the table's heads, and (REG-7815) a phone's cards sorted from the ⋮'s Sort by,
+    which read the same order: before, the cards took the address's sort and stayed in the list's own order. */
+export function sortLeadRows<T extends LeadRow>(rows: T[], sort: LeadSort, journey: readonly string[]): T[] {
+  if (!sort) return rows
+  return [...rows].sort((a, b) => {
+    const av = sortValue(a, sort.key, journey); const bv = sortValue(b, sort.key, journey)
+    const c = av < bv ? -1 : av > bv ? 1 : 0
+    return sort.dir === 'asc' ? c : -c
+  })
 }
 
 export function LeadsTable({
@@ -287,7 +308,7 @@ export function LeadsTable({
   const visible = columns.filter((c) => c.visible)
   const D = useColumnDrag(visible.map((c) => ({ key: c.key, pinned: c.pinned, locked: c.key === 'name' })), (keys) => onReorder?.(keys))   /* drag a head to reorder (REG-462) */
   const dragged = useColumnWidths('leads')   // REG-427
-  const { live } = useJourney()   // (Vicky's fixes 2026-11-26, F3) the studio's own stages
+  const { live, stages: journey } = useJourney()   // (Vicky's fixes 2026-11-26, F3) the studio's own stages — (REG-7815) and its journey, for the Stage head's order
   const { widths, taskFloor } = useMemo(() => leadColumnWidths(live.map((st) => st.name), touchTablet), [live, touchTablet])
   const widthOf = (key: ColumnKey) => dragged[key] ?? widths[key]
   const minWidth = visible.reduce((w, c) => w + widthOf(c.key), 0)
@@ -342,15 +363,7 @@ export function LeadsTable({
     ro.observe(el)
     return () => ro.disconnect()
   }, [minWidth, band, touchTablet])
-  const sorted = useMemo(() => {
-    if (!sort) return rows
-    const out = [...rows].sort((a, b) => {
-      const av = sortValue(a, sort.key); const bv = sortValue(b, sort.key)
-      const c = av < bv ? -1 : av > bv ? 1 : 0
-      return sort.dir === 'asc' ? c : -c
-    })
-    return out
-  }, [rows, sort])
+  const sorted = useMemo(() => sortLeadRows(rows, sort, journey), [rows, sort, journey])
 
   const cycle = (key: ColumnKey) => {
     setSort(sort?.key !== key ? { key, dir: 'asc' } : sort.dir === 'asc' ? { key, dir: 'desc' } : null)
