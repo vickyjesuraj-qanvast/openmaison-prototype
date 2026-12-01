@@ -104,6 +104,9 @@ export function DatePicker({
     if (open) { const b = day ?? today; setView({ y: b.getFullYear(), m: b.getMonth() }); setMode('days') }
   }
   const panel = useRef<HTMLDivElement | null>(null)
+  /* (REG-7802, bug fix — found by the PLG port, its b3 review R2) a phone's time row is the Sheet's foot, a sibling of `panel`: a press there is a
+     press inside the picker, or Hour, Minute and AM/PM closed the sheet before their menus opened */
+  const footRow = useRef<HTMLDivElement | null>(null)
   /* (REG-728) ≤767 the picker is a bottom sheet, as every other picker on a phone (REG-353; the owner, 2026-09-29, "as recommended"):
      the same calendar in the house Sheet — its head, grabber, scrim — instead of a 256px card anchored to a field. The close rules
      below hold as they are: a press outside the calendar (the scrim, the sheet's close) closes it, as does Esc. */
@@ -132,7 +135,7 @@ export function DatePicker({
     if (!open) return
     const onDown = (e: PointerEvent) => {
       const t = e.target as Node
-      if (panel.current?.contains(t) || anchorRef.current?.contains(t)) return
+      if (panel.current?.contains(t) || footRow.current?.contains(t) || anchorRef.current?.contains(t)) return
       if (t instanceof Element && t.closest('[data-om-menu]')) return   // the time row's option menus live in their own portal
       onClose()
     }
@@ -281,7 +284,7 @@ export function DatePicker({
   function timeRow(foot: boolean) {
     const done = () => { focusAnchor(anchorRef.current); onClose() }
     return (
-      <div className={foot ? `${styles.timeRow} ${styles.timeFoot}` : styles.timeRow} role="group" aria-label="Time">
+      <div ref={foot ? footRow : undefined} className={foot ? `${styles.timeRow} ${styles.timeFoot}` : styles.timeRow} role="group" aria-label="Time">
         <TimeSelect label="Hour" value={hour12} options={HOURS} placeholder="hh" onChange={setHour12} />
         <span className={styles.colon} aria-hidden>:</span>
         <TimeSelect label="Minute" value={minute} options={MINUTES} placeholder="mm" onChange={setMinute} />

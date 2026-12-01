@@ -316,6 +316,26 @@ const stripState = (page, sel) => page.$eval(sel, (el) => {
       ok(s && s.tb.length === 4 && s.tb.every((b) => b.h >= 48) && s.tb.some((b) => b.n === 'Done' && b.filled), `390: hh · mm · AM/PM and Done stand 48, Done filled (${JSON.stringify(s && s.tb)})`)
       ok(s && s.minDay >= 44, `390: 44 days above it (${s && s.minDay})`)
       await shot(p, 'a8-date-time-390')
+      /* (REG-7802, bug fix — 2026-12-01) a press in the foot's time row is a press inside the picker: each of its three selects opens its options with
+         the picker still open, and a pick sets the time (it had closed the sheet before the options opened, so no time could be set). The selects are
+         the row's first three buttons; the options are the house option menu's (`[data-om-menu]`). Nothing is saved: the log is an unsaved draft.
+         A past day is picked first, so no pick of an hour can run past "now" (the field holds a log's time to now). */
+      const timeSel = (i) => p.locator('[role="group"][aria-label="Time"] button').nth(i)
+      const selWord = (i) => timeSel(i).evaluate((b) => (b.childNodes[0] && b.childNodes[0].textContent || '').trim())   // its value, before the chevron's glyph
+      await p.locator('#om-date-picker [data-days] button:not([disabled]):not([aria-current])').first().tap(); await p.waitForTimeout(400)
+      for (const i of [0, 1, 2]) {
+        const was = await selWord(i)
+        await timeSel(i).tap(); await p.waitForTimeout(600)
+        const opts = p.locator('[data-om-menu] [role="option"]')
+        const n = await opts.count(), still = await p.locator('#om-date-picker').count()
+        ok(still === 1 && n > 0, `390: a press on the time row's select ${i + 1} keeps the picker open and opens its options (${JSON.stringify({ open: still, options: n })})`)
+        if (!n) continue
+        const texts = (await opts.allTextContents()).map((t) => t.trim())
+        const k = Math.max(0, texts.findIndex((t) => t !== was))
+        await opts.nth(k).tap(); await p.waitForTimeout(500)
+        const now = await selWord(i)
+        ok(await p.locator('#om-date-picker').count() === 1 && now === texts[k], `390: …a pick sets it and the picker stays open (${JSON.stringify({ was, picked: texts[k], now })})`)
+      }
       await c.close()
       const sw = await ctx(SIDEWAYS)
       await go(sw.p, `/leads/${LEAD}/notes`)
