@@ -479,6 +479,10 @@ const today = (() => { const d = new Date(); return `${d.getDate()}/${d.getMonth
     // ── 9 · the Attach files dialog ──────────────────────────────────────────────────────────────────────────────────────────────
     if (want(9)) {
       console.log('9 · The Attach files dialog: type, sort, list, folders')
+      /* (reg-1130-fixes 2026-12-03, a deliberate change) the sales demo's hero files (R209b) put the signed agreement in Benjamin's Contract & VOs, so
+         no folder of his need be empty: the empty folder is read from the records, or made in this copy (lead_files is put back whole) */
+      const EMPTY = sql(`select name from lead_files f where lead_id = '${BENJAMIN}' and kind = 'folder' and parent_id is null and deleted_at is null and not exists (select 1 from lead_files c where c.parent_id = f.id and c.deleted_at is null) order by name limit 1`)
+        || (sql(`insert into lead_files (id, lead_id, kind, name, created_at, owner_id, updated_at) values ('probe-s05-empty', '${BENJAMIN}', 'folder', 'Probe empty folder', ${T0}, 'dane', ${T0})`), 'Probe empty folder')
       const bproj = sql(`select id from projects where lead_id = '${BENJAMIN}'`)   // a Won lead's Notes are its project's (REG-1360…): PDFs, pictures and folders
       await go(p, `/projects/${bproj}/notes`)   // (the standard page 2026-11-25, a deliberate change) Notes & logs is a view again (the popup is gone): its New ▾, as before 24 Nov
       await p.getByRole('button', { name: /^New/ }).first().click(); await settle(p, 300)
@@ -498,13 +502,13 @@ const today = (() => { const d = new Date(); return `${d.getDate()}/${d.getMonth
       await am.getByRole('radio', { name: 'List view' }).click({ force: true }).catch(async () => { await am.getByRole('button', { name: 'List view' }).click() }); await settle(p, 400)
       ok(await am.locator('[data-view="list"]').count() === 1, 'List view lays the files out as a list')
       await shot(p, '12-attach-list-1440')
-      /* Benjamin's Quotes & BOQ keeps PDFs; his Contract & VOs is empty (the ⋮'s tick then rests and says why) */
+      /* Benjamin's Quotes & BOQ keeps PDFs; EMPTY holds nothing (the ⋮'s tick then rests and says why) */
       const full = am.locator('[data-testid="attach-folder"][aria-label="Open folder Quotes & BOQ"]')
-      const empty = am.locator('[data-testid="attach-folder"][aria-label="Open folder Contract & VOs"]')
+      const empty = am.locator(`[data-testid="attach-folder"][aria-label="Open folder ${EMPTY}"]`)
       await empty.locator('button[aria-label$="actions"]').click(); await settle(p, 300)
       ok(await p.getByRole('menuitem', { name: /^Tick its files/ }).getAttribute('aria-disabled') === 'true' && /No files in it yet/.test(await p.getByRole('menu').last().innerText()), 'an empty folder’s ⋮ has nothing to tick — and says so')
       await p.getByRole('menuitem', { name: 'Open', exact: true }).click(); await settle(p, 400)
-      ok((await am.locator('[data-testid="folder-crumbs"]').innerText()).includes('Contract & VOs'), '…Open opens it — the crumb says where')
+      ok((await am.locator('[data-testid="folder-crumbs"]').innerText()).includes(EMPTY), '…Open opens it — the crumb says where')
       await am.locator('[data-testid="folder-crumbs"]').getByRole('button', { name: 'Your files', exact: true }).click(); await settle(p, 400)
       ok(await am.locator('[data-testid="folder-crumbs"]').count() === 0 && await full.count() === 1, 'the crumb goes back up to Your files')
       const n = Number(sql(`select count(*) from lead_files where lead_id = '${BENJAMIN}' and deleted_at is null and kind != 'folder' and parent_id = (select id from lead_files where lead_id = '${BENJAMIN}' and kind = 'folder' and name = 'Quotes & BOQ' and deleted_at is null and parent_id is null)`))
