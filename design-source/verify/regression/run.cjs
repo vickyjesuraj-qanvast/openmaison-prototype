@@ -46,7 +46,10 @@ async function attempt(id, c) {
     const srv = spawn('zsh', ['-c', `DATABASE_URL=file:${db} exec npx next start -p ${port}`], { cwd: REPO, detached: true, stdio: ['ignore', fs.openSync(`${L}/server.log`, 'w'), fs.openSync(`${L}/server.log`, 'a')] })
     srv.unref()
     if (!(await up())) { fs.appendFileSync(`${R}/summary.txt`, `${id}\tSERVER DID NOT START\n`); killPort(); return 'no-server' }
-    const env = { ...process.env, NODE_PATH: `${REPO}/node_modules`, S: L, TESTDB: db, DB: db, B: BASE, BASE, OUT: `${L}/shots`, SHOTS: `${L}/shots`, ...(c.env || {}) }
+    /* (REG-7823, a bug fix) the runner's own ONLY (commit-set.sh's ids to re-run) never reaches a probe: 26 probes read ONLY as the parts of
+       themselves to run, so a re-run of the reds ran none of their parts and called them green. A probe's own `env` in probes.cjs still sets it. */
+    const { ONLY: _runnerOnly, ...outer } = process.env
+    const env = { ...outer, NODE_PATH: `${REPO}/node_modules`, S: L, TESTDB: db, DB: db, B: BASE, BASE, OUT: `${L}/shots`, SHOTS: `${L}/shots`, ...(c.env || {}) }
     const args = (c.args || []).map((a) => a.replace('$L', L).replace('$DB', db).replace('$BASE', BASE).replace('$PORT', String(port)))   // ($PORT, the to-do consistency round 2026-11-20 — its probes take the port first)
     const t0 = Date.now()
     const exit = await runProbe(`${L}/probe.cjs`, args, { env, cwd: REPO, limitMs: (c.timeout || 900) * 1000, logPath: `${L}/probe.log` })
