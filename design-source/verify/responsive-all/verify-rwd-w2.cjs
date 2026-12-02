@@ -364,12 +364,15 @@ const SIZE = {
       await tall44(p, '[class*="hangouts-module"][class*="__factLink"]', '390 Hangouts: the venue is 44 tall')
       await go(p, '/qanvast-ops/reviews')
       const side = p.locator('[class*="account-module"][class*="__sideLinks"] > *')
-      if (await side.count() >= 2) {
-        const a = await box(side.nth(0)), b2 = await box(side.nth(1))
+      // (reg-1130-fixes 2026-12-01, a deliberate change) REG-7816 took the card's Ask for reviews link away (the header's button is the one
+      // door), so the side holds one press: See every review on Qanvast
+      if (await side.count() >= 1) {
+        const isAll = await side.nth(0).evaluate((el) => el.matches('[data-testid="reviews-all-link"]') || !!el.querySelector('[data-testid="reviews-all-link"]'))
+        ok(await side.count() === 1 && isAll, '390 Reviews: the side holds one press, See every review on Qanvast (REG-7816)')
         const reach = await side.nth(0).evaluate((el) => { const r = el.getBoundingClientRect(); const on = (y) => { const h = document.elementFromPoint(r.left + 20, y); return !!h && (h === el || el.contains(h)) }; return [on(r.top + r.height / 2 - 20), on(r.top + r.height / 2 + 20), on(r.bottom - 2)] })
         ok(reach[0] && reach[1], '390 Reviews: “See every review on Qanvast” takes a tap 20 above and below its line')
-        ok(reach[2] && a.b <= b2.t + 1, '…its own line to its foot, the press under it never over it')
-      } else ok(false, 'the reviews’ two side presses')
+        ok(reach[2], '…its own line to its foot')
+      } else ok(false, 'the reviews’ side press')
       if (PAGE) {
         await go(p, `/hangout/${PAGE}`)
         await tall44(p, '[class*="public-module"][class*="__placeLink"], [class*="meeting-link-page-module"][class*="__placeLink"]', '390 the public Hangout page: the venue is 44 tall')

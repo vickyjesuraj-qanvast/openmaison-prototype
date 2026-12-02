@@ -121,7 +121,9 @@ const as = (member) => sql(`update members set is_you = (id = '${member}')`)
     const name = first.getByTestId('quote-card-name'), amount = first.locator('[data-col="total"]'), status = first.getByTestId('quote-card-status'), kebab = first.getByRole('button', { name: /^More actions for/ })
     ok(await name.innerText() === firstQ.lead, `the client's name leads the card (“${await name.innerText()}”)`)
     ok(await fontPx(name) === 16 && await fontPx(amount) === 20, `the name at 16, the amount at 20 (${await fontPx(name)} · ${await fontPx(amount)})`)
-    { const rn = await rect(name), rk = await rect(kebab)
+    // (reg-1130-fixes 2026-12-01, a deliberate change) REG-7819 gives the name a 44 press by padding with a negative margin, so its box reaches
+    // 10 above its words: read the words' own line, as the amount's figure is read
+    { const rn = await name.evaluate((el) => { const r = document.createRange(); r.selectNodeContents(el); const b = r.getBoundingClientRect(); return { y: b.top } }), rk = await rect(kebab)
       const ra = await amount.evaluate((el) => { const r = document.createRange(); r.selectNodeContents(el); const b = r.getBoundingClientRect(); return { y: b.top, right: b.right } })   // the figure itself, not its cell
       ok(Math.abs(rn.y - ra.y) <= 6 && ra.right <= rk.x + 1, `the amount sits on the first line, right, clear of the ⋮ (name y ${Math.round(rn.y)} · amount y ${Math.round(ra.y)}, right ${Math.round(ra.right)} ≤ ⋮ ${Math.round(rk.x)})`) }
     ok(new RegExp(`^${firstQ.number}\\s*·\\s*${firstQ.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`).test((await first.locator('[class*="sub"]').first().innerText()).replace(/\s+/g, ' ')), `the second line reads number · title`)
