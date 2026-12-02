@@ -119,7 +119,8 @@ const toDone = async (p) => { await p.waitForSelector('[data-testid="fp3d-render
     ok((await render.getAttribute('src')).endsWith('/hdb-4-room-dollhouse-1.jpg') && await loaded(render), 'the Dollhouse view')
     ok(/Sample · HDB 4-Room — its views were made ahead/.test(await d.getByTestId('fp3d-sample-note').innerText()), 'said under it: a sample, made ahead with the image model')   // (the restore 2026-10-31, a deliberate change) R-379
     /* (2026-10-27, a deliberate change) Switch style, always, as 1.0 — the look without a view says so */
-    ok(/Switch style/i.test(await d.getByTestId('fp3d-done').innerText()) && await d.getByTestId('fp3d-switch-dollhouse').getAttribute('aria-checked') === 'true' && await d.getByTestId('fp3d-switch-top').isDisabled(), 'Switch style: both looks, the one shown picked, the one without a view not pressable')
+    /* (reg-1203 2026-12-03, a deliberate change — the sales demo's F7) Switch style is the same look cards: the sample's Top-down, which has no view, is not offered there either */
+    ok(/Switch style/i.test(await d.getByTestId('fp3d-done').innerText()) && await d.getByTestId('fp3d-switch-dollhouse').getAttribute('aria-checked') === 'true' && await d.getByTestId('fp3d-switch-top').count() === 0, 'Switch style: the looks the sample has, the one shown picked — no Top-down card to press (F7)')
     await shot(d, '05-done-1440', true)
     await d.getByTestId('fp3d-regenerate').click(); await toDone(d); await settle(d, 300)
     ok((await render.getAttribute('src')).endsWith('/hdb-4-room-dollhouse-2.jpg'), 'Regenerate: its other take')
@@ -150,7 +151,8 @@ const toDone = async (p) => { await p.waitForSelector('[data-testid="fp3d-render
     await shot(d, '04-corners-1440')
     await d.getByRole('button', { name: 'Cancel' }).click(); await settle(d, 500)
     ok(await d.getByTestId('fp3d-picture').count() === 1, 'Cancel goes back to the plan')
-    ok(/On the prototype, your own plan stops here — reading its rooms and drawing it in 3D need the image model/.test(await d.getByTestId('fp3d-held').innerText()), 'then said plainly: its rooms aren’t read and it isn’t drawn here')
+    /* (reg-1203 2026-12-03, a deliberate change — the sales demo reworded it: "In this demo", never "On the prototype") */
+    ok(/reading the rooms and drawing it in 3D\. That step isn’t part of this demo — the sample plan shows the result/.test(await d.getByTestId('fp3d-held').innerText()), 'then said plainly: its rooms aren’t read and it isn’t drawn here')
     ok(await d.getByTestId('fp3d-generate').count() === 0 && await d.getByTestId('fp3d-look-dollhouse').count() === 0, 'no Generate that couldn’t answer')
     ok(await d.getByTestId('fp3d-held-sample').count() === 1, 'the sample offered in its place')
     await shot(d, '06-own-plan-1440', true)

@@ -181,7 +181,10 @@ const minorOf = (s) => { const neg = /^[−-]/.test(String(s).trim()); const n =
           /* the list's title is the house menu label (small capitals): read without case */
           ok(one ? /New lead/i.test(gt) : gt.toLowerCase().includes(`${newLeads.length} new leads`), `the leads piece counts the leads since Friday (${newLeads.length}: “${gt.slice(0, 60)}”)`)
           if (!one) {
-            const items = p.getByTestId('since-item')
+            /* (reg-1203 2026-12-03, a deliberate change) the leads group's own rows: the menu holds every piece in `since.ts` ORDER (an issue before
+               the leads), each group at most SINCE_LIST (6) — the probe read every group's rows, so on Thursday to Sunday, when the sales demo's two
+               issues (D-4, D-5) fall after Friday 6 PM, it read them as the first leads */
+            const items = group.getByTestId('since-item')
             const names = await items.allInnerTexts()
             /* (Yash's designs 2026-11-05 — the overnight regression, a probe fix) the list mixes kinds by `since.ts` ORDER (leads, then articles, at most
                six): only the lead rows are compared, newest first — the probe used to read an article row as a missing lead on days two fell after Friday */

@@ -371,6 +371,9 @@ const step = async (name, fn) => { console.log(name); try { await fn() } catch (
     const p = await ph.newPage()
     q(`UPDATE notifications SET read_at = NULL WHERE member_id='dane' AND id IN (SELECT id FROM notifications WHERE member_id='dane' LIMIT 3)`)
     const unread = Number(q(`SELECT count(*) FROM notifications WHERE member_id='dane' AND read_at IS NULL`))
+    /* (reg-1203 2026-12-03, a deliberate change) the sales demo's R208 f leaves Dane on top of his work — none of his to-dos overdue in the base — so
+       the probe makes his first open one two days overdue on its own copy: the state More's counted To-dos row needs */
+    q(`UPDATE lead_tasks SET due_at = due_at - 2 * 86400 WHERE id = (SELECT t.id FROM lead_tasks t JOIN task_assignees a ON a.task_id = t.id WHERE a.member_id = 'dane' AND t.done = 0 AND t.due_at IS NOT NULL ORDER BY t.due_at LIMIT 1)`)
     await p.goto(`${B}/leads`); await p.waitForTimeout(1500)
     const bell = p.locator('header button[aria-label^="Notifications"]')
     /* (the menu 2026-11-19, a deliberate change) REG-5475: dots only — the count is the bell's name, the glyph wears a dot */
@@ -387,7 +390,7 @@ const step = async (name, fn) => { console.log(name); try { await fn() } catch (
     await shot(p, 'v3-phone-bar')
     await more.click(); await p.waitForTimeout(600)
     const todos = p.getByRole('dialog', { name: 'More' }).getByRole('link', { name: /^To-dos \(\d+ overdue\)/ })   // (the consistency round 2026-11-25, a deliberate change) REG-6395: the menu opens the place; the dot's set is one pill row away; "late", never "overdue"   // (Overdue again 2026-11-25, a deliberate change)
-    check('More’s To-dos shows its count in its name', (await todos.count()) === 1)   // (the studio switch 2026-11-24, a deliberate change)
+    check('More’s To-dos shows its count in its name', (await todos.count()) === 1, (await p.getByRole('dialog', { name: 'More' }).getByRole('link').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label') || e.textContent?.trim()))).join(' | '))   // (the studio switch 2026-11-24, a deliberate change)
     check('the dock’s Dashboard is a live link (S22)', (await dash.count()) === 1)   // (the studio switch 2026-11-24, a deliberate change) on the dock, not in More
     // (pending modules S24, a deliberate change of this rule) the Marketplace is built — More's row is a live link, no Soon
     /* (Studio menu 2026-11-28, a deliberate change — REG-7194) Marketplace left More for the studio menu: on a phone, the You sheet (the dock's avatar) holds its live row */

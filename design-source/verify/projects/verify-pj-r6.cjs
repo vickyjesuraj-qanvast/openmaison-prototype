@@ -27,7 +27,7 @@ const sql = (q) => execSync(`sqlite3 -cmd ".timeout 30000" "${DB}" "${q.replace(
 const json = (q) => { const out = execSync(`sqlite3 -json -cmd ".timeout 30000" "${DB}" "${q.replace(/"/g, '\\"')}"`).toString().trim(); return out ? JSON.parse(out) : [] }
 const lit = (v) => (v === null || v === undefined ? 'NULL' : typeof v === 'number' ? String(v) : `'${String(v).replace(/'/g, "''")}'`)
 let pass = 0, fail = 0
-const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } else { fail++; console.log('  ✗', name) } }
+const ok = (cond, name, why) => { if (cond) { pass++; console.log('  ✓', name) } else { fail++; console.log('  ✗', name, why ?? '') } }   // (reg-1203 2026-12-03) a red says what it saw
 const as = (member) => sql(`update members set is_you = (id = '${member}')`)
 const P = (n) => sql(`select id from projects where number='${n}'`)
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -204,8 +204,9 @@ const receiptOf = (projectId, stage, status) => sql(`select x.receipt_number fro
     ok(await c.locator('[data-testid="portal-receipt-link"]').count() === 2, 'the paid stages carry their receipts')
     await shot(c, 'portal-money-1440')
     await due.locator('[data-testid="portal-i-have-paid"]').click(); await settle(c, 700)
-    await dialog(c).getByRole('button', { name: 'Send' }).click(); await settle(c, 400)
-    ok(/Add your bank’s confirmation so the studio can match it/.test(await dialog(c).innerText()), 'the bank’s confirmation is needed')
+    /* (reg-1203 2026-12-03, a deliberate change — the sales demo's audit §5, the house rule: a screenshot is optional everywhere) the bank's confirmation
+       helps the studio match it and Send no longer waits for it — so the probe no longer presses Send empty; it adds the confirmation all the same */
+    ok(!/Add your bank’s confirmation so the studio can match it/.test(await dialog(c).innerText()) && await dialog(c).getByRole('button', { name: 'Send' }).isEnabled(), 'the bank’s confirmation is optional: nothing asks for it, Send is ready')
     await dialog(c).locator('[data-testid="proof-field"] input[type="file"]').setInputFiles(PROOF); await settle(c, 1500)
     await dialog(c).getByLabel('Reference (optional)').fill('FT2610051133')
     await shot(c, 'portal-i-have-paid-1440', false)
@@ -249,7 +250,8 @@ const receiptOf = (projectId, stage, status) => sql(`select x.receipt_number fro
     await s.locator('[data-testid="payment-confirm"]').click(); await settle(s, 2000)   /* (the restore 2026-10-31, a deliberate change) R-125: Confirm counts the payment in one press again, with its Undo */
     ok(await s.getByRole('dialog').filter({ hasText: /Confirm .*’s payment\?/ }).count() === 0, 'Confirm asks nothing more — one press (R-125)')
     const conf = json(`select status, receipt_number, confirmed_by from project_payments where invoice_id='${mid}' and status='confirmed'`)[0]
-    ok(conf && conf.receipt_number === rct2 && conf.confirmed_by === 'germaine' && new RegExp(`Confirmed — S\\$20,784\\.94 from Benjamin, receipt ${esc(rct2)}`).test(await snack(s).innerText()), `Confirm: ${rct2}, by Germaine`)
+    /* (reg-1203 2026-12-03, a deliberate change — the sales demo's audit F6, `greetName`) the studio calls the client by their full name, "Benjamin Han" */
+    ok(conf && conf.receipt_number === rct2 && conf.confirmed_by === 'germaine' && new RegExp(`Confirmed — S\\$20,784\\.94 from Benjamin Han, receipt ${esc(rct2)}`).test(await snack(s).innerText()), `Confirm: ${rct2}, by Germaine`, `${JSON.stringify(conf)} · ${await snack(s).innerText().catch(() => '')}`)
     await settle(s, 800)
     ok(/S\$\s?48,498 collected/.test(await s.locator('[data-testid="money-collected"]').innerText()) && await s.locator('[data-testid="invoice-overdue"]').count() === 0, 'collected S$ 48,498; nothing overdue')   // (the consistency round 2026-11-25, a deliberate change) Payments' whole-dollar card money
     ok(sql(`select count(*) from notifications where kind='payment_confirmed' and member_id='dane' and created_at >= ${T0}`) === '1', 'the team hears it confirmed')
