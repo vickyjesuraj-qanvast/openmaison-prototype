@@ -8,7 +8,7 @@
  * Server reads: lib/projects/updates.ts · actions: app/projects/updates-actions.ts · the tab: components/projects/updates/.
  */
 import { runsStudio } from '@/lib/leads/assign-policy'
-import { wallOf } from '@/lib/format'
+import { wallOf, greetName } from '@/lib/format'
 import { allows, override, roleOf, type Who as Member } from '@/lib/settings/role-resolve'   // (the pending calls build 2026-11-03, card p1-b1) the one resolver
 
 export const UPDATE_STATUSES = ['draft', 'in_review', 'published', 'sent_back', 'withdrawn'] as const
@@ -187,7 +187,7 @@ export type ProjectUpdatesData = {
 /** Where an update sits in the feed: its publish, else its send for review, else its making. */
 export const feedAt = (u: Pick<UpdateView, 'publishedAt' | 'submittedAt' | 'createdAt'>): number => u.publishedAt ?? u.submittedAt ?? u.createdAt
 
-export const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name
+export const firstName = (name: string) => greetName(name.trim())
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']

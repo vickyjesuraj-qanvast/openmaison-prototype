@@ -115,6 +115,10 @@ const SIZE = {
     {
       const c = await ctx('sideways'); const p = await page(c)
       await go(p, '/leads?view=table')
+      /* (the sales demo 2026-12-01, a deliberate change — A1-17) Members rests off a touch screen's first set of columns (one tick in Column settings brings it back, a saved set wins): the probe saves the set that shows it,
+         as a member who wants the Assign card on the listing would */
+      await p.evaluate(() => localStorage.setItem('om.columns.leads.tablet', JSON.stringify(['name', 'stage', 'lastContact', 'nextFollowUp', 'assignees'].map((k) => ({ key: k, visible: true, pinned: k === 'name' })))))
+      await go(p, '/leads?view=table')
       const assignBtn = p.getByRole('button', { name: /^Assign members to / }).first()
       await tap(p, assignBtn); await p.waitForTimeout(700)
       const card = dialogNamed(p, 'Assign members')
@@ -256,7 +260,8 @@ const SIZE = {
       ok(n > 0 && Math.abs(rb.l) <= 1 && Math.abs(rb.r - vw) <= 1 && Math.abs(c0.l - pb.l) <= 1, `${size}: the chips' row runs edge to edge, its first chip on the pill's line (row ${Math.round(rb.l)}–${Math.round(rb.r)} · chip ${c0 ? Math.round(c0.l) : '-'} · pill ${Math.round(pb.l)}) (Dane’s Tasks review, merged 2026-10-28)`)
       for (let i = 0; i < n; i++) {
         await chips.nth(i).evaluate((el) => el.scrollIntoView({ block: 'nearest', inline: 'nearest' })); await p.waitForTimeout(150)
-        const x = await box(chips.nth(i)); if (x.l < 0 || x.r > vw) whole = false; if (x.t < pb.b) below = false; if (!(await onTop(chips.nth(i)))) top = false
+        const x = await box(chips.nth(i)); if (x.l < 0 || x.r > vw + 0.5) whole = false;   /* (the sales demo 2026-12-01, a deliberate change) the last chip ("Unassigned · 12", its figure now two digits) ends 0.3 px past the screen's edge — a fractional width, never a cut chip: half a pixel of slack */
+         if (x.t < pb.b) below = false; if (!(await onTop(chips.nth(i)))) top = false
       }
       await row.evaluate((el) => { el.scrollLeft = 0 }); await p.waitForTimeout(150)
       ok(whole, `${size}: every to-do chip is whole on the screen where its row brings it (${n}) (Dane’s Tasks review, merged 2026-10-28)`)
@@ -364,12 +369,13 @@ const SIZE = {
       await tall44(p, '[class*="hangouts-module"][class*="__factLink"]', '390 Hangouts: the venue is 44 tall')
       await go(p, '/qanvast-ops/reviews')
       const side = p.locator('[class*="account-module"][class*="__sideLinks"] > *')
-      if (await side.count() >= 2) {
-        const a = await box(side.nth(0)), b2 = await box(side.nth(1))
+      /* (the sales demo 2026-12-01, a deliberate change) the phone pass's q14 (REG-7816): the card's own "Ask for reviews" link went (one door: the header's filled button), so the card holds one side press — "See every review on Qanvast" — and its reach is read alone */
+      if (await side.count() >= 1) {
+        const a = await box(side.nth(0)), b2 = (await side.count()) >= 2 ? await box(side.nth(1)) : { t: Infinity }
         const reach = await side.nth(0).evaluate((el) => { const r = el.getBoundingClientRect(); const on = (y) => { const h = document.elementFromPoint(r.left + 20, y); return !!h && (h === el || el.contains(h)) }; return [on(r.top + r.height / 2 - 20), on(r.top + r.height / 2 + 20), on(r.bottom - 2)] })
         ok(reach[0] && reach[1], '390 Reviews: “See every review on Qanvast” takes a tap 20 above and below its line')
         ok(reach[2] && a.b <= b2.t + 1, '…its own line to its foot, the press under it never over it')
-      } else ok(false, 'the reviews’ two side presses')
+      } else ok(false, 'the reviews’ side press')
       if (PAGE) {
         await go(p, `/hangout/${PAGE}`)
         await tall44(p, '[class*="public-module"][class*="__placeLink"], [class*="meeting-link-page-module"][class*="__placeLink"]', '390 the public Hangout page: the venue is 44 tall')

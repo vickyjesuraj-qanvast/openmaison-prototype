@@ -36,7 +36,7 @@ export type InvoicePaperData = {
   credits?: { number: string; reason: string; amountMinor: number }[] | null
 }
 /** (row 560) A credit note's reason as the paper's line says it — its first letter lower-cased ("goodwill discount"), an acronym kept ("VO-2"). */
-const lowerFirst = (t: string) => (t.length > 1 && t[1] === t[1]!.toUpperCase() && /[A-Z]/.test(t[1]!) ? t : t.charAt(0).toLowerCase() + t.slice(1))
+export const lowerFirst = (t: string) => (t.length > 1 && t[1] === t[1]!.toUpperCase() && /[A-Z]/.test(t[1]!) ? t : t.charAt(0).toLowerCase() + t.slice(1))
 
 /**
  * (Projects round 5, F-12 · F-15) The invoice as a page — on the issuing entity's letterhead (the quote's own, `docLetterhead`'s rule: another

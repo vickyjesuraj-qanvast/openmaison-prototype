@@ -15,3 +15,8 @@
 @media (max-width: 767px) {
   .tab[data-studio] { padding: var(--om-spacing-4); --quick-gutter: var(--om-spacing-4); --quick-pull: calc(var(--om-spacing-6) + var(--om-spacing-4) - var(--app-mobile-dock-height, 0px)); }
 }
+/* (the phone pass's call q31's follow-up, Vicky 2026-12-01 — REG-7820) a touch tablet: the page ends on the house clearance (--fab-clearance, 88),
+   so the Maison AI button, which waits for the page's end there, rests under the quick add instead of on its foot (REG-7818) */
+@media (hover: none) and (min-width: 768px) and (max-width: 1024px) {
+  .tab.tab[data-studio] { padding-bottom: var(--fab-clearance); }
+}

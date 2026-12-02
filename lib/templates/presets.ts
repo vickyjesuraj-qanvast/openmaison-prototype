@@ -34,15 +34,14 @@ function letter(): TemplateDesign {
     page: { paper: 'A4', margins: { top: 12, right: 18, bottom: 10, left: 18 }, watermark: '', dateFormat: 'short' },
     brand: { colors: { band: '#D9D9D9', ink: '#1A1A1A', grey: '#444444' }, fonts: { heading: { family: 'Arial', size: 10, weight: 700 }, body: { family: 'Arial', size: 8.5, weight: 400 }, table: { family: 'Arial', size: 8.5, weight: 400 }, small: { family: 'Courier New', size: 8, weight: 400 } } },
     blocks: [
-      { id: newId(), kind: 'header', height: 76, repeat: 'every', elements: [
+      { id: newId(), kind: 'header', height: 54, repeat: 'every', elements: [
         img(0, 0, 36, 16, 'logo'),
         pageno(140, 1, 34, '{page} of {pages}', { font: 'Georgia', size: 9, align: 'right' }),
         t(0, 20, 60, 'Quotation', { role: 'heading', underline: true }),   // (the calm UI build 2026-10-27, the UI audit's 4-33 · W-348) the client confirms a quote, not a contract — a studio keeps its own words once it edits
         kv(0, 27, 120, [['Date', '{date}'], ['Attn', '{client_name}'], ['IC', '{nric}'], ['Address', '{site_address}'], ['H/P', '{client_phone}'], ['Ref', '{project_ref}']], 16, { role: 'body', weight: 700 }, { role: 'body', weight: 700 }, 'none', 0.9),
-        t(0, 55, 100, 'Dear Sir / Mdm,', body),
-        t(0, 61, 174, 'QUOTATION FOR RENOVATION AND CARPENTRY WORKS AT THE ABOVE PREMISES', { role: 'body', weight: 700, underline: true, uppercase: true }),
-        t(0, 66, 174, 'We are to submit the following quotation for your kind perusal and consideration', body),
       ] },
+      /* (the sales demo 2026-11-30, Q22) the covering letter is the first page's alone — a flow block, never the header that every page repeats */
+      { id: newId(), kind: 'title', title: '', titleStyle: { role: 'heading' }, subject: 'Quotation for renovation and carpentry works at the above premises', subjectStyle: { role: 'body', weight: 700, underline: true, uppercase: true }, intro: 'Dear Sir / Mdm,\n\nWe are to submit the following quotation for your kind perusal and consideration', introStyle: body },
       items({ groupBy: 'category', subGroupBy: 'room', sectionLabel: 'letters', numbering: 'lettered' /* (Dane UAT, Figma 1518:77) A1 · A2 · B1 — new templates only; stored designs keep theirs */, bandStyle: 'grey', groupNotes: true, groupNoteStyle: { role: 'table', weight: 700, underline: true }, areaStyle: { role: 'table', weight: 700 },
         columns: cols([['no', '', 8, 'center'], ['item', '', 0, 'left'], ['total', '', 30, 'right']]), headerRow: 'none', descriptions: 'none', subtotals: false, zeroAmount: 'Inclusive', currency: '$ ', ruled: false, density: 'compact', keepGroups: false, optionalTitle: 'Optional Works' }),
       { id: newId(), kind: 'notes', title: '', titleStyle: { role: 'body', weight: 700 }, style: { role: 'small', font: 'Arial', size: 7.5, weight: 700 }, numbered: true, grid: false, spaceBefore: 4 },
@@ -129,9 +128,9 @@ function form(): TemplateDesign {
       { id: newId(), kind: 'terms', title: 'Standard Terms and Conditions', titleStyle: { role: 'table', weight: 700, underline: true }, style: { role: 'table' }, numbered: true, grid: true, startNewPage: true },
       { id: newId(), kind: 'footer', height: 34, repeat: 'every', elements: [
         { id: newId('e'), kind: 'signature', x: 0, y: 0, w: 184, columns: [
-          { id: newId('c'), heading: "Designer's Signature", lines: ['Designer   {prepared_by}', 'Contact   {prepared_by_phone}'], image: 'member' },
+          { id: newId('c'), heading: "Designer’s Signature", lines: ['Designer   {prepared_by}', 'Contact   {prepared_by_phone}'], image: 'member' },
           { id: newId('c'), heading: 'Company Stamp', lines: ['{studio_name}'], image: 'stamp' },
-          { id: newId('c'), heading: "Client's Signature", lines: ['Name   {client_name}'], image: 'client', caption: 'I, the undersigned client, hereby agrees to the above terms & conditions.' },
+          { id: newId('c'), heading: "Client’s Signature", lines: ['Name   {client_name}'], image: 'client', caption: 'I, the undersigned client, hereby agrees to the above terms & conditions.' },
         ], style: { role: 'table', weight: 700 }, headingStyle: { role: 'small' }, lineWeight: 0.8, lineColor: 'ink' },
       ] },
     ],

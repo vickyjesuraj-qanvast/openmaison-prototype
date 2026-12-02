@@ -134,8 +134,8 @@ const STUB = `(() => { window.__wa = []; const o = window.open.bind(window); win
     const S = await desk(); const s = await S.newPage(); watch(s, 'studio')
     await go(s, `/projects/${ryan}/choices`)
     const card = s.locator(`[data-choice-id="${TILES}"]`)
-    ok(/Ryan asked for other options/.test(await card.locator('[data-testid="choice-answer"]').innerText()) && await card.locator('[data-testid="choice-state"]').count() === 0, 'the studio card: who said no, the answer — its band says it, the chip steps back (the consistency round 2026-11-25, a deliberate change)')
-    ok(/Hafary/.test(await card.locator('[data-testid="choice-option"]').first().innerText()), '11 · an option’s vendor on its tile')
+    ok(/Ryan( D’Souza)? asked for other options/.test(await card.locator('[data-testid="choice-answer"]').innerText()) && await card.locator('[data-testid="choice-state"]').count() === 0, 'the studio card: who said no, the answer — its band says it, the chip steps back (the consistency round 2026-11-25, a deliberate change)')   // (the sales demo 2026-12-01, a deliberate change) the client is greeted by their full name
+    ok((await card.locator('[data-testid="choice-option"]').first().innerText()).includes(sql(`select vendor from project_selection_options where selection_id = '${TILES}' and deleted_at is null order by position limit 1`)), '11 · an option’s vendor on its tile')   // (the sales demo 2026-12-01, a deliberate change) the vendor is read from the option's record
     await shot(s, 'studio-choice-declined-1440')
     await card.locator('[data-testid="choice-share-again"]').click(); await settle(s, 1600)
     ok(sql(`select status || '|' || coalesce(client_answer,'') from project_selections where id='${TILES}'`) === 'shared|', 'Share again: shared, the answer cleared')
@@ -167,7 +167,7 @@ const STUB = `(() => { window.__wa = []; const o = window.open.bind(window); win
       /* (the consistency round 2026-11-25, a deliberate change — F1 item 3, A1-04) on its own group the strip's badge steps back: the Choices view's
          segment counts it ("Choices · n"); the Design tab keeps its count on every other group */
       const choicesSeg = await s.locator('[data-testid="project-view-chips"] [role="radio"]').filter({ hasText: /^Choices/ }).innerText().catch(() => '')
-      ok(/Benjamin turned these down/.test(said) && await paintCard.locator('[data-testid="choice-share-again"]').count() === 1 && await designTab.locator('[data-testid="tab-count"]').count() === 0 && /^Choices · \d+/.test(choicesSeg),
+      ok(/Benjamin( Han)? turned these down/.test(said) && await paintCard.locator('[data-testid="choice-share-again"]').count() === 1 && await designTab.locator('[data-testid="tab-count"]').count() === 0 && /^Choices · \d+/.test(choicesSeg),   // (the sales demo 2026-12-01, a deliberate change) the client is greeted by their full name
         `Design › Choices’ Paint colours card “Benjamin turned these down”, Share again, the Choices view counts it (${said.replace(/\s+/g, ' ').slice(0, 80)}) (the consistency round 2026-11-25, a deliberate change)`)
       await go(s, `/projects/${ben}/updates`)
       ok(await s.locator('[aria-label="Project sections"] [role="tab"]').filter({ hasText: /^Design/ }).first().locator('[data-testid="tab-count"]').count() === 1, '…and the Design tab counts it from another group (the consistency round 2026-11-25, a deliberate change)')

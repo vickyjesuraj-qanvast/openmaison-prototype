@@ -21,7 +21,7 @@ import { MarkDoneSheet } from '../schedule/mark-done-sheet'
 import { projectHref } from '@/lib/projects/tabs'
 import { withFrom } from '@/lib/nav'
 import { ago } from '@/lib/templates/ago'
-import { displayDate } from '@/lib/format'
+import { displayDate, greetName } from '@/lib/format'
 import { money2 } from '@/lib/quotes/math'
 import { agoText, remindMessage } from '@/lib/portal/model'
 import { confirmTitle } from '@/lib/portal/schedule-model'   // (simplify round 2, R2-C) the portal need's own words
@@ -180,7 +180,7 @@ export function HandoverDialog({ projectId, mode, open, onClose, onSubmit, origi
     if (!data || fixing) return
     if (f.kind === 'mark-done') { setDoneFor(f.milestoneId); return }
     if (f.kind === 'open-ticket') { onClose(); const url = `${projectHref(data.project.id, 'tickets')}?open=${encodeURIComponent(f.ticketId)}`; router.push(origin ? withFrom(url, origin) : url); return }
-    const first = data.project.client.split(/\s+/)[0] ?? data.project.client
+    const first = greetName(data.project.client)
     const page = client?.live && !client.paused ? `${window.location.origin}${client.path}` : null
     /* the two reminders draft the client's WhatsApp on the press (REG-534), then record it */
     /* (simplify round 2, R2-C) the stage to confirm is the portal's need `stage:<milestone>` — its key, its words and its link, as the Invite to
@@ -323,14 +323,14 @@ export function HandoverDialog({ projectId, mode, open, onClose, onSubmit, origi
             {/* (S44R — UAT row 359, call C9) the completion & warranty letter, filled from the project — to sign or to read and keep (invented copy) */}
             {offerLetter && lt ? (
               <div className={mo.tick} data-testid="handover-letter">
-                <Checkbox isSelected={letter} onChange={setLetter} data-testid="handover-letter-tick">{`Send ${data.project.client.split(/\s+/)[0]} the completion letter`}</Checkbox>
+                <Checkbox isSelected={letter} onChange={setLetter} data-testid="handover-letter-tick">{`Send ${greetName(data.project.client)} the completion letter`}</Checkbox>
                 <span className={mo.help} data-testid="handover-letter-help">{lt.sent ? `You sent “${lt.sent.title}” on ${displayDate(new Date(lt.sent.at))} — this sends a new one from “${lt.template.title}”` : `“${lt.template.title}”`}, filled from the project: completed today, with its defects period.{client?.phone && client.mobile ? ' WhatsApp opens with its link — you send it.' : ' It waits on the lead’s Contracts.'}</span>
                 {letter ? (
                   <div className={s.letterFields}>
                     <TextField label="Defects period (months)" value={months} numeric="digits" maxLength={2} onChange={setMonths} size="s" name="defects-months" className={s.months}
                                error={tried && !monthsOk ? `Enter 1 to ${DEFECTS_MONTHS_MAX} months` : undefined} />
-                    <Chips label={`What ${data.project.client.split(/\s+/)[0]} does with it`} value={readOnly ? 'read' : 'sign'} onChange={(v) => setLetterRead(v === 'read')} testId="handover-letter-how"
-                           options={[{ value: 'sign', label: `${data.project.client.split(/\s+/)[0]} signs it`, disabled: !lt.template.signs }, { value: 'read', label: `${data.project.client.split(/\s+/)[0]} reads and keeps it` }]} />
+                    <Chips label={`What ${greetName(data.project.client)} does with it`} value={readOnly ? 'read' : 'sign'} onChange={(v) => setLetterRead(v === 'read')} testId="handover-letter-how"
+                           options={[{ value: 'sign', label: `${greetName(data.project.client)} signs it`, disabled: !lt.template.signs }, { value: 'read', label: `${greetName(data.project.client)} reads and keeps it` }]} />
                     {!lt.template.signs ? <span className={mo.help}>{`“${lt.template.title}” has nowhere to sign — it goes to read and keep.`}</span> : null}
                   </div>
                 ) : null}

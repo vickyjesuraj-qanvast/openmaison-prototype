@@ -102,7 +102,12 @@ const heldOn = (leadId) => sql(`select id from meetings where lead_id = '${leadI
 
   try {
     as('dane'); linear()
-    const KELVIN = leadNamed('Kelvin Goh'), NUR = leadNamed('Nur Aisyah'), OLIVIA = leadNamed('Olivia Martinez'), MEILING = leadNamed('Mei Ling Tan'), DAVID = leadNamed('David Koh')
+    /* (the sales demo 2026-12-01, a deliberate change) Olivia has moved on to Contacted in the rebuilt demo and every New lead has a member: the
+       lead of sections 2 and 3 is a New lead with no meeting that no other section uses (found by its state), and the probe takes its member off in its own
+       copy — the table snapshot above puts it back */
+    const UNOWNED = sql(`select id from leads where stage = 'New' and deleted_at is null and direct = 0 and name not in ('Kelvin Goh', 'Nur Aisyah') and not exists (select 1 from meetings m where m.lead_id = leads.id and m.deleted_at is null) order by created_at limit 1`)
+    sql(`delete from lead_assignees where lead_id = '${UNOWNED}'`)
+    const KELVIN = leadNamed('Kelvin Goh'), NUR = leadNamed('Nur Aisyah'), OLIVIA = UNOWNED, MEILING = leadNamed('Mei Ling Tan'), DAVID = leadNamed('David Koh')
     const KM = heldOn(KELVIN), NM = heldOn(NUR)
     ok(sql(`select stage from leads where id = '${KELVIN}'`) === 'New' && !!KM && sql(`select stage from leads where id = '${MEILING}'`) === 'On Hold' && sql(`select stage from leads where id = '${DAVID}'`) === 'Lost',
       'the demo holds a New lead with a meeting held (Kelvin Goh), a lead on hold (Mei Ling Tan) and a lost one (David Koh)')

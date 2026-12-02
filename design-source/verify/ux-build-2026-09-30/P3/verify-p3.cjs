@@ -28,6 +28,8 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
 const OLIVIA = '2bc08444-0409-47c3-9675-0750977c5838'   // New, no members, 12 files, 4 unanswered questions
 const FARAH = 'c9691890-3132-4902-9c2a-d251f6bfda9a'    // members Dane + Sarah
 const KEVIN = '1f12cbd1-b09b-47f4-89e4-454a1a5e333b'    // files, members Dane + James + Michelle
+/* (the sales demo 2026-12-01, a deliberate change) members carry surnames and every notice and label names them in full: the name is read from the records */
+const SARAH = sql(`select name from members where id = 'sarah'`)
 const taskId = (title, lead) => one(`select id from lead_tasks where title = '${title.replace(/'/g, "''")}'${lead ? ` and lead_id = '${lead}'` : ''} limit 1`)
 
 ;(async () => {
@@ -129,13 +131,13 @@ const taskId = (title, lead) => one(`select id from lead_tasks where title = '${
   const pb = await pop.boundingBox(), bb = await bar.boundingBox()
   ok(!!pb && !!bb && pb.y + pb.height <= bb.y, 'Assign opens the Assign popover above the bar, never over it')
   await shot('t11-bulk-assign-popover')
-  await pop.locator('label:has(input[aria-label="Assign Sarah"])').click()
+  await pop.locator(`label:has(input[aria-label="Assign ${SARAH}"])`).click()
   await pop.getByRole('button', { name: 'Assign', exact: true }).click()
-  ok(await seen('Sarah added to 2 to-dos'), 'Assign answers "Sarah added to 2 to-dos"')
+  ok(await seen(`${SARAH} added to 2 to-dos`), `Assign answers "${SARAH} added to 2 to-dos"`)
   const matId = taskId(T_MAT, OLIVIA), siteId = taskId(T_SITE, OLIVIA)
   ok(one(`select count(*) from task_assignees where member_id = 'sarah' and task_id in ('${matId}','${siteId}')`) === '2', 'Sarah is on both tasks')
   ok(one(`select count(*) from notifications where member_id = 'sarah' and kind = 'task_assigned'`) !== '0', 'Sarah hears of it (task_assigned)')
-  await undo('Sarah added to 2 to-dos'); await p.waitForTimeout(900)
+  await undo(`${SARAH} added to 2 to-dos`); await p.waitForTimeout(900)
   ok(one(`select count(*) from task_assignees where member_id = 'sarah' and task_id in ('${matId}','${siteId}')`) === '0', 'Undo takes Sarah off both again')
   await tick(`Select ${T_MAT}`); await tick(`Select ${T_SITE}`); await p.waitForTimeout(300)
   await p.locator('[role="toolbar"][aria-label="2 selected"]').getByRole('button', { name: 'Mark as done' }).click()
@@ -154,7 +156,7 @@ const taskId = (title, lead) => one(`select id from lead_tasks where title = '${
   sql(`update members set is_you = (id = 'dane')`)    // back to Dane
   await go(`/leads/${OLIVIA}/activity`)
   const acts = await p.locator('[data-testid="activity-row"]').allInnerTexts()
-  ok(acts.some((t) => t.includes(`Sarah completed the to-do “${T_SITE}”.`)), 'Activity (seen as Dane): "Sarah completed the to-do …" — not "You"')   // (the menu 2026-11-19, a deliberate change) REG-5473
+  ok(acts.some((t) => t.includes(`${SARAH} completed the to-do “${T_SITE}”.`)), 'Activity (seen as Dane): "Sarah completed the to-do …" — not "You"')   // (the menu 2026-11-19, a deliberate change) REG-5473
   ok(!acts.some((t) => t.includes(`You completed the task “${T_SITE}”`)), '…and no "You completed" line for it')
   ok(!acts.some((t) => t.includes(`“${T_MAT}” was updated`)), 'an undone press leaves no line behind (the task keeps its own last-change stamp)')
   /* (the close-out round 2026-10-31, a deliberate change) C-43 · 3-08: the kinds are one "Show: All ▾" pill (the house ScopePill) — its menu holds
@@ -195,7 +197,7 @@ const taskId = (title, lead) => one(`select id from lead_tasks where title = '${
   await p.waitForTimeout(600)
   ok(sql(`select group_concat(member_id) from (select member_id from task_assignees where task_id = (select id from lead_tasks where title = 'Probe T4 task') order by member_id)`) === 'dane,sarah', 'the new task carries Dane and Sarah')
   await p.locator('[data-add] [data-testid="add-row-members"] button[aria-label="Members of the new to-do"]').click(); await p.waitForTimeout(400)
-  await p.locator('[role="dialog"][aria-label="Assign members"] label:has(input[aria-label="Assign Sarah"])').click()
+  await p.locator(`[role="dialog"][aria-label="Assign members"] label:has(input[aria-label="Assign ${SARAH}"])`).click()
   await p.locator('[role="dialog"][aria-label="Assign members"]').getByRole('button', { name: 'Assign', exact: true }).click(); await p.waitForTimeout(300)
   await p.locator('[data-add] input[aria-label="To-do title"]').fill('Probe T4 task two'); await p.keyboard.press('Enter')
   await p.waitForTimeout(900)
@@ -318,7 +320,8 @@ const taskId = (title, lead) => one(`select id from lead_tasks where title = '${
   await p.locator(`[data-kb-id="${shared}"] button[aria-label="Actions for kitchen-moodboard.jpg"]`).click(); await p.waitForTimeout(300)
   await p.locator('[role="menu"]').last().getByText('Send on WhatsApp').click()
   const wa = await p.evaluate(() => window.__opened[0] ?? '')
-  ok(wa.startsWith('https://wa.me/6591234567?text=') && decodeURIComponent(wa).includes(link) && decodeURIComponent(wa).startsWith('https://wa.me/6591234567?text=Hi Olivia'), 'Send on WhatsApp drafts to Olivia\'s number with the link')
+  const OLIVIA_PHONE = sql(`select phone from leads where id = '${OLIVIA}'`)   // (the sales demo 2026-12-01, a deliberate change) Olivia's number is the record's, not the old demo's
+  ok(wa.startsWith(`https://wa.me/65${OLIVIA_PHONE}?text=`) && decodeURIComponent(wa).includes(link) && decodeURIComponent(wa).startsWith(`https://wa.me/65${OLIVIA_PHONE}?text=Hi Olivia`), 'Send on WhatsApp drafts to Olivia\'s number with the link')
   ok(await seen('Link to “kitchen-moodboard.jpg” is in WhatsApp'), 'and says so')
   await go(`/leads/${OLIVIA}/files/${shared}`)
   await p.locator('[data-testid="file-viewer"] button[aria-label="More options"]').click(); await p.waitForTimeout(300)

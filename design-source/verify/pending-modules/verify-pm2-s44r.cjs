@@ -75,6 +75,11 @@ const restore = (d) => {
   const EL = sql(`select id from supplier_bills where reference = 'EL-2207'`)
   const SERENA = sql(`select id from leads where name = 'Serena Koh'`)
   const Q7 = sql(`select id from quotes where number = 'OM-10007'`)
+  /* (the sales demo 2026-12-01, a deliberate change) the rebuilt demo's OM-10007 has its own figure: the deposit is the quote's first payment (its % of the payable), read from the records — the money the letter, the signing page and the PayNow QR print */
+  const DEP_MINOR = Math.round(Number(sql(`select amount_minor from quotes where id = '${Q7}'`)) * Number(sql(`select pct from quote_payments where quote_id = '${Q7}' order by position limit 1`)) / 100)
+  const DEP = (DEP_MINOR / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), DEP_RAW = (DEP_MINOR / 100).toFixed(2)
+  const rx = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const RYAN_CL = sql(`select l.name from leads l join projects p on p.lead_id = l.id where p.number = 'P-2026-001'`)
   const HARPREET = sql(`select id from leads where name = 'Harpreet Kaur'`)
   const VIVIEN = sql(`select id from leads where name = 'Vivien Lee'`)
   const LOA = sql(`select id from contract_templates where title = 'Letter of Appointment' and deleted_at is null`)
@@ -113,7 +118,9 @@ const restore = (d) => {
     /* a bill on no PO that waits counts once approved (as a PO or a claim that waits): Benjamin's profit is still the early estimate */
     await go(p, `/projects/${BEN_PID}/money`)
     const profitTile = async () => p.getByTestId('tile-profit').innerText().catch(() => '')
-    ok(/Early estimate/i.test(await profitTile()) && /—/.test(await profitTile()), 'while it waits it is not a cost yet: Benjamin’s Profit is still “—”, Early estimate')   // (the consistency round 2026-11-25, a deliberate change) the one empty mark "—"
+    /* (the sales demo 2026-12-01, a deliberate change) the rebuilt demo costs already pass a tenth of Benjamin's contract without this bill, so his Profit shows its figure: the rule is read as before / after */
+    const profitWait = await profitTile()
+    ok(/Early estimate/i.test(profitWait) ? /—/.test(profitWait) : /S\$\s?[\d,]+/.test(profitWait), 'while it waits it is not a cost yet: Benjamin’s Profit is “—”, Early estimate when his other costs are under a tenth of the contract, else the figure without it')   // (the consistency round 2026-11-25, a deliberate change) the one empty mark "—" // (the sales demo 2026-12-01, a deliberate change)
     await go(p, '/company/finance/todo')
     await p.getByTestId('todo-approve').getByRole('row').filter({ hasText: 'EL-2207' }).getByRole('button', { name: 'Approve' }).click(); await settle(p, 1500)
     ok(/Bill EL-2207 from Bright Spark Electrical approved — it can be paid/.test(await snackText(p)),   // (the calm UI build 2026-10-27, a deliberate change) the project's rows' words
@@ -129,7 +136,8 @@ const restore = (d) => {
     await go(p, '/company/finance/todo')
     ok(await p.getByTestId('todo-pay').getByRole('row').filter({ hasText: 'EL-2207' }).count() === 1, 'approved, it is To pay’s')
     await go(p, `/projects/${BEN_PID}/money`)
-    ok(!/Early estimate/i.test(await profitTile()), 'approved, it is a cost: Benjamin’s costs pass a tenth of the contract and Profit shows its figure')
+    { const profitDone = await profitTile()
+      ok(!/Early estimate/i.test(profitDone) && profitDone !== profitWait, 'approved, it is a cost: Benjamin’s costs pass a tenth of the contract and Profit shows its figure — moved by the bill that was waiting') }   // (the sales demo 2026-12-01, a deliberate change) the waiting bill is read as a before / after on the Profit tile
     await go(p, `/projects/${BEN_PID}`)
     ok(/approved Bright Spark Electrical’s bill “EL-2207”/.test(await p.locator('body').innerText()) || sql(`select count(*) from lead_events where kind = 'project_bill_approved' and project_id = '${BEN_PID}'`) === '1', 'the project’s Activity carries the approval')
     /* Settings › Finance › Money out: the third rule and its tolerance */
@@ -147,7 +155,7 @@ const restore = (d) => {
     if (await poRow.count()) {
       /* (the consistency round 2026-11-25, a deliberate change) A1-05: a PO whose bill Needs your attention lists (PO-2026-003's late WC-2391) rests its verb at the top of its ⋮ — else it is the row's own */
       const billVerb = poRow.getByRole('button', { name: 'Record a bill', exact: true })
-      if (await billVerb.count()) await billVerb.click(); else { await poRow.getByRole('button', { name: 'More actions for PO-2026-003' }).click(); await settle(p, 400); await p.getByTestId('po-next-bill').click() }
+      if (await billVerb.count()) await billVerb.click(); else { await poRow.getByRole('button', { name: 'More actions for PO-2026-003' }).click(); await settle(p, 400); await p.locator('[role="menu"] [data-testid="po-next-bill"]').first().click() }   // (the sales demo 2026-12-01, a deliberate change) other POs of the rebuilt demo rest the same verb on their own rows: the one in the opened ⋮ is PO-2026-003's
       await settle(p, 600)
       await p.getByTestId('bill-by-hand').or(p.getByTestId('bill-dialog')).first().waitFor({ timeout: 8000 })
       if (await p.getByTestId('bill-by-hand').count()) { await p.getByTestId('bill-by-hand').click(); await p.getByTestId('bill-dialog').waitFor({ timeout: 8000 }) }
@@ -219,12 +227,12 @@ const restore = (d) => {
     const C = p.url().split('/contracts/')[1].split(/[?/]/)[0]
     ok(sql(`select from_quote_id || '|' || template_id from contracts where id = '${C}'`) === `${Q7}|${LOA}`, 'the letter names OM-10007 (the quote Serena has) and comes from the template')
     await go(p, `/contracts/${C}/preview`)
-    ok(/a deposit of S\$8,870\.48 secures your project/.test(await p.locator('body').innerText()), 'its Deposit field prints the quote’s first payment: S$8,870.48')
+    ok(new RegExp(`a deposit of ${rx('S$' + DEP)} secures your project`).test(await p.locator('body').innerText()), 'its Deposit field prints the quote’s first payment: S$' + DEP + '')
     await go(p, `/contracts/${C}`)
     await p.getByRole('button', { name: 'Send', exact: true }).click(); await settle(p, 800)
     const sd = p.getByRole('dialog', { name: /^Send for (digital )?signature/ })   // (the calm UI build 2026-10-27, a deliberate change) 4-20: "Send for signature"
     const dep = sd.getByTestId('send-deposit')
-    ok(await dep.count() === 1 && /Once Serena signs, the page asks for S\$8,870\.48 — Deposit of OM-10007 — by PayNow to Demo Studio Pte Ltd\./.test(await dep.innerText()), 'Send: “Ask for the deposit”, said whole — the amount, the stage, the quote, the payee')
+    ok(await dep.count() === 1 && new RegExp(`Once Serena signs, the page asks for ${rx('S$' + DEP)} — Deposit of OM-10007 — by PayNow to Demo Studio Pte Ltd\\.`).test(await dep.innerText()), 'Send: “Ask for the deposit”, said whole — the amount, the stage, the quote, the payee')
     await dep.getByRole('checkbox').click({ force: true }); await settle(p, 1200)
     ok(sql(`select ask_deposit from contracts where id = '${C}'`) === '1', 'saved as it is ticked')
     await shot(p, 'c7-send-deposit-1440')
@@ -235,7 +243,7 @@ const restore = (d) => {
     const token = sql(`select sign_token from contracts where id = '${C}'`)
     SIGN_TOKEN = token
     await go(sp, `/sign/${token}`)
-    ok(/Once you sign, you’ll pay the S\$8,870\.48 deposit by PayNow\./.test(await sp.getByTestId('deposit-ahead').innerText().catch(() => '')), 'the signing page says the deposit comes next, before the signature')
+    ok(new RegExp(`Once you sign, you’ll pay the ${rx('S$' + DEP)} deposit by PayNow\\.`).test(await sp.getByTestId('deposit-ahead').innerText().catch(() => '')), 'the signing page says the deposit comes next, before the signature')
     await sp.getByTestId('paper-end').scrollIntoViewIfNeeded(); await settle(sp, 600)
     if (await sp.getByTestId('gate-accept').count()) await tick(sp)
     await settle(sp, 300); await caseTrust(sp)
@@ -245,9 +253,9 @@ const restore = (d) => {
     await sp.getByRole('button', { name: 'Sign contract' }).click()   // (the close-out 2026-10-28, a deliberate change) C-52: "contract" on the signing pages
     await sp.getByRole('heading', { name: 'Signed' }).waitFor({ timeout: 15000 }); await settle(sp, 2500)
     const pay = sp.getByTestId('deposit-pay')
-    ok(await pay.count() === 1 && /Pay the deposit/.test(await pay.innerText()) && /Deposit of (quotation|quote) OM-10007: S\$8,870\.48/.test(await pay.innerText()) /* (the calm UI build 2026-10-27, a deliberate change) W-331: "quote" */, 'signed: the page ends on “Pay the deposit” — the stage, the quote, the amount')
+    ok(await pay.count() === 1 && /Pay the deposit/.test(await pay.innerText()) && new RegExp(`Deposit of (quotation|quote) OM-10007: ${rx('S$' + DEP)}`).test(await pay.innerText()) /* (the calm UI build 2026-10-27, a deliberate change) W-331: "quote" */, 'signed: the page ends on “Pay the deposit” — the stage, the quote, the amount')
     const payload = await pay.locator('[data-testid="paynow-qr"]').getAttribute('data-payload').catch(() => '')
-    ok(/8870\.48/.test(payload || '') && /201234567M/.test(payload || ''), 'the PayNow QR carries the deposit, to the entity’s PayNow ID')
+    ok(new RegExp(rx(DEP_RAW)).test(payload || '') && /201234567M/.test(payload || ''), 'the PayNow QR carries the deposit, to the entity’s PayNow ID')
     ok(/OM-10007 deposit/.test(payload || ''), 'with the reference the studio matches it by')
     await pay.scrollIntoViewIfNeeded(); await shot(sp, 'c7-signed-deposit-1440')
     /* through the Won step: the lead is Won, the project made, its deposit invoice drafted */
@@ -304,7 +312,7 @@ const restore = (d) => {
     await p.getByRole('menuitem', { name: /^Completed/ }).click()
     await p.locator('[data-testid="handover-checklist"]').waitFor({ timeout: 10000 })
     const letter = p.getByTestId('handover-letter')
-    ok(await letter.count() === 1 && /Send Ryan the completion letter/.test(await letter.innerText()) && /“Completion & Warranty Letter”, filled from the project: completed today, with its defects period/.test(await letter.innerText()), 'the Hand over sheet offers the completion letter, filled from the project')
+    ok(await letter.count() === 1 && new RegExp(`Send ${rx(RYAN_CL)} the completion letter`).test(await letter.innerText()) && /“Completion & Warranty Letter”, filled from the project: completed today, with its defects period/.test(await letter.innerText()), 'the Hand over sheet offers the completion letter, filled from the project')
     ok(await letter.locator('input[name="defects-months"]').inputValue() === '12', 'its defects period starts at 12 months')
     await letter.getByTestId('handover-letter-how').getByRole('radio', { name: /reads and keeps it$/ }).click(); await settle(p, 200)
     await letter.locator('input[name="defects-months"]').fill('18')

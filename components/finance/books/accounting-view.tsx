@@ -12,7 +12,7 @@ import { useSnackbar } from '@/components/om/snackbar'
 import { CreditsTable } from '@/components/company/plan/credits-table'
 import { couldnt, refusalOf } from '@/components/leads/tasks/use-run'
 import type { TableColumnDef } from '@/components/om/table-columns'
-import { displayDateTimeDot } from '@/lib/format'
+import { displayDateTimeDot, possessive } from '@/lib/format'
 import { money2 } from '@/lib/quotes/math'
 import { TAX_KEYS, XERO_ACCOUNTS, XERO_KIND_LABEL, XERO_TAXES, unmapped, type XeroKind } from '@/lib/finance/xero'
 import type { BooksData } from '@/lib/finance/books'
@@ -162,7 +162,7 @@ function OrgDialog({ org, busy, onClose, onSave }: { org: { entity: string; name
   if ((org?.entity ?? null) !== was) { setWas(org?.entity ?? null); if (org) setName(org.name) }
   const why = !name.trim() ? 'Enter the organisation’s name as Xero shows it' : undefined
   return (
-    <Dialog open={!!org} onClose={onClose} title="Xero organisation" subtitle={org ? `Where ${org.entity}’s books go.` : undefined} size="form" width={600}
+    <Dialog open={!!org} onClose={onClose} title="Xero organisation" subtitle={org ? `Where ${possessive(org.entity)} books go.` : undefined} size="form" width={600}
             footer={<><Button variant="secondary" appearance="outlined" onPress={onClose} isDisabled={busy}>Cancel</Button><Button onPress={() => { if (!why) onSave(name.trim()) }} isDisabled={busy || !!why}>{busy ? 'Saving…' : 'Save'}</Button></>}>
       <div className={money.fields}><TextField label="Organisation" value={name} onChange={setName} maxLength={80} required autoFocus error={why} /></div>
     </Dialog>

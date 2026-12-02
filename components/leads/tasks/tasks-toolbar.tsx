@@ -160,7 +160,7 @@ export function TasksMoreButton({ onMenu, deleteAll = true, templates = true, gr
             <DropdownDivider />
           </>
         ) : null}
-        <DropdownItem onSelect={pick(() => onMenu('saveAll'))}>Save as a template</DropdownItem>
+        <DropdownItem onSelect={pick(() => onMenu('saveAll'))}>Save as template</DropdownItem>
         {templates ? <DropdownItem onSelect={pick(() => onMenu('manage'))}>Templates</DropdownItem> : null}
         <DropdownItem onSelect={pick(() => onMenu('export'))}>Export all…</DropdownItem>
         {deleteAll ? <DropdownItem tone="danger" onSelect={pick(() => onMenu('deleteAll'))}>Delete all</DropdownItem> : null}   {/* (REG-728) the row's own tone */}

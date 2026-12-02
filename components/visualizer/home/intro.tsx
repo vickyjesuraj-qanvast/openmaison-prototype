@@ -34,7 +34,7 @@ export function VisualizerIntroCard({ ghost = false, hasDesigns, dismiss }: { gh
   return (
     <section className={styles.intro} aria-label={ghost ? undefined : 'What the AI Visualizer does'} aria-hidden={ghost || undefined} data-ghost={ghost || undefined} data-has-designs={hasDesigns || undefined} data-testid={ghost ? undefined : 'viz-intro-card'}>
       <div className={styles.introText}>
-        <span className={styles.introTitle}>{t(<>Turn a room photo into a finished design, in minutes — and show the client before a single tile is ordered.</>)}</span>
+        <span className={styles.introTitle}>{t(<>Turn a room photo into a finished design in seconds — and show the client before a single tile is ordered.</>)}</span>
         <Steps t={t} />
       </div>
       {ghost ? <span className={styles.gDismiss} /> : dismiss}

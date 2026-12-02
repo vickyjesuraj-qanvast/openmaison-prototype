@@ -15,7 +15,7 @@ import type { Brief } from '@/lib/leads/briefs'
 import type { ProjectDetail, StatusItem } from '@/lib/projects/queries'
 import type { SetupAction } from '@/lib/projects/getting-started'
 import { headerLabel, primaryDrawnOn, primaryDrawnOnStandard, type NeedRow } from '@/lib/projects/needs-you'   // (simplify S-01 · S-02) · (the consistency round 2026-11-25) where the top row is drawn
-import { moneyCard } from '@/lib/format'
+import { moneyCard, greetName } from '@/lib/format'
 import { projectPageOf } from '@/lib/menu/model'   // (the standard page 2026-11-25) the studio's page
 import { reviewAsk } from '@/lib/maison-ai/review-ask'   // (pending modules S14)
 import { recordReviewAsk } from '@/app/projects/ending-actions'   // (Vicky's pending calls 2026-11-25, R9-12) the ask on record
@@ -28,7 +28,7 @@ const dayOfIso = (iso: string) => Math.round(Date.parse(`${iso}T00:00:00Z`) / 86
 export function briefFactsOf(d: ProjectDetail): ProjectBriefFacts {
   const { project: p, lead } = d
   return {
-    stage: p.stage, hold: p.hold ?? null, client: lead.name.split(/\s+/)[0] ?? lead.name, direct: lead.direct,
+    stage: p.stage, hold: p.hold ?? null, client: greetName(lead.name), direct: lead.direct,
     setup: d.setup.map((s) => ({ key: s.key, label: s.label, help: s.help, done: s.done })),
     attention: d.attentionItems, waiting: d.waitingItems,
     schedule: d.schedule ? { done: d.schedule.facts.progress.done, total: d.schedule.facts.progress.total, next: d.schedule.next[0] ?? null } : null,
@@ -46,7 +46,7 @@ export function briefFactsOf(d: ProjectDetail): ProjectBriefFacts {
     wait: d.schedule?.facts.waiting?.onClient ? { title: d.schedule.facts.waiting.title, days: d.schedule.facts.waiting.days, note: d.schedule.facts.waiting.note } : null,
   }
 }
-const firstOf = (name: string) => name.split(/\s+/)[0] ?? name
+const firstOf = (name: string) => greetName(name)
 
 /** What the page hands the suggestions that open its own dialogs: Getting started's rows, and a Project stages row with no address. */
 export type ProjectMaisonDoors = {

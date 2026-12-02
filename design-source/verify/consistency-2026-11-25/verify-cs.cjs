@@ -87,7 +87,7 @@ const text = (l) => l.innerText({ timeout: 3000 }).catch(() => '')
     // ── 8 · "Viewing as" only for View as ─────────────────────────────────────────────────────────────────────────────────────────────────
     console.log('8 · Signed in by herself, she is herself')
     const block = await text(G.p.getByTestId('studio-block'))
-    ok(/Germaine · Designer/.test(block) && !/Viewing as/.test(block), 'the studio block reads “Germaine · Designer”', block)
+    ok(new RegExp(`${sql(`select name from members where id = 'germaine'`)} · Designer`).test(block) && !/Viewing as/.test(block), 'the studio block reads “Germaine · Designer”', block)   // (the sales demo 2026-12-01, a deliberate change) the block names the member in full ("Germaine Yeo · Designer"), read from the record
 
     // ── 1 · the gate speaks for the menu ──────────────────────────────────────────────────────────────────────────────────────────────────
     console.log('1 · The gate speaks for the menu')
@@ -178,7 +178,7 @@ const text = (l) => l.innerText({ timeout: 3000 }).catch(() => '')
     await D.p.getByTestId('studio-block').click(); await settle(D.p, 700)
     const menu = D.p.locator('[role="menu"][aria-label="View as"]')
     const pt = await text(menu.getByTestId('demo-plan-title'))
-    ok(/Studio plan/.test(pt) && /Demo only/.test(pt), 'its title and the house “Demo only” tag — the Studio and View as groups’ anatomy', pt)
+    ok(/Studio plan/.test(pt) && /Demo/.test(pt), 'its title and the house “Demo” tag — the Studio and View as groups’ anatomy', pt)   // (the sales demo 2026-12-01, a deliberate change) REG-7633: the group tags read "Demo"
     const lines = await menu.getByTestId('demo-plan').locator('[class*="__helpLine"]').allInnerTexts()
     ok(lines.length >= 5 && !lines.some((l) => /in the rail/.test(l)), 'its lines say what each plan is — never “in the rail”', lines)
     const cut = await menu.getByTestId('demo-plan').locator('[class*="__helpLine"]').evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent))

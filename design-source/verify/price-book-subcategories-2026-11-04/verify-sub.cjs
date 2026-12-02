@@ -34,7 +34,11 @@ let pass = 0, fail = 0
 const ok = (cond, name, more) => { if (cond) { pass++; console.log('  ✓', name) } else { fail++; console.log('  ✗', name, more ?? '') } }
 const step = async (name, fn) => { console.log(`— ${name}`); try { await fn() } catch (e) { fail++; console.log('  ✗ threw:', e.message.split('\n').slice(0, 3).join(' | ')) } }
 const settle = async (page, ms = 700) => { await page.waitForLoadState('networkidle').catch(() => {}); await page.waitForTimeout(ms) }
-const go = async (page, url) => { await page.goto(BASE + url, { waitUntil: 'networkidle' }); await settle(page) }
+const go = async (page, url) => {
+  await page.goto(BASE + url, { waitUntil: 'networkidle' }); await settle(page)
+  /* (the sales demo 2026-12-01, a deliberate change) audit F10: a Settings card past the module's first rests folded under its head and count — the probe opens every closed card so the controls it reads are drawn */
+  if (/\/settings/.test(page.url())) { await page.evaluate(() => document.querySelectorAll('[data-fold-card]:not([data-open]) button[aria-expanded="false"], [data-testid$="-fold"][data-open="false"] button[aria-expanded="false"]').forEach((b) => b.click())).catch(() => {}); await page.waitForTimeout(300) }
+}
 const shot = (page, name, o = {}) => page.screenshot({ path: path.join(dir, `${name}.png`), ...o }).catch(() => {})
 const words = async (loc) => (await loc.innerText().catch(() => '')).replace(/\s+/g, ' ').trim()
 const snack = async (page) => (await page.locator('[role="status"][aria-live="polite"]').allInnerTexts().catch(() => [])).join(' ').replace(/\s+/g, ' ')
@@ -77,6 +81,7 @@ const subOf = (id) => one(`select ifnull(sub_category, 'null') from price_book_i
 const item = (name, extra = '') => one(`select id from price_book_items where name = '${name.replace(/'/g, "''")}' and deleted_at is null ${extra} order by created_at limit 1`)
 const KITCHEN = item('Kitchen carpentry, top and bottom cabinets'), PAINT = item('Painting, whole unit'), ELEC = item('Electrical point, new'), DESIGN = item('Design consultation and 3D drawings')
 const HAFARY = 'pb-tiles-hafary', SBH = 'pb-tiles-sbh', SKIRT = 'pb-proposal-skirting', VINYL = item('Vinyl flooring, supply and install')
+const HAF_VENDOR = one(`select vendor from price_book_items where id = '${HAFARY}'`)   // (the sales demo 2026-12-01, a deliberate change) the item's supplier is read off the record (the demo's suppliers were renamed)
 const BOOK_RULE = 'Only an Owner or an Admin changes the price book', TRADES_RULE = 'Only an Owner or an Admin changes the studio’s trades'
 
 ;(async () => {
@@ -86,6 +91,8 @@ const BOOK_RULE = 'Only an Owner or an Admin changes the price book', TRADES_RUL
     items: Object.fromEntries(sql(`select id || '|' || ifnull(sub_category, '') || '|' || ifnull(category, '') || '|' || ifnull(updated_at, '') || '|' || ifnull(updated_by, '') || '|' || ifnull(folder_id, '') from price_book_items`).split('\n').filter(Boolean).map((l) => { const [id, sub, cat, at, by, folder] = l.split('|'); return [id, { sub, cat, at, by, folder }] })),
     maxChange: Number(one(`select ifnull(max(rowid), 0) from price_book_changes`)), maxNotif: Number(one(`select ifnull(max(rowid), 0) from notifications`)),
   }
+  /* (the sales demo 2026-12-01, a deliberate change) the demo's Price book files 19 items under their trades' lists now (R209), where this probe reads the two the Owner filed (Hafary's tiles, the vinyl) and everything else unfiled: it unfiles the rest for the run — the KEEP rows put every sub-category back in finally */
+  sql(`update price_book_items set sub_category = null where id not in ('${HAFARY}', '${VINYL}') and sub_category is not null`)
   const browser = await chromium.launch()
   const desk = await browser.newContext({ viewport: { width: 1440, height: 1024 } })
   const page = await desk.newPage(); page.setDefaultTimeout(12000)
@@ -455,7 +462,7 @@ const BOOK_RULE = 'Only an Owner or an Admin changes the price book', TRADES_RUL
       const rows = parseCsv(csvText.trim()); const hd = rows[0] ?? []; const ci = hd.indexOf('Category')
       ok(ci > 0 && hd[ci + 1] === 'Sub-category' && hd[ci + 2] === 'Vendor', 'the export (CSV): Category · Sub-category · Vendor', hd.join(','))
       const byVendor = Object.fromEntries(rows.slice(1).map((r) => [r[ci + 2], r]))
-      ok(rows.length === 3 && byVendor.Hafary?.[ci] === 'Tiling' && byVendor.Hafary?.[ci + 1] === 'Floor tiles' && /floor TILES/.test(rows.slice(1).map((r) => r[ci + 1]).join('|')), 'its rows: Hafary’s “Tiling, Floor tiles”, SBH’s sub-category as filed', JSON.stringify(rows.slice(1).map((r) => [r[ci], r[ci + 1], r[ci + 2]])))
+      ok(rows.length === 3 && byVendor[HAF_VENDOR]?.[ci] === 'Tiling' && byVendor[HAF_VENDOR]?.[ci + 1] === 'Floor tiles' && /floor TILES/.test(rows.slice(1).map((r) => r[ci + 1]).join('|')), 'its rows: Hafary’s “Tiling, Floor tiles”, SBH’s sub-category as filed', JSON.stringify(rows.slice(1).map((r) => [r[ci], r[ci + 1], r[ci + 2]])))
       await settle(page, 400)
       /* every item: Excel */
       await page.getByRole('button', { name: 'More options', exact: true }).last().click(); await page.getByRole('menuitem', { name: 'Export items…' }).click()
@@ -472,7 +479,7 @@ const BOOK_RULE = 'Only an Owner or an Admin changes the price book', TRADES_RUL
 
     await step('the import leaves the export’s Sub-category column aside — the trade stays the trade', async () => {
       const file = path.join(dir, 'sub2-export.csv'); fs.writeFileSync(file, csvText)
-      await page.getByTestId('new-template').click(); await page.getByRole('menuitem', { name: 'Import from a spreadsheet…' }).click(); await page.getByTestId('import-dialog').waitFor()
+      await page.getByTestId('new-template').click(); await page.getByRole('menuitem', { name: 'Import from a spreadsheet' } /* (the sales demo 2026-12-01, a deliberate change) a ⋮'s verbs carry no “…” */).click(); await page.getByTestId('import-dialog').waitFor()
       await page.getByTestId('import-dialog').locator('input[type=file]').setInputFiles(file)
       const map = page.getByRole('dialog', { name: 'Import into the Price book' }); await map.waitFor(); await settle(page, 500)
       const pick = (n) => words(map.getByRole('combobox', { name: n, exact: true }))

@@ -17,7 +17,7 @@ import { Dropdown, DropdownItem } from '@/components/leads/dropdown'
 import { PickOneDialog, type PickOption } from '@/components/company/templates/pick-one-dialog'
 import { MOBILE, useMediaQuery } from '@/lib/breakpoint'
 import { fromLabel, withFrom } from '@/lib/nav'
-import { displayDate, displayDateTimeDot } from '@/lib/format'
+import { displayDate, displayDateTimeDot, possessive } from '@/lib/format'
 import { firstName } from '@/lib/contracts/model'
 import { FollowUpDialog } from '@/components/leads/detail/follow-up-dialog'
 import { setFollowUp as setLeadFollowUp } from '@/app/leads/actions'
@@ -203,8 +203,8 @@ export function XrayResult({ record, from }: { record: XrayRecord; from: string 
                           }} />
         ) : null}
         <ColumnSettingsDrawer open={columnsOpen} onClose={() => setColumnsOpen(false)} pinning={{ max: 3 }} columns={columnPrefs.all} onSave={columnPrefs.save} onReset={columnPrefs.reset} />
-        <PickOneDialog open={!!pairing} onClose={() => setPairing(null)} title="Same item as…" label={pairing?.row.yourIds?.length ? `${r.otherStudio}’s line` : 'Your line'}
-                       placeholder={pairing?.row.yourIds?.length ? `Choose one of ${r.otherStudio}’s lines` : 'Choose one of your lines'} empty="No line to pair with"
+        <PickOneDialog open={!!pairing} onClose={() => setPairing(null)} title="Same item as…" label={pairing?.row.yourIds?.length ? `${possessive(r.otherStudio)} line` : 'Your line'}
+                       placeholder={pairing?.row.yourIds?.length ? `Choose one of ${possessive(r.otherStudio)} lines` : 'Choose one of your lines'} empty="No line to pair with"
                        load={async () => pairing?.options ?? []} confirmLabel="Pair" onPick={(id) => pairWith(id)} />
         <ConfirmDialog open={deleting} title="Delete this comparison?" confirmLabel="Delete"
                        message={`${name} moves to Deleted comparisons, where you can restore it.`}   /* (C-08) where it goes, not "can’t be undone" */

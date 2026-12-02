@@ -25,7 +25,7 @@ export function ProfitTile({ profit: p, onPress }: { profit: ProfitView
   onPress?: () => void }) {
   const shown0 = profitShown(p)
   /* (the consistency round 2026-11-25, R3 · R4) the tile's figure in the record cards' shape ("S$ 54,153"), an empty one the house "—" */
-  const shown = { ...shown0, value: shown0.graded === 'graded' ? moneyCard(p.profitMinor) : shown0.value === '--' ? EMPTY : shown0.value }
+  const shown = { ...shown0, value: shown0.graded === 'graded' ? moneyCard(p.profitMinor) : shown0.value === EMPTY ? EMPTY : shown0.value }
   /* (A1-26 · A3-24) cash in hand only when it says something the To collect tile doesn't — while nothing is paid out it IS what was collected */
   const cashSays = p.paidMinor > 0 || p.cashMinor < 0
   const how = p.state === 'no_contract' ? 'Profit needs a contract value'

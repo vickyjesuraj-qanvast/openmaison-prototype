@@ -23,6 +23,12 @@
 .caption[data-picture] { align-items: center; justify-content: flex-start; }
 .caption[data-picture] > .captionName { flex: 1 1 auto; min-width: 0; }
 .total { composes: total from './confirm-page.module.css'; }
+/* (the sales demo 2026-11-30, REG-7470) the rows between the lines and the Total: the lines' sum, the discounts, the GST — on the Total's own
+   gutters, so the figures stand in its column */
+.sums { margin: 0; padding: 0 var(--om-spacing-4); display: flex; flex-direction: column; gap: var(--om-spacing-1); }
+.sumRow { display: flex; align-items: baseline; justify-content: space-between; gap: var(--om-spacing-3); font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); }
+.sumRow dt, .sumRow dd { margin: 0; }
+.sumRow dd { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--om-color-on-surface-default); }
 /* (S44T — UAT row 332) The payment schedule at the cards' end: one grid for every milestone, so the shares and the amounts stand in columns. */
 .schedule { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; background: var(--om-color-surface-default); border: var(--om-border-1) solid var(--om-color-surface-variant); border-radius: var(--om-radius-2); padding: var(--om-spacing-1) var(--om-spacing-3); }
 .payRow { display: contents; }

@@ -76,7 +76,7 @@ export function TemplateReadingScreen({ title, subtitle, status, onFixSigning, p
           <span className={styles.statusIcon} aria-hidden><Icon name={status.warn ? 'warning' : pdf ? 'picture_as_pdf' : 'check_circle'} size={20} weight={300} /></span>
           <span className={styles.statusText}>
             {status.text}
-            {status.warn ? <> — nowhere for the client to sign yet, so a contract started from it can’t be sent.<span className={styles.statusFix}><Button variant="secondary" appearance="text" onPress={onFixSigning} data-testid="template-fix-signing">Add a Client signature</Button></span></> : null}
+            {status.warn ? <> — nowhere for the client to sign yet, so a contract started from it can’t be sent.<span className={styles.statusFix}><Button variant="secondary" appearance="text" onPress={onFixSigning} data-testid="template-fix-signing">Add a client signature</Button></span></> : null}
           </span>
         </section>
         {pdf ? (

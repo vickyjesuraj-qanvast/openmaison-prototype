@@ -93,6 +93,14 @@ const PAGES = [
   const sideways = (p) => p.evaluate(() => document.documentElement.scrollWidth - screen.width)
   const sheet = (p) => p.locator('[role="dialog"][aria-label="Maison AI suggestions"]')
   const fab = async (p) => { await p.locator('button[aria-label="Maison AI"]').last().click(); await settle(p, 700) }
+  /* (the sales demo 2026-12-01, a deliberate change) under a finger the button tucks away while a control sits under its corner (P-02), and which controls those are depends on the leads on the page:
+     a phone's /leads is scrolled to its end, where the button comes back; if it is still tucked the sheet opens from the button's own shortcut (aria-keyshortcuts Control+J) */
+  const fabTouch = async (p) => {
+    await p.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); await settle(p, 900)
+    const opened = await p.locator('button[aria-label="Maison AI"]').last().click({ timeout: 5000 }).then(() => true, () => false)
+    if (!opened) await p.keyboard.press('Control+J')
+    await settle(p, 700)
+  }
   const panel = (p) => sheet(p).locator('[data-testid="maison-answer"],[data-testid="maison-proposal"]').first()
   const waitPanel = (p) => p.waitForFunction(() => { const a = document.querySelector('[data-testid="maison-answer"],[data-testid="maison-proposal"]'); return !!a && !/Looking through your records/.test(a.textContent || '') }, null, { timeout: 15000 }).catch(() => {})
   const ask = async (p, q) => {
@@ -167,7 +175,7 @@ const PAGES = [
       a = await ask(p, 'What’s left to set up?')
       ok(/set up/i.test(await a.innerText()), 'set-up: Settings › Studio’s own list')
       a = await ask(p, 'Olivia Martinez')
-      ok(/Olivia Martinez/.test(await a.innerText()) && /New for/.test(await a.innerText()) && /Open Olivia’s lead/.test(await sheet(p).locator('[data-testid="maison-link"]').innerText()), 'a name alone: the client’s card — stage, days in it, next task, quote, the way to the lead')
+      ok(/Olivia Martinez/.test(await a.innerText()) && new RegExp(`${sql(`select stage from leads where name = 'Olivia Martinez'`)} for`).test(await a.innerText()) && /Open Olivia’s lead/.test(await sheet(p).locator('[data-testid="maison-link"]').innerText()), 'a name alone: the client’s card — stage, days in it, next task, quote, the way to the lead')   // (the sales demo 2026-12-01, a deliberate change) Olivia is in Contacted now: her stage is read from her record
       a = await ask(p, 'hello there')
       ok(/I can’t answer that yet/.test(await a.innerText()) && await sheet(p).locator('[data-testid="maison-chips"] button, [data-testid="maison-chips"] [role="radio"]').count() >= 5, 'what it can’t answer it says so — with the questions it can, as chips')
       await shot(p, '02-ask-honest-1440')
@@ -256,7 +264,7 @@ const PAGES = [
       const pop = ctx.waitForEvent('page', { timeout: 6000 }).catch(() => null)
       await sheet(p).locator('[data-testid="maison-confirm"]').click()
       const wa = await pop; await settle(p, 600)
-      ok(!!wa && /wa\.me\/6591234567\?text=Hi%20Olivia/.test(wa.url()), 'the press opens WhatsApp with it — the studio sends it there')
+      ok(!!wa && wa.url().includes(`wa.me/65${sql(`select phone from leads where name = 'Olivia Martinez'`)}?text=Hi%20Olivia`), 'the press opens WhatsApp with it — the studio sends it there')   // (the sales demo 2026-12-01, a deliberate change) her number is read from her record
       if (wa) await wa.close()
     }
 
@@ -383,7 +391,7 @@ const PAGES = [
       console.log('9 · 390 and 320')
       const ph = await phoneCtx()
       const m = await page(ph, 'phone')
-      await go(m, '/leads'); await fab(m)
+      await go(m, '/leads'); await fabTouch(m)
       const box = await sheet(m).boundingBox()
       const sw = await m.evaluate(() => screen.width)
       ok(!!box && box.x >= 0 && box.x + box.width <= sw && box.y >= 0, `390: the sheet inside the screen (${box && Math.round(box.width)} wide)`)
@@ -406,8 +414,8 @@ const PAGES = [
         await go(tp, '/leads')
         /* (responsive audit 2026-10-23, a deliberate change of this rule) a touch tablet's Maison AI button rests out of sight while there is page
            below and shows at the page's end (maison-fab.module.css, Leads on the move's FAB rule, 2026-10-23) — the finger reaches it there */
-        if (touch) { await tp.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); await settle(tp, 900) }
-        await fab(tp)
+        /* (the sales demo 2026-12-01, a deliberate change) the button also tucks away under a control it would cover (P-02): at the page's end a touch screen tries the press, and the shortcut opens the sheet when the button is tucked */
+        if (touch) await fabTouch(tp); else await fab(tp)
         await ask(tp, 'studio overview')
         const bb = await sheet(tp).boundingBox()
         ok(!!bb && bb.x >= 0 && bb.x + bb.width <= w && bb.y >= 0 && bb.y + bb.height <= h && await sideways(tp) <= 0, `${w}${touch ? ' touch' : ''}: the sheet and its answer inside the window, no sideways scroll`)
@@ -415,7 +423,7 @@ const PAGES = [
       }
       const tiny = await phoneCtx(320, 640)
       const t = await page(tiny, '320')
-      await go(t, '/leads'); await fab(t)
+      await go(t, '/leads'); await fabTouch(t)
       const tb = await sheet(t).boundingBox()
       ok(!!tb && tb.x >= 0 && tb.x + tb.width <= 320 && await sideways(t) <= 0, '320: the sheet fits, no sideways scroll')
       await tiny.close()

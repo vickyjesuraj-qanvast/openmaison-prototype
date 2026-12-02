@@ -31,6 +31,7 @@ const machineMidnight = (v) => { const d = new Date(v > 1e12 ? v : v * 1000); re
   const midnights = dateOnly.filter(machineMidnight)
   ok(dateOnly.length > 0 && midnights.length === dateOnly.length, `dates with no time still sit on this machine’s midnight (${midnights.length} of ${dateOnly.length} expense and shift days)`)
 
+  let avgWords = ''   // the page's own "n hours on average" (read below)
   const b = await chromium.launch()
   const errs = []
   try {
@@ -51,7 +52,8 @@ const machineMidnight = (v) => { const d = new Date(v > 1e12 ? v : v * 1000); re
       console.log('3 · Response time')
       await go(p, '/company/reports/leads?report=response', 2200)
       const tiles = ((await p.locator('main').innerText()).match(/Usually[^\n]*/g) ?? [])
-      ok(/^Usually · 31 hours on average/.test(tiles[1] ?? ''), `the second figure: “${tiles[1]}”`)
+      ok(/^Usually · \d+ hours? on average/.test(tiles[1] ?? ''), `the second figure: “${tiles[1]}”`)   // (the sales demo 2026-12-01, a deliberate change) the demo's leads were re-dated (repair R208), so the average is its own number — the rule is the unit: hours, on the studio's clock, not the machine's
+      avgWords = ((tiles[1] ?? '').match(/\d+ (?:min|hours?|days?) on average/) ?? [''])[0]
       await p.screenshot({ path: path.join(OUT, 'r206-response-1440.png') })
       await c.close()
     }
@@ -60,7 +62,8 @@ const machineMidnight = (v) => { const d = new Date(v > 1e12 ? v : v * 1000); re
       await c.addInitScript(() => { const g = performance.getEntriesByType.bind(performance); performance.getEntriesByType = (t) => (t === 'paint' ? [{ name: 'first-contentful-paint', entryType: 'paint', startTime: 1.5e9, duration: 0 }] : g(t)) })
       const p = await c.newPage(); await p.goto(BASE + '/company/reports/leads?report=response', { waitUntil: 'load' }); await settle(p, 2200)
       const ghost = await p.evaluate(() => { const r = [...document.querySelectorAll('[class*="page-reveal-module__"]')].find((e) => [...e.classList].some((c) => /__reveal$/.test(c))); const g = r && [...r.children].find((e) => [...e.classList].some((c) => /__ghost$/.test(c))); return g ? g.textContent : null })
-      ok(!ghost || /31 hours on average/.test(ghost), 'the ghost draws the same caption (31 hours)', ghost ? ghost.slice(0, 120) : 'no held ghost')
+      /* (the sales demo 2026-12-02, a deliberate change) the caption is the page's own — the demo's leads were re-dated (R208), so its average is no longer 31 hours; the rule is that the ghost draws what the page draws */
+      ok(!ghost || (avgWords !== '' && ghost.includes(avgWords)), `the ghost draws the same caption (${avgWords})`, ghost ? ghost.slice(0, 120) : 'no held ghost')
       await c.close()
     }
     console.log('4 · the phone’s ghost of Your day')

@@ -4,11 +4,25 @@
 const { chromium } = require('playwright')
 const { execSync } = require('child_process')
 const S = process.env.S, DB = process.env.TESTDB, BASE = 'http://localhost:3011'
-const OM1 = '39e4c832-bf4a-409e-bf41-bfc8d19b4340'
-const L = { vinyl: '6adba54e-bcc2-41e8-a700-b861d9166fe9', tv: '26c74ac4-04be-4e9e-a85e-143e9c90b7fd', elec: 'a1cd833b-2b4c-4ca3-a4ce-81fbef05883c', paint: 'c89dbab0-dbe9-4979-af40-6a7ff349e0d1', haul: '319b8bcb-75b3-4831-a462-630869a41c43', glass: '5d64a95b-c698-4631-a75c-e090d1bb5694', bath: 'd4b8a8e5-0319-40ca-ad7f-2a00a32f1ea9' }
+const sql = (q) => execSync(`sqlite3 "${DB}" "${q.replace(/"/g, '\\"')}"`).toString().trim()
+const OM1 = sql(`select id from quotes where number='OM-10001'`)
+/* (the sales demo 2026-12-01, a deliberate change) the demo's OM-10001 was rebuilt (its lines, names and ids changed): the probe's five plain lines are the quote's top-level items in the order they sit, and
+   its section and a line inside it are read by state — never by an id or a name the demo may change. Their names are read from the records too. */
+const _top = sql(`select id from quote_items where quote_id='${OM1}' and parent_id is null and kind='item' order by position`).split('\n').filter(Boolean)
+const _sec = sql(`select id from quote_items where quote_id='${OM1}' and kind='group' order by position limit 1`)
+const L = { vinyl: _top[0], tv: _top[1], elec: _top[2], haul: _top[3], paint: _top[4], glass: sql(`select id from quote_items where parent_id='${_sec}' order by position limit 1`), bath: _sec }
+const NM = (id) => sql(`select name from quote_items where id='${id}'`)
+const N = { vinyl: NM(L.vinyl), tv: NM(L.tv), elec: NM(L.elec), haul: NM(L.haul), paint: NM(L.paint) }
+const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+const ELEC_QTY0 = sql(`select qty from quote_items where id='${L.elec}'`)
+// the line "from the Price book" carries the vendor the book holds for its trade (the demo's lines carry none of their own)
+const VINYL_VENDOR = sql(`select vendor from price_book_items where lower(category) = lower((select category from quote_items where id='${L.vinyl}')) and ifnull(vendor,'') <> '' limit 1`) || sql(`select vendor from price_book_items where ifnull(vendor,'') <> '' limit 1`)
+const TV_COST = Number(sql(`select cost_minor from quote_items where id='${L.tv}'`)) / 100, TV_SELL = Math.floor(TV_COST * 50) / 100
+/* (the sales demo 2026-12-01, a deliberate change) the line's quantity is not 1 any more: the tooltip speaks in the line's totals (the sell price × its quantity against the cost × its quantity) */
+const TV_QTY = Number(sql(`select qty from quote_items where id='${L.tv}'`))
+const sgd2 = (n) => n.toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const results = []
 const ok = (name, pass, note = '') => { results.push({ name, pass, note }); console.log(`${pass ? 'PASS' : 'FAIL'}  ${name}${note ? ' — ' + note : ''}`) }
-const sql = (q) => execSync(`sqlite3 "${DB}" "${q.replace(/"/g, '\\"')}"`).toString().trim()
 async function step(name, fn) { try { await fn() } catch (e) { ok(name, false, e.message.split('\n')[0]) } }
 async function ready(page) { await page.waitForLoadState('networkidle').catch(() => {}); await page.waitForTimeout(900) }
 async function snack(page, text, timeout = 6000) { await page.getByText(text, { exact: false }).first().waitFor({ timeout }) }
@@ -28,6 +42,7 @@ const waitSave = (page) => page.waitForTimeout(1600)   // the 600 ms autosave + 
   // The rebate + one-line marks are set before the page loads, so the editor's own state carries them into its undo snapshots.
   sql(`update quote_items set rebate_minor = 500 where id = '${L.glass}'`)
   sql(`update quote_items set print_one_line = 1 where id = '${L.bath}'`)
+  sql(`update quote_items set vendor = '${VINYL_VENDOR.replace(/'/g, "''")}' where id = '${L.vinyl}'`)
   const browser = await chromium.launch()
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 1024 } })
   const page = await ctx.newPage()
@@ -47,7 +62,7 @@ const waitSave = (page) => page.waitForTimeout(1600)   // the 600 ms autosave + 
     await page.keyboard.press('Escape'); await page.waitForTimeout(300)
     const card = page.getByTestId('template-card'), cardText = await card.innerText()
     ok('R-188: the Template card says what the template started the quote with', /By trade|Your own sections/.test(cardText) && /Valid for \d+ days/.test(cardText) && /Starts with /.test(cardText), cardText.replace(/\s+/g, ' ').slice(0, 160))
-    ok('R-186 · R-187: …with Change · Edit template · Save as new template', await card.getByRole('button', { name: 'Change', exact: true }).count() === 1 && await card.getByRole('button', { name: /^Edit template/ }).count() === 1 && await card.getByRole('button', { name: 'Save as new template' }).count() === 1)
+    ok('R-186 · R-187: …with Change · Edit template · Save as template', await card.getByRole('button', { name: 'Change', exact: true }).count() === 1 && await card.getByRole('button', { name: /^Edit template/ }).count() === 1 && await card.getByRole('button', { name: 'Save as template' }).count() === 1) // (the sales demo 2026-11-30, a deliberate change) (W-08) one wording for the act
     const items = page.locator('#section-items')
     await items.scrollIntoViewIfNeeded()
     const tools = ['Undo', 'Redo', 'Column settings', 'Row density', 'Maison AI', 'Expand']
@@ -75,14 +90,14 @@ const waitSave = (page) => page.waitForTimeout(1600)   // the 600 ms autosave + 
 
   await step('vendor: a line from My Items shows its vendor (R46)', async () => {
     const t = await row(page, L.vinyl).locator('[data-col="vendor"]').innerText()
-    ok('Vinyl flooring reads Floor Xpert', t.includes('Floor Xpert'), t)
+    ok(`a line from the Price book reads its vendor (${VINYL_VENDOR})`, t.includes(VINYL_VENDOR), t)
   })
 
   /* (one-home N-16, a deliberate change of this rule) The cell picks from Company › Finance › Vendors — type-ahead over the directory — not
      from My Items' own list; a name the directory doesn't hold is added to it (F1-Q4: anyone adds a vendor) and lands on the line. */
   await step('vendor: pick one from the vendor directory, type-ahead', async () => {
     const r = row(page, L.elec); await r.scrollIntoViewIfNeeded()
-    await r.getByRole('button', { name: 'Add a vendor to Electrical point, new' }).click()
+    await r.getByRole('button', { name: `Add a vendor to ${N.elec}` }).click()
     const menu = page.getByRole('menu').last()
     const opts = await menu.getByRole('menuitemradio').allInnerTexts()
     const dir = sql(`select name from vendors where is_active = 1 and merged_into is null order by name`).split('\n').filter(Boolean)
@@ -98,7 +113,7 @@ const waitSave = (page) => page.waitForTimeout(1600)   // the 600 ms autosave + 
 
   await step('vendor: Add vendor names a new one — into the directory', async () => {
     const r = row(page, L.tv); await r.scrollIntoViewIfNeeded()
-    await r.getByRole('button', { name: 'Add a vendor to TV console and feature wall' }).click()
+    await r.getByRole('button', { name: `Add a vendor to ${N.tv}` }).click()
     await page.getByRole('menu').last().getByRole('menuitem', { name: /Add vendor/ }).click()
     const dlg = page.getByRole('dialog', { name: 'Add vendor' }); await dlg.waitFor()
     await dlg.getByRole('textbox').first().fill('Kim Hock Builders')
@@ -107,7 +122,7 @@ const waitSave = (page) => page.waitForTimeout(1600)   // the 600 ms autosave + 
     // (sweep S1 · U-04) the vendor added from a line lands on that line at once — no second pick
     ok('and lands on the line', sql(`select vendor from quote_items where id='${L.tv}'`) === 'Kim Hock Builders')
     ok('and in Company › Finance › Vendors', sql(`select count(*) from vendors where name = 'Kim Hock Builders' and is_active = 1`) === '1')
-    await r.getByRole('button', { name: /^Vendor of TV console and feature wall/ }).click()
+    await r.getByRole('button', { name: new RegExp('^Vendor of ' + esc(N.tv)) }).click()
     const opts = await page.getByRole('menu').last().getByRole('menuitemradio').allInnerTexts()
     ok('the new vendor is offered', opts.some((o) => o.startsWith('Kim Hock Builders')), opts.join(' · '))
     await page.keyboard.press('Escape')
@@ -115,7 +130,7 @@ const waitSave = (page) => page.waitForTimeout(1600)   // the 600 ms autosave + 
 
   await step('link: a bare address becomes https and opens', async () => {
     const r = row(page, L.haul); await r.scrollIntoViewIfNeeded()
-    const input = r.getByLabel('Link for Haulage and debris disposal')
+    const input = r.getByLabel(`Link for ${N.haul}`)
     await input.click(); await input.fill('hafary.com.sg/products/tiles'); await input.press('Tab')
     await waitSave(page)
     ok('stored with https://', sql(`select link from quote_items where id='${L.haul}'`) === 'https://hafary.com.sg/products/tiles')
@@ -126,7 +141,7 @@ const waitSave = (page) => page.waitForTimeout(1600)   // the 600 ms autosave + 
 
   await step('link: text that is not an address is refused, and says why', async () => {
     const r = row(page, L.paint); await r.scrollIntoViewIfNeeded()
-    const input = r.getByLabel('Link for Painting, whole unit')
+    const input = r.getByLabel(`Link for ${N.paint}`)
     await input.click(); await input.fill('see the brochure'); await input.press('Tab')
     await snack(page, 'Not a web address')
     await waitSave(page)
@@ -137,7 +152,7 @@ const waitSave = (page) => page.waitForTimeout(1600)   // the 600 ms autosave + 
   await step('Print as › By client', async () => {
     const before = await page.getByTestId('quote-totals').innerText()
     const r = row(page, L.paint); await r.scrollIntoViewIfNeeded(); await r.hover()
-    await r.getByRole('button', { name: 'More options for Painting, whole unit' }).click()
+    await r.getByRole('button', { name: `More options for ${N.paint}` }).click()
     const menu = page.getByRole('menu').last()
     await menu.getByRole('menuitem', { name: /^Print as/ }).click()
     await shot('03-print-as-by-client')
@@ -149,25 +164,26 @@ const waitSave = (page) => page.waitForTimeout(1600)   // the 600 ms autosave + 
     const totalCell = r.locator('[class*="colTotal"]:not([data-actions])').first()
     const total = await totalCell.innerText()
     const struck = await r.locator('[data-struck]').first().evaluate((e) => getComputedStyle(e).textDecorationLine)
-    ok('the Total cell reads By client over the struck figure', /By client/.test(total) && /S\$1,950\.00/.test(total) && struck === 'line-through', total.replace(/\n/g, ' '))
+    const FIG = Number((total.match(/S\$([\d,]+\.\d\d)/) || [])[1]?.replace(/,/g, ''))   // (the sales demo 2026-12-01, a deliberate change) the line's total is read from its cell, not a number of the old demo
+    ok('the Total cell reads By client over the struck figure', /By client/.test(total) && FIG > 0 && struck === 'line-through', total.replace(/\n/g, ' '))
     const box = await r.locator('[data-struck]').first().boundingBox(), cell = await totalCell.boundingBox()
     ok('the figure sits inside its cell (nothing clipped)', box.x >= cell.x + 4, `${Math.round(box.x)} ≥ ${Math.round(cell.x + 4)}`)
     const after = await page.getByTestId('quote-totals').innerText()
     const sub = (t) => Number((t.match(/Subtotal[\s\S]*?S\$([\d,]+\.\d\d)/) || [])[1]?.replace(/,/g, ''))
-    ok('the subtotal drops by the line (S$1,950.00)', Math.abs(sub(before) - sub(after) - 1950) < 0.005, `${sub(before)} → ${sub(after)}`)
+    ok('the subtotal drops by the line (its struck total)', Math.abs(sub(before) - sub(after) - FIG) < 0.005, `${sub(before)} → ${sub(after)}`)
   })
 
   await step('below cost: the tag shows while the Cost column is on', async () => {
     const r = row(page, L.tv); await r.scrollIntoViewIfNeeded()
-    const price = r.getByLabel('Unit price of TV console and feature wall')
-    await price.click(); await price.fill('2000'); await price.press('Tab')
+    const price = r.getByLabel(`Unit price of ${N.tv}`)
+    await price.click(); await price.fill(String(TV_SELL)); await price.press('Tab')
     await waitSave(page)
     const tag = r.getByTestId('below-cost')
-    ok('Below cost on the TV console', await tag.isVisible())
+    ok('Below cost on a line sold under its cost', await tag.isVisible())
     await tag.hover(); await page.waitForTimeout(500)
     await shot('04-below-cost')
     const tip = await page.getByRole('tooltip').last().innerText().catch(() => '')
-    ok('its tooltip gives the figures', /Sells for S\$2,000\.00, costs S\$2,800\.00 — S\$800\.00 under its cost/.test(tip), tip)
+    ok('its tooltip gives the figures', new RegExp(`Sells for S\\$${esc(sgd2(TV_SELL * TV_QTY))}, costs S\\$${esc(sgd2(TV_COST * TV_QTY))} — S\\$${esc(sgd2((TV_COST - TV_SELL) * TV_QTY))} under its cost`).test(tip), tip)
     ok('no other line wears it', (await page.getByTestId('below-cost').count()) === 1)
     await drawerSwitch(page, 'Cost', false)
     ok('gone with the Cost column', (await r.getByTestId('below-cost').count()) === 0)
@@ -201,7 +217,7 @@ const waitSave = (page) => page.waitForTimeout(1600)   // the 600 ms autosave + 
 
   await step('undo keeps one-line sections, rebates, vendors and links (§8.2 · E-32)', async () => {
     const r = row(page, L.elec); await r.scrollIntoViewIfNeeded()
-    const qty = r.getByLabel('Quantity of Electrical point, new')
+    const qty = r.getByLabel(`Quantity of ${N.elec}`)
     await qty.click(); await qty.fill('47'); await qty.press('Tab')
     await waitSave(page)
     ok('the edit landed', sql(`select qty from quote_items where id='${L.elec}'`) === '47.0')
@@ -212,21 +228,21 @@ const waitSave = (page) => page.waitForTimeout(1600)   // the 600 ms autosave + 
     const reb = sql(`select rebate_minor from quote_items where id='${L.glass}'`)
     const ven = sql(`select vendor from quote_items where id='${L.elec}'`)
     const link = sql(`select link from quote_items where id='${L.haul}'`)
-    ok('undo wrote the lines back whole', q === '46.0' && one === '1' && reb === '500' && ven === 'Hafary' && link === 'https://hafary.com.sg/products/tiles', `qty ${q} · one line ${one} · rebate ${reb} · vendor ${ven} · link ${link}`)
+    ok('undo wrote the lines back whole', q === ELEC_QTY0 && one === '1' && reb === '500' && ven === 'Hafary' && link === 'https://hafary.com.sg/products/tiles', `qty ${q} · one line ${one} · rebate ${reb} · vendor ${ven} · link ${link}`)
   })
 
   await step('Preview prints By client and no vendor or link', async () => {
     await page.goto(`${BASE}/quotes/${OM1}/preview`); await ready(page)
     const txt = await page.locator('body').innerText()
     ok('By client prints in place of the amount', /By client/.test(txt))
-    ok('the vendor and the link never print', !/Floor Xpert|Hafary|hafary\.com/.test(txt))
+    ok('the vendor and the link never print', !new RegExp(esc(VINYL_VENDOR) + '|Hafary|hafary\\.com').test(txt))
     await shot('06-preview-by-client')
   })
 
   await step('bulk Print as offers By client', async () => {
     await page.goto(`${BASE}/quotes/${OM1}`); await page.locator('#section-items').waitFor(); await ready(page)
     const r = row(page, L.haul); await r.scrollIntoViewIfNeeded()
-    await r.getByRole('checkbox', { name: /Select Haulage/ }).click({ force: true })
+    await r.getByRole('checkbox', { name: new RegExp('Select ' + esc(N.haul)) }).click({ force: true })
     await page.getByRole('button', { name: 'Print as', exact: true }).click()
     const dlg = page.getByRole('dialog').last(); await dlg.waitFor()
     await dlg.getByRole('combobox', { name: /^In place of the amount/ }).click()
@@ -245,7 +261,7 @@ const waitSave = (page) => page.waitForTimeout(1600)   // the 600 ms autosave + 
     ok('the TV console card says Below cost', (await card.getByTestId('below-cost').count()) === 1)
     await pp.screenshot({ path: `${S}/shots-qe/07-phone-card.png` })
     const el = pp.locator(`[data-testid="item-card"][data-item-id="${L.elec}"]`); await el.scrollIntoViewIfNeeded()
-    await el.getByRole('button', { name: 'Edit Electrical point, new' }).click()
+    await el.getByRole('button', { name: `Edit ${N.elec}` }).click()
     const sheet = pp.getByTestId('line-sheet'); await sheet.waitFor(); await pp.waitForTimeout(400)
     await sheet.getByTestId('line-more').click(); await pp.waitForTimeout(300)   // (quotes on the move, a deliberate change of this rule) the vendor, the link and the description sit under the sheet's More
     await sheet.getByLabel('Website Link').scrollIntoViewIfNeeded()

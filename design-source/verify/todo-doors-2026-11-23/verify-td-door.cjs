@@ -50,7 +50,10 @@ const [BEN, BENLEAD] = one(`select id || '|' || lead_id from projects where numb
 const KELVIN = one(`select id from leads where name = 'Kelvin Goh' and deleted_at is null`)
 const GERMAINE = 'germaine', DANE = 'dane', HUIMIN = one(`select id from members where role = 'Admin' and is_active = 1 limit 1`)
 const benTodo = (title) => one(`select id from lead_tasks where lead_id = '${BENLEAD}' and title = '${esc(title)}'`)
-const ORDER = benTodo('Order the kitchen cabinets')
+/* (the sales demo 2026-12-01, a deliberate change) "Order the kitchen cabinets" is done in the new base (it no longer reaches the bell or the open lists). The rule needs an open to-do of
+   Benjamin's project with a day on it, so the probe reads the soonest-due open one from the records. */
+const ORDER = one(`select id from lead_tasks where lead_id = '${BENLEAD}' and done = 0 and due_at is not null and external_name is null order by due_at, created_at limit 1`)
+const ORDER_TITLE = one(`select title from lead_tasks where id = '${ORDER}'`)
 
 /* what the probe writes, as found */
 const you0 = one(`select id from members where is_you = 1`)
@@ -149,7 +152,7 @@ const calm = async (page, label) => { if (!MEASURE) return; await page.mouse.mov
       ok(h.path === '/tasks' && h.q.get('scope') === 'all' && h.q.get('lead') === BENLEAD, `the project’s To-dos address → the place, narrowed (${h.path}?${h.q})`)
       await go(g, `/projects/${BEN}/tasks?open=${ORDER}`)
       h = here(g)
-      ok(h.path === '/tasks' && h.q.get('open') === ORDER && await panelTitle(g) === 'Order the kitchen cabinets', `…with a to-do asked for: it opens there (${h.path}?${h.q})`)
+      ok(h.path === '/tasks' && h.q.get('open') === ORDER && await panelTitle(g) === ORDER_TITLE, `…with a to-do asked for: it opens there (${h.path}?${h.q})`)
       await go(g, `/leads/${BENLEAD}/tasks?open=${ORDER}&panel=comments`)
       h = here(g)
       ok(h.path === '/tasks' && h.q.get('open') === ORDER && h.q.get('panel') === 'comments', `a Won lead’s to-do address (a notice’s) lands there too, its comments kept (${h.path}?${h.q})`)
@@ -184,7 +187,7 @@ const calm = async (page, label) => { if (!MEASURE) return; await page.mouse.mov
       const fold = g.getByTestId('notifications-menu-fold')
       if (await fold.count()) { await fold.click(); await g.waitForTimeout(500) }
       const rows = await bellRows(g)
-      const order = rows.find((r) => r.title === 'Order the kitchen cabinets')
+      const order = rows.find((r) => r.title === ORDER_TITLE)
       ok(!!order && !order.closed && !/not yours|off your menu/.test(order.meta), `“Order the kitchen cabinets” is open (${order ? order.meta : 'missing'})`)
       const client = rows.find((r) => /replied on T-|reported an issue|sent a message/.test(r.title))
       ok(!!client && client.closed === 'menu' && await fold.count() === 1, `a Client tab’s row stays closed — the 19 Nov rule — folded under the menu’s line (“${client?.title}”: ${client?.meta})`)   // (the consistency round 2026-11-25, a deliberate change) REG-6386: 'menu', was 'reach'
@@ -192,20 +195,21 @@ const calm = async (page, label) => { if (!MEASURE) return; await page.mouse.mov
       if (!order) return
       await pressBellRow(g, order.i)
       const h = here(g)
-      ok(h.path === '/tasks' && h.q.get('open') === ORDER && await panelTitle(g) === 'Order the kitchen cabinets', `its press opens the to-do on the place (${h.path}?${h.q})`)
+      ok(h.path === '/tasks' && h.q.get('open') === ORDER && await panelTitle(g) === ORDER_TITLE, `its press opens the to-do on the place (${h.path}?${h.q})`)
       /* the same page, again: a door that lands on the place while it is open is read as an arrival */
       await g.keyboard.press('Escape'); await g.waitForTimeout(500)
-      const meet = benTodo('Meet Benjamin — site visit')
+      /* (the sales demo 2026-12-01, a deliberate change) the soonest open to-do is Meet Benjamin — site visit now, the very one the first press opened: the second row is another Ben to-do the bell lists, read from the records */
       await openBell(g)
-      const again = (await bellRows(g)).find((r) => r.title === 'Meet Benjamin — site visit')
-      if (again && meet) { await pressBellRow(g, again.i); await g.waitForTimeout(800); ok(here(g).q.get('open') === meet && await panelTitle(g) === 'Meet Benjamin — site visit', 'from the To-dos place itself, a second row opens its to-do too') }
+      const again = (await bellRows(g)).find((r) => r.title !== ORDER_TITLE && benTodo(r.title))
+      const meet = again ? benTodo(again.title) : null
+      if (again && meet) { await pressBellRow(g, again.i); await g.waitForTimeout(800); ok(here(g).q.get('open') === meet && await panelTitle(g) === again.title, 'from the To-dos place itself, a second row opens its to-do too') }
     })
 
     await step('5 · ⌘K: a to-do result opens on the To-dos place', async () => {
       await go(g, '/leads', 900)
       await g.keyboard.press('Meta+k'); await g.waitForTimeout(500)
-      await g.getByRole('combobox', { name: 'Search the studio' }).fill('kitchen cabinets'); await g.waitForTimeout(1400)
-      const opt = g.getByRole('dialog', { name: 'Search' }).getByRole('option').filter({ hasText: 'Order the kitchen cabinets' }).first()
+      await g.getByRole('combobox', { name: 'Search the studio' }).fill(ORDER_TITLE.split(' ').slice(0, 2).join(' ')); await g.waitForTimeout(1400)
+      const opt = g.getByRole('dialog', { name: 'Search' }).getByRole('option').filter({ hasText: ORDER_TITLE }).first()
       ok(await opt.count() === 1, 'the to-do is a result')
       await shot(g, '5-germaine-search-1440')
       if (!(await opt.count())) return
@@ -254,7 +258,7 @@ const calm = async (page, label) => { if (!MEASURE) return; await page.mouse.mov
       setMenu(UH); as(DANE)
       const { c: D, p: d } = await ctx()
       await go(d, `/projects/${BEN}/tasks?open=${ORDER}`, 1500)
-      ok(here(d).path === `/projects/${BEN}/tasks` && await panelTitle(d) === 'Order the kitchen cabinets', `his project’s To-dos tab opens the to-do as before (${here(d).path})`)
+      ok(here(d).path === `/projects/${BEN}/tasks` && await panelTitle(d) === ORDER_TITLE, `his project’s To-dos tab opens the to-do as before (${here(d).path})`)
       ok(/To-dos/.test(await strip(d)) && /Client/.test(await strip(d)), 'his strip keeps every tab')   // (the standard page 2026-11-25, a deliberate change) back to the pre-24-Nov reading: the demo is OpenMaison's standard page again
       await go(d, `/projects/${BEN}/schedule`, 1300)
       ok(await d.locator('[data-testid="schedule-todos-more"]').first().getAttribute('href').then((h) => h === null || h.startsWith(`/projects/${BEN}/tasks`)).catch(() => true), 'his Schedule column’s “n more” opens the project’s tab')
@@ -263,7 +267,7 @@ const calm = async (page, label) => { if (!MEASURE) return; await page.mouse.mov
       await d.locator('aside[aria-label="Create"]').getByRole('button', { name: 'To-do', exact: true }).first().click().catch(() => {}); await d.waitForURL((u) => u.pathname.endsWith('/tasks'), { timeout: 8000 }).catch(() => {}); await settle(d, 1200)
       ok(here(d).path === `/projects/${BEN}/tasks`, `his Create strip’s To-do opens the project’s tab, as before (${here(d).path})`)
       await go(d, '/leads', 1000); await openBell(d)
-      const row = (await bellRows(d)).find((r) => r.title === 'Order the kitchen cabinets')
+      const row = (await bellRows(d)).find((r) => r.title === ORDER_TITLE)
       if (row) { await pressBellRow(d, row.i); ok(here(d).path === `/projects/${BEN}/tasks` && here(d).q.get('open') === ORDER, `his bell row opens the project’s tab (${here(d).path}?${here(d).q})`) }
       else ok(true, '(his bell has no row for it today)')
       await D.close()
@@ -283,13 +287,13 @@ const calm = async (page, label) => { if (!MEASURE) return; await page.mouse.mov
       const more = n.locator('[data-testid="schedule-todos-more"]').first()
       ok(await n.locator('[data-testid="schedule-todos"]').count() === 1 && (!(await more.count()) || (await more.getAttribute('href')).startsWith(`/projects/${BEN}/tasks`)), 'the Schedule’s column, its doors to the tab')
       await go(n, '/leads', 1000); await openBell(n)
-      const row = (await bellRows(n)).find((r) => r.title === 'Order the kitchen cabinets')
+      const row = (await bellRows(n)).find((r) => r.title === ORDER_TITLE)
       ok(!!row && !row.closed, 'the bell row is open')
       if (row) { await pressBellRow(n, row.i); ok(here(n).path === `/projects/${BEN}/tasks` && here(n).q.get('open') === ORDER, `…and opens on the project’s tab (${here(n).path}?${here(n).q})`) }
       await go(n, '/leads', 900)
       await n.keyboard.press('Meta+k'); await n.waitForTimeout(500)
-      await n.getByRole('combobox', { name: 'Search the studio' }).fill('kitchen cabinets'); await n.waitForTimeout(1400)
-      const opt = n.getByRole('dialog', { name: 'Search' }).getByRole('option').filter({ hasText: 'Order the kitchen cabinets' }).first()
+      await n.getByRole('combobox', { name: 'Search the studio' }).fill(ORDER_TITLE.split(' ').slice(0, 2).join(' ')); await n.waitForTimeout(1400)
+      const opt = n.getByRole('dialog', { name: 'Search' }).getByRole('option').filter({ hasText: ORDER_TITLE }).first()
       if (await opt.count()) { await opt.click(); await n.waitForURL(/\/projects\//, { timeout: 8000 }).catch(() => {}); await settle(n, 1200); ok(here(n).path === `/projects/${BEN}/tasks` && here(n).q.get('open') === ORDER, `⌘K opens it on the project’s tab (${here(n).path})`) }
       else ok(false, '⌘K finds the to-do')
       await N.close()

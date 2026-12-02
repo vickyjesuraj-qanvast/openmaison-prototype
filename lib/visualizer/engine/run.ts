@@ -824,7 +824,7 @@ async function rideAlong(img: Img, ctx: Ctx, applied: Applied, finishes: Finishe
     applied.lighting = lightLabel(p); finishes.lighting = applied.lighting; lighting = true
   } else if (r?.lighting) {
     const preset = presetById(r.lighting)
-    if (preset) { grade(img, preset.knobs, 1, ctx.scene); applied.lighting = preset.label; finishes.lighting = preset.label }
+    if (preset) { grade(img, preset.knobs, NOTE_MOOD, ctx.scene); applied.lighting = preset.label; finishes.lighting = preset.label }   // (the sales demo 2026-11-30, F5) a mood in words is laid softly — the picked light's own full strength turned a note's "evening" into a dark, orange room
   }
   if (r?.warmer && !lighting && !r.lighting) grade(img, { ...neutral(), colorTemp: r.warmer > 0 ? 3300 : 5800 }, 0.8, ctx.scene)
   if (text && r && paintsOk) { applied.note = text; note = true }
@@ -832,6 +832,8 @@ async function rideAlong(img: Img, ctx: Ctx, applied: Applied, finishes: Finishe
   else if (text && !r) applied.caveat = caveatOf([applied.caveat, UNREAD])
   return { lighting, note }
 }
+/** How much of a preset a note's mood lays (0…1): the room stays a room beside the new paint — pick the light itself for its full effect. */
+const NOTE_MOOD = 0.6
 const UNREAD = 'We couldn’t turn your note into a change — it waits for the next Generate'
 const slots = (base: Slot[], ride: { lighting: boolean; note: boolean }): Slot[] => [...new Set<Slot>([...base, ...(ride.lighting ? ['lighting' as const] : []), ...(ride.note ? ['note' as const] : [])])]
 
@@ -934,7 +936,7 @@ async function editPass(ctx: Ctx, count: number, extra?: NoteExtra, kind: PassKi
   const pieces = new Map(reading.furniture.map((f) => [f.id, f]))
   const picks = Object.entries(p.furniture).filter(([id, f]) => f.action !== 'keep' && pieces.has(id))
   const asked = picks.filter(([, f]) => f.action === 'remove').map(([id]) => pieces.get(id)!)
-  if (asked.length) { const t = toolAvailability({ sampleKey: i.room.sampleKey, detection: i.room.detection }, i.base.finishes, reading); if (!t.canRemove) return fail(`${t.removeWhy}. Customize the piece instead.`) }
+  if (asked.length) { const t = toolAvailability({ sampleKey: i.room.sampleKey, detection: i.room.detection }, i.base.finishes, reading); if (!t.canRemove) return fail(`${t.removeWhy}. Customise the piece instead.`) }
   /* (F064) a piece the empty plate still shows (the living room's sheer curtains) can't be taken out — said, never claimed */
   const stays: FurnitureDef[] = []
   if (asked.length && ctx.sample) for (const r of asked) if (await stillInPlate(ctx.sample, r, ctx.base.width, ctx.base.height)) stays.push(r)
@@ -971,7 +973,7 @@ async function editPass(ctx: Ctx, count: number, extra?: NoteExtra, kind: PassKi
   let lifted: { img: Img; removed: Float32Array; under: Under; shot: { kept?: Float32Array; mended?: Map<string, Float32Array> } } | null = null
   if (removes.length) {
     const plate = await platedRoom(ctx, i.base.finishes, new Map())
-    if (!plate) return fail('Needs a photo with the room empty behind it — this one doesn’t have that. Customize the piece instead.')
+    if (!plate) return fail('Needs a photo with the room empty behind it — this one doesn’t have that. Customise the piece instead.')
     const im = cloneImg(ctx.base), sh: { kept?: Float32Array; mended?: Map<string, Float32Array> } = {}
     const rm = lift(im, ctx, removes, plate, sh)
     lifted = { img: im, removed: rm, under: { img: plate, url: ctx.sample!.empty!, kept: sh.kept }, shot: sh }
@@ -1014,7 +1016,7 @@ async function editPass(ctx: Ctx, count: number, extra?: NoteExtra, kind: PassKi
       if (!hex) continue
       if (v > 1) hex = shade(hex, v === 2 ? 0.12 : -0.12)
       recolor(img, mask, hex, finishSheen(f.customizeMaterial), 1, null, pieceLight)
-      const desc = composeCustomizeDesc(f) || 'Customized'
+      const desc = composeCustomizeDesc(f) || 'Customised'
       finishes.customized[id] = desc
       /* (wave F) the part it landed on rides along — the caption names the piece by it ("Planter" for a fig whose pot was painted) */
       applied.furniture.push({ id, label: def.label, action: 'customize', desc, ...(part ? { part } : {}) })

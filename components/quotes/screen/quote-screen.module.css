@@ -20,6 +20,8 @@
 .clientCompany { color: var(--om-color-on-surface-secondary); }
 .clientPhone { font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); font-variant-numeric: tabular-nums; }
 .clientActs { display: flex; align-items: center; gap: var(--om-spacing-3); flex-shrink: 0; }   /* 12 between the two marks: their 44 boxes never touch */
+/* (the sales demo 2026-11-30, the 320 walk) the name never breaks mid-word: under 360 the marks drop to a line under the name */
+@media screen and (max-width: 359px) { .client { flex-wrap: wrap; } .clientText { flex: 1 1 calc(100% - 52px); } .clientActs { flex: 1 0 100%; padding-left: 52px; } }
 /* Call and WhatsApp are links (tel: · wa.me) drawn as the house icon button (composed — its own 44 touch box comes with it, REG-312) */
 .iconLink { composes: btn from '../../om/icon-button.module.css'; text-decoration: none; }
 .iconLink:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }

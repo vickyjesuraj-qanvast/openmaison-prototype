@@ -17,7 +17,7 @@ import { Dropdown, DropdownItem } from '@/components/leads/dropdown'
 import { AttachFilesModal } from '@/components/leads/tasks/attach-files-modal'
 import { duration, ease, modalPanel, overlayFade } from '@/lib/motion'
 import { MSG, type FieldErrors } from '@/lib/forms'
-import { displayDate, parseInputDateTime } from '@/lib/format'
+import { displayDateNear, parseInputDateTime } from '@/lib/format'
 import type { AppealDraft, ReturnInput } from '@/app/leads/return-actions'
 import { ReturnPolicyDialog } from './return-policy-dialog'
 import { REASON_LABELS, REFUSED_SUB_REASONS, RETURN_RULES, RETURN_RULES_TEXT, WRONG_FIELDS, appealUntil, appealWindowPassed, asks, reasonByLabel, returnWindow } from '@/lib/leads/return-model'
@@ -241,7 +241,7 @@ export function ReturnLeadWizard({
                         data-testid="return-wizard" data-step={step}>
               {/* (REG-725) the house head and foot. Heading 84: "Return Lead" 20/Bold · "<name> · Received on <date>" 12 secondary ·
                   info 24 (coming soon) · close 24 */}
-              <SurfaceHead title={appeal ? 'Appeal the return' : 'Return to Qanvast'} subtitle={appeal ? `${lead.name} · Rejected${appeal.repliedAt ? ` on ${displayDate(appeal.repliedAt)}` : ''}` : `${lead.name} · Received on ${displayDate(lead.createdAt)}`} className={styles.head} onClose={onClose}
+              <SurfaceHead title={appeal ? 'Appeal the return' : 'Return to Qanvast'} subtitle={appeal ? `${lead.name} · Rejected${appeal.repliedAt ? ` on ${displayDateNear(appeal.repliedAt, now)}` : ''}` : `${lead.name} · Received on ${displayDateNear(lead.createdAt, now)}`} className={styles.head} onClose={onClose}
                            actions={
                              /* (pending modules S05) the control opens Qanvast's return policy — (the restore 2026-10-31, R-88) on every step's head again,
                                 the late and reason steps too (the calm build had left it off where their text links the policy) */
@@ -284,7 +284,7 @@ export function ReturnLeadWizard({
                         <Icon name="info" size={20} className={styles.rulesIcon} />
                         {/* (pending modules S05) an appeal answers to Qanvast's reply, not to the lead's return window — and it is one of the lead's returns */}
                         <span>{appeal
-                          ? `${appeal.appealDays ? (appealWindowPassed(appeal, now) ? `Qanvast’s ${appeal.appealDays} days ran to ${displayDate(appealUntil(appeal)!)} — it may still look at an appeal` : `Qanvast gives ${appeal.appealDays} days from its reply to appeal`) : 'The appeal goes back to Qanvast’s Business Team'}${win.used < RETURN_RULES.maxReturns ? ` · it is return ${win.used + 1} of ${RETURN_RULES.maxReturns}` : ''}`   /* (S42 B-10) past the window: its day */
+                          ? `${appeal.appealDays ? (appealWindowPassed(appeal, now) ? `Qanvast’s ${appeal.appealDays} days ran to ${displayDateNear(appealUntil(appeal)!, now)} — it may still look at an appeal` : `Qanvast gives ${appeal.appealDays} days from its reply to appeal`) : 'The appeal goes back to Qanvast’s Business Team'}${win.used < RETURN_RULES.maxReturns ? ` · it is return ${win.used + 1} of ${RETURN_RULES.maxReturns}` : ''}`   /* (S42 B-10) past the window: its day */
                           : `${win.text}${win.state === 'capped' ? '' : ` · ${win.used} of ${RETURN_RULES.maxReturns} returns used`}`}</span>
                         <Tooltip label={RETURN_RULES_TEXT}><Link variant="primary" onPress={() => setPolicyOpen(true)}>Rules</Link></Tooltip>   {/* (REG-614) the DS Link, not a hand-rolled one · (pending modules S05) it opens the policy */}
                       </div>
@@ -313,8 +313,8 @@ export function ReturnLeadWizard({
                               {shown.subReasons ? <span className={styles.error} role="alert">{shown.subReasons}</span> : null}
                             </div>
                           ) : null}
-                          {asks(r, 'search') ? <TextField label="Search for duplicate lead" placeholder="Search by name or phone..." value={search} onChange={setSearch} trailingIcon={null} /> : null}
-                          {asks(r, 'project') ? <TextField label="Existing project reference" placeholder="Enter project name or ID..." value={project} onChange={setProject} trailingIcon={null} /> : null}
+                          {asks(r, 'search') ? <TextField label="Search for duplicate lead" placeholder="Search by name or phone…" value={search} onChange={setSearch} trailingIcon={null} /> : null}
+                          {asks(r, 'project') ? <TextField label="Existing project reference" placeholder="Enter project name or ID…" value={project} onChange={setProject} trailingIcon={null} /> : null}
                           {asks(r, 'wrongField') ? <TextField label="What’s incorrect?" required mode="select" options={WRONG_FIELDS} value={wrongField} onChange={setWrongField} error={shown.wrongField} /> : null}
 
                           {/* Text Field 48 "Date and time of first outreach" (trailing event → date-time picker) */}
@@ -386,7 +386,7 @@ export function ReturnLeadWizard({
                           {/* [V g4] Text Area 96 "Comments (optional)" placeholder "Any notes goes here..." · "0/500" counter */}
                           <div className={styles.comments}>
                             {/* "notes" → "remarks" (REG-267): the field vocabulary everywhere outside the Notes tab. */}
-                            <TextArea label={r?.commentsRequired ? 'Comments (required)' : 'Comments (optional)'} placeholder={r?.commentsRequired ? 'Provide additional details...' : 'Any remarks goes here...'} value={comments}
+                            <TextArea label={r?.commentsRequired ? 'Comments (required)' : 'Comments (optional)'} placeholder={r?.commentsRequired ? 'Provide additional details…' : 'Any remarks go here…'} value={comments}
                                       onChange={setComments} maxLength={COMMENTS_MAX} className={styles.textArea} />
                             <span className={styles.counter} aria-live="polite">{comments.length}/{COMMENTS_MAX}</span>
                             {shown.comments ? <span className={styles.error} role="alert">{shown.comments}</span> : null}

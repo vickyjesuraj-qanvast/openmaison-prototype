@@ -251,6 +251,9 @@
   /* line 1 — the press that opens: a bare button, the name's own ink and weight, one line */
   .cardName { display: block; width: 100%; min-height: 24px; border: 0; background: none; padding: 0; margin: 0; cursor: pointer; text-align: left; font: var(--om-type-heading-h4); color: var(--om-color-on-surface-default); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: var(--om-radius-1); }
   .cardName:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
+  /* (the phone pass's call q33, Vicky 2026-12-01 — REG-7819) a 44 press without moving a line: 10 above and below its words, lifted over line 2's
+     top (the card opens from there too) */
+  .cardName.cardName { position: relative; padding-block: 10px; margin-block: -10px; }
   .title { display: none; }
   /* line 2 — number · title at 14, one line, ellipsised as one; the desk's Private / Shared and Expired words step out (the chip says them) */
   .sub { display: block; font: var(--om-type-body-m); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -356,4 +359,9 @@
 @media (max-width: 767px) {
   .cardChev.cardChev { display: none; }
   .actions.actions button[class*='icon-button'] { color: var(--om-color-on-surface-default); background: transparent; }
+}
+
+/* (the sales demo 2026-12-02 — kn-kc) Apps › Quotes' ghost leaves Valid until out where the page rests it with a mouse (`VALID_RESTS_BELOW` 1500 in quotes-table.tsx) */
+@media screen and (hover: hover) and (min-width: 1025px) and (max-width: 1499px) {
+  .ghostValidRest.ghostValidRest { display: none; }
 }

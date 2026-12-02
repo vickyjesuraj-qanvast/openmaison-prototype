@@ -121,6 +121,13 @@ const dayNear = (ms) => { const d = new Date(ms); return `${DAYS[d.getDay()]} ${
     })
 
     await step('P1 — Ryan D’Souza’s Schedule: Needs your attention with the Schedule’s rows, each said once; Approve in the row and Undo', async () => {
+      /* (the sales demo 2026-12-01, a deliberate change) Ryan's schedule in the rebuilt demo has the more-time ask and VO-1's days but no wait and no crew gap: the probe writes the other two into its own DB, as the old demo had them — Electrical & plumbing waits on the plumber (past its day), and Painting starts in four days with nobody of ColourPro on it — and puts both back */
+      const WAIT = one(`select id || '|' || status || '|' || coalesce(waiting_on, '') || '|' || coalesce(waiting_name, '') || '|' || coalesce(waiting_since, '') from project_milestones where project_id = '${RYAN}' and title = 'Electrical & plumbing'`).split('|')
+      const PAINT = one(`select id || '|' || start_date from project_milestones where project_id = '${RYAN}' and title = 'Painting'`).split('|')
+      sql(`update project_milestones set status = 'in_progress', waiting_on = 'supplier', waiting_name = 'the plumber', waiting_since = end_date - 3 * 86400 where id = '${WAIT[0]}'`)
+      sql(`update project_milestones set start_date = ((strftime('%s','now') + 8 * 3600) / 86400) * 86400 - 8 * 3600 + 4 * 86400 where id = '${PAINT[0]}'`)
+      const putSeedsBack = () => { sql(`update project_milestones set status = '${WAIT[1]}', waiting_on = ${WAIT[2] ? `'${WAIT[2]}'` : 'null'}, waiting_name = ${WAIT[3] ? `'${WAIT[3]}'` : 'null'}, waiting_since = ${WAIT[4] || 'null'} where id = '${WAIT[0]}'`); sql(`update project_milestones set start_date = ${PAINT[1]} where id = '${PAINT[0]}'`) }
+      process.on('exit', () => { try { putSeedsBack() } catch { /* the scratch DB is gone */ } })   // (a throw inside the step still puts them back)
       await go(p, `/projects/${RYAN}/schedule`)
       const top = p.getByTestId('schedule-top')
       const card = top.locator('section[data-card="needs"]')
@@ -133,7 +140,9 @@ const dayNear = (ms) => { const d = new Date(ms); return `${DAYS[d.getDay()]} ${
       ok(await p.getByTestId('schedule-asks').count() === 0, 'the asks band steps back — the ask is said once, in the row')
       /* (the consistency round 2026-11-25, a deliberate change) while the VO row is the days' door, the summary doesn't say them again (said once) */
       ok(await p.locator('[data-testid="vo-days"]').count() === 0, 'the summary leaves VO-1’s days to their row — said once')
-      ok(await p.getByTestId('schedule-todos-suggest').count() === 1 && await p.getByTestId('maison-line').count() === 0, 'Maison AI offers what no row does (this week’s update is the Client tab’s row): a to-do, in the to-dos card (Vicky’s Schedule layout 2026-11-25, a deliberate change)')
+      /* (the sales demo 2026-12-01, a deliberate change) with the four rows in place the page may have nothing left for Maison AI to offer: its offer is one, or none, never a line, and never one a Needs row already says (a brief never repeats a Needs row's action) */
+      const suggest = p.getByTestId('schedule-todos-suggest'), suggestN = await suggest.count()
+      ok(suggestN <= 1 && await p.getByTestId('maison-line').count() === 0 && (suggestN === 0 || !(await words(card)).includes(await words(suggest))), 'Maison AI offers what no row does (this week’s update is the Client tab’s row): a to-do, in the to-dos card when it has one — never a line, never a row’s own action (Vicky’s Schedule layout 2026-11-25, a deliberate change)')
       await shot(p, 'p1-ryan-schedule')
       /* Approve in place — the Schedule's sentence and Undo */
       const pending0 = Number(one(`select count(*) from project_milestone_extensions where project_id = '${RYAN}' and status = 'pending'`))
@@ -145,6 +154,7 @@ const dayNear = (ms) => { const d = new Date(ms); return `${DAYS[d.getDay()]} ${
       await undo.click()
       ok(await until(() => Number(one(`select count(*) from project_milestone_extensions where project_id = '${RYAN}' and status = 'pending'`)), (n) => n === pending0, 10000) === pending0, 'Undo puts the ask back')
       await settle(p, 900)
+      putSeedsBack()   // (the sales demo 2026-12-01) the wait and the gap leave with this step
     })
 
     await step('P13 — Marcus Teo (Setting up): Before work starts leads the Schedule; Start opens the Start sheet', async () => {
@@ -170,7 +180,8 @@ const dayNear = (ms) => { const d = new Date(ms); return `${DAYS[d.getDay()]} ${
       const since = new Date(Number(one(`select on_hold_at from projects where id = '${AISHA}'`))), until_ = new Date(Number(one(`select on_hold_until from projects where id = '${AISHA}'`)))
       const want = `On hold since ${since.getDate()} ${MON[since.getMonth()]}, resumes ${DAYS[until_.getDay()]} ${until_.getDate()} ${MON[until_.getMonth()]}.`
       ok(sum.startsWith(want), `"${want}"`, sum.slice(0, 120))
-      ok(sum.includes('Aisha is away until mid-November') && sum.includes('Nothing counts as overdue while the project is on hold.'), 'the reason, and "Nothing counts as overdue while the project is on hold."')   // (Overdue again 2026-11-25, a deliberate change)
+      const holdWhy = one(`select on_hold_reason from projects where id = '${AISHA}'`).replace(/\s+/g, ' ')   // (the sales demo 2026-12-01, a deliberate change) the reason is the record's ("Aisha is away until the new year — the works pause"), not the old demo's mid-November
+      ok(holdWhy.length > 0 && sum.includes(holdWhy.replace(/[.]$/, '')) && sum.includes('Nothing counts as overdue while the project is on hold.'), 'the reason, and "Nothing counts as overdue while the project is on hold."')   // (Overdue again 2026-11-25, a deliberate change)
       ok(!/On track/i.test(sum), 'never "On track" while the works are paused (the bug)')
       ok(await p.locator('[data-testid="schedule-timeline"] [data-late], [data-testid="schedule-timeline"] [data-alert], [data-testid="schedule-timeline"] [data-warn]').count() === 0 && await p.locator('[data-testid="schedule-summary"] [data-alert]').count() === 0, 'no late glyph, bar, red or amber line on the Schedule')
       ok(!/Should have started|days (late|overdue)/.test(await words(p.getByTestId('schedule-timeline'))) && /Was to start /.test(await words(p.getByTestId('schedule-timeline'))), 'a missed start reads "Was to start …", never overdue')   // (Overdue again 2026-11-25, a deliberate change)

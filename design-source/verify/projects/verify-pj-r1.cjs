@@ -276,11 +276,14 @@ const VIVIEN = 'bb054aa5-7284-492e-b232-607bd4cfb0f6'   // Quote Sent · Won rea
     await p.keyboard.press('Escape'); await p.waitForTimeout(300)
     await p.getByRole('tab', { name: /^Files & notes/ }).click(); await p.waitForURL(/\/files/); await p.waitForTimeout(900)   // (the standard page 2026-11-25, a deliberate change) the Files & notes tab again
     ok(p.url().includes(`/projects/${marcus}/files`), 'Files: on the project\'s address (the Files & notes tab opens its first view) (the standard page 2026-11-25, a deliberate change)')
+    /* (the sales demo 2026-12-01, a deliberate change) the rebuilt demo has no overdue to-do on Benjamin's project: the probe adds one of its own (deleted right after the check) */
+    sql(`insert into lead_tasks (id, lead_id, title, kind, due_at, done, created_at, creator_id) values ('probe-r1-overdue', (select lead_id from projects where id = '${benjamin}'), 'Probe overdue to-do', 'General', strftime('%s','now') - 3 * 86400, 0, strftime('%s','now'), 'dane'); insert into task_assignees (task_id, member_id) values ('probe-r1-overdue', 'dane')`)
     await go(`/projects/${benjamin}`)
     /* (simplify S-01, a deliberate change of this rule) an overdue task is never a Needs you row — MY TASKS says it; Needs you lists the rest —
        (the standard page 2026-11-25, a deliberate change) the Overview's Open to-dos card again; (the consistency round 2026-11-25) "late", never "overdue":
        its "Late" group, "· late" on its line */
     ok(/\bOverdue\b/.test(await p.locator('section[data-card="my-work"]').first().innerText()) && !/· overdue/.test(await p.locator('section[data-card="my-work"]').first().innerText()) && await p.locator('section[data-card="needs"] [data-testid^="need-"]').count() > 0, 'MY TASKS names the overdue to-do under its Overdue head, its line the day alone; Needs you lists what waits (the standard page 2026-11-25, a deliberate change)')   // (Overdue again 2026-11-25, a deliberate change) — (Vicky's pending calls 2026-11-25, a deliberate change) R10-8: inside the Overdue group a row says its day alone
+    sql(`delete from task_assignees where task_id = 'probe-r1-overdue'; delete from lead_tasks where id = 'probe-r1-overdue'`)
     /* (simplify S-01, a deliberate change of this rule) the signed quote and the contract are Project info rows in the info column — (the standard page
        2026-11-25, a deliberate change) again, as before 24 Nov */
     ok(/OM-10005/.test(await p.locator('[data-testid="doc-quote"]').innerText()) && await p.locator('[data-testid="doc-contract"]').isVisible(), 'Project info: the signed quote and the contract (the standard page 2026-11-25, a deliberate change)')

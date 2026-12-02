@@ -12,7 +12,7 @@ import { couldnt, refusalOf } from '@/components/leads/tasks/use-run'
 import { deleteProjectsForever, emptyProjectTrash, listDeletedProjects, restoreProjects, type DeletedProjectRow } from '@/app/projects/ending-actions'
 import { DELETE_RULE, RESTORE_RULE } from '@/lib/projects/handover-model'
 import { STAGE_LABEL, isProjectStage } from '@/lib/projects/model'
-import { EMPTY, displayDate, displayDateNear } from '@/lib/format'
+import { EMPTY, displayDate, displayDateNear, possessive } from '@/lib/format'
 import styles from '@/components/contracts/deleted-contracts-sheet.module.css'
 import own from './deleted-projects-sheet.module.css'   // (fix-E, E-26) the number under the name; labels on a phone · (parity P-36) the Deleted Leads look
 
@@ -112,7 +112,7 @@ export function DeletedProjectsSheet({ open, onClose, onChanged, now }: { open: 
               {/* (parity P-36) the Deleted Leads sheet's row actions: Restore and Delete forever as its text links (red for the forever) — (the restore
                   2026-10-31, R-148) Delete forever on the row again (the calm build's ⋮ that held it alone is gone) */}
               <span role="cell" className={`${styles.cell} ${styles.actions} ${own.actions}`}>
-                <Tooltip label={p.mine ? (p.direct ? `Put it back, with ${p.client}’s details` : `Put it back on ${p.client}’s lead`) : RESTORE_RULE}>
+                <Tooltip label={p.mine ? (p.direct ? `Put it back, with ${possessive(p.client)} details` : `Put it back on ${possessive(p.client)} lead`) : RESTORE_RULE}>
                   <span><button type="button" className={own.link} disabled={busy || !p.mine} onClick={() => { void restore([p.id]) }} data-testid="deleted-project-restore">Restore</button></span>
                 </Tooltip>
                 <Tooltip label={p.mine ? 'Deletes the project for good' : DELETE_RULE}>

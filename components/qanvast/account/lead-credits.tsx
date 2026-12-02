@@ -11,7 +11,7 @@ import { PortalMenu } from '@/components/om/portal-menu'
 import { SelectTrigger } from '@/components/om/select-trigger'
 import { StatTile, StatTiles } from '@/components/om/stat-tile'
 import { ArticleChart } from '@/components/market-insights/article-chart'
-import { displayDate, moneySGD, phoneLocal, studioParts } from '@/lib/format'
+import { displayDate, moneySGD, phoneLocal, studioParts, possessive } from '@/lib/format'
 import { withFrom } from '@/lib/nav'
 import { useMaisonAi, type MaisonSuggestion } from '@/lib/maison-ai'
 import type { TableColumnDef } from '@/components/om/table-columns'
@@ -252,7 +252,7 @@ function suggestions(d: CreditsOverview | CreditsTransactions | CreditsContracts
   if (d.view === 'overview') {
     const busiest = [...d.months].sort((a, b) => b.leads - a.leads)[0]
     return [
-      { label: 'How many lead credits are left?', answer: { title: `${creditsWords(d.balance)} left`, text: d.onTheWay.credits ? `${creditsWords(d.onTheWay.credits)} more are to come back — ${names(d.onTheWay.names)}’s ${d.onTheWay.names.length === 1 ? 'return was' : 'returns were'} approved. ${W.topUp}` : W.topUp, link: { label: 'Open this month’s statement', href: `${QANVAST_CREDITS_HREF}/transactions` } } },
+      { label: 'How many lead credits are left?', answer: { title: `${creditsWords(d.balance)} left`, text: d.onTheWay.credits ? `${creditsWords(d.onTheWay.credits)} more are to come back — ${possessive(names(d.onTheWay.names))} ${d.onTheWay.names.length === 1 ? 'return was' : 'returns were'} approved. ${W.topUp}` : W.topUp, link: { label: 'Open this month’s statement', href: `${QANVAST_CREDITS_HREF}/transactions` } } },
       { label: 'Which month brought the most Qanvast leads?', answer: busiest && busiest.leads
         ? { title: `${monthLong(busiest.key)} — ${plural(busiest.leads, 'lead')}`, rows: d.months.filter((m) => m.leads).map((m) => ({ id: m.key, label: monthShort(m.key), meta: `${plural(m.leads, 'lead')} · ${creditsWords(m.credits)}`, href: monthHref(m.key, d.now), share: m.leads / busiest.leads })) }
         : { title: 'No Qanvast leads in the last six months', text: 'When Qanvast sends the studio a lead, it is counted here month by month.' } },

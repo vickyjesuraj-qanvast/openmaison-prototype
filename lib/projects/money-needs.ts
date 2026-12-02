@@ -1,6 +1,6 @@
 import 'server-only'
 import type { Viewer } from '@/lib/leads/assign-policy'
-import { displayDate, dayWords, phoneDisplay, daysFromToday } from '@/lib/format'
+import { displayDate, dayWords, phoneDisplay, daysFromToday, possessive } from '@/lib/format'
 import { dayLabel, dayOf } from './schedule-model'
 import { money2 } from '@/lib/quotes/math'
 import { ago as agoFull } from '@/lib/templates/ago'
@@ -99,7 +99,7 @@ export async function fetchMoneyNeeds(projectId: string, viewer: Viewer, now: nu
     }
     if (cv.approvesExpense) for (const e of cs.expenses.filter((x) => x.state === 'pending')) {
       push({ key: `money:expense-approve:${e.id}`, kind: 'cost-expense-approve', group: 'ok', tab: 'money', tone: 'approve', ref: e.id, amountMinor: e.amountMinor,
-        title: `${e.paidBy === 'member' ? `${firstName(nameOf(e.claimantId))}’s expense` : 'Expense'}: ${e.description}`, meta: `${e.category} · ${day(e.spentOn)} · logged by ${nameOf(e.createdBy)}`,
+        title: `${e.paidBy === 'member' ? `${possessive(firstName(nameOf(e.claimantId)))} expense` : 'Expense'}: ${e.description}`, meta: `${e.category} · ${day(e.spentOn)} · logged by ${nameOf(e.createdBy)}`,
         action: { label: 'Approve', href: href(e.id, 'approve') }, secondary: { label: 'Send back', href: href(e.id, 'sendback') }, inline: 'approve-expense' })   // (R2-A) the tab's own row's second button
     }
     /* (S44R — UAT row 361, call C8, as recommended; REVERSES F1-Q10) a bill over the limit with no PO, or more than its PO by over the tolerance,
@@ -132,13 +132,13 @@ export async function fetchMoneyNeeds(projectId: string, viewer: Viewer, now: nu
     for (const b of cs.bills.filter((x) => x.check?.state === 'asked' && x.check.of === cv.id)) {
       const c = b.check!
       push({ key: `money:bill-check:${b.id}`, kind: 'cost-bill-check', group: 'money', tab: 'money', tone: 'neutral', ref: `check:${b.id}`, amountMinor: b.totalMinor,
-        title: `Check ${vendorName(b.vendorId)}’s bill`, meta: `${b.reference} · ${nameOf(c.askedBy)} asked ${ago(c.askedAt, now)}${c.note ? ` — “${c.note}”` : ''}`,   // (invented copy)
+        title: `Check ${possessive(vendorName(b.vendorId))} bill`, meta: `${b.reference} · ${nameOf(c.askedBy)} asked ${ago(c.askedAt, now)}${c.note ? ` — “${c.note}”` : ''}`,   // (invented copy)
         action: { label: 'Check it', href: href(b.id, 'check') } })
     }
     for (const b of cs.bills.filter((x) => x.check?.state === 'not_right' && x.check.askedBy === cv.id && x.paidMinor === 0)) {
       const c = b.check!
       push({ key: `money:bill-not-right:${b.id}`, kind: 'cost-bill-not-right', group: 'money', tab: 'money', tone: 'neutral', ref: `check:${b.id}`, amountMinor: b.totalMinor,
-        title: `${nameOf(c.of)} says ${vendorName(b.vendorId)}’s bill isn’t right`, meta: `${b.reference}${c.remark ? ` — “${c.remark}”` : ''}`,   // (invented copy)
+        title: `${nameOf(c.of)} says ${possessive(vendorName(b.vendorId))} bill isn’t right`, meta: `${b.reference}${c.remark ? ` — “${c.remark}”` : ''}`,   // (invented copy)
         action: { label: 'Open the bill', href: href(b.id) } })
     }
   }
@@ -276,7 +276,7 @@ export async function fetchMoneyNeeds(projectId: string, viewer: Viewer, now: nu
     const to = records ? owingNow.find((i) => i.id !== h.invoiceId) ?? null : null
     if (!to && !books?.issues) continue
     push({ key: `money:credit-held:${h.id}`, kind: 'money-credit-held', group: 'money', tab: 'money', tone: 'neutral', ref: h.id, amountMinor: h.heldMinor,
-      title: `${client.firstName}’s credit, ${h.number}`,
+      title: `${possessive(client.firstName)} credit, ${h.number}`,
       meta: `Paid beyond what ${from ? label(from) : 'the invoice'} owed — ${to ? `take it off ${label(to)}, or refund it` : records ? 'it comes off the next invoice once one is sent, or refund it' : 'refund it, or the team takes it off the next invoice'}`,   // (invented copy)
       action: to ? { label: `Use on ${label(to)}`, href: href(h.id, 'use') } : { label: 'Record the refund', href: href(h.id) } })
   }

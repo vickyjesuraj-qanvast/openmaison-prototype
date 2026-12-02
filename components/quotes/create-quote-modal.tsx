@@ -96,7 +96,8 @@ export function CreateQuoteModal({ open, leadName, leadId = null, templates, now
    *  (REG-704) `quoteId` — the id the read was charged to (`quote:<id>`); the page creates the quote under it. */
   onUpload?: (read: Extract<UploadRead, { ok: true }>, clientId: string | null, quoteId: string) => void
   /** (pending modules S04) Draft with Maison AI: the brief, for the page to create the quote from (it reads the brief again on the server). */
-  onDraft?: (brief: string, leadId: string) => void
+  /** (the sales demo 2026-11-30, Q27) `charge` = the ref the draft's AI credits were taken under (`quote:<id>`) — the page passes it on, and the server gives it back if the quote can't be made. */
+  onDraft?: (brief: string, leadId: string, charge: string) => void
 }) {
   const costs = useSeedFlag('role.costs', true)   // (pending modules S41b-1)
   useScrollLock(open)
@@ -184,10 +185,17 @@ export function CreateQuoteModal({ open, leadName, leadId = null, templates, now
   }, [mode.kind, draftLead, asked])
   const shown = plan && plan.brief === asked ? plan : null
   const reading = mode.kind === 'draft' && !!asked && !shown
-  const createFromDraft = () => {
+  /* (the sales demo 2026-11-30, Q27) Draft with Maison AI is an AI action with a price: taken before the work, keyed by the quote it becomes
+     (`quote:<id>`, idempotent), given back by the server when the quote can't be made; a refusal opens its moment and nothing is made. */
+  const againDraft = useRef<() => void>(() => {})
+  const createFromDraft = async () => {
     if (!onDraft || !draftLead || !shown?.plan?.groups.length) { if (!draftLead) needsClient(); return }
-    onDraft(asked, draftLead)
+    const ref = `quote:${newId()}`
+    const charged = await chargeAI({ action: 'quote_draft', ref, what: 'quote', needed: costOf('quote_draft'), retry: () => againDraft.current() })
+    if (charged === false) return
+    onDraft(asked, draftLead, ref)
   }
+  useEffect(() => { againDraft.current = () => { void createFromDraft() } })
   /* A template's kebab menu and the chooser dialogs render over this panel, and the surface policy skips descendants (REG-287),
      so the modal would take Esc first and close under them. While one is open it owns Esc; the layer re-arms when it closes. */
   useEscapeLayer(open && menuFor === null, panel, () => { if (mode.kind === 'all') setMode({ kind: 'rail' }); else onClose() })
@@ -297,7 +305,7 @@ export function CreateQuoteModal({ open, leadName, leadId = null, templates, now
                         <button type="button" className={styles.phoneMain} onClick={openDraft}>
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <span className={styles.glyph}><img src="/figma-assets/maison-ai-mark.svg" alt="" /></span>
-                          <span className={styles.rowText}><span className={styles.rowTitle}>Draft with Maison AI</span><span className={styles.rowDesc}>Describe the scope — a first cut from your {priceBookCount ? `${priceBookCount}-item ` : ''}Price book</span></span>   {/* (the restore 2026-10-31, R-202) the book's count again */}
+                          <span className={styles.rowText}><span className={styles.rowTitle}>Draft with Maison AI</span><span className={styles.rowDesc}>{`Describe the scope · ${costOf('quote_draft')} credits`} — a first cut from your {priceBookCount ? `${priceBookCount}-item ` : ''}Price book</span></span>   {/* (the restore 2026-10-31, R-202) the book's count again */}
                           <span className={styles.trail}><Icon name="chevron_right" size={24} /></span>
                         </button>
                       </div>
@@ -306,7 +314,7 @@ export function CreateQuoteModal({ open, leadName, leadId = null, templates, now
                 </section>
               ) : mode.kind === 'draft' ? (
                 <section className={styles.block} aria-label="Draft with Maison AI" data-testid="draft-quote">
-                  <p className={styles.uploadHelp}>Describe the works in your own words. Maison AI drafts the quote from your Price book — its sections first, then its items by trade. Anything it can’t price comes in at S$0 for you to price.</p>
+                  <p className={styles.uploadHelp}>Describe the works in your own words. Maison AI drafts the quote from your Price book — its sections first, then its items by trade. Anything your Price book has no item for is listed under the lines, for you to add.</p>
                   <TextArea label="What’s the job?" value={brief} onChange={(v: string) => setBrief(v)} maxLength={BRIEF_MAX} autoFocus data-testid="draft-brief"
                             placeholder="Hack and re-tile both bathrooms, new kitchen cabinets, paint the whole flat" />
                   {!asked ? null : reading ? (
@@ -327,7 +335,8 @@ export function CreateQuoteModal({ open, leadName, leadId = null, templates, now
                             <span role="cell">{l.needsPrice ? <MetaChip color="yellow">To price</MetaChip> : money2(l.unitPriceMinor)}</span></div>
                         ))))}
                       </div>
-                      <p className={styles.uploadHelp}>Prices come from your price book, at a quantity of 1 unless you gave one — check the quantities on the quote. It starts from the studio’s default template.</p>
+                      {shown.plan.left.length ? <p className={styles.uploadHelp} data-testid="draft-left">{`Not in your Price book yet, so not drafted: ${shown.plan.left.join(', ')}. Add them from the quote.`}</p> : null}
+                      <p className={styles.uploadHelp}>{`Prices come from your Price book.${shown.plan.sized ? ` Quantities in sqft and ft run are worked out from ${shown.plan.sized.from === 'lead' ? `the lead’s ${shown.plan.sized.sqft.toLocaleString('en-SG')} sqft` : shown.plan.sized.from === 'brief' ? `the ${shown.plan.sized.sqft.toLocaleString('en-SG')} sqft you gave` : `a usual ${shown.plan.sized.flat ?? 'flat'} (${shown.plan.sized.sqft.toLocaleString('en-SG')} sqft)`}.` : ''} Check the quantities on the quote. It starts from the studio’s default template.`}</p>
                     </>
                   ) : null}
                 </section>
@@ -438,7 +447,7 @@ export function CreateQuoteModal({ open, leadName, leadId = null, templates, now
                           <span className={styles.rowTitle}>Draft with Maison AI</span>
                           {/* (REG-403) The 1.0 row says "your 8-item price book" — the count is the studio's Price book items (price_book_items). (The restore
                               2026-10-31, R-202) the count again; "a quote by trade" is the calm build's word for "a categorized quote" */}
-                          <span className={styles.rowDesc}>Describe the scope — we draft a quote by trade from your {priceBookCount ? `${priceBookCount}-item ` : ''}Price book</span>
+                          <span className={styles.rowDesc}>{`Describe the scope · ${costOf('quote_draft')} credits`} — we draft a quote by trade from your {priceBookCount ? `${priceBookCount}-item ` : ''}Price book</span>
                         </span>
                         <span className={styles.trail}><Icon name="chevron_right" size={24} /></span>
                       </button> : null}
@@ -451,7 +460,7 @@ export function CreateQuoteModal({ open, leadName, leadId = null, templates, now
             {mode.kind === 'draft' ? (
               <SurfaceFoot shadow={bodyScrolls} className={styles.foot}>
                 <Button variant="secondary" appearance="outlined" onPress={() => setMode({ kind: 'rail' })}>Cancel</Button>
-                <Button onPress={createFromDraft} isDisabled={!shown?.plan?.groups.length} data-testid="draft-create">Create the quote</Button>
+                <Button onPress={() => { void createFromDraft() }} isDisabled={!shown?.plan?.groups.length} data-testid="draft-create">{`Create the quote · ${costOf('quote_draft')} credits`}</Button>
               </SurfaceFoot>
             ) : mode.kind === 'upload' ? (
               <SurfaceFoot shadow={bodyScrolls} className={styles.foot}>

@@ -6,6 +6,7 @@
  * Pure, client-safe: the editor's question and the server's check read the same rule.
  */
 import { keepsItsLines } from './policy'
+import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Interiors’", never "Interiors’s"
 
 /** One of the lead's other quotes, as the question needs it. `entity` null = the studio's own name. */
 export type EntityPeer = { id: string; number: string; status: string; entity: string | null; billsProject: string | null }
@@ -31,7 +32,7 @@ export function switchMessage(o: { first: string; moves: readonly EntityPeer[]; 
   const froms = [...new Set(o.moves.map((p) => nameOf(p.entity, o.studio)))]
   const by = froms.length === 1 ? froms[0] : 'other entities'
   const n = o.moves.length
-  const head = `${o.first}’s lead has ${n} other ${n === 1 ? 'quote' : 'quotes'} issued by ${by}. ${nameOf(o.to, o.studio)} will issue this one.`
+  const head = `${possessive(o.first)} lead has ${n} other ${n === 1 ? 'quote' : 'quotes'} issued by ${by}. ${nameOf(o.to, o.studio)} will issue this one.`
   const agreed = o.keeps.filter((p) => !p.billsProject).length
   const billed = o.keeps.find((p) => p.billsProject)?.billsProject ?? null
   const tail = agreed && billed ? ` Confirmed and signed quotes keep theirs, and so does the quote ${billed} bills from.`

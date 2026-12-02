@@ -37,7 +37,11 @@ let pass = 0, fail = 0
 const ok = (name, cond, more) => { if (cond) { pass++; console.log('  ✓', name) } else { fail++; console.log('  ✗', name, more ?? '') } }
 const as = (member) => sql(`update members set is_you = (id = '${member}')`)
 const step = async (name, fn) => { console.log(`— ${name}`); try { await fn() } catch (e) { fail++; console.log('  ✗ threw:', e.message.split('\n')[0]) } }
-const ready = async (page) => { await page.waitForLoadState('networkidle').catch(() => {}); await page.waitForTimeout(900) }
+const ready = async (page) => {
+  await page.waitForLoadState('networkidle').catch(() => {}); await page.waitForTimeout(900)
+  /* (the sales demo 2026-12-01, a deliberate change) audit F10: a Settings card past the module's first rests folded under its head and count — the probe opens every closed card (a press on its head) so the controls it reads are drawn */
+  if (/\/settings/.test(page.url())) { await page.evaluate(() => document.querySelectorAll('[data-fold-card]:not([data-open]) button[aria-expanded="false"], [data-testid$="-fold"][data-open="false"] button[aria-expanded="false"]').forEach((b) => b.click())).catch(() => {}); await page.waitForTimeout(300) }
+}
 const shot = (page, name, o = {}) => page.screenshot({ path: path.join(dir, `${name}.png`), ...o }).catch(() => {})
 const words = async (loc) => (await loc.innerText().catch(() => '')).replace(/\s+/g, ' ').trim()
 const until = async (fn, ms = 8000) => { const t = Date.now(); while (Date.now() - t < ms) { if (fn()) return true; await new Promise((r) => setTimeout(r, 250)) } return fn() }
@@ -156,7 +160,7 @@ const ELEC = one(`select id from price_book_items where name = 'Electrical point
     await step('c25 · another Designer is refused; James approves', async () => {
       as('michelle')
       const r = await call('app/quotes/actions.ts', 'approveQuote', `/quotes/${Q6}`, [Q6])
-      ok('Michelle’s approval is refused in the rule’s words', /It was sent to James, so only James, an Owner or an Admin approves it/.test(r.value), r.value.slice(0, 160))
+      ok('Michelle’s approval is refused in the rule’s words', r.value.includes(`It was sent to ${one("select name from members where id = 'james'")}, so only James, an Owner or an Admin approves it`) /* (the sales demo 2026-12-01, a deliberate change) the rule names the member whole (R210) and then by the given name */, r.value.slice(0, 160))
       as('james')
       await page.goto(`${BASE}/quotes/${Q6}`); await ready(page)
       ok('James sees Approve in the bar', (await page.locator('[data-testid="approval-bar"] button', { hasText: 'Approve' }).count()) > 0)
@@ -182,12 +186,12 @@ const ELEC = one(`select id from price_book_items where name = 'Electrical point
       const card = page.locator('#backup-approver')
       ok('the card’s title and help line', (await words(card)).includes('Backup approvers') && (await words(card)).includes('Members who may approve quotes and publish templates beside the Owners and Admins — pick one or more. Each one hears a quote that waits for approval; the first to answer decides.'))
       for (const id of ['james', 'germaine']) {
-        await card.locator('[role="button"], button').first().click().catch(() => card.locator('input, [class*="box"]').first().click())
+        await card.locator('[role="button"]:not([data-testid="fold-title"]), button:not([data-testid="fold-title"])').first().click().catch(() => card.locator('input, [class*="box"]').first().click())   /* (the sales demo 2026-12-01, a deliberate change) the card's first button is its fold head now; the field is the next; and a name ending in s takes only ’ (the house possessive: “Waits for James’ approval”) */
         await page.locator(`[data-testid="backup-pick-${id}"]`).click(); await page.waitForTimeout(800)
         await page.keyboard.press('Escape'); await page.waitForTimeout(300)
       }
       ok('both are kept, in the order picked', await until(() => JSON.stringify(rulesNow().backupApproverIds) === '["james","germaine"]'), JSON.stringify(rulesNow()))
-      ok('the field reads “James, Germaine”', (await words(card)).includes('James, Germaine'))
+      ok('the field reads “James, Germaine”', (await words(card)).includes(`${one("select name from members where id = 'james'")}, ${one("select name from members where id = 'germaine'")}`) /* (the sales demo 2026-12-01, a deliberate change) members carry their surnames (R210) */)
       await card.scrollIntoViewIfNeeded(); await shot(page, 'p1-c2-settings-1440', { clip: await card.boundingBox().then((b) => ({ x: 0, y: Math.max(0, b.y - 8), width: 1440, height: b.height + 16 })) })
       await mob.goto(`${BASE}/settings?section=quotes#backup-approver`); await ready(mob); await mob.locator('#backup-approver').scrollIntoViewIfNeeded(); await shot(mob, 'p1-c2-settings-390')
     })
@@ -228,13 +232,13 @@ const ELEC = one(`select id from price_book_items where name = 'Electrical point
       const btn = page.locator('[data-testid="preview-download-pdf"]')
       ok('the Preview’s Download PDF is disabled', await btn.isDisabled())
       await btn.hover({ force: true }); await page.waitForTimeout(900)
-      ok('its tooltip: “Waits for James’s approval — it opens once it’s approved”', /Waits for James’s approval — it opens once it’s approved/.test(await words(page.locator('body'))))
+      ok('its tooltip: “Waits for James’s approval — it opens once it’s approved”', /Waits for James’s? approval — it opens once it’s approved/.test(await words(page.locator('body'))))
       await shot(page, 'c26-preview-1440', { clip: { x: 0, y: 0, width: 1440, height: 200 } })
       await page.goto(`${BASE}/quotes/${Q6}`); await ready(page)
       await page.locator('header button[aria-label="More options"]').last().click(); await page.waitForTimeout(600)
       for (const id of ['quote-menu-pdf', 'quote-menu-export', 'quote-menu-print']) {
         const r = page.locator(`[data-testid="${id}"]`)
-        ok(`the editor’s ⋮ › ${id.replace('quote-menu-', '')} is held with the words under it`, (await r.getAttribute('aria-disabled')) === 'true' && /Waits for James’s approval/.test(await words(r)))
+        ok(`the editor’s ⋮ › ${id.replace('quote-menu-', '')} is held with the words under it`, (await r.getAttribute('aria-disabled')) === 'true' && /Waits for James’s? approval/.test(await words(r)))
       }
       await shot(page, 'c26-kebab-1440')
       await page.keyboard.press('Escape')
@@ -244,16 +248,16 @@ const ELEC = one(`select id from price_book_items where name = 'Electrical point
       ok('?print=1 doesn’t print', (await p2.evaluate(() => window.__printed)) === 0)
       await p2.close()
       const x = await call('app/quotes/export-actions.ts', 'quoteItemsSheet', '/quotes', [Q6])
-      ok('the lists’ Download as Excel is refused in the hold’s words', /Waits for James’s approval — it opens once it’s approved/.test(x.value) && /"held":true/.test(x.value), x.value.slice(0, 160))
+      ok('the lists’ Download as Excel is refused in the hold’s words', /Waits for James’s? approval — it opens once it’s approved/.test(x.value) && /"held":true/.test(x.value), x.value.slice(0, 160))
       const h = await call('app/quotes/export-actions.ts', 'quoteDownloadHold', '/quotes', [Q6])
-      ok('the lists’ Download as PDF asks first — and is held', /Waits for James’s approval/.test(h.value), h.value)
+      ok('the lists’ Download as PDF asks first — and is held', /Waits for James’s? approval/.test(h.value), h.value)
       const pdf = await fetch(`${BASE}/papers/pdf?path=${encodeURIComponent(`/quotes/${Q6}/preview`)}`)
-      ok('the PDF route refuses the file', pdf.status === 403 && /Waits for James’s approval/.test(await pdf.text()), pdf.status)
+      ok('the PDF route refuses the file', pdf.status === 403 && /Waits for James’s? approval/.test(await pdf.text()), pdf.status)
       /* the phone: the Quote screen's ⋮ › Download as PDF says the words */
       await mob.goto(`${BASE}/quotes/${Q6}`); await ready(mob)
       await mob.locator('[data-testid="quote-more"]').click().catch(() => {}); await mob.waitForTimeout(700)
       await mob.locator('[role="menuitem"]', { hasText: 'Download as PDF' }).first().click().catch(() => {}); await mob.waitForTimeout(900)
-      ok('the phone’s Download as PDF says the words, and stays', /Waits for James’s approval/.test(await words(mob.locator('body'))) && !/print=1/.test(mob.url()))
+      ok('the phone’s Download as PDF says the words, and stays', /Waits for James’s? approval/.test(await words(mob.locator('body'))) && !/print=1/.test(mob.url()))
       await shot(mob, 'c26-phone-390')
     })
     await step('c26 · whoever approves it is never held; approval releases it; variation orders are left out', async () => {
@@ -269,7 +273,7 @@ const ELEC = one(`select id from price_book_items where name = 'Electrical point
       await page.goto(`${BASE}/quotes/${Q6}/preview`); await ready(page)
       ok('…their Preview’s Download PDF opens', !(await page.locator('[data-testid="preview-download-pdf"]').isDisabled()))
       as('sarah')
-      ok('its maker is still held while it waits', /Waits for James’s approval/.test((await call('app/quotes/export-actions.ts', 'quoteDownloadHold', '/quotes', [Q6])).value))
+      ok('its maker is still held while it waits', /Waits for James’s? approval/.test((await call('app/quotes/export-actions.ts', 'quoteDownloadHold', '/quotes', [Q6])).value))
       as('james'); await call('app/quotes/actions.ts', 'approveQuote', `/quotes/${Q6}`, [Q6])
       as('sarah')
       ok('approval releases it', /"held":null/.test((await call('app/quotes/export-actions.ts', 'quoteDownloadHold', '/quotes', [Q6])).value))

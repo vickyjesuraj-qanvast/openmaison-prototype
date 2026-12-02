@@ -25,7 +25,7 @@ import { useSnackbar } from '@/components/om/snackbar'
 import { NoteDialog } from '@/components/templates/editor/review-bar'
 import { GHOST_MIN_MS } from '@/components/shell/page-reveal'
 import { withFrom } from '@/lib/nav'
-import { displayDate, moneyCard } from '@/lib/format'
+import { displayDate, moneyCard, greetName } from '@/lib/format'
 import { money2 } from '@/lib/quotes/math'
 import { waLink } from '@/lib/portal/model'
 import { reminderMessage } from '@/lib/projects/payments-model'
@@ -194,14 +194,14 @@ export function TodoWorkspace({ data, open, todoCount }: { data: TodoData; open:
     const m = moneyOf(r)
     setBusy(r.key)
     void run('confirm the payment', () => confirmPayment(r.ref), {
-      message: `Confirmed — ${money2(r.amountMinor ?? 0)} from ${(m?.client ?? 'the client').split(/\s+/)[0]}`, actionLabel: 'Undo',
+      message: `Confirmed — ${money2(r.amountMinor ?? 0)} from ${greetName(m?.client ?? 'the client')}`, actionLabel: 'Undo',
       onAction: () => { void run('take the confirmation back', () => undoConfirmPayment(r.ref), 'Back to To confirm', { refresh: true }) },
     }, { refresh: true, guard: r.key }).finally(() => setBusy(null))
   }
   const refuse = (r: TodoRow, reason: string) => {
     setBusy(r.key)
     void run('mark it not received', async () => { const x = await markNotReceived(r.ref, { reason }); if (!('error' in x)) setRefusing(null); return x }, {
-      message: `Marked not received — ${(moneyOf(r)?.client ?? 'the client').split(/\s+/)[0]} reads why on their page`, actionLabel: 'Undo',
+      message: `Marked not received — ${greetName(moneyOf(r)?.client ?? 'the client')} reads why on their page`, actionLabel: 'Undo',
       onAction: () => { void run('take it back', () => undoNotReceived(r.ref), 'Back to To confirm', { refresh: true }) },
     }, { refresh: true }).finally(() => setBusy(null))
   }
@@ -212,7 +212,7 @@ export function TodoWorkspace({ data, open, todoCount }: { data: TodoData; open:
     const owed = Math.max(0, v.amountMinor - v.paidMinor - v.toConfirmMinor)
     const text = reminderMessage({ client: m.client, studio: f.studio, stage: v.stageName, number: v.label ?? '', amount: money2(owed), due: v.dueAt ? displayDate(new Date(v.dueAt)) : '', url: m.portalUrl ? `${origin}${m.portalUrl}` : null, late: v.dueAt !== null && data.now >= v.dueAt + DAY })
     window.open(waLink(m.phone, text), '_blank', 'noopener')
-    void run('record the reminder', () => remindInvoice(v.id), `Reminder drafted on WhatsApp for ${m.client.split(/\s+/)[0]} — it’s on the project’s Activity`, { refresh: true, guard: r.key })
+    void run('record the reminder', () => remindInvoice(v.id), `Reminder drafted on WhatsApp for ${greetName(m.client)} — it’s on the project’s Activity`, { refresh: true, guard: r.key })
   }
   const payMember = (memberId: string) => {
     const lines = owedOldestFirst(data.commission?.lines ?? [], memberId)
@@ -267,7 +267,7 @@ export function TodoWorkspace({ data, open, todoCount }: { data: TodoData; open:
       case 'bill': { const b = bill(r.ref); return b ? c.billMenu(b) : [] }
       case 'expense': case 'claim': { const e = expense(r.ref); return e ? c.expenseMenu(e) : [] }
       case 'invoice': case 'send': return [onMoney]
-      case 'confirm': case 'check': return [{ label: 'Not received', run: () => setRefusing(r), help: `${(moneyOf(r)?.client ?? 'The client').split(/\s+/)[0]} reads why` }, onMoney]
+      case 'confirm': case 'check': return [{ label: 'Not received', run: () => setRefusing(r), help: `${greetName(moneyOf(r)?.client ?? 'The client')} reads why` }, onMoney]
       case 'remind': return [{ label: 'Record a payment', run: () => go(moneyHref(r, '&do=record')) }, onMoney]
       case 'ask': { const a = ask(r.ref); return a ? [...(r.group === 'waiting' ? [] : [{ label: 'Decline', run: () => setDeclining(a), tone: 'danger' as const }]), { label: 'Open in Commission', run: () => go(withFrom(`/company/finance/commissions?open=${encodeURIComponent(a.id)}`, HERE)) }] : [] }
       case 'commission': return [{ label: 'Open in Commission', run: () => go(withFrom(`/company/finance/commissions?open=${encodeURIComponent(r.ref)}`, HERE)) }]
@@ -325,6 +325,9 @@ export function TodoWorkspace({ data, open, todoCount }: { data: TodoData; open:
     return (
       <span className={money.rowActions}>
         {a ? <Button appearance="text" onPress={a.run} isDisabled={busy === r.key} data-testid={a.testId} iconStart={a.channel ? <WhatsAppGlyph /> : undefined}>{a.label}</Button> : null}
+        {/* (the sales demo 2026-12-01, round 16 lane P) a To pay row that waits has no verb — and no What to know column to say why: its reason (a check
+            on the bill, from its record) stands where the verb would, the house's refusal in the row */}
+        {!a && r.know && colsOf(r.group) === 'pay' ? <span className={`${t.know} ${t.why} ${fin.wrapLine}`} data-testid="todo-why">{keepNumbersWhole(r.know)}</span> : null}
         {/* (the consistency round 2026-11-25 — A4-07 · R5, REG-6376) the ⋮ waits for the row's pointer, keyboard focus or its open menu — the table
             core's resting tool; the verb (Approve · Pay · Confirm …) stays at rest */}
         <span className={t.rowMenu}><RowMenu label={`More for ${r.title}`} title={r.title} items={menu(r)} /></span>
@@ -485,10 +488,10 @@ export function TodoWorkspace({ data, open, todoCount }: { data: TodoData; open:
         }
         const set = tabletSet(`finance-todo-${colsOf(g)}`, defsOf(g), tablet, TABLET[colsOf(g)])
         return cards ? (
-          <FinanceCards key={g} title={TODO_GROUP[g].title} help={groupLine(g, list)} testId={`todo-${g}`} rows={list} rowKey={(r) => r.key} card={cardOf} empty={TODO_GROUP[g].empty} rowAttrs={rowAttrsOf} />
+          <FinanceCards key={g} title={TODO_GROUP[g].title} help={groupLine(g, list, q ? undefined : data.money)} testId={`todo-${g}`} rows={list} rowKey={(r) => r.key} card={cardOf} empty={TODO_GROUP[g].empty} rowAttrs={rowAttrsOf} />
         ) : (
           <div key={g} className={`${fin.grows} ${fin.endFrozen}`}>
-            <CreditsTable table={set.table} title={TODO_GROUP[g].title} help={groupLine(g, list)} testId={`todo-${g}`} defs={set.defs} rows={list} rowKey={(r) => r.key} cell={cell} empty={TODO_GROUP[g].empty}
+            <CreditsTable table={set.table} title={TODO_GROUP[g].title} help={groupLine(g, list, q ? undefined : data.money)} testId={`todo-${g}`} defs={set.defs} rows={list} rowKey={(r) => r.key} cell={cell} empty={TODO_GROUP[g].empty}
                           rowAttrs={rowAttrsOf} />
           </div>
         )

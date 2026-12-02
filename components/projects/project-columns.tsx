@@ -47,9 +47,10 @@ export function StageTag({ stage, hold, now }: { stage: ProjectRow['stage']; /**
   const tone = STAGE_TONE[stage]
   const tag = tone === 'default' ? <Tag appearance="outlined">{STAGE_LABEL[stage]}</Tag> : <Tag appearance="outlined" color={tone}>{STAGE_LABEL[stage]}</Tag>
   if (!hold) return tag
+  /* (the sales demo 2026-11-30, audit F16 — on hold, say the hold) a held project's tag reads "On hold", waiting-yellow, never the stage it runs in */
   return (
     <span className={styles.stageHold} data-testid="stage-hold">
-      {tag}
+      <Tag appearance="outlined" color="yellow">On hold</Tag>
       <Tooltip label={holdSummary(hold, now ?? hold.since)}><span className={styles.holdMark} role="img" aria-label="On hold"><Icon name="pending" size={20} weight={300} /></span></Tooltip>
     </span>
   )
@@ -128,7 +129,7 @@ export const PROJECT_COLUMNS: ProjectColumn[] = [
   { key: 'targetEnd', tabletHidden: true, deskHiddenBelow: 1350, label: 'Target end', track: '136px', cell: (r, { now }) => dateCell(r.targetEndDate, now), sort: byDate('targetEndDate'), text: (r) => (r.targetEndDate ? displayDate(r.targetEndDate) : '') },
   { key: 'activity', tabletHidden: true, deskHidden: true, label: 'Last activity', track: '156px', cell: (r, { now }) => <Tooltip label={displayDateTime(r.lastActivity)}><span className={styles.oneLine}>{agoNear(r.lastActivity, now)}</span></Tooltip>, sort: byDate('lastActivity'), text: (r) => displayDateTime(r.lastActivity) },
   /* (Projects round 2) the schedule's: the next unfinished milestone with its day count (late ones first when sorted), and done of all */
-  { key: 'nextMilestone', label: 'Next milestone', track: '188px',   /* (F1) 220 → 188: its milestone and its days (181 measured) */ cell: (r) => <NextMilestoneCell s={r.schedule} />, sort: (a, b) => nextKey(a) - nextKey(b), text: (r) => nextMilestoneText(r.schedule) },
+  { key: 'nextMilestone', label: 'Next milestone', track: '188px',   /* (F1) 220 → 188: its milestone and its days (181 measured) */ cell: (r) => <NextMilestoneCell s={r.schedule} held={!!r.hold} />, sort: (a, b) => nextKey(a) - nextKey(b), text: (r) => (r.hold ? '' : nextMilestoneText(r.schedule)) },   // (the sales demo 2026-11-30, F16) no countdown while on hold
   { key: 'progress', label: 'Progress', track: '132px',   /* (F1) 168 → 132: the bar and "n of n" (130 measured) */ cell: (r) => <ProgressCell s={r.schedule} />, sort: (a, b) => (a.schedule?.progress.pct ?? -1) - (b.schedule?.progress.pct ?? -1), text: (r) => progressText(r.schedule) },
   /* (REG-956, round 3) the newest update the client can see — "--" until one is published */
   /* (gaps build, package A — 8; 1.0 A-39) the project type, in Column settings — off until a studio turns it on, so the listing stays as drawn */

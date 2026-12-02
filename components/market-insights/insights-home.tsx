@@ -18,6 +18,7 @@ import { withFrom } from '@/lib/nav'
 import {
   CATEGORIES, PAGE_SIZE, SAMPLES_NOTE, SOURCE_LINE, articlesWord, categoryLabel, featuredOf, isCategory, searchFields, type InsightCategory, type InsightsData,
 } from '@/lib/market-insights/model'
+import { noRepeatPictures } from '@/lib/marketplace/model'
 import { ArticleCardView, FeaturedArticle, eyebrowOf, whenOf } from './cards'
 import { InsightsGhost } from './insights-ghost'
 import pageStyles from '@/app/leads/leads.module.css'
@@ -71,8 +72,11 @@ export function InsightsHome({ data }: { data: InsightsData }) {
 
   /* what the page lists: 1.0's search over its own words, in the picked category, newest first; the featured one on All with no search */
   const found = useMemo(() => filterByQuery(category ? all.filter((a) => a.category === category) : [...all], query, (a) => ({ fields: searchFields(a) })), [all, category, query])
-  const featured = !category && !query.trim() ? featuredOf(all) : null
-  const rest = featured ? found.filter((a) => a.id !== featured.id) : found
+  const featuredAll = !category && !query.trim() ? featuredOf(all) : null
+  /* (the sales demo 2026-11-30, F11) no picture twice on one screen: an article that repeats an earlier card's cover draws its category's glyph instead */
+  const deduped = noRepeatPictures([...(featuredAll ? [featuredAll] : []), ...(featuredAll ? found.filter((a) => a.id !== featuredAll.id) : found)], (a) => a.cover, (a) => ({ ...a, cover: null }))
+  const featured = featuredAll ? deduped[0]! : null
+  const rest = featuredAll ? deduped.slice(1) : deduped
   const visible = rest.slice(0, shown)
   const empty = all.length === 0
   const samples = all.some((a) => a.sample)

@@ -34,7 +34,8 @@ const writeJson = (name, v) => { const f = path.join(TMP, name); fs.writeFileSyn
 const Q = 'f529ab6d-5c59-4cb9-abf3-4e79385d20fb'
 const CARP = '384dfc17-4128-4d99-a26a-170b2ec20b7e'      // Kitchen carpentry — taken out in the second version (R1)
 const COUNTER = '067faa87-c145-4d26-afad-0201f1454028'   // Kitchen countertop — 28 → 30 ft run in R1
-const TILES = '9e3e1fce-640b-49e8-a0cf-b188df4da1a6'     // Bathroom tiles — 582 → 586 sqft in R2
+const TILES = '9e3e1fce-640b-49e8-a0cf-b188df4da1a6'     // Bathroom tiles — (582 →) 586 sqft in R2
+let TILES_WAS = 582
 const VANITY = 'dfc16555-cd0f-4694-a85e-79732e08d5b8'    // Bathroom vanity — a new spec line in R2 (its description alone)
 const HAUL = 'c3bbbb49-7c1a-4a12-a350-07e0ceae5397'      // Haulage — optional on every version (no change)
 const PAINT = '93f69306-9013-4957-aba3-a8632491d51a'     // Painting — never touched
@@ -101,6 +102,8 @@ const view = (v) => sql(`update quotes set client_view_json = ${v ? `'${JSON.str
     const v1Items = sqlJson(`select * from quote_items where quote_id = '${Q}'`).map(camel)
     const v1Pays = sqlJson(`select * from quote_payments where quote_id = '${Q}'`).map(camel)
     const counter = v1Items.find((i) => i.id === COUNTER)
+    /* (the sales demo 2026-12-01, a deliberate change) the demo's bathroom tiles line is not 582 sqft now (R209): R2's move reads from the line's own first quantity */
+    TILES_WAS = Number(v1Items.find((i) => i.id === TILES)?.qty)
     const n1 = { ...counter, id: N1, name: 'Feature wall panelling', description: 'Fluted panel feature wall, living room (probe)', qty: 1, unit: 'Lot', costMinor: 300000, markupMinor: 100000, position: 3, thumb: null, thumbCount: 0 }
     const v2Items = v1Items.filter((i) => i.id !== CARP).map((i) => (i.id === COUNTER ? { ...i, qty: 30 } : i)).concat([n1])
     const day = 86400
@@ -234,7 +237,7 @@ const view = (v) => sql(`update quotes set client_view_json = ${v ? `'${JSON.str
     const shownIds = await d.locator('[role="row"][data-item-id]').evaluateAll((els) => els.map((e) => e.getAttribute('data-item-id')))
     ok(shownIds.includes(TILES) && shownIds.includes(VANITY) && !shownIds.includes(PAINT) && !shownIds.includes(COUNTER), '570: R2 shows only R2\'s lines, under their section')
     ok(/2 of 4 lines shown/.test(await text(d.locator('[data-testid="rev-shown-of"]').first())), '570: the section says "2 of 4 lines shown" and keeps its full sum')
-    ok(/Qty 582 → 586 sqft/.test(await text(d.locator(`[role="row"][data-item-id="${TILES}"] [data-testid="rev-moves"]`))), '570: the line\'s second line says what moved in R2')
+    ok(new RegExp(`Qty ${TILES_WAS} → 586 sqft`).test(await text(d.locator(`[role="row"][data-item-id="${TILES}"] [data-testid="rev-moves"]`))), '570: the line\'s second line says what moved in R2')
     ok(/Showing the 2 lines R2 changed/.test(await text(d.locator('[data-testid="revision-showing"]'))), '570: "Showing the 2 lines R2 changed · Show all"')
     await toItems(d); await settle(d, 400); await shot(d, 'r570-filter-r2-1440')
     await chips.nth(1).click(); await settle(d, 500)

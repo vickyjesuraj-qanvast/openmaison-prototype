@@ -1,5 +1,5 @@
 import { EVENTS, IN_APP_ONLY, type EventDef, type EventKey } from './model'
-import { wordsFor } from '@/lib/menu/model'   // (the consistency round 2026-11-25 — REG-6387) the studio's word for the to-dos' place
+import { knobOf, wordsFor } from '@/lib/menu/model'   // (the consistency round 2026-11-25 — REG-6387) the studio's word for the to-dos' place
 
 /**
  * (REG-4874, his call 2 on c02-pages — the pending calls build 2026-11-03) **Settings › Studio notifications folds by area.** The 105 events
@@ -32,7 +32,7 @@ const AREA_EVENTS: { key: AreaKey; label: string; help: string; events: EventKey
   { key: 'price-book', label: 'Price book', help: 'Items proposed for the Price book', events: ['price_book_proposed', 'price_book_answered'] },
   { key: 'commission', label: 'Commission', help: 'Rate asks and payouts', events: ['commission_asked', 'commission_answered', 'commission_paid'] },
   { key: 'credits', label: 'AI credits and plan', help: 'AI credits running low, the plan’s payment, receipts', events: ['credits_low', 'credits_out', 'credit_request', 'credit_request_answered', 'credit_amount_reached', 'credits_renewed', 'payment_failed', 'credit_receipt', 'upgrade_offer'] },
-  { key: 'studio', label: 'Studio', help: 'Someone joining the studio, your Qanvast listing', events: ['invite_requested', 'member_joined', 'listing_answered'] },
+  { key: 'studio', label: 'Studio', get help() { return knobOf('qanvastPartner') === 'on' ? 'Someone joining the studio, your Qanvast listing' : 'Someone joining the studio' }, events: ['invite_requested', 'member_joined', 'listing_answered'] },
 ]
 
 /** The areas with their events, every event once: the lists' order first, then any event no list names, in Studio. */
@@ -40,7 +40,7 @@ export const EVENT_AREAS: EventArea[] = (() => {
   const byKey = new Map(EVENTS.map((e) => [e.key, e]))
   const placed = new Set<EventKey>()
   const areas = AREA_EVENTS.map((a) => ({
-    key: a.key, get label() { return a.label }, help: a.help,   // (REG-6387) read when drawn — the studio's word
+    key: a.key, get label() { return a.label }, get help() { return a.help },   // (REG-6387) read when drawn — the studio's word
     events: a.events.flatMap((k) => { const e = byKey.get(k); if (!e || placed.has(k)) return []; placed.add(k); return [e] }),
   }))
   const rest = EVENTS.filter((e) => !placed.has(e.key))

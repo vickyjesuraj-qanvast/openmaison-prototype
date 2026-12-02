@@ -18,7 +18,7 @@ import { TaskPanelAnywhere } from '@/components/leads/tasks/task-panel-anywhere'
 import type { LeadTasksData } from '@/lib/leads/tasks'
 import { askClientQuestions } from '@/app/leads/questions-actions'
 import { askClient } from '@/app/leads/portal-actions'
-import { moneyCard, daysSince } from '@/lib/format'
+import { moneyCard, daysSince, greetName } from '@/lib/format'
 import { withFrom } from '@/lib/nav'
 import type { ProjectDetail, StatusItem } from '@/lib/projects/queries'
 import type { SetupAction } from '@/lib/projects/getting-started'
@@ -92,7 +92,7 @@ export function ProjectOverview({ d, href, onSetup, onOpenTab, onVisualizer, onH
   const comingSoon = useComingSoon()
   const tick = useTaskTick({ refresh: () => router.refresh() })   // (row 388) the page read again, as `run`'s refresh did
   const [askOpen, setAskOpen] = useState(false)   // (parity P-04) the Questionnaire's Ask Client — the lead Overview's dialog
-  const first = lead.name.split(/\s+/)[0] ?? lead.name
+  const first = greetName(lead.name)
   const here = href('')
   const link = (to: string) => (to.includes('from=') ? to : withFrom(to, here))
   const need = useNeedActions({ d, href, onSetup, onStep, onResume, onHold })

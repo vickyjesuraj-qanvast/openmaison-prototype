@@ -21,7 +21,13 @@ const OLIVIA = sql(`select id from leads where name = 'Olivia Martinez'`)
 const Q = sql(`select id from quotes where number = 'OM-10001'`)
 const EDITOR = `${BASE}/quotes/${Q}`
 const itemId = (name) => sql(`select id from quote_items where quote_id = '${Q}' and name = '${name}'`)
-const BEDROOMS = itemId('Bedrooms')
+/* (the sales demo 2026-12-01, a deliberate change) the demo's OM-10001 was rebuilt: its lines, sections and trades are read from the records by their state, never by a name or a trade
+   the demo may change — a plain top-level line outside Carpentry, a section, a line with a markup, the lines' trades */
+const PL = sql(`select id || '|' || name || '|' || category from quote_items where quote_id = '${Q}' and kind = 'item' and parent_id is null and ifnull(category,'') <> '' and category <> 'Carpentry' order by position limit 1`).split('|')   // [id, name, trade]
+const SEC = sql(`select id || '|' || name from quote_items where quote_id = '${Q}' and kind = 'group' order by position limit 1`).split('|')   // [id, name]
+const BEDROOMS = SEC[0]
+const TVL = sql(`select id from quote_items where quote_id = '${Q}' and kind = 'item' and parent_id is null and cost_minor > 0 order by position limit 1 offset 1`)
+const OTHERL = sql(`select id from quote_items where quote_id = '${Q}' and kind = 'item' and parent_id is null and markup_minor > 0 and id <> '${TVL}' order by position limit 1`)
 const CONTRACT = sql(`select id from contracts where lead_id = '${OLIVIA}' and status <> 'Signed' and deleted_at is null and body like '%studio-signature%' limit 1`)
 const TPL_4ROOM = sql(`select id from quote_templates where name = '4-Room BTO'`)
 
@@ -65,22 +71,25 @@ async function viewBy(page, label) {
 
   /* ── g-sections-trade (b): a line dragged into a section that stands for a trade takes it, with Undo ── */
   await step('g-sections-trade drag', async () => {
-    const top = Number(sql(`select max(position) from quote_items where quote_id = '${Q}' and parent_id is null`)) + 1
+    /* (the sales demo 2026-12-01, a deliberate change) the rebuilt OM-10001 is taller than a screen: the section the line is dragged into is put right under the line, so both stand in view for the pointer */
+    const LP = Number(sql(`select position from quote_items where id = '${PL[0]}'`))
+    sql(`update quote_items set position = position + 1 where quote_id = '${Q}' and parent_id is null and position > ${LP}`)
+    const top = LP + 1
     sql(`insert into quote_items (id, quote_id, parent_id, kind, position, name, status, qty, cost_minor, markup_minor, discount_pct, gst_pct, visibility, collapsed, created_at, updated_at) values ('p3-carpentry', '${Q}', null, 'group', ${top}, 'Carpentry Works', 'Pending', 1, 0, 0, 0, 9, 'visible', 0, strftime('%s','now'), strftime('%s','now'))`)
     await openEditor(page)
-    const line = page.locator(`[data-item-id="${itemId('Painting, whole unit')}"]`)
+    const line = page.locator(`[data-item-id="${PL[0]}"]`)
     const section = page.locator('[data-item-id="p3-carpentry"]')
     await center(line)
     const sb = await section.boundingBox()
     await drag(page, line.getByRole('button', { name: /^Drag to reorder/ }), { x: sb.x + 400, y: sb.y + sb.height * 0.8 })
-    const t = await snack(page, /category is now/)
-    ok('g-sections-trade the move says the trade it took, with Undo', /Moved into “Carpentry Works” — its category is now Carpentry/.test(t) && /Undo/.test(t), t)
-    await until(() => sql(`select parent_id || '|' || category from quote_items where name = 'Painting, whole unit' and quote_id = '${Q}'`) === 'p3-carpentry|Carpentry')
-    ok('g-sections-trade the line is in the section with the trade as its category', sql(`select parent_id || '|' || category from quote_items where name = 'Painting, whole unit' and quote_id = '${Q}'`) === 'p3-carpentry|Carpentry')
+    const t = await snack(page, /(category|trade) is now/)
+    ok('g-sections-trade the move says the trade it took, with Undo', /Moved into “Carpentry Works” — its (category|trade) is now Carpentry/.test(t) && /Undo/.test(t), t)
+    await until(() => sql(`select parent_id || '|' || category from quote_items where id = '${PL[0]}'`) === 'p3-carpentry|Carpentry')
+    ok('g-sections-trade the line is in the section with the trade as its category', sql(`select parent_id || '|' || category from quote_items where id = '${PL[0]}'`) === 'p3-carpentry|Carpentry')
     await shot(page, 'g-sections-trade-adopted', { x: 0, y: Math.max(0, sb.y - 200), width: 1440, height: 420 })
     await page.locator('[role="status"][aria-live="polite"]').getByRole('button', { name: 'Undo' }).click()
-    await until(() => sql(`select coalesce(parent_id, '-') || '|' || category from quote_items where name = 'Painting, whole unit' and quote_id = '${Q}'`) === '-|Painting')
-    ok('g-sections-trade Undo puts the line and its category back', sql(`select coalesce(parent_id, '-') || '|' || category from quote_items where name = 'Painting, whole unit' and quote_id = '${Q}'`) === '-|Painting')
+    await until(() => sql(`select coalesce(parent_id, '-') || '|' || category from quote_items where id = '${PL[0]}'`) === `-|${PL[2]}`)
+    ok('g-sections-trade Undo puts the line and its category back', sql(`select coalesce(parent_id, '-') || '|' || category from quote_items where id = '${PL[0]}'`) === `-|${PL[2]}`)
     ok('g-sections-trade a room section (Bathrooms) is no trade — nothing to adopt', sql(`select count(*) from quote_items where quote_id = '${Q}' and parent_id = '${itemId('Bathrooms')}' and category = 'Bathrooms'`) === '0')
   })
 
@@ -90,7 +99,7 @@ async function viewBy(page, label) {
     const groupWells = await page.locator('#section-items [role="row"][data-group] button[aria-label^="Image for"]').count()
     const lineWells = await page.locator('#section-items [role="row"][data-item-id]:not([data-group]) button[aria-label^="Image for"]').count()
     ok('g-photowell section rows carry no picture well', groupWells === 0, `${groupWells} on sections`)
-    ok('g-photowell line rows keep theirs', lineWells > 5, `${lineWells} on lines`)
+    ok('g-photowell line rows keep theirs', lineWells > 0 && lineWells === await page.locator('#section-items [role="row"][data-item-id]:not([data-group])').count(), `${lineWells} on lines`)
     const row = page.locator(`[data-item-id="${itemId('Bathrooms')}"]`)
     await center(row)
     const b = await row.boundingBox()
@@ -119,7 +128,7 @@ async function viewBy(page, label) {
 
   /* ── g-expanded: below-cost red figures; Preview in the expanded view; back returns expanded; P there ── */
   await step('g-expanded below cost', async () => {
-    const id = itemId('TV console and feature wall')
+    const id = TVL
     sql(`update quote_items set markup_minor = -(cost_minor / 4) where id = '${id}'`)
     await openEditor(page)
     const row = page.locator(`[data-item-id="${id}"]`)
@@ -129,7 +138,7 @@ async function viewBy(page, label) {
     const total = await row.locator('[role="cell"] span').filter({ hasText: /^S\$/ }).last().evaluate((el) => getComputedStyle(el).color)
     ok('g-expanded a line under its cost: the Below cost tag stays', await row.getByTestId('below-cost').isVisible())
     ok('g-expanded …and its Unit Price and Total read in the error red', unit === red && total === red, `${unit} · ${total} vs ${red}`)
-    const other = await page.locator(`[data-item-id="${itemId('Haulage and debris disposal')}"] [data-col="unitPrice"] input`).evaluate((el) => getComputedStyle(el).color)
+    const other = await page.locator(`[data-item-id="${OTHERL}"] [data-col="unitPrice"] input`).evaluate((el) => getComputedStyle(el).color)
     ok('g-expanded a line above its cost keeps the ink', other !== red, other)
     const b = await row.boundingBox()
     await shot(page, 'g-expanded-below-cost-red', { x: 0, y: Math.max(0, b.y - 80), width: 1440, height: 260 })
@@ -159,9 +168,10 @@ async function viewBy(page, label) {
     if (await page.locator('[data-items-expanded]').isVisible()) await page.locator('[data-items-expanded]').getByRole('button', { name: 'Collapse', exact: true }).click()
     await page.locator('#section-items').getByRole('button', { name: 'Find items' }).click(); await page.waitForTimeout(400)
     const list = page.getByTestId('jump-to')
-    ok('g-jumpto an empty Find shows "Jump to" with the sections', await list.isVisible() && /Jump to/i.test(await list.innerText()) && /Bathrooms/.test(await list.innerText()) && /Bedrooms/.test(await list.innerText()))
+    const txtOf = await list.innerText()
+    ok('g-jumpto an empty Find shows "Jump to" with the sections', await list.isVisible() && /Jump to/i.test(await list.innerText()) && sql(`select name from quote_items where quote_id = '${Q}' and kind = 'group'`).split('\n').filter(Boolean).every((n) => (txtOf).includes(n)))
     { const lb = await list.boundingBox(); await shot(page, 'g-jumpto-list', { x: Math.max(0, lb.x - 300), y: Math.max(0, lb.y - 90), width: 760, height: Math.min(1024 - Math.max(0, lb.y - 90), lb.height + 130) }) }
-    await list.getByRole('menuitem', { name: 'Bedrooms' }).click()
+    await list.getByRole('menuitem', { name: SEC[1] }).click()
     const row = page.locator(`[data-item-id="${BEDROOMS}"]`)
     ok('g-jumpto the pick pulses the section row', await until(() => row.evaluate((el) => el.hasAttribute('data-fresh'))))
     const inView = await row.evaluate((el) => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight })
@@ -180,48 +190,54 @@ async function viewBy(page, label) {
   await step('g-categories', async () => {
     await page.goto(EDITOR); await page.getByTestId('quote-editor').waitFor(); await ready(page)
     await viewBy(page, 'Trade')   // (the calm UI build 2026-10-27, a deliberate change) 4-01: Trade, not Category
-    const flooring = page.locator('[data-bucket="Flooring"]')
+    /* the buckets the view draws, in order (no "No trade" bucket among the ones used): the first takes the +, a line moves to the second, the last bucket is dragged above the first */
+    const buckets = (await page.evaluate(() => [...document.querySelectorAll('[data-bucket]')].map((b) => b.getAttribute('data-bucket')))).filter((b) => b !== 'No trade')
+    /* (the sales demo 2026-12-01, a deliberate change) the rebuilt OM-10001 has trades with no line (Carpentry is empty): the first bucket that draws a line is the one a line moves out of, the bucket after it takes the drop */
+    const withLines = await page.evaluate(() => [...document.querySelectorAll('[data-bucket]')].filter((b) => b.nextElementSibling?.hasAttribute('data-item-id')).map((b) => b.getAttribute('data-bucket')))
+    const C0 = withLines[0], C1 = buckets[buckets.indexOf(C0) + 1], CL = buckets[buckets.length - 1]
+    const flooring = page.locator(`[data-bucket="${C0}"]`)
     await center(flooring)
-    ok('g-categories every category bucket carries a + (Add item to …)', await flooring.getByRole('button', { name: 'Add item to Flooring' }).isVisible())
+    ok('g-categories every category bucket carries a + (Add item to …)', await flooring.getByRole('button', { name: `Add item to ${C0}` }).isVisible())
     await shot(page, 'g-categories-buckets', { x: 0, y: Math.max(0, (await flooring.boundingBox()).y - 160), width: 1440, height: 420 })
-    const before = Number(sql(`select count(*) from quote_items where quote_id = '${Q}' and category = 'Flooring'`))
-    await flooring.getByRole('button', { name: 'Add item to Flooring' }).click()
+    const before = Number(sql(`select count(*) from quote_items where quote_id = '${Q}' and category = '${C0}'`))
+    await flooring.getByRole('button', { name: `Add item to ${C0}` }).click()
     await page.waitForTimeout(400)
-    ok('g-categories the + adds a line in that category', await until(() => Number(sql(`select count(*) from quote_items where quote_id = '${Q}' and category = 'Flooring'`)) === before + 1), `${before} → ${sql(`select count(*) from quote_items where quote_id = '${Q}' and category = 'Flooring'`)} · ${await snackText(page)}`)
+    ok('g-categories the + adds a line in that category', await until(() => Number(sql(`select count(*) from quote_items where quote_id = '${Q}' and category = '${C0}'`)) === before + 1), `${before} → ${sql(`select count(*) from quote_items where quote_id = '${Q}' and category = '${C0}'`)} · ${await snackText(page)}`)
     ok('g-categories …with its name ready to type', await until(() => page.evaluate(() => document.activeElement?.hasAttribute('data-name') ?? false)))
     await page.keyboard.press('Escape'); await page.waitForTimeout(300)
     /* a line onto another bucket */
-    const vinyl = itemId('Vinyl flooring, supply and install')
-    const masonry = page.locator('[data-bucket="Masonry"]')
+    const vinyl = sql(`select id from quote_items where quote_id = '${Q}' and kind = 'item' and category = '${C0}' and parent_id is null and ifnull(name,'') <> '' order by position limit 1`)   // (the sales demo 2026-12-01, a deliberate change) the line is the first named one in the first bucket (the + above added a blank one that Esc took away)
+    const masonry = page.locator(`[data-bucket="${C1}"]`)
     await center(page.locator(`[data-item-id="${vinyl}"]`))
     const mb = await masonry.boundingBox()
     await drag(page, page.locator(`[data-item-id="${vinyl}"]`).getByRole('button', { name: /^Drag to reorder/ }), { x: mb.x + 400, y: mb.y + mb.height / 2 })
-    const t = await snack(page, /Moved to Masonry/)
-    ok('g-categories a line dropped on another category says so, with Undo', /Moved to Masonry/.test(t) && /Undo/.test(t), t)
-    ok('g-categories …and takes that category', await until(() => sql(`select category from quote_items where id = '${vinyl}'`) === 'Masonry'))
+    const t = await snack(page, new RegExp(`Moved to ${C1}`))
+    ok('g-categories a line dropped on another category says so, with Undo', new RegExp(`Moved to ${C1}`).test(t) && /Undo/.test(t), t)
+    ok('g-categories …and takes that category', await until(() => sql(`select category from quote_items where id = '${vinyl}'`) === C1))
     await shot(page, 'g-categories-dropped', { x: 0, y: Math.max(0, mb.y - 160), width: 1440, height: 420 })
     await page.locator('[role="status"][aria-live="polite"]').getByRole('button', { name: 'Undo' }).click()
-    ok('g-categories Undo gives it back its own', await until(() => sql(`select category from quote_items where id = '${vinyl}'`) === 'Flooring'))
-    /* a bucket by its handle: Painting above Hacking */
+    ok('g-categories Undo gives it back its own', await until(() => sql(`select category from quote_items where id = '${vinyl}'`) === C0))
+    /* a bucket by its handle: a later one above the first — (the sales demo 2026-12-01, a deliberate change) the one a few places down, so both stand on one screen once folded (the demo draws twelve buckets) */
+    const CD = buckets[Math.min(4, buckets.length - 1)]
     await page.waitForTimeout(800)
     const order0 = await page.evaluate(() => [...document.querySelectorAll('[data-bucket]')].map((b) => b.getAttribute('data-bucket')))
     await page.locator('#section-items').getByTestId('toolbar-fold').click(); await page.waitForTimeout(400)   // every bucket folded: the titles fit on one screen   // (the restore 2026-10-31, a deliberate change) R-168: the toolbar's own Collapse all again (by its handle — the table head's fold shares the words)
-    const hacking = page.locator('[data-bucket="Hacking"]')
+    const hacking = page.locator(`[data-bucket="${C0}"]`)
     await center(hacking)
-    const painting = page.locator('[data-bucket="Painting"]')
+    const painting = page.locator(`[data-bucket="${CD}"]`)
     const hb = await hacking.boundingBox()
-    await drag(page, painting.getByRole('button', { name: 'Drag to reorder Painting' }), { x: hb.x + 400, y: hb.y + 4 })
+    await drag(page, painting.getByRole('button', { name: `Drag to reorder ${CD}` }), { x: hb.x + 400, y: hb.y + 4 })
     const order1 = await page.evaluate(() => [...document.querySelectorAll('[data-bucket]')].map((b) => b.getAttribute('data-bucket')))
-    ok('g-categories a bucket dragged by its handle moves with its lines', order1.indexOf('Painting') < order1.indexOf('Hacking') && order0.indexOf('Painting') > order0.indexOf('Hacking'), order1.slice(0, 6).join(' · '))
-    ok('g-categories …and the quote keeps the order', await until(() => { const j = sql(`select items_labels from quotes where id = '${Q}'`); try { const o = JSON.parse(j).categoryOrder || []; return o.indexOf('Painting') >= 0 && o.indexOf('Painting') < o.indexOf('Hacking') } catch { return false } }))
+    ok('g-categories a bucket dragged by its handle moves with its lines', order1.indexOf(CD) < order1.indexOf(C0) && order0.indexOf(CD) > order0.indexOf(C0), order1.slice(0, 6).join(' · '))
+    ok('g-categories …and the quote keeps the order', await until(() => { const j = sql(`select items_labels from quotes where id = '${Q}'`); try { const o = JSON.parse(j).categoryOrder || []; return o.indexOf(CD) >= 0 && o.indexOf(CD) < o.indexOf(C0) } catch { return false } }))
     await page.reload(); await page.getByTestId('quote-editor').waitFor(); await ready(page)
     const order2 = await page.evaluate(() => [...document.querySelectorAll('[data-bucket]')].map((b) => b.getAttribute('data-bucket')))
-    ok('g-categories …after a reload too; Uncategorized stays last', order2.indexOf('Painting') < order2.indexOf('Hacking') && order2[order2.length - 1] === 'No trade', order2.join(' · '))   // (the calm UI build 2026-10-27, a deliberate change) W-416
+    ok('g-categories …after a reload too; Uncategorized stays last', order2.indexOf(CD) < order2.indexOf(C0) && (order2[order2.length - 1] === 'No trade' || !order2.includes('No trade')), order2.join(' · '))   // (the calm UI build 2026-10-27, a deliberate change) W-416
     /* Jump to lists the categories in this view */
     await page.locator('#section-items').getByRole('button', { name: 'Find items' }).click(); await page.waitForTimeout(400)
-    ok('g-jumpto in View by › Category the list is the categories', /Painting/.test(await page.getByTestId('jump-to').innerText()) && /Masonry/.test(await page.getByTestId('jump-to').innerText()))
-    await page.getByTestId('jump-to').getByRole('menuitem', { name: 'Masonry' }).click()
-    ok('g-jumpto …a pick pulses that bucket', await until(() => page.locator('[data-bucket="Masonry"]').evaluate((el) => el.hasAttribute('data-fresh'))))
+    ok('g-jumpto in View by › Category the list is the categories', (await page.getByTestId('jump-to').innerText()).includes(CL) && (await page.getByTestId('jump-to').innerText()).includes(C1))
+    await page.getByTestId('jump-to').getByRole('menuitem', { name: C1 }).click()
+    ok('g-jumpto …a pick pulses that bucket', await until(() => page.locator(`[data-bucket="${C1}"]`).evaluate((el) => el.hasAttribute('data-fresh'))))
     await viewBy(page, 'None')
   })
   await step('g-categories R67', async () => {
@@ -242,7 +258,7 @@ async function viewBy(page, label) {
   await step('g-snackbar', async () => {
     await page.getByRole('button', { name: 'More options', exact: true }).click()
     await page.getByRole('menuitem', { name: 'Save as Template' }).click()
-    await page.getByRole('button', { name: 'Save template' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Save as template' }).click() // (the sales demo 2026-11-30, a deliberate change) (W-08) one wording for the act
     const t = await snack(page, /Saved as a draft/)
     ok('g-snackbar “Saved as a draft in Settings › Templates › Quotes” · Open', /Saved as a draft in Settings › Templates › Quotes/.test(t) && /Open/.test(t), t)   // (One Settings 2026-11-28, a deliberate change) Templates is a Settings row
     const box = await page.locator('[role="status"][aria-live="polite"]').boundingBox()

@@ -11,7 +11,7 @@
  *   · `ACCESS_SECTIONS` (lib/portal/needs.ts) — the Client access panel's "What {client} can see" rows.
  */
 import { runsStudio } from '@/lib/leads/assign-policy'
-import { studioYear, wallOf } from '@/lib/format'
+import { studioYear, wallOf, greetName } from '@/lib/format'
 import { allows, roleOf, type Who } from '@/lib/settings/role-resolve'   // (the pending calls build 2026-11-03, card p1-b1) the one resolver
 
 /* ── The portal's set-up (settings key `portal`) ─────────────────────────────────────────────────────────────────────────── */
@@ -112,11 +112,12 @@ export const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name
 export const givenName = (name: string, client?: string | null): string => {
   const words = name.trim().split(/\s+/)
   const kin = (client ?? '').trim().split(/\s+/)
-  if (!client || words.length < 2 || name.trim().toLowerCase() === client.trim().toLowerCase()) return firstName(name)
+  /* (the sales demo 2026-11-30, audit F6) the client themselves, or someone with no kin to go by, is greeted by the full name — a Singapore name's first word is the surname ("Hello Lim") */
+  if (!client || words.length < 2 || name.trim().toLowerCase() === client.trim().toLowerCase()) return greetName(name)
   const same = (a: string | undefined, b: string | undefined) => !!a && !!b && a.toLowerCase() === b.toLowerCase()
   if (same(words[words.length - 1], kin[kin.length - 1])) return words.slice(0, -1).join(' ')
   if (same(words[0], kin[0])) return words.slice(1).join(' ')
-  return firstName(name)
+  return greetName(name)
 }
 
 /* ── Who may do what (checked on the server; Settings › Studio › Who may do what lists both) ─────────────────────────────────── */
@@ -189,12 +190,12 @@ export type NeedItem = {
 /** Invite / Resend — board 8's "Send the link on WhatsApp". Never "OpenMaison" in it: the portal wears the studio's name alone. */
 export function inviteMessage(o: { client: string; studio: string; url: string; again?: boolean }): string {
   return o.again
-    ? `Hi ${firstName(o.client)}, here is the link to your page with ${o.studio} again: ${o.url}\n\nSign in with this number. What needs you is at the top.`
-    : `Hi ${firstName(o.client)}, ${o.studio} has set up a page for your renovation: ${o.url}\n\nSign in with this number — we send a 6-digit code to it. What needs you is at the top; your files and the steps ahead are there too.`
+    ? `Hi ${greetName(o.client)}, here is the link to your page with ${o.studio} again: ${o.url}\n\nSign in with this number. What needs you is at the top.`
+    : `Hi ${greetName(o.client)}, ${o.studio} has set up a page for your renovation: ${o.url}\n\nSign in with this number — we send a 6-digit code to it. What needs you is at the top; your files and the steps ahead are there too.`
 }
 /** Remind — one line per thing waiting, with the address of that thing (fix-G, G-27: the item itself, its words as the client reads them). */
 export function remindMessage(o: { client: string; studio: string; what: string; url: string }): string {
-  return `Hi ${firstName(o.client)}, a reminder from ${o.studio}. ${o.what}. It’s waiting on your page: ${o.url}`
+  return `Hi ${greetName(o.client)}, a reminder from ${o.studio}. ${o.what}. It’s waiting on your page: ${o.url}`
 }
 export const waLink = (phone: string, text: string) => `https://wa.me/65${phone.replace(/\D/g, '').slice(-8)}?text=${encodeURIComponent(text)}`
 

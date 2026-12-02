@@ -125,7 +125,8 @@ const moneyRound = (minor) => `S$${new Intl.NumberFormat('en-SG', { maximumFract
     ok((await p.getByTestId('quote-amount').innerText()) === money2(DRAFT.amount), `the amount as stored (${money2(DRAFT.amount)})`)
     const n1 = lineCount(DRAFT.id)
     ok(new RegExp(`${n1} items · valid until \\d+ \\w+ ’\\d+ · GST 9% included`).test(await hero.innerText()), `"${n1} items · valid until … · GST 9% included"`)   // (the calm UI build 2026-10-27, a deliberate change) 4-28 · W-060: items, not lines
-    ok(/Olivia Martinez/.test(await hero.innerText()) && /9123 4567/.test(await hero.innerText()), 'the client and her number')
+    ok(/* (the sales demo 2026-12-01, a deliberate change) the demo's lead carries a new number: the client's name and phone are read from the lead's record (the phone as the page groups it, "9615 8204") */
+    new RegExp(LEAD.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(await hero.innerText()) && (await hero.innerText()).includes(json(`select substr(phone, -8, 4) || ' ' || substr(phone, -4) as p from leads where id = '${DRAFT.leadId}'`)[0].p), 'the client and her number')
     ok((await p.getByTestId('quote-call').getAttribute('href')) === `tel:+65${LEAD.phone}` && (await p.getByTestId('quote-whatsapp').getAttribute('href')) === `https://wa.me/65${LEAD.phone}`, 'Call is a tel: link, WhatsApp a wa.me link')
     ok((await p.getByTestId('screen-contract-row').count()) === 1, 'the draft contract raised from it is a row under the client (contracts on the move, a deliberate change of this rule — C4 · P-11: the 10px chip became a 44 row)')
     ok(await fontOf(p, '[data-testid="quote-amount"]') >= 24 && await fontOf(p, '[class*="clientName"]') >= 16 && await fontOf(p, '[class*="heroLine"]') >= 14, 'the phone scale: the amount 24+, the client’s name 16, the figures 14 (P-08)')
@@ -199,7 +200,7 @@ const moneyRound = (minor) => `S$${new Intl.NumberFormat('en-SG', { maximumFract
     /* (Dane's Measurements round 2026-11-06, a deliberate change — item 40: the section is "Measurements", was "Home & areas") */
     ok((await rows.count()) === 8 && /^General info/.test(rowText[0]) && /^Measurements/.test(rowText[1]) && /^Items · \d+/.test(rowText[2]) /* (Vicky’s pending calls 2026-11-25, a deliberate change: R10-2 “Title · n”) */ && /^Payment schedule/.test(rowText[3]) && /^Files/.test(rowText[4]) && /^Terms and conditions/.test(rowText[5]) && /^Additional notes/.test(rowText[6]) && /^Signature/.test(rowText[7]), 'eight rows in the section order: General info · Measurements · Items · Payment schedule · Files · Terms · Notes · Signature (UAT round 2026-11-01, a deliberate change) (Dane\'s Measurements round 2026-11-06, a deliberate change)')
     /* (UAT round 2026-11-01, a deliberate change — wave B, item 2) the rows after Home & areas read one place on */
-    ok(rowText[2].includes(moneyRound(DRAFT.amount)) && /sections/.test(rowText[2]), `the Items row says what is inside (${rowText[2].replace(/\n/g, ' · ')}) (UAT round 2026-11-01, a deliberate change)`)
+    ok(rowText[2].includes(moneyRound(DRAFT.amount)) && /\d sections?/.test(rowText[2]), `the Items row says what is inside (${rowText[2].replace(/\n/g, ' · ')}) (UAT round 2026-11-01, a deliberate change)`)
     ok(/valid until .* · Default Quote PDF/.test(rowText[0]) && /rooms|No rooms yet/.test(rowText[1]) && /10 \/ 30 \/ 30 \/ 30/.test(rowText[3]) && /1 file attached/.test(rowText[4]) && /shown on the print/.test(rowText[5]) && /client signs online/.test(rowText[7]), 'each row’s one-line summary — Measurements says its rooms (UAT round 2026-11-01, a deliberate change) (Dane\'s Measurements round 2026-11-06, a deliberate change)')
     const listBar = p.getByTestId('section-list').locator('[data-screen-bar]')
     ok(/Edit quote/.test(await listBar.innerText()) && /OM-10001 · Saved /.test(await listBar.innerText()), 'the bar: "Edit quote" over the number and Saved (P-09)')
@@ -237,7 +238,7 @@ const moneyRound = (minor) => `S$${new Intl.NumberFormat('en-SG', { maximumFract
     ok(inputPx >= 16, `its text boxes type at 16 (${inputPx}px) — iOS never zooms`)
     const card = p.getByTestId('template-card')
     await card.scrollIntoViewIfNeeded(); await settle(p, 300)
-    ok(await card.getByRole('button', { name: 'Change' }).isVisible() && !(await card.getByRole('button', { name: /Edit template/ }).isVisible()) && !(await card.getByRole('button', { name: /Save as new template/ }).isVisible()), 'the template card on a phone: Change alone; Edit / Save as new template live in ⋮ (B-24)')
+    ok(await card.getByRole('button', { name: 'Change' }).isVisible() && !(await card.getByRole('button', { name: /Edit template/ }).isVisible()) && !(await card.getByRole('button', { name: /Save as template/ }).isVisible()), 'the template card on a phone: Change alone; Edit / Save as new template live in ⋮ (B-24)') // (the sales demo 2026-11-30, a deliberate change) (W-08)
     ok(await card.locator('[class*="cardThumb"]').evaluate((el) => getComputedStyle(el).display === 'none'), '…and no 72×100 page')
     await shot(p, '07-general-390')
     await p.goBack(); await settle(p, 900)
@@ -341,7 +342,7 @@ const moneyRound = (minor) => `S$${new Intl.NumberFormat('en-SG', { maximumFract
     const D = await desk(); const d = await page(D, 'desk-1440')
     await go(d, `/quotes/${DRAFT.id}`, 2200)
     ok((await d.getByTestId('quote-screen').count()) === 0 && (await d.getByTestId('section-list').count()) === 0 && (await d.getByTestId('quote-editor').getAttribute('data-shell')) === null, 'no Quote screen, no list, no shell mode')
-    ok(await d.getByRole('tablist', { name: 'Quote sections' }).isVisible() && await d.getByRole('heading', { name: 'Whole-home renovation' }).isVisible() && (await d.locator('#section-general').count()) === 1 && (await d.locator('#section-items').count()) === 1, 'the header, the tab strip and the cards as before')
+    ok(await d.getByRole('tablist', { name: 'Quote sections' }).isVisible() && await d.getByRole('heading', { name: json(`select title from quotes where id = '${DRAFT.id}'`)[0].title }).isVisible() && (await d.locator('#section-general').count()) === 1 && (await d.locator('#section-items').count()) === 1, 'the header, the tab strip and the cards as before')
     ok(await d.locator('#section-general').evaluate((el) => getComputedStyle(el.parentElement).display === 'contents'), 'a section’s host has no box on the desk')
     await go(d, `/quotes/${DRAFT.id}?edit=items`, 2200)
     ok((await d.getByTestId('section-screen').count()) === 0 && await d.getByRole('tablist', { name: 'Quote sections' }).isVisible(), '…and `?edit=` means nothing to the desk')
@@ -354,7 +355,7 @@ const moneyRound = (minor) => `S$${new Intl.NumberFormat('en-SG', { maximumFract
     { const t = d.locator('#section-general button[aria-controls="section-general-body"]').first(); if ((await t.getAttribute('aria-expanded')) === 'false') { await t.click(); await settle(d, 700) } }
     const signedCard = d.getByTestId('template-card')
     ok(await signedCard.count() === 1 && await signedCard.getByRole('button', { name: /^(Change|Choose a template)$/ }).count() === 0, 'a signed quote’s Template card offers no Change')   // (the restore 2026-10-31, a deliberate change) the card's own Edit template and Save as new template are back (R-186 · R-187), so the rule is asked of Change by name
-    ok(await signedCard.getByRole('button', { name: /^Edit template/ }).count() === 1 && await signedCard.getByRole('button', { name: 'Save as new template' }).count() === 1 && /Starts with|By trade|Your own sections/.test(await signedCard.innerText()), '…its Edit template, Save as new template and what the template started the quote with are back (R-186 · R-187 · R-188)')
+    ok(await signedCard.getByRole('button', { name: /^Edit template/ }).count() === 1 && await signedCard.getByRole('button', { name: 'Save as template' }).count() === 1 && /Starts with|By trade|Your own sections/.test(await signedCard.innerText()), '…its Edit template, Save as new template and what the template started the quote with are back (R-186 · R-187 · R-188)') // (the sales demo 2026-11-30, a deliberate change) (W-08)
     await d.getByRole('complementary', { name: 'Create' }).getByRole('button', { name: 'Templates' }).click(); await settle(d, 900)
     ok(await d.getByRole('dialog', { name: 'Choose a template' }).count() === 0 && await d.getByText('Couldn’t change the template — a signed quote keeps the template it was signed with').count() === 1, '…and the Create strip’s Templates says why instead of opening the picker')
     sql(`update quotes set sections = ${layoutSigned} where id = '${SIGNED.id}'`)   // (the simplify pass 2026-11-02, a deliberate change)

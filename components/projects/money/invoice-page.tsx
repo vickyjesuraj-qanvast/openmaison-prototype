@@ -15,7 +15,7 @@ import { couldnt, refusalOf, useRun } from '@/components/leads/tasks/use-run'
 import { SendContractDialog } from '@/components/contracts/editor/dialogs'
 import { PageReveal } from '@/components/shell/page-reveal'
 import { useRememberShape } from '@/lib/ghost-shape'
-import { displayDate, displayDateNear } from '@/lib/format'
+import { displayDate, displayDateNear, greetName, possessive } from '@/lib/format'
 import { money2 } from '@/lib/quotes/math'
 import { INVOICE_STATE_LABEL, INVOICE_STATE_TONE } from '@/lib/projects/money'
 import { invoiceMessage } from '@/lib/projects/invoices-model'
@@ -75,7 +75,7 @@ export function InvoicePage({ d, from, print }: { d: InvoiceDocData; from?: stri
       if ('error' in r) { snackbar({ message: couldnt('record the payment', refusalOf(r.error)) }); return }
       setRecording(false)
       const state = r.state === 'paid' ? `${i.number} is paid` : `${money2(r.balanceMinor)} still owed on ${i.number}`
-      const extra = r.credit ? ` — the extra ${money2(r.credit.amountMinor)} is ${d.client.name.split(/\s+/)[0]}’s credit, ${r.credit.number}` : ''   // (pending modules S07 — D-14)
+      const extra = r.credit ? ` — the extra ${money2(r.credit.amountMinor)} is ${possessive(greetName(d.client.name))} credit, ${r.credit.number}` : ''   // (pending modules S07 — D-14)
       snackbar({ message: `Payment recorded — ${r.receipt ? `receipt ${r.receipt}; ` : ''}${state}${extra}`, actionLabel: 'Undo', onAction: () => { void run('take the payment back', () => undoRecordPayment(r.paymentId), 'The payment is taken back', { refresh: true }) } })
       router.refresh()
     }, () => { setBusy(false); snackbar({ message: couldnt('record the payment') }) })
@@ -140,7 +140,7 @@ export function InvoicePage({ d, from, print }: { d: InvoiceDocData; from?: stri
             </div>
           </div>
         </div>
-        <RecordPaymentDialog open={recording} today={new Date(d.now)} busy={busy} methods={d.methods ?? null} client={d.client.name.split(/\s+/)[0]} invoice={records || recording ? { number: i.number, stageName: i.stageName, owedMinor: owed, sentAt: i.sentAt } : null}
+        <RecordPaymentDialog open={recording} today={new Date(d.now)} busy={busy} methods={d.methods ?? null} client={greetName(d.client.name)} invoice={records || recording ? { number: i.number, stageName: i.stageName, owedMinor: owed, sentAt: i.sentAt } : null}
                              onClose={() => setRecording(false)} onSave={record} />
         {sending ? (
           <SendContractDialog open={sending} onClose={() => setSending(false)} title={`Send the ${i.stageName} invoice`}

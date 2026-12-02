@@ -1,11 +1,12 @@
 import 'server-only'
 import { and, desc, eq, inArray, isNull, ne, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { leadAssignees, leadTasks, leads, members, projects, quotes, renderConsultationRequests, renderShareLinks, spaceLayoutShares, spaceLayouts, taskAssignees, visualizerDesigns } from '@/lib/db/schema'
+import { leadAssignees, leadTasks, leads, members, projects, stageLogs, quotes, renderConsultationRequests, renderShareLinks, spaceLayoutShares, spaceLayouts, taskAssignees, visualizerDesigns } from '@/lib/db/schema'
 import { withYou } from '@/lib/db/session'
 import { visibleLeadIds } from '@/lib/leads/visibility'
-import { displayDayMonth, displayDue, displayTime, isDueToday, isOverdue, moneyCard, titleCaseName, studioDayBegan, daysSince, studioDate } from '@/lib/format'
-import { addedInLast7Days, isOverdueLead, isUnassignedLead } from '@/lib/leads/filters'
+import { displayDateNear, displayDayMonth, displayDue, displayTime, isDueToday, isOverdue, moneyCard, titleCaseName, studioDayBegan, daysSince, studioDate, possessive } from '@/lib/format'
+import { addedInLast7Days, isOverdueLead, isQuietLead, isUnassignedLead } from '@/lib/leads/filters'
+import { QUIET_DAYS } from '@/lib/leads/sales'
 import { STAGE_LABEL, isProjectStage } from '@/lib/projects/model'
 import { waitingOnClient, type QuoteListRow } from '@/lib/leads/quote-filters'
 import type { MaisonAnswer, MaisonFigure, MaisonRow, MaisonTimelineItem } from '@/lib/maison-ai'
@@ -143,7 +144,7 @@ export async function remindAnswer(c: Ctx, question: string, p: AskParams): Prom
   const team = followUp && lead ? await db.select({ id: members.id, name: members.name }).from(leadAssignees).innerJoin(members, eq(members.id, leadAssignees.memberId)).where(eq(leadAssignees.leadId, lead.id)).then(withYou) : []
   const forWho = followUp ? (team.length ? team.map((m) => (m.isYou ? 'You' : m.name)).join(', ') : 'You') : 'You'
   const T = wordsFor('todo')
-  const lines = [`For ${forWho}`, `Due ${displayDue(at)}`, lead ? `On ${lead.name}’s ${lead.project ? `project, ${lead.project.number}` : 'lead'}` : `A studio ${T.one} — on no lead`]
+  const lines = [`For ${forWho}`, `Due ${displayDue(at)}`, lead ? `On ${possessive(lead.name)} ${lead.project ? `project, ${lead.project.number}` : 'lead'}` : `A studio ${T.one} — on no lead`]
   const mineWords = `${T.A} for you — it shows on My ${T.Many} and rings the bell when it is due.`
   return { title, text: followUp ? `A follow-up on ${lead!.name} for its members — it shows as the lead’s next follow-up.` : mineWords,
     plan: { title, text: followUp ? `A follow-up on ${lead!.name} for its members — it shows as the lead’s next follow-up.` : mineWords, lines, confirm: `Add the ${T.one}`,
@@ -168,7 +169,7 @@ export async function draftAnswer(c: Ctx, question: string): Promise<MaisonAnswe
   const [me] = await db.select({ name: members.name }).from(members).where(eq(members.id, c.viewer.id)).limit(1)
   const d = stageDraft({ name: n.name, propertyType: n.propertyType, stage: n.stage, quoteNumber: q?.number ?? null, onProject: !!n.project && n.project.stage !== 'completed' }, me?.name.split(' ')[0] ?? null)
   const first = n.name.split(' ')[0] ?? n.name
-  if (!n.phone.replace(/\D/g, '')) return { title: `No number for ${first}`, text: `${n.name}’s record has no mobile number — add one on the lead first.`, rows: [row(c, n.id, `Open ${n.name}`, whereWords(n), leadHref(n))] }
+  if (!n.phone.replace(/\D/g, '')) return { title: `No number for ${first}`, text: `${possessive(n.name)} record has no mobile number — add one on the lead first.`, rows: [row(c, n.id, `Open ${n.name}`, whereWords(n), leadHref(n))] }
   return { title: `WhatsApp ${first}`, text: `“${d.text}”`,
     plan: { title: `WhatsApp ${first}`, text: `“${d.text}”`, lines: [`${d.what.charAt(0).toUpperCase()}${d.what.slice(1)} for ${n.name} · ${phoneWords(n.phone)}`, 'It opens in WhatsApp with this message — change anything before you send it.'], confirm: 'Open WhatsApp',
       do: { kind: 'whatsapp', phone: n.phone, text: d.text } } }
@@ -217,6 +218,51 @@ export async function leadsAttentionAnswer(c: Ctx, question: string): Promise<Ma
     link: { label: late ? 'Open the overdue follow-ups' : 'Open Leads', href: go(c, late ? '/leads?scope=overdue' : '/leads') } }
 }
 
+/**
+ * (the sales demo 2026-11-30 — A1-10) "How many leads did we win this month?" — the leads whose Won move falls in the period asked (this month by
+ * default; today · the last 7 days · last month · this year), on the studio's calendar, over the leads this member sees. The figure is the
+ * Dashboard's and Sales' own (a Won log is the win; the lead's first). Invented copy: "{n} leads won this month" · "No leads won this month".
+ */
+export async function winsAnswer(c: Ctx, question: string): Promise<MaisonAnswer> {
+  if (c.acct) return { title: 'Not for Accounting', text: ON_LEADS }
+  const s = question.toLowerCase()
+  const t = studioDate(c.now)
+  const day = 86_400_000
+  const at = (d: Date) => studioDayBegan(c.now, Math.round((d.getTime() - t.getTime()) / day))
+  const y = t.getFullYear(), m = t.getMonth()
+  const per = /\btoday\b/.test(s) ? { from: studioDayBegan(c.now), to: studioDayBegan(c.now, 1), label: 'today' }
+    : /\b(this week|last 7 days|past week|last week)\b/.test(s) ? { from: studioDayBegan(c.now, -6), to: studioDayBegan(c.now, 1), label: 'in the last 7 days' }
+    : /\blast month\b/.test(s) ? { from: at(new Date(y, m - 1, 1)), to: at(new Date(y, m, 1)), label: 'last month' }
+    : /\b(this year|year to date|ytd)\b/.test(s) ? { from: at(new Date(y, 0, 1)), to: studioDayBegan(c.now, 1), label: 'this year' }
+    : { from: at(new Date(y, m, 1)), to: studioDayBegan(c.now, 1), label: 'this month' }
+  const visible = await visibleLeadIds(c.viewer)
+  const logs = await db.select({ leadId: stageLogs.leadId, at: stageLogs.createdAt, name: leads.name, source: leads.source }).from(stageLogs).innerJoin(leads, eq(leads.id, stageLogs.leadId))
+    .where(and(eq(stageLogs.toStage, 'Won'), isNull(leads.deletedAt), eq(leads.direct, false))).orderBy(stageLogs.createdAt)
+  const first = new Map<string, (typeof logs)[number]>()
+  for (const l of logs) if (!first.has(l.leadId) && (!visible || visible.has(l.leadId))) first.set(l.leadId, l)
+  const won = [...first.values()].filter((l) => l.at.getTime() >= per.from && l.at.getTime() < per.to).sort((a, b) => b.at.getTime() - a.at.getTime())
+  const link = c.runs ? { label: 'Open the Sales report', href: go(c, '/company/reports/leads?report=sales&range=all') } : { label: 'Open Leads', href: go(c, '/leads') }
+  if (!won.length) return { title: `No leads won ${per.label}`, text: 'A lead counts the day it moves to Won.', link }
+  return { title: `${plural(won.length, 'lead')} won ${per.label}`, text: 'Newest first — open one to see how it was won.',
+    rows: won.slice(0, 10).map((l) => row(c, l.leadId, titleCaseName(l.name), `Won on ${displayDateNear(l.at, c.now)}${l.source ? ` · ${l.source}` : ''}`, `/leads/${l.leadId}`)), link }
+}
+
+/**
+ * (the sales demo 2026-11-30 — A1-10) "Which leads are going quiet?" — the Dashboard Pipeline's own count: still being worked and no contact for
+ * more than QUIET_DAYS (`isQuietLead`, Sales' rule), longest-quiet first; its door is the listing narrowed to exactly these (`?scope=quiet`).
+ */
+export async function quietAnswer(c: Ctx): Promise<MaisonAnswer> {
+  if (c.acct) return { title: 'Not for Accounting', text: ON_LEADS }
+  const { fetchLeadRows } = await import('@/lib/leads/queries')
+  const visible = await visibleLeadIds(c.viewer)
+  const rows = (await fetchLeadRows()).rows.filter((r) => !visible || visible.has(r.id))
+  const quiet = rows.filter((r) => isQuietLead(r, c.now)).map((r) => ({ r, days: daysSince(r.lastContact?.at ?? r.createdAt, c.now) })).sort((a, b) => b.days - a.days)
+  const link = { label: 'Open the quiet leads', href: go(c, '/leads?scope=quiet') }
+  if (!quiet.length) return { title: 'No lead is going quiet', text: `Every lead being worked has had contact in the last ${QUIET_DAYS} days.`, link: { label: 'Open Leads', href: go(c, '/leads') } }
+  return { title: `${plural(quiet.length, 'lead')} going quiet`, text: `No contact for over ${QUIET_DAYS} days — the longest first.`,
+    rows: quiet.slice(0, 10).map(({ r, days }) => row(c, r.id, r.name, `${stageLabel(r.stage)} · ${r.lastContact ? `last contact ${days} days ago` : `no contact since it came in, ${days} days ago`}`, `/leads/${r.id}`)), link }
+}
+
 /** (1.0's get_lead_details) One client the question names: where they stand, the next follow-up, the latest quote and what is overdue. */
 export async function aboutAnswer(c: Ctx, question: string, named?: Named[]): Promise<MaisonAnswer | null> {
   const hits = named ?? (await peopleNamed(c, question))
@@ -247,7 +293,7 @@ export async function aboutAnswer(c: Ctx, question: string, named?: Named[]): Pr
     .map((e) => ({ id: e.id, day: dayLabel(new Date(e.at), c.now), time: displayTime(new Date(e.at)), icon: activityGlyph(e), text: e.text }))
   return { title: n.name, text: `${stageLine} · ${r.propertyType}${r.budgetMinor > 0 ? ` · budget ${moneyCard(r.budgetMinor)}` : ''}${r.assignees.length ? ` · with ${r.assignees.map((m) => (m.isYou ? 'you' : m.name)).join(', ')}` : ' · no member yet'}.`,
     rows, ...(timeline.length ? { timeline, doors: [{ label: 'Open Activity', href: go(c, `${base}/activity`) }] } : {}),
-    link: { label: n.project && !c.desk ? `Open ${first}’s project` : `Open ${first}’s lead`, href: go(c, base) } }
+    link: { label: n.project && !c.desk ? `Open ${possessive(first)} project` : `Open ${possessive(first)} lead`, href: go(c, base) } }
 }
 
 /* ── quotes (1.0's get_quote_analysis) ─────────────────────────────────────────────────────────────────────────────────────────── */
@@ -378,7 +424,7 @@ export async function memberRoleAnswer(c: Ctx, question: string, p: AskParams): 
   if (!c.runs) return { title: 'Owners and Admins only', text: 'Only an Owner or an Admin changes a member’s role — on Settings › Members.' }
   const named = await membersNamed(question)
   if (!named.length) return { title: 'Whose role?', text: 'Name the member — like “Make Germaine an Admin”.', rows: [row(c, 'members', 'Open Members', undefined, '/company/members')] }
-  return { title: named.length === 1 ? `Change ${named[0]!.name.split(' ')[0]}’s role${p.role ? ` to ${p.role}` : ''}` : `${named.length} members with that name`,
+  return { title: named.length === 1 ? `Change ${possessive(named[0]!.name.split(' ')[0])} role${p.role ? ` to ${p.role}` : ''}` : `${named.length} members with that name`,
     /* (Members calm 2026-11-22, follow-up 9) Members opens the member's panel (`?open=<id>`) — the Role box is its Role & team; the row holds no field */
     text: 'Members opens their panel — pick the role under Role & team; the rules for who may do what follow it.',
     rows: named.map((m) => row(c, m.id, `${m.name} · ${m.role} now`, p.role ? `To ${p.role} — in their panel` : 'In their panel', `/company/members?open=${encodeURIComponent(m.id)}`)) }
@@ -433,7 +479,7 @@ export function attachAnswer(c: Ctx): MaisonAnswer {
   return { title: 'These read a file for you', text: 'Maison AI doesn’t take files in this box yet — each tool below reads them, and says what a read costs before it starts.',
     rows: [
       row(c, 'xray', 'Compare a competitor’s quote', 'Quote X-Ray reads their spreadsheet or PDF beside yours — no AI credits', '/quote-x-ray'),   // (pending modules S21) what it truly reads; a photo needs the developers' reader
-      row(c, 'upload', 'Turn a quote you have into a 2.0 quote', 'Apps › Quotes › Create Quote › Upload a quote', '/quotes'),
+      row(c, 'upload', 'Turn a quote you have into an OpenMaison quote', 'Apps › Quotes › Create Quote › Upload a quote', '/quotes'),
       row(c, 'render', 'Render a room from a photo', 'The AI Visualizer finds its surfaces and repaints them', '/visualizer?new=1'),
       row(c, 'plan', 'Turn a floor plan into a 3D layout', 'The 3D Space Planner, from a flat template or your plan', '/planner?new=1'),
     ] }

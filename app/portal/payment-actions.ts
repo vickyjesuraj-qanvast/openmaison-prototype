@@ -54,22 +54,23 @@ export async function sayPaid(slug: string, o: SayPaidInput): Promise<{ trusted:
      client's words (the studio's rule names a Settings page the client never sees) */
   if (methodRefusal(await fetchCollectionRules(), o.method)) return { error: `${CLIENT_METHODS.find((m) => m.value === o.method)?.label ?? 'That way'} isn’t a way ${who.look.studio} takes payments now — choose another` }
   const proof = o?.proof && typeof o.proof.dataUrl === 'string' && /^data:(image\/[a-z0-9.+-]+|application\/pdf)[;,]/i.test(o.proof.dataUrl) ? o.proof : null
-  if (!proof) return { error: 'Add your bank’s confirmation so the studio can match it' }
-  if (proof.dataUrl.length > PROOF_CAP) return { error: 'The confirmation is too large — under 6 MB, please' }
+  /* (the sales demo 2026-11-30) the bank's confirmation is optional — without it the payment always waits to be confirmed, whatever *Trust the client's proof* says */
+  if (proof && proof.dataUrl.length > PROOF_CAP) return { error: 'The confirmation is too large — under 6 MB, please' }
   const clean = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '')
   const rules = await fetchPaymentRules()
   const now = new Date()
   const id = randomUUID()
-  const proofFileId = await fileProof(p.leadId, null, { name: clean(proof.name, 90) || `Payment for ${i.number ?? i.stageName}`, dataUrl: proof.dataUrl })
+  const proofFileId = proof ? await fileProof(p.leadId, null, { name: clean(proof.name, 90) || `Payment for ${i.number ?? i.stageName}`, dataUrl: proof.dataUrl }) : null
+  const trusted = rules.trust && !!proof
   await db.insert(projectPayments).values({
     id, projectId: p.id, invoiceId: i.id, amountMinor: amount, paidOn: day!, method: o.method, reference: clean(o.reference, REFERENCE_MAX) || null, note: clean(o.note, NOTE_MAX) || null,
-    proofFileId, source: 'client', status: 'to_confirm', trusted: rules.trust, recordedBy: null, submittedBy: who.visitor.homeownerId, createdAt: now, updatedAt: now,
+    proofFileId, source: 'client', status: 'to_confirm', trusted, recordedBy: null, submittedBy: who.visitor.homeownerId, createdAt: now, updatedAt: now,
   })
-  await logProjectEvent(db, p.leadId, p.id, 'project_payment_submitted', { id, invoice: i.id, stage: i.stageName, title: i.number ?? '', to: money2(amount), method: o.method, trusted: rules.trust, name: p.name, number: p.number, person: who.visitor.name }, { actorId: null })   // (fix-F, F-04) who said it — the client, or someone from their household
+  await logProjectEvent(db, p.leadId, p.id, 'project_payment_submitted', { id, invoice: i.id, stage: i.stageName, title: i.number ?? '', to: money2(amount), method: o.method, trusted, name: p.name, number: p.number, person: who.visitor.name }, { actorId: null })   // (fix-F, F-04) who said it — the client, or someone from their household
   await notify('payment_to_confirm', [...new Set([...await confirmerIdsFor(p.leadId, rules), ...await bookkeeperIds()])], {   // (parity map, MI-007) and Accounting
-    title: `${who.visitor.name} says they paid ${money2(amount)}`, body: `${i.stageName} · ${i.number ?? ''}${rules.trust ? ' — it counts at once; check it arrived' : ' — check it arrived and confirm'}`,
+    title: `${who.visitor.name} says they paid ${money2(amount)}`, body: `${i.stageName} · ${i.number ?? ''}${trusted ? ' — it counts at once; check it arrived' : ' — check it arrived and confirm'}`,
     href: `/projects/${p.id}/money?open=${encodeURIComponent(id)}`, leadId: p.leadId, actorId: null,
   })
   revalidateLead(p.leadId)
-  return { trusted: rules.trust, amountMinor: amount }
+  return { trusted, amountMinor: amount }
 }

@@ -13,7 +13,7 @@ import { notify } from '@/lib/notifications/emit'
 import { studioRunnerIds } from '@/lib/notifications/queries'
 import { dropLeadEvents } from '@/lib/leads/events'
 import { fetchStudio } from '@/lib/settings/queries'
-import { displayDate, wallDate } from '@/lib/format'
+import { displayDate, wallDate, possessive } from '@/lib/format'
 import { costsOf, payable } from '@/lib/finance/costs'
 import { fetchCostRules, fetchCostRulesStored, fetchExpenseCategories, loadCostRecords } from '@/lib/finance/queries'
 import { raiseDueRepeats } from '@/lib/finance/repeats-server'
@@ -161,7 +161,7 @@ export async function approveBill(id: string): Promise<{ ok: true; undo: BillApp
   const eventId = f.s.ctx ? await logCost(f.s.ctx, 'project_bill_approved', { id, title: f.b.reference, vendor, to: moneyWords(f.b.totalMinor) }) : null
   /* the approvers' rows for it are answered; whoever recorded it hears the OK (never the approver themself) */
   await db.delete(notifications).where(and(eq(notifications.kind, 'bill_review'), eq(notifications.href, todoHref(id))))
-  if (f.b.createdBy && f.b.createdBy !== f.s.viewer.id) await notify('bill_approved', [f.b.createdBy], { title: `${vendor}’s bill ${f.b.reference} is approved — it can be paid`, body: moneyWords(f.b.totalMinor), href: f.s.ctx ? moneyHref(f.s.ctx.p.id, id) : financeHref('bills', id), leadId: f.s.ctx?.p.leadId ?? null, fields: { '{bill}': f.b.reference, '{vendor}': vendor, '{amount}': moneyWords(f.b.totalMinor) } })
+  if (f.b.createdBy && f.b.createdBy !== f.s.viewer.id) await notify('bill_approved', [f.b.createdBy], { title: `${possessive(vendor)} bill ${f.b.reference} is approved — it can be paid`, body: moneyWords(f.b.totalMinor), href: f.s.ctx ? moneyHref(f.s.ctx.p.id, id) : financeHref('bills', id), leadId: f.s.ctx?.p.leadId ?? null, fields: { '{bill}': f.b.reference, '{vendor}': vendor, '{amount}': moneyWords(f.b.totalMinor) } })
   touchCosts(f.s.ctx?.p)
   return { ok: true, undo: { billId: id, eventId }, reference: f.b.reference }
 }

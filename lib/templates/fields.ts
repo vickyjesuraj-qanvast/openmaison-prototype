@@ -10,7 +10,7 @@ import { SOCIAL_KEYS, type DateFormat } from './model'
 export const FIELD_GROUPS: { label: string; fields: { key: string; label: string }[] }[] = [
   { label: 'Client', fields: [
     { key: 'client_name', label: 'Client name' }, { key: 'client_salutation', label: 'Salutation' }, { key: 'client_phone', label: 'Client phone' }, { key: 'client_email', label: 'Client email' },
-    { key: 'site_address', label: 'Site address' }, { key: 'property_type', label: 'Property type' }, { key: 'nric', label: 'NRIC' }, { key: 'customer_id', label: 'Customer ID' },
+    { key: 'site_address', label: 'Site address' }, { key: 'property_type', label: 'Property type' }, { key: 'nric', label: 'NRIC' }, { key: 'customer_id', label: 'Client ID' },
     { key: 'client_company', label: 'Company' }, { key: 'client_uen', label: 'Company UEN' },   // (pending modules S05 — testers' L-3) a commercial client's
     { key: 'client_2_name', label: 'Second client' }, { key: 'client_2_nric', label: 'Second client NRIC' },
   ] },

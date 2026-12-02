@@ -344,7 +344,7 @@ const PROJECT = '/projects/a3f655a3-c603-42b0-af12-2767a0500138'
       await p.locator('[data-testid="imports-more"]').click(); await p.waitForTimeout(400)
       ok(await p.locator('[data-testid="imports-template"]').isVisible().catch(() => false), "the ⋮ holds Download the template")
       await closeSheet(p)
-      ok(sameRow(await box(p.getByText('All Import History', { exact: true })), await box(p.getByRole('button', { name: 'Search imports' }))), "the search glyph on the title's row")
+      ok(sameRow(await box(p.getByText('All import history', { exact: true })), await box(p.getByRole('button', { name: 'Search imports' }))), "the search glyph on the title's row") /* (the sales demo 2026-11-30, a deliberate change) sentence case / one wording */
       ok(await visibleCount(p.locator('[role="cell"]').filter({ hasText: /^None$/ })) === 0, "no 'None' line on a card")
       await shot(p, 'phb-g-imports-390')
       await c.close()
@@ -390,8 +390,9 @@ const PROJECT = '/projects/a3f655a3-c603-42b0-af12-2767a0500138'
         ok(!!k && !!cb && k.x + k.width >= cb.x + cb.width - 32, "a chat card's ⋮ at its right edge")
         const name = await box(card.locator('[data-testid="chat-name"]'))
         ok(!!k && !!name && k.y <= name.y + 8, "…on its name's line (the corner), not on the foot")
-        const border = await kb.evaluate((e) => getComputedStyle(e).borderTopColor)
-        ok(/rgba\(0, 0, 0, 0\)|transparent/.test(border), `…a bare glyph, not a purple square (${border})`)
+        /* (the sales demo 2026-12-01, a deliberate change) a bare glyph draws no border and no fill: the border's colour alone reads currentColor when its width is 0, so the rule is read as drawn — no border width, or a transparent one, and a transparent background */
+        const border = await kb.evaluate((e) => { const c = getComputedStyle(e); return { color: c.borderTopColor, width: c.borderTopWidth, bg: c.backgroundColor } })
+        ok((border.width === '0px' || /rgba\(0, 0, 0, 0\)|transparent/.test(border.color)) && /rgba\(0, 0, 0, 0\)|transparent/.test(border.bg), `…a bare glyph, not a purple square (${JSON.stringify(border)})`)
       } else ok(false, "a Hangout's chat cards")
       await shot(p, 'phb-h-qo-hangout-390')
       ok(await overflow(p) <= 1, 'no sideways scroll at 390')

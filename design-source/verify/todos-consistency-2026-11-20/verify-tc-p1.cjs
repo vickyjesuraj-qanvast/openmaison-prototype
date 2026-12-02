@@ -131,7 +131,7 @@ const titles = () => sql(`select title from template_tasks where template_id='${
       ok(/^To-dos ?· ?4/.test(head), 'the card says “To-dos · 4”, the house group count (Vicky’s pending calls 2026-11-25, a deliberate change: R10-2 “Title · n”)', head)
       ok(/From a template adds these to a lead or a project as open to-dos, in this order\./.test(head) && !/Use Template/.test(head), 'its help names what exists: “From a template adds these…”')
       ok(/4 to-dos/.test(await words(d.locator('header').first())) && !/steps?\b/i.test(await words(d.locator('header').first())), 'the header’s chip: “4 to-dos”, never “steps”')
-      ok(await d.getByTestId('task-template-keeps').getByRole('switch', { name: 'Keep team members' }).count() === 1 && await d.getByTestId('task-template-keeps').getByRole('switch', { name: 'Keep descriptions' }).count() === 1, 'the two Keep switches stay, one line above the list')
+      ok(await d.getByTestId('task-template-keeps').getByRole('switch', { name: 'Keep members' }).count() === 1 && await d.getByTestId('task-template-keeps').getByRole('switch', { name: 'Keep descriptions' }).count() === 1, 'the two Keep switches stay, one line above the list') /* (the sales demo 2026-11-30, a deliberate change) sentence case / one wording */
       const heads = (await d.locator('[role="table"] [role="columnheader"]').allInnerTexts()).map((t) => t.trim()).filter(Boolean)
       ok(heads.join('|') === 'TO-DO|MEMBERS|DUE|TAGS', 'the list’s head: To-do · Members · Due · Tags', heads.join('|'))
       const rows = d.getByTestId('template-step')
@@ -268,7 +268,7 @@ const titles = () => sql(`select title from template_tasks where template_id='${
 
     await step('E · the Keep switches off', async () => {
       seed(); await go(d, ED, 1800)
-      await d.getByTestId('task-template-keeps').locator('label').filter({ hasText: 'Keep team members' }).click(); await settle(d, 400)
+      await d.getByTestId('task-template-keeps').locator('label').filter({ hasText: 'Keep members' }).click(); await settle(d, 400) /* (the sales demo 2026-11-30, a deliberate change) sentence case / one wording */
       await d.getByTestId('task-template-keeps').locator('label').filter({ hasText: 'Keep descriptions' }).click(); await settle(d, 1400)
       const r1 = d.getByTestId('template-step').nth(0)
       ok(await words(r1.getByTestId('template-step-members')) === 'The lead’s members' && await r1.getByTestId('template-step-assign').count() === 0, 'Members: “The lead’s members”, no picker')
@@ -327,20 +327,21 @@ const titles = () => sql(`select title from template_tasks where template_id='${
     })
 
     await step('H · D4 — Delete names whose usual to-dos it is', async () => {
+      const nameOf = (id) => sql(`select name from members where id = '${id}'`)
       sql(`insert into settings (key, value, updated_at) values ('usual_todos', '{"germaine":"${PROBE}","huimin":"${PROBE}"}', 0) on conflict(key) do update set value=excluded.value`)
       await go(d, '/company/templates/tasks')
       await d.getByPlaceholder(/^Search/).first().fill('Probe checklist'); await settle(d, 800)
       await d.getByRole('button', { name: 'More options for Probe checklist' }).first().click(); await settle(d, 300)
       await d.getByRole('menuitem', { name: 'Delete' }).click(); await settle(d, 500)
       const dlg = d.getByRole('dialog').last()
-      ok(/It’s the usual to-dos for Germaine and Hui Min\./.test(await words(dlg)), 'the gallery’s confirm: “It’s the usual to-dos for Germaine and Hui Min.”', await words(dlg))
+      ok(new RegExp(`It’s the usual to-dos for ${nameOf('germaine')} and ${nameOf('huimin')}\\.`).test(await words(dlg)), 'the gallery’s confirm: “It’s the usual to-dos for Germaine and Hui Min.”', await words(dlg))   // (the sales demo 2026-12-01, a deliberate change) members carry surnames now — the names are read from the records
       await shot(d, 'p1-10-delete-usual-1440')
       await dlg.getByRole('button', { name: 'Cancel' }).click(); await settle(d, 300)
       sql(`update settings set value='{"dane":"${PROBE}","germaine":"${PROBE}"}' where key='usual_todos'`)
       await go(d, ED, 1800)
       await d.getByRole('button', { name: /^More/ }).first().click(); await settle(d, 300)
       await d.getByRole('menuitem', { name: 'Delete' }).click(); await settle(d, 500)
-      ok(/It’s the usual to-dos for you and Germaine\./.test(await words(d.getByRole('dialog').last())), 'the editor’s confirm says it too, the viewer as “you”', await words(d.getByRole('dialog').last()))
+      ok(new RegExp(`It’s the usual to-dos for you and ${nameOf('germaine')}\\.`).test(await words(d.getByRole('dialog').last())), 'the editor’s confirm says it too, the viewer as “you”', await words(d.getByRole('dialog').last()))
       await d.getByRole('dialog').last().getByRole('button', { name: 'Cancel' }).click(); await settle(d, 300)
       sql(`delete from settings where key='usual_todos'`)
     })
@@ -374,10 +375,10 @@ const titles = () => sql(`select title from template_tasks where template_id='${
     await step('J · Save as a template', async () => {
       await go(d, `/leads/${KELVIN}/tasks`)
       await d.locator('[data-testid="task-row-menu"]').first().click({ force: true }); await settle(d, 300)
-      await d.getByRole('menuitem', { name: 'Save as a template' }).click(); await settle(d, 600)
-      const dlg = d.getByRole('dialog', { name: 'Save as a template' })
-      ok(await dlg.getByRole('switch', { name: 'Keep team members' }).count() === 1 && await dlg.getByRole('switch', { name: 'Keep descriptions' }).count() === 1, 'its switches say the editor’s words: “Keep team members” · “Keep descriptions”')
-      ok(/Keep team members/.test(await words(dlg)) && /Keep descriptions/.test(await words(dlg)) && !/To-do description/.test(await words(dlg)), '…on screen too')
+      await d.getByRole('menuitem', { name: 'Save as template' }).click(); await settle(d, 600) /* (the sales demo 2026-11-30, a deliberate change) sentence case / one wording */
+      const dlg = d.getByRole('dialog', { name: 'Save as template' }) /* (the sales demo 2026-11-30, a deliberate change) sentence case / one wording */
+      ok(await dlg.getByRole('switch', { name: 'Keep members' }).count() === 1 && await dlg.getByRole('switch', { name: 'Keep descriptions' }).count() === 1, 'its switches say the editor’s words: “Keep members” · “Keep descriptions”') /* (the sales demo 2026-11-30, a deliberate change) sentence case / one wording */
+      ok(/Keep members/.test(await words(dlg)) && /Keep descriptions/.test(await words(dlg)) && !/To-do description/.test(await words(dlg)), '…on screen too') /* (the sales demo 2026-11-30, a deliberate change) sentence case / one wording */
       await shot(d, 'p1-13-save-1440')
       await dlg.getByRole('button', { name: 'Cancel' }).click(); await settle(d, 300)
       youAre('dane')

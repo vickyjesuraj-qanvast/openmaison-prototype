@@ -235,6 +235,16 @@ export function overdueOf(i: Pick<InvoiceRecord, 'status' | 'dueAt' | 'amountMin
   return Math.max(0, i.amountMinor - (o.creditedMinor ?? 0) - o.paidMinor - o.toConfirmMinor)
 }
 
+/** (the sales demo 2026-11-30, audit F3) ONE "to collect" and ONE "overdue", read by the Dashboard tile, Finance › Needs your attention and Client
+    payments: what the studio has sent and not been paid (a client's "paid, they say" amount still counts until it is confirmed), what of it is
+    past its due day (never what a client says they paid), and — on their own line — the drafts ready to send. `balanceMinor` is 0 on a draft or a void. */
+export function collectOf(invoices: readonly { state: string; amountMinor: number; balanceMinor: number; overdueMinor: number }[]): { count: number; owedMinor: number; overdueMinor: number; readyCount: number; readyMinor: number } {
+  const sent = invoices.filter((v) => v.balanceMinor > 0)
+  const ready = invoices.filter((v) => v.state === 'ready' && v.amountMinor > 0)
+  return { count: sent.length, owedMinor: sent.reduce((s, v) => s + v.balanceMinor, 0), overdueMinor: sent.reduce((s, v) => s + v.overdueMinor, 0),
+    readyCount: ready.length, readyMinor: ready.reduce((s, v) => s + v.amountMinor, 0) }
+}
+
 /* ── The summary every surface reads ──────────────────────────────────────────────────────────────────────────────────────────── */
 
 export type InvoiceView = InvoiceRecord & {

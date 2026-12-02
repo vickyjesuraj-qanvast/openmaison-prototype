@@ -324,6 +324,7 @@ export const homeable = (k: PlaceKey): boolean => !!PLACES[k].href && k !== 'con
 export function placeOn(s: MenuState, k: PlaceKey): boolean {
   const p = PLACES[k]
   if (p.fixed) return true
+  if (k === 'qanvast-ops' && knobOf('qanvastPartner', s) === 'off') return false   // (the sales demo 2026-11-30, W-01) a studio that isn't a Qanvast partner never meets the place
   const set = s.config.on[k]
   if (typeof set === 'boolean') return set
   if (k === 'dashboard') return s.config.dashboardAuto && s.facts.hasProject

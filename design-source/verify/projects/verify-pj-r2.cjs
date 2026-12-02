@@ -61,6 +61,8 @@ const msDay = (col, title, num) => noOfIso(day(col, title, num))
   const wasYou = sql(`select id from members where is_you = 1`)
   /* (S45C) Benjamin's schedule as the base holds it — the live dates and the copy he was last shown */
   const B2 = 'P-2026-002'
+  /* (the sales demo 2026-12-01, a deliberate change) F6/F15: the schedule says the client's full name ("Benjamin Han still sees…"), read from the records */
+  const BEN = sql(`select l.name from projects p join leads l on l.id = p.lead_id where p.id = '${benjamin}'`)
   const carpEnd = msDay('end_date', 'Carpentry fabrication', B2), paintStart = msDay('start_date', 'Painting', B2), paintEnd = msDay('end_date', 'Painting', B2)
   const cleanStart = msDay('start_date', 'Cleaning & touch-up', B2), handEnd = msDay('end_date', 'Handover & defect check', B2)
   const elecPay = noOfIso(sql(`select date(case when m.payment_due = 'start' then m.start_date else m.end_date end,'unixepoch','localtime') from project_milestones m where m.project_id='${benjamin}' and m.title='Electrical & plumbing' and m.deleted_at is null`))
@@ -70,6 +72,10 @@ const msDay = (col, title, num) => noOfIso(day(col, title, num))
   try {
     // ── The listing: Next milestone · Progress · attention ────────────────────────────────────────────────────────────────
     console.log('Listing')
+    /* (the sales demo 2026-12-01, a deliberate change) the rebuilt demo's Ryan has nothing overdue (his Carpentry ends in nine days): the rule below is "a project with a milestone past its end says so in the listing and is on Needs
+       attention", so the probe moves that milestone's end twelve days earlier in its own copy for the listing's checks and puts it back after them */
+    const RYAN_CARP = `update project_milestones set end_date = end_date __ 12 * 86400 where project_id = '${ryan}' and title = 'Carpentry fabrication'`
+    sql(RYAN_CARP.replace('__', '-'))
     await go('/projects')
     const heads = await p.locator('[role="columnheader"]').allInnerTexts()
     ok(heads.some((h) => /Next milestone/i.test(h)) && heads.some((h) => /Progress/i.test(h)), 'the listing has Next milestone and Progress columns')
@@ -84,6 +90,7 @@ const msDay = (col, title, num) => noOfIso(day(col, title, num))
     await p.locator('[data-testid="tile-attention"]').click(); await p.waitForTimeout(500)
     const attn = await p.locator('[data-kb-list="project"] [data-kb-row]').allInnerTexts()
     ok(attn.some((t) => /Benjamin/.test(t)) && attn.some((t) => /Ryan/.test(t)), 'Needs attention holds Benjamin (a task, a wait) and Ryan (a milestone overdue)')
+    sql(RYAN_CARP.replace('__', '+'))   // put back what the listing's checks moved
     await p.locator('[data-testid="tile-attention"]').click(); await p.waitForTimeout(400)
     await p.evaluate(() => document.querySelector('[data-kb-list="project"]')?.closest('[data-overflow]')?.scrollTo({ left: 4000 }))
     await p.waitForTimeout(300)
@@ -98,7 +105,7 @@ const msDay = (col, title, num) => noOfIso(day(col, title, num))
        summary keeps its headline */
     ok(!/moved with it/.test(await p.locator('[data-testid="schedule-summary"]').innerText()) && new RegExp(`Ends ${dayLabel(carpEnd)}`).test(await p.locator('[data-testid="schedule-timeline"]').innerText()), '…and what moved is said by the rows (Carpentry’s “Ends …”)')
     /* (fix-B, routed from C) while the live handover differs, the line names the handover the client still reads */
-    ok(new RegExp(`Benjamin still sees the schedule shared on ${dayMonth(shareDay)}[.,]`).test(await p.locator('[data-testid="client-sees"]').innerText()) && !/changes to share/.test(await p.locator('[data-testid="client-sees"]').innerText()) && /Share 4 changes/.test(await p.getByTestId('schedule-share').innerText()), `(the consistency round 2026-11-25, a deliberate change: the count is the toolbar's Share 4 changes) "Benjamin still sees the schedule shared on ${dayMonth(shareDay)}." · 4 changes to share`)
+    ok(new RegExp(`${BEN} still sees the schedule shared on ${dayMonth(shareDay)}[.,]`).test(await p.locator('[data-testid="client-sees"]').innerText()) && !/changes to share/.test(await p.locator('[data-testid="client-sees"]').innerText()) && /Share 4 changes/.test(await p.getByTestId('schedule-share').innerText()), `(the consistency round 2026-11-25, a deliberate change: the count is the toolbar's Share 4 changes) "Benjamin still sees the schedule shared on ${dayMonth(shareDay)}." · 4 changes to share`)
     /* (simplify S-02 · Q-03, a deliberate change of this rule) the header's one filled button is Needs you's top row — Dane's approvals come before
        telling the client; the changes to share are a row of the list (and the Schedule's own Share, S-24) */
     ok((await p.locator('[data-testid="project-primary"]').innerText()).trim().length > 0, 'the one filled button: the top Needs you row')
@@ -188,7 +195,7 @@ const msDay = (col, title, num) => noOfIso(day(col, title, num))
     ok(/Moves with/.test(ptext) && /If carpentry moves, painting moves by the same number of days\./.test(ptext), 'Moves with Carpentry fabrication, said in a sentence')
     ok(/7 days later than first shared/.test(ptext), 'plan against actual: "7 days later than first shared"')   /* (Urban Home's sheet 2026-11-21, a deliberate change) days, never weeks — lib/projects/schedule-model.ts `spanWord` */
     ok(/0 of 3 done/.test(ptext) && /Confirm paint colours with Benjamin/.test(ptext), 'its tasks: 0 of 3 done')
-    ok(/Shown to Benjamin/.test(ptext) && /Waiting on someone/.test(ptext) && /A payment falls due here/.test(ptext) && /Ask Benjamin to confirm it/.test(ptext), 'the switches: shown · waiting · payment · confirm')
+    ok(/Shown to Benjamin/.test(ptext) && /Waiting on someone/.test(ptext) && /A payment falls due here/.test(ptext) && new RegExp(`Ask ${BEN} to confirm it`).test(ptext), 'the switches: shown · waiting · payment · confirm')   // (the sales demo 2026-12-01, a deliberate change) F15: the client's full name
     await shot('panel-1440')
     await panel.getByRole('radio', { name: 'In progress' }).click()
     await p.getByRole('button', { name: '1 day', exact: true }).click()
@@ -235,21 +242,21 @@ const msDay = (col, title, num) => noOfIso(day(col, title, num))
     console.log('Share')
     await p.locator('[data-testid="client-sees"]').click(); await p.waitForTimeout(600)
     const pane = p.locator('[data-testid="client-pane"]')
-    ok(await pane.isVisible() && /What Benjamin sees/.test(await pane.innerText()) && (await pane.innerText()).includes(dayMonth(sharedHandover)), `What Benjamin sees beside the list: the copy shared on ${dayMonth(shareDay)} (handover ${dayMonth(sharedHandover)})`)
+    ok(await pane.isVisible() && new RegExp(`What ${BEN} sees`).test(await pane.innerText()) && (await pane.innerText()).includes(dayMonth(sharedHandover)), `What Benjamin sees beside the list: the copy shared on ${dayMonth(shareDay)} (handover ${dayMonth(sharedHandover)})`)   // (the sales demo 2026-12-01, a deliberate change) F15: the client's full name
     await shot('client-pane-1440')
     await p.locator('[data-testid="client-sees"]').click(); await p.waitForTimeout(300)
     await go(`/projects/${benjamin}/schedule?share=1`)   // (simplify S-02, a deliberate change of this rule) Share opens from its row / its deep link, not the header
     const dlg = p.locator('[data-testid="share-dialog"]')
     ok(await dlg.isVisible() && await dlg.locator('[data-testid="share-changes"] li').count() === 4, 'Share changes lists the four changes for Benjamin')
     ok(new RegExp(`Updated .* · Handover is now ${dayLabel(handEnd)}`).test(await dlg.innerText()), `what he will see: "Handover is now ${dayLabel(handEnd)}"`)
-    await p.getByLabel('A note for Benjamin (optional)').fill(`The laminate for your wardrobes arrives a week late, so carpentry runs to ${dayMonth(carpEnd)}.`)
+    await p.getByLabel(`A note for ${BEN} (optional)`).fill(`The laminate for your wardrobes arrives a week late, so carpentry runs to ${dayMonth(carpEnd)}.`)
     await shot('share-1440')
     await p.locator('[data-testid="share-confirm"]').click(); await p.waitForTimeout(1600)
     ok(sql(`select count(*) from project_schedule_shares where project_id='${benjamin}'`) === '2' && sql(`select json_extract(snapshot,'$.handover') from project_schedule_shares where project_id='${benjamin}' order by shared_at desc limit 1`) === isoOf(handEnd), `the snapshot is stored — handover ${dayMonth(handEnd)}`)
     ok(sql(`select json_array_length(changes) from project_schedule_shares where project_id='${benjamin}' order by shared_at desc limit 1`) === '4', '…with its four changes')
     ok(/Shared 4 changes with Benjamin/.test(await snack().innerText()), 'the snackbar: "Shared 4 changes with Benjamin"')
     await go(`/projects/${benjamin}/schedule`)
-    ok(/Benjamin sees this schedule\. Last shared/.test(await p.locator('[data-testid="client-sees"]').innerText()), 'nothing left to share — "Benjamin sees this schedule."')
+    ok(new RegExp(`${BEN} sees this schedule\\. Last shared`).test(await p.locator('[data-testid="client-sees"]').innerText()), 'nothing left to share — "Benjamin sees this schedule."')   // (the sales demo 2026-12-01, a deliberate change) F15: the client's full name
     ok(!(await p.locator('[data-testid="project-primary"]').count()) || !(await p.locator('[data-testid="project-primary"]').innerText()).includes('Share changes'), 'the primary steps back once shared')
     ok(new RegExp(`On track for handover on ${dayLabel(handEnd)}\\.`).test(await p.locator('[data-testid="schedule-summary"]').innerText()), `the summary: "On track for handover on ${dayLabel(handEnd)}."`)
     await shot('schedule-shared-1440')
@@ -333,6 +340,9 @@ const msDay = (col, title, num) => noOfIso(day(col, title, num))
 
     // ── The bell: reminders from dates (Michelle, Ryan's designer) ────────────────────────────────────────────────────────
     console.log('Bell')
+    /* (the sales demo 2026-12-01, a deliberate change) Electrical & plumbing is done in the rebuilt demo, so nothing of Ryan's reads overdue: it is planted as still on site (its end day, 5 Nov, stays) in the probe's own copy and put back in `finally` — the phone's "2 of 7 done" below reads the same planted state */
+    var ELEC_WAS = sql(`select status || '|' || ifnull(done_at, '') from project_milestones where project_id = '${ryan}' and title = 'Electrical & plumbing'`).split('|')
+    sql(`update project_milestones set status = 'in_progress', done_at = NULL where project_id = '${ryan}' and title = 'Electrical & plumbing'`)
     sql(`update members set is_you = case when id='michelle' then 1 else 0 end`)
     await go('/projects')
     await p.locator('[data-notifications-tile]').click(); await p.waitForTimeout(1200)
@@ -379,7 +389,7 @@ const msDay = (col, title, num) => noOfIso(day(col, title, num))
       const runningN = Number(sql(`select count(*) from project_milestones where project_id='${ryan}' and status in ('in_progress', 'blocked') and deleted_at is null`))
       const asked = await q.locator('[data-testid="phone-done-asked"]').count()
       const later = await q.locator('[data-testid="phone-milestone"][data-status="not_started"]').evaluateAll((rs) => rs.filter((r) => r.querySelector('[data-testid="phone-done"], [data-testid="phone-done-asked"]')).length)
-      ok(n >= 1 && n + asked === runningN && later === 0 && /^Mark done$/.test((await q.locator('[data-testid="phone-done"]').first().innerText()).trim()), `a phone row running has its Mark done (${n} + ${asked} asked of ${runningN} running; ${later} on a row not started) (round 15 2026-11-27, a deliberate change)`) }
+      ok(n >= 1 && n + asked === runningN && later === 0 && /^Mark as done$/.test((await q.locator('[data-testid="phone-done"]').first().innerText()).trim()), `a phone row running has its Mark done (${n} + ${asked} asked of ${runningN} running; ${later} on a row not started) (round 15 2026-11-27, a deliberate change)`) }   // (the sales demo 2026-12-01, a deliberate change) Interiors’ / Mark as done
     await q.locator('[data-testid="phone-done"]').first().tap(); await q.waitForTimeout(1500)
     ok(await q.locator('[data-testid="done-sheet"]').isVisible(), '…which opens the Mark done sheet')
     await q.getByRole('button', { name: 'Cancel' }).last().tap(); await q.waitForTimeout(600)
@@ -393,6 +403,7 @@ const msDay = (col, title, num) => noOfIso(day(col, title, num))
     fail++; console.log('  ✗ threw:', e.message.split('\n')[0])
     await shot('failure').catch(() => {})
   } finally {
+    if (typeof ELEC_WAS !== 'undefined') sql(`update project_milestones set status = '${ELEC_WAS[0]}', done_at = ${ELEC_WAS[1] || 'NULL'} where project_id = '${ryan}' and title = 'Electrical & plumbing'`)
     sql(`update members set is_you = case when id='${wasYou}' then 1 else 0 end`)
     await b.close()
     console.log(`\n${pass}/${pass + fail} passed`)

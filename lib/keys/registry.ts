@@ -77,7 +77,7 @@ export const KEYS: KeyDef[] = [
   { id: 'clear', keys: 'esc', label: 'Clear the selection', area: 'list' },
   /* pages */
   { id: 'tabs', keys: '#1–9', label: 'Switch tabs', area: 'page' },
-  { id: 'back', keys: 'esc', label: 'Back', area: 'page' },
+  { id: 'back', keys: 'alt+left', label: 'Back', area: 'page' },   // (the sales demo 2026-11-30, F14) Esc closes overlays only; Back is Alt + ←
   { id: 'preview', keys: 'p', label: 'Preview', area: 'page' },
   /* the Leads listing and a lead */
   { id: 'move-stage', keys: 'm', label: 'Move stage', area: 'lead' },

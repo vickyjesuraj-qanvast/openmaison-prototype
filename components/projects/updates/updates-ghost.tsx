@@ -38,7 +38,7 @@ export function UpdatesGhost({ first = false, title }: { first?: boolean; /** (s
   if (first) {
     return (
       <div className={styles.tab} aria-hidden>
-        <div className={styles.bar}>{title ?? <Words as="h2" className={styles.title}>All Updates</Words>}</div>
+        <div className={styles.bar}>{title ?? <Words as="h2" className={styles.title}>All updates</Words>}</div>
         <ClientTopGhost projectId={projectId} />
         <section className={empty.empty} data-tone="first">
           <span className={empty.glyph} />
@@ -52,7 +52,7 @@ export function UpdatesGhost({ first = false, title }: { first?: boolean; /** (s
   return (
     <div className={styles.tab} aria-hidden>
       <div className={styles.bar}>
-        {title ?? <Words as="h2" className={styles.title}>All Updates</Words>}
+        {title ?? <Words as="h2" className={styles.title}>All updates</Words>}
         {/* (the Projects polish 2026-11-26) the "Show: All ▾" pill is the toolbar's, before the search — on a phone a line of its own */}
         <span className={styles.actions}><span className={styles.showDesk}><Slot kind="btn" w={104} /></span><Slot kind="search" /><Slot kind="btnFold" w={152} /></span>
         <div className={styles.showLine} data-ghost=""><Slot kind="btn" w={104} /></div>

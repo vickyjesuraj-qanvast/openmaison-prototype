@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Checkbox } from '@/components/ds'
+import { SALES_DEMO } from '@/lib/demo/sales'
 import { TextField } from '@/components/om/text-field'
 import { CodeBoxes, emptyCode } from '@/components/om/code-boxes'
 import { Icon } from '@/components/om/icon'
@@ -210,7 +211,7 @@ export function StudioSignIn({ next, notice, hint, demo, signUps = 'open', studi
             {/* (the restore 2026-10-31 — R-27) the demo's two lines under the form again: what any code is, then who to try (the calm UI build had
                 made them one grey box, 1-46) */}
             {demo ? <p className={styles.fine} data-testid="sign-in-demo">{SIGN_IN.demo}</p> : null}
-            {demo && hint && step === 'contact' ? <p className={styles.fine} data-testid="sign-in-hint">{hint}</p> : null}
+            {demo && hint && !SALES_DEMO && step === 'contact' ? <p className={styles.fine} data-testid="sign-in-hint">{hint}</p> : null}
             <TermsLine testId="sign-in-terms" />
           </div>
         </div>
@@ -229,7 +230,7 @@ export function StudioSignInGhost({ demo = true, hint, signUps = 'open', studio 
   const persona = studio === undefined ? personaOf(params.get('studio')) : PERSONAS.find((p) => p.name === studio) ?? null
   const base = persona ? persona.signInHint ?? '' : BASE_HINT
   const kept = useSyncExternalStore(noStore, () => { try { return localStorage.getItem(hintKeyOf(persona?.key)) ?? base } catch { return base } }, () => base)
-  const line = hint ?? kept
+  const line = SALES_DEMO ? '' : hint ?? kept
   return (
     <GhostSheet label="Loading">
       <div className={`${portal.page} ${portal.signinPage}`} aria-hidden>

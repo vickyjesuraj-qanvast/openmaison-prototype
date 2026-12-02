@@ -16,6 +16,7 @@ import { withFrom } from '@/lib/nav'
 import { leaveThen } from '@/components/company/leave-guard'   // (pending modules S16) unsaved Company / Settings edits ask before the move (REG-791)
 import type { MaisonPlan, MaisonPlanDo, MaisonProposal, MaisonReceipt } from '@/lib/maison-ai'
 import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos
+import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Interiors’", never "Interiors’s"
 
 /** (the Dashboard redesigned 2026-10-26, lane D4) A quote's reminder in the quote screen's own words (lib/quotes/next-step.ts), with the link
     the client already has — built here, where the link's address is known. */
@@ -61,7 +62,7 @@ export function usePlanRunner(opts?: { onReceipt?: (r: MaisonReceipt) => void })
             return true
           }
           const undo = async () => { const u = await undoQuoteReminder({ eventId: r.eventId }).catch(() => ({ error: 'the connection dropped' })); router.refresh(); return 'error' in u ? u.error : null }
-          if (onReceipt) onReceipt({ text: 'Reminder opened in WhatsApp', meta: `${d.client} · ${d.number}`, undo: { run: undo, done: `The reminder is off ${d.first}’s Activity` }, open })
+          if (onReceipt) onReceipt({ text: 'Reminder opened in WhatsApp', meta: `${d.client} · ${d.number}`, undo: { run: undo, done: `The reminder is off ${possessive(d.first)} Activity` }, open })
           else snackbar({ key: 'maison-remind', message: `Reminder to ${d.first} opened in WhatsApp`, actionLabel: 'Undo', onAction: () => { void undo().then((e) => snackbar({ message: e ? couldnt('take the reminder back', e) : 'The reminder is off the Activity' })) } })
           router.refresh()
           return true

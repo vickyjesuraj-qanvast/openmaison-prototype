@@ -192,7 +192,7 @@ async function measure(b, opts, url, blocks, max = 6) {
     ok(num(await tileValue(d, 'closures-contracts')) === won && (await tileValue(d, 'closures-rate')).endsWith('%'), `Closures: the Qanvast leads won (${won})`)
     /* (the restore 2026-10-31, a deliberate change — R-87) the prototype note is a line under the view again, in words · (the pending calls build 2026-11-03, a deliberate change) c02-r73: the
        sentence is the house Demo chip in the view's bar again — its words on a hover, a focus or a tap */
-    ok(/Simulated on this prototype/.test(await d.getByTestId('qanvast-account-sample').first().getAttribute('aria-label') ?? '') && await d.getByTestId('qanvast-account-bar').getByTestId('qanvast-account-sample').count() === 1, 'the stand-in says it is one — the Demo chip in the view’s bar')
+    ok(/^In this demo/.test(await d.getByTestId('qanvast-account-sample').first().getAttribute('aria-label') ?? '') && await d.getByTestId('qanvast-account-bar').getByTestId('qanvast-account-sample').count() === 1, 'the stand-in says it is one — the Demo chip in the view’s bar')   // (the sales demo 2026-11-30, a deliberate change)
     await shot(d, '01-credits-overview-1440', true)
     /* Maison AI answers from the page */
     await fab(d)

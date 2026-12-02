@@ -6,6 +6,9 @@ const DB = `${S}/test.db`
 const OUT = `${S}/shots`
 const BASE = 'http://localhost:3011'
 const q = (sql) => execSync(`sqlite3 "${DB}" "${sql.replace(/"/g, '\\"')}"`).toString().trim()
+/* (the sales demo 2026-12-01, a deliberate change) members carry surnames and every notice names them in full: the names are read from the records */
+const NM = (id) => q(`SELECT name FROM members WHERE id = '${id}'`)
+const DANE = NM('dane'), SARAH = NM('sarah'), JAMES = NM('james')
 let pass = 0, fail = 0
 const ok = (c, m) => { if (c) { pass++; console.log('  ok  ', m) } else { fail++; console.log('  FAIL', m) } }
 
@@ -26,7 +29,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ok  ', m) } else { fail++
   ok(daneRows === Number(q(`SELECT count(*) FROM leads WHERE deleted_at IS NULL AND direct = 0`)), `Dane sees ${daneRows} leads (every live lead)`)
   const block = page.getByRole('button', { name: /^Demo Studio/ })
   ok(await block.isVisible(), 'the Demo Studio block is a button')
-  ok((await block.innerText()).includes('Dane · Owner'), 'second line reads the member signed in — Dane · Owner')   // (the calm UI build 2026-10-27, a deliberate change) (the audit's 1-38: was the mock's "Dane Bruce Lee")
+  ok((await block.innerText()).match(new RegExp(`${DANE} · Owner`)), `second line reads the member signed in — ${DANE} · Owner`)   // (the calm UI build 2026-10-27, a deliberate change) (the audit's 1-38: was the mock's "Dane Bruce Lee")
   await page.screenshot({ path: `${OUT}/va-01-rail-dane.png`, clip: { x: 0, y: 824, width: 360, height: 200 } })
   await block.click()
   const menu = page.getByRole('menu', { name: 'View as' })
@@ -35,20 +38,20 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ok  ', m) } else { fail++
   ok(await menu.getByRole('group', { name: 'Members' }).count() === 1 && await menu.getByTestId('demo-fold').count() === 0, 'the menu shows View as itself — no fold to open')
   const items = menu.getByRole('group', { name: 'Members' }).getByRole('menuitemradio')   // (REG-705) the menu also holds the Studio plan group
   ok((await items.count()) === 9, `menu lists ${await items.count()} members (9 expected, Hui Min, Priya Tan · Accounting and Nurul Huda · Marketing included)`) /* (parity map, FB-114; S44O — call C6, R164's Marketing member: deliberate changes of this rule) */
-  ok(await menu.getByText('Demo only', { exact: true }).first().isVisible(), 'Demo only pill')   // (the consistency round 2026-11-25, a deliberate change) REG-6393: the Studio plan group wears the same "Demo only" tag — the first is View as's here
-  ok((await items.filter({ hasText: 'Dane' }).getAttribute('aria-checked')) === 'true', 'Dane is ticked')
+  ok(await menu.getByText('Demo', { exact: true }).first().isVisible(), 'Demo tag')   // (the consistency round 2026-11-25, a deliberate change) REG-6393: the Studio plan group wears the same "Demo only" tag — the first is View as's here   // (the sales demo 2026-11-30, a deliberate change)
+  ok((await items.filter({ hasText: DANE }).getAttribute('aria-checked')) === 'true', 'Dane is ticked')
   ok(await items.filter({ hasText: 'Hui Min' }).getByText('Admin', { exact: true }).isVisible(), 'Hui Min · Admin')
-  ok(await items.filter({ hasText: 'Sarah' }).getByText('Designer · reports to James').isVisible(), 'Sarah · Designer · reports to James')
+  ok(await items.filter({ hasText: SARAH }).getByText(`Designer · reports to ${JAMES}`).isVisible(), `${SARAH} · Designer · reports to ${JAMES}`)
   await page.screenshot({ path: `${OUT}/va-02-menu.png` })
 
   console.log('View as Sarah (Designer)')
-  await items.filter({ hasText: 'Sarah' }).click()
-  await page.getByText('Viewing as Sarah · Designer').waitFor({ timeout: 10000 })
-  ok(true, 'snackbar: Viewing as Sarah · Designer')
-  ok(await page.getByRole('button', { name: 'Back to Dane' }).isVisible(), 'snackbar offers Back to Dane')
+  await items.filter({ hasText: SARAH }).click()
+  await page.getByText(`Viewing as ${SARAH} · Designer`).waitFor({ timeout: 10000 })
+  ok(true, `snackbar: Viewing as ${SARAH} · Designer`)
+  ok(await page.getByRole('button', { name: `Back to ${DANE}` }).isVisible(), 'snackbar offers Back to Dane')
   ok(q(`SELECT id FROM members WHERE is_you = 1`) === 'sarah', 'the flag moved to Sarah')
   await page.waitForTimeout(1500)
-  ok((await block.innerText()).includes('Viewing as Sarah'), 'second line reads Viewing as Sarah')
+  ok((await block.innerText()).includes(`Viewing as ${SARAH}`), 'second line reads Viewing as Sarah')
   await page.screenshot({ path: `${OUT}/va-03-sarah-leads.png` })
   await page.goto(`${BASE}/leads?scope=all`, { waitUntil: 'networkidle' })   // (the calm round 5 landing 2026-11-21, a deliberate change) Open leads is the default — every live lead is All leads
   const sarahRows = await rows()
@@ -87,8 +90,8 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ok  ', m) } else { fail++
   console.log('Back to Dane')
   await page.getByRole('button', { name: /^Demo Studio/ }).click()
   await page.getByRole('menu', { name: 'View as' }).waitFor()   // (the restore 2026-10-31, a deliberate change — R-13) no fold
-  await page.getByRole('menu', { name: 'View as' }).getByRole('menuitemradio').filter({ hasText: 'Dane' }).click()
-  await page.getByText('Viewing as Dane · Owner').waitFor({ timeout: 10000 })
+  await page.getByRole('menu', { name: 'View as' }).getByRole('menuitemradio').filter({ hasText: DANE }).click()
+  await page.getByText(`Viewing as ${DANE} · Owner`).waitFor({ timeout: 10000 })
   ok(q(`SELECT id FROM members WHERE is_you = 1`) === 'dane', 'the flag is back on Dane')
   await page.goto(`${BASE}/leads?scope=all`, { waitUntil: 'networkidle' })   // (the calm round 5 landing 2026-11-21, a deliberate change) Open leads is the default — every live lead is All leads
   ok((await rows()) === daneRows, 'Dane sees every lead again')

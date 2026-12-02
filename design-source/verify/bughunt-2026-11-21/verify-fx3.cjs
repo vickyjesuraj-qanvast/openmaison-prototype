@@ -93,6 +93,7 @@ const pictures = (p, sel) => p.locator(sel).evaluateAll((els) => els.map((el) =>
 const waitLoaded = async (p, sel, ms = 8000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { const all = await pictures(p, sel); if (all.length && all.every((x) => x.loaded)) return all; await p.waitForTimeout(250) } return pictures(p, sel) }
 
 /* ── the Schedule ── */
+let r6Link = null   // the photo link R6 adds to its copy
 const P = 'a3f655a3-c603-42b0-af12-2767a0500138'   // P-2026-002, Benjamin Han
 
 ;(async () => {
@@ -291,6 +292,11 @@ const P = 'a3f655a3-c603-42b0-af12-2767a0500138'   // P-2026-002, Benjamin Han
     })
 
     await step('R6 · a milestone’s photos under a finger: a 44 box each, two side by side never take each other’s taps', async () => {
+      /* (the sales demo 2026-12-01, a deliberate change) the demo's one update with two files on a milestone carries a photo and a PDF now, so no row shows two
+         photos. The rule needs one: the probe adds a second photo to that published update in its own copy (a Files picture no update carries) and takes it off in `finally` */
+      const upd = sql(`select u.id from project_updates u where u.project_id = '${P}' and u.status = 'published' and u.deleted_at is null and u.milestone_id is not null and exists (select 1 from project_update_files f join lead_files l on l.id = f.file_id where f.update_id = u.id and l.kind = 'image') limit 1`)
+      const pic2 = sql(`select l.id from lead_files l join projects pr on pr.lead_id = l.lead_id where pr.id = '${P}' and l.kind = 'image' and l.deleted_at is null and l.thumb is not null and not exists (select 1 from project_update_files f where f.file_id = l.id) order by l.created_at limit 1`)
+      if (upd && pic2) { sql(`insert into project_update_files (update_id, file_id, position, created_at) values ('${upd}', '${pic2}', 9, strftime('%s','now'))`); r6Link = { upd, pic2 } }
       const ctx = await b.newContext({ viewport: { width: 1024, height: 768 }, isMobile: true, hasTouch: true }); const p = await page(ctx, 'r6')
       await go(p, `/projects/${P}/schedule`, 1500)
       const tl = p.locator('[data-testid="schedule-view"] button, [data-testid="schedule-view"] [role="radio"]', { hasText: 'Bars' }).first()   // (the consistency round 2026-11-25, a deliberate change — F2, Q8) the switch reads "Rows · Bars"; the bars are the timeline
@@ -356,6 +362,7 @@ const P = 'a3f655a3-c603-42b0-af12-2767a0500138'   // P-2026-002, Benjamin Han
 
     ok(errors.length === 0, 'no page errors', errors.slice(0, 5))
   } finally {
+    if (r6Link) sql(`delete from project_update_files where update_id = '${r6Link.upd}' and file_id = '${r6Link.pic2}'`)
     try { restoreAll() } catch (e) { console.log('  ✗ restore:', e.message) }
     for (const m of people) sql(`update members set is_you = ${m.you ? 1 : 0}, dashboard_prefs = ${m.prefs == null ? 'null' : `'${String(m.prefs).replace(/'/g, "''")}'`} where id = '${m.id}'`)
     if (menuBefore === '<none>') sql(`delete from settings where key = 'menu'`); else sql(`update settings set value = '${menuBefore.replace(/'/g, "''")}' where key = 'menu'`)

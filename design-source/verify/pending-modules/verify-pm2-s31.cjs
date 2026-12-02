@@ -184,7 +184,7 @@ const FOUND = (() => { try { return fs.readdirSync(HOME) } catch { return [] } }
       const labels = await c.locator('[data-testid="sign-up-details"] label').allInnerTexts()
       ok(['Studio name', 'Your name', 'Mobile number', 'Work email (optional)'].every((l) => labels.some((x) => x.replace(/\*$/, '').trim() === l)), `four fields: Studio name · Your name · Mobile number · Work email (optional) (${labels.join(' · ')})`)
       ok(await text(c.getByTestId('sign-up-plan')) === 'You start on Free: 150 AI credits to try the tools, then 30 a month. Upgrade any time.', 'the plan, said before anyone commits (1.0’s Free: 150 welcome, 30 a month)')
-      ok(/^Demo only — no text or email is sent/.test(await text(c.getByTestId('sign-up-demo'))) && /opens on its own here, and the demo studio stays as it is/.test(await text(c.getByTestId('sign-up-prototype'))), 'the stand-in says no text is sent, and that the demo stays as it is')
+      ok(/^In this demo, any six digits work — no code is sent/.test(await text(c.getByTestId('sign-up-demo'))) && /opens on its own and the demo studio stays as it is/.test(await text(c.getByTestId('sign-up-prototype'))), 'the stand-in says no text is sent, and that the demo stays as it is')   // (the sales demo 2026-11-30, a deliberate change)
       await c.getByTestId('sign-up-send').click(); await settle(c, 400)
       let errs = await fieldErrors(c)
       ok(errs.includes('Enter your studio’s name') && errs.includes('Enter your name') && errs.includes('Enter your mobile number'), `nothing typed: each field says what it needs (${errs.join(' · ')})`)
@@ -345,7 +345,7 @@ const FOUND = (() => { try { return fs.readdirSync(HOME) } catch { return [] } }
       await switchTo(c, 'Demo Studio')
       ok(/Switched to Demo Studio/.test(await waitSnack(c, /Switched/)), '“Switched to Demo Studio”')
       /* (Vicky's pending calls 2026-11-25, a deliberate change — R10-18, REG-6601: the demo wears its brand kit's arch, never the mocked cube) */
-      ok(await text(c.getByTestId('studio-name')) === 'Demo Studio' && (await studioBlock(c).locator('img').getAttribute('src')) === '/demo-studio/logo.svg' && /Dane · Owner/.test(await text(studioBlock(c))), 'the demo’s block — Demo Studio · Dane · Owner, with its brand kit’s mark')
+      ok(await text(c.getByTestId('studio-name')) === 'Demo Studio' && (await studioBlock(c).locator('img').getAttribute('src')) === '/demo-studio/logo.svg' && new RegExp(`${sql("select name from members where id = 'dane'")} · Owner`).test(await text(studioBlock(c))), 'the demo’s block — Demo Studio · Dane · Owner, with its brand kit’s mark')   // (the sales demo 2026-12-01, a deliberate change) the member is his full name
       await go(c, '/leads', 900)
       ok(!/Add your first lead/.test(await text(c.locator('main'))) && Number(sql(`select count(*) from leads where deleted_at is null and direct = 0`)) > 0, 'the demo’s leads are back')
       const touched = TABLES.filter((t) => hashOf(t) !== demoBefore.get(t))
@@ -466,7 +466,7 @@ const FOUND = (() => { try { return fs.readdirSync(HOME) } catch { return [] } }
       await go(p, '/leads', 1200); await closeWelcome(p)
       ok(await sideways(p) <= 0, 'the new studio’s Leads at 390: no sideways scroll')
       await p.getByTestId('phone-avatar').click(); await settle(p, 800)
-      ok(/^Studio\s*Demo only/i.test(await text((await openDemo(p)).getByTestId('demo-studios'))) && /Aisha Rahman Design|Lim & Co Interiors/.test(await text((await openDemo(p)).getByTestId('demo-studios'))), 'the phone’s You sheet carries the Studio group')   // (the studio switch 2026-11-24, a deliberate change) its title "Studio · Demo only"
+      ok(/^Studio\s*Demo/i.test(await text((await openDemo(p)).getByTestId('demo-studios'))) && /Aisha Rahman Design|Lim & Co Interiors/.test(await text((await openDemo(p)).getByTestId('demo-studios'))), 'the phone’s You sheet carries the Studio group')   // (the studio switch 2026-11-24, a deliberate change) its title "Studio · Demo only"   // (the sales demo 2026-11-30, a deliberate change)
       await shot(p, '16-you-sheet-390')
       await P.close()
     }

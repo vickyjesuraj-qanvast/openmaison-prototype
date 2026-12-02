@@ -257,7 +257,8 @@ async function measure(b, opts, url, blocks, max = 30, screens = 1) {
       ok(/^member · last active · days active · ai (runs|uses) · quotes sent · (tasks|to-dos) done · site updates$/.test(heads.join(' · ')), 'the columns, Sign-ins off until switched on', heads.join(' · '))   // (the calm UI build 2026-10-27, a deliberate change) AI uses once B1's model lands (5-22)
       ok(await table.locator('[role="row"][data-testid="health-member-row"]').count() === num(`select count(*) from members where is_active = 1`), 'a row for every active member — the idle too')
       const now = Date.now(), lo = now - 90 * DAY
-      const daneDays = num(`select count(distinct date(at / 1000, 'unixepoch', 'localtime')) from (${ACTS_SQL}) where m = 'dane' and at >= ${lo} and at <= ${now + 5000}`)
+      /* (the sales demo 2026-12-01, a deliberate change) one clock: a day is the studio's (Singapore) calendar day, as the app counts it (`dayOfStamp`) — the probe counted this machine's own day, which splits the rebuilt demo's late evenings differently */
+      const daneDays = num(`select count(distinct date(at / 1000, 'unixepoch', '+8 hours')) from (${ACTS_SQL}) where m = 'dane' and at >= ${lo} and at <= ${now + 5000}`)
       const dane = table.locator('[role="row"]').filter({ hasText: 'Dane' }).first()
       ok(n(await dane.locator('[data-col="days"]').innerText()) === daneDays, `Dane’s Days active = the days the records name him (${daneDays})`)
       ok(n(await dane.locator('[data-col="ai"]').innerText()) === num(`select count(*) from credit_ledger where reason = 'spend' and member_id = 'dane' and ${ms('created_at')} >= ${lo}`), 'Dane’s AI runs = his charges')

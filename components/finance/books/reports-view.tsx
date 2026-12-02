@@ -5,6 +5,7 @@ import { ProLocked } from '@/components/credits/pro-tag'
 import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Button } from '@/components/ds'
+import { EMPTY } from '@/lib/format'
 import { Icon } from '@/components/om/icon'
 import { Chips } from '@/components/om/chips'
 import { StatTile } from '@/components/om/stat-tile'
@@ -55,7 +56,7 @@ function ReportTableView({ t, reportKey }: { t: ReportTable; reportKey: string }
     const text = cellText(r.cells[key] ?? null, col?.kind)
     const cls = [col?.kind === 'money' || col?.kind === 'count' || col?.kind === 'pct' || col?.kind === 'date' ? b.num : '', r.strong ? b.strong : '', toned(r, key) ? TONE_CLASS[r.tone!] : ''].filter(Boolean).join(' ')
     if (key === t.columns[0]?.key && r.href) return <Link href={r.href} className={b.nameLink}>{text}</Link>
-    return <span className={cls || undefined}>{text || '--'}</span>
+    return <span className={cls || undefined}>{text || EMPTY}</span>
   }
   return <CreditsTable table={`books-report-${reportKey}-${t.key}`} title={t.title} help={t.help} testId={`report-table-${t.key}`} defs={defs} rows={rows} rowKey={(r) => r.id} cell={cell} empty={t.empty} />
 }

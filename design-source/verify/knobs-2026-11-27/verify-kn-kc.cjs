@@ -181,7 +181,9 @@ const readList = (page, sel, L) => page.evaluate(({ sel, L }) => {
         for (const L of LISTS) {
           const c = await ctx(w)
           const p0 = await pageOf(c, `c13-real-${w}`); await go(p0, L.url); await p0.mouse.move(720, 8).catch(() => {})
-          const real = await readList(p0, L.table, L); await p0.close()
+          const real = await readList(p0, L.table, L)
+          if (real) real.cardHs = await p0.locator(`${L.table} [role="row"][data-kb-row]`).evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().height))).catch(() => [])
+          await p0.close()
           /* the reveal held (fx13-f's way): first paint reported far ahead, so PageReveal keeps the ghost up */
           await c.addInitScript(() => { const orig = performance.getEntriesByType.bind(performance); performance.getEntriesByType = function (t) { return t === 'paint' ? [{ name: 'first-contentful-paint', entryType: 'paint', startTime: 1.5e9, duration: 0 }] : orig(t) } })
           const p = await pageOf(c, `c13-ghost-${w}`); await p.goto(BASE + L.url, { waitUntil: 'load' }).catch(() => {}); await p.waitForTimeout(1500)
@@ -193,11 +195,13 @@ const readList = (page, sel, L) => page.evaluate(({ sel, L }) => {
           })
           if (!g || !real) { ok(false, `${L.name} at ${w}: the ghost and the page`, { g: !!g, real: !!real }); await c.close(); continue }
           if (w === 1440) {
-            const gh = g.heads.slice(0, real.heads.length)
-            ok(g.table && g.heads.length === real.heads.length + 1 && real.heads.every((h, i) => Math.abs(h.x - gh[i].x) <= 2 && Math.abs(h.w - gh[i].w) <= 2), `${L.name} at 1440: the ghost's columns are the page's (${real.heads.map((h) => h.col).join(' · ')}) and the pair's band`, { real: real.heads, ghost: g.heads })
+            /* (the sales demo 2026-12-02, a deliberate change) Apps › Quotes' Valid until rests below 1500 with a mouse, and the ghost hides it by its CSS media — a head that draws nothing is not a column */
+            const gh = g.heads.filter((h) => h.w > 0).slice(0, real.heads.length)
+            ok(g.table && g.heads.filter((h) => h.w > 0).length === real.heads.length + 1 && real.heads.every((h, i) => Math.abs(h.x - gh[i].x) <= 2 && Math.abs(h.w - gh[i].w) <= 2), `${L.name} at 1440: the ghost's columns are the page's (${real.heads.map((h) => h.col).join(' · ')}) and the pair's band`, { real: real.heads, ghost: g.heads })
             ok(g.rows.every((r, i) => Math.abs(r.y - real.rowTops[i]) <= 2 && Math.abs(r.h - real.rowH) <= 1), `${L.name} at 1440: its rows stand where the page's do`, { real: real.rowTops, ghost: g.rows.map((r) => r.y) })
           } else {
-            ok(!g.table && g.cards.length > 0 && Math.abs(g.cards[0].y - real.rowTops[0]) <= 2 && Math.abs(g.cards[0].h - real.rowH) <= 2, `${L.name} at 390: the ghost draws cards where the page's cards are (${g.cards[0]?.h} tall)`, { real: [real.rowTops[0], real.rowH], ghost: g.cards[0] })
+            ok(!g.table && g.cards.length > 0 && Math.abs(g.cards[0].y - real.rowTops[0]) <= 2 && (Math.abs(g.cards[0].h - real.rowH) <= 2 || (real.cardHs ?? []).some((h) => Math.abs(g.cards[0].h - h) <= 2)),   /* (the sales demo 2026-12-01, a deliberate change) a card is as tall as its story: the first quote is With client (a third line — sent · not opened · valid until), a signed one has two — the ghost draws a plain card, which one of the page's cards is */
+             `${L.name} at 390: the ghost draws cards where the page's cards are (${g.cards[0]?.h} tall)`, { real: [real.rowTops[0], real.rowH], ghost: g.cards[0] })
           }
           await shot(p, `c13-ghost-${w}-${L.tab}`)
           await c.close()

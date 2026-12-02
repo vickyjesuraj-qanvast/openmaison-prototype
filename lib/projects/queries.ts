@@ -15,7 +15,7 @@ import { contracts, leadAssignees, leadEvents, leadFileRenders, leadFiles, leadN
 import { withYou } from '@/lib/db/session'   // (pending modules S43A) "you" = this request's member
 import { fetchViewer, visibleLeadIds, canOpenLead } from '@/lib/leads/visibility'
 import { assignHint, assignableIds, type Viewer } from '@/lib/leads/assign-policy'
-import { isOverdue, titleCaseName, studioDayNumber } from '@/lib/format'
+import { isOverdue, titleCaseName, studioDayNumber, greetName } from '@/lib/format'
 import { parseSplitRows } from '@/lib/quotes/payments'
 import { fetchLeadActivity, type ActivityEvent } from '@/lib/leads/activity'
 import { countLeadNotes } from '@/lib/leads/notes'   // (the project page 2026-11-24, P6)
@@ -312,7 +312,7 @@ export type WithClient = {
 /** (simplify S-01) A COMING UP row: a milestone starting or ending, a task with someone from outside, the next invoice — `day` a day number
     (null for the invoice, which waits on its milestone). */
 export type ComingUpItem = { key: string; day: number | null; title: string; caption?: string; icon: string; href: string }
-const firstOfName = (n: string) => titleCaseName(n).split(/\s+/)[0] ?? n
+const firstOfName = (n: string) => greetName(titleCaseName(n))
 
 export type ProjectDetail = {
   project: { id: string; number: string; name: string; stage: ProjectStage; projectType: string | null; startDate: Date | null; targetEndDate: Date | null; startedAt: Date | null; completedAt: Date | null; createdAt: Date; updatedAt: Date
@@ -568,7 +568,7 @@ async function fetchProjectDetailUncached(projectId: string): Promise<ProjectDet
 
   /* ── (simplify S-01 · S-02 · S-04 · S-05 · S-20 · Q-09 — package K-N, contract B) Needs you, the header's one action, the tabs' counts, With
      {client} and Coming up — every fact read from a record (P2 §6.11: never page memory), each list scoped to this viewer ── */
-  const firstOfClient = titleCaseName(l.name).split(/\s+/)[0] ?? titleCaseName(l.name)
+  const firstOfClient = greetName(titleCaseName(l.name))
   const memberName = (id: string | null | undefined) => (id ? studio.find((m) => m.id === id)?.name ?? null : null)
   const reviewsUpdates = mayReviewUpdate(viewer.role, { id: viewer.id, reviewers: await fetchUpdateReviewers() })   // (gaps build D, item 10) named reviewers too
   const answers = answersSchedule(viewer)

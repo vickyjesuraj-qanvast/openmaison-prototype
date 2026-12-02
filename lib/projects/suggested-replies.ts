@@ -5,6 +5,8 @@
  * acknowledgement 1.0 offered. A tap fills the box — nothing is ever sent by itself. A stand-in: no model reads the message.
  */
 
+import { greetName } from '@/lib/format'
+
 type Rule = { words: readonly string[]; reply: (first: string) => string }
 
 /** Each row: any of its words in the client's message (whole words, any case) offers its reply. Order = how sure the match is. */
@@ -36,7 +38,7 @@ const said = (text: string, w: string) => new RegExp(`(^|[^a-z0-9])${esc(w.toLow
 export function suggestReplies(message: string, client: string): string[] {
   const text = message.toLowerCase().replace(/\s+/g, ' ').trim()
   if (!text) return []
-  const first = client.trim().split(/\s+/)[0] || client.trim() || 'there'
+  const first = greetName(client) || 'there'
   const out: string[] = []
   for (const r of RULES) {
     if (out.length >= 2) break

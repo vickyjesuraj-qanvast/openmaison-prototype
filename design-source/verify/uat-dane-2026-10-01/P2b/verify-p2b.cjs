@@ -4,6 +4,11 @@
 //   DATABASE_URL=file:<scratch.db> npx next start -p 3033
 //   TESTDB=<scratch.db> BASE=http://localhost:3033 NODE_PATH=$PWD/node_modules node design-source/verify/uat-dane-2026-10-01/P2b/verify-p2b.cjs
 const { chromium } = require('playwright')
+/* (the sales demo 2026-12-01, a deliberate change) F10: Settings' long modules fold by card — closed except the first, one press (or an address's #id) opens one. This probe tests the cards' controls, not the
+   fold: every page it opens in Settings has its cards opened as it loads (the card's own `data-open` attribute, which a re-render never closes). */
+{ const _open = () => { if (!location.pathname.startsWith('/settings')) return; const go = () => document.querySelectorAll('[data-fold-card]:not([data-open])').forEach((c) => c.setAttribute('data-open', '')); new MutationObserver(go).observe(document, { childList: true, subtree: true }); document.addEventListener('DOMContentLoaded', go); go() }
+  const _launch = chromium.launch.bind(chromium)
+  chromium.launch = async (...a) => { const b = await _launch(...a); const nc = b.newContext.bind(b); b.newContext = async (...x) => { const c = await nc(...x); await c.addInitScript(_open); return c }; return b } }
 const { execSync } = require('child_process')
 const path = require('path')
 const openRoles = async (p) => { await p.getByTestId('roles-open-all').click().catch(() => {}); await p.waitForTimeout(300) }   // (the restore 2026-10-31, a deliberate change) R-290: Who may do what is on Roles & access again, every role side by side · (the pending calls build 2026-11-03, a deliberate change) c02-pages: its areas fold, Studio open — Open all opens them
@@ -11,6 +16,8 @@ const DB = process.env.TESTDB, BASE = process.env.BASE || 'http://localhost:3033
 const results = []
 const ok = (name, pass, note = '') => { results.push({ name, pass }); console.log(`${pass ? 'PASS' : 'FAIL'}  ${name}${note ? ' — ' + note : ''}`) }
 const sql = (q) => execSync(`sqlite3 "${DB}" "${q.replace(/"/g, '\\"')}"`).toString().trim()
+/* (the sales demo 2026-12-01, a deliberate change) the studio's default quote template is Demo Studio Quotation now, and each template keeps its own named colours: the default's name is read from the records */
+const DEFAULT_TPL = sql(`select name from quote_templates where is_default = 1 and deleted_at is null limit 1`)
 async function step(name, fn) { try { await fn() } catch (e) { ok(name, false, e.message.split('\n').filter((l) => /waiting for|intercepts|Timeout|Error|expected/.test(l)).slice(0, 4).join(' | ')) } }
 async function ready(page) { await page.waitForLoadState('networkidle').catch(() => {}); await page.waitForTimeout(1000) }
 const snackText = (page) => page.locator('[role="status"][aria-live="polite"]').innerText().catch(() => '')
@@ -113,7 +120,7 @@ const PNG_1PX = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUl
     /* the brand kit's Preview stays pressable for a member who may only read */
     await page.goto(`${BASE}/company/templates/brand`); await ready(page)
     await page.getByTestId('brand-kit-preview-open').click()
-    ok('b-brandkit a reader can open Preview', await page.getByRole('dialog', { name: 'Default Quote PDF' }).isVisible())
+    ok('b-brandkit a reader can open Preview', await page.getByRole('dialog', { name: DEFAULT_TPL }).isVisible())
     await page.keyboard.press('Escape'); await page.waitForTimeout(400)
     viewAs('dane')
   })
@@ -223,7 +230,7 @@ const PNG_1PX = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUl
   await step('b-brandkit', async () => {
     await page.goto(`${BASE}/company/templates/brand`); await ready(page)
     const note = await page.getByTestId('brand-kit-own-note').innerText()
-    ok('b-brandkit the preview says what Default Quote PDF sets for itself', note === 'When it prints, Default Quote PDF keeps its own Brand ink, Brand grey and Table band colours, and its own fonts.', note)   // (the calm UI build 2026-10-27, a deliberate change) 4-35: the preview follows the kit; the note says what the template keeps on paper
+    ok('b-brandkit the preview says what the default template sets for itself', new RegExp(`^When it prints, ${DEFAULT_TPL.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} keeps its own .+ colours, and its own fonts\\.$`).test(note), note)   // (the calm UI build 2026-10-27, a deliberate change) 4-35: the preview follows the kit; the note says what the template keeps on paper
     ok('b-brandkit the hint says where the stamp prints', /The stamp prints only where a template places it\./.test(await page.getByTestId('brand-kit-preview').innerText()))
     { const w = (await page.locator('body').innerText()).replace(/\s+/g, ' ')   // (the restore 2026-10-31, a deliberate change) R-234 · R-235: the intro's last sentence and each card's helper, back
       ok('b-brandkit the intro says a template can still differ, and each card says what it holds', /A template can still differ on its own Brand tab\./.test(w) && /The logo, the company stamp and the accreditation badges a template can place\. PNG, JPG or SVG\./.test(w) && /Seven named colours every template refers to by name/.test(w) /* (UAT round 2026-11-01, a deliberate change: wave A answer 5 — the Second accent) */ && /Four roles a template’s text takes\. Sizes are in points, as on paper\./.test(w)) }
@@ -232,7 +239,7 @@ const PNG_1PX = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUl
   await step('g-preview-large', async () => {
     await page.goto(`${BASE}/company/templates/brand`); await ready(page)
     await page.getByTestId('brand-kit-preview-open').click()
-    const dlg = page.getByRole('dialog', { name: 'Default Quote PDF' })
+    const dlg = page.getByRole('dialog', { name: DEFAULT_TPL })
     await dlg.waitFor(); await page.waitForTimeout(1800)
     const pages = await dlg.locator('[data-testid="template-preview-pages"] [data-page]').count()
     ok('g-preview-large Preview opens every page of the default template', pages >= 2, `${pages} pages`)
@@ -251,7 +258,8 @@ const PNG_1PX = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUl
 
   /* ── b-tags (UAT 3.20, Figma 1654:17) ── */
   await step('b-tags', async () => {
-    const id = sql(`select id from task_templates where name = 'Leads Template'`)
+    /* (the sales demo 2026-12-01, a deliberate change) the demo's task templates carry their own names: the one with the most steps is read from the records */
+    const id = sql(`select t.id from task_templates t join template_tasks x on x.template_id = t.id where t.deleted_at is null group by t.id order by count(*) desc, t.name limit 1`)
     await page.goto(`${BASE}/templates/tasks/${id}`); await ready(page)
     const stepRow = page.getByTestId('template-step').first()
     await stepRow.getByRole('button', { name: /^Tags/ }).click()
@@ -307,7 +315,7 @@ const PNG_1PX = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUl
     ok('g-preview-large Preview shows on a phone', await p.getByTestId('brand-kit-preview-open').isVisible())
     await shot(p, 'phone-brandkit-preview-row-390')
     await p.getByTestId('brand-kit-preview-open').click()
-    const dlg = p.getByRole('dialog', { name: 'Default Quote PDF' }); await dlg.waitFor(); await p.waitForTimeout(1800)
+    const dlg = p.getByRole('dialog', { name: DEFAULT_TPL }); await dlg.waitFor(); await p.waitForTimeout(1800)
     ok('g-preview-large the phone sheet shows the pages', (await dlg.locator('[data-page]').count()) >= 2)
     ok('phone brand kit: no sideways scroll at 390', (await p.evaluate(() => document.documentElement.scrollWidth)) <= 390)
     await shot(p, 'phone-preview-large-390')

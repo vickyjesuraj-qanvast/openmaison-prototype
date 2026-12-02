@@ -7,7 +7,7 @@ import { db } from '@/lib/db'
 import { homeownerHouseholdLinks, homeownerLeadLinks, homeownerProfiles, leadAssignees, leads } from '@/lib/db/schema'
 import { sessionMemberId } from '@/lib/db/session'
 import { MSG } from '@/lib/forms'
-import { SG_MOBILE_MSG, isSgMobile, phoneDigits, titleCaseName } from '@/lib/format'
+import { SG_MOBILE_MSG, isSgMobile, phoneDigits, titleCaseName, greetName, possessive } from '@/lib/format'
 import { dropLeadEvents, logLeadEvent } from '@/lib/leads/events'
 import { revalidateLead } from '@/lib/leads/queries'
 import { canOpenLead, fetchViewer } from '@/lib/leads/visibility'
@@ -62,7 +62,7 @@ export async function addHouseholdMember(leadId: string, input: { name: string; 
   const phone = phoneDigits(String(input.phone ?? ''))
   /* (fix-G, G-05) they sign in with a code sent by SMS — a mobile number, 8 or 9 first */
   if (!isSgMobile(phone)) return { error: SG_MOBILE_MSG }
-  if (phone === ok.phone) return { error: `That’s ${firstName(ok.client)}’s own number — ${firstName(ok.client)} already has their own sign-in` }
+  if (phone === ok.phone) return { error: `That’s ${possessive(greetName(ok.client))} own number — ${greetName(ok.client)} already has their own sign-in` }
   const relationship = cleanRelationship(input.relationship) || null
   const now = new Date()
   const me = await sessionMemberId()

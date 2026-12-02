@@ -7,7 +7,7 @@
  * All of it is invented copy (Q-12), logged with the round.
  */
 import { inviteMessage, waLink as portalWaLink } from '@/lib/portal/model'
-import { wallOf } from '@/lib/format'
+import { wallOf, greetName } from '@/lib/format'
 
 export type TellKind = 'start' | 'done' | 'hold' | 'resume' | 'handover'
 
@@ -38,7 +38,7 @@ export type TellFacts = {
   until?: number | null
 }
 
-const firstOf = (name: string) => name.trim().split(/\s+/)[0] ?? name
+const firstOf = (name: string) => greetName(name.trim())
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 /** "Mon 12 Oct" — the schedule's own day words. */

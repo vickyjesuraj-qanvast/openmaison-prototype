@@ -8,6 +8,7 @@ import { changeWords, dayLabel, dayMonth, dayOf, dayOfIso, handoverOf, plural, s
 import { ClientSchedule } from './client-schedule'
 import { isPausedStage } from '@/lib/portal/schedule-model'   // (simplify S-25 (1))
 import styles from './schedule.module.css'
+import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Interiors’", never "Interiors’s"
 
 /**
  * (Projects round 2, Q-15 · Share.dc.html) Share changes: the list of what changes for the client (what it was struck through, what it is),
@@ -81,7 +82,7 @@ export function ShareDialog({ open, onClose, onShare, onInvite, client, studio, 
   }
   /* (B-01) the honest line about who will see it */
   const noPortal = portal.live ? null : portal.withdrawn
-    ? `${client}’s portal access is withdrawn — the schedule is kept for them, and they see it only if you give access again.`
+    ? `${possessive(client)} portal access is withdrawn — the schedule is kept for them, and they see it only if you give access again.`
     : `${client} has no portal yet — the schedule is kept for them, and they see it once you invite them.`
   if (nothing) {
     return (

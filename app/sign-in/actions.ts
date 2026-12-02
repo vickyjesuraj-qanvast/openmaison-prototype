@@ -194,7 +194,7 @@ export async function switchMyStudio(input: { key: string }): Promise<{ error: s
   const remember = parseSessionCookie((await cookies()).get(SESSION_COOKIE)?.value)?.remember ?? true
   const before = openStudioKey()
   await leaveThisStudio()
-  if (!(await openStudio(place.key))) { await openStudio(before); return { error: 'That studio is no longer on this prototype' } }
+  if (!(await openStudio(place.key))) { await openStudio(before); return { error: 'That studio is no longer in this demo' } }
   const again = (await placesOfPerson(keys)).find((p) => p.key === place.key)
   if (!again) { await openStudio(before); return { error: SWITCH_NOT_YOURS } }
   if (again.joining) await acceptInvitationOf(again.memberId)

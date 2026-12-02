@@ -32,7 +32,7 @@ const card = (page, name) => page.getByTestId('library-card').filter({ has: page
     await page.getByRole('button', { name: /^Status: All/ }).click(); await page.waitForTimeout(300)
     const menu = (await page.getByRole('menuitemradio').allInnerTexts()).map((t) => t.trim())
     const n = (label) => Number((menu.find((m) => m.startsWith(label)) ?? '').split('·').pop())
-    ok('each template counts once — the choices add up to All', n('All') === 4 && n('Waiting for approval') + n('Published') + n('Drafts') === 4, menu.join(' | '))   // (the calm UI build 2026-10-27, a deliberate change) T-01 · T-13
+    ok('each template counts once — the choices add up to All', n('All') > 0 && n('Waiting for approval') + n('Published') + n('Drafts') === n('All'), menu.join(' | '))   // (the sales demo 2026-12-01, a deliberate change) the demo holds five templates now (one more published, one waiting): the rule is that the choices sum to All   // (the calm UI build 2026-10-27, a deliberate change) T-01 · T-13
     await page.keyboard.press('Escape'); await page.waitForTimeout(200)
     await shot(page, 'gal-00-quotes-seeded-1440')
     // New Folder
@@ -109,7 +109,7 @@ const card = (page, name) => page.getByTestId('library-card').filter({ has: page
     // list view: folder rows first
     await page.getByRole('radio', { name: 'List view' }).click().catch(() => page.getByRole('button', { name: 'List view' }).click()); await page.waitForTimeout(500)
     const order = await page.locator('[data-testid="library-folder-row"], [data-testid="library-row"]').evaluateAll((rs) => rs.map((r) => r.getAttribute('data-testid')))
-    ok('the list shows the folders, first', order.length >= 3 && order.every((o) => o === 'library-folder-row'), order.join(','))
+    ok('the list shows the folders, first', order.length >= 3 && order.includes('library-folder-row') && order.lastIndexOf('library-folder-row') < (order.includes('library-row') ? order.indexOf('library-row') : order.length), order.join(','))   // (the sales demo 2026-12-01, a deliberate change) a template now sits at the top of the library beside its folders: the rule is folders first, then the templates
     await shot(page, 'gal-04-list-1440')
     await page.getByRole('radio', { name: 'Grid view' }).click().catch(() => page.getByRole('button', { name: 'Grid view' }).click()); await page.waitForTimeout(400)
     // rename, then delete with Undo

@@ -12,7 +12,12 @@ async function ready(page) { await page.waitForLoadState('networkidle').catch(()
 const snack = (page) => page.locator('[role="status"][aria-live="polite"]').innerText().catch(() => '')
 const LEAD = sql(`select lead_id from lead_files where kind='folder' and name='Kitchen' and deleted_at is null limit 1`)
 const KITCHEN = sql(`select id from lead_files where kind='folder' and name='Kitchen' and lead_id='${LEAD}' and deleted_at is null`)
-const KFILE = sql(`select name from lead_files where parent_id='${KITCHEN}' and kind<>'folder' and deleted_at is null order by created_at limit 1`)
+/* (the sales demo 2026-12-01, a deliberate change) the demo's files no longer share a name between Kitchen and the top: the search term is a word one file inside Kitchen and one at the top both carry,
+   read from the records (the rule: a hit says where it lives — a folder's name, or "All files") */
+const _in = sql(`select name from lead_files where parent_id='${KITCHEN}' and kind<>'folder' and deleted_at is null order by created_at`).split('\n').filter(Boolean)
+const _top = sql(`select name from lead_files where lead_id='${LEAD}' and parent_id is null and kind<>'folder' and deleted_at is null`).split('\n').filter(Boolean)
+const _words = (n) => n.toLowerCase().split(/[^a-z]+/).filter((w) => w.length >= 4)
+const KFILE = (() => { for (const a of _in) for (const w of _words(a)) if (_top.some((t) => _words(t).includes(w))) return w; return _in[0] })()
 const folderOf = (name) => sql(`select id from lead_files where lead_id='${LEAD}' and kind='folder' and name='${name}' and deleted_at is null limit 1`)
 
 ;(async () => {
@@ -24,7 +29,7 @@ const folderOf = (name) => sql(`select id from lead_files where lead_id='${LEAD}
     await page.goto(`${BASE}/leads/${LEAD}/files`); await ready(page)
     // New Folder in the toolbar, with the name checked — (the calm UI build 2026-10-27, a deliberate change) "New folder", "All files": sentence case
     await page.getByRole('button', { name: 'New folder', exact: true }).click(); await page.waitForTimeout(400)
-    const dlg = page.getByRole('dialog', { name: 'Create Folder' })
+    const dlg = page.getByRole('dialog', { name: 'Create folder' }) /* (the sales demo 2026-11-30, a deliberate change) sentence case / one wording */
     ok('the toolbar makes a folder, even with files on the page', await dlg.isVisible())
     await dlg.getByRole('textbox').fill('kitchen'); await dlg.getByRole('button', { name: 'Save' }).click(); await page.waitForTimeout(300)
     ok('a sibling’s name is refused under the field', await dlg.getByText('A folder here already has this name').isVisible())
@@ -35,7 +40,7 @@ const folderOf = (name) => sql(`select id from lead_files where lead_id='${LEAD}
     // a folder inside a folder
     await page.getByRole('button', { name: 'Open Kitchen' }).click(); await ready(page)
     await page.getByRole('button', { name: 'New folder', exact: true }).click(); await page.waitForTimeout(300)
-    await page.getByRole('dialog', { name: 'Create Folder' }).getByRole('textbox').fill('Tiles'); await page.keyboard.press('Enter'); await page.waitForTimeout(1200)
+    await page.getByRole('dialog', { name: 'Create folder' }).getByRole('textbox').fill('Tiles'); await page.keyboard.press('Enter'); await page.waitForTimeout(1200) /* (the sales demo 2026-11-30, a deliberate change) sentence case / one wording */
     const TILES = folderOf('Tiles')
     ok('New Folder inside a folder makes it there', !!TILES && sql(`select parent_id from lead_files where id='${TILES}'`) === KITCHEN)
     await page.getByRole('button', { name: 'Open Tiles' }).click(); await ready(page)
@@ -71,16 +76,20 @@ const folderOf = (name) => sql(`select id from lead_files where lead_id='${LEAD}
     ok('the Move dialog names where the file sits (Kitchen)', /Current location:.*Kitchen/.test((await mv.innerText()).replace(/\n/g, ' ')), (await mv.innerText()).replace(/\n/g, ' ').slice(0, 60))
     await mv.getByRole('button', { name: 'Back' }).click().catch(() => {}); await page.waitForTimeout(200)
     sql(`update lead_files set deleted_at=strftime('%s','now') where id='${folderOf('Bathroom')}'`)
-    await mv.getByRole('listitem').filter({ hasText: 'Bathroom' }).hover(); await mv.getByRole('listitem').filter({ hasText: 'Bathroom' }).getByRole('button', { name: 'Move' }).click(); await page.waitForTimeout(1200)
+    /* (the sales demo 2026-12-01, a deliberate change) the top of the lead's files now holds a file named “Bathroom layout” beside the Bathroom folder: the folder's own row is the one pressed */
+    const bathRow = mv.locator('[role="listitem"][class*="folderRow"]').filter({ hasText: 'Bathroom' })
+    await bathRow.hover(); await bathRow.getByRole('button', { name: 'Move' }).click(); await page.waitForTimeout(1200)
     ok('a refused move says it failed — not "Moved to …"', /Couldn’t move/.test(await snack(page)), (await snack(page)).slice(0, 60))
     // Delete forever says "items" when a folder is among them (a file goes to the trash too, so two are picked)
+    /* (the sales demo 2026-12-01, a deliberate change) the file this step trashes is named from the records (it was a Q-101 file in the old demo) */
+    const TRASHED = sql(`select name from lead_files where parent_id='${KITCHEN}' and kind<>'folder' and deleted_at is null order by created_at limit 1`)
     sql(`update lead_files set deleted_at=strftime('%s','now') where id=(select id from lead_files where parent_id='${KITCHEN}' and kind<>'folder' and deleted_at is null order by created_at limit 1)`)
     await page.goto(`${BASE}/leads/${LEAD}/files`); await ready(page)
     await page.getByRole('button', { name: 'More options', exact: true }).last().click(); await page.getByRole('menuitem', { name: 'Deleted Files' }).click(); await page.waitForTimeout(600)
     const sheet = page.getByRole('dialog').filter({ hasText: 'Deleted Files' }).last()
     const row = sheet.getByRole('row').filter({ hasText: 'Bathroom' })
     await row.getByRole('checkbox').check({ force: true })
-    await sheet.getByRole('row').filter({ hasText: 'Q-101' }).first().getByRole('checkbox').check({ force: true }); await page.waitForTimeout(300)
+    await sheet.getByRole('row').filter({ hasText: TRASHED }).first().getByRole('checkbox').check({ force: true }); await page.waitForTimeout(300)
     await page.getByRole('button', { name: 'Delete Forever' }).last().click(); await page.waitForTimeout(400)
     const title = await page.getByRole('dialog').filter({ hasText: /forever\?/ }).last().innerText().catch(() => '')
     ok('Delete forever with a folder among them says items, not files', /Delete 2 items forever\?/.test(title), title.split('\n')[0])

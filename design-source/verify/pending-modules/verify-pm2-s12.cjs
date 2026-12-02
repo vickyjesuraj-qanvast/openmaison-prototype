@@ -38,6 +38,7 @@ const id = (q) => sql(q).split('\n')[0]
 /* the demo's records */
 const SERENA = id(`select id from leads where name = 'Serena Koh' and deleted_at is null`)   // Germaine's lead (Quote Sent)
 const VINYL = id(`select id from price_book_items where name = 'Vinyl flooring, supply and install' and deleted_at is null`)
+const VINYL_VENDOR = id(`select vendor from price_book_items where id = '${VINYL}'`)   /* (the sales demo 2026-12-01, a deliberate change) the Price book's vinyl now names Underfoot Flooring (R209): the vendor read from the item */
 const PAINT = id(`select id from price_book_items where name = 'Painting, whole unit' and deleted_at is null`)
 const BEN = id(`select id from projects where number = 'P-2026-002'`)   // Benjamin Han — his signed quote's vinyl is on no PO yet
 const BEN_VINYL = id(`select i.id from quote_items i join projects p on p.quote_id = i.quote_id where p.number = 'P-2026-002' and i.name like 'Vinyl flooring%'`)
@@ -100,7 +101,7 @@ const TABLES = ['quotes', 'quote_items', 'quote_payments', 'quote_versions', 'qu
       Q = /\/quotes\/([0-9a-f-]{36})/.exec(p.url())[1]
       ok(/Quote created with 5 lines — 1 took its cost from the Price book/.test(await waitSnack(p, /Quote created/)), 'the snackbar: "Quote created with 5 lines — 1 took its cost from the Price book"')   // (the close-out round 2026-10-31, a deliberate change) C-122: the Price book is named, not "My Items" / "My Sections"
       const v = json(`select price_book_item_id, cost_minor, markup_minor, vendor from quote_items where quote_id = '${Q}' and name like 'Vinyl flooring%'`)[0] ?? {}
-      ok(v.price_book_item_id === VINYL && v.cost_minor === 550 && v.cost_minor + v.markup_minor === 700 && v.vendor === 'Floor Xpert Pte Ltd', `the vinyl line points at My Items' vinyl, costs its S$5.50, still sells at S$7.00, and names its vendor (${JSON.stringify(v)})`)
+      ok(v.price_book_item_id === VINYL && v.cost_minor === 550 && v.cost_minor + v.markup_minor === 700 && v.vendor === VINYL_VENDOR, `the vinyl line points at My Items' vinyl, costs its S$5.50, still sells at S$7.00, and names its vendor (${JSON.stringify(v)})`)
       ok(sql(`select count(*) from quote_items where quote_id = '${Q}' and kind = 'item' and name in ('Painting to the entire unit, Dulux', 'Lay homogeneous floor tiles', 'Wardrobe, master bedroom') and price_book_item_id is null and markup_minor = 0`) === '3', 'the three lines no item surely matches keep their price as their cost, untouched')
       ok(sql(`select price_book_item_id is null and cost_minor = 4000 and markup_minor = 0 from quote_items where quote_id = '${Q}' and name = 'Electrical point, new'`) === '1', 'a sure match whose cost (S$55) would sell the S$40 line below cost is never filled by itself')
     }
@@ -120,7 +121,7 @@ const TABLES = ['quotes', 'quote_items', 'quote_payments', 'quote_versions', 'qu
       ok(await elec.getAttribute('data-tier') === 'sure' && await elec.getAttribute('data-selected') === null && /Below cost/.test(await elec.innerText()), 'a sure match that would sell below cost says "Below cost" and waits unticked')
       ok(await rows.count() === 3 && await paint.getAttribute('data-tier') === 'close' && /close match/i.test(await paint.innerText()) && /Price book: Painting, whole unit/.test(await paint.innerText()), 'a close match says so and names the item it reads like')   // (the close-out round 2026-10-31, a deliberate change) C-122: the Price book is named, not "My Items" / "My Sections"
       ok(await paint.getAttribute('data-selected') !== null && /Cost S\$1,500\.00 a Lot/.test(await paint.innerText()) && /21\.1% margin/.test(await paint.innerText()), 'its price within 15% of the item\'s: ticked, with the item\'s cost and the margin it leaves')
-      ok(await tiles.getAttribute('data-selected') === null && /priced 18% below it/.test(await tiles.innerText()), 'a close match far off in price starts unticked and says how far')
+      ok(await tiles.getAttribute('data-selected') === null && /priced \d+% (below|above) it/.test(await tiles.innerText()) /* (the sales demo 2026-12-01, a deliberate change) how far is read off the demo's own prices (30% now), not a fixed 18 */, 'a close match far off in price starts unticked and says how far')
       const fresh = dlg.getByTestId('fresh-row')
       ok(await fresh.count() === 1 && /Wardrobe, master bedroom/.test(await fresh.innerText()) && await fresh.getAttribute('data-selected') === null, 'the line no item matches waits under "Not in the Price book yet", unticked')   // (the close-out round 2026-10-31, a deliberate change) C-122: the Price book is named, not "My Items" / "My Sections"
       ok((await dlg.getByTestId('match-apply').innerText()).trim() === 'Match 1 line', 'the button says what it does: "Match 1 line"')
@@ -169,7 +170,7 @@ const TABLES = ['quotes', 'quote_items', 'quote_payments', 'quote_versions', 'qu
       const prop = json(`select id, status, created_by from price_book_items where name = 'Wardrobe, master bedroom'`)
       ok(prop.length === 1 && prop[0].status === 'proposed' && prop[0].created_by === 'germaine', 'the wardrobe waits as Germaine\'s proposal (REG-652)')
       const heard = json(`select member_id, title from notifications where kind = 'price_book_proposed' order by created_at desc limit ${Math.max(1, Number(sql(`select count(*) from notifications where kind = 'price_book_proposed'`)) - before)}`)
-      ok(heard.length >= 1 && heard.every((n) => /Germaine proposed “Wardrobe, master bedroom” for the Price book/.test(n.title)) && new Set(heard.map((n) => n.member_id)).size === heard.length && heard.every((n) => ['dane', 'huimin'].includes(n.member_id)), `the Owners and Admins hear once each, by name (${heard.map((n) => n.member_id).join(', ')})`)   // (the close-out round 2026-10-31, a deliberate change) C-122: the Price book is named, not "My Items" / "My Sections"
+      ok(heard.length >= 1 && heard.every((n) => n.title.includes(`${id("select name from members where id = 'germaine'")} proposed “Wardrobe, master bedroom” for the Price book`)) && new Set(heard.map((n) => n.member_id)).size === heard.length && heard.every((n) => ['dane', 'huimin'].includes(n.member_id)), `the Owners and Admins hear once each, by name (${heard.map((n) => n.member_id).join(', ')})`)   // (the close-out round 2026-10-31, a deliberate change) C-122: the Price book is named, not "My Items" / "My Sections"
       await undo(p)
       ok(await until(() => sql(`select count(*) from price_book_items where name = 'Wardrobe, master bedroom'`) === '0'), 'her Undo withdraws her proposal')
       as('dane')
@@ -254,9 +255,9 @@ const TABLES = ['quotes', 'quote_items', 'quote_payments', 'quote_versions', 'qu
       ok(/^Item,Kind,Description,Unit,Cost,Markup,Unit price,Waste %,Category/.test(head.join(',')) && wi > 0 && vinylRow?.[wi] === '8', `the export has a Waste % column, the vinyl's 8 in it (${vinylRow?.[wi]})`)
       await settle(p, 600)
       /* the import reads it back; its vendor picks from the directory */
-      await p.getByTestId('new-template').click(); await p.getByRole('menuitem', { name: 'Import from a spreadsheet…' }).click(); await p.getByTestId('import-dialog').waitFor()
-      await p.getByTestId('import-dialog').getByLabel('Vendor (optional)').fill('haf'); await settle(p, 400)
-      ok(/Hafary/.test(await p.getByTestId('import-vendor-list').innerText().catch(() => '')), '6 · the import\'s Vendor lists Company › Finance › Vendors as you type ("haf" → Hafary)')
+      await p.getByTestId('new-template').click(); await p.getByRole('menuitem', { name: 'Import from a spreadsheet' } /* (the sales demo 2026-12-01, a deliberate change) a ⋮'s verbs carry no “…” */).click(); await p.getByTestId('import-dialog').waitFor()
+      await p.getByTestId('import-dialog').getByLabel('Vendor (optional)').fill('tang'); await settle(p, 400)
+      ok(/Tanglin Tile House/.test(await p.getByTestId('import-vendor-list').innerText().catch(() => '')), '6 · the import\'s Vendor lists Company › Finance › Vendors as you type ("tang" → Tanglin Tile House; the sales demo 2026-12-01, a deliberate change — the demo’s suppliers were renamed)')
       await p.getByTestId('import-dialog').getByLabel('Vendor (optional)').fill(''); await p.keyboard.press('Tab'); await settle(p, 300)   // focus leaves the field: its list shuts
       await p.getByTestId('import-dialog').locator('input[type=file]').setInputFiles({ name: 'probe-s12.csv', mimeType: 'text/csv', buffer: Buffer.from(IMPORT) }); await settle(p, 1200)
       const map = p.getByRole('dialog', { name: 'Import into the Price book' }); await map.waitFor()   // (the close-out round 2026-10-31, a deliberate change) C-122: the Price book is named, not "My Items" / "My Sections"
@@ -277,24 +278,24 @@ const TABLES = ['quotes', 'quote_items', 'quote_payments', 'quote_versions', 'qu
       await p.getByRole('checkbox', { name: `Select ${NAME}` }).click({ force: true }); await settle(p, 300)
       await p.getByText('Set vendor', { exact: true }).click()
       const d = p.getByRole('dialog', { name: 'Set vendor' }); await d.waitFor()
-      await d.getByLabel('Vendor', { exact: true }).fill('floor x'); await settle(p, 400)
+      await d.getByLabel('Vendor', { exact: true }).fill('underfoot f'); await settle(p, 400)
       const list = p.getByTestId('bulk-vendor-list')
-      ok(await list.getByRole('menuitemradio', { name: /Floor Xpert Pte Ltd/ }).count() === 1, 'typing "floor x" offers Floor Xpert Pte Ltd from the directory')
+      ok(await list.getByRole('menuitemradio', { name: /Underfoot Flooring Pte Ltd/ }).count() === 1, 'typing "underfoot f" offers Underfoot Flooring Pte Ltd from the directory')
       await shot(p, '07-bulk-vendor-1440')
-      await list.getByRole('menuitemradio', { name: /Floor Xpert Pte Ltd/ }).click(); await settle(p, 200)
+      await list.getByRole('menuitemradio', { name: /Underfoot Flooring Pte Ltd/ }).click(); await settle(p, 200)
       await d.getByRole('button', { name: 'Apply to 1 item' }).click()
       ok(/1 item changed/.test(await waitSnack(p, /item changed/)), '"1 item changed"')
-      ok(await until(() => sql(`select vendor from price_book_items where name = '${NAME}'`) === 'Floor Xpert Pte Ltd'), 'the item names Floor Xpert Pte Ltd')
+      ok(await until(() => sql(`select vendor from price_book_items where name = '${NAME}'`) === 'Underfoot Flooring Pte Ltd'), 'the item names Underfoot Flooring Pte Ltd')
       await undo(p)
       ok(await until(() => sql(`select coalesce(vendor, '') from price_book_items where name = '${NAME}'`) === v0), 'Undo puts its vendor back')
       await go(p, '/company/price-book')
       await p.getByRole('checkbox', { name: `Select ${NAME}` }).click({ force: true }); await settle(p, 300)
       await p.getByText('Set vendor', { exact: true }).click()
       const d2 = p.getByRole('dialog', { name: 'Set vendor' }); await d2.waitFor()
-      await d2.getByLabel('Vendor', { exact: true }).fill('floor xpert'); await settle(p, 300)
+      await d2.getByLabel('Vendor', { exact: true }).fill('underfoot flooring'); await settle(p, 300)
       await d2.getByText('1 item', { exact: true }).click(); await settle(p, 200)   // away from the list, then Apply
       await d2.getByRole('button', { name: 'Apply to 1 item' }).click()
-      ok(await until(() => sql(`select vendor from price_book_items where name = '${NAME}'`) === 'Floor Xpert Pte Ltd'), 'a name typed in another case lands as the directory spells it')
+      ok(await until(() => sql(`select vendor from price_book_items where name = '${NAME}'`) === 'Underfoot Flooring Pte Ltd'), 'a name typed in another case lands as the directory spells it')
     }
 
     // ── 7 · phone ────────────────────────────────────────────────────────────────────────────────────────────────────────────────

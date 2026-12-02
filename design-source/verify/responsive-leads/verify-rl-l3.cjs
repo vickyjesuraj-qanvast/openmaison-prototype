@@ -47,7 +47,7 @@ const json = (q) => { const out = execSync(`sqlite3 -cmd ".timeout 30000" -json 
 const sqlFile = (text) => { const f = path.join(os.tmpdir(), `rl-l3-${process.pid}.sql`); fs.writeFileSync(f, text); execSync(`sqlite3 -cmd ".timeout 30000" "${DB}" < "${f}"`, { maxBuffer: 256 * 1024 * 1024 }); fs.unlinkSync(f) }
 const lit = (v) => (v === null || v === undefined ? 'NULL' : typeof v === 'number' ? String(v) : `'${String(v).replace(/'/g, "''")}'`)
 let pass = 0, fail = 0
-const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } else { fail++; console.log('  ✗', name) } }
+const ok = (cond, name, detail) => { if (cond) { pass++; console.log('  ✓', name) } else { fail++; console.log('  ✗', name, detail ?? '') } }
 
 ;(async () => {
   // 0 · the pure words, run from the repo
@@ -83,7 +83,12 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
   // ── the records this probe reads: the demo's own, by what they are ──
   const leadId = (name) => sql(`select id from leads where name = '${name}' and deleted_at is null limit 1`)
   const UNSEEN = json(`select id, name from leads where seen_at is null and deleted_at is null and direct = 0`)
-  const NOBODY = sql(`select l.name from leads l where l.stage = 'New' and l.deleted_at is null and l.direct = 0 and not exists (select 1 from lead_assignees a where a.lead_id = l.id) limit 1`)
+  /* (the sales demo 2026-12-01, a deliberate change) every New lead of the rebuilt demo has a member: the probe takes one off a seen New lead in its own copy (the table snapshot above puts it back) */
+  const NOBODY = sql(`select l.name from leads l where l.stage = 'New' and l.deleted_at is null and l.direct = 0 and not exists (select 1 from lead_assignees a where a.lead_id = l.id) limit 1`) || (() => {
+    const n = sql(`select l.name from leads l where l.stage = 'New' and l.deleted_at is null and l.direct = 0 and l.seen_at is not null order by l.created_at asc limit 1`)
+    sql(`delete from lead_assignees where lead_id = (select id from leads where name = '${n.replace(/'/g, "''")}' and deleted_at is null limit 1)`)
+    return n
+  })()
   const OWNED_NEW = sql(`select l.name from leads l where l.stage = 'New' and l.deleted_at is null and l.direct = 0 and l.seen_at is not null and exists (select 1 from lead_assignees a where a.lead_id = l.id) order by l.created_at desc limit 1`)
   const LATE_RETURN = sql(`select l.name from leads l where l.source = 'Qanvast' and l.stage not in ('Lost','Won') and l.deleted_at is null and l.direct = 0 and l.created_at < strftime('%s','now') - 31 * 86400 and not exists (select 1 from lead_returns r where r.lead_id = l.id) and not exists (select 1 from projects p where p.lead_id = l.id and p.deleted_at is null) limit 1`)
   const EXISTING_PHONE = sql(`select phone from leads where deleted_at is null and direct = 0 and phone is not null and length(phone) = 8 limit 1`)
@@ -322,7 +327,7 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
     await shot(t, '12-t768-edit-list')
     await tapEl(t, list.locator('[data-section="contact"]')); await settle(t, 600)
     ok(await t.getByTestId('edit-section-contact').isVisible() && await t.locator('[data-field="email"]').isVisible() && !(await t.locator('[data-field="budget"]').count()), 'a row opens its screen: Contact holds the contact fields, nothing else')
-    await t.getByRole('textbox', { name: 'Customer ID' }).fill('CUST-L3-PROBE')
+    await t.getByRole('textbox', { name: 'Client ID' }).fill('CUST-L3-PROBE')   // (the sales demo 2026-12-01, a deliberate change) the vocabulary: "Client", the field's word is Client ID
     await tapEl(t, t.getByTestId('edit-section-back')); await settle(t, 500)
     ok(await t.getByTestId('edit-short-list').isVisible(), '← returns to the list, the change held')
     await tapEl(t, t.getByRole('dialog', { name: 'Edit Lead' }).getByRole('button', { name: 'Close' }).first()); await settle(t, 600)
@@ -337,7 +342,7 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
     await t.evaluate(() => { localStorage.removeItem('om.columns.leads.tablet'); localStorage.removeItem('om.columns.leads') })
     await go(t, '/leads?view=table')
     const heads = await t.locator('[role="table"][aria-label="Leads"] [role="columnheader"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-col')))
-    ok(JSON.stringify(heads) === JSON.stringify(['name', 'stage', 'lastContact', 'nextFollowUp', 'assignees']), `the tablet's set: ${heads.join(' · ')} (A-12)`)
+    ok(JSON.stringify(heads) === JSON.stringify(['name', 'stage', 'lastContact', 'nextFollowUp']), `the tablet's set: ${heads.join(' · ')} (A-12)`)   // (the sales demo 2026-12-01, a deliberate change) A1-17: Members rests off the touch tablet's set (its faces are in the lead and on the card); a saved set (om.columns.leads.tablet) still wins
     const r0 = t.locator('[role="table"][aria-label="Leads"] [role="row"][data-kb-row]').first()
     const eb = await box(r0.getByRole('button', { name: 'Edit', exact: true })), kb = await box(r0.getByRole('button', { name: /^More actions for/ }))
     const vw = await t.evaluate(() => document.documentElement.clientWidth)
@@ -388,8 +393,8 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
     const lvw = await l.evaluate(() => document.documentElement.clientWidth)
     const lrow = l.locator('[role="table"][aria-label="Leads"] [role="row"][data-kb-row]').first()
     const actionsLeft = (await box(lrow.getByRole('button', { name: 'Edit', exact: true }))).x   // (the restore 2026-10-31, a deliberate change) — R-30: Edit · ⋮ again
-    const membersRight = (await box(lrow.locator('[data-kb="assign"] button').last())).r
-    ok(heads2 === 5 && membersRight <= actionsLeft - 8 && actionsLeft < lvw, `at 1024 all five columns (the Members' last control ends at ${Math.round(membersRight)}) and Edit · ⋮ (from ${Math.round(actionsLeft)}) stand on the first screen`)
+    const lastColRight = (await box(l.locator('[role="table"][aria-label="Leads"] [role="columnheader"][data-col="nextFollowUp"]'))).r
+    ok(heads2 === 4 && lastColRight <= actionsLeft + 1 && actionsLeft < lvw, `at 1024 the tablet's four columns (the last ends at ${Math.round(lastColRight)}) and Edit · ⋮ (from ${Math.round(actionsLeft)}) stand on the first screen`)   // (the sales demo 2026-12-01, a deliberate change) A1-17: Members rests off the touch tablet's set, so the four columns and Edit · ⋮ are what stand on the first screen
     await shot(l, '15-t1024-table')
     await L.close()
 
@@ -450,11 +455,17 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
       })
       const apart = (a, f) => !f || a.bt <= f.top + 0.5 || a.y >= f.bottom - 0.5 || a.r <= f.left + 0.5 || a.x >= f.right - 0.5
       ok(!!bb && apart(bb, clear.dock) && apart(bb, clear.fab), `the docked review bar is back at 390, above the dock and clear of the Maison AI button (${bb ? `${Math.round(bb.y)}–${Math.round(bb.bt)}` : 'none'} · dock ${clear.dock ? Math.round(clear.dock.top) : '—'} · FAB ${clear.fab ? `${Math.round(clear.fab.top)}–${Math.round(clear.fab.bottom)}` : '—'})`)
-      await tapEl(m, bar); await settle(m, 900)
+      /* (the sales demo 2026-12-01, a deliberate change) A1-22: the review banner sits in the page's flow after the list, so it is read where it rests — at the page's end, on a tap's point: what stands there is the banner, not the dock */
+      await m.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); await settle(m, 400)
+      const barHit = await bar.evaluate((el) => { const r = el.getBoundingClientRect(); const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { hit: !!h && (h === el || el.contains(h)), at: `${Math.round(r.top)}–${Math.round(r.bottom)}`, dock: Math.round(document.querySelector('nav[aria-label="Primary"]')?.getBoundingClientRect().top ?? -1), by: h ? `${h.tagName} ${h.getAttribute('aria-label') ?? ''}` : '' } })
+      ok(barHit.hit, 'at the page’s end the review banner stands clear of the dock — a tap on it lands on it', `banner ${barHit.at} · dock from ${barHit.dock} · a tap lands on ${barHit.by}`)
+      // the queue is opened by the scope pill's "To review" row (the second way in) so the rest of the section is read either way
+      await tapEl(m, m.locator('button[class*="scope-pill"]').first()); await settle(m, 500)
+      await tapEl(m, m.getByTestId('leads-review-open').first()); await settle(m, 900)
     }
     const rv = m.getByRole('dialog', { name: 'Review imported leads' })
     const metas = await rv.locator('[class*="cardMeta"]').evaluateAll((els) => els.map((e) => e.textContent))
-    ok(metas.length > 0 && metas.every((x) => !/\b\d{8}\b/.test(x)), 'the queue\'s cards print every number grouped (A-16)')
+    ok(metas.length > 0 && metas.every((x) => !/\b\d{8}\b/.test(x)), 'the queue\'s cards print every number grouped (A-16)', `${metas.length} cards · review dialog ${await rv.count()} · ${JSON.stringify(metas.slice(0, 3))}`)
     ok(await fontSize(rv.locator('[class*="cardMeta"]').first()) === 14, 'the queue card reads 14 (A-25)')
     {   /* (the restore 2026-10-31 — R-34 · R-35) a clean card says Pending and carries its own Reject · Approve again */
       const clean = rv.locator('[role="listitem"]').filter({ hasText: 'Pending' })

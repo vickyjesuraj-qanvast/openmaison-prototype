@@ -109,7 +109,7 @@ export function projectsSheet(r: ProjectsReport, range: InsightsRange): { head: 
     ['Late milestones', String(r.late.ended), r.late.due ? `finished late, of ${r.late.due} finished in this range` : ''],
     ...(r.collection ? [['Collection days', daysWords(r.collection.median), r.collection.count ? `median, sent → paid in full · ${plural(r.collection.count, 'invoice')}` : '']] : []),
     [], ['Waiting now'], ['Milestones overdue', String(r.late.now), ''],
-    [], ['By team member'], ['Member', 'Role', 'Running', 'Capacity', 'Started', 'Completed', 'Start → Completed', 'Average', 'Late milestones'],
+    [], ['By member'], ['Member', 'Role', 'Running', 'Capacity', 'Started', 'Completed', 'Start → Completed', 'Average', 'Late milestones'],
   ]
   for (const m of r.members) body.push([m.name, m.role, String(m.running), String(m.capacity), String(m.started), String(m.completed), daysWords(m.durationMedian), daysWords(m.durationMean), m.late ? String(m.late) : BLANK])
   return { head: [`Projects · ${label} · ${plural(r.inRange, 'project')} in range`], body }

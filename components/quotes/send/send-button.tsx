@@ -24,8 +24,10 @@ export type SendMode = 'next' | 'confirmation' | 'signature' | 'other'
  * (quotes on the move 2026-10-22, K1's ask) `side` and `align`: a Send ▾ mounted in a screen's foot opens its menu upward and to the
  * right, through the Dropdown's own props — no override from the host.
  */
-export function SendButton({ kind, canSend, hint, status, onSend, variation = false, side = 'down', align = 'left' }: {
+export function SendButton({ kind, canSend, hint, status, onSend, variation = false, side = 'down', align = 'left', quiet = false }: {
   kind: SendKind; canSend: boolean; hint: string; status: string; onSend: (mode: SendMode) => void
+  /** (the sales demo 2026-11-30, Q14) another button is the screen's one filled one (the sent banner's Move to Quote Sent): Send rests outlined. Q23: a Signed quote's disabled Send is never filled. */
+  quiet?: boolean
   /** (Projects round 5, F-07) a variation order: the client approves it on its link — no agreement to sign */
   variation?: boolean
   /** Where the menu opens from the button: below (the header's) or above (a foot's). */
@@ -36,11 +38,12 @@ export function SendButton({ kind, canSend, hint, status, onSend, variation = fa
   const [open, setOpen] = useState(false)
   const pick = (mode: SendMode) => () => { setOpen(false); onSend(mode) }
   const markable = status === 'Draft' || status === 'Approved'
+  const look = quiet ? ({ variant: 'secondary', appearance: 'outlined' } as const) : ({ variant: 'primary' } as const)
   if (canSend && kind === 'client') {
     return (
       <>
         {/* (REG-587) Send ▾: the client can confirm on a link first (Mavid's flow), or get the agreement for signature straight away. */}
-        <Button variant="primary" iconEnd={<span className={`${header.chev} ${header.onFill}`} data-open={open || undefined}><Icon name="keyboard_arrow_down" size={20} /></span>}
+        <Button {...look} iconEnd={<span className={quiet ? header.chev : `${header.chev} ${header.onFill}`} data-open={open || undefined}><Icon name="keyboard_arrow_down" size={20} /></span>}
                 aria-haspopup="menu" aria-expanded={open} onPress={() => setOpen((o) => !o)} data-testid="quote-send">Send</Button>
         {/* (REG-728) Rows with a description: the 320 width, the description as the house row's second line. */}
         <Dropdown open={open} onClose={() => setOpen(false)} align={align} side={side} width={MENU_WIDTH.detail} sheetTitle="Send">
@@ -63,14 +66,14 @@ export function SendButton({ kind, canSend, hint, status, onSend, variation = fa
   if (canSend && kind === 'confirmed') {
     return (
       <Tooltip label="Your client signs an agreement made from this quote">
-        <span><Button variant="primary" onPress={() => onSend('signature')} data-testid="quote-send">Send to sign</Button></span>
+        <span><Button {...look} onPress={() => onSend('signature')} data-testid="quote-send">Send to sign</Button></span>
       </Tooltip>
     )
   }
-  if (canSend) return <Button variant="primary" onPress={() => onSend('next')} data-testid="quote-send">Send</Button>
+  if (canSend) return <Button {...look} onPress={() => onSend('next')} data-testid="quote-send">Send</Button>
   return (
     <Tooltip label={hint}>
-      <span><Button variant="primary" isDisabled data-testid="quote-send">Send</Button></span>
+      <span><Button {...(kind === 'done' ? ({ variant: 'secondary', appearance: 'outlined' } as const) : look)} isDisabled data-testid="quote-send">Send</Button></span>
     </Tooltip>
   )
 }

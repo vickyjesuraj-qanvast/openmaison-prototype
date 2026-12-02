@@ -651,7 +651,7 @@ function ItemsFields({ b, upd, style, onReset, rs, trades, brand, onCurrency }: 
         <Sw label="A total for each page" value={b.pageTotals} onChange={(v) => upd({ pageTotals: v })} />
         {b.pageTotals ? <Txt label="Page total reads" value={b.pageTotalLabel} fields={false} onChange={(v) => upd({ pageTotalLabel: v }, 'pageTotalLabel')} {...rs('pageTotalLabel')} /> : null}
         <Sub>Sections and pages</Sub>
-        <Sw label="Section notes" value={b.groupNotes} onChange={(v) => upd({ groupNotes: v })} hint={`A section's own note prints under its heading; a section without one prints its trade's note from Settings › ${moduleLabel('quotes')}`} />
+        <Sw label="Section notes" value={b.groupNotes} onChange={(v) => upd({ groupNotes: v })} hint={`A section’s own note prints under its heading; a section without one prints its trade’s note from Settings › ${moduleLabel('quotes')}`} />
         {/* (S44T — UAT rows 270 · 329) how wide a section's note runs, and whether it sits inside the heading's band */}
         {b.groupNotes ? <Sel label="Section notes run" value={b.noteWidth ?? 'table'} options={[{ value: 'table', label: 'Across the table' }, { value: 'item', label: 'Under the Item column' }]} onChange={(v) => upd({ noteWidth: v === 'table' ? undefined : v })} /> : null}
         {b.groupNotes && bandFill ? <Sw label="Section notes sit in the heading’s band" value={!!b.noteInBand} onChange={(v) => upd({ noteInBand: v || undefined })} /> : null}

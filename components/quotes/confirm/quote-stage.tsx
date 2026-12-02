@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { printPaper } from '@/lib/paper-print'
+import { readingBreakdown } from '@/lib/quotes/reading-breakdown'
 import { readingSections, type PhotoPick } from '@/components/templates/render/slices'
 import { PhotoViewer, type ViewerPhoto } from '@/components/portal/project/photo-viewer'
 import { mm, PAPER_MM, type BrandKit, type TemplateDesign } from '@/lib/templates/model'
@@ -37,6 +38,7 @@ export function QuoteStage({ design, brand, data, view, totalMinor, show, printe
 }) {
   const phone = useClientPhoneModel()
   const reading = useMemo(() => readingSections(design, data, view, brand), [design, data, view, brand])   // (UAT round 2026-11-01, wave A — item 5) the kit for One colour's ink
+  const breakdown = useMemo(() => readingBreakdown(data, view), [data, view])   // (the sales demo 2026-11-30, REG-7470) the lines' sum, the discounts and the GST above the Total
   const areaRef = useRef<HTMLDivElement>(null)
   const [areaW, setAreaW] = useState(0)
   useEffect(() => {
@@ -76,7 +78,7 @@ export function QuoteStage({ design, brand, data, view, totalMinor, show, printe
         <>
           {reading ? (
             <div className={styles.phoneRead} data-testid="quote-reading">
-              <ReadingCards sections={reading.sections} optional={reading.optional} amounts={reading.amounts} totalMinor={totalMinor} after={reading.after} afterTitle={reading.afterTitle} schedule={reading.schedule} onPhoto={onPhoto} revisions={reading.revisions} grades={reading.grades} focus={grade} total2Minor={total2Minor ?? data.sums?.totals2?.totalMinor} />   {/* (S44T — C1 · row 332) · (UAT row 518) */}
+              <ReadingCards sections={reading.sections} optional={reading.optional} amounts={reading.amounts} totalMinor={totalMinor} after={reading.after} afterTitle={reading.afterTitle} schedule={reading.schedule} onPhoto={onPhoto} revisions={reading.revisions} grades={reading.grades} focus={grade} total2Minor={total2Minor ?? data.sums?.totals2?.totalMinor} breakdown={breakdown} />   {/* (S44T — C1 · row 332) · (UAT row 518) */}
             </div>
           ) : null}
           {!phone || !reading ? <div className={styles.print} data-cards={reading ? '' : undefined}><TemplateDocument design={design} brand={brand} data={data} view={view} zoom={zoom} onPaginated={onPaginated} onPhoto={onPhoto} /></div> : null}

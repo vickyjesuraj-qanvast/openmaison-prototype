@@ -23,9 +23,9 @@ import { useSheetLayout } from '@/components/om/sheet'
 import { TOUCH_TABLET, useMediaQuery } from '@/lib/breakpoint'
 import type { Member, Quote } from '@/lib/db/schema'
 import { Avatar } from '@/components/om/avatar'
-import { displayDate, displayDateLong, displayDateNear, displayDayNear, money } from '@/lib/format'
+import { EMPTY, displayDate, displayDateLong, displayDateNear, displayDayNear, money, possessive } from '@/lib/format'
 import { clientValidityPassed, headOrderWords, isQuoteOverdue, isQuoteSortKey, quoteStatuses, sentToClientOf, viewedSince, type QuoteHeadSort, type QuoteListRow, type QuoteSortKey, type QuoteStatus } from '@/lib/leads/quote-filters'
-import { archivesInstead, reminderWarning, REVIEW_RULE, STATUS_BLOCK_META, statusBlock } from '@/lib/quotes/policy'
+import { archivesInstead, reminderWarning, REVIEW_RULE, revertBlock, STATUS_BLOCK_META, statusBlock } from '@/lib/quotes/policy'
 import { mayApprove } from '@/lib/quotes/approval-route'   // (UAT round 2026-11-01, item 7)
 import { quoteStatusLabel, quoteStatusTone } from '@/lib/quotes/status-words'   // (the calm UI build 2026-10-27, T-01 · 4-04) the status set on screen · (R10-1) its tone
 import type { QuoteApproval } from '@/lib/settings/types'
@@ -110,9 +110,17 @@ export const quoteShowApproval = (quotes: readonly Pick<Quote, 'approvedAt'>[], 
    comma'd "Wed, 28 May ’26", gone since the calm Quotes list). The Title keeps the mock's 317 floor and takes what the frame has left:
    40 + 317 + 164 + 204 + 120 + 148 + 148 + the pair's 128 = 1269 of 1314 (a two-grade Total's 160: 1309). No column rests that the lead's tab shows. */
 const TOOLS_TRACKS: Record<string, string> = { client: '164px', due: '148px', valid: '148px' }
+/** (fix-G, kn-kc) Apps › Quotes rests Valid until below this window width with a mouse (the ghost leaves it out by the same media: `quotes-table.module.css` `ghostValidRest`). */
+export const VALID_RESTS_BELOW = 1500
 export const quoteColumnDefs = (withClient: boolean, withApproval: boolean): TableColumnDef[] => QUOTE_COLUMN_DEFS
   .filter((d) => (d.key !== 'client' || withClient) && (d.key !== 'approval' || withApproval))
   .map((d) => (withClient && TOOLS_TRACKS[d.key] ? { ...d, track: TOOLS_TRACKS[d.key]! } : d))
+  /* (the sales demo 2026-12-02 — kn-kc, fix-G) The rebuilt demo's titles run to 336 ("Condo 2-bedder — kitchen, baths and wardrobes") and the Title's
+     track is what the frame has left (322 at 1440, its 317 floor at 1280), so four of seven were cut. The lowest-priority column of the list rests
+     below a window width with a mouse (`deskHiddenBelow`, round 14's rule — one tick in Column settings, a saved set wins, a touch tablet and a phone
+     never read it): Valid until, which the row says again in its "Expired" mark and a quote's follow-up says in its own column. Its 148 go to the Title.
+     Only Apps › Quotes (`withClient`) — a lead's tab keeps the mock's set. */
+  .map((d) => (withClient && d.key === 'valid' ? { ...d, deskHiddenBelow: VALID_RESTS_BELOW } : d))
 /** (Quotes on the move, K4 — P-11 · A-03) A touch tablet's tracks: Title from 180 (14 bold "Whole-home renovation" fits), the names and dates at
     their own widths, so Title · Client · Status · Total stand on a 768 frame's first screen with the ⋮ frozen beside them. Every track but the
     Title is a fixed width: a grid wider than its frame has no free space, so a `max-content` track would stay at its floor and its words would
@@ -305,7 +313,7 @@ function QuoteRowView({
      the Client column, and it is the phone card's only door: the client link's own address (the lead's Quotes tab, back to the list) — only where that link was a link, a lead this member opens (Cut 9 G1) */
   const router = useRouter()
   const leadHref = client?.href ?? null
-  const openLead = leadHref ? <DropdownItem onSelect={() => { onMenuClose(); router.push(leadHref) }} testId="quote-open-lead">{`Open ${clientFirst(client?.name)}’s lead`}</DropdownItem> : null
+  const openLead = leadHref ? <DropdownItem onSelect={() => { onMenuClose(); router.push(leadHref) }} testId="quote-open-lead">{`Open ${possessive(clientFirst(client?.name))} lead`}</DropdownItem> : null
   /* (Quotes on the move, K4 — P-06 · A-05 · A-20) The card: a press anywhere that is not a control opens the quote (or, once something is
      selected, toggles this card); a hold selects it. The chip and its "since" are the card's own words (quote-card-words.ts). */
   const reviewOnly = !!quote.reviewOnly   // (Cut 9 2026-11-07 — G1) it opens to read; nothing else on the row moves it
@@ -419,8 +427,9 @@ function QuoteRowView({
               const locked = lockApproved && s === 'Approved' && !isCurrent
               /* (UX audit Q3) the client's statuses wait for an approver's OK — the row says so, as "approvers only" does */
               const waits = !isCurrent && !locked && !!statusBlock({ target: s, current: quote.status, approval, approver: canApprove })
+              const back = isCurrent ? null : revertBlock({ target: s, current: quote.status, variation: quote.kind === 'variation' })   // (the sales demo 2026-11-30, Q4) what was agreed goes back through Revise — the row says so
               return (
-                <DropdownItem key={s} disabled={locked || waits} meta={isCurrent ? 'current' : locked ? 'approvers only' : waits ? STATUS_BLOCK_META : undefined} onSelect={pickStatus(s)}>{quoteStatusLabel(s)}</DropdownItem>
+                <DropdownItem key={s} disabled={locked || waits || !!back} title={back ?? undefined} meta={isCurrent ? 'current' : locked ? 'approvers only' : waits ? STATUS_BLOCK_META : undefined} onSelect={pickStatus(s)}>{quoteStatusLabel(s)}</DropdownItem>
               )
             })}
           </PortalMenu>
@@ -453,7 +462,7 @@ function QuoteRowView({
 
       {/* Due cell: calendar_add_on 24 primary outlined when empty; the date (underlined, red when overdue) otherwise — (Dane UAT 5.13) with its day. */}
       <div className={`${styles.cell} ${styles.colDue} ${L.pinned('due') ? styles.pin : ''}`} role="cell" data-col="due" data-pin-edge={L.edge('due') || undefined} style={L.style('due')}>
-        {reviewOnly ? (quote.dueAt ? dayLong(quote.dueAt) : '-') : quote.dueAt ? (
+        {reviewOnly ? (quote.dueAt ? dayLong(quote.dueAt) : EMPTY) : quote.dueAt ? (
           /* (the calm Quotes list 2026-11-21) a set follow-up shows its date at rest, as before — at a desk "Wed 28 May" (this year's without its year) */
           <button type="button" className={styles.dueBtn} data-overdue={overdue || undefined}
                   aria-label={`Follow up ${displayDateLong(quote.dueAt)}${overdue ? ', overdue' : ''} — change the follow-up date`}
@@ -479,8 +488,8 @@ function QuoteRowView({
       {/* (pending modules S04 — 1.0's view count; the contracts list's "Viewed {date}", REG-633) the client opened it on their link since it went out */}
       <div className={`${styles.cell} ${styles.colSent} ${L.pinned('sent') ? styles.pin : ''}`} role="cell" data-col="sent" data-pin-edge={L.edge('sent') || undefined} style={L.style('sent')}>{(() => {
         const d = sentToClientOf(quote), seen = viewedSince(quote)
-        if (!seen) return d ? day(d) : '-'
-        return <span className={styles.sentCell}><span>{d ? day(d) : '-'}</span><span className={styles.viewed} data-testid="quote-viewed">Viewed {day(seen)}</span></span>
+        if (!seen) return d ? day(d) : EMPTY
+        return <span className={styles.sentCell}><span>{d ? day(d) : EMPTY}</span><span className={styles.viewed} data-testid="quote-viewed">Viewed {day(seen)}</span></span>
       })()}</div>
       {/* (UX audit Q5) Valid until: the date, red once it has passed while the client holds the quote (the row's "Expired" mark says the same). */}
       <div className={`${styles.cell} ${styles.colValid} ${L.pinned('valid') ? styles.pin : ''}`} role="cell" data-col="valid" data-pin-edge={L.edge('valid') || undefined} style={L.style('valid')}>
@@ -499,7 +508,7 @@ function QuoteRowView({
         <span className={styles.menuWrap} ref={kebab}>
           <span className={styles.float}>
             <Tooltip label="More actions" disabled={menuOpen}>
-              <IconButton icon="more_vert" label={`More actions for ${quote.title}`} variant="primary"
+              <IconButton icon="more_vert" label={`More actions for ${quote.title}`} variant="bare"
                           aria-haspopup="menu" aria-expanded={menuOpen} onClick={(e) => onMenuToggle(e.currentTarget)} />
             </Tooltip>
           </span>

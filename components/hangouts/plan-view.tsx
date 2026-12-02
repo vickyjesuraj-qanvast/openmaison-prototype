@@ -17,7 +17,7 @@ import { SeatFullNote, SeatRest, useSeats } from '@/components/company/seat-note
 import { firstNameOf, seatBlock } from '@/lib/company/member-rules'
 import { inviteForHangout, sendHangoutPlan, setDesignerShares, setHangoutPreferences, setShiftDesigner } from '@/app/qanvast-ops/hangouts/actions'
 import { BUDGET_BANDS, DIMENSIONS, HOME_KINDS, HOME_STATUSES, KEY_TIMES, AREAS, STYLES, evenSplit, keyLabel, weightTotal, type StudioPrefs, type Weights } from '@/lib/hangouts/model'
-import { isSgPhone, phoneDigits, phoneTyped, titleCaseName, studioToday } from '@/lib/format'
+import { isSgPhone, phoneDigits, phoneTyped, titleCaseName, studioToday, possessive } from '@/lib/format'
 import { MSG } from '@/lib/forms'
 import { withFrom } from '@/lib/nav'
 import { useHere } from '@/components/om/use-here'
@@ -184,7 +184,7 @@ export function PlanView({ data }: { data: HangoutView }) {
                           </span>
                         </span>
                       </span>
-                      <Chips multiple label={`${m.name}’s shifts`} className={styles.shiftChips} disabled={!may} options={options} value={mine} onChange={(next) => { void tick(m, next) }} testId="hangout-shifts" />
+                      <Chips multiple label={`${possessive(m.name)} shifts`} className={styles.shiftChips} disabled={!may} options={options} value={mine} onChange={(next) => { void tick(m, next) }} testId="hangout-shifts" />
                     </div>
                   )
                 })}

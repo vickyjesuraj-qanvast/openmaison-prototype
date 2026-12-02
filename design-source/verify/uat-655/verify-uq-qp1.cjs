@@ -35,8 +35,12 @@ const figure = (s) => Number(String(s).replace(/[^\d.-]/g, '') || 'NaN')
 /* the demo's records (fixed ids) */
 const Q = '39e4c832-bf4a-409e-bf41-bfc8d19b4340'             // OM-10001, Draft — Bathrooms · Bedrooms and loose lines
 const Q_SENT = 'f529ab6d-5c59-4cb9-abf3-4e79385d20fb'        // OM-10007, Sent to Client — its confirmation link
-const TILES = 'e4b890c5-b34c-4757-ad4d-8f5f1d5d9110', VANITY = 'f7e9ff9d-f715-4dfb-af6a-87da60c2ecf1', TV = '26c74ac4-04be-4e9e-a85e-143e9c90b7fd'
-const PAINT = 'c89dbab0-dbe9-4979-af40-6a7ff349e0d1', HAUL = '319b8bcb-75b3-4831-a462-630869a41c43'
+const TILES = 'e4b890c5-b34c-4757-ad4d-8f5f1d5d9110', VANITY = 'f7e9ff9d-f715-4dfb-af6a-87da60c2ecf1'
+const HAUL = '319b8bcb-75b3-4831-a462-630869a41c43'
+/* (the sales demo 2026-12-01, a deliberate change) R209 rebuilt OM-10001: its TV console and Painting lines are gone. The probe takes the quote's whole-unit lines by state — the last one stands for "a line with a trade of its own and no room" (PAINT), the one before it for "a line a room is written onto" (TV) — and names the trade from the record */
+const WHOLE = sql(`select id from quote_items where quote_id = '${Q}' and kind = 'item' and room = 'Whole unit' and id <> '${HAUL}' order by rowid`).split('\n').filter(Boolean)
+const PAINT = WHOLE[WHOLE.length - 1], TV = WHOLE[WHOLE.length - 2]
+const PAINT_TRADE = sql(`select category from quote_items where id = '${PAINT}'`)
 const S_CARP = '384dfc17-4128-4d99-a26a-170b2ec20b7e', S_TV = 'b859dc4f-251c-48ed-a1ab-1f9706953508', S_PAINT = '93f69306-9013-4957-aba3-a8632491d51a'
 const TPL = 'probe-uq-qp1-template'
 const PHOTO_A = '/uat-files/kitchen-moodboard.jpg', PHOTO_B = '/uat-files/fluted-panel.jpg'
@@ -147,20 +151,23 @@ const putDesign = () => { const f = writeJson('design.json', design); sql(`updat
     putDesign(); await preview(d)
     const all = await text(doc(d))
     ok(!/Unassigned/i.test(all), '519: no "Unassigned" band — the lines in no room print under their own trade')
-    const plainPaint = d.locator('tr[data-area]').filter({ hasText: /^\s*\S*\s*Painting\s*$/ })
-    ok(await plainPaint.count() === 1 && await d.locator('tr[data-band]').filter({ hasText: 'Painting' }).count() === 0, '519: “Painting” (no room) is a plain heading, not a band')
+    const plainPaint = d.locator('tr[data-area]').filter({ hasText: new RegExp(`^\\s*\\S*\\s*${PAINT_TRADE}\\s*$`) })
+    ok(await plainPaint.count() === 1 && await d.locator('tr[data-band]').filter({ hasText: PAINT_TRADE }).count() === 0, `519: “${PAINT_TRADE}” (no room) is a plain heading, not a band`)
     const bandSpan = d.locator('tr[data-band] td span').filter({ hasText: /Common Bathroom/i }).first()
     const tradeRow = d.locator('tr[data-area]').filter({ hasText: 'Masonry' }).first()
     ok((await style(bandSpan, 'textTransform')) === 'uppercase' && (await style(tradeRow.locator('td').last(), 'textTransform')) !== 'uppercase', '546: capitals on the section headings never cap the trade under them')
     const aircon = await d.$$eval('tr[data-band], tr[data-area]', (rs) => rs.filter((r) => /aircon works/i.test(r.textContent ?? '')).length)
     ok(aircon === 1, `546: “Aircon Works” prints one heading, not a band and a sub-heading (${aircon})`)
     const order = await d.$$eval('tr[data-band], tr[data-area]', (rs) => rs.map((r) => (r.textContent ?? '').replace(/\s+/g, ' ').trim()))
-    ok(order.findIndex((t) => /Painting/.test(t)) > order.findIndex((t) => /Living Room/i.test(t)), '519: a trade in no room prints in its place among the rooms (the grid\'s order)')
+    ok(order.findIndex((t) => t.includes(PAINT_TRADE)) > order.findIndex((t) => /Master Bathroom/i.test(t)) && order.findIndex((t) => /Master Bathroom/i.test(t)) >= 0, '519: a trade in no room prints in its place among the rooms (the grid\'s order)')
     await shot(d, 'r519-546-area-first-1440', true)
 
     // ── 540 the heading on the next page ─────────────────────────────────────────────────────────────────────────────────────────
     console.log('Row 540 · a section that runs on reprints its heading')
     /* rooms alone (no trade under them), the lines spaced out so a room's lines run across a page */
+    /* (the sales demo 2026-12-01, a deliberate change) the demo's rooms are short now (R209): the probe lengthens one room with copies of its own line — a room that runs across a page — and takes them off after (the quote_items backup restores the rows) */
+    { const cols = sql(`select group_concat('"' || name || '"', ',') from pragma_table_info('quote_items')`).split(','), idAt = cols.indexOf('"id"')
+      for (let n = 1; n <= 14; n++) { const sel = cols.map((c, i) => (i === idAt ? `'uqqp1-x${n}'` : c)).join(','); sql(`insert into quote_items (${cols.join(',')}) select ${sel} from quote_items where id = '${TILES}'`) } }
     Object.assign(block('it'), { subGroupBy: 'none', spacing: { betweenLines: 20 } })
     putDesign(); await preview(d)
     const opensMid = await d.$$eval('[data-page]', (ps) => ps.slice(1).filter((pg) => { const first = pg.querySelector('tr[data-band], tr[data-area], tr[data-line], tr[data-sum]'); return !!first && (first.hasAttribute('data-line') || first.hasAttribute('data-sum')) }).length)
@@ -173,6 +180,7 @@ const putDesign = () => { const f = writeJson('design.json', design); sql(`updat
     const stillMid = await d.$$eval('[data-page]', (ps) => ps.slice(1).filter((pg) => { const first = pg.querySelector('[data-cont], tr[data-band], tr[data-area], tr[data-line], tr[data-sum]'); return !!first && !first.hasAttribute('data-cont') && (first.hasAttribute('data-line') || first.hasAttribute('data-sum')) }).length)
     ok(stillMid === 0, '540: no page opens on lines without their heading')
     if (contTexts.length) { const contPage = cont.first().locator('xpath=ancestor::*[@data-page][1]'); await contPage.scrollIntoViewIfNeeded(); await settle(d, 300); await contPage.screenshot({ path: path.join(dir, 'r540-contd-page-1440.png') }) }
+    sql(`delete from quote_items where id like 'uqqp1-x%'`)
     Object.assign(block('it'), { subGroupBy: 'category', spacing: undefined })
 
     // ── 520 · 529 the Summary and the grand total's band ─────────────────────────────────────────────────────────────────────────

@@ -18,7 +18,7 @@ const ROW_WIDTHS = [260, 220, 240, 200]
     where the studio's lists open on the open ones (OpenMaison's standard) */
 const PILL_W = { all: 143, open: 162 } as const
 /** a fresh browser's cards: the demo's own count on the list the studio opens on — four issues, three of them open */
-const FRESH_ROWS = { all: 4, open: 3 } as const
+const FRESH_ROWS = { all: 8, open: 5 } as const   // (the sales demo 2026-12-02) the rebuilt demo: eight issues, five of them open (the page's own count, so the reveal never redraws the ghost)
 
 /** (REG-708, gaps build H) Projects › Tickets' own ghost: the L2 header (Projects / Tickets), the scope chips and the search, the ticket cards
     with their project line. The route's `loading.tsx` and the page's PageReveal draw this same one.

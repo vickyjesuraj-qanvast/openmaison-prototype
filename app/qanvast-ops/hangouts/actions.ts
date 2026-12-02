@@ -11,7 +11,7 @@ import { notify } from '@/lib/notifications/emit'
 import { revalidateLead } from '@/lib/leads/queries'
 import { fetchStudio } from '@/lib/settings/queries'
 import { shortStudioName } from '@/lib/settings/types'
-import { isSgMobile, phoneDigits, titleCaseName, studioToday, stampOf, wallOf } from '@/lib/format'
+import { isSgMobile, phoneDigits, titleCaseName, studioToday, stampOf, wallOf, possessive } from '@/lib/format'
 import { bookChat, newToken, sendOwnLink } from '@/lib/hangouts/capture'
 import {
   followUpFor, hangoutHref, isEventDay, isOutcome, parseHomeownerPrefs, parseStudioPrefs, phaseOf, placesLeft, reasonsOf, weightTotal,
@@ -227,7 +227,7 @@ export async function assignHangoutMeeting(id: string, memberId: string): Promis
   if (c.m.memberId === memberId) return { ok: true, previous: memberId }
   await db.update(hangoutMeetings).set({ memberId, assignedBy: c.v.id, assignedAt: now(), updatedAt: now() }).where(eq(hangoutMeetings.id, c.m.id))
   const name = await leadName(c.m.leadId)
-  await notify('hangout_meeting_assigned', [memberId], { title: `${name}’s chat at ${c.e.name} is yours`, body: c.m.tableNumber ? `Table ${c.m.tableNumber}` : null, href: hangoutHref(c.e.id, 'meetings'), leadId: c.m.leadId, actorId: c.v.id })
+  await notify('hangout_meeting_assigned', [memberId], { title: `${possessive(name)} chat at ${c.e.name} is yours`, body: c.m.tableNumber ? `Table ${c.m.tableNumber}` : null, href: hangoutHref(c.e.id, 'meetings'), leadId: c.m.leadId, actorId: c.v.id })
   touch(c.e.id)
   return { ok: true, previous: c.m.memberId }
 }
@@ -422,7 +422,7 @@ export async function addWalkIn(eventId: string, input: { name: string; phone: s
   const [m] = b.memberId ? await db.select({ name: members.name }).from(members).where(eq(members.id, b.memberId)).limit(1) : []
   const studio = shortStudioName((await fetchStudio()).name)
   const sent = b.fresh && p.pageToken ? await sendOwnLink({ regId: b.regId, pageToken: p.pageToken, token: b.token, leadId: b.leadId, name, phone, email, studio, eventName: e.name, venue: e.venue, shift: s, designer: m?.name ?? null, dayCount: e.dayCount }) : false
-  if (b.fresh && b.memberId && b.memberId !== v.id) await notify('hangout_meeting_assigned', [b.memberId], { title: `${name}’s chat at ${e.name} is yours`, body: b.table ? `A walk-in · Table ${b.table}` : 'A walk-in', href: hangoutHref(e.id, 'meetings'), leadId: b.leadId, actorId: v.id })
+  if (b.fresh && b.memberId && b.memberId !== v.id) await notify('hangout_meeting_assigned', [b.memberId], { title: `${possessive(name)} chat at ${e.name} is yours`, body: b.table ? `A walk-in · Table ${b.table}` : 'A walk-in', href: hangoutHref(e.id, 'meetings'), leadId: b.leadId, actorId: v.id })
   touch(e.id)
   return { meetingId: b.meetingId, leadId: b.leadId, fresh: b.fresh, sent }
 }

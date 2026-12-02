@@ -27,6 +27,7 @@ import { ConversationDetails } from './conversation-details'
 import tstyles from '../threads/thread.module.css'
 import styles from './messages.module.css'
 import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos
+import { greetName, possessive } from '@/lib/format'
 
 /**
  * (Projects on the move 2026-11-02, P-15 — PM-22: on a phone the conversation was a card in the page, its composer after the thread and under the
@@ -77,7 +78,7 @@ function hintOf(d: ConversationData): string {
   if (d.kind === 'team' || d.kind === 'lead-team') return `Only the team reads this — ${d.lead?.client ?? 'the client'} never sees it`
   return readersLine(d.people)
 }
-const firstOf = (n: string) => n.trim().split(/\s+/)[0] ?? n.trim()
+const firstOf = (n: string) => greetName(n.trim())
 /** (S26) The composer's label — who a line goes to. */
 function composerLabel(d: ConversationData): string {
   const c = d.chat
@@ -297,7 +298,7 @@ export function Conversation({ data: initial, onRead, headStart, onLeft, onStart
   const empty = data.chat?.type === 'direct' ? { title: 'No messages yet', help: `Write to ${data.chat.other?.name ?? data.title} — only the two of you read it. Photos, files and voice notes go too.` }
     : data.chat?.type === 'group' ? { title: 'No messages yet', help: 'Only the people in this group read it. Photos, files and voice notes go too.' }
     : data.chat?.type === 'studio' ? { title: 'No messages yet', help: 'Every member of the studio reads this — news, a day off, a site visit everyone should know about.' }
-    : data.kind === 'lead-team' ? { title: 'No team messages yet', help: `Talk ${client}’s lead through with the team here — ${client} never sees it. Once Won, it carries on in the project’s Team conversation.` }
+    : data.kind === 'lead-team' ? { title: 'No team messages yet', help: `Talk ${possessive(client)} lead through with the team here — ${client} never sees it. Once Won, it carries on in the project’s Team conversation.` }
     : null
   return (
     <section ref={pane} className={styles.card} data-pane={phone || undefined} aria-label={data.chat ? `Messages · ${data.title}` : data.kind === 'team' || data.kind === 'lead-team' ? `Team messages · ${data.title}` : `Messages with ${client}`} data-testid="project-conversation" data-conversation={data.kind}>
@@ -342,9 +343,9 @@ export function Conversation({ data: initial, onRead, headStart, onLeft, onStart
                        ask={(l) => {
                          if (l.authorKind !== 'client') return null
                          /* a lead's line (before the project) answers with Reply alone — its task and order are the project's to make */
-                         if (data.kind !== 'client' || l.fromLead) return data.mayWrite ? <AskMenu label={`${l.authorName.split(/\s+/)[0]}’s message`} links={NO_ASK} onReply={() => setFocusKey((k) => k + 1)} /> : null
+                         if (data.kind !== 'client' || l.fromLead) return data.mayWrite ? <AskMenu label={`${possessive(l.authorName.split(/\s+/)[0])} message`} links={NO_ASK} onReply={() => setFocusKey((k) => k + 1)} /> : null
                          const links = linksOf(l.id)
-                         return <AskMenu label={`${l.authorName.split(/\s+/)[0]}’s message`} links={links} money={data.mayWrite} busy={busyAsk === l.id}
+                         return <AskMenu label={`${possessive(l.authorName.split(/\s+/)[0])} message`} links={links} money={data.mayWrite} busy={busyAsk === l.id}
                                          onReply={data.mayWrite ? () => setFocusKey((k) => k + 1) : undefined}
                                          onTask={data.mayWrite || links.task ? () => { void toTask(l) } : undefined}
                                          onVariation={data.mayWrite || links.vo ? () => { void toVariation(l) } : undefined} />

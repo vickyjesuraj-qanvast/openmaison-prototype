@@ -54,6 +54,7 @@ import { MyWorkCard } from '@/components/leads/detail/my-work-card'
 import { QuestionnaireCard } from '@/components/leads/detail/questionnaire-card'
 import { QuickLinkItems, QuickLinks } from '@/components/leads/detail/quick-links'
 import { QuoteCard } from '@/components/leads/detail/quote-card'
+import { sentToClientOf } from '@/lib/leads/quote-filters'
 import { LeadReturnedCard } from '@/components/leads/detail/returned-card'
 import { ClientAccessPanel } from '@/components/portal/client-access-panel'
 import { askClient } from '@/app/leads/portal-actions'
@@ -570,6 +571,7 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
   const returnedBy = ret ? team.find((m) => m.id === ret.returnedById) ?? null : null
   /* The briefs read the questionnaire off the lead, so hand them the counts the QUESTIONNAIRE card already prints —
      otherwise a lead with answers still reads "no questionnaire yet" beside a card saying 7 / 11 answered. */
+  /* (the sales demo 2026-12-01 — A1-9) a lead Won on an uploaded signed quote: the sent quote's record says Signed (app/leads/actions.ts `signSentQuote`), so the card reads the record — the display-only override of 11-30 went */
   const briefLead = useMemo(
     /* (UX audit 2026-09-30, L2) `contacted`: a logged contact — the New brief stops saying "No contact yet" beside Last contact. */
     () => ({ ...lead, contacted: !!lead.lastContact, questionnaire: questionnaire ? { answered: questionnaire.clientAnswered + questionnaire.studioAnswered, total: questionnaire.total } : null, project: detail.project,
@@ -580,6 +582,7 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
       /* (UAT round 2026-11-02 — row 436) what the brief may claim, from the record: a signed quote or contract (the Won step's own, or a quote the
          client signed or confirmed), a quote at all, a meeting the Met step holds */
       signed: (lead.stageData.wonQuoteTab === 'upload' ? !!lead.stageData.wonQuoteUploaded : !!lead.stageData.wonQuote) || quote?.status === 'Signed' || quote?.status === 'Confirmed',
+      quoteSentAt: quote ? sentToClientOf(quote) ?? (quote.status === 'Approved' ? null : undefined) : undefined,   /* (the sales demo 2026-11-30 — A1-4) the brief counts from the send */
       quoteStarted: !!quote, meetingLogged: (lead.stageData.meetings?.length ?? 0) > 0,
       figures: detail.briefFigures,   /* (the pending pass 2026-11-03, PL item 1) what the New brief may say about the studio's record */
       now,   /* (the calm lead Overview 2026-11-21) the brief's days without this year's year */
@@ -727,7 +730,7 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
                 <DropdownItem onSelect={() => { setKebabOpen(false); setLeadForm({ mode: 'edit', lead }) }} shortcut="edit">Edit details</DropdownItem>
                 {/* (the calm lead Overview 2026-11-21) the locked Convert to Project, out of the header: its reason under it, its press the refusal */}
                 {!desk && !convertPrimary && wonBlock ? (
-                  <DropdownItem testId="convert-locked" help={wonBlock} onSelect={() => { setKebabOpen(false); refuse(wonBlock) }}>Convert to Project</DropdownItem>
+                  <DropdownItem testId="convert-locked" help={wonBlock} onSelect={() => { setKebabOpen(false); refuse(wonBlock) }}>Convert to project</DropdownItem>
                 ) : null}
                 {desk ? null : <DropdownItem onSelect={() => { setKebabOpen(false); setInviteOpen(true) }}>Client portal</DropdownItem>}   {/* (S44O — C6) a client's access is whoever works on the lead (`worksOn`) — never Marketing */}
                 {canReturn ? (
@@ -1111,12 +1114,15 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
         files={files.filter((f) => f.kind !== 'folder')}
         now={now}
         onClose={() => setReturnOpen(false)}
-        onConfirm={(input: ReturnInput) => run(async () => {
+        onConfirm={async (input: ReturnInput) => {
           // 931:49009 → 931:48553: the return opens in processing; Undo lives as long as the snackbar (user 2026-08-30).
-          const { returnId } = await returnLead(lead.id, input)
-          snackbar({ message: input.appealOf ? 'Appeal sent to Qanvast' : 'Returned to Qanvast', actionLabel: 'Undo', onAction: () => { void undoReturn(returnId).then(refresh) } })   // (pending modules S05)
+          // (the sales demo 2026-12-01) a refusal is answered, not thrown: the wizard says it — "Couldn’t return the lead — <rule>" — and stays open (it owns the failure line)
+          const r = await returnLead(lead.id, input)
+          if ('error' in r) throw new Error(r.error)
+          const { returnId } = r
+          snackbar({ message: input.appealOf ? 'Appeal sent to Qanvast' : 'Returned to Qanvast', actionLabel: 'Undo', onAction: () => { void undoReturn(returnId).then((u) => { if (u) snackbar({ message: couldnt('undo the return', refusalOf(u.error)) }); refresh() }) } })   // (pending modules S05)
           refresh()
-        }, input.appealOf ? 'Couldn’t send the appeal — please try again' : 'Couldn’t return the lead — please try again')}
+        }}
       />
       {ret ? (
         <ReturnDetailsModal

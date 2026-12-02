@@ -42,6 +42,19 @@ const T0 = Math.floor(Date.now() / 1000)
 const you0 = one(`select id from members where is_you = 1`) || 'dane'
 const menu0 = one(`select value from settings where key = 'menu'`)
 const as = (m) => sql(`update members set is_you = (id = '${m}')`)
+/* (the sales demo 2026-12-01, a deliberate change) the new base's Ryan has no milestone past its last day (the demo's schedule runs ahead of today on purpose). The rule (the Schedule row's line clamps at
+   two and "overdue" shows whole) reads two overdue rows, so the probe moves two of his unfinished milestones' last days a few days back in its own copy of each
+   studio's database and puts them back in `finally`. */
+const lateKeep = []
+for (const file of [DB, `${DB}.studios/urban-home.db`]) {
+  try {
+    const rows = execSync(`sqlite3 -cmd ".timeout 30000" "${file}" "select id || '|' || start_date || '|' || end_date from project_milestones where project_id = '${RYAN}' and deleted_at is null and status <> 'done' order by end_date limit 2"`).toString().trim().split('\n').filter(Boolean)
+    rows.forEach((r, i) => {
+      const [id, st, en] = r.split('|'); lateKeep.push({ file, id, st, en })
+      execSync(`sqlite3 -cmd ".timeout 30000" "${file}" "update project_milestones set end_date = strftime('%s','now') - ${3 + 2 * i} * 86400, start_date = min(start_date, strftime('%s','now') - ${12 + 2 * i} * 86400) where id = '${id}'"`)
+    })
+  } catch { /* a studio with no copy */ }
+}
 const putMenu = () => { if (menu0) sql(`update settings set value = '${menu0.replace(/'/g, "''")}' where key = 'menu'`); else sql(`delete from settings where key = 'menu'`) }
 const link0 = one(`select coalesce(opened_at,'null') || '|' || coalesce(last_opened_at,'null') from homeowner_lead_links where lead_id = '${BEN_LEAD}' limit 1`)
 const UH = { name: 'om_open_studio', value: 'urban-home', url: BASE }
@@ -274,6 +287,7 @@ const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
     })
   } finally {
     putMenu(); as(you0)
+    for (const k of lateKeep) { try { execSync(`sqlite3 -cmd ".timeout 30000" "${k.file}" "update project_milestones set start_date = ${k.st}, end_date = ${k.en} where id = '${k.id}'"`) } catch { /* gone with its copy */ } }
     sql(`delete from lead_events where kind = 'project_review_asked' and at >= ${T0}`)
     /* the Urban Home copy: the same */
     try { execSync(`sqlite3 -cmd ".timeout 30000" "${DB}.studios/urban-home.db" "delete from lead_events where kind = 'project_review_asked' and at >= ${T0}"`) } catch { /* no copy */ }

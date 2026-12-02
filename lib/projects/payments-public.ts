@@ -73,7 +73,7 @@ export async function fetchPublicReceipt(token: string, now = Date.now()): Promi
       property: b.lead.propertyAddress ?? b.lead.leadAddress ?? null, project: { name: row.p.name, number: row.p.number },
       invoice: { number: b.invoice.label, stageName: b.invoice.stageName, pct: b.invoice.pct, kind: b.invoice.kind, outside: b.invoice.outside, fixed: b.invoice.fixedMinor != null },
       payment: { number: pay.receiptNumber!, amountMinor: pay.amountMinor, paidOn: pay.paidOn.getTime(), method: pay.method, reference: pay.reference, issuedAt: (pay.confirmedAt ?? pay.createdAt).getTime(), reversed: pay.status === 'reversed' ? { reason: pay.reverseReason ?? '', at: pay.reversedAt ? pay.reversedAt.getTime() : null } : null },
-      figures: await receiptFigures(pay), layout: b.layout, extra: await receiptExtraOf(pay.id),   // (pending modules S07)
+      figures: await receiptFigures(pay), layout: b.layout, extra: await receiptExtraOf(pay.id), credits: await invoiceCreditLines(pay.invoiceId),   // (pending modules S07)
     },
     studio: b.letterhead.name,
   }

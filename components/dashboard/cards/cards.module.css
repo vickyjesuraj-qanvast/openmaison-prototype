@@ -236,11 +236,10 @@
 .ghostTouch.ghostTouch { display: none; }
 .ghostDesk.ghostDesk { visibility: hidden; }
 .ghostToday.ghostToday { background: var(--om-color-primary-variant); }
-/* On site's ghost: three across at a desk, two on a phone (the card's `cap`), its one group the row's width */
+/* On site's ghost: three groups across at a desk, two on a phone (the card's `cap`), each a photo and its caption (the sales demo 2026-12-02 — dash-d1:
+   the ghost drew one group spanning the row; the page draws a group a progress update, side by side) */
 @media (max-width: 767px) {
   .ghostPhotos.ghostPhotos { --site-cols: 2; }
-  .ghostPhotos .photoGroup { grid-column: 1 / -1; }
-  .ghostPhotos .photoRow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (hover: none) and (max-width: 1024px) { .ghostTouch.ghostTouch { display: inline-flex; } .ghostDesk.ghostDesk { display: none; } }
 
@@ -294,6 +293,7 @@
   .stageRow, .projectRow, .teamRow, .agendaRow { min-height: 44px; }
   .stageRow { padding-block: var(--om-spacing-2); }
   .verb.verb { min-height: 44px; }
+  .actSlot { min-height: 44px; align-items: center; }   /* (the sales demo 2026-12-02 — dash-d1) the ghost's Call bone in the verb's 44 box, as the page's text button */
   .textLink.textLink, .moreLink.moreLink, .headLink.headLink { display: inline-flex; align-items: center; min-height: 44px; }
   .actLink { min-height: 44px; }   /* (the phone pass 2026-11-29, a bug fix) the ghost's Directions bone in the link's box — a phone's foot line was 24 short */
   .head { min-height: 44px; }

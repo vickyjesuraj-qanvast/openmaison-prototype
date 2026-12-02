@@ -22,6 +22,7 @@ import { quoteStatusLabel } from '@/lib/quotes/status-words'
 import { archivesInstead } from '@/lib/quotes/policy'   // (Cut 8 2026-11-05 — c9)
 import { variationLabel } from '@/lib/projects/money'
 import { usesRNames } from '@/lib/quotes/diff'   // (UAT round 2026-11-01, wave A — item 5)
+import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Interiors’", never "Interiors’s"
 
 export type HeaderMenuAction = 'rename' | 'duplicate' | 'revise' | 'template' | 'editTemplate' | 'xray' | 'contract' | 'pdf' | 'export' | 'print' | 'history' | 'delete' | 'preview' | 'comments' | 'confirmLink' | 'viewLink'
   /* (Yash's designs 2026-11-05) B15 — the Preview in its own window · B2 — Archive */
@@ -43,7 +44,7 @@ function voCrumb(projectId: string, from: string | undefined): { label: string; 
 }
 
 export function EditorHeader({
-  lead, quoteId, title, number, version, status, siblings, savedLabel, saveState = null, saveWords = null, renameBlock = null, canSend, sendHint, statusSlot,
+  lead, quoteId, title, number, version, status, siblings, savedLabel, saveState = null, saveWords = null, renameBlock = null, canSend, sendHint, sendQuiet = false, statusSlot,
   onSwitch, onSend, onMenu, onClose, clientViewOn = false, onClientView, sendKind = 'approval', contract = null, contractHref, deleteBlock = null, variation = null, from, viewLink = null, editTemplate = false, downloadHold = null, review = false,
 }: {
   /** (Cut 9 2026-11-07 — G1, 1.0's `9dd03a16d`) The viewer reads this quote only because it waits on their answer: no crumb opens its lead, no quote to switch to,
@@ -83,6 +84,8 @@ export function EditorHeader({
   canSend: boolean
   /** Why Send is inert (tooltip) — the quote is already past the sending steps. */
   sendHint: string
+  /** (the sales demo 2026-11-30, Q14) the page's one filled button is another's (the sent banner's "Move to Quote Sent"): Send rests outlined */
+  sendQuiet?: boolean
   /** The "{status} ▾" pill (1271:41470), first in the action row (REG-404). */
   statusSlot?: ReactNode
   onSwitch: (quoteId: string) => void
@@ -103,7 +106,7 @@ export function EditorHeader({
   const sheet = useSheetLayout()   // ≤767 the switch list is a bottom sheet with its own heading
   /* (Dane UAT 6.03, t-6.03) The ▾ lists the lead's OTHER quotes — beside the "Version 1" chip, a list with no heading read as versions (renaming
      changes only the title). It says whose quotes they are on every width: the sheet's heading on a phone, the house group title elsewhere. */
-  const switchHeading = variation ? `${variation.projectName}’s variation orders` : `${lead.name}’s quotes`
+  const switchHeading = variation ? `${possessive(variation.projectName)} variation orders` : `${possessive(lead.name)} quotes`
   const pick = (fn: () => void) => () => { setMenu(null); fn() }
   return (
     <header className={styles.header}>
@@ -166,7 +169,7 @@ export function EditorHeader({
         {statusSlot}
         <span className={`${styles.sendBtn} ${styles.anchor}`}>
           {/* (UX audit Q2) The quote's one Send (components/quotes/send/send-button.tsx) — Preview's bar carries the same. */}
-          <SendButton kind={sendKind} canSend={canSend} hint={sendHint} status={status} onSend={onSend} variation={!!variation} />
+          <SendButton kind={sendKind} canSend={canSend} hint={sendHint} status={status} onSend={onSend} variation={!!variation} quiet={sendQuiet} />
         </span>
       </span>}
       <div className={styles.actions}>

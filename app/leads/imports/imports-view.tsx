@@ -94,7 +94,7 @@ function View({ imports, sources, liveSources, team }: { imports: ImportBatch[];
     // (REG-274) Search now matches every column the row shows, not the file name alone: File Name, the
     // DISPLAYED date ("17 Jul ’26" — the same displayDate the Date cell renders, never the raw timestamp),
     // Total Rows, Rows Imported and the Error count text ("No errors" when there is no note). The Error Log
-    // cell is a row action ("Download Skipped Records"), not row data, so it stays out — as row actions do
+    // cell is a row action ("Download skipped records"), not row data, so it stays out — as row actions do
     // on every other list. No phone-like column here, so no `phones`.
     const list = filterByQuery(imports, query, (i) => ({
       fields: [
@@ -152,7 +152,7 @@ function View({ imports, sources, liveSources, team }: { imports: ImportBatch[];
           ) : (
             <div className={styles.content}>
               <div className={styles.toolbar}>
-                <span className={styles.sectionTitle}>All Import History</span>
+                <span className={styles.sectionTitle}>All import history</span>
                 <div className={styles.toolRight}>
                   {/* (REG-284) The DS SearchBar, as every list in the app (REG-276). This page had borrowed the
                       listing toolbar's hand-rolled .search / .searchInput / .searchClear classes; REG-276 replaced

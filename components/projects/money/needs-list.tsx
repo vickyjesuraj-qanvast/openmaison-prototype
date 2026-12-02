@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { moneyCard as moneyCardSpaced, phoneDisplay } from '@/lib/format'
+import { moneyCard as moneyCardSpaced, phoneDisplay, possessive } from '@/lib/format'
 /** (the consistency round 2026-11-25, R3) the record cards' shape with a no-break space — a figure never splits across two lines */
 const moneyCard = (minor: number) => moneyCardSpaced(minor).replace(' ', '\u00a0')
 import { useSnackbar } from '@/components/om/snackbar'
@@ -55,7 +55,7 @@ export function MoneyNeeds({ rows, data, inv, payments, cn, costs, onOpenInvoice
     const touch = typeof window !== 'undefined' && window.matchMedia('(hover: none)').matches
     if (touch) { window.location.assign(href); return }
     const number = phoneDisplay(href.replace(/^tel:\+65/, ''))
-    void (navigator.clipboard ? navigator.clipboard.writeText(number) : Promise.reject(new Error('no clipboard'))).then(() => snackbar({ message: `${data.client.firstName}’s number, ${number}, is copied — call from your phone` }), () => snackbar({ message: `Call ${data.client.firstName} on ${number}` }))   // (invented copy)
+    void (navigator.clipboard ? navigator.clipboard.writeText(number) : Promise.reject(new Error('no clipboard'))).then(() => snackbar({ message: `${possessive(data.client.firstName)} number, ${number}, is copied — call from your phone` }), () => snackbar({ message: `Call ${data.client.firstName} on ${number}` }))   // (invented copy)
   }
   if (!rows.length) return null
   const m = data.money

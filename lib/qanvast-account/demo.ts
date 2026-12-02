@@ -1,7 +1,7 @@
 import 'server-only'
 import { and, asc, eq, inArray, isNotNull, isNull } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { stampOn, studioParts, studioYear, wallDate, wallOf } from '@/lib/format'
+import { stampOn, studioParts, studioYear, wallDate, wallOf, possessive } from '@/lib/format'
 import { leadAssignees, leadReturns, leads, meetings, memberPortfolioPictures, memberPortfolioProjects, members, projects, settings, stageLogs } from '@/lib/db/schema'
 import type { ApiBusinessStatistics, ApiContract, ApiFeedbackStatistics, ApiLeadsCreditsPeriod, ApiReview, ApiReviewListingResponse, ApiStatsWithDiff, ApiTransaction, QanvastLinks } from './api'
 import type { QanvastAccountService } from './service'
@@ -69,7 +69,7 @@ async function ledger(): Promise<{ txs: Tx[]; contract: ApiContract | null; qlea
       const l = qleads.find((x) => x.id === r.leadId)!
       const when = (r.repliedAt ?? r.returnedAt).getTime()
       const amount = r.credit ? Math.round(r.credit / 100) : DEMO_CREDITS_PER_LEAD
-      return { at: when, run: () => { paid += amount; push({ id: `tx-r-${r.id}`, at: when, amount, contractId: CONTRACT.id, summary: `Refund for ${l.name}’s returned lead` }) } }
+      return { at: when, run: () => { paid += amount; push({ id: `tx-r-${r.id}`, at: when, amount, contractId: CONTRACT.id, summary: `Refund for ${possessive(l.name)} returned lead` }) } }
     }),
   ]
   for (const e of events.sort((a, b) => a.at - b.at)) e.run()

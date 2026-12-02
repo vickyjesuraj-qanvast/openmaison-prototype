@@ -15,6 +15,7 @@ import { builtinRows, cellWords, columnReach, exceptionLine, isTicked, restReaso
 import type { MemberRolesData } from '@/lib/settings/role-data'
 import { setMemberException, setMemberStudioRole } from '@/app/settings/actions'
 import styles from './member-role.module.css'
+import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Interiors’", never "Interiors’s"
 
 type Who = { id: string; name: string; role: string; customRoleId?: string | null; isActive?: boolean | null }
 
@@ -117,7 +118,7 @@ function MemberExceptionsDialog({ member, roles, onClose }: { member: Who; roles
     } catch { putMine(row.key, prev); snackbar({ message: couldnt('save the box') }) }
   }
   return (
-    <Dialog open onClose={onClose} title={`${first}’s exceptions`} size="modal" width={600} portal
+    <Dialog open onClose={onClose} title={`${possessive(first)} exceptions`} size="modal" width={600} portal
             subtitle={`A tick here changes it for ${first} alone — everything else follows ${f.roleName}.`}
             footer={<Button onPress={onClose} data-testid="member-exceptions-done">Done</Button>}>
       <div className={styles.list} data-testid="member-exceptions-dialog">

@@ -93,7 +93,7 @@ export function ProjectsFiltersModal({ open, value, team, onApply, onClose, head
               </div>
             </div>
             <SurfaceFoot shadow={bodyScrolls}>
-              <Button variant="secondary" appearance="outlined" onPress={() => { onClearHead?.(); setDraft(EMPTY_PROJECT_FILTERS) }}>Clear All</Button>
+              <Button variant="secondary" appearance="outlined" onPress={() => { onClearHead?.(); setDraft(EMPTY_PROJECT_FILTERS) }}>Clear all</Button>
               <Button onPress={onClose}>Done</Button>
             </SurfaceFoot>
           </motion.div>

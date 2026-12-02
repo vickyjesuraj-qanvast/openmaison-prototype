@@ -23,6 +23,7 @@ import { QANVAST_STUDIOS_HREF, QANVAST_TAB_ITEMS, onQanvastTabsClick } from './q
 import { QanvastStudiosGhost } from './qanvast-studios-ghost'
 import leadsStyles from './qanvast-leads.module.css'
 import styles from './qanvast-studios.module.css'
+import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Interiors’", never "Interiors’s"
 
 /* Maison AI suggestions: the operator's questions about a studio (invented copy, parity map 2026-10-10) */
 /* (pending modules S10 — card held:maison-ai) each is asked and answered from the records — the portal's visits, the tickets (lib/maison-ai/answers/clients.ts) */
@@ -81,18 +82,18 @@ function StudioCard({ studio, setsKnobs }: { studio: PlatformStudioRow; setsKnob
       const r = what === 'portal' ? await setStudioPortalOff(studio.id, stop) : await setStudioMessagesPaused(studio.id, stop)
       if ('error' in r) {
         setShown((p) => ({ ...p, [key]: !stop }))
-        snackbar({ message: couldnt(what === 'portal' ? (stop ? `close ${name}’s portal` : `open ${name}’s portal`) : (stop ? `pause ${name}’s messages` : `send ${name}’s messages again`), refusalOf(r.error)) })
+        snackbar({ message: couldnt(what === 'portal' ? (stop ? `close ${possessive(name)} portal` : `open ${possessive(name)} portal`) : (stop ? `pause ${possessive(name)} messages` : `send ${possessive(name)} messages again`), refusalOf(r.error)) })
         return false
       }
       setShown(r)
       snackbar(stop
-        ? { message: what === 'portal' ? `${name}’s portal is closed — clients see a notice` : `${name}’s messages are paused — each one waits until you send again`, actionLabel: 'Undo', onAction: () => { void flip(what, false) } }
-        : { message: what === 'portal' ? `${name}’s portal is open again` : `${name}’s messages are sending again` })
+        ? { message: what === 'portal' ? `${possessive(name)} portal is closed — clients see a notice` : `${possessive(name)} messages are paused — each one waits until you send again`, actionLabel: 'Undo', onAction: () => { void flip(what, false) } }
+        : { message: what === 'portal' ? `${possessive(name)} portal is open again` : `${possessive(name)} messages are sending again` })
       router.refresh()
       return true
     } catch {
       setShown((p) => ({ ...p, [key]: !stop }))
-      snackbar({ message: what === 'portal' ? `Couldn’t ${stop ? 'close' : 'open'} ${name}’s portal — please try again` : `Couldn’t ${stop ? 'pause' : 'send'} ${name}’s messages — please try again` })
+      snackbar({ message: what === 'portal' ? `Couldn’t ${stop ? 'close' : 'open'} ${possessive(name)} portal — please try again` : `Couldn’t ${stop ? 'pause' : 'send'} ${possessive(name)} messages — please try again` })
       return false
     } finally { setBusy(false) }
   }
@@ -115,13 +116,13 @@ function StudioCard({ studio, setsKnobs }: { studio: PlatformStudioRow; setsKnob
           <div className={styles.row} role="row" data-on={!shown.portalOff || undefined} data-testid="qanvast-studio-portal">
             <span role="cell" className={styles.name}><span>Client portal</span><span className={styles.line} data-testid="qanvast-studio-portal-line">{portalLine}</span></span>
             <span role="cell" className={styles.col}>
-              <Switch size="sm" isSelected={!shown.portalOff} isDisabled={busy} onChange={(on: boolean) => press('portal', on)} aria-label={`${name}’s client portal — open`} />
+              <Switch size="sm" isSelected={!shown.portalOff} isDisabled={busy} onChange={(on: boolean) => press('portal', on)} aria-label={`${possessive(name)} client portal — open`} />
             </span>
           </div>
           <div className={styles.row} role="row" data-on={!shown.messagesPaused || undefined} data-testid="qanvast-studio-messages">
             <span role="cell" className={styles.name}><span>Messages</span><span className={styles.line} data-testid="qanvast-studio-messages-line">{messagesLine}</span></span>
             <span role="cell" className={styles.col}>
-              <Switch size="sm" isSelected={!shown.messagesPaused} isDisabled={busy} onChange={(on: boolean) => press('messages', on)} aria-label={`${name}’s messages — sending`} />
+              <Switch size="sm" isSelected={!shown.messagesPaused} isDisabled={busy} onChange={(on: boolean) => press('messages', on)} aria-label={`${possessive(name)} messages — sending`} />
             </span>
           </div>
         </div>
@@ -143,10 +144,10 @@ function StudioCard({ studio, setsKnobs }: { studio: PlatformStudioRow; setsKnob
           </StatTiles>
         </div>
       </div>
-      <ConfirmDialog open={asking === 'portal'} tone="primary" title={`Close ${name}’s portal?`} confirmLabel="Close the portal"
+      <ConfirmDialog open={asking === 'portal'} tone="primary" title={`Close ${possessive(name)} portal?`} confirmLabel="Close the portal"
                      message={`Every client page closes with “This page is closed for now — contact ${name}”, and nothing a client presses goes through. ${name} sees “Closed by OpenMaison” and can’t open it again — only you can. Links for a quote, a signature, designs or a file keep working.`}
                      onConfirm={() => { void flip('portal', true).then((ok) => { if (ok) setAsking(null) }) }} onCancel={() => setAsking(null)} />
-      <ConfirmDialog open={asking === 'messages'} tone="primary" title={`Pause ${name}’s messages?`} confirmLabel="Pause messages"
+      <ConfirmDialog open={asking === 'messages'} tone="primary" title={`Pause ${possessive(name)} messages?`} confirmLabel="Pause messages"
                      message={`Every email and WhatsApp message ${name} sends — to clients and to the team — waits until you send again. The bell inside OpenMaison keeps ringing.`}
                      onConfirm={() => { void flip('messages', true).then((ok) => { if (ok) setAsking(null) }) }} onCancel={() => setAsking(null)} />
     </Card>
@@ -180,13 +181,13 @@ function StudioKnobsSection({ studio, sets }: { studio: PlatformStudioRow; sets:
     setBusy(true)
     try {
       const r = await setStudioKnob({ studioId: studio.id, key, value })
-      if ('error' in r) { setKnobs(prev); snackbar({ key: 'knob', message: couldnt(`change ${name}’s knob`, refusalOf(r.error)) }); return }
+      if ('error' in r) { setKnobs(prev); snackbar({ key: 'knob', message: couldnt(`change ${possessive(name)} knob`, refusalOf(r.error)) }); return }
       setKnobs(r.knobs)
       const label = KNOBS.find((k) => k.key === key)!.label
       const message = value === knobDefault(key) ? KNOB_CONSOLE.saidStandard(label) : KNOB_CONSOLE.said(label, knobValueWords(key, value))
       snackbar(undo !== null ? { key: 'knob', message, actionLabel: 'Undo', onAction: () => { void write(key, undo, null) } } : { key: 'knob', message })
       router.refresh()
-    } catch { setKnobs(prev); snackbar({ key: 'knob', message: couldnt(`change ${name}’s knob`) }) } finally { setBusy(false) }
+    } catch { setKnobs(prev); snackbar({ key: 'knob', message: couldnt(`change ${possessive(name)} knob`) }) } finally { setBusy(false) }
   }
 
   return (
@@ -200,7 +201,7 @@ function StudioKnobsSection({ studio, sets }: { studio: PlatformStudioRow; sets:
         const list = KNOBS.filter((k) => k.module === m.key)
         if (!list.length) return null
         return (
-          <div key={m.key} className={styles.table} role="table" aria-label={`${m.label} — ${name}’s knobs`} data-card-table="" data-testid={`qanvast-knobs-${m.key}`}>
+          <div key={m.key} className={styles.table} role="table" aria-label={`${m.label} — ${possessive(name)} knobs`} data-card-table="" data-testid={`qanvast-knobs-${m.key}`}>
             <div className={`${styles.head} ${styles.knobTrack}`} role="row"><span role="columnheader">{`${m.label} · ${list.length}`}</span></div>
             {list.map((k) => {
               const value = knobValue(knobs, k.key), std = knobDefault(k.key), set = value !== std, own = k.setBy === 'owner'

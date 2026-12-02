@@ -17,6 +17,7 @@ import { InvoicePaper } from './invoice-paper'
 import { AccentField } from './accent-field'
 import s from '@/app/settings/settings.module.css'
 import c from './invoice-paper-settings.module.css'
+import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Interiors’", never "Interiors’s"
 
 export type PaperEntity = { id: string; name: string }
 
@@ -37,12 +38,12 @@ export function InvoicePaperSetting({ paper, entities, canManage, sample: given 
   /** (parity map, FB-102) the preview's studio data, when the page has it — else the card reads it once */ sample?: PaperSampleBrand | null }) {
   const snackbar = useSnackbar()
   const STUDIO = 'The studio’s paper'
-  const options = [STUDIO, ...entities.slice(1).map((e) => `${e.name}’s own paper`)]
+  const options = [STUDIO, ...entities.slice(1).map((e) => `${possessive(e.name)} own paper`)]
   const [scope, setScope] = useState(STUDIO)
   const [draft, setDraft] = useState<PaperSettings>(paper)
   const [saved, setSaved] = useState<PaperSettings>(paper)
   const [busy, setBusy] = useState(false)
-  const entity = entities.slice(1).find((e) => `${e.name}’s own paper` === scope) ?? null
+  const entity = entities.slice(1).find((e) => `${possessive(e.name)} own paper` === scope) ?? null
   const own = entity ? draft.entities[entity.id] ?? null : draft.studio
   const shown: InvoicePaperLayout = own ?? draft.studio
   const dirty = JSON.stringify(draft) !== JSON.stringify(saved)
@@ -81,7 +82,7 @@ export function InvoicePaperSetting({ paper, entities, canManage, sample: given 
   const sample = brand ? sampleInvoice(brand, previewEntity, shown, now) : null
   /* (parity map, FB-101) what the accent is when the paper has none of its own: the entity's colour, else the brand kit's accent */
   const inherited = previewEntity?.accent || brand?.entities[0]?.accent || brand?.brandAccent || null
-  const inheritedLabel = previewEntity?.accent ? `${previewEntity.name}’s colour` : brand?.entities[0]?.accent ? `${brand.entities[0].name}’s colour` : 'The brand’s colour'
+  const inheritedLabel = previewEntity?.accent ? `${possessive(previewEntity.name)} colour` : brand?.entities[0]?.accent ? `${possessive(brand.entities[0].name)} colour` : 'The brand’s colour'
   const paperWell = sample ? <div className={c.zoom}><InvoicePaper d={sample} /></div> : <div className={c.previewWait} aria-hidden />
 
   return (
@@ -165,7 +166,7 @@ export function InvoicePaperSetting({ paper, entities, canManage, sample: given 
           <Button onPress={() => { void save() }} isDisabled={!dirty || busy} data-testid="invoice-paper-save">{busy ? 'Saving…' : 'Save'}   {/* (the calm UI build 2026-10-27, 5-18 · W-017) one Save label */}</Button>
         </div> : null}
       </div>
-      <Dialog open={large} onClose={() => setLarge(false)} title="A sample invoice" subtitle={entity ? `On ${entity.name}’s paper, as it stands — unsaved changes included` : 'On the studio’s paper, as it stands — unsaved changes included'} size="modal" width={880} portal>
+      <Dialog open={large} onClose={() => setLarge(false)} title="A sample invoice" subtitle={entity ? `On ${possessive(entity.name)} paper, as it stands — unsaved changes included` : 'On the studio’s paper, as it stands — unsaved changes included'} size="modal" width={880} portal>
         <div className={c.large} data-testid="invoice-paper-preview-large">{sample ? <InvoicePaper d={sample} /> : <div className={c.previewWait} aria-hidden />}</div>
       </Dialog>
     </>

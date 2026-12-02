@@ -159,7 +159,7 @@ export function OverviewTaskPanel({ leadId, data, openId, onClose, onOpenInTasks
         />
       ) : null}
       <ConfirmDialog
-        open={!!deletingComment} title="Delete Comment" confirmLabel="Yes" cancelLabel="No"
+        open={!!deletingComment} title="Delete comment" confirmLabel="Yes" cancelLabel="No"
         message="Are you sure you want to delete this comment? This action cannot be undone."
         onCancel={() => setDeletingComment(null)}
         onConfirm={() => { const id = deletingComment; setDeletingComment(null); if (id) void run('delete the comment', () => deleteComment(id), 'Comment deleted') }}
@@ -184,7 +184,7 @@ export function OverviewTaskPanel({ leadId, data, openId, onClose, onOpenInTasks
         onCreate={(name) => { void run('add the tag', () => createTag(name), undefined, REFRESH) }}
       />
       <ConfirmDialog
-        open={!!deletingTag} title="Delete Tag" confirmLabel="Yes" cancelLabel="No"
+        open={!!deletingTag} title="Delete tag" confirmLabel="Yes" cancelLabel="No"
         message={`Are you sure you want to delete this tag? It will be removed from every ${T.one}. This action cannot be undone.`}
         onCancel={() => setDeletingTag(null)}
         onConfirm={() => { const id = deletingTag; setDeletingTag(null); if (id) void run('delete the tag', () => deleteTag(id), 'Tag deleted', REFRESH) }}

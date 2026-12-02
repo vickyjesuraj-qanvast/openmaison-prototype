@@ -229,7 +229,7 @@ export const NEED_PRODUCERS: NeedProducer[] = [
       if (m.end < f.today && can(f, 'project-milestone-done')) {
         out.push({ key: `done:${m.id}`, kind: 'milestone-done', group: 'late', tab: 'schedule', tone: 'late', ref: m.id,
           title: m.title, meta: `Was due ${dayLabel(m.end)} · ${dayWords(f.today - m.end)} overdue`,
-          action: { label: 'Mark done', href: tab(f, 'schedule', `done=${enc(m.id)}`) } })   // contract C: the Mark done sheet
+          action: { label: 'Mark as done', href: tab(f, 'schedule', `done=${enc(m.id)}`) } })   // contract C: the Mark done sheet
       }
     }
     return out

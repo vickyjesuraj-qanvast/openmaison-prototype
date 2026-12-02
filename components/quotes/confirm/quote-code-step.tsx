@@ -21,7 +21,7 @@ import styles from '@/components/portal/portal.module.css'
 
 const RESEND_S = 30
 /** The client's line while the prototype's sign-in stand-in answers — the portal's, for a quote (invented copy, the card's drawing). */
-const QUOTE_CODE_DEMO = 'Demo only — no text is sent: any six digits open your quote.'
+const QUOTE_CODE_DEMO = 'In this demo, any six digits open your quote — no text is sent.'
 
 /**
  * (the pending calls build 2026-11-03 — card p1-c5, as drawn: "drawn on the client portal sign-in's own code step, the screen it would reuse")

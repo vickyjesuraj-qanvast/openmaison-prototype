@@ -8,6 +8,7 @@
  * that stage is the figure (and says when it is paid).
  */
 import { shareOf } from '@/lib/projects/money'
+import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Interiors’", never "Interiors’s"
 
 /** The first payment stage's amount: its fixed fee, else its share of the total. */
 export function depositAmount(baseMinor: number, first: { pct: number; fixedMinor: number | null } | null | undefined): number {
@@ -29,6 +30,6 @@ export type DepositView = {
 export const depositWhy = {
   noQuote: 'Name the quote it signs first — the deposit is its first payment',
   noSchedule: (n: string) => `${n} has no payment schedule — add one on the quote first`,
-  zero: (n: string) => `${n}’s first payment is S$0`,
+  zero: (n: string) => `${possessive(n)} first payment is S$0`,
   noPay: (e: string) => `${e} has no PayNow or bank details — add them on Settings › Profile first`,
 } as const

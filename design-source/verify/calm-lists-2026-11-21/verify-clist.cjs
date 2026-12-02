@@ -72,6 +72,10 @@ const bucketOf = (dueSec, now) => {
   const counts = () => ({ quotes: sql(`select group_concat(status || ':' || coalesce(due_at, '-') || ':' || coalesce(deleted_at, '-')) from (select * from quotes order by id)`), contracts: sql(`select group_concat(status || ':' || coalesce(deleted_at, '-')) from (select * from contracts order by id)`), tasks: sql(`select count(*) from lead_tasks`), logs: sql(`select count(*) from stage_logs`), notes: sql(`select count(*) from lead_notes`) })
   const counts0 = counts()
   const NOTE = 'clist-probe-contact'
+  /* (the sales demo 2026-12-01, a deliberate change) no quote in the new base is past its Valid until (the sent ones are dated ahead on purpose). The rule
+     ("Expired 24 Oct" whole, in the desk's words) needs one, so the probe dates OM-10008's a while back in its own copy and puts it back in `finally`. */
+  const EXPIRING = sql(`select id from quotes where number = 'OM-10008' and kind = 'quote'`), valid0 = sql(`select coalesce(valid_until, '') from quotes where id = '${EXPIRING}'`)
+  sql(`update quotes set valid_until = strftime('%s','now') - 20 * 86400 where id = '${EXPIRING}'`)
   try {
     youAre('dane')
     const D = await b.newContext({ viewport: { width: 1440, height: 1024 } })
@@ -335,6 +339,9 @@ const bucketOf = (dueSec, now) => {
       while (new Date(wd).getUTCDay() !== 3 || new Date(wd).getUTCDate() < 10) wd -= 86_400_000
       const wed = new Date(new Date(wd).getUTCFullYear(), new Date(wd).getUTCMonth(), new Date(wd).getUTCDate(), 10, 45)
       const sec = Math.floor((wd - 8 * 3_600_000) / 1000)
+      /* (the sales demo 2026-12-01, a deliberate change) Cheryl has a later contact now (a call three days ago, repair R208) — the probe moves her contacts
+         newer than the Wednesday back a day behind it, in its own copy, so the note below is her latest; they go back in `finally` */
+      sql(`drop table if exists clist_bak_notes; create table clist_bak_notes as select id, contacted_at from lead_notes where lead_id = '${LEADS.cheryl}' and kind = 'contact' and contacted_at > ${sec}; update lead_notes set contacted_at = ${sec} - 86400 where id in (select id from clist_bak_notes)`)
       sql(`insert into lead_notes (id, lead_id, kind, title, body, channel, contacted_at, outcome, created_at) values ('${NOTE}', '${LEADS.cheryl}', 'contact', '', '', 'Call', ${sec}, 'Callback requested', ${sec})`)
       const want = `${wed.getFullYear() === Y ? `Wed ${wed.getDate()} ${MON[wed.getMonth()]}` : full(wed)} · 10:45 AM`
       await go(d, '/leads?view=table&scope=all'); await away(d)
@@ -350,7 +357,7 @@ const bucketOf = (dueSec, now) => {
         ok(ch?.text === want && ch.whole, `${w} touch: the widest kind, "${want}", reads whole`, ch)
         if (w === 1024) {
           const m = await t.evaluate(() => { const box = document.querySelector('[data-scroll-box]'); const tb = box.querySelector('[role="table"]'); const band = tb.querySelector('[class*="__rowActions"]').getBoundingClientRect().left; return { ends: [...tb.querySelectorAll('[role="columnheader"]')].map((h) => h.getBoundingClientRect().right <= band + 0.5), sideways: box.scrollWidth - box.clientWidth, hold: [...tb.querySelectorAll('[class*="__holdLine"]')].filter((e) => e.scrollWidth > e.clientWidth + 1).length, name: [...tb.querySelectorAll('[class*="__name"]')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent) } })
-          ok(m.ends.length === 5 && m.ends.every(Boolean) && m.sideways <= 1, '1024 held sideways: the five still end beside the frozen Edit · ⋮ (K-12)', m)
+          ok(m.ends.length === 4 && m.ends.every(Boolean) && m.sideways <= 1, '1024 held sideways: the four still end beside the frozen Edit · ⋮ (K-12)', m)   // (the sales demo 2026-12-01, a deliberate change) A1-17: Members rests off a touch tablet's first screen — the set is four, one tick in Column settings brings it back
           ok(m.hold === 0, '1024: …the Name column still holds a hold line whole', m)
           await shot(t, '4-1024-touch-leads')
         }
@@ -398,7 +405,10 @@ const bucketOf = (dueSec, now) => {
       ok(names.length > 0 && names.includes('Aisha Rahman'), `/quotes: each card leads with the client (${names.slice(0, 2).join(' · ')})`)
       ok(await m.locator('[data-testid="quote-row-title"]').evaluateAll((els) => els.every((e) => !e.getClientRects().length)), '/quotes: the desk\'s leading title steps out on a card')
       const sub = norm(await m.locator(`[class*="__sub"]`).first().innerText())
-      ok(/^OM-\d+\s*·\s*Whole-home renovation/.test(sub), `/quotes: the card's second line keeps "OM-… · title" ("${sub}")`)
+      /* (the sales demo 2026-12-01, a deliberate change) the demo's quotes carry their own titles now ("Condo 2-bedder — open kitchen…"), not "Whole-home
+         renovation" — the second line is the number, then the quote's title, read from its record */
+      const subM = /^(OM-\d+)\s*·\s*(.+)$/.exec(sub)
+      ok(!!subM && sql(`select title from quotes where number = '${subM[1]}' and kind = 'quote'`).startsWith(subM[2].trim()), `/quotes: the card's second line keeps "OM-… · title" ("${sub}")`)
       await go(m, '/contracts')
       ok(await m.getByTestId('contract-card-name').count() > 0 && await m.locator('[data-testid="contract-row-title"]').evaluateAll((els) => els.every((e) => !e.getClientRects().length)), '/contracts: the cards as before, the desk\'s title steps out')   // (the studio knobs 2026-11-27, a deliberate change) the line under the client's name (`contract-row-sub`) is gone with the client-first row
       ok(!(await sideways(m)), '390: nothing runs sideways')
@@ -468,6 +478,8 @@ const bucketOf = (dueSec, now) => {
     await step('nothing broke: no page error', async () => { ok(errors.length === 0, 'no page errors', errors.slice(0, 3)) })
   } finally {
     sql(`delete from lead_notes where id = '${NOTE}'`)
+    sql(`update quotes set valid_until = ${valid0 === '' ? 'null' : Number(valid0)} where id = '${EXPIRING}'`)
+    sql(`update lead_notes set contacted_at = (select b.contacted_at from clist_bak_notes b where b.id = lead_notes.id) where id in (select id from clist_bak_notes)`); sql(`drop table if exists clist_bak_notes`)
     for (const line of seen0) { const [id, at] = line.split('|'); sql(`update leads set seen_at = ${at === 'null' ? 'null' : at} where id = '${id}'`) }
     youAre(you0)
     const c1 = counts()

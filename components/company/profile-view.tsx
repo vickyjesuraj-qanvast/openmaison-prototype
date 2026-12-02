@@ -28,7 +28,7 @@ import type { BrandSetting } from '@/lib/templates/brand'
 import { EMAIL_RE, MSG } from '@/lib/forms'
 import { QANVAST_REVIEWS_DOOR, REVIEW_LINK_HELP, REVIEW_LINK_LABEL, keptReviewLink, reviewLinkProblem } from '@/lib/company/review-link'   // (pending modules S14)
 import { useCopy } from '@/components/om/use-copy'
-import { displayDate, isSgPhone, phoneDigits } from '@/lib/format'
+import { displayDate, isSgPhone, phoneDigits, possessive } from '@/lib/format'
 import { AboutCard, type AboutSetup } from './about-card'   // (gaps build H)
 import { AccentField } from '@/components/projects/money/accent-field'   // (parity map, FB-103) the brand kit's colour field
 import { ENTITY_FOOTER_MAX, ENTITY_TEXT_MAX } from '@/lib/templates/model'
@@ -41,6 +41,7 @@ import type { RegistrationState } from '@/lib/compliance/queries'
 import { CERTIFICATE_WORDS, type RegistrationCertificate } from '@/lib/compliance/certificates'   // (the pending pass 2026-11-03, PL item 3)
 import { CertificateCell } from './registration-certificate'
 import { CASETRUST_ROW_HELP, ENTITY_GST_WORDS, ENTITY_QR_HELP, PROFILE_DETAILS_HELP, PROFILE_ENTITIES_HELP, PROFILE_REGISTRATIONS_HELP, PROFILE_TAGLINE_HELPER, profileSocialHelp } from '@/lib/company/copy'   // (pending modules S17) the words the ghost reads too
+import { knobOf } from '@/lib/menu/model'
 import { QanvastListingCard } from './qanvast-listing-card'   // (pending modules S37)
 import type { ListingView } from '@/lib/qanvast-listing/model'
 import { STAMP_HELP } from '@/lib/contracts/countersign'   // (UAT round 2026-11-01, rows 621 · 623)
@@ -86,6 +87,7 @@ export function ProfileView({ brand, from, canRun = true, usage = {}, about, reg
   /** (REG-647, settings parity Q-10) How many live quotes and contracts name each entity (by its saved name) — an entity in use is retired, not removed. */
   usage?: Record<string, number> }) {
   const snackbar = useSnackbar()
+  const partner = knobOf('qanvastPartner') === 'on'
   useHashLanding()   // (UX audit S3) Settings' "kept under Company › Profile" and Manage entities land on #entities
   /* (the restore 2026-10-31, R-259) one page again — the calm build's four tabs went. An address it gave out (`?tab=entities`, `registrations`,
      `about`) still lands on its card, as a card's #address does */
@@ -203,7 +205,7 @@ export function ProfileView({ brand, from, canRun = true, usage = {}, about, reg
             {/* (pending modules S14 — 1.0's Review Link: the address, Copy, kept for the review asks) Where clients review the studio — never
                 printed; Maison AI's Ask for a review puts it in the WhatsApp it drafts. ⌘K and the review ask's door land on #reviews. */}
             <div id="reviews" className={styles.subGroup}>
-              <div className={styles.cardHead}><h3 className={styles.subTitle}>Reviews</h3><p className={styles.cardHelp}>{REVIEW_LINK_HELP}</p></div>
+              <div className={styles.cardHead}><h3 className={styles.subTitle}>Reviews</h3><p className={styles.cardHelp}>{REVIEW_LINK_HELP(partner)}</p></div>
               <div className={styles.details} data-testid="review-link">
                 <div className={styles.detailWide}>
                   <TextField label={REVIEW_LINK_LABEL} value={details.reviewLink ?? ''} onChange={(v) => setDetails((d) => ({ ...d, reviewLink: v }))} maxLength={500}
@@ -213,7 +215,7 @@ export function ProfileView({ brand, from, canRun = true, usage = {}, about, reg
               </div>
               {/* (pending modules S41b-5) Reviews on Qanvast have their one home on Qanvast Ops › Reviews — this is its door, not a second place
                   (1.0's Request Reviews sent Qanvast's own review page; this link is the studio's other review page) *(invented copy)* */}
-              {qanvastReviews ? <p className={styles.cardHelp} data-testid="review-qanvast-door">{QANVAST_REVIEWS_DOOR.lead}<HelpLink href={QANVAST_REVIEWS_DOOR.href} testId="review-qanvast-request">{QANVAST_REVIEWS_DOOR.link}</HelpLink>{QANVAST_REVIEWS_DOOR.end}</p> : null}
+              {qanvastReviews && partner ? <p className={styles.cardHelp} data-testid="review-qanvast-door">{QANVAST_REVIEWS_DOOR.lead}<HelpLink href={QANVAST_REVIEWS_DOOR.href} testId="review-qanvast-request">{QANVAST_REVIEWS_DOOR.link}</HelpLink>{QANVAST_REVIEWS_DOOR.end}</p> : null}
             </div>
           </section>
           {/* (one-home N-07) The studio's registrations, recorded once — the Navigator and the signing pages read them. */}
@@ -222,7 +224,7 @@ export function ProfileView({ brand, from, canRun = true, usage = {}, about, reg
           {/* (pending modules S37) Listed on Qanvast — beside the registrations it sends: who vouches for the studio, one card after the other. Outside
               the read-only scope (its fieldset would disable What Qanvast has for those who only read): the card shows its presses to Owners and
               Admins alone and keeps nothing to type on the page. (the restore 2026-10-31, R-259) one page again: every card in its place, in order */}
-          {listing ? <QanvastListingCard data={listing} canRun={canRun} /> : null}
+          {listing && partner ? <QanvastListingCard data={listing} canRun={canRun} /> : null}   {/* (the sales demo 2026-11-30, W-01) off: a studio that isn't a Qanvast partner never meets the card */}
           <ReadOnlyScope readOnly={!canRun}>
           {/* (REG-562) Issuing entities and where the money goes. */}
           <section id="entities" className={styles.card} aria-labelledby="profile-entities" data-testid="entities">
@@ -255,7 +257,7 @@ export function ProfileView({ brand, from, canRun = true, usage = {}, about, reg
                 {/* (UAT round 2026-11-01, rows 621 · 623) The company's own stamp: printed when it countersigns and where a template places the stamp;
                     without one, the brand kit's (the fallback, as before). Every company, the studio's own too. *(invented copy — the proposal's drawing)* */}
                 <div className={styles.qrRow} data-testid="entity-stamp">
-                  <button type="button" className={styles.qrWell} onClick={() => pickStamp(i)} aria-label={e.stamp ? `Replace ${(i === 0 ? details.name : e.name) || 'this company'}’s stamp` : `Add ${(i === 0 ? details.name : e.name) || 'this company'}’s stamp`}>
+                  <button type="button" className={styles.qrWell} onClick={() => pickStamp(i)} aria-label={e.stamp ? `Replace ${possessive((i === 0 ? details.name : e.name) || 'this company')} stamp` : `Add ${possessive((i === 0 ? details.name : e.name) || 'this company')} stamp`}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     {e.stamp ? <img src={e.stamp} alt="" /> : <span className={styles.wellEmpty}><Icon name="add_photo_alternate" size={20} weight={300} /> Stamp</span>}
                   </button>

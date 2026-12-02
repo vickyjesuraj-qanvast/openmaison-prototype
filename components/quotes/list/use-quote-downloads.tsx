@@ -39,7 +39,7 @@ export function useQuoteDownloads(here: string): { pdf: (q: QuoteForDownload) =>
   }
   const n = sheet ? itemsCount(sheet.items) : 0
   const dialog = (
-    <ExportDialog open={!!sheet} title="Export Items" initialFormat="XLSX" onClose={() => setSheet(null)}
+    <ExportDialog open={!!sheet} title="Export items" initialFormat="XLSX" onClose={() => setSheet(null)}
                   download={(format) => (sheet ? downloadQuoteItems(sheet.items, { costs: sheet.costs, number: sheet.number, format, ...sheet.totals }) : '')}
                   onDone={(name, format) => snackbar({ message: `Exported ${n} ${n === 1 ? 'item' : 'items'} as ${format} · ${name}` })} />
   )

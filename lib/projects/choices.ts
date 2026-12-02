@@ -12,7 +12,7 @@ import { canOpenLead, fetchViewer, visibleLeadIds } from '@/lib/leads/visibility
 import { itemPickable } from '@/lib/company/price-book-rules'
 import { materialImage, versionsOf } from '@/lib/visualizer/queries'
 import { isDataImage, renderPicture } from '@/lib/visualizer/images'
-import { moneySGD, titleCaseName, studioDayNumber } from '@/lib/format'
+import { moneySGD, titleCaseName, studioDayNumber, greetName } from '@/lib/format'
 import { fetchStudio, fetchTrades, fetchUnits } from '@/lib/settings/queries'
 import { portalPath } from '@/lib/portal/model'
 import { fetchPortalSections } from '@/lib/portal/sections-queries'
@@ -173,7 +173,7 @@ export async function fetchProjectChoices(projectId: string): Promise<ChoicesDat
   const units = (await fetchUnits()).units   // (S44I — M9) and the studio's units
   return {
     project: { id: p.id, name: p.name, number: p.number, stage: p.stage, leadId: l.id },
-    client: { name: client, firstName: client.split(/\s+/)[0] ?? client, invited: link.length > 0, section: sections.choices !== false },
+    client: { name: client, firstName: greetName(client), invited: link.length > 0, section: sections.choices !== false },
     choices: sels.map((s) => ({ ...choiceView(s, opts.get(s.id) ?? [], milestones, names, people), variation: vos.get(s.id) ?? null })),
     milestones,
     gstPct, trades, units,

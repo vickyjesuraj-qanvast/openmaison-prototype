@@ -182,7 +182,8 @@ export async function fetchPulse(ctx: DashCtx): Promise<PulseData | null> {
       const owed = figureOf(ar.tiles[0])
       const rows = ar.tables.find((t) => t.key === 'invoices')?.rows ?? []
       const lateRows = rows.filter((r) => r.cells.late !== 'Current')
-      const late = lateRows.reduce((s, r) => s + (Number(r.cells.amount) || 0), 0)
+      /* (the sales demo 2026-11-30, audit F3) the one "overdue": each row's own overdue figure (a client's "paid, they say" is not overdue) */
+      const late = lateRows.reduce((s, r) => s + (Number(r.cells.overdue) || 0), 0)
       const oldRows = rows.filter((r) => OVER_60.includes(String(r.cells.late)))
       const old = oldRows.reduce((s, r) => s + (Number(r.cells.amount) || 0), 0)
       /* (the calm pass — the option's "S$22.1K over 60 days · 3 invoices", in amber: a client's lateness is theirs) */

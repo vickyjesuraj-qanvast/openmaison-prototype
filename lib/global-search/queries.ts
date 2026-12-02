@@ -12,11 +12,12 @@ import { projects, spaceLayouts, taskAssignees } from '@/lib/db/schema'   // (ga
 import { fetchViewer, visibleLeadIds } from '@/lib/leads/visibility'
 import { isAccounting, isMarketing, opensPath } from '@/lib/settings/roles'
 import { itemVisible } from '@/lib/company/price-book-rules'
-import { displayDate, displayDue, moneySGD, phoneTyped } from '@/lib/format'
+import { displayDate, displayDue, moneySGD, phoneTyped, possessive } from '@/lib/format'
 import { quoteStatusLabel } from '@/lib/quotes/status-words'   // (UAT round 2026-11-01, row 463) a state as the lists say it, never the stored word
 import { contractStatusLabel } from '@/lib/contracts/status-words'
 import { awaitsCountersign } from '@/lib/contracts/countersign'   // (UAT round 2026-11-01, rows 621 · 623) a paper waiting for the studio's countersign says so, and opens on it
 import { ACCOUNTING_KINDS, MARKETING_KINDS, ALL_LIMIT, KIND_LABEL, KIND_ORDER, SCOPE_LIMIT, SCOPES, rankOf, termsOf, type SearchGroup, type SearchHit, type SearchKind, type SearchResult, type SearchScope } from './model'
+import { folderDisplayName } from '@/lib/leads/file-model'   // (the sales demo 2026-11-30 — A1-19) a top folder as the place reads it ("Issues", not "Tickets")
 import { figureWords } from '@/lib/quotes/grade-figures'   // (UAT round 2026-11-01, wave C — item 1) both grades until the pick
 import { dueChip } from '@/components/leads/tasks/task-card-words'   // (the to-do consistency round 2026-11-20, K1) a to-do's due as the To-dos list says it
 import { clientOfTask } from '@/lib/leads/task-groups'   // (K3) the client first, the record after it
@@ -225,12 +226,12 @@ export async function searchStudio(query: string, scope: SearchScope): Promise<S
   })())
 
   if (kinds.has('file')) jobs.push((async () => {
-    const rows = await db.select({ id: leadFiles.id, leadId: leadFiles.leadId, kind: leadFiles.kind, name: leadFiles.name }).from(leadFiles)
+    const rows = await db.select({ id: leadFiles.id, leadId: leadFiles.leadId, kind: leadFiles.kind, name: leadFiles.name, parentId: leadFiles.parentId }).from(leadFiles)
       .where(and(isNull(leadFiles.deletedAt), or(anyLike(leadFiles.name), byLead(leadFiles.leadId))))
     for (const r of rows) {
       const lead = leadById.get(r.leadId); if (!lead) continue
       const folder = r.kind === 'folder'
-      push({ kind: 'file', id: r.id, title: r.name, sub: `${lead.name} · ${folder ? 'Folder' : 'File'}`, href: folder ? `/leads/${lead.id}/files?folder=${r.id}` : `/leads/${lead.id}/files/${r.id}`, icon: folder ? 'folder' : r.kind === 'image' ? 'image' : 'description' })
+      push({ kind: 'file', id: r.id, title: folder ? folderDisplayName(r.name, r.parentId) : r.name, sub: `${lead.name} · ${folder ? 'Folder' : 'File'}`, href: folder ? `/leads/${lead.id}/files?folder=${r.id}` : `/leads/${lead.id}/files/${r.id}`, icon: folder ? 'folder' : r.kind === 'image' ? 'image' : 'description' })
     }
   })())
 
@@ -325,7 +326,7 @@ export async function searchStudio(query: string, scope: SearchScope): Promise<S
       const lead = leadById.get(r.leadId); if (!lead) continue
       const p = ps.find((x) => x.leadId === r.leadId)
       if (!(p ? kinds.has('project') : kinds.has('lead'))) continue
-      push({ kind: p ? 'project' : 'lead', id: `household-${r.id}`, title: r.name, sub: [`${lead.name}’s household`, r.relationship, p?.name].filter(Boolean).join(' · '), href: p ? `/projects/${p.id}` : `/leads/${r.leadId}`, icon: 'group' }, [r.relationship], [r.phone])
+      push({ kind: p ? 'project' : 'lead', id: `household-${r.id}`, title: r.name, sub: [`${possessive(lead.name)} household`, r.relationship, p?.name].filter(Boolean).join(' · '), href: p ? `/projects/${p.id}` : `/leads/${r.leadId}`, icon: 'group' }, [r.relationship], [r.phone])
     }
   })())
 

@@ -13,7 +13,7 @@ import { CreditsTable } from '@/components/company/plan/credits-table'
 import { NoteDialog } from '@/components/templates/editor/review-bar'
 import { couldnt, refusalOf } from '@/components/leads/tasks/use-run'
 import type { TableColumnDef } from '@/components/om/table-columns'
-import { displayDate, displayDateNear, inputDate, moneyCard, parseInputDate, EMPTY } from '@/lib/format'
+import { displayDate, displayDateNear, inputDate, moneyCard, parseInputDate, EMPTY, possessive } from '@/lib/format'
 import { money2 } from '@/lib/quotes/math'
 const cardMoney = (minor: number) => moneyCard(minor).replace(' ', '\u00a0')   // the record cards' shape, one line (the consistency round 2026-11-25, R3)
 import { PAY_OUT_METHODS, methodInLine } from '@/lib/finance/model'
@@ -107,8 +107,8 @@ export function useCreditNotes({ projectId, books, m, people, focus, records = f
     if (!to) return
     const amount = usableOn(heldOf(c), to.balanceMinor - to.toConfirmMinor)
     void step(`use-${c.id}`, 'use the credit', () => applyCredit(c.id, to.id), (r) => ({
-      message: `${money2(r.amountMinor)} of ${c.number} taken off ${to.label ?? 'the invoice'}${r.leftMinor > 0 ? ` — ${money2(r.leftMinor)} of ${client}’s credit is left` : ''}${r.receipt ? `; receipt ${r.receipt}` : ''}`,
-      actionLabel: 'Undo', onAction: back('put it back', () => undoApplyCredit(r.paymentId), `${money2(amount)} is ${client}’s credit again`),
+      message: `${money2(r.amountMinor)} of ${c.number} taken off ${to.label ?? 'the invoice'}${r.leftMinor > 0 ? ` — ${money2(r.leftMinor)} of ${possessive(client)} credit is left` : ''}${r.receipt ? `; receipt ${r.receipt}` : ''}`,
+      actionLabel: 'Undo', onAction: back('put it back', () => undoApplyCredit(r.paymentId), `${money2(amount)} is ${possessive(client)} credit again`),
     }))
   }
 
@@ -149,7 +149,7 @@ export function useCreditNotes({ projectId, books, m, people, focus, records = f
     if (isHeld(c)) return [
       { label: 'Open the credit note', run: () => router.push(pageHref(c)) },
       ...usableFor(c).slice(0, 3).map((i) => ({ label: `Use on ${i.label ?? 'the invoice'}`, run: () => applyOn(c, i), help: `Takes ${money2(usableOn(heldOf(c), i.balanceMinor - i.toConfirmMinor))} off what it owes` })),
-      ...(issues && due > 0 ? [{ label: 'Record the refund', run: () => setRefunding(c), help: `${money2(due)} of ${client}’s money is held` }] : []),
+      ...(issues && due > 0 ? [{ label: 'Record the refund', run: () => setRefunding(c), help: `${money2(due)} of ${possessive(client)} money is held` }] : []),
     ]
     return [
       { label: 'Open the credit note', run: () => router.push(pageHref(c)) },

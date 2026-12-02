@@ -25,7 +25,7 @@ import {
 } from '@/app/qanvast-ops/hangouts/actions'
 import { AREAS, BUDGET_BANDS, EMPTY_HOMEOWNER, HOME_STATUSES, KEY_TIMES, OUTCOMES, STYLES, firstName, keyLabel, lostReasonFor, reasonsOf, type HomeownerPrefs, type OutcomeKey } from '@/lib/hangouts/model'
 import { PROPERTY_TYPES } from '@/lib/leads/enums'
-import { isSgMobile, phoneDigits, phoneLocal, phoneTyped, studioToday } from '@/lib/format'
+import { isSgMobile, phoneDigits, phoneLocal, phoneTyped, studioToday, possessive } from '@/lib/format'
 import { MSG } from '@/lib/forms'
 import { withFrom } from '@/lib/nav'
 import { moveStageHref } from '@/lib/leads/move-link'
@@ -86,11 +86,11 @@ export function MeetingsView({ data }: { data: HangoutView }) {
     } catch { snackbar({ message: couldnt(what) }); return false } finally { setBusy(null) }
   }
   const start = (r: HangoutMeetingRow) => void run(r, 'start the chat', () => startHangoutMeeting(r.id), `Chat with ${r.leadName} started`)
-  const take = (r: HangoutMeetingRow) => void run(r, 'take the chat', () => takeHangoutMeeting(r.id), `${r.leadName}’s chat is yours`)
-  const give = (r: HangoutMeetingRow, memberId: string, name: string) => void run(r, `give the chat to ${name}`, () => assignHangoutMeeting(r.id, memberId), `${r.leadName}’s chat is ${name}’s — they hear it on the bell`)
+  const take = (r: HangoutMeetingRow) => void run(r, 'take the chat', () => takeHangoutMeeting(r.id), `${possessive(r.leadName)} chat is yours`)
+  const give = (r: HangoutMeetingRow, memberId: string, name: string) => void run(r, `give the chat to ${name}`, () => assignHangoutMeeting(r.id, memberId), `${possessive(r.leadName)} chat is ${possessive(name)} — they hear it on the bell`)
   const cancel = async (r: HangoutMeetingRow) => {
     const okd = await run(r, 'cancel the chat', () => cancelHangoutMeeting(r.id), null)
-    if (okd) snackbar({ message: `${r.leadName}’s chat cancelled`, actionLabel: 'Undo', onAction: () => { void restoreHangoutMeeting(r.id).then((u) => { if ('error' in u) snackbar({ message: couldnt('put the chat back', refusalOf(u.error)) }); else router.refresh() }) } })
+    if (okd) snackbar({ message: `${possessive(r.leadName)} chat cancelled`, actionLabel: 'Undo', onAction: () => { void restoreHangoutMeeting(r.id).then((u) => { if ('error' in u) snackbar({ message: couldnt('put the chat back', refusalOf(u.error)) }); else router.refresh() }) } })
   }
   const toggleBreak = async (on: boolean) => {
     setBreak(on)
@@ -205,8 +205,8 @@ function ChatCard({ r, data, here, busy, next, onStart, onEnd, onEdit, onTake, o
             {primary}
             {/* (the phone pass 2026-11-29 — B11, REG-7272; standard rule 2) on a phone the ⋮ is the card's corner, a bare glyph (meetings-view.module.css) */}
             <span ref={kebab} className={`${styles.menuWrap} ${own.more}`}>
-              <Tooltip label="More actions" disabled={menu}><IconButton icon="more_vert" variant="primary" label={`More actions for ${r.leadName}’s chat`} aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((o) => !o)} /></Tooltip>
-              <PortalMenu open={menu} anchor={kebab} onClose={() => setMenu(false)} align="right" width={MENU_WIDTH.detail} role="menu" sheetTitle={`${r.leadName}’s chat`}>
+              <Tooltip label="More actions" disabled={menu}><IconButton icon="more_vert" variant="bare" label={`More actions for ${possessive(r.leadName)} chat`} aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((o) => !o)} /></Tooltip>
+              <PortalMenu open={menu} anchor={kebab} onClose={() => setMenu(false)} align="right" width={MENU_WIDTH.detail} role="menu" sheetTitle={`${possessive(r.leadName)} chat`}>
                 {r.canOpen ? <DropdownItem onSelect={() => { setMenu(false); router.push(leadHref) }}>Open the lead</DropdownItem> : null}
                 <DropdownItem help={phoneLocal(r.phone)} onSelect={() => { setMenu(false); window.open(`https://wa.me/65${phoneDigits(r.phone)}`, '_blank', 'noopener') }}>Message on WhatsApp</DropdownItem>
                 {notesHref ? <DropdownItem help="The lead’s meeting — its notes, its summary and a recording" onSelect={() => { setMenu(false); router.push(notesHref) }}>Notes and recording</DropdownItem> : null}
@@ -254,8 +254,8 @@ function EndDialog({ open, onClose, onDone }: { open: { row: HangoutMeetingRow; 
   const row = open?.row ?? null
   const first = row ? firstName(row.leadName) : ''
   const offer: { step: 'contacted' | 'met' | 'lost'; label: string; help: string } | null = !row || open?.edit || !outcome ? null
-    : outcome === 'dropped' ? (row.lostable ? { step: 'lost', label: `Mark ${first}’s lead as lost`, help: lostReasonFor(reason) ? `Their lead opens on Lost with “${lostReasonFor(reason)}” as the reason.` : 'Their lead opens on Lost to pick the reason.' } : null)
-    : row.next && row.resume ? { step: row.next === 'Met' ? 'met' : 'contacted', label: `Resume ${first}’s lead at ${row.next}`, help: `Their lead is on hold — it asks to resume at ${row.next}, with this chat as the ${row.next === 'Met' ? 'Met log' : 'first contact'}.` }   // (S43B · F1-06) the meeting page's own offer (S42G)
+    : outcome === 'dropped' ? (row.lostable ? { step: 'lost', label: `Mark ${possessive(first)} lead as lost`, help: lostReasonFor(reason) ? `Their lead opens on Lost with “${lostReasonFor(reason)}” as the reason.` : 'Their lead opens on Lost to pick the reason.' } : null)
+    : row.next && row.resume ? { step: row.next === 'Met' ? 'met' : 'contacted', label: `Resume ${possessive(first)} lead at ${row.next}`, help: `Their lead is on hold — it asks to resume at ${row.next}, with this chat as the ${row.next === 'Met' ? 'Met log' : 'first contact'}.` }   // (S43B · F1-06) the meeting page's own offer (S42G)
     : row.next ? { step: row.next === 'Met' ? 'met' : 'contacted', label: `Move ${first} to ${row.next}`, help: row.next === 'Met' ? 'Their lead opens with this chat as the Met log.' : 'Their lead opens with this chat as their first contact — Met comes next.' }
     : null
   const pickOutcome = (o: OutcomeKey) => { setOutcome(o); const rs = reasonsOf(o); setReason(rs.length === 1 ? rs[0]! : rs.includes(reason ?? '') ? reason : null) }
@@ -268,7 +268,7 @@ function EndDialog({ open, onClose, onDone }: { open: { row: HangoutMeetingRow; 
       if (open.edit) {
         const r = await setHangoutOutcome(open.row.id, input)
         if ('error' in r) { snackbar({ message: couldnt('change the outcome', refusalOf(r.error)) }); return }
-        onDone(`${open.row.leadName}’s chat is now ${OUTCOMES.find((o) => o.key === outcome)!.label.toLowerCase()}`, null)
+        onDone(`${possessive(open.row.leadName)} chat is now ${OUTCOMES.find((o) => o.key === outcome)!.label.toLowerCase()}`, null)
       } else {
         const r = await endHangoutMeeting(open.row.id, input)
         if ('error' in r) { snackbar({ message: couldnt('end the chat', refusalOf(r.error)) }); return }

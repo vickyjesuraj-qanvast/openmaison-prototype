@@ -108,6 +108,15 @@ export function statusBlock(o: { target: string; current: string; approval: stri
   if (o.approval !== 'required' || o.approver || !isClientStatus(o.target)) return null
   return o.current === 'Draft' || o.current === 'Sent for Approval' ? 'It needs an approver’s OK first — send it for approval' : null
 }
+/**
+ * (the sales demo 2026-11-30, audit Q4) A Confirmed or Signed quote never goes back to Draft from a status menu — what the client agreed stays;
+ * a change goes through Revise. `null` = allowed. The server holds the same rule (`setQuoteStatus`); a variation order has its own
+ * (`variationStatusBlock`). Words: invented copy, in the lock lines' voice.
+ */
+export function revertBlock(o: { target: string; current: string; variation?: boolean }): string | null {
+  if (o.variation || o.target !== 'Draft' || !keepsItsLines(o.current)) return null
+  return `${o.current} — revise it to change it`
+}
 /** The status row's own reason, short enough for the row (the menu's meta). */
 export const STATUS_BLOCK_META = 'needs approval'
 

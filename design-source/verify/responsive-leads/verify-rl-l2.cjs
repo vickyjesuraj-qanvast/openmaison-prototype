@@ -80,8 +80,13 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
 
   // ── the records this probe reads: the demo's own, by what they are ──
   const leadId = (name) => sql(`select id from leads where name = '${name}' and deleted_at is null limit 1`)
+  /* (the sales demo 2026-12-01, a deliberate change) Olivia has moved on to Contacted and every New lead of the rebuilt demo has a member: section 2 takes a New lead no other section uses and takes its member off
+     in the probe's own copy (the table snapshot above puts it back); its first name is read from the record */
+  const UNOWNED = sql(`select id from leads where stage = 'New' and deleted_at is null and direct = 0 and seen_at is not null and name not in ('Kelvin Goh', 'Rahul Menon', 'Chloe Tan', 'Lim Wei Ling') order by created_at limit 1`)
+  sql(`delete from lead_assignees where lead_id = '${UNOWNED}'`)
+  const UN_FIRST = sql(`select name from leads where id = '${UNOWNED}'`).split(' ')[0]
   const L = {
-    kelvin: leadId('Kelvin Goh'), olivia: leadId('Olivia Martinez'), farah: leadId('Farah Ahmad'), gerald: leadId('Gerald Tan'), rahul: leadId('Rahul Menon'),
+    kelvin: leadId('Kelvin Goh'), olivia: UNOWNED, farah: leadId('Farah Ahmad'), gerald: leadId('Gerald Tan'), rahul: leadId('Rahul Menon'),
     chloe: leadId('Chloe Tan'), jasmine: leadId('Jasmine Lee'), cheryl: leadId('Cheryl Lim'), wei: leadId('Lim Wei Ling'), vivien: leadId('Vivien Lee'),
     priya: leadId('Priya Nair'), gavin: leadId('Gavin See'), marcus: leadId('Marcus Chen'), jonathan: leadId('Jonathan Teo'),
   }
@@ -168,25 +173,25 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
     await shot(m, '03-m390-after-call')
 
     // ── 2 · an unowned New lead ──────────────────────────────────────────────────────────────────────────────────────────────────
-    console.log('2 · P-03 at 390 — nobody owns Olivia: the owner row first (REG-130 · REG-2655)')
+    console.log(`2 · P-03 at 390 — nobody owns ${UN_FIRST}: the owner row first (REG-130 · REG-2655)`)
     await openLog(m, L.olivia, 'call')
     const owner = m.getByTestId('log-owner')
     const firstGroup = await sheet(m).evaluate((el) => { const g = el.querySelector('[data-testid="log-owner"], [data-testid="log-channel"]'); return g?.getAttribute('data-testid') ?? g?.closest('[data-testid]')?.getAttribute('data-testid') })
-    ok(await owner.isVisible() && /^Who owns Olivia\?/.test((await owner.innerText()).trim()) && firstGroup === 'log-owner', 'the owner row comes first: "Who owns Olivia?"')
+    ok(await owner.isVisible() && new RegExp(`^Who owns ${UN_FIRST}\\?`).test((await owner.innerText()).trim()) && firstGroup === 'log-owner', 'the owner row comes first: "Who owns {the lead}?"')   // (the sales demo 2026-12-01, a deliberate change) the lead is read from the records
     const ownerChips = await owner.getByRole('radio').allInnerTexts()
     ok(/ · suggested$/.test(ownerChips[0] ?? '') || /\(you\)$/.test(ownerChips[0] ?? ''), `the suggested member first: ${ownerChips.slice(0, 3).join(' · ')}`)
-    ok((await said(m.getByTestId('log-line'))) === 'Olivia stays in New until someone owns the lead.', 'no pick: the line says the lead stays in New')
+    ok((await said(m.getByTestId('log-line'))) === `${UN_FIRST} stays in New until someone owns the lead.`, 'no pick: the line says the lead stays in New')
     await tapEl(m, owner.getByRole('radio').first()); await settle(m, 300)
     const chosen = (ownerChips[0] ?? '').replace(/ · suggested$| \(you\)$/, '')
-    ok((await said(m.getByTestId('log-line'))) === `Saving puts ${chosen.split(' ')[0]} on Olivia and moves Olivia to Contacted.`, `a pick: "${(await said(m.getByTestId('log-line')))}"`)
+    ok((await said(m.getByTestId('log-line'))) === `Saving puts ${chosen.split(' ')[0]} on ${UN_FIRST} and moves ${UN_FIRST} to Contacted.`, `a pick: "${(await said(m.getByTestId('log-line')))}"`)
     await shot(m, '04-m390-olivia-owner')
     await tapEl(m, save); await settle(m, 600)
     ok(await m.getByTestId('log-refusal').isVisible() && /Choose how it went/.test(await m.getByTestId('log-refusal').innerText()) && await sheet(m).isVisible(), 'Save without an outcome: the foot says so, the sheet stays')
     await tapEl(m, radio(m, 'log-outcome', 'Connected')); await settle(m, 300)
     await tapEl(m, save); await passSuggested(m)   // (Urban Home's sheet 2026-11-21, a deliberate change) the Suggested to-dos step first
-    ok(await waitSnack(m, /Call logged — Olivia is in Contacted\./), `Save: "${await snackText(m)}"`)
+    ok(await waitSnack(m, new RegExp(`Call logged — ${UN_FIRST} is in Contacted\\.`)), `Save: "${await snackText(m)}"`)
     const memberId = sql(`select id from members where name = '${chosen.replace(/'/g, "''")}' limit 1`)
-    ok(stageOf(L.olivia) === 'Contacted' && Number(sql(`select count(*) from lead_assignees where lead_id = '${L.olivia}' and member_id = '${memberId}'`)) === 1, `${chosen} is on Olivia and she is in Contacted`)
+    ok(stageOf(L.olivia) === 'Contacted' && Number(sql(`select count(*) from lead_assignees where lead_id = '${L.olivia}' and member_id = '${memberId}'`)) === 1, `${chosen} is on ${UN_FIRST} and the lead is in Contacted`)
     ok(await m.getByRole('dialog', { name: 'Move stage' }).count() === 0, 'no Move stage window opened on the way — nothing typed was lost')
 
     // ── 3 · a site visit, a note, a refusal from the server ──────────────────────────────────────────────────────────────────────
@@ -413,12 +418,14 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
     const dwin = d.getByRole('dialog', { name: 'Move stage' })
     ok(await dwin.getByRole('tablist').count() === 1 && await dwin.getByRole('button', { name: 'Cancel' }).isVisible() && await dwin.getByRole('button', { name: 'Save', exact: true }).isVisible() && await d.getByTestId('move-step-screen').count() === 0, 'the window keeps its rail and Cancel · Save')
     await d.keyboard.press('Escape'); await settle(d, 600)
-    await go(d, `/leads/${L.marcus}`)
+    /* (the sales demo 2026-12-01, a deliberate change) Marcus Chen is a Lost lead in the rebuilt demo: the desk's first-contact step is opened on a New lead that has a member, read from the records */
+    const NEW_OWNED = sql(`select id from leads where stage = 'New' and deleted_at is null and direct = 0 and exists (select 1 from lead_assignees a where a.lead_id = leads.id) order by created_at limit 1`)
+    await go(d, `/leads/${NEW_OWNED}`)
     await d.locator('[data-testid="header-primary"] button').click(); await settle(d, 1200)
     const attachLabel = await d.getByRole('dialog', { name: 'Move stage' }).getByText(/^Add a screenshot/).first().innerText()   // (the calm UI build 2026-10-27, a deliberate change) — W-486
     ok(attachLabel === 'Add a screenshot (optional)', `Q-02 at every width: "${attachLabel}" (no *)`)
     await d.keyboard.press('Escape'); await settle(d, 600)
-    await go(d, `/leads/${L.marcus}/notes`)
+    await go(d, `/leads/${NEW_OWNED}/notes`)
     await d.getByRole('button', { name: /^New/ }).first().click(); await settle(d, 500)
     await d.getByRole('menuitem', { name: /Contact Log/i }).first().click(); await settle(d, 1000)
     ok(await d.getByTestId('log-sheet').count() === 0 && await d.getByRole('button', { name: 'Auto Fill' }).first().isVisible(), 'Notes › New › Contact Log keeps the pane on the desk — no log sheet')

@@ -102,7 +102,8 @@
   white-space: nowrap;
 }
 .th { min-height: 48px; padding-top: var(--om-spacing-4); padding-bottom: var(--om-spacing-4); font: var(--om-type-caption-s); text-transform: uppercase; color: var(--om-color-on-surface-secondary); }
-.cLabel { width: 112px; flex-shrink: 0; font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); position: sticky; left: 0; z-index: 1; background: var(--om-color-surface-default); border-right: var(--om-border-1) solid var(--om-color-surface-variant); transition: box-shadow var(--motion-toggle); }
+.cLabel { width: 128px; flex-shrink: 0;   /* (the sales demo 2026-11-30) 112 → 128: "Property address" read whole */
+  font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); position: sticky; left: 0; z-index: 1; background: var(--om-color-surface-default); border-right: var(--om-border-1) solid var(--om-color-surface-variant); transition: box-shadow var(--motion-toggle); }
 .cLabel[data-warn] { gap: var(--om-spacing-2); }
 .cLabel span[data-warn] { color: var(--om-color-on-tertiary-yellow-variant); display: inline-flex; }
 .cCol { flex: 1 1 292px; min-width: 292px; font: var(--om-type-body-m); color: var(--om-color-on-surface-default); }

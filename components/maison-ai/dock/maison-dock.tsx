@@ -13,6 +13,7 @@ import { DropdownDivider, DropdownItem, DropdownLabel } from '@/components/leads
 import { AnswerBody } from '@/components/shell/maison-answer'
 import { usePlanRunner } from '@/components/shell/maison-plans'
 import { useResetPrototype } from '@/components/maison-ai/reset-prototype'
+import { SALES_DEMO } from '@/lib/demo/sales'
 import { leaveThen } from '@/components/company/leave-guard'
 import { MOBILE, PHONE_SIDEWAYS, useMediaQuery } from '@/lib/breakpoint'
 import { isAskKey, keyboardHeldElsewhere, useDockPresence, useMaisonAsk, type MaisonReceipt, type MaisonRow } from '@/lib/maison-ai'
@@ -420,7 +421,7 @@ export function MaisonDock({ data }: { data: DockData }) {
       <DockComposer value={text} onChange={(v) => { setText(v); loadRecent() }} onSubmit={submit} onStop={stop} reading={reading} about={chip}
                     onClearAbout={() => { setAbout(null); if (place === 'dock') deskInput.current?.focus() /* the pill stays in use: the caret goes back to the words */ }}
                     placeholder={place === 'sheet' && entries.length ? FOLLOW_UP_PLACEHOLDER : chip ? `Ask about ${chip.label}…` : layout === 'desk' ? FIELD_PLACEHOLDER : FIELD_PLACEHOLDER_SHORT}
-                    inputRef={place === 'dock' ? deskInput : sheetInput} menu={live ? plus(place) : null} keyHint={mouse && (place === 'sheet' || !engaged)} onEscape={escape}
+                    inputRef={place === 'dock' ? deskInput : sheetInput} menu={live && (!SALES_DEMO || !!data.tools) ? plus(place) : null} keyHint={mouse && (place === 'sheet' || !engaged)} onEscape={escape}
                     onFocus={() => { loadRecent(); if (desk && entries.length) setFolded(false) }} place={place} testId={place === 'dock' ? 'dock-field' : 'dock-sheet-field'} />
     )
   }
@@ -534,8 +535,8 @@ function PlusMenu({ place, tools, onOpen, onReset, onOpenChange }: { place: 'doc
   const go = (href: string) => { setOpen(false); onOpen(href) }
   return (
     <span ref={anchor} className={styles.plus}>
-      <Tooltip label={tools ? 'Read a file · reset the prototype' : 'Reset the prototype'} disabled={open}>
-        <IconButton icon="add" label={tools ? 'Read a file, or reset the prototype' : 'Reset the prototype'} variant="bare" aria-haspopup="menu" aria-expanded={open}
+      <Tooltip label={SALES_DEMO ? 'Read a file' : tools ? 'Read a file · reset the prototype' : 'Reset the prototype'} disabled={open}>
+        <IconButton icon="add" label={SALES_DEMO ? 'Read a file' : tools ? 'Read a file, or reset the prototype' : 'Reset the prototype'} variant="bare" aria-haspopup="menu" aria-expanded={open}
                     onClick={() => setOpen((o) => !o)} data-testid={place === 'dock' ? 'dock-plus' : 'dock-sheet-plus'} />
       </Tooltip>
       <PortalMenu open={open} anchor={anchor} onClose={() => setOpen(false)} role="menu" width={320} sheetTitle="Maison AI">
@@ -543,13 +544,14 @@ function PlusMenu({ place, tools, onOpen, onReset, onOpenChange }: { place: 'doc
           <>
             <DropdownLabel>These read a file for you</DropdownLabel>
             <DropdownItem onSelect={() => go('/quote-x-ray')} help="Quote X-Ray reads their spreadsheet or PDF beside yours">Compare a competitor’s quote</DropdownItem>
-            <DropdownItem onSelect={() => go('/quotes?upload=1')} help="Create Quote › Upload a quote">Turn a quote you have into a 2.0 quote</DropdownItem>
+            <DropdownItem onSelect={() => go('/quotes?upload=1')} help="Create Quote › Upload a quote">Turn a quote you have into an OpenMaison quote</DropdownItem>
             <DropdownItem onSelect={() => go('/visualizer?new=1')} help="The AI Visualizer finds its surfaces and repaints them">Render a room from a photo</DropdownItem>
             <DropdownItem onSelect={() => go('/planner?new=1')} help="The 3D Space Planner, from a flat template or your plan">Turn a floor plan into a 3D layout</DropdownItem>
             <DropdownDivider />
           </>
         ) : null}
-        <DropdownItem onSelect={() => { setOpen(false); onReset() }} help={`Prototype only — leads, ${wordsFor('todo').many} and settings go back to the base state`}>Reset prototype to base</DropdownItem>
+        {/* (the sales demo 2026-11-30, W-02) a sales build keeps Reset in the studio menu's Demo fold ("Reset demo data"); without the flag it stays here */}
+        {SALES_DEMO ? null : <DropdownItem onSelect={() => { setOpen(false); onReset() }} help={`Prototype only — leads, ${wordsFor('todo').many} and settings go back to the base state`}>Reset prototype to base</DropdownItem>}
       </PortalMenu>
     </span>
   )

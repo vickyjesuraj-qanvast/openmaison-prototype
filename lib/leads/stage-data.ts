@@ -164,7 +164,7 @@ export function validateStage(stage: Stage, d: WizardData, asks: StageAsks = {},
         if (!l.channel) e[k('channel')] = MSG.choose
         if (!l.when) e[k('when')] = MSG.required; else if (!parseInputDateTime(l.when)) e[k('when')] = MSG.dateTime
         else if (now && aheadOfNow(l.when, now, graceMs)) e[k('when')] = MSG.notFuture   // (rows 390 · 433)
-        if (!l.outcome) e[k('outcome')] = MSG.required
+        if (!l.outcome) e[k('outcome')] = MSG.choose   // (the sales demo 2026-11-30 — A1-18) one message per miss: a missed pick of chips says "Choose an option" (channel · outcome · where), a missed field "This field is required" (When)
         // (REG-319, mock 781:58313) The schedule pair is optional for every outcome; a date that IS entered must parse.
         if (l.nextStepWhen && !parseInputDateTime(l.nextStepWhen)) e[k('nextStepWhen')] = MSG.dateTime
         /* (pending modules S05) …unless the studio asks for it (1.0's "Follow-up required") — never for a client who said they're not interested */
@@ -178,7 +178,7 @@ export function validateStage(stage: Stage, d: WizardData, asks: StageAsks = {},
     case 'Met':
       d.meetings.forEach((m, i) => {
         const k = (f: string) => `meetings.${i}.${f}`
-        if (!m.where) e[k('where')] = MSG.required
+        if (!m.where) e[k('where')] = MSG.choose
         if (!m.when) e[k('when')] = MSG.required; else if (!parseInputDateTime(m.when)) e[k('when')] = MSG.dateTime
         else if (now && aheadOfNow(m.when, now, graceMs)) e[k('when')] = MSG.notFuture   // (rows 390 · 442)
         // (REG-543) Meeting documents are optional — a meeting is logged by where and when (tester feedback 2026-09-15).
@@ -204,7 +204,7 @@ export function validateStage(stage: Stage, d: WizardData, asks: StageAsks = {},
       }
       const total = d.milestones.reduce((n, m) => n + (Number.isFinite(m.pct) ? m.pct : 0), 0)
       if (total !== 100) e.milestones = MSG.milestones
-      if (!d.projectType) e.projectType = MSG.required
+      if (!d.projectType) e.projectType = MSG.choose
       break
     }
     default: {

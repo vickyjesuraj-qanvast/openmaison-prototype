@@ -77,7 +77,7 @@ ok(pl.stages[0]!.count === 2 && pl.max === 2, 'each stage its count; the bars ru
 ok(pl.quiet === 1, `going quiet = an open lead being worked with no contact for over 30 days — On Hold waits for its day (${pl.quiet})`)
 ok(!('stuck' in pl) && pl.stages.every((s) => !('stuck' in s)), 'no stuck count of the card’s own — no other page knows one')
 ok(pipelineLine(pl).quiet === '1 going quiet' && pipelineLine(pl).none === null && pipelineLine({ quiet: 0 }).none === 'Nothing going quiet' && pipelineLine({ quiet: 0 }).quiet === null, 'the line under the bars: "n going quiet", or that nothing is')
-ok(pl.open === 5, `the head's fact: the leads in the open stages drawn — On Hold waits outside (${pl.open})`)
+ok(pl.open === 6, `the head's fact: every lead not Won or Lost — On Hold counts, one "open" with Reports › Sales (${pl.open})`)   // (the sales demo 2026-12-01, a deliberate change — A1-11) was five, On Hold waiting outside
 ok(pipelineOf([lead('Lost', 3)], NOW, { quietDays: 30, href: () => '', listHref: '', quietHref: '' }) === null, 'no lead on the journey: no card')
 
 // ── Your day ──

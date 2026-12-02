@@ -250,6 +250,8 @@ function slowNextAction(ctx, ms = 1600) {
     await page.goto(`${BASE}/quotes/${OLIVIA_Q}`); await page.getByTestId('quote-editor').waitFor(); await ready(page)
     await page.getByRole('button', { name: 'More options' }).first().click()
     await page.getByRole('menuitem', { name: 'Create contract from this quote' }).click()
+    /* (the sales demo 2026-12-01, a deliberate change — REG-7482) a quote with a draft contract already asks first: this check makes another, as it always did */
+    { const _again = page.getByRole('dialog', { name: 'A draft contract is waiting' }); if (await _again.waitFor({ timeout: 3000 }).then(() => true).catch(() => false)) await _again.getByRole('button', { name: 'Make another' }).click() }
     await page.getByTestId('contract-template-option').first().waitFor()
     await watch('a quote', page.getByTestId('contract-template-use'), 'b-creating-from-quote')
 

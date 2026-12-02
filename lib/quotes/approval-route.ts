@@ -1,5 +1,6 @@
 import { onLeads } from '@/lib/settings/roles'
 import type { QuoteApprover } from '@/lib/settings/types'
+import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Interiors’", never "Interiors’s"
 
 /**
  * (UAT round 2026-11-01, item 7 — rows 618 · 651 and Urban Home's owner note Q-B5, "a second pair of eyes before sending"; his call: keep the
@@ -171,7 +172,7 @@ export function heldFromDownloads(o: { on: boolean; approval: string }, q: HeldQ
   return !mayApprove(v, q)
 }
 /** The hold's words (invented copy, the card's): "Waits for James’s approval — it opens once it’s approved"; with nobody named yet, the approval alone. */
-export const holdWords = (who: string | null) => (who ? `Waits for ${firstOf(who)}’s approval — it opens once it’s approved` : 'Waits for approval — it opens once it’s approved')
+export const holdWords = (who: string | null) => (who ? `Waits for ${possessive(firstOf(who))} approval — it opens once it’s approved` : 'Waits for approval — it opens once it’s approved')
 /** Who a held quote waits for, by name: the member a waiting quote was sent to, else (a Draft) the one member its route would name — a Designer's
     manager, the one other member on the lead — else nobody by name (the studio's approvers, or a pick still to make). */
 export function holdWho(q: HeldQuote, route: ApprovalRoute | null, members: { id: string; name: string }[]): string | null {

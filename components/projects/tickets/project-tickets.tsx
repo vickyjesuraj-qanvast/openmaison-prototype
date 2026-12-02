@@ -23,6 +23,7 @@ import { TicketCard, TicketDrawer } from './ticket-parts'
 import { TicketsFiltersModal } from './tickets-filters-modal'
 import { mayTakeTicket } from '@/lib/projects/policy'
 import styles from './tickets.module.css'
+import { greetName } from '@/lib/format'
 
 export type TicketScope = 'open' | 'done' | 'all'
 export const scopeOf = (t: TicketRow, s: TicketScope) => (s === 'all' ? true : s === 'open' ? isLive(t.status) : !isLive(t.status))
@@ -77,7 +78,7 @@ export function ProjectTickets({ data, views }: { data: ProjectTicketsData; /** 
   const [scope, setScope] = useState<TicketScope>('open')
   const [openId, setOpenId] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
-  const first = data.project.client.split(/\s+/)[0] ?? data.project.client
+  const first = greetName(data.project.client)
   /* `?open=` lands on its ticket (a closed one widens the scope to All so its card is there behind the drawer) */
   const param = params.get('open')
   const [seenParam, setSeenParam] = useState<string | null>(null)

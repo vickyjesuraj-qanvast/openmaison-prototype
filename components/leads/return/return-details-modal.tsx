@@ -154,7 +154,7 @@ export function ReturnDetailsModal({ open, leadName, ret, onClose, onOpenFile, o
                     <img src="/figma-assets/qanvast-avatar.png" width={40} height={40} alt="" className={styles.qanvastAvatar} />
                     <span className={styles.twoLineText}>
                       <span className={styles.twoLineName}>Qanvast</span>
-                      <span className={styles.twoLineSub}>Business Team</span>
+                      <span className={styles.twoLineSub}>Business team</span>
                     </span>
                   </div>
                   {rows(replyRows)}
@@ -175,7 +175,7 @@ export function ReturnDetailsModal({ open, leadName, ret, onClose, onOpenFile, o
                 {hasOtherInfo ? (
                   <>
                     <div className={styles.rule} />
-                    <span className={styles.otherInfo}>Other Info</span>
+                    <span className={styles.otherInfo}>Other info</span>
                     {ret.comments ? (
                       <div className={styles.block}>
                         <span className={styles.blockLabel}>Comments</span>

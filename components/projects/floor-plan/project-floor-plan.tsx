@@ -22,7 +22,7 @@ import { ClientAccessPanel } from '@/components/portal/client-access-panel'
 import { GHOST_MIN_MS } from '@/components/shell/page-reveal'
 import { useRememberShape } from '@/lib/ghost-shape'
 import { PHONE_SIDEWAYS, useMediaQuery } from '@/lib/breakpoint'
-import { displayDateNear } from '@/lib/format'
+import { displayDateNear, possessive } from '@/lib/format'
 import { withFrom } from '@/lib/nav'
 import {
   addFloorPlan, addFloorPlanMark, commentOnFloorPlanMark, deleteFloorPlanMark, floorPlanFolder, floorPlanMarkToTask, floorPlanMarkToVariation, moveFloorPlanMark, putAwayFloorPlan, renameFloorPlan,
@@ -127,7 +127,7 @@ export function ProjectFloorPlan({ data, views }: { data: FloorPlanData; /** (si
   const points = useMemo(() => pointSchedule(filterMarks(marks, { ...filter, resolved: true })), [marks, filter])
   const diary = useMemo(() => siteDiary(shown, nums, isoDay), [shown, nums])
   const nameOf = (m: MarkView) => markName(m, nums.get(m.id), plan ?? undefined)
-  const narrowed = filter.who !== 'both' ? `Counting ${filter.who === 'studio' ? 'the studio’s' : `${client.first}’s`} marks only — show both for the full count` : null
+  const narrowed = filter.who !== 'both' ? `Counting ${filter.who === 'studio' ? 'the studio’s' : `${possessive(client.first)}`} marks only — show both for the full count` : null
 
   /* ── marks ── */
   const say = (what: string, e: unknown) => snack({ message: couldnt(what, refusalOf(e)) })
@@ -432,7 +432,7 @@ export function ProjectFloorPlan({ data, views }: { data: FloorPlanData; /** (si
                   <span className={styles.markLine}>{shown.length === marks.length ? `${marks.length} ${marks.length === 1 ? 'mark' : 'marks'}` : `${shown.length} of ${marks.length} marks`}</span>
                 </div>
                 <PointsCard groups={points.groups} total={points.total} narrowed={narrowed} />
-                <DiaryCard days={diary} onOpen={(id) => setSelected(id)} />
+                <DiaryCard days={diary} onOpen={(id) => setSelected(id)} now={data.now} />
                 <div className={styles.list} data-kb-list="marks" data-testid="plan-marks">
                   {marks.length === 0 ? (
                     <p className={styles.listEmpty}>{mayAct ? `No marks yet. Pick a tool and draw on the plan, or drop a pin to start a conversation with ${client.first}.` : 'No marks yet.'}</p>

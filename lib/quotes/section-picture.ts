@@ -6,6 +6,7 @@
  * upload through the line photo's own picker. Pure, client safe. *(invented copy: every sentence here)*
  */
 import type { PicturePlace } from '@/lib/templates/item-sections'
+import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Interiors’", never "Interiors’s"
 
 /** Whether a section row may carry a picture: a top section — a sub-section prints inside its section's run and carries none. */
 export const holdsPicture = (i: { kind: string; parentId?: string | null }) => i.kind === 'group' && !i.parentId
@@ -31,7 +32,7 @@ export const pictureMarkWords = (place: PicturePlace) => { const why = whyPictur
 export const pictureSavedWords = (place: PicturePlace, name: string, changed: boolean) => {
   const why = whyPictureStays(place)
   const who = `“${name.trim() || 'New section'}”`
-  return `${changed ? `${who}’s picture changed` : `Picture added to ${who}`} — ${why ?? 'it prints beside its lines'}`
+  return `${changed ? `${possessive(who)} picture changed` : `Picture added to ${who}`} — ${why ?? 'it prints beside its lines'}`
 }
 
 /** The snackbar after Remove picture. */

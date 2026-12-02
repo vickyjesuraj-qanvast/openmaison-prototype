@@ -9,6 +9,7 @@ import { fetchCostRules } from './queries'
 import { billWaitWhy, billWaitWords, type BillWaitWhy } from './rules'
 import { moneyWords, type ProjectCtx } from './server'
 import { todoHref } from './sections'
+import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Interiors’", never "Interiors’s"
 
 /*
  * (S44R — UAT row 361, call C8, as recommended — his UAT ask 2026-10-15; REVERSES F1-Q10 "bills: no approval") A bill's OK, as the server reads it
@@ -32,6 +33,6 @@ export async function billWaitFor(viewer: Pick<Viewer, 'role'>, i: { poId: strin
 /** The approvers hear that a bill waits for them — To do opens on it. `actorId` = whoever made it wait (they never hear their own). */
 export async function askBillApproval(s: { ctx: ProjectCtx | null }, billId: string, reference: string, vendor: string, totalMinor: number, wait: BillWait, actorId: string | null) {
   const runners = (await studioRunnerIds()).filter((id) => id !== actorId)
-  await notify('bill_review', runners, { title: `${vendor}’s bill ${reference} needs your OK before it is paid`, body: `${moneyWords(totalMinor)} · ${wait.words}${s.ctx ? ` · ${s.ctx.p.name}` : ''}`, href: todoHref(billId), leadId: s.ctx?.p.leadId ?? null, actorId,
+  await notify('bill_review', runners, { title: `${possessive(vendor)} bill ${reference} needs your OK before it is paid`, body: `${moneyWords(totalMinor)} · ${wait.words}${s.ctx ? ` · ${s.ctx.p.name}` : ''}`, href: todoHref(billId), leadId: s.ctx?.p.leadId ?? null, actorId,
     fields: { '{bill}': reference, '{vendor}': vendor, '{amount}': moneyWords(totalMinor), '{note}': wait.words } })
 }

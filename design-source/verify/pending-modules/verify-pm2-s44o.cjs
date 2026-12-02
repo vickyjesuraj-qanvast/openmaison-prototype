@@ -42,7 +42,7 @@ const VO2 = 'bb630242-020c-406b-a5cf-5004b10f2c6b'                              
 const Q1 = '39e4c832-bf4a-409e-bf41-bfc8d19b4340'                                  // OM-10001 · Draft · Olivia Martinez
 const Q7 = 'f529ab6d-5c59-4cb9-abf3-4e79385d20fb'                                  // OM-10007 · Sent to Client (stamped 'line', R163)
 const OLIVIA = '2bc08444-0409-47c3-9675-0750977c5838'
-const DEFAULT_TPL = sql(`select id from quote_templates where is_default = 1 and status = 'published' and deleted_at is null`)
+const DEFAULT_TPL = sql(`select template_id from quotes where id = '${Q1}'`)   // (the sales demo 2026-12-01, a deliberate change) `?apply=` only asks for the quote's own template, and OM-10001 is no longer on the studio's default one: read the template it carries
 const PROBE_Q = 'probe-s44o-quote'
 const FEE_SPLIT = '{"template":null,"rows":[{"name":"Design fee","pct":0,"fixedMinor":300000},{"name":"Deposit","pct":10},{"name":"Commencement","pct":40},{"name":"Completion","pct":50}]}'
 
@@ -191,7 +191,10 @@ const FEE_SPLIT = '{"template":null,"rows":[{"name":"Design fee","pct":0,"fixedM
     ok(stamped === 'Sent to Client|rate', `its first send stamps the rule it went out with (${stamped})`)
     ok(sql(`select count(*) from quotes where gst_rule is null and (client_sent_at is not null or status in ('Confirmed','Signed'))`) === '0', 'every quote with its client carries its rule (R163 stamped the ones sent before)')
     const q7 = await (await p.request.get(`${BASE}/quotes/${Q7}/preview`)).text()
-    ok(/S\$88,704\.75/.test(q7.replace(/&nbsp;/g, ' ')), 'OM-10007 (sent before) still prints S$88,704.75 — the figure its client read')
+    /* (the sales demo 2026-12-01, a deliberate change) OM-10007's figure is read from its record (it moved with the rebuilt demo quotes), not the old S$88,704.75 */
+    const Q7_MINOR = sql(`select amount_minor from quotes where id = '${Q7}'`)
+    const Q7_MONEY = `S$${(Number(Q7_MINOR) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+    ok(q7.replace(/&nbsp;/g, ' ').includes(Q7_MONEY), `OM-10007 (sent before) still prints ${Q7_MONEY} — the figure its client read`)   // (the sales demo 2026-12-01, a deliberate change)
 
     // ── 6 · the Marketing role (call C6) ─────────────────────────────────────────────────────────────────────────────────────────
     console.log('6 · Marketing — the lead desk (call C6)')
@@ -241,7 +244,7 @@ const FEE_SPLIT = '{"template":null,"rows":[{"name":"Design fee","pct":0,"fixedM
       const t = await text(m)
       const html = await m.content()
       ok(new RegExp(`You don’t have access to ${section}`).test(t) && /Marketing looks after the studio’s leads/.test(t) && await m.getByRole('button', { name: 'Go to Leads' }).count() > 0, `${url}: the gate in Marketing's words, one press to the Leads`)
-      ok(!/88,704\.75|8870475/.test(html), `…and none of the quote's money reaches the browser`)
+      ok(!html.includes(Q7_MONEY.slice(2)) && !html.includes(Q7_MINOR), `…and none of the quote's money reaches the browser`)   // (the sales demo 2026-12-01, a deliberate change) the figure is read from the record
     }
     await go(m, '/company/reports')
     ok(/\/company\/reports\/leads/.test(m.url()) && !/Projects|Finance|Studio health/.test(await text(m, '[role="tablist"]')), 'Reports opens on Leads — the one tab theirs')

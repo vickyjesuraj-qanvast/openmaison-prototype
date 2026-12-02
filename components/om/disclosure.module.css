@@ -1,0 +1,15 @@
+/* (the sales demo 2026-11-30, lane S) The house fold: a quiet text row that opens what it holds. Calm: no box, no fill, the chevron and the title only. */
+.root { display: flex; flex-direction: column; gap: var(--om-spacing-2); }
+.head.head {
+  display: inline-flex; align-items: center; gap: var(--om-spacing-1); align-self: flex-start;
+  min-height: 36px; margin: 0; padding: 0 var(--om-spacing-1) 0 0; border: 0; background: none; cursor: pointer;
+  border-radius: var(--om-radius-1); color: var(--om-color-on-surface-secondary); font: var(--om-type-subheading-m);
+}
+.head:hover { color: var(--om-color-on-surface-default); }
+.head:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
+.heading { margin: 0; font: inherit; }
+.title { margin: 0; font: inherit; color: inherit; }
+.count { color: var(--om-color-on-surface-secondary); font: var(--om-type-body-m); }
+.body { display: flex; flex-direction: column; gap: var(--om-spacing-2); }
+.body[hidden] { display: none; }
+@media (hover: none), (max-width: 1024px) { .head.head { min-height: 44px; } }

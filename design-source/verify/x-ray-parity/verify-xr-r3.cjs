@@ -1,3 +1,4 @@
+// (the sales demo 2026-11-30, a deliberate change — REG-7468) the three reference studios are shown under invented names: Tembusu Loft Design (was Flo Design) · Kopi Lane Interiors (was Cove Interior) · Ninefold Studio (was D-y-e-l); the fixture files keep their own words and still read.
 // Quote X-Ray parity round 3 (REG-640) — the record as a working copy: corrections (Not the same item · Same item as…) with Undo and
 // everything following; a changed quote says so and Run again reads it as it is now (corrections carried); what went to the client is
 // kept, shown and logged; the record names its quote and maker, its kebab runs again, opens the quote, deletes; the Lost dialog's
@@ -11,7 +12,7 @@ const sql = (q) => execSync(`sqlite3 "${DB}" "${q.replace(/"/g, '\\"')}"`).toStr
 async function step(name, fn) { try { await fn() } catch (e) { ok(name, false, e.message.split('\n').filter((l) => /waiting for|intercepts|Timeout|Error|expected/.test(l)).slice(0, 4).join(' | ')) } finally { sql(`update members set is_you = case id when 'dane' then 1 else 0 end`) } }
 async function ready(page) { await page.waitForLoadState('networkidle').catch(() => {}); await page.waitForTimeout(900) }
 const VIV = sql(`select id from leads where name='Vivien Lee'`), Q8 = sql(`select id from quotes where number='OM-10008'`)
-const ID = sql(`select id from quote_comparisons where quote_id='${Q8}' and other_studio='Flo Design' order by created_at limit 1`)
+const ID = sql(`select id from quote_comparisons where quote_id='${Q8}' and other_studio='Tembusu Loft Design' order by created_at limit 1`)
 const res = (id = ID) => JSON.parse(sql(`select result_json from quote_comparisons where id='${id}'`))
 const rowOf = (r, re) => r.rows.find((x) => re.test(x.name))
 
@@ -32,7 +33,8 @@ const rowOf = (r, re) => r.rows.find((x) => re.test(x.name))
     ok('the row is yours alone, Flo’s two lines theirs alone', k.status === 'yours-only' && r.rows.filter((x) => x.status === 'theirs-only' && /kitchen (top-hung|bottom) cabinet/i.test(x.name)).length === 2)
     ok('the correction is kept, with who made it', JSON.parse(sql(`select overrides_json from quote_comparisons where id='${ID}'`)).split.length === 2 && sql(`select corrected_by from quote_comparisons where id='${ID}'`) === 'dane')
     ok('the points follow (the cabinets now read as missing)', /kitchen carpentry/i.test(await page.getByTestId('xray-points').innerText()))
-    ok('the foot says who corrected it', /Corrected by Dane on/.test(await page.getByTestId('xray-foot').innerText()))
+    /* (the sales demo 2026-12-01, a deliberate change) members carry surnames: the name is read from the records */
+    ok('the foot says who corrected it', (await page.getByTestId('xray-foot').innerText()).includes(`Corrected by ${sql("select name from members where id='dane'")} on`))
     await shot('01-not-the-same')
     await page.getByRole('button', { name: 'Undo' }).click().catch(() => {})
     await page.waitForTimeout(1500); await ready(page)
@@ -88,9 +90,9 @@ const rowOf = (r, re) => r.rows.find((x) => re.test(x.name))
     ok('Reset to draft brings the draft back', !/Thanks!/.test(await page.getByRole('dialog', { name: 'Send to client' }).getByLabel('Message to the client').inputValue()))
     await page.keyboard.press('Escape')
     await page.goto(`${BASE}/leads/${VIV}/activity`); await ready(page)
-    ok('the lead’s Activity logs it', /sent the comparison with Flo Design's quote to the client on WhatsApp/.test(await page.locator('main').innerText()))
+    ok('the lead’s Activity logs it', /sent the comparison with Tembusu Loft Design's quote to the client on WhatsApp/.test(await page.locator('main').innerText()))
     await page.goto(`${BASE}/quote-x-ray?lead=${VIV}`); await ready(page)
-    ok('and Recent says Sent', /Sent \d/i.test(await page.getByTestId('xray-recent').filter({ hasText: 'Flo Design' }).last().innerText()))
+    ok('and Recent says Sent', /Sent \d/i.test(await page.getByTestId('xray-recent').filter({ hasText: 'Tembusu Loft Design' }).last().innerText()))
   })
 
   await step('the record names its quote and maker; its kebab opens the quote and deletes', async () => {

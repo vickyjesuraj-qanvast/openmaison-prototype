@@ -18,6 +18,7 @@ import {
 } from '@/lib/projects/contractors-model'
 import { contractorOf } from '@/lib/projects/contractors'
 import { workspaceRefusal } from '@/lib/settings/desk'   // (S45C) the workspace's role rule
+import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Interiors’", never "Interiors’s"
 
 /*
  * (S45B · H-UHD-2 — his "build everything and complete it" 2026-10-17; 1.0's `/api/projects/[id]/contractors` routes, migration 498) Putting
@@ -176,11 +177,11 @@ export async function setCrewChecked(id: string, checked: boolean): Promise<{ ok
   const g = await forRow(id, viewer); if ('error' in g) return g
   if (g.row.removedAt) return { error: GONE }
   const name = shortVendor(g.vendorName)
-  if (!!g.row.checkedAt === checked) return { error: checked ? `${name}’s ${g.row.trade} work is checked already` : `${name}’s ${g.row.trade} work isn’t checked` }
+  if (!!g.row.checkedAt === checked) return { error: checked ? `${possessive(name)} ${g.row.trade} work is checked already` : `${possessive(name)} ${g.row.trade} work isn’t checked` }
   await db.update(projectContractors).set({ checkedBy: checked ? viewer.id : null, checkedAt: checked ? new Date() : null, updatedBy: viewer.id, updatedAt: new Date() }).where(eq(projectContractors.id, id))
   const eventId = await logProjectEvent(db, g.p.leadId, g.p.id, checked ? 'project_contractor_checked' : 'project_contractor_unchecked', { ...ev(g.p), id, vendor: name, trade: g.row.trade, before: beforeOf(g.row) }, { actorId: viewer.id })
   touch(g.p)
-  return { ok: true, eventId, sentence: checked ? `${name}’s ${g.row.trade} work is Leader checked` : `The check on ${name}’s ${g.row.trade} work is taken off` }
+  return { ok: true, eventId, sentence: checked ? `${possessive(name)} ${g.row.trade} work is Leader checked` : `The check on ${possessive(name)} ${g.row.trade} work is taken off` }
 }
 
 /** Take a contractor off the project (kept, so Undo brings them back). */

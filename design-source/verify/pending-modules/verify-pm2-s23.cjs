@@ -167,6 +167,9 @@ async function measure(b, opts, url, blocks, max = 30, screens = 1) {
     const p = await page(ctx, '1440')
     await go(p, '/leads', 2000)   // open one page and wait before reading the record the probe compares against (the habit after S08)
 
+    /* (the sales demo 2026-12-01, a deliberate change) the rebuilt demo has already saved Kevin's summary: the probe takes the saving off in its own copy (the `meetings` snapshot puts it back), so the rows that wait on it and the save it presses read as before */
+    sql(`update meetings set brief_saved_at = NULL where id = '${KM}'`)
+
     // ── 1 · one home: the lead's Meetings tab, the studio list, the project's view ──────────────────────────────────────────────────────
     if (want(1)) {
       console.log('1 · One home — the lead’s Meetings tab, Tools › Meeting Copilot, the project’s Client › Meetings')
@@ -179,7 +182,7 @@ async function measure(b, opts, url, blocks, max = 30, screens = 1) {
       /* (the calm UI build 2026-10-27, a deliberate change — 2-20) the studio's words: "From notes", "Summary not saved"; (the restore 2026-10-31,
          a deliberate change — R-68) the deal score is on the row again, its tier in the calm build's words ("Maybe · 53") */
       ok(/From notes/.test(await row.innerText()) && /Held/i.test(await row.getByTestId('meeting-status').innerText()), '…held, written up from notes')   // (Vicky's pending calls 2026-11-25, a deliberate change) R10-1: the state is the DS Tag — its capitals
-      ok(/Summary not saved/.test(await row.getByTestId('meeting-waits').innerText().catch(() => '')), '…its summary waits to be saved, said in the row')
+      ok(/No summary yet/.test(await row.getByTestId('meeting-waits').innerText().catch(() => '')), '…its summary waits to be saved, said in the row')   // (the sales demo 2026-12-01, a deliberate change) the line under the state reads "No summary yet"
       ok(/^(Very likely|Likely|Maybe|Unlikely) · \d+$/.test((await row.getByTestId('meeting-score').innerText().catch(() => '')).trim()), '…with its deal score and tier')   // (the restore 2026-10-31, a deliberate change) R-68
       const metRows = Number(sql(`select count(*) from stage_logs s, json_each(s.payload, '$.meetings') j where s.lead_id = '${KEVIN}' and s.to_stage = 'Met' and json_extract(j.value, '$.meetingId') = '${KM}'`))
       ok(metRows === 1, 'the meeting IS the Met log — the Met step’s entry holds it, no second record')
@@ -279,7 +282,7 @@ async function measure(b, opts, url, blocks, max = 30, screens = 1) {
       /* (the restore 2026-10-31, a deliberate change — R-72 · R-73) the words to tell the client stand open above the tick, and the prototype's listening
          line is said in place (no "?") */
       ok(await p.getByTestId('room-disclosure').isVisible() && /Tell Jonathan before you start/.test(await p.locator('[data-card="room-ready"]').first().innerText()), 'the consent script stands open under “Tell Jonathan before you start”')
-      ok(/Type what’s said, or paste a transcript — Meeting Copilot reads it as you go/.test(await p.getByTestId('room-stand-in').first().innerText()) && /^Listening isn’t connected in this prototype/.test(await p.getByTestId('room-stand-in-demo').first().getAttribute('aria-label') ?? ''), 'the listening stand-in is said in place: the studio’s half in words, the prototype’s half in the Demo chip at its end')   // (the pending calls build 2026-11-03, a deliberate change) c02-r73: the prototype's half moved into the house Demo chip
+      ok(/Type what’s said, or paste a transcript — Meeting Copilot reads it as you go/.test(await p.getByTestId('room-stand-in').first().innerText()) && /^In this demo, listening isn’t connected/.test(await p.getByTestId('room-stand-in-demo').first().getAttribute('aria-label') ?? ''), 'the listening stand-in is said in place: the studio’s half in words, the prototype’s half in the Demo chip at its end')   // (the pending calls build 2026-11-03, a deliberate change) c02-r73: the prototype's half moved into the house Demo chip   // (the sales demo 2026-12-01, a deliberate change) F10: the chip's note is the quiet voice — "In this demo, listening isn’t connected", no "prototype"
       ok(/Before the meeting/i.test(await p.locator('[data-card="room-prep"]').innerText()) && /Still to find out/i.test(await p.locator('[data-card="room-prep"]').innerText()), 'the prep: what is known and what is still to find out')
       await shot(p, '04-room-before-1440')
       popups.length = 0
@@ -616,7 +619,9 @@ async function measure(b, opts, url, blocks, max = 30, screens = 1) {
       const panel = p.getByRole('dialog', { name: 'Search' })
       await p.getByRole('combobox', { name: 'Search the studio' }).fill('first consultation'); await settle(p, 1400)
       const group = panel.getByRole('group', { name: 'Meetings' })
-      ok(await group.isVisible() && /with Kevin Ng|with Jonathan Teo/.test(await group.innerText()), '⌘K: a Meetings group with the meetings')
+      const consultLeads = sql(`select l.name from meetings m join leads l on l.id = m.lead_id where m.aim = 'first_consultation' and m.deleted_at is null`).split('\n').filter(Boolean)
+      const groupText = await group.innerText()
+      ok(await group.isVisible() && consultLeads.length > 0 && consultLeads.some((n) => groupText.includes(`First consultation with ${n}`)), '⌘K: a Meetings group with the meetings')   // (the sales demo 2026-12-01, a deliberate change) the rebuilt demo holds many first consultations, so the group shows the ones its limit lets through: each is read from the records (a lead's first consultation) instead of two named leads
       await group.locator('[role="option"]').first().click(); await settle(p, 1800)
       ok(/\/meetings\/[0-9a-f-]{36}\?from=/.test(p.url()), '…a result opens the meeting with ?from=', p.url().replace(BASE, ''))
       const r = await p.request.get(`${BASE}/copilot/share/1-0-share-that-ended`)

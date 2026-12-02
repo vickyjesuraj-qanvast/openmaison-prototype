@@ -73,7 +73,7 @@ function BodyArea({ value, onChange }: { value: string; onChange: (v: string) =>
       aria-label="Note"
       /* An invitation to type. The `disabled` variant went with REG-291 — the only read-only body was the
          contact log's, and a log has no rich body any more. */
-      data-placeholder="Write a note..."
+      data-placeholder="Write a note…"
       onInput={(e) => {
         const el = e.currentTarget
         el.toggleAttribute('data-empty', isBlankHtml(el.innerHTML))

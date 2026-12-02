@@ -6,7 +6,7 @@ import { db } from '@/lib/db'
 import { homeownerHouseholdLinks, homeownerLeadLinks, homeownerProfiles, leadAssignees, leads, members, portalPreviews, portalSessions, projects } from '@/lib/db/schema'
 import { logLeadEvent } from '@/lib/leads/events'
 import { notify } from '@/lib/notifications/emit'
-import { titleCaseName } from '@/lib/format'
+import { titleCaseName, possessive } from '@/lib/format'
 import { PORTAL_COOKIE, PREVIEW_MINUTES, SESSION_DAYS, SIGNED_OUT, firstName, portalPath, previewCookie, previewSlug, splitPortalSlug } from './model'
 import { fetchPortalLook, fetchPortalSettings, resolvePortalSlug, type PortalLook } from './queries'
 import { householdLink, householdVisitorLinks } from './household'
@@ -161,7 +161,7 @@ export async function portalGate(raw: string, sub = ''): Promise<Gate> {
 export async function portalActor(slug: string, o: { write: boolean; section?: SectionKey }): Promise<{ error: string } | { visitor: PortalVisitor; look: PortalLook }> {
   const gate = await portalGate(slug)
   if (gate.kind === 'missing' || gate.kind === 'redirect') return { error: 'This address doesn’t open a portal' }
-  if (gate.kind === 'paused') return { error: gate.look.closed ? `This page is closed for now — contact ${gate.look.studio}` : `${gate.look.studio}’s portal is paused` }   // (parity map, CP-148)
+  if (gate.kind === 'paused') return { error: gate.look.closed ? `This page is closed for now — contact ${gate.look.studio}` : `${possessive(gate.look.studio)} portal is paused` }   // (parity map, CP-148)
   if (gate.kind === 'out') return { error: SIGNED_OUT }   // (fix-F, F-19) the page offers Sign in on this one
   if (o.section && gate.look.hidden.includes(o.section)) return { error: sectionClosed(o.section, gate.look.studio) }
   if (o.write && gate.visitor.preview) return { error: 'This is a preview — nothing here is saved as the client’s' }
@@ -281,6 +281,6 @@ async function stampHouseholdOpened(visitor: PortalVisitor, links: VisitorLink[]
     ])
     const client = lead ? titleCaseName(lead.name) : 'the client'
     await logLeadEvent(db, l.leadId, 'household_opened', { name: visitor.name, id: l.linkId, title: client }, null)
-    await notify('portal_opened', team.map((t) => t.id), { title: `${visitor.name} opened ${client}’s portal for the first time`, body: `From ${client}’s household — they see what ${firstName(client)} sees.`, href: p ? `/projects/${p.id}` : `/leads/${l.leadId}`, leadId: l.leadId, actorId: null })
+    await notify('portal_opened', team.map((t) => t.id), { title: `${visitor.name} opened ${possessive(client)} portal for the first time`, body: `From ${possessive(client)} household — they see what ${firstName(client)} sees.`, href: p ? `/projects/${p.id}` : `/leads/${l.leadId}`, leadId: l.leadId, actorId: null })
   }
 }

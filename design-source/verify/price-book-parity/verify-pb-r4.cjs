@@ -4,6 +4,11 @@
 // and Link coming back; sortable heads, Category and Vendor filters, selection with Set category · Set vendor · Set markup · Delete; the
 // small truths (zero use said one way, the tab's title, one glyph per meaning, the card's words are its menu's).
 const { chromium } = require('playwright')
+/* (the sales demo 2026-12-01, a deliberate change) F10: Settings' long modules fold by card — closed except the first, one press (or an address's #id) opens one. This probe tests the cards' controls, not the
+   fold: every page it opens in Settings has its cards opened as it loads (the card's own `data-open` attribute, which a re-render never closes). */
+{ const _open = () => { if (!location.pathname.startsWith('/settings')) return; const go = () => document.querySelectorAll('[data-fold-card]:not([data-open])').forEach((c) => c.setAttribute('data-open', '')); new MutationObserver(go).observe(document, { childList: true, subtree: true }); document.addEventListener('DOMContentLoaded', go); go() }
+  const _launch = chromium.launch.bind(chromium)
+  chromium.launch = async (...a) => { const b = await _launch(...a); const nc = b.newContext.bind(b); b.newContext = async (...x) => { const c = await nc(...x); await c.addInitScript(_open); return c }; return b } }
 const { execSync } = require('child_process')
 const fs = require('fs')
 const S = process.env.S, DB = process.env.TESTDB, BASE = 'http://localhost:3011'
@@ -19,11 +24,20 @@ async function snack(page, text) { await page.getByText(text, { exact: false }).
 const as = (id) => sql(`update members set is_you = case id when '${id}' then 1 else 0 end`)
 const FILES = `${S}/pb4-files`; fs.mkdirSync(FILES, { recursive: true })
 const CSV = `${FILES}/supplier-list.csv`
-fs.writeFileSync(CSV, ['Item,Kind,Unit,Cost,Markup,Category,Vendor', '"Painting, whole unit",Labour,Lot,1600,450,Painting,', 'Tempered glass shelf,Purchase,Pieces,40,20,Glass works,Glassco', 'Tempered glass shelf,Purchase,Pieces,41,20,Glass works,Glassco', '"Vinyl flooring, supply and install",Purchase,sqft,5.5,1.5,Flooring,Floor Xpert'].join('\n'))
+/* (the sales demo 2026-12-01, a deliberate change) the demo's Price book is its own now (one folder per trade, new items, other vendors): the supplier's sheet is made from the records — a row for an item with no
+   vendor (matched by name, a new price), a new item twice (the repeat is skipped), and a row for an item with a vendor (matched by name AND vendor) — and every count and name below is read from the records */
+const Q = (v) => String(v).replace(/'/g, "''")
+const NOVENDOR = sql(`select name || '|' || category || '|' || unit || '|' || kind from price_book_items where deleted_at is null and ifnull(vendor,'') = '' and name not in ('Cement screeding and waterproofing','Hacking of existing floor and wall tiles') and name not like '%"%' and name in (select name from price_book_items where deleted_at is null group by name having count(*) = 1) order by name limit 1`).split('|')
+const WITHVENDOR = sql(`select name || '|' || category || '|' || vendor || '|' || unit from price_book_items where deleted_at is null and ifnull(vendor,'') <> '' and name not like '%"%' and name in (select name from price_book_items where deleted_at is null group by name having count(*) = 1) order by name limit 1`).split('|')
+const csvq = (v) => `"${v}"`
+fs.writeFileSync(CSV, ['Item,Kind,Unit,Cost,Markup,Category,Vendor', `${csvq(NOVENDOR[0])},Labour,${NOVENDOR[2]},1600,450,${csvq(NOVENDOR[1])},`, 'Tempered glass shelf,Purchase,Pieces,40,20,Glass works,Glassco', 'Tempered glass shelf,Purchase,Pieces,41,20,Glass works,Glassco', `${csvq(WITHVENDOR[0])},Purchase,${WITHVENDOR[3]},5.5,1.5,${csvq(WITHVENDOR[1])},${csvq(WITHVENDOR[2])}`].join('\n'))
 const XLS = `${FILES}/old.xls`; fs.writeFileSync(XLS, 'not really a sheet')
-const PAINT = sql(`select id from price_book_items where name='Painting, whole unit'`)
-const openImport = async (page) => { await page.getByTestId('new-template').click(); await page.getByRole('menuitem', { name: 'Import from a spreadsheet…' }).click(); await page.getByTestId('import-dialog').waitFor() }
+const PAINT = sql(`select id from price_book_items where name='${Q(NOVENDOR[0])}' and ifnull(vendor,'') = ''`)
+/* (the sales demo 2026-12-01, a deliberate change) a menu row carries no "…": the Import / Export rows are found by their words */
+const openImport = async (page) => { await page.getByTestId('new-template').click(); await page.getByRole('menuitem', { name: /^Import from a spreadsheet/ }).click(); await page.getByTestId('import-dialog').waitFor() }
 const listView = async (page) => { await page.getByRole('radio', { name: 'List view' }).click().catch(async () => { await page.getByRole('button', { name: 'List view' }).click() }); await page.waitForTimeout(500) }
+const ONEVENDOR = sql(`select vendor from price_book_items where deleted_at is null and ifnull(vendor,'') <> '' group by vendor order by count(*), vendor limit 1`)
+const TILING_N = Number(sql(`select count(*) from price_book_items where deleted_at is null and category = 'Tiling'`))
 const names = async (page) => (await page.getByTestId('library-row').evaluateAll((rows) => rows.map((r) => r.querySelector('[data-col="name"] button')?.textContent?.trim() ?? '')))
 
 ;(async () => {
@@ -57,7 +71,7 @@ const names = async (page) => (await page.getByTestId('library-row').evaluateAll
     ok('Skip: only the new row imports', await map.getByRole('button', { name: 'Import 1 row' }).count() === 1)
     await page.getByTestId('import-match').getByText('Update the price', { exact: true }).click(); await page.waitForTimeout(200)
     await map.getByRole('button', { name: 'Import 3 rows' }).click(); await snack(page, '1 item added · 2 updated · 1 skipped'); await page.waitForTimeout(600)
-    ok('Painting takes the new price, History says Imported', sql(`select cost_minor from price_book_items where id='${PAINT}'`) === '160000' && sql(`select note from price_book_changes where item_id='${PAINT}' and kind='edited' order by at desc limit 1`) === 'Imported')
+    ok('the no-vendor item takes the new price, History says Imported', sql(`select cost_minor from price_book_items where id='${PAINT}'`) === '160000' && sql(`select note from price_book_changes where item_id='${PAINT}' and kind='edited' order by at desc limit 1`) === 'Imported')
     ok('the glass shelf came in once, as a Purchase from Glassco', sql(`select count(*) || '|' || max(kind) || '|' || max(vendor) from price_book_items where name='Tempered glass shelf'`) === '1|purchase|Glassco')
     await page.goto(`${BASE}/settings?section=quotes`); await page.getByTestId('trades').waitFor(); await ready(page)
     ok('Glass works is among the trades', /Glass works/.test(await page.getByTestId('trades').innerText()))   // unset, the trades are what the quotes and My Items use (REG-651)
@@ -72,19 +86,19 @@ const names = async (page) => (await page.getByTestId('library-row').evaluateAll
     const f = page.getByTestId('library-facets'); await f.waitFor()
     await f.getByRole('combobox', { name: 'Trade' }).click(); await page.getByRole('option', { name: 'Tiling', exact: true }).click(); await page.waitForTimeout(300)   // (the calm UI build 2026-10-27, a deliberate change) the filter is Trade
     await page.getByRole('dialog', { name: 'Filters' }).getByRole('button', { name: 'Done' }).click(); await page.waitForTimeout(300)
-    await page.getByRole('button', { name: 'More options', exact: true }).last().click(); await page.getByRole('menuitem', { name: 'Export items…' }).click()   // (the close-out round 2026-10-31, a deliberate change) C-122: the Price book is named, not "My Items" / "My Sections"
+    await page.getByRole('button', { name: 'More options', exact: true }).last().click(); await page.getByRole('menuitem', { name: /^Export items/ }).click()   // (the close-out round 2026-10-31, a deliberate change) C-122: the Price book is named, not "My Items" / "My Sections"
     const dlg = page.getByRole('dialog', { name: 'Export items' }); await dlg.waitFor()   // (the close-out round 2026-10-31, a deliberate change) C-122: the Price book is named, not "My Items" / "My Sections"
-    ok('the two sets, counted', /All items \(\d+\)/.test(await dlg.innerText()) && /What the list shows \(2\)/.test(await dlg.innerText()))
-    await dlg.getByText('What the list shows (2)').click()
+    ok('the two sets, counted', /All items \(\d+\)/.test(await dlg.innerText()) && new RegExp(`What the list shows \\(${TILING_N}\\)`).test(await dlg.innerText()))
+    await dlg.getByText(`What the list shows (${TILING_N})`).click()
     await shot('02-export-scope')
     const [dl] = await Promise.all([page.waitForEvent('download'), dlg.getByRole('button', { name: 'Export' }).click()])
     const text = fs.readFileSync(await dl.path(), 'utf8'); const lines = text.trim().split(/\r?\n/)
-    ok('what the list shows: the two tile items, with Kind and Link columns', lines.length === 3 && /Kind/.test(lines[0]) && /Website link/.test(lines[0]) && lines.slice(1).every((l) => /Homogeneous tiles/.test(l) && /Purchase/.test(l)), lines[0])
+    ok('what the list shows: the trade’s items, with Kind and Link columns', lines.length === TILING_N + 1 && /Kind/.test(lines[0]) && /Website link/.test(lines[0]) && lines.slice(1).every((l) => /Tiling/.test(l)), lines[0])
     fs.writeFileSync(`${FILES}/export.csv`, text)
     await openImport(page)
     await page.getByTestId('import-dialog').locator('input[type=file]').setInputFiles(`${FILES}/export.csv`)
     const map = page.getByRole('dialog', { name: 'Import into the Price book' }); await map.waitFor(); await page.waitForTimeout(500)   // (the close-out round 2026-10-31, a deliberate change) C-122: the Price book is named, not "My Items" / "My Sections"
-    ok('the export comes back: both rows match, Kind and Link mapped by name', /2 rows match items already in the Price book/.test(await page.getByTestId('import-notes').innerText()) && /Website link/.test(await map.innerText()))   // (the close-out round 2026-10-31, a deliberate change) C-122: the Price book is named, not "My Items" / "My Sections"
+    ok('the export comes back: every row matches, Kind and Link mapped by name', new RegExp(`${TILING_N} rows? match(es)? items? already in the Price book`).test(await page.getByTestId('import-notes').innerText()) && /Website link/.test(await map.innerText()))   // (the close-out round 2026-10-31, a deliberate change) C-122: the Price book is named, not "My Items" / "My Sections"
     await map.getByRole('button', { name: 'Cancel' }).click()
   })
 
@@ -93,17 +107,17 @@ const names = async (page) => (await page.getByTestId('library-row').evaluateAll
     const head = page.getByRole('columnheader', { name: /Unit price/ })
     await head.getByRole('button').click(); await page.waitForTimeout(300)
     let n = await names(page)
-    ok('Unit price ↑: the cheapest first', (await head.getAttribute('aria-sort')) === 'ascending' && n[0] === 'Cement screeding and waterproofing', n[0])
+    ok('Unit price ↑: the cheapest first', (await head.getAttribute('aria-sort')) === 'ascending' && sql(`select count(*) from price_book_items where deleted_at is null and name = '${Q(n[0])}' and cost_minor + markup_minor = (select min(cost_minor + markup_minor) from price_book_items where deleted_at is null)`) !== '0', n[0])
     await head.getByRole('button').click(); await page.waitForTimeout(300)
     n = await names(page)
-    ok('Unit price ↓: the dearest first', (await head.getAttribute('aria-sort')) === 'descending' && n[0] === 'Design consultation and 3D drawings', n[0])
+    ok('Unit price ↓: the dearest first', (await head.getAttribute('aria-sort')) === 'descending' && sql(`select count(*) from price_book_items where deleted_at is null and name = '${Q(n[0])}' and cost_minor + markup_minor = (select max(cost_minor + markup_minor) from price_book_items where deleted_at is null)`) !== '0', n[0])
     await shot('03-sorted')
     await head.getByRole('button').click(); await page.waitForTimeout(300)
     ok('a third press leaves it unsorted', (await head.getAttribute('aria-sort')) === null)
     await page.getByRole('button', { name: 'Filters', exact: true }).click()
     const f = page.getByTestId('library-facets'); await f.waitFor()
-    await f.getByRole('combobox', { name: 'Vendor' }).click(); await page.getByRole('option', { name: 'Hafary', exact: true }).click(); await page.waitForTimeout(300)
-    ok('Vendor: Hafary — one row, applied as picked', (await names(page)).length === 1 && await page.getByRole('button', { name: 'Filters (1 active)' }).count() === 1)
+    await f.getByRole('combobox', { name: 'Vendor' }).click(); await page.getByRole('option', { name: ONEVENDOR, exact: true }).click(); await page.waitForTimeout(300)
+    ok(`Vendor: ${ONEVENDOR} — its rows only, applied as picked`, (await names(page)).length === Number(sql(`select count(*) from price_book_items where deleted_at is null and vendor = '${Q(ONEVENDOR)}'`)) && await page.getByRole('button', { name: 'Filters (1 active)' }).count() === 1)
     await shot('04-filters')
     await page.getByRole('dialog', { name: 'Filters' }).getByRole('button', { name: 'Clear all' }).click(); await page.waitForTimeout(300)
     await page.getByRole('dialog', { name: 'Filters' }).getByRole('button', { name: 'Done' }).click(); await page.waitForTimeout(300)
@@ -120,7 +134,7 @@ const names = async (page) => (await page.getByTestId('library-row').evaluateAll
     await bar.click()
     const d = page.getByRole('dialog', { name: 'Set markup' }); await d.waitFor()
     await d.getByLabel('Markup (% of cost)').fill('50'); await d.getByRole('button', { name: 'Apply to 2 items' }).click(); await snack(page, '2 items changed'); await page.waitForTimeout(500)
-    ok('Set markup re-prices each: half its cost', sql(`select markup_minor from price_book_items where name='Cement screeding and waterproofing'`) === '140' && sql(`select markup_minor from price_book_items where name like 'Hacking%'`) === '160')
+    ok('Set markup re-prices each: half its cost', sql(`select markup_minor from price_book_items where name='Cement screeding and waterproofing'`) === '140' && sql(`select markup_minor from price_book_items where name = 'Hacking of existing floor and wall tiles'`) === '160')
     ok('History keeps the bulk change', sql(`select count(*) from price_book_changes c join price_book_items i on i.id = c.item_id where i.name='Cement screeding and waterproofing' and c.kind='edited' and c.note='Bulk change'`) === '1')
     await page.getByRole('checkbox', { name: 'Select Cement screeding and waterproofing' }).click({ force: true })
     await page.getByText('Set vendor', { exact: true }).click()
@@ -164,7 +178,7 @@ const names = async (page) => (await page.getByTestId('library-row').evaluateAll
     const c = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
     const p = await c.newPage(); p.setDefaultTimeout(12000)
     await p.goto(`${BASE}/company/price-book`); await ready(p)
-    await p.getByRole('button', { name: 'New', exact: true }).first().click(); await p.getByRole('menuitem', { name: 'Import from a spreadsheet…' }).click(); await p.getByTestId('import-dialog').waitFor(); await p.waitForTimeout(400)
+    await p.getByRole('button', { name: 'New', exact: true }).first().click(); await p.getByRole('menuitem', { name: /^Import from a spreadsheet/ }).click(); await p.getByTestId('import-dialog').waitFor(); await p.waitForTimeout(400)
     const over = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
     ok('390: the import fits', over <= 0, `${over}px`)
     await shot('06-phone-import', p)

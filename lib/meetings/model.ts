@@ -124,8 +124,8 @@ export const RECORDING_CONSENT = 'Everyone in the meeting agreed to it being rec
     is the house Demo chip at its end (LISTENING_PROTOTYPE_NOTE, its sentence on a hover, a keyboard focus and a tap — the restore's touch fix,
     RS1). The chip goes when the developers plug in listening (lib/services/registry.ts `transcription`). */
 export const LISTENING_STAND_IN = 'Type what’s said, or paste a transcript — Meeting Copilot reads it as you go.'
-export const LISTENING_PROTOTYPE_NOTE = 'Listening isn’t connected in this prototype — the words come from what you type or paste.'
-export const TRANSCRIBE_STAND_IN = 'Turning a recording into words isn’t connected in this prototype. The recording is kept in Files — paste its transcript or your notes to make the summary.'
+export const LISTENING_PROTOTYPE_NOTE = 'In this demo, listening isn’t connected — the words come from what you type or paste, or from the sample conversation.'   // (the sales demo 2026-11-30, F10) the quiet voice, no "prototype"
+export const TRANSCRIBE_STAND_IN = 'In this demo, turning a recording into words isn’t connected. The recording is kept in Files — paste its transcript or your notes to make the summary.'
 /** (pending modules S34) A build whose server has a transcriber plugged in (lib/meetings/transcribe.ts) — the write-up dialog then takes a
     recording without notes and drops the stand-in's line. Inlined at build time; off on the prototype. */
 export const TRANSCRIBES = process.env.NEXT_PUBLIC_TRANSCRIPTION === '1'

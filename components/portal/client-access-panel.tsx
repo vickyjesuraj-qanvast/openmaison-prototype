@@ -17,7 +17,7 @@ import { ReadOnlyNote } from '@/components/company/read-only-note'
 import { couldnt, refusalOf } from '@/components/leads/tasks/use-run'
 import { inviteClient, readClientAccess, undoWithdraw, withdrawAccess } from '@/app/portal/studio-actions'
 import { copyText } from '@/lib/clipboard'
-import { isSgMobile, phoneDigits, phoneLocal } from '@/lib/format'
+import { isSgMobile, phoneDigits, phoneLocal, possessive } from '@/lib/format'
 import { PORTAL_ACCESS_RULE, accessWhen, agoText, inviteMessage, portalPath, remindMessage, shortDay, waLink } from '@/lib/portal/model'
 import { recordReminder } from '@/app/portal/remind-actions'
 import { closedAccessNote } from '@/lib/portal/sections'   // (REG-5454)
@@ -75,7 +75,7 @@ export function ClientAccessPanel({ open, leadId, onClose }: { open: boolean; le
     if (!d || busy) return
     setMenu(false)
     /* (fix-G, G-05) the portal's code goes by SMS: a landline is said before WhatsApp opens, never after */
-    if (!isSgMobile(phoneDigits(d.client.phone))) { snackbar({ message: `Couldn’t send the link — ${d.client.first}’s number isn’t a mobile number. Fix it on the lead first` }); return }
+    if (!isSgMobile(phoneDigits(d.client.phone))) { snackbar({ message: `Couldn’t send the link — ${possessive(d.client.first)} number isn’t a mobile number. Fix it on the lead first` }); return }
     ask(() => void (async () => {
       /* WhatsApp opens on the press (the signing link's rule); the record follows */
       window.open(waLink(d.client.phone, inviteMessage({ client: d.client.name, studio: studioOf(d), url, again: state === 'invited' || state === 'opened' })), '_blank', 'noopener')
@@ -150,7 +150,7 @@ export function ClientAccessPanel({ open, leadId, onClose }: { open: boolean; le
                     <PortalMenu open={menu} anchor={anchor} onClose={() => setMenu(false)} align="right" width={MENU_WIDTH.wide} role="menu" sheetTitle={d.client.name}>
                       <DropdownItem onSelect={invite}>{state === 'withdrawn' ? 'Give access again' : live ? 'Send the link on WhatsApp' : 'Invite on WhatsApp'}</DropdownItem>
                       {state !== 'withdrawn' ? <DropdownItem onSelect={seeAs}>{`See it as ${d.client.first}`}</DropdownItem> : null}
-                      {live ? <><DropdownDivider /><DropdownItem tone="danger" onSelect={() => void withdraw()}>{`Withdraw ${d.client.first}’s access`}</DropdownItem></> : null}
+                      {live ? <><DropdownDivider /><DropdownItem tone="danger" onSelect={() => void withdraw()}>{`Withdraw ${possessive(d.client.first)} access`}</DropdownItem></> : null}
                     </PortalMenu>
                   </span>
                 ) : null}

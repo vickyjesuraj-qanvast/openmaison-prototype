@@ -10,6 +10,7 @@ import { waLink } from '@/lib/portal/model'
 import type { AskTarget } from '@/lib/portal/ask'
 import styles from './ask-client-dialog.module.css'
 import { ConnectionWords } from '@/components/om/connection-words'
+import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Interiors’", never "Interiors’s"
 
 /**
  * Lead Details › Questionnaire › "Ask the client" (frame 177, 931:46853 — ModalComponent 931:46937, 400×302 r12;
@@ -103,7 +104,7 @@ export function AskClientDialog({ open, leadName, onClose, onSend, questions, le
         ) : null}
         <div className={styles.portal} data-testid="portal-link">
           <div className={styles.portalText}>
-            <span className={styles.portalLabel}>{target?.address.includes('/questions/') ? `${first}’s questions page` : 'Portal link'}</span>
+            <span className={styles.portalLabel}>{target?.address.includes('/questions/') ? `${possessive(first)} questions page` : 'Portal link'}</span>
             <span className={styles.portalUrl} title={url || undefined} data-testid="ask-link">{url ? url.replace(/^https?:\/\//, '') : '…'}</span>
           </div>
           <Button variant="primary" appearance="outlined" onPress={copy} isDisabled={!url}>{copied ? 'Copied' : 'Copy'}</Button>

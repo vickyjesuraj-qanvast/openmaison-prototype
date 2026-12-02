@@ -179,6 +179,14 @@ const ITEMS_DEFAULT = '{"details":{"description":true,"images":true,"autonumber"
       later(`update quote_items set cost_minor = ${cost0}, markup_minor = ${markup0}, markup_pct = ${pct0 === '' ? 'null' : pct0} where id = '${lineId}'`)
       later(`update ${T} set design_json = json_set(design_json, '$.blocks[${blockKey}].zeroAmount', ${zeroWas ? `'${esc(zeroWas)}'` : 'null'}) where id = '${verRow}'`)
       const setZero = (z) => sql(`update ${T} set design_json = json_set(design_json, '$.blocks[${blockKey}].zeroAmount', '${z}') where id = '${verRow}'`)
+      /* (the sales demo 2026-11-30 Q9, a deliberate change) the cards' "qty × price" line follows the template's columns, and the demo's templates print neither Qty nor Rate: the probe puts both columns on for the run and puts them back */
+      for (const k of ['qty', 'unitPrice']) {
+        const at = one(`select j.key from ${T} v, json_each(v.design_json, '$.blocks[${blockKey}].columns') j where v.id = '${verRow}' and json_extract(j.value, '$.key') = '${k}'`)
+        if (at === '') continue
+        const was = one(`select coalesce(json_extract(design_json, '$.blocks[${blockKey}].columns[${at}].on'), 0) from ${T} where id = '${verRow}'`)
+        sql(`update ${T} set design_json = json_set(design_json, '$.blocks[${blockKey}].columns[${at}].on', json('true')) where id = '${verRow}'`)
+        later(`update ${T} set design_json = json_set(design_json, '$.blocks[${blockKey}].columns[${at}].on', json('${Number(was) ? 'true' : 'false'}')) where id = '${verRow}'`)
+      }
       const cardOf = async (page) => { const c = page.getByTestId('reading-card').filter({ hasText: lineName }).first(); await c.scrollIntoViewIfNeeded().catch(() => {}); return (await c.innerText().catch(() => '')).replace(/\s+/g, ' ') }
       const EXPECT = { Inclusive: (s) => /Inclusive/.test(s) && !/S\$0\.00/.test(s) && !/×/.test(s), FOC: (s) => /FOC/.test(s) && !/S\$0\.00/.test(s) && !/×/.test(s),
         blank: (s) => !/S\$/.test(s) && !/×/.test(s) && !/FOC|Inclusive/.test(s), '0.00': (s) => /×\s*S\$0\.00/.test(s) && /S\$0\.00$/.test(s.trim()) }

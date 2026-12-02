@@ -19,7 +19,7 @@ import { isPdfRefusal, readPickedPdf } from '@/components/contracts/read-pdf'
 import type { PickedPdf } from '@/lib/contracts/pdf'
 import { WritingHelp } from '@/components/writing/writing-help'
 import { htmlToText, textToHtml } from '@/lib/writing/html'
-import { digitsOnly, inputDate, isSgPhone, parseInputDate, phoneTyped } from '@/lib/format'
+import { digitsOnly, inputDate, isSgPhone, parseInputDate, phoneTyped, possessive } from '@/lib/format'
 import styles from './contract-editor.module.css'
 import { useSignCodeDemo } from '@/components/contracts/use-sign-code-demo'   // (S42 B-03)
 import { signCodeLine } from '@/lib/contracts/model'
@@ -135,7 +135,7 @@ export function SendContractDialog({ open, onClose, defaults, link, draft, onSen
         ) : null}
         <SendNotes notes={notes} numberChange={numberChange} phone={phone} onUse={setPhone} />
         <RecipientFields name={name} phone={phone} phoneLabel={phoneLabel} nameLabel={nameLabel} onName={(v) => { setName(v); setText((t) => (t === draft(name) ? draft(v) : t)) }} onPhone={setPhone}
-                         nameError={touched && !nameOk ? `Enter the ${nameLabel ? nameLabel.replace(/’s name$/, '').toLowerCase() : 'client'}’s name` : undefined} phoneError={err} />
+                         nameError={touched && !nameOk ? `Enter the ${possessive(nameLabel ? nameLabel.replace(/’s name$/, '').toLowerCase() : 'client')} name` : undefined} phoneError={err} />
         <MessageField value={text} onChange={setText} onReset={() => setText(draft(name))} canReset={text !== draft(name)} label={messageLabel} names={[name]} />
         {extra}
         {/* (the restore 2026-10-31, R-215) the link written out under the message, always, as before the calm build */}
@@ -301,7 +301,7 @@ export function SaveTemplateDialog({ open, onClose, defaultName, busy, onSave }:
   return (
     <Dialog open={open} onClose={onClose} title="Save as template" size="form" width={400}
             subtitle="The document, with its fields, joins your contract templates."
-            footer={<><Button variant="secondary" appearance="outlined" onPress={onClose}>Cancel</Button><Button isDisabled={!name.trim() || busy} onPress={() => { void onSave(name.trim()) }}>{busy ? 'Saving…' : 'Save template'}</Button></>}>
+            footer={<><Button variant="secondary" appearance="outlined" onPress={onClose}>Cancel</Button><Button isDisabled={!name.trim() || busy} onPress={() => { void onSave(name.trim()) }}>{busy ? 'Saving…' : 'Save as template'}</Button></>}>
       <TextField label="Template name" required value={name} onChange={setName} autoFocus onKeyDown={(e) => { if (e.key === 'Enter' && name.trim()) { e.preventDefault(); void onSave(name.trim()) } }} />
     </Dialog>
   )

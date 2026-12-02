@@ -203,7 +203,7 @@ export function QuotesTabGhost({ studio = false, rows = 3 }: { studio?: boolean;
         { basis: 204, head: 46, cell: (r: number) => ({ node: <>{chipBone(cycle([52, 56, 86, 78], r))}<Bone w={14} h={14} r={7} className={quotesTable.ghostRest} /></> }) },   /* (Cut 9 f1) Status holds its longest word — (R10-1) its chip: DRAFT · SIGNED · WITH CLIENT · CONFIRMED */
         { basis: graded ? 160 : 120, head: 58, cell: 64 },   /* Total — 160 while a quote offers two grades (GRADED_TOTAL.desk) */
         { basis: studio ? 148 : 160, head: 45, cell: { node: <Bone w={24} h={24} r={4} className={quotesTable.ghostRest} /> } },   /* (Dane UAT 5.13) Follow up holds its day at 160 — a quote with none rests empty at a desk */
-        { basis: studio ? 148 : 160, head: 92, cell: (r: number) => cycle([72, 68, 74], r) },   /* (UX audit Q5) Valid until — (Dane UAT 5.13) 160 with its day */
+        { basis: studio ? 148 : 160, head: 92, cell: (r: number) => cycle([72, 68, 74], r), ...(studio ? { className: quotesTable.ghostValidRest } : {}) },   /* (UX audit Q5) Valid until — (Dane UAT 5.13) 160 with its day */
         /* (Vicky's fixes 2026-11-26, F1) Creator, Created, Sent to client, Updated and Approval date rest in Column settings at a desk, as the page's;
            the pair's band ends the rows — its shadow only below the width the list needs (the page's is the table's end at 1440) */
         { basis: ACTIONS_TRAIL.pair, head: null, cell: null, band: true },

@@ -55,7 +55,7 @@ export function AutoTopUpDialog({ open, value, balance, onClose, onSaved }: {
         <p className={styles.p} data-testid="auto-topup-line">{autoLine(draft)}.</p>
         {balance < draft.below ? <p className={styles.meta}>The studio has {fmtCredits(balance)} now — under the line, so the first top-up comes with the next AI charge.</p> : null}
         <p className={styles.meta}>Each top-up leaves a tax invoice and a receipt in your bell. Top-ups never expire.</p>
-        <p className={styles.demo}><Icon name="info" size={18} weight={300} /><span>This is the prototype, so no card is charged — each top-up goes through the demo checkout. In the live app the card on file pays for it.</span></p>
+        <p className={styles.demo}><Icon name="info" size={18} weight={300} /><span>In this demo no card is charged — each top-up goes through the demo checkout.</span></p>
         {error ? <p className={styles.error} role="alert">{error}</p> : null}
       </div>
     </Dialog>

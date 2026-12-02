@@ -12,7 +12,7 @@ import { MOBILE, TOUCH_TABLET, screenOnly, useMediaQuery } from '@/lib/breakpoin
 import type { Member } from '@/lib/db/schema'
 import type { LeadRow } from '@/lib/leads/queries'
 import type { LeadFormField } from '@/components/leads/lead-form'
-import { EMPTY, displayDate, displayDateNear, groupDigits, maskNric, moneyCard, phoneDigits, phoneLocal } from '@/lib/format'
+import { EMPTY, displayDate, displayDateNear, groupDigits, maskNric, moneyCard, phoneDigits, phoneLocal, possessive } from '@/lib/format'
 import { runsStudio } from '@/lib/leads/assign-policy'
 import { opensPath } from '@/lib/settings/roles'   // (the consistency round 2026-11-25, A2-02) a door the viewer's menu closes is left out
 import { usePropertyTypes } from '@/components/leads/property-types-context'   // (UAT round 2026-11-02, row 655)
@@ -234,7 +234,7 @@ export function InfoColumn({
   const secondRow = lead.client2Name ? (
     <span className={styles.text} data-testid="lead-second-client">
       {lead.client2Name}{lead.client2Phone ? <>{' · '}<span className={styles.keep}>{phoneLocal(lead.client2Phone)}</span></> : ''}
-      {lead.client2Phone ? <>{' '}<Tooltip label="Copy their number"><button type="button" className={styles.iconBtn} data-size="16" aria-label={`Copy ${lead.client2Name}’s number`} onClick={() => onCopy('phone', lead.client2Phone!)}><Icon name="content_copy" size={16} weight={300} /></button></Tooltip></> : null}
+      {lead.client2Phone ? <>{' '}<Tooltip label="Copy their number"><button type="button" className={styles.iconBtn} data-size="16" aria-label={`Copy ${possessive(lead.client2Name)} number`} onClick={() => onCopy('phone', lead.client2Phone!)}><Icon name="content_copy" size={16} weight={300} /></button></Tooltip></> : null}
     </span>
   ) : null
 
@@ -272,7 +272,7 @@ export function InfoColumn({
               <Avatar name={m.name} color={m.color} size={20} tooltip={false} />
               <span className={styles.assigneeName}>
                 <span data-testid={m === first ? 'info-owner' : undefined}>{m.isYou ? `${m.name} (you)` : m.name}</span>
-                {m === first ? <span className={styles.ownerMark} data-testid="info-owner-mark">{' · Owner'}</span> : null}
+                {m === first ? <span className={styles.ownerMark} data-testid="info-owner-mark">{' · Lead'}</span> : null}
               </span>
               {/* (the calm lead Overview 2026-11-21) at a desk the ⋮ waits for the row's pointer, its keyboard focus or its open menu
                   (info-column.module.css `.memberMore`); touch keeps it at rest */}
@@ -332,7 +332,7 @@ export function InfoColumn({
     { k: 'Remarks', value: has(lead.notes) ? lead.notes! : null, field: 'notes' },
     /* (REG-607, parity Q-35) 1.0's client IC and customer reference, printed on the quotes — (S05) a commercial lead's IC steps back for the UEN */
     ...(commercial && !lead.icNumber ? [] : [{ k: 'NRIC / FIN', value: nricValue, field: 'nric' as const }]),
-    { k: 'Customer ID', value: has(lead.customerId) ? lead.customerId! : null, field: 'customerId' },
+    { k: 'Client ID', value: has(lead.customerId) ? lead.customerId! : null, field: 'customerId' },
   ]
   const sections = (
     <>

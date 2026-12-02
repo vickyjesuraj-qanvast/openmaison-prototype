@@ -119,7 +119,8 @@ function ProjectViewsSwitch({ slug, note }: { slug: string; note?: ReactNode }) 
   }, [picked])
   const options = views.map((v) => {
     const n = UNCOUNTED_VIEWS.includes(v.slug) ? 0 : counts[v.slug] ?? 0
-    return { value: v.slug, label: n > 0 ? `${v.label} · ${n}` : v.label, name: v.label, n }
+    /* (the sales demo 2026-11-30, audit F7) "All to-dos" says no count — the figure is what waits on you, and it read as the table's rows; the tab's badge says it */
+    return { value: v.slug, label: n > 0 && v.slug !== 'tasks' ? `${v.label} · ${n}` : v.label, name: v.label, n }
   })
   /* (Projects on the move 2026-11-02, P-06 — PM-06) On a phone a group of views is ONE pill, "View: Messages ▾", whose sheet lists every view with
      its count and a tick on the one you are on — at 390 the rail cut its neighbours to "Iss", "Mee", "Desig". A pick goes to the view's own
@@ -234,6 +235,9 @@ function ViewsPill({ root, options, picked, group, note, menuOpen, setMenuOpen, 
   /* (the consistency round 2026-11-25, A3-47) nothing hidden without a count: the pill says what waits in the views it folds away — "View:
      Timeline · 2 more" — as the switch's segments did; the view you are on says its own in its top. *(invented copy: "n more")* */
   const others = options.reduce((n, o) => n + (o.value === current.value ? 0 : o.n), 0)
+  /* (the phone pass's call q19, Vicky 2026-12-01 — REG-7817, "drop 'View:' from the view pill at ≤767 only") on a phone the pill says the view
+     alone — "Questionnaire · 1 more ▾" — so a tab's one tool shares its row; a touch tablet keeps "View: …" (REG-4720) */
+  const head = phone ? current.name : `View: ${current.name}`
   const [alone, setAlone] = useState<number | null>(null)   // the screen width the pill took its own line at
   useEffect(() => {
     const el = root.current, bar = el?.parentElement
@@ -253,7 +257,7 @@ function ViewsPill({ root, options, picked, group, note, menuOpen, setMenuOpen, 
   }, [phone, alone, root])
   return (
     <div ref={root} className={styles.views} data-testid="project-views" data-project-views="" data-pill="" data-alone={alone !== null || undefined}>
-      <ScopePill ref={pillRef} label={others ? `View: ${current.name} · ${others} more` : `View: ${current.name}`} open={menuOpen} onClick={() => setMenuOpen((o) => !o)} />
+      <ScopePill ref={pillRef} label={others ? `${head} · ${others} more` : head} open={menuOpen} onClick={() => setMenuOpen((o) => !o)} />
       <PortalMenu open={menuOpen} anchor={pillRef} onClose={() => setMenuOpen(() => false)} align="left" width={MENU_WIDTH.wide} role="menu" sheetTitle={group}>
         {options.map((o) => (
           <DropdownItem key={o.value} role="menuitemradio" checked={o.value === picked} testId={`project-view-${o.value}`}

@@ -3,6 +3,7 @@ import type { PortalLook } from '@/lib/portal/queries'
 import { StudioMark, brandStyle } from './studio-mark'
 import { PortalFoot } from './portal-foot'
 import styles from './portal.module.css'
+import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Interiors’", never "Interiors’s"
 
 /**
  * (Projects round 4a, Q-50) A portal page that does not open: the studio's bar and one notice. Paused says so under the studio's name and
@@ -26,7 +27,7 @@ export function PortalNotice({ look, kind, back }: { look: PortalLook | null; ki
       ) : null}
       <section className={`${styles.card} ${styles.notice}`}>
         <span className={styles.noticeGlyph}><Icon name={kind === 'paused' ? 'schedule' : 'link_off'} size={28} weight={300} /></span>
-        <h1 className={styles.h3}>{closed ? 'This page is closed for now' : kind === 'paused' ? `${studio}’s portal is paused` : kind === 'gone' ? 'This isn’t on your page any more' : kind === 'not-found' ? 'This page isn’t here' : 'This address doesn’t open a portal'}</h1>
+        <h1 className={styles.h3}>{closed ? 'This page is closed for now' : kind === 'paused' ? `${possessive(studio)} portal is paused` : kind === 'gone' ? 'This isn’t on your page any more' : kind === 'not-found' ? 'This page isn’t here' : 'This address doesn’t open a portal'}</h1>
         <p className={styles.line}>
           {closed
             ? `Contact ${studio}${look?.phone ? ` on ${look.phone}` : ''} for anything about your home. The links your designer sent you — a quote to confirm, an agreement to sign, your designs — still work.`

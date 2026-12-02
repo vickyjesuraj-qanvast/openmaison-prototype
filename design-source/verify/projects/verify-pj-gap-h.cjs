@@ -94,15 +94,21 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
     // ── 2 · The rail's Chat and /chat ───────────────────────────────────────────────────────────────────────────────────────────────
     console.log('2 · The rail’s Chat')
     const chatLink = d.locator('nav a[href="/chat"], a[href="/chat"]').first()
-    ok(/^Chat \(1 unread\)/.test(await chatLink.getAttribute('aria-label') ?? ''), 'the rail’s Chat is a link with its unread count in its name')   // (the menu 2026-11-19, a deliberate change) REG-5477: Chat   // (one-home N-08, a deliberate change of this rule) the rail's word is "Messages" now
+    /* (the sales demo 2026-12-01, a deliberate change) the demo holds three unread conversations now (Harpreet Kaur's team thread, Benjamin's, Serena's), not one: the count is read from the page, and opening Benjamin's takes exactly one off it */
+    const unreadOf = async () => Number(((await d.locator('a[href="/chat"]').first().getAttribute('aria-label') ?? '').match(/^Chat \((\d+) unread\)/) ?? [])[1] ?? 0)
+    const unread0 = await unreadOf()
+    ok(unread0 >= 1, 'the rail’s Chat is a link with its unread count in its name')   // (the menu 2026-11-19, a deliberate change) REG-5477: Chat   // (one-home N-08, a deliberate change of this rule) the rail's word is "Messages" now
     await go(d, '/chat')
     const rows = d.locator('[data-testid="chat-row"]')
-    ok(await rows.count() >= 2 && /HDB 5-Room/.test(await rows.first().innerText()) && await rows.first().getAttribute('data-unread') !== null, '/chat lists the conversations, the unread one first')   // (the restore 2026-10-31, a deliberate change) a client's row is titled by its project again (R-152)
-    await rows.first().click(); await settle(d, 1800)
+    /* (the sales demo 2026-12-01, a deliberate change) three unread now: every unread row comes before every read one, and the client's row of Benjamin's project (titled by its project, R-152) is one of them */
+    const unreadFlags = await rows.evaluateAll((els) => els.map((e) => e.getAttribute('data-unread') !== null))
+    const benRow = rows.filter({ hasText: 'HDB 5-Room' }).filter({ hasText: 'CLIENT' }).first()
+    ok(await rows.count() >= 2 && unreadFlags.length > 0 && unreadFlags[0] === true && unreadFlags.every((u, i) => !u || unreadFlags.slice(0, i).every(Boolean)) && unreadFlags.filter(Boolean).length === unread0 && await benRow.getAttribute('data-unread') !== null, '/chat lists the conversations, the unread ones first')   // (the restore 2026-10-31, a deliberate change) a client's row is titled by its project again (R-152)
+    await benRow.click(); await settle(d, 1800)
     ok(await d.locator('[data-testid="conversation-lines"] [data-testid="thread-new"]').count() === 1, 'the open conversation marks where the unread start (New)')
     await shot(d, 'h01-chat-desk')
     await go(d, '/chat')
-    ok(!/unread/.test(await d.locator('a[href="/chat"]').first().getAttribute('aria-label') ?? ''), 'opened, it reads as read — the rail’s count is gone')
+    ok((await unreadOf()) === unread0 - 1, 'opened, it reads as read — the rail’s count is one less')   // (the sales demo 2026-12-01, a deliberate change) three were unread, two stay
 
     // ── 3 · Messages ───────────────────────────────────────────────────────────────────────────────────────────────────────────
     console.log('3 · Messages')
@@ -146,7 +152,8 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
     const drawer = d.locator('[data-testid="ticket-drawer"]')
     ok(await drawer.count() === 1 && /Water stain/.test(await drawer.innerText()), '?open= lands on the ticket in the drawer')
     const thread = await d.locator('[data-testid="ticket-thread"]').innerText()
-    ok(/Note · team only/.test(thread) && /Asked Ah Seng/.test(thread), 'the studio reads the internal note in the thread')   // (the calm UI build 2026-10-27, a deliberate change) the tag reads "Note · team only" (1-22)
+    const noteWords = sql(`select substr(body, 1, 18) from ticket_replies where ticket_id='${T4}' and internal = 1 and body like 'Asked %' limit 1`)   // (the sales demo 2026-12-01, a deliberate change) the note's first words are read from the record ("Asked Ravi…")
+    ok(/Note · team only/.test(thread) && !!noteWords && thread.includes(noteWords), 'the studio reads the internal note in the thread')   // (the calm UI build 2026-10-27, a deliberate change) the tag reads "Note · team only" (1-22)
     await d.locator('[data-testid="ticket-composer"] textarea').fill('Probe reply — the plumber will also check the dishwasher hose.')
     await d.locator('[data-testid="ticket-composer"] [data-testid="thread-send"]').click(); await settle(d, 1800)
     const replyId = sql(`select id from ticket_replies where ticket_id='${T4}' and body like 'Probe reply%'`)

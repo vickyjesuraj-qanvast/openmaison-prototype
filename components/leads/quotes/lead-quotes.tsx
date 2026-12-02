@@ -241,7 +241,7 @@ export function LeadQuotes({ leadId, leadName, data, approval, canApprove = true
         onSetDefault={(id) => { void run('set the default template', () => setDefaultTemplate(id), 'Default template updated', { refresh: true }) }}
         defaultBlock={viewer ? templateDefaultBlock(viewer) : null}   /* (REG-646 · verify round 3) an Owner's or an Admin's — the row says so */
         onUpload={(read, _client, quoteId) => { void run('create the quote', async () => { const r = await orThrow(createQuoteFromUpload(leadId, null, read.groups, quoteId)); setCreateOpen(false); carrySnackbar(`/quotes/${r.id}`, uploadedLine(read, r.matched)); router.push(withFrom(`/quotes/${r.id}`, here)) }, undefined, { guard: 'create' })   /* (pending modules S12) said in the editor's own host — the shell's goes with the shell (carrySnackbar, Dane UAT 3.23) */ }}   /* (REG-627, parity Q-16) */
-        onDraft={(brief) => { void run('draft the quote', async () => { const r = await createQuoteFromDraft({ leadId, brief }); if ('error' in r) return r; setCreateOpen(false); carrySnackbar(`/quotes/${r.id}`, 'Quote drafted by Maison AI'); router.push(withFrom(`/quotes/${r.id}`, here)); return r }, undefined, { guard: 'create' }) }}   /* (pending modules S04) */
+        onDraft={(brief, _client, charge) => { void run('draft the quote', async () => { const r = await createQuoteFromDraft({ leadId, brief, charge }); if ('error' in r) return r; setCreateOpen(false); carrySnackbar(`/quotes/${r.id}`, 'Quote drafted by Maison AI'); router.push(withFrom(`/quotes/${r.id}`, here)); return r }, undefined, { guard: 'create' }) }}   /* (pending modules S04) */
       />
       {statusChange.dialog}
       {contract.dialog}

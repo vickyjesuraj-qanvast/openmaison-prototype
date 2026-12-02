@@ -32,7 +32,7 @@ export type FloorplanRenderer = Named & {
 }
 
 /** What the stand-in says if it is ever asked — the page never asks it (it reads `floorplanLive()` first). *(invented copy)* */
-export const PROTOTYPE_WORDS = 'This is the prototype, so your own plan isn’t read or drawn in 3D'
+export const PROTOTYPE_WORDS = 'In this demo, your own plan isn’t read or drawn in 3D'
 
 const STAND_IN: FloorplanRenderer = {
   name: 'Prototype stand-in (no image model)',

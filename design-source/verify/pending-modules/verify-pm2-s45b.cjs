@@ -49,6 +49,8 @@ const restore = (d) => {
   const stages0 = sql(`select group_concat(id || ':' || stage, ',') from (select id, stage from leads order by id)`)
   const logs0 = sql(`select count(*) from stage_logs`)
   const saved = dump()
+  const ELEC0 = sql(`select status || '|' || ifnull(done_at, '') from project_milestones where project_id = (select id from projects where number = 'P-2026-001') and title = 'Electrical & plumbing'`).split('|')
+  const paint0 = sql(`select start_date from project_milestones where project_id = (select id from projects where number = 'P-2026-001') and title = 'Painting'`)
   const desk = (o = {}) => b.newContext({ viewport: { width: 1440, height: 1024 }, ...o })
   const touch = (w = 390, h = 844) => b.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true })
   const page = async (ctx, tag) => { const p = await ctx.newPage(); p.on('pageerror', (e) => errors.push(`${tag}: ${String(e).slice(0, 200)}`)); await ctx.route('https://wa.me/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<p>wa</p>' })); return p }
@@ -117,6 +119,9 @@ const restore = (d) => {
 
     // ── 2 · Projects › Workload › Contractors ───────────────────────────────────────────────────────────────────────────────────────
     console.log('2 · The Workload view’s Contractors')
+    /* (the sales demo 2026-12-01, a deliberate change) the rebuilt demo has every running site's work covered (the one with a gap is on hold): the rule is "work starting with no contractor is listed, its tile counts them, a gap says
+       Nobody yet", so the probe makes one in its own copy — Ryan's Painting (no painter on that site) is to start when his Carpentry did, and the milestone is put back in `finally` */
+    sql(`update project_milestones set start_date = (select start_date from project_milestones where project_id = '${RYAN}' and title = 'Carpentry fabrication') where project_id = '${RYAN}' and title = 'Painting'`)
     await go(p, '/projects?view=workload')
     const of = p.getByTestId('workload-of')
     ok(await of.getByRole('radio', { name: 'Members' }).count() === 1 && await of.getByRole('radio', { name: 'Contractors' }).count() === 1, 'Members · Contractors for an Owner')
@@ -220,6 +225,10 @@ const restore = (d) => {
     console.log('4 · The project’s Schedule')
     const carp = p.getByTestId('milestone-name').filter({ hasText: 'Carpentry fabrication' })
     ok(/Woodcraft Carpentry on site/.test(await carp.innerText().catch(() => '')), 'a milestone row’s line names its crew')
+    /* (the sales demo 2026-12-01, a deliberate change) the rebuilt demo has AquaFlow already Done on this project: the step that marks it Done starts from "On site", planted in the probe's own copy (put back in the end) */
+    sql(`update project_milestones set status = 'in_progress', done_at = NULL where project_id = '${RYAN}' and title = 'Electrical & plumbing'`)   // the crew's Done follows its milestone: the milestone is planted as still on, too
+    sql(`update project_contractors set status = 'on_site' where project_id = '${RYAN}' and removed_at is null and vendor_id in (select id from vendors where name like '%AquaFlow%')`)
+    await go(p, `/projects/${RYAN}/schedule`)
     await p.getByTestId('schedule-crew').click(); await settle(p, 600)
     const panel = p.getByTestId('crew-panel')
     ok(await panel.getByTestId('crew-row').count() === Number(sql(`select count(*) from project_contractors where project_id = '${RYAN}' and removed_at is null`)), 'Contractors: every crew row on the project, by trade')
@@ -347,6 +356,9 @@ const restore = (d) => {
     fail++; console.log('  ✗ the probe stopped:', String(e).split('\n')[0])
   } finally {
     restore(saved)
+    sql(`update project_milestones set status = '${ELEC0[0]}', done_at = ${ELEC0[1] || 'NULL'} where project_id = '${RYAN}' and title = 'Electrical & plumbing'`)
+    sql(`update project_contractors set status = 'done' where project_id = '${RYAN}' and removed_at is null and vendor_id in (select id from vendors where name like '%AquaFlow%')`)
+    sql(`update project_milestones set start_date = ${paint0 || 'start_date'} where project_id = '${RYAN}' and title = 'Painting'`)
     sql(`update members set is_you = (id = '${you0}')`)
     const stages1 = sql(`select group_concat(id || ':' || stage, ',') from (select id, stage from leads order by id)`)
     ok(stages1 === stages0 && sql(`select count(*) from stage_logs`) === logs0, 'put back: every lead’s stage and the stage logs as found')

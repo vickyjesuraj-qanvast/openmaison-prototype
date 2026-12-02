@@ -3,6 +3,11 @@
 // an item's category is one of the trades (the list is what quotes and My Items use; an import's new category joins it; a rename
 // carries items whatever the case and My Sections' lines); the demo's book tells the truth.
 const { chromium } = require('playwright')
+/* (the sales demo 2026-12-01, a deliberate change) F10: Settings' long modules fold by card — closed except the first, one press (or an address's #id) opens one. This probe tests the cards' controls, not the
+   fold: every page it opens in Settings has its cards opened as it loads (the card's own `data-open` attribute, which a re-render never closes). */
+{ const _open = () => { if (!location.pathname.startsWith('/settings')) return; const go = () => document.querySelectorAll('[data-fold-card]:not([data-open])').forEach((c) => c.setAttribute('data-open', '')); new MutationObserver(go).observe(document, { childList: true, subtree: true }); document.addEventListener('DOMContentLoaded', go); go() }
+  const _launch = chromium.launch.bind(chromium)
+  chromium.launch = async (...a) => { const b = await _launch(...a); const nc = b.newContext.bind(b); b.newContext = async (...x) => { const c = await nc(...x); await c.addInitScript(_open); return c }; return b } }
 const { execSync } = require('child_process')
 const S = process.env.S, DB = process.env.TESTDB, BASE = 'http://localhost:3011'
 const results = []
@@ -38,8 +43,10 @@ async function snack(page, text) { await page.getByText(text, { exact: false }).
     await shot('01-item-cents')
     await page.getByRole('dialog').getByRole('button', { name: 'Add to Price book' }).click(); await page.waitForTimeout(1200)   // (the close-out round 2026-10-31, a deliberate change) C-122: the Price book is named, not "My Items" / "My Sections"
     ok('saved as S$2.80 + S$0.70', sql(`select cost_minor || '|' || markup_minor || '|' || category from price_book_items where name='Skirting, PVC'`) === '280|70|Carpentry')
-    const design = sql(`select id from price_book_items where name like 'Design consultation%'`)
-    await page.getByRole('button', { name: /^(Open|Edit) Design consultation/ }).first().click()
+    /* (the sales demo 2026-12-01, a deliberate change) the demo's book holds two Design consultation items now: the edited one is named in full (read from the records, its cost S$1,800.00) */
+    const DESIGN_NAME = sql(`select name from price_book_items where name like 'Design consultation%' and cost_minor = 180000 and deleted_at is null limit 1`)
+    const design = sql(`select id from price_book_items where name='${DESIGN_NAME.replace(/'/g, "''")}'`)
+    await page.getByRole('button', { name: new RegExp(`^(Open|Edit) ${DESIGN_NAME.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`) }).first().click()
     await page.getByTestId('item-dialog').getByLabel('Cost (S$)').fill('1900.00')
     await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click(); await page.waitForTimeout(1200)
     ok('an edited S$1,800.00 saved as S$1,900.00', sql(`select cost_minor from price_book_items where id='${design}'`) === '190000')

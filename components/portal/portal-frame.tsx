@@ -16,6 +16,7 @@ import { StudioMark, brandStyle } from './studio-mark'
 import { PortalBell } from './bell'
 import { PortalFoot } from './portal-foot'
 import styles from './portal.module.css'
+import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Interiors’", never "Interiors’s"
 
 /**
  * (Projects round 4a, boards 1 · 7) The portal's frame: the studio's bar (its mark and name — never OpenMaison's, M bottom line), the
@@ -84,7 +85,7 @@ export function PortalFrame({ look, slug, tab, visitor, paused = false, needs = 
       {visitor.preview && !visitor.frame ? (
         <div className={styles.previewBar} role="status" data-testid="portal-preview-bar">
           <Icon name="visibility" size={20} weight={300} />
-          <span>{`You’re seeing ${visitor.name}’s page as they see it. Nothing here is saved or recorded as theirs.`}{look.closed ? ' OpenMaison has closed the portal for now — clients see a notice instead.' : paused ? ' The portal is paused — clients see a notice instead.' : ''}</span>   {/* (parity map, CP-148) */}
+          <span>{`You’re seeing ${possessive(visitor.name)} page as they see it. Nothing here is saved or recorded as theirs.`}{look.closed ? ' OpenMaison has closed the portal for now — clients see a notice instead.' : paused ? ' The portal is paused — clients see a notice instead.' : ''}</span>   {/* (parity map, CP-148) */}
           <button type="button" className={styles.textButton} onClick={leave} disabled={leaving} data-testid="portal-close-preview">Close preview</button>
         </div>
       ) : null}

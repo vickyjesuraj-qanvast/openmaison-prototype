@@ -123,7 +123,10 @@ export function useWritingHelp({ label, subject, kind, sources, read, apply, res
       {triggerEl}
       <PortalMenu open={!!menu} anchor={anchor} onClose={() => setMenu(null)} role="menu" width={MENU_WIDTH.detail} align={menuAlign} sheetTitle="Write with AI">
         {menu?.snap.parts && menu.snap.parts.length > 1 ? <DropdownLabel>For {partWords(menu.snap.parts[0]!)}</DropdownLabel> : null}
-        {menu?.rows.map(({ action, p }) => (
+        {/* (the sales demo 2026-11-30, audit F21) words that need nothing — every action answers "nothing to do" — say it once, not as three greyed rows */}
+        {menu && menu.rows.length > 1 && menu.rows.every((r) => r.p.none) && !isBlank(htmlOf(menu.snap, 0))
+          ? <DropdownLabel>It already reads well — edit it and Write with AI tidies what changed</DropdownLabel> : null}
+        {menu && menu.rows.length > 1 && menu.rows.every((r) => r.p.none) && !isBlank(htmlOf(menu.snap, 0)) ? null : menu?.rows.map(({ action, p }) => (
           <DropdownItem key={action} disabled={!!p.none} title={p.none ?? undefined} help={p.none ? undefined : p.short} onSelect={() => { const snap = menu.snap; setMenu(null); setOpen({ action, snap, part: 0 }) }}>
             {actionLabel(action, kind, blankNow)}
           </DropdownItem>

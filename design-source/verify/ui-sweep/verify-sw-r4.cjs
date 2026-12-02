@@ -4,6 +4,11 @@
 // reach a member who may not manage them; the lead forms on the house switch table; the bell's due rows; the read-only lines; the
 // Profile checks; the one-column ghosts.
 const { chromium } = require('playwright')
+/* (the sales demo 2026-12-01, a deliberate change) F10: Settings' long modules fold by card — closed except the first, one press (or an address's #id) opens one. This probe tests the cards' controls, not the
+   fold: every page it opens in Settings has its cards opened as it loads (the card's own `data-open` attribute, which a re-render never closes). */
+{ const _open = () => { if (!location.pathname.startsWith('/settings')) return; const go = () => document.querySelectorAll('[data-fold-card]:not([data-open])').forEach((c) => c.setAttribute('data-open', '')); new MutationObserver(go).observe(document, { childList: true, subtree: true }); document.addEventListener('DOMContentLoaded', go); go() }
+  const _launch = chromium.launch.bind(chromium)
+  chromium.launch = async (...a) => { const b = await _launch(...a); const nc = b.newContext.bind(b); b.newContext = async (...x) => { const c = await nc(...x); await c.addInitScript(_open); return c }; return b } }
 const { execSync } = require('child_process')
 const S = process.env.S, DB = process.env.TESTDB, BASE = 'http://localhost:3011'
 const results = []
@@ -37,19 +42,21 @@ const TOKEN = sql(`select json_extract(value,'$.webhooks[0].token') from setting
     const james = page.locator('[data-testid="member-row"][data-role="Manager"]')   // James is the one Manager; his Designers' rows name him too
     await james.locator('[role="cell"][data-col="role"]').click(); await page.waitForTimeout(800)   // (Members calm 2026-11-22, a deliberate change) Deactivate is the member's panel's foot
     await page.getByTestId('member-deactivate').click()
-    const conf = page.getByRole('dialog', { name: 'Deactivate James?' }); await conf.waitFor()
+    /* (the sales demo 2026-12-01, a deliberate change) members carry surnames and the confirm names them in full: the Manager's and the team's names are read from the records */
+    const MGR = sql(`select name from members where role = 'Manager' and is_active = 1 limit 1`), MGR_TEAM = sql(`select name from members where manager_id = (select id from members where name = '${MGR}') and is_active = 1`).split('\n').filter(Boolean)
+    const conf = page.getByRole('dialog', { name: `Deactivate ${MGR}?` }); await conf.waitFor()
     const msg = await conf.innerText()
-    ok('the confirm names the team it lets go', /Michelle and Sarah will report to nobody/.test(msg), msg.replace(/\n/g, ' ').slice(0, 160))
+    ok('the confirm names the team it lets go', MGR_TEAM.length > 0 && MGR_TEAM.every((n) => msg.includes(n)) && /will report to nobody/.test(msg), msg.replace(/\n/g, ' ').slice(0, 160))
     ok('and the backup approver seat', /backup approver/.test(msg))
     await shot(page, '01-deactivate-confirm')
     await conf.getByRole('button', { name: 'Deactivate' }).click(); await page.waitForTimeout(1500)
     ok('the deactivated member moves at once', await james.count() === 0)   // (Members calm 2026-11-22, a deliberate change) out of the Active list (the Deactivated list is the scope pill's)
     await page.locator('[data-testid="members-scope"] button').click(); await page.waitForTimeout(300); await page.getByTestId('members-scope-deactivated').click(); await page.waitForTimeout(600)
-    ok('…into the Deactivated list', await page.getByTestId('member-inactive').filter({ hasText: 'James' }).count() === 1)
+    ok('…into the Deactivated list', await page.getByTestId('member-inactive').filter({ hasText: MGR }).count() === 1)
     ok('the team and the seat were let go', sql(`select count(*) from members where manager_id='james'`) === '0' && !/james/.test(sql(`select value from settings where key='quote_rules'`)))
     await page.locator('[role="status"][aria-live="polite"]').getByRole('button', { name: 'Undo' }).click(); await page.waitForTimeout(1800)
     ok('Undo gives the team and the seat back', sql(`select count(*) from members where manager_id='james'`) === '2' && /"backupApproverId":"james"/.test(sql(`select value from settings where key='quote_rules'`)))
-    ok('and the row is back in the list', await page.getByTestId('member-inactive').filter({ hasText: 'James' }).count() === 0)   // (Members calm 2026-11-22, a deliberate change) gone from the Deactivated list
+    ok('and the row is back in the list', await page.getByTestId('member-inactive').filter({ hasText: MGR }).count() === 0)   // (Members calm 2026-11-22, a deliberate change) gone from the Deactivated list
     await page.locator('[data-testid="members-scope"] button').click(); await page.waitForTimeout(300); await page.getByTestId('members-scope-active').click(); await page.waitForTimeout(600)
     ok('…and back in the Active list', await james.count() === 1)
     await ctx.close()

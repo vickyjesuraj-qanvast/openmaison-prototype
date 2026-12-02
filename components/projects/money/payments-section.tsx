@@ -15,7 +15,7 @@ import { fitNext, tabletSet, useMoneyForm } from '@/components/finance/money-for
 import fin from '@/components/finance/finance.module.css'
 import type { TableColumnDef } from '@/components/om/table-columns'
 import { withFrom } from '@/lib/nav'
-import { EMPTY, displayDate, displayDateNear, moneyCard } from '@/lib/format'
+import { EMPTY, displayDate, displayDateNear, moneyCard, possessive } from '@/lib/format'
 import { money2 } from '@/lib/quotes/math'
 import { ago as agoFull } from '@/lib/templates/ago'
 /** (the Projects polish 2026-11-26 — REG-6786, R1) "3 days ago" within the week, then the day without this year's year — billing-section's own rule
@@ -101,7 +101,7 @@ export function usePayments(data: ProjectMoneyData, focus: string | null = null)
       setJustMade(r.paymentId)
       const state = r.state === 'paid' ? `${i.number} is paid` : `${money2(r.balanceMinor)} still owed on ${i.number}`
       /* (pending modules S07 — D-14) the extra is said with its credit note's number */
-      const extra = r.credit ? ` — the extra ${money2(r.credit.amountMinor)} is ${client.firstName}’s credit, ${r.credit.number}` : ''
+      const extra = r.credit ? ` — the extra ${money2(r.credit.amountMinor)} is ${possessive(client.firstName)} credit, ${r.credit.number}` : ''
       snackbar({ message: `Payment recorded — ${r.receipt ? `receipt ${r.receipt}; ` : ''}${state}${extra}`, actionLabel: 'Undo', onAction: () => { void run('take the payment back', () => undoRecordPayment(r.paymentId), 'The payment is taken back') } })
     }, () => { setBusy(null); snackbar({ message: couldnt('record the payment') }) })
   }

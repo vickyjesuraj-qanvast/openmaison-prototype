@@ -567,14 +567,14 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice,
   const [bulkMore, setBulkMore] = useState(false)
   const bulkMoreAnchor = useRef<HTMLElement | null>(null)
   const bulkPhone = [
-    { label: 'Mark done', onClick: () => { const ids = [...selected]; setSelected(new Set()); void setDone(ids, true) } },
+    { label: 'Mark as done', onClick: () => { const ids = [...selected]; setSelected(new Set()); void setDone(ids, true) } },
     bulkFirst[0]!,
     { label: 'More…', onClick: (e?: React.MouseEvent<HTMLButtonElement>) => { bulkMoreAnchor.current = e?.currentTarget ?? null; setBulkMore(true) } },
   ]
   const bulkActions = phone ? bulkPhone : allTasks
     ? [...bulkFirst, { label: 'Delete all', tone: 'danger' as const, onClick: () => setDeleting({ ids: selectedIds, all: allTasks }) }]   /* (the calm UI build 2026-10-27, T-13 · 1-42) also the rail page's way to delete every task */
     : [...bulkFirst,
-        { label: 'Save as a template', onClick: () => setSaveTemplateFor(selectedIds) },
+        { label: 'Save as template', onClick: () => setSaveTemplateFor(selectedIds) },
         // The noun follows the count, as the attach snackbar below already does — one ticked row read "1 tasks duplicated".
         { label: 'Duplicate', onClick: () => { setSelected(new Set()); void run(`duplicate the ${T.many}`, () => duplicateTasks(selectedIds), `${countOf(selectedIds.length, 'todo')} duplicated`) } },
         { label: 'Delete', tone: 'danger' as const, onClick: () => setDeleting({ ids: selectedIds, all: false }) },
@@ -720,7 +720,7 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice,
         <div data-testid="tasks-bulk-more">
           {/* (the phone pass 2026-11-29 — B7 parity, REG-7275) the desk head's select-all box, a phone's way too: every to-do the list shows */}
           {selected.size < visible.length ? <DropdownItem testId="tasks-bulk-select-all" onSelect={() => { setBulkMore(false); setSelected(new Set(visible.map((t) => t.id))) }}>Select all</DropdownItem> : null}
-          {allTasks ? null : <DropdownItem onSelect={() => { setBulkMore(false); setSaveTemplateFor(selectedIds) }}>Save as a template</DropdownItem>}
+          {allTasks ? null : <DropdownItem onSelect={() => { setBulkMore(false); setSaveTemplateFor(selectedIds) }}>Save as template</DropdownItem>}
           {allTasks ? null : <DropdownItem onSelect={() => { setBulkMore(false); setSelected(new Set()); void run(`duplicate the ${T.many}`, () => duplicateTasks(selectedIds), `${countOf(selectedIds.length, 'todo')} duplicated`) }}>Duplicate</DropdownItem>}
           <DropdownItem tone="danger" onSelect={() => { setBulkMore(false); setDeleting({ ids: selectedIds, all: allTasks }) }}>{allTasks ? 'Delete all' : 'Delete'}</DropdownItem>
         </div>

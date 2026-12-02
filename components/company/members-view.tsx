@@ -29,7 +29,7 @@ import { ROLES, isRole, type Role } from '@/lib/leads/enums'
 import { onLeads } from '@/lib/settings/roles'   // (parity map, FB-114)
 import { runsStudio } from '@/lib/leads/assign-policy'
 import { addBlock, deactivateBlock, detailsBlock, firstNameOf, reactivateBlock, roleChangeBlock, seatBlock, takesNewSeat } from '@/lib/company/member-rules'
-import { displayDate, isSgPhone, phoneDigits, phoneTyped, titleCaseName } from '@/lib/format'
+import { displayDate, isSgPhone, phoneDigits, phoneTyped, titleCaseName, possessive } from '@/lib/format'
 import type { MembersData, MemberRow } from '@/lib/company/members'
 import { addMember, contactElsewhere, cancelMemberInvitation, deactivateMember, inviteMemberAgain, reactivateMember, saveMemberDetails, sendMemberInvitation, setMemberAccepting, setMemberCapacity, setMemberManager, setMemberPreferences, setMemberRole, type Released } from '@/app/company/members-actions'
 import { INVITE_DAYS, channelWords, channelsFor, inviteLine, inviteStateOf, joinPath, waitingOn, type InviteState } from '@/lib/company/invitations'   // (pending modules S09)
@@ -296,7 +296,7 @@ export function MembersView({ data, from, roles }: { data: MembersData; from?: s
       const r = await saveMemberDetails(e.m.id, { name: e.draft.name, email: e.draft.email, phone: e.draft.phone, ...(e.draft.photo !== undefined ? { photo: e.draft.photo } : {}) })
       if ('error' in r) { snackbar({ message: couldnt('save the details', refusalOf(r.error)) }); return }   // the dialog keeps what was typed
       setEditing(null); router.refresh()
-      snackbar({ message: `${r.after.name}’s details are saved`, actionLabel: 'Undo', onAction: () => {
+      snackbar({ message: `${possessive(r.after.name)} details are saved`, actionLabel: 'Undo', onAction: () => {
         void saveMemberDetails(e.m.id, { name: r.before.name, email: r.before.email, phone: r.before.phone, photoId: r.before.photoId }).then((u) => {
           if ('error' in u) snackbar({ message: couldnt('put the details back', refusalOf(u.error)) }); else router.refresh()
         }, () => snackbar({ message: couldnt('put the details back') }))
@@ -311,8 +311,8 @@ export function MembersView({ data, from, roles }: { data: MembersData; from?: s
     if (m.isYou) return <Tooltip label="Edit your details on Your profile"><IconButton icon="edit" label="Edit your details on Your profile" size={24} variant="bare" iconSize={24} onClick={() => router.push(withFrom('/profile', '/company/members'))} data-testid="member-your-profile" /></Tooltip>
     if (!canEdit) return null
     const why = detailsBlock(viewer, m)
-    return why ? <Tooltip label={why}><IconButton icon="edit" label={`Edit ${m.name}’s details — ${why}`} size={24} variant="bare" iconSize={24} aria-disabled="true" data-testid="member-edit" /></Tooltip>
-      : <Tooltip label="Edit details"><IconButton icon="edit" label={`Edit ${m.name}’s details`} size={24} variant="bare" iconSize={24} onClick={() => setEditing({ m, draft: draftOf(m), tried: false })} data-testid="member-edit" /></Tooltip>
+    return why ? <Tooltip label={why}><IconButton icon="edit" label={`Edit ${possessive(m.name)} details — ${why}`} size={24} variant="bare" iconSize={24} aria-disabled="true" data-testid="member-edit" /></Tooltip>
+      : <Tooltip label="Edit details"><IconButton icon="edit" label={`Edit ${possessive(m.name)} details`} size={24} variant="bare" iconSize={24} onClick={() => setEditing({ m, draft: draftOf(m), tried: false })} data-testid="member-edit" /></Tooltip>
   }
   /* (UX audit S11) Your own signature, set here as in a quote's Signature section — the same dialog and the same save. */
   const [signing, setSigning] = useState<SignatureDraft | null>(null)
@@ -380,7 +380,7 @@ export function MembersView({ data, from, roles }: { data: MembersData; from?: s
       snackbar({ message: `Invitation to ${m.name} cancelled`, actionLabel: 'Undo', onAction: () => {
         void reactivateMember(m.id, r.released).then((u) => {
           if ('error' in u) snackbar({ message: couldnt('bring the invitation back', refusalOf(u.error)) })
-          else { snackbar({ message: `${m.name}’s invitation is back` }); router.refresh() }
+          else { snackbar({ message: `${possessive(m.name)} invitation is back` }); router.refresh() }
         }, () => snackbar({ message: couldnt('bring the invitation back') }))
       } })
     } catch { snackbar({ message: couldnt('cancel the invitation') }) } finally { setInviteBusy(null) }
@@ -717,7 +717,7 @@ export function MembersView({ data, from, roles }: { data: MembersData; from?: s
       <PayNowDialog owner={payNowFor ? { id: payNowFor.id, name: payNowFor.name, isYou: payNowFor.isYou, paynow: payNowFor.paynow ?? null } : null} onClose={() => setPayNowFor(null)} />
       <ConfirmDialog open={!!leaving} title={leaving ? `Deactivate ${leaving.name}?` : ''} message={leaving ? leaveMessage(leaving) : ''} confirmLabel="Deactivate" tone="danger"
                      onConfirm={() => { void deactivate() }} onCancel={() => setLeaving(null)} />
-      <Dialog open={!!editing} onClose={() => setEditing(null)} title={editing ? `Edit ${editing.m.name}’s details` : 'Edit details'} size="modal" width={600}
+      <Dialog open={!!editing} onClose={() => setEditing(null)} title={editing ? `Edit ${possessive(editing.m.name)} details` : 'Edit details'} size="modal" width={600}
               footer={<><Button variant="secondary" appearance="outlined" onPress={() => setEditing(null)} isDisabled={editBusy}>Cancel</Button><Button onPress={() => { void saveDetails() }} isDisabled={editBusy} data-testid="member-edit-save">{editBusy ? 'Saving…' : 'Save'}</Button></>}>
         {editing ? (
           <div className={styles.editForm} data-testid="member-edit-dialog">
@@ -744,7 +744,7 @@ export function MembersView({ data, from, roles }: { data: MembersData; from?: s
             ) : null}
             {/* (pending modules S09) what Add member sends, read live from what is typed — and, when it applies, the plan's seats */}
             {(() => {
-              const first = adding.name.trim().split(/\s+/)[0] || 'them'
+              const first = titleCaseName(adding.name.trim()) || 'them'   // (the sales demo 2026-11-30, F15) the full name — a Singapore name's first word is the surname
               const reach = channelsFor({ phone: phoneDigits(adding.phone), email: EMAIL_RE.test(adding.email.trim()) ? adding.email : '' })
               return (
                 <div className={styles.addNotes}>

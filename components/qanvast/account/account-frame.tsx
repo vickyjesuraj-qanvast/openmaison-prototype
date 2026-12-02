@@ -13,7 +13,7 @@ import { Tabs } from '@/components/om/tabs'
 import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
 import { PageHeader } from '@/components/shell/page-header'
 import { PageReveal } from '@/components/shell/page-reveal'
-import { QANVAST_LEADS_HREF, QANVAST_TAB_ITEMS } from '@/components/qanvast/qanvast-tabs'
+import { QANVAST_CREDITS_HREF, QANVAST_LEADS_HREF, QANVAST_REVIEWS_HREF, QANVAST_TAB_ITEMS } from '@/components/qanvast/qanvast-tabs'
 import { GATE_WORDS } from '@/lib/qanvast-account/policy'
 import { SIGN_IN_NOTICE } from '@/lib/auth/model'
 import { signInHref } from '@/lib/auth/paths'
@@ -43,7 +43,8 @@ function ViewPill({ views, view, label }: { views: readonly { value: string; lab
   if (!current) return null
   return (
     <span ref={anchor} className={styles.viewPill} data-testid="qanvast-account-view-pill">
-      <ScopePill label={others ? `View: ${current.label} · ${others} more` : `View: ${current.label}`} open={open} onClick={() => setOpen((o) => !o)} />
+      {/* (the phone pass's call q19, Vicky 2026-12-01 — REG-7817) a phone's pill says the view alone, "Reviews · 2 more" (it shows on a phone only) */}
+      <ScopePill label={others ? `${current.label} · ${others} more` : current.label} open={open} onClick={() => setOpen((o) => !o)} />
       <PortalMenu open={open} anchor={anchor} onClose={() => setOpen(false)} align="left" width={MENU_WIDTH.standard} role="menu" sheetTitle={label}>
         {views.map((v) => (
           <DropdownItem key={v.value} role="menuitemradio" checked={v.value === current.value} testId={`qanvast-account-view-${v.value}`}
@@ -73,7 +74,7 @@ export function AccountFrame({ tab, views, view, tools, actions, ghost, state, c
   const pillViews = phone && views.length >= 3   // (REG-7273) three or more views on a phone: the View pill
   const viewHref = views.find((v) => v.value === view)?.href ?? views[0]?.href ?? ''
   const standIn = !state.gate && state.standIn
-  const tabHref = tab === 'credits' ? QANVAST_TAB_ITEMS[2]!.href : QANVAST_TAB_ITEMS[3]!.href
+  const tabHref = tab === 'credits' ? QANVAST_CREDITS_HREF : QANVAST_REVIEWS_HREF   // (the sales demo 2026-12-01, A1-12) by address — the strip may not carry Studios
   const gate = state.gate ? GATE_WORDS[tab] : null
   const error = !state.gate ? state.error ?? null : null
   const expired = !state.gate && !!state.expired

@@ -161,10 +161,10 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFklEQVR
     sql(`update members set name = 'Germaine Probe-Renamed' where id = 'germaine'`)
     sql(`update members set name = 'Dane Probe-Renamed', signature_kind = null, signature_name = null, signature_data = null where id = 'dane'`)
     const conf2 = await fetchHtml(ctx, '/confirm/probeS04confirmTokenAAA', 'WhatsApp/2')
-    ok(preparedName(conf2) === 'Germaine', `a rename after the send never reaches the sent quote’s paper (prints "${preparedName(conf2)}")`)
+    ok(/^Germaine( Yeo)?$/.test(preparedName(conf2)), `a rename after the send never reaches the sent quote’s paper (prints "${preparedName(conf2)}")`)   // (the sales demo 2026-12-01, a deliberate change) members carry first and last names now
     sql(`update quotes set confirm_token = 'probeS04confirmTokenQ55' where id = '${Q5}'`)
     const conf5 = await fetchHtml(ctx, '/confirm/probeS04confirmTokenQ55', 'WhatsApp/2')
-    ok(/memberSignature\\?":\{\\?"kind\\?":\\?"type/.test(conf5) && preparedName(conf5) === 'Dane', 'a removed signature never leaves a signed quote’s paper — it prints Dane’s typed mark as it went out')
+    ok(/memberSignature\\?":\{\\?"kind\\?":\\?"type/.test(conf5) && /^Dane( Lim)?$/.test(preparedName(conf5)), 'a removed signature never leaves a signed quote’s paper — it prints Dane’s typed mark as it went out')   // (the sales demo 2026-12-01, a deliberate change) members carry first and last names now
     const pre1 = await (await page(ctx, 'preview')).goto(`${BASE}/quotes/${Q1}/preview`).then((r) => r.text())
     ok(preparedName(pre1) === 'Dane Probe-Renamed', 'a Draft reads its preparer live (Preview prints the new name)')
     for (const r of members0) { const [id, name, k, n, d, c] = r.split('§'); sql(`update members set name = ${name}, signature_kind = ${k}, signature_name = ${n}, signature_data = ${d}, signature_consent = ${c} where id = '${id}'`) }
@@ -174,8 +174,8 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFklEQVR
        the press saves OM-10007's layout, put back below */
     { const t = p.locator('#section-general button[aria-controls="section-general-body"]').first(); if ((await t.getAttribute('aria-expanded')) === 'false') { await t.click(); await settle(p, 600) } }
     await p.getByRole('combobox', { name: /Prepared by/ }).first().click(); await settle(p, 400)
-    await p.getByRole('option', { name: 'Michelle', exact: true }).click(); await settle(p, 2200)
-    ok(preparedName(await fetchHtml(ctx, '/confirm/probeS04confirmTokenAAA', 'WhatsApp/2')) === 'Michelle' && /"name":"Michelle"/.test(sql(`select prepared_json from quotes where id = '${Q7}'`)), 'choosing another preparer on the sent quote keeps the new one (an edit of the quote, as a line’s)')
+    await p.getByRole('option', { name: /^Michelle( Sim)?$/ }).click(); await settle(p, 2200)   // (the sales demo 2026-12-01, a deliberate change) members carry first and last names now
+    ok(/^Michelle( Sim)?$/.test(preparedName(await fetchHtml(ctx, '/confirm/probeS04confirmTokenAAA', 'WhatsApp/2'))) && /"name":"Michelle( Sim)?"/.test(sql(`select prepared_json from quotes where id = '${Q7}'`)), 'choosing another preparer on the sent quote keeps the new one (an edit of the quote, as a line’s)')   // (the sales demo 2026-12-01, a deliberate change) members carry first and last names now
 
     // ── 5 · Draft with Maison AI ──────────────────────────────────────────────────────────────────────────────────────────────────
     console.log('5 · Draft with Maison AI')
@@ -190,11 +190,16 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFklEQVR
     ok(await modal.getByTestId('draft-nothing').isVisible() && await modal.getByTestId('draft-create').isDisabled(), 'a brief with no works says to name the rooms or the works — Create still rests')
     await modal.locator('textarea').fill('Hack and re-tile both bathrooms, new kitchen cabinets, paint the whole flat'); await settle(p, 1800)
     const summary = await modal.getByTestId('draft-summary').innerText().catch(() => '')
-    ok(/\d+ lines drafted · \d+ from your price book · \d+ to price/.test(summary), `the lines draft as you type: "${summary}"`)
+    ok(/\d+ lines drafted · \d+ from your price book( · \d+ to price)?/.test(summary), `the lines draft as you type: "${summary}"`) // (the sales demo 2026-12-01, a deliberate change) (Q11) a work the book has nothing for is left out and said, so "to price" shows only when nothing at all is priced
     const rowsText = await modal.locator('[data-testid="draft-row"]').allInnerTexts()
     ok(rowsText.some((t) => /Bathrooms — full works/.test(t) && /From the Price book’s sections/.test(t)), 'a saved section for the room goes in whole (My Sections first)')   // (the close-out round 2026-10-31, a deliberate change) C-122: the Price book is named, not "My Items" / "My Sections"
     ok(rowsText.some((t) => /Painting/.test(t) && /S\$/.test(t)), 'a trade’s My Items come at the book’s price')
-    ok(rowsText.some((t) => /To price/i.test(t)), 'what the book can’t price comes in "To price"')
+    /* (the sales demo 2026-12-01, a deliberate change) Q11: a work the Price book holds nothing for (Preliminaries comes with the hacking) is left out and said, not drafted at S$0 */
+    const left = await modal.getByTestId('draft-left').innerText().catch(() => '')
+    const toPriceRows = rowsText.filter((t) => /To price/i.test(t)).length
+    ok(/Not in your Price book yet, so not drafted: .*Preliminaries/.test(left) && toPriceRows === 0, `what the book can’t price is left out and said, never a S$0 line (“${left.slice(0, 80)}”)`)
+    /* (the sales demo 2026-12-01, a deliberate change) Q11: "a brief the book prices none of still comes in all to price" has nothing left to read on this demo — every trade the drafter reads has book items, and the lines it can only price by hand (preliminaries, cleaning) arrive only with a whole-home job, which the book prices — so the case cannot be drafted; the rule is read in `draftPlan` (`priced`) */
+    await modal.locator('textarea').fill('Hack and re-tile both bathrooms, new kitchen cabinets, paint the whole flat'); await settle(p, 1800)
     await shot(p, 'pm2-s04-draft-1440')
     await modal.getByTestId('draft-create').click()
     await p.waitForURL(/\/quotes\/[0-9a-f-]{36}/, { timeout: 20000 }); await settle(p, 1800)
@@ -202,14 +207,15 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFklEQVR
     ok(sql(`select draft_brief from quotes where id = '${NEWQ}'`).startsWith('Hack and re-tile'), 'the quote is made and keeps its brief')
     const tok = sql(`select confirm_token from quotes where id = '${NEWQ}'`)
     ok(/^[A-Za-z0-9_-]{22}$/.test(tok) && tok !== NEWQ, `a new quote gets its own 22-character confirmation token (${tok})`)
-    ok(sql(`select count(*) from quote_items where quote_id = '${NEWQ}' and kind = 'group' and name in ('Bathrooms — full works', 'Painting', 'Carpentry', 'Preliminaries')`) === '4', 'its sections: the saved one and one per trade')
+    ok(sql(`select count(*) from quote_items where quote_id = '${NEWQ}' and kind = 'group' and name in ('Bathrooms — full works', 'Painting', 'Carpentry', 'Preliminaries')`) === '3' && sql(`select count(*) from quote_items where quote_id = '${NEWQ}' and kind = 'group' and name = 'Preliminaries'`) === '0', 'its sections: the saved one and one per trade the book prices (Preliminaries, which it holds nothing for, is left out)') // (the sales demo 2026-12-01, a deliberate change)
     ok(Number(sql(`select count(*) from quote_items where quote_id = '${NEWQ}' and kind = 'item' and price_book_item_id is not null`)) >= 2, 'its My Items lines stay linked to the book')
-    ok(Number(sql(`select count(*) from quote_items where quote_id = '${NEWQ}' and kind = 'item' and cost_minor = 0 and markup_minor = 0`)) >= 1, 'its lines to price come in at S$0')
-    ok(spent() === '0', 'nothing is metered (1.0 charged nothing for its drafter)')
+    ok(Number(sql(`select count(*) from quote_items where quote_id = '${NEWQ}' and kind = 'item' and cost_minor = 0 and markup_minor = 0`)) === 0, 'no line comes in at S$0 while the book prices the rest') // (the sales demo 2026-12-01, a deliberate change)
+    ok(spent() === '1' && /^quote_draft\|-5\|quote:[0-9a-f-]{36}$/.test(sql(`select action_key || '|' || credits || '|' || ref_id from credit_ledger where reason = 'spend' and created_at >= ${T0}`)), 'the draft is metered once: 5 credits, charged under a quote:<id> reference before the quote is made (REG-7489 · Q27)')   // (the sales demo 2026-12-01, a deliberate change) the window takes the charge before the work, under its own `quote:<id>` (idempotent; a failed draft gives it back) — the reference is not the new quote's id   // (the sales demo 2026-12-01, a deliberate change) 1.0 charged nothing for its drafter; 2.0 now says its price and writes a ledger row
     /* the lines to price are Maison AI's next hint in the editor */
     const toPrice = sql(`select count(*) from quote_items where quote_id = '${NEWQ}' and kind = 'item' and cost_minor + markup_minor = 0`)
     await p.locator('button[aria-label="Maison AI"]').last().click(); await settle(p, 700)
-    ok(new RegExp(`${toPrice} lines have no price yet`).test(await p.getByRole('dialog', { name: 'Maison AI suggestions' }).innerText()), `the drafted quote’s Maison AI names its ${toPrice} lines with no price yet`)
+    { const sheetText = await p.getByRole('dialog', { name: 'Maison AI suggestions' }).innerText()
+      ok(toPrice === '0' ? !/lines? (have|has) no price yet/.test(sheetText) : new RegExp(`${toPrice} lines? (have|has) no price yet`).test(sheetText), `the drafted quote’s Maison AI names its ${toPrice} lines with no price yet (none, with every line priced)`) } // (the sales demo 2026-12-01, a deliberate change)
     await p.keyboard.press('Escape'); await settle(p, 300)
     await go(p, `/leads/${SERENA}/activity`)
     ok(/drafted the quote .+ with Maison AI, from the brief “Hack and re-tile/i.test((await p.locator('main').innerText()).replace(/\s+/g, ' ')), 'Activity: "You drafted the quote … with Maison AI, from the brief “…”"')
@@ -256,9 +262,9 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFklEQVR
     const lineName = sql(`select name from quote_items where id = '${TOP}'`)
     await p.getByRole('button', { name: `Image for ${lineName}` }).first().click(); await settle(p, 500)
     const thumbMenu = await p.getByRole('menu').last().innerText()
-    ok(/Upload Image/.test(thumbMenu) && /Use Icon/.test(thumbMenu) && !/Upload Logo/.test(thumbMenu), 'the thumbnail menu: Upload Image · Use Icon — no Upload Logo')
-    await p.getByRole('menuitem', { name: /Upload Image/ }).click(); await settle(p, 700)
-    const addImg = p.getByRole('dialog', { name: 'Add Image' })
+    ok(/Upload image/.test(thumbMenu) && /Use icon/.test(thumbMenu) && !/Upload Logo/.test(thumbMenu), 'the thumbnail menu: Upload Image · Use Icon — no Upload Logo') // (the sales demo 2026-11-30, a deliberate change) (W-07) sentence case
+    await p.getByRole('menuitem', { name: /Upload image/ }).click(); await settle(p, 700) // (the sales demo 2026-11-30, a deliberate change) (W-07) sentence case
+    const addImg = p.getByRole('dialog', { name: 'Add image' })
     await addImg.locator('input[type="file"]').first().setInputFiles({ name: 'probe-s04-photo.png', mimeType: 'image/png', buffer: PNG }); await settle(p, 2500)
     const upId = sql(`select id from lead_files where lead_id = '${OLIVIA}' and name = 'probe-s04-photo.png' and created_at >= ${T0}`)
     ok(!!upId && sql(`select count(*) from lead_file_images where file_id = '${upId}'`) === '1', 'Upload Image keeps the picked picture in the lead’s Files, with its bytes')

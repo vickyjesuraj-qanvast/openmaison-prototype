@@ -10,7 +10,7 @@ import { Tooltip } from '@/components/om/tooltip'
 import { DateField } from '@/components/om/date-field'
 import { ConfirmDialog } from '@/components/om/confirm-dialog'
 import { useCopy } from '@/components/om/use-copy'
-import { useComingSoon, useSnackbar } from '@/components/om/snackbar'
+import { useSnackbar } from '@/components/om/snackbar'
 import { PageReveal } from '@/components/shell/page-reveal'
 import { ContractSkeleton } from './contract-skeleton'
 import { MSG } from '@/lib/forms'
@@ -25,7 +25,7 @@ import { TABLET_DOWN, TABLET_LANDSCAPE, useMediaQuery } from '@/lib/breakpoint'
 import { useScrollLock } from '@/components/om/use-scroll-lock'
 import { Drawer } from '@/components/om/drawer'
 import { backLabel, withFrom } from '@/lib/nav'
-import { displayDate, inputDate, parseInputDate, phoneTyped } from '@/lib/format'
+import { displayDate, inputDate, parseInputDate, phoneTyped, possessive } from '@/lib/format'
 import { CONTRACT_STATUSES, type ContractStatus } from '@/lib/leads/contract-filters'
 import { contractStatusLabel } from '@/lib/contracts/status-words'   // (the calm UI build 2026-10-27, W-363) the display words over the stored status
 import { quoteStatusLabel } from '@/lib/quotes/status-words'
@@ -100,7 +100,6 @@ export function ContractEditor({ data, from }: { data: ContractEditorData; from?
   const { contract, lead, siblings, studio, me, now } = data
   const router = useRouter()
   const snackbar = useSnackbar()
-  const comingSoon = useComingSoon()
   const editor = useRef<DocEditorHandle>(null)
   const uploaded = contract.source === 'uploaded'
 
@@ -355,7 +354,7 @@ export function ContractEditor({ data, from }: { data: ContractEditorData; from?
       if ('error' in r) { snackbar({ message: `Couldn’t stop the link — ${r.error.charAt(0).toLowerCase()}${r.error.slice(1)}` }); return }
       const mine = r.docs.find((d) => d.id === contract.id)
       setStatus('Draft'); if (mine) setToken(mine.rotated); setExpiresAt(null); router.refresh()
-      snackbar({ message: r.docs.length > 1 ? `The signing link is stopped — its ${r.docs.length} documents are Drafts again` : `The signing link is stopped — ${recipientName || lead.name}’s link no longer opens`, actionLabel: 'Undo',
+      snackbar({ message: r.docs.length > 1 ? `The signing link is stopped — its ${r.docs.length} documents are Drafts again` : `The signing link is stopped — ${possessive(recipientName || lead.name)} link no longer opens`, actionLabel: 'Undo',
         onAction: () => { void reopenSigningLink(r).then((u) => { if ('error' in u) { snackbar({ message: `Couldn’t put the link back — ${u.error.charAt(0).toLowerCase()}${u.error.slice(1)}` }); return } setStatus('Sent to Client'); if (mine) { setToken(mine.token ?? mine.rotated); setExpiresAt(mine.expiresAt) } router.refresh(); snackbar({ message: 'The signing link is back' }) }, () => snackbar({ message: 'Couldn’t put the link back — please try again' })) } })
     }, () => snackbar({ message: 'Couldn’t stop the link — please try again' }))
   }
@@ -395,15 +394,13 @@ export function ContractEditor({ data, from }: { data: ContractEditorData; from?
     }, (e: unknown) => { snackbar({ message: sendError(e) }); return false })
   }
   const copyLink = () => {
-    if (status === 'Draft' && blank) { snackbar({ message: 'Add some content before sharing the link' }); return }
-    if (status === 'Draft' && blockIssue) { sayBlocked(); return }   // (REG-634, parity Q-22) sharing is sending
     /* (pending modules S03) a copy is a send: a link past its window opens again for the studio's days */
     if (status === 'Sent to Client' && expiresAt && expiresAt <= clock) { void copyText   // (contracts on the move) the page's clock, never Date.now() in render (react-hooks/purity)
      (contractLink({ id: contract.id, signToken: token, bundleId: contract.bundleId, status })).then(() => renewSigningLink(contract.id, 'copy')).then((r) => { if ('error' in r) { snackbar({ message: `Couldn’t open the link again — ${r.error.charAt(0).toLowerCase()}${r.error.slice(1)}` }); return } setExpiresAt(r.expiresAt); snackbar({ message: `Signing link copied — it opens for ${data.linkDays} days from now` }); router.refresh() }, () => snackbar({ message: 'Couldn’t copy the link — please try again' })); return }
     if (status !== 'Draft') { void copy(); return }
-    /* (UX audit C8, supersedes sweep S2 #2's order) the checks above first, then the copy, then the share — never Sent over a failed copy */
-    const write = copyText(contractLink({ id: contract.id, signToken: token, bundleId: contract.bundleId, status }))
-    void write.then(() => { void shareDraft() }, () => snackbar({ message: 'Couldn’t copy the link — the contract stays a Draft' }))
+    /* (the sales demo 2026-11-30, Q5 — reverses REG-631's Q-07 for this icon) the link icon only copies: a Draft stays a Draft, and signing starts
+       only from Send for digital signature (its dialog's own copy still shares). A Draft's link opens once it is sent — the line says so. */
+    void copyText(contractLink({ id: contract.id, signToken: token, bundleId: contract.bundleId, status })).then(() => snackbar({ message: 'Signing link copied — it opens once the contract is sent' }), () => snackbar({ message: 'Couldn’t copy the link — please try again' }))
   }
   /* A refused save puts the switch back (sweep S2) — the panel said on while the record said off. */
   const changeAuto = (p: { reminders?: boolean; thankYou?: boolean }) => { const prev = auto; setAuto((a) => ({ ...a, ...p })); void orThrow(setContractAutomation(contract.id, p)).catch(() => { setAuto(prev); snackbar({ message: 'Couldn’t save the automation — please try again' }) }) }
@@ -415,7 +412,7 @@ export function ContractEditor({ data, from }: { data: ContractEditorData; from?
     if (a === 'copy') { copyLink(); return }
     if (a === 'auto') { setAutoOpen((o) => !o); return }   // (the restore 2026-10-31, R-204) the header's bell again; the ⋮'s Reminders… opens the same two switches as a dialog
     if (a === 'duplicate') { void flushRef.current().then(() => orThrow(duplicateContract(contract.id))).then((id) => { snackbar({ message: 'Contract duplicated' }); router.push(withFrom(`/contracts/${id}`, from)) }, () => snackbar({ message: 'Couldn’t duplicate the contract — please try again' })); return }
-    if (a === 'template') { if (uploaded) { comingSoon(); return } setTemplateOpen(true); return }
+    if (a === 'template') { if (uploaded) { snackbar({ message: 'An uploaded PDF has no document to save as a template' }); return } setTemplateOpen(true); return }
     if (a === 'archive') { void archiveContract(contract.id).then(() => { snackbar({ message: 'Contract archived', actionLabel: 'Undo', onAction: () => { void archiveContract(contract.id, true) } }); router.push(backHref) }, () => snackbar({ message: 'Couldn’t archive the contract — please try again' })); return }
     if (a === 'delete') setDeleteOpen(true)
   }
@@ -590,7 +587,7 @@ export function ContractEditor({ data, from }: { data: ContractEditorData; from?
                             <AutomationPopover open={autoOpen} onClose={() => setAutoOpen(false)} reminders={auto.reminders} thankYou={auto.thankYou} onChange={changeAuto} />
                           </span>
                           {/* (UX audit C8) on a Draft the copy sends it — the tooltip says so before the press */}
-                          <Tooltip label={copied ? 'Copied' : status === 'Draft' ? 'Copy link — marks it Waiting for signature' : 'Copy signing link'}><IconButton icon="link" label={status === 'Draft' ? 'Copy link — marks it Waiting for signature' : 'Copy signing link'} onClick={() => onMenu('copy')} /></Tooltip>
+                          <Tooltip label={copied ? 'Copied' : 'Copy signing link'}><IconButton icon="link" label="Copy signing link" onClick={() => onMenu('copy')} /></Tooltip>
                         </>}
                         foldedItems={<>
                           <DropdownItem onSelect={() => onMenu('preview')} shortcut="preview">Preview</DropdownItem>
@@ -600,7 +597,7 @@ export function ContractEditor({ data, from }: { data: ContractEditorData; from?
                           {/* (4-18) the title renames here too — (the restore 2026-10-31, R-206) a second door beside the meta row's field */}
                           <DropdownItem onSelect={() => setRenameOpen(true)} disabled={signedLock} title={signedLock ? 'Signed — the title stays as signed' : undefined}>Rename…</DropdownItem>
                           {/* (UX audit C8) on a Draft the copy sends it — said in the row, before the press */}
-                          <DropdownItem onSelect={() => onMenu('copy')} help={status === 'Draft' ? 'Copying it sends the contract' : undefined}>Copy signing link</DropdownItem>
+                          <DropdownItem onSelect={() => onMenu('copy')}>Copy signing link</DropdownItem>
                           <DropdownItem onSelect={() => setAutoDialog(true)}>Reminders…</DropdownItem>
                           <DropdownDivider />
                           {/* (UX audit C9) the way a paper or elsewhere signature is recorded — it hid in the status pill */}

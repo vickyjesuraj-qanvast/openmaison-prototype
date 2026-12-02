@@ -15,7 +15,8 @@ const Q1 = sql(`select id from quotes where number='OM-10001'`), LEAD1 = sql(`se
 const Q9 = sql(`select id from quotes where number='OM-10009'`)
 const TOP = sql(`select id from quote_items where quote_id='${Q1}' and parent_id is null and kind='item' order by position limit 1`)
 const TOPNAME = sql(`select name from quote_items where id='${TOP}'`)
-const GROUP = sql(`select id from quote_items where quote_id='${Q1}' and kind='group' and name='Bedrooms'`)
+/* (the sales demo 2026-12-01, a deliberate change) the demo's OM-10001 has one section, not a Bedrooms one: the probe takes the quote's first section */
+const GROUP = sql(`select id from quote_items where quote_id='${Q1}' and kind='group' order by position limit 1`)
 const UNUSED_TPL = sql(`select id from quote_templates t where deleted_at is null and not exists (select 1 from quotes q where q.template_id=t.id) limit 1`)
 const abortActions = (page) => page.route('**/*', (route) => { const r = route.request(); return r.method() === 'POST' && r.headers()['next-action'] ? route.abort() : route.continue() })
 
@@ -43,7 +44,7 @@ const abortActions = (page) => page.route('**/*', (route) => { const r = route.r
     ok('Undo brings it back', sql(`select visibility from quote_items where id='${TOP}'`) === 'visible')
     // #6 the sub-total label can be removed
     const grp = page.locator(`[data-item-id="${GROUP}"]`).first(); await grp.scrollIntoViewIfNeeded(); await grp.hover()
-    await grp.getByRole('button', { name: 'More options for Bedrooms' }).click(); await page.waitForTimeout(300)
+    await grp.getByRole('button', { name: `More options for ${sql(`select name from quote_items where id='${GROUP}'`)}` }).click(); await page.waitForTimeout(300)
     // (the restore 2026-10-31, a deliberate change) R-180: a section's print choices are the ⋮'s top-level rows again
     // (the pending calls build 2026-11-03, card c02-r178, a deliberate change) …then a section's other print rows went under Print as ›, under its words
     await page.getByRole('menuitem', { name: /^Print as/ }).first().click(); await page.waitForTimeout(300)
@@ -53,9 +54,11 @@ const abortActions = (page) => page.route('**/*', (route) => { const r = route.r
     await page.getByRole('button', { name: 'Find items' }).click(); await page.waitForTimeout(200)
     await page.getByRole('searchbox', { name: 'Find items' }).fill('zzqq-no-such-line'); await page.waitForTimeout(500)
     ok('Find with no match shows its empty row', await page.getByTestId('find-empty').isVisible())
-    await page.getByRole('searchbox', { name: 'Find items' }).fill('Painting'); await page.waitForTimeout(500)
+    /* (the sales demo 2026-12-01, a deliberate change) the demo's OM-10001 has no Painting line: Find searches the first word of its first line, and the Sum row counts what the records say matches */
+    const FINDW = TOPNAME.split(/\s+/)[0], FINDN = Number(sql(`select count(*) from quote_items where quote_id='${Q1}' and kind='item' and (lower(name) like '%${FINDW.toLowerCase().replace(/'/g, "''")}%' or lower(ifnull(category,'')) like '%${FINDW.toLowerCase().replace(/'/g, "''")}%')`))
+    await page.getByRole('searchbox', { name: 'Find items' }).fill(FINDW); await page.waitForTimeout(500)
     const sum = await page.getByRole('row', { name: 'Sum' }).innerText().catch(() => '')
-    ok('the Sum row counts what Find shows', /Sum · 1 item\b/.test(sum), sum.split('\n')[0])   // (the calm UI build 2026-10-27, a deliberate change) "16 items", one word for a quote's lines (4-28 · W-060)
+    ok('the Sum row counts what Find shows', new RegExp(`Sum · ${FINDN} items?\\b`).test(sum), sum.split('\n')[0])   // (the calm UI build 2026-10-27, a deliberate change) "16 items", one word for a quote's lines (4-28 · W-060)
     await shot(page, '02-find-sum')
     await page.keyboard.press('Escape')
     // #31 the Signature Settings' DS radios

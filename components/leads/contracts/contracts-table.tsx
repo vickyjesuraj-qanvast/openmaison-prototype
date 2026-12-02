@@ -20,7 +20,7 @@ import { MetaChip } from '@/components/om/meta-chip'
 import { useSheetLayout } from '@/components/om/sheet'
 import { TOUCH_TABLET, useMediaQuery } from '@/lib/breakpoint'
 import type { Contract } from '@/lib/db/schema'
-import { EMPTY, displayDate, displayDateNear, displayDateTime, money } from '@/lib/format'
+import { EMPTY, displayDate, displayDateNear, displayDateTime, money, possessive } from '@/lib/format'
 import { CONTRACT_STATUSES, type ContractStatus } from '@/lib/leads/contract-filters'
 import { CLIENT_SIGNED_RULE, UNSIGN_ROLE_RULE } from '@/lib/contracts/policy'
 import { awaitingLine } from '@/lib/contracts/model'
@@ -267,7 +267,7 @@ function ContractRowView({
      the Client column, and it is the phone card's only door:
      the client link's own address (the lead's Contracts tab, back to the list). The list holds only contracts on leads this member sees. */
   const router = useRouter()
-  const openLead = lead ? <DropdownItem onSelect={() => { onMenuClose(); router.push(lead.href) }} testId="contract-open-lead">{`Open ${clientFirst(lead.name)}’s lead`}</DropdownItem> : null
+  const openLead = lead ? <DropdownItem onSelect={() => { onMenuClose(); router.push(lead.href) }} testId="contract-open-lead">{`Open ${possessive(clientFirst(lead.name))} lead`}</DropdownItem> : null
   const remindLabel = waiting?.expired ? 'Send the link again' : 'Send a reminder'
   /* (the bug-hunt 2026-11-21, R2-7) where the client's name heads a phone's card (Apps › Contracts), its press opens the CONTRACT: its spoken name
      says which — the visible name first, then the title and the quote it signs; the tick box says the same */
@@ -371,7 +371,7 @@ function ContractRowView({
         {contract.status === 'Signed' && contract.signedCopy
           /* (the consistency round 2026-11-25 — A4-09, REG-6346) a name the column cuts says itself in the house tooltip (it was the browser's own title) */
           ? <Tooltip label={contract.signedCopy} whenCut><button type="button" className={`${styles.oneLine} ${styles.copyLink}`} onClick={() => onRowMenu(contract, 'signedCopy')} data-testid="contract-signed-copy-cell">{contract.signedCopy}</button></Tooltip>
-          : <span className={styles.oneLine}>{contract.signedCopy ?? '-'}</span>}
+          : <span className={styles.oneLine}>{contract.signedCopy ?? EMPTY}</span>}
       </div>
       <div className={`${styles.cell} ${styles.colSent} ${L.pinned('sent') ? styles.pin : ''}`} role="cell" data-col="sent" data-pin-edge={L.edge('sent') || undefined} style={L.style('sent')}>
         {contract.sentAt ? (
@@ -380,7 +380,7 @@ function ContractRowView({
             {/* (REG-633, contracts parity Q-17) the client's first open of the link, while it is out for signature */}
             {contract.viewedAt && contract.status !== 'Draft' ? <span className={styles.viewed} data-testid="contract-viewed">Viewed {dayNow === undefined ? displayDate(contract.viewedAt) : displayDateNear(contract.viewedAt, dayNow)}</span> : null}
           </span>
-        ) : '-'}
+        ) : EMPTY}
       </div>
       <div className={`${styles.cell} ${styles.colUpdated} ${L.pinned('updated') ? styles.pin : ''}`} role="cell" data-col="updated" data-pin-edge={L.edge('updated') || undefined} style={L.style('updated')}><DateTip at={contract.updatedAt ?? contract.createdAt} now={dayNow} /></div>
 
@@ -395,7 +395,7 @@ function ContractRowView({
         <span className={styles.menuWrap} ref={kebab}>
           <span className={styles.float}>
             <Tooltip label="More actions" disabled={menuOpen}>
-              <IconButton icon="more_vert" label={`More actions for ${contract.title}`} variant="primary"
+              <IconButton icon="more_vert" label={`More actions for ${contract.title}`} variant="bare"
                           aria-haspopup="menu" aria-expanded={menuOpen} onClick={onMenuToggle} />
             </Tooltip>
           </span>
@@ -409,7 +409,7 @@ function ContractRowView({
                 <DropdownItem onSelect={() => { onMenuClose(); onView(contract) }}>Open</DropdownItem>
                 {openLead}
                 {canRemind ? <DropdownItem onSelect={pick('remind')} help={waiting?.expired ? 'Opens the link again' : 'A WhatsApp nudge, the same link'}>{remindLabel}</DropdownItem> : null}
-                <DropdownItem onSelect={pick('copy')} help={contract.status === 'Draft' ? 'Copying it sends the contract' : undefined}>Copy link</DropdownItem>
+                <DropdownItem onSelect={pick('copy')}>Copy link</DropdownItem>
                 {contract.status !== 'Signed' ? <DropdownItem onSelect={pick('signed')}>Mark as signed…</DropdownItem> : null}
                 {contract.status === 'Signed' && contract.signedCopy ? <DropdownItem onSelect={pick('signedCopy')}>Signed copy</DropdownItem> : null}
                 {contract.status === 'Sent to Client' ? <DropdownItem onSelect={pick('stop')} help={contract.bundleId ? 'Every document on its link goes back to Draft' : 'Back to Draft — the link stops opening'}>Stop the signing link</DropdownItem> : null}
@@ -426,7 +426,7 @@ function ContractRowView({
                 {/* Quotes row kebab 910:36723 — verbatim order (REG-177). */}
                 <DropdownItem onSelect={pick('share')}>Preview and share</DropdownItem>
                 {/* (UX audit C8) on a Draft the copy sends it — said in the row before the press */}
-                <DropdownItem onSelect={pick('copy')} help={contract.status === 'Draft' ? 'Copying it sends the contract' : undefined}>Copy link</DropdownItem>
+                <DropdownItem onSelect={pick('copy')}>Copy link</DropdownItem>
                 {/* (UX audit C5) a nudge on WhatsApp with the same link, through the Send dialog */}
                 {canRemind ? <DropdownItem onSelect={pick('remind')} help={waiting?.expired ? 'Opens the link again' : undefined}>{remindLabel}</DropdownItem> : null}
                 {/* (pending modules S03 — 1.0's cancel) back to Draft, the client's address dead; Undo puts it back */}

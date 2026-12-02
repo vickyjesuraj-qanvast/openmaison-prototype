@@ -31,7 +31,7 @@ const pick = async (page, field, option) => { await field.click(); await settle(
 const SIX = ['name', 'stage', 'tasks', 'assignees', 'lastContact', 'budget']
 // (the menu 2026-11-19, a deliberate change) REG-5478: the column is called To-dos
 const SETTINGS_ORDER = ['Lead name', 'Stage', 'To-dos', 'Members', 'Last contact', 'Budget (S$)', 'Source', 'Property type', 'Created', 'In stage', 'Address', 'District', 'Next follow-up']
-const TABLET_SET = ['name', 'stage', 'lastContact', 'nextFollowUp', 'assignees']
+const TABLET_SET = ['name', 'stage', 'lastContact', 'nextFollowUp']   // (the sales demo 2026-12-01, a deliberate change) A1-17: Members rests on a touch tablet's first screen (was the fifth); one tick in Column settings brings it back
 const TABLET_ORDER = ['Lead name', 'Stage', 'Last contact', 'Next follow-up', 'Members', 'In stage', 'To-dos', 'Source', 'Budget (S$)', 'Property type', 'Created', 'Address', 'District']
 /* the old desk set as the mock drew it — what a browser that saved its columns before this pass holds */
 const OLD = ['name', 'stage', 'inStage', 'tasks', 'assignees', 'source', 'budget', 'propertyType', 'created', 'address', 'lastContact', 'district', 'nextFollowUp']
@@ -110,7 +110,7 @@ const away = async (p) => { await p.mouse.move(720, 12); await settle(p, 450) }
     const exportWith = async (set) => {
       await d.getByRole('button', { name: 'More options' }).first().click(); await settle(d, 300)
       await d.getByRole('menuitem', { name: 'Export all…' }).click(); await settle(d, 600)
-      const ed = d.locator('[role="dialog"]').filter({ hasText: 'Export Leads' }).last()
+      const ed = d.locator('[role="dialog"]').filter({ hasText: 'Export leads' }).last() /* (the sales demo 2026-11-30, a deliberate change) sentence case / one wording */
       await pick(d, ed.getByLabel('Columns'), set)
       await pick(d, ed.getByLabel('Choose file format'), 'CSV')
       const [dl] = await Promise.all([d.waitForEvent('download', { timeout: 15000 }), ed.getByRole('button', { name: 'Export', exact: true }).click()])
@@ -210,7 +210,7 @@ const away = async (p) => { await p.mouse.move(720, 12); await settle(p, 450) }
       await go(t, '/leads?view=table')
       await t.evaluate(() => { localStorage.removeItem('om.columns.leads.tablet'); localStorage.removeItem('om.columns.leads') })
       await go(t, '/leads?view=table')
-      ok(JSON.stringify(await heads(t)) === JSON.stringify(TABLET_SET), `${w} touch: the tablet's own set, unchanged — Name · Stage · Last contact · Next follow-up · Members`, (await heads(t)).join(' · '))
+      ok(JSON.stringify(await heads(t)) === JSON.stringify(TABLET_SET), `${w} touch: the tablet's own set — Name · Stage · Last contact · Next follow-up (Members rests, A1-17)`, (await heads(t)).join(' · '))
       if (w === 768) {
         await t.getByRole('button', { name: 'Column settings' }).first().tap(); await settle(t, 700)
         const tl = (await t.getByRole('dialog', { name: 'Column settings' }).locator('li').evaluateAll((lis) => lis.map((li) => li.querySelector('[class*="label"]')?.textContent?.trim() ?? ''))).filter(Boolean)

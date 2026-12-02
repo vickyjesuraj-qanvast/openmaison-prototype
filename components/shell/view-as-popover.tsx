@@ -32,6 +32,8 @@ import type { Place } from '@/lib/menu/model'   // (REG-7084) the places the stu
 import { isSettingsRow } from '@/lib/settings/door'   // (One Settings 2026-11-27, C2 · C3) the studio menu's Settings is the menu's, one page
 import { useSettingsDoor } from './settings-door'
 import { YourStudios } from '@/components/auth/your-studios'   // (UAT round 2026-11-02, row 648)
+import { SALES_DEMO } from '@/lib/demo/sales'
+import { useResetPrototype } from '@/components/maison-ai/reset-prototype'   // (the sales demo 2026-11-30, W-02) a sales build's Reset lives in the Demo fold   // (the sales demo 2026-11-30, REG-7471)
 
 /** (REG-705, AI credits Q-41) The studio's plan, for a demo — Upgrade and the upgrade moment, a trial, a failed payment, a studio not counted yet. */
 /* (the consistency round 2026-11-25 — REG-6393, A2-21 · A3-17) the lines say what the plan is, never "in the rail" (a phone has none), and fit the
@@ -61,6 +63,13 @@ const takeNote = (): Note | null => {
     return n && typeof n.message === 'string' ? { message: n.message, back: typeof n.back === 'string' ? n.back : null } : null
   } catch { return null }
 }
+
+/** (the sales demo 2026-11-30, F17) Whose session this tab started as — the member who signed in. View as moves the session to whoever is picked, so the
+    first pick writes who it left; "Back to {them}" then always goes to that member, never to the previous persona. Cleared on sign-out. */
+const OWN_KEY = 'om.viewas.own'
+const ownOf = (): string | null => { try { return sessionStorage.getItem(OWN_KEY) } catch { return null } }
+const keepOwn = (id: string) => { try { if (!sessionStorage.getItem(OWN_KEY)) sessionStorage.setItem(OWN_KEY, id) } catch { /* a courtesy */ } }
+const forgetOwn = () => { try { sessionStorage.removeItem(OWN_KEY) } catch { /* a courtesy */ } }
 
 /** "Designer · reports to James" — the second line of a member's row. */
 export const memberLine = (m: SessionMember): string => (m.reportsTo ? `${m.role} · reports to ${m.reportsTo}` : m.role)
@@ -146,16 +155,25 @@ export function ViewAsPopover({ open, anchor, onClose, onBack, team, profile = f
     const back = team.find((x) => x.id === n.back) ?? null
     snackbar({ message: n.message, ...(back ? { actionLabel: `Back to ${back.name}`, onAction: () => become(back, null) } : {}) })
   }, [team, snackbar, become])
-  const pick = (m: SessionMember) => { onClose(); if (!m.isYou) become(m, current) }
+  const pick = (m: SessionMember) => {
+    onClose()
+    if (m.isYou) return
+    if (current) keepOwn(current.id)
+    const own = ownOf()
+    if (own === m.id) forgetOwn()   // back at their own: nothing more to go back to
+    become(m, own && own !== m.id ? team.find((x) => x.id === own) ?? current : current)
+  }
   /* (pending modules S30 — his "build all of them" 2026-10-11; card onboarding:studio-sign-in, S16's note: Log out's place; 1.0's profile menu
      ended with Sign out) Sign out: unsaved edits ask first (the leave guard), the session ends on the server, this browser forgets what it
      kept for you, and sign-in opens — a full load, so nothing of the studio stays in the page */
   const [leaving, setLeaving] = useState(false)
+  const reset = useResetPrototype()
+  const [demoOpen, setDemoOpen] = useState(false)   // (the sales demo 2026-11-30, REG-7471) the sales build's Demo fold
   const leave = () => {
     onClose()
     leaveThen(() => {
       setLeaving(true)
-      void signOut().then((r) => { forgetMember(); window.location.assign(r.to) }, () => { setLeaving(false); snackbar({ message: couldnt('sign you out') }) })
+      void signOut().then((r) => { forgetMember(); forgetOwn(); window.location.assign(r.to) }, () => { setLeaving(false); snackbar({ message: couldnt('sign you out') }) })
     })
   }
   /* (REG-705) the studio's plan, demo only — the whole prototype follows (the rail's slot plays the upgrade moment on Free → Pro) */
@@ -169,15 +187,15 @@ export function ViewAsPopover({ open, anchor, onClose, onBack, team, profile = f
       if ('error' in r) { snackbar({ message: r.error }); return }
       await refreshCredits()
       router.refresh()
-      snackbar({ key: 'demo-plan', message: `Studio plan: ${r.label} (demo)` })
+      snackbar({ key: 'demo-plan', message: `Studio plan: ${r.label}` })
     })
   }
   const plans = (
     <>
     <div className={menuStyles.divider} role="separator" />   {/* (REG-6393) a rule before its group, as before View as */}
-    <div className={panel.group} role="group" aria-label="Studio plan (demo only)" data-testid="demo-plan">
+    <div className={panel.group} role="group" aria-label="Studio plan (demo)" data-testid="demo-plan">
       {/* (the consistency round 2026-11-25 — REG-6393) the Studio and View as groups' own title: its name and the house "Demo only" tag */}
-      <span className={styles.titleRow} data-testid="demo-plan-title"><span className={panel.title}>Studio plan</span><span className={panel.soon}>Demo only</span></span>
+      <span className={styles.titleRow} data-testid="demo-plan-title"><span className={panel.title}>Studio plan</span><span className={panel.soon}>Demo</span></span>
       {DEMO_PLANS.map((p) => (
         <button key={p.key} type="button" role="menuitemradio" aria-checked={plan === p.key} className={panel.row} data-on={plan === p.key || undefined} onClick={() => pickPlan(p.key)}>
           <span className={panel.glyph}><Icon name="diamond" size={20} weight={300} /></span>
@@ -214,10 +232,10 @@ export function ViewAsPopover({ open, anchor, onClose, onBack, team, profile = f
   /* (the studio switch 2026-11-24 — lane PU, Vicky: "Demo Studio = OpenMaison's default; Urban Home Design = their settings", switched from the
      studio block's menu) the group leads the demo's tools, above View as, under its own title as View as is — the demo ("OpenMaison's standard")
      and Urban Home Design ("Their settings") always, a studio started here after them */
-  const studioTitle = <span className={styles.titleRow}><span className={panel.title}>Studio</span><span className={panel.soon}>Demo only</span></span>
+  const studioTitle = <span className={styles.titleRow}><span className={panel.title}>Studio</span><span className={panel.soon}>Demo</span></span>
   const studioGroup = studios.length ? (
     <>
-    <div className={panel.group} role="group" aria-label="Studio (demo only)" data-testid="demo-studios">
+    <div className={panel.group} role="group" aria-label="Studio (demo)" data-testid="demo-studios">
       {studioTitle}
       {studios.map((st) => (
         <button key={st.key} type="button" role="menuitemradio" aria-checked={st.open} className={panel.row} data-on={st.open || undefined} onClick={() => pickStudio(st.key)} disabled={!!switching} data-studio={st.key}>
@@ -250,7 +268,7 @@ export function ViewAsPopover({ open, anchor, onClose, onBack, team, profile = f
   )
   const head = (
     <>
-      <p className={styles.help}>See the prototype as another member of the studio — the leads they see and what they may do.</p>
+      <p className={styles.help}>See the app as another member of the studio — the leads they see and what they may do.</p>
     </>
   )
   /* (pending modules S01 — his "build all of them" 2026-10-11; 1.0's profile menu › Your Profile) who you are, and the way to your profile */
@@ -312,30 +330,50 @@ export function ViewAsPopover({ open, anchor, onClose, onBack, team, profile = f
   ) : null
   /* (the restore 2026-10-31 — R-13) View as, the studio's plan and the studios under their own title, right after you, as before — the calm UI
      build had folded them under one "Demo" row at the menu's foot (1-40) */
-  const viewAsTitle = <span className={styles.titleRow}><span className={panel.title}>View as</span><span className={panel.soon}>Demo only</span></span>
+  const viewAsTitle = <span className={styles.titleRow}><span className={panel.title}>View as</span><span className={panel.soon}>Demo</span></span>
+  /* (the sales demo 2026-11-30, REG-7471) a sales build folds the three demo groups under one closed "Demo" row at the menu's foot — the
+     calm build's fold (its test id, so every probe's `openDemo` opens it), for that build only; `folded` false = as the restore left them */
+  const folded = SALES_DEMO && !demoOpen
+  const demoFold = SALES_DEMO ? (
+    <button type="button" role="menuitem" className={panel.row} aria-expanded={demoOpen} onClick={() => setDemoOpen((o) => !o)} data-testid="demo-fold">
+      <Icon name={demoOpen ? 'expand_less' : 'expand_more'} size={20} weight={300} />
+      <span className={panel.text}><span className={panel.label}>Demo</span></span>
+    </button>
+  ) : null
+  /* (the sales demo 2026-11-30, W-02) a sales build: Reset leaves Maison AI's + menu for the Demo fold — "Reset demo data", the same confirm (the dock keeps
+     its row where there is no flag) *(invented copy: "Reset demo data")* */
+  const resetRow = SALES_DEMO ? (
+    <button type="button" role="menuitem" className={panel.row} onClick={() => { onClose(); reset.ask() }} data-testid="demo-reset">
+      <span className={panel.glyph}><Icon name="restart_alt" size={20} weight={300} /></span>
+      <span className={panel.text}><span className={panel.label}>Reset demo data</span></span>
+    </button>
+  ) : null
   if (typeof document === 'undefined') return null
   if (sheet) {
     return (
+      <>
       <Sheet open={open} onClose={onClose} onBack={onBack} title={you ? 'You' : 'View as'} label={you ? 'You' : 'View as'} role="menu">
         {/* (pending modules S01) from the phone's avatar: you first, then View as under its own title */}
-        <div className={panel.sheetBody}>{you}{studioGroup}{you || studioGroup ? viewAsTitle : null}{head}{list}{plans}</div>
+        <div className={panel.sheetBody}>{you}{demoFold}{folded ? null : <>{studioGroup}{you || studioGroup || demoFold ? viewAsTitle : null}{head}{list}{plans}{resetRow}</>}</div>
       </Sheet>
+      {reset.dialog}
+      </>
     )
   }
   return createPortal(
+    <>
     <AnimatePresence>
       {open ? (
         <motion.div ref={place} className={`${menuStyles.menu} ${panel.popover} ${styles.fits}`} role="menu" aria-label="View as" data-om-menu
                     variants={anchoredSurface} initial="initial" animate="animate" exit="exit" style={{ position: 'fixed', zIndex: 130 }}>
           {you}
-          {studioGroup}
-          {viewAsTitle}
-          {head}
-          {list}
-          {plans}
+          {demoFold}
+          {folded ? null : <>{studioGroup}{viewAsTitle}{head}{list}{plans}{resetRow}</>}
         </motion.div>
       ) : null}
-    </AnimatePresence>,
+    </AnimatePresence>
+    {reset.dialog}
+    </>,
     document.body,
   )
 }

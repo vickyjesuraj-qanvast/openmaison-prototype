@@ -85,10 +85,12 @@ const said = (t: string | Linked) => (typeof t === 'string' ? t : linkedText(t))
     (heading/h3, measured at 1440). */
 const ROW_TITLE_W: Record<string, number> = { roles: 146, menu: 55, leads: 181, meetings: 92, quotes: 113, projects: 123, finance: 131, notifications: 191 }
 
-function Setting({ title, help, children, action }: { title: string; help: string; children: ReactNode; action?: number }) {
-  const head = <div className={styles.settingHead}><Words className={styles.settingTitle}>{title}</Words>{FOLDED_HELPS.has(help) ? <FoldWordsGhost className={styles.settingHelp} text={help} /> : <Words className={styles.settingHelp}>{help}</Words>}</div>
+function Setting({ title, help, children, action, fold }: { title: string; help: string; children: ReactNode; action?: number; /** (the sales demo 2026-11-30, F10) a card that folds, as the page draws it: its head with the chevron, open or shut */ fold?: 'open' | 'shut' }) {
+  const head = <div className={styles.settingHead}>{fold
+    ? <span className={styles.settingTitle}><span className={styles.foldTitle}><span className={styles.foldChevron} data-open={fold === 'open' ? 'true' : 'false'}><Bone w={16} h={16} r={4} /></span><Words>{title}</Words></span></span>
+    : <Words className={styles.settingTitle}>{title}</Words>}{FOLDED_HELPS.has(help) ? <FoldWordsGhost className={styles.settingHelp} text={help} /> : <Words className={styles.settingHelp}>{help}</Words>}</div>
   return (
-    <div className={styles.setting}>
+    <div className={styles.setting} {...(fold ? { 'data-fold-card': '', ...(fold === 'open' ? { 'data-open': '' } : {}) } : {})}>
       {action ? <div className={styles.settingHeadRow}>{head}<Slot kind="btn" w={action} /></div> : head}
       {children}
     </div>
@@ -205,17 +207,17 @@ export function SettingsGhost() {
         {open === 'studio' && (setupFirst || (runs && params.get('setup') === '1')) ? <SetupGhost /> : null}
         {open === 'studio' ? <StudioCards /> : open === 'menu' ? <MenuCards runs={runs} /> : open === 'leads' ? <LeadsCards runs={runs || desk} /> : open === 'meetings' ? <MeetingsCards runs={runs} /> : open === 'projects' ? <ProjectsCards runs={runs} /> : open === 'finance' ? <FinanceCards runs={runs} keeper={keeper} /> : open === 'quotes' ? (
           <>
-            <Setting title="Quote approval" help="Whether a quote is reviewed inside the studio before it goes to the client. This sets the stages a quote moves through.">
+            <Setting fold="open" title="Quote approval" help="Whether a quote is reviewed inside the studio before it goes to the client. This sets the stages a quote moves through.">
               <Choices options={QUOTE_APPROVAL_OPTIONS} />
               {/* (UAT round 2026-11-01, item 7) Who approves, under Required (the studio's default) */}
               <div className={styles.switchGroup}><Words className={styles.reasonLabel}>{SEND_CHECKS_WORDS.approver}</Words><Choices options={QUOTE_APPROVER_OPTIONS} /></div>
               {/* (the pending calls build 2026-11-03, card c26) Downloads — the hold's switch, under Required */}
               <div className={styles.switchGroup}><Words className={styles.reasonLabel}>{HOLD_DOWNLOADS_WORDS.label}</Words><SwitchWords label={HOLD_DOWNLOADS_WORDS.title} help={`· ${HOLD_DOWNLOADS_WORDS.help}`} /></div>
             </Setting>
-            <Setting title={SEND_CHECKS_WORDS.title} help={SEND_CHECKS_WORDS.help}>
+            <Setting fold="shut" title={SEND_CHECKS_WORDS.title} help={SEND_CHECKS_WORDS.help}>
               <div className={styles.gstRow}><GhostField say={SEND_CHECKS_WORDS.helper} />{runs ? <Slot kind="btn" w={72} /> : null}</div>
             </Setting>
-            <Setting title="Template approval" help="Whether a designer’s quote template needs an Owner’s or Admin’s approval before the studio can use it. Applies to Settings › Templates.">
+            <Setting fold="shut" title="Template approval" help="Whether a designer’s quote template needs an Owner’s or Admin’s approval before the studio can use it. Applies to Settings › Templates.">
               <Choices options={TEMPLATE_APPROVAL_OPTIONS} />
             </Setting>
           </>
@@ -437,7 +439,7 @@ function GhostToken({ name }: { name: string }) {
 function MeetingsCards({ runs }: { runs: boolean }) {
   return (
     <>
-      <Setting title={MEETING_CARDS.features.title} help={MEETING_CARDS.features.help}>
+      <Setting fold="open" title={MEETING_CARDS.features.title} help={MEETING_CARDS.features.help}>
         <div className={`${styles.eventTable} ${meetingsCard.features}`}>
           <div className={`${styles.eventHead} ${meetingsCard.row}`}><Bone w={32} h={10} /><span className={styles.eventCol}><Bone w={20} h={10} /></span></div>
           {FEATURES.map((f) => (
@@ -448,14 +450,14 @@ function MeetingsCards({ runs }: { runs: boolean }) {
           ))}
         </div>
       </Setting>
-      <Setting title={MEETING_CARDS.score.title} help={MEETING_CARDS.score.help}>
+      <Setting fold="shut" title={MEETING_CARDS.score.title} help={MEETING_CARDS.score.help}>
         <div className={meetingsCard.weights}>{DIMENSIONS.map((d) => <GhostField key={d.key} say={d.high} />)}</div>
         <div className={meetingsCard.scoreFoot}>
           <Words className={meetingsCard.total}>{weightsTotalLine(100)}</Words>
           {runs ? <span className={meetingsCard.scoreActions}><GhostTextButton label={MEETINGS_WORDS.even} /><GhostTextButton label={MEETINGS_WORDS.reset} /><Slot kind="btn" w={84} /><Slot kind="btn" w={64} /></span> : null}
         </div>
       </Setting>
-      <Setting title={MEETING_CARDS.checklists.title} help={MEETING_CARDS.checklists.help}>
+      <Setting fold="shut" title={MEETING_CARDS.checklists.title} help={MEETING_CARDS.checklists.help}>
         <GhostChips rail labels={AIMS.map((a) => a.label)} />
         <div className={meetingsCard.listBlock}>
           <Words className={styles.reasonLabel}>{MEETINGS_WORDS.platformItems}</Words>
@@ -529,7 +531,7 @@ function FinanceCards({ runs, keeper }: { runs: boolean; keeper: boolean }) {
         {runs ? <div className={styles.settingActions}><Slot kind="btn" w={84} /><Slot kind="btn" w={154} /></div> : null}
       </div>
       <div className={styles.cardGroup}>
-        <Words as="h3" className={styles.groupLabel}>{FINANCE_GROUP_LABELS.in}</Words>
+        <h3 className={styles.groupLabel}><span className={styles.foldTitle}><span className={styles.foldChevron} data-open="true"><Bone w={16} h={16} r={4} /></span><Words>{FINANCE_GROUP_LABELS.in}</Words></span></h3>
         <div className={styles.cardStack}>
           <div className={styles.setting}>
             <div className={styles.settingHead}><Words className={styles.settingTitle}>Invoices</Words><Words className={styles.settingHelp}>{INVOICES_HELP}</Words></div>

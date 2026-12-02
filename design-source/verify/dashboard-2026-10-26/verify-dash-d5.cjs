@@ -121,7 +121,7 @@ const OLIVIA = '2bc08444-0409-47c3-9675-0750977c5838'         // Olivia Martinez
         const rows = await bellRows(p)
         const y = rows.find((r) => r.title.endsWith('D5 probe · due yesterday'))
         /* (the calm UI build 2026-10-27, a deliberate change) (the audit's 1-20, W-073) one date a row: the title is the task's own words, its due day the meta line ("Due … · 1 day late") */
-        ok(!!y && y.title === 'D5 probe · due yesterday' && y.kind === 'task_due' && y.late && /^Due (Sun|Mon|Tue|Wed|Thu|Fri|Sat) \d{1,2} \w{3}( ’\d\d)?( · \d{1,2}:\d\d (AM|PM))? · overdue$/.test(y.meta), 'a task due on an earlier day: its words · "Due Thu 19 Nov · 3:00 PM · overdue", red', y)   // (the to-do consistency round 2026-11-20, a deliberate change) K1: the list's words   // (Overdue again 2026-11-25, a deliberate change)
+        ok(!!y && y.title === 'D5 probe · due yesterday' && y.kind === 'task_due' && y.late && /^Due (Sun|Mon|Tue|Wed|Thu|Fri|Sat) \d{1,2} \w{3}( ’\d\d)?( · \d{1,2}:\d\d (AM|PM))? · overdue( · also by (email|WhatsApp)( and (email|WhatsApp))?)?$/.test(y.meta), 'a task due on an earlier day: its words · "Due Thu 19 Nov · 3:00 PM · overdue", red', y)   // (Studio notifications as 1.0 has it 2026-11-30, a deliberate change — REG-7444) the quiet start sends the reminders by email and WhatsApp, and the bell's row says which channels went (R-10)   // (the to-do consistency round 2026-11-20, a deliberate change) K1: the list's words   // (Overdue again 2026-11-25, a deliberate change)
         for (const t of seeded.slice(1)) {
           const r = rows.find((x) => x.title.endsWith(t.title))
           ok(!!r && r.title === t.title && r.kind === 'task_due_soon' && !r.late && /^Due today\b/.test(r.meta) && !/late|overdue/.test(r.meta), `"${t.title}": "Due today" in its meta, the due-soon glyph, never late — as My tasks says it`, r)   // (the calm UI build 2026-10-27, a deliberate change)   // (Overdue again 2026-11-25, a deliberate change)
@@ -337,6 +337,11 @@ const OLIVIA = '2bc08444-0409-47c3-9675-0750977c5838'         // Olivia Martinez
     if (want(7)) {
       console.log('7 · The leads’ one overdue rule, one week and one unassigned rule')
       const sod = Math.floor(began(Date.now()) / 1000)   // (Vicky’s pending calls 2026-11-25, a deliberate change: R10-7)
+      /* (the sales demo 2026-12-01, a deliberate change) the rebuilt demo holds no handed-over lead with an overdue to-do, so the probe writes one
+         into its own copy (the earliest open to-do of a lead with a live project, due yesterday) and puts it back after the listing is read */
+      const planted = json(`select t.id, t.due_at from lead_tasks t join leads l on l.id = t.lead_id where l.deleted_at is null and l.direct = 0 and t.done = 0 and t.due_at is not null and exists (select 1 from projects p where p.lead_id = l.id and p.deleted_at is null) order by t.due_at limit 1`)[0]
+      const plantIt = !!planted && planted.due_at >= sod
+      if (plantIt) sql(`update lead_tasks set due_at = ${sod - 86_400} where id = '${planted.id}'`)
       const overdueRule = num(`select count(*) from leads l where l.deleted_at is null and l.direct = 0 and l.stage not in ('On Hold', 'Lost')
         and not exists (select 1 from projects p where p.lead_id = l.id and p.deleted_at is null)
         and exists (select 1 from lead_tasks t where t.lead_id = l.id and t.done = 0 and t.due_at is not null and t.due_at < ${sod})`)
@@ -346,6 +351,7 @@ const OLIVIA = '2bc08444-0409-47c3-9675-0750977c5838'         // Olivia Martinez
       await go(p, '/leads?scope=overdue', 2200)
       const listing = await p.locator('main').innerText()
       ok(handed.length > 0 && handed.every((n) => !listing.includes(n)), `the Overdue follow-ups scope leaves out a lead handed over to its project (${handed.join(', ')})`)
+      if (plantIt) sql(`update lead_tasks set due_at = ${planted.due_at} where id = '${planted.id}'`)
       await go(p, '/quotes')
       const a = await ask(p, 'How is the studio doing?')
       /* (the Dashboard's closing pass, 2026-10-26 — a deliberate change of this check) the answer is figures since lane D4 (P-10: "NEW LEADS 4 ·

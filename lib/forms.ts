@@ -24,7 +24,7 @@ export const MSG = {
   uen: 'Enter a valid UEN, e.g. 201912345K',   // (S42 B-06)
   folderLength: 'Keep a folder’s name to 60 characters',   // (REG-664) the Files tab and every library's folders
   folderTaken: 'A folder here already has this name',
-  url: 'Enter a web address, e.g. hafary.com.sg/tiles',   // (sweep S5 #24) a product or spec page   // (REG-607, parity Q-35) the lead's IC, checked like the signing page's
+  url: 'Enter a web address, e.g. example.com.sg/tiles',   // (sweep S5 #24) a product or spec page   // (REG-607, parity Q-35) the lead's IC, checked like the signing page's
   capacity: 'Enter a number from 1 to 20',   // (gaps build I, I-Q3) projects one person can run at once
   /* (UAT round 2026-11-02, rows 390 · 433 · 442 — Urban Home: "it should not allow or prompt an error as we add a future date") a contact, a meeting
      log or a meeting written up is something that happened (1.0: "Outreach time can't be in the future") */

@@ -1,3 +1,4 @@
+// (the sales demo 2026-11-30, a deliberate change — REG-7468) the three reference studios are shown under invented names: Tembusu Loft Design (was Flo Design) · Kopi Lane Interiors (was Cove Interior) · Ninefold Studio (was D-y-e-l); the fixture files keep their own words and still read.
 // UAT round 2026-11-01 · wave B · B34 — items 3 and 4 of the proposal, "a line that holds lines": build-ups (a product's parts in the table) and
 // sub-lines (priced lines under a line), built as the page recommends (his "items 3 and 4: as the page recommends"). One block per row, each
 // asserting its rule — never a count from another round:
@@ -12,7 +13,7 @@
 //  565 (Urban Home) in a revision, a part's change marks its line — and the part itself — as changed.
 //  511 · 281 · Q-N4 the row's + (visible at rest) › Add a line under this one: a priced line under the line, its own optional mark; it counts in
 //        its section and the quote's total, never in its line's own amount; it prints unnumbered under the line's name; it folds, copies and goes
-//        with its line; it files under its line's trade (no second band — Dyel's split categories, 281).
+//        with its line; it files under its line's trade (no second band — Ninefold Studio's split categories, 281).
 //  · the print and every client page: parts never print and never reach a client page; a sub-line prints and reads inside its line's card.
 //  · the phone's card lists a line's parts and sub-lines inside it, each opening the line sheet; the touch tablet's grid shows them indented.
 //  · Price book: a built-up line saved to My Items keeps its parts; inserting it brings them.

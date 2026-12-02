@@ -99,7 +99,7 @@ export function TemplatesModal({ open, kind, templates, onClose, onAdd, onTempla
       <Dialog open={open} onClose={close} title={editing.id ? 'Edit template' : 'New template'} size="modal" width={800} height={663}
               eyebrow={`${label} Templates /`}
               leading={<Tooltip label="Back"><IconButton icon="arrow_back" label="Back to templates" size={24} variant="bare" iconSize={24} onClick={() => setEditing(null)} /></Tooltip>}
-              footer={<><Button variant="secondary" appearance="outlined" onPress={() => save(false)} isDisabled={!editing.title.trim()}>Save</Button><Button onPress={() => save(true)} isDisabled={!editing.title.trim()}>Save and Add</Button></>}>
+              footer={<><Button variant="secondary" appearance="outlined" onPress={() => save(false)} isDisabled={!editing.title.trim()}>Save</Button><Button onPress={() => save(true)} isDisabled={!editing.title.trim()}>Save and add</Button></>}>
         <div className={styles.form}>
           <TextField label="Title" required size="s" value={editing.title} onChange={(v) => setEditing((e) => (e ? { ...e, title: v } : e))} />
           <RichEditor ref={editor} framed fill value={editing.body} onChange={(html) => setEditing((e) => (e ? { ...e, body: html } : e))} placeholder={`Add your ${label}.`} label={`${label} template`} minHeight={359}
@@ -171,7 +171,7 @@ function CardMenu({ title, open, onToggle, onClose, onEdit, onDelete }: { title:
         <IconButton icon="more_vert" label={`More options for ${title}`} aria-haspopup="menu" aria-expanded={open} onClick={onToggle} />
       </Tooltip>
       <PortalMenu open={open} anchor={anchor} onClose={onClose} align="right" width={MENU_WIDTH.standard} role="menu" sheetTitle={title}>
-        <DropdownItem onSelect={onEdit}>Edit Template</DropdownItem>
+        <DropdownItem onSelect={onEdit}>Edit template</DropdownItem>
         <DropdownItem tone="danger" onSelect={onDelete}>Delete</DropdownItem>
       </PortalMenu>
     </span>

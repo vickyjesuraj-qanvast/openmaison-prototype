@@ -21,7 +21,7 @@ import { linkExpired } from '@/lib/contracts/link'
 import { moveStageHref } from '@/lib/leads/move-link'
 import { archiveContract, deleteContracts, listArchivedContracts, setContractStatus, unarchiveContracts } from '@/app/leads/contracts-actions'
 import { ArchivedContractsSheet } from '@/components/contracts/archived-contracts-sheet'
-import { createContractDoc, deleteContractsForever, emptyContractTrash, renewSigningLink, reopenSigningLink, restoreContracts, sendBundle, shareContractLink, stopSigningLink, takeLeadNumber } from '@/app/contracts/actions'
+import { createContractDoc, deleteContractsForever, emptyContractTrash, renewSigningLink, reopenSigningLink, restoreContracts, sendBundle, stopSigningLink, takeLeadNumber } from '@/app/contracts/actions'
 import { numberChangeOf } from '@/lib/contracts/recipient'   // (the pending calls build 2026-11-03, card c33)
 import { orThrow } from '@/lib/company/template-rules'   // (S44Z) an action's refusal into the caller's own failure line
 import { fetchStandardDocsAction } from '@/app/contracts/read-actions'
@@ -46,6 +46,7 @@ import { useTableColumns } from '@/components/om/table-columns'
 import { MOBILE, TOUCH_TABLET, useMediaQuery } from '@/lib/breakpoint'
 import styles from './lead-contracts.module.css'
 import { usePaperDownload } from '@/components/om/use-paper-download'   // (UAT round 2026-11-01, row 612)
+import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Interiors’", never "Interiors’s"
 
 /**
  * Lead Details › Contracts (section 931-38609: 111 empty 931:38610 · 112 listing 931:38666): the tab's state — toolbar,
@@ -171,7 +172,7 @@ export function LeadContracts({ leadId, data }: { leadId: string; data: LeadCont
     void stopSigningLink(c.id).then((r) => {
       if ('error' in r) { fail('stop the link', r.error); return }
       refresh()
-      snackbar({ message: r.docs.length > 1 ? `The signing link is stopped — its ${r.docs.length} documents are Drafts again` : `The signing link is stopped — ${c.recipientName || data.lead.name}’s link no longer opens`, actionLabel: 'Undo',
+      snackbar({ message: r.docs.length > 1 ? `The signing link is stopped — its ${r.docs.length} documents are Drafts again` : `The signing link is stopped — ${possessive(c.recipientName || data.lead.name)} link no longer opens`, actionLabel: 'Undo',
         onAction: () => { void run('put the link back', () => reopenSigningLink(r), 'The signing link is back') } })
     }, () => fail('stop the link'))
   }
@@ -180,12 +181,9 @@ export function LeadContracts({ leadId, data }: { leadId: string; data: LeadCont
     else if (action === 'copy') {
       /* (REG-591) a bundled document's link is the bundle's. (REG-631, parity Q-07) Copying a Draft's link shares it — Sent to Client from then on. */
       /* (UX audit C8, supersedes sweep S2 #2's order) Send's checks first, then the copy, then the share — never Sent over a copy that failed */
-      if (contract.status === 'Draft') {
-        const why = sendBlock(contract); if (why) { snackbar({ message: SEND_BLOCK_WORDS[why] ?? 'It can’t go out yet' }); return }
-        const q = quoteBlockOf(contract); if (q) { sayQuoteBlock(contract, q); return }
-      }
       const write = copyText(contractLink(contract))
-      if (contract.status === 'Draft') void write.then(() => { void run('share the link', () => shareContractLink(contract.id), 'Signing link copied — the contract is waiting for signature now') }, () => snackbar({ message: 'Couldn’t copy the link — the contract stays a Draft' }))
+      /* (the sales demo 2026-11-30, Q5 — reverses REG-631's Q-07) copying only copies: a Draft stays a Draft; signing starts from Send for digital signature */
+      if (contract.status === 'Draft') void write.then(() => snackbar({ message: 'Signing link copied — it opens once the contract is sent' }), () => fail('copy the link'))
       /* (pending modules S03) a copy is a send: a link past its window opens again for the studio's days */
       else if (contract.status === 'Sent to Client' && linkExpired(contract, Date.now())) void write.then(() => { void run('open the link again', () => renewSigningLink(contract.id, 'copy'), `Signing link copied — it opens for ${data.linkDays} days from now`) }, () => fail('copy the link'))
       else void write.then(() => snackbar({ message: 'Signing link copied' }), () => fail('copy the link'))

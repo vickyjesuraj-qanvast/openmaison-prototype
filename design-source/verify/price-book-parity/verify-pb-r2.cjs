@@ -9,6 +9,9 @@ const S = process.env.S, DB = process.env.TESTDB, BASE = 'http://localhost:3011'
 const results = []
 const ok = (name, pass, note = '') => { results.push({ name, pass, note }); console.log(`${pass ? 'PASS' : 'FAIL'}  ${name}${note ? ' — ' + note : ''}`) }
 const sql = (q) => execSync(`sqlite3 "${DB}" "${q.replace(/"/g, '\\"')}"`).toString().trim()
+/* (the sales demo 2026-12-01, a deliberate change) members carry surnames, and a notice or a bar names them in full: read the names from the records */
+const NAMEOF = (id) => execSync(`sqlite3 "${DB}" "select name from members where id='${id}'"`).toString().trim()
+const SARAH = NAMEOF('sarah'), DANE = NAMEOF('dane')
 // (REG-665) The demo files the libraries' entries into folders (repair R59); this round's checks were written for — and read — each
 // library flat, so the test copy is unfiled and its folders put away first. Folders have their own probes (design-source/verify/folders/).
 sql(`UPDATE quote_templates SET folder_id = NULL; UPDATE contract_templates SET folder_id = NULL; UPDATE task_templates SET folder_id = NULL; UPDATE quote_text_templates SET folder_id = NULL; UPDATE payment_templates SET folder_id = NULL; UPDATE price_book_items SET folder_id = NULL; UPDATE price_book_sections SET folder_id = NULL; UPDATE library_folders SET deleted_at = strftime('%s', 'now') WHERE deleted_at IS NULL`)
@@ -44,7 +47,7 @@ const PAINT = sql(`select id from price_book_items where name='Painting, whole u
     await page.getByRole('button', { name: /^(Open|Edit) Skirting,\ PVC\ 80\ mm$/ }).click()
     const dlg = page.getByTestId('item-dialog'); await dlg.waitFor(); await page.waitForTimeout(700)
     const bar = page.getByTestId('proposal-bar')
-    ok('the proposal bar: who proposed it, Send back… · Approve', /Sarah proposed this item/.test(await bar.innerText()) && await bar.getByRole('button', { name: 'Approve' }).count() === 1 && await bar.getByRole('button', { name: 'Send back…' }).count() === 1)
+    ok('the proposal bar: who proposed it, Send back… · Approve', new RegExp(`${SARAH} proposed this item`).test(await bar.innerText()) && await bar.getByRole('button', { name: 'Approve' }).count() === 1 && await bar.getByRole('button', { name: 'Send back…' }).count() === 1)
     ok('its History starts with Sarah adding it', /Added by Sarah/.test(await page.getByTestId('item-history').innerText()))
     await shot('01-owner-proposal')
     await page.keyboard.press('Escape'); await page.waitForTimeout(300)
@@ -58,7 +61,7 @@ const PAINT = sql(`select id from price_book_items where name='Painting, whole u
     ok('the change is stored with who and what', sql(`select by || '|' || json_extract(changes, '$.costMinor') from price_book_changes where item_id='${PAINT}' and kind='edited' order by at desc limit 1`) === 'dane|[150000,160000]')
     await page.getByRole('button', { name: /^(Open|Edit) Painting,\ whole\ unit$/ }).click(); await page.waitForTimeout(900)
     const first = await page.getByTestId('history-row').first().innerText()
-    ok('History reads “Changed by Dane · just now — Cost S$1,500.00 → S$1,600.00”', /Changed by Dane · just now/.test(first) && /Cost S\$\s?1,500\.00 → S\$\s?1,600\.00/.test(first), first.replace(/\n/g, ' / '))
+    ok('History reads “Changed by Dane · just now — Cost S$1,500.00 → S$1,600.00”', new RegExp(`Changed by ${DANE} · just now`).test(first) && /Cost S\$\s?1,500\.00 → S\$\s?1,600\.00/.test(first), first.replace(/\n/g, ' / '))
     await shot('02-history')
     await page.keyboard.press('Escape'); await page.waitForTimeout(300)
     await page.getByRole('radio', { name: 'List view' }).click().catch(async () => { await page.getByRole('button', { name: 'List view' }).click() })
@@ -162,7 +165,7 @@ const PAINT = sql(`select id from price_book_items where name='Painting, whole u
     await page.getByTestId('proposal-bar').getByRole('button', { name: 'Approve' }).click(); await snack(page, 'approved — it’s in the Price book for the studio'); await page.waitForTimeout(600)   // (the close-out round 2026-10-31, a deliberate change) C-122: the Price book is named, not "My Items" / "My Sections"
     ok('approved: live, with who approved it', sql(`select status || '|' || reviewed_by from price_book_items where id='${mine}'`) === 'live|dane')
     ok('History keeps the approval', sql(`select count(*) from price_book_changes where item_id='${mine}' and kind='approved' and by='dane'`) === '1')
-    ok('Sarah hears it', sql(`select count(*) from notifications where member_id='sarah' and kind='price_book_answered' and title like 'Dane approved “Probe proposal, glass shelf”%'`) === '1')
+    ok('Sarah hears it', sql(`select count(*) from notifications where member_id='sarah' and kind='price_book_answered' and title like '${DANE} approved “Probe proposal, glass shelf”%'`) === '1')
     await card(page, 'Skirting, PVC 80 mm').getByRole('button', { name: 'More options for Skirting, PVC 80 mm' }).click(); await page.waitForTimeout(300)
     await page.getByRole('menu').last().getByRole('menuitem', { name: 'Send back…' }).click()
     const nd = page.getByRole('dialog', { name: 'Send back' }); await nd.waitFor()
@@ -173,7 +176,7 @@ const PAINT = sql(`select id from price_book_items where name='Painting, whole u
     const skirt = sql(`select id from price_book_items where name='Skirting, PVC 80 mm'`)
     ok('it leaves My Items with the note kept', sql(`select (deleted_at is not null) || '|' || review_note from price_book_items where id='${skirt}'`) === '1|We stock the 100 mm profile — propose that one')
     ok('History keeps the send-back and its note', sql(`select note from price_book_changes where item_id='${skirt}' and kind='sent_back'`) === 'We stock the 100 mm profile — propose that one')
-    ok('Sarah hears it with the note', sql(`select body from notifications where member_id='sarah' and kind='price_book_answered' and title like 'Dane sent “Skirting, PVC 80 mm” back%'`) === 'We stock the 100 mm profile — propose that one')
+    ok('Sarah hears it with the note', sql(`select body from notifications where member_id='sarah' and kind='price_book_answered' and title like '${DANE} sent “Skirting, PVC 80 mm” back%'`) === 'We stock the 100 mm profile — propose that one')
     as('michelle')
     await page.goto(`${BASE}/quotes/${Q}`); await ready(page)
     const add = page.getByRole('combobox', { name: 'Add Item' }).first()

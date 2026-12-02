@@ -46,16 +46,19 @@ const lines = () => Number(sql(`select count(*) from quote_items where quote_id=
     await dlg.getByRole('searchbox').fill('zzqq'); await page.waitForTimeout(250)
     ok('nothing found says so, with Clear All', await dlg.getByTestId('search-empty').isVisible())
     await dlg.getByTestId('search-empty').getByRole('button', { name: 'Clear All' }).click(); await page.waitForTimeout(200)
+    /* (the sales demo 2026-12-01, a deliberate change) the demo's Price book holds many Painting rows and a Hafary line each: the probe names the item it ticks, read from the records, and ticks that one */
+    const PAINT = sql(`select name from price_book_items where name like 'Painting%' and deleted_at is null and status='live' order by name limit 1`)
+    const HAF = sql(`select name from price_book_items where ifnull(vendor,'') <> '' and deleted_at is null and status='live' order by name limit 1`)
     const before = lines()
-    await dlg.getByTestId('book-item').filter({ hasText: 'Painting' }).click()
-    ok('a press on a row ticks it', await dlg.getByTestId('book-item').filter({ hasText: 'Painting' }).getAttribute('data-selected') !== null)
+    await dlg.getByTestId('book-item').filter({ hasText: PAINT }).first().click()
+    ok('a press on a row ticks it', await dlg.getByTestId('book-item').filter({ hasText: PAINT }).first().getAttribute('data-selected') !== null)
     await dlg.getByRole('radio', { name: /^Sections/ }).click().catch(async () => dlg.getByText(/^Sections/).click()); await page.waitForTimeout(300)   // (the close-out round 2026-10-31, a deliberate change) C-122: the Price book is named, not "My Items" / "My Sections"
     const secName = (await dlg.getByTestId('book-section').first().locator('[class*="name"]').first().innerText()).trim()
     await dlg.getByTestId('book-section').first().click(); await page.waitForTimeout(200)
     await dlg.getByRole('radio', { name: /^Items/ }).click().catch(async () => dlg.getByText(/^Items/).click()); await page.waitForTimeout(300)   // (the close-out round 2026-10-31, a deliberate change) C-122: the Price book is named, not "My Items" / "My Sections"
-    ok('ticks survive a change of tab', await dlg.getByTestId('book-item').filter({ hasText: 'Painting' }).getAttribute('data-selected') !== null)
-    await dlg.getByTestId('book-item').filter({ hasText: 'Hafary' }).click(); await page.waitForTimeout(200)
-    const hafary = sql(`select name from price_book_items where vendor like '%Hafary%' and deleted_at is null limit 1`)
+    ok('ticks survive a change of tab', await dlg.getByTestId('book-item').filter({ hasText: PAINT }).first().getAttribute('data-selected') !== null)
+    await dlg.getByTestId('book-item').filter({ hasText: HAF }).first().click(); await page.waitForTimeout(200)
+    const hafary = HAF
     const add = page.getByRole('button', { name: 'Add 2 items and 1 section' })
     ok('Add counts both tabs', await add.isVisible())
     await shot(page, '02-my-sections-1440')
@@ -63,7 +66,7 @@ const lines = () => Number(sql(`select count(*) from quote_items where quote_id=
     ok('the modal closes and says what came in', await dlg.count() === 0 || !(await dlg.isVisible()), (await snack(page)).slice(0, 80))
     ok('the two items and the section’s lines are on the quote', lines() >= before + 2 + 1, `${before} → ${lines()}`)
     const last = sql(`select name from quote_items where quote_id='${Q1}' and parent_id is null order by position desc limit 3`).split('\n').reverse()
-    ok('they land at the end, in the order ticked (item · section · item)', /^Painting/.test(last[0] ?? '') && last[1] === secName && last[2] === hafary, last.join(' | '))
+    ok('they land at the end, in the order ticked (item · section · item)', last[0] === PAINT && last[1] === secName && last[2] === hafary, last.join(' | '))
     const pos = sql(`select group_concat(position) from (select position from quote_items where quote_id='${Q1}' and parent_id is null order by position)`)
     ok('the list’s positions run 0…n with no gaps', pos.split(',').every((p, i) => Number(p) === i), pos)
     // the table's Price book link (REG-773: the strip's tile shares its name, so the link is the one in the Items section)
@@ -71,9 +74,9 @@ const lines = () => Number(sql(`select count(*) from quote_items where quote_id=
     ok('the table’s Price book opens the same modal', await page.getByRole('dialog', { name: 'Price book' }).isVisible())
     await page.getByRole('dialog', { name: 'Price book' }).getByRole('button', { name: 'Manage Price book' }).click(); await page.waitForTimeout(1500)
     ok('Manage Price book leaves with the way back', page.url().includes('/company/price-book') && decodeURIComponent(page.url()).includes(`from=/quotes/${Q1}`), page.url())
-    // Add Item's dropdown is unchanged
+    // Add Item's dropdown is unchanged  (the sales demo 2026-12-01, a deliberate change) the box's label reads "Add item" in sentence case: found case-blind
     await page.goto(`${BASE}/quotes/${Q1}`); await ready(page)
-    await page.getByRole('combobox', { name: /Add Item/ }).fill('Paint'); await page.waitForTimeout(400)
+    await page.getByRole('combobox', { name: /Add item/i }).fill('Paint'); await page.waitForTimeout(400)
     ok('typing in Add Item still opens its dropdown', await page.getByTestId('add-item-list').isVisible() && await page.getByRole('dialog', { name: 'Price book' }).count() === 0)
     await ctx.close()
   })

@@ -4,7 +4,7 @@
  * draft. The server actions (app/projects/money-actions.ts) and the screens read the same functions, so a refusal reads the same on both.
  */
 import { runsStudio } from '@/lib/leads/assign-policy'
-import { wallOf } from '@/lib/format'
+import { wallOf, greetName } from '@/lib/format'
 import { runsMoney } from '@/lib/settings/roles'
 import { formatProjectNumber, nextProjectSeq, type ProjectNumbering } from './model'
 import { onProject, worksOn } from './policy'
@@ -90,7 +90,7 @@ export type PayTo = { bankName: string; accountName: string; accountNo: string; 
 export function invoiceMessage(o: { client: string; studio: string; stage: string; amount: string; due: string | null; url: string | null; number?: string | null; payTo?: PayTo | null
   /** (gaps build B, item 6) the invoice's own link — opens without signing in; a client not on the portal gets it */ link?: string | null
   /** (gaps build B) an invoice outside the stages: "for {title}" instead of "for the {stage} payment" */ oneOff?: boolean }): string {
-  const first = o.client.trim().split(/\s+/)[0] ?? o.client
+  const first = greetName(o.client.trim())
   const what = o.number ? `invoice ${o.number}` : 'the invoice'
   const head = `Hi ${first}, ${o.studio} has sent you ${what} for ${o.oneOff ? o.stage : `the ${o.stage.toLowerCase()} payment`}: ${o.amount}, ${o.due ? `due ${o.due}` : 'due on receipt'}.`
   if (o.url) return `${head}\n\nThe invoice and how to pay (bank transfer or PayNow) are on your page: ${o.url}`

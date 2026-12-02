@@ -8,6 +8,7 @@
 import { moduleLabel } from '@/lib/settings/modules'   // (One Settings 2026-11-28) the row's name in the studio's word (Quote rules · Quotation rules)
 import { ago } from '@/lib/templates/ago'
 import { versionPhrase } from '@/lib/quotes/diff'   // (UAT round 2026-11-01, wave A — item 5)
+import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Interiors’", never "Interiors’s"
 
 export type NextPrimary = 'send' | 'approve' | 'remind' | 'signature' | 'contract' | 'won' | 'revise' | 'countersign'   // (UAT round 2026-11-01, rows 621 · 623)
 export type NextStep = {
@@ -125,7 +126,7 @@ export function nextStep(f: QuoteFacts, now: number): NextStep {
     const signed = `signed${when(f.at, now)} — ${versionPhrase(f.version, !!f.r)} is the agreed quote`
     const more = f.signedTotal ? `The client signed for ${f.signedTotal} — edits here don’t change the contract; a change after signing is a variation order.` : 'To change it, revise from ⋮ — this version stays as signed.'
     if (f.contract) return { primary: 'contract', label: 'Open contract', lead: 'Next', icon: 'contract', text: `${signed}. The signed copy is on ${f.contract.title}.`, more }
-    if (f.leadStage && f.leadStage !== 'Won' && f.leadStage !== 'Lost') return { primary: 'won', label: 'Move to Won', lead: 'Next', icon: 'task_alt', text: `${signed}. Move ${first}’s lead to Won to start the project.`, more }
+    if (f.leadStage && f.leadStage !== 'Won' && f.leadStage !== 'Lost') return { primary: 'won', label: 'Move to Won', lead: 'Next', icon: 'task_alt', text: `${signed}. Move ${possessive(first)} lead to Won to start the project.`, more }
     return { primary: null, label: null, lead: null, icon: 'lock', text: `${signed[0]!.toUpperCase()}${signed.slice(1)}.`, more }
   }
   return { primary: null, label: null, lead: null, icon: 'info', text: `${f.status}.`, more: null }

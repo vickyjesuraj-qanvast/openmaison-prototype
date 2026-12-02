@@ -105,7 +105,8 @@ import { ItemsSortContext, SortedRow, useItemsSort } from './items-sort'
 import { divideByQtyPatch, dividedWords, lineTotalCosts, lineTotalNote } from '@/lib/quotes/line-total-cost'   // (Cut 8 — c1, Yash's INV-105)
 import { CostTotalsDialog } from './cost-totals-dialog'
 import { filledWords, pastedWords, readPasted, updatedWords, type PasteRead, type PasteSkip } from '@/lib/quotes/paste-range'   // (Cut 8 — c4, Yash's INV-122)
-import { gradeName } from '@/lib/quotes/grades'
+import { aGrade, gradeName } from '@/lib/quotes/grades'
+import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Interiors’", never "Interiors’s"
 
 const AUTOSAVE_MS = 600
 
@@ -1255,7 +1256,7 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
     const ids = r.value.ids
     attention([ids[ids.length - 1]!], { focus: true }); openNew(ids[ids.length - 1]!)
     setChain(ids[ids.length - 1]!); window.setTimeout(() => { chainHandoff.current = false }, 400)   // Enter in its name adds the next part (S44I, B10's chain)
-    snackbar({ message: `${line.name || 'The line'}’s price is its first part now — name the next one`, actionLabel: 'Undo', onAction: ownUndo(before) })   // (invented copy)
+    snackbar({ message: `${possessive(line.name || 'The line')} price is its first part now — name the next one`, actionLabel: 'Undo', onAction: ownUndo(before) })   // (invented copy)
   }
   /** ⋮ › Break into parts: the line's own price becomes its first part, its total unchanged; the first part's name takes the caret. */
   const breakParts = async (line: QuoteItem) => {
@@ -1612,7 +1613,7 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
     onSaved(r.value.updatedAt, r.value.amountMinor)
     const name = g.name.trim() || 'The section'
     /* (invented copy) what the press did, and what it left alone */
-    snackbar({ message: typed === null ? `${name} is back on its trade’s markup` : `${name}’s lines on the default follow its markup${r.value.kept ? ` · ${r.value.kept} kept their own` : ''}`, actionLabel: 'Undo', onAction: ownUndo(before) })
+    snackbar({ message: typed === null ? `${name} is back on its trade’s markup` : `${possessive(name)} lines on the default follow its markup${r.value.kept ? ` · ${r.value.kept} kept their own` : ''}`, actionLabel: 'Undo', onAction: ownUndo(before) })
   }
   /* (Cut 9 2026-11-07 — 1.0's 26ac2fb6d · 386f3fa28 · 2678f344e) A Total or a Profit typed: the unit price that makes it, through the row's own patch — the markup absorbs the change, a held % lets
      go, the studio's rounding step lands it, a typed price against volume tiers, one Undo step, K1's "Not saved" on a refusal. The box left empty clears the Total. A line prices
@@ -1665,7 +1666,7 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
     const r = await writeGrades('offer two grades', { on: true })
     if (!r || !r.grades) return
     const n = gradedCount(r.items)
-    snackbar({ message: `Two grades on — ${n} ${r.grades.trades.join(', ')} ${n === 1 ? 'line carries' : 'lines carry'} a ${r.grades.names[1]} price, a copy of ${r.grades.names[0]} to start`, actionLabel: 'Undo', onAction: () => { void writeGrades('switch two grades off', { on: false }) } })
+    snackbar({ message: `Two grades on — ${n} ${r.grades.trades.join(', ')} ${n === 1 ? 'line carries' : 'lines carry'} ${aGrade(r.grades.names[1])} ${r.grades.names[1]} price, a copy of ${r.grades.names[0]} to start`, actionLabel: 'Undo', onAction: () => { void writeGrades('switch two grades off', { on: false }) } })
   }
   const changeGrades = async (g: QuoteGrades) => {
     const was = offer
@@ -2346,7 +2347,7 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
             <ItemsTouchFoot totals={totals} totals2={totals2} grades={offer} picked={picked} pricing={pricing} studio={seed.studio} entities={seed.entities} billsProject={seed.billsProject ?? null} owner={owner} gstLabel={gstLabel} shares={shares} onPickCategory={pickCategory} onPricing={summaryPricing} onRound={() => setRoundOpen(true)}
                             onAddItem={() => { void create({}, true, { chain: true }) }} onAddSection={() => createGroup([])} onRevise={lock?.review ? undefined : lock?.onRevise} />
           ) : (
-            <ItemsSummary totals={totals} totals2={totals2} grades={offer} picked={picked} pricing={pricing} studio={seed.studio} entities={seed.entities} billsProject={seed.billsProject ?? null} owner={owner} gstLabel={gstLabel} shares={shares} onPickCategory={pickCategory} onPricing={summaryPricing} onRound={() => setRoundOpen(true)} wordedNote={wordedWords} />
+            <ItemsSummary totals={totals} totals2={totals2} grades={offer} picked={picked} pricing={pricing} studio={seed.studio} entities={seed.entities} billsProject={seed.billsProject ?? null} owner={owner} gstLabel={gstLabel} shares={shares} onPickCategory={pickCategory} onPricing={summaryPricing} onRound={() => setRoundOpen(true)} wordedNote={wordedWords} itemsAll={lineCount} />
           )}
         </div>
   )
@@ -2412,7 +2413,7 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
           <DropdownItem onSelect={() => { setBulkMenu(null); setPrintAsOpen(true) }}>Print as…</DropdownItem>
           <DropdownItem submenu onSelect={() => setBulkMenu('highlight')}>Highlight<span className={styles.menuTrail}><Icon name="chevron_right" size={20} /></span></DropdownItem>
           <DropdownItem onSelect={() => { setBulkMenu(null); hideFromClient() }}>Hide from client</DropdownItem>
-          <DropdownItem onSelect={() => { setBulkMenu(null); copyRows(selectedList) }} help="As a sheet's rows, to paste into Excel">Copy</DropdownItem>
+          <DropdownItem onSelect={() => { setBulkMenu(null); copyRows(selectedList) }} help="As a sheet’s rows, to paste into Excel">Copy</DropdownItem>
           {variation ? <><DropdownDivider /><DropdownItem tone="danger" onSelect={() => { setBulkMenu(null); signLines(selectedList, true) }}>Omit</DropdownItem><DropdownItem onSelect={() => { setBulkMenu(null); signLines(selectedList, false) }}>Restore</DropdownItem></> : null}
         </div>
       </PortalMenu>
@@ -2470,7 +2471,7 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
       <RoundPricesDialog open={roundOpen} items={items} onClose={() => setRoundOpen(false)} onApply={applyRound}
                          total={{ minor: totals.totalMinor - totals.roundingMinor, step: pricing.totalRoundStep ?? null, mode: pricing.totalRoundMode ?? null }} onApplyTotal={applyRoundTotal} />   {/* (the pending calls build 2026-11-03 — card p1-c13) */}
       <MatchBookDialog open={matchOpen} items={items} book={priceBook} runsBook={seed.runsBook !== false} costs={costs} busy={matchBusy} onClose={() => { if (!matchBusy) setMatchOpen(false) }} onApply={(o) => { void applyMatch(o) }} />
-      <ExportDialog open={exportOpen} title="Export Items" download={downloadItems} onClose={() => setExportOpen(false)}
+      <ExportDialog open={exportOpen} title="Export items" download={downloadItems} onClose={() => setExportOpen(false)}
                     onDone={(name, format) => snackbar({ message: `Exported ${lineCount} ${lineCount === 1 ? 'item' : 'items'} as ${format} · ${name}` })} />
       {/* (Cut 8 — c1, Yash's INV-105) the review: Divide by quantity on the ticked lines, one Undo step; Show lines narrows the table to the rest */}
       {costs ? <CostTotalsDialog open={costReview} items={flattenItems(items)} onClose={() => setCostReview(false)} onApply={divideCosts} onShow={(ids, label) => { setCostReview(false); setOnly({ ids, label }); setGoTo({ ids, n: Date.now(), still: true }) }} /> : null}

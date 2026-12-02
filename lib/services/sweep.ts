@@ -11,6 +11,7 @@ import { ensurePeriod } from '@/lib/credits/ledger'
 import { accountingIsStandIn, autoPushXero, fetchXeroSettings } from '@/lib/finance/xero-server'
 import { feedsAreStandIn, pullFeeds } from './feeds'
 import { purgeExpiredLeads } from '@/lib/leads/purge'   // (pending modules S46C · R1)
+import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Interiors’", never "Interiors’s"
 
 /*
  * (pending modules S34 — card api:message-delivery-providers, "The production five-minute sweep that runs deliverDerived and
@@ -67,7 +68,7 @@ async function messagesJob(now: Date): Promise<JobResult> {
   let ran = await releaseHeldMessages(now)
   const team = await db.select({ id: members.id, role: members.role }).from(members).where(eq(members.isActive, true))
   for (const m of team) {
-    try { ran += await deliverDerived(m.id, (await fetchFeed(m.id, m.role)).rows) } catch (e) { console.error(`[sweep] ${m.id}’s reminders:`, e instanceof Error ? e.message : e) }
+    try { ran += await deliverDerived(m.id, (await fetchFeed(m.id, m.role)).rows) } catch (e) { console.error(`[sweep] ${possessive(m.id)} reminders:`, e instanceof Error ? e.message : e) }
   }
   ran += await tellPaymentsDue(now.getTime())
   return { ran }

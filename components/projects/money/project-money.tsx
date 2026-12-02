@@ -244,7 +244,7 @@ function MoneyTab({ data, books, costs, detail }: { data: MoneyData; books: Proj
   const overdue = m.invoices.filter((i) => i.overdueMinor > 0)
   const nextUp = m.stages.find((s) => s.invoice && s.invoice.status === 'draft' && s.invoice.amountMinor > 0)
   const nextLine = nextUp?.invoice
-    ? `Next: ${nextUp.name} ${moneyCard(nextUp.invoice.amountMinor)} — ${nextUp.invoice.state === 'ready' ? 'ready to send' : nextUp.invoice.state === 'awaiting' ? 'waiting for approval' : nextUp.milestone ? `when ${nextUp.milestone.title} is ${nextUp.milestone.due === 'start' ? 'under way' : 'done'}` : 'on signing'}`
+    ? `Next: ${nextUp.name} ${moneyCard(nextUp.invoice.amountMinor)} — ${nextUp.invoice.state === 'ready' ? 'ready to send' : nextUp.invoice.state === 'awaiting' ? 'waiting for approval' : nextUp.milestone ? `when ${nextUp.milestone.title} is ${nextUp.milestone.due === 'start' ? 'under way' : 'done'}` : nextUp.onSigning ? 'on signing' : 'when you choose to send it'}`   /* (the sales demo 2026-11-30, audit F18) only the deposit is "on signing"; a stage on no milestone is the studio's to send */
     : m.leftMinor > 0 ? `${moneyCard(m.leftMinor)} left to invoice` : 'Every stage is invoiced'
   const collectHow = [
     `Contract ${money2(m.contractMinor)}${m.variationsMinor ? ` (${m.source === 'quote' ? 'signed quote' : 'agreed value'} ${money2(m.baseMinor ?? 0)} ${m.variationsMinor < 0 ? '−' : '+'} variation orders ${money2(Math.abs(m.variationsMinor))})` : ''}`,

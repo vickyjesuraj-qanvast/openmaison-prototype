@@ -5,6 +5,7 @@ import { leadFiles, leads, members, projectMilestones, projectUpdateFiles, proje
 import { mediaKindOf, type UpdateMedia } from '@/lib/projects/updates-model'
 import { portalFileHref } from './files'
 import { placeOf } from './queries'
+import { clientStageName } from './model'
 import { fetchPortalMoney } from '@/lib/projects/payments-portal'
 import type { PortalVisitor } from './session'
 
@@ -115,7 +116,7 @@ export async function fetchPortalUpdates(visitor: PortalVisitor, slug: string, o
   const list = list0.map((u) => {
     const ref = u.milestone ? tied.find((t) => t.id === u.milestone!.id)?.paymentRef ?? null : null
     const st = ref ? money.find((m) => m.projectId === u.projectId)?.stages.find((s) => s.key === ref && s.invoiceId) ?? null : null
-    return st ? { ...u, invoice: { id: st.invoiceId!, number: st.number ?? '', name: st.name, amountMinor: st.amountMinor, state: st.state } } : u
+    return st ? { ...u, invoice: { id: st.invoiceId!, number: st.number ?? '', name: clientStageName(st.name), amountMinor: st.amountMinor, state: st.state } } : u
   })
   return visitor.links.map((link) => {
     const l = leadRows.find((x) => x.id === link.leadId)

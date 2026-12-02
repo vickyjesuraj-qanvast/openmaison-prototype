@@ -141,7 +141,7 @@ function Chats() {
                   <span className={styles.whoText}>
                     <span className={styles.nameRow}><Line w={[100, 84, 108][i]!} lh={24} h={14} className={own.name} /><Line w={60} lh={20} h={14} /></span>
                     {/* (the restore 2026-10-31, R-78) a waiting chat's facts carry its shift again — "With Germaine · Sat 1 Nov, 11 AM–1 PM · Table 7" */}
-                    <GhostLines className={`${styles.whoLine} ${styles.ghostLines}`} lh={16} h={10} lines={[[300, 300, 280][i] as number, [48, 'phone']]} />
+                    <GhostLines className={`${styles.whoLine} ${styles.ghostLines}`} lh={16} h={10} lines={[[300, 300, 280][i] as number, 120]} />   {/* (the sales demo 2026-12-02, pm2-s27) the facts ("With Germaine Yeo · Morning, 11:00 AM – 3:00 PM · Table 7") run to a second line at a desk too, now the designer is named in full */}
                   </span>
                 </span>
                 <span className={styles.press}><Slot kind="btn" w={66} /><Slot kind="icon" /></span>
@@ -170,7 +170,7 @@ function Results({ leads }: { leads: number }) {
         <div className={styles.cardBody}>
           <div className={styles.byTable} data-card-table="">
             <div className={styles.byHead}><Words>Member</Words><Words className={styles.num}>Chats</Words><Words className={styles.num}>Converted</Words><Words className={styles.num}>Follow-up</Words><Words className={styles.num}>Dropped</Words></div>
-            {[0, 1].map((i) => <div key={i} className={styles.byRow}><span className={styles.who}><Slot kind="avatar" /><Line w={[48, 72][i]!} lh={20} h={12} /></span>{[0, 1, 2, 3].map((j) => <Line key={j} w={10} lh={20} h={12} className={styles.num} />)}</div>)}
+            {[0, 1].map((i) => <div key={i} className={styles.byRow}><span className={styles.who}><Slot kind="avatar" /><Line w={[62, 93][i]!} lh={20} h={12} /></span>{[0, 1, 2, 3].map((j) => <Line key={j} w={10} lh={20} h={12} className={styles.num} />)}</div>)}
           </div>
         </div>
       </section>

@@ -29,6 +29,7 @@ import { PublicProfileGhost } from './public-profile-ghost'
 import { workLine } from './public-profile-words'
 import profile from '@/components/company/profile-view.module.css'
 import styles from './public-profile.module.css'
+import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Interiors’", never "Interiors’s"
 
 type Draft = { title: string; bio: string; years: string; shown: boolean; photo: PhotoDraft }
 const draftOf = (m: PublicProfileData['member']): Draft => ({ title: m.portalTitle ?? '', bio: m.portalBio ?? '', years: m.portalYears ? String(m.portalYears) : '', shown: m.portalShown, photo: undefined })
@@ -56,7 +57,7 @@ export function PublicProfileView({ data, from }: { data: PublicProfileData; fro
   const yearsN = d.years.trim() === '' ? null : Number(d.years)
   const yearsBad = yearsN !== null && (!Number.isFinite(yearsN) || yearsN > YEARS_MAX)
   const own = m.isYou
-  const whose = own ? 'your' : `${m.name}’s`
+  const whose = own ? 'your' : `${possessive(m.name)}`
 
   const save = async (): Promise<boolean> => {
     if (yearsBad) { snackbar({ message: couldnt('save the card', `Years from 0 to ${YEARS_MAX}`) }); return false }
@@ -64,7 +65,7 @@ export function PublicProfileView({ data, from }: { data: PublicProfileData; fro
     try {
       const r = await savePublicCard(m.id, { title: d.title, bio: d.bio, years: yearsN, ...(data.mayShow ? { shown: d.shown } : {}), ...(d.photo !== undefined ? { photo: d.photo } : {}) })
       if ('error' in r) { snackbar({ message: couldnt(`save ${whose} card`, refusalOf(r.error)) }); return false }
-      snackbar({ message: own ? 'Your public card is saved' : `${m.name}’s public card is saved`, actionLabel: 'Undo', onAction: () => { void restorePublicCard(m.id, r.previous).then((u) => { if ('error' in u) snackbar({ message: couldnt('put it back', refusalOf(u.error)) }); else router.refresh() }) } })
+      snackbar({ message: own ? 'Your public card is saved' : `${possessive(m.name)} public card is saved`, actionLabel: 'Undo', onAction: () => { void restorePublicCard(m.id, r.previous).then((u) => { if ('error' in u) snackbar({ message: couldnt('put it back', refusalOf(u.error)) }); else router.refresh() }) } })
       router.refresh()
       return true
     } catch { snackbar({ message: couldnt(`save ${whose} card`) }); return false } finally { setBusy(false) }
@@ -83,7 +84,7 @@ export function PublicProfileView({ data, from }: { data: PublicProfileData; fro
       const r = await removeWork(w.id)
       if ('error' in r) { snackbar({ message: couldnt(`take “${w.title}” off`, refusalOf(r.error)) }); return }
       router.refresh()
-      snackbar({ message: `“${w.title}” is off ${own ? 'your' : `${m.name}’s`} profile`, actionLabel: 'Undo', onAction: () => { void restoreWork(w.id).then((u) => { if ('error' in u) snackbar({ message: couldnt('put it back', refusalOf(u.error)) }); else router.refresh() }) } })
+      snackbar({ message: `“${w.title}” is off ${own ? 'your' : `${possessive(m.name)}`} profile`, actionLabel: 'Undo', onAction: () => { void restoreWork(w.id).then((u) => { if ('error' in u) snackbar({ message: couldnt('put it back', refusalOf(u.error)) }); else router.refresh() }) } })
     } catch { snackbar({ message: couldnt(`take “${w.title}” off`) }) }
   }
 
@@ -91,7 +92,7 @@ export function PublicProfileView({ data, from }: { data: PublicProfileData; fro
   const preview = { ...data.card, title: d.title.trim() || m.role, bio: d.bio.trim() || null, years: yearsN && yearsN > 0 && !yearsBad ? yearsN : null,
     photo: d.photo === undefined ? data.card.photo : d.photo }
   const here = `/company/members/${m.id}/profile${from ? `?from=${encodeURIComponent(from)}` : ''}`
-  const title = own ? 'Your public profile' : `${m.name}’s public profile`
+  const title = own ? 'Your public profile' : `${possessive(m.name)} public profile`
   const back = from ?? '/company/members'
   return (
     <CompanyShell title={title} from={back} crumb="" origin={companySectionOf(back) ?? fromLabel(back) ?? 'Back'} skeleton={<PublicProfileGhost />} actions={data.mayEdit ? <>

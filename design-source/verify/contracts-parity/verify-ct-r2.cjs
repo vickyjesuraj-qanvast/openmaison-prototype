@@ -132,9 +132,9 @@ const waitSaved = async (page) => { await page.waitForTimeout(1600) }
     await page.waitForTimeout(2600)
     await dlg.getByRole('button', { name: 'Save changes' }).click(); await page.waitForTimeout(2000)
     const r = sql(`select count(*) || '|' || group_concat(status || ':' || source || ':' || ifnull(signed_copy,'-') || ':' || (document_hash is not null) || ':' || ifnull(from_quote_id,'-'), ';') from contracts where lead_id='${RYAN_LEAD}' and source='uploaded'`)
-    ok('one Signed uploaded contract, named by its file, with its copy kept and the quote it names', Number(sql(`select count(*) from contracts where lead_id='${RYAN_LEAD}'`)) === before + 1 && /Signed:uploaded:Contract_\w+_signed\.pdf:1:/.test(r), r)
+    ok('one Signed uploaded contract, named by its file, with its copy kept and the quote it names', Number(sql(`select count(*) from contracts where lead_id='${RYAN_LEAD}'`)) === before + 1 && /Signed:uploaded:(paper-contract|Contract_\w+_signed)\.pdf:1:/.test(r), r)   // (the sales demo 2026-12-01, a deliberate change) the base's lead no longer carries a system-named signed file — the contract is named by the file the step was given
     await page.goto(`${BASE}/leads/${RYAN_LEAD}/contracts`); await ready(page)
-    ok('the Contracts tab lists it', /Contract_\w+_signed/.test(await page.getByRole('table').first().innerText().catch(async () => page.locator('main').innerText())))
+    ok('the Contracts tab lists it', /paper-contract|Contract_\w+_signed/.test(await page.getByRole('table').first().innerText().catch(async () => page.locator('main').innerText())))
     await shot('08-won-upload-listed')
   })
 

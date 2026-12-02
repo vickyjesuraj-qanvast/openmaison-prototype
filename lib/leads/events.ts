@@ -127,7 +127,7 @@ export async function dropLeadEvents(ids: string[]): Promise<void> {
 export const FIELD_LABELS: Record<string, string> = {
   name: 'Lead name', phone: 'Lead phone number', source: 'Lead source', propertyType: 'Property type', propertyAddress: 'Property address',
   email: 'Lead email', leadAddress: 'Lead address', budgetMinor: 'Budget (S$)', estimatedStartDate: 'Estimated start date', style: 'Style',
-  keyCollection: 'Key collection', condition: 'Condition', areaSqft: 'Area size (sq ft)', notes: 'Remarks', area: 'District', icNumber: 'NRIC / FIN', customerId: 'Customer ID',
+  keyCollection: 'Key collection', condition: 'Condition', areaSqft: 'Area size (sq ft)', notes: 'Remarks', area: 'District', icNumber: 'NRIC / FIN', customerId: 'Client ID',
   /* (pending modules S05 — testers' L-3 · L-4) */
   companyName: 'Company name', companyUen: 'UEN', client2Name: 'Second client', client2Nric: 'Second client’s NRIC / FIN', client2Phone: 'Second client’s mobile',
 }

@@ -426,7 +426,7 @@ function BoardCard({ task, group, groups, now, boardRef, unseen, kept, showClien
                 ) : null}
                 <DropdownItem onSelect={pick('rename')}>Rename</DropdownItem>
                 {outside?.phone ? <DropdownItem onSelect={pick('send-outside')} help={`Opens WhatsApp with the ${T.one} for ${outside.name}`}>Send on WhatsApp</DropdownItem> : null}
-                <DropdownItem onSelect={pick('template')}>Save as a template</DropdownItem>
+                <DropdownItem onSelect={pick('template')}>Save as template</DropdownItem>
                 <DropdownItem onSelect={pick('duplicate')}>Duplicate</DropdownItem>
                 <DropdownItem tone="danger" onSelect={pick('delete')}>Delete</DropdownItem>
               </>

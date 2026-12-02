@@ -4,8 +4,8 @@
  * brief was not on the screen. Every line can be edited; a part the studio edited is kept when the brief is made again. Pure and client-safe.
  * The words are invented copy (his sign-off owed), in the briefs' voice (lib/maison-ai/drafts.ts).
  */
-import { displayDayMonth, groupDigits, moneyCard, daysFromToday } from '@/lib/format'
-import { aimLabel, firstOf, whereWords, type Features, type MeetingBrief } from './model'
+import { displayDayNear, greetName, groupDigits, moneyCard, daysFromToday } from '@/lib/format'
+import { aimLabel, whereWords, type Features, type MeetingBrief } from './model'
 import { type Reading } from './engine'
 
 const list = (xs: string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`)
@@ -47,7 +47,7 @@ export type BriefInput = {
 
 export function briefOf(i: BriefInput): MeetingBrief {
   const r = i.reading, p = r.profile
-  const first = firstOf(i.lead.name)
+  const first = greetName(i.lead.name)   // (the sales demo 2026-11-30, F6) the client by their full name
   const property = homeWords(p.propertyType ?? i.lead.propertyType)
   const whole = p.rooms.includes('Whole home')
   const rooms = p.rooms.filter((x) => x !== 'Whole home').map(lower)
@@ -56,14 +56,14 @@ export function briefOf(i: BriefInput): MeetingBrief {
   const when = new Date(i.meeting.startsAt)
 
   /* ── the summary, three to five sentences ── */
-  const s: string[] = [`Met ${first} ${whereWords(i.meeting.whereKind)} for a ${aim} on ${displayDayMonth(when)}.`]
-  if (whole) s.push(`They want a whole-home renovation of their ${property}${p.areaSqft ? ` of about ${groupDigits(String(p.areaSqft))} sq ft` : ''}.`)
-  else if (rooms.length) s.push(`They talked about the ${list(rooms)} in their ${property}${p.areaSqft ? ` of about ${groupDigits(String(p.areaSqft))} sq ft` : ''}.`)
+  const s: string[] = [`Met ${first} ${whereWords(i.meeting.whereKind)} for a ${aim} on ${displayDayNear(when, i.now)}.`]
+  if (whole) s.push(`${first} wants a whole-home renovation of their ${property}${p.areaSqft ? ` of about ${groupDigits(String(p.areaSqft))} sq ft` : ''}.`)
+  else if (rooms.length) s.push(`${first} talked about the ${list(rooms)} in their ${property}${p.areaSqft ? ` of about ${groupDigits(String(p.areaSqft))} sq ft` : ''}.`)
   const pieces = [p.budgetMinor ? `the budget is ${budgetWords(p.budgetMinor)}` : null, p.styles.length ? `they like a ${list(p.styles)} look` : null, p.timeline ? lower(p.timeline) : null].filter((x): x is string => !!x)
   if (pieces.length) s.push(`${pieces.join('; ').replace(/^./, (c) => c.toUpperCase())}.`)
-  if (p.concerns.length || p.competitors.length) s.push(`They raised ${p.concerns.length ? `${list(p.concerns.map(lower))} concerns` : 'a few doubts'}${p.competitors.length ? ` and are also talking to ${list(p.competitors)}` : p.concerns.includes('Competition') ? ' and are comparing studios' : ''}.`)
-  if (r.dims.decision >= 0.9) s.push('They’re ready to go ahead.')
-  else if (p.decisionMakers) s.push(`They’ll decide together with their ${p.decisionMakers.replace(/^With their /, '')}.`)
+  if (p.concerns.length || p.competitors.length) s.push(`${first} raised ${p.concerns.length ? `${list(p.concerns.map(lower))} concerns` : 'a few doubts'}${p.competitors.length ? ` and is also talking to ${list(p.competitors)}` : p.concerns.includes('Competition') ? ' and is comparing studios' : ''}.`)
+  if (r.dims.decision >= 0.9) s.push(`${first} is ready to go ahead.`)
+  else if (p.decisionMakers) s.push(`${first} will decide together with their ${p.decisionMakers.replace(/^With their /, '')}.`)
   if (!said) s.push('No notes were taken.')
   const summary = s.join(' ')
 
@@ -87,7 +87,7 @@ export function briefOf(i: BriefInput): MeetingBrief {
   const heardOf = [whole ? 'a whole-home renovation' : rooms.length ? `the ${list(rooms)}` : null, p.budgetMinor ? `a budget ${budgetWords(p.budgetMinor)}` : null, p.styles.length ? `a ${p.styles[0]} look` : null].filter((x): x is string => !!x)
   const next = r.estimate.lines.length ? 'We’ll prepare the quote and send it to you shortly.' : p.styles.length && i.features.moodboard ? `We’ll send you a ${p.styles[0]} mood board to look through.` : 'We’ll be in touch with the next steps.'
   const followUp = [
-    `Hi ${first}, thank you for meeting us${today ? ' today' : ` on ${displayDayMonth(when)}`}.`,
+    `Hi ${first}, thank you for meeting us${today ? ' today' : ` on ${displayDayNear(when, i.now)}`}.`,
     heardOf.length ? `Here’s what we discussed for your ${property}: ${list(heardOf)}.` : null,
     next,
     p.decisionMakers ? `Happy to meet again with your ${p.decisionMakers.replace(/^With their /, '')} too.` : null,

@@ -13,6 +13,7 @@ import { couldnt, refusalOf } from '@/components/leads/tasks/use-run'
 import { renderMessageTarget, sendRenderToMessages } from '@/app/projects/messages-actions'
 import { withFrom } from '@/lib/nav'
 import styles from './messages.module.css'
+import { greetName } from '@/lib/format'
 
 /**
  * (parity map 2026-10-10, TD-122 — 1.0's AI Visualizer › full view › Send to Chat) **Send to Chat** on the AI Visualizer's canvas bar: a
@@ -38,7 +39,7 @@ export function SendToMessages({ leadId, version }: { leadId: string | null; ver
   const [body, setBody] = useState('')
   const [busy, setBusy] = useState(false)
   if (!target || !version || !leadId) return null
-  const first = target.client.split(/\s+/)[0] ?? target.client
+  const first = greetName(target.client)
   const start = () => { setChannel('client'); setBody(`A new look for the ${version.room.toLowerCase()} — V${version.n}. What do you think?`); setOpen(true) }
   const send = async () => {
     setBusy(true)

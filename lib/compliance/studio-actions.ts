@@ -24,7 +24,7 @@ export const STUDIO_ACTIONS: readonly StudioAction[] = [
       "Track record of completed HDB renovation projects",
     ],
     steps: [
-      "Click 'Open HDB Portal' below to access the DRC contractor search page.",
+      "Press ‘Open HDB portal’ below to access the DRC contractor search page.",
       "Search for '{LegalName}' or UEN '{UEN}' to check if you are already listed.",
       "If not listed, navigate to the contractor registration section and download the application form.",
       "Gather your bizSAFE certificate, Public Liability Insurance policy, and ACRA business profile.",
@@ -50,7 +50,7 @@ export const STUDIO_ACTIONS: readonly StudioAction[] = [
       "S$200 non-refundable processing fee",
     ],
     steps: [
-      "Click 'Open CaseTrust Portal' below to access the renovation accreditation overview.",
+      "Press ‘Open CaseTrust portal’ below to access the renovation accreditation overview.",
       "Download the Renovation scheme information kit and review the criteria checklist.",
       "Use '{LegalName}' as your business name and '{UEN}' in all application fields.",
       "Prepare your standard renovation contract, deposit policy, and complaints documentation.",
@@ -75,7 +75,7 @@ export const STUDIO_ACTIONS: readonly StudioAction[] = [
       "MOM-approved WSH auditor contact (for on-site audit)",
     ],
     steps: [
-      "Click 'Apply for bizSAFE' below to access the WSH Council application portal.",
+      "Press ‘Open WSH Council portal’ below to access the WSH Council application portal.",
       "Select 'bizSAFE Enterprise' from the available programme options.",
       "Appoint an internal WSH Champion for '{LegalName}' and register their details.",
       "Complete the online Risk Assessment training (if your champion has not done so already).",
@@ -94,15 +94,15 @@ export const STUDIO_ACTIONS: readonly StudioAction[] = [
     need: [
       "Your studio name: {LegalName}",
       "UEN of the contractor(s) you wish to verify",
-      "License type to check (Builder's License, Specialist Builder, etc.)",
+      "Licence type to check (Builder’s licence, Specialist Builder, etc.)",
     ],
     steps: [
-      "Click 'Open BCA Dataset' below to access the licensed builders and contractors dataset.",
+      "Press ‘Open BCA dataset’ below to access the licensed builders and contractors dataset.",
       "Use the search or filter tool to look up contractor UENs or company names.",
-      "Verify the license type, grade (for Builder's Licensing), and validity period.",
-      "Check whether your own studio needs a builder's license if you are undertaking structural scopes.",
-      "Document the license details for each sub-contractor before signing sub-contracts.",
-      "Re-verify sub-contractor licenses at the start of each new project, as licenses may expire.",
+      "Verify the licence type, grade (for a builder’s licence), and validity period.",
+      "Check whether your own studio needs a builder’s licence if you are undertaking structural scopes.",
+      "Document the licence details for each sub-contractor before signing sub-contracts.",
+      "Re-verify sub-contractor licences at the start of each new project, as licences may expire.",
     ],
     links: [{ label: "BCA Licensed Builders Dataset", url: "https://data.gov.sg/datasets/d_19573c579879be15623f2e1e3854926d/view" }],
     primary: { label: "Open BCA dataset", url: "https://data.gov.sg/datasets/d_19573c579879be15623f2e1e3854926d/view" },
@@ -119,7 +119,7 @@ export const STUDIO_ACTIONS: readonly StudioAction[] = [
       "S$5.50 per downloaded business profile report",
     ],
     steps: [
-      "Click 'Open BizFile+' below to access the ACRA business portal.",
+      "Press ‘Open BizFile+’ below to access the ACRA business portal.",
       "Log in using CorpPass with credentials authorised for '{LegalName}'.",
       "Search for your company using UEN '{UEN}' and view your current business profile.",
       "Download the latest business profile report (required for most regulatory submissions).",

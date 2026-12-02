@@ -15,7 +15,7 @@ import { runsStudio } from '@/lib/leads/assign-policy'
 import { PROJECT_TYPES } from '@/lib/projects/model'
 import { SETTINGS_RULE } from '@/lib/projects/handover-model'
 import { ALERT_DAYS_MAX, ALERT_DAYS_MIN, ANSWER_RULE, ASK_RULE, MORE_TIME_RULE, SCHEDULE_RULES_KEY, TYPE_DEFAULTS_KEY, answersSchedule, asksForTime, asksPastEnd, doneAtOnce, mayAskForTime, parseScheduleRules, parseTypeDefaults, sharesAtOnce, type ScheduleRules } from '@/lib/projects/schedule-rules'
-import { titleCaseName, studioDayNumber, stampOn } from '@/lib/format'
+import { titleCaseName, studioDayNumber, stampOn, greetName, possessive } from '@/lib/format'
 import { canOpenLead, fetchViewer } from '@/lib/leads/visibility'
 import type { Viewer } from '@/lib/leads/assign-policy'
 import { revalidateLead } from '@/lib/leads/queries'
@@ -209,7 +209,7 @@ export async function createSchedule(projectId: string, input: { start: string; 
   const ties = await tiesFor(p, made.drafts)
   /* (B-06) A schedule set up mid-job knows what already happened: a milestone that ended before today starts as Done, the one running today
      as In progress (as R69 lays out the demo) — the Start card says so before Create. (gaps build, package C — 10) one under way has started. */
-  const statusOf = (d: Draft) => (d.end < today ? 'done' : d.start <= today ? 'in_progress' : 'not_started')
+  const statusOf = (d: Draft) => (d.end < today ? 'done' : p.stage !== 'setting_up' && d.start <= today ? 'in_progress' : 'not_started')   // (the sales demo 2026-11-30, audit F30) a project still setting up has nothing under way until it starts
   await db.insert(projectMilestones).values(made.drafts.map((d, i) => ({
     id: ids[i]!, projectId: p.id, title: d.title, position: i, startDate: dateOfDay(d.start), endDate: dateOfDay(d.end), status: statusOf(d),
     doneAt: statusOf(d) === 'done' ? dateOfDay(d.end) : null, startedAt: statusOf(d) !== 'not_started' ? dateOfDay(d.start) : null,
@@ -279,7 +279,7 @@ export async function rebuildSchedule(projectId: string, input: { start?: string
   /* payments: what the kept milestones carry stays; a stage that was on a dropped one goes to the new ones by the usual rule */
   const keptRefs = new Set(list.filter((m) => plan.rows.some((x) => x.keep === m.id) && m.paymentRef).map((m) => m.paymentRef!))
   const ties = await tiesFor(p, placed, { taken: keptRefs, free: (i) => !placed[i]!.keep })
-  const statusOf = (x: Placed) => (x.end < today ? 'done' : x.start <= today ? 'in_progress' : 'not_started')
+  const statusOf = (x: Placed) => (x.end < today ? 'done' : p.stage !== 'setting_up' && x.start <= today ? 'in_progress' : 'not_started')
   const added = placed.filter((x) => !x.keep)
   if (added.length) await db.insert(projectMilestones).values(added.map((x) => {
     const i = placed.indexOf(x)
@@ -701,7 +701,7 @@ export async function readMarkDone(id: string): Promise<MarkDoneRead | Refusal> 
   }
   return {
     projectId: g.p.id,
-    project: { name: g.p.name, client, first: client.split(/\s+/)[0] ?? client },
+    project: { name: g.p.name, client, first: greetName(client) },
     milestone: { id, title: me.title, start: me.start, end: me.end, status: me.status, tasksOpen: me.tasks.total - me.tasks.done, tasksTotal: me.tasks.total, doneAsked: !!me.doneAsked, confirmAsked: me.confirm.askedAt !== null, visible: me.clientVisible },
     today,
     followers: followersOf(g.list, id).map((f) => g.list.find((m) => m.id === f)).filter((m): m is Milestone => !!m && m.status !== 'done').map((m) => ({ id: m.id, title: m.title })),
@@ -768,7 +768,7 @@ async function runDoneTicks(p: Project, id: string, t: DoneTicks, role: Viewer, 
   const [row] = await db.select().from(projectMilestones).where(eq(projectMilestones.id, id)).limit(1)
   if (!row) return { parts, refused, undo, told }
   const [lead] = await db.select({ name: leads.name }).from(leads).where(eq(leads.id, p.leadId)).limit(1)
-  const first = titleCaseName(lead?.name ?? 'The client').split(/\s+/)[0] ?? 'the client'
+  const first = greetName(titleCaseName(lead?.name ?? 'The client')) || 'the client'
   const say = (what: string, why: string) => refused.push(`Couldn’t ${what} — ${why.replace(/[.]+$/, '')}.`)
   /* 1 · ask the client to confirm it */
   if (t.askConfirm && !row.confirmAskedAt) {
@@ -838,7 +838,7 @@ export async function undoMarkDone(u: DoneUndo): Promise<{ ok: true; unsent: Hel
   if (!isMilestoneStatus(u.status)) return { error: 'Choose a status' }
   const at = typeof u.at === 'number' && Number.isFinite(u.at) ? u.at : Date.now()
   const [lead] = await db.select({ name: leads.name }).from(leads).where(eq(leads.id, g.p.leadId)).limit(1)
-  const first = titleCaseName(lead?.name ?? 'The client').split(/\s+/)[0] ?? 'The client'
+  const first = greetName(titleCaseName(lead?.name ?? 'The client')) || 'The client'
   /* what came after it keeps it */
   if (g.row.confirmAnsweredAt && g.row.confirmAnsweredAt.getTime() > at) return { error: `${first} has answered since — ${shortTitle(g.row.title)} stays done` }
   if (u.invoice && typeof u.invoice.invoiceId === 'string') {
@@ -983,7 +983,7 @@ export async function saveMilestone(id: string, patch: MilestonePatch): Promise<
   if (ne - ns > DAYS_MAX) return { error: 'A milestone runs ten years at most' }
   if (patch.end !== undefined && asksPastEnd(g.viewer, me0, studioDayNumber(now.getTime()), ne)) return { error: MORE_TIME_RULE }   // (simplify Q-18) the panel asks for more time instead
   const [lead] = await db.select({ name: leads.name }).from(leads).where(eq(leads.id, p.leadId)).limit(1)
-  const client = lead ? titleCaseName(lead.name).split(/\s+/)[0]! : 'the client'
+  const client = lead ? greetName(titleCaseName(lead.name)) : 'the client'
   if (patch.title !== undefined) {
     const t = clean(patch.title, TITLE_MAX)
     if (!t) return { error: 'Give the milestone a name' }
@@ -1338,7 +1338,7 @@ export async function shareSchedule(projectId: string, input: { note: string; on
   const [lead] = await db.select({ name: leads.name }).from(leads).where(eq(leads.id, p.leadId)).limit(1)
   const who = lead ? titleCaseName(lead.name) : 'the client'
   await notify('schedule_shared', [...(await studioRunnerIds()), ...(await leadMemberIds(p.leadId))].filter((id) => !asked.has(id)), {
-    title: `${await actorName()} shared ${p.name}’s schedule with ${who}`,   // (invented copy)
+    title: `${await actorName()} shared ${possessive(p.name)} schedule with ${who}`,   // (invented copy)
     body: last ? `${plural(changes.length, 'change')}${note ? ` — “${note.replace(/[.!?]+$/, '')}”` : ''}` : `The first share${note ? ` — “${note.replace(/[.!?]+$/, '')}”` : ''}`,
     href: `/projects/${p.id}/schedule`, leadId: p.leadId,
   })
@@ -1527,7 +1527,7 @@ export async function resolveStage(id: string, input: { note: string; askAgain?:
   const client = l ? titleCaseName(l.name) : undefined
   const eventId = await logProjectEvent(db, g.p.leadId, g.p.id, 'project_stage_resolved', { ...ev(g.p), id, title: g.row.title, note, askedAgain: again, name: client })
   touch(g.p.id, g.p.leadId)
-  const first = client?.split(' ')[0] ?? 'the client'
+  const first = greetName(client) || 'the client'
   return { sentence: `${shortTitle(g.row.title)} marked resolved — ${first} reads your note${again ? ` and is asked to confirm it again` : ''}.`, undo: { id, eventId, before } }
 }
 export async function undoResolveStage(u: ResolveUndo): Promise<{ ok: true } | Refusal> {

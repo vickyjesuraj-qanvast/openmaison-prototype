@@ -114,7 +114,8 @@ const DESK = { viewport: { width: 1440, height: 1024 } }
         await go(p, `/projects/${BEN}/${t}`)
         const m = await pillNames(p)   // (Projects on the move 2026-11-02, a deliberate change) the pill names it (P-06)
         /* (the consistency round 2026-11-25, a deliberate change — F1 A3-47) the pill also says what waits in the views it folds away: "View: Issues · 4 more" */
-        ok(m && m.whole && new RegExp(`^View: ${VIEW_WORD[t]}( · \\d+ more)?$`).test(m.text), `${tag}: on ${t} its own view is named, whole (the pill — Projects on the move 2026-11-02, a deliberate change) (the consistency round 2026-11-25, a deliberate change)`, JSON.stringify(m))
+        /* (the phone pass's calls, 2026-12-01, a deliberate change — REG-7817, q19) a phone's pill says the view alone: "Issues · 4 more" */
+        ok(m && m.whole && new RegExp(`^${VIEW_WORD[t]}( · \\d+ more)?$`).test(m.text), `${tag}: on ${t} its own view is named, whole (the pill — Projects on the move 2026-11-02, a deliberate change) (the consistency round 2026-11-25, a deliberate change) (the phone pass's calls, 2026-12-01, a deliberate change)`, JSON.stringify(m))
       }
       /* a pick of a neighbour goes there, and lands with that one named — (Projects on the move 2026-11-02, a deliberate change) through the pill's sheet */
       await go(p, `/projects/${BEN}/updates`)
@@ -122,7 +123,7 @@ const DESK = { viewport: { width: 1440, height: 1024 } }
       await p.getByRole('menuitemradio', { name: /^Issues/ }).tap()   // (the calm UI build 2026-10-27, a deliberate change) the view reads "Issues" (3-37)
       await p.waitForURL(/\/tickets/, { timeout: 15000 }); await settle(p, 1300)
       const m = await pillNames(p)
-      ok(m && m.whole && /^View: Issues( · \d+ more)?$/.test(m.text), `${tag}: a pick of Tickets lands on Tickets with its view named (the consistency round 2026-11-25, a deliberate change: "· n more")`, JSON.stringify(m))
+      ok(m && m.whole && /^Issues( · \d+ more)?$/.test(m.text), `${tag}: a pick of Tickets lands on Tickets with its view named (the consistency round 2026-11-25, a deliberate change: "· n more") (the phone pass's calls, 2026-12-01, a deliberate change: no "View:" on a phone)`, JSON.stringify(m))
       if (tag === '320') await shot(p, '01-views-tickets-320')
       await c.close()
     }
@@ -309,7 +310,9 @@ const DESK = { viewport: { width: 1440, height: 1024 } }
       await c.close()
       const q = await ctxOf(PHONE_390); const t = await q.newPage(); watch(t, 'ticket-390')
       await go(t, `/projects/${BEN}/tickets`)
-      await t.locator('[data-testid="ticket-card"]').first().tap(); await settle(t, 1200)
+      /* (the sales demo 2026-12-01, a deliberate change) the rebuilt demo's first ticket on this project has no photo: the card tapped is the one that carries one (read from the records) */
+      const photoSubject = sql(`select subject from project_tickets where project_id = '${BEN}' and photos is not null and photos != '' and photos != '[]' and status not in ('closed', 'resolved') order by created_at desc limit 1`)
+      await t.locator('[data-testid="ticket-card"]').filter({ hasText: photoSubject }).first().tap(); await settle(t, 1200)
       const ph = await box(t, '[role="dialog"] [aria-label^="Photo 1 of"]')
       ok(ph.w >= 44 && ph.h >= 44, `390: a ticket's photo is a 44 press (${Math.round(ph.w)}×${Math.round(ph.h)})`)
       await shot(t, '08-ticket-photo-390')

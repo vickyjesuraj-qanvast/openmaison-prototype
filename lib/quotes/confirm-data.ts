@@ -20,7 +20,7 @@ export type ConfirmExtras = {
   /** (REG-626, parity §8.2 · E-110) The link confirms only a quote the studio has sent; a draft says it is still being prepared. */
   open: boolean
   /** (REG-626, parity Q-32) The optional works the client may pick: each line's price with its GST, and what they answered. */
-  optional: { id: string; name: string; description: string | null; minor: number; choice: 'want' | 'skip' | null }[]
+  optional: { id: string; name: string; description: string | null; minor: number; /** (the sales demo 2026-11-30, Q7) the figure carries GST — the cards print the line without it, so the tick list says which it is */ withGst: boolean; choice: 'want' | 'skip' | null }[]
   /** (S44Q — row 357) Settings › Quotes & pricing: the client may tick them (on, as always) — off, the page lists them read-only and the client
       asks the designer to add one */
   picks: boolean
@@ -84,7 +84,7 @@ export async function fetchConfirmExtras(quoteId: string): Promise<ConfirmExtras
     grades: q.kind === 'variation' ? null : await confirmGradesOf(q),   // (wave C — item 1)
     open: isConfirmable(q.status),
     picks: rules.clientPicksOptional,
-    optional: items.map((i) => ({ id: i.id, name: i.name, description: i.description, minor: Math.round(lineTotalMinor(i) * (1 + (q.gstEnabled && i.printAs !== 'behalf' ? i.gstPct / 100 : 0))), choice: i.clientChoice === 'want' || i.clientChoice === 'skip' ? i.clientChoice : null })),
+    optional: items.map((i) => ({ id: i.id, name: i.name, description: i.description, minor: Math.round(lineTotalMinor(i) * (1 + (q.gstEnabled && i.printAs !== 'behalf' ? i.gstPct / 100 : 0))), withGst: q.gstEnabled && i.printAs !== 'behalf' && i.gstPct > 0, choice: i.clientChoice === 'want' || i.clientChoice === 'skip' ? i.clientChoice : null })),
     /* (the bug-hunt 2026-11-21, R3-5) a file of the quote's own lead opens for a client who isn't signed in — at its share address, as the portal's.
        (the bug-hunt 2026-11-21 — FX3's question 3) the file itself, as uploaded — a drawing's PDF opens as the PDF, never its first-page picture */
     files: files.map(({ leadId, ...f }) => ({ ...f, thumb: f.thumb ? (leadId === q.leadId ? fileSharePath(f.id) : null) ?? f.thumb : null })),   // a file with no picture stays a name, as before

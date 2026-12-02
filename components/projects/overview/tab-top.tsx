@@ -24,6 +24,7 @@ import { NeedAnswerDialogs } from './answer-dialogs'
 import styles from '../project-overview.module.css'
 import card from '@/components/leads/detail/card.module.css'
 import todoStyles from '@/components/projects/schedule/schedule-todos.module.css'   // (Vicky's Schedule layout 2026-11-25) the offer's place in the card
+import { greetName } from '@/lib/format'
 
 /**
  * (the project page 2026-11-24 — Vicky's "go with your recommendations and build it", P1 · P10 · P11 · P13 · P14 · P15) A project has no
@@ -38,7 +39,7 @@ import todoStyles from '@/components/projects/schedule/schedule-todos.module.css
 export const TOP_SHOWN = [3, 2] as const
 
 /** The client's first name, as the page says it. */
-export const firstOf = (name: string) => name.split(/\s+/)[0] ?? name
+export const firstOf = (name: string) => greetName(name)
 
 /**
  * The Overview's Needs handlers for a tab's top (`slug` — the view it sits on, so a record opened from it comes back here). Every run goes

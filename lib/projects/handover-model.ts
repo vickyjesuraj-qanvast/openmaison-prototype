@@ -10,7 +10,7 @@
  * puts the project back In progress. Delete is soft, the Owners' and Admins', refused while money is recorded against the project.
  */
 import { runsStudio } from '@/lib/leads/assign-policy'
-import { dayOfStamp } from '@/lib/format'
+import { EMPTY, dayOfStamp, greetName, possessive } from '@/lib/format'
 import { allows, override, roleOf, type Who as Member } from '@/lib/settings/role-resolve'   // (the pending calls build 2026-11-03, card p1-b1) the one resolver
 import { money2 } from '@/lib/quotes/math'
 import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos
@@ -142,7 +142,7 @@ const list = (xs: string[]) => (xs.length <= 2 ? xs.join(' and ') : `${xs.slice(
 const q = (s: string) => `“${s}”`
 
 export function handoverChecklist(f: HandoverFacts, viewer?: FixViewer): ChecklistItem[] {
-  const first = f.client.split(' ')[0] ?? f.client
+  const first = greetName(f.client)
   const open = f.milestones.open
   const items: ChecklistItem[] = [
     {
@@ -198,8 +198,8 @@ export function handoverChecklist(f: HandoverFacts, viewer?: FixViewer): Checkli
      left, deferrable as every row is *(invented copy)* */
   if ((m.heldMinor ?? 0) > 0) {
     items.push({
-      key: 'credit-held', label: `Nothing of ${first}’s credit is left`, met: false,
-      why: `${money2(m.heldMinor!)} of ${first}’s money is held as credit — take it off an invoice, or refund it.`,
+      key: 'credit-held', label: `Nothing of ${possessive(first)} credit is left`, met: false,
+      why: `${money2(m.heldMinor!)} of ${possessive(first)} money is held as credit — take it off an invoice, or refund it.`,
       action: { label: 'Open Payments', tab: 'money' }, open: `${money2(m.heldMinor!)} held`,
     })
   }
@@ -233,7 +233,7 @@ export function handoverChecklist(f: HandoverFacts, viewer?: FixViewer): Checkli
       why: c.length ? `${c.length === 1 ? `${q(c[0]!.title)} is` : `${list(c.map((x) => q(x.title)))} are`} still to do.` : null,
       action: c.length ? { label: 'Open Compliance', tab: 'compliance' } : null,
       open: c.length ? `${plural(c.length, 'compliance item')} to do` : null,
-      ...(viewer && c.length ? { fixes: c.slice(0, 4).map((x) => ({ kind: 'compliance-done' as const, itemId: x.id, title: x.title, label: c.length > 1 ? `Mark “${shortName(x.title)}” done` : 'Mark done' })) } : {}),
+      ...(viewer && c.length ? { fixes: c.slice(0, 4).map((x) => ({ kind: 'compliance-done' as const, itemId: x.id, title: x.title, label: c.length > 1 ? `Mark “${shortName(x.title)}” done` : 'Mark as done' })) } : {}),
     })
   }
   const t = f.tickets ?? []
@@ -433,7 +433,7 @@ export function closingLines(s: ClosingSummary, fmt: (minor: number) => string =
       /* (the calm UI build 2026-10-27, 3-16) the plan as the caption — "The quote planned 24%" — never "points over the expected 0%"; the late tone
          only when the margin fell short of a plan (`marginAgainstPlan`) */
       const vsPlan = marginAgainstPlan(c)
-      out.push({ key: 'margin', label: 'Margin', value: c.marginPct !== null ? pct(c.marginPct) : '--',
+      out.push({ key: 'margin', label: 'Margin', value: c.marginPct !== null ? pct(c.marginPct) : EMPTY,
         caption: c.marginPct !== null && c.expectedMarginPct !== null && c.expectedMarginPct > 0 ? `The quote planned ${pct(c.expectedMarginPct)}` : c.word, ...(vsPlan?.below ? { tone: 'alert' as const } : {}) })
     }
     if (m.refundMinor) out.push({ key: 'refund', label: 'To refund', value: money2_(m.refundMinor), caption: 'Collected beyond the contract', tone: 'alert' })

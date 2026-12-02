@@ -8,7 +8,7 @@ import { Chips } from '@/components/om/chips'
 import { Icon } from '@/components/om/icon'
 import { useSnackbar } from '@/components/om/snackbar'
 import { couldnt, refusalOf } from '@/components/leads/tasks/use-run'
-import { displayDate, displayTime } from '@/lib/format'
+import { displayDate, displayTime, possessive } from '@/lib/format'
 import type { CountersignView } from '@/lib/contracts/countersign-server'
 import type { PaperMark } from '@/lib/contracts/countersign'
 import { countersignDocument } from '@/app/contracts/countersign-actions'
@@ -41,7 +41,7 @@ export function CountersignDialog({ open, onClose, view, kind, id, now, onDone }
       onClose(); onDone()
       const went = r.sent.filter((s) => s.status === 'sent' || s.status === 'held').map((s) => (s.channel === 'whatsapp' ? 'WhatsApp' : 'email'))
       const held = r.sent.find((s) => s.status === 'not_in_plan' || s.status === 'blocked' || s.status === 'no_address' || s.status === 'failed')
-      snackbar({ message: went.length ? `Countersigned — the signed copy went to ${r.clientFirst} by ${went.join(' and ')}` : held ? `Countersigned — the signed copy couldn’t go by ${held.channel === 'whatsapp' ? 'WhatsApp' : 'email'}; it’s on ${r.clientFirst}’s link` : `Countersigned — the signed copy is on ${r.clientFirst}’s link` })
+      snackbar({ message: went.length ? `Countersigned — the signed copy went to ${r.clientFirst} by ${went.join(' and ')}` : held ? `Countersigned — the signed copy couldn’t go by ${held.channel === 'whatsapp' ? 'WhatsApp' : 'email'}; it’s on ${possessive(r.clientFirst)} link` : `Countersigned — the signed copy is on ${possessive(r.clientFirst)} link` })
     } catch (e) { snackbar({ message: couldnt('countersign it', refusalOf(e)) }) }
     finally { setBusy(false) }
   }
@@ -63,7 +63,7 @@ export function CountersignDialog({ open, onClose, view, kind, id, now, onDone }
             <span className={styles.mark}>
               {view.me.signature ? <Mark sig={view.me.signature} /> : <span className={styles.empty}>No signature saved</span>}
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img className={styles.stamp} src={view.issuer.stamp} alt={`${view.issuer.name}’s stamp`} data-testid="countersign-stamp" />
+              <img className={styles.stamp} src={view.issuer.stamp} alt={`${possessive(view.issuer.name)} stamp`} data-testid="countersign-stamp" />
             </span>
             <span className={styles.name}>For {view.issuer.name}</span>
             <span className={styles.caption}>{view.me.name} · countersigned {displayDate(today)}</span>

@@ -12,6 +12,8 @@
 /* (the restore 2026-10-31 — R-271) the groups are the house tables again (plan.module.css, composed by CreditsTable): the "what to know" cell's
    words, wrapping (finance.module.css `.wrapLine`, the calm UI build's 5-25) */
 .know { font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); min-width: 0; }
+/* (the sales demo 2026-12-01) a waiting To pay row's reason, in the verb's place: reading from the start, the ⋮ keeps the end */
+.why.why { margin-right: auto; text-align: start; }
 /* the title of a Recently row: the record's name in the page's ink (the listing's rule, REG-450 — primary on hover), opening it */
 .title {
   display: inline; padding: 0; margin: 0; border: 0; background: none; cursor: pointer; text-align: left; text-decoration: none;

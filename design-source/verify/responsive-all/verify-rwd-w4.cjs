@@ -33,6 +33,9 @@ let pass = 0, fail = 0
 const ok = (c, what, more = '') => { if (c) { pass++; console.log(`  ✓ ${what}`) } else { fail++; console.log(`  ✗ ${what}${more ? ` — ${more}` : ''}`) } }
 const settle = (p, ms = 800) => p.waitForTimeout(ms)
 const go = async (p, url) => { await p.goto(BASE + url, { waitUntil: 'networkidle' }); await settle(p, 1400) }
+/* (the sales demo 2026-12-01, a deliberate change — F10) a Settings card folds: Quote rules, Meetings and Finance rules draw one card open and the rest as a head with its count; this probe measures
+   what a card holds, so it opens the folded cards the way the app's own address does (`#trades` opens its card) — the same attribute the card's press sets */
+const unfold = (p) => p.evaluate(() => document.querySelectorAll('[data-fold-card]:not([data-open])').forEach((c) => c.setAttribute('data-open', '')))
 const shot = (p, name) => p.screenshot({ path: path.join(dir, `${name}.png`) }).catch(() => {})
 const SIZES = { 320: [320, 640], 390: [390, 844], 768: [768, 1024], 1024: [1024, 768], 844: [844, 390], 1280: [1280, 800], 1440: [1440, 1024] }
 const ctxOf = (b, w) => { const [width, height] = SIZES[w]; const touch = w < 1280; return b.newContext({ viewport: { width, height }, isMobile: touch, hasTouch: touch, reducedMotion: 'reduce' }) }
@@ -68,6 +71,7 @@ const ROUTES = ['/company/profile', '/company/members', '/company/questionnaire'
     {
       const c = await ctxOf(b, 320); const p = await c.newPage(); p.on('pageerror', (e) => errors.push(String(e).slice(0, 160)))
       await go(p, '/settings?section=quotes')
+      await unfold(p)
       const btn = p.getByTestId('new-quote-defaults-change')
       await btn.scrollIntoViewIfNeeded(); const r = await box(btn)
       ok(r.l >= 0 && r.r <= r.vw, `320 · "Change in … › New quotes" keeps to the screen (${Math.round(r.l)}–${Math.round(r.r)} of ${r.vw})`)
@@ -86,6 +90,7 @@ const ROUTES = ['/company/profile', '/company/members', '/company/questionnaire'
     {
       const c = await ctxOf(b, 390); const p = await c.newPage()
       await go(p, '/settings?section=finance')
+      await unfold(p)
       const row = await firstDocRow(p)
       await row.scrollIntoViewIfNeeded()
       const m = await row.evaluate((r) => {
@@ -180,6 +185,7 @@ const ROUTES = ['/company/profile', '/company/members', '/company/questionnaire'
     {
       const c = await ctxOf(b, 390); const p = await c.newPage()
       await go(p, '/settings?section=quotes')
+      await unfold(p)
       /* (UAT round 2026-11-01, wave A — item 6b, a deliberate change) Trades is a card table now (Trade · Default markup · Trade note): the
          name is a word in its row, standing 44 under a finger inside the row's drawn height */
       const trade = p.locator('[data-testid="trade"] button[class*="__name"]').first()
@@ -244,11 +250,13 @@ const ROUTES = ['/company/profile', '/company/members', '/company/questionnaire'
     {
       const c = await ctxOf(b, 1440); const p = await c.newPage()
       await go(p, '/settings?section=quotes')
+      await unfold(p)
       const tn = await box(p.locator('[data-testid="trade"] button[class*="__name"]'))   // (UAT round 2026-11-01, wave A — item 6b, a deliberate change) the table's name
       ok(Math.round(tn.h) <= 24, `1440 · a trade's name is its word's height (${Math.round(tn.h)})`)
       const cb = await box(p.getByTestId('new-quote-defaults-change'))
       ok(Math.round(cb.h) === 36, `1440 · "Change in … › New quotes" is one 36 line (${Math.round(cb.h)})`)
       await go(p, '/settings?section=finance')
+      await unfold(p)
       const rows = await (await firstDocRow(p)).evaluate((r) => { const ks = [...r.children].map((k) => Math.round(k.getBoundingClientRect().top)); return Math.max(...ks) - Math.min(...ks) })
       ok(rows < 24, `1440 · a document row is one line (its parts within ${rows}px)`)
       await go(p, `/templates/${TPL}`)

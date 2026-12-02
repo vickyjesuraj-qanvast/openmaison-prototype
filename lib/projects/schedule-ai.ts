@@ -16,6 +16,7 @@
 import { nextWeekday } from './schedule-model'
 import { PHASES, type Draft } from './schedule-phases'
 import { complianceKindOf, type ComplianceKind } from '@/lib/compliance/model'
+import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Interiors’", never "Interiors’s"
 
 /** (UAT row 559) `from` — the variation order a line came from ("VO-1"), when the draft reads the contract's work (lib/projects/schedule-variations.ts). */
 export type AiLine = { trade: string | null; name: string; section: string | null; from?: string | null }
@@ -138,7 +139,7 @@ export function draftTimeline(input: AiInput, start: number, skip: readonly stri
 
   const trades = new Set(input.lines.map((l) => stageOfLine(l)).filter(Boolean)).size
   const read = [
-    input.quoteNumber ? `${input.quoteNumber}’s ${input.lines.length} line${input.lines.length === 1 ? '' : 's'}${input.variations?.length ? ` with ${words(input.variations)}` : ''}` : null,   // (UAT row 559) the approved orders' work in
+    input.quoteNumber ? `${possessive(input.quoteNumber)} ${input.lines.length} line${input.lines.length === 1 ? '' : 's'}${input.variations?.length ? ` with ${words(input.variations)}` : ''}` : null,   // (UAT row 559) the approved orders' work in
     trades ? `${trades} kind${trades === 1 ? '' : 's'} of work` : null,
     input.rooms.length ? `the scope’s ${input.rooms.length} room${input.rooms.length === 1 ? '' : 's'}` : null,
     input.propertyType ? `${/^(?:[aeiou]|hdb)/i.test(input.propertyType) ? 'an' : 'a'} ${input.propertyType}` : null,

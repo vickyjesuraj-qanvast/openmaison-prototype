@@ -53,7 +53,10 @@ const openQuote = async (page, id) => { await page.goto(`${BASE}/quotes/${id}`);
     const cp = await ctx.newPage(); await cp.goto(`${BASE}/confirm/${OM1}`); await ready(cp)
     const box = cp.getByTestId('confirm-optional')
     ok('the card lists the two optional works', (await box.getByRole('checkbox').count()) === 2 && (await box.innerText()).includes(opt[0][1]))
-    ok('the shared file is listed', /Q-101/.test(await cp.getByTestId('confirm-files').innerText()))
+    /* (the sales demo 2026-12-01, a deliberate change) the demo's quote shares a floor plan, not a Q-101 file: the shared file's name is read from the records */
+    const sharedNames = sql(`select f.name from quote_files qf join lead_files f on f.id = qf.file_id where qf.quote_id='${OM1}'`).split('\n').filter(Boolean)
+    const filesTxt = await cp.getByTestId('confirm-files').innerText()
+    ok('the shared file is listed', sharedNames.length > 0 && sharedNames.every((n) => filesTxt.includes(n)))
     await box.getByRole('checkbox', { name: `Add ${opt[0][1]}` }).click({ force: true })
     ok('“With your picks” adds it', (await cp.getByTestId('confirm-with-picks').count()) === 1)
     await cp.screenshot({ path: `${S}/shots-qe4/03-confirm-picks.png` })

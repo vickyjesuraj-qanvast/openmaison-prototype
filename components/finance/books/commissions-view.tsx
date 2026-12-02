@@ -13,7 +13,7 @@ import { GHOST_MIN_MS } from '@/components/shell/page-reveal'
 import { couldnt, refusalOf } from '@/components/leads/tasks/use-run'
 import type { TableColumnDef } from '@/components/om/table-columns'
 import { money2 } from '@/lib/quotes/math'
-import { displayDate } from '@/lib/format'
+import { EMPTY, displayDate, displayDateNear, possessive } from '@/lib/format'
 import { methodLabel } from '@/lib/finance/model'
 import { SCOPE_LABEL, owedOldestFirst, pctWords, ruleWords, type CommissionAsk, type CommissionLine, type CommissionPayoutRecord } from '@/lib/finance/commission'
 import type { CommissionsData } from '@/lib/finance/books'
@@ -121,6 +121,7 @@ export function CommissionsView({ data, open }: { data: CommissionsData; open: s
   }, [open, data.asks])
   /* (the calm UI build, W-445) the signed-in member by name, with "(you)" — To do names the same person "Dane" */
   const person = (id: string | null) => { const name = data.people.find((m) => m.id === id)?.name ?? (id === data.viewer.id ? data.viewer.name : 'A member'); return id === data.viewer.id ? `${name} (you)` : name }
+  const [today] = useState(() => Date.now())   // (the sales demo 2026-11-30, F20) the real now — this year's year stays off a day
   const payNowOf = (id: string) => data.people.find((m) => m.id === id)?.paynow ?? null   // (simplify round 2) handed in only to whoever pays
   const project = (id: string) => data.projects.find((p) => p.id === id)
   const pname = (id: string) => project(id)?.name ?? 'A project'
@@ -164,7 +165,7 @@ export function CommissionsView({ data, open }: { data: CommissionsData; open: s
     const myAsk = data.asks.find((a) => a.projectId === l.projectId && a.memberId === l.memberId && a.status === 'open')
     if (key === 'project') return <ProjectCell project={p ?? null} />   // (the calm UI build, 5-26) one Project cell
     if (key === 'member') return <span>{person(l.memberId)}</span>
-    if (key === 'share') return <span className={b.num}>{l.shareBp ? pctWords(l.shareBp) : '--'}</span>
+    if (key === 'share') return <span className={b.num}>{l.shareBp ? pctWords(l.shareBp) : EMPTY}</span>
     if (key === 'rate') {
       /* (simplify S-12) an answered ask folds into its line — the row's history */
       const answered = data.asks.filter((a) => a.projectId === l.projectId && a.memberId === l.memberId && (a.status === 'approved' || a.status === 'declined')).sort((x, y) => (y.answeredAt ?? 0) - (x.answeredAt ?? 0))[0]
@@ -202,7 +203,7 @@ export function CommissionsView({ data, open }: { data: CommissionsData; open: s
     if (key === 'member') return <span>{person(x.memberId)}</span>
     if (key === 'project') return <ProjectCell project={project(x.projectId) ?? null} />   // (the calm UI build, 5-26)
     if (key === 'amount') return <span className={b.stack}><span className={`${b.num}${gone ? ` ${b.void}` : ''}`}>{money2(x.amountMinor)}</span>{gone ? <span className={b.sub}>Reversed — {x.reverseReason}</span> : x.note ? <span className={b.sub}>{x.note}</span> : null}</span>
-    if (key === 'paidOn') return <span className={b.num}>{displayDate(new Date(x.paidOn))}</span>
+    if (key === 'paidOn') return <span className={b.num}>{displayDateNear(new Date(x.paidOn), today)}</span>
     if (key === 'how') return <span className={b.stack}><span>{methodLabel(x.method)}</span>{x.reference ? <span className={b.sub}>{x.reference}</span> : null}</span>
     if (key === 'next') return gone ? null : <span className={b.rowActions}><RowMenu label="More for this payment" title="Commission paid" items={[{ label: 'Reverse the payment', tone: 'danger', run: () => setReversing(x), help: 'It stays on the record; the commission is owed again' }]} /></span>
     return null
@@ -227,7 +228,7 @@ export function CommissionsView({ data, open }: { data: CommissionsData; open: s
     const open = !folded.has(r.memberId)
     if (key === 'who') return (
       <span className={b.memberCell}>
-        <Tooltip label={open ? 'Fold their projects' : 'Show their projects'}><IconButton icon={open ? 'keyboard_arrow_down' : 'keyboard_arrow_right'} size={24} variant="bare" label={`${open ? 'Fold' : 'Show'} ${person(r.memberId)}’s projects`} aria-expanded={open}
+        <Tooltip label={open ? 'Fold their projects' : 'Show their projects'}><IconButton icon={open ? 'keyboard_arrow_down' : 'keyboard_arrow_right'} size={24} variant="bare" label={`${open ? 'Fold' : 'Show'} ${possessive(person(r.memberId))} projects`} aria-expanded={open}
           onClick={() => setFolded((f) => { const n = new Set(f); if (n.has(r.memberId)) n.delete(r.memberId); else n.add(r.memberId); return n })} data-testid="commission-member-toggle" /></Tooltip>
         <span className={b.stack}><span className={b.strong}>{person(r.memberId)}</span><span className={b.sub}>{r.lines} project{r.lines === 1 ? '' : 's'}</span></span>
       </span>

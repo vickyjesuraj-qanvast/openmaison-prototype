@@ -155,7 +155,7 @@ export function pipelineOf(leads: PipelineLead[], now: number, o: { quietDays: n
   const working = leads.filter((l) => l.stage !== 'Won' && l.stage !== 'Lost' && l.stage !== 'On Hold')
   const quiet = working.filter((l) => daysSince(l.lastContactAt ?? l.createdAt, now) > o.quietDays).length
   return {
-    stages, quiet, quietDays: o.quietDays, open: stages.filter((s) => s.stage !== 'Won').reduce((n, s) => n + s.count, 0),
+    stages, quiet, quietDays: o.quietDays, open: leads.filter((l) => l.stage !== 'Won' && l.stage !== 'Lost').length,   // (the sales demo 2026-11-30, A1-11) one "open" with Reports › Sales: every lead not Won or Lost — the parked ones too
     href: o.listHref, quietHref: o.quietHref, max: Math.max(...stages.map((s) => s.count)),
   }
 }

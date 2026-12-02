@@ -1,3 +1,4 @@
+// (the sales demo 2026-11-30, a deliberate change — REG-7468) the three reference studios are shown under invented names: Tembusu Loft Design (was Flo Design) · Kopi Lane Interiors (was Cove Interior) · Ninefold Studio (was D-y-e-l); the fixture files keep their own words and still read.
 // Quote editor parity round 5 (REG-627) — comments on lines, Upload a quote, Export My Items.
 const { chromium } = require('playwright')
 const { execSync } = require('child_process')
@@ -98,9 +99,9 @@ const openQuote = async (page, id) => { await page.goto(`${BASE}/quotes/${id}`);
   }
   await step('Upload a quote: a PDF we can read becomes a quote', async () => {
     const before = Number(sql(`select count(*) from quotes where lead_id='${LEAD6}'`))
-    const box = await upload('flo-design-quotation.pdf')   // (S42 E-05) the fixture now SAYS Flo Design's lines — a reference is read by its words, never its name
+    const box = await upload('flo-design-quotation.pdf')   // (S42 E-05) the fixture now SAYS Tembusu Loft Design's lines — a reference is read by its words, never its name
     const t = await box.innerText()
-    ok('the lines read, with their total', /* (the calm UI build 2026-10-27, a deliberate change) T-01 · 6-14: Upload a quote reads "items" */ /items read from Flo Design’s quote/.test(t), t.split('\n')[0])
+    ok('the lines read, with their total', /* (the calm UI build 2026-10-27, a deliberate change) T-01 · 6-14: Upload a quote reads "items" */ /items read from Tembusu Loft Design’s quote/.test(t), t.split('\n')[0])
     await shot('03-upload-read')
     await page.getByRole('button', { name: 'Create the quote' }).click()
     await page.waitForURL(/\/quotes\/[0-9a-f-]{36}/, { timeout: 15000 }); await page.getByTestId('quote-editor').waitFor(); await ready(page)

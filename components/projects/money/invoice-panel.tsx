@@ -6,7 +6,7 @@ import { Tag } from '@/components/ds'
 import { useSheetLayout } from '@/components/om/sheet'
 import { CostPanel, type PanelHistory, type PanelList } from '@/components/finance/cost-panel'
 import { tagOf, type RowAction } from '@/components/finance/cost-tables'
-import { EMPTY, displayDateNear, moneyCard } from '@/lib/format'
+import { EMPTY, displayDateNear, moneyCard, possessive } from '@/lib/format'
 import { money2 } from '@/lib/quotes/math'
 import { INVOICE_STATE_LABEL, INVOICE_STATE_TONE, type InvoiceView, type StageView } from '@/lib/projects/money'
 import { CREDIT_METHOD, PAYMENT_STATUS_LABEL, PAYMENT_STATUS_TONE, methodLabel } from '@/lib/projects/payments-model'
@@ -116,7 +116,7 @@ export function InvoicePanel({ focus, data, inv, payments, cn, onClose }: {
         id: p.id, amount: p.amountMinor, void: p.status === 'reversed' || p.status === 'not_received', lit: focus?.line === p.id, menu: payments.menuItems(p), menuTitle: p.receiptNumber ?? `${money2(p.amountMinor)} · ${p.stageName}`, menuLabel: `More actions for the payment of ${money2(p.amountMinor)}`,
         text: <>{p.receiptNumber ?? 'No receipt yet'} · paid {day(p.paidOn)}</>,
         /* (pending modules S07 — D-14) a payment taken from the client's credit says whose credit note paid it */
-        sub: p.method === CREDIT_METHOD ? `From ${client.firstName}’s credit${p.reference ? ` ${p.reference}` : ''} · by ${p.by}` : `${methodLabel(p.method)}${p.reference ? ` · ${p.reference}` : ''} · ${p.source === 'client' ? `from ${client.firstName}’s portal` : `recorded by ${p.by}`}`,
+        sub: p.method === CREDIT_METHOD ? `From ${possessive(client.firstName)} credit${p.reference ? ` ${p.reference}` : ''} · by ${p.by}` : `${methodLabel(p.method)}${p.reference ? ` · ${p.reference}` : ''} · ${p.source === 'client' ? `from ${possessive(client.firstName)} portal` : `recorded by ${p.by}`}`,
         status: <>{t === 'default' ? <Tag appearance="outlined">{PAYMENT_STATUS_LABEL[p.status]}</Tag> : <Tag appearance="outlined" color={t}>{PAYMENT_STATUS_LABEL[p.status]}</Tag>}<span className={styles.sub}>{payments.statusLine(p)}</span></>,
         attrs: { 'data-payment': p.id, 'data-status': p.status }, testId: 'invoice-panel-payment',
       }

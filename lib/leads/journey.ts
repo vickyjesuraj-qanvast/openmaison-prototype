@@ -145,7 +145,7 @@ export function resumeOn(stage: string | null | undefined, journey: readonly str
 /* ── The name rules (Settings' dialog and the server, one list of words) ─────────────────────────────────────────────────────────────── */
 /** Words a stage's address would share with the listing's scopes and quick filters (lib/leads/listing-url.ts · lib/leads/filters.ts) or
     a reader's sentinel ('Project', lib/meetings · lib/leads/tasks). */
-export const RESERVED_STAGE_WORDS = ['all', 'open', 'mine', 'overdue', 'unassigned', 'unseen', 'today', 'untouched', 'project', 'parked', 'active', 'inactive'] as const   // (the calm Leads follow-ups 2026-11-21) 'open' — the pill's Open leads (`?scope=open`)
+export const RESERVED_STAGE_WORDS = ['all', 'open', 'mine', 'overdue', 'unassigned', 'unseen', 'today', 'untouched', 'project', 'parked', 'active', 'inactive', 'quiet'] as const   // (the calm Leads follow-ups 2026-11-21) 'open' — the pill's Open leads (`?scope=open`)
 /** The stages a name is checked against: the seven and every studio stage (live and removed — a removed one's name stays taken). */
 const takenNames = (custom: readonly StudioStage[], exceptId?: string | null) => [...ALL_STAGES, ...custom.filter((c) => c.id !== exceptId).map((c) => c.name)]
 

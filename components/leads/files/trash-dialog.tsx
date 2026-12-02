@@ -17,7 +17,7 @@ export function TrashDialog({ open, names, onNo, onYes, seen = null }: { open: b
   seen?: string | null }) {
   const subject = names.length === 1 ? `"${names[0]}"` : `these ${names.length} items`
   return (
-    <ConfirmDialog open={open} onCancel={onNo} onConfirm={onYes} title="Move to Trash Folder?" confirmLabel="Move to Trash"
-                   message={`You sure you want to move ${subject} to the Trash Folder and remove all project attachments (chat messages, invoices, etc.)?${seen ? ` ${seen}` : ''}`} />
+    <ConfirmDialog open={open} onCancel={onNo} onConfirm={onYes} title="Move to trash folder?" confirmLabel="Move to trash"
+                   message={`You sure you want to move ${subject} to the trash folder and remove all project attachments (chat messages, invoices, etc.)?${seen ? ` ${seen}` : ''}`} />
   )
 }

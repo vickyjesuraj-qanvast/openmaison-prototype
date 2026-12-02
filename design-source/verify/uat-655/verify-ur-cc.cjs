@@ -127,7 +127,12 @@ const folderId = (name) => one(`select id from lead_files where lead_id = '${BEN
       ok(/\/my\/[^/]+$/.test(pp.url()), 'the client signs in to their portal (any six digits)')
       await go(s, FILES, 1500)
       const root = await tiles(s)
-      const plan = root.find((t) => /^Floor plan/.test(t.name))
+      let plan = root.find((t) => /^Floor plan/.test(t.name))
+      /* (the sales demo 2026-12-01, a deliberate change) R209 filed the demo's floor plan inside a folder: when the root doesn't list it, the probe opens the folder the record says it is in (and comes back) */
+      if (!plan) {
+        const fid = one(`select parent_id from lead_files where lead_id = '${BEN}' and name like 'Floor plan%' and shown_to_client_at is not null and deleted_at is null limit 1`)
+        if (fid) { await go(s, `${FILES}?folder=${fid}`, 1500); plan = (await tiles(s)).find((t) => /^Floor plan/.test(t.name)); await go(s, FILES, 1500) }
+      }
       ok(!!plan && /Shown to Benjamin/.test(plan.why ?? '') && plan.kinds.split(' ').includes('shown'), 'a file marked Shown wears the eye — “Shown to Benjamin”')
       ok(root.some((t) => !t.why), '…and a file only the studio sees wears none')
       await shot(s, '639-files-root-1440')

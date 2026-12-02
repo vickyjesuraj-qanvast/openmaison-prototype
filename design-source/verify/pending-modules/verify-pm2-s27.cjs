@@ -31,6 +31,9 @@ const want = (n) => !ONLY.length || ONLY.includes(String(n))
 const esc = (q) => q.replace(/["$`\\]/g, (c) => `\\${c}`)
 const sql = (q) => execSync(`sqlite3 -cmd ".timeout 30000" "${DB}" "${esc(q)}"`, { maxBuffer: 1 << 28 }).toString().trim()
 const json = (q) => { const out = execSync(`sqlite3 -json -cmd ".timeout 30000" "${DB}" "${esc(q)}"`, { maxBuffer: 1 << 28 }).toString().trim(); return out ? JSON.parse(out) : [] }
+/* (the sales demo 2026-12-01, a deliberate change) the rebuilt demo's members carry surnames, and the messages, rows and pages say the full name (F6): the names are read from the records */
+const nameOf = (id) => sql(`select name from members where id = '${id}'`)
+const DANE_N = nameOf('dane'), MICH_N = nameOf('michelle'), GERM_N = nameOf('germaine')
 const one = (q) => json(q)[0] ?? null
 const snapshot = (table) => execSync(`sqlite3 -cmd ".timeout 30000" -cmd ".mode insert ${table}" "${DB}" "select * from ${table}"`, { maxBuffer: 1 << 28 }).toString()
 const runSql = (text) => execSync(`sqlite3 -cmd ".timeout 30000" "${DB}"`, { input: text, maxBuffer: 1 << 28 })
@@ -158,7 +161,7 @@ async function measure(b, opts, url, blocks, max = 30) {
       ok(await p.getByTestId('hangouts-sample').isVisible(), 'the sample events say they are samples')
       /* (the restore 2026-10-31, a deliberate change — R-77) the sample line is words under the list again, and each sample card says "Sample" ·
          (the pending calls build 2026-11-03, a deliberate change) c02-r73: one house Demo chip beside the search carries the sentence, word for word; the cards' "Sample" is that chip */
-      ok(/^Sample Hangouts written for the demo/.test((await p.getByTestId('hangouts-sample').getAttribute('aria-label') ?? '').trim()) && await p.getByTestId('hangouts-sample').getAttribute('role') === 'note', '…in the Demo chip beside the search (its sentence on a hover, a focus or a tap)')
+      ok(/^Demo data — sample Hangouts/.test((await p.getByTestId('hangouts-sample').getAttribute('aria-label') ?? '').trim()) && await p.getByTestId('hangouts-sample').getAttribute('role') === 'note', '…in the Demo chip beside the search (its sentence on a hover, a focus or a tap)')   // (the sales demo 2026-11-30, a deliberate change)
       const cardsN = await p.locator('[data-card="hangout-card"]').count()
       let sampled = 0; for (let i = 0; i < cardsN; i++) if (/\bSample\b/.test(await p.locator('[data-card="hangout-card"]').nth(i).innerText())) sampled++
       ok(cardsN > 0 && sampled === 0, '…said once — no card says “Sample” any more', `${sampled} of ${cardsN}`)
@@ -168,7 +171,7 @@ async function measure(b, opts, url, blocks, max = 30) {
       const s1 = await waitSnack(p, /Applied for Qanvast Hangout · One-North/)
       ok(sql(`select status || '|' || applied_by from hangout_participations where event_id = '${NEXT}'`) === 'applied|dane', 'Apply records the application (who) — Qanvast confirms', s1)
       await settle(p, 800)
-      ok(/Applied by Dane — Qanvast confirms your place/.test(await p.getByTestId('hangouts-list').innerText()), '…the card says it waits for Qanvast')
+      ok(new RegExp(`Applied by ${DANE_N} — Qanvast confirms your place`).test(await p.getByTestId('hangouts-list').innerText()), '…the card says it waits for Qanvast')
       await undo(p); await waitFor(() => sql(`select status from hangout_participations where event_id = '${NEXT}'`) === 'withdrawn')
       ok(sql(`select status from hangout_participations where event_id = '${NEXT}'`) === 'withdrawn', 'Undo takes the application back')
       await settle(p, 1000)
@@ -190,7 +193,7 @@ async function measure(b, opts, url, blocks, max = 30) {
       await go(p, `/qanvast-ops/hangouts/${TODAY}?view=plan`, 1600)
       ok((await p.getByRole('tablist', { name: 'Hangout views' }).getByRole('tab').allInnerTexts()).map((t) => t.replace(/\d+$/, '').trim()).join('|') === 'Plan|Chats|How it went', 'its views: Plan · Chats · How it went')
       ok((await p.getByTestId('hangout-tables').innerText()) === 'Tables 7 and 8', 'the facts: the tables Qanvast gave')
-      ok(/^Sent to Qanvast on .+ by Dane$/.test(await p.getByTestId('hangout-plan-sent').innerText()), 'the plan says when it went to Qanvast, and who sent it')
+      ok(new RegExp(`^Sent to Qanvast on .+ by ${DANE_N}$`).test(await p.getByTestId('hangout-plan-sent').innerText()), 'the plan says when it went to Qanvast, and who sent it')
       const michelle = p.locator('[data-testid="hangout-person"][data-member="michelle"]')
       const alex = p.locator('[data-testid="hangout-person"][data-member="alex"]')
       const alexChips = alex.getByTestId('hangout-shifts').getByRole('button')
@@ -200,7 +203,7 @@ async function measure(b, opts, url, blocks, max = 30) {
       await mChip.click()
       let ref = await waitSnack(p, /Couldn’t/, 5000)
       if (!ref) { await settle(p, 1500); await mChip.click(); ref = await waitSnack(p, /Couldn’t/) }   // a cold first load: the press before the page is live
-      ok(/Michelle has a chat on this shift — give it to someone else first/.test(ref) && sql(`select shift_ids from hangout_designers where event_id = '${TODAY}' and member_id = 'michelle'`).includes('marina-am'), 'taking off someone with a chat waiting on the shift is refused, and says why — the tick goes back', ref)
+      ok(new RegExp(`${MICH_N} has a chat on this shift — give it to someone else first`).test(ref) && sql(`select shift_ids from hangout_designers where event_id = '${TODAY}' and member_id = 'michelle'`).includes('marina-am'), 'taking off someone with a chat waiting on the shift is refused, and says why — the tick goes back', ref)
       await shot(p, '02-plan-1440', true)
       /* Qanvast's confirmation for One-North arrives through its feed: then the plan opens */
       const t = Date.now()
@@ -256,12 +259,12 @@ async function measure(b, opts, url, blocks, max = 30) {
       console.log('3 · The day — Start, End (the lead’s meeting, its task), change the outcome, give, cancel with Undo, a walk-in, a break')
       await go(p, `/qanvast-ops/hangouts/${TODAY}?view=meetings`, 1600)
       ok(await p.locator('[data-card="hangout-chat"]').count() === 3, 'today’s chats, each a card')
-      ok(/A sample Hangout written for the demo/.test(await p.locator('header:has(a[data-kb="back"])').first().getByTestId('hangout-sample').getAttribute('aria-label').catch(() => '') ?? ''), 'the Hangout’s page wears its Demo chip by its status')   // (the restore 2026-10-31, a deliberate change) R-77 · (the pending calls build 2026-11-03, a deliberate change) c02-r73: the Sample chip is the house Demo chip
+      ok(/Demo data — a sample Hangout/.test(await p.locator('header:has(a[data-kb="back"])').first().getByTestId('hangout-sample').getAttribute('aria-label').catch(() => '') ?? ''), 'the Hangout’s page wears its Demo chip by its status')   // (the restore 2026-10-31, a deliberate change) R-77 · (the pending calls build 2026-11-03, a deliberate change) c02-r73: the Sample chip is the house Demo chip   // (the sales demo 2026-11-30, a deliberate change)
       await shot(p, '03-chats-1440')
       const lim = chat(p, 'Lim Wei Ling')
       /* (the restore 2026-10-31, a deliberate change — R-78 · R-79 · R-80) a waiting chat's head says how it was booked again ("Booked on your page"),
          the facts say who, when and which table, the card wears its status, and the fit is the figure "Fits you n%" */
-      ok(/With Germaine · Morning, 11:00 AM – 3:00 PM · Table 7/.test(await lim.getByTestId('chat-facts').innerText()), 'a chat says who, when and which table', await lim.getByTestId('chat-facts').innerText())
+      ok(new RegExp(`With ${GERM_N} · Morning, 11:00 AM – 3:00 PM · Table 7`).test(await lim.getByTestId('chat-facts').innerText()), 'a chat says who, when and which table', await lim.getByTestId('chat-facts').innerText())
       ok(/^Booked on your page/.test((await lim.innerText()).trim()), '…its head says how it was booked', (await lim.innerText()).slice(0, 40))
       ok(/WAITING|Waiting/.test(await lim.innerText()), '…and its status, whichever chip the list is on')
       const fit = one(`select match_score from hangout_meetings where lead_id = '${LIM}'`).match_score
@@ -461,7 +464,7 @@ async function measure(b, opts, url, blocks, max = 30) {
       await go(p, '/company/members', 1500)
       await p.locator('[data-testid="member-row"][data-member-id="germaine"] [role="cell"][data-col="role"]').click(); await p.locator('[data-testid="member-panel"][data-panel-member="germaine"]').waitFor({ timeout: 6000 }); await p.waitForTimeout(450)   // (Members calm 2026-11-22, a deliberate change) Public profile is in the member's panel (and the row's ⋮)
       await p.locator('[data-testid="member-panel"] [data-testid="member-about"]').click(); await settle(p, 2000)
-      ok(new URL(p.url()).pathname === '/company/members/germaine/profile' && /Germaine’s public profile/.test(await p.locator('h1').first().innerText()), 'Members › Public profile opens their page (the About page dialog’s place)')
+      ok(new URL(p.url()).pathname === '/company/members/germaine/profile' && new RegExp(`${GERM_N}’s public profile`).test(await p.locator('h1').first().innerText()), 'Members › Public profile opens their page (the About page dialog’s place)')
       await p.getByLabel('Years in interior design').fill('11'); await p.getByLabel('Job title').fill('Lead designer')
       ok(/Lead designer · 11 years in interior design/.test(await p.getByTestId('card-preview').innerText()), 'How clients see it follows the draft')
       await p.getByTestId('card-save').click(); await waitSnack(p, /public card is saved/)
@@ -541,7 +544,13 @@ async function measure(b, opts, url, blocks, max = 30) {
       await go(p, `/qanvast-ops/hangouts/${PAST}?view=results`, 1400)
       await p.locator('button[aria-label="Maison AI"]').first().click(); await settle(p, 700)
       await p.locator('[role="dialog"]').last().getByRole('button', { name: 'Which member converted most here?' }).first().click(); await settle(p, 800)
-      ok(/Germaine/.test(await p.locator('[role="dialog"]').last().innerText()) && /1 converted of 1 chat/.test(await p.locator('[role="dialog"]').last().innerText()), 'Maison AI answers from the Hangout’s records (S10’s rule — each row opens what it names)')
+      {
+        /* (the sales demo 2026-12-01, a deliberate change) the rebuilt demo's past Hangout has two chats (Dane's and Germaine's, both to follow up), none converted: the answer names every member who held one with
+           their own count, read from the Hangout's records */
+        const asked = await p.locator('[role="dialog"]').last().innerText()
+        const byMember = json(`select member_id, count(*) as n, sum(case when outcome = 'converted' then 1 else 0 end) as conv from hangout_meetings where event_id = '${PAST}' and status = 'completed' group by member_id`)
+        ok(byMember.some((r) => r.member_id === 'germaine') && byMember.every((r) => asked.includes(nameOf(r.member_id)) && asked.includes(`${r.conv} converted of ${r.n} ${r.n === 1 ? 'chat' : 'chats'}`)), 'Maison AI answers from the Hangout’s records (S10’s rule — each row opens what it names)', asked.slice(0, 200))
+      }
       await p.keyboard.press('Escape'); await settle(p, 300); await p.keyboard.press('Escape'); await settle(p, 300)
       await go(p, '/leads', 1200)
       await p.locator('[data-search-tile]').click(); await settle(p, 500)

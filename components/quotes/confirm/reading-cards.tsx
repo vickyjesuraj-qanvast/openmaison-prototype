@@ -5,6 +5,7 @@ import { Tag } from '@/components/ds'
 import { money2 } from '@/lib/quotes/math'
 import type { PhotoPick, ReadingGrades, ReadingLine, ReadingRevision, ReadingSchedule, ReadingSection } from '@/components/templates/render/slices'
 import type { GradeNo } from '@/lib/quotes/grades'
+import type { BreakdownRow } from '@/lib/quotes/reading-breakdown'
 import styles from './reading-cards.module.css'
 
 /* (the pending calls build 2026-11-03 — card v1x-name-spaces) a name reads with the spaces it was typed with, as the paper prints it */
@@ -28,11 +29,14 @@ export const optionalWords = (l: Pick<ReadingLine, 'optionalMinor'>): string | n
  * client view's amounts decide what is priced (every line · one per section · the total only), a hidden line stays hidden, a line that
  * prints a word prints the word. "View as printed" (the page's) shows the A4.
  */
-export function ReadingCards({ sections, optional, amounts, totalMinor, optionalTitle = 'Optional works', after = [], afterTitle = 'Priced after the contract', schedule = null, onPhoto, revisions = null, grades = null, focus = null, total2Minor }: { sections: ReadingSection[]; optional: ReadingLine[]; amounts: 'lines' | 'sections' | 'total'; totalMinor: number; optionalTitle?: string
+export function ReadingCards({ sections, optional, amounts, totalMinor, optionalTitle = 'Optional works', after = [], afterTitle = 'Priced after the contract', schedule = null, onPhoto, revisions = null, grades = null, focus = null, total2Minor , breakdown = [] }: { sections: ReadingSection[]; optional: ReadingLine[]; amounts: 'lines' | 'sections' | 'total'; totalMinor: number; optionalTitle?: string
   /** (UAT round 2026-11-01, wave C — item 1) Two grades offered (`readingSections`' `grades`): a graded line, section, stage and the total read both
       figures — "E1 S$6,840.00" over "E0 S$7,560.00" — until the page holds one (`focus`, the grade the client is choosing on the confirmation
       page): then that grade's figure, the other grade's under it in words (the proposal's phone drawing). `total2Minor` = the second grade's total. */
   grades?: ReadingGrades; focus?: GradeNo | null; total2Minor?: number
+  /** (the sales demo 2026-11-30, REG-7470) what stands between the lines and the Total — the lines' sum, the discounts, the GST — in the paper's
+      order (`readingBreakdown`); one grade only (two grades print both totals, as drawn) */
+  breakdown?: BreakdownRow[]
   /** (UAT round 2026-11-01, wave A — item 5) a Revision numbers quote's key — the cards open with it, as the print does */ revisions?: ReadingRevision[] | null
   /** (S44T — call C1) the sections priced after the contract: estimates, never in the total */ after?: ReadingSection[]; afterTitle?: string
   /** (S44T — UAT row 332) the payment schedule the print shows — the cards end with it */ schedule?: ReadingSchedule | null
@@ -85,6 +89,15 @@ export function ReadingCards({ sections, optional, amounts, totalMinor, optional
     })
     return out
   }
+  /** (UAT round 2026-11-01 — item 6a) the line's Client qty in its quantity's place, a dash printing the price alone · (the sales demo 2026-11-30, Q9) only the
+      figures the template's Items table prints (`prints`: Qty · Unit price) · (Q8) then the line's own discount, so the card's figures reach its amount */
+  const figuresOf = (l: ReadingLine): string => {
+    const showQty = l.prints ? l.prints.qty : true
+    const showRate = (l.prints ? l.prints.rate : true) && priceLineShown(l) && !graded(l)
+    const qty = l.qtyWords !== undefined ? l.qtyWords : `${l.qty} ${l.unit ?? ''}`.trim()
+    const base = graded(l) ? gradedSub(l) : showQty && showRate ? (qty ? `${qty} × ${money2(l.unitPriceMinor)}` : money2(l.unitPriceMinor)) : showQty ? qty : showRate ? money2(l.unitPriceMinor) : ''
+    return [base, l.discountWords].filter(Boolean).join(' · ')
+  }
   const card = (l: ReadingLine, subs: ReadingLine[] = []) => {
     const ink: CSSProperties | undefined = l.ink ? { color: l.ink } : undefined   // (item 5) One colour: a new or changed line in the kit's colour
     return (
@@ -95,7 +108,7 @@ export function ReadingCards({ sections, optional, amounts, totalMinor, optional
           {l.removed ? <span className={styles.sub}>Removed</span> : null}   {/* (item 5 — the drawing's word) */}
           {l.description && !l.removed ? <span className={styles.desc}>{l.description}</span> : null}
           {/* (UAT round 2026-11-01 — item 6a) the line's Client qty in its quantity's place, as the paper prints it — a dash prints the price alone */}
-          {amounts === 'lines' && !l.word && !l.noPrice && !l.removed && (graded(l) || priceLineShown(l)) ? <span className={styles.sub} data-testid={graded(l) ? 'reading-grade-sub' : undefined}>{graded(l) ? gradedSub(l) : l.qtyWords !== undefined ? (l.qtyWords ? `${l.qtyWords} × ${money2(l.unitPriceMinor)}` : money2(l.unitPriceMinor)) : `${l.qty} ${l.unit ?? ''} × ${money2(l.unitPriceMinor)}`.replace('  ', ' ')}</span> : null}
+          {(() => { const f = amounts === 'lines' && !l.word && !l.noPrice && !l.removed ? figuresOf(l) : ''; return f ? <span className={styles.sub} data-testid={graded(l) ? 'reading-grade-sub' : undefined}>{f}</span> : null })()}   {/* (the sales demo 2026-11-30, Q9 · Q8) the template's own columns, and the line's discount */}
           {optionalWords(l) && !l.removed ? <span className={styles.sub} data-testid="reading-optional">{optionalWords(l)}</span> : null}   {/* (Cut 9 — 1.0's 84c2e2ca6) */}
         </span>
         {amounts === 'lines' ? <span className={styles.amount} style={ink}>{amountOf(l)}</span> : null}
@@ -127,7 +140,16 @@ export function ReadingCards({ sections, optional, amounts, totalMinor, optional
       ) : null}
       {/* (wave C — item 1) the drawing's "Total with E0, GST included", or both totals while none is held */}
       {two && typeof total2Minor === 'number' ? <div className={styles.total} data-testid="reading-total-two"><span>{focus ? `Total with ${nameOf(focus)}` : 'Total'}</span><strong>{byGrade(totalMinor, total2Minor)}</strong></div>
-        : <div className={styles.total}><span>Total</span><strong>{money2(totalMinor)}</strong></div>}
+        : (
+          <>
+            {breakdown.length ? (
+              <dl className={styles.sums} data-testid="reading-breakdown">
+                {breakdown.map((r) => <div key={r.key} className={styles.sumRow}><dt>{r.label}</dt><dd>{r.value}</dd></div>)}
+              </dl>
+            ) : null}
+            <div className={styles.total}><span>Total</span><strong>{money2(totalMinor)}</strong></div>
+          </>
+        )}
       {/* (S44T — call C1) the work priced after the contract, as the print names it: estimates, after the total, never in it */}
       {after.length ? (
         <section className={styles.section} aria-label={afterTitle} data-testid="reading-after">

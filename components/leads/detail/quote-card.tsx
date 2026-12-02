@@ -115,7 +115,7 @@ export function QuoteCard({ quote, approval, client = null, onOpenTab, onFromScr
               <div className={styles.amountText}>
                 {/* "S$ 70,500" — the house money on a card (moneyCard) */}
                 {/* (UAT round 2026-11-01, wave C — item 1) offering two grades, before the client picks: each grade's total by its name */}
-                {gradeFigures(quote)?.map((f) => <span key={f.name} className={styles.gradeFigure} data-testid="quote-card-grade"><span className={styles.gradeName}>{f.name}</span><span className={styles.amount}>{moneyCard(f.minor)}</span></span>)
+                {gradeFigures(quote)?.map((f) => <span key={f.name} className={styles.gradeFigure} data-testid="quote-card-grade"><span className={styles.gradeName}>{f.label}</span><span className={styles.amount}>{moneyCard(f.minor)}</span></span>)
                   ?? <span className={styles.amount}>{moneyCard(quote.amountMinor)}</span>}
                 {/* number · visibility wrap as ONE unit — as four siblings the row could break after the "·", ending a line on a lone separator. */}
                 <span className={styles.meta}>

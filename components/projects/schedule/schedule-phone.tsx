@@ -130,7 +130,7 @@ export function SchedulePhone({ list, today, was, waitingWho, client, onOpen, mo
             grammar (REG-3065), not an outlined box */}
         {verb && onDone ? (m.doneAsked
           ? <span className={styles.phoneDone} data-testid="phone-done-asked">Done asked</span>
-          : <span className={styles.phoneDone}><Button variant="primary" appearance="text" onPress={() => onDone(m)} aria-label={`Mark ${m.title} done`} data-testid="phone-done">Mark done</Button></span>) : null}
+          : <span className={styles.phoneDone}><Button variant="primary" appearance="text" onPress={() => onDone(m)} aria-label={`Mark ${m.title} done`} data-testid="phone-done">Mark as done</Button></span>) : null}
       </div>
     )
   }

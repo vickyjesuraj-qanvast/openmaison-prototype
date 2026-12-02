@@ -12,7 +12,7 @@ import { PhotoOrFile } from '@/components/contracts/photo-or-file'
 import photoStyles from '@/components/contracts/photo-or-file.module.css'
 import { DuePresetChips } from '@/components/leads/tasks/due-presets'
 import { OUTCOMES, channelLabel } from '@/lib/leads/enums'
-import { displayDate, displayTime, formatInputDateTime, parseInputDateTime, daysFromToday, studioDate } from '@/lib/format'
+import { displayDate, displayTime, formatInputDateTime, parseInputDateTime, daysFromToday, studioDate, possessive } from '@/lib/format'
 import { defaultMode, firstName, MORE_CHANNELS, nextLabel, asksNext, SHEET_CHANNELS, VISIT_PLACES, type SheetChannel } from './log-plan'
 import styles from './log.module.css'
 import { ConnectionWords } from '@/components/om/connection-words'
@@ -198,7 +198,7 @@ export function LogPhotos({ files, onPick, uploading, onRemove, onLibrary, first
       )}
       {onLibrary && !ro ? (
         <button type="button" className={styles.addLink} onClick={onLibrary} data-testid="log-from-files">
-          <Icon name="folder_open" size={20} />{`From ${first}’s files`}
+          <Icon name="folder_open" size={20} />{`From ${possessive(first)} files`}
         </button>
       ) : null}
       {files.length ? (

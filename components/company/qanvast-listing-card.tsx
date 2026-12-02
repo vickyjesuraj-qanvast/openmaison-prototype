@@ -58,7 +58,7 @@ export function QanvastListingCard({ data, canRun }: { data: ListingView; canRun
     message: listed ? 'Your listing stays as it is' : 'Application closed — apply again whenever you’re ready', undo: () => undoCloseListingAsk(app.id),
   })
   const play = (app: ListingApp, outcome: ListingOutcome) => press(`play-${outcome}`, 'play Qanvast’s answer', () => playListingAnswer({ id: app.id, outcome }), {
-    message: outcome === 'verified' ? (app.kind === 'update' ? 'Played: Qanvast approved your changes (demo)' : 'Played: Qanvast listed your studio (demo)') : 'Played: Qanvast asks for changes (demo)',
+    message: outcome === 'verified' ? (app.kind === 'update' ? 'Played: Qanvast approved your changes' : 'Played: Qanvast listed your studio') : 'Played: Qanvast asks for changes',
   })
   const demoNote = (a: ListingApp | null) => (a?.via === 'demo' ? ' — played in the demo' : '')
 

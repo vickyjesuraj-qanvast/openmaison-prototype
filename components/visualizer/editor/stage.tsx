@@ -33,7 +33,7 @@ export type Marker = {
 /** `saving`: the version is being kept — too late to cancel, so the card drops its Cancel (the editor ignores a cancel then). */
 export type Running = { title: string; step: number; steps: string[]; saving?: boolean } | null
 
-const ACTION_WORD = { remove: 'Remove', replace: 'Replace', customize: 'Customize' } as const
+const ACTION_WORD = { remove: 'Remove', replace: 'Replace', customize: 'Customise' } as const
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 const ZMIN = 1, ZMAX = 3
 /* (verify round 1) Below this photo height the stage stops giving the version chip and the zoom bar their own rows and looks for a bigger

@@ -79,6 +79,7 @@ import { DeletedVersionsDialog, DeleteVersionDialog } from './dialogs/deleted-ve
 import { takePhotos } from '@/lib/visualizer/pending-photos'
 import { SendToMessages } from '@/components/projects/messages/send-render'   // (parity map, TD-122) a render into the project's Messages
 import styles from './editor.module.css'
+import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Interiors’", never "Interiors’s"
 
 /* The progress card's steps (1.0's status words, C-20 · C-24, one list per pass) — room-session.ts `PASS_STEPS`, the trial's too. */
 const STEPS = PASS_STEPS
@@ -1089,7 +1090,7 @@ function Editor({ data, from, initialRoom, initialVersion, initialPin, initialNo
       ] } },
     { label: 'Start from the lead’s style', answer: leadStyle
       ? { title: `${leadFirst ?? 'The client'} likes ${leadStyle}`, text: `${styleByName(leadStyle)?.description ?? ''} Add a room’s photo and the Style panel starts on it.`.trim(), rows: [{ id: 'add', label: 'Add a room’s photo', run: () => setAddRoomOpen(true) }] }
-      : { title: data.lead ? `No style on ${leadFirst}’s record` : 'No lead on this design', text: data.lead ? 'Set the style on the lead (Edit Lead › Style) and every new design for them starts on it.' : 'Link the design to a lead and it starts on their style.' } },
+      : { title: data.lead ? `No style on ${possessive(leadFirst)} record` : 'No lead on this design', text: data.lead ? 'Set the style on the lead (Edit Lead › Style) and every new design for them starts on it.' : 'Link the design to a lead and it starts on their style.' } },
   ] : [
     view
       ? { label: `Describe V${view.n} for the client`, answer: () => {
@@ -1101,7 +1102,7 @@ function Editor({ data, from, initialRoom, initialVersion, initialPin, initialNo
           ] })
         } }
       : { label: `What would suit the ${room.name.toLowerCase()}?`, answer: styleRow
-          ? { title: `${styleRow.name}${leadStyle === styleRow.name && leadFirst ? ` — ${leadFirst}’s style` : ''}`, text: styleRow.description, rows: [{ id: 'style', label: `Open Style on ${styleRow.name}`, run: () => { setMode('style'); if (narrow) setTray(true) } }] }
+          ? { title: `${styleRow.name}${leadStyle === styleRow.name && leadFirst ? ` — ${possessive(leadFirst)} style` : ''}`, text: styleRow.description, rows: [{ id: 'style', label: `Open Style on ${styleRow.name}`, run: () => { setMode('style'); if (narrow) setTray(true) } }] }
           : { title: 'Pick a style to start', text: 'The Style panel shows each look on this room — pick one, then Generate.', rows: [{ id: 'style', label: 'Open Style', run: () => { setMode('style'); if (narrow) setTray(true) } }] } },
     /* (pending modules S20 — the S10 note: "applying a pick from the sheet behind the editor's own Undo") the style's own finish for each
        surface group is proposed — what it will pick, one button — and the press picks them all as one step (⌘Z and the snackbar's Undo take
@@ -1117,7 +1118,7 @@ function Editor({ data, from, initialRoom, initialVersion, initialPin, initialNo
         return m && fresh.length ? [{ group, m, ids: fresh }] : []
       })
       if (!picks.length) return Promise.resolve(surf.length
-        ? { title: `The ${room.name.toLowerCase()} already wears ${st}’s finishes`, text: 'Every surface on this version has the style’s own pick — try another style, or Generate a variation.', rows: [{ id: 'style', label: 'Open Style', run: () => { setMode('style'); if (narrow) setTray(true) } }] }
+        ? { title: `The ${room.name.toLowerCase()} already wears ${possessive(st)} finishes`, text: 'Every surface on this version has the style’s own pick — try another style, or Generate a variation.', rows: [{ id: 'style', label: 'Open Style', run: () => { setMode('style'); if (narrow) setTray(true) } }] }
         : { title: 'No surfaces to finish yet', text: finishes.reshaped ? WHOLE_ROOM_UNMARKED : 'The room’s surfaces show once its photo is read — open Surfaces to mark them.', rows: [{ id: 'surfaces', label: 'Open Surfaces', run: () => { setMode('surfaces'); if (narrow) setTray(true) } }] })
       return Promise.resolve({
         title: `${st} finishes for the ${room.name.toLowerCase()}`,
@@ -1130,7 +1131,7 @@ function Editor({ data, from, initialRoom, initialVersion, initialPin, initialNo
           patch((p) => ({ ...p, materials: { ...p.materials, ...Object.fromEntries(picks.flatMap(({ m, ids }) => ids.map((id) => [id, m.id]))) } }))
           for (const { m } of picks) pushRecent(m.id)
           openGroup(picks[0]!.group)
-          snack({ key: UNDO_KEY, message: `${picks.length === 1 ? '1 finish' : `${picks.length} finishes`} picked — ${st}’s`, actionLabel: 'Undo', onAction: () => undoFrom(rid, before) })
+          snack({ key: UNDO_KEY, message: `${picks.length === 1 ? '1 finish' : `${picks.length} finishes`} picked — ${possessive(st)}`, actionLabel: 'Undo', onAction: () => undoFrom(rid, before) })
           return true
         },
       })

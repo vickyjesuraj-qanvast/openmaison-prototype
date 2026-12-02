@@ -204,7 +204,7 @@ export function PriceBookItems({ data, from, folders = [] }: { data: PriceBookDa
         {/* (UAT round 2026-11-01, row 551 — Style ID) any member keeps items of their own: on their quotes, never in the studio's book */}
         <DropdownItem onSelect={() => { close(); setEdit({ open: true, item: null, folderId: place.folderId, personal: true }) }} help={PERSONAL_SHORT}><span data-testid="new-personal-item">New personal item</span></DropdownItem>
         <DropdownDivider />
-        <DropdownItem onSelect={() => { close(); setImportOpen(true) }} disabled={!runsBook} help={runsBook ? undefined : BOOK_RULE}>Import from a spreadsheet…</DropdownItem>   {/* (REG-728) the reason in the row, not a native title */}
+        <DropdownItem onSelect={() => { close(); setImportOpen(true) }} disabled={!runsBook} help={runsBook ? undefined : BOOK_RULE}>Import from a spreadsheet</DropdownItem>   {/* (REG-728) the reason in the row, not a native title */}
       </>)}
       pageMenu={(shown) => [{ label: 'Export items…', onSelect: () => { setWithProposed(false); setExportShown(shown) } }]}   /* (REG-653, Q-14 · E-73) export sits in the page kebab, as on the Leads listing and the Tasks tab */
       facets={[

@@ -286,7 +286,7 @@ function FileRowView({
           <span className={styles.float}>
             {/* (REG-273) `touchBtn` takes this 36px button to a 40px box at ≤767; the glyph keeps its size. */}
             <Tooltip label={folder ? 'Folder actions' : 'File actions'} disabled={menuOpen}>
-              <IconButton icon="more_vert" label={`Actions for ${row.name}`} variant="primary" className={styles.touchBtn}
+              <IconButton icon="more_vert" label={`Actions for ${row.name}`} variant="bare" className={styles.touchBtn}
                           aria-haspopup="menu" aria-expanded={menuOpen} onClick={onMenuToggle} />
             </Tooltip>
           </span>

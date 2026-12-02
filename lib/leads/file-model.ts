@@ -1,6 +1,6 @@
 import { wordsFor } from '@/lib/menu/model'
 import type { LeadFile, Member } from '@/lib/db/schema'
-import { displayDateLong, displayDayNear, parseInputDate, startOfDay } from '@/lib/format'
+import { displayDateLong, displayDayNear, parseInputDate, startOfDay, possessive } from '@/lib/format'
 import { filterByQuery } from '@/lib/search'
 
 /* Lead Details › Files (931-39056) — pure model shared by the grid, the list, the move dialog and the viewer. */
@@ -74,7 +74,7 @@ export const UPLOAD_WHO_KEY = 'om.files.uploadWho'
 /** The words of the choice *(invented copy)* — the client's first name in the second. */
 export const uploadWhoWords = (first: string): Record<UploadWho, { title: string; help: string }> => ({
   studio: { title: 'Only the studio', help: `${first} won’t see it on their portal` },
-  client: { title: `Also ${first}`, help: `It appears on ${first}’s portal, under Files` },
+  client: { title: `Also ${first}`, help: `It appears on ${possessive(first)} portal, under Files` },
 })
 /** A folder that can't be shown to the client, and why — a project's own folders file records that reach the client by their own rules
     (a receipt on Payments, an update's photos once published), never all at once *(invented copy)*. */
@@ -84,7 +84,7 @@ export const folderShownLine = (name: string, on: boolean, inside: number, first
   (on ? `“${name}” is shown to ${first}${inside ? `, with ${inside === 1 ? 'the file' : `the ${inside} files`} in it` : ''}` : `“${name}” is no longer shown to ${first}`)
 /** (row 639) A folder's ⋮ row and why it can't be pressed: shown already with a folder above it, or a project's own folder. */
 export function folderShowRow(f: Pick<FileRow, 'shownToClientAt' | 'system'> & { reach?: ClientReach[] }, first: string): { label: string; help: string; disabled: boolean } {
-  if (f.shownToClientAt) return { label: 'Stop showing this folder', help: `It leaves ${first}’s portal — files shown on their own stay`, disabled: false }
+  if (f.shownToClientAt) return { label: 'Stop showing this folder', help: `It leaves ${possessive(first)} portal — files shown on their own stay`, disabled: false }
   const above = f.reach?.find((r) => r.kind === 'folder')
   if (above) return { label: `Show this folder to ${first}`, help: `Shown already, with “${above.folder ?? ''}”`, disabled: true }
   if (f.system) return { label: `Show this folder to ${first}`, help: f.system, disabled: true }
@@ -92,10 +92,10 @@ export function folderShowRow(f: Pick<FileRow, 'shownToClientAt' | 'system'> & {
 }
 /** (row 639) A file's Show to client row: a file shown with its folder can't be taken off on its own — the row says why. */
 export function fileShowRow(f: Pick<FileRow, 'shownToClientAt'> & { reach?: ClientReach[] }, first: string): { label: string; help: string; disabled: boolean } {
-  if (f.shownToClientAt) return { label: 'Stop showing to client', help: `It leaves ${first}’s portal`, disabled: false }
+  if (f.shownToClientAt) return { label: 'Stop showing to client', help: `It leaves ${possessive(first)} portal`, disabled: false }
   const folder = f.reach?.find((r) => r.kind === 'folder')
   if (folder) return { label: 'Show to client', help: `Shown with the folder “${folder.folder ?? ''}”`, disabled: true }
-  return { label: 'Show to client', help: `It appears on ${first}’s portal`, disabled: false }
+  return { label: 'Show to client', help: `It appears on ${possessive(first)} portal`, disabled: false }
 }
 
 /** (row 639, the studio's two-folder idea) The starter folder a new project's Files opens with, already shown to the client: what goes in it,
@@ -119,7 +119,7 @@ export function paperKindOf(paper: string): string {
 /** Why a money paper's entry is neither duplicated, renamed, moved nor deleted (S03's rule for a contract's kept PDF): it IS its record's
     paper — a copy would hold nothing, another name or place would lose it. Open, Download, Copy link, Send on WhatsApp and Show to client stay.
     *(invented copy)* */
-export const paperRule = (name: string, paper: string) => { const k = paperKindOf(paper); return `${name} is the ${k}’s own copy — it stays while the ${k} does` }
+export const paperRule = (name: string, paper: string) => { const k = paperKindOf(paper); return `${name} is the ${possessive(k)} own copy — it stays while the ${k} does` }
 
 /* ── (gaps build E, item 1) Every file kept: its real kind, type and glyph ─────────────────────────────────────────────────────────── */
 

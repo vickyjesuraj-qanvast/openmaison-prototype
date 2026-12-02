@@ -12,7 +12,7 @@ import { serviceSlot } from '@/lib/services/slots'
  * a file — it stays the room's typed notes (LISTENING_STAND_IN) until the developers bring a streaming service.
  */
 export type Transcriber = { name: string; transcribe(audio: { name: string; dataUrl: string }): Promise<{ text: string } | { error: string }> }
-const NONE: Transcriber = { name: 'none', transcribe: async () => ({ error: 'Turning a recording into words isn’t connected in this prototype' }) }
+const NONE: Transcriber = { name: 'none', transcribe: async () => ({ error: 'In this demo, turning a recording into words isn’t connected' }) }
 const slot = serviceSlot<Transcriber>('transcription', NONE)
 /** PRODUCTION: plug the transcriber in once, at start-up (lib/services/install.ts). */
 export function setTranscriber(t: Transcriber): void { slot.set(t) }

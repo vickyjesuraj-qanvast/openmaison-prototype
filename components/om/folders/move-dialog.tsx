@@ -203,7 +203,7 @@ export function MoveDialog({
               {creating ? (
                 /* 931:39335 (frame 106): "Create Folder" 20/Bold + Text Field 48 "Name" under the list. */
                 <div className={styles.create}>
-                  <span className={styles.createTitle}>Create Folder</span>
+                  <span className={styles.createTitle}>Create folder</span>
                   <TextField label="Name" required value={newName} onChange={setNewName} autoFocus maxLength={80}
                              error={tried && problem ? problem : undefined}
                              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void create() } }} />

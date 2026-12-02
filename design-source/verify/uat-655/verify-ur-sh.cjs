@@ -168,7 +168,7 @@ const SAMPLE_PLAN = path.join(REPO, 'public/planner/demo/floor-plan-photo-waterw
     })
     await step('632 · the render request carries the colours; the prototype still says it doesn’t draw', async () => {
       const r = await call('app/floorplan-3d/actions.ts', 'renderFloorPlan', '/floorplan-3d', [{ scan: 'data:image/png;base64,iVBORw0KGgo=', rooms: null, look: 'top', colours: { key: 'japandi', label: 'Japandi', palette: ['#E8DFD3', '#C4A984', '#4A4A4A', '#9CAF88', '#1C1C1C'] } }])
-      ok(!r.missing && /prototype/i.test(r.value), 'renderFloorPlan takes the colours and answers with the prototype’s words', r.value.slice(0, 160))
+      ok(!r.missing && /prototype|In this demo/i.test(r.value) /* (the sales demo 2026-12-01, a deliberate change) the words say "In this demo, your own plan isn’t read or drawn in 3D" (PROTOTYPE_WORDS) */, 'renderFloorPlan takes the colours and answers with the prototype’s words', r.value.slice(0, 160))
     })
     await step('632 · the view: Dollhouse has no names to place — the door to the 3D Space Planner, with the plan in', async () => {
       await d.locator('[data-testid="fp3d-generate"]').click()
@@ -215,6 +215,7 @@ const SAMPLE_PLAN = path.join(REPO, 'public/planner/demo/floor-plan-photo-waterw
 
     /* ── 650 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────── */
     const ask = async (p, q) => {
+      await p.evaluate(() => window.scrollTo(0, 500)); await p.waitForTimeout(500); await p.evaluate(() => window.scrollTo(0, 380)); await p.waitForTimeout(900)   /* (the sales demo 2026-12-01, a deliberate change) on a phone the button tucks while any control sits under its resting place (the demo's lists have one there at the top): the probe reaches for it — a scroll up mid-way brings it back, the house rule — before it presses it */
       await p.locator('button[aria-label="Maison AI"]').click(); await p.waitForTimeout(700)
       const f = p.locator('[data-testid="maison-ask"] input')
       await f.fill(q); await f.press('Enter')

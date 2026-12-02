@@ -245,7 +245,7 @@ export const SERVICES: readonly ServiceEntry[] = [
     standIn: 'A studio’s own plan is straightened and cleaned in the browser for real; its rooms aren’t read and it isn’t drawn — the page says so and offers the sample plans that have views made ahead with 1.0’s model and prompts (public/floorplan-3d/samples/: the HDB 4-Room in Dollhouse, two takes; scripts/floorplan-3d/sample-inputs.mts makes what to send for the others).',
     contract: { in: 'readRooms({ scan }) — the straightened plan as a data URL · render({ scan, rooms, look: dollhouse | top, colours }) — rooms as the studio confirmed them, or null; (UAT round 2026-11-02, row 632) colours: { key, label, palette (up to five #RRGGBB), materials? [{ name, category, hex }] } to draw the finishes in, or null for the model’s own (1.0’s prompt as it is).', out: 'PlaceRoom[] | null · { image (a URL or a data URL), fidelity: { matched, total } | null, (row 632, optional) labels: [{ name, area | null, x, y }] — each room’s middle on a Top-down picture, 0…1 — and scale: { metres, share } — a length on the plan and its share of the picture’s width; 2.0 draws the names and a scale bar over the view (the picture itself stays text-free, 1.0’s NO TEXT) }', fails: 'A throw: the page says 1.0’s “The 3D render didn’t come through. This is usually temporary — try again.” with Try again; a fidelity short of the plan shows 1.0’s soft note under the render.' },
     swap: { call: 'setFloorplanRenderer({ name, readRooms, render })', file: 'lib/floorplan-3d/service.ts', symbol: 'setFloorplanRenderer' },
-    env: ['OPENROUTER_API_KEY'], seen: 'Floorplan to 3D Isometric (“This is the prototype, so your own plan isn’t read or drawn in 3D…”)', v1: 'src/app/(main)/tools/floorplan-3d-isometric/page.tsx · src/lib/render/floorplan-pipeline.ts (detectInventory · generateWithGate · LOCKED_ISO_PROMPT · PHOTO_TOPDOWN_PROMPT) · floorplan-inventory.ts · src/app/api/render/floorplan-3d-sandbox/route.ts · docs/features/floorplan-3d/spec.md',
+    env: ['OPENROUTER_API_KEY'], seen: 'Floorplan to 3D Isometric (“In this demo, your own plan isn’t read or drawn in 3D…”)', v1: 'src/app/(main)/tools/floorplan-3d-isometric/page.tsx · src/lib/render/floorplan-pipeline.ts (detectInventory · generateWithGate · LOCKED_ISO_PROMPT · PHOTO_TOPDOWN_PROMPT) · floorplan-inventory.ts · src/app/api/render/floorplan-3d-sandbox/route.ts · docs/features/floorplan-3d/spec.md',
     note: '1.0’s models: google/gemini-3-flash-preview reads the rooms, google/gemini-3.1-flash-image draws (about US$0.07 a render, US$0.15 with the retry); 1.0 charged no AI credits and 2.0 keeps that. The browser’s half (deskew, paper finder, clean, crop) is 2.0’s own already (lib/planner/straighten*.ts, REG-1929); the page sends the straightened plan.',
   },
   /* (UAT round 2026-11-02 — Urban Home's rows 369 · 607) a screenshot or a photo, read */
@@ -289,18 +289,18 @@ export const SERVICES: readonly ServiceEntry[] = [
 
 /** (Company › Integrations) The studio-facing line for each simulated connection — said only while it is one. (invented copy) */
 export const SIMULATED_WORDS = {
-  qanvast: 'Simulated on this prototype — the Qanvast leads here are sample records, and a returned lead isn’t sent to Qanvast.',
+  qanvast: 'In this demo, the Qanvast leads here are sample records, and a returned lead isn’t sent to Qanvast.',
   /* (the pending pass 2026-11-03, PL item 4 — found by the restore 2026-10-31, README › Found, not changed) each line names its button as the
      button reads: "Try it" (the calm build's W-377 word), never the old "Simulate an enquiry" / "Simulate a form submission" */
-  email: 'Simulated on this prototype — nothing really arrives at this address; Try it plays one.',
-  meta: 'Simulated on this prototype — leads from Facebook don’t really arrive; once connected, Try it plays one.',
-  gmail: 'Simulated on this prototype — no inbox is really read; once connected, Sync now plays one enquiry.',
-  xero: 'Simulated on this prototype — nothing is sent to Xero.',
+  email: 'In this demo, nothing really arrives at this address; Try it plays one.',
+  meta: 'In this demo, leads from Facebook don’t really arrive; once connected, Try it plays one.',
+  gmail: 'In this demo, no inbox is really read; once connected, Sync now plays one enquiry.',
+  xero: 'In this demo, nothing is sent to Xero.',
   /* (pending modules S37) Company › Profile › Listed on Qanvast */
-  listing: 'Simulated on this prototype — your application is kept here and isn’t sent to Qanvast; while it waits you can play Qanvast’s answer.',
+  listing: 'In this demo, your application is kept here and isn’t sent to Qanvast; while it waits you can play Qanvast’s answer.',
   /* (pending modules S41b-5) Qanvast Ops › Lead credits · Reviews */
-  qanvastAccount: 'Simulated on this prototype — the credits follow your Qanvast leads and returns here, the reviews follow your finished projects and published work; the contract, rank, page views and Singapore’s averages are samples, and a reply is kept here, not posted to Qanvast.',
+  qanvastAccount: 'In this demo, the credits follow your Qanvast leads and returns here, the reviews follow your finished projects and published work; the contract, rank, page views and Singapore’s averages are samples, and a reply is kept here, not posted to Qanvast.',
 } as const
 /** (S42E, E-21) Listed on Qanvast's line for someone who can't play Qanvast's answer (only Owners and Admins apply and play) — the first half alone. */
-export const LISTING_SIMULATED_READ = 'Simulated on this prototype — your application is kept here and isn’t sent to Qanvast.'
+export const LISTING_SIMULATED_READ = 'In this demo, your application is kept here and isn’t sent to Qanvast.'
 export type SimulatedKey = keyof typeof SIMULATED_WORDS

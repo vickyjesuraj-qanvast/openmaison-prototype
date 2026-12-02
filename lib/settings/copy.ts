@@ -1,5 +1,6 @@
 import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's words
 import type { Stage } from '@/lib/leads/enums'
+import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Interiors’", never "Interiors’s"
 
 /**
  * (pending modules S17 — consistency leftovers) Settings' own words, kept once. Each module's cards and the module's ghost
@@ -19,7 +20,7 @@ export const leadsModuleHelp = (studio: string) => `Applies to every lead in ${s
 export const quotesModuleHelp = (studio: string) => `Applies to every quote and contract in ${studio} — the editors, the lists, the templates and the client’s copy.`
 /* (the calm UI build, 5-33 · T-01) the card is Approvals, and the client's tickets are Issues on screen */
 export const projectsModuleHelp = (studio: string) => `Applies to every project in ${studio} — approvals, the numbers projects carry, how they end, where a schedule starts and the client’s issues.`
-export const financeModuleHelp = (studio: string) => `Applies to ${studio}’s money — what clients are invoiced and pay, what is paid out to vendors and the team, and the team’s commission.`
+export const financeModuleHelp = (studio: string) => `Applies to ${possessive(studio)} money — what clients are invoiced and pay, what is paid out to vendors and the team, and the team’s commission.`
 /* (the restore 2026-10-31, R-297) the channel rule is said again: in app rows land in the bell, email and WhatsApp ride with them and are listed
    under Sent messages; and the words each message uses are on the page again (the Message wording card, R-296) */
 /** (Studio notifications as 1.0 has it, 2026-11-30 — REG-7447) one sentence — the bell, the channels and Sent messages each said once *(invented copy)* */
@@ -35,7 +36,7 @@ export const WHO_MAY_HELP: Linked = { lead: 'What each role may do, as the app c
 export const ROLES_TITLE = 'What each role can do'
 
 /* (the menu, 2026-11-19 — REG-5460…) Settings › Menu — every sentence the page always prints, read by its ghost too *(invented copy)* */
-export const menuModuleHelp = (studio: string) => `What each role sees on ${studio}’s menu, in what order, and where each role lands. Hiding a place closes its page for that role — never the records in it.`
+export const menuModuleHelp = (studio: string) => `What each role sees on ${possessive(studio)} menu, in what order, and where each role lands. Hiding a place closes its page for that role — never the records in it.`
 export const MENU_CARDS = {
   home: { title: 'Home page', help: 'Where each role lands when they open OpenMaison, and where the logo takes them. A role lands only on a page it sees.' },
   dashboard: { label: 'Bring in the Dashboard with the first project', help: 'Until then there’s nothing to show on it, and Owners and Admins land on Leads.',
@@ -110,16 +111,16 @@ export const LEAD_SOURCES_HELP = 'Where a lead can come from — the Lead source
 /* Meetings — (pending modules S23 — Meetings and the Meeting Co-Pilot; 1.0's Accounts › AI & Copilot) the module's head and its five cards'
    words, read by the page (app/settings/meetings-settings.tsx) and its ghost. *(invented copy)* */
 /* (the calm UI build, 5-45 · W-144) one spelling: Meeting Copilot as the name, Copilot in a sentence */
-export const meetingsModuleHelp = (studio: string) => `How Meeting Copilot works in ${studio}’s meetings — what it shows, how it scores a client, what it asks you to cover, your answers when a client pushes back and the studios you compete with.`
+export const meetingsModuleHelp = (studio: string) => `How Meeting Copilot works in ${possessive(studio)} meetings — what it shows, how it scores a client, what it asks you to cover, your answers when a client pushes back and the studios you compete with.`
 export const MEETING_CARDS = {
   features: { title: 'During a meeting', help: 'The parts of Copilot your team sees beside a meeting. A part switched off stays out of every meeting; the others work as before.' },
   score: { title: 'Deal score', help: 'How warm a client is, scored 0 to 100 as the meeting goes — Hot from 80, Warm from 60, Cool from 40, Cold below that. Choose how much each part counts; the six add up to 100%.' },
-  checklists: { title: 'Meeting checklists', help: 'What Copilot asks you to cover in each kind of meeting, ticked as soon as it’s said. The platform’s items come with every meeting; add your studio’s own under them. A meeting lists them Must ask first.' },
-  answers: { title: 'Answers to concerns', help: 'What to say when a client pushes back — on price, timing, trust and the rest. When a client says something like it in a meeting, Copilot shows your answer. The platform’s answers for Singapore studios are yours from the start: edit one to make it your own, or switch it off.' },
+  checklists: { title: 'Meeting checklists', help: 'What Copilot asks you to cover in each kind of meeting, ticked as soon as it’s said. OpenMaison’s items come with every meeting; add your studio’s own under them. A meeting lists them Must ask first.' },
+  answers: { title: 'Answers to concerns', help: 'What to say when a client pushes back — on price, timing, trust and the rest. When a client says something like it in a meeting, Copilot shows your answer. OpenMaison’s answers for Singapore studios are yours from the start: edit one to make it your own, or switch it off.' },
   competitors: { title: 'Competitors', help: 'The studios you compete with. When a client names one in a meeting, Copilot spots it and shows your answer on competition; when a lead is lost, the Lost dialog offers them.' },
 } as const
 /** The lines inside the cards the ghost draws too: the deal score's buttons, the checklists' two captions. */
-export const MEETINGS_WORDS = { even: 'Share evenly', reset: 'Reset to defaults', platformItems: 'From the platform', ownItems: 'Your studio’s items' } as const
+export const MEETINGS_WORDS = { even: 'Share evenly', reset: 'Reset to defaults', platformItems: 'From OpenMaison', ownItems: 'Your studio’s items' } as const
 /** The deal score's total, live: "Total: 100%" · "Total 95% — 5% short" · "Total 105% — 5% over". */
 export const weightsTotalLine = (t: number) => (t === 100 ? 'Total: 100%' : t < 100 ? `Total ${t}% — ${100 - t}% short` : `Total ${t}% — ${t - 100}% over`)
 /** A checklist item's words, as its row says them: "Ticks on: budget, how much, price range, afford, spend and 3 more". */

@@ -109,7 +109,7 @@ const STRIP = `
       await go(p, '/company/members', 1800)
       /* (Members calm 2026-11-22, a deliberate change) Deactivate is the member's panel's foot — a phone's sheet: a tap on the card's name opens it; refused, a disabled button whose tap says why */
       await p.locator('[data-testid="member-row"][data-member-id="dane"]').getByTestId('member-open').tap(); await settle(p, 900)
-      const row = p.getByRole('dialog', { name: 'Dane — member' })
+      const row = p.getByRole('dialog', { name: /^Dane( Lim)? — member$/ })   // (the sales demo 2026-12-01, a deliberate change) members carry first and last names now
       const btn = row.getByRole('button', { name: 'Deactivate' })
       ok(await btn.count() === 1 && await btn.isDisabled(), 'Hui Min (an Admin) sees the Owner’s Deactivate refused')
       const snack = async () => (await p.locator('[data-om-snackbar]').allInnerTexts().catch(() => [])).join(' | ').replace(/\s+/g, ' ')
@@ -137,7 +137,7 @@ const STRIP = `
       const D = await b.newContext(opts()); const d = await page(D, 'hm-1440')
       await go(d, '/company/members', 1800)
       await d.locator('[data-testid="member-row"][data-member-id="dane"] [role="cell"][data-col="role"]').click(); await settle(d, 800)   // (Members calm 2026-11-22, a deliberate change)
-      const dRow = d.getByRole('dialog', { name: 'Dane — member' })
+      const dRow = d.getByRole('dialog', { name: /^Dane( Lim)? — member$/ })   // (the sales demo 2026-12-01, a deliberate change) members carry first and last names now
       await dRow.getByRole('button', { name: 'Deactivate' }).hover({ force: true }); await settle(d, 700)
       ok(/Only an Owner deactivates an Owner/.test(await text(d.locator('[role="tooltip"]'))), '1440 with a mouse: hovering it says the same, as before')
       await D.close()

@@ -24,6 +24,7 @@
 import { dayMonth, dayOf, plural, rangeLabel } from './schedule-model'
 import { isAccounting, isMarketing, runsStudio } from '@/lib/settings/roles'
 import { allows, roleOf, type Who as Member } from '@/lib/settings/role-resolve'   // (the pending calls build 2026-11-03, card p1-b1) the one resolver
+import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Interiors’", never "Interiors’s"
 
 /* ── the record ─────────────────────────────────────────────────────────────────────────────────────────────────────────────── */
 
@@ -161,7 +162,7 @@ export const windowWordsOf = (days: number) => CREW_WINDOWS.find((w) => w.days =
     the second half of a line's `detail`, and of a busy row's phrase (the simplify pass 2026-11-02 — one rule for both). */
 export function crewWhen(jobs: CrewJob[], later: CrewJob[], freeFrom: number | null): string {
   const lateSite = jobs.find((j) => j.late)
-  return freeFrom !== null ? `free from ${dayMonth(freeFrom)}` : lateSite ? `${lateSite.site?.visible ? `${lateSite.site.client}’s site` : 'a site'} is overdue` : jobs.length ? 'no end date' : later[0]?.start != null ? `next on ${dayMonth(later[0].start)}` : 'nothing booked'
+  return freeFrom !== null ? `free from ${dayMonth(freeFrom)}` : lateSite ? `${lateSite.site?.visible ? `${possessive(lateSite.site.client)} site` : 'a site'} is overdue` : jobs.length ? 'no end date' : later[0]?.start != null ? `next on ${dayMonth(later[0].start)}` : 'nothing booked'
 }
 
 export function lineOf(c: Contractor, jobs: CrewJob[], today: number, days: number = LOOK_AHEAD_DAYS): ContractorLine {
@@ -323,7 +324,7 @@ export function availabilityOver(c: Contractor, jobs: CrewJob[], from: number, t
   const cap = Math.max(1, c.capacity)
   if (!mine.length) return { state: 'free', words: 'Free on these days' }
   const on = mine.find((j) => j.site?.visible)
-  const where = on ? ` — on ${on.site!.client}’s ${on.milestone ? on.milestone.title.toLowerCase() : on.trade.toLowerCase()}` : ''
+  const where = on ? ` — on ${possessive(on.site!.client)} ${on.milestone ? on.milestone.title.toLowerCase() : on.trade.toLowerCase()}` : ''
   if (peak < cap) return { state: 'room', words: `${cap - peak} free ${cap - peak === 1 ? 'slot' : 'slots'} on these days${where}` }   // (the calm UI build 2026-10-27, W-526)
   return { state: peak > cap ? 'over' : 'full', words: `Full on these days${where}` }
 }

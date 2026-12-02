@@ -202,7 +202,7 @@ async function main() {
       /* the ⋮'s rows */
       await c.hover(); await c.locator('[data-testid="task-board-menu"]').click(); await page.waitForTimeout(250)
       const rows = (await page.getByRole('menu').last().locator('[role^="menuitem"]').allInnerTexts()).map((x) => x.replace(/chevron_(right|left)/g, '').trim())
-      ok(['Edit', 'Mark as done', 'Move to…', 'Rename', 'Save as a template', 'Duplicate', 'Delete'].every((r) => rows.some((x) => x.trim() === r)), 'the ⋮: Edit · Mark as done · Move to… · Rename · Save as a template · Duplicate · Delete', rows.join(' | '))
+      ok(['Edit', 'Mark as done', 'Move to…', 'Rename', 'Save as template', 'Duplicate', 'Delete'].every((r) => rows.some((x) => x.trim() === r)), 'the ⋮: Edit · Mark as done · Move to… · Rename · Save as template · Duplicate · Delete', rows.join(' | '))   // (the sales demo 2026-12-01, a deliberate change) REG-7592: "Save as template", one wording
       await page.getByRole('menu').last().getByRole('menuitem', { name: 'Move to…' }).click(); await page.waitForTimeout(200)
       const level = await page.getByRole('menu').last().locator('[role="menuitemradio"]').evaluateAll((els) => els.map((e) => `${e.textContent.trim()}${e.getAttribute('aria-checked') === 'true' ? '*' : ''}`))
       const here = await colOfCard(page, pid)

@@ -47,7 +47,8 @@ export function useSelectOnPress() {
 export type Suggest = { title: string; help?: string; options: (typed: string) => string[]; onPick: (v: string) => void }
 
 export function TextCell({ value, placeholder, onCommit, kind = 'text', ariaLabel, autoFocus, inputRef, onEscape, suggest, readOnly = false, tidy }: {
-  /** (Dane's Items round 2026-11-10) how the text is kept when saved — a name's first capital; it also saves an unchanged value it would tidy */
+  /** (Dane's Items round 2026-11-10) how the text is kept when saved — a name's first capital. (REG-7800, bug fix) Only what was typed is saved:
+      a press into the box and away writes nothing, so a dialog's Cancel opened from the box keeps what the line had. */
   tidy?: (v: string) => string
   /** (the pending calls build 2026-11-03 — card c06) a confirmed or signed quote: read, never typed */
   readOnly?: boolean
@@ -80,7 +81,7 @@ export function TextCell({ value, placeholder, onCommit, kind = 'text', ariaLabe
   const { cancel, takeCancel } = useCancel()
   const wrap = useRef<HTMLSpanElement>(null)
   const listId = useId()
-  const commit = () => { const raw = draft ?? (tidy && !readOnly ? value : null); const next = raw === null ? null : tidy ? tidy(raw) : raw; if (!takeCancel() && next !== null && next !== value) onCommit(next); setDraft(null) }
+  const commit = () => { const next = draft === null ? null : tidy ? tidy(draft) : draft; if (!takeCancel() && next !== null && next !== value) onCommit(next); setDraft(null) }
   const shown = draft ?? value
   const options = suggest && focused && !shut ? suggest.options(draft ?? '') : []
   const listOpen = options.length > 0 && (ready || draft !== null) && !readOnly

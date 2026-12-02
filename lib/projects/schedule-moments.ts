@@ -2,7 +2,7 @@ import 'server-only'   // libSQL never reaches the browser: every client import 
 import { and, eq, gte, inArray, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { homeownerLeadLinks, homeownerProfiles, leadEvents, leadFiles, leads, notifications, projectInvoices, projectPayments } from '@/lib/db/schema'
-import { isSgMobile, phoneDigits, titleCaseName } from '@/lib/format'
+import { isSgMobile, phoneDigits, titleCaseName, greetName } from '@/lib/format'
 import { currentPortalSlug, fetchPortalLook, fetchPortalSettings } from '@/lib/portal/queries'
 import { portalPath } from '@/lib/portal/model'
 
@@ -136,7 +136,7 @@ export async function clientTellFacts(leadId: string): Promise<ClientTellFacts |
   const invited = !!link?.k.invitedAt
   const withdrawn = !!link?.k.withdrawnAt
   return {
-    name, first: name.split(/\s+/)[0] ?? name, phone, mobile: !!phone && isSgMobile(phone), studio: look.studio, path: portalPath(slug),
+    name, first: greetName(name), phone, mobile: !!phone && isSgMobile(phone), studio: look.studio, path: portalPath(slug),
     live: invited && !withdrawn, invited, withdrawn, openedAt: link?.k.openedAt?.getTime() ?? null, paused: settings.paused,
   }
 }

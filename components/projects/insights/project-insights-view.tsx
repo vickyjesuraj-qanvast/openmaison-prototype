@@ -197,7 +197,7 @@ function MembersTable({ rows, columns, onReorder }: { rows: MemberInsight[]; col
     }
   }
   return (
-    <div className={styles.card} role="table" data-drag-root="" aria-label="By team member" data-testid="project-insights-members" data-cols="project-insights-members" style={{ '--tracks': tracks } as CSSProperties}
+    <div className={styles.card} role="table" data-drag-root="" aria-label="By member" data-testid="project-insights-members" data-cols="project-insights-members" style={{ '--tracks': tracks } as CSSProperties}
          onScroll={(e) => e.currentTarget.toggleAttribute('data-scrolled', e.currentTarget.scrollLeft > 0)}>
       <div ref={headRow} className={styles.head} role="row">
         {columns.map((c) => (

@@ -19,7 +19,7 @@ import { addToGroupChat, conversationShared, leaveGroupChat, removeFromGroupChat
 import { GROUP_NAME_MAX } from '@/lib/projects/messages-model'
 import { withFrom } from '@/lib/nav'
 import { copyText } from '@/lib/clipboard'
-import { phoneDigits, phoneDisplay, phoneLocal, studioLocale, studioYear, wallOf } from '@/lib/format'
+import { phoneDigits, phoneDisplay, phoneLocal, studioLocale, studioYear, wallOf, greetName, possessive } from '@/lib/format'
 import type { ConversationData } from '@/lib/projects/messages'
 import styles from './messages.module.css'
 
@@ -87,12 +87,12 @@ export function ConversationDetails({ open, onClose, data, onChanged, onLeft, on
      client's number in their row, in the info column's grammar: Call — on a touch screen it dials; at a desk the number is copied and the
      snackbar says to call from a phone (REG-1566's Call {client}) — and Copy (REG-287's one copy format) */
   const phone = (data.kind === 'client' || data.kind === 'lead') && phoneDigits(data.people.phone) ? data.people.phone : null
-  const clientFirst = data.people.client.split(/\s+/)[0] || data.people.client
+  const clientFirst = greetName(data.people.client)
   const call = () => {
     if (!phone) return
     if (window.matchMedia('(hover: none)').matches) { window.location.assign(`tel:+65${phoneDigits(phone)}`); return }
     const number = phoneDisplay(phone)
-    void copyText(number).then(() => snackbar({ message: `${clientFirst}’s number, ${number}, is copied — call from your phone` }), () => snackbar({ message: `Call ${clientFirst} on ${number}` }))
+    void copyText(number).then(() => snackbar({ message: `${possessive(clientFirst)} number, ${number}, is copied — call from your phone` }), () => snackbar({ message: `Call ${clientFirst} on ${number}` }))
   }
   const copyPhone = () => { if (phone) void copyText(phoneDisplay(phone)).then(() => snackbar({ message: 'Copied to clipboard' }), () => snackbar({ message: 'Couldn’t copy — please try again' })) }
   const first = (n: string) => n.trim()   // (S42 audit C-13) a member as the studio stored them

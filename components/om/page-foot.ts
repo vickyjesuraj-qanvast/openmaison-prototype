@@ -15,15 +15,35 @@ import { useEffect } from 'react'
  *  - `--page-foot-pinned` + `body[data-om-page-foot-pinned]` when the foot is pinned (fixed or sticky) — the page's end clearance grows by it
  *    (app/globals.css `--fab-clearance`), so the last row is never under the foot and the button. An in-flow foot (a composer that ends the page)
  *    lifts the button only: it is the page's end already.
+ * (the phone pass's call q31, Vicky 2026-12-01 — REG-7818) …on a phone only. On a touch tablet (and a phone held sideways, whose button keeps the
+ * tablet's rule) a foot that just ends the page counts for nothing — in flow, or sticky but resting at its own place at the page's end rather than
+ * held on the screen's bottom edge: the button already waits for the page's end there (maison-fab.module.css), and lifted above To-dos' quick add
+ * it rode up onto the last row's ⋮ and tucked away. A foot held on the screen's bottom lifts it at every width; a phone keeps it riding above
+ * its pinned quick add.
  * A foot inside a dialog or a sheet is the sheet's (the button is under the sheet; the sheet lifts the snackbar itself, `useSheetFootLift`).
  * The desk (≥1025, and a mouse at 768–1024) never runs it — byte-identical. One watcher for the page however many pieces ask (the button, the
  * snackbar host): counted.
  */
 const QUERY = '(max-width: 767px), (hover: none) and (max-width: 1024px)'
+const PHONE = '(max-width: 767px)'
 const OVERLAY = '[role="dialog"], [aria-modal="true"], [data-om-menu]'
 /** How close to the screen's bottom a foot must reach to count — the dock's band and a little: a foot above the dock reaches it, a card in the
     page's middle never does. */
 const BAND = 96
+
+/** (REG-7818) Held on the screen's bottom edge: fixed, or sticky and resting on its stick line — not a sticky foot at its own place at the page's
+    end, nor one in flow. */
+const heldOf = (el: Element, vh: number): boolean => {
+  for (let n: Element | null = el; n && n !== document.body; n = n.parentElement) {
+    const cs = getComputedStyle(n)
+    if (cs.position === 'fixed') return true
+    if (cs.position === 'sticky') {
+      const edge = parseFloat(cs.bottom)
+      return !Number.isNaN(edge) && Math.abs(n.getBoundingClientRect().bottom - (vh - edge)) <= 1
+    }
+  }
+  return false
+}
 
 let users = 0
 let stop: (() => void) | null = null
@@ -38,7 +58,7 @@ const pinnedOf = (el: Element): boolean => {
 
 function start(): () => void {
   const root = document.documentElement, body = document.body
-  const mq = window.matchMedia(QUERY)
+  const mq = window.matchMedia(QUERY), phone = window.matchMedia(PHONE)
   let frame = 0
   const clear = () => {
     root.style.removeProperty('--page-foot'); root.style.removeProperty('--page-foot-pinned')
@@ -55,6 +75,7 @@ function start(): () => void {
       if (r.width < 1 || r.height < 1 || r.top >= vh || r.bottom < vh - BAND) continue
       const cs = getComputedStyle(el)
       if (cs.visibility === 'hidden' || Number(cs.opacity) < 0.05) continue
+      if (!phone.matches && !heldOf(el, vh)) continue   // (REG-7818) a touch tablet: a foot that just ends the page lifts nothing
       any = true
       const h = Math.max(0, Math.round(vh - r.top))
       lift = Math.max(lift, h)

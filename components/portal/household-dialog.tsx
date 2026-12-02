@@ -5,7 +5,7 @@ import { Button } from '@/components/ds'
 import { Dialog } from '@/components/om/dialog'
 import { TextField } from '@/components/om/text-field'
 import { MSG } from '@/lib/forms'
-import { SG_MOBILE_MSG, digitsOnly, isSgMobile, phoneTyped } from '@/lib/format'
+import { SG_MOBILE_MSG, digitsOnly, isSgMobile, phoneTyped, possessive } from '@/lib/format'
 import styles from './household.module.css'
 
 const RELATIONSHIP_MAX = 40
@@ -39,7 +39,7 @@ export function HouseholdDialog({ open, client, taken, onClose, onAdd, prefill =
   if (open !== wasOpen) { setWasOpen(open); if (open) { setName(prefill?.name ?? ''); setPhone(prefill?.phone ?? ''); setRelationship(prefill?.relationship ?? ''); setTried(false); setServer(null) } }
   const clash = taken.find((t) => t.phone === phone)
   const nameError = !name.trim() ? MSG.required : null
-  const phoneError = !phone ? MSG.required : !isSgMobile(phone) ? SG_MOBILE_MSG : clash ? `That number already opens this home — it’s ${clash.who}’s` : null
+  const phoneError = !phone ? MSG.required : !isSgMobile(phone) ? SG_MOBILE_MSG : clash ? `That number already opens this home — it’s ${possessive(clash.who)}` : null
   const add = async () => {
     setTried(true)
     if (nameError || phoneError || busy) return

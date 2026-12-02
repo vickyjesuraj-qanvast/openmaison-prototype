@@ -31,9 +31,9 @@ export const MEMBER_GHOST_CELL: Cell = { node: <span style={{ display: 'flex', a
  * (parity P-30 · P-31 · Q-20) the house tile row, the four ranges, the caption and Export at the bar's right.
  */
 /** (R10-3) Response time's tile captions as the page words them, figures of the demo's shape — for their wrap */
-const RESPONSE_HELP_SHAPE = ['Usually · 52 min on average · 29 leads', 'Usually · 31 hours on average · 24 leads', 'Usually · 10 days on average · 2 leads'] as const
+const RESPONSE_HELP_SHAPE = ['Usually · 50 min on average · 18 leads', 'Usually · 7 hours on average · 15 leads', 'Usually · 11 days on average · 5 leads'] as const
 /** (R10-3) the Sales tiles' captions as the page words them (lib/leads/sales.ts `tiles`), for their wrap — figures of the demo's shape */
-const SALES_HELP_SHAPE = ['21 open · 2 won · 7 lost', '16.7% of leads', '6.7% of leads · usually 11 days to Won', 'Before GST · S$60,543.75 a lead won'] as const
+const SALES_HELP_SHAPE = ['13 open · 5 won · 0 lost', '27.8% of leads', '27.8% of leads · usually 13 days to Won', 'Before GST · S$87,318.44 a lead won'] as const
 
 export function InsightsGhost() {
   /* (pending modules S45A) an Owner's and an Admin's tab carries the report chips (Response time · Sales); `?report=sales` draws Sales' body */
@@ -48,7 +48,7 @@ export function InsightsGhost() {
           <GhostChips labels={[...RANGES.map((r) => r.label), 'Custom']} rail />   {/* (row 597) the fifth chip */}
           {/* the caption in its own words and class, so it wraps on a phone as the page's does and Filters keeps its place beside Export (the Leads
               round's landing 2026-11-02: a 272 bar couldn't wrap and pushed Filters 74 to the right at 390) · (row 608) Filters · Export, 100 wide as the page measures it */}
-          <span className={styles.barEnd}><Words className={styles.caption}>Filtering on lead created date · 30 leads in range</Words><span className={styles.filterWrap}><Slot kind="icon" /></span><Slot kind="btn" w={100} /></span>
+          <span className={styles.barEnd}><Words className={styles.caption}>Filtering on lead created date · 18 leads in range</Words><span className={styles.filterWrap}><Slot kind="icon" /></span><Slot kind="btn" w={100} /></span>
         </div>
         {custom ? <div className={styles.custom}><GhostField /><GhostField /></div> : null}
         {runs && report === 'sales' ? <SalesGhost /> : <ResponseGhost />}
@@ -60,12 +60,12 @@ export function InsightsGhost() {
     member with as many rows, the footnote — (S45A) read from what the page drew last on its opening range (`INSIGHTS_SHAPE`, REG-817). */
 function ResponseGhost() {
   /* a first visit (nothing remembered yet) draws the demo studio's own shape on 90 days — Studio health's rule for its fallbacks */
-  const [assign] = useFlagPref(INSIGHTS_SHAPE.assign, true)
+  const [assign] = useFlagPref(INSIGHTS_SHAPE.assign, false)   // (the sales demo 2026-12-02) a first visit draws the rebuilt demo's shape: nobody waits for a member
   const [outreach] = useFlagPref(INSIGHTS_SHAPE.outreach, true)
   /* (the pending calls build 2026-11-03 — repair R198) the demo's past record gives the prior 90 days figures, so all three tiles draw their change */
   const [d0] = useFlagPref(INSIGHTS_SHAPE.delta('assignment'), true)
   const [d1] = useFlagPref(INSIGHTS_SHAPE.delta('outreach'), true)
-  const [d2] = useFlagPref(INSIGHTS_SHAPE.delta('won'), true)
+  const [d2] = useFlagPref(INSIGHTS_SHAPE.delta('won'), false)   // (the sales demo 2026-12-02) …and First contact to Won has no prior 90 days to compare
   const rows = useCountPref(INSIGHTS_SHAPE.members, 7)   // (UAT round 2026-11-02, row 473) every active member is a row — the demo's seven
   const delta = [d0, d1, d2]
   return (

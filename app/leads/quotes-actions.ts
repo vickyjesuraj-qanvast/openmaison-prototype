@@ -6,7 +6,7 @@ import { and, eq, inArray, sql, isNull, isNotNull } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { contracts, leadTasks, leads, members, notifications, quoteComparisons, quoteFiles, quoteItemComments, quoteTemplates, quoteTextTemplates, quoteVersions, quotes, quotePayments, taskAssignees, type QuoteItem, type QuotePayment } from '@/lib/db/schema'
 import { fetchViewer, visibleLeadIds } from '@/lib/leads/visibility'
-import { agreedDeleteRule, archivesInstead, asksBeforeMarking as isClientStatus, canDeleteQuote, statusBlock } from '@/lib/quotes/policy'
+import { agreedDeleteRule, archivesInstead, asksBeforeMarking as isClientStatus, canDeleteQuote, revertBlock, statusBlock } from '@/lib/quotes/policy'
 import { VO_DELETE_RULE, variationDeleteBlock } from '@/lib/projects/money'   // (parity map, MI-104)
 import { sessionMemberId } from '@/lib/db/session'
 import { displayDate, studioDayBegan } from '@/lib/format'
@@ -369,6 +369,7 @@ export async function setQuoteStatus(quoteId: string, status: QuoteStatus): Prom
   const approval = await fetchQuoteApproval(), approver = await isApprover(meRow?.id, meRow?.role)
   const blocked = statusBlock({ target: status, current: q.status, approval, approver })
   if (blocked) throw new Error(blocked)
+  { const back = revertBlock({ target: status, current: q.status, variation: q.kind === 'variation' }); if (back) throw new Error(back) }   // (the sales demo 2026-11-30, Q4) what the client agreed never goes back to Draft — revise
   /* (UAT round 2026-11-01, wave C — item 1) a quote offering two grades is confirmed or signed only once a grade is chosen — `markQuoteStatus` records
      the pick first (the studio's hand-recorded yes); a direct call without one is refused with the rule */
   if ((status === 'Confirmed' || status === 'Signed') && q.kind !== 'variation' && (await import('@/lib/quotes/grades')).awaitsPick(q)) throw new Error((await import('@/lib/quotes/grades')).PICK_RULE)

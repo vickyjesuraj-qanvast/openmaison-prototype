@@ -19,6 +19,19 @@
 .settingHelp { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); max-width: 72ch; }
 .choices { display: flex; flex-direction: column; gap: var(--om-spacing-2); }
 
+/* (the sales demo 2026-11-30, F10) a card that folds: its head — the title, the chevron, "· n" — stays; closed, the rest is not drawn. The card carries
+   `data-fold-card` and, open, `data-open` (components of a module's long page: Quote rules · Meetings · Finance rules). */
+.foldTitle.foldTitle { display: inline-flex; align-items: center; gap: var(--om-spacing-1); min-height: 36px; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; border-radius: var(--om-radius-1); }
+.foldTitle:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
+.foldChevron { display: inline-flex; flex: none; color: var(--om-color-on-surface-secondary); transition: transform 150ms; transform: rotate(-90deg); }
+.foldChevron[data-open='true'] { transform: none; }
+.foldCount { color: var(--om-color-on-surface-secondary); font: var(--om-type-body-m); }
+.setting[data-fold-card]:not([data-open]) > :not(.settingHead):not(.settingHeadRow) { display: none; }
+.setting[data-fold-card]:not([data-open]) .settingHead .settingHelp { display: none; }
+.setting[data-fold-card]:not([data-open]) { gap: 0; padding-block: var(--om-spacing-2); }
+@media (hover: none), (max-width: 1024px) { .foldTitle.foldTitle { min-height: 44px; } }
+@media (prefers-reduced-motion: reduce) { .foldChevron { transition: none; } }
+
 @media (max-width: 767px) {
   /* Setting cards follow the page's 24 → 16 (responsive.md ground rule). */
   .setting { padding: var(--om-spacing-4); }
@@ -181,7 +194,7 @@
 .sentAddress { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
 .sentChannel { display: inline-flex; align-items: center; gap: var(--om-spacing-1); }
 .sentStatus { font: var(--om-type-body-s); }
-.sentStatus[data-status='no_address'], .sentStatus[data-status='failed'] { color: var(--om-color-tertiary-red-default); }
+.sentStatus[data-status='failed'] { color: var(--om-color-tertiary-red-default); }   /* (the sales demo 2026-11-30, F12) a member with no address isn't a failure: it reads quiet */
 .sentEmpty { margin: 0; font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); }
 .sentMore { display: flex; justify-content: center; }
 .sentDetail { display: flex; flex-direction: column; gap: var(--om-spacing-4); }

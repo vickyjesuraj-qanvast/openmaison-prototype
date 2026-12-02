@@ -18,7 +18,7 @@ import { SHARE_DAYS } from '@/lib/visualizer/policy'
 import { SESSION_MEMBER_ID, withYou } from '@/lib/db/session'
 import { isWizardPayload } from '@/lib/leads/stage-data'
 import { stageLabel } from '@/lib/leads/enums'   // (Vicky's pending calls 2026-11-25, R10-6) a stage in a sentence reads "On hold"
-import { dayOfStamp, displayDateNear, displayDateTimeDotNear, maskNric, nearText, parseInputDateTime, phoneLocal } from '@/lib/format'   // (the calm lead Overview 2026-11-21) a sentence's day without this year's year
+import { dayOfStamp, displayDateNear, displayDateTimeDotNear, maskNric, nearText, parseInputDateTime, phoneLocal, possessive } from '@/lib/format'   // (the calm lead Overview 2026-11-21) a sentence's day without this year's year
 import { titleCaseName } from '@/lib/format'   // (fix-B, B-40)
 import { fieldWords, listWords } from '@/lib/projects/schedule-model'   // (fix-B, B-40) a milestone save's fields in the house voice
 import { contractLine } from '@/lib/projects/choices-model'   // (REG-1068) a pick's change to the contract, GST included
@@ -355,7 +355,7 @@ export async function fetchLeadActivity(leadId: string, opts: { projectId?: stri
       push({ id: `hangout-reg-${r.id}`, at: r.createdAt, icon: 'group', text: r.via === 'desk' ? `${who(r.createdBy)} booked ${lead.name} a chat at ${q(r.name)}, at the studio’s table.` : `${lead.name} booked a chat at ${q(r.name)} on the studio’s page.`, link: open, actor: r.via === 'desk' ? who(r.createdBy) : lead.name, origin: true })
       for (const c of chats.filter((x) => x.registrationId === r.id)) {
         if (c.status === 'completed' && c.endedAt) push({ id: `hangout-held-${c.id}`, at: c.endedAt, icon: 'chat', text: `${who(c.memberId)} met ${lead.name} at ${q(r.name)}${c.tableNumber ? `, table ${c.tableNumber}` : ''} — ${(outcomeLabel(c.outcome) ?? 'held').toLowerCase()}${c.subStatus ? `: ${c.subStatus.toLowerCase()}` : ''}.`, link: open, actor: who(c.endedBy ?? c.memberId) })
-        if (c.status === 'cancelled' && c.cancelledAt) push({ id: `hangout-cancel-${c.id}`, at: c.cancelledAt, icon: 'cancel', text: `${lead.name}’s chat at ${q(r.name)} was cancelled.`, link: open, actor: 'System' })
+        if (c.status === 'cancelled' && c.cancelledAt) push({ id: `hangout-cancel-${c.id}`, at: c.cancelledAt, icon: 'cancel', text: `${possessive(lead.name)} chat at ${q(r.name)} was cancelled.`, link: open, actor: 'System' })
       }
     }
   }
@@ -397,7 +397,7 @@ export async function fetchLeadActivity(leadId: string, opts: { projectId?: stri
       const name = a.clientName ?? lead.name
       const text = a.kind === 'favourite' ? `${name} picked ${v ?? 'a version'} as the favourite.`
         : a.kind === 'call_back' ? `${name} asked for a call back about the versions.`
-        : a.kind === 'reply' ? `${name} answered ${lead.name}’s note on ${v ?? 'the versions'}: ${q(a.message ?? '')}`   // (UX audit V1) the studio's reply, `client_name` its writer
+        : a.kind === 'reply' ? `${name} answered ${possessive(lead.name)} note on ${v ?? 'the versions'}: ${q(a.message ?? '')}`   // (UX audit V1) the studio's reply, `client_name` its writer
         : `${name} left a note on ${v ?? 'the versions'}: ${q(a.message ?? '')}`
       push({ id: `viz-ask-${a.id}`, at: a.createdAt, icon: a.kind === 'favourite' ? 'star' : a.kind === 'call_back' ? 'call' : 'comment', text, link: a.kind === 'call_back' && a.taskId ? { label: `See ${T.One}`, href: `${base}/tasks?open=${a.taskId}` } : at(a.versionKey), actor: name })
     }
@@ -568,21 +568,21 @@ export async function fetchLeadActivity(leadId: string, opts: { projectId?: stri
         : e.kind === 'project_po_submitted' ? `${actor} submitted the purchase order ${t} to ${v} (${md.to ?? ''}) for approval.`
         : e.kind === 'project_po_withdrawn' ? `${actor} took the purchase order ${t} back from approval.`
         : e.kind === 'project_po_sent_back' ? `${actor} sent the purchase order ${t} back${why(md.note)}.`
-        : e.kind === 'project_po_sent' ? `${actor} sent the purchase order ${t} to ${v}${md.again ? ' again' : ''} — ${md.to ?? ''}${md.due ? `, to be paid ${paidBy(md.due)}` : ''}${md.requester ? `, approving ${md.requester}’s submission` : ''}.`
+        : e.kind === 'project_po_sent' ? `${actor} sent the purchase order ${t} to ${v}${md.again ? ' again' : ''} — ${md.to ?? ''}${md.due ? `, to be paid ${paidBy(md.due)}` : ''}${md.requester ? `, approving ${possessive(md.requester)} submission` : ''}.`
         : e.kind === 'project_po_answered' ? (vendorLine
           ? `${v} ${md.answer === 'accepted' ? `accepted the purchase order ${t} on its link` : md.answer === 'changes' ? `asked for changes to the purchase order ${t}${why(md.note)}` : `declined the purchase order ${t}${why(md.note)}`}.`
           : `${actor} marked the purchase order ${t} accepted by ${v}${how ? ` ${how}` : ''}.`)
         : e.kind === 'project_po_cancelled' ? `${actor} cancelled the purchase order ${t} to ${v}${why(md.reason)}.`
         : e.kind === 'project_po_closed' ? `${actor} closed the purchase order ${t} short at ${md.to ?? ''}${why(md.note)}.`
         : e.kind === 'project_po_removed' ? `${actor} removed the purchase order ${t} (${md.to ?? ''}) while it was a Draft.`
-        : e.kind === 'project_bill_recorded' ? `${actor} recorded ${v}’s bill ${t} — ${md.to ?? ''}${md.po ? `, on ${md.po}` : ''}${md.due ? `, due ${md.due}` : ''}${md.waits ? `. It waits for an Owner’s or an Admin’s OK — ${md.waits.charAt(0).toLowerCase()}${md.waits.slice(1)}` : ''}.`
-        : e.kind === 'project_bill_edited' ? `${actor} changed ${v}’s bill ${t}${md.from && md.to && md.from !== md.to ? ` from ${md.from} to ${md.to}` : ''}${md.waits ? `. It waits for an Owner’s or an Admin’s OK — ${md.waits.charAt(0).toLowerCase()}${md.waits.slice(1)}` : ''}.`
-        : e.kind === 'project_bill_approved' ? `${actor} approved ${v}’s bill ${t} (${md.to ?? ''}) — it can be paid.`   // (S44R, C8) invented copy
-        : e.kind === 'project_bill_removed' ? `${actor} removed ${v}’s bill ${t} (${md.to ?? ''}).`
+        : e.kind === 'project_bill_recorded' ? `${actor} recorded ${possessive(v)} bill ${t} — ${md.to ?? ''}${md.po ? `, on ${md.po}` : ''}${md.due ? `, due ${md.due}` : ''}${md.waits ? `. It waits for an Owner’s or an Admin’s OK — ${md.waits.charAt(0).toLowerCase()}${md.waits.slice(1)}` : ''}.`
+        : e.kind === 'project_bill_edited' ? `${actor} changed ${possessive(v)} bill ${t}${md.from && md.to && md.from !== md.to ? ` from ${md.from} to ${md.to}` : ''}${md.waits ? `. It waits for an Owner’s or an Admin’s OK — ${md.waits.charAt(0).toLowerCase()}${md.waits.slice(1)}` : ''}.`
+        : e.kind === 'project_bill_approved' ? `${actor} approved ${possessive(v)} bill ${t} (${md.to ?? ''}) — it can be paid.`   // (S44R, C8) invented copy
+        : e.kind === 'project_bill_removed' ? `${actor} removed ${possessive(v)} bill ${t} (${md.to ?? ''}).`
         /* (UAT round 4, row 561 — FN) a bill sent to a member to check, and their answer (`answer` checked · not_right, `from` → `to` when they changed
            the amount, `note` the ask's note or their remark) — invented copy */
-        : e.kind === 'project_bill_check_asked' ? `${actor} asked ${(md as { of?: string }).of ?? 'a member'} to check ${v}’s bill ${t} (${md.to ?? ''})${why(md.note)}.`
-        : e.kind === 'project_bill_check_answered' ? `${actor} ${md.answer === 'not_right' ? `said ${v}’s bill ${t} isn’t right` : `checked ${v}’s bill ${t}`}${md.from && md.to && md.from !== md.to ? `, changing it from ${md.from} to ${md.to}` : md.to ? ` (${md.to})` : ''}${why(md.note)}.`
+        : e.kind === 'project_bill_check_asked' ? `${actor} asked ${(md as { of?: string }).of ?? 'a member'} to check ${possessive(v)} bill ${t} (${md.to ?? ''})${why(md.note)}.`
+        : e.kind === 'project_bill_check_answered' ? `${actor} ${md.answer === 'not_right' ? `said ${possessive(v)} bill ${t} isn’t right` : `checked ${possessive(v)} bill ${t}`}${md.from && md.to && md.from !== md.to ? `, changing it from ${md.from} to ${md.to}` : md.to ? ` (${md.to})` : ''}${why(md.note)}.`
         /* (pending modules S06) one the repeat logged on its day (the system's line), and one logged with a repeat */
         : e.kind === 'project_expense_logged' && md.day ? `The repeating expense ${t} was logged for ${md.day} — ${md.to ?? ''}${md.claim ? `, paid by ${md.claim}, to be paid back` : ''}${md.repeat ? ` (${md.repeat})` : ''}.`
         : e.kind === 'project_expense_logged' ? `${actor} logged an expense ${t} — ${md.to ?? ''}${md.claim ? `, paid by ${md.claim}, to be paid back` : ''}${md.repeat ? `, repeating ${md.repeat}` : ''}.`
@@ -608,7 +608,7 @@ export async function fetchLeadActivity(leadId: string, opts: { projectId?: stri
       const why = (x: string | null | undefined) => (x ? ` — ${q(x.replace(/[.!?]+$/, ''))}` : '')
       /* (pending modules S07 — D-14) an overpayment held as the client's credit, and a credit used on a later invoice *(invented copy)* */
       const text = e.kind === 'project_credit_issued' && cd2.overpayment ? `${lead.name} paid ${cd2.paid ?? ''} when ${cd2.title ? q(cd2.title) : 'the invoice'} owed ${cd2.owed ?? ''} — the extra ${cd2.to ?? ''} is their credit, ${n}.`
-        : e.kind === 'project_credit_used' ? `${actor} took ${cd2.to ?? ''} of ${lead.name}’s credit ${n} off ${cd2.title ? q(cd2.title) : 'an invoice'}.`
+        : e.kind === 'project_credit_used' ? `${actor} took ${cd2.to ?? ''} of ${possessive(lead.name)} credit ${n} off ${cd2.title ? q(cd2.title) : 'an invoice'}.`
         : e.kind === 'project_credit_issued' ? `${actor} issued the credit note ${n}${inv} — ${cd2.to ?? ''}${why(cd2.reason)}.`
         : e.kind === 'project_credit_voided' ? `${actor} made the credit note ${n} void${why(cd2.reason)}.`
         : e.kind === 'project_credit_refunded' ? `${actor} recorded the refund of ${cd2.to ?? ''} on ${n}${cd2.method ? ` by ${cd2.method === 'PayNow' ? 'PayNow' : cd2.method.toLowerCase()}` : ''}.`
@@ -634,14 +634,14 @@ export async function fetchLeadActivity(leadId: string, opts: { projectId?: stri
       const pd = d as LeadEventDetail & { invoice?: string; stage?: string; to?: string; method?: string; receipt?: string | null; trusted?: boolean; due?: string; reason?: string | null; person?: string }
       const client = lead.name
       /* (fix-F, F-04) a proof sent from the portal is said under the name of who sent it — someone from the household as the household lines say them */
-      const sender = e.kind === 'project_payment_submitted' && pd.person && pd.person.toLowerCase() !== lead.name.toLowerCase() ? `${pd.person}, from ${lead.name}’s household,` : client
+      const sender = e.kind === 'project_payment_submitted' && pd.person && pd.person.toLowerCase() !== lead.name.toLowerCase() ? `${pd.person}, from ${possessive(lead.name)} household,` : client
       const inv = `the ${pd.stage ?? ''} invoice${pd.title ? ` ${q(pd.title)}` : ''}`
       const how = pd.method ? ({ bank_transfer: 'by bank transfer', paynow: 'by PayNow', cheque: 'by cheque', cash: 'in cash' } as Record<string, string>)[pd.method] ?? '' : ''
       const why = pd.reason ? ` — ${q(pd.reason.replace(/[.!?]+$/, ''))}` : ''
-      const text = e.kind === 'project_payment_recorded' ? `${actor} recorded ${client}’s payment of ${pd.to ?? ''} ${how} for ${inv}${pd.receipt ? ` — receipt ${q(pd.receipt)}` : ''}.`
+      const text = e.kind === 'project_payment_recorded' ? `${actor} recorded ${possessive(client)} payment of ${pd.to ?? ''} ${how} for ${inv}${pd.receipt ? ` — receipt ${q(pd.receipt)}` : ''}.`
         : e.kind === 'project_payment_submitted' ? `${sender} said they paid ${pd.to ?? ''} ${how} for ${inv} on their portal${pd.trusted ? ' — it counts at once while the studio checks it' : ''}.`
-        : e.kind === 'project_payment_confirmed' ? `${actor} confirmed ${client}’s payment of ${pd.to ?? ''} for ${inv}${pd.receipt ? ` — receipt ${q(pd.receipt)}` : ''}.`
-        : e.kind === 'project_payment_not_received' ? `${actor} marked ${client}’s payment of ${pd.to ?? ''} for ${inv} as not received${why}.`
+        : e.kind === 'project_payment_confirmed' ? `${actor} confirmed ${possessive(client)} payment of ${pd.to ?? ''} for ${inv}${pd.receipt ? ` — receipt ${q(pd.receipt)}` : ''}.`
+        : e.kind === 'project_payment_not_received' ? `${actor} marked ${possessive(client)} payment of ${pd.to ?? ''} for ${inv} as not received${why}.`
         : e.kind === 'project_payment_reversed' ? `${actor} reversed the payment of ${pd.to ?? ''} for ${inv}${pd.receipt ? ` (receipt ${q(pd.receipt)})` : ''}${why}.`
         : `${actor} reminded ${client} on WhatsApp about ${inv} — ${pd.to ?? ''}${pd.due ? `, due ${pd.due}` : ''}.`
       const href = e.projectId ? `/projects/${e.projectId}/money${pd.id ? `?open=${encodeURIComponent(pd.id)}` : ''}` : null
@@ -655,12 +655,12 @@ export async function fetchLeadActivity(leadId: string, opts: { projectId?: stri
     if (e.kind === 'project_invoice_created' || e.kind === 'project_invoice_removed' || e.kind === 'project_invoice_recorded' || e.kind === 'project_invoice_details'
         || e.kind === 'project_invoice_approver_reminded' || e.kind === 'project_split_set' || (e.kind === 'project_invoice_voided' && !!d.kind && d.kind !== 'stage')) {
       const bd = d as LeadEventDetail & { stage?: string; to?: string; reason?: string | null; vo?: string; ref?: string | null; what?: string[]; due?: string; names?: string[] }
-      const inv = bd.kind === 'variation' ? `${bd.vo ?? bd.stage ?? 'the variation order'}’s own invoice` : `the ${bd.stage ?? ''} invoice`
+      const inv = bd.kind === 'variation' ? `${possessive(bd.vo ?? bd.stage ?? 'the variation order')} own invoice` : `the ${bd.stage ?? ''} invoice`
       const text = e.kind === 'project_invoice_created'
         ? (bd.kind === 'variation' ? `${actor} billed the variation order ${q(bd.vo ?? bd.stage ?? '')} on its own — a Draft for ${bd.to ?? ''}.` : `${actor} made a one-off invoice, ${q(bd.stage ?? '')} (${(bd.reason ?? 'one-off').toLowerCase()}) — a Draft for ${bd.to ?? ''}.`)
         : e.kind === 'project_invoice_removed' ? `${actor} removed ${inv} (${bd.to ?? ''}) while it was a Draft.`
         : e.kind === 'project_invoice_recorded' ? `${actor} recorded the invoice ${q(bd.ref ?? '')} made outside OpenMaison — ${bd.to ?? ''}${bd.stage ? ` for the ${bd.stage} stage` : ', outside the payment schedule'}.`
-        : e.kind === 'project_invoice_details' ? `${actor} changed ${inv}’s ${(bd.what ?? ['details']).join(', ')}${bd.due ? ` — due ${bd.due === 'handover day' ? 'on handover day' : bd.due}` : ''}.`
+        : e.kind === 'project_invoice_details' ? `${actor} changed ${possessive(inv)} ${(bd.what ?? ['details']).join(', ')}${bd.due ? ` — due ${bd.due === 'handover day' ? 'on handover day' : bd.due}` : ''}.`
         : e.kind === 'project_invoice_approver_reminded' ? `${actor} reminded the approvers about ${inv} (${bd.to ?? ''}).`
         : e.kind === 'project_split_set' ? `${actor} set the project’s payment split — ${(bd.names ?? []).join(' · ')}.`
         : `${actor} voided ${inv}${bd.title ? ` ${q(bd.title)}` : ''}${bd.reason ? ` — ${q(bd.reason.replace(/[.!?]+$/, ''))}` : ''}.`
@@ -678,7 +678,7 @@ export async function fetchLeadActivity(leadId: string, opts: { projectId?: stri
       const named = md.title && md.title !== md.number ? md.title : ''
       /* (simplify round 2) a client's priced pick on the portal drafts its order on the system path (no member) — the line names the pick, never "System" */
       const fromPick = e.kind === 'project_vo_created' && actor === 'System' && !!(md as { choice?: string }).choice
-      const text = fromPick ? `The variation order ${md.number ? q(md.number) : ''} was drafted from ${lead.name}’s pick${named ? ` (${named})` : ''} — a draft until the studio sends it.`
+      const text = fromPick ? `The variation order ${md.number ? q(md.number) : ''} was drafted from ${possessive(lead.name)} pick${named ? ` (${named})` : ''} — a draft until the studio sends it.`
         : e.kind === 'project_vo_created' ? `${actor} started the variation order ${md.number ? q(md.number) : ''}${named ? ` (${named})` : ''}.`
         : e.kind === 'project_vo_approved' ? `${md.name ?? lead.name} approved the variation order ${q(md.number ?? '')} ${how} — the contract went from ${md.from ?? ''} to ${md.to ?? ''}.`
         /* (fix-D, D-01) an approved order revised: its approval stops counting and the contract moves back */
@@ -733,10 +733,10 @@ export async function fetchLeadActivity(leadId: string, opts: { projectId?: stri
       const askOf = (x: string | null | undefined) => { const m = /^(\d+(?:\.\d+)?%)/.exec(x ?? ''); return m ? `a ${m[1]} commission` : `a commission of ${low(x)}` }
       const text = e.kind === 'parity_c_commission_rule'
         ? (cd.removed
-          ? (whom ? `${actor} removed ${whom === 'you' ? 'your' : `${whom}’s`} rate on the project (${low(cd.from)}) — the next rule up applies.` : `${actor} set the project back to the studio’s rule — it was ${low(cd.from)}.`)
-          : (whom ? `${actor} set ${whom === 'you' ? 'your' : `${whom}’s`} commission on the project to ${low(cd.to)}${cd.from ? ` (was ${low(cd.from)})` : ''}.` : `${actor} set the project’s commission to ${low(cd.to)}${cd.from ? ` (was ${low(cd.from)})` : ''}.`))
+          ? (whom ? `${actor} removed ${whom === 'you' ? 'your' : `${possessive(whom)}`} rate on the project (${low(cd.from)}) — the next rule up applies.` : `${actor} set the project back to the studio’s rule — it was ${low(cd.from)}.`)
+          : (whom ? `${actor} set ${whom === 'you' ? 'your' : `${possessive(whom)}`} commission on the project to ${low(cd.to)}${cd.from ? ` (was ${low(cd.from)})` : ''}.` : `${actor} set the project’s commission to ${low(cd.to)}${cd.from ? ` (was ${low(cd.from)})` : ''}.`))
         : e.kind === 'parity_c_commission_asked' ? `${actor} asked for ${askOf(cd.to)} on this project${why(cd.reason)}.`   // (the calm UI build 2026-10-27 — 3-45) "a 5% commission", never "5% of what the client pays on the project"
-        : e.kind === 'parity_c_commission_answered' ? `${actor} ${cd.answer === 'approved' ? 'approved' : 'declined'} ${whom === 'you' ? 'your' : `${whom ?? 'a member'}’s`} ask for ${low(cd.to)}${why(cd.note)}.`
+        : e.kind === 'parity_c_commission_answered' ? `${actor} ${cd.answer === 'approved' ? 'approved' : 'declined'} ${whom === 'you' ? 'your' : `${possessive(whom ?? 'a member')}`} ask for ${low(cd.to)}${why(cd.note)}.`
         : e.kind === 'parity_c_commission_withdrawn' ? `${actor} took back the ask for ${low(cd.to)}.`
         : null
       if (text) push({ id: `ev-${e.id}`, at: e.at, icon: 'workspace_premium', text: text.replace(/\s+/g, ' '), link: e.projectId ? { label: 'See commission', href: `/projects/${e.projectId}?commission=1` } : overview, actor, group: 'money' })
@@ -803,8 +803,8 @@ export async function fetchLeadActivity(leadId: string, opts: { projectId?: stri
       const text = e.kind === 'project_contractor_assigned' ? `${actor} put ${v} on ${on} for ${tr}${cd.to && cd.to !== 'No dates' ? ` — ${cd.to}` : ''}${cd.status === 'on_site' ? ', on site already' : ''}.`
         : e.kind === 'project_contractor_moved' ? `${actor} moved ${v} (${tr}) to ${cd.title ? q(cd.title) : 'dates of their own'} — ${cd.from ?? ''} → ${cd.to ?? ''}.`
         : e.kind === 'project_contractor_status' ? `${actor} marked ${v} ${(cd.to ?? '').toLowerCase()} for ${tr}${cd.title ? ` on ${q(cd.title)}` : ''}.`
-        : e.kind === 'project_contractor_checked' ? `${actor} marked ${v}’s ${tr} work Leader checked.`
-        : e.kind === 'project_contractor_unchecked' ? `${actor} took the Leader check off ${v}’s ${tr} work.`
+        : e.kind === 'project_contractor_checked' ? `${actor} marked ${possessive(v)} ${tr} work Leader checked.`
+        : e.kind === 'project_contractor_unchecked' ? `${actor} took the Leader check off ${possessive(v)} ${tr} work.`
         : e.kind === 'project_contractor_removed' ? `${actor} took ${v} off ${on} (${tr}).`
         : null
       if (text) push({ id: `ev-${e.id}`, at: e.at, icon: e.kind === 'project_contractor_removed' ? 'delete' : e.kind === 'project_contractor_checked' ? 'verified' : 'handyman', text: text.replace(/\s+/g, ' '),
@@ -855,11 +855,11 @@ export async function fetchLeadActivity(leadId: string, opts: { projectId?: stri
       /* (gaps build, package A) the items deferred, each with its own reason */
       const deferredWords = ed.deferred?.length ? ` Deferred: ${ed.deferred.map((x) => `${x.item} — ${q(x.reason.replace(/[.!?]+$/, ''))}`).join('; ')}.` : ''
       /* (fix-E, E-23) whose handover went back: "Dane sent Sarah's handover back" */
-      const whose = ed.memberId ? (who(ed.memberId) === 'You' ? 'your' : `${who(ed.memberId)}’s`) : 'the'
+      const whose = ed.memberId ? (who(ed.memberId) === 'You' ? 'your' : `${possessive(who(ed.memberId))}`) : 'the'
       const text = e.kind === 'project_handover_requested' ? `${actor} asked for the handover to be reviewed${open}${why(ed.note)}.${deferredWords}`
         : e.kind === 'project_handover_sent_back' ? `${actor} sent ${whose} handover back${why(ed.note)}.`
         /* (fix-E, E-24) the note reaches the record too — after the reason when there is one */
-        : e.kind === 'project_completed' ? `${actor} ${ed.requester ? `approved ${ed.requester}’s handover` : 'completed the handover'} — the project is completed${open}${why(ed.reason)}.${deferredWords}${ed.note && !ed.requester ? ` Note: ${q(ed.note.replace(/[.!?]+$/, ''))}.` : ''}`
+        : e.kind === 'project_completed' ? `${actor} ${ed.requester ? `approved ${possessive(ed.requester)} handover` : 'completed the handover'} — the project is completed${open}${why(ed.reason)}.${deferredWords}${ed.note && !ed.requester ? ` Note: ${q(ed.note.replace(/[.!?]+$/, ''))}.` : ''}`
         : e.kind === 'project_reopened' ? `${actor} reopened the project${why(ed.reason)}.`
         : e.kind === 'project_deleted' ? `${actor} deleted the project ${named}.`
         : e.kind === 'project_restored' ? `${actor} restored the project ${named}.`
@@ -921,7 +921,7 @@ export async function fetchLeadActivity(leadId: string, opts: { projectId?: stri
       if (!e.projectId || !ad.ref || (e.kind === 'project_ask_vo' && !seesMoney)) continue
       const tk = ad.source === 'ticket' ? askTickets.find((x) => x.id === ad.ref) : undefined
       const client = ad.source === 'ticket' ? (tk?.kind === 'client' ? tk.name : lead.name) : askMsgs.find((x) => x.id === ad.ref)?.name ?? lead.name
-      const from = ad.source === 'ticket' ? `${client}’s issue${tk?.number ? ` ${tk.number}` : ''}` : `${client}’s message`
+      const from = ad.source === 'ticket' ? `${possessive(client)} issue${tk?.number ? ` ${tk.number}` : ''}` : `${possessive(client)} message`
       const said = ad.title ? ` — ${q(ad.title)}` : ''
       const vo = e.kind === 'project_ask_vo' ? qs.find((x) => x.id === ad.id) : undefined
       const text = e.kind === 'project_ask_task' ? `${actor} made ${T.a} from ${from}${said}.` : `${actor} raised ${vo?.number ?? ad.number ?? 'a variation order'} from ${from}${said}.`
@@ -1015,11 +1015,11 @@ export async function fetchLeadActivity(leadId: string, opts: { projectId?: stri
       const hd = d as LeadEventDetail & { kind?: string; reason?: string | null }
       const person = hd.name ?? 'someone'
       const rel = hd.reason ? ` (${hd.reason})` : ''   // (fix-G, G-44) the phrase as the studio typed it
-      const text = e.kind === 'household_added' ? (hd.kind === 'invited' ? `${actor} added ${person}${rel} from ${lead.name}’s household to the portal and sent them the link.` : `${actor} added ${person}${rel} from ${lead.name}’s household to the portal.`)
+      const text = e.kind === 'household_added' ? (hd.kind === 'invited' ? `${actor} added ${person}${rel} from ${possessive(lead.name)} household to the portal and sent them the link.` : `${actor} added ${person}${rel} from ${possessive(lead.name)} household to the portal.`)
         : e.kind === 'household_invited' ? (hd.kind === 'again' ? `${actor} sent ${person} the portal’s link again.` : hd.kind === 'back' ? `${actor} gave ${person} access to the portal again.` : `${actor} invited ${person} to the portal.`)
-        : e.kind === 'household_withdrawn' ? `${actor} withdrew ${person}’s access to the portal.`
-        : e.kind === 'household_removed' ? `${actor} took ${person} off ${lead.name}’s household on the portal.`
-        : e.kind === 'household_opened' ? `${hd.name ?? 'Someone'}, from ${lead.name}’s household, opened the portal for the first time.`
+        : e.kind === 'household_withdrawn' ? `${actor} withdrew ${possessive(person)} access to the portal.`
+        : e.kind === 'household_removed' ? `${actor} took ${person} off ${possessive(lead.name)} household on the portal.`
+        : e.kind === 'household_opened' ? `${hd.name ?? 'Someone'}, from ${possessive(lead.name)} household, opened the portal for the first time.`
         : `${actor} reminded ${hd.name ?? lead.name} on WhatsApp: ${q(hd.title ?? '')}.`
       push({ id: `ev-${e.id}`, at: e.at, icon: e.kind === 'household_opened' ? 'home' : e.kind === 'household_withdrawn' || e.kind === 'household_removed' ? 'link_off' : e.kind === 'portal_reminded' ? 'send' : 'group',
              text, link: overview, actor: e.kind === 'household_opened' ? (hd.name ?? lead.name) : actor })
@@ -1040,7 +1040,7 @@ export async function fetchLeadActivity(leadId: string, opts: { projectId?: stri
     if (e.kind === 'portal_opened' || e.kind === 'portal_withdrawn' || e.kind === 'file_shown' || e.kind === 'file_hidden') {
       const what = (d.ids?.length ?? 0) > 1 ? `${d.ids!.length} files` : d.kind === 'folder' ? `the folder ${q(d.name ?? '')}${e.kind === 'file_shown' ? ' and everything in it' : ''}` : q(d.name ?? 'a file')   // (UAT round 2026-11-02, row 639) a folder shown to the client
       const text = e.kind === 'portal_opened' ? `${lead.name} opened their portal for the first time.`
-        : e.kind === 'portal_withdrawn' ? `${actor} withdrew ${lead.name}’s access to the portal.`
+        : e.kind === 'portal_withdrawn' ? `${actor} withdrew ${possessive(lead.name)} access to the portal.`
         : e.kind === 'file_shown' ? `${actor} showed ${what} to ${lead.name}.`
         : `${actor} stopped showing ${what} to ${lead.name}.`
       push({ id: `ev-${e.id}`, at: e.at, icon: e.kind === 'portal_opened' ? 'home' : e.kind === 'portal_withdrawn' ? 'link_off' : e.kind === 'file_shown' ? 'visibility' : 'visibility_off', text,

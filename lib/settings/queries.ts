@@ -1,5 +1,6 @@
 import 'server-only'   // (REG-286) libSQL must never reach the browser bundle: every client import of this module is `import type`
 import { cache } from 'react'
+import { knobOf } from '@/lib/menu/model'   // (the sales demo 2026-11-30, W-01)
 import { DEFAULT_PROPERTY_TYPES, parsePropertyTypes, type PropertyTypeEntry } from '@/lib/leads/property-types'   // (UAT round 2026-11-02, row 655)
 import { planAllowsNow } from '@/lib/credits/plan-gate'
 import { and, eq, isNotNull, isNull } from 'drizzle-orm'
@@ -153,7 +154,9 @@ export const LEAD_SOURCES_KEY = 'lead_sources'
 /** (REG-599) The studio's lead sources; `managed` false = the defaults, nothing saved yet. */
 export async function fetchLeadSources(): Promise<{ sources: LeadSourceEntry[]; managed: boolean }> {
   const [row] = await db.select().from(settings).where(eq(settings.key, LEAD_SOURCES_KEY)).limit(1)
-  if (!row) return { sources: DEFAULT_LEAD_SOURCES, managed: false }
+  /* (the sales demo 2026-11-30, W-01) a studio that isn't a Qanvast partner doesn't start with Qanvast as a source — it stays on the list, retired,
+     so a lead that holds it keeps its value (`liveSourceNames` keeps a lead's own) */
+  if (!row) return { sources: knobOf('qanvastPartner') === 'on' ? DEFAULT_LEAD_SOURCES : DEFAULT_LEAD_SOURCES.map((x) => (x.name === 'Qanvast' ? { ...x, retired: true } : x)), managed: false }
   try { return { sources: parseLeadSources(JSON.parse(row.value)), managed: true } } catch { return { sources: DEFAULT_LEAD_SOURCES, managed: false } }
 }
 

@@ -78,8 +78,8 @@ const BRANDS: BrandSpec[] = [
     ],
   },
   {
-    id: 4104, slug: 'floor-xpert', title: 'Floor Xpert', categories: ['Flooring'], leadCount: 240, reviewCount: 76, publishedDaysAgo: 700,
-    whatsapp: '98765432', email: 'sales@floorxpert.example.sg',
+    id: 4104, slug: 'floor-xpert', title: 'Underfoot Flooring', categories: ['Flooring'], leadCount: 240, reviewCount: 76, publishedDaysAgo: 700,
+    whatsapp: '98765432', email: 'sales@underfootflooring.example.sg',
     tagline: 'Vinyl, SPC and timber floors, laid by our own team',
     services: 'Supply and installation of vinyl, SPC and engineered timber flooring, with skirting and levelling. Site measurement within three working days; most homes are laid in two days.',
     addresses: ['10 Ubi Crescent, #04-21, Singapore 408564'],

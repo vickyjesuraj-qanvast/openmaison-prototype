@@ -18,9 +18,10 @@ import { withFrom } from '@/lib/nav'
 import { changeMarkOf, mm, PAPER_MM, type ItemsBlock } from '@/lib/templates/model'
 import { docOffersTwo, docTotals, docTotalsOf } from '@/lib/templates/data'
 import { money2, pct } from '@/lib/quotes/math'
-import { displayDate } from '@/lib/format'
+import { displayDate, possessive } from '@/lib/format'
 import { readiness, type ReadinessIssue, type ReadinessSection } from '@/lib/templates/readiness'
 import { clientViewDiff, type ClientView } from '@/lib/templates/client-view'
+import { readingBreakdown } from '@/lib/quotes/reading-breakdown'   // (the sales demo 2026-11-30, REG-7470)
 import { fallbackDesignClient } from '@/lib/templates/presets'
 import type { QuotePreviewData } from '@/lib/templates/queries'
 import { saveQuoteClientView, setQuoteTemplate } from '@/app/company/templates-actions'
@@ -244,7 +245,7 @@ export function QuotePreview({ data, from, print, send: sendCtx, readOnly = fals
     return {
       route: approvalRoute({ mode: ask.mode, senderId: ask.meId, leadMemberIds: ask.leadMemberIds, members: ask.members }),
       studioNames: studioApproverNames(ask.members, ask.backupApproverIds),   // (the pending calls build 2026-11-03, card p1-c2)
-      where: quote.kind === 'variation' ? quote.project?.name ?? 'this project' : `${data.data.client.name}’s lead`, place,
+      where: quote.kind === 'variation' ? quote.project?.name ?? 'this project' : `${possessive(data.data.client.name)} lead`, place,
       checks: sendChecks(data.data.items, { typicalLines: ask.typicalLines, costs, floorPct: ask.floorPct, pricing: { additionalDiscountMode: q.additionalDiscountMode, additionalDiscountValue: q.additionalDiscountValue, gstEnabled: q.gstEnabled, discounts: q.discounts, gstRule: q.gstRule ?? null }, tradeMarkups: ask.tradeMarkups ?? null, trades: ask.trades ?? [], grades: data.data.grades ? data.data.grades.names : null, pick: data.data.grades?.picked ?? null }),   // (item 6b, the wave's landing) the studio's trade defaults · (wave C — item 1) both grades
       onShowLines: () => router.push(`${back}${back.includes('?') ? '&' : '?'}section=items`),
     }
@@ -443,7 +444,7 @@ export function QuotePreview({ data, from, print, send: sendCtx, readOnly = fals
                 <span className={styles.readCount}>{lineCount} {lineCount === 1 ? 'item' : 'items'}</span>
                 <Button appearance="text" iconStart={<Icon name="description" size={20} />} onPress={() => togglePaper(true)} data-testid="view-as-printed">See it as printed</Button>
               </div>
-              <ReadingCards sections={reading.sections} optional={reading.optional} amounts={reading.amounts} totalMinor={totals.totalMinor} after={reading.after} afterTitle={reading.afterTitle} schedule={reading.schedule} revisions={reading.revisions} grades={reading.grades} total2Minor={totals2?.totalMinor} />   {/* (wave C — item 1) */}
+              <ReadingCards sections={reading.sections} optional={reading.optional} amounts={reading.amounts} totalMinor={totals.totalMinor} after={reading.after} afterTitle={reading.afterTitle} schedule={reading.schedule} revisions={reading.revisions} grades={reading.grades} total2Minor={totals2?.totalMinor} breakdown={readingBreakdown(data.data, shownView)} />   {/* (wave C — item 1) */}
             </div>
           ) : (
             <div ref={stageRef} className={styles.stage}>

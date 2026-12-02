@@ -6,7 +6,7 @@ import { chatReads, homeownerHouseholdLinks, homeownerLeadLinks, homeownerProfil
 import { leadMessages } from '@/lib/db/schema'   // (parity map, UC-064) a lead's conversation before Won
 import { canOpenLead, fetchViewer, visibleLeadIds } from '@/lib/leads/visibility'
 import { mayChangeProject } from '@/lib/projects/policy'
-import { titleCaseName } from '@/lib/format'
+import { titleCaseName, possessive } from '@/lib/format'
 import { imageAddress, rawAddress } from '@/lib/leads/file-store'
 import { CHAT_LOAD, conversationKey, parseConversationKey, readIdOf, studioOnly, type ChatType, type ConversationKind } from './messages-model'
 import { fetchStudio } from '@/lib/settings/queries'
@@ -275,7 +275,7 @@ const gistOf = (m: Msg) => {
   const a = attachmentsOf(m.attachments)
   const photos = (Array.isArray(m.photos) ? (m.photos as unknown[]).length : 0) + a.photos.length
   const share = shareOf(m.meta) ?? a.share
-  return share?.kind === 'place' ? 'The site’s location' : share?.kind === 'contact' ? `${share.name}’s contact` : a.files.some((f) => f.kind === 'voice') ? 'A voice note' : a.files.length ? (a.files.length > 1 ? `${a.files.length} files` : a.files[0]!.name) : photos > 1 ? 'Photos' : photos ? 'A photo' : ''
+  return share?.kind === 'place' ? 'The site’s location' : share?.kind === 'contact' ? `${possessive(share.name)} contact` : a.files.some((f) => f.kind === 'voice') ? 'A voice note' : a.files.length ? (a.files.length > 1 ? `${a.files.length} files` : a.files[0]!.name) : photos > 1 ? 'Photos' : photos ? 'A photo' : ''
 }
 /** A members' conversation's stored line as the list's Msg (its `meta` is a group line's names, never a share). */
 const asMsg = (m: ConversationMessage): Msg => ({ id: m.id, at: m.createdAt, authorKind: 'studio', authorId: m.authorId, authorName: m.authorName, body: m.body, deletedAt: m.deletedAt, attachments: m.attachments, meta: null })

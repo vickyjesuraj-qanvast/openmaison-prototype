@@ -110,7 +110,7 @@ export function TicketsFiltersModal({ open, people, value, onApply, onClose }: {
               </div>
             </div>
             <SurfaceFoot shadow={bodyScrolls}>
-              <Button variant="secondary" appearance="outlined" onPress={() => setDraft(EMPTY_TICKET_FILTERS)}>Clear All</Button>
+              <Button variant="secondary" appearance="outlined" onPress={() => setDraft(EMPTY_TICKET_FILTERS)}>Clear all</Button>
               {/* (REG-464) The draft is already applied — Done only closes. */}
               <Button onPress={onClose} data-testid="tickets-filters-done">Done</Button>
             </SurfaceFoot>

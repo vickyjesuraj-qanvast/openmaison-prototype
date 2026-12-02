@@ -98,8 +98,14 @@ const taskOf = (lead, title) => one(`select id from lead_tasks where lead_id = '
 const QUARTZ = taskOf(BEN, 'Install the quartz countertop'), WARDROBE = taskOf(BEN, 'Install the master wardrobe')
 const SERENA_T = one(`select id from lead_tasks where lead_id = '${SERENA}' and done = 0 limit 1`)
 const FARAH_T = one(`select id from lead_tasks where lead_id = '${FARAH}' and done = 0 limit 1`)
-const LEADS_TPL = one(`select id from task_templates where name = 'Leads Template' and deleted_at is null`)
-const TPL1 = one(`select id from task_templates where name = 'Template 1' and deleted_at is null`)
+/* (the sales demo 2026-12-01, a deliberate change) the demo's task templates carry real names now ("New lead follow-up", "Book the first meeting"), no
+   longer "Leads Template" and "Template 1" — the probe reads the three-step one and the one-step one by what they are, and uses their names */
+const stepsTpl = (n) => one(`select t.id from task_templates t where t.deleted_at is null and (select count(*) from template_tasks s where s.template_id = t.id) = ${n} order by t.created_at limit 1`)
+const LEADS_TPL = stepsTpl(3)
+const TPL1 = stepsTpl(1)
+const LEADS_NAME = one(`select name from task_templates where id = '${LEADS_TPL}'`), TPL1_NAME = one(`select name from task_templates where id = '${TPL1}'`)
+/* (the sales demo 2026-12-01, a deliberate change) the names no longer share the word "Template": the search that reaches every folder is a letter both names hold */
+const SEARCH = [...LEADS_NAME.toLowerCase()].find((ch) => /[a-z]/.test(ch) && TPL1_NAME.toLowerCase().includes(ch)) ?? 'e'
 const STUDIO_T = 'studio-task-samples'
 const now = () => Math.floor(Date.now() / 1000)
 const addTask = (id, lead, title, due, members = ['dane'], done = 0) => {
@@ -319,11 +325,12 @@ const addTemplate = (id, name, steps) => {
       ok(same.value === generic && num(`select count(*) from tags`) === n0, '“generic” answers the studio’s Generic tag — never a second one', JSON.stringify(same.value))
       const long = await call(p, TA, 'createTag', ['x'.repeat(5000)])
       ok(typeof long.value === 'string' && num(`select length(name) from tags where id = '${long.value}'`) <= 60, 'a 5,000-character name is kept short')
-      const tag1 = one(`select id from tags where name = 'Tag 1'`)
+      /* (the sales demo 2026-12-01, a deliberate change) the demo's tags are named for the work now ("Tag 1" is gone): any tag but Generic and Focus is the one renamed, read from the records */
+      const tag1 = one(`select id from tags where name not in ('Generic', 'Focus') order by name limit 1`), tag1Name = one(`select name from tags where id = '${tag1}'`)
       const empty = await call(p, TA, 'renameTag', [tag1, ''])
-      ok(refused(empty) && one(`select name from tags where id = '${tag1}'`) === 'Tag 1', 'a rename to nothing is refused', empty.text.slice(0, 120))
+      ok(refused(empty) && one(`select name from tags where id = '${tag1}'`) === tag1Name && !!tag1, 'a rename to nothing is refused', empty.text.slice(0, 120))
       const dup = await call(p, TA, 'renameTag', [tag1, 'FOCUS'])
-      ok(refused(dup) && one(`select name from tags where id = '${tag1}'`) === 'Tag 1', 'a rename onto another tag’s name is refused', dup.text.slice(0, 120))
+      ok(refused(dup) && one(`select name from tags where id = '${tag1}'`) === tag1Name && !!tag1, 'a rename onto another tag’s name is refused', dup.text.slice(0, 120))
     })
 
     /* ── R1-16 · R1-17 · usual to-dos and templates gone ── */
@@ -412,25 +419,25 @@ const addTemplate = (id, name, steps) => {
       await p.getByRole('menuitem', { name: 'From a template' }).click()
       const dlg = p.locator('[role="dialog"]').filter({ hasText: 'Choose a template' }).last()
       await dlg.waitFor({ state: 'visible' })
-      await dlg.getByRole('searchbox').or(dlg.locator('input')).first().fill('Template')   // the templates are filed in folders — a search looks in every one
+      await dlg.getByRole('searchbox').or(dlg.locator('input')).first().fill(SEARCH)   // the templates are filed in folders — a search looks in every one
       await settle(p, 500)
       const itemOf = (name) => dlg.locator('div').filter({ has: p.locator(`button[role="radio"][aria-label^="${name},"]`) }).last()
-      const mk = itemOf('Template 1').locator('[data-testid="tpl-make-usual"]')
+      const mk = itemOf(TPL1_NAME).locator('[data-testid="tpl-make-usual"]')
       await mk.focus()
       await p.keyboard.press('Enter')
       await settle(p, 900)
       const focus = await p.evaluate(() => ({ role: document.activeElement?.getAttribute('role'), label: document.activeElement?.getAttribute('aria-label') ?? '', body: document.activeElement === document.body }))
-      ok(focus.role === 'radio' && focus.label.startsWith('Template 1'), 'the caret moves to Template 1’s row — never the page’s body', JSON.stringify(focus))
+      ok(focus.role === 'radio' && focus.label.startsWith(TPL1_NAME), 'the caret moves to Template 1’s row — never the page’s body', JSON.stringify(focus))
       await until(async () => one(`select json_extract(value, '$.dane') from settings where key = 'usual_todos'`), (v) => v === TPL1)
       await settle(p, 900)
       sql(`update task_templates set deleted_at = ${now()} where id = '${LEADS_TPL}'`)   // deleted in another tab
       try {
-        await itemOf('Leads Template').locator('[data-testid="tpl-make-usual"]').focus()   // the row's quiet action — under the pointer or on focus
+        await itemOf(LEADS_NAME).locator('[data-testid="tpl-make-usual"]').focus()   // the row's quiet action — under the pointer or on focus
         await p.keyboard.press('Enter')
         await settle(p, 1500)
         ok(await p.getByText(/Couldn’t make it your usual to-dos|The template is deleted/).count() > 0, 'the mark is refused in words')
-        ok(await itemOf('Leads Template').getByText('Your usual').count() === 0, 'and its row doesn’t keep the chip')
-        ok(await itemOf('Template 1').getByText('Your usual').count() === 1, 'the real usual set keeps it')
+        ok(await itemOf(LEADS_NAME).getByText('Your usual').count() === 0, 'and its row doesn’t keep the chip')
+        ok(await itemOf(TPL1_NAME).getByText('Your usual').count() === 1, 'the real usual set keeps it')
         await shot(p, 'r1-14-choose-template')
       } finally {
         sql(`update task_templates set deleted_at = null where id = '${LEADS_TPL}'`)

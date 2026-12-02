@@ -5,7 +5,7 @@ import { leadAssignees, leadEvents, leads, quotes } from '@/lib/db/schema'
 import { visibleLeadIds } from '@/lib/leads/visibility'
 import { worksOn } from '@/lib/projects/policy'
 import { money2 } from '@/lib/quotes/math'
-import { displayDateLong, moneyCard, studioLocale, titleCaseName } from '@/lib/format'
+import { EMPTY, displayDateLong, moneyCard, studioLocale, titleCaseName, possessive } from '@/lib/format'
 import { fetchStudio } from '@/lib/settings/queries'
 import { shortStudioName } from '@/lib/settings/types'
 import type { MaisonAnswer, MaisonFigure } from '@/lib/maison-ai'
@@ -137,16 +137,16 @@ export async function remindClientAnswer(c: Ctx, question: string): Promise<Mais
   const first = firstOf(q.name)
   const open = { label: `Open ${q.number}`, href: go(c, `/quotes/${q.id}`) }
   const team = await db.select({ id: leadAssignees.memberId }).from(leadAssignees).where(eq(leadAssignees.leadId, q.leadId))
-  if (!worksOn(c.viewer, team.map((t) => t.id))) return { title: `${first}’s team reminds them`, text: 'Only the lead’s members, their Manager, Owners and Admins remind the client.', doors: [open] }
+  if (!worksOn(c.viewer, team.map((t) => t.id))) return { title: `${possessive(first)} team reminds them`, text: 'Only the lead’s members, their Manager, Owners and Admins remind the client.', doors: [open] }
   if (q.validUntil !== null && q.validUntil < c.now) return { title: `${q.number} ran out on ${displayDateLong(new Date(q.validUntil))}`, text: `Revise it before reminding ${first} — or extend Valid until if the price still stands.`, doors: [open] }
-  if (!q.phone.replace(/\D/g, '')) return { title: `No number for ${first}`, text: `${q.name}’s record has no mobile number — add one on the lead first.`, rows: [row(c, q.leadId, `Open ${q.name}`, undefined, `/leads/${q.leadId}`)] }
+  if (!q.phone.replace(/\D/g, '')) return { title: `No number for ${first}`, text: `${possessive(q.name)} record has no mobile number — add one on the lead first.`, rows: [row(c, q.leadId, `Open ${q.name}`, undefined, `/leads/${q.leadId}`)] }
   const studio = await fetchStudio().catch(() => null)
   const variation = q.kind === 'variation'
   const lines = [
     `On WhatsApp to ${phoneWords(q.phone)} — change anything before you send it`,
     `${variation ? 'Variation order' : 'Quote'} ${q.number} · ${sinceWords(q.sentAt, c.now)} · ${openedWords(q.viewCount)}`,
     ...(q.remindedAt !== null ? [`Last reminded ${dm(q.remindedAt)}`] : []),
-    `It goes on ${first}’s Activity, so the team sees who reminded them`,
+    `It goes on ${possessive(first)} Activity, so the team sees who reminded them`,
   ]
   const text = `A gentle reminder on ${variation ? 'variation order' : 'quote'} ${q.number}, with the link ${first} already has.`
   return {
@@ -163,17 +163,17 @@ export async function compareLeadAnswer(c: Ctx, question: string): Promise<Maiso
   if (c.acct) return { title: 'Not for Accounting', text: ON_LEADS }
   const named = (await peopleNamed(c, question)).filter((n) => !n.direct)
   if (!named.length) return { title: 'Which lead?', text: 'Name the lead — like “Kelvin Goh’s budget vs similar leads”.' }
-  if (named.length > 1) return { title: `${named.length} leads with that name`, text: 'Which one?', rows: named.map((n) => askRow(n.id, n.name, n.stage, `${n.name}’s budget vs similar leads`)) }
+  if (named.length > 1) return { title: `${named.length} leads with that name`, text: 'Which one?', rows: named.map((n) => askRow(n.id, n.name, n.stage, `${possessive(n.name)} budget vs similar leads`)) }
   const n = named[0]!
   const { fetchLeadRows } = await import('@/lib/leads/queries')
   const visible = await visibleLeadIds(c.viewer)
   const rows = (await fetchLeadRows()).rows.filter((r) => !r.direct && (!visible || visible.has(r.id)))
   const me = rows.find((r) => r.id === n.id)
-  if (!me) return { title: 'Nothing to compare', text: `${n.name}’s lead isn’t one you can open.` }
+  if (!me) return { title: 'Nothing to compare', text: `${possessive(n.name)} lead isn’t one you can open.` }
   const like = rows.filter((r) => r.id !== me.id && r.propertyType === me.propertyType)
   const first = firstOf(n.name)
   const kind = me.propertyType || 'this kind of home'
-  if (!like.length) return { title: `No other ${kind} leads yet`, text: `${first} is the studio’s first lead for ${kind} — there is nothing to compare with.`, doors: [{ label: `Open ${first}’s lead`, href: go(c, `/leads/${me.id}`) }] }
+  if (!like.length) return { title: `No other ${kind} leads yet`, text: `${first} is the studio’s first lead for ${kind} — there is nothing to compare with.`, doors: [{ label: `Open ${possessive(first)} lead`, href: go(c, `/leads/${me.id}`) }] }
   const budgets = like.map((r) => r.budgetMinor).filter((v) => v > 0)
   const mid = median(budgets)
   const won = like.filter((r) => r.stage === 'Won')
@@ -182,21 +182,21 @@ export async function compareLeadAnswer(c: Ctx, question: string): Promise<Maiso
   const signedMid = median(signed.map((s) => s.signedAmount ?? s.amount).filter((v) => v > 0))
   const [mine] = await db.select({ amount: quotes.amountMinor, number: quotes.number }).from(quotes).where(and(eq(quotes.leadId, me.id), eq(quotes.kind, 'quote'), isNull(quotes.deletedAt))).orderBy(desc(quotes.createdAt)).limit(1)
   const diff = me.budgetMinor > 0 && mid > 0 ? me.budgetMinor - mid : null
-  const text = diff === null ? `${first}’s lead has no budget yet — beside ${plural(like.length, `other ${kind} lead`)}.`
-    : diff === 0 ? `${first}’s budget is the median of ${plural(like.length, `other ${kind} lead`)}.`
-    : `${first}’s budget is ${moneyCard(Math.abs(diff))} ${diff > 0 ? 'above' : 'below'} the median of ${plural(budgets.length, `other ${kind} lead`)}.`
+  const text = diff === null ? `${possessive(first)} lead has no budget yet — beside ${plural(like.length, `other ${kind} lead`)}.`
+    : diff === 0 ? `${possessive(first)} budget is the median of ${plural(like.length, `other ${kind} lead`)}.`
+    : `${possessive(first)} budget is ${moneyCard(Math.abs(diff))} ${diff > 0 ? 'above' : 'below'} the median of ${plural(budgets.length, `other ${kind} lead`)}.`
   return {
     title: `${first} beside similar leads`, text,
     compare: {
       left: first, right: `${plural(like.length, `${kind} lead`)}`,
       rows: [
-        { label: 'Budget', left: me.budgetMinor > 0 ? moneyCard(me.budgetMinor) : '--', right: mid > 0 ? `${moneyCard(mid)} median` : '--' },
+        { label: 'Budget', left: me.budgetMinor > 0 ? moneyCard(me.budgetMinor) : EMPTY, right: mid > 0 ? `${moneyCard(mid)} median` : EMPTY },
         { label: 'Stage', left: me.stage, right: `${won.length} of ${like.length} won` },
         { label: 'Quote', left: mine ? moneyCard(mine.amount) : 'None yet', right: signedMid > 0 ? `${moneyCard(signedMid)} median signed` : 'None signed yet' },
-        { label: 'Source', left: me.source || '--', right: (() => { const same = like.filter((r) => r.source === me.source).length; return me.source ? `${same} from ${me.source}` : '--' })() },
+        { label: 'Source', left: me.source || EMPTY, right: (() => { const same = like.filter((r) => r.source === me.source).length; return me.source ? `${same} from ${me.source}` : EMPTY })() },
       ],
       note: 'Every lead you can open for the same kind of home, the studio’s whole record.',
     },
-    doors: [{ label: `Open ${first}’s lead`, href: go(c, `/leads/${me.id}`) }],
+    doors: [{ label: `Open ${possessive(first)} lead`, href: go(c, `/leads/${me.id}`) }],
   }
 }

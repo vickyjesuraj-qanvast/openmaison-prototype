@@ -51,6 +51,8 @@ export type SummaryProps = {
   picked?: GradeNo | null
   /** (RBI2 — Yash's INV-120) the note beside Subtotal: "4 of 24 items have no amount. They print a word (FOC, Inclusive) and stay out of the subtotal." */
   wordedNote?: string | null
+  /** (the sales demo 2026-11-30, Q25) every item row the quote holds — the Items tab's count; Subtotal counts the ones that price, and says "16 of 17" when they differ */
+  itemsAll?: number
 }
 
 /**
@@ -96,7 +98,7 @@ export function EntityField({ pricing, studio, entities, billsProject = null, on
  * The totals card (1271:36761). `touch` (C-09, Quotes on the move): the 24px mini boxes grown to 44 kept their 12px type, so under a finger
  * the additional discount and each named discount type in the DS `s` field (14, and 16 on iOS) — the unit select stays the 44 button.
  */
-export function TotalsCard({ totals, pricing, owner, gstLabel = 'GST 9%', onPricing, onRound, touch = false, totals2 = null, grades = null, picked = null, wordedNote = null }: Pick<SummaryProps, 'totals' | 'pricing' | 'owner' | 'gstLabel' | 'onPricing' | 'onRound' | 'totals2' | 'grades' | 'picked' | 'wordedNote'> & { touch?: boolean }) {
+export function TotalsCard({ totals, pricing, owner, gstLabel = 'GST 9%', onPricing, onRound, touch = false, totals2 = null, grades = null, picked = null, wordedNote = null, itemsAll }: Pick<SummaryProps, 'totals' | 'pricing' | 'owner' | 'gstLabel' | 'onPricing' | 'onRound' | 'totals2' | 'grades' | 'picked' | 'wordedNote' | 'itemsAll'> & { touch?: boolean }) {
   /* (UAT round 2026-11-01, wave C — item 1, the drawing) two grades: each figure in two columns, "With E1 · With E0"; the chosen one marked once
      the client picks */
   const two = !!(totals2 && grades)
@@ -116,6 +118,7 @@ export function TotalsCard({ totals, pricing, owner, gstLabel = 'GST 9%', onPric
   const max = maxAdditional(pricing.additionalDiscountMode, totals.subtotalMinor)
   const applied = Math.min(pricing.additionalDiscountValue, max)
   const shown = applied ? String(applied) : '0.00'
+  const additionalOff = totals.additionalMinor - totals.discountLines.reduce((n, d) => n + d.minor, 0)   // (Q10) the additional discount's own amount: the total less the named ones
   const commit = () => {
     const c = cancelled.current; cancelled.current = false
     if (!c && draft !== null) { const n = Math.min(max, Number(draft)); if (Number.isFinite(n) && n >= 0 && n !== pricing.additionalDiscountValue) onPricing({ additionalDiscountValue: n }) }
@@ -138,7 +141,7 @@ export function TotalsCard({ totals, pricing, owner, gstLabel = 'GST 9%', onPric
         </div>
       ) : null}
       <div className={styles.trow}>
-        <span className={`${styles.tlabel} ${styles.tlabelTight}`}>Subtotal <span className={styles.dot}>·</span> <span className={styles.count}>{totals.itemCount} {totals.itemCount === 1 ? 'item' : 'items'}</span>
+        <span className={`${styles.tlabel} ${styles.tlabelTight}`}>Subtotal <span className={styles.dot}>·</span> <span className={styles.count}>{totals.itemCount}{itemsAll !== undefined && itemsAll !== totals.itemCount ? ` of ${itemsAll}` : ''} {(itemsAll ?? totals.itemCount) === 1 ? 'item' : 'items'}</span>
           {/* (RBI2 — Yash's INV-120, REG-5193) the lines that print a word in place of their amount, said beside the count they stay out of */}
           {wordedNote ? <span className={styles.wordedTip}><InfoTip text={wordedNote} label="Items with no amount" size={24} testId="subtotal-worded" /></span> : null}</span>
         {V(totals.subtotalMinor, totals2?.subtotalMinor ?? null)}
@@ -146,7 +149,7 @@ export function TotalsCard({ totals, pricing, owner, gstLabel = 'GST 9%', onPric
       {/* (the restore 2026-10-31, R-173 · R-174 — the calm UI build's 4-29 had shown these two only once they held a value) the mock's rows
           (1271:36761) at rest: the lines' Discount, and the quote's Additional discount with its % | S$ and amount */}
       <div className={styles.trow}>
-        <span className={styles.tlabel}>Discount</span>
+        <span className={styles.tlabel}>Discount {totals.discountMinor > 0 ? <><span className={styles.dot}>·</span> <span className={styles.count}>in the subtotal</span></> : null}</span>   {/* (the sales demo 2026-11-30, Q10 — invented copy) the lines' discounts are already taken off the Subtotal above: the card can be added by hand */}
         {V(totals.discountMinor, totals2?.discountMinor ?? null)}
       </div>
       <div className={`${styles.trow} ${styles.trowStack}`}>   {/* (wave E, phone-4) on a phone the label takes its line, the % | S$ and the amount the next */}
@@ -172,6 +175,13 @@ export function TotalsCard({ totals, pricing, owner, gstLabel = 'GST 9%', onPric
           )}
         </span>
       </div>
+      {/* (the sales demo 2026-11-30, Q10) what the additional discount takes off, as every named discount's row says it: a figure of its own under its controls, only while it takes something off */}
+      {additionalOff > 0 ? (
+        <div className={styles.trow} data-testid="additional-discount-amount">
+          <span className={styles.tlabel} aria-hidden />
+          {V(additionalOff, two && totals2 ? totals2.additionalMinor - totals2.discountLines.reduce((n, d) => n + d.minor, 0) : null, false, true)}
+        </div>
+      ) : null}
       {discounts.map((d) => <DiscountRow key={d.id} d={d} applied={totals.discountLines.find((x) => x.id === d.id)?.minor ?? 0} applied2={totals2 ? totals2.discountLines.find((x) => x.id === d.id)?.minor ?? 0 : null} subtotalMinor={totals.subtotalMinor} touch={touch} locked={locked} onPatch={(p) => patchDiscount(d.id, p)} onRemove={() => setDiscounts(discounts.filter((x) => x.id !== d.id))} />)}
       {discounts.length < 10 && !locked ? (
         <button type="button" className={styles.addDisc} data-testid="add-discount" onClick={() => setDiscounts([...discounts, { id: `d-${Date.now().toString(36)}`, label: '', mode: 'pct', value: 0 }])}>

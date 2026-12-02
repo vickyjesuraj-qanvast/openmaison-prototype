@@ -25,7 +25,7 @@ import type { MoveTask } from '@/app/leads/actions'
 import type { LeadRow } from '@/lib/leads/queries'
 import { detailHref } from '@/lib/leads/stage-policy'
 import { fetchStageDocuments, type StageDocuments } from '@/app/leads/quotes-actions'
-import { fetchAttachLibrary } from '@/app/leads/files-actions'
+import { deleteFilesForever, fetchAttachLibrary } from '@/app/leads/files-actions'
 import { uploadPicked } from '@/components/leads/files/upload-picture'
 import { AttachFilesModal } from '@/components/leads/tasks/attach-files-modal'
 import { FILL_ORDER, fillWords, readContactFile, type ContactFill } from '@/lib/leads/contact-fill'   // (S43B · F1-01)
@@ -90,7 +90,7 @@ function keptLogErrors(d: WizardData, e: StageErrors): StageErrors {
  * window for Won (it creates the project), with the same rail.
  */
 export function MoveStageWizard({
-  lead, team, targetStage, mode = 'linear', onClose, onSave, onUpdate, onCreateQuote, onCreateContract, assignable = null, pick = null,
+  lead, team, targetStage, mode = 'linear', onClose, onSave: onSaveProp, onUpdate: onUpdateProp, onCreateQuote, onCreateContract, assignable = null, pick = null,
 }: {
   lead: LeadRow
   team: Member[]
@@ -297,6 +297,21 @@ export function MoveStageWizard({
   const [refusal, setRefusal] = useState<string | null>(null)
   const alive = useRef(true)
   useEffect(() => { alive.current = true; return () => { alive.current = false } }, [])
+  /* (the sales demo 2026-11-30 — A1-6) A file picked in this window (Auto fill's picture, Take a photo · Choose a file, the Attach window's upload)
+     joins the lead's Files only if the step is SAVED: one written while the window was open goes again when the window closes or is cancelled
+     without a save — the same moment, however it closes. `kept` is set when a save starts (a host that closes the window on success has
+     already unmounted it) and put back if the save is refused. */
+  const written = useRef<string[]>([])
+  const kept = useRef(false)
+  const dropWritten = () => { const ids = written.current; written.current = []; if (ids.length) void deleteFilesForever(ids).catch(() => undefined) }
+  useEffect(() => () => { if (!kept.current) dropWritten() }, [])
+  const noteWritten = (r: { id: string }) => { if (!alive.current && !kept.current) { void deleteFilesForever([r.id]).catch(() => undefined); return } if (!written.current.includes(r.id)) written.current.push(r.id) }
+  const saving = async <T,>(run: () => T | Promise<T>): Promise<T> => {
+    kept.current = true
+    try { const r = await run(); if (typeof r === 'string' && r) kept.current = false; return r } catch (e) { kept.current = false; throw e }
+  }
+  const onSave: typeof onSaveProp = (p) => saving(() => onSaveProp(p))
+  const onUpdate: typeof onUpdateProp = (p) => saving(() => onUpdateProp(p))
   const commit = (run: () => void | Promise<string | null | void>) => {
     setRefusal(null)
     const r = run()
@@ -389,7 +404,7 @@ export function MoveStageWizard({
     : t.kind === 'studio' ? data.studio?.[t.id]?.fileIds ?? []
     : t.kind === 'quoteMeeting' ? data.quoteMeetingFiles ?? [] : data.quoteRenderFiles ?? [])
   /** The modal's upload — the Files tab's own (bytes kept); the new file joins the library so its tile can draw it. */
-  const uploadForAttach = (file?: File) => (file ? uploadPicked(lead.id, file).then((r) => { if (r && !('error' in r)) setLibrary((l) => [r, ...l.filter((x) => x.id !== r.id)]); return r }) : undefined)
+  const uploadForAttach = (file?: File) => (file ? uploadPicked(lead.id, file).then((r) => { if (r && !('error' in r)) { noteWritten(r); setLibrary((l) => [r, ...l.filter((x) => x.id !== r.id)]) } return r }) : undefined)
   /* (Leads on the move, P-03 · Q-02) Take a photo · Choose a file on a log: the picked file goes up at once through the same upload and joins the
      log; a refusal says why; the log's rows read "Uploading…" while it travels */
   const [uploadingAt, setUploadingAt] = useState<Record<string, number>>({})
@@ -398,7 +413,7 @@ export function MoveStageWizard({
     const step = (n: number) => setUploadingAt((u) => ({ ...u, [key]: Math.max(0, (u[key] ?? 0) + n) }))
     step(1)
     void uploadPicked(lead.id, file).then((r) => {
-      if (r && !('error' in r)) { setLibrary((l) => [r, ...l.filter((x) => x.id !== r.id)]); attachTo(kind === 'studio' ? { kind, id } : { kind, index }, [r]) }
+      if (r && !('error' in r)) { noteWritten(r); setLibrary((l) => [r, ...l.filter((x) => x.id !== r.id)]); attachTo(kind === 'studio' ? { kind, id } : { kind, index }, [r]) }
       else snackbar({ message: couldnt(`upload ${file.name}`, r && 'error' in r ? r.error : null) })
     }, () => snackbar({ message: couldnt(`upload ${file.name}`, null) })).finally(() => step(-1))
     /* (UAT round 2026-11-02, row 369 — "the phone's log sheet: already photo-first; now it is read") a screenshot of a call or a chat taken for a
@@ -433,7 +448,7 @@ export function MoveStageWizard({
     setReadingAt((r) => ({ ...r, [key]: file.name }))
     if (o.upload !== false) {
       const into: AttachTarget = { kind: meeting ? 'meeting' : 'log', index: target }
-      void uploadPicked(lead.id, file).then((r) => { if (r && !('error' in r)) { setLibrary((l) => [r, ...l]); attachTo(into, [r]) } else snackbar({ message: `Couldn’t upload ${file.name} — please attach it again` }) }, () => snackbar({ message: `Couldn’t upload ${file.name} — please attach it again` }))
+      void uploadPicked(lead.id, file).then((r) => { if (r && !('error' in r)) { noteWritten(r); setLibrary((l) => [r, ...l]); attachTo(into, [r]) } else snackbar({ message: `Couldn’t upload ${file.name} — please attach it again` }) }, () => snackbar({ message: `Couldn’t upload ${file.name} — please attach it again` }))
     }
     let read: Awaited<ReturnType<typeof readContactFile>>
     try { read = await readContactFile(file, { kind, now: new Date(), members: team.map((m) => ({ name: m.name, email: m.email })) }) }

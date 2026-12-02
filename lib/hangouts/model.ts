@@ -6,7 +6,7 @@
  * src/data/mock-hangouts.ts — the outcomes and their reasons, the budget bands; the property, status, key and region lists are the house's own,
  * which already carry 1.0's Singapore lists, lib/leads/enums.ts).
  */
-import { stampOn, startOfDay, studioToday } from '@/lib/format'   // (Vicky's pending calls 2026-11-25, R10-7) today is the studio's day
+import { stampOn, startOfDay, studioToday, possessive } from '@/lib/format'   // (Vicky's pending calls 2026-11-25, R10-7) today is the studio's day
 import { CONDITION_OPTIONS, DISTRICTS, KEY_COLLECTION_OPTIONS, PROPERTY_TYPE_GROUPS, STYLE_OPTIONS } from '@/lib/leads/enums'
 
 export const DAY_MS = 86_400_000
@@ -243,7 +243,7 @@ export const MEETING_MINUTES = 45
  */
 export function followUpFor(outcome: OutcomeKey | null, reason: string | null, client: string): string | null {
   const n = firstName(client)
-  if (outcome === 'converted') return `Start ${n}’s quote`
+  if (outcome === 'converted') return `Start ${possessive(n)} quote`
   if (outcome !== 'follow-up') return null
   if (reason === 'Awaiting quote') return `Send ${n} a quote`
   if (reason === 'Site visit needed') return `Arrange a site visit with ${n}`

@@ -56,11 +56,12 @@ export const contractLink = (c: { id: string; signToken?: string | null; bundleI
 
 /* ── (S42 B-03 · call B·2) The signing code, said honestly while the prototype's SMS stand-in answers (lib/auth/provider.ts) ───────────── */
 /** The client's code step — the portal's line (S34), word for word for signing. */
-export const SIGN_CODE_DEMO = 'Demo only — no text is sent: any six digits sign it.'
+/* (the sales demo 2026-11-30, Q19) said once, quietly, in the demo's one voice: "In this demo, …" — never "prototype" or "demo only" */
+export const SIGN_CODE_DEMO = 'In this demo, any six digits sign it — no text is sent.'
 /** (The calm UI build 2026-10-27, 4-20 · W-448) The Send dialog's one line in its head; the code's demo note and the link's window wait under
  *  "How signing works" (components/contracts/editor/dialogs.tsx). */
 export const SIGN_SEND_LINE = 'Your client signs on their phone; a one-time code confirms it’s them.'
 /** The studio's Send dialogs: how the client confirms it's them. */
-export const signCodeLine = (demo: boolean) => (demo ? 'A one-time code confirms it’s them — demo only: no text is sent, any six digits sign it.' : 'A one-time code on their phone confirms it’s them.')
+export const signCodeLine = (demo: boolean) => (demo ? 'A one-time code confirms it’s them — in this demo, any six digits sign it and no text is sent.' : 'A one-time code on their phone confirms it’s them.')
 /** The signing page's refusal when the provider says the code isn't the one sent. */
 export const SIGN_CODE_WRONG = 'That code isn’t right — check it and try again'

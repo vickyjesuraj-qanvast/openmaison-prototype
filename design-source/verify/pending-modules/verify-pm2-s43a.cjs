@@ -129,6 +129,8 @@ function sourceGuard() {
     await settle(p, 1400)
   }
   const dismissWelcome = async (p) => { const later = p.getByTestId('welcome-later'); if (await later.count()) { await later.first().click().catch(() => {}); await settle(p, 900) } }
+  /* (the sales demo 2026-12-01, a deliberate change) members carry surnames now (R210): a member is greeted by the given name, named whole in the studio block, the profile and View as — read from the record */
+  const nm = (id) => sql(`select name from members where id = '${id}'`), given = (id) => nm(id).split(/\s+/)[0]
   const liveSessionOf = (member) => json(`select * from studio_sessions where member_id = '${member}' and ended_at is null and id not like 'ss-trail-%' order by started_at desc`)[0] ?? null
   /* (the Dashboard redesigned 2026-10-26 — a deliberate change of this reading: the MAISON AI BRIEF's sentence "Good evening, Dane." is gone; the
      greeting is the page's title, "Good evening, Dane" — read there, and given its old full stop so the checks below read as they did) */
@@ -157,7 +159,7 @@ function sourceGuard() {
       await go(bb, `/join/${INV_TOKEN}`, 900)
       ok(await bb.getByTestId('join-page').getAttribute('data-state') === 'open', 'the invitee’s browser opens her invitation')
       await bb.getByTestId('join-go').click(); await settle(bb, 900)
-      ok(await bb.getByTestId('join-one-at-a-time').count() === 0 && /Demo only — no text or email is sent: any six digits work\./.test(await text(bb.getByTestId('join-demo'))), 'the code step no longer says “one signed-in member at a time” — the demo’s line about the code stays')
+      ok(await bb.getByTestId('join-one-at-a-time').count() === 0 && /In this demo, any six digits work — no code is sent\./.test(await text(bb.getByTestId('join-demo'))), 'the code step no longer says “one signed-in member at a time” — the demo’s line about the code stays')   // (the sales demo 2026-11-30, a deliberate change)
       await shot(bb, '01-join-code-1440')
       await bb.getByTestId('join-digit').first().click(); await bb.keyboard.type('123456')
       await bb.getByTestId('join-go').click()
@@ -169,7 +171,7 @@ function sourceGuard() {
       ok(!!sess && sess.via === 'join' && flag() === 'dane', `her browser has a session of its own (via join) — and the standing session’s flag stays on Dane (${flag()})`)
       /* (the menu 2026-11-19, a deliberate change) REG-5462: a Designer's front door is Leads — the greeting is read on her Dashboard (still on her menu) */
       await go(bb, '/dashboard', 1500)
-      ok(/, Nora Probe\.$/.test(await greeting(bb)) && await blockLabel(bb) === 'Demo Studio. View as' && (await block(bb).first().innerText()).includes(`${INV_NAME} · Designer`), `her browser is hers — “${await greeting(bb)}”`)   // (the consistency round 2026-11-25, a deliberate change) REG-6390: a browser signed in by itself (here by Join) IS its member — "{name} · {role}", never "viewing as"
+      ok((await greeting(bb)).endsWith(`, ${INV_NAME.split(' ')[0]}.`) && await blockLabel(bb) === 'Demo Studio. View as' && (await block(bb).first().innerText()).includes(`${INV_NAME} · Designer`), `her browser is hers — “${await greeting(bb)}”`)   // (the consistency round 2026-11-25, a deliberate change) REG-6390: a browser signed in by itself (here by Join) IS its member — "{name} · {role}", never "viewing as"
       await go(a, '/dashboard', 1600)
       ok(/, Dane\.$/.test(await greeting(a)) && await blockLabel(a) === 'Demo Studio. View as' && await a.getByTestId('first-visit-welcome').count() === 0, `the Owner’s open window is still Dane — no invitee greeting, no welcome (“${await greeting(a)}”)`)
       await shot(a, '03-owner-still-dane-1440')
@@ -183,8 +185,8 @@ function sourceGuard() {
         if (lb !== 'Demo Studio. View as' || !(await block(bb).first().innerText()).includes(`${INV_NAME} · Designer`)) bad.push(`invitee ${u}: ${lb}`)   // (the consistency round 2026-11-25, a deliberate change) REG-6390: her joined browser reads "Nora Probe · Designer", no "viewing as"
         if (u === '/profile') {
           const [pa, pb] = [await nameField(a), await nameField(bb)]
-          if (!pa.includes('Dane') || pa.includes(INV_NAME)) bad.push(`owner /profile is not Dane’s (${pa.join(', ')})`)
-          if (!pb.includes(INV_NAME) || pb.includes('Dane')) bad.push(`invitee /profile is not hers (${pb.join(', ')})`)
+          if (!pa.includes(nm('dane')) || pa.includes(INV_NAME)) bad.push(`owner /profile is not Dane’s (${pa.join(', ')})`)
+          if (!pb.includes(INV_NAME) || pb.includes(nm('dane'))) bad.push(`invitee /profile is not hers (${pb.join(', ')})`)
         }
         if (u === '/company/members') {
           const you = async (p, id) => /\byou\b/i.test(await text(p.locator(`[data-member-id="${id}"] span[class*="__name"]`)))
@@ -243,7 +245,7 @@ function sourceGuard() {
       C = await desk(); await C.addCookies([{ name: 'om_seen', value: 'out', url: BASE }]); c = await page(C, 'sarah')
       await signIn(c, '98837542')
       await dismissWelcome(c)
-      ok(!!liveSessionOf('sarah') && flag() === 'dane' && await blockLabel(c) === 'Demo Studio. View as' && /Sarah · Designer/.test(await c.getByTestId('studio-block').innerText()), `Sarah signs in by a code on a third browser — hers alone; the flag stays on Dane (${flag()})`)   // (the consistency round 2026-11-25, a deliberate change) REG-6390: a code-signed browser reads as its member, no "viewing as"
+      ok(!!liveSessionOf('sarah') && flag() === 'dane' && await blockLabel(c) === 'Demo Studio. View as' && (await c.getByTestId('studio-block').innerText()).includes(`${nm('sarah')} · Designer`), `Sarah signs in by a code on a third browser — hers alone; the flag stays on Dane (${flag()})`)   // (the consistency round 2026-11-25, a deliberate change) REG-6390: a code-signed browser reads as its member, no "viewing as"
       if (!A) { A = await desk(); a = await page(A, 'owner') }
       await Promise.all([go(a, '/leads', 1600), go(c, '/leads', 1600)])
       const [ha, hc] = [await a.content(), await c.content()]
@@ -322,7 +324,7 @@ function sourceGuard() {
       ok(/\/sign-in\?reason=out/.test(pathOf(bb)) && ended?.r === 'signed-out', `Nora’s browser signs out (${pathOf(bb)}, its record ${ended?.r})`)
       await Promise.all([go(a, '/dashboard', 1400), go(c, '/dashboard', 1400)])
       ok(/, Dane\.$/.test(await greeting(a)) && await blockLabel(a) === 'Demo Studio. View as', 'the Owner’s window is still in, as Dane')
-      ok(await blockLabel(c) === 'Demo Studio. View as' && /Sarah · Designer/.test(await c.getByTestId('studio-block').innerText()) && !!liveSessionOf('sarah'), 'Sarah’s browser is still in, as Sarah')   // (the consistency round 2026-11-25, a deliberate change) REG-6390: a code-signed browser reads as its member, no "viewing as"
+      ok(await blockLabel(c) === 'Demo Studio. View as' && (await c.getByTestId('studio-block').innerText()).includes(`${nm('sarah')} · Designer`) && !!liveSessionOf('sarah'), 'Sarah’s browser is still in, as Sarah')   // (the consistency round 2026-11-25, a deliberate change) REG-6390: a code-signed browser reads as its member, no "viewing as"
     }
 
     // ── 6 · View as from the standing window still moves the prototype; Reset returns it to Dane ─────────────────────────────────────
@@ -330,14 +332,14 @@ function sourceGuard() {
       console.log('6 · View as moves the prototype — the standing windows and the browser that pressed it; Reset brings Dane back')
       await go(a, '/dashboard', 900)
       const m = await openMenu(a)
-      await m.getByRole('menuitemradio').filter({ hasText: 'Hui Min' }).click(); await settle(a, 1800)
-      ok(flag() === 'huimin' && await blockLabel(a) === 'Demo Studio, viewing as Hui Min. View as', `the Owner’s window becomes Hui Min, and the flag moves (${flag()})`)
+      await m.getByRole('menuitemradio').filter({ hasText: nm('huimin') }).click(); await settle(a, 1800)
+      ok(flag() === 'huimin' && await blockLabel(a) === `Demo Studio, viewing as ${nm('huimin')}. View as`, `the Owner’s window becomes Hui Min, and the flag moves (${flag()})`)
       const A2 = await desk(); const a2 = await page(A2, 'standing-2')
       await go(a2, '/dashboard', 1400)
-      ok(await blockLabel(a2) === 'Demo Studio, viewing as Hui Min. View as', 'another standing window follows the whole prototype — Hui Min')
+      ok(await blockLabel(a2) === `Demo Studio, viewing as ${nm('huimin')}. View as`, 'another standing window follows the whole prototype — Hui Min')
       await A2.close()
       await go(c, '/dashboard', 1400)
-      ok(await blockLabel(c) === 'Demo Studio. View as' && /Sarah · Designer/.test(await c.getByTestId('studio-block').innerText()), 'a browser signed in by a code stays its own member — Sarah')   // (the consistency round 2026-11-25, a deliberate change) REG-6390: a code-signed browser reads as its member, no "viewing as"
+      ok(await blockLabel(c) === 'Demo Studio. View as' && (await c.getByTestId('studio-block').innerText()).includes(`${nm('sarah')} · Designer`), 'a browser signed in by a code stays its own member — Sarah')   // (the consistency round 2026-11-25, a deliberate change) REG-6390: a code-signed browser reads as its member, no "viewing as"
       await go(a, '/tasks', 1200)   // (Dashboard redesign 2026-10-26, a deliberate change) the floating button — and its sheet's reset — are on every page but the Dashboard (Q-02)
       await a.getByRole('button', { name: 'Maison AI', exact: true }).first().click(); await settle(a, 800)
       await a.getByRole('button', { name: /Reset prototype to base/ }).click(); await settle(a, 500)
@@ -356,7 +358,7 @@ function sourceGuard() {
         const X = w === 1440 ? await desk() : await phoneCtx(w, h); await X.addCookies([{ name: 'om_seen', value: 'out', url: BASE }]); const x = await page(X, `code-${w}`)
         await go(x, '/sign-in', 400); await askCode(x, 'sarah@demostudio.sg')
         const fine = await x.getByTestId('sign-in-demo').innerText().catch(() => '')
-        ok(await x.getByTestId('sign-in').getAttribute('data-step') === 'code' && await x.getByTestId('sign-in-one-at-a-time').count() === 0 && /Demo only — no text or email is sent: any six digits sign you in\./.test(fine), `${w}: the code step says only the demo’s line about the code`)   // (the restore 2026-10-31, a deliberate change — R-27) the demo's own line again
+        ok(await x.getByTestId('sign-in').getAttribute('data-step') === 'code' && await x.getByTestId('sign-in-one-at-a-time').count() === 0 && /In this demo, any six digits sign you in — no code is sent\./.test(fine), `${w}: the code step says only the demo’s line about the code`)   // (the restore 2026-10-31, a deliberate change — R-27) the demo's own line again   // (the sales demo 2026-11-30, a deliberate change)
         if (w !== 1440) ok(await sideways(x) <= 0, `${w}: no sideways scroll (${await sideways(x)})`)
         await shot(x, `05-sign-in-code-${w}`)
         await X.close()

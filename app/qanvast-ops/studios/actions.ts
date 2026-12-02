@@ -12,6 +12,7 @@ import { fetchViewer, refusesPath } from '@/lib/leads/visibility'
 import { roleGate } from '@/lib/settings/roles'
 import { KNOB_RULES, isKnobKey, isKnobValue, knobDef, type StudioKnobs } from '@/lib/studios/knobs'
 import { saveKnob } from '@/lib/studios/knobs-store'
+import { QANVAST_OPERATOR } from '@/components/qanvast/qanvast-tabs'   // (the sales demo 2026-12-01, A1-12)
 
 /*
  * (parity map, CP-148 · UC-082's operator pause) Qanvast Ops › Studios' two switches, OpenMaison's — not the studio's: the studio's portal On /
@@ -39,6 +40,7 @@ const touch = () => {
 /** (CP-148) Close or open the studio's client portal for every client. */
 export async function setStudioPortalOff(studioId: string, off: boolean): Promise<PlatformSettings | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
+  if (!QANVAST_OPERATOR) return { error: 'Only OpenMaison’s own team runs the Studios console' }   // (the sales demo 2026-12-01, A1-12) the console is the operator's
   if (studioId !== THIS_STUDIO) return { error: 'That studio isn’t one OpenMaison runs here' }
   const cur = await fetchPlatform()
   if (cur.portalOff === off) return cur
@@ -53,6 +55,7 @@ export async function setStudioPortalOff(studioId: string, off: boolean): Promis
 /** (UC-082) Hold every message the studio sends (email and WhatsApp) until this is turned off — P-G's delivery layer reads it. */
 export async function setStudioMessagesPaused(studioId: string, paused: boolean): Promise<PlatformSettings | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
+  if (!QANVAST_OPERATOR) return { error: 'Only OpenMaison’s own team runs the Studios console' }   // (the sales demo 2026-12-01, A1-12) the console is the operator's
   if (studioId !== THIS_STUDIO) return { error: 'That studio isn’t one OpenMaison runs here' }
   const cur = await fetchPlatform()
   if (cur.messagesPaused === paused) return cur
@@ -77,6 +80,7 @@ export async function setStudioMessagesPaused(studioId: string, paused: boolean)
  */
 export async function setStudioKnob(input: { studioId: string; key: string; value: string | null }): Promise<{ knobs: StudioKnobs } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }
+  if (!QANVAST_OPERATOR) return { error: 'Only OpenMaison’s own team runs the Studios console' }   // (the sales demo 2026-12-01, A1-12) the console is the operator's
   const viewer = await fetchViewer()
   if (await refusesPath('/qanvast-ops/studios', viewer)) return { error: roleGate(viewer.role, { path: '/qanvast-ops/studios' }).help }
   if (viewer.role !== 'Owner') return { error: KNOB_RULES.operator }

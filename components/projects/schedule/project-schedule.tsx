@@ -28,7 +28,7 @@ import { opensPath, opensProjectView } from '@/lib/settings/roles'
 import { TodosModal, useOpenTodos } from './todos-modal'   // (the standard page 2026-11-25 — REG-6473) Schedule first's full To-dos
 import { tallyOf } from '@/lib/compliance/model'
 import type { ComplianceData } from '@/lib/compliance/queries'
-import { parseInputDate } from '@/lib/format'
+import { parseInputDate, possessive } from '@/lib/format'
 import { waLink } from '@/lib/portal/model'
 import { outsideMessage } from '@/lib/leads/outside'
 import {
@@ -770,7 +770,7 @@ export function ProjectSchedule({ data, crew: crewData = null, todos = null, pho
 
   /* (B-01) a client with no portal sees nothing yet; (B-54) the count of what to share only for those who may share it */
   const sees = !data.portal.live
-    ? (data.portal.withdrawn ? `${client}’s portal access is withdrawn — they see no schedule.` : `${client} has no portal yet — invite them to see the schedule.`)
+    ? (data.portal.withdrawn ? `${possessive(client)} portal access is withdrawn — they see no schedule.` : `${client} has no portal yet — invite them to see the schedule.`)
     : data.share && shareDay !== null
       ? (changes.length ? `${client} still sees the schedule shared on ${dayMonth(shareDay)}${sharedHandover}.` : `${client} sees this schedule. Last shared ${dayMonth(shareDay)}.`)
       : `${client} hasn’t seen the schedule yet.`
@@ -1006,7 +1006,7 @@ export function ProjectSchedule({ data, crew: crewData = null, todos = null, pho
       {shareAsk && data.mayChange && !(answers && topKinds.has('share-ask')) ? (
         <div className={styles.nudge} role="status" data-testid="share-ask-band">
           <Icon name="share" size={20} weight={300} />
-          <span className={styles.nudgeText}>{answers ? `${shareAsk.byName.split(' ')[0]} asked to share ${plural(shareAsk.milestoneIds.length, 'change')} with ${client}${shareAsk.note ? `: “${shareAsk.note}”` : '.'}` : shareAsk.by === data.viewer.id ? `Your ${plural(shareAsk.milestoneIds.length, 'change')} wait for an Owner or an Admin to share them with ${client}.` : `${shareAsk.byName.split(' ')[0]}’s ${plural(shareAsk.milestoneIds.length, 'change')} wait for an Owner or an Admin.`}</span>
+          <span className={styles.nudgeText}>{answers ? `${shareAsk.byName.split(' ')[0]} asked to share ${plural(shareAsk.milestoneIds.length, 'change')} with ${client}${shareAsk.note ? `: “${shareAsk.note}”` : '.'}` : shareAsk.by === data.viewer.id ? `Your ${plural(shareAsk.milestoneIds.length, 'change')} wait for an Owner or an Admin to share them with ${client}.` : `${possessive(shareAsk.byName.split(' ')[0])} ${plural(shareAsk.milestoneIds.length, 'change')} wait for an Owner or an Admin.`}</span>
           <span className={styles.askActions}>
             {answers ? <Button appearance="text" onPress={() => setShareOpen(true)} data-testid="share-ask-review">Review and share</Button>
               : shareAsk.by === data.viewer.id ? <Button size="sm" appearance="text" onPress={() => { void (async () => { const r = await withdrawShareAsk(shareAsk.id); if ('error' in r) snackbar({ message: couldnt('take the ask back', refusalOf(r.error)) }); else snackbar({ message: 'The ask to share is taken back', actionLabel: 'Undo', onAction: () => { void run('undo', () => reopenShareAsk(r.undo)) } }) })() }} data-testid="share-ask-withdraw">Take it back</Button> : null}
@@ -1107,7 +1107,7 @@ export function ProjectSchedule({ data, crew: crewData = null, todos = null, pho
       {todosModal && todos ? <TodosModal leadId={data.leadId} projectId={data.projectId} tasks={todos} compliance={compliance} count={detail?.tabCounts?.tasks ?? 0} /> : null}
       <NameDialog open={!!renaming} title="Rename milestone" label="Milestone name" initial={renaming?.title ?? ''} action="Rename" onClose={() => setRenaming(null)}
                   onSave={async (name) => { const m = renaming!; const ok = await run('rename the milestone', () => renameMilestone(m.id, name), 'Milestone renamed'); if (ok) setRenaming(null); return ok }} />
-      <NameDialog open={saving} title="Save as a template" label="Template name" initial={`${data.clientName}’s schedule`} action="Save" onClose={() => setSaving(false)}
+      <NameDialog open={saving} title="Save as a template" label="Template name" initial={`${possessive(data.clientName)} schedule`} action="Save" onClose={() => setSaving(false)}
                   onSave={async (name) => {
                     let id: string | null = null
                     const ok = await run('save the template', async () => { const r = await saveScheduleAsTemplate(data.projectId, name); if ('id' in r) id = r.id; return r })

@@ -19,6 +19,7 @@ import { INVITE_EVENT, INVITE_EVENT_LABEL } from '@/lib/company/invitations'   /
 import { SUMMARY_EVENT, SUMMARY_EVENT_LABEL } from '@/lib/notifications/summary'   // (pending modules S18)
 import { SITE_EVENTS, SITE_EVENT_LABEL, isSiteEvent } from '@/lib/site/team-mail'   // (pending modules S35)
 import type { SentEvent } from '@/lib/notifications/outbox'
+import { HelpLink } from '@/components/company/help-link'
 import { CHANNEL_WORDS, SENT_PAGE, firstLine, statusWords, type SentChannel, type SentMessage, type SentPage } from '@/lib/notifications/outbox'
 import { displayDate, displayDateTime, displayTime } from '@/lib/format'
 import styles from './settings.module.css'
@@ -96,7 +97,7 @@ export function SentMessages() {
           {page && !page.everyone ? 'The emails and WhatsApp messages sent to you, newest first. Open one to read it as it went out.'
             : 'Every email and WhatsApp message the rules above sent, newest first. Open one to read it as it went out.'}
           {/* (pending modules S34) said plainly while the prototype's outbox answers — a real provider plugged in takes the line away */}
-          {page?.simulated ? <span data-testid="sent-simulated">{' Simulated on this prototype — each message is recorded here, and none is really sent.'}</span> : null}
+          {page?.simulated ? <span data-testid="sent-simulated">{' Demo data — each message is recorded here, and none is really sent.'}</span> : null}
         </span>
       </div>
       {held?.paused ? (
@@ -157,7 +158,7 @@ export function SentMessages() {
                 <span role="cell" className={styles.sentChannel} data-label="Channel"><Icon name={m.channel === 'whatsapp' ? 'chat' : 'mail'} size={18} weight={300} />{CHANNEL_WORDS[m.channel]}</span>
                 {/* (simplify round 2, R2-C) a held message hasn't gone — its status says when it goes, unless its Undo takes it back */}
                 <span role="cell" className={styles.sentAt} data-label="Sent">{waiting(m) ? <span>—</span> : <><span>{displayDate(new Date(m.at))}</span><span className={styles.sentAddress}>{displayTime(new Date(m.at))}</span></>}</span>
-                <span role="cell" className={styles.sentStatus} data-label="Status" data-status={m.status}>{statusWords(m)}</span>
+                <span role="cell" className={styles.sentStatus} data-label="Status" data-status={m.status}>{statusWords(m)}{m.status === 'no_address' && m.channel === 'whatsapp' ? <>{' · '}<HelpLink href="/company/members" testId="sent-no-mobile-door">Add one in Members</HelpLink></> : null}</span>   {/* (the sales demo 2026-11-30, F12) a quiet note with its door, never red — *(invented copy: "Add one in Members")* */}
               </div>
             ))}
           </div>

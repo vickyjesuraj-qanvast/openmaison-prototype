@@ -8,8 +8,9 @@ import chart from '@/components/market-insights/chart.module.css'
 import { StatTiles } from '@/components/om/stat-tile'
 import { Bone, GhostSheet } from '@/components/shell/skeleton'
 import { GhostChip, GhostChips, GhostHead, GhostTable, GhostTabs, Line, Para, Slot, Words, cycle, deskOnly, phoneOnly, type Col, type PhoneRows } from '@/components/shell/ghost-kit'
-/** (the phone pass 2026-11-29, REG-7273) the phone's "View: … · 2 more ▾" pill, as the house scope pill draws it at 390 */
-const VIEW_PILL_W = { credits: 210, reviews: 200 } as const
+/** (the phone pass 2026-11-29, REG-7273) the phone's view pill, as the house scope pill draws it at 390 — (REG-7817) "Overview · 2 more ▾" ·
+    "Reviews · 2 more ▾" without "View:", measured */
+const VIEW_PILL_W = { credits: 181, reviews: 173 } as const
 import { QANVAST_TAB_ITEMS } from '@/components/qanvast/qanvast-tabs'
 import empty from '@/components/om/empty-state.module.css'
 import { useSeedFlag, useViewerShape } from '@/lib/ghost-shape'
@@ -202,7 +203,7 @@ function ReviewsListGhost() {
               <div className={styles.figure}><Line w={64} lh={32} h={24} /><Words className={styles.figureLabel}>Average rating</Words></div>
             </div>
             <div className={styles.spread}>{[0, 1, 2, 3, 4].map((i) => <Line key={i} w="100%" lh={16} h={8} />)}</div>
-            <div className={styles.sideLinks}><Words className={styles.link}>{W.seeAll}</Words><Words className={styles.textButton}>{W.askHomeowners}</Words></div>
+            <div className={styles.sideLinks}><Words className={styles.link}>{W.seeAll}</Words></div>{/* (REG-7816) the page's one link */}
           </div>
         </section>
       </aside>

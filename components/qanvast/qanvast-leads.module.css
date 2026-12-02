@@ -125,8 +125,8 @@
   /* Request Leads is not in the canvas' row: it takes the full width under the glyphs. — (the phone pass 2026-11-29 — B11, REG-7272; standard
      rule 1) …and a full row of chrome for it: on a phone it is the header ⋮'s Request leads (the same press, a door already there — R-83), so the
      toolbar is the pill and the two glyphs alone */
-  .right > button:first-child { order: 3; flex-basis: 100%; }
-  .right.right > button:first-child { display: none; }
+  .right > button:first-child, .right > span:first-child { order: 3; flex-basis: 100%; }
+  .right.right > button:first-child, .right.right > span:first-child { display: none; }
 }
 
 /* Responsive (REG-269): a touch device has no hover, so hover-revealed row actions could never be reached.

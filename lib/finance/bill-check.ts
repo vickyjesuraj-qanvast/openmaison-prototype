@@ -18,6 +18,7 @@
 import { onProject, worksOn } from '@/lib/projects/policy'
 import { isAccounting, isMarketing, runsMoney, runsStudio } from '@/lib/settings/roles'
 import type { Viewer } from '@/lib/leads/assign-policy'
+import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Interiors’", never "Interiors’s"
 
 export type BillCheckState = 'asked' | 'checked' | 'not_right'
 /** One step of a bill's check, as its history lists it. */
@@ -110,7 +111,7 @@ export function checkStatusWords(c: BillCheck | null | undefined, name: (id: str
   if (!c) return null
   const me = !!meId && c.of === meId
   const who = me ? 'you' : name(c.of)
-  if (c.state === 'asked') return me ? 'Waiting on your check' : `Waiting on ${who}’s check`
+  if (c.state === 'asked') return me ? 'Waiting on your check' : `Waiting on ${possessive(who)} check`
   if (c.state === 'checked') return `Checked by ${who}${c.fromMinor !== null ? ' · amount changed' : ''}`
   return `Not right — ${who}${c.remark ? `: “${c.remark}”` : ''}`
 }

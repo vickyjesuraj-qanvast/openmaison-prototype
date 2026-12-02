@@ -7,12 +7,19 @@
 // Run against a production build on a scratch DB (the DB on the `next start` line):
 //   TESTDB=<scratch.db> BASE=http://localhost:3026 NODE_PATH=$PWD/node_modules node design-source/verify/ux-build-2026-09-30/P6/verify-p6.cjs
 const { chromium } = require('playwright')
+/* (the sales demo 2026-12-01, a deliberate change) F10: Settings' long modules fold by card — closed except the first, one press (or an address's #id) opens one. This probe tests the cards' controls, not the
+   fold: every page it opens in Settings has its cards opened as it loads (the card's own `data-open` attribute, which a re-render never closes). */
+{ const _open = () => { if (!location.pathname.startsWith('/settings')) return; const go = () => document.querySelectorAll('[data-fold-card]:not([data-open])').forEach((c) => c.setAttribute('data-open', '')); new MutationObserver(go).observe(document, { childList: true, subtree: true }); document.addEventListener('DOMContentLoaded', go); go() }
+  const _launch = chromium.launch.bind(chromium)
+  chromium.launch = async (...a) => { const b = await _launch(...a); const nc = b.newContext.bind(b); b.newContext = async (...x) => { const c = await nc(...x); await c.addInitScript(_open); return c }; return b } }
 const { execSync } = require('child_process')
 const OUT = __dirname
 const DB = process.env.TESTDB, BASE = process.env.BASE || 'http://localhost:3026'
 const results = []
 const ok = (name, pass, note = '') => { results.push({ name, pass }); console.log(`${pass ? 'PASS' : 'FAIL'}  ${name}${note ? ' — ' + note : ''}`) }
 const sql = (q) => execSync(`sqlite3 "${DB}" "${q.replace(/"/g, '\\"')}"`).toString().trim()
+/* (the sales demo 2026-12-01, a deliberate change) members carry surnames and every notice and option names them in full, and a menu row carries no "…": the manager's name is read from the records */
+const JAMES = sql(`select name from members where id = 'james'`)
 async function step(name, fn) { try { await fn() } catch (e) { ok(name, false, e.message.split('\n').filter((l) => /waiting for|intercepts|Timeout|Error|expected|locator/.test(l)).slice(0, 4).join(' | ')) } }
 async function ready(page) { await page.waitForLoadState('networkidle').catch(() => {}); await page.waitForTimeout(900) }
 const snackbar = (page) => page.locator('[role="status"] > div')
@@ -180,15 +187,15 @@ async function pick(page, combo, option) { await combo.click(); await page.getBy
     ok('S6 the new row is brought into view and pulses', (await inView(row)) && (await row.getAttribute('data-fresh')) !== null)
     await shot('s6-02-new-row-pulse')
     await s.getByRole('button', { name: 'Set who they report to' }).click(); await page.waitForTimeout(400)   // (Members calm 2026-11-22, a deliberate change) it opens their panel and its Reports to's list
-    await page.getByRole('option', { name: 'James', exact: true }).first().click()
-    await snack(page, 'Priya Nair now reports to James')
+    await page.getByRole('option', { name: JAMES, exact: true }).first().click()
+    await snack(page, `Priya Nair now reports to ${JAMES}`)
     ok('S6 …and Reports to is one press away', sql(`select manager_id from members where id='${id}'`) === 'james')
     await page.getByRole('dialog', { name: /— member$/ }).getByRole('button', { name: 'Close' }).click(); await page.waitForTimeout(500)   // (Members calm 2026-11-22, a deliberate change) their panel closes first — it lies over the header's Add member
     await page.getByRole('button', { name: 'Add member' }).click()
     const dlg2 = page.getByRole('dialog', { name: 'Add member' })
-    await dlg2.getByLabel('Name').fill('Ravi Kumar'); await pick(page, dlg2.getByRole('combobox', { name: 'Reports to' }), 'James')
+    await dlg2.getByLabel('Name').fill('Ravi Kumar'); await pick(page, dlg2.getByRole('combobox', { name: 'Reports to' }), JAMES)
     await dlg2.getByRole('button', { name: 'Add member' }).click()
-    await snack(page, 'Ravi Kumar added as a Designer, reporting to James')
+    await snack(page, `Ravi Kumar added as a Designer, reporting to ${JAMES}`)
     ok('S6 Reports to picked in the dialog is saved', sql(`select manager_id from members where name='Ravi Kumar'`) === 'james')
   })
 
@@ -199,7 +206,7 @@ async function pick(page, combo, option) { await combo.click(); await page.getBy
     const rowOf = (name) => page.getByTestId('member-row').filter({ has: page.locator('span[class*="__name"]').filter({ hasText: new RegExp(`^${name}`) }) })
     /* (Members calm 2026-11-22, a deliberate change) the signature's state is in the member's panel (Payments) — a press on their row opens it */
     const panelOf = async (name) => { await rowOf(name).locator('[role="cell"][data-col="role"]').click(); await page.waitForTimeout(800); return page.getByTestId('member-panel') }
-    ok('S11 a member without a signature says so', /Signature: not set/.test(await (await panelOf('James')).innerText()))
+    ok('S11 a member without a signature says so', /Signature: not set/.test(await (await panelOf(JAMES)).innerText()))
     /* (the calm UI build 2026-10-27, a deliberate change) your own row offers Add your signature (W-374) */
     const mine = (await panelOf('Dane')).getByTestId('member-signature')
     ok('S11 your own row offers the way to set it', await mine.getByRole('button', { name: 'Add your signature' }).count() === 1)
@@ -216,7 +223,7 @@ async function pick(page, combo, option) { await combo.click(); await page.getBy
   await step('S7', async () => {
     const paint = sql(`select id || '|' || cost_minor from price_book_items where name='Painting, whole unit' and deleted_at is null`).split('|')
     await page.goto(`${BASE}/company/price-book`); await ready(page)
-    await page.getByTestId('new-template').click(); await page.getByRole('menuitem', { name: 'Import from a spreadsheet…' }).click(); await page.getByTestId('import-dialog').waitFor()
+    await page.getByTestId('new-template').click(); await page.getByRole('menuitem', { name: /^Import from a spreadsheet/ }).click(); await page.getByTestId('import-dialog').waitFor()
     await page.getByTestId('import-dialog').getByLabel('Or paste the rows here').fill('Item\tUnit\tCost\nProbe tile A\tsqft\t3.50\nProbe tile B\tsqft\t4.20\nPainting, whole unit\tLot\t1999')
     await page.getByRole('dialog', { name: 'Import from a spreadsheet' }).getByRole('button', { name: 'Next' }).click()
     const map = page.getByRole('dialog', { name: 'Import into the Price book' }); await map.waitFor(); await page.waitForTimeout(400)   // (the close-out round 2026-10-31, a deliberate change) C-122: the Price book is named, not "My Items" / "My Sections"

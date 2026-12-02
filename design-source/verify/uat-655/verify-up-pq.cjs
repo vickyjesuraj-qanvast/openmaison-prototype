@@ -51,11 +51,12 @@ const pdfPages = async (buf) => {
 }
 
 /* the demo's records, read by what they are */
-const Q = one(`select id from quotes where kind = 'quote' and grades_json is not null and grade_pick is null and status = 'Approved' and deleted_at is null order by number limit 1`)   // Vivien Lee's OM-10008 (R193 offers it two grades)
+const Q = one(`select id from quotes where kind = 'quote' and grades_json is not null and grade_pick is null and status in ('Approved', 'Sent to Client') and deleted_at is null order by number limit 1`)   // (the sales demo 2026-12-01, a deliberate change) the demo has no Approved quote now (R209: a sent one waits on its client) — the probe marks the two it needs Approved for the run and puts them back. Vivien Lee's OM-10008 (R193 offers it two grades)
 const QNUM = one(`select number from quotes where id = '${Q}'`)
 const LEAD = one(`select lead_id from quotes where id = '${Q}'`)
 const CLIENT_FIRST = (one(`select name from leads where id = '${LEAD}'`).split(/\s+/)[0]) || ''
-const PLAIN = one(`select id || '|' || number || '|' || lead_id from quotes where kind = 'quote' and grades_json is null and status = 'Approved' and deleted_at is null and archived_at is null order by number limit 1`).split('|')
+const PLAIN = one(`select id || '|' || number || '|' || lead_id from quotes where kind = 'quote' and grades_json is null and status in ('Approved', 'Sent to Client') and deleted_at is null and archived_at is null order by (status = 'Approved') desc, number limit 1`).split('|')
+const PLAIN_WAS = PLAIN.length === 3 ? one(`select status from quotes where id = '${PLAIN[0]}'`) : ''
 const STUDIO = one(`select json_extract(value, '$.details.name') from settings where key = 'brand'`) || 'Demo Studio Pte Ltd'
 const START = Math.floor(Date.now() / 1000)
 const PART_ITEM = 'probe-pq-built-up'
@@ -75,6 +76,8 @@ const idList = (ids) => ids.map((i) => `'${i.replace(/'/g, "''")}'`).join(',')
   fs.writeFileSync(keepFile, dump('quotes', `id = '${Q}'`) + dump('quote_items', `quote_id = '${Q}'`) + dump('quote_payments', `quote_id = '${Q}'`) + dump('lead_tasks', `lead_id = '${LEAD}'`))
   const KEEP = { you: one(`select id from members where is_you = 1`), stages: sql(`select count(*) from stage_logs`), leads: sql(`select group_concat(stage) from (select stage from leads order by id)`),
     costs: one(`select value from settings where key = 'cost_visibility'`), quoteRow: sql(`select status || '|' || coalesce(grade_pick, '') || '|' || amount_minor || '|' || coalesce(amount2_minor, '') from quotes where id = '${Q}'`) }
+  if (PLAIN_WAS && PLAIN_WAS !== 'Approved') sql(`update quotes set status = 'Approved' where id = '${PLAIN[0]}'`)
+  if (KEEP.quoteRow.split('|')[0] !== 'Approved') sql(`update quotes set status = 'Approved' where id = '${Q}'`)
   const errors = []
   const browser = await chromium.launch()
   const desk = await (await browser.newContext({ viewport: { width: 1440, height: 1024 } })).newPage()
@@ -371,6 +374,7 @@ const idList = (ids) => ids.map((i) => `'${i.replace(/'/g, "''")}'`).join(',')
     sql(`delete from price_book_items where id = '${PART_ITEM}'; delete from price_book_changes where item_id = '${PART_ITEM}'`)
     sql(`delete from contracts where id = '${CONTRACT}'; delete from portal_sessions where id = '${PORTAL_SID}'`)
     if (HOME_KEPT) sql(`delete from homeowner_lead_links where homeowner_id = '${HOME_KEPT}'`)   // its rows come back from the keep file, as found (the portal visit stamps them)
+    if (PLAIN_WAS) sql(`update quotes set status = '${PLAIN_WAS}' where id = '${PLAIN[0]}'`)
     sql(`delete from quote_items where quote_id = '${Q}'; delete from quote_payments where quote_id = '${Q}'; delete from quotes where id = '${Q}'; delete from lead_tasks where lead_id = '${LEAD}'`)
     execSync(`sqlite3 -cmd ".timeout 30000" "${DB}" < "${keepFile}"`)
     fs.rmSync(keepFile, { force: true })

@@ -151,7 +151,8 @@ const titleCut = (page) => page.evaluate(() => { const h = document.querySelecto
       const ct = await words(page.locator('[data-testid="client-details-popup"]').getByRole('heading').first())
       ok(ct === 'Client details', `the client’s name opens a popup titled "Client details" ("${ct}") (the standard page 2026-11-25, a deliberate change)`)
       const body = await words(page.locator('[data-testid="client-details-body"]'))
-      ok((body.match(/\bOwner\b/g) || []).length === 1 && (await page.locator('[data-testid="info-owner-mark"]').count()) === 1, 'the owner is said once — "· Owner" in the Members list')
+      /* (the sales demo 2026-12-01, a deliberate change — lane L: Members' "· Lead", map 86) the mark on the first member reads "· Lead", said once, never "Owner" */
+      ok((body.match(/\bLead\b/g) || []).length === 1 && !/\bOwner\b/.test(body) && (await page.locator('[data-testid="info-owner-mark"]').count()) === 1 && /· Lead/.test(await words(page.locator('[data-testid="info-owner-mark"]'))), 'the lead is said once — "· Lead" in the Members list (no Owner row)', body.slice(0, 200))
       await shot(page, '09-client-details')
       await page.keyboard.press('Escape'); await settle(page, 300)
     })
@@ -197,7 +198,11 @@ const titleCut = (page) => page.evaluate(() => { const h = document.querySelecto
       const r = await maisonList(page)
       ok(r.length > 0 && !r.includes('Draft a schedule from the quote'), `Ryan: no Draft a schedule — one exists (${r.join(' | ')})`)
       ok(!r.includes('Review the ask for more time'), 'Ryan: not the top row’s step — its row carries it')
-      ok(!r.some((x) => /for the next step$/.test(x)), 'Ryan: not the line’s offer (Suggest a to-do)')
+      /* (the sales demo 2026-12-01, a deliberate change) the rule: Maison AI's list drops exactly what the page's line already offers. In the rebuilt demo Ryan's line offers the
+         week's update (no "Suggest a to-do" is drawn: Schedule layout 2026-11-25 — the button offers the update instead), so the list keeps the to-do and the update; where the page
+         draws "Suggest a to-do" on the to-dos card, the list never repeats it. Read from what the page draws. */
+      const drawsSuggest = (await page.locator('[data-testid="schedule-todos-suggest"]').count()) > 0
+      ok(drawsSuggest ? !r.some((x) => /for the next step$/.test(x)) : r.some((x) => /for the next step$/.test(x)) && r.includes('Draft an update about this week'), `Ryan: ${drawsSuggest ? 'not the line’s offer (Suggest a to-do)' : 'the line offers no to-do, so the list keeps its offer (and the update the button offers)'}`, r.join(' | '))
       await go(page, `/projects/${MARCUS}/schedule`)
       const m = await maisonList(page)
       ok(m.length > 0 && !m.some((x) => /overdue|late/i.test(x)) && !m.includes('Draft a schedule from the quote') && !m.includes('Start the project') && !m.includes('Draft an update about this week'),

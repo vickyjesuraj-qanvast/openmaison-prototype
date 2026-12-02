@@ -32,6 +32,8 @@ const want = (n) => !ONLY.length || ONLY.includes(String(n))
 const esc = (q) => q.replace(/["$`\\]/g, (c) => `\\${c}`)
 const sql = (q) => execSync(`sqlite3 -cmd ".timeout 30000" "${DB}" "${esc(q)}"`, { maxBuffer: 1 << 28 }).toString().trim()
 const json = (q) => { const out = execSync(`sqlite3 -json -cmd ".timeout 30000" "${DB}" "${esc(q)}"`, { maxBuffer: 1 << 28 }).toString().trim(); return out ? JSON.parse(out) : [] }
+/* (the sales demo 2026-12-01, a deliberate change) the rebuilt demo's members carry surnames (F6): a conversation is titled and a group's first line is said with the members' full names, read from the records */
+const nameOf = (id) => sql(`select name from members where id = '${id}'`)
 const sqlFile = (text) => { const f = path.join(os.tmpdir(), `pm2s26-${process.pid}-${Date.now()}.sql`); fs.writeFileSync(f, text); try { execSync(`sqlite3 -cmd ".timeout 30000" "${DB}" < "${f}"`, { maxBuffer: 1 << 28 }) } finally { fs.unlinkSync(f) } }
 const lit = (v) => (v === null || v === undefined ? 'NULL' : typeof v === 'number' ? String(v) : `'${String(v).replace(/'/g, "''")}'`)
 let pass = 0, fail = 0
@@ -208,7 +210,7 @@ async function measure(b, opts, url, blocks, max = 30) {
       const listed = await d.locator('[data-testid="chat-new-member"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-member')))
       ok(listed.includes('huimin') && !listed.includes('priya') && !listed.includes('dane'), 'A member › lists the studio’s members who open Messages — never Accounting, never you', listed.join(','))
       await d.locator('[data-testid="chat-new-member"][data-member="huimin"]').click(); await settle(d, 1500)
-      ok((await d.getByTestId('chat-open-title').innerText()).trim() === 'Hui Min' && /Just the two of you/.test(await d.getByTestId('conversation-who').innerText()), 'it opens the two of you — titled by the other')
+      ok((await d.getByTestId('chat-open-title').innerText()).trim() === nameOf('huimin') && /Just the two of you/.test(await d.getByTestId('conversation-who').innerText()), 'it opens the two of you — titled by the other')
       ok(/\bdirect\b/i.test(await d.getByTestId('project-conversation').locator('[class*="convStart"]').first().innerText().catch(() => '')), 'its head wears Direct, as the row does (the restore 2026-10-31, a deliberate change — R-151)')
       const pair = json(`select c.id, (select count(*) from conversation_participants p where p.conversation_id = c.id) n from conversations c where c.pair_key = 'dane|huimin'`)
       ok(pair.length === 1 && pair[0].n === 2, 'one conversation for the pair, with its two people')
@@ -269,7 +271,7 @@ async function measure(b, opts, url, blocks, max = 30) {
       await d.getByTestId('new-group-create').click(); await settle(d, 1800)
       const g = json(`select id from conversations where kind='group' and name='Probe crew'`)[0]
       ok(!!g && sql(`select group_concat(member_id) from (select member_id from conversation_participants where conversation_id='${g?.id}' and removed_at is null order by member_id)`) === 'dane,germaine,sarah', 'the group is made with you in it')
-      ok((await d.getByTestId('chat-open-title').innerText()).trim() === 'Probe crew' && /You started the group with Germaine and Sarah/.test(await lines(d).innerText()), 'it opens, its first line saying who started it with whom')
+      ok((await d.getByTestId('chat-open-title').innerText()).trim() === 'Probe crew' && new RegExp(`You started the group with ${nameOf('germaine')} and ${nameOf('sarah')}`).test(await lines(d).innerText()), 'it opens, its first line saying who started it with whom')
       ok(notes('member_message', 'germaine', t0) === 1 && notes('member_message', 'sarah', t0) === 1 && /added you to “Probe crew”/.test(sql(`select title from notifications where member_id='sarah' and kind='member_message' and created_at >= ${t0}`)), 'each person added hears it — “Dane added you to …”')
       /* Details: people (you first), Rename with Undo, Add people, Take out with Undo */
       await d.getByTestId('conversation-details').click(); await settle(d, 1000)
@@ -540,8 +542,12 @@ INSERT INTO conversation_messages (id, conversation_id, author_id, author_name, 
       await shot(d, 's26-12-project-team-details-1440')
       await d.keyboard.press('Escape'); await settle(d, 300)
       await go(d, '/settings?section=notifications')
-      ok(await d.getByTestId('event-member_message').count() === 1 && /A teammate messages you/.test(await d.getByTestId('event-member_message').innerText()), 'Settings › Notifications: “A teammate messages you” (member_message)')
-      ok(/A teammate writes in a team chat/.test(await d.getByTestId('event-team_message').innerText()), '…and the team chat’s notice names a lead’s or a project’s')
+      /* (Studio notifications as 1.0 has it 2026-11-30, a deliberate change — REG-7443 · 7455) the single-event rows left the page: both notices
+         are listed in Issues and messages' Edit wording drawer, each its own line */
+      await d.getByTestId('wording-issues').click(); await d.getByTestId('notification-wording').waitFor().catch(() => {}); await settle(d, 500)
+      ok(await d.getByTestId('wording-event-member_message').count() === 1 && /A teammate messages you/.test(await d.getByTestId('wording-event-member_message').innerText()), 'Settings › Notifications: “A teammate messages you” (member_message) (Studio notifications as 1.0 has it 2026-11-30, a deliberate change)')
+      ok(/A teammate writes in a team chat/.test(await d.getByTestId('wording-event-team_message').innerText()), '…and the team chat’s notice names a lead’s or a project’s')
+      await d.keyboard.press('Escape'); await settle(d, 300)
       await go(d, '/profile#notifications')
       await d.getByTestId('notices-choose').click(); await d.getByTestId('notices-list').waitFor().catch(() => {}); await settle(d, 400)
       const area = await d.getByTestId('notice-member_message').evaluate((e) => { let n = e; while (n && n.previousElementSibling === null) n = n.parentElement; let h = null; for (let x = e.closest('section, div'); x && !h; x = x.parentElement) h = x.querySelector('h3'); return h ? h.textContent : '' }).catch(() => '')

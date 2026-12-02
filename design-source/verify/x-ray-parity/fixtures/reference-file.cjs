@@ -1,4 +1,5 @@
-// (S42 E-05) The app reads a reference quote by what the file SAYS, never its name — so a probe that drops "Dyel Sales Contract.pdf" gives it
+// (the sales demo 2026-11-30, a deliberate change — REG-7468) the three reference studios are shown under invented names: Tembusu Loft Design (was Flo Design) · Kopi Lane Interiors (was Cove Interior) · Ninefold Studio (was D-y-e-l); the fixture files keep their own words and still read.
+// (S42 E-05) The app reads a reference quote by what the file SAYS, never its name — so a probe that drops "Ninefold Studio Sales Contract.pdf" gives it
 // the reference's own words (the fixtures made by make-reference-pdfs.mts). Anything else keeps the probe's own body.
 const fs = require('fs')
 const path = require('path')

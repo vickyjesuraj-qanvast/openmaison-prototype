@@ -32,19 +32,32 @@ const dump = (table, where) => execSync(`sqlite3 -cmd ".timeout 30000" "${DB}"`,
 let pass = 0, fail = 0
 const ok = (cond, name, more) => { if (cond) { pass++; console.log('  ✓', name) } else { fail++; console.log('  ✗', name, more ?? '') } }
 const step = async (name, fn) => { console.log(`— ${name}`); try { await fn() } catch (e) { fail++; console.log('  ✗ threw:', e.message.split('\n')[0]) } }
-const settle = async (page, ms = 800) => { await page.waitForLoadState('networkidle').catch(() => {}); await page.waitForTimeout(ms) }
+const settle = async (page, ms = 800) => {
+  await page.waitForLoadState('networkidle').catch(() => {}); await page.waitForTimeout(ms)
+  /* (the sales demo 2026-12-01, a deliberate change) audit F10: a Settings card past the module's first rests folded under its head and count — the probe opens every closed card so the controls it reads are drawn */
+  if (/\/settings/.test(page.url())) { await page.evaluate(() => document.querySelectorAll('[data-fold-card]:not([data-open]) button[aria-expanded="false"], [data-testid$="-fold"][data-open="false"] button[aria-expanded="false"]').forEach((b) => b.click())).catch(() => {}); await page.waitForTimeout(300) }
+}
 const shot = (page, name, o = {}) => page.screenshot({ path: path.join(dir, `${name}.png`), ...o }).catch(() => {})
 const until = async (q, test, ms = 9000) => { const t = Date.now(); let v = one(q); while (!test(v) && Date.now() - t < ms) { await new Promise((r) => setTimeout(r, 250)); v = one(q) } return v }
 
 /* the demo's records, read by what they are */
 const TPL_EMAIL = one(`select id from quote_templates where deleted_at is null and status = 'published' and design_json like '%{client_email}%' and design_json like '%"kind":"kv"%' order by name limit 1`)   // 4-Room BTO
-const Q_NO_EMAIL = one(`select q.id from quotes q join leads l on l.id = q.lead_id where q.kind = 'quote' and q.deleted_at is null and q.template_id = '${TPL_EMAIL}' and coalesce(l.email, '') = '' order by q.number limit 1`)   // Vivien Lee's OM-10008
-const TPL_DEF = one(`select id from quote_templates where is_default = 1 and deleted_at is null limit 1`)   // Default Quote PDF
+let Q_NO_EMAIL = one(`select q.id from quotes q join leads l on l.id = q.lead_id where q.kind = 'quote' and q.deleted_at is null and q.template_id = '${TPL_EMAIL}' and coalesce(l.email, '') = '' order by q.number limit 1`)   // Vivien Lee's OM-10008
+/* (the sales demo 2026-12-01, a deliberate change) every lead whose quote sits on that template has an email now (R209): the probe takes that lead's email off for the run (the state it needs) and puts it back in `finally` */
+let EMAIL_WAS = null
+if (!Q_NO_EMAIL) {
+  const r = one(`select q.id || '|' || l.id || '|' || coalesce(l.email, '') from quotes q join leads l on l.id = q.lead_id where q.kind = 'quote' and q.deleted_at is null and q.template_id = '${TPL_EMAIL}' order by q.number limit 1`).split('|')
+  if (r[0]) { EMAIL_WAS = { lead: r[1], email: r[2] }; sql(`update leads set email = null where id = '${r[1]}'`); Q_NO_EMAIL = r[0] }
+}
+/* (the sales demo 2026-12-01, a deliberate change) R209 made "Demo Studio Quotation" the studio's default template and put the demo's quotes on "Default Quote PDF" / "4-Room BTO": the template the probe prints its quotes through is the published one most live quotes sit on (the default one when quotes sit on it) */
+const TPL_DEF = one(`select t.id from quote_templates t where t.deleted_at is null and t.status = 'published' order by (select count(*) from quotes q where q.template_id = t.id and q.kind = 'quote' and q.deleted_at is null) desc, t.is_default desc, t.name limit 1`)   // Default Quote PDF
 const ON_DEF = sql(`select id || '|' || number || '|' || created_at from quotes where kind = 'quote' and deleted_at is null and template_id = '${TPL_DEF}' and status not in ('Confirmed', 'Signed') order by number`).split('\n').filter(Boolean).map((r) => r.split('|'))
 const Q_ZERO = one(`select q.id from quotes q where q.template_id = '${TPL_DEF}' and q.kind = 'quote' and q.deleted_at is null and q.status not in ('Confirmed', 'Signed') and exists (select 1 from quote_items i where i.quote_id = q.id and i.name like 'Haulage%') and exists (select 1 from quote_items i where i.quote_id = q.id and i.category = 'Carpentry') order by q.number limit 1`)   // OM-10006
 const LINE_ZERO = one(`select id from quote_items where quote_id = '${Q_ZERO}' and name like 'Haulage%' limit 1`)
 const LINE_TILES = one(`select id from quote_items where quote_id = '${Q_ZERO}' and kind = 'item' and name like '%tiles%' order by position limit 1`)
-const LINE_PAINT = one(`select id from quote_items where quote_id = '${Q_ZERO}' and kind = 'item' and name like 'Painting%' limit 1`)
+/* (the sales demo 2026-12-01, a deliberate change) the demo's quote on the default template has no Painting line now (R209): the probe takes a plain priced line of it — its name read off the record — where it used the painting one */
+const LINE_PAINT = one(`select id from quote_items where quote_id = '${Q_ZERO}' and kind = 'item' and parent_id is null and name not like 'Haulage%' and cost_minor > 0 order by position limit 1`)
+const PAINT_NAME = one(`select name from quote_items where id = '${LINE_PAINT}'`)
 /* a quote on the default template dated on a day under 10, and one whose schedule the probe may reword */
 /* (2026-11-19, a probe fix) the demo's days move with the day of a restore: when no quote on the default template falls before the 10th, the
    first one that isn't a Draft is dated the 7th of its own month on this scratch copy — put back in `finally` */
@@ -109,7 +122,7 @@ const paymentsOf = (d) => d.blocks.find((b) => b.kind === 'payments')
       editDesign(TPL_DEF, (d) => { const b = itemsOf(d); const c = b.columns.find((x) => x.key === 'unitPrice'); if (c) c.on = true; else b.columns.splice(b.columns.length - 1, 0, { key: 'unitPrice', label: 'Rate', on: true, width: 24, align: 'right' }); b.zeroAmount = 'blank' })
       await desk.goto(`${BASE}/quotes/${Q_ZERO}/preview`); await settle(desk, 1800)
       const blank = (await lineRow(desk, 'Haulage').innerText()).replace(/\s+/g, ' ')
-      const priced = (await lineRow(desk, 'Painting').innerText()).replace(/\s+/g, ' ')
+      const priced = (await lineRow(desk, PAINT_NAME).innerText()).replace(/\s+/g, ' ')
       ok(!/0\.00/.test(blank) && /\d,?\d*\.\d\d/.test(priced), `Nothing: the S$0 line prints no “0.00” under Rate (“${blank}”); a priced line keeps its Rate`)
       await lineRow(desk, 'Haulage').scrollIntoViewIfNeeded(); await shot(desk, 'c34-nothing-1440')
       await phone.goto(`${BASE}/quotes/${Q_ZERO}/preview?paper=1`); await settle(phone, 2000)
@@ -254,7 +267,7 @@ const paymentsOf = (d) => d.blocks.find((b) => b.kind === 'payments')
       ok(words.includes('as its defaults — and what your client sees on it: Qty · Unit hidden, no item descriptions.'), 'the help line names what the client sees', words.slice(0, 260))
       await desk.waitForTimeout(400); await shot(desk, 'c31-dialog-1440')
       await dlg.getByRole('textbox', { name: /Template name/ }).fill(NEW_TPL_NAME)
-      await dlg.getByRole('button', { name: 'Save template' }).click()
+      await dlg.getByRole('button', { name: 'Save as template' }).click() // (the sales demo 2026-11-30, a deliberate change) (W-08) the payments dialog’s confirm
       const id = await until(`select id from quote_templates where name = '${esc(NEW_TPL_NAME)}'`, (v) => !!v)
       ok(!!id, 'the draft is made')
       const draft = JSON.parse(one(`select draft_json from quote_templates where id = '${id}'`) || '{}')
@@ -285,7 +298,7 @@ const paymentsOf = (d) => d.blocks.find((b) => b.kind === 'payments')
       await desk.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
       /* the line's Highlight › */
       await desk.goto(`${BASE}/quotes/${Q_ZERO}`); await settle(desk, 2500)
-      await desk.getByRole('button', { name: 'More options for Painting, whole unit' }).first().click({ force: true }); await desk.waitForTimeout(300)
+      await desk.getByRole('button', { name: `More options for ${PAINT_NAME}` }).first().click({ force: true }); await desk.waitForTimeout(300)
       await desk.getByRole('menuitem', { name: /^Highlight/ }).click(); await desk.waitForTimeout(300)
       ok(await desk.getByRole('menuitemradio', { name: 'Gold text' }).count() === 1, 'Highlight › lists “Gold text”')
       ok(await desk.getByTestId('add-kit-colour').count() === 1, 'and ends with “Add a colour to the kit…”')
@@ -294,11 +307,11 @@ const paymentsOf = (d) => d.blocks.find((b) => b.kind === 'payments')
       const hl = await until(`select highlight from quote_items where id = '${LINE_PAINT}'`, (v) => v === 'own1')
       ok(hl === 'own1', 'the line holds the kit key, never a hex', hl)
       await desk.goto(`${BASE}/quotes/${Q_ZERO}/preview`); await settle(desk, 1800)
-      const color = await lineRow(desk, 'Painting').evaluate((tr) => getComputedStyle(tr.querySelector('td')).color)
+      const color = await lineRow(desk, PAINT_NAME).evaluate((tr) => getComputedStyle(tr.querySelector('td')).color)
       ok(color === 'rgb(184, 134, 11)', `the print colours it Gold (${color})`)
       sql(`update settings set value = json_set(value, '$.kit.own[0].hex', '#2E7D32') where key = 'brand';`)
       await desk.reload(); await settle(desk, 1500)
-      const after = await lineRow(desk, 'Painting').evaluate((tr) => getComputedStyle(tr.querySelector('td')).color)
+      const after = await lineRow(desk, PAINT_NAME).evaluate((tr) => getComputedStyle(tr.querySelector('td')).color)
       ok(after === 'rgb(46, 125, 50)', `change it in the kit and the line follows (${after})`)
       /* the template editor's kit-only pickers */
       await desk.goto(`${BASE}/templates/${TPL_DEF}`); await settle(desk, 2500)
@@ -374,6 +387,7 @@ const paymentsOf = (d) => d.blocks.find((b) => b.kind === 'payments')
          delete from payment_templates where id = '${SPLIT}'; delete from settings where key in ('brand', 'trade_notes', 'project_invoices');
          ${keep}
          ${keepQuotes}`)
+    if (EMAIL_WAS) sql(`update leads set email = '${esc(EMAIL_WAS.email)}' where id = '${EMAIL_WAS.lead}'`)   // (the sales demo 2026-12-01) the email the probe took off
     if (DAY_WAS) sql(`update quotes set created_at = ${DAY_WAS.at} where id = '${DAY_WAS.id}'`)   // (2026-11-19) the date the probe moved — after the quotes' own put-back
     ok(one(`select count(*) from stage_logs`) === KEEP.stages && one(`select group_concat(stage) from (select stage from leads order by id)`) === KEEP.leads, 'the DB as found: stages and stage logs')
     ok(one(`select count(*) from quote_templates`) === KEEP.templates && one(`select count(*) from quote_text_templates`) === KEEP.texts && one(`select count(*) from payment_templates`) === KEEP.splits && one(`select id from members where is_you = 1`) === KEEP.you, 'the DB as found: templates, texts, splits, who is you')

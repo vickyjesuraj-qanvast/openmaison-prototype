@@ -16,6 +16,7 @@ import type { LibraryMaterial } from '@/lib/visualizer/materials'
 import { savePlannerPicture } from '@/app/planner/photo-actions'
 import { ThreeView, type ThreeHandle } from '../scene/three-view'
 import styles from './picture-dialog.module.css'
+import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Interiors’", never "Interiors’s"
 
 /**
  * (pending modules S28 — card studio:floorplan-isometric-ai, "Two looks, Dollhouse and Top-down, and a download") **3D picture** — the layout
@@ -93,7 +94,7 @@ export function PictureDialog({ open, onClose, plan, library, name, layoutId, cl
       if ('error' in r) { snackbar({ message: couldnt('save it to Files', r.error) }); return }
       const href = r.projectId ? `/projects/${r.projectId}/files/${r.fileId}` : `/leads/${r.leadId}/files/${r.fileId}`
       const here = typeof window === 'undefined' ? '/planner' : `${window.location.pathname}${window.location.search}`
-      snackbar({ key: 'planner-picture', message: `Saved to ${client.name}’s Files › Renders as “${r.name}”`, actionLabel: 'Open', onAction: () => router.push(withFrom(href, here)) })
+      snackbar({ key: 'planner-picture', message: `Saved to ${possessive(client.name)} Files › Renders as “${r.name}”`, actionLabel: 'Open', onAction: () => router.push(withFrom(href, here)) })
     } catch (e) { snackbar({ message: couldnt('save it to Files', refusalOf(e)) }) } finally { setSaving(false) }
   }
   const visualize = () => { const url = shot(); if (!url) { snackbar({ message: 'Couldn’t draw the picture — please try again' }); return } onVisualize(url) }

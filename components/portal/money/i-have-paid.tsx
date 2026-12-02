@@ -33,7 +33,7 @@ export function IHavePaidDialog({ open, stage, studio, busy, today, methods, onC
   /** (parity map, FB-112) the ways the studio takes today — the chips offer the live ones of Bank transfer · PayNow */
   methods?: string[]
   onClose: () => void
-  onSend: (o: { amountMinor: number; paidOn: number; method: string; reference: string; note: string; proof: PickedProof }) => void
+  onSend: (o: { amountMinor: number; paidOn: number; method: string; reference: string; note: string; proof: PickedProof | null }) => void
 }) {
   const owed = stage?.owedMinor ?? 0
   const touch = useMediaQuery('(hover: none)')   // (fix-F, F-35) nothing is dropped on a touch screen
@@ -55,7 +55,7 @@ export function IHavePaidDialog({ open, stage, studio, busy, today, methods, onC
   const dayWhy = paidOnProblem(day, { sentAt: stage?.sentAt ?? null, now: today.getTime() })   // (fix-F, F-35) the server's own rule, shown before Send
   const send = () => {
     setTried(true)
-    if (amountWhy || dayWhy || !day || !method || !proof) return
+    if (amountWhy || dayWhy || !day || !method) return
     onSend({ amountMinor: minor, paidOn: day.getTime(), method, reference: reference.trim(), note: note.trim(), proof })
   }
   return (
@@ -72,7 +72,8 @@ export function IHavePaidDialog({ open, stage, studio, busy, today, methods, onC
           <Chips label="How you paid" options={ways.map((m) => ({ value: m.value, label: m.label }))} value={method} onChange={(v) => setMethod(v)} testId="portal-paid-method" />
         </div>
         <TextField label="Reference (optional)" value={reference} onChange={setReference} maxLength={REFERENCE_MAX} helper="From your bank’s confirmation" />
-        <ProofField required proof={proof} onProof={setProof} error={tried && !proof ? 'Add your bank’s confirmation so the studio can match it' : undefined}
+        {/* (the sales demo 2026-11-30, audit §5 — the house rule: a screenshot is optional everywhere) the bank's confirmation helps the studio match it; the payment goes without */}
+        <ProofField proof={proof} onProof={setProof}
                     title={touch ? <>Add a screenshot or PDF</> : undefined}
                     helper="A screenshot of the transfer or the PayNow receipt — a picture or a PDF, under 6 MB" />
         <TextField label={`Note to ${studio} (optional)`} value={note} onChange={setNote} maxLength={NOTE_MAX} />

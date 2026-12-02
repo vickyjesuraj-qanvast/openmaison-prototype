@@ -19,7 +19,7 @@ import { approverIds } from '@/lib/notifications/approvers'
 import { fetchQuotePreview, reviveSnapshot } from '@/lib/templates/queries'
 import { offeredOptionalLines } from '@/lib/quotes/confirm-data'   // (S44Q, triage §12.2)
 import { cleanTotalStep, isTotalRoundMode, money2, parseDiscounts, quoteTotals } from '@/lib/quotes/math'
-import { offersQuoteSent, statusBlock } from '@/lib/quotes/policy'
+import { offersQuoteSent, revertBlock, statusBlock } from '@/lib/quotes/policy'
 import { moveStageHref } from '@/lib/leads/move-link'
 import { isQuoteStatus } from '@/lib/leads/quote-filters'
 import { setQuoteStatus } from '@/app/leads/quotes-actions'
@@ -610,6 +610,7 @@ export async function markQuoteStatus(quoteId: string, status: string, /** (UAT 
   if (status === 'Approved' && approval === 'required' && !mayApprove({ id: me.id, approver: me.approver }, q)) return { error: q.approverId ? approverRule(await memberName(q.approverId)) : 'Only an Owner, an Admin or the backup approver approves a quote' }
   const blocked = statusBlock({ target: status, current: q.status, approval, approver: me.approver })
   if (blocked) return { error: blocked }
+  { const back = revertBlock({ target: status, current: q.status, variation: q.kind === 'variation' }); if (back) return { error: back } }   // (the sales demo 2026-11-30, Q4) what the client agreed never goes back to Draft — revise
   if (status !== q.status) { const vo = await variationStatusBlock(q, status, me); if (vo) return { error: vo } }   // (REG-1066)
   const undo: StatusUndo = {
     status: q.status, visibility: q.visibility, sentAt: ms(q.sentAt), clientSentAt: ms(q.clientSentAt), approvedAt: ms(q.approvedAt), approvedBy: q.approvedBy,

@@ -234,7 +234,8 @@ export function LeadFiles({ leadId, data, base, views }: { leadId: string; data:
      selection receipt — is its page: Download opens it printing (the house's Download PDF, `?print=1`) and Back returns here. */
   const download = (f: FileRow) => {
     if (f.paper) { router.push(withFrom(`${f.paper}?print=1`, here)); return }
-    if (isFolder(f) || (!f.bytes && !(f.kind === 'image' && f.thumb))) { comingSoon(); return }
+    if (isFolder(f)) { snackbar({ message: 'A folder can’t be downloaded — open it and download its files' }); return }   // (the sales demo 2026-11-30 — section C) said, never "Coming soon" (invented copy)
+    if (!f.bytes && !(f.kind === 'image' && f.thumb)) { snackbar({ message: 'This file has nothing to download in this demo' }); return }
     void fetch(`/files/raw/${f.id}?download=1`).then((r) => { if (!r.ok) throw new Error(); return r.blob() })
       .then((blob) => downloadBlob(blob, downloadName(f.name, blob.type || f.mime))).catch(() => fail('download the file'))
   }

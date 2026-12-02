@@ -17,8 +17,9 @@ import { GhostShape, useRememberShape } from '@/lib/ghost-shape'
 import { useMaisonAi, type MaisonSuggestion } from '@/lib/maison-ai'
 import { filterByQuery } from '@/lib/search'
 import { withFrom } from '@/lib/nav'
+import { knobOf } from '@/lib/menu/model'
 import {
-  PAGE_SIZE, SORTS, brandsWord, dealWhen, dealsWord, isBrandSort, isMarketView, sortBrands, sortLabel, type BrandCardView, type BrandSort, type DealView, type MarketView, type MarketplaceData,
+  PAGE_SIZE, SORTS, noRepeatPictures, brandsWord, dealWhen, dealsWord, isBrandSort, isMarketView, sortBrands, sortLabel, type BrandCardView, type BrandSort, type DealView, type MarketView, type MarketplaceData,
 } from '@/lib/marketplace/model'
 import { Banners } from './banners'
 import { BrandCard, DealCard } from './cards'
@@ -44,6 +45,7 @@ const ALL = '__all'
  * and the line on where the feed comes from under the list (the calm build's Tabs, Category pill and header info glyph went with them).
  */
 export function MarketplaceHome({ data }: { data: MarketplaceData }) {
+  const partner = knobOf('qanvastPartner') === 'on'   // (the sales demo 2026-11-30, W-01) a studio that isn't a Qanvast partner never meets the name
   const router = useRouter()
   const params = useSearchParams()
   const [view, setView] = useState<MarketView>(() => (isMarketView(params.get('view')) ? (params.get('view') as MarketView) : 'brands'))
@@ -105,7 +107,8 @@ export function MarketplaceHome({ data }: { data: MarketplaceData }) {
   }, [data.brands, category, query, sort])
   const deals = useMemo(() => filterByQuery(data.deals, query, (d) => ({ fields: [d.title, d.brandName, d.description] })), [data.deals, query])
   const list = view === 'brands' ? brands : deals
-  const visible = list.slice(0, shown)
+  /* (the sales demo 2026-11-30, F11) no picture twice on one screen: a brand or deal that repeats an earlier card's picture draws its own tile */
+  const visible = (view === 'brands' ? noRepeatPictures(list as BrandCardView[], (b) => b.cover, (b) => ({ ...b, cover: null })) : noRepeatPictures(list as DealView[], (d) => d.picture, (d) => ({ ...d, picture: null }))).slice(0, shown) as typeof list
   const empty = data.brands.length === 0
   useRememberShape('marketplace', empty)
 
@@ -146,7 +149,7 @@ export function MarketplaceHome({ data }: { data: MarketplaceData }) {
           {empty ? (
             /* the feed's own first run: nothing the studio can start here (rule ③ — no search, sort or views to press) */
             <EmptyState icon="storefront" tone="plain" title="No brands on the Marketplace yet" testId="market-empty"
-                        help="Qanvast’s partner brands and their deals show here once Qanvast shares them with your studio." />
+                        help={partner ? 'Qanvast’s partner brands and their deals show here once Qanvast shares them with your studio.' : 'Partner brands and their deals show here once OpenMaison shares them with your studio.'} />
           ) : (
             <>
               <div className={styles.filters}>
@@ -187,7 +190,7 @@ export function MarketplaceHome({ data }: { data: MarketplaceData }) {
                   <Button variant="secondary" appearance="outlined" onPress={() => { const n = shown + PAGE_SIZE; setShown(n); write({ shown: n }) }} data-testid="market-more">Show more</Button>
                 </div>
               ) : null}
-              <p className={styles.source} data-testid="market-source">Brands and deals come from Qanvast’s partners. Each brand sets its own prices and terms.</p>
+              <p className={styles.source} data-testid="market-source">{partner ? 'Brands and deals come from Qanvast’s partners.' : 'Brands and deals come from OpenMaison’s partners.'} Each brand sets its own prices and terms.</p>
             </>
           )}
         </div>

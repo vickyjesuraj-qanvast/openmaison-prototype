@@ -153,7 +153,10 @@ const searchOf = (page) => page.locator('[class*="toolbar-search-module"]:visibl
       const pane = page.getByTestId('contact-editor')
       const where = (await pane.innerText()).includes('Where')
       const placeInRow = rowWords.includes('In person')
-      ok(where && !placeInRow && rowWords.includes('No notes yet'), 'the row says "No notes yet"; where it happened is the pane\'s Where alone', rowWords)
+      /* (the sales demo 2026-12-01, a deliberate change) the demo's meetings carry their remarks now — the row says them; a meeting with none says "No notes yet". The rule is the same: one or the other, read from the meeting's record, and where it happened is the pane's Where alone */
+      const remarks = sql(`select notes from meetings where lead_id = (select lead_id from projects where id = '${BEN}') and notes <> ''`).split('\n').map((n) => n.replace(/\s+/g, ' ').trim()).filter(Boolean)
+      const says = rowWords.includes('No notes yet') || rowWords.some((w) => w.length > 8 && remarks.some((n) => n.startsWith(w.replace(/…$/, '').trim())))
+      ok(where && !placeInRow && says, 'the row says its remarks, or "No notes yet"; where it happened is the pane\'s Where alone', rowWords)
       await shot(page, `t4-${studio}-notes-meeting-log`)
     })
 

@@ -194,7 +194,7 @@ export function TaskTemplateEditor({ data, from }: { data: TaskTemplateEditorDat
   const openAssign = (key: string, el: HTMLElement) => { setTagsFor(null); setAssign((a) => (a?.key === key ? null : { key, pos: assignPlace(el) })) }
   const openTags = (key: string, el: HTMLElement) => { setAssign(null); setTagsFor((t) => (t?.key === key ? null : { key, el, pos: tagsPlace(el, tags.length) })) }
   /* (invented copy) why Members says "The lead’s members" and the picker waits, while Keep team members is off */
-  const membersOff = `These ${T.many} go to the members of the lead or project they’re added to — switch Keep team members on to choose`
+  const membersOff = `These ${T.many} go to the members of the lead or project they’re added to — switch Keep members on to choose`
   const assignStep = assign ? steps.find((s) => s.key === assign.key) ?? null : null
   const tagsStep = tagsFor ? steps.find((s) => s.key === tagsFor.key) ?? null : null
   const panelStep = openKey ? steps.find((s) => s.key === openKey) ?? null : null
@@ -263,7 +263,7 @@ export function TaskTemplateEditor({ data, from }: { data: TaskTemplateEditorDat
             </div>
             {/* (the close-out round 2026-10-31, C-123 · 4-17) the two Keep switches lead the to-dos they shape — one quiet line */}
             <div className={styles.keeps} data-testid="task-template-keeps">
-              <label className={styles.keep}>Keep team members <Switch size="sm" isSelected={keepMembers} onChange={(v: boolean) => { setKeepMembers(v); queue() }} aria-label="Keep team members" /></label>
+              <label className={styles.keep}>Keep members <Switch size="sm" isSelected={keepMembers} onChange={(v: boolean) => { setKeepMembers(v); queue() }} aria-label="Keep members" /></label>
               <label className={styles.keep}>Keep descriptions <Switch size="sm" isSelected={keepDescription} onChange={(v: boolean) => { setKeepDescription(v); queue() }} aria-label="Keep descriptions" /></label>
             </div>
             {empty ? (
@@ -358,7 +358,7 @@ export function TaskTemplateEditor({ data, from }: { data: TaskTemplateEditorDat
                           onRename={(id, name) => { void run('rename the tag', () => renameTag(id, name), undefined, { refresh: true }) }}
                           onDelete={setDeletingTag}
                           onCreate={(name) => { void run('add the tag', () => createTag(name), undefined, { refresh: true }) }} />
-        <ConfirmDialog open={!!deletingTag} title="Delete Tag" confirmLabel="Yes" cancelLabel="No" nested
+        <ConfirmDialog open={!!deletingTag} title="Delete tag" confirmLabel="Yes" cancelLabel="No" nested
                        message={`Are you sure you want to delete this tag? It will be removed from every ${T.one}. This action cannot be undone.`}
                        onCancel={() => setDeletingTag(null)} onConfirm={() => { const id = deletingTag; setDeletingTag(null); if (id) void dropTag(id) }} />
         <MaisonAiSheet open={aiOpen} suggestions={maison} onClose={() => setAiOpen(false)} anchorRef={aiFabRef} />   {/* (pending modules S10) the shell's one sheet; the FAB's own press toggles it (REG-153) */}
@@ -493,7 +493,7 @@ function StepRow(p: RowProps) {
           <span className={tt.menuWrap} ref={kebab}>
             <span className={tt.float}>
               <Tooltip label="More actions" disabled={menuOpen}>
-                <IconButton icon="more_vert" variant="primary" label={`More actions for ${title}`} aria-haspopup="menu" aria-expanded={menuOpen} onClick={p.onMenu} data-testid="template-step-menu" />
+                <IconButton icon="more_vert" variant="bare" label={`More actions for ${title}`} aria-haspopup="menu" aria-expanded={menuOpen} onClick={p.onMenu} data-testid="template-step-menu" />
               </Tooltip>
             </span>
             <PortalMenu open={menuOpen} anchor={kebab} onClose={p.onMenuClose} align="right" width={MENU_WIDTH.standard} role="menu" sheetTitle={title}>

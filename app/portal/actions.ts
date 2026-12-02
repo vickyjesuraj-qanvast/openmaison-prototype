@@ -6,7 +6,7 @@ import { and, eq, isNotNull, isNull } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
 import { db } from '@/lib/db'
 import { homeownerHouseholdLinks, homeownerLeadLinks, leadAssignees, questions } from '@/lib/db/schema'
-import { isSgPhone, phoneDigits, titleCaseName } from '@/lib/format'
+import { isSgPhone, phoneDigits, titleCaseName, possessive } from '@/lib/format'
 import { validateAnswer } from '@/lib/leads/question-model'
 import { revalidateLead } from '@/lib/leads/queries'
 import { notify } from '@/lib/notifications/emit'
@@ -43,7 +43,7 @@ async function liveOrRefuse(slug: string): Promise<Refusal | { studio: string }>
   const where = await resolvePortalSlug(slug)
   if (!where) return { error: 'This address doesn’t open a portal' }
   const [look, s] = await Promise.all([fetchPortalLook(), fetchPortalSettings()])
-  if (s.paused) return { error: `${look.studio}’s portal is paused` }
+  if (s.paused) return { error: `${possessive(look.studio)} portal is paused` }
   return { studio: look.studio }
 }
 

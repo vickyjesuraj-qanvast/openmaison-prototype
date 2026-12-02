@@ -37,7 +37,7 @@ import { shareDraft } from '@/lib/planner/policy'
 import { arrangeBlock, arrangeRoom, presetRoom } from '@/lib/planner/templates'
 import { rescalePlan } from '@/lib/planner/photo'   // (pending modules S28)
 import type { LayoutVersionRow, PlannerEditorData } from '@/lib/planner/queries'
-import { displayDate } from '@/lib/format'
+import { displayDate, possessive } from '@/lib/format'
 import { STUDIO_OWN } from '@/components/visualizer/home/kind-label'   // (the calm UI build, W-027)
 import { stashPhotos } from '@/lib/visualizer/pending-photos'
 import { createDesign, openLeadDesign } from '@/app/visualizer/actions'
@@ -366,7 +366,7 @@ function Editor({ data, from, initialView = 'top', initialShare = false, initial
     const id = newId('lv'), name = nextName(`Level ${levels.length + 1}`, levels.map((l) => l.name))
     changeDoc((d) => ({ ...d, levels: [...(d.levels ?? []), { id, name, rooms: [], pieces: [], underlay: null }] }))
     goLevel(id)
-    snackbar({ message: `${name} added — draw its rooms, or start from ${levels[0]?.name ?? 'Level 1'}’s` })
+    snackbar({ message: `${name} added — draw its rooms, or start from ${possessive(levels[0]?.name ?? 'Level 1')}` })
   }
   const copyFirstRooms = () => {
     const first = levels[0]; if (!first || readOnly || level === LEVEL_ONE) return
@@ -735,9 +735,9 @@ function Editor({ data, from, initialView = 'top', initialShare = false, initial
             <div className={styles.emptyWrap} data-low={plan.underlay ? '' : undefined}>
               {level !== LEVEL_ONE ? (
                 /* (TD-075) an upper level starts empty: draw it, or start from level 1's rooms (an upper storey mostly shares its outline) */
-                <EmptyState icon="flip_to_front" title={`No rooms on ${levelName} yet`} help={firstLevel?.rooms.length ? `Draw its rooms, or start from ${firstLevel.name}’s rooms and reshape them — then furnish it.` : 'Draw its rooms — then furnish it.'} testId="planner-empty"
+                <EmptyState icon="flip_to_front" title={`No rooms on ${levelName} yet`} help={firstLevel?.rooms.length ? `Draw its rooms, or start from ${possessive(firstLevel.name)} rooms and reshape them — then furnish it.` : 'Draw its rooms — then furnish it.'} testId="planner-empty"
                             primary={readOnly ? null : { label: 'Draw a room', icon: 'draw', onPress: () => { setDrawing(true); setRuler(false) }, testId: 'planner-empty-draw' }}
-                            secondary={readOnly || !firstLevel?.rooms.length ? null : { label: `Copy ${firstLevel.name}’s rooms`, onPress: copyFirstRooms, testId: 'planner-copy-rooms' }} />
+                            secondary={readOnly || !firstLevel?.rooms.length ? null : { label: `Copy ${possessive(firstLevel.name)} rooms`, onPress: copyFirstRooms, testId: 'planner-copy-rooms' }} />
               ) : (
                 <EmptyState icon="space_dashboard" title="No rooms yet" help={plan.underlay ? 'Draw the rooms over the floor plan — Draw a room, then drag a rectangle on it.' : 'Add a room, or draw one on the plan — then furnish it.'} testId="planner-empty"
                             primary={readOnly ? null : { label: 'Draw a room', icon: 'draw', onPress: () => { setDrawing(true); setRuler(false) }, testId: 'planner-empty-draw' }}
@@ -811,7 +811,7 @@ function Editor({ data, from, initialView = 'top', initialShare = false, initial
         <DropdownItem onSelect={makePicture} disabled={!plan.rooms.length} title={!plan.rooms.length ? 'Add a room first — the picture is drawn from the rooms' : undefined}
                       help={plan.rooms.length ? 'Dollhouse or Top-down — download it, or keep it in Files' : undefined}>3D floor plan…</DropdownItem>   {/* (pending modules S28; the calm UI build, 6-06 — one name for the picture, "3D floor plan") */}
         <DropdownItem onSelect={() => { void renderInVisualizer() }} disabled={busyAction === 'render' || !allRooms(doc).length} title={!allRooms(doc).length ? 'Add a room first — the picture is the 3D view' : undefined}
-                      help={allRooms(doc).length ? (client ? `The 3D view becomes a room photo in ${client.name}’s design` : 'The 3D view becomes the room photo of a new design') : undefined}>Render in AI Visualizer</DropdownItem>
+                      help={allRooms(doc).length ? (client ? `The 3D view becomes a room photo in ${possessive(client.name)} design` : 'The 3D view becomes the room photo of a new design') : undefined}>Render in AI Visualizer</DropdownItem>
         <DropdownDivider />
         <DropdownItem onSelect={() => { void download('png') }} help={view === 'top' ? 'The Top view, as a picture' : 'The view on screen, as a picture'}>Download PNG</DropdownItem>
         <DropdownItem onSelect={() => { void download('pdf') }} help="The plan, a 3D view, the rooms and the furniture">Download PDF</DropdownItem>

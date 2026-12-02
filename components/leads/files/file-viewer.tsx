@@ -10,7 +10,7 @@ import { Icon } from '@/components/om/icon'
 import { useEscapeLayer } from '@/components/om/surface'
 import { useSheetLayout } from '@/components/om/sheet'
 import { Tooltip } from '@/components/om/tooltip'
-import { useComingSoon, useSnackbar } from '@/components/om/snackbar'
+import { useSnackbar } from '@/components/om/snackbar'
 import { setFilesShown } from '@/app/portal/studio-actions'
 import { shownLine } from '@/lib/portal/model'
 import { useRun } from '@/components/leads/tasks/use-run'
@@ -75,7 +75,6 @@ export function FileViewer({ data, base: baseProp }: { data: FileViewData; base?
   const base = baseProp ?? `/leads/${lead.id}`
   const router = useRouter()
   const snackbar = useSnackbar()
-  const comingSoon = useComingSoon()
   const { run, fail, refresh } = useRun()
   const share = useFileShare({ lead, sender: me.name })   // (UX audit 2026-09-30, T9) the client's read-only link
 
@@ -156,7 +155,7 @@ export function FileViewer({ data, base: baseProp }: { data: FileViewData; base?
      picture gives the picture it shows; nothing kept (an invoice's or a receipt's entry opens its own page) is coming soon. */
   const download = async () => {
     if (paper) { router.push(withFrom(`${paper}?print=1`, here())); return }   // (S42 C-03) the paper itself, printing — as the Files menu's Download
-    if (!bytes && !(file.kind === 'image' && file.thumb)) { comingSoon(); return }
+    if (!bytes && !(file.kind === 'image' && file.thumb)) { snackbar({ message: 'This file has nothing to download in this demo' }); return }   // (the sales demo 2026-11-30 — section C) said, never "Coming soon" (invented copy)
     try {
       const res = await fetch(`/files/raw/${file.id}?download=1`); if (!res.ok) throw new Error()
       const blob = await res.blob()

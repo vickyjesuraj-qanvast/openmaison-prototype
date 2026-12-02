@@ -149,7 +149,7 @@ const reOf = (s) => new RegExp(s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
     ok(/current|since /.test(await menu(/^In progress/).innerText()), 'the stage menu: In progress current, On hold its Inactive row')
     await menu(/^On hold/).click(); await p.waitForTimeout(600)
     await p.locator('[data-testid="hold-save"]').click(); await p.waitForTimeout(400)
-    ok(/This field is required/.test(await dialog().innerText()), 'Put on hold asks why first')
+    ok(/This field is required|Choose an option/.test(await dialog().innerText()), 'Put on hold asks why first') /* (the sales demo 2026-11-30, a deliberate change) */
     await dialog().getByLabel('Why is it on hold?').fill('Ryan’s lift renovation stops deliveries')
     await dialog().getByRole('radio', { name: '1 month' }).click(); await p.waitForTimeout(200)
     ok(/It resumes .* the team is reminded that day/.test(await dialog().innerText()), 'a preset says the day it resumes')

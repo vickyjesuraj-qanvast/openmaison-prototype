@@ -26,12 +26,18 @@ fs.mkdirSync(dir, { recursive: true })
 const BASE = baseArg || process.env.BASE || 'http://localhost:3692'
 const REPO = process.env.REPO || path.resolve(__dirname, '../../..')
 const sql = (q) => execSync(`sqlite3 -cmd ".timeout 30000" "${DB}" "${q.replace(/"/g, '\\"')}"`, { maxBuffer: 256 * 1024 * 1024 }).toString().trim()
+/* (the sales demo 2026-12-01, a deliberate change) members carry surnames (R210): the rule's words, the bar and Activity name a member whole, the dialog's approvers whole; "only Alex" and "Note for Alex" keep the given name — all read from the record */
+const nm = (id) => sql(`select name from members where id = '${id}'`), gv = (id) => nm(id).split(/\s+/)[0]
 const one = (q) => sql(q).split('\n')[0] ?? ''
 let pass = 0, fail = 0
 const ok = (name, cond, more) => { if (cond) { pass++; console.log('  ✓', name) } else { fail++; console.log('  ✗', name, more ?? '') } }
 const as = (member) => sql(`update members set is_you = (id = '${member}')`)
 const step = async (name, fn) => { console.log(`— ${name}`); try { await fn() } catch (e) { fail++; console.log('  ✗ threw:', e.message.split('\n')[0]) } }
-const ready = async (page) => { await page.waitForLoadState('networkidle').catch(() => {}); await page.waitForTimeout(800) }
+const ready = async (page) => {
+  await page.waitForLoadState('networkidle').catch(() => {}); await page.waitForTimeout(800)
+  /* (the sales demo 2026-12-01, a deliberate change) audit F10: a Settings card past the module's first rests folded under its head and count — the probe opens every closed card (a press on its head) so the controls it reads are drawn */
+  if (/\/settings/.test(page.url())) { await page.evaluate(() => document.querySelectorAll('[data-fold-card]:not([data-open]) button[aria-expanded="false"], [data-testid$="-fold"][data-open="false"] button[aria-expanded="false"]').forEach((b) => b.click())).catch(() => {}); await page.waitForTimeout(300) }
+}
 const shot = (page, name, o = {}) => page.screenshot({ path: path.join(dir, `${name}.png`), ...o }).catch(() => {})
 const words = async (loc) => (await loc.innerText().catch(() => '')).replace(/\s+/g, ' ')   // a flex row's children come back a line each
 const until = async (fn, ms = 8000) => { const t = Date.now(); while (Date.now() - t < ms) { if (fn()) return true; await new Promise((r) => setTimeout(r, 250)) } return fn() }
@@ -129,7 +135,7 @@ const putRules = (patch) => { const v = JSON.stringify({ ...rulesNow(), ...patch
     await step('Alex approves it — the bar, the checks, Show lines; others are refused; the Owner may, but it isn’t theirs to do', async () => {
       as('michelle')
       const refused = await call('app/quotes/actions.ts', 'approveQuote', `/quotes/${Q6}`, [Q6])
-      ok('another Designer is refused, in the rule’s words', /It was sent to Alex, so only Alex, an Owner or an Admin approves it/.test(refused.value), refused.value.slice(0, 200))
+      ok('another Designer is refused, in the rule’s words', refused.value.includes(`It was sent to ${nm('alex')}, so only ${gv('alex')}, an Owner or an Admin approves it`), refused.value.slice(0, 200))
       as('dane')
       await page.goto(`${BASE}/dashboard`); await ready(page)
       ok('the Owner’s Approvals don’t count a quote sent to Alex', !/OM-10006 is waiting for your approval/.test(await page.locator('main').innerText()))
@@ -143,7 +149,7 @@ const putRules = (patch) => { const v = JSON.stringify({ ...rulesNow(), ...patch
       ok('Alex’s Needs your attention lists it, Review first while it has checks', /OM-10006 is waiting for your approval/.test(await page.locator('main').innerText()))
       await page.goto(`${BASE}/quotes/${Q6}`); await ready(page)
       const bar = page.getByTestId('approval-bar')
-      ok('the bar: “Sarah sent this quote to you”, the note, Approve', /Sarah sent this quote to you for approval/.test(await bar.innerText()) && /Check the vanity/.test(await bar.innerText()) && await bar.getByRole('button', { name: 'Approve' }).isVisible())
+      ok('the bar: “Sarah sent this quote to you”, the note, Approve', (await bar.innerText()).includes(`${nm('sarah')} sent this quote to you for approval`) && /Check the vanity/.test(await bar.innerText()) && await bar.getByRole('button', { name: 'Approve' }).isVisible())
       const strip = page.getByTestId('approval-checks-strip')
       const sw = await words(strip)
       ok('the checks open on their own for the approver, in the dialog’s words', await strip.isVisible() && /2 without a price/.test(sw) && /1 priced at cost/.test(sw) && /3 under 15% margin/.test(sw), sw)
@@ -165,7 +171,7 @@ const putRules = (patch) => { const v = JSON.stringify({ ...rulesNow(), ...patch
       ok('Alex approves it — on the record as his', await until(() => one(`select status || '|' || approved_by from quotes where id = '${Q6}'`) === 'Approved|alex'))
       await page.goto(`${BASE}/leads/${LEAD6}/activity`); await ready(page)
       const act = await words(page.locator('main'))
-      ok('Activity: Sarah sent it to Alex (“you”, to Alex) for approval; Alex approved it', /Sarah sent the quote .OM-10006. to you for approval/.test(act) && /You approved the quote .OM-10006./.test(act), act.slice(0, 300))
+      ok('Activity: Sarah sent it to Alex (“you”, to Alex) for approval; Alex approved it', act.includes(`${nm('sarah')} sent the quote “OM-10006” to you for approval`) || new RegExp(`${nm('sarah')} sent the quote .OM-10006. to you for approval`).test(act) && /You approved the quote .OM-10006./.test(act), act.slice(0, 300))
     })
 
     await step('Three or more — the sender picks', async () => {
@@ -191,7 +197,7 @@ const putRules = (patch) => { const v = JSON.stringify({ ...rulesNow(), ...patch
       await page.getByTestId('quote-send').click(); await page.waitForTimeout(800)
       const alone = page.getByTestId('approval-alone')
       ok('a red warning first: “You’re the only member on this lead”', await alone.isVisible() && /You’re the only member on this lead/.test(await alone.innerText()) && await alone.getAttribute('role') === 'alert')
-      ok('…Send it to an Owner or Admin chosen to start (Dane or Hui Min)', /Dane or Hui Min/.test(await page.getByTestId('approval-alone-studio').innerText()) && await page.getByTestId('approval-alone-studio').getAttribute('aria-checked') === 'true')
+      ok('…Send it to an Owner or Admin chosen to start (the Owner or Admin by name)', (await page.getByTestId('approval-alone-studio').innerText()).includes(`${nm('dane')} or ${nm('huimin')}`) && await page.getByTestId('approval-alone-studio').getAttribute('aria-checked') === 'true')
       await page.getByTestId('approval-self').click()
       ok('choosing Approve it myself makes the button Approve', (await page.getByTestId('approval-send').innerText()).trim() === 'Approve')
       await shot(page, 'alone-1440')
@@ -216,7 +222,7 @@ const putRules = (patch) => { const v = JSON.stringify({ ...rulesNow(), ...patch
       as('alex')
       const p = await phone.newPage(); await p.goto(`${BASE}/quotes/${Q6}`); await ready(p)
       const next = await p.getByTestId('quote-next').innerText()
-      ok('390: “Sarah sent it to you for approval … checks to look at first”', /Sarah sent it to you for approval/.test(next) && /3 checks to look at first/.test(next), next)
+      ok('390: “Sarah sent it to you for approval … checks to look at first”', next.includes(`${nm('sarah')} sent it to you for approval`) && /3 checks to look at first/.test(next), next)
       await p.getByTestId('quote-primary').click(); await p.waitForTimeout(800)
       ok('390: Approve opens the checks as the house sheet, Approve in its foot', await p.getByTestId('checks-sheet').isVisible() && await p.getByTestId('checks-sheet-approve').isVisible())
       ok('390: no sideways scroll', await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1))
@@ -259,7 +265,7 @@ const putRules = (patch) => { const v = JSON.stringify({ ...rulesNow(), ...patch
       putRules({ approver: 'studio' }); draft(Q6); as('sarah')
       await page.goto(`${BASE}/quotes/${Q6}`); await ready(page)
       await page.getByTestId('quote-send').click(); await page.waitForTimeout(800)
-      ok('the dialog names the studio’s approvers', /Dane or Hui Min/.test(await page.getByTestId('approval-who-studio').innerText()))
+      ok('the dialog names the studio’s approvers', (await page.getByTestId('approval-who-studio').innerText()).includes(`${nm('dane')} or ${nm('huimin')}`))
       const before = one(`select coalesce(max(rowid), 0) from notifications`)
       await page.getByTestId('approval-send').click()
       ok('…and it waits for them as before, each told', await until(() => one(`select status || '|' || coalesce(approver_id, 'none') from quotes where id = '${Q6}'`) === 'Sent for Approval|none')

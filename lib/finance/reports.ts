@@ -10,10 +10,10 @@
  * two margins are named apart (*Margin on what was invoiced* · *Margin on contracts*); and a row's tone colours the one figure that carries it.
  */
 import { money2 } from '@/lib/quotes/math'
-import { calendarDaysBetween, dayWords, displayDate, studioParts, wallOf } from '@/lib/format'
+import { EMPTY, calendarDaysBetween, dayWords, displayDate, studioParts, wallOf } from '@/lib/format'
 import { matchesEntity, type EntityOption } from './entity-scope'
 import { moneyInHref, moneyOutHref } from './sections'
-import type { MoneySummary } from '@/lib/projects/money'
+import { collectOf, type MoneySummary } from '@/lib/projects/money'
 import type { CostSummary } from './costs'
 import type { VendorRecord } from './model'
 import { ruleWords, type CommissionAsk, type CommissionPayoutRecord, type CommissionRuleRecord, type CommissionSummary } from './commission'
@@ -87,7 +87,7 @@ export type Report = { key: ReportKey; title: string; help: string; tiles: Repor
 
 /** What a cell prints (the screen and the export read this one function). */
 export function cellText(c: Cell, kind: ColumnKind = 'text'): string {
-  if (c === null || c === undefined || c === '') return '--'
+  if (c === null || c === undefined || c === '') return EMPTY
   if (kind === 'money') return typeof c === 'number' ? money2(c) : String(c)
   if (kind === 'pct') return typeof c === 'number' ? `${Number.isInteger(c) ? c : c.toFixed(1)}%` : String(c)
   if (kind === 'date') return typeof c === 'number' ? displayDate(new Date(c)) : String(c)
@@ -277,7 +277,7 @@ export function buildReport(key: ReportKey, i: ReportInput, period: PeriodKey, o
         { label: 'Revenue', value: money2(revenue), minor: revenue, help: `Invoices sent in ${range.label}, before GST` },
         { label: 'Costs', value: money2(costTotal + commission), minor: costTotal + commission, help: commission ? `${money2(commission)} of it commission` : 'POs sent, bills and approved expenses' },
         { label: 'Profit', value: money2(profit), minor: profit, grade: profit < 0 ? 'bad' : undefined, help: profit < 0 ? 'A loss for the period' : 'Revenue less costs' },
-        { label: 'Margin on what was invoiced', value: revenue ? `${margin}%` : '--', grade: revenue ? ({ healthy: 'good', tight: 'warn', at_risk: 'bad' } as const)[tierOf(margin)] : undefined, help: revenue ? `${TIER_LABEL[tierOf(margin)]} · before GST, in the period` : 'Nothing invoiced in the period' },
+        { label: 'Margin on what was invoiced', value: revenue ? `${margin}%` : EMPTY, grade: revenue ? ({ healthy: 'good', tight: 'warn', at_risk: 'bad' } as const)[tierOf(margin)] : undefined, help: revenue ? `${TIER_LABEL[tierOf(margin)]} · before GST, in the period` : 'Nothing invoiced in the period' },
       ],
       tables: [
         { key: 'revenue', title: 'Revenue', help: 'Invoices sent in the period, less the credit notes issued in it.', columns: cols, rows: revRows, total: { id: 't', strong: true, cells: { line: 'Revenue', count: null, amount: revenue } }, empty: 'Nothing invoiced in the period.' },
@@ -292,7 +292,7 @@ export function buildReport(key: ReportKey, i: ReportInput, period: PeriodKey, o
   if (key === 'ar') {
     const rows = i.projects.flatMap((p) => p.money.invoices.filter((v) => v.status === 'sent' && v.balanceMinor > 0).map((v) => ({ v, p, bucket: agingOf(v.dueAt, i.now) })))
       .sort((a, b) => b.bucket - a.bucket || (a.v.dueAt ?? 0) - (b.v.dueAt ?? 0))
-    const owed = sum(rows, (r) => r.v.balanceMinor), late = sum(rows.filter((r) => r.bucket > 0), (r) => r.v.balanceMinor), old = sum(rows.filter((r) => r.bucket >= 2), (r) => r.v.balanceMinor)
+    const owed = sum(rows, (r) => r.v.balanceMinor), late = collectOf(rows.map((r) => r.v)).overdueMinor, old = sum(rows.filter((r) => r.bucket >= 2), (r) => r.v.balanceMinor)
     /* (parity map, FB-004 — 1.0's working capital: Owed to you · You owe · Net position) the view opens on the net: what clients owe less what
        the studio owes (You owe's own rows). How overdue each side is rides its tile's line; the Net is a position, never a fault — no colour. */
     const ap = apRowsOf(i)
@@ -311,7 +311,7 @@ export function buildReport(key: ReportKey, i: ReportInput, period: PeriodKey, o
           { key: 'invoice', label: 'Invoice', track: 'minmax(160px, 1fr)' }, { key: 'project', label: 'Project', track: 'minmax(220px, 1.4fr)' }, { key: 'client', label: 'Client', track: 'minmax(150px, 1fr)' },
           { key: 'due', label: 'Due', kind: 'date', track: '130px' }, { key: 'late', label: 'Days overdue', track: '140px' }, { key: 'amount', label: 'To collect', kind: 'money', track: '150px' }],
           rows: rows.map(({ v, p, bucket }) => ({ id: v.id, href: `${href(p.id)}?open=${encodeURIComponent(v.id)}`, tone: bucket >= 2 ? 'red' as const : bucket ? 'yellow' as const : undefined, toneKey: 'amount',
-            cells: { invoice: v.label ?? v.stageName, project: p.name, client: p.client, due: v.dueAt, late: AGING[bucket]!, amount: v.balanceMinor } })),
+            cells: { invoice: v.label ?? v.stageName, project: p.name, client: p.client, due: v.dueAt, late: AGING[bucket]!, amount: v.balanceMinor, overdue: v.overdueMinor } })),
           total: { id: 't', strong: true, cells: { invoice: 'Total', project: null, client: null, due: null, late: null, amount: owed } } },
       ],
     }
@@ -376,9 +376,9 @@ export function buildReport(key: ReportKey, i: ReportInput, period: PeriodKey, o
            maths is unchanged). (the restore 2026-10-31 — R-313) how each counts is the tile's own line again, as it was — the method said on the page,
            not on the value's hover: contract value less committed costs (both with GST, the project's Payments tab figure) on the projects whose
            costs passed a tenth of the contract; the margin weighted by contract value, early estimates left out. */
-        { label: 'Expected profit', value: g.length ? money2(profit) : '--', grade: g.length && profit < 0 ? 'bad' : undefined,
+        { label: 'Expected profit', value: g.length ? money2(profit) : EMPTY, grade: g.length && profit < 0 ? 'bad' : undefined,
           help: g.length ? `Contract value less ${credited ? 'credit notes and ' : ''}committed costs, both with GST, on ${g.length} project${g.length === 1 ? '' : 's'} with costs past a tenth of the contract` : 'No project has costs past a tenth of its contract yet' },   // (UAT round 4, row 560)
-        { label: 'Expected margin', value: gContract ? `${avg}%` : '--', grade: gContract ? ({ healthy: 'good', tight: 'warn', at_risk: 'bad' } as const)[tierOf(avg)] : undefined,
+        { label: 'Expected margin', value: gContract ? `${avg}%` : EMPTY, grade: gContract ? ({ healthy: 'good', tight: 'warn', at_risk: 'bad' } as const)[tierOf(avg)] : undefined,
           help: gContract ? `${TIER_LABEL[tierOf(avg)]} · weighted by contract value${credited ? ' less credit notes' : ''} · early estimates left out` : 'Shown once a project’s costs pass a tenth of its contract' },
       ],
       tables: [

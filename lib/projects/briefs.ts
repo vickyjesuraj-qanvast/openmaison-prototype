@@ -20,7 +20,7 @@
  * so Show more no longer appears.
  */
 import type { Brief } from '@/lib/leads/briefs'
-import { dayWords, daysSince, displayDateNear, displayDayNear, moneyCard, studioDayNumber } from '@/lib/format'   // (the calm project 2026-11-21, P7) this year's dates without their year
+import { dayWords, daysSince, displayDateNear, displayDayNear, moneyCard, studioDayNumber, possessive } from '@/lib/format'   // (the calm project 2026-11-21, P7) this year's dates without their year
 import type { ClosingSummary } from './handover-model'
 import type { Hold } from './hold'
 import { holdSince, resumeLine } from './hold'
@@ -180,7 +180,7 @@ export function projectBriefs(f: ProjectBriefFacts): Brief[] {
     return [{
       tag: 'Setting up',
       text: [
-        { t: `${f.client}’s project has been setting up for ${dayWords(days)}. ` },
+        { t: `${possessive(f.client)} project has been setting up for ${dayWords(days)}. ` },
         { t: 'Start it when work begins on site', bold: true },
         { t: ' — its schedule, updates and invoices run from that day.' },
       ],

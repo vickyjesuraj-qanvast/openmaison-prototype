@@ -18,7 +18,7 @@ import { fetchPaymentsData, type PaymentsData } from './payments'
 import { currentPortalSlug } from '@/lib/portal/queries'
 import { portalPath } from '@/lib/portal/model'
 import type { IssuingEntity, StudioDetails } from '@/lib/templates/model'
-import { titleCaseName } from '@/lib/format'
+import { titleCaseName, greetName } from '@/lib/format'
 import { parseProjectSplit, type ProjectNumbering } from './model'
 import { CHANGE_RULE, mayChangeProject, seesMoney } from './policy'
 import { isAccounting } from '@/lib/settings/roles'
@@ -319,7 +319,7 @@ async function fetchProjectMoneyNow(projectId: string): Promise<ProjectMoneyData
   const me = people.find((m) => m.id === viewer.id)
   return {
     project: { id: p.id, number: p.number, name: p.name, stage: p.stage, leadId: l.id, quoteId: p.quoteId },
-    client: { name: client, firstName: client.split(' ')[0] ?? client, phone: l.phone },
+    client: { name: client, firstName: greetName(client), phone: l.phone },
     money: input ? moneyOf(input, now) : null,
     rules,
     viewer: { id: viewer.id, role: viewer.role, name: me?.name ?? 'You', prepares: sees && preparesInvoices(viewer, teamIds), sendsAtOnce: sendsAtOnce(viewer, rules), approves: approvesInvoices(viewer), startsVo: sees && mayChangeProject(viewer, teamIds, 'project-vo'), voids: voidsInvoices(viewer), marksApproved: marksVariationApproved(viewer), locked: completedBlock(p.stage, 'money') },   // (ro2) each through its row

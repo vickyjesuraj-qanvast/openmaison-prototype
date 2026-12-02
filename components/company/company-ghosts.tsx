@@ -6,7 +6,7 @@ import { STAMP_HELP } from '@/lib/contracts/countersign'   // (UAT round 2026-11
 /* (pending modules S17) a client module: a ghost reads who is signed in (useViewerShape — the app shell's seed) to draw the page they'll see */
 import type { ReactNode } from 'react'
 import { Bone } from '@/components/shell/skeleton'
-import { GhostChip, GhostField, GhostTable, GhostTextButton, Line, Slot, Words, cycle, deskOnly, labelled, phoneOnly, type Col, type PhoneRows } from '@/components/shell/ghost-kit'
+import { GhostChip, GhostDisclosure, GhostField, GhostTable, GhostTextButton, Line, Slot, Words, cycle, deskOnly, labelled, phoneOnly, type Col, type PhoneRows } from '@/components/shell/ghost-kit'
 import { LibraryGhostFor } from '@/components/company/templates/library-ghost-for'
 import { PLAN_TABS, PRICE_BOOK_TABS, TEMPLATE_KINDS } from '@/lib/company/sections'
 import { LISTING_SIMULATED_READ, SIMULATED_WORDS } from '@/lib/services/registry'   // (pending modules S34) the Integrations cards' stand-in lines · (the restore 2026-10-31, R-262)
@@ -26,13 +26,15 @@ import { INTAKE_READ } from './integrations-read'   // (UAT round 2026-11-02, ro
 import plan from './plan/plan.module.css'
 import { useUsageShape } from './plan/usage-shape'   // (the calm UI build 2026-10-27 — 5-38, lane B5-R)
 import tile from '@/components/om/stat-tile.module.css'
+import { knobOf } from '@/lib/menu/model'
+import { INTEGRATIONS_DEMO_LINE } from '@/lib/company/copy'
 import { QANVAST_REVIEWS_DOOR, REVIEW_LINK_HELP } from '@/lib/company/review-link'   // (pending modules S14) · (S41b-5) Reviews' door
 import { CASETRUST_ROW_HELP, ENTITY_GST_WORDS, ENTITY_QR_HELP, MEMBER_LIST, MEMBERS_LINKS, MEMBERS_READ_ONLY, MEMBERS_VISIBILITY, PROFILE_DETAILS_HELP, PROFILE_ENTITIES_HELP, PROFILE_REGISTRATIONS_HELP, PROFILE_TAGLINE_HELPER, profileSocialHelp } from '@/lib/company/copy'   // (pending modules S17)
 import { linkedText } from '@/lib/settings/copy'
 import { BANK_HELP } from '@/lib/company/question-bank'
 import { CASETRUST_ID, STUDIO_ACTIONS } from '@/lib/compliance/studio-actions'
 import { CERTIFICATE_WORDS } from '@/lib/compliance/certificates'   // (the pending pass 2026-11-03, PL item 3) the Certificate column's words
-import { useSeedFlag, useSeedStudio, useViewerShape } from '@/lib/ghost-shape'
+import { useSeedFlag, useSeedStudio, useSeedWords, useViewerShape } from '@/lib/ghost-shape'
 import { WEBHOOK_PLATFORMS } from '@/lib/settings/types'
 import { LISTING_WORDS, qanvastConnectionText } from '@/lib/qanvast-listing/model'   // (pending modules S37)
 import qv from './qanvast-listing.module.css'
@@ -70,9 +72,9 @@ export function ProfileGhost() {
             <div className={profile.details}>{[0, 1, 2, 3, 4].map((i) => <div key={i}><GhostField /></div>)}</div>
             {/* (pending modules S14) Reviews: the review link across */}
             <div className={profile.subGroup}>
-              <div className={profile.cardHead}><Words as="h3" className={profile.subTitle}>Reviews</Words><Words as="p" className={profile.cardHelp}>{REVIEW_LINK_HELP}</Words></div>
+              <div className={profile.cardHead}><Words as="h3" className={profile.subTitle}>Reviews</Words><Words as="p" className={profile.cardHelp}>{REVIEW_LINK_HELP(knobOf('qanvastPartner') === 'on')}</Words></div>
               <div className={profile.details}><div className={profile.detailWide}><GhostField /></div></div>
-              {runs ? <Words as="p" className={profile.cardHelp}>{`${QANVAST_REVIEWS_DOOR.lead}${QANVAST_REVIEWS_DOOR.link}${QANVAST_REVIEWS_DOOR.end}`}</Words> : null}
+              {runs && knobOf('qanvastPartner') === 'on' ? <Words as="p" className={profile.cardHelp}>{`${QANVAST_REVIEWS_DOOR.lead}${QANVAST_REVIEWS_DOOR.link}${QANVAST_REVIEWS_DOOR.end}`}</Words> : null}
             </div>
           </section>
           {/* (one-home N-07) the studio's registrations: registration · recorded · done, one row each */}
@@ -91,7 +93,7 @@ export function ProfileGhost() {
               ))}
             </div>
           </section>
-          <ListingGhost />   {/* (pending modules S37) Listed on Qanvast, after the registrations */}
+          {knobOf('qanvastPartner') === 'on' ? <ListingGhost /> : null}   {/* (pending modules S37) Listed on Qanvast, after the registrations */}
           <section className={profile.card}>
             <div className={profile.cardHead}><Words as="h2" className={profile.cardTitle}>Issuing entities &amp; bank details</Words><Words as="p" className={profile.cardHelp}>{PROFILE_ENTITIES_HELP}</Words></div>
             <div className={profile.entity}>
@@ -171,8 +173,9 @@ function ReadOnlyGhost({ text = 'Only Owners and Admins change these.' }: { text
 /* (Members calm 2026-11-22) Company › Members as the house list: the demo studio's nine (a ghost can't know the studio's) — who each one is, the
    role's words, the reporting line's, and (for whoever assigns leads) the leads, the projects against their capacity and whether they take new
    leads; the row's tools wait for the pointer, so a resting row draws none (a finger keeps its ⋮). */
-const MEMBER_GHOST = [
-  { name: 64, email: 140, role: 44, line: 0 }, { name: 60, email: 150, role: 40, line: 0 }, { name: 52, email: 132, role: 56, line: 128 },
+/* (the sales demo 2026-12-02, pm2-s17) `wraps`: the member who runs a team — a phone's card line ("Team: …") runs to a second line */
+const MEMBER_GHOST: readonly { name: number; email: number; role: number; line: number; wraps?: boolean }[] = [
+  { name: 64, email: 140, role: 44, line: 0 }, { name: 60, email: 150, role: 40, line: 0 }, { name: 52, email: 132, role: 56, line: 128, wraps: true },
   { name: 40, email: 124, role: 64, line: 76 }, { name: 66, email: 160, role: 64, line: 76 }, { name: 62, email: 146, role: 64, line: 44 },
   { name: 48, email: 136, role: 64, line: 44 }, { name: 78, email: 132, role: 66, line: 0 }, { name: 64, email: 156, role: 76, line: 0 },
 ] as const
@@ -208,7 +211,7 @@ export function MembersGhost() {
           {MEMBER_GHOST.map((m, i) => (
             <li key={i} className={members.mCard}>
               <div className={members.mHead}><Bone w={36} h={36} r={4} /><span className={members.whoText}><Line w={m.name + 16} lh={24} h={16} /><Line w={m.role + 20} lh={20} h={12} /></span></div>
-              <Line w={cycle(['64%', '52%', '72%', '58%', '48%'], i)} lh={20} h={12} />
+              {m.wraps ? <span style={{ display: 'block' }}><Line w="94%" lh={20} h={12} /><Line w="46%" lh={20} h={12} /></span> : <Line w={cycle(['64%', '52%', '72%', '58%', '48%'], i)} lh={20} h={12} />}
               <span className={members.mKebab}><Bone w={24} h={24} r={4} /></span>   {/* (the phone pass 2026-11-29 — REG-7383) the ⋮ in the card's corner */}
             </li>
           ))}
@@ -273,21 +276,23 @@ export function IntegrationsGhost() {
   const desk = useViewerShape('role.marketing')   // (S44O — call C6) lead capture is Marketing's to change too
   const runs = studioRuns || desk
   const qanvastListed = useSeedFlag('qanvast.listed', true)   // (pending modules S37)
+  const partner = knobOf('qanvastPartner') === 'on'
   /* (the calm UI build 2026-10-27 — 5-14) the title row carries one status word; (the restore 2026-10-31, R-262) a stand-in's own line under
      the help, as the page says it */
   const head = (title: string, chip: string | null, help: string, simulated?: string) => (
     <div className={integ.cardHead}>
       <div className={integ.titleRow}><Words as="h2" className={integ.cardTitle}>{title}</Words>{chip ? <GhostChip label={chip} /> : null}</div>
       <Words as="p" className={integ.cardHelp}>{help}</Words>
-      {simulated ? <Words className={integ.hint}>{simulated}</Words> : null}   {/* (pending modules S34) the stand-in's own line, as the page says it */}
+      {simulated ? <GhostChip label="Demo" /> : null}   {/* (the sales demo 2026-11-30, F4) the stand-in's line is the quiet Demo tag now, as the page draws it */}
     </div>
   )
   return (
     <CompanyGhostFrame title={118} label="Loading integrations">
       <div className={integ.layout}>
         {runs ? null : <ReadOnlyGhost text="Only Owners, Admins and Marketing change how leads come in; an Owner or an Admin connects Xero." />}
+        <Words as="p" className={integ.hint}>{INTEGRATIONS_DEMO_LINE(partner)}</Words>   {/* (the sales demo 2026-11-30, F4) the page's one quiet line */}
         {/* (pending modules S37) the Qanvast chip and help follow the studio's listing */}
-        <section className={integ.card}>{head('Qanvast', qanvastListed ? 'Connected' : 'Not connected', qanvastConnectionText(qanvastListed), SIMULATED_WORDS.qanvast)}</section>
+        {partner ? <section className={integ.card}>{head('Qanvast', qanvastListed ? 'Connected' : 'Not connected', qanvastConnectionText(qanvastListed), SIMULATED_WORDS.qanvast)}</section> : null}
         <section className={integ.card}>
           {head('Website form by email', 'Connected', 'Set your website form to email this address. Each enquiry becomes a lead with the source Website, unread until someone opens it. A phone number already on a lead goes to Review imported leads instead of a second lead.', SIMULATED_WORDS.email)}
           {/* (UAT round 2026-11-02, row 640) What we read — the page's own lines */}
@@ -297,17 +302,12 @@ export function IntegrationsGhost() {
         </section>
         <section className={integ.card}>
           {head('Meta Lead Ads', 'Not connected', 'Connect the Facebook page your ads run on, pick the lead forms, and every submission becomes a lead with the source Meta Ads. The form’s questions land in the lead’s fields as mapped below.', SIMULATED_WORDS.meta)}
-          <div className={integ.row}><Words className={integ.rowWords}>{runs ? 'The platform opens Meta’s login; the prototype connects a stand-in page.' : 'An Owner or an Admin connects the studio’s Facebook page.'}</Words>{runs ? <Slot kind="btn" w={232} /> : null}</div>
+          <div className={integ.row}><Words className={integ.rowWords}>{runs ? 'In this demo, Connect adds a sample Facebook page — no login opens.' : 'An Owner or an Admin connects the studio’s Facebook page.'}</Words>{runs ? <Slot kind="btn" w={232} /> : null}</div>
         </section>
         <section className={integ.card}>
           {head('Other forms (Zapier, Typeform…)', 'Connected · 1', 'Connect any form tool: make a link, paste it into the tool, and each answer arrives as a lead.')}
-          {/* (the restore 2026-10-31, R-263) the three steps and the accepted fields, on the card again */}
-          <ol className={integ.steps}>
-            <li><Words>Make a link below and paste it into your form / integration tool.</Words></li>
-            <li><Words>When someone submits the form, a POST request is sent to the link.</Words></li>
-            <li><Words>The lead appears in your Leads page — unread, or in Review imported leads when the phone is already known.</Words></li>
-          </ol>
-          <Words className={integ.hint}>Accepted JSON fields: name, phone, email, budget, property_type, notes, source. Also accepts common aliases like full_name, mobile, message.</Words>
+          {/* (the sales demo 2026-11-30, F4) the three steps and the accepted fields sit in the closed fold "For your developer" */}
+          <GhostDisclosure title="For your developer" />
           {runs ? (
             <div className={integ.newHook}>
               <Words className={integ.eyebrow}>New link</Words>
@@ -408,7 +408,7 @@ export function BillingGhost() {
             {/* (pending modules S19) the seats line in its own words (it wraps on a phone) and Change seats between Change plan and Manage billing */}
             {box(150, [230, '46%', { say: '7 of 7 seats in use — one for each member who uses the AI tools · more seats are S$35 a month each' }], [117, 123, 131], 0, 'plan')}
             {/* (the restore 2026-10-31, R-316 · R-317) the card's line with its "(demo)", and the Dodo sentence under it */}
-            {box('Payment method', [250, { say: 'Paid through Dodo Payments. In the live app, updating the card opens Dodo’s billing page in a new tab.' }], [115], 0, 'card')}
+            {box('Payment method', [250, { say: 'Paid through Dodo Payments.' }], [115], 0, 'card')}
           </div>
           <div className={plan.cardCol}>
             {box('Top-ups', [210, { say: 'This month’s credits are used first; top-ups carry over on any plan, after a downgrade or after cancelling.' }], [215], 0, 'topups', [],
@@ -439,6 +439,7 @@ export function BillingGhost() {
 /** Company › Templates › Brand kit: Discard · Save changes; the lead line, Logo and marks, Colours, Fonts; the default template's preview at the right (≥1025). */
 export function BrandKitGhost() {
   const runs = useViewerShape('role.runs')   // (pending modules S17) Discard · Save changes are an Owner's or an Admin's
+  const previewName = useSeedWords('brand.preview.name'), previewNote = useSeedWords('brand.preview.note')   // (the sales demo 2026-12-02) the layout's seed
   return (
     <CompanyGhostFrame title={100} actions={runs ? [{ desk: 92 }, { desk: 126 }] : []} tabs={TEMPLATE_TABS} label="Loading the brand kit">   {/* (the phone pass 2026-11-29, REG-7204) Discard · Save changes leave a phone's header for its foot bar */}
       {runs ? null : <ReadOnlyGhost />}
@@ -467,13 +468,14 @@ export function BrandKitGhost() {
         <aside className={profile.preview} data-fold="shut">   {/* (the phone pass 2026-11-29 — REG-7390) a phone folds the two notes behind More */}
           {/* (pending modules S17) the default template's name, the hint and the note in their own words (the demo's default) — on a phone
               they stand above the cards and wrap there */}
-          <Words className={profile.previewLabel}>Default template · Default Quote PDF</Words>
+          {/* (the sales demo 2026-12-02 — pm2-s17) the studio's default template's name and its note come from the layout's seed — never typed here */}
+          {previewName ? <Words className={profile.previewLabel}>{`Default template · ${previewName}`}</Words> : <span className={profile.previewLabel}><Line w={190} lh={null} h={10} /></span>}
           <div className={profile.previewPage}><Bone w={276} h={390} r={2} /></div>
           {/* (Dane UAT 2.01 · 3.34) Preview, the hint, and the note on what the default template sets itself */}
           <span className={profile.previewOpen}><GhostTextButton icon label="Preview" /></span>
           <span className={profile.previewFold}><Words>{FOLD_WORDS.more}</Words></span>
           <span className={profile.previewHint}><Bone w={16} h={16} r={4} /><Words>Redraws as you edit. The stamp prints only where a template places it.</Words></span>
-          <Words as="p" className={profile.previewNote}>When it prints, Default Quote PDF keeps its own Brand ink, Brand grey and Table band colours, and its own fonts.</Words>
+          {previewNote === '' ? null : previewNote ? <Words as="p" className={profile.previewNote}>{previewNote}</Words> : <p className={profile.previewNote}><Line w="92%" lh={16} h={10} /></p>}
         </aside>
       </div>
     </CompanyGhostFrame>

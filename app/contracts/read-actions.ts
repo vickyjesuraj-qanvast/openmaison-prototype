@@ -35,3 +35,15 @@ export async function signingCodeIsDemoAction(): Promise<boolean> {
   const { isStandInProvider } = await import('@/lib/auth/provider')
   return isStandInProvider()
 }
+
+/** (the sales demo 2026-11-30, Q6) The draft contract a quote already has, if any — "Send to sign" offers it before it makes another. Newest first;
+    a quote this member may not open answers nothing. */
+export async function draftContractOfQuoteAction(quoteId: string): Promise<{ id: string; title: string } | null> {
+  if (await offDesk() || typeof quoteId !== 'string') return null
+  const [{ db }, { contracts, quotes }, { and, desc, eq, isNull }, { canOpenLead, fetchViewer }] = await Promise.all([import('@/lib/db'), import('@/lib/db/schema'), import('drizzle-orm'), import('@/lib/leads/visibility')])
+  const [q] = await db.select({ leadId: quotes.leadId }).from(quotes).where(eq(quotes.id, quoteId))
+  if (!q || !(await canOpenLead(await fetchViewer(), q.leadId))) return null
+  const [c] = await db.select({ id: contracts.id, title: contracts.title }).from(contracts)
+    .where(and(eq(contracts.fromQuoteId, quoteId), eq(contracts.status, 'Draft'), isNull(contracts.deletedAt), isNull(contracts.archivedAt))).orderBy(desc(contracts.createdAt)).limit(1)
+  return c ?? null
+}

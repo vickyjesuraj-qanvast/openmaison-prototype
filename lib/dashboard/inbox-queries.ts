@@ -7,7 +7,7 @@ import {
   contracts, creditRequests, dashboardSnoozes, leadEvents, leadFiles, leadNotes, leads, members, priceBookItems, projectInvoices, projectMilestoneExtensions, projectPayments,
   projects, projectUpdateFiles, projectUpdates, quoteItems, quotes, studioMemberCreditCaps,
 } from '@/lib/db/schema'
-import { dayWords, displayDate, moneyCard, daysSince } from '@/lib/format'
+import { dayWords, displayDate, moneyCard, daysSince, possessive } from '@/lib/format'
 import { money2, parseDiscounts } from '@/lib/quotes/math'
 import { checksLine, linesOnTypical, sendChecks, toLookWords } from '@/lib/quotes/send-checks'   // (UAT round 2026-11-01, item 7)
 import { waitingOn } from '@/lib/quotes/approval-route-server'
@@ -759,9 +759,9 @@ async function quoteRows(ctx: DashCtx, byLead: Map<string, string[]>, studio: st
     if (!ended && last !== undefined && ctx.now - last < REMIND_QUIET_DAYS * DAY) continue   // reminded lately: it rests, as the dock's offer does
     const answer = vo ? 'approved it' : 'confirmed'
     /* (the calm UI build 2026-10-27 — the audit's 1-08, W-042 · W-089) the person and the thing first, the number last */
-    const title = ended ? `${who}’s ${noun} expired on ${shortDay(valid!)} (${q.number})`
+    const title = ended ? `${possessive(who)} ${noun} expired on ${shortDay(valid!)} (${q.number})`
       : views >= OPENED_TIMES ? `${who} opened ${q.number} ${timesWord(views)} and hasn’t ${answer}`
-      : ending ? `${who}’s ${noun} is valid until ${shortDay(valid!)} (${q.number})`
+      : ending ? `${possessive(who)} ${noun} is valid until ${shortDay(valid!)} (${q.number})`
       : `${who} hasn’t answered ${noun} ${q.number} — ${dayWords(days)}`
     const seen = views && views < OPENED_TIMES ? 'opened once' : !views ? 'not opened yet' : null
     /* (the calm pass 2026-10-26) the client · sent when · opened when — "VO-1" in the title already says it is a variation order */

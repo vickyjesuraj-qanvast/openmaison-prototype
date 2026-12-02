@@ -944,7 +944,7 @@ function LibraryTable<T extends LibraryItem>({ kbNoun, frozenKebab = false, rows
                   <span className={table.menuWrap}>
                     <span className={frozenKebab ? `${table.float} ${styles.frozenFloat}` : table.float}>
                       <Tooltip label="Folder actions" disabled={open}>
-                        <IconButton icon="more_vert" label={`Actions for ${f.name}`} variant="primary" className={table.touchBtn} aria-haspopup="menu" aria-expanded={open}
+                        <IconButton icon="more_vert" label={`Actions for ${f.name}`} variant="bare" className={table.touchBtn} aria-haspopup="menu" aria-expanded={open}
                                     onClick={(e) => onFolderMenu(f, e.currentTarget)} />
                       </Tooltip>
                     </span>
@@ -975,7 +975,7 @@ function LibraryTable<T extends LibraryItem>({ kbNoun, frozenKebab = false, rows
                 <span className={table.menuWrap}>
                   <span className={frozenKebab ? `${table.float} ${styles.frozenFloat}` : table.float}>
                     <Tooltip label="More options" disabled={open}>
-                      <IconButton icon="more_vert" label={`More options for ${t.title}`} variant="primary" className={table.touchBtn} aria-haspopup="menu" aria-expanded={open}
+                      <IconButton icon="more_vert" label={`More options for ${t.title}`} variant="bare" className={table.touchBtn} aria-haspopup="menu" aria-expanded={open}
                                   onClick={(e) => onMenu(t, e.currentTarget)} />
                     </Tooltip>
                   </span>

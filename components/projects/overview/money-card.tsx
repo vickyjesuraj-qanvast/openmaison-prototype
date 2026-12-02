@@ -29,7 +29,10 @@ export function MoneyCard({ d, onOpenMoney, stageHref, onChangeValue }: { d: Pro
   if (!m) return null
   const ms = m.summary
   const settingUp = d.project.stage === 'setting_up'
-  const collectedPct = ms.contractMinor ? Math.round((ms.collectedMinor / ms.contractMinor) * 100) : null
+  /* (the sales demo 2026-11-30, audit F4) Collected is the Payments tab's own figure — what came in on the contract's invoices; what a one-off
+     invoice outside the contract brought in is said apart, never inside the share */
+  const collectedPct = ms.contractMinor ? Math.round((ms.collectedContractMinor / ms.contractMinor) * 100) : null
+  const outsideCollected = Math.max(0, ms.collectedMinor - ms.collectedContractMinor)
   const workPct = d.schedule?.facts.progress.total ? d.schedule.facts.progress.pct : null
   const profit = m.profit && m.profit.state !== 'no_contract' && !settingUp ? m.profit : null
   const graded = profit ? profitGrade(profit) === 'graded' : false
@@ -46,8 +49,8 @@ export function MoneyCard({ d, onOpenMoney, stageHref, onChangeValue }: { d: Pro
           </div>
           {ms.contractMinor ? (
             <div className={styles.group} data-testid="money-figures">
-              <Row icon="account_balance" name="Collected" caption={collectedPct !== null ? `${collectedPct}%${workPct !== null ? ` · ${workPct}% of the work done` : ''}` : undefined}   /* (simplify S-01) short enough for the glance column */
-                   meta={moneyCard(ms.collectedMinor)} onPress={onOpenMoney} testId="money-collected" />
+              <Row icon="account_balance" name="Collected" caption={collectedPct !== null ? `${collectedPct}%${outsideCollected ? ` · + ${moneyCard(outsideCollected)} outside the contract` : workPct !== null ? ` · ${workPct}% of the work done` : ''}` : undefined}   /* (simplify S-01) short enough for the glance column */
+                   meta={moneyCard(ms.collectedContractMinor)} onPress={onOpenMoney} testId="money-collected" />
               {ms.outstandingMinor ? <Row icon="schedule" state={ms.overdueMinor ? 'alert' : undefined} name="To collect" caption={ms.overdueMinor ? (ms.overdueMinor >= ms.outstandingMinor ? 'overdue' : `${moneyCard(ms.overdueMinor)} overdue`) : undefined}   /* the figure once */
                                           meta={moneyCard(ms.outstandingMinor)} onPress={onOpenMoney} testId="money-outstanding" /> : null}
               {/* (simplify S-09 · Q-08) graded, or "--" with the reason — Owners and Admins only (F2-Q1) */}

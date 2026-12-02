@@ -1,4 +1,5 @@
 import type { MouseEvent } from 'react'
+import { SALES_DEMO } from '@/lib/demo/sales'
 
 /*
  * Qanvast Ops' tab strip, one list for its pages (spec design-source/context/lead-return/02-qanvast-ops.txt): Leads · Studios · Lead credits ·
@@ -15,13 +16,18 @@ export const QANVAST_HANGOUTS_HREF = '/qanvast-ops/hangouts'
     each tab's views have their own addresses (1.0's own: …/credits/transactions · …/credits/contracts · …/reviews/feedback, and Ranking) */
 export const QANVAST_CREDITS_HREF = '/qanvast-ops/credits'
 export const QANVAST_REVIEWS_HREF = '/qanvast-ops/reviews'
+/** (the sales demo 2026-12-01, A1-12 — Vicky: "build all the pending items as recommended") **Studios is the platform operator's** — OpenMaison's per-studio switches and
+    knobs. The prototype has no operator account (whoever opens Qanvast Ops stands in, app/qanvast-ops/studios/actions.ts), so the smallest honest gate is the
+    presenter build (`NEXT_PUBLIC_OM_SALES_DEMO=1`, lib/demo/sales.ts): a studio shown the product sees Leads · Lead credits · Reviews · Hangouts, its Owner
+    never the console. Every other build keeps all five. */
+export const QANVAST_OPERATOR = !SALES_DEMO
 export const QANVAST_TAB_ITEMS = [
   { label: 'Leads', href: QANVAST_LEADS_HREF },
   { label: 'Studios', href: QANVAST_STUDIOS_HREF },   /* (parity map, CP-148 · CP-149) */
   { label: 'Lead credits', href: QANVAST_CREDITS_HREF },   /* (one-home N-05) "Credits" was also the AI credits' word · (pending modules S41b-5) live */
   { label: 'Reviews', href: QANVAST_REVIEWS_HREF },   /* (pending modules S41b-5) live */
   { label: 'Hangouts', href: QANVAST_HANGOUTS_HREF },   /* (pending modules S27) live */
-]
+].filter((t) => QANVAST_OPERATOR || t.href !== QANVAST_STUDIOS_HREF)
 const LIVE = new Set([QANVAST_LEADS_HREF, QANVAST_STUDIOS_HREF, QANVAST_CREDITS_HREF, QANVAST_REVIEWS_HREF, QANVAST_HANGOUTS_HREF])
 
 /** Inert tabs: intercept the Link click before Next follows it (Link honours defaultPrevented) and answer coming soon. */

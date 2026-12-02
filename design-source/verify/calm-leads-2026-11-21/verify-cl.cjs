@@ -113,6 +113,9 @@ const DUE_RX = /^(Today|Tomorrow|(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2} (Jan|Feb|
   const counts = () => ({ logs: sql(`select count(*) from stage_logs`), tasks: sql(`select count(*) from lead_tasks`), members: sql(`select count(*) from lead_assignees`), stages: sql(`select group_concat(stage) from (select stage from leads order by id)`) })
   const counts0 = counts()
   const thisYear = String(new Date().getFullYear()).slice(2)
+  /* (the sales demo 2026-12-01, a deliberate change) every lead the listing shows has a member in the new base — the two that had none are deleted. The rule
+     (a lead nobody owns rests on its grey person-plus) needs one, so the probe takes Olivia's members off in its own copy and puts them back at the end. */
+  sql(`drop table if exists cl_bak_assign; create table cl_bak_assign as select * from lead_assignees where lead_id = '${OLIVIA}'; delete from lead_assignees where lead_id = '${OLIVIA}'`)
   try {
     youAre('dane')
 
@@ -622,6 +625,7 @@ const DUE_RX = /^(Today|Tomorrow|(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2} (Jan|Feb|
   } catch (e) { fail++; console.log('  ✗ the run stopped:', String(e).slice(0, 600)) }
   finally {
     youAre(you0)
+    sql(`delete from lead_assignees where lead_id = '${OLIVIA}'; insert into lead_assignees select * from cl_bak_assign; drop table cl_bak_assign`)
     for (const line of seen0) { const [id, v] = line.split('|'); sql(`update leads set seen_at = ${v === 'null' ? 'null' : Number(v)} where id = '${id}' and coalesce(seen_at, -1) != coalesce(${v === 'null' ? 'null' : Number(v)}, -1)`) }
   }
   ok(JSON.stringify(counts0) === JSON.stringify(counts()), 'the DB is as it was (stages · stage logs · to-dos · members)')

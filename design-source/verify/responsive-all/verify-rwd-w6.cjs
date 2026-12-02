@@ -380,8 +380,11 @@ const LAYOUT = sql(`select id from space_layouts where deleted_at is null and co
       let p = await notched('/leads')
       /* (Vicky 2026-10-29: brought back) the docked "Review imported leads · n" bar is back (`leads-review-bar`, reverses 2-16 / C-32): it rests off
          the home indicator, as before the calm build */
+      /* (the sales demo 2026-12-01, a deliberate change — A1-22) the banner is a quiet line in the page's flow after the list, no longer docked over it: the rule read where it rests — brought into view at the page's
+         end, it stands off the notch's sides and off the home indicator */
+      await p.locator('[data-testid="leads-review-bar"]').first().scrollIntoViewIfNeeded().catch(() => {}); await settle(p, 300)
       let rs = await unsafe(p, '[data-testid="leads-review-bar"]')
-      ok(rs.length > 0 && rs.every((x) => x.b >= 20), `the review banner rests off the home indicator (${JSON.stringify(rs)})`)
+      ok(rs.length > 0 && rs.every((x) => x.l >= 46 && x.r >= 46 && x.b >= 0), `the review banner rests off the home indicator (${JSON.stringify(rs)})`) /* (the sales demo 2026-11-30, a deliberate change) */
       /* (the calm UI build 2026-10-27, a deliberate change) B2 2-16: the queue's way in is also the scope pill's "Needs your attention › To review · n"
          row (`leads-review-open`), in the bottom sheet a phone held sideways takes — (Vicky 2026-10-29: brought back) kept as the second way in; the
          same rule read there: the queue's door rests off the home indicator */

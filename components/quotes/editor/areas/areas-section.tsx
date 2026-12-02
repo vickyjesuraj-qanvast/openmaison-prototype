@@ -38,6 +38,7 @@ import { coverNote, useNoteCover } from './typical-note'
 import { leadFileAsFile, readPlanFile } from './read-plan-file'
 import { ReviewRooms, type ReviewRow, type ReviewState } from './review-rooms'
 import styles from './areas.module.css'
+import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Interiors’", never "Interiors’s"
 
 /**
  * (UAT round 2026-11-01, wave B — item 2: "The home's areas, kept on the lead"; Urban Home's rows 500 · 588 · 572 · 577 · 644 and Q-N6) The quote
@@ -147,8 +148,8 @@ export function AreasCard({ quoteId, leadId, leadName, propertyType, files = [],
   }
   const patchLocal = (roomId: string, p: RoomPatch) => setHome((h) => ({ ...h, rooms: h.rooms.map((r) => (r.id === roomId ? patched(r, p, h.ceilingMm ?? null, !!h.shape.noOpenings) : r)) }))
   const patch = (room: Room, p: RoomPatch, what: string) => { patchLocal(room.id, p); void write(what, () => updateRoom(room.id, p, quoteId)) }
-  const setFigure = (room: Room, m: Measure, u: AreaUnit, value: number | null) => patch(room, { set: { m: m.key, unit: u, value } }, `change ${room.name}’s ${m.name.toLowerCase()}`)
-  const setSize = (room: Room, side: 'length' | 'width' | 'height', value: number | null) => patch(room, { size: { [side]: value } }, `change ${room.name}’s size`)
+  const setFigure = (room: Room, m: Measure, u: AreaUnit, value: number | null) => patch(room, { set: { m: m.key, unit: u, value } }, `change ${possessive(room.name)} ${m.name.toLowerCase()}`)
+  const setSize = (room: Room, side: 'length' | 'width' | 'height', value: number | null) => patch(room, { size: { [side]: value } }, `change ${possessive(room.name)} size`)
   const add = (afterId?: string) => {
     void write('add the room', () => addRoom(leadId, { afterId: afterId ?? null, quoteId })).then((r) => { if (r && 'id' in r) { if (touch) setRoomOpen(String(r.id)); else setFocusId((f) => ({ id: String(r.id), n: (f?.n ?? 0) + 1 })) } })
   }
@@ -437,9 +438,9 @@ export function AreasCard({ quoteId, leadId, leadName, propertyType, files = [],
           <AreasTable home={home} marks={marked} propertyType={propertyType} measures={tableMeasures} cols={cols} unit={unit} levelFor={levelFor} usedBy={usedBy}
                       selected={selected} onSelect={(id, on) => setPicked((p) => { const n = new Set(p); if (on) n.add(id); else n.delete(id); return n })}
                       onSelectAll={(on) => setPicked(on ? new Set(home.rooms.map((r) => r.id)) : new Set())}
-                      onName={(room, v) => patch(room, { name: v }, `rename ${room.name}`)} onLevel={(room, v) => patch(room, { level: v }, `set ${room.name}’s level`)} onLevelDone={() => setLevelFor(null)}
+                      onName={(room, v) => patch(room, { name: v }, `rename ${room.name}`)} onLevel={(room, v) => patch(room, { level: v }, `set ${possessive(room.name)} level`)} onLevelDone={() => setLevelFor(null)}
                       onFigure={setFigure} onSize={setSize} onAddAfter={(id) => add(id)} onAdd={() => add()} onRemove={remove} onDuplicate={duplicateOne} onSetLevel={(room) => setLevelFor(room.id)}
-                      onWorked={(room, m) => patch(room, { worked: m }, `work out ${room.name}’s ${m}`)}
+                      onWorked={(room, m) => patch(room, { worked: m }, `work out ${possessive(room.name)} ${m}`)}
                       onUsed={showUsed} onDropMeasure={dropMeasure}
                       onFill={fillDown} onPasteBlock={pasteBlock} onReorder={reorder} onAddColumn={() => setMeasureOpen(true)} onMoveExclusion={moveExclusion} onRenameExclusion={setRenaming} />
           {hint ? <p className={`${styles.foot} ${styles.hint}`} data-testid="areas-hint">{hint}</p> : null}
@@ -481,7 +482,7 @@ export function AreasCard({ quoteId, leadId, leadName, propertyType, files = [],
       {(() => {
         const room = roomOpen ? home.rooms.find((r) => r.id === roomOpen) : null
         return room ? <RoomSheet key={room.id} room={room} rooms={home.rooms} propertyType={propertyType} usualMm={home.ceilingMm ?? null} measures={measures} shape={home.shape} level={levels} lines={lines} follows={follows} onClose={() => { setRoomOpen(null); setLevelFor(null) }}
-                                 onName={(v) => patch(room, { name: v }, `rename ${room.name}`)} onLevel={(v) => patch(room, { level: v }, `set ${room.name}’s level`)}
+                                 onName={(v) => patch(room, { name: v }, `rename ${room.name}`)} onLevel={(v) => patch(room, { level: v }, `set ${possessive(room.name)} level`)}
                                  onSize={(side, v) => setSize(room, side, v)} onFigure={(m, u, v) => setFigure(room, m, u, v)} onRemove={() => remove(room)} /> : null
       })()}
     </SectionCard>
@@ -529,7 +530,7 @@ function Doors({ first, planFiles, layout, usualName, onReadFile, onPick, onFile
   return (
     <div className={styles.doors} data-testid="areas-empty">
       <div className={styles.doorsHead}>
-        <span className={styles.doorsTitle}>{`No room measurements yet for ${first}’s home`}</span>
+        <span className={styles.doorsTitle}>{`No room measurements yet for ${possessive(first)} home`}</span>
         <span className={styles.doorsLine}>Add each room’s size once. We work out its floor and wall areas, and every quote for this home can use them. In a line’s Qty, type = and pick a room — the quantity then follows that room’s measurements and updates when they change.</span>
       </div>
       <div className={styles.doorRow}>
@@ -550,7 +551,7 @@ function Doors({ first, planFiles, layout, usualName, onReadFile, onPick, onFile
         {layout ? (
           <div className={styles.door} data-testid="areas-door-layout">
             <span className={styles.doorTitle}>From the 3D layout</span>
-            <span className={styles.doorLine}>{`${layout.name}’s rooms with their walls, doors and windows.`}</span>
+            <span className={styles.doorLine}>{`${possessive(layout.name)} rooms with their walls, doors and windows.`}</span>
             <span className={styles.doorAct}><Button variant="primary" appearance="outlined" onPress={onLayout}>Use its rooms</Button></span>
           </div>
         ) : null}

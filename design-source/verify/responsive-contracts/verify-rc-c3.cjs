@@ -190,7 +190,7 @@ const SENT = 'probec3sent0000000001', EXPIRED = 'probec3expired00000001', BUNDLE
     await tap(m, cob.cx, cob.cy); await settle(m, 1200)
     const code = m.getByRole('dialog', { name: 'Enter the code' })
     ok(await code.isVisible(), 'Continue sends the code and opens the second screen')
-    ok(/Demo only — no text is sent: any six digits sign it\./.test(await code.getByTestId('sign-code-demo').innerText()), 'the stand-in says so, plainly (S42 B-03)')
+    ok(/In this demo, any six digits sign it — no text is sent\./.test(await code.getByTestId('sign-code-demo').innerText()), 'the stand-in says so, plainly (S42 B-03)')   // (the sales demo 2026-11-30, a deliberate change) was “Demo only — no text is sent: any six digits sign it.”
     const digits = code.getByTestId('sign-digit')
     ok(await digits.count() === 6, 'six code boxes (A-20)')
     const d0 = await box(digits.first())

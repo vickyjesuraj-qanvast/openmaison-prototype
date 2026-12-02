@@ -265,7 +265,7 @@ export function ReviewSheet({
                               <div className={`${styles.td} ${styles.cCol}`}>
                                 <span className={styles.stackLabel}>New · {selected.data['Lead Source'] || 'Import'} · {whenWords(selected.receivedAt, now)}</span>
                                 {matched ? (
-                                  <span className={`${styles.cValue} ${styles.matchedNote}`}>identical - matched on this</span>
+                                  <span className={`${styles.cValue} ${styles.matchedNote}`}>identical — matched on this</span>
                                 ) : (
                                   <>
                                     {f.radio && both ? (
@@ -341,7 +341,7 @@ export function ReviewSheet({
                               </div>
                               <div className={`${styles.td} ${styles.cCol}`}>
                                 <span className={styles.stackLabel}>{thisRowHead}</span>
-                                {matched ? <span className={`${styles.cValue} ${styles.matchedNote}`}>identical - matched on this</span> : <span className={styles.cValue}>{nw || '—'}</span>}
+                                {matched ? <span className={`${styles.cValue} ${styles.matchedNote}`}>identical — matched on this</span> : <span className={styles.cValue}>{nw || '—'}</span>}
                               </div>
                             </div>
                           )

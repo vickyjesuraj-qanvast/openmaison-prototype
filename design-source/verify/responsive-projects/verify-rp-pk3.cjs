@@ -171,7 +171,7 @@ const HOLD_GHOST = () => { const o = performance.getEntriesByType.bind(performan
       if (tag !== '768 upright') {
         const facts = (await p.getByTestId('schedule-facts').innerText()).replace(/\s+/g, ' ').trim()
         const late = await p.locator('[data-testid="phone-milestone"] [data-late]').count()
-        ok(facts.includes(`${RYAN_DONE} of ${RYAN_ALL} done`) && (late ? facts.includes(`${late} overdue`) : /On track/.test(facts)) && /handover|ends/.test(facts) && / days?( past)?/.test(facts), `${tag}: the summary is one line of facts — "${facts}"`)   // (Overdue again 2026-11-25, a deliberate change)
+        ok(facts.includes(`${RYAN_DONE} of ${RYAN_ALL} done`) && (late ? facts.includes(`${late} overdue`) : /On track|On hold|\d+ days? (later|earlier)/.test(facts) /* (the sales demo 2026-12-01, a deliberate change) A3-04: a handover that moved since the client last saw it reads "15 days later" — never "On track" under a headline that says it moved; the demo's shared plan differs now (R209) */) && /handover|ends/.test(facts) && / days?( past)?/.test(facts), `${tag}: the summary is one line of facts — "${facts}"`)   // (Overdue again 2026-11-25, a deliberate change)
         ok(await p.getByTestId('schedule-details-body').count() === 0, `${tag}: …the sentence and the figures folded behind Details`)
         await p.getByTestId('schedule-details').tap(); await settle(p, 400)
         const body = await p.getByTestId('schedule-details-body').innerText()

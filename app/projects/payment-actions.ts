@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache'
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { creditNotes, leadAssignees, leadEvents, leadFiles, leads, notifications, projectInvoices, projectPayments, projects, type ProjectInvoice, type ProjectPayment } from '@/lib/db/schema'
-import { titleCaseName, wallDate } from '@/lib/format'   // (Cut 9 2026-11-07 — G1)
+import { titleCaseName, wallDate, greetName, possessive } from '@/lib/format'   // (Cut 9 2026-11-07 — G1)
 import { fetchViewer } from '@/lib/leads/visibility'
 import { revalidateLead } from '@/lib/leads/queries'
 import { runsStudio } from '@/lib/leads/assign-policy'
@@ -184,7 +184,7 @@ export async function confirmPayment(paymentId: string): Promise<{ receipt: stri
   const held = extra ? await holdOverpayment(c, { paymentId: c.pay.id, invoiceId: c.i.id, invoiceLabel: labelOf(c.i), extraMinor: extra, paidMinor: c.pay.amountMinor, owedMinor: owed, at: now }) : null
   await tellReceipt(c.pay.id)   // (gaps build H, H-Q17)
   await db.delete(notifications).where(and(eq(notifications.kind, 'payment_to_confirm'), eq(notifications.href, moneyHref(c.p.id, c.pay.id))))
-  await notify('payment_confirmed', await leadMemberIds(c.p.leadId), { title: `${c.client}’s payment of ${money2(c.pay.amountMinor)} is confirmed`, body: `${c.i.stageName} · ${receipt ?? c.i.number ?? ''} — ${c.p.name}${held ? ` · ${money2(extra)} kept as credit ${held.number}` : ''}`, href: moneyHref(c.p.id, c.pay.id), leadId: c.p.leadId, actorId: c.viewer.id })
+  await notify('payment_confirmed', await leadMemberIds(c.p.leadId), { title: `${possessive(c.client)} payment of ${money2(c.pay.amountMinor)} is confirmed`, body: `${c.i.stageName} · ${receipt ?? c.i.number ?? ''} — ${c.p.name}${held ? ` · ${money2(extra)} kept as credit ${held.number}` : ''}`, href: moneyHref(c.p.id, c.pay.id), leadId: c.p.leadId, actorId: c.viewer.id })
   touch(c)
   return { receipt, credit: held ? { number: held.number, amountMinor: extra } : null }
 }
@@ -224,13 +224,13 @@ export async function markNotReceived(paymentId: string, o: { reason: string }):
   if (!confirmsPayments(c.viewer, await confirmerIdsFor(c.p.leadId), c.team)) return { error: projectRule(c.viewer, 'payment-confirm', CONFIRM_RULE) }
   if (c.pay.status !== 'to_confirm') return { error: c.pay.status === 'confirmed' ? 'It is confirmed — an Owner or an Admin reverses it instead' : 'This payment was answered already' }
   const reason = clean(o?.reason, REASON_MAX)
-  if (!reason) return { error: `Say why — ${c.client.split(/\s+/)[0]} reads it` }
+  if (!reason) return { error: `Say why — ${greetName(c.client)} reads it` }
   const now = new Date()
   const r = await db.update(projectPayments).set({ status: 'not_received', rejectedBy: c.viewer.id, rejectedAt: now, rejectReason: reason, updatedAt: now }).where(and(eq(projectPayments.id, c.pay.id), eq(projectPayments.status, 'to_confirm')))
   if (!r.rowsAffected) return { error: 'Someone answered this payment a moment ago' }
   await log(c, 'project_payment_not_received', { id: c.pay.id, invoice: c.i.id, stage: c.i.stageName, title: c.i.number ?? '', to: money2(c.pay.amountMinor), reason })
   await db.delete(notifications).where(and(eq(notifications.kind, 'payment_to_confirm'), eq(notifications.href, moneyHref(c.p.id, c.pay.id))))
-  await notify('payment_not_received', await leadMemberIds(c.p.leadId), { title: `${c.client}’s payment of ${money2(c.pay.amountMinor)} was not received`, body: `${c.i.stageName} — “${reason}”`, href: moneyHref(c.p.id, c.pay.id), leadId: c.p.leadId, actorId: c.viewer.id })
+  await notify('payment_not_received', await leadMemberIds(c.p.leadId), { title: `${possessive(c.client)} payment of ${money2(c.pay.amountMinor)} was not received`, body: `${c.i.stageName} — “${reason}”`, href: moneyHref(c.p.id, c.pay.id), leadId: c.p.leadId, actorId: c.viewer.id })
   touch(c)
   return { ok: true }
 }

@@ -45,7 +45,7 @@ export function SigningRecord({ r, compact, bare = false }: { r: SigningRecordDa
         ['Signed by', r.signedBy],
         ['Signature', r.signatureKind === 'draw' ? 'Drawn by hand' : 'Typed name'],
         ['NRIC / FIN', r.nric ?? 'Not given'],
-        ['Confirmed by', r.method === 'demo_code' ? 'A one-time code — demo only, no text was sent' : r.phone ? `A one-time code sent to ${r.phone}` : 'A one-time code by phone'],
+        ['Confirmed by', r.method === 'demo_code' ? 'A one-time code — in this demo, no text was sent' : r.phone ? `A one-time code sent to ${r.phone}` : 'A one-time code by phone'],
         ['Device', [r.device, r.timezone].filter(Boolean).join(' · ') || null],
         ['Link opened', when(r.viewedAt)],
         ['Accepted', when(r.acceptedAt)],

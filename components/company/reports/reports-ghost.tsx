@@ -66,10 +66,10 @@ function FinanceReportsGhost() {
   const four = r.key === 'pl' || r.key === 'profitability' || r.key === 'statement'
   /* (REG-708) each report's own shape (lib/finance/reports.ts): To collect and To pay open on By how late — five buckets and its Total, no help
      line — then their list, no help line; the others two tables with a help line. Their tiles' lines as the page wraps them: To collect's Net
-     one line, To pay's two short lines and a tile with none. */
+     one line at a desk, two in a phone's half width ("More to pay than to collect", the sales demo 2026-12-02 — pm2-s41b1), To pay's two short lines and a tile with none. */
   const aging = r.key === 'ar' || r.key === 'ap'
   const tables = aging ? [{ rows: 6, help: false }, { rows: 4, help: false }] : [{ rows: 3, help: true }, { rows: 4, help: true }]
-  const tileLines = (i: number): 2 | 1 | 0 => (r.key === 'ar' ? (i === 2 ? 1 : 2) : r.key === 'ap' ? (i === 2 ? 0 : 1) : 2)
+  const tileLines = (i: number): 2 | 1 | 0 => (r.key === 'ar' ? 2 : r.key === 'ap' ? (i === 2 ? 0 : 1) : 2)   /* (the sales demo 2026-12-02, pm2-s41b1) To collect's Net says "More to pay than to collect": one line at a desk, two in a phone's half width — HelpLines draws the second on a phone only */
   return (
     <div className={books.page}>
       {/* (the restore 2026-10-31 — R-312) as the page sets it: on a phone the Report select, at a desk and on a tablet the ten report chips in their

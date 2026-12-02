@@ -17,7 +17,7 @@ import { dueChip, pastDay, pastWhen } from '@/components/leads/tasks/task-card-w
 import type { LeadRow } from '@/lib/leads/queries'
 import { BLANK, daysInStage, stageAge, stageSinceText } from '@/lib/leads/row-text'
 import { canReturnLead, projectHoldsDelete } from '@/lib/leads/stage-policy'
-import { channelLabel, stageLabel } from '@/lib/leads/enums'
+import { INACTIVE_STAGES, channelLabel, stageLabel } from '@/lib/leads/enums'
 import { TOUCH_TABLET, useMediaQuery } from '@/lib/breakpoint'
 import { stageColumnWidth, stageGive } from '@/lib/leads/stage-chip'   // (Vicky's fixes 2026-11-26, F3) the Stage column holds the studio's longest stage
 import { useJourney } from '@/components/leads/journey-context'
@@ -65,10 +65,12 @@ function tabletWhen(d: Date, now: number): string {
   const year = w.year === studioYear(now) ? '' : ` ’${String(w.year).slice(2)}`
   return `${TABLET_DAYS[w.weekday]} ${w.day} ${TABLET_MONTHS[w.month]}${year} · ${displayTime(d)}`
 }
-const TABLET_SET: readonly ColumnKey[] = ['name', 'stage', 'lastContact', 'nextFollowUp', 'assignees']
+/* (the sales demo 2026-12-01, A1-17 — Vicky: "build all the pending items as recommended") Members rests on a touch tablet's first screen: the four stand
+   whole beside the frozen Edit · ⋮ at 768 and no head is cut by the screen's edge; one tick in Column settings brings Members back, a saved set wins. */
+const TABLET_SET: readonly ColumnKey[] = ['name', 'stage', 'lastContact', 'nextFollowUp']
 /* (the simplify pass 2026-11-02 — REG-4580) The tablet's hidden columns keep the order Column settings listed them in before the desk's set was
    re-ordered: the desk's change is the desk's alone (brief: a touch tablet's set unchanged). */
-const TABLET_REST: readonly ColumnKey[] = ['inStage', 'tasks', 'source', 'budget', 'propertyType', 'created', 'address', 'district']
+const TABLET_REST: readonly ColumnKey[] = ['assignees', 'inStage', 'tasks', 'source', 'budget', 'propertyType', 'created', 'address', 'district']
 const columnOf = (k: ColumnKey) => DEFAULT_COLUMNS.find((c) => c.key === k)!
 export const TABLET_COLUMNS: ColumnConfig[] = [
   ...TABLET_SET.map((k) => ({ ...columnOf(k), get label() { return columnOf(k).label }, visible: true })),   // (Call it…, REG-5469) the label read when shown
@@ -161,8 +163,8 @@ function RowMenu({ row, open, canDelete, onToggle, onClose, onDelete, onReturn, 
     <span className={styles.menuWrap} ref={anchor}>
       <span className={styles.float}>
         <Tooltip label="More actions" disabled={open}>
-          <IconButton icon="more_vert" variant="primary" label={`More actions for ${row.name}`}
-                      aria-haspopup="menu" aria-expanded={open} onClick={onToggle} />   {/* (REG-5481, Vicky 19 Nov) primary, as the row's Edit and every listing's ⋮ (the calm build's grey, 2-06, reversed) */}
+          <IconButton icon="more_vert" variant="bare" label={`More actions for ${row.name}`}
+                      aria-haspopup="menu" aria-expanded={open} onClick={onToggle} />   {/* (the sales demo 2026-12-01, Vicky "build all the pending items as recommended") plain at the desk too — a ⋮ is never purple; reverses REG-5481 (primary, 19 Nov), which had reversed the calm build's grey */}
         </Tooltip>
       </span>
       <PortalMenu open={open} anchor={anchor} onClose={onClose} align="right" width={MENU_WIDTH.standard} role="menu" sheetTitle={row.name}>
@@ -178,10 +180,20 @@ function RowMenu({ row, open, canDelete, onToggle, onClose, onDelete, onReturn, 
   )
 }
 
-function sortValue(row: LeadRow, key: ColumnKey): string | number {
+/** (the phone pass's call q13, Vicky 2026-12-01 — REG-7815, "give the desk's Stage head the journey's order") Where a stage sits for the Stage
+    head's sort: the studio's journey (its own stages in place — `useJourney`, the standing rule "order stages by the journey, never by STAGES"),
+    then On hold and Lost, then any stage the journey no longer holds (a removed studio stage). Was the stored name A–Z. */
+const stageRank = (stage: string, journey: readonly string[]): number => {
+  const i = journey.indexOf(stage)
+  if (i >= 0) return i
+  const parked = (INACTIVE_STAGES as readonly string[]).indexOf(stage)
+  return journey.length + (parked >= 0 ? parked : INACTIVE_STAGES.length)
+}
+
+function sortValue(row: LeadRow, key: ColumnKey, journey: readonly string[]): string | number {
   switch (key) {
     case 'name': return row.name.toLowerCase()
-    case 'stage': return row.stage
+    case 'stage': return stageRank(row.stage, journey)
     case 'assignees': return row.assignees.length
     case 'source': return row.source
     case 'budget': return row.budgetMinor
@@ -192,6 +204,17 @@ function sortValue(row: LeadRow, key: ColumnKey): string | number {
     case 'inStage': return -row.stageSince.getTime()   /* (UX audit L3) ascending = the fewest days in the stage first */
     default: return ''
   }
+}
+
+/** The rows in a head's order (ties keep the order they came in) — the table's heads, and (REG-7815) a phone's cards sorted from the ⋮'s Sort by,
+    which read the same order: before, the cards took the address's sort and stayed in the list's own order. */
+export function sortLeadRows<T extends LeadRow>(rows: T[], sort: LeadSort, journey: readonly string[]): T[] {
+  if (!sort) return rows
+  return [...rows].sort((a, b) => {
+    const av = sortValue(a, sort.key, journey); const bv = sortValue(b, sort.key, journey)
+    const c = av < bv ? -1 : av > bv ? 1 : 0
+    return sort.dir === 'asc' ? c : -c
+  })
 }
 
 export function LeadsTable({
@@ -287,7 +310,7 @@ export function LeadsTable({
   const visible = columns.filter((c) => c.visible)
   const D = useColumnDrag(visible.map((c) => ({ key: c.key, pinned: c.pinned, locked: c.key === 'name' })), (keys) => onReorder?.(keys))   /* drag a head to reorder (REG-462) */
   const dragged = useColumnWidths('leads')   // REG-427
-  const { live } = useJourney()   // (Vicky's fixes 2026-11-26, F3) the studio's own stages
+  const { live, stages: journey } = useJourney()   // (Vicky's fixes 2026-11-26, F3) the studio's own stages — (REG-7815) and its journey, for the Stage head's order
   const { widths, taskFloor } = useMemo(() => leadColumnWidths(live.map((st) => st.name), touchTablet), [live, touchTablet])
   const widthOf = (key: ColumnKey) => dragged[key] ?? widths[key]
   const minWidth = visible.reduce((w, c) => w + widthOf(c.key), 0)
@@ -297,7 +320,7 @@ export function LeadsTable({
   /* (REG-733, owner 2026-09-29: "the buttons are hovering over the cell data … i like the way you have done in the quote editor > items
      table total") With a mouse the row ends on a band as wide as the hover pair needs (Edit + kebab, 16 in, 12 clear of the data), so
      at rest and scrolled to the end the pair floats over that band, never over the last column's value; nothing moves on hover. */
-  const band = useMediaQuery(TOUCH_TABLET) ? 134 : ACTIONS_BAND   /* (the restore 2026-10-31 — R-30) a finger's frozen Edit + ⋮ again, 134 */
+  const band = useMediaQuery(TOUCH_TABLET) ? 120 : ACTIONS_BAND   /* (the restore 2026-10-31 — R-30) a finger's frozen Edit + ⋮ again, 134 */
   const touch = useMediaQuery(NO_HOVER)   /* (the calm Leads listing 2026-11-21, L6) the person-plus's ink: grey with a mouse, purple under a finger */
   // Pinned columns stack from the left; only the LAST one carries the 2px divider + shadow (user rule 2026-08-27).
   const pinOffset: Partial<Record<ColumnKey, number>> = {}
@@ -342,15 +365,7 @@ export function LeadsTable({
     ro.observe(el)
     return () => ro.disconnect()
   }, [minWidth, band, touchTablet])
-  const sorted = useMemo(() => {
-    if (!sort) return rows
-    const out = [...rows].sort((a, b) => {
-      const av = sortValue(a, sort.key); const bv = sortValue(b, sort.key)
-      const c = av < bv ? -1 : av > bv ? 1 : 0
-      return sort.dir === 'asc' ? c : -c
-    })
-    return out
-  }, [rows, sort])
+  const sorted = useMemo(() => sortLeadRows(rows, sort, journey), [rows, sort, journey])
 
   const cycle = (key: ColumnKey) => {
     setSort(sort?.key !== key ? { key, dir: 'asc' } : sort.dir === 'asc' ? { key, dir: 'desc' } : null)

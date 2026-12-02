@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useSnackbar } from '@/components/om/snackbar'
 import { couldnt, refusalOf } from '@/components/leads/tasks/use-run'
 import { withFrom } from '@/lib/nav'
-import { EMPTY, displayDateNear, displayWhenNear, moneyCard, parseInputDateTime, stampOf, studioDate, wallOf } from '@/lib/format'
+import { EMPTY, displayDateNear, displayWhenNear, moneyCard, parseInputDateTime, stampOf, studioDate, wallOf, possessive } from '@/lib/format'
 import { firstName, waLink } from '@/lib/portal/model'
 import { STAGE_LABEL, isProjectStage } from '@/lib/projects/model'
 import { briefBudget } from '@/lib/leads/briefs'
@@ -153,7 +153,7 @@ export function useLeadMaison(o: LeadMaisonInput): (label: string) => MaisonSugg
       case 'Schedule check-in': return task(`Check in with ${first}`, () => workday(dueIn(3)), `${T.A} to check in with ${first} while the quote is prepared.`)
       case 'Schedule a call': return task(`Call ${first} about ${quote?.number ?? 'the quote'}`, () => workday(dueIn(1)), `${T.A} to call ${first} and ask what would make the quote a yes.`)
       case 'Remind me in 6 months':   // (the calm UI build — W-613) was "Set a 6-month revisit"
-      case 'Set a 6-month revisit': return task(`Revisit ${first}`, () => dueIn(0, 6), `${T.A} six months from now to see whether ${first}’s plans have changed.`)
+      case 'Set a 6-month revisit': return task(`Revisit ${first}`, () => dueIn(0, 6), `${T.A} six months from now to see whether ${possessive(first)} plans have changed.`)
       case 'Remind me in a year': return task(`Check in with ${first}`, () => dueIn(0, 12), `${T.A} a year from now to say hello — lost leads who part on good terms come back or refer friends.`)   // (pending modules S10) *(invented copy)*
       case 'Create project checklist': return task(`Prepare the project handover for ${first}`, () => workday(dueIn(2)), `${T.A} to confirm the milestone schedule and the site start date with the project team.`)
 
@@ -177,13 +177,13 @@ export function useLeadMaison(o: LeadMaisonInput): (label: string) => MaisonSugg
       /* answers — from the lead's own records */
       case 'Build a call script': return answer(() => {
         const rows = gaps()
-        return { title: `A call script for ${first}`, text: `From ${first}’s record — what to confirm, then what is still missing. Open one to fill it in.`, rows }
+        return { title: `A call script for ${first}`, text: `From ${possessive(first)} record — what to confirm, then what is still missing. Open one to fill it in.`, rows }
       })
       case 'Flag scope risks': return answer(() => {
         const rows = gaps().filter((r) => r.id !== 'budget' || lead.budgetMinor <= 0)
         return rows.length
           ? { title: rows.length === 1 ? '1 thing to check before the quote' : `${rows.length} things to check before the quote`, text: 'What the record doesn’t say yet — each can change the scope. Open one to fill it in.', rows }
-          : { title: 'Nothing stands out', text: `${first}’s record has the budget, the keys, the area, the condition and the style, and every question is answered.` }
+          : { title: 'Nothing stands out', text: `${possessive(first)} record has the budget, the keys, the area, the condition and the style, and every question is answered.` }
       })
       case 'Summarise call remarks': return answer(() => {
         const logs = (lead.stageData.logs ?? []).filter((l) => l.outcome || l.notes).slice(-4).reverse()

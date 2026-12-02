@@ -340,7 +340,7 @@ const projectSeeds = (html) => {
         const row = p.locator('[role="row"][data-kb-row]').first()
         await row.hover()
         await row.locator('button[aria-label^="More actions for"]').first().click(); await p.waitForTimeout(350)
-        await p.locator('[role="menuitem"]', { hasText: 'Save as a template' }).first().click(); await p.waitForTimeout(500)
+        await p.locator('[role="menuitem"]', { hasText: 'Save as template' }).first().click(); await p.waitForTimeout(500) /* (the sales demo 2026-11-30, a deliberate change) sentence case / one wording */
         await p.getByRole('radio', { name: 'Existing template' }).check({ force: true }).catch(async () => { await p.getByText('Existing template', { exact: true }).click() })
         await p.waitForTimeout(300)
         await p.getByRole('combobox', { name: /Choose template/ }).first().click(); await p.waitForTimeout(400)
@@ -352,7 +352,7 @@ const projectSeeds = (html) => {
       const designer = await optionsAs('michelle')
       ok(designer.length === 1 && designer[0] === 'Probe Michelle template', `a Designer is offered her own template only (${designer.join(' · ')})`)
       const owner = await optionsAs('dane')
-      ok(['Template 1', 'Leads Template', 'Probe Michelle template'].every((n) => owner.includes(n)), `an Owner is offered every one (${owner.join(' · ')})`)
+      ok(sql(`select name from task_templates where deleted_at is null`).split('\n').filter(Boolean).every((n) => owner.includes(n)) && owner.includes('Probe Michelle template'), `an Owner is offered every one (${owner.join(' · ')})`)   // (the sales demo 2026-12-01, a deliberate change) the demo's templates carry real names now (not "Template 1" · "Leads Template") — every live template is read from the records
       youAre('dane')
       restoreAll()
       ok(one(`select count(*) from task_templates where id = 'fx4-probe-tpl'`) === '0', 'put back: the probe’s template')

@@ -23,7 +23,6 @@ import { contractStatusLabel } from '@/lib/contracts/status-words'
 import { ContractPdf } from '@/components/contracts/render/contract-pdf'
 import type { ContractEditorData } from '@/lib/contracts/queries'
 import { renewSigningLink, sendContract, shareContractLink } from '@/app/contracts/actions'
-import { isBlankDoc } from '@/lib/contracts/tokens'
 import { ContractPaper } from '@/components/contracts/render/contract-paper'
 import { SendContractDialog } from '@/components/contracts/editor/dialogs'
 import { useTypicalNote } from '../use-typical-note'   // (Cut 9 2026-11-07 — Dane's Q-05)
@@ -82,20 +81,17 @@ export function ContractPreview({ data, from, print, paper: paperAsked = false }
   const issues = contractReadiness({ source: contract.source, body: contract.body, values, hasStudioSignature: !!data.studioSignature, hasQuote: !!data.quote,
     quote: data.quote ? { number: data.quote.number, status: data.quote.status } : null, approvalRequired: data.approvalRequired, approver: data.canApprove })   // (UX audit C2) the named quote · (S44Q — row 334) an approver's send approves it
   const blockIssue = issues.find((i) => i.blocking) ?? null
-  /* (REG-631, Q-07) Copying a Draft's link shares it: the contract is Sent to Client from then on. (UX audit C8) Only once the copy worked —
-     the checks first, then the copy, then the share; a refusal leaves it a Draft and says why. */
+  /* (the Send dialog's own Copy link still shares — REG-631, Q-07 · UX audit C8: only once the copy worked) */
   const shareDraft = (): Promise<boolean> => shareContractLink(contract.id).then((r) => {
     if ('error' in r) { snackbar({ message: `Couldn’t mark it Sent — ${r.error}` }); return false }
     setStatus(r.status); router.refresh(); snackbar({ message: 'Signing link copied — the contract is waiting for signature now' }); return true
   }, () => { snackbar({ message: 'Couldn’t share the link — please try again' }); return false })
   const copyLink = () => {
-    if (status === 'Draft' && !uploaded && isBlankDoc(contract.body)) { snackbar({ message: 'Add some content before sharing the link' }); return }
-    if (status === 'Draft' && blockIssue) { snackbar({ message: `Before you send: ${blockIssue.label}` }); return }
     /* (pending modules S03) a copy is a send: a link past its window opens again for the studio's days */
     if (status === 'Sent to Client' && contract.signExpiresAt && contract.signExpiresAt.getTime() <= data.now) { void copyText(contractLink({ id: contract.id, signToken: contract.signToken, bundleId: contract.bundleId, status })).then(() => renewSigningLink(contract.id, 'copy')).then((r) => { if ('error' in r) { snackbar({ message: `Couldn’t open the link again — ${r.error.charAt(0).toLowerCase()}${r.error.slice(1)}` }); return } snackbar({ message: `Signing link copied — it opens for ${data.linkDays} days from now` }); router.refresh() }, () => snackbar({ message: 'Couldn’t copy the link — please try again' })); return }
     if (status !== 'Draft') { void copy(); return }
-    const write = copyText(contractLink({ id: contract.id, signToken: contract.signToken, bundleId: contract.bundleId, status }))
-    void write.then(() => { void shareDraft() }, () => snackbar({ message: 'Couldn’t copy the link — the contract stays a Draft' }))
+    /* (the sales demo 2026-11-30, Q5 — reverses REG-631's Q-07 for this copy) a Draft's link only copies; signing starts from Send for digital signature */
+    void copyText(contractLink({ id: contract.id, signToken: contract.signToken, bundleId: contract.bundleId, status })).then(() => snackbar({ message: 'Signing link copied — it opens once the contract is sent' }), () => snackbar({ message: 'Couldn’t copy the link — please try again' }))
   }
   const send = () => { if (blockIssue) { snackbar({ message: `Before you send: ${blockIssue.label}`, actionLabel: 'Back to edit', onAction: () => router.push(editorHref) }); return } setSendOpen(true) }
 
@@ -181,7 +177,7 @@ export function ContractPreview({ data, from, print, paper: paperAsked = false }
               <Tooltip label="More options" disabled={more}><IconButton icon="more_vert" label="More options" size={36} variant="bare" iconSize={24} iconWeight={300} aria-haspopup="menu" aria-expanded={more} onClick={() => setMore((o) => !o)} data-testid="preview-more" /></Tooltip>
               <Dropdown open={more} onClose={() => setMore(false)} align="right" width={MENU_WIDTH.wide} sheetTitle="Preview">
                 {/* (UX audit C8) on a Draft the copy sends it — said before the press */}
-                <DropdownItem onSelect={() => { setMore(false); copyLink() }} help={status === 'Draft' ? 'Copying it sends the contract' : undefined}>Copy signing link</DropdownItem>
+                <DropdownItem onSelect={() => { setMore(false); copyLink() }}>Copy signing link</DropdownItem>
                 {/* (K3 — C-20) the file through the system share sheet once a PDF renderer is plugged in (lib/services/pdf.ts, the S34 seam); the print sheet until then */}
                 <DropdownItem onSelect={() => { setMore(false); download() }} help="Through WhatsApp, mail or AirDrop">Share PDF</DropdownItem>
               </Dropdown>
@@ -243,7 +239,7 @@ export function ContractPreview({ data, from, print, paper: paperAsked = false }
         </div>
         <div className={styles.actions}>
           {/* (UX audit C8) on a Draft the copy sends it — said before the press, in the tooltip */}
-          <Tooltip label={status === 'Draft' ? 'Copying the link sends the contract — it waits for a signature from then' : 'Copy the signing link'}>
+          <Tooltip label={'Copy the signing link'}>
             <Button appearance="outlined" variant="secondary" iconStart={<Icon name={copied ? 'check' : 'link'} size={20} />} onPress={copyLink} data-testid="preview-copy-link">{copied ? 'Copied' : 'Copy link'}</Button>
           </Tooltip>
           <Button appearance="outlined" variant="secondary" iconStart={<Icon name="download" size={20} />} onPress={download} data-testid="preview-download-desk">Download PDF</Button>

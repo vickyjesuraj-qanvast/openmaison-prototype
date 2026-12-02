@@ -101,7 +101,7 @@ export function LabelMenu({ open, anchor, options, value, onClose, onPick, addLa
 export function VisibilityMenu({ open, anchor, value, onClose, onPick }: { open: boolean; anchor: Anchor; value: Visibility; onClose: () => void; onPick: (v: Visibility) => void }) {
   return (
     <PortalMenu open={open} anchor={anchor} onClose={onClose} role="menu" width={MENU_WIDTH.wide} sheetTitle="Client visibility">
-      <div className={styles.menuHead}>Customize visibility for your client</div>
+      <div className={styles.menuHead}>Customise visibility for your client</div>
       {VISIBILITIES.map((v) => (
         <DropdownItem key={v} role="menuitemradio" checked={v === value} onSelect={() => { onClose(); onPick(v) }}>
           <span className={styles.menuIcon} data-on={v === value || undefined}><Icon name={v === value ? 'radio_button_checked' : 'radio_button_unchecked'} size={20} /></span>{VISIBILITY_LABEL[v]}
@@ -130,7 +130,7 @@ export function ThumbMenu({ open, anchor, icon, onClose, onUpload, onIcon, onRem
       <div ref={level}>
         {sub === 'icons' ? (
           <>
-            <DropdownItem onSelect={() => setSub(null)}><span className={styles.menuIcon}><Icon name="chevron_left" size={20} /></span>Use Icon</DropdownItem>
+            <DropdownItem onSelect={() => setSub(null)}><span className={styles.menuIcon}><Icon name="chevron_left" size={20} /></span>Use icon</DropdownItem>
             <div className={styles.iconGrid} role="group" aria-label="Icons">
               {ITEM_KINDS.map((k) => (
                 <button key={k} type="button" role="menuitemradio" aria-checked={k === icon} className={styles.iconTile} data-on={k === icon || undefined} aria-label={ITEM_KIND_LABEL[k]} title={ITEM_KIND_LABEL[k]}
@@ -142,8 +142,8 @@ export function ThumbMenu({ open, anchor, icon, onClose, onUpload, onIcon, onRem
           </>
         ) : (
           <>
-            <DropdownItem onSelect={() => { close(); onUpload() }}>Upload Image<span className={styles.menuTrail}><Icon name="chevron_right" size={20} /></span></DropdownItem>
-            <DropdownItem submenu onSelect={() => setSub('icons')}>Use Icon<span className={styles.menuTrail}><Icon name="chevron_right" size={20} /></span></DropdownItem>
+            <DropdownItem onSelect={() => { close(); onUpload() }}>Upload image<span className={styles.menuTrail}><Icon name="chevron_right" size={20} /></span></DropdownItem>
+            <DropdownItem submenu onSelect={() => setSub('icons')}>Use icon<span className={styles.menuTrail}><Icon name="chevron_right" size={20} /></span></DropdownItem>
             {onRemove ? <><DropdownDivider /><DropdownItem tone="danger" onSelect={() => { close(); onRemove() }} testId="thumb-remove">Remove image</DropdownItem></> : null}   {/* (Dane's Items round 2026-11-10, invented copy) */}
           </>
         )}

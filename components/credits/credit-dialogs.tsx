@@ -48,9 +48,9 @@ export function CheckoutPanel({ amount, forWhat, trial, billing, status, error, 
           {billing.gstRegistered && billing.gstReg ? <><dt>GST number</dt><dd>{billing.gstReg}</dd></> : null}
           {billing.email ? <><dt>Receipt to</dt><dd>{billing.email}</dd></> : null}
         </dl>
-        <p className={styles.demo}><Icon name="info" size={18} weight={300} /><span>This is the prototype, so no card is taken. In the live app, Dodo’s own payment window opens here, inside the app.</span></p>
+        <p className={styles.demo}><Icon name="info" size={18} weight={300} /><span>In this demo no card is charged.</span></p>
         {error ? <p className={styles.error} role="alert">{error}</p> : null}
-        <Button onPress={onPay} isDisabled={status === 'wait' || status === 'ok'} className={styles.full}>{status === 'wait' ? 'Paying…' : trial ? 'Start the demo trial' : 'Complete demo payment'}</Button>
+        <Button onPress={onPay} isDisabled={status === 'wait' || status === 'ok'} className={styles.full}>{status === 'wait' ? 'Paying…' : trial ? 'Start the trial' : 'Complete payment'}</Button>
       </div>
     </section>
   )
@@ -195,7 +195,7 @@ export function ManageBillingDialog({ open, onClose, summary }: { open: boolean;
   })
   return (
     <>
-      <Dialog open={open} onClose={onClose} title="Manage billing" subtitle="Dodo Payments’ billing page — in the live app it opens in a new tab" size="modal" width={560}
+      <Dialog open={open} onClose={onClose} title="Manage billing" subtitle="Dodo Payments’ billing page" size="modal" width={560}
               footer={<Button variant="secondary" appearance="outlined" onPress={onClose}>Done</Button>}>
         <div className={styles.portal} data-testid="manage-billing">
           <section className={styles.portalRow}>
@@ -206,9 +206,9 @@ export function ManageBillingDialog({ open, onClose, summary }: { open: boolean;
           </section>
           {s.planId !== 'free' ? (
             <section className={styles.portalRow}>
-              <div><b>Payment method</b><span className={styles.muted}>Visa ending 4242 · expires 08/28 (demo)</span></div>
+              <div><b>Payment method</b><span className={styles.muted}>Visa ending 4242 · expires 08/28 · Demo data</span></div>
               <Button variant={s.status === 'past_due' ? 'primary' : 'secondary'} appearance={s.status === 'past_due' ? 'filled' : 'outlined'} isDisabled={pending || !s.viewer.canChangePlan}
-                      onPress={() => run(updateCard, s.status === 'past_due' ? 'Card updated — the payment went through' : 'Card updated')}>{s.status === 'past_due' ? `Update the card and pay ${sgd(price)}` : 'Update card'}</Button>
+                      onPress={() => run(updateCard, s.status === 'past_due' ? 'Card updated — the payment went through' : 'Card updated')}>{s.status === 'past_due' ? `Update card and pay ${sgd(price)}` : 'Update card'}</Button>
             </section>
           ) : null}
           {s.status === 'past_due' ? <p className={styles.warn}><Icon name="credit_card" size={18} weight={300} />The last payment didn’t go through. {s.planName} stays on until {s.graceUntil ? dayMonth(s.graceUntil) : 'the grace date'}; after that the studio moves to Free and keeps its top-ups.</p> : null}

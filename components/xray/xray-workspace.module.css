@@ -82,3 +82,5 @@
   .introBox.introBox { display: none; }
   .lede.ledeFirst { display: flex; }
 }
+/* (the sales demo 2026-11-30, Q18) "Try with a sample quote" under their quote's drop box — the text button's words line up with the box's edge */
+.sampleLink { justify-self: start; align-self: flex-start; margin-left: calc(-1 * var(--om-spacing-2)); }

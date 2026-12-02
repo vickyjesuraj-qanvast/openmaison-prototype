@@ -1,6 +1,7 @@
 'use server'
 
-import { keep, leadReachRefusal, returnReachRefusal } from '@/lib/leads/write-reach'   // (Cut 9 2026-11-07 — G1)
+import { leadReachRefusal, returnReachRefusal } from '@/lib/leads/write-reach'   // (Cut 9 2026-11-07 — G1)
+import { refuse, type Refusal } from '@/lib/company/template-rules'   // (the sales demo 2026-12-01) a refusal is answered, never thrown
 import { randomUUID } from 'node:crypto'
 import { and, asc, desc, eq, isNull } from 'drizzle-orm'
 import { db } from '@/lib/db'
@@ -9,6 +10,7 @@ import { sessionMemberId } from '@/lib/db/session'
 import { parseInputDateTime, stampOn, studioDate } from '@/lib/format'
 import { revalidateLead } from '@/lib/leads/queries'
 import { canReturnLead, projectHoldsWon } from '@/lib/leads/stage-policy'
+import { loadMenu } from '@/lib/menu/queries'
 import { REASON_LABELS, REFUSED_SUB_REASONS, WRONG_FIELDS } from '@/lib/leads/return-model'
 import { notify } from '@/lib/notifications/emit'
 import { logLeadEvent } from '@/lib/leads/events'
@@ -42,27 +44,31 @@ export type ReturnInput = {
  * Return Lead › Confirm (931:49009 → 931:48553): the return opens in "processing", the lead moves to Lost (one stage log),
  * and a "Respond to Qanvast team" task is due today. Everything is remembered on the return row so Undo can reverse it.
  */
-export async function returnLead(leadId: string, input: ReturnInput): Promise<{ returnId: string }> {
-  await keep(leadReachRefusal(leadId))   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
+/** (the sales demo 2026-12-01 — Vicky: "build all the pending items as recommended") A refusal is ANSWERED as `{ error: <the rule> }`, never thrown: a
+ *  production server action's throw reaches the page redacted, so a studio that isn't a Qanvast partner read "please try again" for a rule. */
+export async function returnLead(leadId: string, input: ReturnInput): Promise<{ returnId: string } | Refusal> {
+  const unreach = await leadReachRefusal(leadId)   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
+  if (unreach) return unreach
+  await loadMenu()   // (the sales demo 2026-11-30, W-01) the studio's knobs are in place: `canReturnLead` refuses a studio that isn't a Qanvast partner
   const [lead] = await db.select().from(leads).where(eq(leads.id, leadId))
-  if (!lead) throw new Error('lead not found')
+  if (!lead) return refuse('This lead is not there any more')
   // Server twin of the menus' rule (lib/leads/stage-policy.ts canReturnLead): not Qanvast-sourced, or the latest return is still
   // processing / already approved → refuse, so a stale menu can never stack a second return, Lost→Lost log and duplicate task.
   const [latest] = await db.select({ status: leadReturns.status }).from(leadReturns).where(eq(leadReturns.leadId, leadId)).orderBy(desc(leadReturns.returnedAt)).limit(1)
-  if (!canReturnLead({ source: lead.source, returnStatus: latest?.status })) throw new Error('This lead cannot be returned')
+  if (!canReturnLead({ source: lead.source, returnStatus: latest?.status })) return refuse('This lead cannot be returned')
   /* (pending modules S05) an appeal names the return Qanvast rejected — the lead's latest, and rejected; anything else is refused */
   const appealOf = input.appealOf ? String(input.appealOf) : null
   if (appealOf) {
     const [last] = await db.select({ id: leadReturns.id, status: leadReturns.status }).from(leadReturns).where(eq(leadReturns.leadId, leadId)).orderBy(desc(leadReturns.returnedAt)).limit(1)
-    if (!last || last.id !== appealOf || last.status !== 'rejected') throw new Error('Only the latest return Qanvast rejected can be appealed')
+    if (!last || last.id !== appealOf || last.status !== 'rejected') return refuse('Only the latest return Qanvast rejected can be appealed')
   }
   /* (fix-E, A-01) a return parks the lead as Lost — a lead whose project is live stays Won (the menus no longer offer it) */
   const [held] = await db.select({ number: projects.number }).from(projects).where(and(eq(projects.leadId, leadId), isNull(projects.deletedAt))).limit(1)
-  if (held) throw new Error(projectHoldsWon(held.number))
-  if (!REASON_LABELS.includes(input.reason)) throw new Error('unknown reason')   // (REG-285) the vocabulary, not a client string
+  if (held) return refuse(projectHoldsWon(held.number))
+  if (!REASON_LABELS.includes(input.reason)) return refuse('Pick one of the listed reasons')   // (REG-285) the vocabulary, not a client string
   const subReasons = (input.subReasons ?? []).filter((r) => (REFUSED_SUB_REASONS as readonly string[]).includes(r))
   const detail = (input.detail ?? '').trim().slice(0, 200)
-  if (input.reason === 'Wrong contact info' && detail && !(WRONG_FIELDS as readonly string[]).includes(detail)) throw new Error('unknown field')
+  if (input.reason === 'Wrong contact info' && detail && !(WRONG_FIELDS as readonly string[]).includes(detail)) return refuse('Pick one of the listed fields')
   const now = new Date()
   const returnId = randomUUID(); const logId = randomUUID(); const taskId = randomUUID()
   const today = stampOn(studioDate(now.getTime()), 18, 0)   // (Vicky's pending calls 2026-11-25, R10-7) 6 PM on the studio's today — (Vicky's fixes 2026-11-26, one clock) 6 PM in Singapore
@@ -94,10 +100,11 @@ export async function returnLead(leadId: string, input: ReturnInput): Promise<{ 
 }
 
 /** Snackbar Undo (931:48553): the lead goes back to its stage, the Lost log and the task disappear, the return is gone. */
-export async function undoReturn(returnId: string): Promise<void> {
-  await keep(returnReachRefusal(returnId))   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
+export async function undoReturn(returnId: string): Promise<Refusal | null> {   // (the sales demo 2026-12-01) a refusal is answered, null = undone
+  const unreach = await returnReachRefusal(returnId)   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
+  if (unreach) return unreach
   const [ret] = await db.select().from(leadReturns).where(eq(leadReturns.id, returnId))
-  if (!ret) return
+  if (!ret) return null
   // (REG-286) The mirror of returnLead, and just as indivisible: half an undo is a lead back in Contacted that
   // Qanvast Ops still lists as returned, or a return row whose stage log and task are already gone.
   /* (lead stages 2026-11-04 — REG-5003) a studio stage removed since: the lead goes back to the stage before it */
@@ -113,6 +120,7 @@ export async function undoReturn(returnId: string): Promise<void> {
   })
   await logLeadEvent(db, ret.leadId, 'return_undone', { reason: ret.reason, ...(ret.appealOf ? { kind: 'appeal' } : {}) })   /* (REG-613) the undone return leaves no row · (S42 B-08) an appeal taken back says so */
   touch(ret.leadId)
+  return null
 }
 
 /**

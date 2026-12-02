@@ -7,7 +7,7 @@ import type { ClientView } from '@/lib/templates/client-view'
 import { docEntity, docInGrade, docOffersTwo, docTotals, docTotalsOf, fixedWord, type DocItem, type DocTotals } from '@/lib/templates/data'
 import { chosenWords, gradeLabel, gradeName, type GradeNo } from '@/lib/quotes/grades'   // (UAT round 2026-11-01, wave C — item 1) two grades
 import { gradedRowIds, GRADE_SPLIT } from '@/lib/templates/grades-print'
-import { lineTotalMinor, printsWord, unitPriceMinor } from '@/lib/quotes/math'
+import { lineTotalMinor, money2, printsWord, unitPriceMinor } from '@/lib/quotes/math'
 import { printsNoMoney, sections, showsRemoved, type Line, type Section } from '@/lib/templates/item-sections'   // (S44F — NB-03) · (Cut 9)
 import { revName, specLine, usesRNames, versionInk, versionTitle } from '@/lib/quotes/diff'   // (S44F — NB-01) · (UAT round 2026-11-01, wave A — item 5)
 import { changeMarkOf, DEFAULT_BRAND, mergeBrand, removedInkOf, wordsCarryPct, type ChangeMark } from '@/lib/templates/model'   // (UAT round 2026-11-01, wave A — item 5)
@@ -69,6 +69,8 @@ const html = (h: string, values: Record<string, string>) => ({ __html: printedLi
     (UAT round 2026-11-01 — rows 518 · 619) `photo` = its picture, only while the print shows the line photos; (row 521) `blank` = a line shown
     without its price prints nothing there, as the print does. */
 export type ReadingLine = { id: string; name: string; description: string | null; qty: number; unit: string | null; unitPriceMinor: number; totalMinor: number; word: string | null; noPrice: boolean; optional: boolean; photo?: string | null; blank?: boolean
+  /** (the sales demo 2026-11-30, Q9) which of the quantity and the rate the template's columns print — the phone cards follow it */ prints?: { qty: boolean; rate: boolean }
+  /** (the sales demo 2026-11-30, Q8) the line's own discount in words ("10% off"), where the card prints a figure it moved */ discountWords?: string
   /** (UAT round 2026-11-01, wave A — item 5) A revision's mark as the print gives it — "R1" (Revision numbers), "New" · "Changed in R2" (Words) —
       `removed`: the line the revision took out, struck (it never counts), and `ink`: One colour's kit colour on a new or changed line. */
   mark?: string; removed?: boolean; ink?: string
@@ -145,6 +147,14 @@ export function readingSections(design: TemplateDesign, data: RenderCtx['data'],
   const second = (l: Line): Pick<ReadingLine, 'total2Minor' | 'unitPrice2Minor'> => { const x = gradedIds.has(l.id) ? l2s.get(l.id) : undefined; return x ? { total2Minor: x.noPrice ? 0 : lineTotalMinor(x), unitPrice2Minor: unitPriceMinor(x) } : {} }
   const section2 = (x: Section): Pick<ReadingSection, 'total2Minor'> => (two && x.lines.some((l) => gradedIds.has(l.id)) ? { total2Minor: s2s.get(x.id) ?? x.totalMinor } : {})
   const pictureOf = (x: Section): Pick<ReadingSection, 'picture'> => (sectionPicturesOn(b) && x.picture ? { picture: x.picture } : {})   // (UHD-154) where the print shows it
+  /* (the sales demo 2026-11-30, Q9 · Q8) the cards' figures line follows the template's columns: Qty and Unit price print only where the table does,
+     and a line's own discount says itself where the card prints a figure it moved (or the table prints a Discount column) */
+  const prints = { qty: cols.some((c) => c.key === 'qty' || c.key === 'qtyUnit'), rate: cols.some((c) => c.key === 'unitPrice') }
+  const discountOn = cols.some((c) => c.key === 'discount')
+  const discountWordsOf = (l: Line): string | undefined => {
+    if (!(prints.rate || discountOn) || l.noPrice || l.underWord) return undefined
+    return l.discountMode === 'amount' ? (l.discountMinor ? `${money2(l.discountMinor)} off` : undefined) : l.discountPct ? `${l.discountPct}% off` : undefined
+  }
   const figureShown = (l: Line) => view.amounts === 'lines' && cols.some((c) => c.key === 'optional') && !l.noPrice && !l.underWord && (l.optionalMinor ?? 0) > 0   // (Cut 9 — 1.0's 84c2e2ca6)
   const line = (l: Line): ReadingLine => {
     const plain = l.descriptionHtml ? htmlToPlain(l.descriptionHtml) : l.description
@@ -158,6 +168,7 @@ export function readingSections(design: TemplateDesign, data: RenderCtx['data'],
       ...(l.subOf ? { sub: true } : {}),   // (UAT round 2026-11-01 — item 4) inside its line's card
       ...second(l),   // (wave C — item 1)
       zero: b.zeroAmount,   // (qp4) the template's zero choice, as the print reads it
+      prints, ...(discountWordsOf(l) ? { discountWords: discountWordsOf(l)! } : {}),   // (the sales demo 2026-11-30, Q9 · Q8)
       /* (Cut 9) what the paper's cells do: empty money; and a manual figure stands in the Optional column, an optional line's Total empty beside it */
       ...(printsNoMoney(b, l) || (l.optional && figureShown(l)) ? { noMoney: true } : {}),
       ...(figureShown(l) ? { optionalMinor: l.optionalMinor! } : {}),
@@ -1277,9 +1288,11 @@ function textSourceSlices(b: TextSourceBlock, ctx: RenderCtx, out: Slice[]) {
       return
     }
     if (!p.words) { if (!b.grid) out.push({ key, blockId: b.id, node: <div className={styles.para} data-blank style={style} aria-hidden>{'\u00a0'}</div> }); return }
-    no++
+    /* (the sales demo 2026-11-30, Q22) a paragraph that already starts with its own number ("1. Agreement") is numbered once — by its own words — never by a running count beside it */
+    const own = /^\s*\(?\d{1,2}[.)]\s/.test(p.html.replace(/<[^>]+>/g, ''))
+    if (!own) no++
     out.push({ key, blockId: b.id,
-      node: <div className={styles.para} data-grid={b.grid ? '' : undefined} data-numbered={b.numbered ? '' : undefined} style={{ ...style, ['--ink' as string]: ink }}>{b.numbered ? <span className={styles.paraNo}>{no}</span> : null}<span dangerouslySetInnerHTML={html(p.html, values)} /></div>,
+      node: <div className={styles.para} data-grid={b.grid ? '' : undefined} data-numbered={b.numbered ? '' : undefined} style={{ ...style, ['--ink' as string]: ink }}>{b.numbered ? <span className={styles.paraNo}>{own ? '' : no}</span> : null}<span dangerouslySetInnerHTML={html(p.html, values)} /></div>,
     })
   })
 }

@@ -1,0 +1,75 @@
+const { chromium } = require('playwright')
+const { execSync } = require('child_process')
+const [,, PORT, DB, SHOTS] = process.argv
+const BASE = `http://localhost:${PORT}`
+const sql = (q) => execSync(`sqlite3 -cmd ".timeout 30000" "${DB}" "${q}"`).toString().trim()
+let pass = 0, fail = 0
+const ok = (c, m) => { c ? pass++ : fail++; console.log(`${c ? 'ok  ' : 'FAIL'} ${m}`) }
+;(async () => {
+  const browser = await chromium.launch({ channel: 'chrome' })
+  const desk = await browser.newContext({ viewport: { width: 1440, height: 1024 } })
+  const p = await desk.newPage()
+  const errs = []; p.on('pageerror', (e) => errs.push(String(e)))
+  const go = async (pg, path) => { await pg.goto(BASE + path, { waitUntil: 'networkidle' }); for (const t of ['Got it', 'Not now']) { const b = pg.getByRole('button', { name: t }).first(); if (await b.isVisible().catch(() => false)) await b.click().catch(() => {}) } await pg.waitForTimeout(600) }
+  await go(p, '/dashboard'); await p.screenshot({ path: `${SHOTS}/1-dashboard.png` })
+  const dash = await p.locator('body').innerText()
+  ok(!/Cheryl/.test(dash) || !/gmail/.test(dash), 'dashboard shows no Gmail lead')
+  ok(!/Order the kitchen cabinets/.test(dash), 'Your day no longer opens on the overdue kitchen order')
+  console.log('  tiles:', (dash.match(/To collect[\s\S]{0,80}/) || [''])[0].replace(/\n/g, ' · '), '|', (dash.match(/Profit in[\s\S]{0,90}/) || [''])[0].replace(/\n/g, ' · '), '|', (dash.match(/Needs your attention[\s\S]{0,12}/) || [''])[0].replace(/\n/g, ' '), '|', (dash.match(/\d+ going quiet|Nothing going quiet/) || [''])[0], '|', (dash.match(/Projects[\s\S]{0,40}/) || [''])[0].replace(/\n/g, ' '))
+  // the studio menu, sales build
+  await p.locator('button[aria-haspopup="menu"][aria-label^="Demo Studio"]').click(); await p.waitForTimeout(500)
+  const menu = p.locator('[role="menu"][aria-label="View as"]')
+  const mt = await menu.innerText()
+  ok(!/Demo only|prototype|Urban Home/.test(mt), 'studio menu, folded: no "Demo only", "prototype" or other studio')
+  ok(await menu.getByTestId('demo-fold').isVisible(), 'a Demo row folds the demo groups')
+  await p.screenshot({ path: `${SHOTS}/2-studio-menu.png` })
+  await menu.getByTestId('demo-fold').click(); await p.waitForTimeout(300)
+  ok(/View as/.test(await menu.innerText()), 'the fold opens View as')
+  await p.screenshot({ path: `${SHOTS}/3-studio-menu-open.png` })
+  await p.keyboard.press('Escape')
+  // finance P&L
+  await go(p, '/company/reports/finance'); await p.screenshot({ path: `${SHOTS}/4-finance-report.png` })
+  const fin = await p.locator('body').innerText()
+  const margin = Number((fin.match(/Margin[^0-9]*([0-9.]+)%/) || [])[1])
+  console.log('  P&L:', (fin.match(/Revenue[\s\S]{0,140}/) || [''])[0].replace(/\n/g, ' · '))
+  ok(margin > 15 && margin < 45, `P&L margin is believable (${margin}%)`)
+  // Benjamin's project
+  const ben = sql(`select id from projects where number='P-2026-002'`)
+  await go(p, `/projects/${ben}`); await p.screenshot({ path: `${SHOTS}/5-benjamin.png` })
+  console.log('  Benjamin:', ((await p.locator('body').innerText()).match(/Profit[\s\S]{0,60}/) || [''])[0].replace(/\n/g, ' · '))
+  const ryan = sql(`select id from projects where number='P-2026-001'`)
+  await go(p, `/projects/${ryan}`); await p.screenshot({ path: `${SHOTS}/6-ryan.png` })
+  const rt = await p.locator('body').innerText()
+  console.log('  Ryan:', (rt.match(/Profit[\s\S]{0,60}/) || [''])[0].replace(/\n/g, ' · '))
+  ok(!/blocked/i.test(rt), 'Ryan’s project shows no blocked stage')
+  // Olivia
+  const oli = sql(`select id from leads where name='Olivia Martinez'`)
+  await go(p, `/leads/${oli}`); await p.screenshot({ path: `${SHOTS}/7-olivia.png` })
+  const ot = await p.locator('body').innerText()
+  ok(!/Marina Boulevard|demo@openmaison|10 cats|Q-101/.test(ot), 'Olivia shows no mock leftovers on her Overview')
+  ok(/Contacted/.test(ot) && /Punggol/.test(ot), 'she is in Contacted, at a Punggol flat')
+  await go(p, `/leads/${oli}/files`); await p.screenshot({ path: `${SHOTS}/8-olivia-files.png` })
+  ok(!/Q-101/.test(await p.locator('body').innerText()), 'her files are named')
+  // X-Ray recents and leads list
+  await go(p, '/quote-x-ray'); await p.screenshot({ path: `${SHOTS}/9-xray.png` })
+  ok(!/Flo Design|Cove Interior|Dyel/.test(await p.locator('body').innerText()), 'X-Ray names no real studio')
+  await go(p, '/leads'); await p.screenshot({ path: `${SHOTS}/10-leads.png` })
+  // settings › members: Add member
+  await go(p, '/company/members'); const add = p.getByRole('button', { name: /Add member/ }).first()
+  ok(await add.isVisible().catch(() => false) && !(await add.isDisabled().catch(() => true)) && (await add.getAttribute('aria-disabled')) !== 'true', 'Add member is enabled')
+  await p.screenshot({ path: `${SHOTS}/11-members.png` })
+  // the client cards on a phone: the preview at 390
+  const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
+  const m = await phone.newPage()
+  const q = sql(`select id from quotes where number='OM-10001'`)
+  await go(m, `/quotes/${q}/preview`); await m.waitForTimeout(800)
+  const bd = m.getByTestId('reading-breakdown')
+  ok(await bd.count() > 0, 'the cards print the breakdown above the Total')
+  if (await bd.count()) { await bd.scrollIntoViewIfNeeded(); console.log('  breakdown:', (await bd.innerText()).replace(/\n/g, ' · ')); const tot = await m.locator('[class*="total"]').filter({ hasText: 'Total' }).first().innerText().catch(() => ''); console.log('  total:', tot.replace(/\n/g, ' ')) }
+  await m.screenshot({ path: `${SHOTS}/12-phone-cards.png` })
+  ok(!/inclusive of GST/.test(await m.locator('body').innerText()), 'no "inclusive of GST" on the phone preview')
+  ok((await m.evaluate(() => document.scrollingElement.scrollWidth <= innerWidth)), 'no sideways overflow at 390')
+  ok(errs.length === 0, `no page errors (${errs.length})`)
+  console.log(`\n${pass} passed, ${fail} failed`)
+  await browser.close(); process.exit(fail ? 1 : 0)
+})().catch((e) => { console.error(e); process.exit(2) })

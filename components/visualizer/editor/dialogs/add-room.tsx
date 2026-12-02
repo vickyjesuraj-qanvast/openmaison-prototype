@@ -10,6 +10,7 @@ import { PHOTO_ACCEPT } from '@/lib/visualizer/policy'
 import { useMediaQuery } from '@/lib/breakpoint'
 import { ROOM_ACCEPT, UPLOAD_MAX_BYTES, isHeic, untyped } from '../picture-reader'
 import styles from './dialogs.module.css'
+import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Interiors’", never "Interiors’s"
 
 /** What the pickers offer: JPG, PNG and WebP, and HEIC — (pending modules S20) on every browser: Safari draws it, elsewhere the editor
     turns it into a JPEG first (lib/heic.ts). */
@@ -71,7 +72,7 @@ export function AddRoomOptions({ onFile, onFiles, onLeadFile, onSample, leadImag
       </div>
       {leadImages.length ? (
         <div className={styles.section}>
-          <span className={styles.head}><span>From {leadName ? `${leadName}’s` : 'the lead’s'} files</span></span>
+          <span className={styles.head}><span>From {leadName ? `${possessive(leadName)}` : 'the lead’s'} files</span></span>
           <div className={styles.tiles}>
             {leadImages.map((f) => (
               <button key={f.id} type="button" className={styles.tile} disabled={busy} onClick={() => onLeadFile(f)} data-testid="viz-lead-file">

@@ -57,6 +57,11 @@
 /* (REG-729) the house text link (the DS Link look — primary, 600, no underline), in the line's 12px size (inline, a DS Link takes the
    copy's size) */
 .link { composes: link from '../om/text-link.module.css'; font: var(--om-type-subheading-s); }
+/* (the phone pass's call q33, Vicky 2026-12-01 — REG-7819) under a finger the quote's link (and the foot's All comparisons) takes a 44 press without
+   moving a line: an inline link's padding moves no line (the margin keeps it so as a box), lifted so the words around it don't take the press */
+@media (max-width: 767px), (hover: none) and (max-width: 1024px) {
+  .link.link { position: relative; padding-block: 15px; margin-block: -15px; }
+}
 @media (max-width: 767px) {
   .banner.banner { width: auto; margin: var(--om-spacing-4) var(--om-spacing-4) 0; }
   .column { padding: var(--om-spacing-4) var(--om-spacing-4) var(--fab-clearance); gap: var(--om-spacing-4); }

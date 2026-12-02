@@ -14,6 +14,7 @@
  */
 
 import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos
+import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Interiors’", never "Interiors’s"
 
 export const SETUP_KEY = 'studio_setup'
 
@@ -189,24 +190,24 @@ export function welcomeFor(o: { name: string; role: string; studio: string; setu
   }
   if (o.role === 'Accounting') return {
     title,
-    body: `${by ? `${by} invited you to keep ${o.studio}’s books.` : `You keep ${o.studio}’s books.`} Invoices and client payments, purchase orders, bills and expenses wait for you in Finance.`,
+    body: `${by ? `${by} invited you to keep ${possessive(o.studio)} books.` : `You keep ${possessive(o.studio)} books.`} Invoices and client payments, purchase orders, bills and expenses wait for you in Finance.`,
     action: { label: 'Open Finance', href: '/company/finance' },
   }
   /* (S44O — call C6) the lead desk's first visit: the pipeline is theirs to hand out, the lead set-up theirs to change *(invented copy)* */
   if (o.role === 'Marketing') return {
     title,
-    body: `${by ? `${by} invited you to look after ${o.studio}’s leads.` : `You look after ${o.studio}’s leads.`} New enquiries land in Leads for you to put a member on; where leads come from is in Settings › Lead management and Integrations.`,
+    body: `${by ? `${by} invited you to look after ${possessive(o.studio)} leads.` : `You look after ${possessive(o.studio)} leads.`} New enquiries land in Leads for you to put a member on; where leads come from is in Settings › Lead management and Integrations.`,
     action: { label: 'See the leads', href: '/leads' },
   }
   if (o.role === 'Owner' || o.role === 'Admin') return {
     title,
-    body: `${by ? `${by} invited you to ${o.studio}’s team` : `You’re on ${o.studio}’s team`} as ${o.role === 'Owner' ? 'an Owner' : 'an Admin'}: the leads, the projects and the studio’s settings are yours to run. Your photo and signature go in Your profile.`,
+    body: `${by ? `${by} invited you to ${possessive(o.studio)} team` : `You’re on ${possessive(o.studio)} team`} as ${o.role === 'Owner' ? 'an Owner' : 'an Admin'}: the leads, the projects and the studio’s settings are yours to run. Your photo and signature go in Your profile.`,
     action: { label: 'See the leads', href: '/leads' },
   }
   return {
     title,
     /* (S42 audit A-19) a member just invited is on no lead yet — the welcome says what will come, not what isn't there */
-    body: `${by ? `${by} invited you to ${o.studio}’s team.` : `You’re on ${o.studio}’s team.`} ${o.noLeads ? `Your leads, ${wordsFor('todo').many} and the studio’s messages land here as you’re added to them.` : `Start with the leads you’re on — your ${wordsFor('todo').many} and the studio’s messages are beside them.`} Your photo and signature go in Your profile; they print on the quotes you prepare.`,
+    body: `${by ? `${by} invited you to ${possessive(o.studio)} team.` : `You’re on ${possessive(o.studio)} team.`} ${o.noLeads ? `Your leads, ${wordsFor('todo').many} and the studio’s messages land here as you’re added to them.` : `Start with the leads you’re on — your ${wordsFor('todo').many} and the studio’s messages are beside them.`} Your photo and signature go in Your profile; they print on the quotes you prepare.`,
     action: { label: 'See my leads', href: '/leads' },
   }
 }

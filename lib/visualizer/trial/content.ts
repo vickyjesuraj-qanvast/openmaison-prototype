@@ -150,7 +150,7 @@ export const TRIAL_TOOL_CONTENT: Record<TrialTool, ToolContent> = {
       { title: 'Fine Control', desc: 'Adjust warmth, brightness, sun angle, shadow depth, and individual fixtures.' },
       ...SHARED_FEATURES,
     ],
-    faqs: [{ q: 'Does this change my furniture too?', a: 'No — lighting changes color temperature, brightness, shadows, and fixtures only. Furniture and layout stay exactly as they are.' }, ...SHARED_FAQS],
+    faqs: [{ q: 'Does this change my furniture too?', a: 'No — lighting changes colour temperature, brightness, shadows, and fixtures only. Furniture and layout stay exactly as they are.' }, ...SHARED_FAQS],
   },
   furniture: {
     headline: 'Change the furniture in any room in seconds', accent: 'Change',
@@ -178,10 +178,10 @@ export const TRIAL_TOOL_CONTENT: Record<TrialTool, ToolContent> = {
     ],
     features: [
       { title: 'Two Clearing Modes', desc: 'Keep built-ins in place, or strip everything back to bare walls, floor, and ceiling.' },
-      { title: 'Camera Stays Put', desc: 'Wall color, flooring, and camera angle are preserved exactly — only the clutter goes.' },
+      { title: 'Camera Stays Put', desc: 'Wall colour, flooring, and camera angle are preserved exactly — only the clutter goes.' },
       ...SHARED_FEATURES,
     ],
-    faqs: [{ q: 'Will it change my walls or floor?', a: 'No — Defurnish only removes furniture and (optionally) built-ins. Wall color, flooring, and camera angle are preserved exactly.' }, ...SHARED_FAQS],
+    faqs: [{ q: 'Will it change my walls or floor?', a: 'No — Defurnish only removes furniture and (optionally) built-ins. Wall colour, flooring, and camera angle are preserved exactly.' }, ...SHARED_FAQS],
   },
   sketch: {
     headline: 'Turn a sketch into a photo in seconds', accent: 'Turn',

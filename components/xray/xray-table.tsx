@@ -49,7 +49,7 @@ function RowMenu({ name, actions }: { name: string; actions: RowAction[] }) {
       <span className={styles.actionsInner}>
         <span className={styles.float} ref={anchor}>
           {/* (REG-729) the parked row action is the house 36 primary kebab, as every table's (it was bare) */}
-          <Tooltip label="More actions" disabled={open}><IconButton icon="more_vert" label={`More actions for ${name}`} size={36} variant="primary" className={styles.kebab} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)} /></Tooltip>
+          <Tooltip label="More actions" disabled={open}><IconButton icon="more_vert" label={`More actions for ${name}`} size={36} variant="bare" className={styles.kebab} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)} /></Tooltip>
         </span>
       </span>
       <PortalMenu open={open} anchor={anchor} onClose={() => setOpen(false)} align="right" width={MENU_WIDTH.standard} role="menu" sheetTitle={name}>

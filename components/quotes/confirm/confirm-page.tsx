@@ -157,7 +157,7 @@ export function ConfirmPage({ token, data, extras }: { /** (pending modules S04)
             <label className={styles.optionalRow}>
               <Checkbox isSelected={picks.has(o.id)} onChange={(on: boolean) => toggle(o.id, on)} aria-label={`Add ${o.name}`} />
               <span className={styles.optionalName}>{o.name}</span>
-              <span className={styles.optionalPrice}>{money2(o.minor)}</span>
+              <span className={styles.optionalPrice}>{money2(o.minor)}{o.withGst ? <span className={styles.optionalGst}> with GST</span> : null}</span>
             </label>
           </li>
         ))}
@@ -174,7 +174,7 @@ export function ConfirmPage({ token, data, extras }: { /** (pending modules S04)
         {optional.map((o) => (
           <li key={o.id} className={styles.optionalAsk} data-testid="confirm-optional-row">
             <span className={styles.optionalName}>{o.name}</span>
-            <span className={styles.optionalPrice}>{money2(o.minor)}</span>
+            <span className={styles.optionalPrice}>{money2(o.minor)}{o.withGst ? <span className={styles.optionalGst}> with GST</span> : null}</span>
             <span className={styles.optionalAskPress}>
               <Button appearance="text" onPress={() => { setAskNote(`Please add “${o.name}” to my quote.`); setAskOpen(true) }} data-testid="confirm-optional-ask">{`Ask ${designerFirst} to add it`}</Button>
             </span>
@@ -314,6 +314,7 @@ export function ConfirmPage({ token, data, extras }: { /** (pending modules S04)
           ) : state === 'confirmed' && confirmed ? (
             <>
               <CountersignLine cs={data.data.countersign} />   {/* (UAT round 2026-11-01, rows 621 · 623) the phone's bar says it too */}
+              <p className={styles.barNote} data-testid="confirm-next-bar">{vo ? `Your contract with ${studioName} is now ${money2(vo.after)}.` : `${studioName} will send the agreement for your signature next.`}</p>   {/* (the sales demo 2026-11-30, Q24) what happens next, the card's own words, on the phone's bar too */}
               <div className={styles.barRow}>
                 <span className={styles.barState}><Icon name="check_circle" size={24} /><span>{vo ? 'Approved' : 'Confirmed'} by {confirmed.by} on {displayDate(confirmed.at)}</span></span>
                 <Button variant="secondary" appearance="outlined" size="lg" iconStart={<Icon name="download" size={20} />} onPress={download} data-testid="confirm-bar-download">Download</Button>

@@ -22,6 +22,7 @@ import { quadUsable, type Quad } from '@/lib/planner/corners'
 import { SizeFields, sizeOf, type Measured } from './size-fields'
 import styles from './photo-dialog.module.css'
 import { ConnectionWords } from '@/components/om/connection-words'
+import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Interiors’", never "Interiors’s"
 
 /** Where the floor plan comes from: picked in the dialog, a file already in the client's Files, or a floor plan of the project's Floor plan tab. */
 export type PhotoFrom = { kind: 'upload' } | { kind: 'file'; fileId: string; name: string } | { kind: 'plan'; planId: string }
@@ -229,7 +230,7 @@ export function PhotoDialog({ open, onClose, target, from = { kind: 'upload' }, 
   const turnLine = !out ? '' : asItIs ? 'As it is on the Floor plan tab' : squared ? (clean ? 'Squared by its corners and cleaned' : 'Squared by its corners') : !clean ? 'As it was taken' : out.angle ? `Straightened by ${Math.abs(out.angle).toFixed(1)}° and cleaned` : 'Already straight — cleaned'
   const cornersOk = !!corners && !!read && quadUsable(corners, read.canvas.width, read.canvas.height)
   const sub = picked?.kind === 'personal' ? 'The picture stays with the layout — nothing goes to a client’s Files.'
-    : facts?.plan ? `${facts.plan.name}, from ${facts.name}’s Floor plan tab.`
+    : facts?.plan ? `${facts.plan.name}, from ${possessive(facts.name)} Floor plan tab.`
     : facts ? `For ${facts.name} — the photo is kept in their Files › Floor plans.` : 'From a floor-plan photo, in two steps.'
 
   return (
@@ -320,7 +321,7 @@ export function PhotoDialog({ open, onClose, target, from = { kind: 'upload' }, 
               ) : (
                 <SizeFields pic={{ src: out.data, width: out.width, height: out.height, share: out.share, read: out.read }} by={sizeBy} onBy={(v) => { setSizeBy(v); if (v === 'area') setMeasured(null) }}
                             area={area} onArea={setArea} measured={measured} onMeasured={setMeasured} tried={tried}
-                            areaHelper={startArea?.basis === 'lead' && facts?.areaSqft ? `${facts.name}’s home, ${facts.areaSqft.toLocaleString('en-SG')} sq ft on record` : `The planner’s ${startArea?.flat ?? 'flat'} — type the home’s own if you know it`} />
+                            areaHelper={startArea?.basis === 'lead' && facts?.areaSqft ? `${possessive(facts.name)} home, ${facts.areaSqft.toLocaleString('en-SG')} sq ft on record` : `The planner’s ${startArea?.flat ?? 'flat'} — type the home’s own if you know it`} />
               )}
             </section>
           </>

@@ -12,7 +12,7 @@ import { ConfirmDialog } from '@/components/om/confirm-dialog'
 import { EMAIL_PLATFORMS, WEBHOOK_PLATFORMS, webhookUrl, type Webhook, type WebhookPlatform } from '@/lib/settings/types'
 import { connectGmail, createWebhook, disconnectGmail, regenerateWebhook, revokeWebhook, simulateWebhook, syncGmail } from '@/app/leads/capture-actions'
 import { HelpLink } from './help-link'
-import { useComingSoon, useSnackbar } from '@/components/om/snackbar'
+import { useSnackbar } from '@/components/om/snackbar'
 import { useCopy } from '@/components/om/use-copy'
 import { CompanyShell } from './company-shell'
 import { IntegrationsGhost } from './company-ghosts'
@@ -24,6 +24,11 @@ import type { XeroStatus } from '@/lib/finance/xero'
 import { connectXero, disconnectXero } from '@/app/finance/xero-actions'
 import { couldnt, refusalOf } from '@/components/leads/tasks/use-run'
 import styles from './integrations-view.module.css'
+import { Tooltip } from '@/components/om/tooltip'
+import { DemoNote } from '@/components/om/demo-note'
+import { Disclosure } from '@/components/om/disclosure'
+import { knobOf } from '@/lib/menu/model'
+import { INTEGRATIONS_DEMO_LINE } from '@/lib/company/copy'
 import { SIMULATED_WORDS, type SimulatedKey } from '@/lib/services/registry'   // (pending modules S34)
 import { QANVAST_CONNECTION } from '@/lib/qanvast-listing/model'   // (pending modules S37)
 import { INTAKE_READ } from './integrations-read'   // (UAT round 2026-11-02, row 640)
@@ -32,11 +37,15 @@ type Arrival = { fileName: string; at: number; rows: number }
 /** (pending modules S34) The connections that are still stand-ins here — the studio reads it on each card (lib/services/registry.ts's words). */
 /* (pending modules S37) the listing's own line is Company › Profile's, not a connection here */
 export type Simulated = Record<Exclude<SimulatedKey, 'listing' | 'qanvastAccount'>, boolean> & { calendar: boolean }   /* (pending modules S41b-5) Qanvast Ops › Lead credits · Reviews say their own line */
+/** (the sales demo 2026-11-30, F4 · W-02) the page's one quiet line *(invented copy)* */
 const ALL_SIMULATED: Simulated = { qanvast: true, email: true, meta: true, gmail: true, xero: true, calendar: true }
 /* (the restore 2026-10-31, R-262) a stand-in says so in its own line under the card's help again, at every width — the calm build's Demo chip
    (the sentence its tooltip, which a finger never opened) went with it */
+/* (the sales demo 2026-11-30, F4 · W-02) …and said once now: the page's one quiet "Demo data" line (below) says it for every card, and each card keeps
+   its own sentence behind the quiet Demo chip (its tooltip, on hover, focus and a tap) — "Simulated on this prototype" five times down a page was the
+   loudest thing on it. Reverses R-262's five visible lines; the handles stay. */
 function SimulatedLine({ k, on }: { k: Exclude<SimulatedKey, 'listing'>; on: boolean }) {
-  return on ? <span className={styles.hint} data-testid={`int-simulated-${k}`}>{SIMULATED_WORDS[k]}</span> : null
+  return on ? <DemoNote text={SIMULATED_WORDS[k]} testId={`int-simulated-${k}`} /> : null
 }
 /* (5-14 · W-336) one status word for "is it on": Connected (green) or Not connected */
 const Status = ({ on, n }: { on: boolean; n?: number }) => (on ? <MetaChip color="green">{n ? `Connected · ${n}` : 'Connected'}</MetaChip> : <MetaChip>Not connected</MetaChip>)
@@ -98,7 +107,9 @@ export function IntegrationsView({ capture: initial, studioName, arrivals, from,
   /** (pending modules S34) which connections are still the prototype's stand-ins (lib/services/registry.ts) — each says so plainly */ simulated?: Simulated }) {
   const router = useRouter()
   const snackbar = useSnackbar()
-  const comingSoon = useComingSoon()
+  const partner = knobOf('qanvastPartner') === 'on'   // (the sales demo 2026-11-30, W-01) off: no Qanvast card, no Qanvast word
+  /* the portals a studio's mailbox reads from — Qanvast's own address only for a Qanvast partner (an off studio's stored pick stays, unshown) */
+  const emailPlatforms = EMAIL_PLATFORMS.filter((x) => partner || x !== '@qanvast.com')
   const [capture, setCapture] = useState(initial)
   const [busy, setBusy] = useState<string | null>(null)
   const address = intakeAddress(studioName, capture.emailSlug)
@@ -129,6 +140,7 @@ export function IntegrationsView({ capture: initial, studioName, arrivals, from,
   const [domain, setDomain] = useState('')
   const activeHooks = capture.webhooks.filter((w) => w.active)
   const email = capture.email
+  const shownDomains = [...email.platforms.filter((x) => emailPlatforms.includes(x as never)), ...email.custom]
   const generate = async () => {
     if (busy) return
     setBusy('hook')
@@ -184,7 +196,9 @@ export function IntegrationsView({ capture: initial, studioName, arrivals, from,
     <CompanyShell title="Integrations" from={from} skeleton={<IntegrationsGhost />}>
       <div className={styles.layout} data-testid="integrations">
         {canManage ? null : <ReadOnlyNote text="Only Owners, Admins and Marketing change how leads come in; an Owner or an Admin connects Xero." />}   {/* (S44O — C6) invented copy */}   {/* (sweep S4 #16) */}
-        <section className={styles.card} aria-labelledby="int-qanvast">
+        {/* (the sales demo 2026-11-30, F4) the page's one quiet line: what a connection does in a demo, said once *(invented copy)* */}
+        <p className={styles.hint} data-testid="int-demo-line">{INTEGRATIONS_DEMO_LINE(partner)}</p>
+        {partner ? <section className={styles.card} aria-labelledby="int-qanvast">
           <div className={styles.cardHead}>
             {/* (pending modules S37) the card follows the studio's listing on Qanvast — its one home is Company › Profile */}
             <div className={styles.titleRow}><h2 id="int-qanvast" className={styles.cardTitle}>Qanvast</h2><Status on={qanvastListed} /></div>
@@ -193,7 +207,7 @@ export function IntegrationsView({ capture: initial, studioName, arrivals, from,
               : <p className={styles.cardHelp} data-testid="int-qanvast-help">{QANVAST_CONNECTION.notListed.lead}<HelpLink href="/company/profile#qanvast" testId="int-qanvast-listing">{QANVAST_CONNECTION.notListed.link}</HelpLink>{QANVAST_CONNECTION.notListed.end}</p>}
             <SimulatedLine k="qanvast" on={simulated.qanvast} />
           </div>
-        </section>
+        </section> : null}
 
         <section id="email" className={styles.card} aria-labelledby="int-email" data-testid="int-email">
           <div className={styles.cardHead}>
@@ -249,7 +263,7 @@ export function IntegrationsView({ capture: initial, studioName, arrivals, from,
             <div className={styles.row}>
               {/* (5-14) the words first, Connect outlined at the card's right — the same place on every card */}
               {/* (the restore 2026-10-31, R-262) the stand-in said here again, as before the calm build */}
-              <span className={styles.rowWords}>{canManage ? 'The platform opens Meta’s login; the prototype connects a stand-in page.' : 'An Owner or an Admin connects the studio’s Facebook page.'}</span>
+              <span className={styles.rowWords}>{canManage ? 'In this demo, Connect adds a sample Facebook page — no login opens.' : 'An Owner or an Admin connects the studio’s Facebook page.'}</span>
               {canManage ? <Button variant="secondary" appearance="outlined" iconStart={<Icon name="link" size={20} />} onPress={() => { void save({ meta: { ...capture.meta, connected: true, page: `${studioName.replace(/ Pte\.? Ltd\.?$/i, '')} · Facebook page` } }, 'Meta Lead Ads connected') }}>Connect a Facebook page</Button> : null}
             </div>
           )}
@@ -266,12 +280,15 @@ export function IntegrationsView({ capture: initial, studioName, arrivals, from,
           </div>
           {/* (the restore 2026-10-31, R-263) the three steps and the accepted fields on the card again (the calm build had folded them behind "For
               your developer") — the first step names the button by its calm-build name, Make a link, and a URL is "the link" as the card says it */}
-          <ol className={styles.steps}>
-            <li>Make a link below and paste it into your form / integration tool.</li>
-            <li>When someone submits the form, a POST request is sent to the link.</li>
-            <li>The lead appears in your Leads page — unread, or in Review imported leads when the phone is already known.</li>
-          </ol>
-          <span className={styles.hint}>Accepted JSON fields: name, phone, email, budget, property_type, notes, source. Also accepts common aliases like full_name, mobile, message.</span>
+          {/* (the sales demo 2026-11-30, F4) the developer's words — POST, JSON, the accepted fields — behind "For your developer"; nothing removed */}
+          <Disclosure title="For your developer" testId="int-webhook-dev">
+            <ol className={styles.steps}>
+              <li>Make a link below and paste it into your form / integration tool.</li>
+              <li>When someone submits the form, a POST request is sent to the link.</li>
+              <li>The lead appears in your Leads page — unread, or in Review imported leads when the phone is already known.</li>
+            </ol>
+            <span className={styles.hint}>Accepted JSON fields: name, phone, email, budget, property_type, notes, source. Also accepts common aliases like full_name, mobile, message.</span>
+          </Disclosure>
           {canManage ? (
             <div className={styles.newHook} data-testid="new-webhook">
               <span className={styles.eyebrow}>New link</span>
@@ -345,7 +362,7 @@ export function IntegrationsView({ capture: initial, studioName, arrivals, from,
           {/* (UAT round 2026-11-02, rows 640 + 638) what connecting Gmail lets OpenMaison read — the same lines before and after connecting */}
           <ReadNote testId="int-gmail-read" rows={[
             ['What it asks for', `Google’s read-only permission for the one inbox you connect${email.connected && email.address ? ` (${email.address})` : ''}, and that inbox’s address. It can’t send, change or delete your mail.`],
-            ['Which emails', <span key="which" data-testid="int-gmail-read-domains">{`Only mail from ${[...email.platforms, ...email.custom].length ? [...email.platforms, ...email.custom].join(' · ') : 'the platforms and domains you tick below'} — new mail since the last sync.`}</span>],
+            ['Which emails', <span key="which" data-testid="int-gmail-read-domains">{`Only mail from ${shownDomains.length ? shownDomains.join(' · ') : 'the platforms and domains you tick below'} — new mail since the last sync.`}</span>],
             ['What we keep', 'Each enquiry as a lead — the name, mobile, email, budget, property type and the message — and which emails were read, so none comes in twice.'],
             ['Everything else', 'Never opened, read or kept.'],
             ['The private way', <span key="private">Connect an inbox you use only for enquiries, or use the <HelpLink href="#email" testId="int-gmail-read-forward">forwarding address</HelpLink> instead — then we see only what your form sends or you forward.</span>],
@@ -357,7 +374,7 @@ export function IntegrationsView({ capture: initial, studioName, arrivals, from,
               <div className={styles.forms}>
                 <span className={styles.eyebrow}>Platforms to monitor</span>
                 {/* (REG-614) The house chips; the custom domains below are the DS Tag with its remove, as the lead form's picked members. */}
-                <Chips multiple label="Platforms to monitor" options={EMAIL_PLATFORMS} value={email.platforms} disabled={!canManage}
+                <Chips multiple label="Platforms to monitor" options={emailPlatforms} value={email.platforms.filter((x) => emailPlatforms.includes(x as never))} disabled={!canManage}
                        onChange={(platforms) => { const added = platforms.find((x) => !email.platforms.includes(x)); const gone = email.platforms.find((x) => !platforms.includes(x)); void save({ email: { ...email, platforms } }, added ? `${added} monitored` : `${gone} no longer monitored`) }} />
               </div>
               <div className={styles.forms}>
@@ -432,7 +449,7 @@ export function IntegrationsView({ capture: initial, studioName, arrivals, from,
           <div className={styles.cardHead}><h2 id="int-soon" className={styles.cardTitle}>Coming</h2></div>
           <ul className={styles.soon}>
             {/* (one-home N-09) Xero left Coming for its own card above; (pending modules S23) Google Calendar too — Calendar invites; Zoho Books stays to come */}
-            <li><span><strong>Zoho Books</strong> — invoices and payments two ways.</span><Button appearance="text" onPress={comingSoon}>Notify me</Button></li>
+            <li><span><strong>Zoho Books</strong> — invoices and payments two ways.</span><Tooltip label="Zoho Books isn’t available yet"><span><Button appearance="text" isDisabled>Notify me</Button></span></Tooltip></li>   {/* (the sales demo 2026-11-30, audit C) rests with its reason — it was a press that only said "Coming soon" */}
           </ul>
         </section>
       </div>

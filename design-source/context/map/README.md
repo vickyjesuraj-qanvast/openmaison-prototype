@@ -96,6 +96,8 @@ CLAUDE.md › Map › Rounds — never a paragraph in CLAUDE.md.
 82. [The studio menu — one Settings, with Marketplace and Reports, in the studio menu for every studio; the open list as recommended (REG-7194…7199, 2026-11-28, uncommitted)](82-the-studio-menu.md)
 83. [The phone pass — every module redesigned for a phone, and the desk ↔ phone parity check (REG-7200…7277 · 7320…7337 · 7380…7408 · 7440…7442, 2026-11-29 overnight, uncommitted)](83-the-phone-pass.md)
 84. [Studio notifications as 1.0 has it — one row per area, the quiet start, nothing more (REG-7443…7467, 2026-11-30)](84-studio-notifications-as-1-0-has-it.md)
+85. [The sales demo — the audit's ten stoppers, fixed as recommended (REG-7468…7472, 2026-11-30)](85-the-sales-demo.md)
+86. [The sales demo, round 2 — the audit's remaining rows built as recommended, in five lanes and the pending items after it (REG-7480…7920, 2026-12-01)](86-the-sales-demo-round-2.md)
 
 ## The status paragraph that opened CLAUDE.md (as of 2026-11-26, kept verbatim)
 

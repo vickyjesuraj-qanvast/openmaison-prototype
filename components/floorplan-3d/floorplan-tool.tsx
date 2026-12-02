@@ -24,6 +24,7 @@ import { PhotoDialog } from '@/components/planner/photo/photo-dialog'   // (UAT 
 import welcome from '@/components/visualizer/home/welcome.module.css'
 import pageStyles from '@/app/leads/leads.module.css'
 import styles from './floorplan-tool.module.css'
+import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Interiors’", never "Interiors’s"
 
 type Source = { kind: 'sample'; sample: SamplePlan } | { kind: 'own'; name: string }
 type Stage = 'idle' | 'reading' | 'confirm' | 'generating' | 'done' | 'error'
@@ -264,7 +265,7 @@ export function FloorplanTool({ live, materials = [] }: { /** an image model ans
           ) : stage === 'reading' || stage === 'generating' ? (
             <section className={styles.card} aria-label={FP3D_WORDS.title}>
               <ProgressCard glyph="view_in_ar" testId="fp3d-progress" steps={FP3D_WORDS.pipeline} at={step}
-                            title={stage === 'reading' ? 'Reading your floor plan…' : sample ? `Opening the ${sample.name}’s ${lookLabel(look).toLowerCase()} view…` : 'Creating your 3D floor plan…'}
+                            title={stage === 'reading' ? 'Reading your floor plan…' : sample ? `Opening the ${possessive(sample.name)} ${lookLabel(look).toLowerCase()} view…` : 'Creating your 3D floor plan…'}
                             help={stage === 'reading' ? 'Straightening and cleaning it — a moment.' : sample ? FP3D_WORDS.sampleWait : 'This takes about half a minute — please keep this page open.'} />
               {/* (2026-10-27) 1.0: the plan stays in view, faded, while it renders */}
               {stage === 'generating' && out ? (
@@ -449,7 +450,8 @@ function paletteDrawing(hexes: readonly string[]): string {
 function LookCards({ on, notReady, onPick, testId }: { on: Look; notReady: (l: Look) => string | null; onPick: (l: Look) => void; testId: string }) {
   return (
     <div className={styles.looks} role="radiogroup" aria-label="Style">
-      {LOOK_CHOICES.map((o) => {
+      {/* (the sales demo 2026-11-30, F7) a look a sample has no view of is not offered — a dead card is no choice; own plans offer both */}
+      {LOOK_CHOICES.filter((o) => !notReady(o.value)).map((o) => {
         const why = notReady(o.value)
         return <ChoiceCard key={o.value} title={o.label} help={why ?? o.line} picture={o.example} selected={on === o.value} disabled={!!why} onSelect={() => onPick(o.value)} testId={`${testId}-${o.value}`} />
       })}

@@ -1,4 +1,5 @@
 import { isDueKind, splitWord, type DueKind, type PaymentRow } from './payments'
+import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Interiors’", never "Interiors’s"
 
 /**
  * (UAT round 2026-11-01, rows 554 · 642 — Style ID's "a formal change request workflow requiring admin or management approval before any payment
@@ -61,7 +62,7 @@ export const askSplitWord = (rows: ChangeRow[]) => splitWord(rows)
 export const PAYMENT_LOCK_RULE = 'While the studio locks the payment schedule, only an Owner or an Admin changes it — pick one of the studio’s schedules, or ask for a change'
 export const NOT_STUDIO_SPLIT = 'While the payment schedule is locked, you can pick a schedule an Owner or an Admin made'
 export const ASK_ANSWER_RULE = 'Only an Owner or an Admin answers an ask to change the payment schedule'
-export const ASK_WAITING = (by: string) => `${by}’s ask to change the schedule is waiting — an Owner or an Admin answers it first`
+export const ASK_WAITING = (by: string) => `${possessive(by)} ask to change the schedule is waiting — an Owner or an Admin answers it first`
 export const ASK_GONE = 'This ask has been answered or withdrawn — reload to see the schedule as it is'
 export const ASK_SHARES = 'The payments must add up to 100% — change the shares so they do'
 export const ASK_NOTE = 'Say why — the Owner or Admin who answers reads it'
@@ -81,12 +82,12 @@ export function paymentChangeLines(changes: StoredChange[], who: (id: string | n
   for (const c of changes) {
     const split = askSplitWord(parseChangeRows(c.rowsJson))
     if (c.kind === 'ask') {
-      out.push({ id: `${c.id}-asked`, at: c.at, by: c.byId, text: `${who(c.byId)} asked to change ${o.quote}’s payment schedule to ${split}${c.note ? ` — “${c.note}”` : ''}` })
-      if (c.answeredAt && c.status === 'approved') out.push({ id: `${c.id}-approved`, at: c.answeredAt, by: c.answeredBy, text: `${who(c.answeredBy)} approved the change — ${o.quote}’s payment schedule is ${split} now` })
-      else if (c.answeredAt && c.status === 'sent_back') out.push({ id: `${c.id}-back`, at: c.answeredAt, by: c.answeredBy, text: `${who(c.answeredBy)} sent back the change to ${o.quote}’s payment schedule${c.answerNote ? ` — “${c.answerNote}”` : ''}` })
-      else if (c.answeredAt && c.status === 'withdrawn') out.push({ id: `${c.id}-withdrawn`, at: c.answeredAt, by: c.byId, text: `${who(c.byId)} withdrew the ask to change ${o.quote}’s payment schedule` })
-    } else if (c.status === 'done' && c.kind === 'pick') out.push({ id: c.id, at: c.at, by: c.byId, text: `${who(c.byId)} picked the studio’s ${split} for ${o.quote}’s payment schedule` })
-    else if (c.status === 'done' && c.kind === 'rule') out.push({ id: c.id, at: c.at, by: c.byId, text: `${cap(o.quote)}’s payment schedule moved to ${split} — the studio’s schedule for its total` })
+      out.push({ id: `${c.id}-asked`, at: c.at, by: c.byId, text: `${who(c.byId)} asked to change ${possessive(o.quote)} payment schedule to ${split}${c.note ? ` — “${c.note}”` : ''}` })
+      if (c.answeredAt && c.status === 'approved') out.push({ id: `${c.id}-approved`, at: c.answeredAt, by: c.answeredBy, text: `${who(c.answeredBy)} approved the change — ${possessive(o.quote)} payment schedule is ${split} now` })
+      else if (c.answeredAt && c.status === 'sent_back') out.push({ id: `${c.id}-back`, at: c.answeredAt, by: c.answeredBy, text: `${who(c.answeredBy)} sent back the change to ${possessive(o.quote)} payment schedule${c.answerNote ? ` — “${c.answerNote}”` : ''}` })
+      else if (c.answeredAt && c.status === 'withdrawn') out.push({ id: `${c.id}-withdrawn`, at: c.answeredAt, by: c.byId, text: `${who(c.byId)} withdrew the ask to change ${possessive(o.quote)} payment schedule` })
+    } else if (c.status === 'done' && c.kind === 'pick') out.push({ id: c.id, at: c.at, by: c.byId, text: `${who(c.byId)} picked the studio’s ${split} for ${possessive(o.quote)} payment schedule` })
+    else if (c.status === 'done' && c.kind === 'rule') out.push({ id: c.id, at: c.at, by: c.byId, text: `${possessive(cap(o.quote))} payment schedule moved to ${split} — the studio’s schedule for its total` })
   }
   return out
 }

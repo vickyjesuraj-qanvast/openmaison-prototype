@@ -9,7 +9,7 @@ import { DateField } from '@/components/om/date-field'
 import { Chips } from '@/components/om/chips'
 import { Icon } from '@/components/om/icon'
 import { MSG } from '@/lib/forms'
-import { displayDate, inputDate, parseInputDate, startOfDay } from '@/lib/format'
+import { displayDate, inputDate, parseInputDate, startOfDay, greetName } from '@/lib/format'
 import { HOLD_PRESETS, HOLD_PRESET_DAYS, HOLD_REASON_MAX, type Hold } from '@/lib/projects/hold'
 import type { ProjectContracts } from '@/app/projects/actions'
 import { readClientTell, type ClientTell } from '@/app/projects/tell-actions'   // (simplify P2 §6.8) the client's number and page, read only
@@ -97,7 +97,7 @@ export function HoldProjectDialog({ open, name, client, hold, today, onClose, on
     if (w && t) { if (ok) w.go(waLink(t.phone, tellClientText('hold', { client: t.client, studio: t.studio, url: t.path ? `${window.location.origin}${t.path}` : null, reason: reason.trim(), until: until ? until.getTime() : null }))); else w.cancel() }
     if (ok) onClose()
   }
-  const first = client.split(/\s+/)[0] ?? client
+  const first = greetName(client)
   return (
     <Dialog open={open} onClose={onClose} title={hold ? 'Change the hold' : 'Put on hold'} subtitle={name} width={400} size="form"
             footer={<><Button variant="secondary" appearance="outlined" onPress={onClose}>Cancel</Button><Button onPress={() => { void save() }} isDisabled={busy} data-testid="hold-save">{busy ? 'Saving…' : hold ? 'Save' : 'Put on hold'}</Button></>}>

@@ -8,10 +8,11 @@ import { dueBucketOf } from '@/lib/leads/task-groups'   // (the bug-hunt 2026-11
 import { opensProjectView } from '@/lib/settings/roles'
 import { viaTodoPlace } from '@/lib/menu/todo-door'   // (the to-do doors, REG-6104)
 import type { TodoShape } from '@/components/leads/detail/tab-ghost-for'
+import { greetName } from '@/lib/format'
 
 /** (the calm project 2026-11-21, P5) How many buttons the brief draws — its own, less the ones a Needs your attention row already offers. */
 function briefActionsOf(d: ProjectDetail): number {
-  const first = d.lead.name.split(/\s+/)[0] ?? d.lead.name
+  const first = greetName(d.lead.name)
   const words = d.needs.map((r) => ({ kind: r.kind, words: headerLabel(r, first) }))
   const brief = projectBriefs(briefFactsOf(d))[0]
   return brief ? brief.actions.filter((l) => !offeredByNeeds(l, words)).length : 0

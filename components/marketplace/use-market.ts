@@ -8,6 +8,7 @@ import { waLink } from '@/lib/portal/model'
 import { withFrom } from '@/lib/nav'
 import { askWay, brandMessage, dealMessage, type DealAsk, type DealView, type MarketViewer, type VendorLink } from '@/lib/marketplace/model'
 import { addBrandToVendors, askForDeal } from '@/app/marketplace/actions'
+import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Interiors’", never "Interiors’s"
 
 /** Finance › Vendors, opened on this vendor, with the way back (REG-465). */
 export const vendorHref = (v: VendorLink, here: string) => withFrom(`/company/finance/vendors?open=${encodeURIComponent(v.id)}`, here)
@@ -50,7 +51,7 @@ export function useMarket({ viewer, studioName, here }: { viewer: MarketViewer; 
     try {
       const r = await askForDeal(d.id, { how: way })
       if ('error' in r) { snackbar({ message: couldnt('note that you asked for it', refusalOf(r.error)) }); return null }
-      snackbar({ message: way === 'whatsapp' ? `Your message to ${d.brandName} is in WhatsApp` : way === 'email' ? `Your email to ${d.brandName} is ready to send` : `${d.brandName}’s page for the deal is open in a new tab` })
+      snackbar({ message: way === 'whatsapp' ? `Your message to ${d.brandName} is in WhatsApp` : way === 'email' ? `Your email to ${d.brandName} is ready to send` : `${possessive(d.brandName)} page for the deal is open in a new tab` })
       router.refresh()
       return r.ask
     } catch (e) { snackbar({ message: couldnt('note that you asked for it', refusalOf(e)) }); return null }

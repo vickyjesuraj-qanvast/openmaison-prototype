@@ -34,7 +34,7 @@ const PERIODS: { key: Period; label: string }[] = [
 ]
 const COLUMN_SETS = ['Everything', 'As the list shows'] as const
 
-export function ExportDialog<R = LeadRow>({ open, rows = [], all, shown, selected, listingColumns, statement: statementSpec, now, onClose, onDone, title = 'Export Leads', download, scope: counts, option, initialFormat }: {
+export function ExportDialog<R = LeadRow>({ open, rows = [], all, shown, selected, listingColumns, statement: statementSpec, now, onClose, onDone, title = 'Export leads', download, scope: counts, option, initialFormat }: {
   open: boolean; rows?: LeadRow[]; onClose: () => void; onDone: (fileName: string, format: ExportFormat, count?: number) => void
   /** The statement's two sets — every row, and what the list shows — plus the listing's visible column keys, in order. */
   all?: R[]; shown?: R[]; listingColumns?: string[]

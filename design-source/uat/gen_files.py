@@ -52,12 +52,12 @@ Plumbing	Kitchen sink and washer points	2	point	280	560'''))
 rival = tsv('''Item	Qty	Unit	Rate	Amount	Trade	Area
 Hack existing kitchen floor and wall tiles	1	Lot	1500	1500	Hacking	Kitchen
 Supply and lay homogeneous floor tiles	140	sqft	10	1400	Masonry	Kitchen
-Kitchen top and bottom cabinets with Blum soft-closing hinges	22	ft run	230	5060	Carpentry	Kitchen
+Kitchen top and bottom cabinets with Hingewell soft-closing hinges	22	ft run	230	5060	Carpentry	Kitchen
 Laminate countertop	11	ft run	90	990	Carpentry	Kitchen
 Full-height wardrobe, swing doors	10	ft run	180	1800	Carpentry	Master Bedroom
 Lighting points	16	point	60	960	Electrical	Whole unit
 KDK ceiling fan points	2	point	130	260	Electrical	Living
-Painting to the entire unit, Dulux	1	Lot	1500	1500	Painting	Whole unit
+Painting to the entire unit, Evercoat	1	Lot	1500	1500	Painting	Whole unit
 Design and 3D drawings	1	Lot	0	0	Design
 Haulage and disposal of debris	1	Lot	0	0	Hacking	Whole unit''')
 xlsx('rival-quote-urban-nest.xlsx', rival)
@@ -157,7 +157,7 @@ for (x, y_, s) in [(150, 640, 'Living & Dining'), (420, 640, 'Master Bedroom'), 
 p.text(56, 260, 'Not to scale. Sample file for the OpenMaison 2.0 user acceptance test.', size=9)
 write_pdf('sophia-floor-plan.pdf', [p], 'Sophia Wong floor plan (sample)')
 
-# Cove Interior's quotation — a table with the 20 lines the reader knows.
+# The bundled sample rival's quotation (round 17: it names the invented "Kopi Lane Interiors", the file name stays) — a table with the 20 lines the reader knows.
 rows = [l.split(' · ') for l in '''Design Services · — · Design consultation, space planning and 3D drawings · 1 · Lot · 0
 Wet Works · Kitchen · Hacking of existing kitchen floor and wall tiles · 1 · Lot · 1,500
 Wet Works · Kitchen · Supply and lay homogeneous floor tiles · 140 · sqft · 2,240
@@ -169,17 +169,17 @@ Plumbing Works · Common Bathroom · New plumbing points for WC, basin, shower a
 Electrical Works · Whole unit · Rewiring of the entire unit with new DB box · 1 · Lot · 3,800
 Electrical Works · Whole unit · Lighting points · 20 · point · 1,300
 Electrical Works · Whole unit · Power points · 16 · point · 1,200
-Carpentry Works · Kitchen · Kitchen top and bottom cabinets, Blum soft-closing hinges · 30 · ft run · 7,200
+Carpentry Works · Kitchen · Kitchen top and bottom cabinets, Hingewell soft-closing hinges · 30 · ft run · 7,200
 Carpentry Works · Kitchen · Quartz countertop · 12 · ft run · 2,400
 Carpentry Works · Master Bedroom · Full-height wardrobe with swing doors · 12 · ft run · 4,200
 Carpentry Works · Living & Dining · TV feature wall with console · 1 · Lot · 3,200
 Carpentry Works · Living & Dining · Shoe cabinet · 1 · Lot · 1,400
 Ceiling Works · Living & Dining · L-box false ceiling · 32 · ft run · 2,240
-Painting Works · Whole unit · Painting to the entire unit, Dulux · 1 · Lot · 1,900
+Painting Works · Whole unit · Painting to the entire unit, Evercoat · 1 · Lot · 1,900
 Glass Works · Common Bathroom · Tempered glass shower screen with door · 1 · set · 900
 Cleaning · Whole unit · Chemical wash and handover cleaning · 1 · Lot · 400'''.split('\n')]
 p = Page()
-p.text(40, 790, 'Cove Interior — Quotation', size=16, bold=True)
+p.text(40, 790, 'Kopi Lane Interiors — Quotation', size=16, bold=True)
 p.text(40, 770, 'Prepared for: Sophia Wong · Blk 201 Tampines Street 21 · 4-room HDB', size=9)
 X = [40, 118, 200, 440, 470, 505]; y = 740
 for i, h in enumerate(['Trade', 'Area', 'Item', 'Qty', 'Unit', 'Amount S$']): p.text(X[i], y, h, size=8, bold=True)
@@ -191,7 +191,7 @@ for r in rows:
     y -= 16
 p.line(40, y + 8, 560, y + 8)
 p.text(440, y - 8, 'Total S$42,680', size=10, bold=True)
-write_pdf('cove-interior-quotation.pdf', [p], 'Cove Interior Quotation')
+write_pdf('cove-interior-quotation.pdf', [p], 'Kopi Lane Interiors Quotation')
 
 # Gerald Tan's signed paper contract.
 p = Page(); y = 780
@@ -203,4 +203,159 @@ for line, size, bold in [('DEMO STUDIO PTE LTD — RENOVATION AGREEMENT', 13, Tr
     y -= 24
 p.line(56, 572, 250, 572); p.line(320, 572, 520, 572)
 write_pdf('gerald-tan-signed-contract.pdf', [p], 'Gerald Tan renovation agreement (signed)')
+
+# ── The sales demo's presenter files (round 16, 2026-11-30) ─────────────────────────────────────────────────────────────────────────
+# Invented people and an invented rival — nothing here names a real firm or person. Each reads through the house readers as the demo needs.
+# A rival's quotation under an invented studio's name: the Cove reference's 20 lines, read by their own words ("Kopi Lane Interiors").
+p = Page()
+p.text(40, 790, 'Kopi Lane Interiors — Quotation', size=16, bold=True)
+p.text(40, 770, 'Prepared for: Sophia Wong · Blk 201 Tampines Street 21 · 4-room HDB', size=9)
+y = 740
+for i, h in enumerate(['Trade', 'Area', 'Item', 'Qty', 'Unit', 'Amount S$']): p.text(X[i], y, h, size=8, bold=True)
+p.line(40, y - 5, 560, y - 5)
+y -= 20
+for r in rows:
+    item = r[2] if len(r[2]) <= 50 else r[2][:48] + '…'
+    for i, v in enumerate([r[0], r[1], item, r[3], r[4], r[5]]): p.text(X[i], y, v, size=7.5)
+    y -= 16
+p.line(40, y + 8, 560, y + 8)
+p.text(440, y - 8, 'Total S$42,680', size=10, bold=True)
+write_pdf('kopi-lane-interiors-quotation.pdf', [p], 'Kopi Lane Interiors Quotation')
+
+# A signed quotation: the studio's own, the client's acceptance beneath it (the Won step's "signed quote" upload).
+SQ = [('Hacking and Dismantling', 'Kitchen', 'Hack existing kitchen floor and wall tiles, cart away debris', 1, 'Lot', 1850),
+      ('Masonry and Tiling', 'Kitchen', 'Lay 600 x 600 floor tiles with skirting', 130, 'sqft', 2210),
+      ('Masonry and Tiling', 'Bathrooms', 'Waterproof, screed and tile two bathrooms, floor and walls', 420, 'sqft', 5880),
+      ('Carpentry', 'Kitchen', 'Kitchen cabinets, top and bottom, soft-close hinges', 26, 'ft run', 6240),
+      ('Carpentry', 'Master Bedroom', 'Built-in wardrobe, sliding doors', 11, 'ft run', 3850),
+      ('Carpentry', 'Living and Dining', 'TV feature wall with floating console', 1, 'Lot', 2900),
+      ('Electrical', 'Whole unit', 'Rewire to a new DB, 16 light and 14 power points', 1, 'Lot', 4350),
+      ('Plumbing', 'Kitchen and Bathrooms', 'New water points and drainage, sanitary ware installed', 1, 'Lot', 3300),
+      ('Painting', 'Whole unit', 'Two coats of emulsion over sealer, ceilings and walls', 1, 'Lot', 2700),
+      ('Glass', 'Bathrooms', 'Frameless shower screens, two', 2, 'Pieces', 1560)]
+total = sum(r[5] for r in SQ)
+p = Page()
+p.text(40, 790, 'Demo Studio Pte Ltd — Quotation OM-10031', size=16, bold=True)
+p.text(40, 770, 'Prepared for: Hui Ling Ong · Blk 645 Yishun Ring Road · 4-room HDB · Date: 14 October 2026', size=9)
+y = 740
+for i, h in enumerate(['Trade', 'Area', 'Item', 'Qty', 'Unit', 'Amount S$']): p.text(X[i], y, h, size=8, bold=True)
+p.line(40, y - 5, 560, y - 5)
+y -= 20
+for r in SQ:
+    for i, v in enumerate([r[0], r[1], r[2][:50], str(r[3]), r[4], f'{r[5]:,}']): p.text(X[i], y, v, size=7.5)
+    y -= 16
+p.line(40, y + 8, 560, y + 8)
+p.text(440, y - 8, f'Total S${total:,}', size=10, bold=True)
+y -= 60
+p.text(40, y, 'Accepted by the client. This quotation is signed and confirmed.', size=9)
+p.line(40, y - 40, 240, y - 40); p.line(320, y - 40, 520, y - 40)
+p.text(40, y - 54, 'Signed for Demo Studio: Dane', size=9); p.text(320, y - 54, 'Signed by the client: Hui Ling Ong', size=9)
+p.text(40, y - 70, 'Date: 16 October 2026', size=9); p.text(320, y - 70, 'Date: 16 October 2026', size=9)
+write_pdf('signed-quotation-hui-ling-ong.pdf', [p], 'Demo Studio quotation (signed)')
+
+# A signed renovation agreement.
+p = Page(); y = 780
+for line, size, bold in [('DEMO STUDIO PTE LTD — RENOVATION AGREEMENT', 13, True), ('', 0, False),
+                         ('Client: Hui Ling Ong · Phone 9031 7745 · 4-room HDB, Blk 645 Yishun Ring Road', 11, False),
+                         ('Scope: as per quotation OM-10031, signed by both parties on 16 October 2026.', 11, False),
+                         (f'Contract sum: S${total:,}.00 (exclusive of GST).', 11, False),
+                         ('Payment: 10% on signing, 30% on commencement, 30% on carpentry, 30% on handover.', 11, False),
+                         ('Handover: within 56 days of the commencement date, subject to the approved variations.', 11, False),
+                         ('', 0, False), ('', 0, False), ('Signed for Demo Studio: Dane', 11, False), ('Signed by the client: Hui Ling Ong', 11, False), ('Date: 16 October 2026', 11, False)]:
+    if line: p.text(56, y, line, size=size, bold=bold)
+    y -= 24
+p.line(56, 520, 250, 520); p.line(320, 520, 520, 520)
+write_pdf('signed-agreement-hui-ling-ong.pdf', [p], 'Hui Ling Ong renovation agreement (signed)')
+
+# ── The sales demo, round 17 (2026-12-01): the presenter's signed files for a lead that exists — Serena Koh, quote OM-10007 ──────────────────
+# The lines are the quote's own (18 items, trade · area · name · qty · unit · amount); the amounts add up to the quote's sub-total to the cent, GST
+# at 9% is stated, and the total is the quote's amount (S$61,012.21). No calendar date is printed (the demo's days move). Her phone and her
+# property are the lead's records. If OM-10007's lines change in the base, regenerate: the probe `sd2-d` compares the total with the record.
+SK = [('Masonry', 'Common Bathroom', 'Bathroom tiles, supply and install', '280', 'sqft', 3360.00),
+      ('Carpentry', 'Kitchen', 'Kitchen carpentry, top and bottom cabinets', '22', 'ft run', 5500.00),
+      ('Carpentry', 'Master Bedroom', 'Wardrobe, master bedroom', '12', 'ft run', 4080.00),
+      ('Plumbing', 'Common Bathroom', 'Plumbing works, kitchen and bathrooms', '1', 'Lot', 1800.00),
+      ('Carpentry', 'Kitchen', 'Kitchen countertop, quartz', '28', 'ft run', 5600.00),
+      ('Fittings', 'Master Bathroom', 'Glass shower screen', '2', 'Pieces', 1660.00),
+      ('Fittings', 'Kitchen', 'Kitchen backsplash, glass', '23', 'ft run', 2300.00),
+      ('Fittings', 'Bedroom 2', 'Bedroom doors, laminate', '3', 'Pieces', 1860.00),
+      ('Hacking', 'Whole unit', 'Hacking of existing floor and wall tiles', '560', 'sqft', 2240.00),
+      ('Carpentry', 'Master Bathroom', 'Bathroom vanity with basin', '2', 'Pieces', 2900.00),
+      ('Masonry', 'Whole unit', 'Cement screeding and waterproofing', '647', 'sqft', 2264.50),
+      ('Carpentry', 'Living Room', 'TV console and feature wall', '1', 'Lot', 3700.00),
+      ('Ceiling', 'Living Room', 'False ceiling with cove lighting', '60', 'ft run', 1800.00),
+      ('Electrical', 'Whole unit', 'Electrical point, new', '71', 'point', 4970.00),
+      ('Painting', 'Whole unit', 'Painting, whole unit', '1', 'Lot', 1950.00),
+      ('Logistics', 'Whole unit', 'Haulage and debris disposal', '1', 'Lot', 750.00),
+      ('Design', 'Whole unit', 'Design consultation and 3D drawings', '1', 'Lot', 3000.00),
+      ('Flooring', 'Living Room', 'Engineered timber flooring, supply and install', '520', 'sqft', 6240.00)]
+SK_SUB = round(sum(r[5] for r in SK) * 100)
+SK_GST = 503771
+SK_TOTAL = 6101221
+assert SK_SUB == 5597450 and SK_SUB + SK_GST == SK_TOTAL, (SK_SUB, SK_GST, SK_TOTAL)
+def sgd(minor): return f'{minor // 100:,}.{minor % 100:02d}'
+# Each line is printed with its 9% GST in it, so the amounts add up to the total the quote states; the cents left over by the rounding go to the biggest line.
+SK_INC = [round(r[5] * 100 * 1.09) for r in SK]
+SK_INC[SK_INC.index(max(SK_INC))] += SK_TOTAL - sum(SK_INC)
+assert sum(SK_INC) == SK_TOTAL
+p = Page()
+p.text(40, 790, 'Demo Studio Pte Ltd — Quotation OM-10007', size=16, bold=True)
+p.text(40, 770, "Prepared for: Serena Koh · The Reef at King's Dock, Harbourfront · 2-bedroom condo", size=9)
+y = 740
+for i, h in enumerate(['Trade', 'Area', 'Item', 'Qty', 'Unit', 'Amount S$']): p.text(X[i], y, h, size=8, bold=True)
+p.line(40, y - 5, 560, y - 5)
+y -= 20
+for r, inc in zip(SK, SK_INC):
+    for i, v in enumerate([r[0], r[1], r[2][:50], r[3], r[4], sgd(inc)]): p.text(X[i], y, v, size=7.5)
+    y -= 16
+p.line(40, y + 8, 560, y + 8)
+p.text(440, y - 8, f'Total S${sgd(SK_TOTAL)}', size=10, bold=True)
+p.text(40, 756, 'Every amount below includes 9% GST.', size=8)
+y -= 60
+p.text(40, y, 'Accepted by the client. This quotation is signed and confirmed.', size=9)
+p.line(40, y - 40, 240, y - 40); p.line(320, y - 40, 520, y - 40)
+p.text(40, y - 54, 'Signed for Demo Studio: Germaine', size=9); p.text(320, y - 54, 'Signed by the client: Serena Koh', size=9)
+write_pdf('signed-quotation-serena-koh.pdf', [p], 'Demo Studio quotation OM-10007 (signed)')
+
+p = Page(); y = 780
+for line, size, bold in [('DEMO STUDIO PTE LTD — RENOVATION AGREEMENT', 13, True), ('', 0, False),
+                         ("Client: Serena Koh · Phone 9823 0785 · 2-bedroom condo, The Reef at King's Dock, Harbourfront", 11, False),
+                         ('Scope: as per quotation OM-10007, signed by both parties.', 11, False),
+                         (f'Contract sum: S${sgd(SK_TOTAL)} (including GST).', 11, False),
+                         ('Payment: 10% on signing, 30% on commencement, 30% at mid-project, 30% on handover.', 11, False),
+                         ('Handover: within 56 days of the commencement date, subject to the approved variations.', 11, False),
+                         ('', 0, False), ('', 0, False), ('Signed for Demo Studio: Germaine', 11, False), ('Signed by the client: Serena Koh', 11, False)]:
+    if line: p.text(56, y, line, size=size, bold=bold)
+    y -= 24
+p.line(56, 520, 250, 520); p.line(320, 520, 520, 520)
+write_pdf('signed-agreement-serena-koh.pdf', [p], 'Serena Koh renovation agreement (signed)')
+
+# A WhatsApp screenshot Auto fill reads well (tesseract in the browser): a light chat, the day chip, a time under each bubble, the studio's bubbles on the right.
+from PIL import Image, ImageDraw, ImageFont
+def _font(size, bold=False):
+    return ImageFont.truetype('/System/Library/Fonts/Supplemental/Arial Bold.ttf' if bold else '/System/Library/Fonts/Supplemental/Arial.ttf', size)
+W, H = 1080, 1500
+img = Image.new('RGB', (W, H), '#EFEAE2'); d = ImageDraw.Draw(img)
+d.rectangle([0, 0, W, 70], fill='#FFFFFF'); d.text((40, 18), '9:41', font=_font(34, True), fill='#111111')
+d.rectangle([0, 70, W, 230], fill='#F7F7F7'); d.line([0, 230, W, 230], fill='#D5D5D5', width=2)
+d.text((40, 120), '<', font=_font(60), fill='#333333'); d.ellipse([130, 100, 210, 180], fill='#C9C9C9')
+d.text((240, 100), 'Joanne Pereira', font=_font(46, True), fill='#111111'); d.text((240, 160), 'online', font=_font(32), fill='#555555')
+chip = 'Yesterday'; cw = d.textlength(chip, font=_font(32))
+d.rounded_rectangle([(W - cw) / 2 - 24, 290, (W + cw) / 2 + 24, 350], radius=18, fill='#FFFFFF'); d.text(((W - cw) / 2, 300), chip, font=_font(32), fill='#444444')
+def bubble(side, text_lines, time, y):
+    f = _font(40); w = max(d.textlength(t, font=f) for t in text_lines)
+    h = 40 * len(text_lines) + 70
+    x0 = 40 if side == 'them' else W - 40 - w - 60
+    d.rounded_rectangle([x0, y, x0 + w + 60, y + h], radius=22, fill='#FFFFFF' if side == 'them' else '#D9FDD3')
+    for i, t in enumerate(text_lines): d.text((x0 + 30, y + 18 + i * 44), t, font=f, fill='#111111')
+    d.text((x0 + w + 60 - d.textlength(time, font=_font(28)) - 24, y + h - 44), time, font=_font(28), fill='#667781')
+    return y + h + 28
+y = 400
+y = bubble('them', ['Hi Dane, thanks for calling this morning.'], '10:41 AM', y)
+y = bubble('them', ['We would like to see your showroom', 'this Saturday at 3 pm. Is that okay?'], '10:42 AM', y)
+y = bubble('us', ['Yes, Saturday 3 pm works.', 'See you at the showroom!'], '10:44 AM', y)
+y = bubble('them', ['Great, see you then. Please send', 'the address.'], '10:45 AM', y)
+y = bubble('us', ['Sending it now.'], '10:46 AM', y)
+img.save(os.path.join(OUT, 'whatsapp-chat-joanne-pereira.png'))
+
 print('files written to', OUT)

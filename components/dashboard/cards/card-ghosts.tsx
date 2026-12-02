@@ -1,6 +1,7 @@
 import { Fragment, type ReactNode } from 'react'
 import { Slot, Words, cycle, deskOnly, phoneOnly } from '@/components/shell/ghost-kit'
 import { Bone } from '@/components/shell/skeleton'
+import { GhostLines } from '@/components/hangouts/ghost-lines'
 import { PROJECTS_SHOWN, PROJECTS_SHOWN_PHONE, SITE_SHOWN, TEAM_KEY, TEAM_SHOWN, encodeDayActs, type DayAct } from '@/lib/dashboard/cards'
 import styles from './cards.module.css'
 import { milestoneIndex } from '@/lib/leads/journey'   // (lead stages 2026-11-04)
@@ -16,20 +17,22 @@ import { milestoneIndex } from '@/lib/leads/journey'   // (lead stages 2026-11-0
 export const DAY_SHOWN_GHOST = 6
 export const DAY_SHOWN_PHONE_GHOST = 4
 const WEEK = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
-const DAY_WHEN = ['Sun 15 Nov · overdue', '10:00 AM', '11:00 AM', '2:00 PM', '4:30 PM']   // (the to-do consistency round 2026-11-20, K1) the card's words: a late to-do's day, a due's time
-const DAY_TITLES = ['Order the kitchen cabinets', 'Site visit · Benjamin Han', 'Qanvast Hangout · Marina Bay', 'First consultation · Priya Nair', 'Call Cheryl back about her budget']
-const DAY_CAPTIONS = ['Benjamin Han · P-2026-002',   /* (K3) the client first */ 'SkyOasis @ Dawson, Queenstown · with Germaine · 45 min', 'Marina Bay Sands Expo, Hall B · until 7:00 PM', 'Showroom · 1 h', 'Cheryl Lim']
-const DAY_TICK = [true, false, false, false, true]
+const DAY_WHEN = ['10:00 AM', '11:00 AM', '2:00 PM', '7:00 PM', 'Sun 15 Nov · overdue']   // (the sales demo 2026-12-02 — r206 · dash-d1) the rebuilt demo's day in the page's order: the visit, the Hangout, the consultation, the to-do due that evening, then an overdue one — the agenda is by time, an overdue to-do no longer heads it
+const DAY_TITLES = ['Site visit · Benjamin Han', 'Qanvast Hangout · Marina Bay', 'First consultation · Priya Nair', 'Call Cheryl back about her budget', 'Order the kitchen cabinets']
+const DAY_CAPTIONS = ['SkyOasis @ Dawson, Queenstown · with Germaine · 45 min', 'Marina Bay Sands Expo, Hall B · until 7:00 PM', 'Showroom · 1 h', 'Cheryl Lim · Lead · Contacted', /* (K3) the client first */ 'Benjamin Han · P-2026-002']
+const DAY_TICK = [false, false, false, true, true]
 /** each sample row's one action: Directions (a link's width) or Call (the text button at a desk, a 36 glyph button on a phone) — (the calm pass —
     lane C1, the ghost's fit on a phone) a site visit has its Directions too. (the close-out round 2026-10-31, dash-d1) The demo morning's, as
     one remembered number (`encodeDayActs`): a browser that has seen the page draws what its rows held last instead — a meeting past its time
     has no Directions, and its row is a line shorter on a phone. */
-const DAY_ACT_SAMPLE: DayAct[] = [null, 'link', 'link', null, 'call']
+const DAY_ACT_SAMPLE: DayAct[] = [null, 'link', null, 'call', null]   // (the sales demo 2026-12-02) the visit and the consultation are past (no Directions), the Hangout has its Directions, the to-do its Call
+/** which sample rows carry the row ⋮ (the visit and the Hangout are the studio's own bookings: no menu) — drawn only where the page remembers a menu */
+const DAY_MENU_SAMPLE = [false, false, true, true, true]
 export const DAY_ACTS_SAMPLE = encodeDayActs(DAY_ACT_SAMPLE)
 const STAGES = [['New', 100], ['Contacted', 86], ['Met', 43], ['Quote Sent', 43], ['Won', 43]] as const
 const PROJECT_NAMES = ['HDB 5-Room — Benjamin Han', 'Executive Condo — Ryan D’Souza', 'Condo 3-bedder — Marcus Teo', 'HDB 5-Room — Aisha Rahman']
-const PROJECT_STATES = ['Overdue', 'Overdue', 'Starts 4 Nov', 'On hold']   // (Overdue again 2026-11-25, REG-6511) HEALTH_WORD's
-const PROJECT_LINES = ['43% · AquaFlow Plumbing Works · Bill AF-7781 — 14 days overdue', '29% · Carpentry fabrication 6 days overdue', 'Setting up · 4 things left to set up', 'Resumes 28 Nov']
+const PROJECT_STATES = ['Overdue', 'At risk', 'Starts 11 Dec', 'On hold']   // (Overdue again 2026-11-25, REG-6511) HEALTH_WORD's · (the sales demo 2026-12-02 — dash-d1) the rebuilt demo's four, as the page words them
+const PROJECT_LINES = ['43% · AquaFlow Plumbing Works · Bill AF-7781 — 14 days overdue', '43% · More time asked on Carpentry fabrication', 'Setting up · 4 things left to set up', 'Resumes 4 Jan ’27']
 const TEAM_NAMES = ['Michelle', 'Germaine', 'Dane', 'Alex', 'James']
 const TEAM_CAPTIONS = ['2 active leads', '3 active leads', '10 active leads', '2 active leads', '3 active leads']
 const TEAM_FIGURES = ['Full (2 of 2)', '2 of 3 projects', '1 of 4 projects', '0 of 4 projects', '0 of 4 projects']
@@ -83,7 +86,7 @@ export function DayGhost({ rows, quietWeek = false, acts = DAY_ACT_SAMPLE, menus
             {/* a narrow card leads the caption with the time, as the page does */}
             <span className={styles.words}><Words className={styles.title}>{cycle(DAY_TITLES, i)}</Words><span className={styles.caption}><Words className={styles.whenInline}>{`${cycle(DAY_WHEN, i)} · `}</Words><Words>{cycle(DAY_CAPTIONS, i)}</Words></span></span>
             <span className={styles.act}><ActBone act={acts[i] ?? null} /></span>
-            <span className={styles.rowMore} />
+            <span className={styles.rowMore}>{menus && cycle(DAY_MENU_SAMPLE, i) ? <Bone w={24} h={24} r={4} /> : null}</span>   {/* (the sales demo 2026-12-02 — dash-d1) a row that has a ⋮ holds its 24, so the words wrap where the page's do */}
           </span>
         ))}
         {rows > DAY_SHOWN_GHOST ? <Words className={styles.moreLink}>{`Show ${rows - DAY_SHOWN_GHOST} more`}</Words>
@@ -103,7 +106,9 @@ function ActBone({ act }: { act: DayAct }) {
 }
 
 /** Pipeline: its five stage rows and the line under them (`quietDoor` — an Owner's or an Admin's "going quiet" is a door, a finger's 44). */
-export function PipelineGhost({ quietDoor = true, journey }: { quietDoor?: boolean
+export function PipelineGhost({ quietDoor = true, quiet = 0, journey }: { quietDoor?: boolean
+  /** the leads going quiet (what the page held last): none draws the plain "Nothing going quiet" line, never a door */
+  quiet?: number
   /** (lead stages 2026-11-04 — REG-5023) the studio's journey, as the page's bars read it — its own stages are rows in place, each in the tone and
       sample width of the built-in stage before it; none: the five as always */
   journey?: readonly string[] }) {
@@ -121,7 +126,7 @@ export function PipelineGhost({ quietDoor = true, journey }: { quietDoor?: boole
           </span>
         ))}
       </div>
-      <p className={styles.funnelFoot}>{quietDoor ? <Words className={styles.textLink}>12 going quiet</Words> : <Words>12 going quiet</Words>}</p>
+      <p className={styles.funnelFoot}>{quiet <= 0 ? <Words>Nothing going quiet</Words> : quietDoor ? <Words className={styles.textLink}>12 going quiet</Words> : <Words>12 going quiet</Words>}</p>
     </CardGhost>
   )
 }
@@ -130,7 +135,7 @@ export function PipelineGhost({ quietDoor = true, journey }: { quietDoor?: boole
 export function ProjectsGhost({ rows }: { rows: number }) {
   const shown = Math.min(rows, PROJECTS_SHOWN)
   return (
-    <CardGhost card="projects" title="Projects" legend={<Words className={styles.headLink}>4 running · 2 overdue</Words>}>
+    <CardGhost card="projects" title="Projects" legend={<Words className={styles.headLink}>4 running · 1 overdue</Words>}>
       <div className={styles.lines}>
         {Array.from({ length: shown }, (_, i) => (
           <span key={i} className={`${styles.projectRow}${i >= PROJECTS_SHOWN_PHONE ? ` ${deskOnly}` : ''}`}>
@@ -176,16 +181,21 @@ export function TeamGhost({ rows, crew }: { rows: number; crew: boolean }) {
   )
 }
 
-/** On site: one row of tiles (`tiles` of them, at most a row) with a caption under them. */
+/** On site: one row of groups (`tiles` of them, at most a row), each a photo and its two-line caption — the page draws a group a progress update, and
+    an update's own photos beside each other; the ghost can't know which, so it draws a photo a group. The caption's words are the update's own (a
+    project and a person's name), so they are bars, never typed here (the sales demo 2026-12-02 — dash-d1; it drew one group of all the photos under a
+    caption naming a demo member). */
 export function SiteGhost({ tiles }: { tiles: number }) {
   const n = Math.max(1, Math.min(tiles, SITE_SHOWN))
   return (
     <CardGhost card="site" title="Site photos from the last 7 days">
       <div className={`${styles.photos} ${styles.ghostPhotos}`}>
-        <span className={styles.photoGroup} style={{ ['--span' as string]: String(n) }}>
-          <span className={styles.photoRow}>{Array.from({ length: n }, (_, i) => <Fragment key={i}><span className={i >= 2 ? `${styles.photo} ${deskOnly}` : styles.photo} /></Fragment>)}</span>
-          <Words as="p" className={styles.photoCaption}>Kitchen cabinets are in · Benjamin Han · 21 Oct</Words>
-        </span>
+        {Array.from({ length: n }, (_, i) => (
+          <span key={i} className={i >= 2 ? `${styles.photoGroup} ${deskOnly}` : styles.photoGroup}>
+            <span className={styles.photoRow}><span className={styles.photo} /></span>
+            <GhostLines className={styles.photoCaption} lines={['92%', '58%']} lh={16} phoneLh={20} h={10} />
+          </span>
+        ))}
       </div>
     </CardGhost>
   )

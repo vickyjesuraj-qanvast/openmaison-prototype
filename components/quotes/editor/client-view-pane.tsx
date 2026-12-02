@@ -50,7 +50,7 @@ export function ClientViewPane({ data, design, brand, templateName, version, vie
           <span className={styles.doorTitle}>Preview as client</span>
           <span className={styles.doorHelp}>{data.client.name ? `The quote as ${data.client.name} gets it` : 'The quote as the client gets it'} — at a size that reads, a page at a time. {templateName}{version ? ` · v${version}` : ''}.</span>
           {signed ? <div className={styles.signed} data-testid="client-view-signed"><ReadOnlyNote text={`${SIGNED_VIEW_RULE}. ${SIGNED_VIEW_HOW}`} /></div> : null}
-          <Button size="lg" iconEnd={<Icon name="open_in_new" size={20} />} onPress={onOpenPreview} data-testid="open-preview">Open Preview</Button>
+          <Button size="lg" iconEnd={<Icon name="open_in_new" size={20} />} onPress={onOpenPreview} data-testid="open-preview">Open preview</Button>
         </div>
         <div className={styles.foot}>
           <span className={styles.note}><Icon name="info" size={16} weight={300} /> Cost and markup never print.</span>
@@ -76,7 +76,7 @@ export function ClientViewPane({ data, design, brand, templateName, version, vie
       </div>
       <div className={styles.foot}>
         <span className={styles.note}><Icon name="info" size={16} weight={300} /> Redraws as you build. Cost and markup never print.</span>
-        <Button appearance="text" iconEnd={<Icon name="open_in_new" size={18} />} onPress={onOpenPreview}>Open Preview</Button>
+        <Button appearance="text" iconEnd={<Icon name="open_in_new" size={18} />} onPress={onOpenPreview}>Open preview</Button>
       </div>
     </div>
   )

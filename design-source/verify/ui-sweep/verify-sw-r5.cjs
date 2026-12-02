@@ -10,6 +10,9 @@ const S = process.env.S, DB = process.env.TESTDB, BASE = 'http://localhost:3011'
 const results = []
 const ok = (name, pass, note = '') => { results.push({ name, pass, note }); console.log(`${pass ? 'PASS' : 'FAIL'}  ${name}${note ? ' — ' + note : ''}`) }
 const sql = (q) => execSync(`sqlite3 -cmd ".timeout 5000" "${DB}" "${q.replace(/"/g, '\\"')}"`).toString().trim()
+/* (the sales demo 2026-12-01, a deliberate change) the demo's tile item comes from another vendor, and the Price book holds many Painting / Electrical items: the vendor and the two bulk items are read from the records */
+const TILE_VENDOR = sql(`select vendor from price_book_items where id='pb-tiles-hafary'`)
+const BULK_A = sql(`select name from price_book_items where name like 'Painting%' and deleted_at is null and status='live' order by name limit 1`), BULK_B = sql(`select name from price_book_items where name like 'Electrical%' and deleted_at is null and status='live' order by name limit 1`) || sql(`select name from price_book_items where category = 'Electrical' and deleted_at is null and status='live' order by name limit 1`)
 // (REG-665) The demo files the libraries' entries into folders (repair R59); this round's checks were written for — and read — each
 // library flat, so the test copy is unfiled and its folders put away first. Folders have their own probes (design-source/verify/folders/).
 sql(`UPDATE quote_templates SET folder_id = NULL; UPDATE contract_templates SET folder_id = NULL; UPDATE task_templates SET folder_id = NULL; UPDATE quote_text_templates SET folder_id = NULL; UPDATE payment_templates SET folder_id = NULL; UPDATE price_book_items SET folder_id = NULL; UPDATE price_book_sections SET folder_id = NULL; UPDATE library_folders SET deleted_at = strftime('%s', 'now') WHERE deleted_at IS NULL`)
@@ -42,7 +45,7 @@ const Q1 = sql(`select id from quotes where number='OM-10001'`)
     // #15 · #5 a facet: the badge, All counts what is left
     await page.getByRole('button', { name: /^Filters/ }).click(); await page.waitForTimeout(300)
     await page.getByTestId('library-facets').getByRole('combobox', { name: 'Vendor' }).click(); await page.waitForTimeout(200)   // (the sub-category in the list 2026-11-04, a deliberate change) Sub-category's filter sits between Trade and Vendor, so the Vendor filter is named, not the second
-    await page.getByRole('option', { name: 'Hafary', exact: true }).click(); await page.waitForTimeout(200)
+    await page.getByRole('option', { name: TILE_VENDOR, exact: true }).click(); await page.waitForTimeout(200)
     await page.getByRole('dialog', { name: 'Filters' }).getByRole('button', { name: 'Done' }).click(); await page.waitForTimeout(400)
     /* (REG-666) the segments became one pill: its menu's All counts what the filters leave */
     await page.getByRole('button', { name: /^Type: / }).click(); await page.waitForTimeout(250)   // (the calm UI build 2026-10-27, a deliberate change) W-536: the Price book's pill reads Type
@@ -55,7 +58,7 @@ const Q1 = sql(`select id from quotes where number='OM-10001'`)
     await page.getByRole('button', { name: /^Search items/ }).click().catch(() => {}); await page.getByRole('searchbox').and(page.locator(':not([aria-label="Search settings"])')).first().fill('zzqq none'); await page.waitForTimeout(400)   // (One Settings 2026-11-28, a deliberate change) Settings' list has its own search at the frame's left — the page's is the other one
     ok('a search with nothing shows the house empty state', await page.getByTestId('search-empty').isVisible())
     // #26 Export (0) waits
-    await page.getByRole('button', { name: 'More options', exact: true }).last().click(); await page.getByRole('menuitem', { name: 'Export items…' }).click(); await page.waitForTimeout(400)   // (the close-out round 2026-10-31, a deliberate change) C-122: the Price book is named, not "My Items" / "My Sections"
+    await page.getByRole('button', { name: 'More options', exact: true }).last().click(); await page.getByRole('menuitem', { name: /^Export items/ }).click(); await page.waitForTimeout(400)   // (the close-out round 2026-10-31, a deliberate change) C-122: the Price book is named, not "My Items" / "My Sections"
     ok('What the list shows (0) cannot be picked', await page.getByRole('radio', { name: /What the list shows \(0\)/ }).isDisabled())
     await shot(page, '01-export-zero')
     await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
@@ -94,8 +97,8 @@ const Q1 = sql(`select id from quotes where number='OM-10001'`)
   await step('bulk edit', async () => {
     const { ctx, page } = await desk()
     await page.goto(`${BASE}/company/price-book`); await ready(page)
-    await page.getByTestId('library-row').filter({ hasText: 'Painting' }).getByRole('checkbox').check({ force: true })
-    await page.getByTestId('library-row').filter({ hasText: 'Electrical' }).getByRole('checkbox').check({ force: true }); await page.waitForTimeout(300)
+    await page.getByTestId('library-row').filter({ hasText: BULK_A }).first().getByRole('checkbox').check({ force: true })
+    await page.getByTestId('library-row').filter({ hasText: BULK_B }).first().getByRole('checkbox').check({ force: true }); await page.waitForTimeout(300)
     await page.getByRole('button', { name: 'Set vendor' }).click(); await page.waitForTimeout(300)
     const apply = page.getByRole('dialog', { name: 'Set vendor' }).getByRole('button', { name: /^(Apply|Clear) / })
     ok('Set vendor waits for a choice', await apply.isDisabled())
@@ -106,14 +109,14 @@ const Q1 = sql(`select id from quotes where number='OM-10001'`)
     await page.getByRole('dialog', { name: 'Set markup' }).getByRole('textbox').fill('1200'); await page.waitForTimeout(150)
     ok('a markup over 1,000% says so', await page.getByText('Up to 1,000% of the cost').isVisible())
     await page.getByRole('dialog', { name: 'Set markup' }).getByRole('button', { name: 'Cancel' }).click(); await page.waitForTimeout(300)
-    const before = sql(`select category from price_book_items where name like 'Painting%'`)
+    const before = sql(`select category from price_book_items where name = '${BULK_A.replace(/'/g, "''")}'`)
     await page.getByRole('button', { name: 'Set trade' }).click(); await page.waitForTimeout(300)   // (the calm UI build 2026-10-27, a deliberate change)
     const cat = page.getByRole('dialog', { name: 'Set trade' })   // (the calm UI build 2026-10-27, a deliberate change)
     ok('Set category starts unpicked', await cat.getByRole('button', { name: /^Apply/ }).isDisabled())
     await cat.getByRole('combobox').click(); await page.getByRole('option', { name: 'Carpentry', exact: true }).click(); await cat.getByRole('button', { name: /^Apply/ }).click(); await page.waitForTimeout(1500)
-    ok('the change lands', sql(`select category from price_book_items where name like 'Painting%'`) === 'Carpentry')
+    ok('the change lands', sql(`select category from price_book_items where name = '${BULK_A.replace(/'/g, "''")}'`) === 'Carpentry')
     await page.locator('[role="status"][aria-live="polite"]').getByRole('button', { name: 'Undo' }).click(); await page.waitForTimeout(1800)
-    ok('Undo puts each item’s category back', sql(`select category from price_book_items where name like 'Painting%'`) === before, before)
+    ok('Undo puts each item’s category back', sql(`select category from price_book_items where name = '${BULK_A.replace(/'/g, "''")}'`) === before, before)
     await ctx.close()
   })
 

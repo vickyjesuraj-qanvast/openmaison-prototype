@@ -4,6 +4,7 @@ import { fetchLeadCredits, fetchQanvastReviews } from '@/lib/qanvast-account/que
 import { creditsWords, monthLong } from '@/lib/qanvast-account/model'
 import { GATE_WORDS } from '@/lib/qanvast-account/policy'
 import { go, type Ctx } from './common'
+import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Interiors’", never "Interiors’s"
 
 /*
  * (pending modules S41b-5) Maison AI's Ask box on the studio's Qanvast account — "how many lead credits are left?", "how are our Qanvast reviews?"
@@ -18,7 +19,7 @@ export async function qanvastCreditsAnswer(c: Ctx): Promise<MaisonAnswer> {
   if (d.view !== 'overview') return { title: 'Lead credits', link: { label: 'Open Lead credits', href: go(c, '/qanvast-ops/credits') } }
   const now = d.months.find((m) => m.key === d.thisMonth)
   const used = now ? `${creditsWords(now.credits)} used in ${monthLong(d.thisMonth)} for ${now.leads} ${now.leads === 1 ? 'lead' : 'leads'}.` : ''
-  const back = d.onTheWay.credits ? ` ${creditsWords(d.onTheWay.credits)} more are on the way back — Qanvast approved ${d.onTheWay.names.join(' and ')}’s return.` : ''
+  const back = d.onTheWay.credits ? ` ${creditsWords(d.onTheWay.credits)} more are on the way back — Qanvast approved ${possessive(d.onTheWay.names.join(' and '))} return.` : ''
   return { title: `${creditsWords(d.balance)} left`, text: `${used}${back} To top up, ask your Qanvast account manager.`.trim(), link: { label: 'Open Lead credits', href: go(c, '/qanvast-ops/credits') } }
 }
 

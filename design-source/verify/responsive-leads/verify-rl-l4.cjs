@@ -49,7 +49,7 @@ const json = (q) => { const out = execSync(`sqlite3 -cmd ".timeout 30000" -json 
 const sqlFile = (text) => { const f = path.join(os.tmpdir(), `rl-l4-${process.pid}.sql`); fs.writeFileSync(f, text); execSync(`sqlite3 -cmd ".timeout 30000" "${DB}" < "${f}"`, { maxBuffer: 256 * 1024 * 1024 }); fs.unlinkSync(f) }
 const lit = (v) => (v === null || v === undefined ? 'NULL' : typeof v === 'number' ? String(v) : `'${String(v).replace(/'/g, "''")}'`)
 let pass = 0, fail = 0
-const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } else { fail++; console.log('  ✗', name) } }
+const ok = (cond, name, detail) => { if (cond) { pass++; console.log('  ✓', name) } else { fail++; console.log('  ✗', name, detail ?? '') } }
 
 ;(async () => {
   // 0 · the pure words, run from the repo
@@ -164,12 +164,12 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
     ok(await other.getAttribute('data-selected') === '' && await target.getAttribute('data-selected') === '', 'a second hold (on a name) adds its card')
     const bar = p.getByRole('toolbar', { name: /selected/ })
     const barWords = await bar.locator('button:not([aria-label="Clear selection"])').allInnerTexts()   // the ✕'s ligature is not a word of the bar
-    ok(barWords.filter((w) => w.trim()).join(' · ') === 'Mark done · Assign · More…', `a hold selects; the bar is Mark done · Assign · More… (${barWords.join(' · ')})`)
+    ok(barWords.filter((w) => w.trim()).join(' · ') === 'Mark as done · Assign · More…', `a hold selects; the bar is Mark as done · Assign · More… (${barWords.join(' · ')})`)   // (the sales demo 2026-12-01, a deliberate change) REG-7493: one act, "Mark as done" — was "Mark done"
     const br = await rect(bar)
     ok(br.x >= 0 && br.r <= 390, 'the bar fits the screen — nothing runs off it (C-04)')
     await bar.getByRole('button', { name: 'More…' }).tap(); await settle(p, 700)
     const more = p.locator('[data-testid="tasks-bulk-more"]')
-    ok((await more.innerText()).replace(/\s+/g, ' ').includes('Save as a template') && (await more.innerText()).includes('Duplicate') && (await more.innerText()).includes('Delete'), 'More… holds Save as a template · Duplicate · Delete')   // (the calm UI build 2026-10-27, a deliberate change)
+    ok((await more.innerText()).replace(/\s+/g, ' ').includes('Save as template') && (await more.innerText()).includes('Duplicate') && (await more.innerText()).includes('Delete'), 'More… holds Save as template · Duplicate · Delete')   // (the calm UI build 2026-10-27, a deliberate change)   // (the sales demo 2026-12-01, a deliberate change) REG-7493: "Save as template"
     await shot(p, 'm390-02-bulk-more')
     await p.keyboard.press('Escape'); await settle(p, 400)
     await bar.getByRole('button', { name: 'Clear selection' }).tap(); await settle(p, 600)
@@ -538,11 +538,13 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
       await row.hover(); await settle(p, 400)
       /* (To-dos round 2 2026-11-20, a deliberate change) D7: the Edit pill went (reverses R-96) — a press anywhere on the row opens it, and Enter presses the title's open (`data-kb-open`) */
       ok(await row.getByRole('button', { name: 'Edit', exact: true }).count() === 0 && await row.locator('[data-kb-open]').count() === 1, '1440: a pointed row has no Edit pill; the row’s own open carries `data-kb-open`')
-      await row.locator('[data-col="title"]').click({ position: { x: 380, y: 20 } }).catch(async () => { await row.locator('[data-kb-open]').click() }); await settle(p, 800)
+      /* (the sales demo 2026-12-01, a deliberate change) the title column is as wide as its longest real title (320 now), so a press 380 in landed on the members column, and the cell's right end holds its attachment and comment buttons: the press is on the title's own words */
+      const titleBox = await row.locator('[data-col="title"]').boundingBox()
+      await row.locator('[data-col="title"]').click({ position: { x: Math.min(150, Math.round((titleBox?.width ?? 320) / 2)), y: 20 } }).catch(async () => { await row.locator('[data-kb-open]').click() }); await settle(p, 800)
       const panel = p.locator('[role="dialog"][aria-label="To-do"]')
       const when = await panel.locator('[data-testid="panel-when"], :text("Due date")').first().count()
       const dated = sql(`select count(*) from lead_tasks where lead_id = '${OLIVIA}' and due_at is not null`)
-      ok(await panel.isVisible() && when >= 1, '1440: Edit opens the task’s panel')
+      ok(await panel.isVisible() && when >= 1, '1440: Edit opens the task’s panel', `visible=${await panel.isVisible()} when=${when} dialogs=${JSON.stringify(await p.locator('[role="dialog"]').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label'))))} url=${p.url().replace(BASE, '')}`)
       const dueRow = panel.locator('[data-testid="panel-due"]')
       ok(Number(dated) === 0 || /\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun), \d{1,2} \w{3} ’\d\d · \d{1,2}:\d\d [AP]M\b/.test((await dueRow.getAttribute('aria-label').catch(() => '')) ?? ''), '1440: the due’s full date with its day is the Due row’s name and its hover')   // (To-dos round 2 2026-11-20, a deliberate change) D11 (R-99's line under the field went with the form)
       await p.keyboard.press('Escape'); await settle(p, 400)

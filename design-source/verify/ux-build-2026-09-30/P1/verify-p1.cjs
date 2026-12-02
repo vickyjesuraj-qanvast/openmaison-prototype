@@ -22,6 +22,8 @@ const L = {
   kevin: '1f12cbd1-b09b-47f4-89e4-454a1a5e333b',   // Met · a meeting log
 }
 const sql = (q) => execSync(`sqlite3 "${DB}" "${q.replace(/"/g, '\\"')}"`).toString().trim()
+/* (the sales demo 2026-12-01, a deliberate change) the demo's leads were rebuilt (the old Marcus id is a Lost lead now): a New lead that has an owner and no notes (not the Aisyah one this probe uses later) is found by its state */
+L.marcus = sql(`select l.id from leads l where l.stage = 'New' and (select count(*) from lead_assignees a where a.lead_id = l.id) >= 1 and l.id <> '${L.aisyah}' and (select count(*) from lead_notes n where n.lead_id = l.id) = 0 order by l.name limit 1`) || L.marcus
 let pass = 0, fail = 0
 const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } else { fail++; console.log('  ✗', name) } }
 
@@ -264,14 +266,15 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
   const reasonVal = (await lostDlg.getByRole('combobox', { name: /Reason/ }).innerText()).trim()
   ok(reasonVal === '', 'L10: no Lost reason chosen on arrival')
   await lostDlg.getByRole('button', { name: 'Mark as lost', exact: true }).click(); await p.waitForTimeout(300)
-  ok(/Required|required/.test(await lostDlg.innerText()), 'L10: Save asks for a reason')
+  /* (the sales demo 2026-12-01, a deliberate change) a missed pick says "Choose an option" (the house message, A1-18) */
+  ok(/Choose an option/.test(await lostDlg.innerText()), 'L10: Save asks for a reason')
   await shot('l10-lost-no-reason')
   await lostDlg.getByRole('button', { name: 'Cancel' }).click(); await p.waitForTimeout(300)
   await pickStage('On hold')   // (Vicky's pending calls 2026-11-25, a deliberate change) R10-6: the stage menu says "On hold"
   const holdDlg = p.locator('[role="dialog"]').filter({ hasText: 'Moving to On Hold' })   // (the restore 2026-10-31, a deliberate change) — R-66
   ok((await holdDlg.getByRole('combobox', { name: /Reason/ }).innerText()).trim() === '', 'L10: no On Hold reason chosen on arrival')
   await holdDlg.getByRole('button', { name: 'Put on hold', exact: true }).click(); await p.waitForTimeout(300)
-  ok(/Required|required/.test(await holdDlg.innerText()) && sql(`select stage from leads where id='${L.jasmine}'`) === 'Contacted', 'L10: On Hold also asks for a reason — nothing moved')
+  ok(/Choose an option/.test(await holdDlg.innerText()) && sql(`select stage from leads where id='${L.jasmine}'`) === 'Contacted', 'L10: On Hold also asks for a reason — nothing moved')
   await holdDlg.getByRole('button', { name: 'Cancel' }).click(); await p.waitForTimeout(300)
 
   // ── L7 · Owner is the first assigned member ───────────────────────────────────────────────────────────────────────────
@@ -279,11 +282,17 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
   /* (the restore 2026-10-31, a deliberate change — R-44) the Owner row is back above the Members list: the first assigned member, never "You" */
   const ownerOf = async () => (await p.locator('aside[aria-label="Lead info"] [data-testid="info-owner"]').first().innerText().catch(() => '')).trim()
   await go(`/leads/${L.grace}`)
-  ok((await ownerOf()) === 'James', `L7: a lead assigned to James and Sarah — Owner reads James, not "You" (${await ownerOf()})`)
+  /* (the sales demo 2026-12-01, a deliberate change) members carry surnames: the Owner row reads the first assignee's full name, read from the records */
+  ok((await ownerOf()) === sql(`select name from members where id = 'james'`), `L7: a lead assigned to James and Sarah — Owner reads James, not "You" (${await ownerOf()})`)
   await shot('l7-owner-first-assignee')
-  await go(`/leads/${L.olivia}`)
+  /* (the sales demo 2026-12-01, a deliberate change) every live lead of the rebuilt demo has an owner (the old Olivia id was the one with nobody): a lead is given the state this check needs — nobody assigned */
+  const NOBODY = sql(`select l.id from leads l where l.deleted_at is null and l.stage in ('New','Contacted') and l.id <> '${L.marcus}' and l.id <> '${L.jasmine}' and l.id <> '${L.aisyah}' order by l.name limit 1`)
+  sql(`delete from lead_assignees where lead_id = '${NOBODY}'`)
+  await go(`/leads/${NOBODY}`)
   ok(await p.locator('aside[aria-label="Lead info"] [data-testid="info-owner"]').count() === 0 && await p.locator('aside[aria-label="Lead info"]').getByRole('button', { name: 'Assign members' }).count() >= 1, 'L7: nobody assigned — nobody is marked Owner, and the Members section offers "Assign members"')   // (the consistency round 2026-11-25, a deliberate change) F1: the Owner row became the first member's "· Owner" mark (`info-owner` on that name) — with nobody assigned there is no mark, the list offers Assign members
   // ── L8 · an unknown budget ────────────────────────────────────────────────────────────────────────────────────────────
+  /* (the sales demo 2026-12-01, a deliberate change) Cheryl has a budget in the rebuilt demo: she is given the state this check needs, a budget of 0 */
+  sql(`update leads set budget_minor = 0 where id = '${L.cheryl}'`)
   await go(`/leads/${L.cheryl}`)
   const headerText = await p.locator('header').first().innerText()
   ok(!/S\$\s?0\b/.test(headerText), 'L8: the header chip never reads "S$ 0"')

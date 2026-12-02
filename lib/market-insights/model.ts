@@ -43,8 +43,8 @@ export const PAGE_SIZE = 24
 export const readWords = (n: number) => `${n} min read`
 export const articlesWord = (n: number) => `${n} ${n === 1 ? 'article' : 'articles'}`
 /** (invented copy) What the demo's sample articles say about themselves, on their page and above the list. */
-export const SAMPLE_NOTE = 'A sample article written for the demo. Its figures are illustrative — not market data.'
-export const SAMPLES_NOTE = 'Sample articles written for the demo — their figures are illustrative, not market data.'
+export const SAMPLE_NOTE = 'Demo data — a sample article. Its figures are illustrative, not market data.'
+export const SAMPLES_NOTE = 'Demo data — sample articles. Their figures are illustrative, not market data.'
 /** Where the articles come from — a line under the list (the restore 2026-10-31, R-334: back from the calm UI build's header info glyph). */
 export const SOURCE_LINE = 'Articles come from OpenMaison’s editors.'
 

@@ -37,7 +37,10 @@ const costSetting = () => { const v = sql(`select value from settings where key 
 /* the demo's records this probe reads (by name, never a count from another round) */
 const lead = (name) => sql(`select id from leads where name = '${name}' and deleted_at is null`)
 const QUOTE = sql(`select q.id from quotes q join leads l on l.id = q.lead_id where l.name = 'Olivia Martinez' and q.kind = 'quote' and q.deleted_at is null and q.status = 'Draft' order by q.created_at limit 1`)
-const LINE = sql(`select id from quote_items where quote_id = '${QUOTE}' and name = 'TV console and feature wall' and kind = 'item' limit 1`)
+/* (the sales demo 2026-12-01, a deliberate change) the demo's Olivia Martinez quote was rebuilt (R209) and carries no "TV console and feature wall": the probe takes any other plain item line of the quote, by its own name */
+const BELOWNAME = 'Bathroom tiles, supply and install'
+const LINE = sql(`select id from quote_items where quote_id = '${QUOTE}' and name <> '${BELOWNAME}' and name <> 'Glass shower screen' and kind = 'item' and name <> '' and parent_id is null order by rowid limit 1`)
+const LINENAME = sql(`select name from quote_items where id = '${LINE}'`)
 const BELOW = sql(`select id from quote_items where quote_id = '${QUOTE}' and name = 'Bathroom tiles, supply and install' and kind = 'item' limit 1`)
 const BEN = lead('Benjamin Han')
 const BENP = sql(`select id from projects where lead_id = '${BEN}' and deleted_at is null`)
@@ -211,23 +214,23 @@ const carries = (t, key, val) => new RegExp(`${key}\\\\?":${val}\\b`).test(t)
     await g.getByRole('button', { name: 'Column settings' }).first().click(); await settle(g, 600)   // (the restore 2026-10-31, a deliberate change) R-165: the toolbar's Column settings again
     ok(await g.getByRole('switch', { name: 'Show Cost column' }).count() === 0 && await g.getByRole('switch', { name: 'Show Markup column' }).count() === 0, 'Column settings offers neither')
     await g.getByRole('button', { name: 'Done' }).last().click(); await settle(g, 500)
-    await g.getByLabel('Select TV console and feature wall').first().click({ force: true }); await settle(g, 500)
+    await g.getByLabel(`Select ${LINENAME}`).first().click({ force: true }); await settle(g, 500)
     await g.getByRole('button', { name: 'Set value' }).first().click(); await settle(g, 700)
     const sv = g.getByRole('dialog', { name: /Set a value/ })
     await sv.getByLabel('Field').first().click(); await settle(g, 400)
     const fields = await g.getByRole('option').allInnerTexts()
-    ok(fields.length > 0 && !fields.some((x) => /Cost|Markup/.test(x)) && fields.some((x) => /Unit Price/.test(x)), 'Set a value offers no Cost or Markup (%) — Unit Price stays', fields.join(' | '))
+    ok(fields.length > 0 && !fields.some((x) => /Cost|Markup/.test(x)) && fields.some((x) => /Unit price/i.test(x)) /* (the sales demo 2026-12-01, a deliberate change) the field reads "Unit price (S$)" now */, 'Set a value offers no Cost or Markup (%) — Unit Price stays', fields.join(' | '))
     await g.keyboard.press('Escape'); await settle(g, 300); await g.keyboard.press('Escape'); await settle(g, 400)
     if (await sv.isVisible().catch(() => false)) await sv.getByRole('button', { name: 'Cancel' }).click()
-    await g.getByLabel('Select TV console and feature wall').first().click({ force: true }); await settle(g, 400)
+    await g.getByLabel(`Select ${LINENAME}`).first().click({ force: true }); await settle(g, 400)
     await shot(g, '02-editor-designer-hidden-1440')
     /* the price, edited: the stored cost stays */
-    const price = g.getByLabel('Unit price of TV console and feature wall').first()
+    const price = g.getByLabel(`Unit price of ${LINENAME}`).first()
     await price.click(); await price.fill('9000'); await price.press('Tab'); await settle(g, 2200)
     let line = json(`select cost_minor c, markup_minor m, rebate_minor r from quote_items where id = '${LINE}'`)[0]
     ok(line && line.c === COST && line.m === 900000 - COST && line.r === REBATE, 'a price edit keeps the stored cost and rebate — the mark-up takes the change', JSON.stringify(line))
     /* removed, then Undo: the line comes back with its cost */
-    await g.getByRole('button', { name: 'More options for TV console and feature wall' }).first().click(); await settle(g, 500)
+    await g.getByRole('button', { name: `More options for ${LINENAME}` }).first().click(); await settle(g, 500)
     await g.getByRole('menuitem', { name: 'Remove' }).click(); await settle(g, 600)
     await g.getByRole('dialog', { name: 'Remove this item?' }).getByRole('button', { name: 'Remove' }).click(); await settle(g, 1600)
     ok(sql(`select count(*) from quote_items where id = '${LINE}'`) === '0', 'Remove takes the line off')

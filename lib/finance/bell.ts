@@ -6,7 +6,7 @@ import { runsStudio } from '@/lib/leads/assign-policy'
 import { isAccounting } from '@/lib/settings/roles'
 import { billWaiting, deliveryLateDays, lateDeliveryTitle, poState } from './model'
 import { moneyHref } from './server'
-import { displayDateNear, startOfDay } from '@/lib/format'
+import { displayDateNear, startOfDay, possessive } from '@/lib/format'
 import { money2 } from '@/lib/quotes/math'
 import type { FeedRow, NotificationRules } from '@/lib/notifications/model'
 import { channelsOf } from '@/lib/notifications/queries'
@@ -41,7 +41,7 @@ export async function derivedBillRows(rules: NotificationRules, now: number): Pr
     const late = now >= due + DAY
     const vendor = vs.find((v) => v.id === b.vendorId)?.name ?? 'A vendor'
     out.push({
-      id: `bill-due-${b.id}`, kind: 'bill_due', title: late ? `${vendor}’s bill ${b.reference} is overdue` : `${vendor}’s bill ${b.reference} is due ${displayDateNear(b.dueOn, now)}`,   // (round 6 2026-11-22) the day as its Due line says days: no year while it's this one
+      id: `bill-due-${b.id}`, kind: 'bill_due', title: late ? `${possessive(vendor)} bill ${b.reference} is overdue` : `${possessive(vendor)} bill ${b.reference} is due ${displayDateNear(b.dueOn, now)}`,   // (round 6 2026-11-22) the day as its Due line says days: no year while it's this one
       /* (simplify S-10 · F1 §6.9.5) it opens where bills are paid — Finance › To do's To pay row, the payee's bank in its Pay — and it is stamped
          with its due day: the bell's Due group reads `at` as the due day ("Due Tue, 6 Oct · 3 days overdue" said three days early, F1 P3) */
       body: `${money2(owed)} to pay`, href: todoHref(b.id),

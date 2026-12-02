@@ -17,8 +17,8 @@
  * and no figure beyond their own records (Q-20).
  */
 import { money2 } from '@/lib/quotes/math'
-import { dayWords, displayDate, moneyCard, daysSince, studioYear, wallOf } from '@/lib/format'
-import type { InvoiceState } from '@/lib/projects/money'
+import { dayWords, displayDate, moneyCard, daysSince, studioYear, wallOf, greetName, possessive } from '@/lib/format'
+import { collectOf, type InvoiceState } from '@/lib/projects/money'
 import { binds, termsLabel, type VendorRecord } from './model'
 import { costEntities, payable, type CostSummary } from './costs'
 import { pctWords, type CommissionAsk, type CommissionLine } from './commission'
@@ -225,7 +225,7 @@ export function todoRows(i: TodoInput): TodoRow[] {
     }
     for (const m of i.money) for (const v of m.invoices) {
       if (v.state !== 'awaiting') continue
-      const row: Draft = { key: `inv-${v.id}`, group: 'approve', kind: 'invoice', ref: v.id, invoiceId: v.id, title: `The ${v.stageName} invoice to ${m.client.split(/\s+/)[0]}`, sub: 'A client invoice — approved on the project’s Money',
+      const row: Draft = { key: `inv-${v.id}`, group: 'approve', kind: 'invoice', ref: v.id, invoiceId: v.id, title: `The ${v.stageName} invoice to ${greetName(m.client)}`, sub: 'A client invoice — approved on the project’s Money',
         projectId: m.projectId, project: m.name, asker: v.submittedBy ? first(v.submittedBy) : null, askedAt: v.submittedAt, amountMinor: v.amountMinor }
       push(approves.invoice ? { ...row, know: 'Waiting for your approval before it goes to the client' } : waitingRow('invoice', row))
     }
@@ -290,7 +290,7 @@ export function todoRows(i: TodoInput): TodoRow[] {
 
     /* ── To collect (Q-07) ── listed here, owned by the project's Money */
     for (const m of i.money) {
-      const firstName = m.client.split(/\s+/)[0] ?? m.client
+      const firstName = greetName(m.client)
       for (const v of m.invoices) {
         const label = v.label ?? `${v.stageName} invoice`
         const pastDue = !!v.dueAt && i.now >= v.dueAt + DAY
@@ -316,7 +316,7 @@ export function todoRows(i: TodoInput): TodoRow[] {
     for (const po of s.pos) {
       if (po.state === 'draft' && old(po.createdAt)) {
         push({ key: `draft-${po.id}`, group: 'stuck', kind: 'po', ref: po.id, title: `${po.number} to ${vname(po.vendorId)}`, sub: po.title, projectId: po.projectId, project: pname(po.projectId),
-          when: `Started ${short(po.createdAt)}`, amountMinor: po.totalMinor, know: `Still a Draft${po.createdBy ? ` — ${first(po.createdBy)}’s` : ''}` })
+          when: `Started ${short(po.createdAt)}`, amountMinor: po.totalMinor, know: `Still a Draft${po.createdBy ? ` — ${possessive(first(po.createdBy))}` : ''}` })
       } else if (po.state === 'changes' || po.state === 'declined') {
         push({ key: `ans-${po.id}`, group: 'stuck', kind: 'po', ref: po.id, title: `${vname(po.vendorId)} ${po.state === 'changes' ? 'asked for changes to' : 'declined'} ${po.number}`,
           sub: po.vendorAnswerNote ? `“${po.vendorAnswerNote}”` : null, projectId: po.projectId, project: pname(po.projectId),
@@ -359,16 +359,26 @@ export function todoRows(i: TodoInput): TodoRow[] {
 
 /** A group's head line — its sum, said once (the title carries the money, F1 §6.3). (the calm UI build 2026-10-27, T-11 · T-17) the sums as the rows
     and the Dashboard write money on a row — "S$ 11,672" (`moneyCard`); the records keep their cents. */
-export function groupLine(key: TodoGroupKey, rows: TodoRow[]): string {
+export function groupLine(key: TodoGroupKey, rows: TodoRow[], money?: readonly TodoMoney[]): string {
   const n = rows.length
   if (!n) return TODO_GROUP[key].empty
-  const total = rows.reduce((x, r) => x + (r.amountMinor ?? 0), 0)
+  /* (the sales demo 2026-11-30, audit F17) a head's sum is the sum of the rows as they print — each to the dollar — so "S$ 11,673" never sits over
+     rows that add to S$ 11,672 */
+  const whole = (n: number | null | undefined) => Math.round((n ?? 0) / 100) * 100
+  const total = rows.reduce((x, r) => x + whole(r.amountMinor), 0)
   if (key === 'approve') return `${n} waiting for your approval${total ? ` · ${moneyCard(total)}` : ''}`
   if (key === 'waiting') return `${n} for an Owner or an Admin${total ? ` · ${moneyCard(total)}` : ''}`   // (parity map, MO-098) invented copy
-  if (key === 'pay') { const late = rows.filter((r) => r.late).reduce((x, r) => x + (r.amountMinor ?? 0), 0); return `${moneyCard(total)} to pay${late ? ` · ${moneyCard(late)} overdue` : ''}` }   // (the consistency round 2026-11-25 — R3, REG-6371) one money shape a row; (Overdue again 2026-11-25, REG-6511) "overdue"
+  if (key === 'pay') { const late = rows.filter((r) => r.late).reduce((x, r) => x + whole(r.amountMinor), 0); return `${moneyCard(total)} to pay${late ? ` · ${moneyCard(late)} overdue` : ''}` }   // (the consistency round 2026-11-25 — R3, REG-6371) one money shape a row; (Overdue again 2026-11-25, REG-6511) "overdue"
+  if (key === 'collect' && money) {
+    /* (the sales demo 2026-11-30, audit F3) the studio's one "to collect" — sent and unpaid, the same figure as the Dashboard and Client payments — and
+       one "overdue"; the drafts ready to send are their own line, never in the sum */
+    const c = collectOf(money.flatMap((m) => m.invoices))
+    const sent = c.count ? `${moneyCard(c.owedMinor)} to collect on ${c.count} invoice${c.count === 1 ? '' : 's'}${c.overdueMinor ? ` · ${moneyCard(c.overdueMinor)} overdue` : ''}` : 'Nothing sent is unpaid'
+    return c.readyCount ? `${sent} · ${moneyCard(c.readyMinor)} ready to send` : sent
+  }
   if (key === 'collect') {
     const invoices = new Set(rows.map((r) => r.invoiceId ?? r.ref)).size
-    const past = rows.filter((r) => r.pastDue).reduce((x, r) => x + (r.amountMinor ?? 0), 0)
+    const past = rows.filter((r) => r.pastDue).reduce((x, r) => x + whole(r.amountMinor), 0)
     /* (the calm UI build 2026-10-27, W-603 · 5-06) "to collect", the section's own word — never "owed" */
     return `${moneyCard(total)} to collect on ${invoices} invoice${invoices === 1 ? '' : 's'}${past ? ` · ${moneyCard(past)} overdue` : ''}`
   }

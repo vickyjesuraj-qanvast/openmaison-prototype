@@ -83,7 +83,7 @@ export function sourceLine(r: Pick<MeetingRow, 'fromLog' | 'source' | 'status' |
     its "Summary not saved". (the restore 2026-10-31, R-70) a meeting that needs its notes says why again — its planned time has passed. */
 export function waitsLine(r: MeetingRow, now: number): { text: string; late: boolean } | null {
   const s = standingOf({ ...r, startsAt: r.startsAt }, now)
-  if (s.waits === 'save') return { text: 'Summary not saved', late: false }
+  if (s.waits === 'save') return { text: 'No summary yet', late: false }
   if (s.waits === 'write') return { text: 'Its planned time has passed', late: false }
   if (r.status === 'planned' && r.clientAnswer === 'yes') return { text: 'Client is coming', late: false }
   if (r.status === 'planned' && r.clientAnswer === 'no') return { text: 'The time doesn’t suit', late: true }
@@ -220,7 +220,7 @@ function MeetingRowView({ r, open, onToggle, onClose, pick, mayChange, noDelete,
           <span className={styles.menuWrap} ref={kebab}>
             <span className={styles.float}>
               <Tooltip label="More actions" disabled={open}>
-                <IconButton icon="more_vert" variant={phone ? undefined : 'primary'} label={`More actions for ${r.title}`} aria-haspopup="menu" aria-expanded={open} onClick={onToggle} />
+                <IconButton icon="more_vert" variant={phone ? undefined : 'bare'} label={`More actions for ${r.title}`} aria-haspopup="menu" aria-expanded={open} onClick={onToggle} />
               </Tooltip>
             </span>
             <PortalMenu open={open} anchor={kebab} onClose={onClose} align="right" width={MENU_WIDTH.wide} role="menu" sheetTitle={r.title}>

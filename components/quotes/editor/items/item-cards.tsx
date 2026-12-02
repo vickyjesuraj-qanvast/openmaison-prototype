@@ -460,7 +460,7 @@ export function LineFields({ item, labels, onPatch, onAddLabel, onNote, onUpload
   const sectionLabel = select('Print group', item.section, labels.sections, (v) => onPatch({ section: v }), () => onAddLabel('section', item.id))
   /* (REG-623, parity Q-08 · Q-09) who supplies the line, and its product or spec page — never printed · (one-home N-16) Company › Finance › Vendors, type-ahead */
   const vendor = select('Vendor', item.vendor, labels.vendors, (v) => onPatch({ vendor: v }), () => onAddLabel('vendor', item.id), true)
-  const link = field('Website Link', item.link ?? '', (v) => { const u = cleanLink(v); if (u === undefined) onNote('Not a web address — a link starts with https://'); else onPatch({ link: u }) }, { helper: 'A product or spec page — never printed' })
+  const link = field('Website link', item.link ?? '', (v) => { const u = cleanLink(v); if (u === undefined) onNote('Not a web address — a link starts with https://'); else onPatch({ link: u }) }, { helper: 'A product or spec page — never printed' })
   const change = <Button variant="secondary" appearance="outlined" iconStart={<Icon name="add_photo_alternate" size={20} />} onPress={onUploadImage}>{item.thumb ? 'Change image' : 'Add an image'}</Button>
   /* (Dane's Items round 2026-11-10) a photo comes off beside its Change (invented copy) */
   const image = item.thumb && onRemoveImage

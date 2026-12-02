@@ -50,7 +50,7 @@ const caseTrust = async (pg) => {
     // approved first; (REG-786, UX audit C8) a Draft's copy icon reads "Copy link — marks it Sent"
     sql(`update quotes set status='Approved' where id=(select from_quote_id from contracts where id='${NEW}')`)
     await page.reload(); await page.getByTestId('contract-editor').waitFor(); await ready(page)
-    await page.getByRole('button', { name: 'Copy link — marks it Waiting for signature' }).click(); await snack(page, 'waiting for signature now')   // (the restore 2026-10-31, a deliberate change) R-205: the header's link icon is back (W-363's words); await page.waitForTimeout(800)
+    await page.getByRole('button', { name: 'Send', exact: true }).click(); await page.getByRole('dialog', { name: 'Send for signature' }).getByRole('button', { name: 'Copy link' }).click(); await snack(page, 'waiting for signature now')   // (the restore 2026-10-31, a deliberate change) R-205: the header's link icon is back (W-363's words); await page.waitForTimeout(800) // (the sales demo 2026-11-30, a deliberate change) (Q5) the header’s link icon only copies now; the Send dialog’s Copy link still sends the Draft
     const client = await browser.newContext({ viewport: { width: 1440, height: 1024 } })   // (S42 B-02, a deliberate change of this rule) the client's own browser — the studio's never stamps Viewed
     const sp = await client.newPage(); await sp.goto(`${BASE}/sign/${sql(`select sign_token from contracts where id='${NEW}'`)}`); await ready(sp)   // (pending modules S03, a deliberate change of this rule) the link is the contract's token, never its id
     ok('the first open is stamped', sql(`select viewed_at is not null from contracts where id='${NEW}'`) === '1')

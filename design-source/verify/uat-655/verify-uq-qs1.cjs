@@ -29,11 +29,17 @@ const BASE = baseArg || process.env.BASE || 'http://localhost:3632'
 const REPO = process.env.REPO || path.resolve(__dirname, '../../..')
 const sql = (q) => execSync(`sqlite3 -cmd ".timeout 30000" "${DB}" "${q.replace(/"/g, '\\"')}"`, { maxBuffer: 256 * 1024 * 1024 }).toString().trim()
 const one = (q) => sql(q).split('\n')[0] ?? ''
+/* (the sales demo 2026-12-01, a deliberate change) members carry their surnames now (R210): the bar, the answer and Activity say the member's name as the record holds it */
+const SARAH = one(`select name from members where id = 'sarah'`), DANE = one(`select name from members where id = 'dane'`)
 let pass = 0, fail = 0
 const ok = (name, cond, more) => { if (cond) { pass++; console.log('  ✓', name) } else { fail++; console.log('  ✗', name, more ?? '') } }
 const as = (member) => sql(`update members set is_you = (id = '${member}')`)
 const step = async (name, fn) => { console.log(`— ${name}`); try { await fn() } catch (e) { fail++; console.log('  ✗ threw:', e.message.split('\n')[0]) } }
-const ready = async (page) => { await page.waitForLoadState('networkidle').catch(() => {}); await page.waitForTimeout(700) }
+const ready = async (page) => {
+  await page.waitForLoadState('networkidle').catch(() => {}); await page.waitForTimeout(700)
+  /* (the sales demo 2026-12-01, a deliberate change) audit F10: a Settings card past the module's first rests folded under its head and count — the probe opens every closed card (a press on its head) so the controls it reads are drawn */
+  if (/\/settings/.test(page.url())) { await page.evaluate(() => document.querySelectorAll('[data-fold-card]:not([data-open]) button[aria-expanded="false"], [data-testid$="-fold"][data-open="false"] button[aria-expanded="false"]').forEach((b) => b.click())).catch(() => {}); await page.waitForTimeout(300) }
+}
 /* the snackbar's own Undo — the Items toolbar has an "Undo" icon button of its own */
 const snackUndo = (page) => page.locator('button[class*="snackbar"][class*="action"]', { hasText: 'Undo' }).last()
 const shot = (page, name, o = {}) => page.screenshot({ path: path.join(dir, `${name}.png`), ...o }).catch(() => {})
@@ -258,7 +264,7 @@ const yymm = (d) => `${String(d.getFullYear()).slice(2)}${String(d.getMonth() + 
       await shot(page, '554-asked-designer-1440')
       as('dane')
       await page.goto(`${BASE}/quotes/${qLock}`); await ready(page)
-      ok('the Owner sees the bar under the tabs', /Sarah asks to change the payment schedule to 20\/30\/30\/20/.test(await page.getByTestId('payment-ask-bar').innerText()))
+      ok('the Owner sees the bar under the tabs', new RegExp(`${SARAH} asks to change the payment schedule to 20/30/30/20`).test(await page.getByTestId('payment-ask-bar').innerText()))
       await shot(page, '554-bar-owner-1440', { clip: { x: 0, y: 0, width: 1440, height: 260 } })
       await page.getByTestId('payment-ask-review').click(); await page.waitForTimeout(800)
       const panel = page.getByTestId('payment-ask-panel')
@@ -283,7 +289,7 @@ const yymm = (d) => `${String(d.getFullYear()).slice(2)}${String(d.getMonth() + 
       await page.getByRole('dialog', { name: 'Send back' }).getByRole('button', { name: 'Send back' }).click(); await page.waitForTimeout(1500)
       ok('sent back with a note — the schedule stays', one(`select status || '|' || answer_note from quote_payment_changes where quote_id = '${qLock}' and kind = 'ask'`) === 'sent_back|Keep the deposit at 10% — the studio’s rule' && sql(`select cast(pct as integer) from quote_payments where quote_id = '${qLock}' order by position`).split('\n').join('/') === '10/30/30/30')
       as('sarah'); await page.goto(`${BASE}/quotes/${qLock}`); await ready(page)
-      ok('the asker reads the answer on the quote', /Dane sent back your change to the payment schedule/.test(await page.getByTestId('payment-ask-answer').innerText()) && /Keep the deposit at 10%/.test(await page.getByTestId('payment-ask-answer').innerText()))
+      ok('the asker reads the answer on the quote', new RegExp(`${DANE} sent back your change to the payment schedule`).test(await page.getByTestId('payment-ask-answer').innerText()) && /Keep the deposit at 10%/.test(await page.getByTestId('payment-ask-answer').innerText()))
       await shot(page, '554-answer-designer-1440', { clip: { x: 0, y: 0, width: 1440, height: 260 } })
       /* a studio split is the Owner's and Admins' to change while locked */
       await page.goto(`${BASE}/templates/payments/20-40-40`); await ready(page)
@@ -312,7 +318,7 @@ const yymm = (d) => `${String(d.getFullYear()).slice(2)}${String(d.getMonth() + 
       ok('…an Owner or an Admin approves it', JSON.stringify(await reach('payments-approve')) === '["yes","yes","no","no","no","no"]')
       /* Activity says it */
       await page.goto(`${BASE}/leads/${GERALD}/activity`); await ready(page)
-      ok('Activity: the ask and its answer, each with who', /Sarah asked to change .*payment schedule to 20\/30\/30\/20/.test(await page.locator('main').innerText()) && /sent back the change to .*payment schedule/.test(await page.locator('main').innerText()))
+      ok('Activity: the ask and its answer, each with who', new RegExp(`${SARAH} asked to change .*payment schedule to 20/30/30/20`).test(await page.locator('main').innerText()) && /sent back the change to .*payment schedule/.test(await page.locator('main').innerText()))
     })
 
     ok('no page errors', errors.length === 0, errors.slice(0, 3).join(' | '))

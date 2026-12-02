@@ -12,6 +12,7 @@
  * contract, never against "billed so far" (G-91), with real figures only (G-107's canned sample is not carried).
  */
 import { money2 } from '@/lib/quotes/math'
+import { EMPTY, possessive } from '@/lib/format'
 import type { MoneySummary } from '@/lib/projects/money'
 import type { CostSummary } from './costs'
 
@@ -98,12 +99,12 @@ export const PROFIT_EARLY = 'Early estimate'
 export function profitShown(p: ProfitView): { value: string; word: string; tone: 'green' | 'yellow' | 'red' | 'default'; grade: 'good' | 'warn' | 'bad' | undefined; graded: ProfitGrade } {
   const g = profitGrade(p)
   if (g === 'graded') return { value: money2(p.profitMinor), word: TIER_LABEL[p.tier!], tone: TIER_TONE[p.tier!], grade: TIER_GRADE[p.tier!], graded: g }
-  return { value: '--', word: g === 'early' ? PROFIT_EARLY : p.state === 'no_contract' ? 'Needs a contract value' : PROFIT_NO_COSTS, tone: 'default', grade: undefined, graded: g }
+  return { value: EMPTY, word: g === 'early' ? PROFIT_EARLY : p.state === 'no_contract' ? 'Needs a contract value' : PROFIT_NO_COSTS, tone: 'default', grade: undefined, graded: g }
 }
 
 /** What the Projects listing and the Profitability report print in the margin's place (one-home N-01: Finance's Pipeline is gone): "23.4% · Healthy", "Early estimate", "--". */
 export function marginCell(p: ProfitView): { text: string; tone: 'green' | 'yellow' | 'red' | 'default' } {
-  if (p.state === 'no_contract') return { text: '--', tone: 'default' }
+  if (p.state === 'no_contract') return { text: EMPTY, tone: 'default' }
   if (p.state === 'no_costs') return { text: 'No costs yet', tone: 'default' }
   if (p.state === 'early') return { text: 'Early estimate', tone: 'default' }
   return { text: `${marginWords(p)} · ${TIER_LABEL[p.tier!]}`, tone: TIER_TONE[p.tier!] }
@@ -160,7 +161,7 @@ export function insightsOf(i: InsightInput): Insight[] {
     if (!po.againstQuote || po.againstQuote.leftMinor >= 0) continue
     if (po.state === 'cancelled' || po.state === 'declined') continue
     out.push({ key: `po-over-${po.id}`, tone: 'danger', title: `${po.number} costs more than the client pays`,
-      message: `${i.vendorName(po.vendorId)}’s ${money2(po.againstQuote.poMinor)} for these lines is ${money2(-po.againstQuote.leftMinor)} over the ${money2(po.againstQuote.clientMinor)} the quote charges for them.`,
+      message: `${possessive(i.vendorName(po.vendorId))} ${money2(po.againstQuote.poMinor)} for these lines is ${money2(-po.againstQuote.leftMinor)} over the ${money2(po.againstQuote.clientMinor)} the quote charges for them.`,
       action: { label: `Open ${po.number}`, href: `${base}?open=${encodeURIComponent(po.id)}` } })
   }
   /* paid out more than collected — the studio funds the job */

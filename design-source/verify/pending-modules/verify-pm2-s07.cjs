@@ -32,6 +32,10 @@ const want = (n) => !ONLY.length || ONLY.includes(String(n))
 const shq = (q) => q.replace(/(["$`\\])/g, '\\$1')
 const sql = (q) => execSync(`sqlite3 -cmd ".timeout 30000" "${DB}" "${shq(q)}"`, { maxBuffer: 256 * 1024 * 1024 }).toString().trim()
 const json = (q) => { const out = execSync(`sqlite3 -cmd ".timeout 30000" -json "${DB}" "${shq(q)}"`, { maxBuffer: 256 * 1024 * 1024 }).toString().trim(); return out ? JSON.parse(out) : [] }
+/* (the sales demo 2026-12-01, a deliberate change) audit F6 · R210: the studio names a client by their full name ("Benjamin Han’s credit", "from Ryan D’Souza"); read from the lead's record */
+const clientOf = (num) => sql(`select l.name from projects p join leads l on l.id = p.lead_id where p.number = '${num}'`)
+const BENN = clientOf('P-2026-002'), RYANN = clientOf('P-2026-001')
+const rx = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const sqlFile = (text) => { const f = path.join(os.tmpdir(), `pm2-s07-${process.pid}.sql`); fs.writeFileSync(f, text); execSync(`sqlite3 -cmd ".timeout 30000" "${DB}" < "${f}"`, { maxBuffer: 256 * 1024 * 1024 }); fs.unlinkSync(f) }
 const lit = (v) => (v === null || v === undefined ? 'NULL' : typeof v === 'number' ? String(v) : `'${String(v).replace(/'/g, "''")}'`)
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -104,7 +108,7 @@ const VIVIEN = sql(`select id from leads where name = 'Vivien Lee' and deleted_a
       await settle(p, 700)
       const d = dialog(p)
       await d.getByLabel('Amount paid (S$)').fill('20900'); await settle(p, 300)
-      ok(/S\$115\.06 more than is owed — it becomes Benjamin’s credit, for a later invoice or a refund/.test(await d.innerText()), 'the dialog takes what arrived and says the extra becomes the client’s credit (never refused)')
+      ok(new RegExp(`S\\$115\\.06 more than is owed — it becomes ${rx(BENN)}’s credit, for a later invoice or a refund`).test(await d.innerText()), 'the dialog takes what arrived and says the extra becomes the client’s credit (never refused)')
       await d.getByLabel('Reference').fill('DBS 88112 — S$20,900'); await settle(p, 500)
       await shot(p, '01-record-overpayment-1440')
       const cn0 = Number(sql(`select count(*) from credit_notes`))
@@ -114,13 +118,13 @@ const VIVIEN = sql(`select id from leads where name = 'Vivien Lee' and deleted_a
       const cn = json(`select * from credit_notes where payment_id = '${pay?.id}'`)[0]
       ok(pay && pay.amount_minor === owed, 'the payment settles what the invoice owed — S$20,784.94')
       ok(cn && cn.kind === 'overpayment' && cn.amount_minor === 11506 && cn.gst_minor === 0 && cn.invoice_id === INV6 && cn.status === 'issued' && Number(sql(`select count(*) from credit_notes`)) === cn0 + 1, 'the extra S$115.06 is a credit note of its own kind: no GST, on the invoice it came with, naming the payment')
-      ok(new RegExp(`Payment recorded — receipt ${esc(pay?.receipt_number ?? '?')}; INV-2026-006 is paid — the extra S\\$115\\.06 is Benjamin’s credit, ${esc(cn?.number ?? '?')}`).test(msg), `the snackbar says the receipt, the invoice paid and the credit (${msg.slice(0, 120)})`)
+      ok(new RegExp(`Payment recorded — receipt ${esc(pay?.receipt_number ?? '?')}; INV-2026-006 is paid — the extra S\\$115\\.06 is ${rx(BENN)}’s credit, ${esc(cn?.number ?? '?')}`).test(msg), `the snackbar says the receipt, the invoice paid and the credit (${msg.slice(0, 120)})`)
       ok(cn && sql(`select f.parent_id = '${sql(`select id from lead_files where lead_id = '${benLead}' and kind = 'folder' and name = 'Payments' and parent_id is null`)}' from lead_files f where f.id = '${cn.file_id}'`) === '1', 'filed in Files › Payments')
       ok(cn && sql(`select count(*) from lead_events where kind = 'project_credit_issued' and json_extract(detail, '$.id') = '${cn.id}' and json_extract(detail, '$.overpayment') = 1`) === '1', 'its Activity line (an overpayment’s)')
       const CN = cn?.id ?? '', CNN = cn?.number ?? ''
       await settle(p, 1000); await go(p, `/projects/${ben}/money`); await allNeeds(p)
       const held = p.getByTestId('money-credit-held')
-      ok(await held.count() === 1 && /Benjamin’s credit, /.test(await text(held)) && /S\$ ?115/.test(await text(held)) && /Paid beyond what INV-2026-006 owed/.test(await text(held))   /* (the calm UI build 2026-10-27, a deliberate change) one verb a row — its other steps are the row's ⋮ (3-05 · 3-22); amounts as on every row, "S$ 13,370" (T-11) */, 'Needs you: “Benjamin’s credit, CN-… · S$115.06 — Paid beyond what INV-2026-006 owed”')
+      ok(await held.count() === 1 && new RegExp(`${rx(BENN)}’s credit, `).test(await text(held)) && /S\$ ?115/.test(await text(held)) && /Paid beyond what INV-2026-006 owed/.test(await text(held))   /* (the calm UI build 2026-10-27, a deliberate change) one verb a row — its other steps are the row's ⋮ (3-05 · 3-22); amounts as on every row, "S$ 13,370" (T-11) */, 'Needs you: “Benjamin’s credit, CN-… · S$115.06 — Paid beyond what INV-2026-006 owed”')
       ok(await held.getByTestId('money-credit-refund').count() === 1 && await held.getByTestId('money-credit-use').count() === 0 && /comes off the next invoice once one is sent/.test(await text(held)), 'no later invoice owes yet: its one step is Record the refund, and it says the next invoice takes it')
       await shot(p, '02-credit-held-1440')
       ok(/S\$\s?115 kept as credit/.test(await text(p.locator(`[data-testid="money-stages"] [data-invoice="${INV6}"]`).last())), 'the invoice’s Paid cell says the extra kept as credit')   // (the consistency round 2026-11-25, a deliberate change) Payments' whole-dollar card money, "S$ 115"
@@ -218,7 +222,7 @@ const VIVIEN = sql(`select id from leads where name = 'Vivien Lee' and deleted_a
       await p.getByRole('menuitem', { name: /^Completed/ }).first().click()
       await p.locator('[data-testid="handover-checklist"]').waitFor({ timeout: 8000 }).catch(() => {}); await settle(p, 600)
       const chk = p.getByTestId('check-credit-held')
-      ok(await chk.count() === 1 && /Nothing of Benjamin’s credit is left/.test(await text(chk)) && /S\$115\.06 of Benjamin’s money is held as credit — take it off an invoice, or refund it/.test(await text(chk)) && await chk.getAttribute('data-met') === 'no', 'the Hand over sheet: “Nothing of Benjamin’s credit is left” — open while S$115.06 is held, deferrable')
+      ok(await chk.count() === 1 && new RegExp(`Nothing of ${rx(BENN)}’s credit is left`).test(await text(chk)) && new RegExp(`S\\$115\\.06 of ${rx(BENN)}’s money is held as credit — take it off an invoice, or refund it`).test(await text(chk)) && await chk.getAttribute('data-met') === 'no', 'the Hand over sheet: “Nothing of Benjamin’s credit is left” — open while S$115.06 is held, deferrable')
       ok(await p.getByTestId('check-credit-held-defer').count() === 1, 'deferrable, as every row')
       await shot(p, '05b-handover-credit-1440')
       await p.keyboard.press('Escape'); await settle(p, 500)
@@ -238,7 +242,7 @@ const VIVIEN = sql(`select id from leads where name = 'Vivien Lee' and deleted_a
       const r = json(`select amount_minor, status, receipt_number from project_payments where id = '${pid}'`)[0]
       const cn = json(`select * from credit_notes where payment_id = '${pid}'`)[0]
       ok(r?.status === 'confirmed' && r.amount_minor === 64800 && cn?.kind === 'overpayment' && cn.amount_minor === 5200, 'Confirm settles the S$648.00 owed and the extra S$52.00 becomes the client’s credit note')
-      ok(/Confirmed — S\$700\.00 from Ryan, receipt .*; the extra S\$52\.00 is their credit, CN-/.test(await snackText(p)), 'the snackbar says the credit')
+      ok(new RegExp(`Confirmed — S\\$700\\.00 from ${rx(RYANN)}, receipt .*; the extra S\\$52\\.00 is their credit, CN-`).test(await snackText(p)), 'the snackbar says the credit')
       await undo(p)
       const back = json(`select amount_minor, status from project_payments where id = '${pid}'`)[0]
       ok(back?.status === 'to_confirm' && back.amount_minor === 70000 && Number(sql(`select count(*) from credit_notes where payment_id = '${pid}'`)) === 0, 'Undo: back to To confirm for S$700.00, as the client sent it — the credit note gone')

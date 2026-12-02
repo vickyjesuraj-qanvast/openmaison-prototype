@@ -83,7 +83,7 @@ const toDone = async (p) => { await p.waitForSelector('[data-testid="fp3d-render
     ok(await samples.count() === 1 && /HDB 4-Room/.test(await samples.first().innerText()), 'the sample plan with its views: the HDB 4-Room')
     /* (2026-10-27) what the prototype does with a studio's own plan, said before the upload */
     /* (the restore 2026-10-31, a deliberate change) R-378: the line under the drop box again (REG-3073), not the calm UI build's header glyph */
-    ok(/your own plan is straightened but not drawn in 3D — the sample plans go all the way/.test(await d.getByTestId('fp3d-prototype-hint').innerText().catch(() => '')), 'the landing says before the upload what a studio’s own plan gets here')
+    ok(/your own plan is straightened but not drawn in 3D — the sample plan goes all the way/.test(await d.getByTestId('fp3d-prototype-hint').innerText().catch(() => '')), 'the landing says before the upload what a studio’s own plan gets here')   // (the sales demo 2026-12-01, a deliberate change) one sample plan has views now, so the line says "the sample plan goes all the way"
     ok(await sideways(d) <= 0, 'nothing runs sideways')
     await shot(d, '02-landing-1440', true)
 
@@ -104,8 +104,10 @@ const toDone = async (p) => { await p.waitForSelector('[data-testid="fp3d-render
     ok(await d.getByTestId('fp3d-rooms-edit').count() === 0 && !/The sample’s own rooms/.test(await d.getByTestId('fp3d-confirm').innerText()), 'a sample’s rooms aren’t changed — its views were drawn from them — and nothing more is said')
     /* (2026-10-27, a deliberate change — the testers' "I can't see the button to generate top-down view") both looks, always, as 1.0 */
     const dh = d.getByTestId('fp3d-look-dollhouse'), td = d.getByTestId('fp3d-look-top')
-    ok(await dh.count() === 1 && await td.count() === 1 && await dh.getAttribute('aria-checked') === 'true', 'Style: both looks, as 1.0 offers them — Dollhouse picked')
-    ok(await td.isDisabled() && /This sample has no top-down view yet/.test(await td.innerText()), 'the look it has no view for stays in its place, not pressable, and says why')
+    /* (the sales demo 2026-12-01, a deliberate change — F7) a look a sample has no view of is not offered ("a dead card is no choice"): the HDB 4-Room has only its
+       dollhouse, so the Style row holds the Dollhouse card, picked, and no Top-down card; an own plan offers both */
+    ok(await dh.count() === 1 && await td.count() === 0 && await dh.getAttribute('aria-checked') === 'true', 'Style: the looks the sample has — Dollhouse picked, no Top-down card to press')
+    ok(await td.count() === 0 && !/This sample has no top-down view yet/.test(await d.getByTestId('fp3d-confirm').innerText()), 'the look it has no view for is not offered — no dead card')   // (the sales demo 2026-12-01, a deliberate change — F7)
     ok((await words(d.getByTestId('fp3d-generate'))) === 'Generate dollhouse view', 'the button names the look')
     await shot(d, '03-confirm-1440', true)
     await d.getByTestId('fp3d-generate').click()

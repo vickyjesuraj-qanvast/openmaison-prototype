@@ -6,7 +6,7 @@ import { Button } from '@/components/ds'
 import { ShowPill } from '@/components/projects/overview/show-pill'   // (the consistency round 2026-11-25, R9)
 import { CreditsTable } from '@/components/company/plan/credits-table'
 import type { TableColumnDef } from '@/components/om/table-columns'
-import { displayDateNear, moneyCard as moneyCardSpaced } from '@/lib/format'
+import { displayDateNear, moneyCard as moneyCardSpaced, possessive } from '@/lib/format'
 /** (the consistency round 2026-11-25, R3) the record cards' shape with a no-break space — a figure never splits across two lines */
 const moneyCard = (minor: number) => moneyCardSpaced(minor).replace(' ', '\u00a0')
 import type { BillView, ExpenseView, PoView } from '@/lib/finance/costs'
@@ -129,7 +129,7 @@ export function CostsSection({ h, onOrder, listed = new Set<string>() }: { h: Re
     }
     const e = r.e
     switch (key) {
-      case 'what': return <span className={money.stack}><button type="button" className={`${recordLink} ${fin.wrapLine}`} onClick={() => c.openExpense(e)} data-testid="expense-open">{e.description}</button><span className={wrap}>{e.category}{e.series?.live && e.series.every ? <span data-testid="expense-repeat-words">{` · ${repeatLabel(e.series.every)}`}</span> : null}{e.paidBy === 'member' ? ` · ${c.personName(e.claimantId)}’s claim` : ''}{e.receipts.length ? ` · ${e.receipts.length} receipt${e.receipts.length === 1 ? '' : 's'}` : ''}</span></span>
+      case 'what': return <span className={money.stack}><button type="button" className={`${recordLink} ${fin.wrapLine}`} onClick={() => c.openExpense(e)} data-testid="expense-open">{e.description}</button><span className={wrap}>{e.category}{e.series?.live && e.series.every ? <span data-testid="expense-repeat-words">{` · ${repeatLabel(e.series.every)}`}</span> : null}{e.paidBy === 'member' ? ` · ${possessive(c.personName(e.claimantId))} claim` : ''}{e.receipts.length ? ` · ${e.receipts.length} receipt${e.receipts.length === 1 ? '' : 's'}` : ''}</span></span>
       case 'kind': return <span className={money.text}>Expense</span>
       case 'amount': return <span className={money.stack}><span className={money.num}>{moneyCard(e.amountMinor)}</span><span className={wrap}>{day(e.spentOn)}{e.gstMinor ? ` · incl. ${moneyCard(e.gstMinor)} GST` : ''}</span></span>
       case 'paid': return e.paidBy === 'member' ? paidCell(e.paidBackMinor, 0, e.owedMinor) : <span className={money.stack}><span className={money.text}>The studio</span><span className={money.sub}>Logged by {c.personName(e.createdBy)}</span></span>
@@ -164,7 +164,7 @@ export function CostsSection({ h, onOrder, listed = new Set<string>() }: { h: Re
     const e = r.e
     const st = e.state === 'sent_back' && e.reviewNote ? `“${e.reviewNote}”` : e.state === 'pending' ? 'An Owner or an Admin approves it' : null
     return { title: e.description, open: () => c.openExpense(e), openTestId: 'expense-open',
-      sub: <>{e.category}{e.series?.live && e.series.every ? <span data-testid="expense-repeat-words">{` · ${repeatLabel(e.series.every)}`}</span> : null}{e.paidBy === 'member' ? ` · ${c.personName(e.claimantId)}’s claim` : ''}{e.receipts.length ? ` · ${e.receipts.length} receipt${e.receipts.length === 1 ? '' : 's'}` : ''}</>,
+      sub: <>{e.category}{e.series?.live && e.series.every ? <span data-testid="expense-repeat-words">{` · ${repeatLabel(e.series.every)}`}</span> : null}{e.paidBy === 'member' ? ` · ${possessive(c.personName(e.claimantId))} claim` : ''}{e.receipts.length ? ` · ${e.receipts.length} receipt${e.receipts.length === 1 ? '' : 's'}` : ''}</>,
       amount: moneyCard(e.amountMinor),
       line: cardLine('Expense', day(e.spentOn), e.gstMinor ? `incl. ${moneyCard(e.gstMinor)} GST` : null,
         e.paidBy === 'member' ? (e.paidBackMinor ? `${moneyCard(e.paidBackMinor)} paid back` : e.owedMinor ? `${moneyCard(e.owedMinor)} to pay` : null) : `the studio paid · logged by ${c.personName(e.createdBy)}`),

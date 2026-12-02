@@ -83,6 +83,9 @@ const tooltipOn = async (p, loc) => { await loc.scrollIntoViewIfNeeded(); await 
 ;(async () => {
   const keep = { caps: sql(`select group_concat(id || ':' || crew_capacity) from (select id, crew_capacity from vendors order by id)`), you: sql(`select id from members where is_you = 1`), stages: sql(`select group_concat(id || ':' || stage) from (select id, stage from leads order by id)`), logs: sql(`select count(*) from stage_logs`), crew: sql(`select count(*) || ':' || coalesce(max(updated_at), 0) from project_contractors`) }
   if (keep.you !== 'dane') sql(`update members set is_you = (id = 'dane')`)
+  /* (the sales demo 2026-12-01, a deliberate change) the demo's running sites have a contractor on every piece of work starting this week (R209): the probe brings one site's Painting forward — a trade nobody is booked for there — into this week, so "No contractor yet" has work to show, and puts its days back in finally */
+  const GAP = sql(`select m.id || '|' || m.start_date || '|' || m.end_date from project_milestones m join projects p on p.id = m.project_id where m.deleted_at is null and p.deleted_at is null and p.on_hold_at is null and m.status = 'not_started' and m.title = 'Painting' and not exists (select 1 from project_contractors c where c.project_id = p.id and c.trade = 'Painting' and c.removed_at is null) order by m.start_date limit 1`).split('|')
+  if (GAP.length === 3) { const shift = (Math.floor((Number(GAP[1]) * 1000 - Date.now()) / 86400000) - 2) * 86400; sql(`update project_milestones set start_date = ${Number(GAP[1]) - shift}, end_date = ${Number(GAP[2]) - shift} where id = '${GAP[0]}'`) }
   const b = await chromium.launch()
   const errors = []
   const ctxOf = (o) => b.newContext(o)
@@ -373,6 +376,7 @@ const tooltipOn = async (p, loc) => { await loc.scrollIntoViewIfNeeded(); await 
   } finally {
     await b.close()
     if (keep.you !== 'dane') sql(`update members set is_you = (id = '${keep.you}')`)
+    if (GAP.length === 3) sql(`update project_milestones set start_date = ${GAP[1]}, end_date = ${GAP[2]} where id = '${GAP[0]}'`)
     ok(sql(`select group_concat(id || ':' || stage) from (select id, stage from leads order by id)`) === keep.stages && sql(`select count(*) from stage_logs`) === keep.logs, 'the leads and their stage logs are as they were')
     ok(sql(`select count(*) || ':' || coalesce(max(updated_at), 0) from project_contractors`) === keep.crew, 'no crew row written')
     ok(sql(`select group_concat(id || ':' || crew_capacity) from (select id, crew_capacity from vendors order by id)`) === keep.caps, 'every contractor’s sites-at-once as it was (2c put Woodcraft’s back)')

@@ -2,6 +2,7 @@ import type { LeadFormData } from '@/lib/leads/lead-input'
 import type { UploadGroup } from '@/lib/quotes/upload'
 import type { RefLine } from '@/lib/xray/reference'
 import type { XrayResult, YourLine } from '@/lib/xray/compare'
+import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Interiors’", never "Interiors’s"
 
 /*
  * (pending modules S41b-3 — his "please make sure nothing left behind from 1.0 to 2.0" 2026-10-12; the S41b data sweep's M-01; 1.0's
@@ -191,8 +192,8 @@ export const QUOTE_WORDS = {
   needClient: 'Say whose quote it is — a quote is always one of your leads’.',
   gate: 'You’ve kept your free quote — it starts as a quote in your studio when you start it. There, every quote you upload is read the same way.',
   xray: 'Compare it with another studio’s quote',
-  kept: (name: string) => `Kept — it starts as ${name}’s quote in your studio when you start it`,
-  keptSnack: (name: string) => `Kept as ${name}’s quote — it comes with you when you start your studio`,
+  kept: (name: string) => `Kept — it starts as ${possessive(name)} quote in your studio when you start it`,
+  keptSnack: (name: string) => `Kept as ${possessive(name)} quote — it comes with you when you start your studio`,
   keptHelp: 'It comes into your studio on this lead.',
   /** Add the client made the lead, but the keep after it was refused — the lead is there, picked; one press keeps the quote */
   addedNotKept: (name: string) => `${name} added — the quote isn’t kept yet: press Keep this quote`,

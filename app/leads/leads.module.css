@@ -34,4 +34,6 @@
   .body[data-view='cards'] { background: var(--om-color-surface-bg); }
   .body[data-view='kanban'] { height: calc(100dvh - var(--app-mobile-bar-height)); }
   .content { padding: var(--om-spacing-4); gap: var(--om-spacing-4); padding-bottom: var(--fab-clearance); }
+  /* (the sales demo 2026-12-02 — rl-l3) the in-flow "Review imported leads" line carries the page's end clearance itself (review-banner.module.css) */
+  .body:has(> [data-testid='leads-review-bar']) .content { padding-bottom: var(--om-spacing-4); }
 }

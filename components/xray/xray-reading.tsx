@@ -9,6 +9,7 @@ import { Tooltip } from '@/components/om/tooltip'
 import { StatTile } from '@/components/om/stat-tile'
 import type { TableColumn } from '@/components/om/table-columns'
 import { moneyCard } from '@/lib/format'
+import { money2 } from '@/lib/quotes/math'
 import type { XrayBrand, XrayResult } from '@/lib/xray/compare'
 import { XrayTable, type RowAction } from './xray-table'
 import styles from './xray-result.module.css'
@@ -16,7 +17,8 @@ import styles from './xray-result.module.css'
 /* (the calm UI build 2026-10-27, 6-03 · W-289 · T-11) The summary's money in the card's whole dollars ("S$ 31,407"), one headline built from
    the reading's own numbers at display time, so every reading — an older one too — reads the same way; what is stored (`headline`, `footnote`)
    is left as it was. (the restore 2026-10-31, R-352 · R-353) the eyebrow over the headline and the footnote under the tiles are back in view. */
-const m = (minor: number) => moneyCard(Math.abs(minor))
+/* (the sales demo 2026-11-30, Q25) the summary's sentences say money as every sentence does — "S$26,209.00", as the points under them — the tiles keep the card's whole dollars (`moneyCard`) */
+const m = (minor: number) => money2(Math.abs(minor))
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many)
 /** "Flo Design looks S$ 31,407 cheaper. Like-for-like, yours is S$ 20,963 more." — onPaper = theirs − yours, real = yours − theirs like-for-like. */
 export function headlineOf(r: Pick<XrayResult, 'otherStudio' | 'onPaperMinor' | 'realDiffMinor'>): string {
@@ -29,7 +31,7 @@ export function headlineOf(r: Pick<XrayResult, 'otherStudio' | 'onPaperMinor' | 
 export function countedOf(r: Pick<XrayResult, 'engine' | 'onPaperMinor' | 'yoursOnlyMinor' | 'theirsOnlyMinor' | 'unpricedCount' | 'quoteTotalMinor' | 'yoursMinor' | 'yourLabel'>): string {
   const base = `On paper the difference is ${m(r.onPaperMinor)} — their quote leaves out ${m(r.yoursOnlyMinor)} of work yours includes${r.theirsOnlyMinor ? ` (and yours leaves out ${m(r.theirsOnlyMinor)} of theirs)` : ''}${r.unpricedCount ? `, plus ${r.unpricedCount} ${plural(r.unpricedCount, 'item', 'items')} with no price given` : ''}.`
   if (!(r.engine && r.engine >= 2)) return base
-  const total = r.quoteTotalMinor != null && r.quoteTotalMinor !== r.yoursMinor ? ` — with them, ${r.yourLabel.split(' · ')[0]} comes to ${moneyCard(r.quoteTotalMinor)}` : ''
+  const total = r.quoteTotalMinor != null && r.quoteTotalMinor !== r.yoursMinor ? ` — with them, ${r.yourLabel.split(' · ')[0]} comes to ${money2(r.quoteTotalMinor)}` : ''
   return `${base} Both sides are compared on their line totals, before discounts and GST${total}.`
 }
 /** (W-214) The brands worth a word, the strongest first — high impact, then mild, then the rest. */
@@ -118,7 +120,7 @@ export function XrayReadingCards({ r, yourLabel, sayAction, asQuestion, onToggle
         <div className={styles.cardHead}>
           <span className={styles.cardTitle}><Icon name="chat" size={20} weight={300} /> What to tell the client</span>
           <span className={styles.headActions}>
-            {askable.length ? <Button appearance="text" onPress={askAll}>{allAsked ? 'Say it as a point' : 'Say it as a question'}</Button> : null}
+            {askable.length > 1 ? <Button appearance="text" onPress={askAll}>{allAsked ? 'Say it as a point' : 'Say it as a question'}</Button> : null}
             {sayAction}
           </span>
         </div>

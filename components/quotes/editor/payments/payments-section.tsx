@@ -11,7 +11,7 @@ import { PortalMenu } from '@/components/om/portal-menu'
 import { DatePicker } from '@/components/om/date-picker'
 import { DateField } from '@/components/om/date-field'
 import { Tooltip } from '@/components/om/tooltip'
-import { decimalTyped, inputDate, parseInputDate } from '@/lib/format'
+import { decimalTyped, inputDate, parseInputDate, possessive } from '@/lib/format'
 import { MSG } from '@/lib/forms'
 import { useSnackbar } from '@/components/om/snackbar'
 import { MOBILE, TABLET_DOWN, useMediaQuery } from '@/lib/breakpoint'
@@ -391,7 +391,7 @@ export function PaymentsCard({ seed, askSeed, open, onToggle, onHandlePointerDow
   )
   const otherAsk = !!pendingAsk && !mineAsk
   const askRow = (
-    <DropdownItem testId="payment-ask-open" disabled={otherAsk} help={otherAsk ? `${pendingAsk!.by ?? 'A designer'}’s ask is waiting — an Owner or an Admin answers it first` : 'An Owner or an Admin approves it or sends it back'}
+    <DropdownItem testId="payment-ask-open" disabled={otherAsk} help={otherAsk ? `${possessive(pendingAsk!.by ?? 'A designer')} ask is waiting — an Owner or an Admin answers it first` : 'An Owner or an Admin approves it or sends it back'}
                   onSelect={() => { setMenu(null); setMoreSub(null); setAskOpen(true) }}>
       <span className={styles.menuIcon}><Icon name="edit" size={20} /></span>{mineAsk ? 'Change your ask…' : 'Ask to change the schedule…'}
     </DropdownItem>
@@ -494,7 +494,7 @@ export function PaymentsCard({ seed, askSeed, open, onToggle, onHandlePointerDow
     <SectionCard id="section-payment" title="Payment schedule" open={open} onToggle={onToggle} actions={toolbar} onHandlePointerDown={onHandlePointerDown}>
       {/* (REG-538) Save this split as a template. */}
       <Dialog open={saveSplit !== null} onClose={() => setSaveSplit(null)} title="Save split as a template" size="form" width={400} portal
-              footer={<><Button variant="secondary" appearance="outlined" onPress={() => setSaveSplit(null)}>Cancel</Button><Button onPress={doSaveSplit} isDisabled={!(saveSplit ?? '').trim()}>Save template</Button></>}>
+              footer={<><Button variant="secondary" appearance="outlined" onPress={() => setSaveSplit(null)}>Cancel</Button><Button onPress={doSaveSplit} isDisabled={!(saveSplit ?? '').trim()}>Save as template</Button></>}>
         <TextField label="Template name" required value={saveSplit ?? ''} onChange={setSaveSplit} autoFocus helper={`${splitWord(live)} — saved under Settings › Templates › Payment schedules and offered on every quote.`}
                    onKeyDown={(e) => { if (e.key === 'Enter' && (saveSplit ?? '').trim()) { e.preventDefault(); doSaveSplit() } }} />
       </Dialog>

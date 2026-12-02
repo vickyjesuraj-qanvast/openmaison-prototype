@@ -170,7 +170,7 @@ export function ProjectCompliance({ data, grouped = false }: { data: ComplianceD
           <>
             {data.mayChange ? (
               <>
-                <DropdownItem disabled={menuState === 'done'} onSelect={() => { setMenu(null); answer(menuItem, 'done') }}>Mark done</DropdownItem>
+                <DropdownItem disabled={menuState === 'done'} onSelect={() => { setMenu(null); answer(menuItem, 'done') }}>Mark as done</DropdownItem>
                 <DropdownItem disabled={menuState === 'not_needed' || !!onRecord} help={recordHelp ?? 'It doesn’t apply to this job'} onSelect={() => { setMenu(null); answer(menuItem, 'not_needed') }}>Not needed</DropdownItem>
                 <DropdownItem disabled={menuState === 'todo' || !!onRecord} help={recordHelp} onSelect={() => { setMenu(null); answer(menuItem, 'todo') }}>Back to to do</DropdownItem>
                 <DropdownDivider />

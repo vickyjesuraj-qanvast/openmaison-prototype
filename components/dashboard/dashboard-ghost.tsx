@@ -32,6 +32,8 @@ export const SINCE_COUNT_KEY = 'om.count.dashboard.since'
 export const CARD_COUNT_KEYS = { day: 'om.count.dashboard.day', week: 'om.count.dashboard.week', projects: 'om.count.dashboard.projects', team: 'om.count.dashboard.team', crew: 'om.count.dashboard.crew', site: 'om.count.dashboard.site',
   /* (the close-out round 2026-10-31, dash-d1) Your day's rows' actions (`encodeDayActs`) and whether they kept a ⋮ column */
   dayActs: 'om.count.dashboard.day.acts', dayMenus: 'om.count.dashboard.day.menus',
+  /* (the sales demo 2026-12-02, dash-d1) Pipeline's going-quiet count: its line is a door with leads going quiet, a plain "Nothing going quiet" without */
+  pipelineQuiet: 'om.count.dashboard.pipeline.quiet',
   /* …and the greeting's line on a phone: which of its pieces started a line of their own — (the restore 2026-10-31, R-06) 1 + 1 the count,
      + 2 the news */
   helloBreaks: 'om.count.dashboard.hello.breaks.phone' } as const
@@ -77,12 +79,13 @@ export function DashboardGhost({ order }: {
   const projectsShown = useSeedFlag('dashboard.projects', true)
   /* Your day: the rows the page drew last time; a browser that hasn't seen it yet reads the shell's seed (the week has something, or not) */
   const weekSeed = useSeedFlag('dashboard.week', true)
-  const dayRows = useCountPref(CARD_COUNT_KEYS.day, weekSeed ? (accounting ? 2 : 3) : 0)
+  const dayRows = useCountPref(CARD_COUNT_KEYS.day, weekSeed ? (accounting ? 2 : 4) : 0)   /* (the sales demo 2026-12-02) the rebuilt demo's day holds four */
   const weekQuiet = useCountPref(CARD_COUNT_KEYS.week, weekSeed ? 1 : 0) === 0
   /* (the close-out round 2026-10-31, dash-d1) …and each row's one action as the page drew it — a meeting past its time has no Directions, so its
      words take the room and a phone's row is a line shorter; a browser that hasn't seen the page draws the demo morning's (`DAY_ACTS_SAMPLE`) */
   const dayActs = decodeDayActs(useCountPref(CARD_COUNT_KEYS.dayActs, DAY_ACTS_SAMPLE), DAY_SHOWN_GHOST)
   const dayMenus = useCountPref(CARD_COUNT_KEYS.dayMenus, 1) > 0
+  const quietLeads = useCountPref(CARD_COUNT_KEYS.pipelineQuiet, 0)   // the rebuilt demo has none going quiet
   /* the demo morning's: the news alone on the second line — (Vicky's fixes 2026-11-26) "Things need your attention" shares the day's line on a
      390 phone again, as the figure's sentence did (REG-6602's longer "Some things …" had put each on a line of its own) */
   const helloBreaks = useCountPref(CARD_COUNT_KEYS.helloBreaks, 3) - 1
@@ -113,7 +116,7 @@ export function DashboardGhost({ order }: {
     const node = k === 'needs' ? <NeedsGhost rows={needs} menu={needsMenu} />
       : k === 'day' ? <DayGhost rows={dayRows} quietWeek={weekQuiet} acts={dayActs} menus={dayMenus} />
       : k === 'site' ? <SiteGhost tiles={siteTiles} />
-      : k === 'pipeline' ? <PipelineGhost quietDoor={runs} journey={journey} />
+      : k === 'pipeline' ? <PipelineGhost quietDoor={runs} quiet={quietLeads} journey={journey} />
       : k === 'projects' ? <ProjectsGhost rows={projectRows} />
       : k === 'team' ? <TeamGhost rows={teamRows} crew={crew} /> : null
     return <div key={k} className={styles.slot} data-slot={k} style={{ ['--slot-order' as string]: orders[k] }}>{node}</div>

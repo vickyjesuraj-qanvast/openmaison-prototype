@@ -1,3 +1,4 @@
+// (the sales demo 2026-11-30, a deliberate change — REG-7468) the three reference studios are shown under invented names: Tembusu Loft Design (was Flo Design) · Kopi Lane Interiors (was Cove Interior) · Ninefold Studio (was D-y-e-l); the fixture files keep their own words and still read.
 // Pending modules, step S21 · Quote X-Ray (the owner's "build all of them but one after the other", 2026-10-11; survey key
 // held:quote-x-ray — every pending line as the card recommended; the engine stays rule-based, nothing calls a model). Each item asserted as
 // the rule it builds, never a count from another round:
@@ -105,7 +106,7 @@ fs.writeFileSync(nm('cover-letter.pdf'), pdf([[40, 800, 'Dear Vivien,'], [40, 78
 fs.writeFileSync(nm('scanned-quote.pdf'), pdf([], '\n0.8 g 40 300 500 400 re f'))   // a picture of a page: shapes, no words
 fs.writeFileSync(nm('their-quote-photo.png'), Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFklEQVR42mP8z8Dwn4GBgYGJgYGBAQAk8QL+tHSGfAAAAABJRU5ErkJggg==', 'base64'))
 fs.writeFileSync(nm('broken.pdf'), '%PDF-1.4 probe')
-fs.writeFileSync(nm('Flo Design Sample Quotation.pdf'), require(require('path').resolve(__dirname, '../../..', 'design-source/verify/x-ray-parity/fixtures/reference-file.cjs'))('Flo Design Sample Quotation.pdf'))   // (S42 E-05) a reference is read by its words, never its name
+fs.writeFileSync(nm('Tembusu Loft Design Sample Quotation.pdf'), require(require('path').resolve(__dirname, '../../..', 'design-source/verify/x-ray-parity/fixtures/reference-file.cjs'))('Tembusu Loft Design Sample Quotation.pdf'))   // (S42 E-05) a reference is read by its words, never its name
 fs.writeFileSync(nm('Flo named but empty.pdf'), '%PDF-1.4 probe')   // (S42 E-05) the same name with nothing in it reads nothing
 /* sheets: amounts only (+ a Total row); rates and amounts with one slip; every amount with GST in it (the quote's way, not a slip) */
 fs.writeFileSync(nm('amounts-only.csv'), 'Item,Qty,Unit,Amount,Trade\nHack existing kitchen floor and wall tiles,1,Lot,1500,Hacking\nSupply and lay homogeneous floor tiles,140,sqft,2240,Masonry\nKitchen top and bottom cabinets,30,ft run,7200,Carpentry\nLighting points,20,point,1300,Electrical\nTotal,,,12240,\n')
@@ -203,8 +204,8 @@ fs.writeFileSync(nm('gst-in-every-line.csv'), 'Item,Qty,Unit,Rate,Amount,Trade\n
     await say('broken.pdf', /We couldn’t read this one — a spreadsheet of their quote reads best\./, 'a file that can’t be opened')
     await say('Flo named but empty.pdf', /We couldn’t read this one — a spreadsheet of their quote reads best\./, 'S42 E-05: a file NAMED like a reference with nothing in it is not read as the reference')
     await shot(d, '03-refusal-1440')
-    await removeOther(); await pick('Flo Design Sample Quotation.pdf')
-    ok(/28 items\s*read from Flo Design’s quote · S\$31,140\.00/.test(await text(setup().getByTestId('xray-file'))), 'a reference quote reads by its own words (the curated reading wins) — S42 E-05: never by its name')   // (the calm UI build 2026-10-27, a deliberate change) — T-01: a quote's lines are items
+    await removeOther(); await pick('Tembusu Loft Design Sample Quotation.pdf')
+    ok(/28 items\s*read from Tembusu Loft Design’s quote · S\$31,140\.00/.test(await text(setup().getByTestId('xray-file'))), 'a reference quote reads by its own words (the curated reading wins) — S42 E-05: never by its name')   // (the calm UI build 2026-10-27, a deliberate change) — T-01: a quote's lines are items
     await removeOther(); await pick('urban-nest-short.pdf')
     const chk = setup().getByTestId('xray-file-check')
     ok(await chk.count() === 1 && /The quote’s own total is S\$32,260\.00 — a line may not have been read\./.test(await text(chk)), 'lines that don’t reach the stated total say so under the file')

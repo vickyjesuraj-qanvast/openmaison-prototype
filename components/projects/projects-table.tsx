@@ -171,7 +171,7 @@ function RowMenu({ row, open, onToggle, onClose, onPick, now }: { row: ProjectRo
     <span className={styles.menuWrap} ref={anchor}>
       <span className={styles.float}>
         <Tooltip label="More actions" disabled={open}>
-          <IconButton icon="more_vert" label={`More actions for ${row.name}`} variant="primary" aria-haspopup="menu" aria-expanded={open} onClick={onToggle} />
+          <IconButton icon="more_vert" label={`More actions for ${row.name}`} variant="bare" aria-haspopup="menu" aria-expanded={open} onClick={onToggle} />
         </Tooltip>
       </span>
       <PortalMenu open={open} anchor={anchor} onClose={onClose} align="right" width={PROJECT_MENU_WIDTH} role="menu" sheetTitle={row.name}>   {/* (parity P-11) the project menu's one width, K-A2's */}

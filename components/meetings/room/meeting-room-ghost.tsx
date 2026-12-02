@@ -176,15 +176,16 @@ export function MeetingRoomGhost({ status, data }: { status?: Status; data?: Mee
         <GCard title="What’s being said">
           <div className={styles.cardBody}>
             <p className={`${styles.standIn} ${styles.standInDemo}`}><Bone w={16} h={16} r={4} /><Words className={styles.standInText}>{LISTENING_STAND_IN}</Words><GhostChip label="Demo" icon /></p>
-            <div className={styles.notesBar}><GhostTextButton label="Client:" /><GhostTextButton label="Me:" /></div>
+            <div className={styles.notesBar}><GhostTextButton label="Client:" /><GhostTextButton label="Me:" /><GhostTextButton label="Play a sample conversation" /></div>
             <span className={`${styles.notes} ${styles.ghostNotes}`} />
             <div className={styles.tools}>{[148, 164, 148, 132, 212].map((w, i) => <Slot key={i} kind="btn" w={w} />)}</div>
           </div>
         </GCard>
+        {/* (the sales demo 2026-11-30, F13) under the words, as the page draws it */}
+        {showChecklist ? <GCard title="Meeting checklist" meta={`· 0/${checklist.length}`}><div className={styles.cardBody}>{checkGroups.map((g) => <div key={g.label} className={styles.checkGroup}><GLabel>{g.label}</GLabel>{g.items.map((l) => <div key={l} className={styles.checkRow}><GCheck label={l} /></div>)}</div>)}</div></GCard> : null}
       </div>
       <div className={`${styles.column} ${styles.glance}`}>
         <GCard title="Tips as you talk"><div className={styles.cardBody}><Words as="p" className={styles.line}>Listening for a price, another studio, a deadline or a doubt — a tip shows here when one comes up.</Words></div></GCard>
-        {showChecklist ? <GCard title="Meeting checklist" meta={`· 0/${checklist.length}`}><div className={styles.cardBody}>{checkGroups.map((g) => <div key={g.label} className={styles.checkGroup}><GLabel>{g.label}</GLabel>{g.items.map((l) => <div key={l} className={styles.checkRow}><GCheck label={l} /></div>)}</div>)}</div></GCard> : null}
       </div>
     </>
   )

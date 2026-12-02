@@ -12,7 +12,6 @@ import { fetchFinanceTodo } from '@/lib/finance/todo-server'
 import { railBadges } from '@/lib/leads/tasks'
 import { idsOf } from '@/lib/meetings/model'
 import { withFrom } from '@/lib/nav'
-import { callName } from '@/lib/studio-setup/model'
 import { DASHBOARD } from './model'
 import { parsePrefs, scopeFor, type DashPrefs, type DashScope } from './frame'
 import { myOpenTasks } from './tasks-queries'
@@ -94,7 +93,7 @@ export async function dashboardContext(scopeParam?: string | null): Promise<Dash
   const ctx: DashCtx = {
     /* (the calm pass 2026-10-26 — one clock) the page's today is the studio's day (Asia/Singapore, `studioDay`), as its greeting and the dock's
        "today" read it — the server's own day said Monday under a greeting that said Tuesday after midnight on a server elsewhere */
-    viewer, role, first: callName(me?.name) || 'there', now, today: studioDay(now), scope, prefs, seen, workspace, books, runs, desk,
+    viewer, role, first: (me?.name ?? '').trim().split(/\s+/)[0] || 'there',   /* (the sales demo 2026-12-01) a member is greeted by their given name — "Good morning, Dane" — now members carry full names (R210) */ now, today: studioDay(now), scope, prefs, seen, workspace, books, runs, desk,
     visit: { seenAt: me?.seenAt?.getTime() ?? null, sinceAt: me?.sinceAt?.getTime() ?? null },
     from: (to) => withFrom(to, DASHBOARD), isMine,
     read: {

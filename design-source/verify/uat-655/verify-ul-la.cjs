@@ -36,7 +36,8 @@ const words = async (loc) => ((await loc.textContent().catch(() => '')) ?? '').r
 
 /* the demo's leads, by name */
 const leadId = (name) => one(`select id from leads where name = '${name}' and deleted_at is null`)
-const MARCUS = leadId('Marcus Chen')      // New, owned — the window opens at Contacted
+/* (the sales demo 2026-12-01, a deliberate change) Marcus Chen is a Lost lead in today's demo (R209): the lead the Contacted window opens on is any New lead with an owner (not Chloe's, kept for the refused move), picked by that state */
+const MARCUS = one(`select l.id from leads l where l.stage = 'New' and l.deleted_at is null and l.name <> 'Chloe Tan' and exists (select 1 from lead_assignees a where a.lead_id = l.id) order by l.created_at limit 1`)      // New, owned — the window opens at Contacted
 const GERALD = leadId('Gerald Tan')       // Met — Contacted and Met are kept logs
 const VIVIEN = leadId('Vivien Lee')       // Quote Sent — the Won step
 const CHERYL = leadId('Cheryl Lim')       // Contacted — a log alone

@@ -199,7 +199,7 @@ export function RowMenu({ line, open, onToggle, onClose, card = false }: { line:
   const button = (
     <Tooltip label="More actions" disabled={open}>
       {/* (the phone pass 2026-11-29 — REG-7383) a card's ⋮ is the bare glyph (a ⋮ is never purple, R5); the desk row's stays as it was */}
-      <IconButton icon="more_vert" label={`More actions for ${line.m.name}`} variant={card ? 'bare' : 'primary'} size={card ? 24 : undefined} iconSize={card ? 24 : undefined} iconWeight={card ? 300 : undefined} aria-haspopup="menu" aria-expanded={open} onClick={onToggle} data-testid="member-more" />
+      <IconButton icon="more_vert" label={`More actions for ${line.m.name}`} variant="bare" size={card ? 24 : undefined} iconSize={card ? 24 : undefined} iconWeight={card ? 300 : undefined} aria-haspopup="menu" aria-expanded={open} onClick={onToggle} data-testid="member-more" />
     </Tooltip>
   )
   return (

@@ -8,7 +8,7 @@ import { Sheet } from '@/components/om/sheet'
 import { useOnTheMove } from '@/components/leads/log/use-move-layout'
 import logStyles from '@/components/leads/log/log.module.css'
 import { MSG } from '@/lib/forms'
-import { displayDate, inputDate, parseInputDate, parseInputDateTime, daysFromToday } from '@/lib/format'
+import { displayDate, displayDateNear, inputDate, parseInputDate, parseInputDateTime, daysFromToday } from '@/lib/format'
 import { DEFAULT_HOLD_DURATION, HOLD_DURATIONS, holdDurationLabel, holdFollowUpAt } from '@/lib/leads/enums'
 import { DEFAULT_HOLD_REASONS, DEFAULT_LOST_REASONS, LOST_COMPETITOR, LOST_POSTPONED, type LeadReason } from '@/lib/settings/types'
 import { ChoiceChips, DateField, Dropzone, TextField } from './fields'
@@ -226,7 +226,7 @@ export function OnHoldDialog({
   const today = new Date(openedAt)
   const picked = parseInputDate(when)
   const errors = {
-    reason: !reason ? MSG.required : undefined,
+    reason: !reason ? MSG.choose : undefined,   // (the sales demo 2026-11-30 — A1-18) a missed pick says "Choose an option"
     other: reason === 'Others' && !other.trim() ? MSG.required : undefined,
     when: !when ? MSG.required : !picked ? MSG.date : daysFromToday(picked, openedAt) <= 0 ? MSG.future : undefined,   // (Vicky's pending calls 2026-11-25, R10-7) after the studio's today
   }
@@ -250,7 +250,7 @@ export function OnHoldDialog({
           <Chips label="Follow up in" options={[...HOLD_DURATIONS, 'Custom']} value={preset} onChange={pick} className={logStyles.chips} testId="hold-durations" />
         </div>
         {custom ? <DateField label="Follow up on" required value={when} onChange={setWhen} today={today} error={showErrors ? errors.when : undefined} /> : null}
-        <span className={logStyles.label} data-testid="hold-next">{picked ? `We’ll remind you on ${displayDate(picked)}.` : 'Choose when to follow up.'}</span>
+        <span className={logStyles.label} data-testid="hold-next">{picked ? `We’ll remind you on ${displayDateNear(picked, openedAt)}.` : 'Choose when to follow up.'}</span>
       </ParkSheet>
     )
   }
@@ -270,7 +270,7 @@ export function OnHoldDialog({
       ) : null}
       <ChoiceChips label="Duration" required options={[...HOLD_DURATIONS, 'Custom']} value={preset} onChange={pick} />
       {custom ? <DateField label="Follow up on" required value={when} onChange={setWhen} today={today} error={showErrors ? errors.when : undefined} /> : null}
-      <span className={styles.helper}>{picked ? `We’ll remind you on ${displayDate(picked)}.` : 'Choose when to follow up.'}</span>
+      <span className={styles.helper}>{picked ? `We’ll remind you on ${displayDateNear(picked, openedAt)}.` : 'Choose when to follow up.'}</span>
     </Dialog>
   )
 }
@@ -324,7 +324,7 @@ export function LostDialog({
   const [showErrors, setShowErrors] = useState(false)
   const restartDate = restart ? parseInputDate(restart) : null
   const errors = {
-    reason: !reason ? MSG.required : undefined,
+    reason: !reason ? MSG.choose : undefined,   // (the sales demo 2026-11-30 — A1-18) a missed pick says "Choose an option"
     other: reason === 'Others' && !other.trim() ? MSG.required : undefined,
     restart: restart && !restartDate ? MSG.date : undefined,
   }

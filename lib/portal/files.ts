@@ -1,7 +1,7 @@
 import 'server-only'
 import { and, eq, inArray, isNull, ne } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { wallOf } from '@/lib/format'
+import { wallOf, greetName } from '@/lib/format'
 import { floorPlanComments, floorPlanMarks, leadFileRenders, leadFiles, leadMessages, leads, projectFloorPlans, projectMessages, projectMilestones, projectPayments, projectSelectionOptions, projectSelections, projectTickets, projectUpdateFiles, projectUpdates, projects, ticketReplies, type LeadFile } from '@/lib/db/schema'
 import { sendStored, standInOf, storedBytes, storedThumb } from '@/lib/leads/file-store'   // (gaps build E, item 1)
 import { downloadName, shownFolderOf, type ClientReach } from '@/lib/leads/file-model'
@@ -79,7 +79,7 @@ export async function clientReachOf(leadId: string, rows: Pick<LeadFile, 'id' | 
   if (!rows.length) return out
   const add = (id: string, r: ClientReach) => { const list = out.get(id); if (!list) out.set(id, [r]); else if (!list.some((x) => x.why === r.why)) list.push(r) }
   const [[lead], sections, trashed] = await Promise.all([db.select({ name: leads.name }).from(leads).where(eq(leads.id, leadId)).limit(1), fetchPortalSections(), closedLeadIds([leadId])])
-  const first = titleCaseName(lead?.name ?? '').split(/\s+/)[0] || 'The client'
+  const first = greetName(titleCaseName(lead?.name ?? '')) || 'The client'
   /* (REG-5454, 2026-11-13 — Yash's rule) the project is in Deleted projects: what it leaves on the client's portal is off here too, as a section the
      studio switched off is — and of the files it shows, none reaches the client (`CLOSED_FILE_KINDS` is empty): each keeps its mark (Restore
      brings it back) and says why, as a file on a switched-off Files page does. Their proof of payment stays (Payments). */

@@ -889,7 +889,7 @@ function TaskRowView({
           <span className={styles.menuWrap} ref={kebab}>
             <span className={styles.float}>
               <Tooltip label="More actions" disabled={menuOpen}>
-                <IconButton icon="more_vert" variant="primary" label={`More actions for ${task.title}`} className={styles.rowKebab}
+                <IconButton icon="more_vert" variant="bare" label={`More actions for ${task.title}`} className={styles.rowKebab}
                             aria-haspopup="menu" aria-expanded={menuOpen} onClick={onMenuToggle} data-testid="task-row-menu" />
               </Tooltip>
             </span>
@@ -902,7 +902,7 @@ function TaskRowView({
               <DropdownItem onSelect={() => { onMenuClose(); const el = tagsCell.current; if (el && el.getClientRects().length) onAddTags(task, el); else onEdit(task) }} testId="task-row-tags">{task.tags.length ? 'Edit tags' : 'Add tags'}</DropdownItem>
               {/* (gaps build, package C — M-03) the task to its outside person, drafted on WhatsApp */}
               {outside?.phone ? <DropdownItem onSelect={pick('send-outside')} help={`Opens WhatsApp with the ${wordsFor('todo').one} for ${outside.name}`}>Send on WhatsApp</DropdownItem> : null}
-              <DropdownItem onSelect={pick('template')}>Save as a template</DropdownItem>
+              <DropdownItem onSelect={pick('template')}>Save as template</DropdownItem>
               <DropdownItem onSelect={pick('duplicate')}>Duplicate</DropdownItem>
               <DropdownItem tone="danger" onSelect={pick('delete')}>Delete</DropdownItem>
             </PortalMenu>

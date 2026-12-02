@@ -18,7 +18,7 @@ import { IconButton } from '@/components/om/icon-button'
 import { Icon } from '@/components/om/icon'
 import { Button } from '@/components/ds'
 import { LeadsToolbar } from '@/components/leads/toolbar'
-import { LeadsTable, DEFAULT_COLUMNS, TABLET_COLUMNS, isSortableColumn, type ColumnConfig, type LeadSort } from '@/components/leads/table'
+import { LeadsTable, DEFAULT_COLUMNS, TABLET_COLUMNS, isSortableColumn, sortLeadRows, type ColumnConfig, type LeadSort } from '@/components/leads/table'
 import { readListing, writeListing } from '@/lib/leads/listing-url'
 import { usePropertyTypes } from '@/components/leads/property-types-context'   // (UAT round 2026-11-02, row 655) the studio's own types
 import { livePropertyTypes } from '@/lib/leads/property-types'
@@ -367,7 +367,7 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
     : effectiveRows), [effectiveRows, stageScope, attention, scopeCtx, scopeWhole, searching, journey])
   const pickWhole = (k: WholeScope) => { setStageScope(null); setAttention(null); setHangoutScope(null); setSinceScope(null); setWhole(k === wholeDefault ? null : k) }
   const attentionCounts = useMemo(() => {
-    const c: Record<AttentionScope, number> = { mine: 0, overdue: 0, unassigned: 0, unseen: 0, today: 0 }
+    const c: Record<AttentionScope, number> = { mine: 0, overdue: 0, unassigned: 0, unseen: 0, today: 0, quiet: 0 }
     for (const r of effectiveRows) for (const k of Object.keys(c) as AttentionScope[]) if (inAttention(r, k, scopeCtx)) c[k]++
     return c
   }, [effectiveRows, scopeCtx])
@@ -403,7 +403,9 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
   /* (round 9 2026-11-24 — lane PL, P17) In the list's own order (no head sorted) the open leads come first, each part as it came, and one quiet divider
      row — "Won, on hold and lost · n" — stands before the closed ones, on the table and on a phone's cards; a head's sort sorts every lead together
      (the table sorts, the divider goes). A list of one kind has none. The Kanban reads `filtered` (its columns are the stages). */
-  const ordered = useMemo(() => (sort ? { rows: filtered, divider: null } : openFirst(filtered, (r) => isOpenLead(r, journey), CLOSED_LEADS_WORDS)), [filtered, sort, journey])
+  /* (the phone pass's call q13, Vicky 2026-12-01 — REG-7815) a phone's cards follow the ⋮'s Sort by in the table's own order (`sortLeadRows`, the
+     Stage head by the journey); the table sorts its rows itself */
+  const ordered = useMemo(() => (sort ? { rows: mobile ? sortLeadRows(filtered, sort, journey) : filtered, divider: null } : openFirst(filtered, (r) => isOpenLead(r, journey), CLOSED_LEADS_WORDS)), [filtered, sort, journey, mobile])
   /* (REG-610, parity Q-31) Row selection on the listing's table — the Deleted sheet's pattern; the bulk bar offers Assign (adds
      members) and Delete. A selection survives a filter change only for the rows still shown. */
   const [selected, setSelected] = useState<Set<string>>(new Set())
@@ -576,7 +578,7 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
   /* (pending modules S05) The listing's three suggestions act, from the listing's own rows — (pending modules S10) one builder for the listing
      and Qanvast Ops › Leads (components/leads/use-listing-maison.ts) */
   const aiSuggestions = useListingMaison({ rows, newest: newest ?? null, team })
-  useMaisonAi(aiSuggestions, docked)   /* (REG-507) the shell's FAB + sheet carry the listing's suggestions, raised above the review bar (Vicky 2026-10-29: brought back) */
+  useMaisonAi(aiSuggestions)   /* (REG-507) the shell's FAB + sheet carry the listing's suggestions (the sales demo 2026-11-30, A1-22: the review line rests in the flow — nothing is raised above it) */
 
   /* The header's two menus, shared by the desktop and the mobile action sets (REG-299). */
   /* (the restore 2026-10-31 — R-29) New lead ▾ keeps its three set-up rows, each landing on its own card on Company › Integrations — the calm
@@ -924,8 +926,10 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
             onClose={() => setReturning(null)}
             onConfirm={async (input: ReturnInput) => {
               // 931:49009 → 931:48553: the same snackbar + Undo as the overview; Undo lives as long as the snackbar (user 2026-08-30).
-              const { returnId } = await returnLead(lead.id, input)
-              snackbar({ message: input.appealOf ? 'Appeal sent to Qanvast' : 'Returned to Qanvast', actionLabel: 'Undo', onAction: () => { void undoReturn(returnId).then(() => router.refresh()) } })   // (pending modules S05)
+              const r = await returnLead(lead.id, input)
+              if ('error' in r) throw new Error(r.error)   // (the sales demo 2026-12-01) the rule, said by the wizard: "Couldn’t return the lead — <rule>"
+              const { returnId } = r
+              snackbar({ message: input.appealOf ? 'Appeal sent to Qanvast' : 'Returned to Qanvast', actionLabel: 'Undo', onAction: () => { void undoReturn(returnId).then((u) => { if (u) snackbar({ message: couldnt('undo the return', refusalOf(u.error)) }); router.refresh() }) } })   // (pending modules S05)
               router.refresh()
             }}
           />
@@ -1205,9 +1209,12 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
 }
 
 
-/** (the phone pass 2026-11-29, REG-7276) the heads a phone sorts its cards by from the ⋮, each way, in words (the quotes' `headOrderWords` way) */
-const PHONE_SORTS: readonly ['name' | 'lastContact' | 'budget', 'asc' | 'desc', string][] = [
+/** (the phone pass 2026-11-29, REG-7276) the heads a phone sorts its cards by from the ⋮, each way, in words (the quotes' `headOrderWords` way) —
+    (the phone pass's call q13, Vicky 2026-12-01 — REG-7815) and Stage, now the desk's head sorts it by the journey: New first · Lost first, as
+    Quotes' Status says its ends ("Draft first") *(invented copy)* */
+const PHONE_SORTS: readonly ['name' | 'stage' | 'lastContact' | 'budget', 'asc' | 'desc', string][] = [
   ['name', 'asc', 'Lead name · A to Z'], ['name', 'desc', 'Lead name · Z to A'],
+  ['stage', 'asc', 'Stage · New first'], ['stage', 'desc', 'Stage · Lost first'],
   ['lastContact', 'desc', 'Last contact · newest first'], ['lastContact', 'asc', 'Last contact · oldest first'],
   ['budget', 'desc', 'Budget · highest first'], ['budget', 'asc', 'Budget · lowest first'],
 ]

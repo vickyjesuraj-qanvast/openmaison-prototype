@@ -1,5 +1,5 @@
 import { Icon } from '@/components/om/icon'
-import { displayDate, studioLocale } from '@/lib/format'
+import { displayDate, studioLocale, greetName } from '@/lib/format'
 import { clientPriceText } from '@/lib/projects/choices-model'
 import { fingerprintText, pickedLine, receiptStateLabel, type SelectionReceiptData } from '@/lib/projects/choice-receipt-model'
 import { Bone } from '@/components/shell/skeleton'
@@ -52,7 +52,7 @@ export function SelectionReceiptPaper({ d }: { d: SelectionReceiptData }) {
           </div>
         </div>
         <table className={styles.lines}>
-          <thead><tr><th>Options put to {d.client.split(' ')[0]}</th><th className={styles.amt}>Price</th></tr></thead>
+          <thead><tr><th>Options put to {greetName(d.client)}</th><th className={styles.amt}>Price</th></tr></thead>
           <tbody>
             {d.options.map((o) => (
               <tr key={o.id} data-picked={o.picked || undefined} data-testid="receipt-option">

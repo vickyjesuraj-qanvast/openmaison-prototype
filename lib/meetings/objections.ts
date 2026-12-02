@@ -7,6 +7,7 @@
  * Pure and client-safe; the rows are read by lib/meetings/queries.ts.
  */
 import { heard } from './checklists'
+import { knobOf } from '@/lib/menu/model'   // (the sales demo 2026-11-30, W-01) shared file, smallest edit — lane P's
 
 export const OBJECTION_KINDS = [
   { key: 'price', label: 'Price' },
@@ -68,7 +69,7 @@ export function answersFrom(rows: readonly AnswerRow[]): ObjectionAnswer[] {
   const defaults: ObjectionAnswer[] = SG_DEFAULTS.map((d, i) => {
     const r = over.get(defaultKey(i))
     return r ? { key: defaultKey(i), kind: d.kind, title: r.objectionTitle, context: r.objectionDescription, answer: r.recommendedResponse, active: r.isActive, platform: true, edited: true }
-      : { key: defaultKey(i), kind: d.kind, title: d.title, context: d.context, answer: d.answer, active: true, platform: true, edited: false }
+      : { key: defaultKey(i), kind: d.kind, title: d.title, context: d.context, answer: knobOf('qanvastPartner') === 'on' ? d.answer : d.answer.replace('check our track record on Qanvast where past homeowners', 'read our reviews, where past homeowners'), active: true, platform: true, edited: false }
   })
   const own: ObjectionAnswer[] = live.filter((r) => !r.defaultKey && isObjectionKind(r.objectionType)).sort((a, b) => a.sortOrder - b.sortOrder)
     .map((r) => ({ key: r.id, kind: r.objectionType as ObjectionKind, title: r.objectionTitle, context: r.objectionDescription, answer: r.recommendedResponse, active: r.isActive, platform: false, edited: false }))

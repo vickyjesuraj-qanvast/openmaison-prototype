@@ -2,6 +2,7 @@
  * (gaps build H — H-Q11…H-Q15) A project's conversation with the client's side — pure and client-safe. The server half is
  * lib/projects/messages.ts.
  */
+import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Interiors’", never "Interiors’s"
 /** How many lines a conversation opens with — the latest (1.0 read the oldest 200, I-338); "Show earlier" loads as many again. */
 export const CHAT_LOAD = 200
 export const MESSAGE_MAX = 2000
@@ -149,7 +150,7 @@ export function messageGist(o: { body: string; photos?: number; files?: { kind: 
   if (o.body.trim()) return o.body
   const f = o.files ?? []
   if (o.share?.kind === 'place') return `The site’s location — ${o.share.label}`
-  if (o.share?.kind === 'contact') return `${o.share.name}’s contact`
+  if (o.share?.kind === 'contact') return `${possessive(o.share.name)} contact`
   if (f.some((x) => x.kind === 'voice')) return 'A voice note'
   if (f.some((x) => x.kind === 'video')) return f.length > 1 ? `${f.length} files` : 'A video'
   if (f.length) return f.length > 1 ? `${f.length} files` : 'A file'

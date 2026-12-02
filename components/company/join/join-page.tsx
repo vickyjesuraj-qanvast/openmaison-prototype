@@ -8,7 +8,7 @@ import { Icon } from '@/components/om/icon'
 import { useSnackbar } from '@/components/om/snackbar'
 import { Bone, GhostSheet } from '@/components/shell/skeleton'
 import { couldnt, refusalOf } from '@/components/leads/tasks/use-run'
-import { displayDate } from '@/lib/format'
+import { displayDate, possessive } from '@/lib/format'
 import { CODE_LENGTH, RESEND_S, SIGN_IN } from '@/lib/auth/model'
 import { INVITE_DAYS, asRole } from '@/lib/company/invitations'
 import type { JoinView } from '@/lib/company/invitations-server'
@@ -104,13 +104,13 @@ export function JoinPage({ view, token, studio, logo }: { view: JoinView | null;
           <span className={sign.uploadedGlyph}><Icon name={state === 'expired' ? 'schedule' : state === 'inactive' ? 'lock' : 'person_add'} size={32} /></span>
           {state === 'open' && view ? <>
             <h1 className={sign.noticeTitle}>{`Join ${name}`}</h1>
-            <p className={sign.uploadedHelp} data-testid="join-line">{`${view.by ? `${view.by} invited you` : 'You’re invited'} to ${name}’s team ${asRole(view.role)}.`}</p>
+            <p className={sign.uploadedHelp} data-testid="join-line">{`${view.by ? `${view.by} invited you` : 'You’re invited'} to ${possessive(name)} team ${asRole(view.role)}.`}</p>
             {codeStep ?? (view.to ? <>
               <Button onPress={() => { void ask() }} isDisabled={busy} data-testid="join-go">{busy ? 'Sending…' : `Join ${name}`}</Button>
               <p className={styles.fine} data-testid="join-demo">{`We’ll send a 6-digit code to ${view.to} to make sure it’s you. The link is open until ${displayDate(new Date(view.until))}.`}</p>
             </> : <p className={styles.fine} data-testid="join-demo">{`There’s no mobile number or email to send your code to. Ask ${view.by ?? name} to add one, then open this link again.`}</p>)}
           </> : state === 'joined' && view ? <>
-            <h1 className={sign.noticeTitle}>{`You’re on ${name}’s team`}</h1>
+            <h1 className={sign.noticeTitle}>{`You’re on ${possessive(name)} team`}</h1>
             <p className={sign.uploadedHelp} data-testid="join-line">{`${first0 ? `${first0}, you` : 'You'} joined${view.joinedAt ? ` on ${displayDate(new Date(view.joinedAt))}` : ''}.`}</p>
             {view.signedIn ? <Button onPress={() => router.push('/')} data-testid="join-go">Open OpenMaison</Button>
               : codeStep ?? (view.to ? <>

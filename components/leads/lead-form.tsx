@@ -544,7 +544,7 @@ export function LeadFormModal({
     <div className={styles.fieldRow} data-field="nric">
       {/* (pending modules S05 — testers' L-3) a company has a UEN, not an NRIC — one already typed stays, never lost */}
       {commercial && !data.nric ? null : <TextField label="NRIC / FIN" value={data.nric} onChange={(v) => set('nric')(v.toUpperCase())} maxLength={12} trailingIcon={null} error={errors.nric} />}
-      <TextField label="Customer ID" value={data.customerId} onChange={set('customerId')} maxLength={60} trailingIcon={null} />
+      <TextField label="Client ID" value={data.customerId} onChange={set('customerId')} maxLength={60} trailingIcon={null} />
     </div>
   )
   /* (pending modules S05 — testers' L-4) A second client — co-owners: every new quote starts with them as its own second

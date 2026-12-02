@@ -321,6 +321,12 @@ async function countOn(page, selector) {
     })
 
     await step('K1 · Maison AI’s work answers say a to-do’s due the same way', async () => {
+      /* (the sales demo 2026-12-01, a deliberate change) on a base restored today Dane holds no to-do from before today, so the probe moves his earliest open one a day
+         before the studio's today in its own copy, and puts it back after the answer is read */
+      const sodK1 = Math.floor((Math.floor((Date.now() + 8 * 3_600_000) / 86_400_000) * 86_400_000 - 8 * 3_600_000) / 1000)
+      const heldK1 = rows(`select t.id, t.due_at from lead_tasks t join task_assignees a on a.task_id = t.id where a.member_id = 'dane' and t.done = 0 and t.due_at is not null order by t.due_at limit 1`)[0]
+      const movedK1 = !!heldK1 && Number(heldK1[1]) >= sodK1
+      if (movedK1) sql(`update lead_tasks set due_at = ${Number(heldK1[1]) - 86_400 * (1 + Math.floor((Number(heldK1[1]) - sodK1) / 86_400))} where id = '${heldK1[0]}'`)
       await go(p, '/dashboard', 1400)
       const box = p.locator('[data-testid="maison-dock"] textarea').first()
       await box.click(); await box.fill('my overdue to-dos'); await p.keyboard.press('Enter')
@@ -328,6 +334,7 @@ async function countOn(page, selector) {
       const late = rows(`select t.id from lead_tasks t join task_assignees a on a.task_id = t.id where a.member_id = 'dane' and t.done = 0 and t.due_at is not null order by t.due_at limit 1`)[0]
       const t = late ? todo(late[0]) : null
       ok(t && said.includes(dueWords(t.due, now)), `its rows say “${t ? dueWords(t.due, now) : '—'}”`, said.slice(0, 200))
+      if (movedK1) sql(`update lead_tasks set due_at = ${heldK1[1]} where id = '${heldK1[0]}'`)
       ok(!/was due|Overdue · /.test(said), 'never “Overdue · was due Sun, 15 Nov ’26”')
       await shot(p, 'p4-1440-dane-maison')
     })

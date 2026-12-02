@@ -83,15 +83,16 @@ function putBack() {
     await step('1 · a refused Convert to Project waits in the page ⋮', async () => {
       ok(await p.locator('[data-testid="convert-locked"]').count() === 0, 'the header draws no locked Convert at rest (no handle on the page until the ⋮ opens)')
       const headWords = await words(p.locator('[data-testid="header-primary"]').locator('xpath=ancestor::*[2]'))
-      ok(!/Convert to Project/.test(headWords), `the header’s actions don’t say Convert to Project (${headWords})`)
+      ok(!/Convert to project/i.test(headWords),   /* (the sales demo 2026-12-01, a deliberate change) REG-7592: sentence case, "Convert to project" */
+         `the header’s actions don’t say Convert to Project (${headWords})`)
       ok((await words(p.locator('[data-testid="header-primary"] button'))) === 'Move to Contacted', 'the header’s one filled button is the next step, Move to Contacted')
       await kebab(p).click(); await p.waitForTimeout(350)
       const row = p.locator('[role="menu"] [data-testid="convert-locked"]')
       ok(await row.count() === 1 && await row.isVisible(), 'the ⋮ carries “Convert to Project” with its handle')
       const lines = (await row.innerText()).split('\n').map((x) => x.trim()).filter(Boolean)
-      ok(lines[0] === 'Convert to Project' && lines.length === 2 && lines[1].length > 8, `its reason is the row’s second line (“${lines[1] ?? ''}”)`)
+      ok(/^Convert to project$/i.test(lines[0] ?? '') && lines.length === 2 && lines[1].length > 8, `its reason is the row’s second line (“${lines[1] ?? ''}”)`)   // (the sales demo 2026-12-01, a deliberate change) REG-7592: "Convert to project"
       const items = (await p.locator('[role="menu"] [role="menuitem"]').allInnerTexts()).map((t) => t.split('\n')[0].trim())
-      ok(items[0] === 'Edit details' && items[1] === 'Convert to Project', `right after Edit details (${items.join(' · ')})`)   // (the consistency round 2026-11-25, a deliberate change) R10: the lead's ⋮ says "Edit details", the project's word
+      ok(items[0] === 'Edit details' && /^Convert to project$/i.test(items[1] ?? ''), `right after Edit details (${items.join(' · ')})`)   // (the consistency round 2026-11-25, a deliberate change) R10: the lead's ⋮ says "Edit details", the project's word
       ok(await row.getAttribute('aria-disabled') === null, 'a row you can press (its press says why)')
       await shot(p, 'cd-kelvin-kebab-open')
       await row.click(); await p.waitForTimeout(500)
@@ -104,7 +105,7 @@ function putBack() {
     await step('1 · where Won is reachable, Convert to Project is the header’s button (Serena Koh)', async () => {
       await go(p, `/leads/${SERENA}`)
       await p.mouse.move(700, 1010)
-      ok((await words(p.locator('[data-testid="header-primary"] button'))) === 'Convert to Project', 'the header’s one filled button is Convert to Project')
+      ok((await words(p.locator('[data-testid="header-primary"] button'))) === 'Convert to Project', 'the header’s one filled button is Convert to Project')   // the header's button kept its title-case words (overview.tsx primaryLabel) while the ⋮ row went to sentence case (REG-7592) — logged in defects.md
       await shot(p, 'cd-serena-header', { clip: { x: 0, y: 0, width: 1440, height: 140 } })
       await kebab(p).click(); await p.waitForTimeout(350)
       ok(await p.locator('[role="menu"] [data-testid="convert-locked"]').count() === 0, 'and the ⋮ carries no locked row')

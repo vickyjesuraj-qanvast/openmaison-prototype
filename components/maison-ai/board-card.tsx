@@ -9,6 +9,7 @@ import type { MaisonBoard } from '@/lib/maison-ai'
 import { patternTile } from '@/lib/visualizer/patterns'
 import { saveMoodboard } from '@/lib/maison-ai/board-actions'
 import styles from './board-card.module.css'
+import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Interiors’", never "Interiors’s"
 
 /**
  * (UAT round 2026-11-02, row 650 — Urban Home: Maison AI "returned only text, with no images or visual layout, which isn't what a designer
@@ -25,12 +26,12 @@ export function BoardCard({ board: b, onOpen }: { board: MaisonBoard; onOpen: (h
   const save = async () => {
     if (!b.save || saving || !root.current) return
     setSaving(true)
-    const what = `save the board to ${b.save.client}’s Files`
+    const what = `save the board to ${possessive(b.save.client)} Files`
     try {
       const image = await drawBoard(root.current, b)
       const r = await saveMoodboard({ leadId: b.save.leadId, title: b.save.name.replace(/^Moodboard — /, '').replace(/\.\w+$/, ''), image })
       if ('error' in r) { snackbar({ message: couldnt(what, refusalOf(r.error)), key: 'maison-board' }); return }
-      snackbar({ key: 'maison-board', message: `Saved to ${b.save.client}’s Files${r.folder ? ` › ${r.folder}` : ''}`, actionLabel: 'Open', onAction: () => onOpen(r.href) })
+      snackbar({ key: 'maison-board', message: `Saved to ${possessive(b.save.client)} Files${r.folder ? ` › ${r.folder}` : ''}`, actionLabel: 'Open', onAction: () => onOpen(r.href) })
     } catch (e) {
       snackbar({ message: couldnt(what, refusalOf(e)), key: 'maison-board' })
     } finally { setSaving(false) }
@@ -73,7 +74,7 @@ export function BoardCard({ board: b, onOpen }: { board: MaisonBoard; onOpen: (h
       {b.save ? (
         <span className={styles.foot}>
           <Button variant="secondary" appearance="outlined" iconStart={<Icon name="save" size={20} />} isDisabled={saving} onPress={() => { void save() }} data-testid="maison-board-save">
-            {saving ? 'Saving…' : `Save to ${b.save.client}’s Files`}
+            {saving ? 'Saving…' : `Save to ${possessive(b.save.client)} Files`}
           </Button>
         </span>
       ) : null}

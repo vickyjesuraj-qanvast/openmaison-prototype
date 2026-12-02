@@ -33,6 +33,8 @@ const ONLY = (process.env.ONLY || '').split(',').filter(Boolean)
 const want = (n) => !ONLY.length || ONLY.includes(String(n))
 const shq = (q) => q.replace(/(["$`\\])/g, '\\$1')
 const sql = (q) => execSync(`sqlite3 -cmd ".timeout 30000" "${DB}" "${shq(q)}"`, { maxBuffer: 256 * 1024 * 1024 }).toString().trim()
+/* (the sales demo 2026-12-01, a deliberate change) F6 · F15: the member who invites is his full name in the messages, the rows and the pages — read from the record */
+const DANE = sql(`select name from members where id = 'dane'`)
 const json = (q) => { const out = execSync(`sqlite3 -cmd ".timeout 30000" -json "${DB}" "${shq(q)}"`, { maxBuffer: 256 * 1024 * 1024 }).toString().trim(); return out ? JSON.parse(out) : [] }
 const sqlFile = (text) => { const f = path.join(os.tmpdir(), `pm2-s09-${process.pid}.sql`); fs.writeFileSync(f, text); execSync(`sqlite3 -cmd ".timeout 30000" "${DB}" < "${f}"`, { maxBuffer: 256 * 1024 * 1024 }); fs.unlinkSync(f) }
 const lit = (v) => (v === null || v === undefined ? 'NULL' : typeof v === 'number' ? String(v) : `'${String(v).replace(/'/g, "''")}'`)
@@ -115,7 +117,7 @@ const dm = (ms) => { const d = new Date(ms); return `${d.getDate()} ${MONTHS[d.g
       ok(/Add a mobile number or an email to send them an invitation/.test(await text(dlg.getByTestId('add-member-invite'))), 'with nothing typed: it asks for a mobile or an email to send an invitation')
       await dlg.getByLabel('Name').fill('Nadia Lim')
       await dlg.getByLabel('Phone').fill('91230077')
-      ok(/We’ll send Nadia an invitation by WhatsApp — a link to join, open for 30 days/.test(await text(dlg.getByTestId('add-member-invite'))), 'a mobile typed: “We’ll send Nadia an invitation by WhatsApp …, open for 30 days”')
+      ok(/We’ll send Nadia Lim an invitation by WhatsApp — a link to join, open for 30 days/.test(await text(dlg.getByTestId('add-member-invite'))), 'a mobile typed: “We’ll send Nadia an invitation by WhatsApp …, open for 30 days”')
       await dlg.getByLabel('Email').fill('nadia@demostudio.sg')
       ok(/by WhatsApp and email/.test(await text(dlg.getByTestId('add-member-invite'))), '…and an email: “by WhatsApp and email”')
       const seats = await text(dlg.getByTestId('add-member-seats'))
@@ -123,7 +125,7 @@ const dm = (ms) => { const d = new Date(ms); return `${d.getDate()} ${MONTHS[d.g
       /* (the pending calls build 2026-11-03, a deliberate change) p1-a5 — reverses REG-1780: with every seat in use the line is the reason and Add member rests ("Add a seat first") — the
          studio adds a seat first; a member who takes no seat is never refused */
       const full = seatLimit != null && takers0 + 1 > seatLimit
-      if (full) ok(seats === `info All ${seatLimit} seats on your plan are used — add a seat for Nadia first. A seat more is S$35 a month. Change seats` && await dlg.getByRole('button', { name: 'Add member' }).isDisabled(), `every seat in use: the dialog says so, with where seats change — and Add member rests (${seats})`)   // (pending modules, a deliberate change of this rule — S19: the Owner on Pro — Studio changes the seats from here)
+      if (full) ok(seats === `info All ${seatLimit} seats on your plan are used — add a seat for Nadia Lim first. A seat more is S$35 a month. Change seats` && await dlg.getByRole('button', { name: 'Add member' }).isDisabled(), `every seat in use: the dialog says so, with where seats change — and Add member rests (${seats})`)   // (pending modules, a deliberate change of this rule — S19: the Owner on Pro — Studio changes the seats from here)
       else ok(seats === '', 'seats to spare: no seats line')
       await dlg.getByLabel('Role').click(); await d.getByRole('option', { name: 'Accounting', exact: true }).click(); await settle(d, 300)
       ok(await dlg.getByTestId('add-member-seats').count() === 0 && !(await dlg.getByRole('button', { name: 'Add member' }).isDisabled()), 'Accounting takes no seat: the seats line goes and Add member is live (REG-1669)')
@@ -151,13 +153,13 @@ const dm = (ms) => { const d = new Date(ms); return `${d.getDate()} ${MONTHS[d.g
       const out = outbox(inv.id)
       ok(out.length === 2 && out.every((m) => m.event === 'member_invite' && m.status === 'sent' && m.member_id === nadia), 'two messages through the house outbox — the event member_invite, recorded as sent, to her')
       const wa = out.find((m) => m.channel === 'whatsapp'), em = out.find((m) => m.channel === 'email')
-      ok(wa && wa.to_address === '+6591230077' && /^Hi Nadia, Dane invited you to join Demo Studio on OpenMaison as a Designer\. Join here: \S+\/join\/[A-Za-z0-9_-]{22} \(open until/.test(wa.body) && wa.body.includes(`/join/${inv.token}`), 'the WhatsApp: to +65 9123 0077, who invited her, the studio, as what, the link to her page')
-      ok(em && em.to_address === 'nadia@demostudio.sg' && em.subject === 'Dane invited you to join Demo Studio' && em.body.includes(`/join/${inv.token}`) && /The link stays open until/.test(em.body), 'the email: its subject and the link, with how long it stays open')
+      ok(wa && wa.to_address === '+6591230077' && new RegExp(`^Hi Nadia, ${DANE} invited you to join Demo Studio on OpenMaison as a Designer\\. Join here: \\S+\\/join\\/[A-Za-z0-9_-]{22} \\(open until`).test(wa.body) && wa.body.includes(`/join/${inv.token}`), 'the WhatsApp: to +65 9123 0077, who invited her, the studio, as what, the link to her page')
+      ok(em && em.to_address === 'nadia@demostudio.sg' && em.subject === `${DANE} invited you to join Demo Studio` && em.body.includes(`/join/${inv.token}`) && /The link stays open until/.test(em.body), 'the email: its subject and the link, with how long it stays open')
       const r = row(d, 'Nadia Lim')
       ok(/invited/i.test(await text(r.locator('span[class*="__name"]'))), 'her row wears Invited beside her name')
       const pn = await panelOf(d, 'Nadia Lim')   // (Members calm 2026-11-22, a deliberate change)
       const line = await text(pn.getByTestId('member-invite'))
-      ok(line.includes(`Invited by Dane on ${dm(inv.created_at)} · sent by WhatsApp and email · the link is open until ${dm(inv.expires_at)}`), `the row says who invited her and when, how it went, until when (${line})`)
+      ok(line.includes(`Invited by ${DANE} on ${dm(inv.created_at)} · sent by WhatsApp and email · the link is open until ${dm(inv.expires_at)}`), `the row says who invited her and when, how it went, until when (${line})`)
       ok(await pn.getByTestId('member-invite-send').innerText() === 'Send again' && await pn.getByTestId('member-invite-copy').count() === 1 && await pn.getByTestId('member-invite-cancel').count() === 1, 'Send again · Copy link · Cancel invitation')
       ok(await pn.getByRole('button', { name: 'Deactivate' }).count() === 0, 'no Deactivate while she is invited — Cancel the invitation is her remove')
       await pn.getByRole('button', { name: 'Close' }).first().click(); await settle(d, 400)
@@ -187,7 +189,7 @@ const dm = (ms) => { const d = new Date(ms); return `${d.getDate()} ${MONTHS[d.g
       const inv = inviteOf('Nadia Lim')
       ok(inv.token === inv0.token && inv.send_count === 2 && inv.expires_at > inv0.expires_at && Math.abs(inv.expires_at - (inv.sent_at + 30 * DAY)) < 5000, 'the same link, sent a second time, open for 30 days from now')
       const out = outbox(inv.id).filter((m) => m.key.startsWith(`i:${inv.id}:2:`))
-      ok(out.length === 2 && out.find((m) => m.channel === 'email')?.subject === 'Reminder: Dane invited you to join Demo Studio' && /^A reminder: Hi Nadia/.test(out.find((m) => m.channel === 'whatsapp')?.body ?? ''), 'a second pair of messages — 1.0’s “Reminder”')
+      ok(out.length === 2 && out.find((m) => m.channel === 'email')?.subject === `Reminder: ${DANE} invited you to join Demo Studio` && /^A reminder: Hi Nadia/.test(out.find((m) => m.channel === 'whatsapp')?.body ?? ''), 'a second pair of messages — 1.0’s “Reminder”')
       ok(/sent again on/.test(await text((await panelOf(d, 'Nadia Lim')).getByTestId('member-invite'))), 'the row says it was sent again, and when')   // (Members calm 2026-11-22, a deliberate change)
       await (await panelOf(d, 'Nadia Lim')).getByTestId('member-invite-copy').click()
       const sc = await waitSnack(d, /copied/)
@@ -243,7 +245,7 @@ const dm = (ms) => { const d = new Date(ms); return `${d.getDate()} ${MONTHS[d.g
       await go(j, `/join/${inv.token}`)
       const pg = j.getByTestId('join-page')
       ok(await pg.getAttribute('data-state') === 'open' && await text(j.locator('h1')) === 'Join Demo Studio', 'the page names the studio: “Join Demo Studio”')
-      ok(await text(j.getByTestId('join-line')) === 'Dane invited you to Demo Studio’s team as a Designer.', '…who invited her and as what')
+      ok(await text(j.getByTestId('join-line')) === `${DANE} invited you to Demo Studio’s team as a Designer.`, '…who invited her and as what')
       const demo = await text(j.getByTestId('join-demo'))
       /* (pending modules, a deliberate change of this rule — S30 brought sign-in: Join sends a code to the mobile first; the "until sign-in
          arrives" caption is gone) */
@@ -261,7 +263,7 @@ const dm = (ms) => { const d = new Date(ms); return `${d.getDate()} ${MONTHS[d.g
       await j.waitForURL(/\/dashboard/, { timeout: 15000 }).catch(() => {})
       await settle(j, 1500)
       const w = j.getByRole('dialog').filter({ has: j.getByTestId('first-visit-welcome') })
-      ok(new URL(j.url()).pathname === '/dashboard' /* (the menu 2026-11-19, a deliberate change) REG-5462 · (the studio switch 2026-11-24, a deliberate change) the demo is on OpenMaison's menu (R203): the Dashboard is every role's front door (REG-6114) — Nadia joins as a Designer */ && /Welcome, Nadia Lim/.test(await text(w)) && /Dane invited you to Demo Studio’s team\./.test(await text(w)), 'Join lands her on the front door (the Dashboard, OpenMaison’s menu), with a welcome that names who invited her')
+      ok(new URL(j.url()).pathname === '/dashboard' /* (the menu 2026-11-19, a deliberate change) REG-5462 · (the studio switch 2026-11-24, a deliberate change) the demo is on OpenMaison's menu (R203): the Dashboard is every role's front door (REG-6114) — Nadia joins as a Designer */ && /Welcome, Nadia Lim/.test(await text(w)) && new RegExp(`${DANE} invited you to Demo Studio’s team\\.`).test(await text(w)), 'Join lands her on the front door (the Dashboard, OpenMaison’s menu), with a welcome that names who invited her')
       await shot(j, '06-joined-welcome-1440')
       const acc = inviteOf('Nadia Lim')
       /* (pending modules S43A, a deliberate change of this rule) her session is her browser's alone — the Owner's standing window stays Dane */
@@ -298,7 +300,7 @@ const dm = (ms) => { const d = new Date(ms); return `${d.getDate()} ${MONTHS[d.g
       ok(/invitation expired/i.test(await text(r.locator('span[class*="__name"]'))) && new RegExp(`the link expired on ${dm(Date.now() - DAY)} — send it again to open it for 30 more days`).test(await text(pr.getByTestId('member-invite'))) && await pr.getByTestId('member-invite-copy').count() === 0, 'an expired link: “Invitation expired”, when, and the way — Send again (no Copy link)')
       const E = await desk(); const e = await page(E, 'join-expired')
       await go(e, `/join/${inv.token}`)
-      ok(/This invitation has expired/.test(await text(e.getByTestId('join-page'))) && await text(e.getByTestId('join-line')) === 'Invitations stay open for 30 days. Ask Dane to send you a new one.', 'its page: “This invitation has expired” — ask Dane for a new one')
+      ok(/This invitation has expired/.test(await text(e.getByTestId('join-page'))) && await text(e.getByTestId('join-line')) === `Invitations stay open for 30 days. Ask ${DANE} to send you a new one.`, 'its page: “This invitation has expired” — ask Dane for a new one')
       const og = await e.evaluate(() => document.querySelector('meta[property="og:description"]')?.getAttribute('content'))
       ok(/no longer active/.test(og ?? ''), 'and its chat card is the closed one')
       await shot(e, '07-join-expired-1440')
@@ -323,13 +325,17 @@ const dm = (ms) => { const d = new Date(ms); return `${d.getDate()} ${MONTHS[d.g
       const V = await desk(); const v = await page(V, 'view-as')
       await go(v, '/leads')
       const w = v.getByRole('dialog').filter({ has: v.getByTestId('first-visit-welcome') })
-      ok(/Welcome, Omar Teo/.test(await text(w)) && /Dane invited you to Demo Studio’s team\./.test(await text(w)), 'his first visit (View as) gets the welcome, naming who invited him')
+      ok(/Welcome, Omar Teo/.test(await text(w)) && new RegExp(`${DANE} invited you to Demo Studio’s team\\.`).test(await text(w)), 'his first visit (View as) gets the welcome, naming who invited him')   // (the sales demo 2026-12-01, a deliberate change) F6/F15: the inviter is named in full
       await w.getByTestId('welcome-later').click(); await settle(v, 1200)
       ok(inviteOf('Omar Teo').status === 'accepted' && sql(`select count(*) from notifications where kind = 'member_joined' and member_id = 'dane' and title = 'Omar Teo joined the studio'`) === '1', 'closing it is his first visit: the invitation is accepted and Dane hears it')
       await V.close()
       as('dane')
       /* nowhere to send it */
       await go(d, '/company/members')
+      /* (the sales demo 2026-12-01, a deliberate change) the rebuilt demo's plan has 9 seats and 7 members use one: by now Nadia and Omar have taken the rest, and the rule is that Add member rests
+         when a new member would pass the plan ("Add a seat first") — the studio adds a seat first, as above, and the probe's own copy reads the plan as raised */
+      { const takersNow = Number(sql(`select count(*) from members where is_active = 1 and role not in ('Accounting', 'Marketing')`))
+        if (seatLimit != null && takersNow + 1 > seatLimit) { seatLimit = takersNow + 20; sql(`update subscriptions set seats = ${seatLimit} where cancelled_at is null`); await go(d, '/company/members') } }
       dlg = await addMember(d, { name: 'Lee Ann' })
       await dlg.getByRole('button', { name: 'Add member' }).click(); await waitSnack(d, /Lee Ann added/); await settle(d, 1200)
       inv = inviteOf('Lee Ann')
@@ -387,14 +393,14 @@ const dm = (ms) => { const d = new Date(ms); return `${d.getDate()} ${MONTHS[d.g
       ok(outbox(inv.id).some((m) => m.channel === 'whatsapp' && /invited you to join Demo Studio on OpenMaison to keep the books\./.test(m.body)), 'her WhatsApp: “… invited you to join Demo Studio on OpenMaison to keep the books.”')
       const A = await desk(); const a = await page(A, 'join-accounting')
       await go(a, `/join/${inv.token}`)
-      ok(await text(a.getByTestId('join-line')) === 'Dane invited you to Demo Studio’s team to keep the books.', 'her page: “… to Demo Studio’s team to keep the books.”')
+      ok(await text(a.getByTestId('join-line')) === `${DANE} invited you to Demo Studio’s team to keep the books.`, 'her page: “… to Demo Studio’s team to keep the books.”')
       await a.getByTestId('join-go').click(); await settle(a, 900)
       await a.getByTestId('join-digit').first().click(); await a.keyboard.type('123456')   // (pending modules, a deliberate change of this rule — S30) the code step
       await a.getByTestId('join-go').click()
       await a.waitForURL(/\/dashboard/, { timeout: 15000 }).catch(() => {})   // (the calm UI build 2026-10-27: restated to the rule already in force) homeOfRole sends every role to the Dashboard (his Q-08)
       await settle(a, 1500)
       const w = a.getByRole('dialog').filter({ has: a.getByTestId('first-visit-welcome') })
-      ok(new URL(a.url()).pathname.startsWith('/dashboard') /* (the calm UI build 2026-10-27: restated to the rule already in force) the Dashboard is Accounting's front door too; the welcome's Open Finance is the way on */ && /Dane invited you to keep Demo Studio’s books\./.test(await text(w)) && await w.getByTestId('welcome-go').innerText() === 'Open Finance', 'Join lands her on Finance (her home), the welcome naming who invited her')
+      ok(new URL(a.url()).pathname.startsWith('/dashboard') /* (the calm UI build 2026-10-27: restated to the rule already in force) the Dashboard is Accounting's front door too; the welcome's Open Finance is the way on */ && new RegExp(`${DANE} invited you to keep Demo Studio’s books\\.`).test(await text(w)) && await w.getByTestId('welcome-go').innerText() === 'Open Finance', 'Join lands her on Finance (her home), the welcome naming who invited her')
       await w.getByTestId('welcome-later').click(); await settle(a, 800)
       await A.close()
       as('dane')
@@ -419,7 +425,7 @@ const dm = (ms) => { const d = new Date(ms); return `${d.getDate()} ${MONTHS[d.g
         await m.getByRole('button', { name: 'Add member' }).first().click(); await settle(m, 700)
         await m.getByRole('dialog', { name: 'Add member' }).getByLabel('Name').fill('Zara Ho')
         await m.getByRole('dialog', { name: 'Add member' }).getByLabel('Phone').fill('91230082')
-        ok(/We’ll send Zara an invitation by WhatsApp/.test(await text(m.getByTestId('add-member-invite'))) && await sideways(m) <= 0, `${w}: the Add member sheet says what it sends, no sideways scroll`)
+        ok(/We’ll send Zara Ho an invitation by WhatsApp/.test(await text(m.getByTestId('add-member-invite'))) && await sideways(m) <= 0, `${w}: the Add member sheet says what it sends, no sideways scroll`)   // (the sales demo 2026-12-01, a deliberate change) F15: the full name typed, not its first word
         if (w === 390) await shot(m, '11-add-member-390')
         await m.keyboard.press('Escape'); await settle(m, 400)
         await go(m, `/join/${tok}`)

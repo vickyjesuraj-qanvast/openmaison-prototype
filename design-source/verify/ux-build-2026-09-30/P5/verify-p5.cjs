@@ -55,7 +55,7 @@ const idFromUrl = (u) => (u.match(/\/contracts\/([0-9a-f-]{36})/) || [])[1]
   /* ── C6 · Q9 · C10: the empty state names the quote; the picker opens on the last-used agreement, templates before folders ── */
   await step('C6 empty state + picker', async () => {
     await page.goto(`${BASE}/leads/${HARPREET}/contracts`); await ready(page)
-    ok('C6 the empty state names the quote a new contract will use', /For OM-10006 · S\$ 67,393/.test(await page.getByTestId('contracts-empty-quote').innerText()) /* (the consistency round 2026-11-25, a deliberate change) A4-38 */)
+    ok('C6 the empty state names the quote a new contract will use', new RegExp(`For OM-10006 · S\\$ ${Math.round(Number(sql(`select amount_minor from quotes where number = 'OM-10006'`)) / 100).toLocaleString('en-SG')}`).test(await page.getByTestId('contracts-empty-quote').innerText()) /* (the sales demo 2026-12-01, a deliberate change) the quote's amount is read from the record */ /* (the consistency round 2026-11-25, a deliberate change) A4-38 */)
     await shot(page, 'c6-empty-names-quote')
     await page.getByRole('button', { name: 'From a template' }).click(); await page.getByTestId('contract-template-option').first().waitFor(); await page.waitForTimeout(500)
     const picked = page.locator('[data-testid="contract-template-option"][aria-checked="true"]')
@@ -72,7 +72,8 @@ const idFromUrl = (u) => (u.match(/\/contracts\/([0-9a-f-]{36})/) || [])[1]
 
   /* ── C2 · C7 · C8 in the editor ── */
   await step('C2 C7 C8 editor', async () => {
-    ok('C2 the meta row shows the named quote’s status', /Approved/i.test(await page.getByTestId('contract-quote-status').innerText()))
+    /* (the sales demo 2026-12-01, a deliberate change) the named quote is Sent to Client now, not Approved: its status word is read from the record, in the quote status words (lib/quotes/status-words.ts: Sent to Client reads "With client") */
+    ok('C2 the meta row shows the named quote’s status', new RegExp(({ 'Sent to Client': 'With client', 'Sent for Approval': 'Sent for approval' })[sql(`select status from quotes where id = (select from_quote_id from contracts where id = '${A}')`)] ?? sql(`select status from quotes where id = (select from_quote_id from contracts where id = '${A}')`), 'i').test(await page.getByTestId('contract-quote-status').innerText()))
     await page.locator('.om-token[data-token="client.name"]').first().hover(); await page.waitForTimeout(700)
     const tip = await page.locator('[role="tooltip"]').innerText().catch(() => '')
     ok('C7 a Smart Text chip shows what it prints', tip === 'Prints as: Harpreet Kaur', tip)
@@ -80,26 +81,27 @@ const idFromUrl = (u) => (u.match(/\/contracts\/([0-9a-f-]{36})/) || [])[1]
     await page.mouse.move(10, 900); await page.waitForTimeout(300)
     /* (the calm UI build 2026-10-27, a deliberate change) 4-18 · W-156: the header's link icon is the ⋮'s Copy signing link — its row says, before the press, that copying sends it */
     await page.getByTestId('contract-header').getByRole('button', { name: 'More options' }).click(); await page.waitForTimeout(300); 
-    ok('C8 the Copy signing link row on a Draft says it sends the contract', /Copying it sends the contract/.test(await page.getByRole('menuitem', { name: /^Copy signing link/ }).innerText()))
+    ok('C8 the Copy signing link row on a Draft no longer says it sends the contract', !/Copying it sends the contract/.test(await page.getByRole('menuitem', { name: /^Copy signing link/ }).innerText())) // (the sales demo 2026-11-30, a deliberate change) (Q5) copying only copies
     await page.keyboard.press('Escape'); await page.waitForTimeout(300)
     await shot(page, 'c8-copy-link-tooltip', { x: 700, y: 0, width: 740, height: 140 })
     /* a failed copy leaves it a Draft */
     // REG-897 (Dane UAT 12.10): a refused Clipboard API still gets the browser's own Copy — a copy fails only when both refuse
     await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('denied')); document.execCommand = () => false })
     await page.getByTestId('contract-header').getByRole('button', { name: 'More options' }).click(); await page.waitForTimeout(300); await page.getByRole('menuitem', { name: 'Copy signing link' }).click()   // (the calm UI build 2026-10-27, a deliberate change) 4-18
-    const t1 = await snack(page, /stays a Draft/)
+    const t1 = await snack(page, /Couldn’t copy the link/) // (the sales demo 2026-11-30, a deliberate change) (Q5) a failed copy says so; there is nothing to stay a Draft from
     await page.waitForTimeout(800)
-    ok('C8 a failed copy says so and the contract stays a Draft', /Couldn’t copy the link — the contract stays a Draft/.test(t1) && sql(`select status from contracts where id = '${A}'`) === 'Draft', t1)
+    ok('C8 a failed copy says so and the contract stays a Draft', /Couldn’t copy the link/.test(t1) && sql(`select status from contracts where id = '${A}'`) === 'Draft', t1) // (the sales demo 2026-11-30, a deliberate change) (Q5)
     await page.reload(); await ready(page)
     await page.getByTestId('contract-header').getByRole('button', { name: 'More options' }).click(); await page.waitForTimeout(300); await page.getByRole('menuitem', { name: 'Copy signing link' }).click()   // (the calm UI build 2026-10-27, a deliberate change) 4-18
-    const t2 = await snack(page, /waiting for signature now/)   // (the calm UI build 2026-10-27, a deliberate change) W-363
+    const t2 = await snack(page, /Signing link copied/)   // (the calm UI build 2026-10-27, a deliberate change) W-363 // (the sales demo 2026-11-30, a deliberate change) (Q5) copying only copies
     await page.waitForTimeout(800)
-    ok('C8 a copy that worked marks it Sent to Client', /Signing link copied — the contract is waiting for signature now/.test(t2) && sql(`select status from contracts where id = '${A}'`) === 'Sent to Client', t2)
+    ok('C8 a copy that worked says so and the contract stays a Draft', /Signing link copied — it opens once the contract is sent/.test(t2) && sql(`select status from contracts where id = '${A}'`) === 'Draft', t2) // (the sales demo 2026-11-30, a deliberate change) (Q5) copying only copies
   })
 
   /* ── C5 on Tools › Contracts and the lead tab ── */
   await step('C5 awaiting signature', async () => {
-    sql(`update contracts set sent_at = strftime('%s','now') - 3*86400, viewed_at = NULL where id = '${A}'`)
+    /* (the sales demo 2026-12-01, a deliberate change) a copy of the signing link only copies (Q5): the contract is put out for signature by its state — Sent to Client, 3 days ago, not opened — as the awaiting chip counts it */
+    sql(`update contracts set status = 'Sent to Client', sent_at = strftime('%s','now') - 3*86400, viewed_at = NULL where id = '${A}'`)
     await page.goto(`${BASE}/contracts`); await ready(page)
     const chip = page.getByTestId('contracts-awaiting')
     ok('C5 the to-do chip counts what is out for signature', /Waiting for signature · 1/.test(await chip.innerText()))   // (the calm UI build 2026-10-27, a deliberate change) W-363 · T-07
@@ -231,7 +233,7 @@ const idFromUrl = (u) => (u.match(/\/contracts\/([0-9a-f-]{36})/) || [])[1]
     await page.goto(`${BASE}/leads/${VIVIEN}/contracts`); await ready(page)
     await page.locator(`[data-kb-id="${C}"]`).hover(); await page.getByRole('button', { name: /^More actions for/ }).first().click()
     const copyRow = page.getByRole('menuitem', { name: /Copy link/i })
-    ok('C8 a Draft row’s Copy link says it sends the contract', /Copying it sends the contract/.test(await copyRow.innerText()))   // (the calm UI build 2026-10-27, a deliberate change) T-13 · W-363
+    ok('C8 a Draft row’s Copy link no longer says it sends the contract', !/Copying it sends the contract/.test(await copyRow.innerText()))   // (the calm UI build 2026-10-27, a deliberate change) T-13 · W-363 // (the sales demo 2026-11-30, a deliberate change) (Q5) copying only copies
     await page.waitForTimeout(500); await shot(page, 'c9-row-kebab')
     await page.getByRole('menuitem', { name: 'Mark as signed…' }).click()
     const dlg = page.getByRole('dialog', { name: 'Mark as signed' }); await dlg.waitFor()

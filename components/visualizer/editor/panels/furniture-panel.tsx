@@ -14,7 +14,7 @@ import { furnitureGlyph } from './furniture-glyph'
 import { revealInPanel } from './reveal'
 import styles from './panels.module.css'
 
-const ACTIONS: { value: Exclude<FurnitureAction, 'keep'>; label: string }[] = [{ value: 'remove', label: 'Remove' }, { value: 'replace', label: 'Replace' }, { value: 'customize', label: 'Customize' }]
+const ACTIONS: { value: Exclude<FurnitureAction, 'keep'>; label: string }[] = [{ value: 'remove', label: 'Remove' }, { value: 'replace', label: 'Replace' }, { value: 'customize', label: 'Customise' }]
 /** (new:fresh-desktop:quick pick cut mid-word) Words the studio typed, cut at a word with "…" — never mid-word. */
 function clipWords(text: string, max = 40): string {
   const t = text.trim().replace(/\s+/g, ' ')
@@ -107,9 +107,9 @@ export function FurniturePanel({ furniture, picks, sel, onSelect, onPick, style,
             const offRemove = !!(removeWhy || pieceWhy) && p.action !== 'remove'
             const caption = p.action === 'keep' ? (now ? `Now: ${now} · Keep` : `Keep · ${f.category}`)
               : p.action === 'remove' ? 'Taken out'
-              : needs ? (p.action === 'replace' ? 'Replace · choose what' : fin ? 'Customize · choose a colour or finish' : 'Customize · choose a colour')
+              : needs ? (p.action === 'replace' ? 'Replace · choose what' : fin ? 'Customise · choose a colour or finish' : 'Customise · choose a colour')
               : p.action === 'replace' ? `Replace${p.replacementDesc ? ` · ${picked ?? clipWords(p.replacementDesc)}` : p.refImage ? ' · from your photo' : ''}`
-              : `Customize · ${customizeWords(p.customizeColor, p.customizeMaterial) || (p.replacementDesc ? clipWords(p.replacementDesc) : '')}`
+              : `Customise · ${customizeWords(p.customizeColor, p.customizeMaterial) || (p.replacementDesc ? clipWords(p.replacementDesc) : '')}`
             return (
               <div key={key} data-piece={key}>
                 <div className={styles.row} data-on={on || undefined}>
@@ -128,7 +128,7 @@ export function FurniturePanel({ furniture, picks, sel, onSelect, onPick, style,
                     {now ? <span className={styles.hint}>Now: {now}</span> : null}
                     <Chips label={`What happens to the ${titleCaseLabel(key).toLowerCase()}`} options={ACTIONS.map((a) => ({ value: a.value, label: a.label, disabled: a.value === 'remove' && offRemove }))} value={p.action === 'keep' ? null : p.action}
                            onChange={(v) => { if (v === 'remove' && offRemove) return; setAll(nextPick(p, v as FurnitureAction)) }} testId="viz-furniture-actions" />
-                    {removeWhy ? <span className={styles.hint} data-testid="viz-remove-why">Remove is off: {removeWhy.charAt(0).toLowerCase() + removeWhy.slice(1)}. Customize it instead.</span> : null}
+                    {removeWhy ? <span className={styles.hint} data-testid="viz-remove-why">Remove is off: {removeWhy.charAt(0).toLowerCase() + removeWhy.slice(1)}. Customise it instead.</span> : null}
                     {pieceWhy ? <span className={styles.hint} data-testid="viz-remove-why">{pieceWhy}</span> : null}
                     {needs ? <span className={styles.hint}>{needs}</span> : null}
                     {p.action === 'replace' ? (
@@ -148,7 +148,7 @@ export function FurniturePanel({ furniture, picks, sel, onSelect, onPick, style,
                         </span>
                         {/* (pending modules S20 — Q-21 as he answered: the engine answers Replace honestly) the pick is kept — the live app's image
                             model draws it in; here the one way on is a recolour, named for what it is */}
-                        <span className={styles.hint} data-testid="viz-replace-held">This is the prototype, so a new piece can’t be drawn into the photo — in the live app, the image model puts your pick in its place. For now, the {titleCaseLabel(key).toLowerCase()} can take its colour and finish.</span>
+                        <span className={styles.hint} data-testid="viz-replace-held">In this demo, a new piece can’t be drawn into the photo — your pick is kept for when it can. Customise works now: the {titleCaseLabel(key).toLowerCase()} can take its colour and finish.</span>
                         {onRecolour ? <span className={styles.actions}><Button variant="secondary" appearance="outlined" iconStart={<Icon name="palette" size={20} weight={300} />} isDisabled={!!unready} onPress={() => onRecolour(ids)} data-testid="viz-recolour">Recolour it to match</Button></span> : null}
                       </>
                     ) : null}

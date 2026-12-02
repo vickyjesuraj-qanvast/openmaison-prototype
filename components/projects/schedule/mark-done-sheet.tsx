@@ -14,7 +14,7 @@ import { Dropzone } from '@/components/leads/move-stage/fields'
 import { refusalOf, useRun } from '@/components/leads/tasks/use-run'
 import { countOf } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos
 import { landedName, uploadablePicture } from '@/components/leads/files/upload-picture'
-import { inputDate, parseInputDate } from '@/lib/format'
+import { inputDate, parseInputDate, possessive } from '@/lib/format'
 import { money2 } from '@/lib/quotes/math'
 import { dateOfDay, dayLabel, dayOf, plural, shortTitle, spanWord } from '@/lib/projects/schedule-model'
 import { tellClientText, tellDay, waLink } from '@/lib/projects/tell-client'
@@ -191,7 +191,7 @@ export function MarkDoneSheet({ milestoneId, open, nested = false, onClose, onDo
   }
 
   const title = ms ? `Mark ${ms.title} done` : 'Mark it done'
-  const action = data?.approval ? 'Ask to approve' : 'Mark done'
+  const action = data?.approval ? 'Ask to approve' : 'Mark as done'
   return (
     <Dialog open={open && !!milestoneId} onClose={() => close()} title={title} subtitle={data?.project.name} width={600} size="form" nested={nested} portal={nested} closeOnScrim={false}
             footer={<>
@@ -229,14 +229,14 @@ export function MarkDoneSheet({ milestoneId, open, nested = false, onClose, onDo
               <span className={m.label}>{`Tell ${first}`}</span>
               {!live ? (
                 <div className={m.row}>
-                  <span className={m.line}>{data.portal.withdrawn ? `${first}’s access to their page is withdrawn — they see nothing of the schedule.` : `${first} has no page yet — they see the schedule once invited.`}</span>
+                  <span className={m.line}>{data.portal.withdrawn ? `${possessive(first)} access to their page is withdrawn — they see nothing of the schedule.` : `${first} has no page yet — they see the schedule once invited.`}</span>
                   {onInvite ? <Button variant="secondary" appearance="outlined" size="sm" onPress={() => { close(); onInvite() }} data-testid="done-sheet-invite">{data.portal.withdrawn ? 'Invite to Portal' : `Invite ${first}`}</Button> : null}
                 </div>
               ) : (
                 <>
                   {ms.visible ? (
                     <div className={m.tick}>
-                      <Checkbox isSelected={share} onChange={setShare} data-testid="done-sheet-share">{data.share.mode === 'ask' ? `Ask to show it on ${first}’s schedule as done` : `Show it on ${first}’s schedule as done`}</Checkbox>
+                      <Checkbox isSelected={share} onChange={setShare} data-testid="done-sheet-share">{data.share.mode === 'ask' ? `Ask to show it on ${possessive(first)} schedule as done` : `Show it on ${possessive(first)} schedule as done`}</Checkbox>
                       <span className={m.help}>
                         {data.share.mode === 'ask' ? 'An Owner or an Admin shares it. ' : ''}
                         {data.share.first ? `${first} hasn’t seen the schedule yet — sharing sends all of it.`

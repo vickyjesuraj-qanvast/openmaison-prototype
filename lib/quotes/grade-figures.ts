@@ -4,15 +4,15 @@
  * pure, client-safe. While the client hasn't chosen, each grade's total by its name; once chosen (or with one price), the one figure. The
  * sums and the sorts keep reading `amount_minor` — the first grade's until the pick, then the chosen one's.
  */
-import { bothFigures, gradeName, gradesOf, pickOf } from './grades'
+import { bothFigures, gradeLabel, gradeName, gradesOf, pickOf } from './grades'
 
 type Figured = { gradesJson?: string | null; gradePick?: number | null; kind?: string | null; amountMinor: number; amount2Minor?: number | null }
 
 /** Each grade's figure by its short name — `[{ name: 'E1', minor }, { name: 'E0', minor }]` — while the client chooses; null otherwise. */
-export function gradeFigures(q: Figured): { name: string; minor: number }[] | null {
+export function gradeFigures(q: Figured): { name: string; /** (the sales demo 2026-11-30 — A1-4) the grade as the client reads it — "E1 board" */ label: string; minor: number }[] | null {
   const g = gradesOf(q)
   if (!g || pickOf(q) || typeof q.amount2Minor !== 'number') return null
-  return [{ name: gradeName(g, 1), minor: q.amountMinor }, { name: gradeName(g, 2), minor: q.amount2Minor }]
+  return [{ name: gradeName(g, 1), label: gradeLabel(g, 1), minor: q.amountMinor }, { name: gradeName(g, 2), label: gradeLabel(g, 2), minor: q.amount2Minor }]
 }
 
 /** The quote's figure in a surface's own money words — "E1 S$68,176 · E0 S$69,953" while the client chooses, else the one figure. */

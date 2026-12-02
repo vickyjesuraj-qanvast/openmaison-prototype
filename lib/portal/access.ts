@@ -6,8 +6,8 @@ import { canOpenLead, fetchViewer } from '@/lib/leads/visibility'
 import type { Viewer } from '@/lib/leads/assign-policy'
 import { mayAccessPortal } from '@/lib/projects/policy'   // (ro2) the row's tick
 import { seesLeadMoney } from '@/lib/projects/money-visibility'
-import { titleCaseName } from '@/lib/format'
-import { accessChip, firstName, type AccessStamps, type NeedItem } from './model'
+import { titleCaseName, greetName } from '@/lib/format'
+import { accessChip, type AccessStamps, type NeedItem } from './model'
 import { ACCESS_ORDER, accessSectionsOf, needsOf, type AccessSection } from './needs'
 import { loadHomeFacts } from './home'
 import { currentPortalSlug, fetchPortalLook, fetchPortalSettings, stampsOf } from './queries'
@@ -103,7 +103,7 @@ export async function fetchClientAccess(leadId: string): Promise<ClientAccessDat
   }
   return {
     leadId, projectId: p?.id ?? null,
-    client: { name: titleCaseName(l.name), first: firstName(titleCaseName(l.name)), phone: link?.phone ?? l.phone },
+    client: { name: titleCaseName(l.name), first: greetName(titleCaseName(l.name)), phone: link?.phone ?? l.phone },
     stamps, chip: accessChip(stamps?.invitedAt || stamps?.withdrawnAt ? stamps : null, now),
     invitedBy: nameOf(k?.invitedBy), withdrawnBy: nameOf(k?.withdrawnBy),
     resent: later(stamps?.invitedAt, sends.filter((x) => x.kind === 'invite_sent')),

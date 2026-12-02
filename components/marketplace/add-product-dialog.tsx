@@ -14,6 +14,7 @@ import { UNITS } from '@/lib/quotes/items-model'
 import { productPrice, tradeFor, type ProductView, type VendorLink } from '@/lib/marketplace/model'
 import { addProductToPriceBook } from '@/app/marketplace/actions'
 import styles from './brand-page.module.css'
+import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Interiors’", never "Interiors’s"
 
 const NO_CATEGORY = 'No trade'   // (calm-build regression fix F, R3 — the UI audit's 4-01 · §2 Trade) the line's grouping reads Trade, as the Price book's own dialogs; display only — the sentinel is sent as `category: null`, the stored field stays `category`
 
@@ -109,12 +110,12 @@ export function AddProductDialog({ product, brand, vendor, trades, units = UNITS
           </div>
           {costs ? (
             <div className={styles.row2}>
-              <TextField label="Cost (S$)" numeric="money" value={cost} onChange={setCost} trailingIcon={null} helper={`${brand.name}’s listed price — put in your trade price if you have one`} />
+              <TextField label="Cost (S$)" numeric="money" value={cost} onChange={setCost} trailingIcon={null} helper={`${possessive(brand.name)} listed price — put in your trade price if you have one`} />
               <TextField label="Markup (S$)" numeric="money" value={markup} onChange={setMarkup} trailingIcon={null} helper="The unit price is the two together" />
             </div>
           ) : (
             <div className={styles.row2}>
-              <TextField label="Unit price (S$)" numeric="money" value={cost} onChange={setCost} trailingIcon={null} helper={`${brand.name}’s listed price to start — what a quote line starts at`} />
+              <TextField label="Unit price (S$)" numeric="money" value={cost} onChange={setCost} trailingIcon={null} helper={`${possessive(brand.name)} listed price to start — what a quote line starts at`} />
             </div>
           )}
         </div>

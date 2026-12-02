@@ -14,6 +14,7 @@
 import type { HomeFacts } from './needs'
 import type { DocumentGroup } from './documents'
 import type { SharedFileKind } from './file-kinds'
+import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Interiors’", never "Interiors’s"
 
 export const SECTIONS_KEY = 'portal_sections'
 export const WELCOME_KEY = 'portal_welcome'
@@ -79,7 +80,7 @@ export function withholdSections<F extends Pick<HomeFacts, 'files' | 'designs' |
 export const needShown = (kind: string, hidden: readonly string[]) => { const k = NEED_SECTION[kind]; return !k || !hidden.includes(k) }
 
 /** The refusal a client reads when a request names a section that is off (`portalActor`). */
-export const sectionClosed = (k: SectionKey, studio: string) => `${sectionName(k)} isn’t open on ${studio}’s portal`
+export const sectionClosed = (k: SectionKey, studio: string) => `${sectionName(k)} isn’t open on ${possessive(studio)} portal`
 
 /* ── (REG-5442…5448, 2026-11-12 — Yash's rule, Vicky's go) A deleted project on its client's portal ─────────────────────────────────────── */
 /**

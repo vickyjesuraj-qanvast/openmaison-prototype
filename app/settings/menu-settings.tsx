@@ -21,7 +21,7 @@ import { IN_APPS_WORDS, MENU_CARDS, dashboardSwitchLine, menuModuleHelp } from '
 import { moduleLinks, settingsHref } from '@/lib/settings/modules'
 import { opensPath } from '@/lib/settings/roles'
 import {
-  IN_APPS, IN_STUDIO_MENU, inStudioMenu, settingsInStudioMenu, studioMenuKeys, MAX_LINES, inApps, MENU_ROLES, NAME_CHOICES, PLACES, projectHomeKey, projectPageOf, listsOpenOnOf, type ListsOpenOn, isNamed, withName, type NamedPlace, opensOnFor, tabShows, withOpensOn, withTab, type TabKind, ROLE_PLURAL, TICKED_ROLES, footPlaces, homeChoices, homeable, isDefaultMenu, isLineKey, isPlaceKey, lineCount, menuHome,
+  IN_APPS, IN_STUDIO_MENU, inStudioMenu, knobOf, settingsInStudioMenu, studioMenuKeys, MAX_LINES, inApps, MENU_ROLES, NAME_CHOICES, PLACES, projectHomeKey, projectPageOf, listsOpenOnOf, type ListsOpenOn, isNamed, withName, type NamedPlace, opensOnFor, tabShows, withOpensOn, withTab, type TabKind, ROLE_PLURAL, TICKED_ROLES, footPlaces, homeChoices, homeable, isDefaultMenu, isLineKey, isPlaceKey, lineCount, menuHome,
   menuRefusal, menuRows, movable, parseMenu, placeOn, placeShows, roleTick, withDashboardAuto, withDot, withHome, withLine, withOn, withOrder,
   withTick, withZone, withoutLine, DEFAULT_MENU, type LineKey, type MenuConfig, type MenuRole, type MenuState, type PlaceKey, type Slot, type TickedRole,
 } from '@/lib/menu/model'
@@ -36,6 +36,7 @@ import type { RoleTable } from '@/lib/settings/role-resolve'
 import rolesCss from './studio-settings.module.css'   // the area captions that fold, as Roles & access draws them
 import styles from './settings.module.css'
 import own from './menu-settings.module.css'
+import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Interiors’", never "Interiors’s"
 
 type TeamMember = { id: string; name: string; role: string; isActive?: boolean | null }
 
@@ -118,7 +119,7 @@ export function MenuSettings({ state, team, canManage, studio, roleTable, editsR
     for (const r of roles) next = withHome(next, r, k)
     void commit(next, `${PLACES[k].label} is the home page for ${roles.map((r) => ROLE_PLURAL[r]).join(', ').replace(/, ([^,]*)$/, ' and $1')}`, false)
   }
-  const dot = (k: PlaceKey, v: boolean) => commit(withDot(cfg, k, v), v ? `${PLACES[k].label} shows its dot again` : `${PLACES[k].label}’s dot is off — the place stays`)
+  const dot = (k: PlaceKey, v: boolean) => commit(withDot(cfg, k, v), v ? `${PLACES[k].label} shows its dot again` : `${possessive(PLACES[k].label)} dot is off — the place stays`)
   const zone = (k: PlaceKey, z: 'top' | 'foot') => commit(withZone(cfg, k, z), `${PLACES[k].label} moved to the ${z === 'top' ? 'top' : 'foot'} of the menu`)
   const addLine = () => commit(withLine(cfg), 'Line added at the end — drag it into place')
   const dropLine = (key: LineKey) => commit(withoutLine(cfg, key), 'Line removed')
@@ -164,7 +165,7 @@ export function MenuSettings({ state, team, canManage, studio, roleTable, editsR
   const top = draft?.top ?? cfg.top
   /* (REG-7084 · REG-7194) a place the studio keeps in the studio menu (Marketplace, Reports, Settings — every studio) is listed under "In the studio menu", not in the top's order; it
      keeps its place in the stored order, so a drag or a nudge of the others never moves it */
-  const held = (x: Slot) => !isLineKey(x) && inStudioMenu(s, x)
+  const held = (x: Slot) => !isLineKey(x) && (inStudioMenu(s, x) || (x === 'qanvast-ops' && knobOf('qanvastPartner', s) === 'off'))   /* (the sales demo 2026-11-30, W-01) a studio that isn't a Qanvast partner never lists the place */
   const withHeld = (shown: readonly Slot[], full: readonly Slot[]): Slot[] => { const q = [...shown]; return full.map((x) => (held(x) ? x : q.shift() ?? x)) }
   const topShown = top.filter((x) => !held(x))
   const footMoving = (draft?.foot ?? cfg.foot).filter((k) => isPlaceKey(k) && !PLACES[k].fixed)

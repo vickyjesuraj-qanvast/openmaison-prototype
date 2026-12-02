@@ -27,7 +27,8 @@ let pass = 0, fail = 0
 const ok = (cond, name, more) => { if (cond) { pass++; console.log('  ✓', name) } else { fail++; console.log('  ✗', name, more ?? '') } }
 const step = async (name, fn) => { console.log(`— ${name}`); try { await fn() } catch (e) { fail++; console.log('  ✗ threw:', e.message.split('\n')[0]) } }
 const settle = async (page, ms = 700) => { await page.waitForLoadState('networkidle').catch(() => {}); await page.waitForTimeout(ms) }
-const go = async (page, url) => { await page.goto(BASE + url, { waitUntil: 'networkidle' }); await settle(page) }
+/* (the sales demo 2026-12-01, a deliberate change) audit F10: a Settings card past the module's first rests folded under its head and count — on a Settings page the probe opens every closed card (a press on its head) so the controls it reads are drawn */
+const go = async (page, url) => { await page.goto(BASE + url, { waitUntil: 'networkidle' }); await settle(page); if (/^\/settings/.test(url)) { await page.evaluate(() => document.querySelectorAll('[data-fold-card]:not([data-open]) button[aria-expanded="false"], [data-testid$="-fold"][data-open="false"] button[aria-expanded="false"]').forEach((b) => b.click())).catch(() => {}); await settle(page, 400) } }
 const shot = (page, name, o = {}) => page.screenshot({ path: path.join(dir, `${name}.png`), ...o }).catch(() => {})
 const snack = async (page) => (await page.locator('[role="status"][aria-live="polite"]').allInnerTexts().catch(() => [])).join(' ').replace(/\s+/g, ' ')
 const until = async (fn, test, ms = 8000) => { const t = Date.now(); let v = await fn(); while (!test(v) && Date.now() - t < ms) { await new Promise((r) => setTimeout(r, 250)); v = await fn() } return v }
@@ -61,7 +62,9 @@ const ACT = 'app/leads/actions.ts', SET = 'app/settings/lead-stages-actions.ts'
 
 /* the demo's records, read by name */
 const lead = (name) => one(`select id from leads where name = '${name}' and deleted_at is null and direct = 0`)
-const FARAH = lead('Farah Ahmad'), PRIYA = lead('Priya Nair'), JONATHAN = lead('Jonathan Teo'), MARCUS = lead('Marcus Chen'), VIVIEN = lead('Vivien Lee')
+const FARAH = lead('Farah Ahmad'), PRIYA = lead('Priya Nair'), JONATHAN = lead('Jonathan Teo'), VIVIEN = lead('Vivien Lee')
+/* (the sales demo 2026-12-01, a deliberate change) Marcus Chen is a Lost lead in today's demo (R209): the lead the quick move into Contacted runs on is any New lead with an owner (a lead needs one before it leaves New), picked by that state */
+const MARCUS = one(`select l.id from leads l where l.stage = 'New' and l.deleted_at is null and exists (select 1 from lead_assignees a where a.lead_id = l.id) order by l.name limit 1`)
 const stageOf = (id) => one(`select stage from leads where id = '${id}'`)
 const STAGES_ROW = () => parse(one(`select value from settings where key = 'lead_stages'`))
 const ownStage = (name) => (STAGES_ROW()?.custom ?? []).find((c) => c.name === name)
@@ -323,7 +326,7 @@ const inputLater = () => { const d = new Date(Date.now() + 3 * 86_400_000); retu
     await step('Rename: the lead, its logs and Activity follow; Undo renames it back', async () => {
       await go(p, '/settings?section=leads')
       await card().getByTestId('lead-stage-menu-site-measured').click(); await p.waitForTimeout(300)
-      await p.locator('[role="menu"]').getByText('Rename…').click(); await p.waitForTimeout(400)
+      await p.locator('[role="menu"]').getByText('Rename', { exact: true }) /* (the sales demo 2026-12-01, a deliberate change) a ⋮'s verbs carry no “…” */.click(); await p.waitForTimeout(400)
       await p.getByTestId('lead-stage-dialog').getByLabel('Name').fill(SITE2)
       await p.getByTestId('lead-stage-save').click()
       await until(() => snack(p), (t) => t.includes('is now'))
@@ -342,7 +345,7 @@ const inputLater = () => { const d = new Date(Date.now() + 3 * 86_400_000); retu
     await step('Move: Comes after Met, Undo puts it back', async () => {
       await go(p, '/settings?section=leads')
       await card().getByTestId('lead-stage-menu-site-measured').click(); await p.waitForTimeout(300)
-      await p.locator('[role="menu"]').getByText('Move…').click(); await p.waitForTimeout(400)
+      await p.locator('[role="menu"]').getByText('Move', { exact: true }) /* (the sales demo 2026-12-01, a deliberate change) a ⋮'s verbs carry no “…” */.click(); await p.waitForTimeout(400)
       await p.getByTestId('lead-stage-dialog').getByLabel('Comes after').click(); await p.waitForTimeout(300)
       await p.getByRole('option', { name: 'Met', exact: true }).click(); await p.waitForTimeout(200)
       await p.getByTestId('lead-stage-save').click()
@@ -394,7 +397,7 @@ const inputLater = () => { const d = new Date(Date.now() + 3 * 86_400_000); retu
       ok(!!box && !!row && box.y < row.y + 40 && box.x + box.width <= row.x + row.width + 1, 'its ⋮ sits at the row’s top right')
       await c.screenshot({ path: path.join(dir, '14-settings-card-390.png') })
       await menu.tap(); await m.waitForTimeout(500)
-      ok(await m.locator('[role="dialog"], [role="menu"]').filter({ hasText: 'Rename…' }).first().isVisible(), 'the ⋮ opens as a sheet')
+      ok(await m.locator('[role="dialog"], [role="menu"]').filter({ hasText: /Rename/ /* (the sales demo 2026-12-01, a deliberate change) a ⋮'s verbs carry no “…” */ }).first().isVisible(), 'the ⋮ opens as a sheet')
       await m.keyboard.press('Escape').catch(() => {})
       await go(m, `/leads/${JONATHAN}`)
       await m.locator('[data-testid="header-primary"] button').first().tap().catch(() => {})

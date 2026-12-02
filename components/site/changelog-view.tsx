@@ -23,7 +23,7 @@ export function ChangelogView() {
           <Reveal>
             <Eyebrow>Product updates</Eyebrow>
             <Display as="h1" size="xl" className={cx(p.mt20, p.max16)}>Everything we’ve shipped lately.</Display>
-            <Lede className={p.mt24}>A running record of what’s new in OpenMaison — the features, the polish and the quiet fixes that make your studio run calmer. Something new lands every couple of weeks.</Lede>
+            <Lede className={p.mt24}>A running record of what’s new in OpenMaison — the features, the polish and the quiet fixes that make your studio run calmer.</Lede>
             <div className={p.mt32}><a href="#subscribe" className={p.subscribe}>Subscribe to updates<Icon name="arrow_outward" size={16} /></a></div>
           </Reveal>
         </Container>

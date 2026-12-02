@@ -13,7 +13,7 @@ const FIELDS: { key: SetField; label: string; kind: 'number' | 'money' | 'pct' |
   { key: 'unit', label: 'Unit', kind: 'unit' },
   { key: 'cost', label: 'Cost (S$)', kind: 'money' },
   { key: 'markupPct', label: 'Markup (%)', kind: 'pct' },
-  { key: 'unitPrice', label: 'Unit Price (S$)', kind: 'money' },
+  { key: 'unitPrice', label: 'Unit price (S$)', kind: 'money' },
   { key: 'discount', label: 'Discount (%)', kind: 'pct' },
   { key: 'gst', label: 'GST (%)', kind: 'pct' },
   { key: 'room', label: 'Room', kind: 'label' },

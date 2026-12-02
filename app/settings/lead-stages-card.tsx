@@ -210,8 +210,8 @@ export function LeadStagesCard({ counts, rules: initial, canManage, from, mode, 
                                     onClick={(e) => { anchor.current = e.currentTarget; setMenu((m) => (m === studio.id ? null : studio.id)) }} />
                       </Tooltip>
                       <PortalMenu open={menu === studio.id} anchor={anchor} onClose={() => setMenu(null)} align="right" width={MENU_WIDTH.standard} role="menu" sheetTitle={s}>
-                        <DropdownItem onSelect={() => openFor('rename', studio)}>Rename…</DropdownItem>
-                        <DropdownItem onSelect={() => openFor('move', studio)}>Move…</DropdownItem>
+                        <DropdownItem onSelect={() => openFor('rename', studio)}>Rename</DropdownItem>
+                        <DropdownItem onSelect={() => openFor('move', studio)}>Move</DropdownItem>
                         <DropdownDivider />
                         <DropdownItem tone="danger" onSelect={() => { void remove(studio) }}>Remove</DropdownItem>
                       </PortalMenu>

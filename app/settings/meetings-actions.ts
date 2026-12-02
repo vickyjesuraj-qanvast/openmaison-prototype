@@ -245,9 +245,9 @@ export async function setObjectionAnswerOn(key: string, on: boolean): Promise<{ 
 export async function resetObjectionAnswer(key: string): Promise<{ answers: ObjectionAnswer[]; was: { title: string; context: string | null; answer: string } } | Refusal> {
   const who = await runner(); if ('error' in who) return who
   const d = defaultIndex(key)
-  if (d < 0) return { error: 'Only a platform answer goes back to the platform’s words' }
+  if (d < 0) return { error: 'Only an OpenMaison answer goes back to OpenMaison’s words' }
   const row = await overRow(defaultKey(d))
-  if (!row) return { error: 'This answer already says the platform’s words' }
+  if (!row) return { error: 'This answer already says OpenMaison’s words' }
   const def = SG_DEFAULTS[d]!, at = now()
   if (row.isActive) await db.update(studioObjectionResponses).set({ deletedAt: at, updatedAt: at, updatedBy: who.id }).where(eq(studioObjectionResponses.id, row.id))
   else await db.update(studioObjectionResponses).set({ objectionTitle: def.title, objectionDescription: def.context, recommendedResponse: def.answer, updatedAt: at, updatedBy: who.id }).where(eq(studioObjectionResponses.id, row.id))
@@ -258,7 +258,7 @@ export async function resetObjectionAnswer(key: string): Promise<{ answers: Obje
 /** The studio's own answer, removed softly (Undo: `restoreObjectionAnswer`). A platform answer is never removed — it is switched off. */
 export async function removeObjectionAnswer(key: string): Promise<{ answers: ObjectionAnswer[] } | Refusal> {
   const who = await runner(); if ('error' in who) return who
-  if (defaultIndex(key) >= 0) return { error: 'A platform answer can’t be removed — switch it off instead' }
+  if (defaultIndex(key) >= 0) return { error: 'An OpenMaison answer can’t be removed — switch it off instead' }
   const row = await ownRow(key)
   if (!row || row.deletedAt) return { error: 'That answer isn’t there any more' }
   const at = now()

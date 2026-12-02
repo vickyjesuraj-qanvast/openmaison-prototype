@@ -3,6 +3,7 @@ import { BRAND_NOTES } from './brands'
 import { materialFindings } from './materials'
 import type { RefLine, RefQuote } from './reference'
 import { normUnit, sameTrade, tokens, tradeWords } from '@/lib/quotes/line-words'
+import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Interiors’", never "Interiors’s"
 
 /**
  * Quote X-Ray (REG-529; engine 2, REG-638) — the comparison itself, pure and deterministic (the prototype's "AI"): your lines
@@ -293,7 +294,7 @@ export function compareQuotes(yours: YourLine[], other: RefQuote, ctx: { yourLab
     facts.push({ kind: 'missing', weight: r.yoursMinor!, medium: false, rowKey: r.key,
       say: `The other quote doesn’t appear to include the ${say(r.name)}${where(r.room)}, which ours includes at ${m(r.yoursMinor!)} — worth checking, as it would likely be an extra cost later.`,
       evidenceLabel: 'Missing from their quote',
-      evidence: `“${short(r.name, 90)}” (${r.trade}) is in our quote at ${m(r.yoursMinor!)} but does not appear in ${O}’s quote — the client would likely pay for it later.`,
+      evidence: `“${short(r.name, 90)}” (${r.trade}) is in our quote at ${m(r.yoursMinor!)} but does not appear in ${possessive(O)} quote — the client would likely pay for it later.`,
       asQuestion: null })
   }
   const cheaper: Fact[] = [], below: Fact[] = []
@@ -309,7 +310,7 @@ export function compareQuotes(yours: YourLine[], other: RefQuote, ctx: { yourLab
         say: rt ? `On the ${say(r.name)}, our rate is ${m(rt.yr)}/${rt.unit} against ${m(rt.tr)}/${rt.unit} in the other quote.`
           : `On the ${say(r.name)}, ours is ${m(t - y)} less than the other quote for the same work.`,
         evidenceLabel: 'Same item, different price',
-        evidence: `On the same item “${short(r.name, 80)}” (${r.trade}) our quote is ${rt ? `${m(rt.yr)}/${rt.unit} against ${m(rt.tr)}/${rt.unit}` : `${m(t - y)} less`} than ${O}’s (${m(y)} vs ${m(t)}).`,
+        evidence: `On the same item “${short(r.name, 80)}” (${r.trade}) our quote is ${rt ? `${m(rt.yr)}/${rt.unit} against ${m(rt.tr)}/${rt.unit}` : `${m(t - y)} less`} than ${possessive(O)} (${m(y)} vs ${m(t)}).`,
         asQuestion: null })
     } else if (theirsRate < ours * 0.6) {
       const pct = Math.round((1 - theirsRate / ours) * 100)
@@ -318,7 +319,7 @@ export function compareQuotes(yours: YourLine[], other: RefQuote, ctx: { yourLab
       below.push({ kind: 'below', weight, medium: true, rowKey: r.key,
         say: `The ${say(their)} in the other quote ${several ? 'are' : 'is'} priced well below ours — it’s worth asking what is excluded at that price.`,
         evidenceLabel: 'Priced well below ours',
-        evidence: `${several ? `${O}’s ${r.theirIdx!.length} lines for “${short(r.name, 80)}”` : `${O}’s “${short(their, 80)}”`} (${r.trade}) ${several ? 'are' : 'is'} ${pct}% below ours — ${rt ? `${m(rt.tr)}/${rt.unit} against our ${m(rt.yr)}/${rt.unit}` : `${m(t)} against our ${m(y)}`}. Worth asking what is excluded at that price.`,
+        evidence: `${several ? `${possessive(O)} ${r.theirIdx!.length} lines for “${short(r.name, 80)}”` : `${possessive(O)} “${short(their, 80)}”`} (${r.trade}) ${several ? 'are' : 'is'} ${pct}% below ours — ${rt ? `${m(rt.tr)}/${rt.unit} against our ${m(rt.yr)}/${rt.unit}` : `${m(t)} against our ${m(y)}`}. Worth asking what is excluded at that price.`,
         asQuestion: several ? `Could you confirm what your ${say(their)} include at ${m(t)}?` : `Could you confirm what “${short(plainName(their), 60)}” includes at ${m(t)}?` })
     }
   }
@@ -327,7 +328,7 @@ export function compareQuotes(yours: YourLine[], other: RefQuote, ctx: { yourLab
     facts.push({ kind: 'unpriced', weight: 20_000 * Math.min(unpricedCount, 5), medium: false, rowKey: null,
       say: `${unpricedCount} ${plural(unpricedCount, 'line', 'lines')} in the other quote ${plural(unpricedCount, 'carries', 'carry')} no price (FOC or Inclusive) — it’s worth asking exactly what ${plural(unpricedCount, 'it covers', 'they cover')} before comparing totals.`,
       evidenceLabel: 'No price given',
-      evidence: `${unpricedCount} ${plural(unpricedCount, 'line prints', 'lines print')} FOC / Inclusive in ${O}’s quote; the work is promised but not costed, so the total can move.`,
+      evidence: `${unpricedCount} ${plural(unpricedCount, 'line prints', 'lines print')} FOC / Inclusive in ${possessive(O)} quote; the work is promised but not costed, so the total can move.`,
       asQuestion: 'Which of the FOC / Inclusive lines are covered in full, and by whom?' })
   }
   // their arithmetic: a stated amount their own rate × quantity doesn't make — a hard number, never a question alone (1.0's fact 4, at most two)
@@ -338,7 +339,7 @@ export function compareQuotes(yours: YourLine[], other: RefQuote, ctx: { yourLab
     facts.push({ kind: 'arithmetic', weight: diff, medium: false, rowKey: theirRowKey.get(j) ?? null,
       say: `In the other quote, the ${say(l.name)} is priced at ${m(sl.statedMinor)}, but its own rate and quantity (${times}) come to ${m(sl.computedMinor)} — worth asking which figure is right.`,
       evidenceLabel: 'Their numbers don’t add up',
-      evidence: `${O}’s “${short(l.name, 80)}” (${l.trade}) states ${m(sl.statedMinor)}, but ${times} is ${m(sl.computedMinor)} — a ${m(diff)} difference worth clarifying.`,
+      evidence: `${possessive(O)} “${short(l.name, 80)}” (${l.trade}) states ${m(sl.statedMinor)}, but ${times} is ${m(sl.computedMinor)} — a ${m(diff)} difference worth clarifying.`,
       asQuestion: `Could you confirm the price of “${short(plainName(l.name), 60)}” — ${times} comes to ${m(sl.computedMinor)}, not ${m(sl.statedMinor)}?` })
   }
   // materials: 1.0's sixteen, on their lines, never when one of yours uses the same material the same way
@@ -347,7 +348,7 @@ export function compareQuotes(yours: YourLine[], other: RefQuote, ctx: { yourLab
   for (const f of materialFindings(theirs.map((l, j) => ({ key: theirRowKey.get(j) ?? `t-${j}`, text: theirText(l), trade: l.trade, name: l.name, amountMinor: l.amountMinor })), mine.map((l) => ({ text: yourText(l), trade: l.trade ?? '' })), sameTrade).slice(0, 2)) {
     facts.push({ kind: 'material', weight: Math.max(f.lineMinor, 100_000), medium: false, rowKey: f.rowKey,
       say: f.question, evidenceLabel: 'Material difference',
-      evidence: `${O}’s “${short(f.item, 80)}” (${f.trade}) specifies ${f.material}. ${f.weakness}${f.ownAlternative ? ` Your quote uses ${f.ownAlternative} there.` : ''}`,
+      evidence: `${possessive(O)} “${short(f.item, 80)}” (${f.trade}) specifies ${f.material}. ${f.weakness}${f.ownAlternative ? ` Your quote uses ${f.ownAlternative} there.` : ''}`,
       asQuestion: null })
   }
   // brands: the notes on each side (Q-09) — and the two brand facts (B-44, B-45)
@@ -367,7 +368,7 @@ export function compareQuotes(yours: YourLine[], other: RefQuote, ctx: { yourLab
       if (!theirsThere) brandFacts.push({ kind: 'brand', weight: 60_000, medium: true, rowKey: rows.find((r) => r.yourIds?.includes(yLine.id))?.key ?? null,
         say: `Our quote states exactly what you get — ${b.brand} for the ${b.trade.toLowerCase()}. The other quote doesn’t name a brand there, so it’s worth asking what they would actually install.`,
         evidenceLabel: 'Brand difference',
-        evidence: `Your quote names ${b.brand} for “${short(yLine.name, 80)}” (${yLine.trade ?? b.trade}); ${O}’s quote does not say what brand would be used there.`,
+        evidence: `Your quote names ${b.brand} for “${short(yLine.name, 80)}” (${yLine.trade ?? b.trade}); ${possessive(O)} quote does not say what brand would be used there.`,
         asQuestion: null })
     } else if (b.impact) {
       brands.push({ brand: b.brand, trade: b.trade, side: 'theirs', tone: 'risk', impact: b.impact, sources: b.sources, text: `${b.note} You can ask ${O} how they handle this with ${b.brand}.` })

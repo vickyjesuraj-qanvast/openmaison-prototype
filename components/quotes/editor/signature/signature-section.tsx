@@ -14,6 +14,7 @@ import { isSignatureKind, signatureFileProblem, SIGNATURE_IMAGE_ACCEPT, SIGNATUR
 import { SectionCard } from '../section-card'
 import { useQuoteLock } from '../items/lock-context'   // (Cut 9 2026-11-07 — G1)
 import styles from './signature-section.module.css'
+import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Interiors’", never "Interiors’s"
 
 /** The client's first name for the box's sentence ("Olivia signs here…"). */
 const firstOf = (name: string) => name.trim().split(/\s+/)[0] || 'The client'
@@ -142,7 +143,7 @@ export function SignatureBox({ sig, onChoose }: { sig: Signature; onChoose: (kin
         <span className={styles.typed}>{sig.name}</span>
       ) : sig.kind === 'image' && sig.data ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img className={styles.picture} src={sig.data} alt={`${sig.name}’s signature`} data-testid="signature-picture" />
+        <img className={styles.picture} src={sig.data} alt={`${possessive(sig.name)} signature`} data-testid="signature-picture" />
       ) : (
         <Drawing d={sig.data ?? ''} className={styles.drawing} />
       )}
@@ -186,7 +187,7 @@ export function SignatureSettings({ open, value, onChange, onClose, onSave, busy
     <Dialog open={open} onClose={onClose} title="Signature settings" size="modal" width={800}
             footer={<><Button variant="secondary" appearance="outlined" onPress={onClose}>Cancel</Button><Button onPress={onSave} isDisabled={!canSave}>Save</Button></>}>
       <div className={styles.settings}>
-      <TextField label="Designer Name" required value={v.name} onChange={(name) => onChange({ ...v, name })} autoFocus />
+      <TextField label="Designer name" required value={v.name} onChange={(name) => onChange({ ...v, name })} autoFocus />
       {/* (sweep S1) the DS radio group — arrow keys walk it, as every other radio pair in the app */}
       <div className={styles.modeRow}>
         <span className={styles.modeLabel} id="sig-mode-label">Show signature as</span>

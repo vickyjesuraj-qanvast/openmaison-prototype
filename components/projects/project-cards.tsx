@@ -25,9 +25,10 @@ import type { ListDivider } from '@/lib/listing-divider'
  * listing's Next milestone words), "7 of 7 · All done", or "No schedule yet". *(invented copy: "Next:", "starts", "ends", "All done" after the
  * count, "No schedule yet")*
  */
-export function scheduleLine(s: ScheduleFacts | null, now: number): string {
+export function scheduleLine(s: ScheduleFacts | null, now: number, held = false): string {
   if (!s?.milestones) return 'No schedule yet'
   const head = `${s.progress.done} of ${s.progress.total}`
+  if (held) return head   // (the sales demo 2026-11-30, F16) on hold: the tag says it, no countdown
   const n = s.next
   if (!n) return `${head} · All done`
   const when = n.late ? dueWords(n.days, true) : n.status === 'not_started' && n.start > studioDayNumber(now) ? `starts ${dayLabel(n.start)}` : n.days === 0 ? 'ends today' : `ends ${dayLabel(n.end)}`
@@ -87,7 +88,7 @@ export function ProjectCards({ rows, query, now, onOpen, onMenu, onAssign, reaso
           </p>
           {/* (Projects on the move 2026-11-02, P-11 — PM-35) where it stands: done of all, the next milestone and its day, over the Progress card's bar */}
           <div className={styles.progressLine} data-testid="card-schedule">
-            <p className={styles.schedule}>{scheduleLine(r.schedule, now)}</p>
+            <p className={styles.schedule}>{scheduleLine(r.schedule, now, !!r.hold)}</p>
             {r.schedule?.milestones ? <span className={styles.bar} role="progressbar" aria-label="Milestones done" aria-valuenow={r.schedule.progress.pct} aria-valuemin={0} aria-valuemax={100}><span className={styles.barFill} style={{ width: `${r.schedule.progress.pct}%` }} /></span> : null}
           </div>
           {/* (the restore 2026-10-31, R-104) every reason it needs attention on the card — (the consistency round 2026-11-25 — A3-36, REG-6352) calm: two

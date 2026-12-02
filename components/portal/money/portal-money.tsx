@@ -71,7 +71,7 @@ export function PortalMoneyView({ data, homes, methods }: { data: PortalData; ho
     if (!p?.stage.invoiceId) return
     setBusy(true)
     try {
-      const r = await sayPaid(data.slug, { invoiceId: p.stage.invoiceId, amountMinor: o.amountMinor, paidOn: o.paidOn, method: o.method, reference: o.reference, note: o.note, proof: { name: o.proof.name, dataUrl: o.proof.dataUrl } })
+      const r = await sayPaid(data.slug, { invoiceId: p.stage.invoiceId, amountMinor: o.amountMinor, paidOn: o.paidOn, method: o.method, reference: o.reference, note: o.note, proof: o.proof ? { name: o.proof.name, dataUrl: o.proof.dataUrl } : null })
       if ('error' in r) {
         const why = refusalOf(r.error)
         say(couldntSay('send it', why, data.look.studio), r.error)

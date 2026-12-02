@@ -33,7 +33,7 @@ import { journeyOf } from '@/lib/leads/journey'   // (lead stages 2026-11-04)
 import { fetchLeadStages } from '@/lib/settings/queries'
 import { publishedSiteUpdateRows } from './updates'
 import { seesTeam } from './model'
-import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos
+import { knobOf, wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos
 import type { DashCtx } from './context'
 import { HEALTH_WORD, aheadWords, byHealth, healthOf, pastWords } from './health'
 import {
@@ -165,7 +165,7 @@ export async function fetchDay(ctx: DashCtx): Promise<DayData | null> {
 
   /* the Hangouts the studio takes part in (a Designer: the ones they are on the plan for) — Directions to the venue */
   if (ctx.workspace) {
-    const hangouts = await fetchHangouts(now).catch(() => null)
+    const hangouts = knobOf('qanvastPartner') === 'on' ? await fetchHangouts(now).catch(() => null) : null   // (the sales demo 2026-11-30, W-01) shared file, smallest edit — lane L's: a studio that isn't a Qanvast partner has no Hangouts
     if (hangouts) {
       const onPlan = ctx.runs ? null : new Set((await db.select({ eventId: hangoutDesigners.eventId, shiftIds: hangoutDesigners.shiftIds }).from(hangoutDesigners).where(eq(hangoutDesigners.memberId, ctx.viewer.id)).catch(() => [])).filter((x) => idsOf(x.shiftIds).length > 0).map((x) => x.eventId))
       for (const e of hangouts.events) {
@@ -211,14 +211,15 @@ export async function fetchPipeline(ctx: DashCtx): Promise<PipelineData | null> 
   const [rows, { custom }] = await Promise.all([ctx.read.visibleLeads(), fetchLeadStages()])   // (lead stages 2026-11-04 — REG-5023) the studio's journey
   const mine = ctx.scope === 'mine'
   const set = mine ? rows.filter((r) => r.assignees.some((a) => a.id === ctx.viewer.id)) : rows
-  const listing = (stage: Stage | null) => {
-    const q = writeListing({ stage, attention: null, query: '', filters: mine ? { ...EMPTY_FILTERS, assignees: [ctx.viewer.id] } : EMPTY_FILTERS, sort: null })
+  const listing = (stage: Stage | null, quiet = false) => {
+    const q = writeListing({ stage, attention: quiet ? 'quiet' : null, query: '', filters: mine ? { ...EMPTY_FILTERS, assignees: [ctx.viewer.id] } : EMPTY_FILTERS, sort: null })   // (the landing) the Leads lane's one Going quiet scope, `?scope=quiet`
     return ctx.from(q ? `/leads?${q}` : '/leads')
   }
   return pipelineOf(set.map((r) => ({ stage: r.stage, createdAt: r.createdAt.getTime(), lastContactAt: r.lastContact?.at.getTime() ?? null })), ctx.now, {
     quietDays: QUIET_DAYS, href: (s) => listing(s as Stage), listHref: listing(null), journey: journeyOf(custom),
-    /* Sales' Going quiet reads every lead (All time) — the same count — and is an Owner's and an Admin's report; anyone else's line is words */
-    quietHref: runsStudio(ctx.role) && !mine ? ctx.from('/company/reports/leads?report=sales&range=all') : '',
+    /* (the sales demo 2026-11-30, audit A1-11) "n going quiet" opens the Leads list filtered to exactly those leads — the card's count and the list agree
+       (the Filters' Going quiet is `pipelineOf`'s rule); it was Sales' All-time report, an Owner's and an Admin's, which counted another way */
+    quietHref: listing(null, true),
   })
 }
 

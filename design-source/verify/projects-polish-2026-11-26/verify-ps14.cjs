@@ -60,7 +60,10 @@ const TOUCH = (width, height) => ({ viewport: { width, height }, isMobile: true,
       ok(!texts.some((t) => t.includes(YEAR)), `no ${YEAR} on this year's months (${texts.join(' · ')})`)
       const pinned = page.locator('[data-testid="schedule-timeline"] [data-testid="scale-month"][data-pinned]')
       const scrolled = await page.locator('[data-testid="schedule-timeline"] [class*="__scroller"]').first().evaluate((e) => e.scrollLeft)
-      ok(scrolled > 0 && (await pinned.count()) === 1, `scrolled to today (${scrolled}px), the month it opens inside keeps its name at the frozen edge (${await pinned.allInnerTexts()})`)
+      /* (the regression 2026-12-01, a probe fix) on a month's first day today stands at the ruler's own start, so it opens at 0px and the month's
+         own head is the name at the frozen edge — nothing to pin; any other day it scrolls and the month it opens inside pins its name */
+      if (scrolled > 0) ok((await pinned.count()) === 1, `scrolled to today (${scrolled}px), the month it opens inside keeps its name at the frozen edge (${await pinned.allInnerTexts()})`)
+      else ok((await pinned.count()) === 0 && !!(texts[0] || '').trim(), `opened at today on the ruler's start (0px): the month's own head names it at the frozen edge (${texts[0]})`)
       if (await pinned.count()) {
         const name = await page.locator('[data-testid="schedule-timeline"] [role="columnheader"]').first().boundingBox()
         const pin = await pinned.boundingBox()

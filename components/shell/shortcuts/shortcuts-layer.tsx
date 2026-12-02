@@ -222,6 +222,12 @@ export function ShortcutsLayer({ editor = false }: { editor?: boolean }) {
         if (all && toggle(all)) { e.preventDefault(); fire('list.all') }
         return
       }
+      if (e.key === 'ArrowLeft' && e.altKey && !mod && !e.shiftKey) {
+        if (typing || ownsKeys(t) || document.querySelector('[role="dialog"]:not([data-kb-panel])')) return
+        const back = marked('back')
+        if (back && press(back)) { e.preventDefault(); fire('back') }
+        return
+      }
       if (mod || e.altKey || typing) return
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         if (ownsArrows(t) || (t instanceof Element && t.closest('[role="dialog"]:not([data-kb-panel])'))) return
@@ -253,11 +259,10 @@ export function ShortcutsLayer({ editor = false }: { editor?: boolean }) {
         if (typing || document.querySelector('[role="dialog"]:not([data-kb-panel])')) return
         const clear = marked('clear')
         if (clear && press(clear)) { fire('clear'); return }
-        /* (the calm UI build 2026-10-27 — the audit's 2-44) a snackbar on screen takes the first Esc — Back needs a second; the habit of Esc for
-           "close this message" never takes you off the page */
-        if (dismissNewest()) return
-        const back = marked('back')
-        if (back && press(back)) fire('back')
+        /* (the sales demo 2026-11-30, audit F14 — Vicky: Esc closes overlays only, it never leaves a record page) a snackbar on screen takes the Esc;
+           with nothing open Esc does nothing — Back is Alt + ← (below) */
+        dismissNewest()
+        return
       }
     }
 

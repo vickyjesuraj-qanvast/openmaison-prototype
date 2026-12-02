@@ -93,6 +93,9 @@ const putRow = (table, row) => { if (!row) return; const set = Object.entries(ro
 ;(async () => {
   const KEEP = { stages: sql(`select count(*) from stage_logs`), leads: sql(`select group_concat(stage) from (select stage from leads order by id)`) }
   const rows = Object.fromEntries([DRAFT, SIGNED, APPROVED, WITH_CLIENT, APPROVED2].map((q) => [q, dumpRow('quotes', q)]))
+  /* (the sales demo 2026-12-01, a deliberate change) the base's two quotes that wait on the client are With client already — B16 needs a quote that
+     has been approved and not yet sent, so the probe writes that state into its own copy (the rows above are put back in `finally`) */
+  for (const q of [APPROVED, APPROVED2]) sql(`update quotes set status = 'Approved' where id = '${q}'; delete from quote_versions where quote_id = '${q}' and kind = 'send'`)
   const lineCats = sql(`select id || '|' || ifnull(category, '') from quote_items`)
   const lineQty = sql(`select id || '|' || qty || '|' || collapsed from quote_items where quote_id = '${DRAFT}'`)
   const settingsKeep = sql(`select key || '|' || value from settings where key in ('trades', 'trade_notes', 'trade_markups', 'trade_subcategories')`)
@@ -193,7 +196,7 @@ const putRow = (table, row) => { if (!row) return; const set = Object.entries(ro
       ok(await words(line) === `lock Signed — the details stay as ${ryan} signed them. To change them, revise. Revise — new version`, 'the lock line names the details and offers Revise', await words(line))
       const title = desk.getByLabel('Title', { exact: true }).first()
       ok(await title.isDisabled(), 'Title rests')
-      for (const l of ['Site address', 'Project ref', 'NRIC', 'Customer ID', 'Remarks']) ok(await desk.getByLabel(l, { exact: true }).first().isDisabled(), `${l} rests`)
+      for (const l of ['Site address', 'Project ref', 'NRIC', 'Client ID', 'Remarks']) ok(await desk.getByLabel(l, { exact: true }).first().isDisabled(), `${l} rests`) // (the sales demo 2026-11-30, a deliberate change) (W-06) the quote’s Client ID label (the key customer_id stays)
       ok(await desk.locator('#section-general button[role="combobox"]').evaluateAll((els) => els.length > 0 && els.every((e) => e.disabled)), 'Property type and Prepared by rest')
       ok(await desk.locator('#section-general').getByRole('button', { name: /Valid until/ }).first().isDisabled().catch(() => false), 'Valid until rests')
       ok(await desk.getByRole('button', { name: 'Add a second client' }).count() === 0, 'no "Add a second client"')
@@ -333,7 +336,7 @@ const putRow = (table, row) => { if (!row) return; const set = Object.entries(ro
       const sent = desk.getByTestId('version-sent')
       ok(await sent.count() === 1, 'Version History lists the version as sent')
       ok(/^Version 1 sent$/.test(((await sent.getByTestId('version-title').textContent()) ?? '').replace(/\s+/g, ' ').trim()), '"Version 1 · sent"', await sent.getByTestId('version-title').textContent())
-      ok(/^Kept on .+ by Dane when it went to the client$/.test(await words(sent.getByTestId('version-sent-help'))), '"Kept on … by Dane when it went to the client"', await words(sent.getByTestId('version-sent-help')))
+      ok(new RegExp(`^Kept on .+ by ${one(`select name from members where id = 'dane'`)} when it went to the client$`).test(await words(sent.getByTestId('version-sent-help'))), '"Kept on … by Dane when it went to the client"', await words(sent.getByTestId('version-sent-help')))   // (the sales demo 2026-12-01, a deliberate change) the member's name carries a surname now
       ok(/With client/.test(await words(sent)), 'it was With client')
       await shot(desk, 'b16-history-sent')
       await sent.getByTestId('version-sent-open').click()
@@ -346,7 +349,7 @@ const putRow = (table, row) => { if (!row) return; const set = Object.entries(ro
       await shot(desk, 'b16-preview-sent')
       // Activity tells no Revise for it
       await go(desk, `/leads/${lead}/activity`)
-      ok(!/revised the quote OM-10006/.test(await words(desk.locator('body'))), 'Activity tells no Revise for a version kept as it went')
+      ok(!new RegExp(`revised the quote ${one(`select number from quotes where id = '${APPROVED}'`)}`).test(await words(desk.locator('body'))), 'Activity tells no Revise for a version kept as it went')
       // Revise: one row for that version
       const rv = await call(QA, 'reviseQuote', `/quotes/${APPROVED}`, [APPROVED, 'Client asked for a change'])
       ok(rv.result?.version === 2, 'Revise starts version 2', rv.value)
@@ -373,7 +376,7 @@ const putRow = (table, row) => { if (!row) return; const set = Object.entries(ro
       const open = (cat) => Number(one(`select count(*) from quote_items i join quotes q on q.id = i.quote_id where i.category = '${cat}' and q.status not in ('Signed', 'Confirmed')`))
       const keptPainting = agreed('Painting'), openPainting = open('Painting')
       ok(keptPainting > 0 && openPainting > 0, 'Painting is on signed quotes and on others', `${keptPainting} · ${openPainting}`)
-      await go(desk, '/settings?section=quotes')
+      await go(desk, '/settings?section=quotes#trades')   // (the sales demo 2026-12-01, a deliberate change) Settings' cards fold; an address with the card's id opens it
       await desk.getByTestId('trades').scrollIntoViewIfNeeded().catch(() => {})
       await desk.getByTestId('trade').getByRole('button', { name: 'Painting', exact: true }).first().click()
       const dlg = desk.getByRole('dialog', { name: 'Trade' })
@@ -391,7 +394,7 @@ const putRow = (table, row) => { if (!row) return; const set = Object.entries(ro
       const keptCeiling = agreed('Ceiling'), openCeiling = open('Ceiling'), carpentry = open('Carpentry')
       const usage = await call(TRA, 'tradeUsage', '/settings', ['Ceiling', 'Carpentry'])
       ok(usage.result?.kept === keptCeiling && usage.result?.lines === openCeiling, 'the merge’s usage counts the lines that move and the ones that stay', usage.value)
-      await go(desk, '/settings?section=quotes')
+      await go(desk, '/settings?section=quotes#trades')   // (the sales demo 2026-12-01, a deliberate change) Settings' cards fold; an address with the card's id opens it
       await desk.getByTestId('trade').getByRole('button', { name: 'Ceiling', exact: true }).first().click()
       const d2 = desk.getByRole('dialog', { name: 'Trade' })
       await d2.getByLabel('Name').first().fill('Carpentry'); await d2.getByRole('button', { name: 'Save' }).click()

@@ -7,7 +7,7 @@
 
 export type ActionKey =
   | 'lead_email_parse' | 'lead_screenshot_parse' | 'render_segment' | 'render_detect'
-  | 'quote_digitize' | 'render_fast_lite' | 'render_defurnish' | 'render_fast' | 'render_photorealistic' | 'render_pro' | 'render_repair' | 'copilot_block'
+  | 'quote_digitize' | 'quote_draft' | 'render_fast_lite' | 'render_defurnish' | 'render_fast' | 'render_photorealistic' | 'render_pro' | 'render_repair' | 'copilot_block'
 
 export type ScheduleEntry = { credits: number; /** 2.0's word for the Usage page */ label: string; /** 1.0's label, for the map */ label1: string }
 
@@ -17,6 +17,8 @@ export const CREDIT_SCHEDULE: Record<ActionKey, ScheduleEntry> = {
   render_segment: { credits: 0, label: 'Marking a room’s surfaces', label1: 'Segment surfaces' },
   render_detect: { credits: 0, label: 'Reading a room photo', label1: 'Detect surfaces' },
   quote_digitize: { credits: 5, label: 'Quote read', label1: 'Digitize quote' },
+  /* (the sales demo 2026-11-30, Q27) Draft with Maison AI says its price before the press and keeps a ledger row, as a quote read does; 1.0 charged nothing for its drafter, so the price is 2.0's, the quote read's */
+  quote_draft: { credits: 5, label: 'Quote draft', label1: '(none — 1.0 does not price its drafter)' },
   render_fast_lite: { credits: 5, label: 'Draft render', label1: 'Draft render' },            // priced in 1.0, not offered (Q-47: hold)
   render_defurnish: { credits: 10, label: 'Empty the room', label1: 'Defurnish room' },
   render_fast: { credits: 10, label: 'Render · Fast', label1: 'Render' },

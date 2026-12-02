@@ -14,7 +14,7 @@ import { Line, Slot } from '@/components/shell/ghost-kit'
 import { refusalOf, useRun } from '@/components/leads/tasks/use-run'
 import { pendingWindow } from '@/components/portal/wa-window'
 import { MSG } from '@/lib/forms'
-import { inputDate, isSgPhone, parseInputDate, phoneTyped } from '@/lib/format'
+import { inputDate, isSgPhone, parseInputDate, phoneTyped, greetName, possessive } from '@/lib/format'
 import { money2 } from '@/lib/quotes/math'
 import { NAME_MAX } from '@/lib/projects/model'
 import { dayLabel, dayOf, plural } from '@/lib/projects/schedule-model'
@@ -282,7 +282,7 @@ function StartSheet({ open, projectId, name, today, onClose, onStarted }: { open
                 <div className={m.tick}>
                   <Checkbox isSelected={invite && c.mobile} isDisabled={!c.mobile} onChange={setInvite} data-testid="start-sheet-invite">{c.withdrawn ? `Give ${first} their page again` : `Invite ${first} to their page`}</Checkbox>
                   <span className={m.help} data-tone={c.mobile ? undefined : 'alert'}>
-                    {!c.mobile ? `${first}’s number isn’t a mobile number — the sign-in code goes by SMS. Fix it on the record first.`
+                    {!c.mobile ? `${possessive(first)} number isn’t a mobile number — the sign-in code goes by SMS. Fix it on the record first.`
                       : `${first} signs in with ${phoneTyped(c.phone ?? '')}.${c.paused ? ' The client portal is paused — they sign in once it is live again.' : ''}`}
                   </span>
                 </div>
@@ -425,7 +425,7 @@ export function DuplicateProjectDialog({ open, projectId, onClose }: { open: boo
       })
     } })
   }
-  const first = data?.client.split(/\s+/)[0] ?? ''
+  const first = greetName(data?.client) || ''
   const forOptions = [{ value: 'same', label: data ? `${first}, again` : 'The same client' }, { value: 'lead', label: 'Another client' }, { value: 'new', label: 'A new client' }]
   return (
     <Dialog open={open} onClose={onClose} title="Duplicate project" subtitle={data ? `${data.name} · ${data.number}` : undefined} width={600} size="form" closeOnScrim={false}

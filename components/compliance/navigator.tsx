@@ -23,7 +23,7 @@ import { CompanyShell } from '@/components/company/company-shell'
 import { ItemHead, ItemRow } from '@/components/projects/compliance/item-row'
 import { useMaisonAi } from '@/lib/maison-ai'
 import { withFrom } from '@/lib/nav'
-import { displayDate } from '@/lib/format'
+import { displayDateNear } from '@/lib/format'
 import { filterByQuery } from '@/lib/search'
 import { COMPLIANCE_PHASES, KIND_LABEL, groupByCategory, itemsFor, type ComplianceKind, type CompliancePhase } from '@/lib/compliance/model'
 import { STUDIO_ACTIONS, fillStudio, type StudioAction } from '@/lib/compliance/studio-actions'
@@ -82,10 +82,12 @@ function YourStudio({ data }: { data: NavigatorData }) {
     <div className={styles.page} data-testid="navigator-studio">
       {/* (the restore 2026-10-31, R-361) the intro as it was before the calm UI build: what the page is, how many are done, and that the steps
           carry the studio's name and UEN from Company › Profile, where each is recorded */}
-      {/* (the phone pass 2026-11-29 — REG-7330) on a phone the first sentence and "More" — the rest one press away, in place (the house fold) */}
+      {/* (the phone pass 2026-11-29 — REG-7330) on a phone the first sentence and "More" — the rest one press away, in place (the house fold).
+          (REG-7803, bug fix — found by the PLG port's pj lane) The space before the link rides at the start of `after`: the fold trims its text, so a
+          trailing space was lost on a phone once opened ("…fromSettings › Profile"); the desk reads the same words as before. */}
       <FoldText as="p" className={styles.intro} min={0} testId="navigator-progress" pressTestId="navigator-intro-more"
-                after={<><button type="button" className={styles.link} onClick={() => router.push(profile)}>Settings › Profile</button>{data.mayChange ? ', where each one is recorded as done.' : '. Owners and Admins record them there.'}</>}>
-        {`The studio’s own registrations and accreditations — ${done} of ${STUDIO_ACTIONS.length} done. The steps carry ${data.legalName || 'your company’s name'}${data.uen ? ` and UEN ${data.uen}` : ''} from `}
+                after={<>{' '}<button type="button" className={styles.link} onClick={() => router.push(profile)}>Settings › Profile</button>{data.mayChange ? ', where each one is recorded as done.' : '. Owners and Admins record them there.'}</>}>
+        {`The studio’s own registrations and accreditations — ${done} of ${STUDIO_ACTIONS.length} done. The steps carry ${data.legalName || 'your company’s name'}${data.uen ? ` and UEN ${data.uen}` : ''} from`}
       </FoldText>
       <div className={styles.actions}>
         {STUDIO_ACTIONS.map((a) => <StudioCard key={a.id} a={a} data={data} profile={profile} open={open === a.id} onToggle={() => setOpen(open === a.id ? null : a.id)} />)}
@@ -98,6 +100,7 @@ function YourStudio({ data }: { data: NavigatorData }) {
     Back as before the calm UI build: the agency tag in the head, the whole about, "+ Add a note" on the card, and Record in Company › Profile
     beside the official portal — the ⋮'s rows stay, a second door to each. */
 function StudioCard({ a, data, profile, open: isOpen, onToggle }: { a: StudioAction; data: NavigatorData; profile: string; open: boolean; onToggle: () => void }) {
+  const [today] = useState(() => Date.now())   // (the sales demo 2026-11-30, F20) this year's year stays off a day on screen
   const router = useRouter()
   const s = data.states[a.id]
   const note = data.notes[a.id] ?? null
@@ -139,8 +142,8 @@ function StudioCard({ a, data, profile, open: isOpen, onToggle }: { a: StudioAct
       </div>
       <span className={styles.state} data-testid="navigator-state">
         {s?.done ? <MetaChip color="green" icon="check_circle">Done</MetaChip> : <MetaChip color="yellow">To do</MetaChip>}
-        {done && s ? <span data-testid="navigator-record-line">{s.evidence ?? onRecordWords({ by: s.byName }, displayDate(new Date(s.at)))}</span>
-          : s ? <span>{`${s.byName ? `${s.byName} · ` : ''}${displayDate(new Date(s.at))}`}</span> : null}
+        {done && s ? <span data-testid="navigator-record-line">{s.evidence ?? onRecordWords({ by: s.byName }, displayDateNear(new Date(s.at), today))}</span>
+          : s ? <span>{`${s.byName ? `${s.byName} · ` : ''}${displayDateNear(new Date(s.at), today)}`}</span> : null}
         {/* (the pending pass 2026-11-03, PL item 3 — PJ's held question 2) the certificate kept with the record, added on Company › Profile: its
             name opens it */}
         {cert ? <CertificateLink certificate={cert} testId="navigator-certificate" /> : null}
@@ -176,6 +179,7 @@ function StudioCard({ a, data, profile, open: isOpen, onToggle }: { a: StudioAct
     note is removed (and says so). (invented copy) (the restore 2026-10-31, R-363) "+ Add a note" on the card again; the card's ⋮ row (the calm
     UI build, 6-02) opens the same field — `editing` is the card's, so every door opens it. */
 function RegistrationNoteBlock({ actionId, title, note, mayChange, editing, onEditing }: { actionId: string; title: string; note: (RegistrationNote & { byName: string | null }) | null; mayChange: boolean; editing: boolean; onEditing: (on: boolean) => void }) {
+  const [today] = useState(() => Date.now())   // (the sales demo 2026-11-30, F20) this year's year stays off a day on screen
   const router = useRouter()
   const snackbar = useSnackbar()
   const [text, setText] = useState(() => note?.text ?? '')
@@ -212,7 +216,7 @@ function RegistrationNoteBlock({ actionId, title, note, mayChange, editing, onEd
       <span className={styles.stepsLabel}>Notes</span>
       <p className={styles.noteText}>{note.text}</p>
       <span className={styles.noteMeta}>
-        {`${note.byName ? `${note.byName} · ` : ''}${displayDate(new Date(note.at))}`}
+        {`${note.byName ? `${note.byName} · ` : ''}${displayDateNear(new Date(note.at), today)}`}
         {mayChange ? <button type="button" className={styles.link} onClick={() => onEditing(true)} data-testid="navigator-note-change">Edit</button> : null}
       </span>
     </div>

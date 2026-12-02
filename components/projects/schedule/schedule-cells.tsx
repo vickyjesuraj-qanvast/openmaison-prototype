@@ -8,8 +8,9 @@ import styles from './schedule.module.css'
 /* (Projects round 2) The listing's two schedule columns (components/projects/project-columns.tsx `PROJECT_COLUMNS`): Next milestone with its
    day count, and Progress — done of all, the bar easing to its value once. A project with no schedule reads "--". */
 
-export function NextMilestoneCell({ s }: { s: ScheduleFacts | null }) {
+export function NextMilestoneCell({ s, held = false }: { s: ScheduleFacts | null; /** (the sales demo 2026-11-30, F16) on hold: no countdown */ held?: boolean }) {
   const n = s?.next
+  if (held) return <span className={styles.cellNextDays}>{EMPTY}</span>
   if (!n) return <span className={styles.cellNextDays}>{s?.milestones ? 'All done' : EMPTY}</span>
   return (
     <Tooltip label={`${n.title} · ends ${dayLabel(n.end)}`}>

@@ -241,9 +241,9 @@ function makePdf(text) {
     await p.getByRole('tab', { name: 'Upload' }).last().click(); await settle(p, 400)
     /* (pending modules, a deliberate change of this rule) S05: the Overview's FILES card has its own Upload Files picker now — the step's input is the window's */
     await p.getByRole('dialog', { name: 'Move stage' }).locator('input[type="file"]').last().setInputFiles({ name: 'scan.pdf', mimeType: 'application/pdf', buffer: pdfA }); await settle(p, 2600)
-    ok(/Contract_RyanD_signed\.pdf/.test(await p.getByRole('dialog').innerText().catch(() => '')), 'the step shows the picked file under the mock’s name')
+    ok(/scan\.pdf/.test(await p.getByRole('dialog').innerText().catch(() => '')), 'the step shows the picked file under its own name')   // (the sales demo 2026-12-01, a deliberate change) S43E F3-02: no simulated upload of a named file — the row carries the picked file's own name
     await p.getByRole('button', { name: 'Save changes' }).click(); await settle(p, 2500)
-    const won = sql(`select id || '|' || quote(file_id) from contracts where lead_id = '${RYAN}' and source = 'uploaded' and file_name = 'Contract_RyanD_signed.pdf' and deleted_at is null`)
+    const won = sql(`select id || '|' || quote(file_id) from contracts where lead_id = '${RYAN}' and source = 'uploaded' and file_name = 'scan.pdf' and deleted_at is null`)   // (the sales demo 2026-12-01, a deliberate change) the contract keeps the picked file's own name
     const [WONC, wonFile] = won.split('|')
     ok(!!WONC && wonFile !== 'NULL' && sql(`select count(*) from lead_file_images where file_id = ${wonFile}`) === '1', 'the Won step’s upload is a Signed contract with its PDF kept')
     ok(!/wonContractFile|base64/.test(sql(`select payload from stage_logs where id = '${wonLog}'`)), 'the stage log keeps the file’s name, never its bytes')

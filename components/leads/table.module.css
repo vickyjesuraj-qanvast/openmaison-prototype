@@ -378,6 +378,10 @@
     border-top: var(--om-border-1) solid var(--om-color-surface-variant);
     border-left: var(--om-border-1) solid var(--om-color-surface-variant);
   }
+  /* (the sales demo 2026-11-30, A1-17) the frozen block 134 → 120: 8 each side and 8 between Edit and the plain ⋮ (table.tsx `band`), so the next head shows as much as it can */
+  .table[data-tablet] .rowActions { padding: 0 var(--om-spacing-2); }
+  .table[data-tablet] .rowActionsInner { gap: var(--om-spacing-2); }
+  .table[data-tablet] .headRow.headRow::after { flex-basis: 120px; }
   .table[data-tablet] .headRow::after {
     position: sticky; right: 0; z-index: 4; align-self: stretch;
     background: var(--om-color-surface-default);

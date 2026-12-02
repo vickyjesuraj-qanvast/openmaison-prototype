@@ -109,7 +109,7 @@ export function ContractScreen({
                        <DropdownItem onSelect={pick('automation')}>Reminders…</DropdownItem>
                        <DropdownDivider />
                        <DropdownLabel>Share</DropdownLabel>
-                       <DropdownItem onSelect={pick('copy')} help={status === 'Draft' ? 'Copying it sends the contract' : undefined}>Copy signing link</DropdownItem>
+                       <DropdownItem onSelect={pick('copy')}>Copy signing link</DropdownItem>
                        <DropdownItem onSelect={pick('template')} disabled={menu.uploaded} title={menu.uploaded ? 'An uploaded PDF has no document to save' : undefined}>Save as template</DropdownItem>
                        <DropdownItem onSelect={pick('duplicate')}>Duplicate and edit</DropdownItem>
                        <DropdownDivider />

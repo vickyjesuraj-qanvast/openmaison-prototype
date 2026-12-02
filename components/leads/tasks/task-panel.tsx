@@ -150,7 +150,7 @@ export function TaskPanel({
         <DrawerAction icon="more_vert" label="More" expanded={menuOpen} onClick={() => setMenuOpen((o) => !o)} />
         {/* Panel kebab (frame 160): 200-wide menu → "Save as Template" · "Delete" (red). One phrase everywhere (build plan). */}
         <Dropdown open={menuOpen} onClose={() => setMenuOpen(false)} align="right" width={MENU_WIDTH.standard} sheetTitle={T.One}>
-          <DropdownItem onSelect={() => { setMenuOpen(false); onMenu('template') }}>Save as a template</DropdownItem>
+          <DropdownItem onSelect={() => { setMenuOpen(false); onMenu('template') }}>Save as template</DropdownItem>
           <DropdownItem tone="danger" onSelect={() => { setMenuOpen(false); onMenu('delete') }}>Delete</DropdownItem>   {/* (REG-728) the row's own tone */}
         </Dropdown>
       </span>

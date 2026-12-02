@@ -7,6 +7,7 @@ import { duration, spring } from '@/lib/motion'
 import { Sheet, useSheetLayout } from '@/components/om/sheet'
 import { useSnackbar } from '@/components/om/snackbar'
 import { useResetPrototype } from '@/components/maison-ai/reset-prototype'
+import { SALES_DEMO } from '@/lib/demo/sales'
 import { useMediaQuery } from '@/lib/breakpoint'
 import { FAB_MOVES, setFabHidden, useFabHidden, useFabMounted, useSheetOpenMark } from '@/lib/maison-ai'
 import styles from './ai-sheet.module.css'
@@ -128,7 +129,8 @@ export function AiSheet({
     card.style.transformOrigin = `${below ? 'top' : 'bottom'} ${left ? 'left' : 'right'}`
   }, [open, phone])
 
-  const resetRow = (
+  /* (the sales demo 2026-11-30, W-02) a sales build keeps Reset in the studio menu's Demo fold, never in the sheet a presenter opens — shared file, smallest edit (lane L's) */
+  const resetRow = SALES_DEMO ? null : (
     <button type="button" className={styles.reset} onClick={askReset}>
       <Icon name="restart_alt" size={18} />
       Reset prototype to base

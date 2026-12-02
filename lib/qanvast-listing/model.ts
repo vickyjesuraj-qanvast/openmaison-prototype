@@ -185,7 +185,7 @@ export function demoChangesNote(sent: SentDocuments): string {
 
 /** The bell's words for Qanvast's answer — the studio's Owners and Admins hear it (1.0 promised "notified via email and in-app"). */
 export function answerNotice(o: { outcome: ListingOutcome; kind: ListingKind; studio: string; note: string | null; via: ListingVia }): { title: string; body: string } {
-  const demo = o.via === 'demo' ? ' · Simulated on this prototype' : ''
+  const demo = o.via === 'demo' ? ' · Demo data' : ''
   if (o.outcome === 'verified') {
     return o.kind === 'update'
       ? { title: 'Qanvast approved your listing changes', body: `Your listing on Qanvast shows them now${demo}` }
@@ -209,10 +209,10 @@ export const LISTING_WORDS = {
   keepListing: 'Keep my listing as it is',
   what: 'What Qanvast has',
   outside: 'Listed before your studio used OpenMaison — what Qanvast shows isn’t on record here yet.',
-  demoLead: 'Demo only — Qanvast’s real answer arrives through its feed. Play one:',
-  playListed: 'Simulate Qanvast listing you (demo)',
-  playApproved: 'Simulate Qanvast approving the changes (demo)',
-  playChanges: 'Simulate Qanvast asking for changes (demo)',
+  demoLead: 'In this demo, Qanvast’s answer is played here — pick one:',
+  playListed: 'Play: Qanvast lists your studio',
+  playApproved: 'Play: Qanvast approves the changes',
+  playChanges: 'Play: Qanvast asks for changes',
 } as const
 
 /** (pending modules S37) Company › Integrations' Qanvast card follows the listing: Connected while Qanvast lists the studio (its leads come

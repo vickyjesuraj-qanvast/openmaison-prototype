@@ -453,6 +453,24 @@ export function titleCaseName(input: string): string {
   return input.trim().replace(/\s+/g, ' ').toLowerCase().replace(/(^|[\s\-'’])(\p{L})/gu, (_, sep: string, ch: string) => sep + ch.toUpperCase())
 }
 
+/**
+ * (the sales demo 2026-11-30, audit F6 — Vicky: "build all the pending items as recommended") What the studio calls a client when it greets them
+ * — in a WhatsApp draft, a snackbar, a line about their project: their **full name**, unless a "called" name is stored. A Singapore name puts the
+ * family name first ("Lim Siew Hoon"), so cutting the first word greeted the client by their surname ("Hi Lim"); a Western name loses nothing by
+ * being whole. A member's own first name stays a first name.
+ */
+export function greetName(name: string | null | undefined, called?: string | null): string {
+  return called?.trim() || (name ?? '').trim().replace(/\s+/g, ' ')
+}
+
+/** (the sales demo 2026-12-01, round 16 lane Q) A name with its possessive, in the house's curly apostrophe: "Benjamin Han’s" — and "Kopi Lane Interiors’" for a
+    name ending in s, never "Interiors’s". Display words only. */
+export const possessive = (name: string | null | undefined): string => { const n = name ?? ''; return `${n}${/s\s*$/i.test(n) ? '’' : '’s'}` }
+
+/** (the sales demo 2026-11-30, audit F18) "a kitchen" · "an HDB 3-Room" · "an EC": the article a phrase takes — by its sound, so an acronym spelled with a vowel
+    sound ("HDB", "EC", "SMC") reads "an". Display words only. */
+export const withArticle = (phrase: string): string => { const p = phrase.trim(); return `${/^(?:[aeiou]|[A-Z]{2,}\b)/i.test(p) && (/^[aeiou]/i.test(p) || /^[AEFHILMNORSX]/.test(p)) ? 'an' : 'a'} ${p}` }
+
 /** (REG-563) A Singapore NRIC / FIN as typed: a letter, seven digits, a letter — spaces ignored, case free. */
 export const isNric = (v: string) => /^[STFGM]\d{7}[A-Z]$/i.test(v.replace(/\s+/g, ''))
 /** (S42 B-06) A Singapore UEN as ACRA issues it — a business's 8 digits and a letter (53012345A), a company's year and 5 digits and a letter

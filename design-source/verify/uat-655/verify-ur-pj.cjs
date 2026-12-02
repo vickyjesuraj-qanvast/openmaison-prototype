@@ -278,6 +278,10 @@ const studio = () => { try { return JSON.parse(one(`select value from settings w
 
     await step('559 — Take days off: the stage its omitted lines leave runs shorter; Undo', async () => {
       const elec = ms('Electrical & plumbing')
+      /* (the sales demo 2026-12-01, a deliberate change) the demo's electrical stage is finished now (R209 moved the site on), and a finished stage is never shortened — the probe has it under way for this step and puts its status back after */
+      const elecWas = one(`select status from project_milestones where id = '${elec}'`)
+      if (elecWas === 'done') sql(`update project_milestones set status = 'in_progress' where id = '${elec}'`)
+      try {
       const e0 = msRow(elec)
       await desk.goto(`${BASE}/projects/${RYAN}/schedule?vo=${VO}`); await settle(desk, 1500)
       const d = dialog(desk)
@@ -289,6 +293,7 @@ const studio = () => { try { return JSON.parse(one(`select value from settings w
       ok(msRow(elec).end === e0.end - less * DAY && one(`select json_extract(detail, '$.answer') from lead_events where project_id = '${RYAN}' and kind = 'parity_e_vo_days' and at >= ${Math.floor(START / 1000)}`) === 'shortened', `Electrical & plumbing ends ${less} day${less === 1 ? '' : 's'} sooner; the answer is on the record`)
       await undo(desk)
       ok(msRow(elec).end === e0.end && one(`select count(*) from lead_events where project_id = '${RYAN}' and kind = 'parity_e_vo_days' and at >= ${Math.floor(START / 1000)}`) === '0', 'Undo: as it was')
+      } finally { sql(`update project_milestones set status = '${elecWas}' where id = '${elec}'`) }
     })
 
     await step('559 — Maison AI’s draft reads the signed quote with the approved order', async () => {

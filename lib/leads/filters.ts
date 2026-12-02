@@ -1,5 +1,6 @@
 import type { LeadRow } from '@/lib/leads/queries'
-import { daysFromToday, displayDayTimeNear, isOverdue, studioDate, studioDayBegan } from '@/lib/format'
+import { daysFromToday, daysSince, displayDayTimeNear, isOverdue, studioDate, studioDayBegan } from '@/lib/format'
+import { QUIET_DAYS } from '@/lib/leads/sales'   // (the sales demo 2026-11-30) the one "going quiet" rule the Dashboard counts by
 import { sinceWordsOf } from '@/lib/dashboard/since'   // (REG-6603) the Dashboard's own words for its mark, on a narrow bar
 import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
 
@@ -23,10 +24,10 @@ export const UNTOUCHED_DAYS = 90
  * stages — "Mine", then the To do group (the three quick filters with their counts; it was "Needs attention" — a project's word, REG-914). One of them, or a stage, scopes the listing;
  * the pill names it ("Overdue follow-ups (4)") and wears the applied dot.
  */
-export type AttentionScope = Exclude<QuickFilter, 'untouched'> | 'mine' | 'today'   // (row 458) the backlog filter is the Filters modal's, not the pill's
+export type AttentionScope = Exclude<QuickFilter, 'untouched'> | 'mine' | 'today' | 'quiet'   // (the sales demo 2026-11-30) 'quiet' = the Dashboard's "n going quiet"   // (row 458) the backlog filter is the Filters modal's, not the pill's
 /* (Overdue again 2026-11-25, REG-6511 — reverses the consistency round's R2 "Late follow-ups") the scope's words are "Overdue follow-ups"; its key
    `overdue`, `?scope=overdue`, the quick filter's stored value and ⌘K's words stay */
-export const ATTENTION_LABEL: Record<AttentionScope, string> = { mine: 'Mine', overdue: 'Overdue follow-ups', unassigned: 'Unassigned', unseen: 'Not opened yet', today: 'To call today' }
+export const ATTENTION_LABEL: Record<AttentionScope, string> = { mine: 'Mine', overdue: 'Overdue follow-ups', unassigned: 'Unassigned', unseen: 'Not opened yet', today: 'To call today', quiet: 'Going quiet' }
 
 /**
  * (the calm Leads follow-ups 2026-11-21 — Vicky: "go with your recommendations and land them", lane L's question 9) The pill's two whole-list
@@ -94,6 +95,12 @@ export const addedInLast7Days = <T extends Pick<LeadRow, 'createdAt'>>(rows: T[]
   return rows.filter((r) => { const t = r.createdAt.getTime(); return t >= today - 6 * 86_400_000 && t < today + 86_400_000 })
 }
 
+/** (the sales demo 2026-11-30 — the Dashboard's "12 going quiet", A1-11) ONE rule for a lead going quiet — Sales' own (`quietDays`, `QUIET_DAYS`) and the
+ *  Dashboard Pipeline's: still being worked (not Won, not On Hold, not Lost) and no contact (or, with none, no news since it was added) for more
+ *  than QUIET_DAYS days. The listing's `?scope=quiet` lists exactly the leads that count counted. */
+export const isQuietLead = (r: Pick<LeadRow, 'stage' | 'createdAt' | 'lastContact'>, now: number): boolean =>
+  r.stage !== 'Won' && r.stage !== 'Lost' && r.stage !== 'On Hold' && daysSince(r.lastContact?.at ?? r.createdAt, now) > QUIET_DAYS
+
 /** Does the row belong to the attention scope? `unseen` is the caller's (the listing's band: nobody has opened it, here or on the server). */
 export function inAttention(r: LeadRow, key: AttentionScope, ctx: { now: number; viewerId: string; unseen: (r: LeadRow) => boolean }): boolean {
   switch (key) {
@@ -102,6 +109,7 @@ export function inAttention(r: LeadRow, key: AttentionScope, ctx: { now: number;
     case 'unassigned': return isUnassignedLead(r)
     case 'unseen': return ctx.unseen(r)
     case 'today': return isCallTodayLead(r, ctx.now)
+    case 'quiet': return isQuietLead(r, ctx.now)
   }
 }
 export type LeadFilters = {

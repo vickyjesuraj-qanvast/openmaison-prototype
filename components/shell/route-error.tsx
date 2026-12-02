@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
+import { useViewerShape } from '@/lib/ghost-shape'
 import { EmptyState } from '@/components/om/empty-state'
 import { PageHeader } from '@/components/shell/page-header'
 import styles from './route-error.module.css'
@@ -20,10 +21,11 @@ export function RouteError({ error, retry, section, back }: {
   back?: string
 }) {
   const router = useRouter()
+  const runs = useViewerShape('role.runs')   // (the sales demo 2026-11-30, F9) an Owner or an Admin is never told to tell one
   useEffect(() => { console.error(error) }, [error])
   const notice = (
     <EmptyState icon="error" tone="plain" testId="route-error" title="Something went wrong"
-                help={<>This page didn’t load. Try again — if it keeps happening, tell an Owner or an Admin.{error.digest ? <span className={styles.ref}>Reference {error.digest}</span> : null}</>}
+                help={<>This page didn’t load. {runs ? 'Try again — if it keeps happening, reload the page.' : 'Try again — if it keeps happening, tell an Owner or an Admin.'}{error.digest ? <span className={styles.ref}>Reference {error.digest}</span> : null}</>}
                 secondary={{ label: 'Try again', icon: 'refresh', onPress: retry, testId: 'route-error-retry' }}   /* not the filled one: C creates, it doesn't retry */
                 link={section && back ? { label: `Back to ${section}`, onPress: () => router.push(back), testId: 'route-error-back' } : { label: 'Go back', onPress: () => router.back(), testId: 'route-error-back' }} />
   )

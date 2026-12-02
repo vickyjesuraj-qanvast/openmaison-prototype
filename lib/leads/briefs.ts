@@ -10,14 +10,14 @@
  * (the restore 2026-10-31 — R-49…R-53) the stack, the tags, the figures and the restated facts are back as they were; the calm build's action
  * names and its Lost brief for a reason already on record stay.
  *
- * (the pending pass 2026-11-03, PL item 1 — B-L1) The New briefs' figures ("3.1×", "sits in your studio's sweet spot", "2.2×") are the
+ * (the pending pass 2026-11-03, PL item 1 — B-L1) The New briefs' figures ("3.1×", "sits in your studio’s sweet spot", "2.2×") are the
  * studio's own record now (`figures`, lib/leads/brief-figures.ts), each left out when its decided leads are too few to say it — and (extended to
  * every stage) so are Contacted's, Met's, Quote Sent's and On Hold's ("2.4×", "1.8×", "within 10 days", "3×"); every other figure, star and
  * share named what no record holds and is gone, the advice kept (a window that is advice — "within 24h", "within 5 days", "within 10%", "every
  * 2 weeks", "within 48h" — stays).
  * Pure data: no clock, no randomness — the list order is stable across renders and reloads.
  */
-import { dayWords, displayDate, displayDateNear, moneyCompact } from '@/lib/format'
+import { daysSince, dayWords, displayDate, displayDateNear, moneyCompact } from '@/lib/format'
 import { milestoneOf } from './journey'   // (lead stages 2026-11-04)
 import { NO_FIGURES, type BriefFigures } from './brief-figures'   // (the pending pass 2026-11-03, PL item 1)
 import { wordsFor } from '@/lib/menu/model'
@@ -58,6 +58,9 @@ export type BriefLead = {
   signed?: boolean
   quoteStarted?: boolean
   meetingLogged?: boolean
+  /** (the sales demo 2026-11-30 — A1-4) When the lead's quote went to the client — the day Quote Sent's "Follow up · day n" counts from. `null` =
+      a quote the client hasn't been sent yet (the brief says "Send it"); absent = unknown (the Dashboard, the ghost seed): the old words. */
+  quoteSentAt?: Date | null
   /** (the pending pass 2026-11-03, PL item 1 — B-L1) What the briefs may say about the studio's own record — New's "3.1× more often", "sits in
       your studio's sweet spot", "2.2× more often"; (every stage) Contacted's, Met's, Quote Sent's and On Hold's — each worked out from its
       decided leads (lib/leads/brief-figures.ts), or left out when they are too few to say it. Absent = nothing on record: no figure is quoted. */
@@ -118,6 +121,9 @@ export function briefsFor(stage: string, lead: BriefLead): Brief[] {
 
   /* (the calm UI build 2026-10-27 — 2-38) a Lost lead's recorded reason, and how long ago it was lost (the stages card's own count) */
   const days = lead.daysInStage ?? null
+  /* (the sales demo 2026-11-30 — A1-3) "fresh" = added in the last 2 days; the stage's own count is the lead's age while it is in New */
+  const stale = days !== null && days > 2
+  const sentDays = lead.quoteSentAt && lead.now !== undefined ? daysSince(lead.quoteSentAt, lead.now) : null
   const ago = days === null ? 'recently' : days === 0 ? 'today' : `${dayWords(days)} ago`
   const lostWhy = (lead.lostReason ?? '').replace(/^Others:\s*/, '')
   /* (lead stages 2026-11-04 — REG-5024) a studio's own stage reads the brief of the built-in stage before it (its milestone): a lead in "Site
@@ -127,13 +133,16 @@ export function briefsFor(stage: string, lead: BriefLead): Brief[] {
       if (lead.met) return keep(metAlready(lead.met))
       return keep(
         {
-          // Mock verbatim (858:24867).
-          tag: 'Fresh lead · respond fast',
+          // Mock verbatim (858:24867) — for a lead added in the last 2 days. (the sales demo 2026-11-30 — A1-3) an older one says how long it has
+          // waited, never "fresh · within 24h" on day 50 (invented copy: "Waiting · n days" · "Call or WhatsApp today").
+          tag: stale ? `Waiting · ${dayWords(days!)}` : 'Fresh lead · respond fast',
           text: [
             { t: `New inquiry${source ? ` from ${source}` : ''} — ${facts(propertyType, budgetFact, keys)}.${lead.contacted ? '' : ' No contact yet.'} ` },   // (row 436) the facts on record only
             /* (the pending pass 2026-11-03, PL item 1) the mock's "3.1×" is the studio's own: its decided leads contacted on the day they came in
                against the rest, reaching Met — said only when enough of them say it; else the nudge stands alone */
-            ...nudge('Call or WhatsApp within 24h', fig.sameDayMet && ` leads contacted same-day reach Met ${fig.sameDayMet}× more often.`),
+            ...(stale
+              ? [{ t: `${lead.owned ? 'In New' : 'Not assigned'} for ${dayWords(days!)}. `, }, ...nudge('Call or WhatsApp today', null)]
+              : nudge('Call or WhatsApp within 24h', fig.sameDayMet && ` leads contacted same-day reach Met ${fig.sameDayMet}× more often.`)),
           ],
           actions: ['Draft intro WhatsApp', 'Book the first meeting'],   // (the calm UI build) the action's name
         },
@@ -228,13 +237,22 @@ export function briefsFor(stage: string, lead: BriefLead): Brief[] {
       )
     case 'Quote Sent':
       return keep(
-        {
-          tag: 'Follow up · day 3',
+        /* (the sales demo 2026-11-30 — A1-4) the follow-up counts from the day the quote was SENT — never "day 3" on day 55 — and a quote not sent
+           to the client yet says "Send it" (invented copy: "Send the quote" · "Follow up · day n" · "Follow up · sent today") */
+        lead.quoteSentAt === null ? {
+          tag: 'Send the quote',
+          text: [
+            { t: `The quote is ready but ${lead.name ? `${lead.name} hasn’t` : 'the client hasn’t'} been sent it. ` },
+            ...nudge('Send it', null),
+          ],
+          actions: ['Draft check-in message', 'Schedule a call'],
+        } : {
+          tag: sentDays === null ? 'Follow up · day 3' : sentDays === 0 ? 'Follow up · sent today' : `Follow up · day ${sentDays}`,
           text: [
             { t: 'Quote sent. ' },
             /* (the pending pass 2026-11-03, every stage) "most quotes are decided within 10 days of sending" is the studio's own now: the median
                days from a quote sent to Won or Lost (invented copy: " half of your won or lost quotes had their answer within {n} days of sending.") */
-            ...nudge('Check in on day 3 and ask what would make it a yes', fig.decideDays !== null && ` half of your won or lost quotes had their answer within ${dayWords(fig.decideDays)} of sending.`),
+            ...nudge(sentDays !== null && sentDays >= 3 ? 'Check in today and ask what would make it a yes' : 'Check in on day 3 and ask what would make it a yes', fig.decideDays !== null && ` half of your won or lost quotes had their answer within ${dayWords(fig.decideDays)} of sending.`),
           ],
           actions: ['Draft check-in message', 'Schedule a call'],
         },

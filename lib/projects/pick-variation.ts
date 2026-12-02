@@ -2,7 +2,7 @@ import 'server-only'
 import { and, asc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { homeownerProfiles, leadEvents, leads, projectSelectionOptions, projectSelections, projects, quoteItems, quotes } from '@/lib/db/schema'
-import { titleCaseName } from '@/lib/format'
+import { titleCaseName, greetName } from '@/lib/format'
 import { parseDiscounts, quoteTotals } from '@/lib/quotes/math'
 import { variationOfChoice } from './payments'
 import { normPrice, voPickBlock, type PickUndo } from './choices-model'
@@ -109,7 +109,7 @@ export async function fetchPickVariations(projectIds: string[]): Promise<PickVar
     optIds.length ? db.select({ id: projectSelectionOptions.id, name: projectSelectionOptions.name }).from(projectSelectionOptions).where(inArray(projectSelectionOptions.id, optIds)) : Promise.resolve([]),
     homeIds.length ? db.select({ id: homeownerProfiles.id, name: homeownerProfiles.name }).from(homeownerProfiles).where(inArray(homeownerProfiles.id, homeIds)) : Promise.resolve([]),
   ])
-  const first = (n: string) => titleCaseName(n).split(/\s+/)[0] ?? n
+  const first = (n: string) => greetName(titleCaseName(n))
   return rows.map(({ q, s, client }) => {
     const by = s.chosenBy === 'studio' ? 'studio' as const : 'client' as const
     const home = s.chosenHomeownerId ? homes.find((h) => h.id === s.chosenHomeownerId) : undefined

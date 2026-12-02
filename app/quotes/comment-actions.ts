@@ -16,7 +16,7 @@ import { fetchViewer, canOpenLead } from '@/lib/leads/visibility'
 import { logLeadEvent, type LeadEventDetail } from '@/lib/leads/events'
 import { askTitle } from '@/lib/projects/client-asks-model'
 import { projectTabHref } from '@/lib/projects/tabs'
-import { displayDate } from '@/lib/format'
+import { displayDate, possessive } from '@/lib/format'
 
 /* (REG-627, quote editor parity Q-30) Comments on a quote's lines — the task comments' rules: anyone on the team comments, the author
    edits their own, anyone deletes (the Tasks panel's kebab). Every write revalidates the lead (its Activity reads the threads). */
@@ -111,7 +111,7 @@ export async function makeCommentTask(commentId: string): Promise<(CommentTask &
   const [author] = await db.select({ name: members.name }).from(members).where(eq(members.id, c.authorId))
   const title = askTitle(c.body)
   /* the task's first line says where it came from — the quote, the line, who said it and when — then the comment's words (invented copy) */
-  const from = `From ${author?.name ?? 'a member'}’s comment on ${line?.name ? `“${line.name}” in ` : ''}quote ${q.number}, ${displayDate(c.createdAt)}`
+  const from = `From ${possessive(author?.name ?? 'a member')} comment on ${line?.name ? `“${line.name}” in ` : ''}quote ${q.number}, ${displayDate(c.createdAt)}`
   const { createTask } = await import('@/app/leads/tasks-actions')   // read when pressed — the tasks' own write, its bell row and its revalidation
   const taskId = await createTask(q.leadId, title, { description: `${from}:\n“${c.body.trim()}”`, assignees: [memberId] })
   await logLeadEvent(db, q.leadId, KIND, { id: taskId, title, ref: c.id, name: line?.name ?? undefined, number: q.number }, memberId)

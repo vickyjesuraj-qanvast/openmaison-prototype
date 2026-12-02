@@ -17,6 +17,9 @@ import { ReachMark } from './files-grid'   // (UAT round 2026-11-02, row 639) th
 import grid from './files-grid.module.css'
 import styles from './files-toolbar.module.css'
 
+/** (the sales demo 2026-11-30 — section C) the row rests with its reason in it, never a press that answers "Coming soon" (invented copy) */
+const DRIVE_REASON = 'Not connected in this demo'
+
 export type FilesView = 'list' | 'grid'
 
 export type FilesToolbarProps = {
@@ -119,7 +122,7 @@ export function FilesToolbar({ trail, onGo, onNewFolder, onFolderMenu, query, on
                 {readOnly ? null : <DropdownItem onSelect={pick(() => onNew('local'))} help="From your phone’s photos or files">Choose files</DropdownItem>}
                 {/* (the phone pass 2026-11-29 — B3 parity, REG-7267) the desk's New file ▾ › From Google Drive, a phone's way in too (it answers as
                     the desk's row does) */}
-                {readOnly ? null : <DropdownItem onSelect={pick(() => onNew('drive'))} testId="files-phone-drive">From Google Drive</DropdownItem>}
+                {readOnly ? null : <DropdownItem onSelect={pick(() => onNew('drive'))} testId="files-phone-drive" disabled help={DRIVE_REASON}>From Google Drive</DropdownItem>}
                 {readOnly ? null : <DropdownItem onSelect={pick(onNewFolder)}>New folder</DropdownItem>}
                 {bare ? null : <DropdownItem onSelect={pick(onFilter)} help={filterCount ? `${filterCount} on` : undefined}>Filters</DropdownItem>}
                 {readOnly ? null : <DropdownItem onSelect={pick(() => onMenu('deleted'))}>Deleted files</DropdownItem>}
@@ -245,7 +248,7 @@ function FilesCreate({ readOnly, menu, setMenu, onNewFolder, onNew, end, pick, f
           {/* New File menu 931:40128 (200×118) — verbatim order, less From Company Files (pending modules S05: no such library exists).
               (the calm UI build 2026-10-27 — T-10 · T-13 · W-564 · W-565) "New file ▾", and "From your computer" — never "local". */}
           <DropdownItem onSelect={pick(() => onNew('local'))}>From your computer</DropdownItem>
-          <DropdownItem onSelect={pick(() => onNew('drive'))}>From Google Drive</DropdownItem>
+          <DropdownItem onSelect={pick(() => onNew('drive'))} disabled help={DRIVE_REASON}>From Google Drive</DropdownItem>
         </Dropdown>
       </span>
     </>

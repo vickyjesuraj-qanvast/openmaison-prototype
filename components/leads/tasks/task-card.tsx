@@ -119,7 +119,7 @@ export function TaskCard({ task, now, unseen, fresh, kept = false, selected, sel
           {task.done ? null : <DropdownItem onSelect={pick('complete')}>Mark as done</DropdownItem>}   {/* (the calm UI build 2026-10-27, W-044) */}
           <DropdownItem onSelect={pick('rename')}>Rename</DropdownItem>
           {outside?.phone ? <DropdownItem onSelect={pick('send-outside')} help={`Opens WhatsApp with the ${wordsFor('todo').one} for ${outside.name}`}>Send on WhatsApp</DropdownItem> : null}
-          <DropdownItem onSelect={pick('template')}>Save as a template</DropdownItem>
+          <DropdownItem onSelect={pick('template')}>Save as template</DropdownItem>
           <DropdownItem onSelect={pick('duplicate')}>Duplicate</DropdownItem>
           <DropdownItem tone="danger" onSelect={pick('delete')}>Delete</DropdownItem>
         </PortalMenu>

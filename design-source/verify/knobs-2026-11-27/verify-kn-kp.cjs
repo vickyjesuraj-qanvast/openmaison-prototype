@@ -100,7 +100,9 @@ const run = (cmd, db) => execSync(cmd, { cwd: REPO, env: { ...process.env, DATAB
       await go(page, '/qanvast-ops/studios')
       const rows = await knobRows(page)
       KEYS = rows.map((r) => r.key)
-      PLATFORM = rows.find((r) => r.by === 'platform' && r.chips === 2) ?? rows.find((r) => r.by === 'platform')
+      /* (the sales demo 2026-12-01, a deliberate change) `qanvastPartner` is a platform knob too now, but turning it off closes Qanvast Ops — the very console this probe presses in — for the studio (REG sales demo W-01), so the knob this probe flips is another one */
+      const flippable = rows.filter((r) => r.by === 'platform' && r.key !== 'qanvastPartner')
+      PLATFORM = flippable.find((r) => r.chips === 2) ?? flippable[0]
       OWNED = rows.find((r) => r.by === 'owner')
       ok(rows.length >= 9 && new Set(KEYS).size === rows.length, `the console lists every knob once (${rows.length})`)
       ok(rows.every((r) => r.chips >= 2 && r.standard), 'each with its values as chips and its standard named')
@@ -286,7 +288,8 @@ const run = (cmd, db) => execSync(cmd, { cwd: REPO, env: { ...process.env, DATAB
       const d = sqlOn(f), u = sqlOn(`${f}.studios/urban-home.db`)
       ok(!setting(d, 'knobs'), 'the restored demo stores no knobs row')
       const k = parse(setting(u, 'knobs')) ?? {}
-      ok(KEYS.length > 0 && KEYS.every((key) => typeof k[key] === 'string'), `the restored Urban Home Design holds a value for every knob (${Object.keys(k).length})`, KEYS.filter((key) => !k[key]))
+      /* (the sales demo 2026-12-01, a deliberate change) `qanvastPartner` (W-01) is stored only by a studio that is NOT a partner: its standard (on) is Urban Home's, so it holds no value of its own */
+      ok(KEYS.length > 0 && KEYS.filter((key) => key !== 'qanvastPartner').every((key) => typeof k[key] === 'string') && (k.qanvastPartner ?? 'on') === 'on', `the restored Urban Home Design holds a value for every knob but the partner one, which stays the standard (${Object.keys(k).length})`, KEYS.filter((key) => !k[key]))
       const m = parse(setting(u, 'menu')) ?? {}
       ok(!('projectPage' in m) && !('listsOpenOn' in m), '…its saved menu carries no project page or lists of its own (they are knobs)')
       ok(m.dashboardAuto === false && m.on && m.on.dashboard === true, '…and no “Dashboard with the first project” — the Dashboard from the first day')
@@ -309,7 +312,8 @@ const run = (cmd, db) => execSync(cmd, { cwd: REPO, env: { ...process.env, DATAB
       const k = parse(k1) ?? {}, m = parse(m1) ?? {}
       ok(!setting(d, 'knobs'), 'the demo’s row of defaults is cleaned', out1)
       ok(k['projects.page'] === 'schedule_first' && !('lists.open_on' in k), 'the menu’s own page and lists win: Schedule first kept, the open ones stay the standard', k1)
-      ok(KEYS.filter((key) => key !== 'lists.open_on').every((key) => typeof k[key] === 'string'), '…and every other knob of theirs is set')
+      /* (the sales demo 2026-12-01, a deliberate change) the partner knob is not stored for a partner studio (see step 9) */
+      ok(KEYS.filter((key) => key !== 'lists.open_on' && key !== 'qanvastPartner').every((key) => typeof k[key] === 'string'), '…and every other knob of theirs is set')
       ok(!('projectPage' in m) && !('listsOpenOn' in m) && m.dashboardAuto === false && m.on && m.on.dashboard === true, 'its menu: the two fields retired, dashboardAuto dropped', m1.slice(0, 200))
       ok(['issues', 'marketplace', 'qanvast-ops', 'credits'].every((p) => m.roles && m.roles[p] && m.roles[p].Designer === false), '…its Designers keep today’s reach')
       const out2 = run('npx tsx design-source/verify/knobs-2026-11-27/kn-kp-r207.mts', f)

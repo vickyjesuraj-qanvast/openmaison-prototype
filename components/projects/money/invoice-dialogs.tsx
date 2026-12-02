@@ -157,7 +157,7 @@ export function OneOffDialog({ open, initial, gstRate, termsDays, handoverDay, t
   return (
     <Dialog open={open} onClose={onClose} title={initial ? `Edit ${initial.stageName}` : 'New one-off invoice'} size="form" width={800} closeOnScrim={false}
             subtitle="Billed outside the payment schedule — counted in Invoiced and Collected, never in the contract value. It goes as a Draft, then the stage invoices’ way: approval, send, payment, receipt."
-            footer={<><Button variant="secondary" appearance="outlined" onPress={onClose} isDisabled={busy}>Cancel</Button><Button onPress={save} isDisabled={busy} data-testid="oneoff-save">{busy ? 'Saving…' : initial ? 'Save' : 'Save as Draft'}</Button></>}>
+            footer={<><Button variant="secondary" appearance="outlined" onPress={onClose} isDisabled={busy}>Cancel</Button><Button onPress={save} isDisabled={busy} data-testid="oneoff-save">{busy ? 'Saving…' : initial ? 'Save' : 'Save as draft'}</Button></>}>
       <div className={styles.fields} data-testid="oneoff-dialog">
         <div>
           <span className={styles.fieldLabel}>Reason</span>

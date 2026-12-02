@@ -14,7 +14,7 @@ import { revalidateLead } from '@/lib/leads/queries'
 import { DISTRICTS, STYLE_OPTIONS } from '@/lib/leads/enums'
 import { isKnownPropertyType } from '@/lib/leads/property-types'   // (UAT round 2026-11-02, row 655)
 import { fetchPropertyTypes } from '@/lib/settings/queries'
-import { displayDate, isSgPhone, phoneDigits, phoneTyped, titleCaseName, wallDate, wallOf } from '@/lib/format'
+import { displayDate, isSgPhone, phoneDigits, phoneTyped, titleCaseName, wallDate, wallOf, greetName } from '@/lib/format'
 import { EMAIL_RE } from '@/lib/forms'
 import { parseSplitRows } from '@/lib/quotes/payments'
 import { afterProjectRow, ensureProjectForLead, nextProjectNumber, writeProjectRow, type NewProjectRow } from '@/lib/projects/create'
@@ -324,7 +324,7 @@ async function runStartSheet(projectId: string, input: StartInput): Promise<{ se
     }
   }
   const [lead] = await db.select({ name: leads.name }).from(leads).where(eq(leads.id, g.leadId)).limit(1)
-  const first = titleCaseName(lead?.name ?? 'The client').split(/\s+/)[0] ?? 'the client'
+  const first = greetName(titleCaseName(lead?.name ?? 'The client')) || 'the client'
   /* 3 · the invite — Invite to Portal's own action (a mobile number only) */
   if (input.invite) {
     const b = await inviteBefore(g.leadId)
@@ -368,7 +368,7 @@ export async function undoStartProjectSheet(u: StartUndo): Promise<{ ok: true; /
   if (g.p.stage !== 'in_progress') return { error: 'It has moved on since — it stays as it is' }
   const at = typeof u.at === 'number' && Number.isFinite(u.at) ? u.at : Date.now()
   const [lead] = await db.select({ name: leads.name }).from(leads).where(eq(leads.id, g.leadId)).limit(1)
-  const first = titleCaseName(lead?.name ?? 'The client').split(/\s+/)[0] ?? 'The client'
+  const first = greetName(titleCaseName(lead?.name ?? 'The client')) || 'The client'
   if (u.invite && await openedSince(g.leadId, at)) return { error: `${first} has opened their page since — the start stays` }
   if (u.deposit && typeof u.deposit.invoiceId === 'string') {
     const block = await invoiceRevertBlock({ invoiceId: u.deposit.invoiceId, projectId: g.p.id }, first)

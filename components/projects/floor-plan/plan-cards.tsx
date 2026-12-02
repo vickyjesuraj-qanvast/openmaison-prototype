@@ -1,6 +1,6 @@
 'use client'
 
-import { displayDate } from '@/lib/format'
+import { displayDateNear } from '@/lib/format'
 import type { DiaryDay, PointRow } from '@/lib/projects/floor-plan-model'
 import card from '@/components/leads/detail/card.module.css'
 import styles from './floor-plan.module.css'
@@ -31,7 +31,7 @@ export function PointsCard({ groups, total, narrowed }: { groups: PointRow[]; to
   )
 }
 
-export function DiaryCard({ days, onOpen }: { days: DiaryDay[]; onOpen: (markId: string) => void }) {
+export function DiaryCard({ days, onOpen, now }: { days: DiaryDay[]; onOpen: (markId: string) => void; /** (the sales demo 2026-11-30, F20) the real now — this year's year stays off the days */ now: number }) {
   if (!days.length) return null
   const photos = days.reduce((n, d) => n + d.photos, 0)
   return (
@@ -40,7 +40,7 @@ export function DiaryCard({ days, onOpen }: { days: DiaryDay[]; onOpen: (markId:
       <div className={styles.cardBody}>
         {days.map((d) => (
           <div key={d.day} className={styles.pointGroup}>
-            <span className={styles.pointHead}>{displayDate(new Date(`${d.day}T12:00:00`))}</span>
+            <span className={styles.pointHead}>{displayDateNear(new Date(`${d.day}T12:00:00`), now)}</span>
             {d.marks.map((m) => (
               <button key={m.id} type="button" className={styles.diaryRow} onClick={() => onOpen(m.id)}>
                 <span className={styles.diaryThumbs}>

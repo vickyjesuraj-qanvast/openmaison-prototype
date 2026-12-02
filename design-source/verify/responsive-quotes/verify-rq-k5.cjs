@@ -77,6 +77,8 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
   const openSend = async (p, item, dialog) => {
     await p.getByTestId('quote-send').locator('visible=true').first().tap()   // (quotes on the move, K1 landed) the Quote screen keeps the desk header mounted but hidden — the visible Send ▾ is the foot's
     const row = p.getByRole('menuitem', { name: item }); await row.waitFor({ state: 'visible', timeout: 15000 }); await row.tap()
+    /* (the sales demo 2026-12-01, a deliberate change — REG-7482) a quote that already has a draft contract asks first: this check makes another, as it always did */
+    { const _again = p.getByRole('dialog', { name: 'A draft contract is waiting' }); if (await _again.waitFor({ state: 'visible', timeout: 2500 }).then(() => true).catch(() => false)) await _again.getByRole('button', { name: 'Make another' }).tap() }
     const d = p.getByRole('dialog', { name: dialog }); await d.waitFor({ state: 'visible', timeout: 15000 }); await settle(p, 1000)
     return d
   }
@@ -121,8 +123,9 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
     const pctBox = sheet.getByRole('textbox', { name: /Share \(%\)/ })
     ok(await pctBox.inputValue() === '10', `the sheet opens on the share as it stands (${await pctBox.inputValue()})`)
     const amountBox = sheet.getByRole('textbox', { name: /Amount \(S\$\)/ })
+    const AMT0 = Number(await amountBox.inputValue())   // (the sales demo 2026-12-01, a deliberate change) the draft's total is not the old demo's: 15% is read against the amount the share stands at (its own pct → amount), not a figure of the old quote
     await pctBox.fill('15'); await settle(m, 200)
-    ok(/^7475\.7[01]$/.test(await amountBox.inputValue()), `typing 15% gives the amount of 15% at once (${await amountBox.inputValue()})`)
+    ok(Math.abs(Number(await amountBox.inputValue()) - AMT0 * 15 / DEP.pct) <= 0.02 && AMT0 > 0, `typing 15% gives the amount of 15% at once (${await amountBox.inputValue()})`)
     const doneBtn = sheet.getByTestId('payment-sheet-done')
     const db = await box(doneBtn)
     ok(db.h >= 44 && await reach(m, db, '[data-testid="payment-sheet-done"]', 'payment-sheet-done'), `Done stands 48 in the phone's foot — a finger's 44 inside its own box (B-16) (${Math.round(db.h)}) (the phone pass 2026-11-29, a deliberate change)`)

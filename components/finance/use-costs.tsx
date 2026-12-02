@@ -14,7 +14,7 @@ import { SendContractDialog } from '@/components/contracts/editor/dialogs'
 import { copyText } from '@/lib/clipboard'
 import { waLink } from '@/lib/portal/model'
 import type { EntityOption } from '@/lib/finance/entity-scope'
-import { displayDate as fullDate, displayDateNear, phoneLocal } from '@/lib/format'
+import { displayDate as fullDate, displayDateNear, phoneLocal, possessive } from '@/lib/format'
 import { money2 } from '@/lib/quotes/math'
 import { payable, type BillView, type CostSummary, type ExpenseView, type PoView } from '@/lib/finance/costs'
 import {
@@ -355,7 +355,7 @@ export function useCosts(h: CostsHost) {
       if ('error' in r) { snackbar({ message: couldnt('ask for the check', refusalOf(r.error)) }); return }
       setAsking(null)
       const names = [...new Set(r.asked.map((a) => a.member))]
-      const said = r.asked.length === 1 ? `Asked ${r.asked[0]!.member} to check ${r.asked[0]!.vendor}’s bill ${r.asked[0]!.reference}` : `${r.asked.length} bills sent to check — ${names.join(', ')}`   // invented copy
+      const said = r.asked.length === 1 ? `Asked ${r.asked[0]!.member} to check ${possessive(r.asked[0]!.vendor)} bill ${r.asked[0]!.reference}` : `${r.asked.length} bills sent to check — ${names.join(', ')}`   // invented copy
       const left = r.skipped.length ? ` · ${r.skipped.length} not sent: ${r.skipped[0]!.why}` : ''
       snackbar({ message: `${said}${left}`, actionLabel: 'Undo', onAction: undoChecks(r.undo, r.asked.length === 1 ? 'The check is taken back' : 'The checks are taken back') })
     } catch (e) { snackbar({ message: couldnt('ask for the check', refusalOf(e)) }) } finally { setBusy(null) }
@@ -434,7 +434,7 @@ export function useCosts(h: CostsHost) {
     }
     if (b.check?.state === 'not_right' && clearsCheck(h.viewer, b.check)) out.push({ label: 'Clear the check', run: () => { void clearNow(b) }, help: 'Once the bill is put right', testId: 'bill-check-clear' })
     /* end FN */
-    if (h.viewer.pays && b.balanceMinor > 0 && !b.waits) out.push({ label: 'Pay the vendor', run: () => setPaying(payTarget({ bill: b })), act: 'pay', ...(waitsCheck ? { help: `Waiting on ${checkName(b)}’s check` } : {}) })
+    if (h.viewer.pays && b.balanceMinor > 0 && !b.waits) out.push({ label: 'Pay the vendor', run: () => setPaying(payTarget({ bill: b })), act: 'pay', ...(waitsCheck ? { help: `Waiting on ${possessive(checkName(b))} check` } : {}) })
     if (mine && b.paidMinor === 0) out.push({ label: 'Remove the bill', run: () => { void removeBillNow(b) }, tone: 'danger' })
     return out
   }
@@ -702,7 +702,7 @@ function historyWords(kind: string, d: Record<string, unknown>, actor: string): 
     case 'project_po_submitted': return `${actor} submitted it for approval`
     case 'project_po_withdrawn': return `${actor} took the submission back`
     case 'project_po_sent_back': return `${actor} sent it back — “${s('note')}”`
-    case 'project_po_sent': return `${actor} ${d.again ? 'sent it again' : 'sent it'}${s('requester') ? `, approving ${s('requester')}’s submission` : ''}`
+    case 'project_po_sent': return `${actor} ${d.again ? 'sent it again' : 'sent it'}${s('requester') ? `, approving ${possessive(s('requester'))} submission` : ''}`
     case 'project_po_answered': return s('via') === 'link' ? `${s('vendor') || 'The vendor'} ${s('answer') === 'accepted' ? 'accepted it on the link' : s('answer') === 'changes' ? `asked for changes — “${s('note')}”` : `declined it — “${s('note')}”`}` : `${actor} marked it accepted ${viaWords(s('via'))}`
     case 'project_po_cancelled': return `${actor} cancelled it — “${s('reason')}”`
     case 'project_po_closed': return `${actor} closed it short — “${s('note')}”`

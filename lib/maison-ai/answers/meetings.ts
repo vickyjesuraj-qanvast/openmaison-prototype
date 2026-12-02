@@ -3,7 +3,7 @@ import { and, asc, eq, gte, isNull } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { leads, meetings } from '@/lib/db/schema'
 import { visibleLeadIds } from '@/lib/leads/visibility'
-import { displayDue, moneyCard, titleCaseName, studioDayBegan, daysFromToday, wallOf } from '@/lib/format'
+import { displayDue, moneyCard, titleCaseName, studioDayBegan, daysFromToday, wallOf, possessive } from '@/lib/format'
 import { aimLabel, firstOf, idsOf, standingOf } from '@/lib/meetings/model'
 import { fetchMeetingRoom, meetingRows, nextMeetingFor } from '@/lib/meetings/queries'
 import type { Prep } from '@/lib/meetings/prep'
@@ -72,7 +72,7 @@ export async function nextMeetingAnswer(c: Ctx, question = ''): Promise<MaisonAn
   const digits = (l?.phone ?? '').replace(/\D/g, '').slice(-8)
   const doors: MaisonDoor[] = [
     ...(digits.length === 8 ? [{ label: 'Call now', href: `tel:+65${digits}`, channel: 'call' as const, testId: 'door-call' }] : []),
-    { label: `Open ${first}’s lead`, href: go(c, `/leads/${m.leadId}`), testId: 'door-lead' },
+    { label: `Open ${possessive(first)} lead`, href: go(c, `/leads/${m.leadId}`), testId: 'door-lead' },
     { label: 'Open the meeting', href: go(c, `/meetings/${m.id}`), testId: 'door-meeting' },
   ]
   return {
@@ -86,7 +86,7 @@ export async function nextMeetingAnswer(c: Ctx, question = ''): Promise<MaisonAn
       ...(prep.unknown.length ? { note: `Still to find out: ${prep.unknown.join(', ').toLowerCase()}.` } : {}),
     },
     doors,
-    chips: [`Draft a WhatsApp to ${first}`, `${first}’s budget vs similar leads`],
+    chips: [`Draft a WhatsApp to ${first}`, `${possessive(first)} budget vs similar leads`],
   }
 }
 

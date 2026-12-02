@@ -10,14 +10,14 @@ import { isActiveStage, isCompletedFor, stageIntent } from '@/lib/leads/stage-po
 import { stageLabel, type Stage } from '@/lib/leads/enums'   // (Vicky's pending calls 2026-11-25, R10-6) "On hold" in an answer's words
 import { canOpenLead, fetchViewer, visibleLeadIds } from '@/lib/leads/visibility'
 import { runsStudio } from '@/lib/leads/assign-policy'
-import { studioLocale, titleCaseName } from '@/lib/format'
+import { studioLocale, titleCaseName, possessive } from '@/lib/format'
 import { moveStageHref, moveToStageHref } from '@/lib/leads/move-link'
 import { liveStudioStages, resumeOn } from '@/lib/leads/journey'   // (lead stages 2026-11-04)
 import { seesMoney } from '@/lib/projects/policy'
 import { milestonesOf } from '@/lib/projects/schedule'
 import { STATUS_LABEL, dayLabel, dayOf, isLate, lateBy, plural, predsOf, rangeLabel, type Milestone } from '@/lib/projects/schedule-model'
 import { moneyInputOf } from '@/lib/projects/money-queries'
-import { moneyOf } from '@/lib/projects/money'
+import { collectOf, moneyOf } from '@/lib/projects/money'
 import { money2 } from '@/lib/quotes/math'
 import { COMPLIANCE_PHASES, KIND_LABEL, categoryLabel, complianceKindOf, itemsFor, phaseLabel, phaseOfStage, type ComplianceKind } from '@/lib/compliance/model'
 import { answersOf, complianceCountsOf, fetchRegistrations } from '@/lib/compliance/queries'
@@ -29,7 +29,7 @@ import { isAccounting, isMarketing, seesBooks } from '@/lib/settings/roles'
 import { PROFIT_HIDDEN, seesCost, seesProfit } from '@/lib/settings/cost-visibility'   // (pending modules S41b-1)
 import { recordAsked } from './history-store'
 import { ON_DESK, ON_LEADS } from './answers/common'
-import { aboutAnswer, approvalsAnswer, siteUpdateAnswer, attachAnswer, writingAnswer, designsWaitingAnswer, draftAnswer, fullyNamed, helpAnswer, layoutsOpenedAnswer, leadsAttentionAnswer, memberRoleAnswer, membersNamed, myTasksAnswer, overviewAnswer, peopleNamed, quotesAnswer, remindAnswer, rendersByLeadAnswer, rendersPickedAnswer, taskDoneAnswer, teamAnswer } from './answers/work'
+import { aboutAnswer, approvalsAnswer, quietAnswer, winsAnswer, siteUpdateAnswer, attachAnswer, writingAnswer, designsWaitingAnswer, draftAnswer, fullyNamed, helpAnswer, layoutsOpenedAnswer, leadsAttentionAnswer, memberRoleAnswer, membersNamed, myTasksAnswer, overviewAnswer, peopleNamed, quotesAnswer, remindAnswer, rendersByLeadAnswer, rendersPickedAnswer, taskDoneAnswer, teamAnswer } from './answers/work'
 import { ageingAnswer, cashflowAnswer, creditNotesAnswer, creditsAnswer, expensesAnswer, moneyNewAnswer, planAnswer, pnlAnswer, recordPaymentAnswer, repeatsAnswer, statementAnswer, stopRepeatAnswer } from './answers/money'
 import { issuesAnswer, portalOpenedAnswer, portalSeesAnswer, portalSignInAnswer, studiosPortalAnswer } from './answers/clients'
 import { listingAnswer, setupAnswer } from './answers/setup'
@@ -106,7 +106,7 @@ async function milestoneAnswer(c: Ctx, milestoneId: string): Promise<MaisonAnswe
   if (m.waiting) rows.push(row(c, 'waiting', `Waiting on ${m.waiting.on === 'client' ? client : m.waiting.name ?? (m.waiting.on === 'supplier' ? 'a supplier' : 'a member')}`, [m.waiting.note, m.waiting.until ? `until ${dayLabel(m.waiting.until)}` : null].filter(Boolean).join(' · ') || undefined, `${base}/schedule?open=${encodeURIComponent(m.id)}`))
   const choices = await db.select({ id: projectSelections.id, title: projectSelections.title, status: projectSelections.status }).from(projectSelections)
     .where(and(eq(projectSelections.projectId, x.p.id), eq(projectSelections.milestoneId, m.id), isNull(projectSelections.deletedAt)))
-  for (const s of choices.filter((y) => y.status !== 'chosen')) rows.push(row(c, `choice:${s.id}`, `${client}’s choice: ${s.title}`, s.status === 'draft' ? 'Not shared yet' : s.status === 'declined' ? `${client} said no — add other options` : 'Waiting for their pick', `${base}/choices?open=${encodeURIComponent(s.id)}`))
+  for (const s of choices.filter((y) => y.status !== 'chosen')) rows.push(row(c, `choice:${s.id}`, `${possessive(client)} choice: ${s.title}`, s.status === 'draft' ? 'Not shared yet' : s.status === 'declined' ? `${client} said no — add other options` : 'Waiting for their pick', `${base}/choices?open=${encodeURIComponent(s.id)}`))
   /* its payment */
   if (seesMoney(c.viewer, x.team)) {
     const money = moneyOf(await moneyInputOf(x.p), c.now)
@@ -194,15 +194,17 @@ async function owedAnswer(c: Ctx, p: AskParams): Promise<MaisonAnswer> {
   /* a member — or a question about this project — reads the projects whose money they see */
   const list = (await seenProjects(c, { only: p.here || c.projectId ? c.projectId : null })).filter((x) => seesMoney(c.viewer, x.team))
   if (!list.length) return { title: 'No money you can see', text: 'A project’s Money is for its members, their Managers, Owners and Admins.' }
-  const owed = (await Promise.all(list.map(async (x) => ({ x, m: moneyOf(await moneyInputOf(x.p), c.now) }))))
+  const moneys = await Promise.all(list.map(async (x) => ({ x, m: moneyOf(await moneyInputOf(x.p), c.now) })))
+  const owed = moneys
     .flatMap(({ x, m }) => m.invoices.filter((i) => i.balanceMinor > 0 && (i.state === 'sent' || i.state === 'overdue' || i.state === 'part_paid')).map((i) => ({ x, i })))
     .sort((a, b) => (b.i.state === 'overdue' ? 1 : 0) - (a.i.state === 'overdue' ? 1 : 0) || b.i.balanceMinor - a.i.balanceMinor)
   if (!owed.length) return { title: 'Nothing is owed', text: list.length === 1 ? 'Every sent invoice on this project is paid.' : 'Every sent invoice on the projects you see is paid.' }
-  const total = owed.reduce((s, y) => s + y.i.balanceMinor, 0)
   /* (the calm UI build 2026-10-27 — the audit's 1-05 · 3-03, T-01 · T-17) one word and one count with the Dashboard's Key numbers: "To collect", the
-     invoices not paid in full, then what of it is overdue */
-  const overdueMinor = owed.filter((y) => y.i.state === 'overdue').reduce((s, y) => s + y.i.balanceMinor, 0)
-  return { title: `${money2(total)} to collect`, text: `${plural(owed.length, 'invoice')}${overdueMinor ? ` · ${money2(overdueMinor)} overdue — the overdue first` : ''}.`,
+     invoices not paid in full, then what of it is overdue. (the sales demo 2026-12-01, round 16 lane P) the sums are `collectOf`'s, the one helper
+     the Dashboard and Finance read — never a sum of its own */
+  const collect = collectOf(moneys.flatMap(({ m }) => m.invoices))
+  const total = collect.owedMinor, overdueMinor = collect.overdueMinor
+  return { title: `${money2(total)} to collect`, text: `${plural(collect.count, 'invoice')}${overdueMinor ? ` · ${money2(overdueMinor)} overdue — the overdue first` : ''}.`,
     rows: owed.slice(0, 10).map(({ x, i }) => row(c, i.id, `${x.client} · ${i.number ?? i.stageName}`, `${money2(i.balanceMinor)} to collect${i.state === 'overdue' ? ' · overdue' : ''}`, `/projects/${x.p.id}/money?open=${encodeURIComponent(i.id)}`)) }
 }
 
@@ -225,7 +227,7 @@ async function startAnswer(c: Ctx, p: AskParams): Promise<MaisonAnswer> {
   if (p.propertyType) fill.set('ptype', p.propertyType)
   const named = p.client ? ` for ${p.client}` : ''
   const rows: MaisonRow[] = [
-    ...won.filter((l) => !withProject.has(l.id)).map((l) => row(c, `won:${l.id}`, `Start ${titleCaseName(l.name)}’s project`, 'Won — their lead page opens the project', `/leads/${l.id}`)),
+    ...won.filter((l) => !withProject.has(l.id)).map((l) => row(c, `won:${l.id}`, `Start ${possessive(titleCaseName(l.name))} project`, 'Won — their lead page opens the project', `/leads/${l.id}`)),
     ...ready.map((q) => row(c, `ready:${q.leadId}`, `Move ${titleCaseName(q.name)} to Won`, `${q.number} is ${q.status.toLowerCase()} — Won starts their project`, moveStageHref(q.leadId, 'won'))),
     row(c, 'new', `Start a new project${named}`, [p.propertyType, p.phone ? `${p.phone.slice(0, 4)} ${p.phone.slice(4)}` : null].filter(Boolean).join(' · ') || 'A client who came to you directly — the form opens', `/projects?${fill.toString()}`),
   ]
@@ -271,7 +273,7 @@ async function addLeadAnswer(c: Ctx, p: AskParams): Promise<MaisonAnswer> {
   const filled = [p.propertyType, p.phone ? phoneWords(p.phone) : null, p.budget ? `S$${p.budget.toLocaleString('en-SG')}` : null, p.source, p.email].filter(Boolean).join(' · ')
   const rows: MaisonRow[] = [
     ...same.map((l) => row(c, `same:${l.id}`, `Open ${titleCaseName(l.name)}`, `This number is already a lead · ${stageLabel(l.stage)}`, `/leads/${l.id}`)),
-    row(c, 'new-lead', p.client ? `Add ${p.client} as a lead` : 'Add a new lead', filled || 'Create New Lead opens empty', `/leads?${fill.toString()}`),
+    row(c, 'new-lead', p.client ? `Add ${p.client} as a lead` : 'Add a new lead', filled || 'The new-lead form opens empty', `/leads?${fill.toString()}`),
   ]
   return { title: p.client ? `Add a lead for ${p.client}` : 'Add a lead', text: 'Create New Lead opens filled in from what you wrote — check it, then press Create.', rows }
 }
@@ -322,9 +324,9 @@ async function editLeadAnswer(c: Ctx, question: string, p: AskParams): Promise<M
   const what = field ? LEAD_FIELD_WORDS[field] : 'details'
   if (!named.length) return { title: 'Which lead?', text: `Name the lead as it is written — like “Change Olivia Martinez’s ${what}”.` }
   return {
-    title: named.length === 1 ? `Change ${named[0]!.name}’s ${what}` : `${named.length} leads with that name`,
+    title: named.length === 1 ? `Change ${possessive(named[0]!.name)} ${what}` : `${named.length} leads with that name`,
     text: 'Edit Lead opens on that field — change it there, then press Save.',
-    rows: named.map((l) => row(c, `edit:${l.id}`, `Edit ${l.name}’s ${what}`, `${stageLabel(l.stage)} · ${phoneWords(l.phone)}`, `/leads/${l.id}?edit=${field ?? '1'}`)),
+    rows: named.map((l) => row(c, `edit:${l.id}`, `Edit ${possessive(l.name)} ${what}`, `${stageLabel(l.stage)} · ${phoneWords(l.phone)}`, `/leads/${l.id}?edit=${field ?? '1'}`)),
   }
 }
 
@@ -334,8 +336,8 @@ const MONEY: IntentId[] = ['owed', 'gst', 'margin', 'vendors', 'commission', 'pn
 /** (pending modules S10) The intents about the leads' and the projects' work — Accounting is on none of them (lib/settings/roles.ts `onLeads`). */
 /** (S44O — call C6) What a Marketing member asks of Maison AI — the leads' own: who needs attention, a client, a lead added, moved or changed, their
     tasks, a message to draft, the team, what they missed, the rules for a home; anything else is answered with the role's line. */
-const DESK_ASKS: IntentId[] = ['leads_attention', 'lead_about', 'add_lead', 'move_lead', 'edit_lead', 'my_tasks', 'task_done', 'remind', 'draft_message', 'team', 'member_role', 'missed', 'compliance_rules', 'writing', 'help']
-const LEAD_WORK: IntentId[] = ['late', 'next', 'milestone', 'compliance_project', 'leads_attention', 'lead_about', 'quotes', 'draft_message', 'site_update', 'renders_picked', 'designs_waiting', 'renders_by_lead', 'layouts_opened', 'portal_opened', 'issues', 'attach', 'start_project', 'remind_client', 'compare_lead', 'moodboard']   // (the Dashboard redesigned, lane D4) the client's reminder and a lead beside its like · (UAT round 2026-11-02, row 650) a moodboard
+const DESK_ASKS: IntentId[] = ['wins', 'quiet', 'leads_attention', 'lead_about', 'add_lead', 'move_lead', 'edit_lead', 'my_tasks', 'task_done', 'remind', 'draft_message', 'team', 'member_role', 'missed', 'compliance_rules', 'writing', 'help']
+const LEAD_WORK: IntentId[] = ['wins', 'quiet', 'late', 'next', 'milestone', 'compliance_project', 'leads_attention', 'lead_about', 'quotes', 'draft_message', 'site_update', 'renders_picked', 'designs_waiting', 'renders_by_lead', 'layouts_opened', 'portal_opened', 'issues', 'attach', 'start_project', 'remind_client', 'compare_lead', 'moodboard']   // (the Dashboard redesigned, lane D4) the client's reminder and a lead beside its like · (UAT round 2026-11-02, row 650) a moodboard
 
 /**
  * (pending modules S10) **The seam where a model plugs in.** Today a question is read by rule — the intent table in ./intents.ts picks what is
@@ -396,7 +398,7 @@ export async function answerQuestion(input: AskInput): Promise<MaisonAnswer & { 
       const people = await peopleNamed(c, question, { anyRole: acct })
       const memberScore = team.some((t) => fullyNamed(question, t.name)) ? 3 : team.length ? 1 : 0
       const clientScore = people[0]?.score ?? 0
-      const cant: MaisonAnswer = { title: 'I can’t answer that yet', text: 'Maison AI answers from the studio’s own records, by rule — try one of these, or ask in other words.', chips }
+      const cant: MaisonAnswer = { title: 'I can’t answer that yet', text: 'I answer from your studio’s records — try one of these, or ask in other words.', chips }
       /* the better match answers; a tie on a first name goes to the client (Accounting: to the team — they are on no lead) */
       const toTeam = memberScore > clientScore || (memberScore > 0 && memberScore === clientScore && (acct || memberScore === 3))
       if (memberScore === 3 && clientScore === 3 && !acct) {
@@ -442,6 +444,8 @@ export async function answerQuestion(input: AskInput): Promise<MaisonAnswer & { 
       : m.id === 'task_done' ? await taskDoneAnswer(c, question)
       : m.id === 'remind' ? await remindAnswer(c, question, m.params)
       : m.id === 'draft_message' ? await draftAnswer(c, question)
+      : m.id === 'wins' ? await winsAnswer(c, question)
+      : m.id === 'quiet' ? await quietAnswer(c)
       : m.id === 'leads_attention' ? await leadsAttentionAnswer(c, question)
       : m.id === 'quotes' ? await quotesAnswer(c, m.params, question)
       : m.id === 'approvals' ? await approvalsAnswer(c)

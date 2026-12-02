@@ -111,6 +111,11 @@ const BEFORE = { tools: { press: 58, purple: 13, words: 139 }, tab: { press: 50,
   const counts = () => ({ quotes: sql(`select group_concat(status || ':' || coalesce(due_at, '-') || ':' || coalesce(deleted_at, '-') || ':' || coalesce(archived_at, '-')) from (select * from quotes order by id)`), tasks: sql(`select count(*) from lead_tasks`), logs: sql(`select count(*) from stage_logs`) })
   const counts0 = counts()
   const OM1 = quoteId('OM-10001'), OM6 = quoteId('OM-10006'), OM7 = quoteId('OM-10007'), OM8 = quoteId('OM-10008')
+  /* (the sales demo 2026-12-01, a deliberate change) no quote in the new base is past its Valid until (the sent ones are dated ahead on purpose). The rule
+     (a quote out with the client past its date says "Expired 24 Oct") needs one, so the probe dates OM-10008's a while back in its own copy and puts it
+     back in `finally`. */
+  const valid8 = sql(`select valid_until from quotes where id = '${OM8}'`)
+  sql(`update quotes set valid_until = strftime('%s','now') - 20 * 86400 where id = '${OM8}'`)
   try {
     youAre('germaine')
     const D = await b.newContext({ viewport: { width: 1440, height: 1024 } })
@@ -133,7 +138,7 @@ const BEFORE = { tools: { press: 58, purple: 13, words: 139 }, tab: { press: 50,
       const hh = await readHead(d)
       ok(hh.find((h) => h.col === 'sel')?.sel === 0, 'Q1 · the head\'s select-all waits too')
       const sortable = hh.filter((h) => h.glyph !== null)
-      ok(sortable.length >= 4 && sortable.every((h) => h.glyph === 0), `Q5 · no sort arrow in sight at rest (${sortable.length} sortable heads)`)   // (Vicky's fixes 2026-11-26, a deliberate change — REG-6661) the desk's five columns: Created, Sent to client, Updated and Approval date rest in Column settings
+      ok(sortable.length >= 3 && sortable.every((h) => h.glyph === 0), `Q5 · no sort arrow in sight at rest (${sortable.length} sortable heads)`)   // (the sales demo 2026-12-02, a deliberate change) Valid until rests below 1500 with a mouse (kn-kc), so 1440 draws three sortable heads   // (Vicky's fixes 2026-11-26, a deliberate change — REG-6661) the desk's five columns: Created, Sent to client, Updated and Approval date rest in Column settings
       ok(await d.getByRole('button', { name: /^Status .* — change status$/ }).count() === all.length && await d.getByRole('button', { name: /^Set a follow-up date for / }).count() === adds.length, 'every status button and follow-up add is still in the page, by its name (unchanged)')
       ok(!(await sideways(d)), 'N · no sideways scroll at 1440')
       await shot(d, '1440-rest')
@@ -412,6 +417,7 @@ const BEFORE = { tools: { press: 58, purple: 13, words: 139 }, tab: { press: 50,
   } catch (e) { fail++; console.log('  ✗ the run stopped:', String(e).slice(0, 600)) }
   finally {
     youAre(you0)
+    sql(`update quotes set valid_until = ${valid8 === '' ? 'null' : Number(valid8)} where id = '${OM8}'`)
     for (const line of due0) { const [id, v] = line.split('|'); sql(`update quotes set due_at = ${v === 'null' ? 'null' : Number(v)} where id = '${id}' and coalesce(due_at, -1) != coalesce(${v === 'null' ? 'null' : Number(v)}, -1)`) }
     for (const line of seen0) { const [id, v] = line.split('|'); sql(`update leads set seen_at = ${v === 'null' ? 'null' : Number(v)} where id = '${id}' and coalesce(seen_at, -1) != coalesce(${v === 'null' ? 'null' : Number(v)}, -1)`) }
   }

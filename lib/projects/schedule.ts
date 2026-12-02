@@ -7,7 +7,7 @@ import { projectMilestoneExtensions, projectMilestoneLinks, projectShareRequests
 import { canOpenLead, fetchViewer } from '@/lib/leads/visibility'
 import type { Viewer } from '@/lib/leads/assign-policy'
 import { fetchStudio } from '@/lib/settings/queries'
-import { titleCaseName, studioDayNumber } from '@/lib/format'
+import { titleCaseName, studioDayNumber, greetName } from '@/lib/format'
 import { mayChangeProject, seesMoney } from './policy'
 import { moneySummaryOf } from './money-queries'
 import { holdOf, type Hold } from './hold'   // (the project page 2026-11-24, P14)
@@ -111,7 +111,7 @@ export function waitingWho(m: Milestone, clientFirst: string, team: Pick<Member,
   if (m.waiting.on === 'member') return team.find((x) => x.id === m.waiting!.memberId)?.name.split(' ')[0] ?? 'a member'
   return m.waiting.name?.trim() || 'a supplier'
 }
-export const firstName = (name: string) => titleCaseName(name).split(/\s+/)[0] ?? name
+export const firstName = (name: string) => greetName(titleCaseName(name))
 
 /** The facts the listing, the Overview, attention and the bell read, per project. (gaps build, package C) `asks` = what waits on an Owner
     or an Admin: more time asked, a Done waiting, a share waiting. */

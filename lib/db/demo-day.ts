@@ -76,10 +76,11 @@ export const PLAIN_TIMES: TimeColumns = {
  *  · `words` — plain text the app wrote with dates spelled out.
  *  · `rowKey` — a derived row's key ending in its moment in ms (`update:<id>:<ms>`), so a read row stays read.
  *  · `inputDate` — the whole value is an input date (a questionnaire's date answer, picked in the date field).
+ *  · `refDay` — a quote's project reference whose middle part is a day (`HDB/20260825/001`, round 17), moved by whole days so it keeps naming the day the lead came in.
  *  · `fields` — a signed contract's kept copy: only the days its fields print from the records (`DATE_FIELDS`); every other word as signed.
  * `anchor` names the row's own stamp, to tell the year of a date spelled without one.
  */
-export const EMBEDDED: { table: string; column: string; kind: 'json' | 'words' | 'rowKey' | 'inputDate' | 'fields'; words?: boolean; anyNumber?: boolean; anchor?: string; unless?: { column: string; values: readonly string[] } }[] = [
+export const EMBEDDED: { table: string; column: string; kind: 'json' | 'words' | 'rowKey' | 'inputDate' | 'fields' | 'refDay'; words?: boolean; anyNumber?: boolean; anchor?: string; unless?: { column: string; values: readonly string[] } }[] = [
   { table: 'stage_logs', column: 'payload', kind: 'json', anchor: 'created_at' },
   { table: 'lead_events', column: 'detail', kind: 'json', words: true, anchor: 'at' },
   { table: 'project_schedule_shares', column: 'snapshot', kind: 'json' },
@@ -99,6 +100,7 @@ export const EMBEDDED: { table: string; column: string; kind: 'json' | 'words' |
   { table: 'notification_outbox', column: 'body', kind: 'words', anchor: 'created_at' },
   { table: 'portal_bell_reads', column: 'row_key', kind: 'rowKey' },
   { table: 'questions', column: 'answer', kind: 'inputDate' },
+  { table: 'quotes', column: 'project_ref', kind: 'refDay' },   // (the sales demo 2026-12-01, R210) "HDB/20260825/001": its day moves with the restore day
   { table: 'contracts', column: 'signed_body', kind: 'fields', anchor: 'contract_date' },   // (the close-out round 2026-10-31, C-04) the kept copy's printed days
 ]
 
@@ -235,6 +237,15 @@ export function shiftJsonText(text: unknown, days: number, o: { words?: boolean;
   } catch { return text }
 }
 
+/** A quote's project reference with a day in it ("HDB/20260825/001") — the day moved by whole days; any other text stays as it was. */
+export function shiftRefDay(ref: unknown, days: number): unknown {
+  if (typeof ref !== 'string' || !days) return ref
+  const m = /^([A-Za-z]+\/)(\d{4})(\d{2})(\d{2})(\/.*)$/.exec(ref)
+  if (!m) return ref
+  const d = plusDays(Number(m[2]), Number(m[3]) - 1, Number(m[4]), days)
+  return `${m[1]}${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}${m[5]}`
+}
+
 /** A derived row's key ending in its moment (ms) — moved, so the row it names stays read. */
 export function shiftRowKey(key: unknown, days: number, move: (ms: number) => number = (ms) => ms + days * DAY_MS): unknown {
   if (typeof key !== 'string' || !days) return key
@@ -279,6 +290,7 @@ export function shiftDemoRows(base: SnapshotRows, days: number, times: TimeColum
         if (e.kind === 'json') n[e.column] = shiftJsonText(v, d, { words: e.words, anyNumber: e.anyNumber, nearMs, mover: mv })
         else if (e.kind === 'words') n[e.column] = typeof v === 'string' ? shiftDateWords(v, d, nearMs) : v
         else if (e.kind === 'rowKey') n[e.column] = shiftRowKey(v, d, mv.happened)
+        else if (e.kind === 'refDay') n[e.column] = shiftRefDay(v, d)
         else if (e.kind === 'fields') n[e.column] = typeof v === 'string' ? shiftDateFields(v, d, nearMs) : v
         else if (typeof v === 'string' && /^\d{1,2}\/\d{1,2}\/\d{4}$/.test(v.trim())) n[e.column] = shiftDateString(v.trim(), d) ?? v
       }

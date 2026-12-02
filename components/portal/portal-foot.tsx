@@ -5,6 +5,7 @@ import { Line } from '@/components/shell/ghost-kit'
 import { setFlagPref, useFlagPref } from '@/lib/prefs'
 import { footLinksShown, type FootLinks } from '@/lib/portal/links'
 import styles from './portal.module.css'
+import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Interiors’", never "Interiors’s"
 
 /** (pending modules S13, REG-708) Whether the studio's pages carry the foot — remembered per browser, so a loader's ghost (which can't read the
     studio's settings) draws the foot the page will have; the page's own reveal is told. */
@@ -22,7 +23,7 @@ export function PortalFoot({ links, studio, inline = false }: { links: FootLinks
   useEffect(() => { setFlagPref(PORTAL_FOOT_KEY, has) }, [has])
   if (!has) return null
   return (
-    <nav className={inline ? styles.legalInline : styles.legal} aria-label={`${studio}’s privacy and terms`} data-testid="portal-foot">
+    <nav className={inline ? styles.legalInline : styles.legal} aria-label={`${possessive(studio)} privacy and terms`} data-testid="portal-foot">
       {shown.map((l, i) => (
         <Fragment key={l.key}>
           {i > 0 ? <span className={styles.legalDot} aria-hidden>·</span> : null}

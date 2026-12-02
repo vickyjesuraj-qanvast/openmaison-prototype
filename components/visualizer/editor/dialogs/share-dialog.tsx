@@ -8,7 +8,7 @@ import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
 import { Tooltip } from '@/components/om/tooltip'
 import { useSnackbar } from '@/components/om/snackbar'
-import { displayDate, isSgPhone, phoneDigits } from '@/lib/format'
+import { displayDate, isSgPhone, phoneDigits, possessive } from '@/lib/format'
 import { copyText } from '@/lib/clipboard'
 import { SHARE_MAX_VERSIONS } from '@/lib/visualizer/policy'
 import type { VersionView } from '@/lib/visualizer/model'
@@ -123,7 +123,7 @@ export function ShareDialog({ open, onClose, rooms, initial, lead, studio, sende
   return (
     <>
       <Dialog open={open} onClose={onClose} title={made ? 'Send it to the client' : `Share with ${lead?.name ?? 'the client'}`} size="modal" width={800}
-              subtitle={made ? `The link is ready${lead ? ` — and saved in ${lead.name}’s Files › Renders` : ''}. Send it on WhatsApp — edit the message so it sounds like you.` : `Pick up to ${SHARE_MAX_VERSIONS} versions. The client sees them side by side, with before and after, and can pick a favourite or pin a note.`}
+              subtitle={made ? `The link is ready${lead ? ` — and saved in ${possessive(lead.name)} Files › Renders` : ''}. Send it on WhatsApp — edit the message so it sounds like you.` : `Pick up to ${SHARE_MAX_VERSIONS} versions. The client sees them side by side, with before and after, and can pick a favourite or pin a note.`}
               footer={made ? (
                 <div className={styles.footRow}>
                   <Button appearance="outlined" variant="secondary" iconStart={copyIcon('message', 'content_copy')} onPress={() => { void copy('message', text, 'Couldn’t copy the message — please try again').then((ok) => { if (ok) onSent(made.id, 'copy') }) }}>{copyLabel('message', 'Copy message', 'Message copied')}</Button>

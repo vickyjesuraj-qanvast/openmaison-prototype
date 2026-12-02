@@ -9,6 +9,7 @@ import { useSnackbar } from '@/components/om/snackbar'
 import { couldnt, refusalOf } from '@/components/leads/tasks/use-run'
 import { setMemberPayNow } from '@/app/company/members-actions'
 import { PAYNOW_MAX, PAYNOW_MSG, cleanPayNow, payNowShown } from '@/lib/finance/model'
+import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Interiors’", never "Interiors’s"
 
 /** Whose PayNow the dialog changes — a member's row on Company › Members, or the signed-in member on Your profile. */
 export type PayNowOwner = { id: string; name: string; isYou: boolean; paynow: string | null }
@@ -43,7 +44,7 @@ export function PayNowDialog({ owner, onClose, onSaved }: { owner: PayNowOwner |
       onClose()
       if (r.before === r.paynow) return
       onSaved?.(r.paynow)
-      const whose = m.isYou ? 'Your' : `${m.name}’s`
+      const whose = m.isYou ? 'Your' : `${possessive(m.name)}`
       snackbar({ message: r.paynow ? `${whose} PayNow is saved` : `${whose} PayNow is taken off`, actionLabel: 'Undo', onAction: () => {
         void setMemberPayNow(m.id, { paynow: r.before ?? '' }).then((u) => { if ('error' in u) snackbar({ message: couldnt('put it back', refusalOf(u.error)) }); else { onSaved?.(r.before); router.refresh() } }, () => snackbar({ message: couldnt('put it back') }))
       } })
@@ -51,7 +52,7 @@ export function PayNowDialog({ owner, onClose, onSaved }: { owner: PayNowOwner |
     } catch { snackbar({ message: 'Couldn’t save the PayNow — please try again' }) } finally { setBusy(false) }
   }
   return (
-    <Dialog open={!!owner} onClose={onClose} title={owner?.isYou ? 'Your PayNow' : `${owner?.name ?? 'Their'}’s PayNow`} size="form" width={400}
+    <Dialog open={!!owner} onClose={onClose} title={owner?.isYou ? 'Your PayNow' : `${possessive(owner?.name ?? 'Their')} PayNow`} size="form" width={400}
             footer={<><Button variant="secondary" appearance="outlined" onPress={onClose} isDisabled={busy}>Cancel</Button><Button onPress={() => { void save() }} isDisabled={busy} data-testid="member-paynow-save">{busy ? 'Saving…' : 'Save'}</Button></>}>
       {owner ? (
         <TextField label="PayNow (UEN or mobile)" value={draft} maxLength={PAYNOW_MAX} autoFocus inputMode="text" onChange={setDraft} error={tried ? err : undefined}

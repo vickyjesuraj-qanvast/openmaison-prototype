@@ -15,6 +15,7 @@
  */
 import { STATUS_LABEL, daysWord, dayLabel, dayMonth, isLate, listWords, midTitle, rangeLabel, shortTitle, type Milestone, type MilestoneStatus } from './schedule-model'
 import { crewClashesOf, jobOf, runsWords, shortVendor, type CrewClash, type CrewJob, type Contractor, type CrewRow, type Site } from './contractors-model'
+import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Interiors’", never "Interiors’s"
 
 /** A milestone as the Timeline view reads it — the listing hands these for every project the viewer sees (one read, `fetchProjectRows`). */
 export type TimelineMilestone = {
@@ -91,7 +92,6 @@ export type Timeline = {
 /** The contractors' records the view reads — `CrewBoardData`'s client-safe half (lib/projects/contractors.ts). */
 export type TimelineCrew = { contractors: Contractor[]; crew: CrewRow[]; sites: Site[] }
 
-const possessive = (name: string) => `${name}’s`
 const NUMBER = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
 /** "Ryan’s and Benjamin’s" — the shown sites' clients by name, the others counted ("another project’s"). */
 function sitesWords(siteIds: string[], named: (id: string) => string | null): string {

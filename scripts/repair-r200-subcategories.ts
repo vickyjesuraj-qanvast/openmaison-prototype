@@ -2,8 +2,8 @@
  * ── R200 · A trade's sub-categories, in the demo (sub-categories 2026-11-04 — 1.0's per-category list and "Suggest subcategories") ──
  * The demo studio keeps a short list of sub-categories for three of its trades — the Singapore renovation words a studio files its items
  * under — in the setting `trade_subcategories` (Settings › Quotes & pricing › Trades), and files two of its Price book items under them, as an
- * Owner would by hand (each with its History row, REG-343): the 600×600 homogeneous tiles from Hafary under Tiling › Floor tiles, the vinyl
- * under Flooring › Vinyl. Everything else stays unfiled, so Suggest sub-categories has work: the same tiles from SBH read like Hafary's (Floor
+ * Owner would by hand (each with its History row, REG-343): the 600×600 homogeneous tiles from Tanglin Tile House under Tiling › Floor tiles, the vinyl
+ * under Flooring › Vinyl. Everything else stays unfiled, so Suggest sub-categories has work: the same tiles from SBH read like Tanglin Tile House's (Floor
  * tiles), the kitchen carpentry's name says Carpentry's Kitchen cabinets, Sarah's skirting proposal says Flooring's Skirting, and an item in a
  * trade with no list (Painting, Electrical …) gets no proposal.
  *   · a list is written only for a trade the studio has (its trades, or the trades its quotes and items carry) and only while that trade has

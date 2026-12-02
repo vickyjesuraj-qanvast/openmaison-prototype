@@ -1,3 +1,4 @@
+// (the sales demo 2026-11-30, a deliberate change — REG-7468) the three reference studios are shown under invented names: Tembusu Loft Design (was Flo Design) · Kopi Lane Interiors (was Cove Interior) · Ninefold Studio (was D-y-e-l); the fixture files keep their own words and still read.
 // Quote X-Ray parity round 1 (REG-638) — the reading tells the truth: Yours as the quote counts it and the basis said; plurals, trade
 // words and one line against several (the kitchen cabinets E-98 got wrong); rates on pairs; 1.0's kinds of point; the client never
 // reads the other studio's name; the draft follows the screen; key points by 1.0's rules; one sign; the reading keeps its lines.
@@ -11,7 +12,9 @@ const sql = (q) => execSync(`sqlite3 "${DB}" "${q.replace(/"/g, '\\"')}"`).toStr
 async function step(name, fn) { try { await fn() } catch (e) { ok(name, false, e.message.split('\n').filter((l) => /waiting for|intercepts|Timeout|Error|expected/.test(l)).slice(0, 4).join(' | ')) } finally { sql(`update members set is_you = case id when 'dane' then 1 else 0 end`) } }
 async function ready(page) { await page.waitForLoadState('networkidle').catch(() => {}); await page.waitForTimeout(900) }
 const FILES = `${S}/xr-files`; fs.mkdirSync(FILES, { recursive: true })
-const referenceBytes = require(require('path').resolve(__dirname, '../../..', 'design-source/verify/x-ray-parity/fixtures/reference-file.cjs'))   // (S42 E-05) a reference quote is read by its words, never its name
+const referenceBytes0 = require(require('path').resolve(__dirname, '../../..', 'design-source/verify/x-ray-parity/fixtures/reference-file.cjs'))   // (S42 E-05) a reference quote is read by its words, never its name
+/* (the sales demo 2026-12-01, a deliberate change) the three reference studios show under invented names (REG-7468) while the fixture files keep their own words: the helper finds a fixture by its old studio word, so the probe's file name is read through the old name (the shared helper is not touched) */
+const referenceBytes = (name) => referenceBytes0(String(name).replace(/Tembusu Loft Design/i, 'Flo Design').replace(/Kopi Lane Interiors/i, 'Cove Interior').replace(/Ninefold Studio/i, 'Dyel'))
 const file = (name) => { const p = `${FILES}/${name}`; fs.writeFileSync(p, referenceBytes(name) ?? '%PDF-1.4 probe'); return p }
 const Q8 = sql(`select id || '|' || lead_id from quotes where number='OM-10008'`).split('|')
 
@@ -36,7 +39,7 @@ async function runForLead(page, leadLabel, quoteNumber, otherPath) {
   let id = null
 
   await step('a run reads OM-10008 as the quote counts it', async () => {
-    id = await runForLead(page, 'Vivien Lee — Condo 2-bedder', 'OM-10008', file('Flo Design Sample Quotation.pdf'))
+    id = await runForLead(page, 'Vivien Lee — Condo 2-bedder', 'OM-10008', file('Tembusu Loft Design Sample Quotation.pdf'))
     const row = sql(`select engine || '|' || json_valid(inputs_json) || '|' || json_array_length(inputs_json, '$.yours') || '|' || json_array_length(inputs_json, '$.theirs') from quote_comparisons where id='${id}'`).split('|')
     ok('the reading keeps its engine and both sides’ lines', row[0] === '2' && row[1] === '1' && Number(row[2]) > 10 && row[3] === '28', row.join(' · '))
     const sub = Number(sql(`select sum(round(qty * (cost_minor + markup_minor) * (1 - discount_pct / 100.0))) from quote_items where quote_id='${Q8[0]}' and kind='item' and status <> 'Declined' and optional = 0 and (print_as is null or print_as = 'behalf')`))
@@ -47,7 +50,7 @@ async function runForLead(page, leadLabel, quoteNumber, otherPath) {
     const foot = await page.getByTestId('xray-summary').innerText()
     ok('the summary says the basis and the quote’s own total', /before discounts and GST/.test(foot) && /OM-10008 comes to S\$\s?68,176\b/.test(foot))
     /* (the restore 2026-10-31) R-352 · R-360: the eyebrow over the headline, "Yours (Demo Studio)", and the header's "n items compared" */
-    ok('the eyebrow says what is compared with what', /^Comparing your quote \(.+ · OM-10008 · .+\) with the quote from Flo Design$/.test((await page.getByTestId('xray-eyebrow').innerText()).trim()) && await page.getByTestId('xray-eyebrow').getByTestId('xray-quote-link').count() === 1, await page.getByTestId('xray-eyebrow').innerText())
+    ok('the eyebrow says what is compared with what', /^Comparing your quote \(.+ · OM-10008 · .+\) with the quote from Tembusu Loft Design$/.test((await page.getByTestId('xray-eyebrow').innerText()).trim()) && await page.getByTestId('xray-eyebrow').getByTestId('xray-quote-link').count() === 1, await page.getByTestId('xray-eyebrow').innerText())
     ok('the Yours tile names the studio', /^Yours \(.+\)/i.test((await page.getByTestId('xray-tile-yours').innerText()).trim()))
     ok('the header says how many items were compared', /\b\d+ items? compared\b/.test(await page.getByTestId('xray-head-meta').innerText()))
     await shot('01-summary')
@@ -69,8 +72,8 @@ async function runForLead(page, leadLabel, quoteNumber, otherPath) {
     ok('three points of 1.0’s kinds', r.points.length === 3 && r.points.every((p) => ['missing', 'cheaper', 'below', 'unpriced', 'material', 'brand'].includes(p.kind)), r.points.map((p) => p.kind).join(','))
     ok('the heaviest first: the vinyl flooring they leave out', /vinyl flooring/i.test(r.points[0].say))
     const says = await page.locator('[data-testid="xray-points"] li [class*="__say"]').allInnerTexts()   // (the restore 2026-10-31, a deliberate change) R-354: the sentence on its own line again
-    ok('Say this never names Flo Design', says.length === 3 && says.every((t) => !/Flo Design/.test(t)), says.join(' / ').slice(0, 160))
-    ok('the evidence, for the studio, does', /Flo Design/.test(await page.getByTestId('xray-points').innerText()) && await page.getByTestId('xray-evidence').count() === 3)   // (the restore 2026-10-31, a deliberate change) R-354: each point's evidence in view
+    ok('Say this never names Tembusu Loft Design', says.length === 3 && says.every((t) => !/Tembusu Loft Design/.test(t)), says.join(' / ').slice(0, 160))
+    ok('the evidence, for the studio, does', /Tembusu Loft Design/.test(await page.getByTestId('xray-points').innerText()) && await page.getByTestId('xray-evidence').count() === 3)   // (the restore 2026-10-31, a deliberate change) R-354: each point's evidence in view
     ok('“Priced well below ours”, not “below market”', !/below market/i.test(await page.getByTestId('xray-points').innerText()))
     await shot('02-points')
   })
@@ -90,7 +93,7 @@ async function runForLead(page, leadLabel, quoteNumber, otherPath) {
     // REG-790 (UX audit C12): Send to client is the contract Send dialog — recipient fields + "Message to the client", Send via WhatsApp, Reset message
     const text = await dlg.getByLabel('Message to the client').inputValue()
     ok('the point switched to its question goes out as the question', text.includes(q.replace(/^“|”$/g, '')), q.slice(0, 60))
-    ok('the draft never names the other studio', !/Flo Design/.test(text))
+    ok('the draft never names the other studio', !/Tembusu Loft Design/.test(text))
     ok('1.0’s like-for-like line closes it', /So like-for-like, the real difference between the two quotes is S\$[\d,]+\.\d\d, not S\$[\d,]+\.\d\d\./.test(text))
     await shot('03-send')
     await page.keyboard.press('Escape'); await page.waitForTimeout(300)
@@ -99,8 +102,8 @@ async function runForLead(page, leadLabel, quoteNumber, otherPath) {
   await step('key points by 1.0’s rules', async () => {
     const card = await page.getByTestId('xray-brands').innerText()
     ok('no “both quotes name it” for a brand only theirs names', !/both quotes name/i.test(card))
-    ok('Hafary: checked, nothing to flag', /We also checked Hafary in their quote — nothing to flag\./.test(card))
-    ok('sources read as sources, no open-in-new glyph', /Sources · renotalk\.com/.test(card) && (await page.getByTestId('xray-brands').locator('text=open_in_new').count()) === 0)   // (the restore 2026-10-31, a deliberate change) R-357: in view again
+    ok('Tanglin Tile House: checked, nothing to flag', /We also checked Tanglin Tile House in their quote — nothing to flag\./.test(card))   // (the sales demo 2026-12-01, a deliberate change) the demo names an invented tile firm, was Hafary
+    ok('sources read as sources, no open-in-new glyph', /Sources · [a-z-]+\.example/.test(card) && (await page.getByTestId('xray-brands').locator('text=open_in_new').count()) === 0)   // (the restore 2026-10-31, a deliberate change) R-357: in view again  // (the sales demo 2026-12-01, a deliberate change) the brand notes' sources are invented addresses (…example), not real sites (REG-7468)
     /* (the restore 2026-10-31) R-356: a risk brand with an impact wears its Impact chip again */
     const risks = JSON.parse(sql(`select result_json from quote_comparisons where id='${id}'`)).brands.filter((b) => b.tone === 'risk' && b.impact)
     ok('every risk brand with an impact says it', risks.every((b) => card.toLowerCase().includes(`impact: ${b.impact}`)),   /* the chip draws in capitals */ risks.map((b) => `${b.brand} ${b.impact}`).join(' · ') || 'none in this reading')
@@ -125,7 +128,7 @@ async function runForLead(page, leadLabel, quoteNumber, otherPath) {
   await step('a line that prints a word counts as covered, not priced', async () => {
     const hid = sql(`select id from quote_items where quote_id='${Q8[0]}' and name='Haulage and debris disposal'`)
     sql(`update quote_items set print_as='foc' where id='${hid}'`)
-    const id2 = await runForLead(page, 'Vivien Lee — Condo 2-bedder', 'OM-10008', file('Flo Design Sample Quotation.pdf'))
+    const id2 = await runForLead(page, 'Vivien Lee — Condo 2-bedder', 'OM-10008', file('Tembusu Loft Design Sample Quotation.pdf'))
     const r = JSON.parse(sql(`select result_json from quote_comparisons where id='${id2}'`))
     const first = JSON.parse(sql(`select result_json from quote_comparisons where id='${id}'`))
     ok('Yours drops the FOC line’s amount', first.yoursMinor - r.yoursMinor === 75000, `${first.yoursMinor} → ${r.yoursMinor}`)
@@ -139,14 +142,14 @@ async function runForLead(page, leadLabel, quoteNumber, otherPath) {
     const setup = page.getByTestId('xray-setup')
     await setup.getByRole('radio', { name: 'Upload two quotes' }).click().catch(async () => { await setup.getByText('Upload two quotes').click() })
     const inputs = setup.locator('input[type=file]')
-    await inputs.nth(0).setInputFiles(file('Dyel Sales Contract.pdf'))
-    await setup.locator('input[type=file]').first().setInputFiles(file('Flo Design Sample Quotation.pdf'))   // the first dropzone is a file tile now
+    await inputs.nth(0).setInputFiles(file('Ninefold Studio Sales Contract.pdf'))
+    await setup.locator('input[type=file]').first().setInputFiles(file('Tembusu Loft Design Sample Quotation.pdf'))   // the first dropzone is a file tile now
     await setup.getByRole('button', { name: 'Compare' }).click()
     await page.waitForURL(/\/quote-x-ray\/[0-9a-f-]{36}/, { timeout: 20000 }); await ready(page)
     const card = await page.getByTestId('xray-brands').innerText()
-    ok('Hafele, named in your file’s brand column, is your advantage', /Hafele[\s\S]*Your advantage/.test(card) || /Your quote names Hafele/.test(card), card.slice(0, 200))
+    ok('Marlowe Hardware, named in your file’s brand column, is your advantage', /Marlowe Hardware[\s\S]*Your advantage/.test(card) || /Your quote names Marlowe Hardware/.test(card), card.slice(0, 200))   // (the sales demo 2026-12-01, a deliberate change) an invented hardware firm, was Hafele
     const idu = page.url().match(/quote-x-ray\/([0-9a-f-]{36})/)[1]
-    ok('your file’s name is kept', sql(`select your_file from quote_comparisons where id='${idu}'`) === 'Dyel Sales Contract.pdf')
+    ok('your file’s name is kept', sql(`select your_file from quote_comparisons where id='${idu}'`) === 'Ninefold Studio Sales Contract.pdf')
     await shot('06-upload-brands')
   })
 

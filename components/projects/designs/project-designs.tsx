@@ -15,7 +15,7 @@ import { PhotoViewer } from '@/components/portal/project/photo-viewer'
 import { ClientAccessPanel } from '@/components/portal/client-access-panel'
 import { useRememberShape } from '@/lib/ghost-shape'
 import { SECTION_OFF_STATE } from '@/lib/portal/sections'
-import { displayDateNear } from '@/lib/format'
+import { displayDateNear, possessive } from '@/lib/format'
 import { TABLET_DOWN, useMediaQuery } from '@/lib/breakpoint'
 import { withFrom } from '@/lib/nav'
 import type { DesignShare, DesignsReach, ProjectDesignsData } from '@/lib/projects/designs'
@@ -94,7 +94,7 @@ export function ProjectDesigns({ data, views }: { data: ProjectDesignsData; /** 
                         <span className={styles.shareName}>{`${plural(s.versions.length, 'design')} of ${s.rooms === 1 ? s.versions[0]!.room : plural(s.rooms, 'room')}`}</span>
                         <span className={styles.shareLine}>
                           {[`Shared ${day(s.sharedAt)}${s.sender ? ` by ${s.sender}` : ''}`,
-                            s.open ? `the link is open until ${day(s.expiresAt)}` : `the link to mark them has closed — they stay on ${client}’s page`,
+                            s.open ? `the link is open until ${day(s.expiresAt)}` : `the link to mark them has closed — they stay on ${possessive(client)} page`,
                             s.views ? `${opened(s.views)}${s.lastViewedAt ? `, last ${day(s.lastViewedAt)}` : ''}` : `${client} hasn’t opened it yet`].join(' · ')}
                         </span>
                       </div>
@@ -107,7 +107,7 @@ export function ProjectDesigns({ data, views }: { data: ProjectDesignsData; /** 
                           <span className={styles.tileImg}><img src={v.imageUrl} alt="" loading="lazy" /></span>
                           <span className={styles.tileName}>{v.room}</span>
                           <span className={styles.tileSub}>{v.label}</span>
-                          {v.favourite ? <span className={styles.tileChip}><MetaChip color="green">{`${client}’s favourite`}</MetaChip></span> : null}
+                          {v.favourite ? <span className={styles.tileChip}><MetaChip color="green">{`${possessive(client)} favourite`}</MetaChip></span> : null}
                         </button>
                       ))}
                     </div>
@@ -167,7 +167,7 @@ export function ProjectDesigns({ data, views }: { data: ProjectDesignsData; /** 
     "Off for every client", fix-G's paused note, REG-1050's "sees it once invited to the portal"). Words invented: *Open Client portal*. */
 function ReachLine({ reach, client, onInvite, portalHref }: { reach: NonNullable<DesignsReach>; client: string; onInvite: () => void; portalHref: string }) {
   const line = reach.why === 'off' ? `Designs · ${SECTION_OFF_STATE} — ${client} doesn’t see these on their page.`
-    : reach.why === 'withdrawn' ? `${client}’s access to their page is withdrawn — they see nothing of the designs.`
+    : reach.why === 'withdrawn' ? `${possessive(client)} access to their page is withdrawn — they see nothing of the designs.`
     : reach.why === 'none' ? `${client} sees these once invited to the portal.`
     : `The portal is paused — ${client} sees a notice until it’s live again.`
   const invite = reach.why === 'none' || reach.why === 'withdrawn'

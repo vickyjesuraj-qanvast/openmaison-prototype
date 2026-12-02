@@ -39,7 +39,7 @@ import type { Tree } from './items-table'
 import { ClientQtyCell, CostGstCell, MarkupCell, SectionMarkup } from './markup-cell'   // (UAT round 2026-11-01 — item 6)
 import { useItemsCost } from './cost-context'
 import { SameCell, SecondCell, sectionGraded, splitsByGrade, useItemsGrades } from './grades-context'   // (UAT round 2026-11-01, wave C — item 1)
-import { gradeName, hasSecond } from '@/lib/quotes/grades'
+import { aGrade, gradeName, hasSecond } from '@/lib/quotes/grades'
 import { groupInternal, lineInternal, profitBlank, profitPctText } from '@/lib/quotes/internal-figures'
 import styles from './items-table.module.css'
 import { useSortRule } from './items-sort'   // (Cut 8 — c3, Yash's INV-118)
@@ -535,8 +535,9 @@ export function ItemRow({ item, all, number, columns, colW, details, density, se
           </Tooltip>
         ) : null}
         {/* (Dane UAT 6.11, g-photowell) A section or sub-section never prints a picture (slices.tsx prints line photos only) — no well on its
-            row, so its name has the room; a line keeps the mock's well (1260:31253), as the phone's cards already do. */}
-        {details.images && !isGroup && locked && item.thumb ? (
+            row, so its name has the room; a line keeps the mock's well (1260:31253), as the phone's cards already do. (REG-7801, the mock wins)
+            Every line, with a photo or without: Dane's round (0fde7483) drew it only with a photo, and the line lost its "Image for…" door. */}
+        {details.images && !isGroup && locked ? (
           /* (card c06) the line's picture as it stands — no Upload, no icon to pick */
           <span className={styles.thumbBtn} data-locked="">
             <span className={styles.thumb} data-empty={item.thumb || kind ? undefined : ''}>
@@ -546,7 +547,7 @@ export function ItemRow({ item, all, number, columns, colW, details, density, se
               ) : kind ? <Icon name={ITEM_KIND_ICON[kind]} size={24} weight={300} /> : null}
             </span>
           </span>
-        ) : details.images && !isGroup && item.thumb ? (   /* (Dane's Items round 2026-11-10) the box only for a line with a photo; ⋮ › Add image… adds one */
+        ) : details.images && !isGroup ? (
           <Tooltip label="Image" disabled={menu === 'thumb'}>
             <button ref={thumbRef} type="button" className={styles.thumbBtn} aria-haspopup="menu" aria-expanded={menu === 'thumb'} aria-label={`Image for ${item.name}`} onClick={() => toggle('thumb')}>
               <span className={styles.thumb} data-empty={item.thumb || kind ? undefined : ''}>
@@ -559,7 +560,7 @@ export function ItemRow({ item, all, number, columns, colW, details, density, se
             </button>
           </Tooltip>
         ) : null}
-        {isGroup ? null : <ThumbMenu open={menu === 'thumb'} anchor={item.thumb && details.images ? thumbRef : kebabRef} icon={kind} onClose={() => setMenu(null)}
+        {isGroup ? null : <ThumbMenu open={menu === 'thumb'} anchor={details.images ? thumbRef : kebabRef} icon={kind} onClose={() => setMenu(null)}
                    onUpload={() => h.onUploadImage(item)} onIcon={(k) => patch({ icon: k, thumb: null, thumbCount: 0 })} onRemove={item.thumb ? () => h.onRemoveImage(item) : undefined} />}
         {isGroup ? (
           /* (REG-2526, the team's sections prototype) the fold leads the row, pointing down while open and turned −90° when folded */
@@ -583,7 +584,7 @@ export function ItemRow({ item, all, number, columns, colW, details, density, se
             {isGroup ? <SectionNoteMark item={item} /> : null}   {/* (SN — Yash's INV-115, REG-5084) beside the name while it holds a note of its own */}
             {isGroup ? <SectionPictureMark item={item} /> : null}   {/* (Urban Home's sheet 2026-11-21 — UHD-154) …and its picture, while it holds one */}
             {isGroup ? <span className={styles.groupTag}><Tag appearance="outlined" color="blue">{depth ? 'Sub-section' : 'Section'}</Tag></span> : null}   {/* (REG-567) the mock's "Group" reads "Section", as the templates say · (the restore 2026-10-31, R-177) back on every section row */}
-            {isGroup && grades.offer && sectionGraded(all, item.id) ? <span className={styles.groupTag} data-testid="section-graded"><Tooltip label={`Its graded lines carry a ${grades.offer.names[0]} and a ${grades.offer.names[1]} price`}><span tabIndex={0}><Tag appearance="outlined">Two grades</Tag></span></Tooltip></span> : null}   {/* (UAT round 2026-11-01, wave C — item 1) the drawing's tag on the graded band */}
+            {isGroup && grades.offer && sectionGraded(all, item.id) ? <span className={styles.groupTag} data-testid="section-graded"><Tooltip label={`Its graded lines carry ${aGrade(grades.offer.names[0])} ${grades.offer.names[0]} and ${aGrade(grades.offer.names[1])} ${grades.offer.names[1]} price`}><span tabIndex={0}><Tag appearance="outlined">Two grades</Tag></span></Tooltip></span> : null}   {/* (UAT round 2026-11-01, wave C — item 1) the drawing's tag on the graded band */}
             {isGroup && item.pricedAfter ? <span className={styles.groupTag} data-testid="priced-after"><Tooltip label="Priced after the contract — out of the quote’s total and its payment split; printed after the items as an estimate"><span tabIndex={0}><Tag appearance="outlined" color="yellow">Priced after</Tag></span></Tooltip></span> : null}   {/* (S44T — call C1) */}
             {isGroup && item.printOneLine ? <span className={styles.groupTag}><Tooltip label="Prints for the client as one line — the section’s name and its total. The lines stay yours."><span><Tag appearance="outlined">One line</Tag></span></Tooltip></span> : null}   {/* (REG-585) */}
             {word ? <span className={styles.groupTag} data-testid={isGroup ? 'section-word' : undefined}><Tooltip label={item.printAs === 'behalf' ? 'Paid on the client’s behalf — counts, no GST' : isGroup ? `Prints “${word}” in place of its amount — its lines print no amounts and aren’t counted` : `Prints “${word}” in place of the amount — not counted`}><span><Tag appearance="outlined">{word}</Tag></span></Tooltip></span> : null}   {/* (REG-555) · (S44I — M17) a section's word */}

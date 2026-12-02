@@ -12,11 +12,13 @@ import { studioRunnerIds } from '@/lib/notifications/queries'
 import { logProjectEvent, type ProjectEventKind } from '@/lib/projects/events'
 import { mayChangeProject, mayTakeTicket, projectRule } from '@/lib/projects/policy'
 import { keepThreadPhotos } from '@/lib/projects/thread-photos'
+import { wordsFor } from '@/lib/menu/model'
 import { fetchTicketCategories, fetchTicketThread, issueTicketNumber } from '@/lib/projects/tickets'
 import { tellClient } from '@/lib/portal/client-messages-send'
 import { firstWords } from '@/lib/projects/messages-model'
 import { makeAskTask, raiseAskVariation } from '@/lib/projects/client-asks'   // (simplify S-22)
 import { titleCaseName } from '@/lib/format'
+import { loadMenu } from '@/lib/menu/queries'
 import {
   BODY_MAX, CATEGORY_MAX, NOTE_MAX, PHOTOS_MAX, PHOTO_DATA_MAX, SUBJECT_MAX, TICKET_CATEGORIES_KEY, isLive, liveCategories, type TicketCategory,
 } from '@/lib/projects/tickets-model'
@@ -38,10 +40,11 @@ async function assigneeOf(memberId: string, team: string[]): Promise<{ id: strin
   const reports = all.filter((x) => x.managerId === m.id).map((x) => x.id)
   return mayTakeTicket({ id: m.id, role: m.role, reports }, team) ? { id: m.id, name: m.name } : { error: `${m.name} can’t work on this project — add them to its team first` }   // (invented copy)
 }
-const GONE = 'This ticket isn’t there any more'
+/* (the sales demo 2026-11-30, audit W-06) a refusal says the studio's word for the place — Issues, or what it called them */
+const gone = () => `This ${wordsFor('issues').one} isn’t there any more`
 const PROJECT_GONE = 'This project isn’t there any more'
 const CLOSED_RULE = 'Reopen the issue to answer on it'
-const RUNS_RULE = 'Only Owners and Admins change the ticket categories'
+const runsRule = () => `Only Owners and Admins change the ${wordsFor('issues').one} categories`   // (the sales demo 2026-11-30, W-06) in the studio's word for the place
 
 type Ctx = { p: typeof projects.$inferSelect; viewer: Viewer; me: { id: string; name: string }; team: string[]; client: string }
 async function forProject(projectId: string): Promise<Ctx | Refusal> {
@@ -56,7 +59,7 @@ async function forProject(projectId: string): Promise<Ctx | Refusal> {
 }
 async function forTicket(ticketId: string): Promise<(Ctx & { t: ProjectTicket }) | Refusal> {
   const [t] = await db.select().from(projectTickets).where(eq(projectTickets.id, String(ticketId ?? ''))).limit(1)
-  if (!t) return { error: GONE }
+  if (!t) return { error: gone() }
   const c = await forProject(t.projectId)
   return isRefusal(c) ? c : { ...c, t }
 }
@@ -122,7 +125,7 @@ export async function replyTicket(ticketId: string, input: { body: string; photo
 export async function resolveTicket(ticketId: string, input: { note?: string } = {}): Promise<{ ok: true; was: string } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const c = await forTicket(ticketId); if (isRefusal(c)) return c
-  if (!isLive(c.t.status)) return { error: c.t.status === 'resolved' ? 'This ticket is already resolved' : 'This ticket is closed — reopen it first' }
+  if (!isLive(c.t.status)) return { error: c.t.status === 'resolved' ? `This ${wordsFor('issues').one} is already resolved` : `This ${wordsFor('issues').one} is closed — reopen it first` }
   const note = clean(input?.note, BODY_MAX)
   const now = new Date()
   if (note) await line(c.t.id, c, { body: note })
@@ -170,8 +173,8 @@ export async function assignTicket(ticketId: string, input: { memberId: string |
 export async function escalateTicket(ticketId: string, input: { note: string }): Promise<{ ok: true } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const c = await forTicket(ticketId); if (isRefusal(c)) return c
-  if (!isLive(c.t.status)) return { error: 'Only a ticket still open is escalated' }
-  if (c.t.escalatedAt) return { error: 'This ticket is already escalated' }
+  if (!isLive(c.t.status)) return { error: `Only ${wordsFor('issues').a} still open is escalated` }
+  if (c.t.escalatedAt) return { error: `This ${wordsFor('issues').one} is already escalated` }
   const note = clean(input?.note, NOTE_MAX)
   if (!note) return { error: 'Say why it is urgent — Owners and Admins read it' }
   const now = new Date()
@@ -197,11 +200,11 @@ export async function undoEscalateTicket(ticketId: string): Promise<{ ok: true }
 export async function readTicket(ticketId: string) {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const r = await fetchTicketThread(String(ticketId ?? ''))
-  return r ?? { error: GONE }
+  return r ?? { error: gone() }
 }
 
 /* ── Settings › Projects › Ticket categories (H-Q8) ───────────────────────────────────────────────────────────────────────────────── */
-async function runner(): Promise<Refusal | null> { return runsStudio((await fetchViewer()).role) ? null : { error: RUNS_RULE } }
+async function runner(): Promise<Refusal | null> { await loadMenu(); return runsStudio((await fetchViewer()).role) ? null : { error: runsRule() } }
 async function writeCategories(list: TicketCategory[]) {
   const value = JSON.stringify(list)
   const updatedAt = new Date()

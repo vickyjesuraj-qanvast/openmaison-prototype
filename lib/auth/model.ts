@@ -93,10 +93,10 @@ export const SIGN_IN = {
   codeShort: 'Enter all 6 digits of the code',   // the portal's
   codeWrong: 'That code isn’t right — check it and try again',
   couldntSend: 'Couldn’t send the code — please try again',
-  demo: 'Demo only — no text or email is sent: any six digits sign you in.',
+  demo: 'In this demo, any six digits sign you in — no code is sent.',
   /** (1-46, W-076) the field's label, as the lede says it */
   contactLabel: 'Mobile number or work email',
-  demoJoin: 'Demo only — no text or email is sent: any six digits work.',
+  demoJoin: 'In this demo, any six digits work — no code is sent.',
   /* (pending modules S43A) S42A's fallback line ("one signed-in member at a time — every open window follows whoever signs in last") is gone:
      a code sign-in or a join now signs in this browser alone (lib/db/session.ts), so it was no longer true */
 } as const

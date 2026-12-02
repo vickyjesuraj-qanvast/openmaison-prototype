@@ -29,7 +29,15 @@ export type DraftPlan = {
   /** the works read from the brief, in the trade order — the preview's "Read as" line */
   read: string[]
   lines: number; fromBook: number; toPrice: number
+  /** (the sales demo 2026-11-30, Q11) the works the brief names that the Price book has no item for — left out rather than drafted at S$0, said under the lines */
+  left: string[]
+  /** (Q11) where the sqft and ft run quantities came from: the lead's own area, the brief's, or the usual flat for the property type; null = nothing was measured */
+  sized: { from: 'lead' | 'brief' | 'usual'; sqft: number; flat: string | null } | null
+  /** (Q11) the quote's title: the works' name — "Hacking, flooring and carpentry" — never the client's */
+  title: string
 }
+/** (Q11) The home's floor, in sqft, by kind of room (the planner's kinds) — what a quantity in sqft or ft run is worked out from. */
+export type DraftSizes = { totalSqft: number; byKind: Record<string, number>; from: 'lead' | 'usual'; flat: string | null }
 
 /** The brief's limit (the Ask box's own is 300; a brief runs longer). */
 export const BRIEF_MAX = 600
@@ -75,7 +83,7 @@ const TRADES: Trade[] = [
 type Room = { key: string; words: RegExp; trades: string[] }
 const ROOMS: Room[] = [
   { key: 'kitchen', words: /\b(kitchens?|pantry)\b/, trades: ['Hacking', 'Tiling', 'Plumbing', 'Electrical', 'Carpentry', 'Countertop'] },
-  { key: 'bathroom', words: /\b(bath ?rooms?|toilets?|washrooms?|powder room|wcs|shower)\b/, trades: ['Hacking', 'Masonry', 'Tiling', 'Plumbing', 'Glass & Mirror'] },
+  { key: 'bathroom', words: /\b(bath ?rooms?|baths?|toilets?|washrooms?|powder room|wcs|shower)\b/, trades: ['Hacking', 'Masonry', 'Tiling', 'Plumbing', 'Glass & Mirror'] },
   { key: 'bedroom', words: /\b(bed ?rooms?|master room|common rooms?|guest rooms?|kids'? rooms?)\b/, trades: ['Flooring', 'Carpentry', 'Doors'] },
   { key: 'living', words: /\b(living(?: room| area)?|dining|hall|foyer|entrance)\b/, trades: ['Flooring', 'Carpentry', 'Electrical'] },
   { key: 'balcony', words: /\b(balcon(?:y|ies)|yard|service yard)\b/, trades: ['Tiling'] },
@@ -143,17 +151,71 @@ export function readBrief(brief: string): { need: Map<string, Set<string>>; room
   return { need, rooms: roomsIn(b), whole }
 }
 
+/* ── (the sales demo 2026-11-30, Q11) Quantities in sqft and ft run, worked out — never a bare 1 ──
+   A line sold by the sqft or the ft run takes its quantity from the home's floor: the lead's own area (shared out over the usual flat's rooms),
+   or the usual flat for the property type when the lead has none, or the area the brief gives ("a 900 sqft flat"). Each trade measures what it
+   works on: floors, floors and walls in a wet room, walls and ceilings for paint, a run of cabinets in feet. A count in the brief ("3 wardrobes")
+   is six feet each. Whole numbers, never under 1. */
+const ROOM_KINDS: Record<string, string[]> = { kitchen: ['kitchen'], bathroom: ['bathroom'], bedroom: ['master', 'bedroom'], living: ['living', 'dining', 'foyer'], balcony: ['balcony', 'yard'], study: ['study'] }
+const WET = ['kitchen', 'bathroom', 'yard', 'balcony']
+const BRIEF_AREA = /\b(\d[\d,]{2,5})\s*(?:sq\.? ?ft|sqft|sf|square (?:feet|foot))\b/
+/** The floor the works are on, in sqft: the rooms a trade is wanted in, or — "throughout" — the home's. */
+function floorOf(where: Set<string>, sizes: DraftSizes, kinds: 'all' | 'dry' | 'wet'): number {
+  const rooms = where.has(ALL) ? Object.keys(sizes.byKind) : [...where].flatMap((r) => ROOM_KINDS[r] ?? [])
+  return rooms.filter((k) => (kinds === 'all' ? true : kinds === 'wet' ? WET.includes(k) : !WET.includes(k))).reduce((n, k) => n + (sizes.byKind[k] ?? 0), 0)
+}
+const FT_PER_WARDROBE = 6
+/** The quantity of one line sold by the sqft or the ft run — null when its unit is neither (the count rule decides). */
+function measuredQty(trade: Trade, line: { name: string; unit: string | null }, where: Set<string>, sizes: DraftSizes | null, counts: Count[]): number | null {
+  const unit = norm(line.unit ?? '').replace(/\./g, '')
+  const sqft = /^(sqft|sq ft|sf|ft2|sqm|m2)$/.test(unit), run = /^(ft run|ft|feet run|rft|lm)$/.test(unit)
+  if (!sqft && !run) return null
+  if (!sizes) return 1
+  const name = norm(line.name)
+  const whole = (n: number) => Math.max(1, Math.round(n))
+  if (sqft) {
+    const wet = floorOf(where, sizes, 'wet'), dry = floorOf(where, sizes, 'dry'), all = wet + dry
+    switch (trade.name) {
+      case 'Hacking': case 'Tiling': return whole(wet ? wet * 3 : all)   // the floor and about two floors' worth of wall, in a wet room
+      case 'Masonry': return whole(wet || all)
+      case 'Flooring': return whole(where.has(ALL) ? dry : all)   // "throughout" = the dry rooms
+      case 'Painting': case 'Ceiling': return whole((trade.name === 'Painting' ? 3.2 : 1) * (all || sizes.totalSqft))
+      default: return whole(all || sizes.totalSqft)
+    }
+  }
+  /* ft run: cabinets by the room, wardrobes by the count, skirting round the floor */
+  if (/skirting/.test(name)) { const kinds = where.has(ALL) ? Object.keys(sizes.byKind) : [...where].flatMap((r) => ROOM_KINDS[r] ?? []); return whole(kinds.filter((k) => !WET.includes(k)).reduce((n, k) => n + 4 * Math.sqrt(sizes.byKind[k] ?? 0) * 0.85, 0)) }
+  const wardrobes = counts.find((c) => /wardrobe|closet|cupboard/.test(c.text))
+  if (/wardrobe|closet/.test(name)) return whole((wardrobes?.n ?? Math.max(1, Math.round(floorOf(new Set(['bedroom']), sizes, 'all') / 120))) * FT_PER_WARDROBE)
+  const kitchen = sizes.byKind.kitchen ?? 0
+  if (/kitchen/.test(name) || (where.size === 1 && where.has('kitchen'))) return whole(2.2 * Math.sqrt(kitchen || 80))   // an L of cabinets
+  return whole(8 * Math.max(1, where.has(ALL) ? 1 : where.size))
+}
+/** The quote's title from the works it holds — "Hacking, flooring and carpentry"; a whole-home job says so. */
+function titleOf(groups: DraftGroup[], whole: boolean): string {
+  if (whole) return 'Whole-home renovation'
+  const names = groups.filter((g) => g.kind === 'trade' && !['Preliminaries', 'Cleaning', 'Design'].includes(g.name)).map((g) => g.name.toLowerCase())
+  if (!names.length) return groups.length ? groups.map((g) => g.name).slice(0, 2).join(' and ') : 'Renovation'
+  if (names.length > 4) return 'Renovation works'
+  const text = names.length === 1 ? names[0]! : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
 /**
  * The draft for a brief. `propertyType` = the lead's (a saved section for another property type is never taken); `book` = the My Items the
  * member may pick; `sections` = My Sections. An empty plan (no works read) is the page's "say the rooms or the works".
  */
-export function draftPlan(brief: string, o: { propertyType: string | null; book: DraftBookItem[]; sections: DraftBookSection[] }): DraftPlan {
-  const { need, rooms } = readBrief(brief)
+export function draftPlan(brief: string, o: { propertyType: string | null; book: DraftBookItem[]; sections: DraftBookSection[]; /** (Q11) the home's floor, for the quantities in sqft and ft run */ sizes?: DraftSizes | null }): DraftPlan {
+  const { need, rooms, whole } = readBrief(brief)
   const groups: DraftGroup[] = []
   const read = [...need.keys()]
-  if (!read.length) return { groups, read, lines: 0, fromBook: 0, toPrice: 0 }
+  if (!read.length) return { groups, read, lines: 0, fromBook: 0, toPrice: 0, left: [], sized: null, title: '' }
   const briefWords = wordsOf(brief)
   const counts = countsIn(brief)   // (S42 B-15)
+  /* (Q11) the floor the quantities come from: the area the brief gives, else the lead's own / the usual flat's (`o.sizes`) */
+  const givenSqft = Number((BRIEF_AREA.exec(norm(brief))?.[1] ?? '').replace(/,/g, '')) || null
+  const sizes: DraftSizes | null = o.sizes ? (givenSqft ? { ...o.sizes, byKind: Object.fromEntries(Object.entries(o.sizes.byKind).map(([k, v]) => [k, v * givenSqft / (o.sizes!.totalSqft || 1)])), totalSqft: givenSqft } : o.sizes) : null
+  let measured = false
   /* 1 · My Sections: for the lead's property type (or any), named or tagged with a room or a work the brief asks for. A room's section takes
      that room off every work it was wanted in; a work's section takes the work. */
   const pt = norm(o.propertyType ?? '')
@@ -173,17 +235,24 @@ export function draftPlan(brief: string, o: { propertyType: string | null; book:
     const everywhere = where.has(ALL)
     const fits = (text: string) => { const named = roomsIn(norm(text)); return everywhere || !named.length || named.some((r) => where.has(r)) }
     const mine = o.book.filter((i) => tradeOf(i.category)?.name === name && fits(i.name))
+      .filter((i, k, all) => all.findIndex((x) => norm(x.name) === norm(i.name) && x.unit === i.unit && x.costMinor === i.costMinor) === k)   // (the sales demo 2026-11-30, Q11) an item the book holds twice drafts once
       .map((i, k) => ({ i, k, score: [...wordsOf(`${i.name} ${i.description ?? ''}`)].filter((w) => briefWords.has(w)).length }))
       .sort((a, b) => b.score - a.score || a.k - b.k)
       .slice(0, ITEMS_PER_TRADE)
     const counted = mine.filter(({ i }) => i.unit && !LOT.test(i.unit.trim())).length === 1
     const lines: DraftLine[] = mine.length
-      ? mine.map(({ i }) => ({ name: i.name, unit: i.unit, qty: qtyFor(i, trade, counts, counted), unitPriceMinor: i.costMinor + i.markupMinor, priceBookItemId: i.id, needsPrice: false }))
+      ? mine.map(({ i }) => { const m = measuredQty(trade, i, where, sizes, counts); if (m !== null && sizes) measured = true; return { name: i.name, unit: i.unit, qty: m ?? qtyFor(i, trade, counts, counted), unitPriceMinor: i.costMinor + i.markupMinor, priceBookItemId: i.id, needsPrice: false } })
       : trade.base.filter((l) => everywhere || !l.rooms || l.rooms.some((r) => where.has(r)))
           .map((l) => ({ name: l.name, unit: l.unit, qty: 1, unitPriceMinor: 0, priceBookItemId: null, needsPrice: true }))
     if (lines.length) groups.push({ kind: 'trade', name, lines })
   }
+  /* (Q11) No S$0 line: a work the Price book has nothing for is left out and said — unless nothing at all is priced, when the scope still comes in
+     to price (1.0's always-returns-a-quote), as before */
+  const priced = groups.some((g) => g.kind === 'section' || g.lines.some((l) => !l.needsPrice))
+  const left: string[] = []
+  const kept = priced ? groups.filter((g) => { if (g.kind === 'trade' && g.lines.every((l) => l.needsPrice)) { left.push(g.name); return false } return true }) : groups
+  groups.length = 0; groups.push(...kept)
   const count = groups.reduce((n, g) => n + (g.kind === 'section' ? g.lineCount : g.lines.length), 0)
   const fromBook = groups.reduce((n, g) => n + (g.kind === 'section' ? g.lineCount : g.lines.filter((l) => !l.needsPrice).length), 0)
-  return { groups, read, lines: count, fromBook, toPrice: count - fromBook }
+  return { groups, read, lines: count, fromBook, toPrice: count - fromBook, left, sized: measured && sizes ? { from: givenSqft ? 'brief' : sizes.from, sqft: Math.round(sizes.totalSqft), flat: givenSqft ? null : sizes.flat } : null, title: titleOf(groups, whole) }
 }

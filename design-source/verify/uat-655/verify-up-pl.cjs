@@ -55,7 +55,20 @@ async function call(file, name, url, args) {
 const parse = (v) => { try { return JSON.parse(v) } catch { return null } }
 
 /* the demo's records, read by name */
-const OLIVIA = one(`select id from leads where name = 'Olivia Martinez' and stage = 'New' and deleted_at is null`)   // the mock's New lead: HDB 4-Room, S$70.5K
+/* (the sales demo 2026-12-01, a deliberate change) Olivia Martinez is in Contacted in the rebuilt demo: the brief's rule is read on the newest lead still in New, from the records */
+const OLIVIA = one(`select id from leads where stage = 'New' and deleted_at is null and direct = 0 order by created_at desc limit 1`)   // the mock's New lead: HDB 4-Room, S$70.5K
+/* (the sales demo 2026-12-01, a deliberate change) …and its type, budget and band are read from its own record, never the mock's "HDB 4-Room · S$70.5K" */
+const LEAD = (() => { const [type, budget] = one(`select property_type || '|' || budget_minor from leads where id = '${OLIVIA}'`).split('|'); return { type, budget: Number(budget) } })()
+const BAND_EDGES = [3_000_000, 6_000_000, 10_000_000, Number.MAX_SAFE_INTEGER]   // lib/leads/budget-bands.ts
+const bandIdx = (m) => BAND_EDGES.findIndex((e) => m < e)
+const BAND_SQL = `l.property_type = '${(LEAD.type ?? '').replace(/'/g, "''")}' and l.budget_minor >= ${[0, ...BAND_EDGES][bandIdx(LEAD.budget)]} and l.budget_minor < ${BAND_EDGES[bandIdx(LEAD.budget)]}`
+/* the brief's own rule (lib/leads/brief-figures.ts) worked out from the records: a sweet spot when like-for-like leads won more often, with 10+ decided and 3+ a side */
+const sweetNow = () => {
+  const all = `l.stage in ('Won','Lost') and l.deleted_at is null and l.direct = 0`
+  const likeN = Number(one(`select count(*) from leads l where ${all} and ${BAND_SQL}`)), likeW = Number(one(`select count(*) from leads l where ${all} and ${BAND_SQL} and l.stage = 'Won'`))
+  const restN = Number(one(`select count(*) from leads l where ${all} and not (${BAND_SQL})`)), restW = Number(one(`select count(*) from leads l where ${all} and not (${BAND_SQL}) and l.stage = 'Won'`))
+  return { likeN, likeW, restN, restW, spot: likeN + restN >= 10 && likeN >= 3 && restN >= 3 && likeW > 0 && likeW / likeN > restW / restN }
+}
 const PDF = Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n')
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64')
 const PROBE = 'probe-up-pl-'   // every synthetic lead's id starts so
@@ -67,7 +80,7 @@ const PROBE = 'probe-up-pl-'   // every synthetic lead's id starts so
     const m = /(\d+) passed · (\d+) failed/.exec(out)
     ok(!!m && m[2] === '0' && Number(m[1]) >= 30, `the pure rules hold (${m ? `${m[1]} passed · ${m[2]} failed` : 'no tally'})`, out.split('\n').filter((l) => l.includes('✗')).join(' | '))
   })
-  if (!OLIVIA) { console.error('Olivia Martinez (New) is needed'); process.exit(2) }
+  if (!OLIVIA) { console.error('a lead in New is needed'); process.exit(2) }
 
   const START = Date.now() - 5000
   const KEEP = { you: one(`select id from members where is_you = 1`), rules: one(`select value from settings where key = 'notification_rules'`), certs: one(`select count(*) from studio_registration_files`),
@@ -100,7 +113,9 @@ const PROBE = 'probe-up-pl-'   // every synthetic lead's id starts so
       /* (the pending calls build 2026-11-03, a deliberate change — card c21, R198) a base with its own past record leads the nudge into its figure (a colon) */
       ok(/Fresh lead · respond fast/.test(t0) && (sameDayBase > 0 ? /Call or WhatsApp within 24h: leads contacted same-day reach Met \d+\.\d× more often\./ : /Call or WhatsApp within 24h\./).test(t0), 'Olivia’s first brief keeps its tag and its nudge', t0.slice(0, 160))
       if (sameDayBase === 0) ok(!/×/.test(t0) && !/more often/.test(t0), `with ${decided} decided leads and none contacted on its first day, no figure is quoted (the mock’s “3.1×” is gone)`, t0.slice(0, 300))
-      ok(!/Budget fit · strong match|sweet spot/.test(t0), 'no like-for-like wins on record → no Budget fit brief, no sweet spot', t0.slice(0, 300))
+      /* (the sales demo 2026-12-01, a deliberate change) the rebuilt demo's own record may hold like-for-like wins for this lead: the brief says the sweet spot exactly when the records do */
+      const spot0 = sweetNow()
+      ok(/Budget fit · strong match|sweet spot/.test(t0) === spot0.spot, `${spot0.likeW} of ${spot0.likeN} like-for-like won against ${spot0.restW} of ${spot0.restN} → ${spot0.spot ? 'the Budget fit brief is said' : 'no Budget fit brief, no sweet spot'}`, t0.slice(0, 300))
       await shot(d, '1-brief-base-1440', { clip: { x: 0, y: 0, width: 1440, height: 1024 } })
       await go(p, `/leads/${OLIVIA}`)
       const tp = await brief(p)
@@ -114,7 +129,8 @@ const PROBE = 'probe-up-pl-'   // every synthetic lead's id starts so
       const now = Math.floor(Date.now() / 1000)
       const mk = (i, stage, met) => {
         const id = `${PROBE}${i}`
-        sql(`insert into leads (id, name, phone, source, property_type, budget_minor, stage, created_at, updated_at) values ('${id}', 'Probe Decided ${i}', '9000000${i}', 'Website', 'HDB 4-Room', 7000000, '${stage}', ${now - 600}, ${now})`)
+        /* (the sales demo 2026-12-01, a deliberate change) like-for-like with the lead under test: its own type and budget */
+        sql(`insert into leads (id, name, phone, source, property_type, budget_minor, stage, created_at, updated_at) values ('${id}', 'Probe Decided ${i}', '9000000${i}', 'Website', '${(LEAD.type ?? '').replace(/'/g, "''")}', ${LEAD.budget}, '${stage}', ${now - 600}, ${now})`)
         sql(`insert into stage_logs (id, lead_id, from_stage, to_stage, payload, created_at) values ('${id}-c', '${id}', 'New', 'Contacted', '{}', ${now - 300})`)
         if (met) sql(`insert into stage_logs (id, lead_id, from_stage, to_stage, payload, created_at) values ('${id}-m', '${id}', 'Contacted', 'Met', '{}', ${now - 200})`)
         sql(`insert into stage_logs (id, lead_id, from_stage, to_stage, payload, created_at) values ('${id}-e', '${id}', '${met ? 'Met' : 'Contacted'}', '${stage}', '{}', ${now - 100})`)
@@ -131,13 +147,10 @@ const PROBE = 'probe-up-pl-'   // every synthetic lead's id starts so
       if (expected !== null && expected > 1) ok(!!m1 && Number(m1[1]) === expected, `five decided leads contacted on their first day (4 reached Met) against ${Ln} contacted later (${Lm} reached Met) → “reach Met ${expected.toFixed(1)}× more often”`, t1.slice(0, 300))
       ok(/Call or WhatsApp within 24h:/.test(t1), '…the nudge leads into the figure again (its colon back)')
       /* like-for-like: HDB 4-Room in S$60,000 – S$100,000 — won more often than the studio's other decided leads? */
-      const band = `l.property_type = 'HDB 4-Room' and l.budget_minor >= 6000000 and l.budget_minor < 10000000`
-      const all = `l.stage in ('Won','Lost') and l.deleted_at is null and l.direct = 0`
-      const likeN = Number(one(`select count(*) from leads l where ${all} and ${band}`)), likeW = Number(one(`select count(*) from leads l where ${all} and ${band} and l.stage = 'Won'`))
-      const restN = Number(one(`select count(*) from leads l where ${all} and not (${band})`)), restW = Number(one(`select count(*) from leads l where ${all} and not (${band}) and l.stage = 'Won'`))
-      const spot = likeN + restN >= 10 && likeN >= 3 && restN >= 3 && likeW > 0 && likeW / likeN > restW / restN
+      /* (the sales demo 2026-12-01, a deliberate change) the lead's own band, worked out from the records (`sweetNow`) */
+      const { likeN, likeW, restN, restW, spot } = sweetNow()
       ok(/sweet spot/.test(t1) === spot, `like-for-like: ${likeW} of ${likeN} won against ${restW} of ${restN} → ${spot ? 'the sweet spot and its tag are said' : 'no sweet spot'}`, t1.slice(0, 400))
-      if (spot) ok(/Budget fit · strong match/.test(t1) && /S\$70\.5K on a HDB 4-Room sits in your studio's sweet spot\./.test(t1), '…“S$70.5K on a HDB 4-Room sits in your studio’s sweet spot.” under “Budget fit · strong match”')
+      if (spot) ok(/Budget fit · strong match/.test(t1) && new RegExp(`S\\$[\\d.,]+[KM]? on a ${(LEAD.type ?? '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} sits in your studio.s sweet spot\\.`).test(t1), '…“<budget> on a <type> sits in your studio’s sweet spot.” under “Budget fit · strong match”')
       if (spot) ok(/Open with a matching portfolio piece(: leads like this one book a meet \d+\.\d× more often\.|\.)/.test(t1) && !/shown a like-for-like project/.test(t1), '…its figure says what the record holds (“leads like this one book a meet n×”), never “shown a like-for-like project”')
       await shot(d, '1-brief-figures-1440', { clip: { x: 0, y: 0, width: 1440, height: 1024 } })
       await go(p, `/leads/${OLIVIA}`)
@@ -322,8 +335,10 @@ const PROBE = 'probe-up-pl-'   // every synthetic lead's id starts so
     /* ── 4 · the stand-in words ── */
     await step('4 · Company › Integrations: the stand-in lines name “Try it”', async () => {
       await go(d, '/company/integrations')
-      const email = await d.locator('[data-testid="int-simulated-email"]').innerText().catch(() => '')
-      const meta = await d.locator('[data-testid="int-simulated-meta"]').innerText().catch(() => '')
+      /* (the sales demo 2026-12-01, a deliberate change — the calm UI build's Demo chip) the sentence is the chip's tooltip, carried as its aria-label: read it there, not from the chip's own text */
+      const words = async (id) => (await d.locator(`[data-testid="${id}"]`).getAttribute('aria-label').catch(() => '')) ?? ''
+      const email = await words('int-simulated-email')
+      const meta = await words('int-simulated-meta')
       ok(/Try it plays one/.test(email) && !/Simulate an enquiry/.test(email), 'the email intake’s line: “…Try it plays one.”', email)
       ok(/once connected, Try it plays one/.test(meta) && !/Simulate a form submission/.test(meta), 'Meta Lead Ads’ line: “…once connected, Try it plays one.”', meta)
       ok(await d.getByRole('button', { name: /^Try it$/ }).count() >= 1, '…as the button reads')

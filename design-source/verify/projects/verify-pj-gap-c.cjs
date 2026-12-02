@@ -51,6 +51,9 @@ const TODAY = Math.floor((Date.now() + 8 * 3_600_000) / DAY)   // (Vicky’s pen
   const leadOf = (pid) => sql(`select lead_id from projects where id='${pid}'`)
   const ryanLead = leadOf(ryan), benLead = leadOf(ben), marcusLead = leadOf(marcus)
   const ids = `'${ryan}','${ben}','${marcus}'`, leads = `'${ryanLead}','${benLead}','${marcusLead}'`
+  /* (the sales demo 2026-12-01, a deliberate change) F6/F15: the Schedule says a client's full name where it said the first word — read from the records */
+  const clientOf = (pid) => sql(`select l.name from projects p join leads l on l.id = p.lead_id where p.id = '${pid}'`)
+  const BEN = clientOf(ben), RYN = clientOf(ryan)
   const M = (pid, title) => sql(`select id from project_milestones where project_id='${pid}' and title='${title.replace(/'/g, "''")}' and deleted_at is null`)
   const endOf = (pid, title) => dayNum(Number(sql(`select end_date from project_milestones where project_id='${pid}' and title='${title}' and deleted_at is null`)) * 1000)
   /* what the run may change, kept to put back: the three projects' records, the bell, two settings */
@@ -146,6 +149,9 @@ const TODAY = Math.floor((Date.now() + 8 * 3_600_000) / DAY)   // (Vicky’s pen
       /* (12) its words and a colour, saved with one sentence and one Undo */
       await panel().getByLabel('Description').fill('Two coats throughout; the feature wall in Sage Whisper.')
       /* (the restore 2026-10-31, a deliberate change — R-129) the bar's colour is open in the panel again — no More options in front of it */
+      /* (the sales demo 2026-12-01, a deliberate change — F26) the panel's rarely-used options (Bar colour, Waiting on someone, the payment link) rest under one "More" line, open when one of them is set: the chips are one press
+         away, with no "More options" level in front of them */
+      { const fold = panel().locator('[data-testid="panel-more-fold"]'); if (await fold.getAttribute('aria-expanded') === 'false') { await fold.click(); await p.waitForTimeout(300) } }
       ok(await panel().locator('[data-testid="panel-more-options"]').count() === 0 && await panel().locator('[data-testid="panel-color"]').isVisible(), 'the Bar colour chips show in the panel without a press')
       await panel().locator('[data-testid="panel-color"]').getByRole('radio', { name: 'Teal' }).click()
       await p.locator('[data-testid="panel-save"]').click(); await p.waitForTimeout(1600)
@@ -208,6 +214,9 @@ const TODAY = Math.floor((Date.now() + 8 * 3_600_000) / DAY)   // (Vicky’s pen
     // ── (5) more time: asked by a Designer, answered by an Owner ────────────────────────────────────────────────────────────────────────
     await section('More time asked and answered', async () => {
       const carp = M(ryan, 'Carpentry fabrication'), paint = M(ryan, 'Painting')
+      /* (the sales demo 2026-12-02, a deliberate change) the open ask is a week past Carpentry's CURRENT last day at every restore (repair R80 writes it from the milestone) — the probe no longer plants it; the line below asserts it as the demo holds it */
+      sql(`update project_milestones set status = 'blocked', done_at = NULL where id = '${M(ryan, 'Electrical & plumbing')}'`)   // Electrical & plumbing is done in the rebuilt demo and a done milestone asks for no more time: planted as it stood (blocked, still open) (the snapshot puts it back)
+      ok(sql(`select count(*) from project_milestone_extensions x join project_milestones m on m.id = x.milestone_id where x.milestone_id = '${carp}' and x.status = 'pending' and x.from_end = m.end_date and x.to_end = m.end_date + 7 * 86400`) === '1', 'the open ask is a week past the milestone’s current last day (the demo’s own record)')
       await go(`/projects/${ryan}/schedule`)
       /* (the restore 2026-10-31, a deliberate change — R-126) the band above the list says what waits on an Owner again, with its Open it */
       /* (the standard page 2026-11-25, a deliberate change) the demo's Schedule has no top: the band says it again, as before 24 Nov */
@@ -235,7 +244,7 @@ const TODAY = Math.floor((Date.now() + 8 * 3_600_000) / DAY)   // (Vicky’s pen
       await bellRow.locator('button').first().click(); await p.waitForTimeout(2200)
       /* (the calm UI build 2026-10-27, a deliberate change — 1-03 · 1-20) the row goes to `/dashboard?review=<record>`; the inbox reads it once and lets
          the address go (needs-inbox.tsx — a reload doesn't open it again), so the rule is read on the page: the Dashboard, its Review pane open on this ask */
-      ok(/\/dashboard(\?|$)/.test(p.url()) && await p.locator('[data-testid="review-pane"]').first().isVisible().catch(() => false) && /Michelle asks for 7 days more on Carpentry fabrication/.test(await p.locator('[data-testid="review-pane"]').first().innerText().catch(() => ''))   /* (Urban Home's sheet 2026-11-21, a deliberate change) the ask's words are worked out live, in days — (round 6 2026-11-22) and the stored bell row says the same */, 'its row opens the Dashboard’s Review pane on the ask')
+      ok(/\/dashboard(\?|$)/.test(p.url()) && await p.locator('[data-testid="review-pane"]').first().isVisible().catch(() => false) && /Michelle( \w+)? asks for 7 days more on Carpentry fabrication/.test(await p.locator('[data-testid="review-pane"]').first().innerText().catch(() => ''))   /* (the sales demo 2026-12-01, a deliberate change) F6/F15: the live words name the member in full */   /* (Urban Home's sheet 2026-11-21, a deliberate change) the ask's words are worked out live, in days — (round 6 2026-11-22) and the stored bell row says the same */, 'its row opens the Dashboard’s Review pane on the ask')
       await go(`/projects/${ryan}/schedule?open=${carp}`)
       ok(await panel().locator('[data-testid="panel-more-ask"]').isVisible(), '…and the milestone’s own panel holds the ask')
       await shot('more-ask-panel-1440')
@@ -350,7 +359,7 @@ const TODAY = Math.floor((Date.now() + 8 * 3_600_000) / DAY)   // (Vicky’s pen
       const ticks = p.locator('[data-testid="share-tick"]')
       const total = await ticks.count()
       await ticks.nth(total - 1).click({ force: true }); await p.waitForTimeout(300)
-      ok(new RegExp(`Share ${total - 1} of ${total} changes`).test(await p.locator('[data-testid="share-confirm"]').innerText()) && /1 change held back — Benjamin keeps seeing it as shared before/.test(await p.locator('[data-testid="share-held"]').innerText()), `one change held back: "Share ${total - 1} of ${total} changes"`)
+      ok(new RegExp(`Share ${total - 1} of ${total} changes`).test(await p.locator('[data-testid="share-confirm"]').innerText()) && new RegExp(`1 change held back — ${BEN} keeps seeing it as shared before`).test(await p.locator('[data-testid="share-held"]').innerText()), `one change held back: "Share ${total - 1} of ${total} changes"`)
       await shot('share-ticks-1440')
       const heldTitle = (await p.locator('[data-testid="share-changes"] li').nth(total - 1).locator('[class*="changeName"]').innerText()).trim()
       const lastId = sql(`select id from project_milestones where project_id='${ben}' and title='${heldTitle.replace(/'/g, "''")}' and deleted_at is null`)
@@ -366,7 +375,7 @@ const TODAY = Math.floor((Date.now() + 8 * 3_600_000) / DAY)   // (Vicky’s pen
       const mas = M(ben, 'Masonry & tiling'), el = M(ben, 'Electrical & plumbing')
       await go(`/projects/${ben}/schedule?open=${el}`)
       { const at = sql(`select resolved_at from project_milestones where id='${el}'`)   // (S45C) the day it was resolved, from its record
-        ok(reOf(`Resolved ${dayMonthOf(at)} — Benjamin reads: “Moved both kitchen sockets up to 1,100 mm`).test(await panel().innerText()), `Benjamin’s “not right”, resolved ${dayMonthOf(at)}: the note he reads, on the stage`) }
+        ok(reOf(`Resolved ${dayMonthOf(at)} — ${BEN} reads: “Moved both kitchen sockets up to 1,100 mm`).test(await panel().innerText()), `Benjamin’s “not right”, resolved ${dayMonthOf(at)}: the note he reads, on the stage`) }
       const inv = panel().locator('[data-testid="panel-invoice"]')
       ok(await inv.count() >= 1 && /money\?open=/.test(await inv.first().getAttribute('href')), 'its invoice in the panel, opening on Money')
       await shot('panel-invoices-1440')
@@ -375,7 +384,7 @@ const TODAY = Math.floor((Date.now() + 8 * 3_600_000) / DAY)   // (Vicky’s pen
       await panel().locator('[data-testid="panel-resolve"]').click(); await p.waitForTimeout(400)
       await dialog().getByLabel(/What you changed/).fill('Re-grouted the window line — the photos are in Updates.')
       await dialog().locator('[data-testid="resolve-dialog-go"]').click(); await p.waitForTimeout(1600)
-      ok(/marked resolved — Benjamin reads your note and is asked to confirm it again/.test(await snack().innerText()) && sql(`select coalesce(confirm_answer,'')||'|'||resolved_note from project_milestones where id='${mas}'`) === '|Re-grouted the window line — the photos are in Updates.', 'Mark resolved: the note on the stage, Benjamin asked again')
+      ok(new RegExp(`marked resolved — ${BEN} reads your note and is asked to confirm it again`).test(await snack().innerText()) && sql(`select coalesce(confirm_answer,'')||'|'||resolved_note from project_milestones where id='${mas}'`) === '|Re-grouted the window line — the photos are in Updates.', 'Mark resolved: the note on the stage, Benjamin asked again')
       await undo()
       ok(sql(`select confirm_answer||'|'||coalesce(resolved_note,'') from project_milestones where id='${mas}'`) === 'changes|', 'Undo: his answer stands again, no note')
       /* (10) the prompts */
@@ -384,7 +393,7 @@ const TODAY = Math.floor((Date.now() + 8 * 3_600_000) / DAY)   // (Vicky’s pen
       await row('Painting').locator('[data-testid="milestone-kebab"]').click(); await p.waitForTimeout(300)
       await p.getByRole('menuitemradio', { name: 'In progress' }).click(); await p.waitForTimeout(1600)
       const nudge = p.locator('[data-testid="schedule-nudge"]')
-      ok(/Painting has started — tell Ryan, or line up its to-dos/.test(await nudge.innerText()) /* (the menu 2026-11-19, a deliberate change) */ && (await nudge.locator('[data-testid="nudge-update"]').getAttribute('href')).includes(`updates?new=1&milestone=${paint}`), 'Started: the prompt — Post an update (the milestone picked) · Add tasks')
+      ok(new RegExp(`Painting has started — tell ${RYN}, or line up its to-dos`).test(await nudge.innerText()) /* (the menu 2026-11-19, a deliberate change) */ && (await nudge.locator('[data-testid="nudge-update"]').getAttribute('href')).includes(`updates?new=1&milestone=${paint}`), 'Started: the prompt — Post an update (the milestone picked) · Add tasks')
       ok(sql(`select started_at is not null from project_milestones where id='${paint}'`) === '1', 'the day it started is logged')
       await shot('nudge-started-1440')
       await undo()
@@ -407,7 +416,11 @@ const TODAY = Math.floor((Date.now() + 8 * 3_600_000) / DAY)   // (Vicky’s pen
 
     // ── (11) a milestone's tasks edited in place; (1) someone outside the studio ─────────────────────────────────────────────────────────
     await section('Tasks in the panel, outside people', async () => {
+      /* (the sales demo 2026-12-01, a deliberate change) the two outside people the Tasks read are read from the records (the demo's quartz fitter is Hup Lee Stone Works now; the laminate supplier's firm changed) */
+      const STONE = sql(`select external_name from lead_tasks where id = '${sql(`select id from lead_tasks where lead_id='${benLead}' and title='Install the quartz countertop'`)}'`)
+      const LAMI = sql(`select external_name from lead_tasks where lead_id='${benLead}' and title='Wardrobe laminate delivered'`).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
       const quartz = sql(`select id from lead_tasks where lead_id='${benLead}' and title='Install the quartz countertop'`)
+      sql(`update lead_tasks set done = 0 where id = '${quartz}'`)   // (the sales demo 2026-12-01, a deliberate change) the rebuilt demo has this to-do done, and a done to-do rests under the panel's "Done · n" fold: planted as open in the probe's own copy (the snapshot puts it back)
       await go(`/projects/${ben}/schedule?open=${M(ben, 'Carpentry fabrication')}`)
       /* (the to-do consistency round 2026-11-20, a deliberate change) — #5: the inline form went; a milestone's to-do opens its OWN panel in place (TaskPanelAnywhere), over the milestone's — its
          outside person, Send on WhatsApp, its notes and its members are that panel's (REG-5602 · REG-5651) */
@@ -415,7 +428,7 @@ const TODAY = Math.floor((Date.now() + 8 * 3_600_000) / DAY)   // (Vicky’s pen
       await t.locator('[data-testid="panel-task-open"]').click(); await p.waitForTimeout(1800)
       const tp = p.locator('aside[role="dialog"]').filter({ has: p.locator('[data-testid="panel-notes"]') }).last()
       { const out = tp.locator('section[aria-label="Outside the studio"]')
-        ok(/Ah Seng Stone Works/.test(await out.innerText().catch(() => '')) && /^Sent on WhatsApp/.test(await out.getByTestId('outside-sent').innerText().catch(() => '')) && await out.getByTestId('outside-send').count() === 1, 'a task opens in its own panel, in place: its outside person, sent, Send on WhatsApp') }
+        ok(new RegExp(STONE).test(await out.innerText().catch(() => '')) && /^Sent on WhatsApp/.test(await out.getByTestId('outside-sent').innerText().catch(() => '')) && await out.getByTestId('outside-send').count() === 1, 'a task opens in its own panel, in place: its outside person, sent, Send on WhatsApp') }
       await tp.getByTestId('panel-notes').fill('Bring the template for the sink cut-out'); await p.keyboard.press('Tab'); await p.waitForTimeout(1500)
       ok(sql(`select description from lead_tasks where id='${quartz}'`) === 'Bring the template for the sink cut-out', 'its description saves as it is left')
       { const sarah = sql(`select name from members where id='sarah'`)
@@ -433,7 +446,7 @@ const TODAY = Math.floor((Date.now() + 8 * 3_600_000) / DAY)   // (Vicky’s pen
       await p.locator('[data-kb-row]').filter({ hasText: 'Wardrobe laminate delivered' }).first().getByRole('button', { name: /^Open Wardrobe/ }).click(); await p.waitForTimeout(900)
       const sec = p.locator('[data-testid="panel-outside"]')
       /* (the calm UI build 2026-10-27, a deliberate change — 1-23 · W-103) a supplier reads "Vendor", Finance's word (lib/leads/outside.ts OUTSIDE_LABEL; the stored kind stays `supplier`) */
-      ok(/Jason Lim \(Lamitak\)/.test(await sec.innerText()) && /Vendor · 9182 7340/.test(await sec.innerText()) && /Not sent yet/.test(await sec.innerText()), 'the task’s panel: who, a supplier (“Vendor”), their mobile, not sent yet')
+      ok(new RegExp(LAMI).test(await sec.innerText()) && /Vendor · 9182 7340/.test(await sec.innerText()) && /Not sent yet/.test(await sec.innerText()), 'the task’s panel: who, a supplier (“Vendor”), their mobile, not sent yet')
       const lam = sql(`select id from lead_tasks where lead_id='${benLead}' and title='Wardrobe laminate delivered'`)
       const [wa] = await Promise.all([ctx.waitForEvent('page', { timeout: 6000 }), sec.locator('[data-testid="outside-send"]').click()])
       await wa.waitForURL(/wa\.me/, { timeout: 5000 }).catch(() => {})
@@ -461,10 +474,10 @@ const TODAY = Math.floor((Date.now() + 8 * 3_600_000) / DAY)   // (Vicky’s pen
       await p.getByRole('button', { name: /^Filters/ }).first().click(); await p.waitForTimeout(500)
       await p.getByRole('tab', { name: /Members/ }).click(); await p.waitForTimeout(300)
       ok(await p.locator('[data-testid="filter-outside"]').count() === 2, 'Filters › Members lists the two outside people')
-      await p.locator('[data-testid="filter-outside"]').filter({ hasText: 'Ah Seng' }).click(); await p.waitForTimeout(600)
+      await p.locator('[data-testid="filter-outside"]').filter({ hasText: STONE }).click(); await p.waitForTimeout(600)
       await p.getByRole('button', { name: 'Done' }).last().click(); await p.waitForTimeout(500)
       const rows = await p.locator('[data-kb-list="task"] [data-kb-row]').allInnerTexts()
-      ok(rows.length === 1 && /Install the quartz countertop/.test(rows[0]), 'ticking Ah Seng narrows the list to his task')
+      ok(rows.length === 1 && /Install the quartz countertop/.test(rows[0]), 'ticking the stone fitter narrows the list to his task')
       await go(`/projects/${ben}/tasks`)
       await p.getByRole('searchbox').first().fill('Lamitak').catch(async () => { await p.getByPlaceholder(/Search/).first().fill('Lamitak') }); await p.waitForTimeout(600)
       ok((await p.locator('[data-kb-list="task"] [data-kb-row]').allInnerTexts()).every((t) => /Wardrobe laminate/.test(t)), 'the search finds a task by its outside person')
@@ -472,7 +485,7 @@ const TODAY = Math.floor((Date.now() + 8 * 3_600_000) / DAY)   // (Vicky’s pen
       /* a lead's task has it too — one Tasks tab */
       const plainLead = sql(`select l.id from leads l where l.deleted_at is null and coalesce(l.direct,0)=0 and l.stage <> 'Won' and exists (select 1 from lead_tasks t where t.lead_id=l.id) limit 1`)
       await go(`/leads/${plainLead}/tasks`)
-      await p.locator('[data-kb-row]').first().getByRole('button', { name: /^Open / }).click(); await p.waitForTimeout(800)
+      await p.locator('[data-kb-row]').first().locator('[data-kb-open]').click(); await p.waitForTimeout(800)   // (the sales demo 2026-12-01, a deliberate change) the first row has two "Open …" presses now: the row's own open is the title's (`data-kb-open`)
       ok(await p.locator('[data-testid="panel-outside"]').isVisible(), 'a lead’s task offers someone outside the studio too')
     })
 

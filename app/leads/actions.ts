@@ -225,6 +225,7 @@ export async function moveStage(input: {
   })
   const planned = input.toStage === 'Contacted' ? await planFromContactLog(input.leadId, input.payload, now) : null   // (pending modules S23) an in-person next step is a planned meeting
   if (input.toStage === 'Won') await recordWonUpload(input.leadId, input.payload, now, won.file)   // (REG-632, contracts parity Q-14) the uploaded signed contract is a contract — (S03) its PDF kept
+  if (input.toStage === 'Won') await signSentQuote(input.leadId, input.payload)   // (the sales demo 2026-12-01, A1-9) Won on an uploaded signed quote: the sent quote's record says Signed
   /* (REG-911, Projects Q-02) Won creates the project in the same press — after the uploaded contract above, so the project names it. */
   const made = input.toStage === 'Won' ? await ensureProjectForLead(input.leadId, { payload: input.payload, at: now, wonQuoteFile: won.wonQuoteFile }) : null
   if (input.toStage === 'Quote Sent') await keepQuoteSentUpload(input.leadId, input.payload, won.quoteFile, now)   // (pending modules S05) the uploaded quote, kept with its bytes
@@ -263,6 +264,27 @@ export async function fetchUsualSplit(): Promise<{ name: string; meta: string; p
 export async function fetchQuoteSendRule(): Promise<{ approvalRequired: boolean; approver: boolean }> {
   const [approval, viewer] = await Promise.all([fetchQuoteApproval(), fetchViewer()])
   return { approvalRequired: approval === 'required', approver: await isApprover(viewer.id, viewer.role) }
+}
+
+/**
+ * (the sales demo 2026-12-01, audit A1-9 — Vicky: "build all the pending items as recommended") A lead Won on an UPLOADED signed quote: the quote the
+ * Quote Sent step sent (a system quote) was the one signed on paper, so the record says Signed — through the quote's own status path
+ * (`setQuoteStatus`: signed_at, the frozen amount, the follow-up closed, the sent paper kept), never a bare UPDATE. Writes only when the Quote Sent step
+ * named a system quote that is still Approved or With client; a Quote Sent step that itself used an uploaded file has no quote record (nothing to stamp),
+ * and a quote already Confirmed or Signed, one that offers two grades (the pick is asked first) or a role the desk refuses is left as it is.
+ */
+async function signSentQuote(leadId: string, wonPayload: unknown): Promise<void> {
+  const w = (wonPayload && typeof wonPayload === 'object' ? wonPayload : {}) as Partial<WizardData>
+  if (w.wonQuoteTab !== 'upload' || !w.wonQuoteUploaded) return
+  const { stageLogs } = await import('@/lib/db/schema')
+  const { desc } = await import('drizzle-orm')
+  const [sent] = await db.select({ payload: stageLogs.payload }).from(stageLogs).where(and(eq(stageLogs.leadId, leadId), eq(stageLogs.toStage, 'Quote Sent'))).orderBy(desc(stageLogs.createdAt)).limit(1)
+  const p = (sent?.payload && typeof sent.payload === 'object' ? sent.payload : {}) as Partial<WizardData>
+  if (p.quoteTab !== 'system' || (!p.quoteSelectedId && !p.quoteSelected)) return
+  const rows = await db.select().from(quotes).where(and(eq(quotes.leadId, leadId), isNull(quotes.deletedAt), isNull(quotes.archivedAt), eq(quotes.kind, 'quote')))
+  const q = (p.quoteSelectedId ? rows.find((r) => r.id === p.quoteSelectedId) : undefined) ?? rows.find((r) => r.title === p.quoteSelected)
+  if (!q || (q.status !== 'Approved' && q.status !== 'Sent to Client')) return
+  try { const { setQuoteStatus } = await import('@/app/leads/quotes-actions'); await setQuoteStatus(q.id, 'Signed') } catch { /* a rule refused it (two grades, a role): the quote keeps its state */ }
 }
 
 /**
@@ -1054,6 +1076,7 @@ export async function updateStageDetails(input: { leadId: string; stage: string;
     .orderBy(desc(stageLogs.createdAt)).limit(1)
   const won = splitStageFiles(input.data); input = { ...input, data: won.payload }   // (pending modules S03) the PDF kept, never in the log
   if (input.stage === 'Won') await recordWonUpload(input.leadId, input.data, new Date(), won.file)   // (REG-632, contracts parity Q-14)
+  if (input.stage === 'Won') await signSentQuote(input.leadId, input.data)   // (the sales demo 2026-12-01, A1-9) a corrected Won step with an uploaded signed quote
   if (input.stage === 'Quote Sent') await keepQuoteSentUpload(input.leadId, input.data, won.quoteFile, new Date())   // (pending modules S05)
   if (input.stage === 'Won' && won.wonQuoteFile) {   // (pending modules S05) a corrected Won step's new upload, kept with its bytes once the project names it
     const d = input.data as { wonQuoteTab?: string; wonQuoteUploaded?: string | null }

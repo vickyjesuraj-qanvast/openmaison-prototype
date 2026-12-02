@@ -29,6 +29,7 @@ import { PORTAL_LINKS_ID, PortalLinksCard, PortalSectionsCard, PortalWelcomeCard
 import { bringCardIntoView, useHashLanding } from '@/components/company/use-hash-landing'
 import { privacyStepLine } from '@/lib/portal/links'
 import styles from './portal-setup.module.css'
+import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Interiors’", never "Interiors’s"
 
 /* (pending modules S10 — card held:maison-ai, "Company › Client portal set-up's words-only suggestions") each is asked and answered from the records:
    the portal's own sign-in rule, Company › Client portal's switches, the clients' visits (lib/maison-ai/answers/clients.ts) */
@@ -132,7 +133,7 @@ export function PortalSetupView({ data, from }: { data: PortalSetup; from?: stri
         : data.pay.bank ? `${data.pay.entity} · bank transfer, from Settings › Profile. Add a PayNow ID there too.`
         : `Add the bank and PayNow your clients pay into, under ${data.pay.entity} in Settings › Profile.`,
       /* (fix-G, G-07) the hash after the query, so the page lands on the entities card with its way back */
-      action: { label: 'Open Profile', run: () => router.push(`${withFrom('/company/profile', here)}#entities`) },
+      action: { label: 'Open profile', run: () => router.push(`${withFrom('/company/profile', here)}#entities`) },
     },
     /* (pending modules S13 — card held:client-portal, the PDPA revisit) a portal that signs people in by their number links the studio's
        privacy notice; done once it does */
@@ -144,7 +145,7 @@ export function PortalSetupView({ data, from }: { data: PortalSetup; from?: stri
     },
     {
       key: 'test', title: 'Try it yourself', done: !!settings.testedAt,
-      line: settings.testedAt ? `Done ${shortDay(settings.testedAt)}. Open it again any time — nothing you do there is recorded.` : sample ? `Open ${sample.client}’s page as they see it — read-only, nothing you do there is recorded.` : data.clients.length ? 'Only a client’s team, Owners and Admins open the portal as the client.' : 'Invite a client first — then open the portal as them.',
+      line: settings.testedAt ? `Done ${shortDay(settings.testedAt)}. Open it again any time — nothing you do there is recorded.` : sample ? `Open ${possessive(sample.client)} page as they see it — read-only, nothing you do there is recorded.` : data.clients.length ? 'Only a client’s team, Owners and Admins open the portal as the client.' : 'Invite a client first — then open the portal as them.',
       action: testHref ? { label: testLabel, run: openTest } : null,
     },
   ]
@@ -230,11 +231,11 @@ export function PortalSetupView({ data, from }: { data: PortalSetup; from?: stri
               <div className={styles.preview}>
                 {sample ? (
                   <>
-                    <p className={styles.previewHelp}>{`The real page, opened with ${sample.client}’s ${sample.project ? 'project' : 'page'} — read-only.`}</p>
+                    <p className={styles.previewHelp}>{`The real page, opened with ${possessive(sample.client)} ${sample.project ? 'project' : 'page'} — read-only.`}</p>
                     {/* (fix-G, G-17) exactly what a client sees: no studio strip (`frame=1`), the paused notice while paused (a new frame when it
                         changes), and it scrolls */}
                     <div className={styles.phone}>
-                      <iframe key={settings.paused ? 'paused' : 'live'} src={`${portalPath(slug, 'preview')}?client=${encodeURIComponent(sample.leadId)}&frame=1`} title={`${sample.client}’s page`} tabIndex={-1} loading="lazy" data-testid="portal-frame" />
+                      <iframe key={settings.paused ? 'paused' : 'live'} src={`${portalPath(slug, 'preview')}?client=${encodeURIComponent(sample.leadId)}&frame=1`} title={`${possessive(sample.client)} page`} tabIndex={-1} loading="lazy" data-testid="portal-frame" />
                     </div>
                   </>
                 ) : <p className={styles.previewEmpty}>{data.clients.length ? 'A client’s page shows here for their team, Owners and Admins.' : 'Invite a client and their page shows here.'}</p>}

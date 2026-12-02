@@ -2,11 +2,11 @@
  * ── R201 · Volume tiers, in the demo (Cut 8 — Yash's INV-111, the c2 answer A: "tiers on the Price book item, applied when a linked line's
  *    quantity changes"; a studio asked) ──
  * One Price book item carries tiers, as its Owner would set them by hand in the item dialog (with its History row, REG-343): the 600×600
- * homogeneous tiles from Hafary (S$11.00 a sqft) sell at S$10.50 from 500 sqft and S$10.00 from 1,000 sqft — the floor of a 4-room flat and of a
+ * homogeneous tiles from Tanglin Tile House (S$11.00 a sqft) sell at S$10.50 from 500 sqft and S$10.00 from 1,000 sqft — the floor of a 4-room flat and of a
  * whole house. No quote line is linked to that item, so no figure the demo already shows moves: a line takes a tier only once someone adds the
  * tiles to a quote and types a quantity past 500.
  *   · written only while the item has no tiers and its History never named any (a member's own choice, even an emptied one, stays);
- *   · Soon Bee Huat's same tiles keep none — the book shows an item with tiers beside one without.
+ *   · Pasir Panjang Timber Trading's same tiles keep none — the book shows an item with tiers beside one without.
  * Idempotent. Its checks close the run (`volumeTierChecks`).
  */
 import type { Client } from '@libsql/client'
@@ -30,7 +30,7 @@ export async function repairVolumeTiers({ client, note }: Ctx): Promise<void> {
   const at = Math.min(now - 3600, Math.max(now - 4 * 86400, it.created_at + 3600, (it.updated_at ?? 0) + 60, last + 60))
   await client.execute({ sql: `UPDATE price_book_items SET tiers_json = ?, updated_at = ?, updated_by = ? WHERE id = ?`, args: [R201_TIERS, at, SET_BY, R201_ITEM] })
   await client.execute({ sql: `INSERT INTO price_book_changes (id, item_id, kind, changes, note, by, at) VALUES (?, ?, 'edited', ?, NULL, ?, ?)`, args: [`pbc-r201-${R201_ITEM}`, R201_ITEM, JSON.stringify({ tiersJson: [null, R201_TIERS] }), SET_BY, at] })
-  note('the Hafary tiles sell at S$10.50 from 500 sqft and S$10.00 from 1,000 sqft')
+  note('the Tanglin Tile House tiles sell at S$10.50 from 500 sqft and S$10.00 from 1,000 sqft')
 }
 
 /** The checks the run closes with: every item's tiers read as themselves (the one stored form), the demo's are there with their History row, and

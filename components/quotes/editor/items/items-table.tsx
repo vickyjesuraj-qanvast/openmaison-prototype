@@ -123,6 +123,7 @@ function columnTexts(key: ColumnKey, display: Display[], items: QuoteItem[], rat
   return out
 }
 import sec from './items-section.module.css'
+import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Interiors’", never "Interiors’s"
 
 /** A drag-fill in progress: its column, the cell it copies, the row the pointer is over; (S45C) a run's cells; (RBI2) a range's — each column's. */
 type FillState = { col: ColumnKey; from: string; to: string | null; run?: string[]; rect?: Map<ColumnKey, string[]> }
@@ -1156,7 +1157,7 @@ function SectionFoot({ d, columns, layout, colW, colStyle, autonumber, itemStyle
   onFoot: RowHandlers['onFoot']; drag?: { dragStyle?: CSSProperties } }) {
   const name = d.section.name.trim() || (d.parts ? 'the line' : d.top ? 'New section' : 'New sub-section')
   return (
-    <div className={styles.footRow} role="row" aria-label={d.parts ? `The end of ${name}’s parts` : `The end of ${name}`} data-section-foot={d.section.id} data-parts-foot={d.parts ? d.section.id : undefined} data-drag-id={`foot:${d.section.id}`} data-depth={d.depth} style={drag?.dragStyle}>
+    <div className={styles.footRow} role="row" aria-label={d.parts ? `The end of ${possessive(name)} parts` : `The end of ${name}`} data-section-foot={d.section.id} data-parts-foot={d.parts ? d.section.id : undefined} data-drag-id={`foot:${d.section.id}`} data-depth={d.depth} style={drag?.dragStyle}>
       <div role="cell" className={`${styles.cell} ${styles.colSel}`} />
       {autonumber ? <div role="cell" className={`${styles.cell} ${styles.colNum}`} /> : null}
       <RevisionCell />
@@ -1372,7 +1373,7 @@ function AddItemRow({ number, autonumber, priceBook, sections, propertyType, onC
       <div className={styles.addInner} role="cell">
         {autonumber ? <span className={styles.addNum}>{number}</span> : null}
         <div ref={anchor} className={styles.addField}>
-          <TextField label="Add Item" value={q} size="s" inputRef={inputRef} onChange={(v) => { setQ(v); setActive(-1); if (!open) setOpen(true) }} onKeyDown={onKey}
+          <TextField label="Add item" value={q} size="s" inputRef={inputRef} onChange={(v) => { setQ(v); setActive(-1); if (!open) setOpen(true) }} onKeyDown={onKey}
                      inputProps={{ role: 'combobox', 'aria-expanded': open, 'aria-controls': open ? listId : undefined, 'aria-autocomplete': 'list', 'aria-activedescendant': open && active >= 0 ? optId(active) : undefined, autoComplete: 'off', onBlur }} />
           <PortalMenu open={open} anchor={anchor} onClose={close} role="listbox" width={360} id={listId} className={sec.popoverMenu} autoFocus={false}>
             <div className={sec.popover}>

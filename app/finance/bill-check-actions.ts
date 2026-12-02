@@ -16,6 +16,7 @@ import {
 } from '@/lib/finance/bill-check'
 import { askBillApproval, billWaitFor } from '@/lib/finance/bill-wait'
 import { financeHref, forCosts, isRefusal, logCost, moneyHref, moneyWords, touchCosts, type ProjectCtx, type Refusal } from '@/lib/finance/server'
+import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Interiors’", never "Interiors’s"
 
 /*
  * (UAT round 4 — rows 561 · 361, his pick 2026-11-01, as recommended: "a check, not a second approval") A supplier bill sent to the project's
@@ -109,7 +110,7 @@ export async function askBillCheck(o: { asks: CheckAsk[]; note?: string | null }
     if (s.b.checkState === 'asked' && s.b.checkOf) await dropRows('bill_check', s, s.b.checkOf)
     const eventId = s.ctx ? await logCost(s.ctx, 'project_bill_check_asked', { id: s.b.id, title: s.b.reference, vendor: s.vendor, to: moneyWords(s.b.totalMinor), of: member, note }, s.viewer.id) : null
     const asker = await nameOf(s.viewer.id)
-    await notify('bill_check', [a.memberId], { title: `${asker} asks you to check ${s.vendor}’s bill ${s.b.reference}`, body: `${moneyWords(s.b.totalMinor)}${s.ctx ? ` · ${s.ctx.p.name}` : ' · the studio’s overhead'}${note ? ` — “${note}”` : ''}`,
+    await notify('bill_check', [a.memberId], { title: `${asker} asks you to check ${possessive(s.vendor)} bill ${s.b.reference}`, body: `${moneyWords(s.b.totalMinor)}${s.ctx ? ` · ${s.ctx.p.name}` : ' · the studio’s overhead'}${note ? ` — “${note}”` : ''}`,
       href: billHref(s, 'check'), leadId: s.ctx?.p.leadId ?? null, actorId: s.viewer.id,
       fields: { '{bill}': s.b.reference, '{vendor}': s.vendor, '{amount}': moneyWords(s.b.totalMinor), '{note}': note ? ` — “${note}”` : '' } })
     touch(s)
@@ -154,7 +155,7 @@ export async function answerBillCheck(billId: string, a: CheckAnswer): Promise<{
   const eventId = s.ctx ? await logCost(s.ctx, 'project_bill_check_answered', { id: s.b.id, title: s.b.reference, vendor: s.vendor, answer, ...(changed ? { from: moneyWords(s.b.totalMinor) } : {}), to: moneyWords(total), note: remark }, s.viewer.id) : null
   await dropRows('bill_check', s, s.viewer.id)
   const me = await nameOf(s.viewer.id)
-  const said = answer === 'not_right' ? `${me} says ${s.vendor}’s bill ${s.b.reference} isn’t right` : `${me} checked ${s.vendor}’s bill ${s.b.reference}`   // invented copy
+  const said = answer === 'not_right' ? `${me} says ${possessive(s.vendor)} bill ${s.b.reference} isn’t right` : `${me} checked ${possessive(s.vendor)} bill ${s.b.reference}`   // invented copy
   if (s.b.checkAskedBy) await notify('bill_checked', [s.b.checkAskedBy], { title: said, body: `${changed ? `${moneyWords(s.b.totalMinor)} → ${moneyWords(total)}` : moneyWords(total)}${remark ? ` — “${remark}”` : ''}`,
     href: billHref(s), leadId: s.ctx?.p.leadId ?? null, actorId: s.viewer.id, fields: { '{bill}': s.b.reference, '{vendor}': s.vendor, '{amount}': moneyWords(total), '{answer}': said, '{note}': remark ? ` — “${remark}”` : '' } })
   const review = !!wait && !waitedBefore
@@ -162,7 +163,7 @@ export async function answerBillCheck(billId: string, a: CheckAnswer): Promise<{
   touch(s)
   const sentence = answer === 'not_right'
     ? `Sent back to ${s.b.checkAskedBy ? await nameOf(s.b.checkAskedBy) : 'whoever asked'} — not right${changed ? `, at ${moneyWords(total)}` : ''}`
-    : `${s.vendor}’s bill ${s.b.reference} checked${changed ? ` — now ${moneyWords(total)}, was ${moneyWords(s.b.totalMinor)}` : ''}`   // invented copy
+    : `${possessive(s.vendor)} bill ${s.b.reference} checked${changed ? ` — now ${moneyWords(total)}, was ${moneyWords(s.b.totalMinor)}` : ''}`   // invented copy
   return { sentence, undo: { billId: s.b.id, eventId, step: 'answer', at: now.getTime(), asked: s.b.checkAskedBy, askedBefore: null, review }, ...(wait ? { waits: wait.words } : {}) }
 }
 
@@ -183,14 +184,14 @@ export async function clearBillCheck(billId: string): Promise<{ sentence: string
   if (state === 'asked') await dropRows('bill_check', s, s.b.checkOf)
   touch(s)
   const who = await nameOf(s.b.checkOf)
-  return { sentence: state === 'asked' ? `Check taken back — ${who} isn’t asked any more` : `Check cleared on ${s.vendor}’s bill ${s.b.reference}`, undo: { billId: s.b.id, eventId: null, step: 'clear', at: now.getTime(), asked: null, askedBefore: null, review: false } }   // invented copy
+  return { sentence: state === 'asked' ? `Check taken back — ${who} isn’t asked any more` : `Check cleared on ${possessive(s.vendor)} bill ${s.b.reference}`, undo: { billId: s.b.id, eventId: null, step: 'clear', at: now.getTime(), asked: null, askedBefore: null, review: false } }   // invented copy
 }
 
 /** An Undo that puts a waiting check back: its member has the ask in their bell again. */
 async function askAgain(s: Scope, was: CheckCols) {
   const [b] = await db.select({ t: supplierBills.totalMinor }).from(supplierBills).where(eq(supplierBills.id, s.b.id)).limit(1)
   const asker = await nameOf(was.askedBy)
-  await notify('bill_check', [was.of], { title: `${asker} asks you to check ${s.vendor}’s bill ${s.b.reference}`, body: `${moneyWords(b?.t ?? s.b.totalMinor)}${was.note ? ` — “${was.note}”` : ''}`,
+  await notify('bill_check', [was.of], { title: `${asker} asks you to check ${possessive(s.vendor)} bill ${s.b.reference}`, body: `${moneyWords(b?.t ?? s.b.totalMinor)}${was.note ? ` — “${was.note}”` : ''}`,
     href: billHref(s, 'check'), leadId: s.ctx?.p.leadId ?? null, actorId: was.askedBy })
 }
 

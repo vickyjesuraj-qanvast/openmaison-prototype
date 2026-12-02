@@ -242,7 +242,7 @@ export async function fetchPortalReceipt(visitor: PortalVisitor, paymentId: stri
     letterhead: b.letterhead, studioPhone: b.studio.phone, studioEmail: b.studio.email, client: b.client, property: b.property, project: b.project,
     invoice: { number: b.invoice.label, stageName: b.invoice.stageName, pct: b.invoice.pct, kind: b.invoice.kind, outside: b.invoice.outside, fixed: b.invoice.fixedMinor != null },   // (gaps build B)
     payment: { number: pay.receiptNumber, amountMinor: pay.amountMinor, paidOn: pay.paidOn.getTime(), method: pay.method, reference: pay.reference, issuedAt: (pay.confirmedAt ?? pay.createdAt).getTime(), reversed: pay.status === 'reversed' ? { reason: pay.reverseReason ?? '', at: ms(pay.reversedAt) } : null },
-    figures: fig, layout: b.layout, extra: await receiptExtraOf(pay.id),   // (pending modules S07)
+    figures: fig, layout: b.layout, extra: await receiptExtraOf(pay.id), credits: await invoiceCreditLines(pay.invoiceId),   // (pending modules S07)
   }
 }
 

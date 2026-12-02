@@ -103,6 +103,10 @@ export const expiringThisWeek = (q: QuoteListRow, now: number) => q.status !== '
 /** (Q5) Out with the client past its Valid until — the row's "Expired" mark (REG-625's, now for every quote the client holds). */
 export const clientValidityPassed = (q: QuoteListRow, now: number) => waitingOnClient(q) && validPassed(q, now)
 
+/** (the sales demo 2026-11-30, Q15) What "With client" says: the quote's own status is With client. An Approved quote its lead's Quote Sent step sent still waits
+    on the client (`waitingOnClient`, the reminders) but reads Approved — it is not counted under a chip that says With client. */
+export const withClient = (q: QuoteListRow) => q.status === 'Sent to Client' && waitingOnClient(q)
+
 /** (Q4 · Q5) The to-do chips: each narrows the list to what waits on it; a second press lets go (REG-666). */
 export type QuoteQuick = '' | 'approval' | 'waiting' | 'expiring' | 'countersign'   // (UAT round 2026-11-01, rows 621 · 623)
 export const QUOTE_TODOS: { key: Exclude<QuoteQuick, ''>; label: (n: number) => string; icon: string; approversOnly?: boolean }[] = [
@@ -117,7 +121,7 @@ export const QUOTE_TODOS: { key: Exclude<QuoteQuick, ''>; label: (n: number) => 
 export function quoteTodoCounts(quotes: QuoteListRow[], now: number, approves: boolean | ApprovalViewer): Record<Exclude<QuoteQuick, ''>, number> {
   return {
     approval: approves === false ? 0 : quotes.filter((q) => (approves === true ? q.status === 'Sent for Approval' : waitsOn(approves, q))).length,
-    waiting: quotes.filter(waitingOnClient).length,
+    waiting: quotes.filter(withClient).length,
     expiring: quotes.filter((q) => expiringThisWeek(q, now)).length,
     countersign: quotes.filter(awaitsCountersign).length,   // (rows 621 · 623)
   }
@@ -125,7 +129,7 @@ export function quoteTodoCounts(quotes: QuoteListRow[], now: number, approves: b
 /** (item 7) `viewer` — the chip lists what its count counts: the quotes waiting on this viewer. */
 export function quickMatch(q: QuoteListRow, quick: QuoteQuick, now: number, viewer?: ApprovalViewer | null): boolean {
   if (quick === 'approval') return viewer ? waitsOn(viewer, q) : q.status === 'Sent for Approval'
-  if (quick === 'waiting') return waitingOnClient(q)
+  if (quick === 'waiting') return withClient(q)
   if (quick === 'expiring') return expiringThisWeek(q, now)
   if (quick === 'countersign') return awaitsCountersign(q)   // (rows 621 · 623)
   return true

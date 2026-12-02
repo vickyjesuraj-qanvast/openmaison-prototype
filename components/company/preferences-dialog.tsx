@@ -9,6 +9,7 @@ import { DIMENSIONS, DONT_CARE, PRIORITIES, parsePreferences, preferenceCount, t
 import { livePropertyTypes } from '@/lib/leads/property-types'   // (UAT round 2026-11-02, row 655) the studio's own property types
 import { usePropertyTypes } from '@/components/leads/property-types-context'
 import styles from './preferences-dialog.module.css'
+import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Interiors’", never "Interiors’s"
 
 /** (W-514) the priority select reads lightest first: Any · Nice to have · Must match (the stored keys are unchanged) */
 const PRIORITY_ORDER = ['nice', 'must'].map((k) => PRIORITIES.find((x) => x.key === k)!.label)
@@ -40,7 +41,7 @@ export function PreferencesDialog({ open, member, onClose, onSave }: {
   /* (row 655) Property type offers the studio's live types — and any this member already prefers, retired or not */
   const optionsOf = (key: Dimension, base: readonly string[]): readonly string[] => key !== 'propertyType' ? base : (() => { const live = livePropertyTypes(propertyTypes); return [...live, ...(prefs.propertyType?.values ?? []).filter((v) => !live.includes(v))] })()
   return (
-    <Dialog open={open} onClose={onClose} title={member ? `${member.name}’s lead preferences` : 'Lead preferences'} width={600} size="modal"
+    <Dialog open={open} onClose={onClose} title={member ? `${possessive(member.name)} lead preferences` : 'Lead preferences'} width={600} size="modal"
             footer={<>
               <Button variant="secondary" appearance="outlined" onPress={() => { setPrefs({}); setSpecialty('') }}>Clear</Button>
               <Button onPress={() => { void onSave(prefs, specialty) }}>Save preferences</Button>

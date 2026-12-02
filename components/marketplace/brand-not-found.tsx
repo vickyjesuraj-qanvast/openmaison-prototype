@@ -1,6 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
+import { knobOf } from '@/lib/menu/model'
 import { EmptyState } from '@/components/om/empty-state'
 import { PageHeader } from '@/components/shell/page-header'
 import styles from '@/components/shell/record-not-found.module.css'
@@ -14,7 +15,7 @@ export function BrandNotFound() {
       <PageHeader title="Marketplace" />
       <div className={styles.body}>
         <EmptyState icon="storefront" tone="plain" testId="brand-not-found" title="This brand isn’t on the Marketplace any more"
-                    help="Qanvast may have taken it off, or the link is old. A vendor or a Price book item that came from it stays as it is."
+                    help={`${knobOf('qanvastPartner') === 'on' ? 'Qanvast' : 'OpenMaison'} may have taken it off, or the link is old. A vendor or a Price book item that came from it stays as it is.`}
                     primary={{ label: 'Back to the Marketplace', onPress: () => router.push('/marketplace'), testId: 'brand-not-found-back' }} />
       </div>
     </div>

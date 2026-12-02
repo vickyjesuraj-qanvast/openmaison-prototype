@@ -37,6 +37,11 @@ const ONLY = (process.env.ONLY || '').split(',').filter(Boolean)
 const want = (n) => !ONLY.length || ONLY.includes(String(n))
 const shq = (q) => q.replace(/(["$`\\])/g, '\\$1')
 const sql = (q) => execSync(`sqlite3 -cmd ".timeout 30000" "${DB}" "${shq(q)}"`, { maxBuffer: 256 * 1024 * 1024 }).toString().trim()
+/* (the sales demo 2026-12-01, a deliberate change) the rebuilt demo's members carry surnames and the Owner a mobile: the names and the Owner's key are read from the records (F6 — the studio
+   block, the sign-in's line "who to try" says the Owner's full name and his first key, the mobile before the email) */
+const nameOf = (id) => execSync(`sqlite3 -cmd ".timeout 30000" "${DB}" "select name from members where id = '${id}'"`).toString().trim()
+const OWNER = (() => { const o = JSON.parse(execSync(`sqlite3 -cmd ".timeout 30000" -json "${DB}" "select name, phone, email from members where role = 'Owner' and is_active = 1 order by name limit 1"`).toString())[0]; return { name: o.name, key: /^[689]\d{7}$/.test(o.phone ?? '') ? `${o.phone.slice(0, 4)} ${o.phone.slice(4)}` : (o.email ?? '').toLowerCase() } })()
+const DANE0 = nameOf('dane'), SARAH0 = nameOf('sarah'), MICHELLE0 = nameOf('michelle'), DANE_PHONE0 = execSync(`sqlite3 -cmd ".timeout 30000" "${DB}" "select coalesce(phone, '') from members where id = 'dane'"`).toString().trim()
 const json = (q) => { const out = execSync(`sqlite3 -cmd ".timeout 30000" -json "${DB}" "${shq(q)}"`, { maxBuffer: 256 * 1024 * 1024 }).toString().trim(); return out ? JSON.parse(out) : [] }
 const sqlFile = (text) => { const f = path.join(os.tmpdir(), `pm2-s30-${process.pid}.sql`); fs.writeFileSync(f, text); execSync(`sqlite3 -cmd ".timeout 30000" "${DB}" < "${f}"`, { maxBuffer: 256 * 1024 * 1024 }); fs.unlinkSync(f) }
 const lit = (v) => (v === null || v === undefined ? 'NULL' : typeof v === 'number' ? String(v) : `'${String(v).replace(/'/g, "''")}'`)
@@ -205,7 +210,7 @@ const P = 'pm2s30'   // the probe's own rows
       await go(c, '/sign-in', 400); await ready(c)
       ok(await text(c.locator('h1')) === 'Sign in to OpenMaison' && /^Enter your mobile number or work email\. We’ll send you a 6-digit code\.$/.test(await text(c.getByTestId('sign-in-lede'))), 'OpenMaison’s sign-in: the title, then what it will do')
       ok(await c.locator('[data-testid="sign-in"] img[alt="OpenMaison"]').count() === 1, 'in OpenMaison’s frame — the rail’s mark and wordmark')
-      ok(await text(c.getByTestId('sign-in-demo')) === 'Demo only — no text or email is sent: any six digits sign you in.' && /^Dane, the studio’s Owner, signs in with dane@demostudio\.sg\.$/.test(await text(c.getByTestId('sign-in-hint'))), 'the stand-in says so plainly, and who to try')   // (the restore 2026-10-31, a deliberate change — R-27) the demo's two lines again
+      ok(await text(c.getByTestId('sign-in-demo')) === 'In this demo, any six digits sign you in — no code is sent.' && new RegExp(`^${OWNER.name}, the studio’s Owner, signs in with ${OWNER.key.replace(/[.]/g, '\\.')}\\.$`).test(await text(c.getByTestId('sign-in-hint'))), 'the stand-in says so plainly, and who to try')   // (the restore 2026-10-31, a deliberate change — R-27) the demo's two lines again   // (the sales demo 2026-11-30, a deliberate change)
       await c.getByTestId('sign-in-send').click(); await settle(c, 400)
       ok(/Enter your mobile number or email/.test(await fieldError(c)), 'nothing typed: “Enter your mobile number or email”')
       await field(c).fill('98837542'); await settle(c, 200)
@@ -254,7 +259,7 @@ const P = 'pm2s30'   // the probe's own rows
       await c.waitForURL((u) => !/\/sign-in/.test(String(u)), { timeout: 15000 }).catch(() => {}); await settle(c, 1400)
       ok(pathOf(c) === '/tasks', `any six digits sign her in — back on the page she asked for (${pathOf(c)})`)
       /* (pending modules S43A, a deliberate change of this rule — a code signs in THIS browser alone: the standing session's flag stays put) */
-      ok(sql(`select id from members where is_you = 1`) === 'dane' && await studioBlock(c).getAttribute('aria-label') === 'Demo Studio. View as' && /Sarah · Designer/.test(await studioBlock(c).innerText()), 'and the app is hers on this browser — the standing session’s flag stays on Dane (S43A)')   // (the consistency round 2026-11-25, a deliberate change) REG-6390: a browser signed in by itself IS its member — "{name} · {role}", never "Viewing as"
+      ok(sql(`select id from members where is_you = 1`) === 'dane' && await studioBlock(c).getAttribute('aria-label') === 'Demo Studio. View as' && new RegExp(`${SARAH0} · Designer`).test(await studioBlock(c).innerText()), 'and the app is hers on this browser — the standing session’s flag stays on Dane (S43A)')   // (the consistency round 2026-11-25, a deliberate change) REG-6390: a browser signed in by itself IS its member — "{name} · {role}", never "Viewing as"
       const s = sessionsOf('sarah')[0]
       ok(!!s && s.remember === 1 && s.via === 'code' && s.channel === 'phone' && !s.ended_at && near(s.expires_at, t0 + 30 * DAY, HOUR) && /Chrome|Headless/.test(s.user_agent ?? ''), `the record: Sarah, by a code to her phone, kept for 30 days (${s ? new Date(s.expires_at).toISOString().slice(0, 10) : '?'})`)
       const ck = await cookie(C, 'om_session')
@@ -291,7 +296,7 @@ const P = 'pm2s30'   // the probe's own rows
       await signIn(c, 'Michelle@DemoStudio.sg', { remember: false })
       /* (S42 audit A-04, a deliberate change of this rule) a sign-in's home is the front door — the Dashboard (REG-2002), no longer the Leads listing */
       /* (pending modules S43A, a deliberate change of this rule) her browser is hers — the flag is the standing session's, not hers */
-      ok(pathOf(c) === '/dashboard' /* (the menu 2026-11-19, a deliberate change) REG-5462 · (the studio switch 2026-11-24, a deliberate change) OpenMaison's menu: the Dashboard is every role's front door (REG-6114) */ && await studioBlock(c).getAttribute('aria-label') === 'Demo Studio. View as' && /Michelle · /.test(await studioBlock(c).innerText()), 'Michelle signs in with her email (any case) — home is the front door, as her')   // (the consistency round 2026-11-25, a deliberate change) REG-6390: a browser signed in by itself IS its member — "{name} · {role}", never "Viewing as"
+      ok(pathOf(c) === '/dashboard' /* (the menu 2026-11-19, a deliberate change) REG-5462 · (the studio switch 2026-11-24, a deliberate change) OpenMaison's menu: the Dashboard is every role's front door (REG-6114) */ && await studioBlock(c).getAttribute('aria-label') === 'Demo Studio. View as' && new RegExp(`${MICHELLE0} · `).test(await studioBlock(c).innerText()), 'Michelle signs in with her email (any case) — home is the front door, as her')   // (the consistency round 2026-11-25, a deliberate change) REG-6390: a browser signed in by itself IS its member — "{name} · {role}", never "Viewing as"
       const s = sessionsOf('michelle').at(-1)
       ok(!!s && s.remember === 0 && s.channel === 'email' && near(s.expires_at, t0 + DAY, 10 * 60_000), 'not kept: the record lasts 24 hours')
       const ck = await cookie(C, 'om_session')
@@ -353,7 +358,7 @@ const P = 'pm2s30'   // the probe's own rows
       await c.getByTestId('join-go').click(); await settle(c, 1000)
       ok(await c.getByTestId('join-page').getAttribute('data-step') === 'code' && await text(c.getByTestId('join-sent')) === 'We sent a 6-digit code to the mobile number ending 0093. Enter it to join.', 'Join asks for the code (sent to the number ending 0093)')
       ok(sql(`select status from studio_invitations where id = '${P}-omar-inv'`) === 'pending', 'nothing is accepted before the code')
-      ok(await text(c.getByTestId('join-demo')) === 'Demo only — no text or email is sent: any six digits work.', 'the stand-in says so here too')
+      ok(await text(c.getByTestId('join-demo')) === 'In this demo, any six digits work — no code is sent.', 'the stand-in says so here too')   // (the sales demo 2026-11-30, a deliberate change)
       await shot(c, '07-join-code-1440')
       await typeCode(c, 'join-digit'); await c.getByTestId('join-go').click()
       await c.waitForURL(/\/dashboard/, { timeout: 15000 }).catch(() => {}); await settle(c, 1800)   // (S42 audit A-04, a deliberate change of this rule)
@@ -412,11 +417,11 @@ const P = 'pm2s30'   // the probe's own rows
       await go(c, '/profile', 1400)
       await fieldP('Name').fill('Dane P'); await c.getByTestId('profile-save').click(); await settle(c, 1400)
       ok(/Your details are saved/.test(await snackText(c)) && await c.getByTestId('confirm-contact').count() === 0 && sql(`select name from members where id = 'dane'`) === 'Dane P', 'a name alone saves at once — nothing to confirm')
-      await fieldP('Name').fill('Dane'); await c.getByTestId('profile-save').click(); await settle(c, 1400)
+      await fieldP('Name').fill(DANE0); await c.getByTestId('profile-save').click(); await settle(c, 1400)
       await fieldP('Phone').fill('91112233'); await c.getByTestId('profile-save').click(); await settle(c, 1200)
       const dlg = c.getByRole('dialog', { name: 'Confirm your new number' })
       ok(await dlg.count() === 1 && await text(c.getByTestId('confirm-contact-sent')) === 'We sent a 6-digit code to the number ending 2233. Enter it to save — you’ll sign in with this number from now on.', 'a new mobile: “Confirm your new number” — the code went to the number ending 2233')
-      ok(sql(`select coalesce(phone, '') from members where id = 'dane'`) === '' && await text(c.getByTestId('confirm-contact-demo')) === 'Demo only — no text or email is sent: any six digits work.', 'nothing saved yet; the stand-in says so')
+      ok(sql(`select coalesce(phone, '') from members where id = 'dane'`) === DANE_PHONE0 && await text(c.getByTestId('confirm-contact-demo')) === 'In this demo, any six digits work — no code is sent.', 'nothing saved yet; the stand-in says so')   // (the sales demo 2026-12-01, a deliberate change) F23: the stand-in speaks in the quiet voice, "In this demo, …"
       await shot(c, '09-profile-confirm-1440')
       await dlg.getByRole('button', { name: 'Confirm and save' }).click(); await settle(c, 500)
       ok(/Enter all 6 digits of the code/.test(await text(c.getByTestId('confirm-contact-error'))), 'Confirm with no code: all six digits')

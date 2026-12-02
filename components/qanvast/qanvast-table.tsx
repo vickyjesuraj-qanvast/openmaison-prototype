@@ -7,7 +7,6 @@ import { useColumnDrag } from '@/components/om/column-drag'
 import { useRef } from 'react'
 import { Icon } from '@/components/om/icon'
 import { MetaChip } from '@/components/om/meta-chip'
-import { useComingSoon } from '@/components/om/snackbar'
 import { Tooltip } from '@/components/om/tooltip'
 import { displayDate, money, phoneLocal } from '@/lib/format'
 import type { QanvastLeadRow } from '@/lib/leads/qanvast'
@@ -22,7 +21,7 @@ export const QANVAST_COLUMN_DEFS: readonly TableColumnDef[] = [
   { key: 'credits', label: 'Credits', track: 'minmax(132px, 132fr)' },
   { key: 'budget', label: 'Budget (S$)', track: 'minmax(138px, 138fr)' },
   { key: 'type', label: 'Property type', track: 'minmax(158px, 158fr)' },
-  { key: 'created', label: 'Created', track: 'minmax(115px, 115fr)' },
+  { key: 'created', label: 'Created', track: 'minmax(132px, 132fr)' },
   { key: 'window', label: 'Return window', track: 'minmax(176px, 176fr)' },   /* (REG-609, parity Q-44) Qanvast's rules, display only */
   { key: 'qanvastId', label: 'Qanvast ID', track: 'minmax(120px, 120fr)', hidden: true },   /* (REG-609, parity T-10) 1.0's qanvast_lead_id, off until switched on */
   { key: 'status', label: 'Status', track: '369px' },
@@ -40,7 +39,6 @@ const COL_CLASS: Record<string, string | undefined> = { name: styles.colName, cr
  * "Lead Return Updates" before it on a returned row (931:49435; coming soon until the flow is specified, audit 2026-08-30).
  */
 export function QanvastTable({ rows, onView, onCopyPhone, columns, onReorder }: { rows: QanvastLeadRow[]; onView: (id: string) => void; onCopyPhone: (row: QanvastLeadRow) => void; columns: readonly TableColumn[]; onReorder: (keys: string[]) => void }) {
-  const comingSoon = useComingSoon()
   const colWidths = useColumnWidths('qanvast-leads')
   const tracks = gridTemplateFor(columns, colWidths)
   const headRow = useRef<HTMLDivElement>(null)
@@ -59,10 +57,13 @@ export function QanvastTable({ rows, onView, onCopyPhone, columns, onReorder }: 
               <span className={styles.hLabel}>{c.label}</span>
             ) : (
               /* Sort is inert in this prototype — the head answers coming soon. */
-              <button type="button" className={styles.hSort} onClick={comingSoon}>
-                <span className={styles.hLabel}>{c.label}</span>
-                <Icon name="unfold_more" size={16} />
-              </button>
+              /* (the sales demo 2026-11-30, audit C) rests with its reason — the glyph stays as the mock draws it; the press says where sorting is, never "Coming soon" */
+              <Tooltip label="Sort from Filters">
+                <button type="button" className={styles.hSort}>
+                  <span className={styles.hLabel}>{c.label}</span>
+                  <Icon name="unfold_more" size={16} />
+                </button>
+              </Tooltip>
             )}
             <ColumnResizer table="qanvast-leads" column={c.key} label={c.label} min={c.key === 'name' ? 160 : 72} />
           </div>
@@ -116,7 +117,7 @@ export function QanvastTable({ rows, onView, onCopyPhone, columns, onReorder }: 
             <span className={styles.actions}>
               <span className={styles.actionsInner}>
               <span className={styles.float}>
-                <Button appearance="outlined" onPress={comingSoon} aria-label={`Lead return updates for ${row.name}`}>Lead return updates</Button>
+                <Tooltip label="Updates on a return arrive here once Qanvast replies"><span><Button appearance="outlined" isDisabled aria-label={`Lead return updates for ${row.name}`}>Lead return updates</Button></span></Tooltip>   {/* (the sales demo 2026-11-30, audit C) rests with its reason *(invented copy)* */}
               </span>
               </span>
             </span>

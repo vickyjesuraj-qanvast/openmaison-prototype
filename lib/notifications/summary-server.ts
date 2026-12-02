@@ -8,7 +8,7 @@ import { fetchFeed } from '@/lib/notifications/queries'
 import { absoluteLink, deliver, type DeliveryStatus } from '@/lib/notifications/delivery'
 import { noticePrefsOf } from '@/lib/notifications/prefs-server'
 import { SUMMARY_HOUR } from '@/lib/notifications/personal'
-import { stampOn, studioDate, studioDayBegan, studioHour } from '@/lib/format'
+import { stampOn, studioDate, studioDayBegan, studioHour, possessive } from '@/lib/format'
 import { FIRST_LOOK_BACK_MS, SUMMARY_EVENT, composeSummary, dayKey, isEmpty, summaryKey, summaryParts } from '@/lib/notifications/summary'
 
 /*
@@ -75,7 +75,7 @@ export async function sendDueSummaries(now: Date = new Date()): Promise<number> 
     for (const m of list) {
       looked.add(lookKey(m.id, day, m.since))
       if (had.has(m.id)) continue   // today's went already (or one sent by hand this morning)
-      try { if ((await writeSummary(m, now, summaryKey(m.id, day))) === 'sent') sent++ } catch (e) { console.error(`[summary] ${m.name}’s wasn’t written:`, e instanceof Error ? e.message : e) }
+      try { if ((await writeSummary(m, now, summaryKey(m.id, day))) === 'sent') sent++ } catch (e) { console.error(`[summary] ${possessive(m.name)} wasn’t written:`, e instanceof Error ? e.message : e) }
     }
     return sent
   } catch { return 0 } finally { running = false }

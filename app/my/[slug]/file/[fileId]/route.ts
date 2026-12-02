@@ -3,6 +3,7 @@ import { portalBellReads } from '@/lib/db/schema'
 import { loginPath, portalPath } from '@/lib/portal/model'
 import { portalFileFor, serveLeadFile, shownThroughFiles } from '@/lib/portal/files'
 import { portalGate } from '@/lib/portal/session'
+import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Interiors’", never "Interiors’s"
 
 /**
  * (Projects round 4a) A lead file opened from the portal — session-checked, as every portal request is (lib/portal/session.ts `portalGate`):
@@ -14,7 +15,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   const gate = await portalGate(slug, `file/${fileId}`)
   if (gate.kind === 'missing') return notFound(req, null)
   if (gate.kind === 'redirect') return Response.redirect(new URL(gate.to, req.url), 307)
-  if (gate.kind === 'paused') return new Response(`${gate.look.studio}’s portal is paused`, { status: 403 })
+  if (gate.kind === 'paused') return new Response(`${possessive(gate.look.studio)} portal is paused`, { status: 403 })
   if (gate.kind === 'out') return Response.redirect(new URL(loginPath(slug, portalPath(slug, `file/${fileId}`)), req.url), 307)   // (fix-F, F-20) back to the file
   const f = await portalFileFor(gate.visitor, fileId)
   if (!f) return notFound(req, slug)

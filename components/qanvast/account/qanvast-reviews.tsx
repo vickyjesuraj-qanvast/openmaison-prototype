@@ -20,7 +20,7 @@ import { StatTile, StatTiles } from '@/components/om/stat-tile'
 import { Tooltip } from '@/components/om/tooltip'
 import { WritingHelp } from '@/components/writing/writing-help'
 import { replyToQanvastReview } from '@/app/qanvast-ops/account-actions'
-import { displayDate } from '@/lib/format'
+import { displayDate, possessive } from '@/lib/format'
 import { withFrom } from '@/lib/nav'
 import { htmlToText, textToHtml } from '@/lib/writing/html'
 import { useMaisonAi, type MaisonSuggestion } from '@/lib/maison-ai'
@@ -39,7 +39,8 @@ import styles from './account.module.css'
  *   · **Reviews** — every review with its stars, words (Read more past 200 letters), photos (a viewer, ← →), who wrote it, when the project was
  *     finished and its designer; the studio's reply under it, or **Reply** (1.0's "Respond…", up to 5,000 letters, Write with AI) and **Edit**;
  *     Show: All · Waiting for a reply · Replied (1.0's Responded / Unresponded sorts), a star filter and a sort (1.0's four), twelve at a time.
- *     At the side, the Overview: how many, the average, the stars' spread, every review on Qanvast and Ask homeowners for a review.
+ *     At the side, the Overview: how many, the average, the stars' spread and every review on Qanvast (REG-7816: its Ask link went — the header's
+ *     button is the one door).
  *   · **Ranking** — 1.0's Rankings tab: the rank among Qanvast's firms (and the listing's link), the four factors over twelve months and this
  *     year (by the project's completion), SuperTrust's note, the tips (Ask homeowners · publish more work on Your public profile), the week's
  *     page views against the week before, and what homeowners told Qanvast in 30 days (shown from two answers) — See the feedback.
@@ -132,9 +133,10 @@ function ReviewsList({ d, onAsk }: { d: ReviewsPage; onAsk: () => void }) {
               )
             })}
           </ul>
+          {/* (the phone pass's call q14, Vicky 2026-12-01 — REG-7816, "let the card's link go") one door: the header's filled Ask for reviews; the
+              card's own "Ask for reviews" link said it twice (REG-6502's one-door rule) */}
           <div className={styles.sideLinks}>
             <Ext href={d.links.allReviews} testId="reviews-all-link">{W.seeAll}</Ext>
-            <button type="button" className={styles.textButton} onClick={onAsk} data-testid="reviews-ask-link">{W.askHomeowners}</button>
           </div>
         </div>
       </section>
@@ -249,7 +251,7 @@ function ReviewCard({ r }: { r: Review }) {
         {open ? (
           <div className={styles.compose} data-testid="review-compose" onKeyDown={keys}>
             <TextArea label="Your reply" value={text} onChange={(v: string) => setText(v.slice(0, REPLY_MAX))} maxLength={REPLY_MAX} showCharacterCount autoFocus
-                      description={`Everyone who reads ${r.reviewer}’s review on Qanvast sees it.`} data-testid="review-reply-text" />
+                      description={`Everyone who reads ${possessive(r.reviewer)} review on Qanvast sees it.`} data-testid="review-reply-text" />
             <div className={styles.composeFoot}>
               <WritingHelp label="Your reply" subject={r.title} kind="message" menuAlign="left" testId="review-writing" sources={{ names: [r.reviewer] }}
                            read={() => ({ html: textToHtml(text) })} apply={(h) => setText(htmlToText(h).slice(0, REPLY_MAX))} />

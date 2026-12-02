@@ -10,7 +10,7 @@ import { PortalMenu } from '@/components/om/portal-menu'
 import { useSnackbar } from '@/components/om/snackbar'
 import { Tooltip } from '@/components/om/tooltip'
 import { addHouseholdMember, inviteHouseholdMember, removeHouseholdMember, undoHouseholdRemove, undoHouseholdWithdraw, withdrawHouseholdMember } from '@/app/portal/household-actions'
-import { phoneLocal } from '@/lib/format'
+import { phoneLocal, possessive } from '@/lib/format'
 import { accessWhen, firstName, inviteMessage, portalPath, shortDay, waLink } from '@/lib/portal/model'
 import type { ClientAccessData } from '@/lib/portal/access'
 import { HouseholdDialog } from './household-dialog'
@@ -62,7 +62,7 @@ export function HouseholdRows({ d, url, busy, onChanged, ask }: { d: ClientAcces
       window.open(waLink(p.phone, inviteMessage({ client: p.name, studio: d.studio, url, again })), '_blank', 'noopener')   // on the press
       const r = await run('record the invite', () => inviteHouseholdMember(p.id))
       if (!r) return
-      snackbar({ message: p.chip.state === 'withdrawn' ? `${p.first} can open the portal again — WhatsApp opened with the link` : again ? 'WhatsApp opened with the link again' : `WhatsApp opened with ${p.first}’s invite` })
+      snackbar({ message: p.chip.state === 'withdrawn' ? `${p.first} can open the portal again — WhatsApp opened with the link` : again ? 'WhatsApp opened with the link again' : `WhatsApp opened with ${possessive(p.first)} invite` })
       onChanged()
     })())
   }
@@ -91,7 +91,7 @@ export function HouseholdRows({ d, url, busy, onChanged, ask }: { d: ClientAcces
     wa.go(waLink(v.phone, inviteMessage({ client: r.name, studio: d.studio, url })))
     setAdding(false)
     setOther(null)
-    snackbar({ message: `${firstName(r.name)} is on ${d.client.first}’s household — WhatsApp opened with their link` })
+    snackbar({ message: `${firstName(r.name)} is on ${possessive(d.client.first)} household — WhatsApp opened with their link` })
     onChanged()
     return null
   }
@@ -120,7 +120,7 @@ export function HouseholdRows({ d, url, busy, onChanged, ask }: { d: ClientAcces
                 <PortalMenu open={menu === p.id} anchor={anchor} onClose={() => setMenu(null)} align="right" width={MENU_WIDTH.wide} role="menu" sheetTitle={p.name}>
                   <DropdownItem onSelect={() => invite(p)}>{p.chip.state === 'withdrawn' ? 'Give access again' : live ? 'Send the link on WhatsApp' : 'Invite on WhatsApp'}</DropdownItem>
                   {p.chip.state !== 'withdrawn' ? <DropdownItem onSelect={() => { setMenu(null); window.open(`${portalPath(d.slug, 'preview')}?client=${encodeURIComponent(d.leadId)}&person=${encodeURIComponent(p.id)}`, '_blank') }}>{`See it as ${p.first}`}</DropdownItem> : null}
-                  {live ? <><DropdownDivider /><DropdownItem tone="danger" onSelect={() => void withdraw(p)}>{`Withdraw ${p.first}’s access`}</DropdownItem></>
+                  {live ? <><DropdownDivider /><DropdownItem tone="danger" onSelect={() => void withdraw(p)}>{`Withdraw ${possessive(p.first)} access`}</DropdownItem></>
                     : <><DropdownDivider /><DropdownItem tone="danger" onSelect={() => void remove(p)}>Take off the list</DropdownItem></>}
                 </PortalMenu>
               </span>
@@ -147,8 +147,8 @@ export function HouseholdRows({ d, url, busy, onChanged, ask }: { d: ClientAcces
       <HouseholdDialog open={adding} client={d.client.first} onClose={() => setAdding(false)} onAdd={add} prefill={prefill}
                        taken={[{ phone: d.client.phone.replace(/\D/g, '').slice(-8), who: d.client.first }, ...d.household.map((p) => ({ phone: p.phone, who: p.first }))]} />
       {/* (fix-G, G-06) the number is another client's: say whose, and add them under their own name only on a yes */}
-      <ConfirmDialog open={!!other} nested tone="primary" title={other ? `${phoneLocal(other.v.phone)} is ${other.name}’s number` : ''}
-                     message={other ? `${other.name} is a client of yours. Add ${firstName(other.name)} to ${d.client.first}’s household? They sign in with this number and see ${d.client.first}’s home under their own name — ${other.name}, not “${other.v.name}”.` : undefined}
+      <ConfirmDialog open={!!other} nested tone="primary" title={other ? `${phoneLocal(other.v.phone)} is ${possessive(other.name)} number` : ''}
+                     message={other ? `${other.name} is a client of yours. Add ${firstName(other.name)} to ${possessive(d.client.first)} household? They sign in with this number and see ${possessive(d.client.first)} home under their own name — ${other.name}, not “${other.v.name}”.` : undefined}
                      confirmLabel={other ? `Add ${firstName(other.name)}` : 'Add'} onCancel={() => setOther(null)}
                      onConfirm={() => { if (other) void submit(other.v, true).then((e) => { if (e) { setOther(null); snackbar({ message: couldnt('add them', refusalOf(e)) }) } }, () => { setOther(null); snackbar({ message: 'Couldn’t add them — please try again' }) }) }} />
     </>

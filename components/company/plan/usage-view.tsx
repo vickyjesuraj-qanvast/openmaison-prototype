@@ -28,7 +28,7 @@ import { setDefaultMonthlyAmount, setMonthlyAmount } from '@/app/credits/actions
 import { aboutRenders, dayMonth, fmtCredits, refreshLine, runOutAt, toneOf, type CreditSummary } from '@/lib/credits/model'
 import { sgd, TOPUP_CREDITS, TOPUP_PRICE } from '@/lib/credits/plans'
 import { buildTable, downloadBlob, type ExportFormat } from '@/lib/leads/export'
-import { displayDateTimeDot, studioParts } from '@/lib/format'
+import { displayDateTimeDot, studioParts, possessive } from '@/lib/format'
 import { ago } from '@/lib/templates/ago'
 import { useMaisonAi, type MaisonSuggestion } from '@/lib/maison-ai'
 import { setCountPref } from '@/lib/prefs'
@@ -76,12 +76,12 @@ const LEAD_DEFS = [
   { key: 'credits', label: 'AI credits', track: 'minmax(120px, 120fr)' },
 ] as const
 const ACTIVITY_DEFS = [
-  { key: 'when', label: 'When', track: 'minmax(170px, 170fr)', locked: true },
-  { key: 'what', label: 'What', track: 'minmax(220px, 220fr)' },
-  { key: 'for', label: 'For', track: 'minmax(240px, 240fr)' },
+  { key: 'when', label: 'When', track: 'minmax(190px, 190fr)', locked: true },
+  { key: 'what', label: 'What', track: 'minmax(240px, 240fr)' },
+  { key: 'for', label: 'For', track: 'minmax(200px, 200fr)' },
   { key: 'who', label: 'Who', track: 'minmax(150px, 150fr)' },
   { key: 'credits', label: 'AI credits', track: 'minmax(120px, 120fr)' },
-  { key: 'balance', label: 'Balance after', track: 'minmax(130px, 130fr)' },
+  { key: 'balance', label: 'Balance after', track: 'minmax(150px, 150fr)' },
 ] as const
 
 /**
@@ -128,7 +128,7 @@ export function UsageView({ summary, usage, asks, from, focus }: { summary: Cred
       if ('error' in r) { setAmounts((a) => ({ ...a, [memberId]: before })); snackbar({ message: r.error }); return }
       router.refresh(); void refreshCredits()
       snackbar({ key: `amount-${memberId}`, message: amount == null ? `${name} has no monthly limit` : `${name} can use ${fmtCredits(amount)} AI credits a month`, ...(opts.undo === false ? {} : { actionLabel: 'Undo', onAction: () => { void setAmount(memberId, before, { undo: false, from: amount }) } }) })
-    } catch { setAmounts((a) => ({ ...a, [memberId]: before })); snackbar({ message: `Couldn’t change ${name}’s monthly limit` }) }
+    } catch { setAmounts((a) => ({ ...a, [memberId]: before })); snackbar({ message: `Couldn’t change ${possessive(name)} monthly limit` }) }
   }
   const setDefaultAmount = async (amount: number | null) => {
     const before = defaultAmount
@@ -208,7 +208,7 @@ export function UsageView({ summary, usage, asks, from, focus }: { summary: Cred
         <span className={styles.limitCell}>
           <span className={styles.amount} data-none={cap == null || undefined} data-testid="member-limit">{amountWords(cap)}</span>
           <Tooltip label="Set a limit" disabled={menu?.memberId === m.id}>
-            <IconButton icon="more_vert" variant="bare" label={`Set ${m.name}’s monthly limit`} aria-haspopup="menu" aria-expanded={menu?.memberId === m.id}
+            <IconButton icon="more_vert" variant="bare" label={`Set ${possessive(m.name)} monthly limit`} aria-haspopup="menu" aria-expanded={menu?.memberId === m.id}
                         onClick={(e) => { menuRef.current = e.currentTarget; setMenu({ memberId: m.id, el: e.currentTarget }) }} data-testid="member-amount" />
           </Tooltip>
         </span>
@@ -356,13 +356,13 @@ export function UsageView({ summary, usage, asks, from, focus }: { summary: Cred
       </div>
 
       {/* (REG-728) standard rows: 200 */}
-      <PortalMenu open={!!menu} anchor={menuRef} onClose={() => setMenu(null)} align="left" width={MENU_WIDTH.standard} role="menu" sheetTitle={menuTarget === 'default' ? 'New members start with' : menuTarget ? `${nameOf(menuTarget)}’s monthly limit` : ''}>
+      <PortalMenu open={!!menu} anchor={menuRef} onClose={() => setMenu(null)} align="left" width={MENU_WIDTH.standard} role="menu" sheetTitle={menuTarget === 'default' ? 'New members start with' : menuTarget ? `${possessive(nameOf(menuTarget))} monthly limit` : ''}>
         {menuTarget ? (
           <>
             <DropdownItem role="menuitemradio" checked={current(menuTarget) == null} onSelect={() => pick(menuTarget, null)}>No limit</DropdownItem>
             {PICKS.map((n) => <DropdownItem key={n} role="menuitemradio" checked={current(menuTarget) === n} onSelect={() => pick(menuTarget, n)}>{`${fmtCredits(n)} a month`}</DropdownItem>)}
             <DropdownDivider />
-            <DropdownItem onSelect={() => { const v = current(menuTarget); setMenu(null); setCustom({ memberId: menuTarget, value: v != null ? String(v) : '', tried: false }) }}>Another amount…</DropdownItem>
+            <DropdownItem onSelect={() => { const v = current(menuTarget); setMenu(null); setCustom({ memberId: menuTarget, value: v != null ? String(v) : '', tried: false }) }}>Another amount</DropdownItem>
           </>
         ) : null}
       </PortalMenu>
@@ -384,7 +384,7 @@ function AmountDialog({ state, name, onChange, onSave }: { state: { memberId: st
   const bad = !!state && state.value.trim() !== '' && (!Number.isFinite(n) || n < 10 || n > 1_000_000)
   const save = () => { if (!state) return; if (bad) { onChange({ ...state, tried: true }); return } onSave(state.value.trim() === '' ? null : Math.round(n)) }
   return (
-    <Dialog open={!!state} onClose={() => onChange(null)} title={name ? `${name}’s monthly limit` : 'New members start with'} size="form" width={400}
+    <Dialog open={!!state} onClose={() => onChange(null)} title={name ? `${possessive(name)} monthly limit` : 'New members start with'} size="form" width={400}
             footer={<><Button variant="secondary" appearance="outlined" onPress={() => onChange(null)}>Cancel</Button><Button onPress={save}>Save</Button></>}>
       <TextField label="AI credits a month" value={state?.value ?? ''} numeric="digits" inputMode="numeric" maxLength={7} onChange={(v) => { if (state) onChange({ ...state, value: v }) }}
                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); save() } }}

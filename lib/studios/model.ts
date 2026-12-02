@@ -152,7 +152,7 @@ export const SIGN_UP = {
   /** (REG-4876, card c35 — 1.0's f866ac2de, unticked) the code step's consent to OpenMaison's own news *(invented copy, from 1.0's)* */
   news: 'Send me OpenMaison’s news and offers on WhatsApp and email',
   going: 'Starting your studio…',
-  prototype: 'Demo only — your studio opens on its own here, and the demo studio stays as it is: switch between them from the studio menu.',
+  prototype: 'In this demo, your studio opens on its own and the demo studio stays as it is: switch between them from the studio menu.',
   haveAccount: 'Already on OpenMaison?',
   studioNeeded: 'Enter your studio’s name',
   businessNeeded: 'Enter your business name',
@@ -164,8 +164,8 @@ export const SIGN_UP = {
   emailTaken: 'This email already has an account — sign in with it instead',
   paused: 'Contact support for account setup',   // 1.0's, while sign-ups are paused
   pausedTitle: 'Sign-ups are paused',
-  full: `This prototype holds ${MAX_PROTOTYPE_STUDIOS} studios already — reset the prototype to start again`,
-  noHome: 'This server can’t start a new studio — each studio needs its own database, which the developers set up',
+  full: `This demo holds ${MAX_PROTOTYPE_STUDIOS} studios already — reset the demo data to start again`,
+  noHome: 'This server can’t start a new studio — each studio needs its own database, which the team sets up',
   couldnt: 'Couldn’t start your studio — please try again',
   /** sign-in's door, under its form */
   door: 'New to OpenMaison?',

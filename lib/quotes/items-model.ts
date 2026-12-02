@@ -18,7 +18,7 @@ export const UNITS = ['Pieces', 'Lot', 'sqft', 'ft run', 'point', 'hour', 'set']
 export const VISIBILITIES = ['hidden', 'no-price', 'visible'] as const
 export type Visibility = (typeof VISIBILITIES)[number]
 /** Visibility menu (1271:40931): "Customize visibility for your client". */
-export const VISIBILITY_LABEL: Record<Visibility, string> = { hidden: 'Hide Items', 'no-price': 'Show Items without Pricing', visible: 'Show Items with Pricing' }
+export const VISIBILITY_LABEL: Record<Visibility, string> = { hidden: 'Hide items', 'no-price': 'Show items without pricing', visible: 'Show items with pricing' }
 export const isVisibility = (s: string): s is Visibility => (VISIBILITIES as readonly string[]).includes(s)
 
 /** (Dane's Items round 2026-11-10) A line's or section's name starts with a capital once saved: "bathroom cabinet" → "Bathroom cabinet".

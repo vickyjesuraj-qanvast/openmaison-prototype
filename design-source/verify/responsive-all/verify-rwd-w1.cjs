@@ -231,6 +231,10 @@ const holdReveal = (c) => c.addInitScript(() => { const o = performance.getEntri
         await p.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); await settle(p, 900)
         const fab = await p.evaluate(() => { const e = document.querySelector('[class*="maison-fab-module__"][class*="__wrap"]'); const r = e.getBoundingClientRect(); return { right: innerWidth - r.right, bottom: innerHeight - r.bottom } })
         ok(fab.right >= 47 + 24 - 1 && fab.bottom >= 21 + 24 - 1, `the Maison AI button sits 24 in from the safe edges (${Math.round(fab.right)} · ${Math.round(fab.bottom)})`)
+        /* (the sales demo 2026-12-01, a deliberate change — added beside the line above, which stays as it was) the button's own resting place: its CSS gives 24 beyond the safe edges whatever it
+           is doing (stepped aside, its box slides 16 down and shrinks — the rendered number above is that, see defects.md H-1); the safe-area padding itself is not lost */
+        const rest = await p.evaluate(() => { const e = document.querySelector('[class*="maison-fab-module__"][class*="__wrap"]'); const c = getComputedStyle(e); return { right: parseFloat(c.right), bottom: parseFloat(c.bottom) } })
+        ok(rest.right >= 47 + 24 - 1 && rest.bottom >= 21 + 24 - 1, `…its resting place keeps 24 in from the safe edges (${Math.round(rest.right)} · ${Math.round(rest.bottom)})`)
         await p.screenshot({ path: path.join(dir, '08-notch-844.png') })
         const site = await ctx(SIDEWAYS, { out: true }); const s = await page(site, 'notch-site')
         const cdp2 = await site.newCDPSession(s); await cdp2.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, right: 47, bottom: 21, left: 47 } })

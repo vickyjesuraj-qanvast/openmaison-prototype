@@ -4,6 +4,7 @@ import { DOCUMENT_NUMBERS_HELP } from '@/lib/settings/copy'   // (pending module
 import { Fragment, useEffect, useState } from 'react'
 import { Button, Switch } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
+import { wordsFor } from '@/lib/menu/model'
 import { TextField } from '@/components/om/text-field'
 import { useSnackbar } from '@/components/om/snackbar'
 import { LeaveGuard } from '@/components/company/leave-guard'
@@ -124,7 +125,7 @@ export function DocumentNumbersSetting({ data, canManage }: { data: DocumentNumb
               <div className={d.prefix}><TextField label="Prefix" value={ticket.prefix} maxLength={8} onChange={(v) => setT({ prefix: cleanPrefix(v) })} error={taken(ticket.prefix) ? 'Another document has this prefix' : undefined} /></div>
               <div className={d.next}><TextField label="Next number" value={ticket.next ? String(ticket.next) : ''} numeric="digits" maxLength={6} onChange={(v) => setT({ next: v ? Number(v) : 0 })} /></div>
               <div className={d.digits}><TextField label="Digits" value={ticket.digits ? String(ticket.digits) : ''} numeric="digits" maxLength={1} onChange={(v) => setT({ digits: v ? Math.min(6, Number(v)) : 0 })} /></div>
-              <label className={`${s.switchRow} ${d.year}`}><Switch size="sm" isSelected={ticket.year} isDisabled={!canManage} onChange={(v: boolean) => setT({ year: v })} aria-label="The year, in the ticket number" /><span>The year</span></label>
+              <label className={`${s.switchRow} ${d.year}`}><Switch size="sm" isSelected={ticket.year} isDisabled={!canManage} onChange={(v: boolean) => setT({ year: v })} aria-label={`The year, in the ${wordsFor('issues').one} number`} /><span>The year</span></label>
               <span className={`${s.example} ${d.example}`}><span className={s.settingHelp}>Next:</span> <span className={s.exampleNo} data-testid={TICKET_DOC.testId}>{nextTicketNumber(ticket, tickets?.numbers ?? [], today)}</span></span>
             </div>
           ) : null}

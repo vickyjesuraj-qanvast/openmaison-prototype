@@ -98,7 +98,7 @@ export function GeneralInfo({ value, lead, members, today, onChange, extra, vari
       <div className={styles.pair}>
         {rest(<TextField label="NRIC" value={value.nric} onChange={(v) => onChange({ nric: v })} maxLength={20}
                    onBlur={() => setLeft((l) => ({ ...l, nric: true }))} error={nricError('nric')} disabled={!!lock} />)}
-        {rest(<TextField label="Customer ID" value={value.customerId} onChange={(v) => onChange({ customerId: v })} maxLength={60} disabled={!!lock} />)}
+        {rest(<TextField label="Client ID" value={value.customerId} onChange={(v) => onChange({ customerId: v })} maxLength={60} disabled={!!lock} />)}
       </div>
       {/* (REG-588) A second client — co-owners sign together: {client_name} prints "A & B", the NRICs print side by side, both are named on the signing link. */}
       {second ? (

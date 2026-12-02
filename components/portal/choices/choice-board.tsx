@@ -12,6 +12,7 @@ import { CLIENT_NOTE_MAX, clientPriceNotice, clientPriceText, neededDay, normPri
 import type { PortalChoice, PortalChoiceOption } from '@/lib/projects/choices'
 import { CHOICE_ANSWERS, DECLINE_NOTE_MAX, answerAsk, answerLine, answerNeedsWhy, type ChoiceAnswer } from '@/lib/projects/decline'
 import styles from './choices.module.css'
+import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Interiors’", never "Interiors’s"
 
 /** (fix-F, F-03) Who made a client's pick, as the reader hears it. */
 const pickerOf = (c: { mine?: boolean; person?: string | null }) => (c.mine === false && c.person ? c.person : 'You')
@@ -146,7 +147,7 @@ export function ChoiceBoard({ choice, mode, contact, clientName, onConfirm, onAn
             {/* (fix-F, F-03) someone else from the household's pick under their own name — "You" only for the reader's */}
             {choice.chosen.by === 'client' ? `${pickerOf(choice.chosen)} chose ${chosen?.name ?? 'an option'} on ${day(choice.chosen.at)}` : `Chosen with ${choice.chosen.member ?? 'your designer'} on ${day(choice.chosen.at)} — ${chosen?.name ?? 'an option'}`}
           </p>
-          {choice.chosen.note ? <p className={styles.line}>{`${choice.chosen.by === 'client' && choice.chosen.mine === false && choice.chosen.person ? `${choice.chosen.person}’s` : 'Your'} note: “${choice.chosen.note}”`}</p> : null}
+          {choice.chosen.note ? <p className={styles.line}>{`${choice.chosen.by === 'client' && choice.chosen.mine === false && choice.chosen.person ? `${possessive(choice.chosen.person)}` : 'Your'} note: “${choice.chosen.note}”`}</p> : null}
           {contact?.phone ? (
             <p className={styles.line}>
               {'To change it, '}

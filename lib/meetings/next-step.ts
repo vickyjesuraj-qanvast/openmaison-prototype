@@ -10,6 +10,7 @@
  * Pure and client-safe. Invented copy (the S42G register rows).
  */
 import { moveStageHref } from '@/lib/leads/move-link'
+import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Interiors’", never "Interiors’s"
 
 export type MeetingStep = { step: 'Contacted' | 'Met'; /** the lead is on hold — the press resumes it there */ resume: boolean }
 
@@ -21,9 +22,9 @@ export const meetingStepHref = (leadId: string, meetingId: string, n: MeetingSte
 
 /** The meeting page's banner: what isn't on the record yet, and what the press does about it. */
 export function meetingStepWords(first: string, n: MeetingStep): { title: string; line: string } {
-  if (n.step === 'Contacted') return { title: `${first}’s lead is still New`, line: 'Moving it to Contacted logs this meeting as the first contact — Met comes next.' }
+  if (n.step === 'Contacted') return { title: `${possessive(first)} lead is still New`, line: 'Moving it to Contacted logs this meeting as the first contact — Met comes next.' }
   return {
-    title: `This meeting isn’t in ${first}’s Met step yet`,
+    title: `This meeting isn’t in ${possessive(first)} Met step yet`,
     line: n.resume ? 'The lead is on hold — resuming it at Met logs the meeting there: where, when and the summary.' : 'Moving the lead to Met logs it there — where, when and the summary.',
   }
 }

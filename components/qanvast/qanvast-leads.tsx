@@ -161,7 +161,7 @@ export function QanvastLeads({ data, leadRows, team, viewer, liveSources, custom
     <Dropdown open={kebabOpen} onClose={() => setKebabOpen(false)} align="right" sheetTitle="Qanvast Ops">
       {/* (the calm UI build 2026-10-27, 2-27) Request leads — (the restore 2026-10-31, R-83) kept as a second door now that the toolbar has its
           button back; New Qanvast lead and Reports left this menu, their buttons are beside it again (R-81 · R-82) */}
-      <DropdownItem onSelect={() => { setKebabOpen(false); comingSoon() }} testId="qanvast-request-leads">Request leads</DropdownItem>
+      <DropdownItem disabled help="Not available yet" onSelect={() => {}} testId="qanvast-request-leads">Request leads</DropdownItem>   {/* (the sales demo 2026-11-30, audit C) rests with its reason *(invented copy)* */}
       <DropdownDivider />
       <DropdownItem onSelect={() => { setKebabOpen(false); setExportOpen(true) }}>Export all as…</DropdownItem>
     </Dropdown>
@@ -258,7 +258,7 @@ export function QanvastLeads({ data, leadRows, team, viewer, liveSources, custom
                 The wrapper is a <label> so the 2px band it grows on a touch pointer still focuses the field (REG-273). */}
             <div className={styles.right}>
               {/* (the restore 2026-10-31, R-83) Request leads back in the toolbar, before the search — it answers coming soon, as before */}
-              <Button variant="secondary" appearance="outlined" onPress={comingSoon} data-testid="qanvast-request-leads-bar">Request leads</Button>
+              <Tooltip label="Requesting leads isn’t available yet"><span><Button variant="secondary" appearance="outlined" isDisabled data-testid="qanvast-request-leads-bar">Request leads</Button></span></Tooltip>   {/* (the sales demo 2026-11-30, audit C) rests with its reason *(invented copy)* */}
               <ToolbarSearch query={query} onQuery={setQuery} placeholder="Search" label="Search leads" />
               <span className={toolbar.filterWrap}>
                 <Tooltip label={filterLabel} shortcut="filters">

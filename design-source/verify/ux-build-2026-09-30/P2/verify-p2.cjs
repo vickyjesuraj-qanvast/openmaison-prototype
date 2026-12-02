@@ -7,6 +7,16 @@ const path = require('path')
 const HERE = __dirname
 const dir = process.argv[2] || HERE
 const BASE = process.argv[3] || 'http://localhost:3022'
+const { execFileSync } = require('child_process')
+/* (the sales demo 2026-12-01, a deliberate change) the demo's leads and members were rebuilt: Cheryl Lim has a budget and another number now, and members carry surnames. This probe keeps the rules and reads the
+   facts from its own database (the test.db beside the shots folder): her number and the member's full name, and gives her the state a budget of 0 is tested on */
+const TESTDB = path.resolve(dir, '..', 'test.db')
+const sql = (q) => execFileSync('sqlite3', ['-cmd', '.timeout 30000', TESTDB, q], { encoding: 'utf8' }).trim()
+const CHERYL_ID = '9b9eb718-4be6-4cf2-9ab6-017bba61f57a'
+sql(`update leads set budget_minor = 0 where id = '${CHERYL_ID}'`)
+const CH_PHONE = sql(`select phone from leads where id = '${CHERYL_ID}'`)                      // 92407315
+const CH_SPACED = `${CH_PHONE.slice(0, 4)} ${CH_PHONE.slice(4)}`                               // 9240 7315
+const SARAH = sql(`select name from members where id = 'sarah'`)
 let pass = 0, fail = 0
 const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } else { fail++; console.log('  ✗', name) } }
 const num = (s) => Number(String(s).replace(/[^\d]/g, ''))
@@ -122,11 +132,11 @@ const num = (s) => Number(String(s).replace(/[^\d]/g, ''))
 
   /* ───────────── L11 · caller-ID search ───────────── */
   console.log('L11 · +65 numbers, the add-with-number card')
-  await p.fill('input[aria-label="Search leads"]', '+65 9232 3113'); await p.waitForTimeout(400)
-  ok(await rowsShown().count() === 1 && (await rowsShown().first().innerText()).includes('Cheryl Lim'), '"+65 9232 3113" finds Cheryl Lim')
+  await p.fill('input[aria-label="Search leads"]', `+65 ${CH_SPACED}`); await p.waitForTimeout(400)
+  ok(await rowsShown().count() === 1 && (await rowsShown().first().innerText()).includes('Cheryl Lim'), `"+65 ${CH_SPACED}" finds Cheryl Lim`)
   ok(await rowsShown().first().locator('mark').count() >= 1, 'the matched number is marked')
-  await p.fill('input[aria-label="Search leads"]', '65 9232 3113'); await p.waitForTimeout(300)
-  ok(await rowsShown().count() === 1, '"65 9232 3113" finds her too')
+  await p.fill('input[aria-label="Search leads"]', `65 ${CH_SPACED}`); await p.waitForTimeout(300)
+  ok(await rowsShown().count() === 1, `"65 ${CH_SPACED}" finds her too`)
   await p.fill('input[aria-label="Search leads"]', '+65 9123 4000'); await p.waitForTimeout(400)
   const empty = p.locator('[data-testid="search-empty"]')
   ok(await empty.isVisible(), 'an unknown number shows the no-results card')
@@ -200,7 +210,7 @@ const num = (s) => Number(String(s).replace(/[^\d]/g, ''))
   await shot('l5-assign-popover')
   await pop.getByRole('button', { name: /Sarah/ }).first().click()
   await pop.getByRole('button', { name: 'Assign', exact: true }).click()
-  ok(await snack(/^5 leads assigned to Sarah$/), 'L5: the snackbar names it — "5 leads assigned to Sarah"')
+  ok(await snack(new RegExp(`^5 leads assigned to ${SARAH}$`)), `L5: the snackbar names it — "5 leads assigned to ${SARAH}"`)
   await p.waitForTimeout(800)
   const alicia = p.locator('[role="row"][data-kb-row]').filter({ hasText: 'Alicia Goh' })
   /* (the simplify pass 2026-11-02, a deliberate change) Source and Property type are off the desk's default columns now (REG-4580): switched on
@@ -260,10 +270,10 @@ const num = (s) => Number(String(s).replace(/[^\d]/g, ''))
   const card = mp.locator('article').filter({ hasText: 'Cheryl Lim' })
   await card.scrollIntoViewIfNeeded()
   const info = await card.locator('p').innerText()
-  ok(/9232 3113\s*·\s*—\s*·/.test(info), `the card's budget reads "—" (${info.replace(/\n/g, ' ')})`)   // (the calm UI build 2026-10-27, a deliberate change) — T-08's one stand-in
+  ok(new RegExp(`${CH_SPACED}\\s*·\\s*—\\s*·`).test(info), `the card's budget reads "—" (${info.replace(/\n/g, ' ')})`)   // (the calm UI build 2026-10-27, a deliberate change) — T-08's one stand-in
   ok(/·\s*Others$/.test(info.trim()) && !/days? in /.test(info), 'the card\'s info line is the canvas\'s three items — phone · budget · source; the days in the stage left the card (A-04)')   // (parity P-28, a deliberate change of this rule) · (leads on the move, a deliberate change of this rule)
   const tel = card.locator('a[href^="tel:"]')
-  ok(await tel.count() === 1 && (await tel.getAttribute('href')) === 'tel:+6592323113', 'the number is tap-to-call (tel:+6592323113)')
+  ok(await tel.count() === 1 && (await tel.getAttribute('href')) === `tel:+65${CH_PHONE}`, `the number is tap-to-call (tel:+65${CH_PHONE})`)
   const box = await tel.boundingBox()
   ok(!!box && box.height >= 44, `its tap box stands 44 (${box && Math.round(box.height)})`)
   await mp.screenshot({ path: path.join(dir, 'phone-cards-390.png') })

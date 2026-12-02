@@ -66,6 +66,11 @@ const OLIVIA = one(`select id from leads where name = 'Olivia Martinez'`)
   const ctx = async (o = {}) => { const c = await browser.newContext({ viewport: { width: 1440, height: 1024 }, ...o }); const p = await c.newPage(); p.setDefaultTimeout(12000); p.on('pageerror', (e) => errors.push(`${o.viewport?.width ?? 1440}: ${e.message}`)); return { c, p } }
   try {
     as('germaine')
+    /* (the sales demo 2026-12-01, a deliberate change) on a base restored today Germaine holds no to-do from before today, so the probe writes one into its own copy:
+       her earliest open to-do, due a day before the studio's today (same hour) */
+    { const sod = Math.floor((Math.floor((Date.now() + 8 * 3_600_000) / 86_400_000) * 86_400_000 - 8 * 3_600_000) / 1000)
+      const first = sql(`select t.id || '|' || t.due_at from lead_tasks t join task_assignees a on a.task_id = t.id where a.member_id = 'germaine' and t.done = 0 and t.due_at is not null order by t.due_at limit 1`).split('|')
+      if (first[0] && Number(first[1]) >= sod) sql(`update lead_tasks set due_at = ${Number(first[1]) - 86_400 * (1 + Math.floor((Number(first[1]) - sod) / 86_400))} where id = '${first[0]}'`) }
     const { c, p } = await ctx()
 
     await step('D5 · a Designer opens on My to-dos; the Owner on All', async () => {

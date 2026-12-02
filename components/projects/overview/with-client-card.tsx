@@ -6,7 +6,7 @@ import { useSnackbar } from '@/components/om/snackbar'
 import { couldnt, refusalOf } from '@/components/leads/tasks/use-run'
 import { recordReminder } from '@/app/portal/remind-actions'
 import { agoText, remindMessage, waLink } from '@/lib/portal/model'
-import { dayWords, daysSince } from '@/lib/format'
+import { dayWords, daysSince, greetName } from '@/lib/format'
 import type { ProjectDetail, StatusItem } from '@/lib/projects/queries'
 import { Row } from './row'
 import { useRememberTop } from './tab-top'
@@ -46,7 +46,7 @@ export function WithClientCard({ d, onInvite, onAsk, onPost, onOpenTab, onOpenIt
 }) {
   const snackbar = useSnackbar()
   const wc = d.withClient
-  const first = d.lead.name.split(/\s+/)[0] ?? d.lead.name
+  const first = greetName(d.lead.name)
   const p = d.project
   const live = wc.portal.state === 'invited' || wc.portal.state === 'opened'
   const [sent, setSent] = useState<Record<string, number>>({})

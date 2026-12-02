@@ -38,6 +38,7 @@ const Q = '39e4c832-bf4a-409e-bf41-bfc8d19b4340'            // OM-10001, Draft �
 const Q_SIGNED = '1f598389-4008-4079-a956-5dff071fb708'     // OM-10004, Signed
 const Q_SENT = 'f529ab6d-5c59-4cb9-abf3-4e79385d20fb'       // OM-10007, Sent to Client (its confirmation link)
 const BATHROOMS = 'd4b8a8e5-0319-40ca-ad7f-2a00a32f1ea9', TILES = 'e4b890c5-b34c-4757-ad4d-8f5f1d5d9110', VANITY = 'f7e9ff9d-f715-4dfb-af6a-87da60c2ecf1'
+const BEDROOMS = 'probe-s44t-bedrooms'
 const WARDROBE = '434b5f15-2d22-48c3-ac7e-dc19903f7cac', STUDY = 'a235e9c0-b451-4682-a69f-5940a31cd5e9', TV = '26c74ac4-04be-4e9e-a85e-143e9c90b7fd', PAINT = 'c89dbab0-dbe9-4979-af40-6a7ff349e0d1'
 const PAY1 = 'a3032931-a2f2-4478-ba02-0d3f84bf1fe7'
 const TPL = 'probe-s44t-template'
@@ -91,6 +92,22 @@ const putDesign = () => { const f = writeJson('design.json', design); sql(`updat
   backup('quote_versions', `quote_id = '${Q}'`)
   backup('settings', `key = 'brand'`, 'key')
   const amount0 = Number(sql(`select amount_minor from quotes where id = '${Q}'`))
+  /* (the sales demo 2026-12-01, a deliberate change) OM-10001 no longer holds a Bedrooms section or the wardrobe, desk, TV console and painting lines the rows below read:
+     the probe writes them into its own copy (put back by restoreAll, which deletes what the backup doesn't hold) and settles the stored total the way the editor would */
+  {
+    const copy = (id, from, set) => `drop table if exists s44t_seed; create table s44t_seed as select * from quote_items where id = '${from}'; update s44t_seed set id = '${id}', ${set}; insert into quote_items select * from s44t_seed; drop table s44t_seed;`
+    sql([
+      copy(BEDROOMS, BATHROOMS, `name = 'Bedrooms', position = 2, description = 'Built-in storage for the bedrooms'`),
+      copy(WARDROBE, VANITY, `parent_id = '${BEDROOMS}', name = 'Built-in wardrobe', position = 0, category = 'Carpentry', qty = 2, unit = 'Pieces'`),
+      copy(STUDY, VANITY, `parent_id = '${BEDROOMS}', name = 'Study desk and shelving', position = 1, category = 'Carpentry', qty = 1, unit = 'Pieces'`),
+      copy(TV, VANITY, `parent_id = null, name = 'TV console', position = 5, category = 'Carpentry', qty = 1, unit = 'Pieces'`),
+      copy(PAINT, VANITY, `parent_id = null, name = 'Painting, whole unit', position = 6, category = 'Painting', qty = 1, unit = 'Lot'`),
+    ].join(' '))
+    const rows = sql(`select qty || '|' || cost_minor || '|' || markup_minor || '|' || discount_pct || '|' || gst_pct from quote_items where quote_id = '${Q}' and kind = 'item'`).split('\n').filter(Boolean)
+    let tot = 0
+    for (const r of rows) { const [qty, cost, mk, disc, g] = r.split('|').map(Number); const t = Math.round(qty * (cost + mk) * (1 - disc / 100)); tot += t + Math.round(t * g / 100) }
+    sql(`update quotes set amount_minor = ${tot} where id = '${Q}'`)
+  }
   const desk = (o = {}) => b.newContext({ viewport: { width: 1440, height: 1024 }, ...o })
   const settle = (p, ms = 900) => p.waitForTimeout(ms)
   const go = async (p, url) => { await p.goto(BASE + url, { waitUntil: 'networkidle' }); await settle(p, 600) }
@@ -276,7 +293,7 @@ const putDesign = () => { const f = writeJson('design.json', design); sql(`updat
     // ── C1 priced after the contract, from the row's ⋮ ────────────────────────────────────────────────────────────────────────────
     console.log('C1 · a section priced after the contract')
     sql(`update quote_payments set fixed_minor = null, fixed_label = null where id = '${PAY1}'`)
-    sql(`update quote_items set qty = (select qty from s44t_bk_1 where s44t_bk_1.id = quote_items.id) where id = '${PAINT}'`)   // the lines as stored, so the stored amount is theirs
+    sql(`update quote_items set qty = coalesce((select qty from s44t_bk_1 where s44t_bk_1.id = quote_items.id), 1) where id = '${PAINT}'`)   // the lines as stored, so the stored amount is theirs
     await go(d, `/quotes/${Q}`); await settle(d, 1500)
     const before = Number(sql(`select amount_minor from quotes where id = '${Q}'`))
     const bathRow = d.locator(`[data-item-id="${BATHROOMS}"]`).first()

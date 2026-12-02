@@ -39,7 +39,7 @@ export function VisualizerWelcome({ busy, onUpload, onLead, onSample }: {
         <div className={styles.lead}>
           <div className={styles.texts}>
             <h2 id="viz-welcome-title" className={styles.title}>Turn a room photo into a finished design</h2>
-            <p className={styles.sub}>In minutes — and show the client before a single tile is ordered.</p>
+            <p className={styles.sub}>In seconds — and show the client before a single tile is ordered.</p>
           </div>
           <ol className={styles.steps}>
             <li><span className={styles.stepN} aria-hidden>1</span><span><b>Add a room photo</b> — a site photo, a 3D view or a sketch.</span></li>

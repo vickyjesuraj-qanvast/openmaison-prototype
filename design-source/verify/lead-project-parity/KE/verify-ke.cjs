@@ -54,7 +54,7 @@ const day = (d) => `${d.getDate()} ${MONTHS[d.getMonth()]}${d.getFullYear() === 
     if (addG) sql(`insert into lead_assignees (id, lead_id, member_id, assigned_at, assigned_by) values ('probe-ke-as1', '${gerald}', '${addG}', ${T0 + 3}, 'dane')`)
     await go(`/leads/${gerald}/activity`)
     const g = await feed()
-    ok(g.includes(`Sarah put the lead on hold — “Budget review”; follow up ${day(follow)}.`), 'a hold: who · what · the reason in quotes (the stored “Others: ” dropped) · the follow-up day (P-14)')
+    ok(g.includes(`${sql(`select name from members where id = 'sarah'`)} put the lead on hold — “Budget review”; follow up ${day(follow)}.`), 'a hold: who · what · the reason in quotes (the stored “Others: ” dropped) · the follow-up day (P-14)')   // (the sales demo 2026-12-01, a deliberate change) members carry first and last names: the member is named as their record says
     ok(g.includes('The lead moved from Contacted to Met.'), 'a move with no stamp names nobody — “The lead moved from … to …” (P-13)')
     ok(!addG || g.includes(`You added ${nameOf(addG)} to the lead.`), 'a member added names who added them, and the lead before Won (P-12 · P-13)')
     ok(!/You assigned .* to this (lead|project)/.test(g), 'no “You assigned … to this lead” whoever did it')
@@ -135,9 +135,20 @@ const day = (d) => `${d.getDate()} ${MONTHS[d.getMonth()]}${d.getFullYear() === 
 
     console.log('P-37 · Notifications’ words')
     await go('/settings?section=notifications')
-    ok(/A lead’s or project’s stage changes/.test(await p.locator('[data-testid="event-stage_changed"]').innerText()) && /lead’s or project’s members/.test(await p.locator('[data-testid="event-stage_changed"]').innerText()), '“A lead’s or project’s stage changes” — to the lead’s or project’s members')
-    ok(/A lead or project is assigned to you/.test(await p.locator('[data-testid="event-assigned"]').innerText()), '“A lead or project is assigned to you”')
-    ok(!/project’s team(?! chat)/.test(await p.locator('[data-testid="notification-channels"]').innerText()), 'the Who column says “members”, never “team” (Q-05)')   // (pending modules S10, a deliberate change of this rule — P-G's “A teammate writes in a project’s team chat” is a conversation's name, not the Who column)
+    /* (Studio notifications as 1.0 has it 2026-11-30, a deliberate change — REG-7443 · 7455) the single-event rows and their Who column left the
+       page: each event is a line of its area's Edit wording drawer, its name over "Who · …" — read from every area's drawer */
+    const areas = await p.locator('[data-testid^="area-"][role="row"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid').slice(5)))
+    const drawers = {}
+    for (const a of areas) {
+      await p.getByTestId(`wording-${a}`).click(); await p.getByTestId('notification-wording').waitFor().catch(() => {}); await p.waitForTimeout(350)
+      drawers[a] = await p.getByTestId('notification-wording').innerText().catch(() => '')
+      await p.keyboard.press('Escape'); await p.waitForTimeout(300)
+    }
+    const leadsOpen = async (k) => { await p.getByTestId('wording-leads').click(); await p.waitForTimeout(350); const t = await p.getByTestId(`wording-event-${k}`).innerText().catch(() => ''); await p.keyboard.press('Escape'); await p.waitForTimeout(300); return t }
+    const staged = await leadsOpen('stage_changed')
+    ok(/A lead’s or project’s stage changes/.test(staged) && /lead’s or project’s members/.test(staged), '“A lead’s or project’s stage changes” — to the lead’s or project’s members (Studio notifications as 1.0 has it 2026-11-30, a deliberate change)')
+    ok(/A lead or project is assigned to you/.test(await leadsOpen('assigned')), '“A lead or project is assigned to you”')
+    ok(areas.length >= 10 && Object.values(drawers).every((t) => t.length > 0) && !Object.values(drawers).some((t) => /project’s team(?! chat)/.test(t)), 'the Who column says “members”, never “team” (Q-05) — every area’s Who lines (Studio notifications as 1.0 has it 2026-11-30, a deliberate change)')   // (pending modules S10, a deliberate change of this rule — P-G's “A teammate writes in a project’s team chat” is a conversation's name, not the Who column)
 
     console.log('P-38 · Q-23 · Settings › Projects and Who may do what')
     await go('/settings?section=projects')

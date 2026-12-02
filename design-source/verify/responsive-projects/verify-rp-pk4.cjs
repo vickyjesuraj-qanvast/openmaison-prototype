@@ -64,7 +64,9 @@ const RYAN = P('P-2026-001')
 const MONEY = `/projects/${RYAN}/money`
 const TO_CONFIRM = json(`select p.id as pay, i.id as inv, i.number as number, i.stage_name as stage from project_payments p join project_invoices i on i.id = p.invoice_id where p.project_id='${RYAN}' and p.status='to_confirm' order by p.created_at limit 1`)[0] || null
 const FIRST_SENT = sql(`select id from project_invoices where project_id='${RYAN}' and status='sent' and number is not null order by number limit 1`)
-const DRAFT_STAGE = json(`select stage_name as name from project_invoices where project_id='${RYAN}' and status='draft' and kind='stage' order by position limit 1`)[0]?.name ?? null
+/* (the sales demo 2026-12-01, a deliberate change) the demo's first Draft (Mid-Project) is ready to send now — its stage is done; the probe takes the Draft whose milestone is still ahead, the card that says "Sent when …" */
+const DRAFT_STAGES = json(`select stage_name as name from project_invoices where project_id='${RYAN}' and status='draft' and kind='stage' order by position desc`).map((r) => r.name)
+const DRAFT_STAGE = DRAFT_STAGES[0] ?? null
 const VO = json(`select number from quotes where kind='variation' and deleted_at is null and lead_id=(select lead_id from projects where id='${RYAN}') order by number limit 1`)[0]?.number ?? null
 
 const PHONE_320 = { viewport: { width: 320, height: 700 }, isMobile: true, hasTouch: true }
@@ -178,7 +180,8 @@ const DESK_1025 = { viewport: { width: 1025, height: 900 } }
       ok(await p.locator('[data-testid="invoice-card-confirm"]').count() === 1, '390: its ⋮ holds Confirm first')
       await p.keyboard.press('Escape').catch(() => {}); await settle(p, 300)
       if (DRAFT_STAGE) {
-        const draft = stages.locator('li[data-card]', { hasText: DRAFT_STAGE }).first()
+        let draft = stages.locator('li[data-card]', { hasText: DRAFT_STAGE }).first()
+        for (const n of DRAFT_STAGES) { const c = stages.locator('li[data-card]', { hasText: n }).first(); if (/Sent when/.test(await c.innerText().catch(() => ''))) { draft = c; break } }
         const dText = (await draft.innerText()).replace(/\s+/g, ' ')
         ok(/Sent when .+ is (done|under way)/.test(dText) && /Draft/i.test(dText) && await draft.locator('[class*="foot"] button:not([aria-haspopup])').count() === 0, `390: a Draft before its milestone — "${(dText.match(/Sent when [^·]+?(done|under way)/) || [''])[0]}", Draft, no verb, its ⋮`)
       }

@@ -484,7 +484,7 @@ export function ScheduleTimeline({ list, zoom, today, was, decider, waitingWho, 
                   {/* (the consistency round 2026-11-25, A1-39) on hold a running row's Mark done waits in its ⋮ — the row reads Paused */}
                   {/* (Vicky 2026-11-25) Mark done is a tick in the house icon button's primary box — the listing's ⋮ look — its words on hover */}
                   {/* (round 15 2026-11-27, call 8) the rule a phone's row follows too (`marksDone`) */}
-                  {mayChange && marksDone(m, held) ? <Tooltip label="Mark done"><IconButton icon="check" variant="primary" label={`Mark ${m.title} done`} onClick={() => onAction(m0, { kind: 'status', status: 'done' })} data-testid="mark-done" /></Tooltip> : null}
+                  {mayChange && marksDone(m, held) ? <Tooltip label="Mark as done"><IconButton icon="check" variant="primary" label={`Mark ${m.title} done`} onClick={() => onAction(m0, { kind: 'status', status: 'done' })} data-testid="mark-done" /></Tooltip> : null}
                   <RowMenu m={m0} first={list[0]?.id === m0.id} last={list[list.length - 1]?.id === m0.id} mayChange={mayChange} asked={asked} onAction={(a) => onAction(m0, a)}
                            markDone={mayChange && held && marksDone(m)} />
                 </div>
@@ -502,7 +502,7 @@ export function ScheduleTimeline({ list, zoom, today, was, decider, waitingWho, 
 function MilestoneMenuItems({ m, first, last, mayChange, asked, markDone, pick }: { m: Milestone; first: boolean; last: boolean; mayChange: boolean; asked?: boolean; markDone?: boolean; pick: (a: RowAction) => () => void }) {
   return (
     <>
-      {markDone ? <DropdownItem onSelect={pick({ kind: 'status', status: 'done' })} testId="mark-done-menu">Mark done</DropdownItem> : null}
+      {markDone ? <DropdownItem onSelect={pick({ kind: 'status', status: 'done' })} testId="mark-done-menu">Mark as done</DropdownItem> : null}
       {/* (the calm UI build 2026-10-27, 3-01) the milestone's panel, its ask and its answers on top — (the restore 2026-10-31, R-126) a second door: the
           band's "Open it" above the list is back and has its handle again */}
       {asked ? <DropdownItem onSelect={pick({ kind: 'open' })} help="Its panel answers it">Open the ask</DropdownItem> : null}

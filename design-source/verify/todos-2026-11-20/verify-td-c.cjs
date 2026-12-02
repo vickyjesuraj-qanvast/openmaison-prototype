@@ -110,7 +110,8 @@ const style = (l, p) => l.evaluate((el, p) => getComputedStyle(el)[p], p)
     ok((await valueOf(panel, 'Milestone').locator('[class*="__words"]').innerText()).trim() === 'Not in a milestone', 'Milestone: “Not in a milestone”')
     const created = (await valueOf(panel, 'Created').innerText()).trim()
     /* (the Projects polish 2026-11-26, a deliberate change — REG-6756, R1) this year's day says no year ("Germaine · 25 Nov"); another year's keeps it */
-    ok(/^Germaine · \d{1,2} \w{3}( ’\d\d)?$/.test(created) && !created.endsWith(`’${String(new Date().getFullYear()).slice(2)}`), `Created: name · date, no this-year year (${created})`)
+    const creator = sql(`select m.name from members m join lead_tasks t on t.creator_id = m.id where t.id = '${MEET}'`).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')   // (the sales demo 2026-12-01, a deliberate change) the member's name carries a surname now ("Germaine Yeo · 1 Dec"); the creator is read from the record
+    ok(new RegExp(`^${creator} · \\d{1,2} \\w{3}( ’\\d\\d)?$`).test(created) && !created.endsWith(`’${String(new Date().getFullYear()).slice(2)}`), `Created: name · date, no this-year year (${created})`)
     const notes = panel.getByTestId('panel-notes')
     ok(await notes.getAttribute('placeholder') === 'Add notes: what to bring, what to ask, a link…' && await style(notes, 'borderTopColor') === 'rgba(0, 0, 0, 0)', 'Notes: the placeholder, no box at rest')
     ok(await panel.getByRole('heading', { name: 'Outside the studio' }).count() === 1 && await panel.getByRole('heading', { name: 'Attachments' }).count() === 1, 'Outside the studio and Attachments as they were')
@@ -228,7 +229,7 @@ const style = (l, p) => l.evaluate((el, p) => getComputedStyle(el)[p], p)
     console.log('A lead’s To-dos tab')
     await go(page, `/leads/${OLIVIA}/tasks?open=${OLIVIA_TASK}`)
     const p3 = panelOf(page)
-    ok((await valueOf(p3, 'For').innerText()).replace(/\s+/g, ' ').trim() === 'Olivia Martinez Lead · New', 'For: the lead, “Lead · New”')
+    ok((await valueOf(p3, 'For').innerText()).replace(/\s+/g, ' ').trim() === `Olivia Martinez Lead · ${sql(`select stage from leads where id = '${OLIVIA}'`)}`, 'For: the lead, “Lead · <its stage>”')   // (the sales demo 2026-12-01, a deliberate change) Olivia is in Contacted in the new base — the stage is read from her record
     ok((await keys(p3)).join(' · ') === 'For · Due · Members · Tags · Created', 'no Milestone on a lead')
     await page.screenshot({ path: `${OUT}/c-1440-lead-panel.png` })
 

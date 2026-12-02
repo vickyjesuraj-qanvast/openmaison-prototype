@@ -4,6 +4,11 @@
 // GST (the rate a new line starts with — its registration is the studio's entity switch on Company › Profile since one-home N-13), one read-only look, the real next quote number, the studio's name from its
 // record, the copy slips.
 const { chromium } = require('playwright')
+/* (the sales demo 2026-12-01, a deliberate change) F10: Settings' long modules fold by card — closed except the first, one press (or an address's #id) opens one. This probe tests the cards' controls, not the
+   fold: every page it opens in Settings has its cards opened as it loads (the card's own `data-open` attribute, which a re-render never closes). */
+{ const _open = () => { if (!location.pathname.startsWith('/settings')) return; const go = () => document.querySelectorAll('[data-fold-card]:not([data-open])').forEach((c) => c.setAttribute('data-open', '')); new MutationObserver(go).observe(document, { childList: true, subtree: true }); document.addEventListener('DOMContentLoaded', go); go() }
+  const _launch = chromium.launch.bind(chromium)
+  chromium.launch = async (...a) => { const b = await _launch(...a); const nc = b.newContext.bind(b); b.newContext = async (...x) => { const c = await nc(...x); await c.addInitScript(_open); return c }; return b } }
 const { execSync } = require('child_process')
 const S = process.env.S, DB = process.env.TESTDB, BASE = 'http://localhost:3011'
 const results = []
@@ -104,7 +109,8 @@ const STUDIO0 = sql(`select value from settings where key='studio'`)
     await page.keyboard.press('Escape'); await page.waitForTimeout(300)
     await page.goto(`${BASE}/company/profile`); await page.getByTestId('profile').waitFor(); await ready(page)
     ok('Profile is one page — no tabs, every card', await page.getByRole('tab', { name: 'Bank & entities' }).count() === 0 && await page.getByTestId('entities').count() === 1 && await page.getByTestId('registrations').count() === 1 && await page.getByTestId('profile-about').count() === 1)
-    ok('the helpers name the template fields', /\{studio_name\}/.test(await page.locator('#details').innerText()) && /\{studio_tagline\}/.test(await page.locator('#details').innerText()))
+    /* (the sales demo 2026-12-01, a deliberate change) the details card no longer prints "{studio_name}" in a helper: the card says in words what quotes and contracts print (the studio’s name…) and the Tagline helper still names its template field */
+    ok('the helpers name the template fields', /the studio’s name/.test(await page.locator('#details').innerText()) && /\{studio_tagline\}/.test(await page.locator('#details').innerText()))
     ok('the Brand kit’s door card at the page’s foot', /Logo, stamp, badges, colours and type/.test(await page.getByTestId('brand-kit-link').innerText()))
     ok('the About page keeps its own Save', await page.getByTestId('profile-about').getByTestId('about-save').count() === 1)
   })

@@ -7,7 +7,7 @@ import { logProjectEvent } from '@/lib/projects/events'
 import { completedBlock } from '@/lib/projects/handover-model'
 import { notify } from '@/lib/notifications/emit'
 import { studioRunnerIds } from '@/lib/notifications/queries'
-import { displayDate } from '@/lib/format'
+import { displayDate, possessive } from '@/lib/format'
 import { money2 } from '@/lib/quotes/math'
 import { COST_RULES_KEY, DEFAULT_COST_RULES, expenseWaits, parseCostRules } from './rules'
 import { REPEAT_CATCH_UP, dayOf, isRepeatEvery, repeatAfter, repeatWords, type RepeatEvery } from './repeats'
@@ -121,7 +121,7 @@ async function afterLogged(o: { id: string; root: Expense; template: Expense; da
   if (o.waits) {
     const to = await studioRunnerIds()
     await written(() => notify('expense_review', to, {
-      title: `${o.maker?.name ?? 'A member'}’s repeating expense of ${amount} is logged for ${displayDate(new Date(o.day))}`,   // invented copy (pending modules S06)
+      title: `${possessive(o.maker?.name ?? 'A member')} repeating expense of ${amount} is logged for ${displayDate(new Date(o.day))}`,   // invented copy (pending modules S06)
       body: `${o.template.description}${o.project ? ` · ${o.project.name}` : ' · Studio overhead'}`, href: todoHref(o.id), leadId: o.project?.leadId ?? null, actorId: null,
       fields: { '{expense}': o.template.description, '{amount}': amount },
     }))

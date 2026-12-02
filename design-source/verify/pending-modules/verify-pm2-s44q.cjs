@@ -75,7 +75,9 @@ const NOTE_ID = 'probe-s44q-note'
   const rules0 = sql(`select quote(value) from settings where key = 'quote_rules'`)
   const brand0 = sql(`select quote(value) from settings where key = 'brand'`)
   const pb0 = sql(`select quote(description_html) from price_book_items where id = '${PB_ITEM}'`)
-  const Q7_LINE = '9e3e1fce-640b-49e8-a0cf-b188df4da1a6', Q7_GROUP = '4463d803-fd72-402a-a509-651902e92c94', Q7_OPT = '083da0eb-b33f-4ab2-a376-c568fb7b6c43'
+  const Q7_LINE = '9e3e1fce-640b-49e8-a0cf-b188df4da1a6', Q7_GROUP = '4463d803-fd72-402a-a509-651902e92c94', Q7_OPT = sql(`select id from quote_items where quote_id = '${Q7}' and kind = 'item' and optional = 0 and visibility = 'visible' and id <> '9e3e1fce-640b-49e8-a0cf-b188df4da1a6' order by position desc, id limit 1`)
+  /* (the sales demo 2026-12-01, a deliberate change) OM-10007 no longer holds a "Study desk and shelving": the probe makes one of its own lines optional, and says its name from the record */
+  const Q7_OPT_NAME = sql(`select name from quote_items where id = '${Q7_OPT}'`)
   const Q1_LINE = '99c85854-edbd-4f74-a56f-c43183aa4bc6'   // OM-10001's "Design consultation and 3D drawings" — its description is formatted
   const Q4_LINE = sql(`select id from quote_items where quote_id = '${Q4}' and kind = 'item' order by position limit 1`)
   const quotes0 = new Set(sql(`select id from quotes`).split('\n').filter(Boolean))
@@ -194,6 +196,8 @@ const NOTE_ID = 'probe-s44q-note'
     resetQ7()
     /* Settings › Quotes & pricing: the card, its switch, its snackbar */
     await go(p, '/settings?section=quotes')
+    /* (the sales demo 2026-12-01, a deliberate change — F10) a Settings card folds — the head with its count, closed but the module's first; the probe opens it the way the card's own press does (the `data-open` it carries) before it reads its switch */
+    await p.evaluate(() => document.querySelectorAll('[data-fold-card]:not([data-open])').forEach((c) => c.setAttribute('data-open', ''))); await settle(p, 300)
     const card = p.getByTestId('optional-picks')
     await card.scrollIntoViewIfNeeded()
     ok(/Optional works on the confirmation link/.test(await card.innerText()) && await card.getByRole('switch').isChecked(), 'Settings › Quotes & pricing: “Optional works on the confirmation link”, on by default (as it always was)')
@@ -202,13 +206,13 @@ const NOTE_ID = 'probe-s44q-note'
     await shot(p, 'pm2-s44q-settings-card-1440')
     await go(p, `/confirm/${Q7}`)
     const ro = p.locator('[data-testid="confirm-optional"][data-readonly]')
-    ok(await ro.count() === 1 && await ro.getByRole('checkbox').count() === 0 && /Study desk and shelving/.test(await ro.innerText()), 'the link lists the optional work with its price, read-only — no tick box')
+    ok(await ro.count() === 1 && await ro.getByRole('checkbox').count() === 0 && (await ro.innerText()).includes(Q7_OPT_NAME), 'the link lists the optional work with its price, read-only — no tick box')
     const askBtn = ro.getByTestId('confirm-optional-ask').first()
     ok(/^Ask \S+ to add it$/.test((await askBtn.innerText()).trim()), `each work offers “${(await askBtn.innerText()).trim()}”`)
     await shot(p, 'pm2-s44q-confirm-readonly-1440')
     await askBtn.click(); await settle(p, 600)
     const ask = p.getByRole('dialog', { name: 'Ask for a change' })
-    ok(/Study desk and shelving/.test(await ask.getByRole('textbox').inputValue()), 'the ask opens with the work named — the designer reads which one')
+    ok((await ask.getByRole('textbox').inputValue()).includes(Q7_OPT_NAME), 'the ask opens with the work named — the designer reads which one')
     await ask.getByRole('button', { name: 'Cancel' }).click(); await settle(p, 400)
     await confirmAs(p)
     ok(sql(`select status from quotes where id = '${Q7}'`) === 'Confirmed' && sql(`select quote(client_choice) from quote_items where id = '${Q7_OPT}'`) === 'NULL', 'confirming stores no answer while the studio keeps the picking')
@@ -221,6 +225,7 @@ const NOTE_ID = 'probe-s44q-note'
     await shot(pp, 'pm2-s44q-confirm-readonly-390')
     await ph.close()
     await go(p, '/settings?section=quotes')
+    await p.evaluate(() => document.querySelectorAll('[data-fold-card]:not([data-open])').forEach((c) => c.setAttribute('data-open', ''))); await settle(p, 300)   // (the sales demo 2026-12-01, a deliberate change — F10) the folded card, opened
     await p.getByTestId('optional-picks').locator('label').first().click(); await settle(p, 1200)
     ok(/"clientPicksOptional":true/.test(sql(`select value from settings where key = 'quote_rules'`)), 'switched back on')
     await go(p, `/confirm/${Q7}`)

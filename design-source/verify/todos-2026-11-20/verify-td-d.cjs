@@ -86,8 +86,12 @@ const USUAL = 'app/leads/usual-todos-actions.ts'
 const KELVIN = '3c1b7221-d4ed-4d1c-aba8-d2549e58f9ff'   // Germaine's, New, one to-do — the drawing's lead
 const LIM = '4b13c35b-58f9-47ad-ab57-5aa0a7a8c32d'      // Germaine's, New, no to-dos — the empty tab
 const PROJECT = 'a3f655a3-c603-42b0-af12-2767a0500138'  // P-2026-002 Benjamin Han, Germaine's
-const LEADS_TPL = 'a7a7581e-4b45-4a64-ab90-7b3f118d8798' // "Leads Template", three steps
-const TPL1 = '53a859ef-9545-4228-8cc3-11f2183ddff9'      // "Template 1", one step
+const LEADS_TPL = 'a7a7581e-4b45-4a64-ab90-7b3f118d8798' // the template with three steps (named "Leads Template" before the sales demo)
+const LEADS_NAME = sql(`select name from task_templates where id = '${LEADS_TPL}'`)   // (the sales demo 2026-12-01, a deliberate change) the demo's three-step template is "New lead follow-up" now — its name is read from the record
+const TPL1 = '53a859ef-9545-4228-8cc3-11f2183ddff9'      // the one-step template (named "Template 1" before the sales demo)
+const TPL1_NAME = sql(`select name from task_templates where id = '${TPL1}'`)   // (the sales demo 2026-12-01, a deliberate change) its name is read from the record
+/* (the sales demo 2026-12-01, a deliberate change) the two names no longer share the word "Template": the search that reaches every folder is a letter both names hold, read from the records */
+const SEARCH = [...LEADS_NAME.toLowerCase()].find((ch) => /[a-z]/.test(ch) && TPL1_NAME.toLowerCase().includes(ch)) ?? 'e'
 
 /* what the probe puts back: the rows it adds (by rowid), the leads it opens (seen), who "you" are, the setting */
 const TABLES = ['lead_tasks', 'task_assignees', 'task_tags', 'task_templates', 'template_tasks', 'notifications', 'lead_events']
@@ -115,8 +119,8 @@ const tasksOn = (lead) => Number(one(`select count(*) from lead_tasks where lead
     await step('A · Company › Templates › To-dos marks your usual set', async () => {
       await go(d, '/company/templates/tasks')
       /* the demo files both templates in folders (R59): the gallery's search looks in every folder */
-      await d.getByPlaceholder('Search templates').fill('Template'); await settle(d, 600)
-      const kebab = d.getByRole('button', { name: 'More options for Leads Template' }).first()
+      await d.getByPlaceholder('Search templates').fill(SEARCH); await settle(d, 600)
+      const kebab = d.getByRole('button', { name: `More options for ${LEADS_NAME}` }).first()
       await kebab.click(); await settle(d, 300)
       const menu = d.locator('[role="menu"]').last()
       ok(await menu.getByRole('menuitem', { name: 'Use as my usual to-dos' }).isVisible(), 'a template’s ⋮ offers “Use as my usual to-dos”')
@@ -124,15 +128,15 @@ const tasksOn = (lead) => Number(one(`select count(*) from lead_tasks where lead
       await menu.getByRole('menuitem', { name: 'Use as my usual to-dos' }).click(); await settle(d, 900)
       ok(usualMap().germaine === LEADS_TPL, 'the setting holds Germaine’s entry → Leads Template', JSON.stringify(usualMap()))
       ok(/Now your usual to-dos/.test(await snack(d)) && /Undo/.test(await snack(d)), 'the snackbar says so, with Undo', await snack(d))
-      const card = d.locator('[data-testid="library-card"], [data-testid="library-row"]').filter({ hasText: 'Leads Template' }).first()
+      const card = d.locator('[data-testid="library-card"], [data-testid="library-row"]').filter({ hasText: LEADS_NAME }).first()
       ok(/Your usual/.test(await until(() => words(card), (w) => /Your usual/.test(w))), 'the card wears “Your usual”')
-      ok(!/Your usual/.test(await words(d.locator('[data-testid="library-card"], [data-testid="library-row"]').filter({ hasText: 'Template 1' }))), 'no other card does')
+      ok(!/Your usual/.test(await words(d.locator('[data-testid="library-card"], [data-testid="library-row"]').filter({ hasText: TPL1_NAME }))), 'no other card does')
       await shot(d, 'td-d-02-gallery-marked-1440')
       await kebab.click(); await settle(d, 300)
       ok(await d.locator('[role="menu"]').last().getByRole('menuitem', { name: 'Stop using as my usual' }).isVisible(), 'its ⋮ now says “Stop using as my usual”')
       await d.keyboard.press('Escape'); await settle(d, 300)
       // another template, then Undo puts Leads Template back
-      await d.getByRole('button', { name: 'More options for Template 1' }).first().click(); await settle(d, 300)
+      await d.getByRole('button', { name: `More options for ${TPL1_NAME}` }).first().click(); await settle(d, 300)
       await d.locator('[role="menu"]').last().getByRole('menuitem', { name: 'Use as my usual to-dos' }).click(); await settle(d, 900)
       ok(usualMap().germaine === TPL1, 'one usual set a member: Template 1 takes its place')
       await d.locator('[role="status"]').getByRole('button', { name: 'Undo' }).last().click(); await settle(d, 900)
@@ -175,11 +179,11 @@ const tasksOn = (lead) => Number(one(`select count(*) from lead_tasks where lead
       await p.getByRole('button', { name: 'New to-do' }).first().click(); await settle(p, 400)
       await p.getByRole('menuitem', { name: 'From a template' }).click(); await settle(p, 600)
       const dlg = p.getByRole('dialog', { name: 'Choose a template' })
-      await dlg.locator('input').first().fill('Template'); await settle(p, 400)
+      await dlg.locator('input').first().fill(SEARCH); await settle(p, 400)
       const make = dlg.getByTestId('tpl-make-usual').first()
       ok(await make.isVisible() && Number(await make.evaluate((b) => getComputedStyle(b.parentElement).opacity)) === 1, '“Make it my usual” shows at rest under a finger')
       ok(await make.evaluate((b) => b.getBoundingClientRect().height >= 44), 'its target is 44 under a finger')
-      ok(/Your usual/.test(await words(dlg.locator('[class*="tplItem"]').filter({ hasText: 'Leads Template' }))), 'the marked one wears “Your usual”')
+      ok(/Your usual/.test(await words(dlg.locator('[class*="tplItem"]').filter({ hasText: LEADS_NAME }))), 'the marked one wears “Your usual”')
       await shot(p, 'td-d-05-choose-390')
       await phone.close()
       const tab = await browser.newContext({ viewport: { width: 768, height: 1024 }, isMobile: true, hasTouch: true })
@@ -262,9 +266,9 @@ const tasksOn = (lead) => Number(one(`select count(*) from lead_tasks where lead
       await d.getByRole('button', { name: /^New to-do/ }).first().click(); await settle(d, 400)
       await d.getByRole('menuitem', { name: 'From a template' }).click(); await settle(d, 600)
       const dlg = d.getByRole('dialog', { name: 'Choose a template' })
-      await dlg.locator('input').first().fill('Template'); await settle(d, 400)   // the rows sit in folders; a search looks in every one
-      const mine = dlg.locator('[class*="tplItem"]').filter({ hasText: 'Leads Template' })
-      const other = dlg.locator('[class*="tplItem"]').filter({ hasText: 'Template 1' }).filter({ hasNotText: 'Leads' })
+      await dlg.locator('input').first().fill(SEARCH); await settle(d, 400)   // the rows sit in folders; a search looks in every one
+      const mine = dlg.locator('[class*="tplItem"]').filter({ hasText: LEADS_NAME })
+      const other = dlg.locator('[class*="tplItem"]').filter({ hasText: TPL1_NAME }).filter({ hasNotText: LEADS_NAME })
       ok(/Your usual/.test(await words(mine)), 'the marked row wears “Your usual” at rest')
       const make = other.getByTestId('tpl-make-usual')
       ok(Number(await make.evaluate((b) => getComputedStyle(b.parentElement).opacity)) === 0, '“Make it my usual” rests unseen at a desk')
@@ -278,11 +282,11 @@ const tasksOn = (lead) => Number(one(`select count(*) from lead_tasks where lead
       await make.click(); await settle(d, 900)
       ok(usualMap().germaine === TPL1, 'a press marks Template 1', JSON.stringify(usualMap()))
       ok(/Your usual/.test(await until(() => words(other), (w) => /Your usual/.test(w))), 'the mark moves to its row at once')
-      ok(await dlg.getByRole('radio', { name: /Template 1/ }).first().getAttribute('aria-checked') === 'false', 'marking never picks the row')
+      ok(await dlg.getByRole('radio', { name: TPL1_NAME }).first().getAttribute('aria-checked') === 'false', 'marking never picks the row')
       await d.locator('[role="status"]').getByRole('button', { name: 'Undo' }).last().click(); await settle(d, 900)
       ok(usualMap().germaine === LEADS_TPL, 'Undo puts Leads Template back')
-      await dlg.getByRole('radio', { name: /Template 1/ }).first().click(); await settle(d, 200)
-      ok(await dlg.getByRole('radio', { name: /Template 1/ }).first().getAttribute('aria-checked') === 'true', 'a press on the row still picks it')
+      await dlg.getByRole('radio', { name: TPL1_NAME }).first().click(); await settle(d, 200)
+      ok(await dlg.getByRole('radio', { name: TPL1_NAME }).first().getAttribute('aria-checked') === 'true', 'a press on the row still picks it')
       await dlg.getByRole('button', { name: 'Cancel' }).click(); await settle(d, 300)
     })
 
@@ -291,8 +295,8 @@ const tasksOn = (lead) => Number(one(`select count(*) from lead_tasks where lead
       await go(d, `/leads/${KELVIN}/tasks`)
       const more = d.getByRole('button', { name: 'More options', exact: true }).last()   // the toolbar's ⋮ (the page header's is first)
       await more.click(); await settle(d, 300)
-      await d.getByRole('menuitem', { name: 'Save as a template' }).click(); await settle(d, 500)
-      const dlg = d.getByRole('dialog', { name: 'Save as a template' })
+      await d.getByRole('menuitem', { name: 'Save as template' }).click(); await settle(d, 500) /* (the sales demo 2026-11-30, a deliberate change) sentence case / one wording */
+      const dlg = d.getByRole('dialog', { name: 'Save as template' }) /* (the sales demo 2026-11-30, a deliberate change) sentence case / one wording */
       const box = dlg.getByRole('checkbox', { name: 'Make it my usual to-dos' })
       ok(await box.count() === 1 && !(await box.isChecked()), 'the box is there, unticked')
       await dlg.getByLabel(/to-do template name/i).fill('Probe usual set'); await settle(d, 200)
@@ -308,9 +312,9 @@ const tasksOn = (lead) => Number(one(`select count(*) from lead_tasks where lead
       await d.keyboard.press('Escape'); await settle(d, 200)
       // the box starts unticked on the next opening
       await more.click(); await settle(d, 300)
-      await d.getByRole('menuitem', { name: 'Save as a template' }).click(); await settle(d, 500)
-      ok(!(await d.getByRole('dialog', { name: 'Save as a template' }).getByRole('checkbox', { name: 'Make it my usual to-dos' }).isChecked()), 'it opens unticked again')
-      await d.getByRole('dialog', { name: 'Save as a template' }).getByRole('button', { name: 'Cancel' }).click(); await settle(d, 300)
+      await d.getByRole('menuitem', { name: 'Save as template' }).click(); await settle(d, 500) /* (the sales demo 2026-11-30, a deliberate change) sentence case / one wording */
+      ok(!(await d.getByRole('dialog', { name: 'Save as template' }).getByRole('checkbox', { name: 'Make it my usual to-dos' }).isChecked()), 'it opens unticked again') /* (the sales demo 2026-11-30, a deliberate change) sentence case / one wording */
+      await d.getByRole('dialog', { name: 'Save as template' }).getByRole('button', { name: 'Cancel' }).click(); await settle(d, 300) /* (the sales demo 2026-11-30, a deliberate change) sentence case / one wording */
     })
 
     await step('H · the server refuses with the rule', async () => {

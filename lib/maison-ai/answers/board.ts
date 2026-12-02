@@ -4,7 +4,7 @@ import { db } from '@/lib/db'
 import { leads, projectRooms, projects, renderJobs, studioMaterials, visualizerDesigns } from '@/lib/db/schema'
 import { canOpenLead, refusesPath } from '@/lib/leads/visibility'
 import { roleGate } from '@/lib/settings/roles'
-import { titleCaseName } from '@/lib/format'
+import { titleCaseName, possessive } from '@/lib/format'
 import { RENDERED_STYLES, STYLE_NAMES, styleSlug } from '@/lib/visualizer/styles'
 import { SAMPLE_ROOMS } from '@/lib/visualizer/samples'
 import { chipCss, fromCatalogue } from '@/lib/visualizer/materials'
@@ -57,7 +57,7 @@ export async function moodboardAnswer(c: Ctx, question: string): Promise<MaisonA
   if (!ask.style && !ask.materials.length) {
     /* nothing points at a look: 1.0's five sample looks (`RENDERED_STYLES`), as questions — each answers with its board (every look has its
        sample rooms since the pending pass 2026-11-03; the five stay the short list of examples) */
-    return { title: 'Which look?', text: `Name a look or a material — like “a Japandi living room” or “warm wood finishes”${client ? `; ${first}’s lead has no style on record yet` : ''}.`,
+    return { title: 'Which look?', text: `Name a look or a material — like “a Japandi living room” or “warm wood finishes”${client ? `; ${possessive(first)} lead has no style on record yet` : ''}.`,
       chips: [...RENDERED_STYLES.map((s) => `A ${s} moodboard${client ? ` for ${first}` : ''}`), 'Warm wood finishes'] }
   }
   const style = ask.style
@@ -71,10 +71,10 @@ export async function moodboardAnswer(c: Ctx, question: string): Promise<MaisonA
   if (client) {
     const { designId, versions } = await clientVersions(client.id)
     const inLook = lookName ? versions.filter((v) => v.descriptor.toLowerCase().includes(lookName.toLowerCase())) : []
-    for (const v of [...inLook, ...versions.filter((x) => !inLook.includes(x))].slice(0, 2)) pictures.push({ key: `v:${v.key}`, src: v.imageUrl, caption: `${first}’s ${v.room.toLowerCase()} · V${v.n}`, kind: 'version' })
+    for (const v of [...inLook, ...versions.filter((x) => !inLook.includes(x))].slice(0, 2)) pictures.push({ key: `v:${v.key}`, src: v.imageUrl, caption: `${possessive(first)} ${v.room.toLowerCase()} · V${v.n}`, kind: 'version' })
     const top = inLook[0] ?? versions[0]
     if (designId && top) door = { label: 'Open in AI Visualizer › Moodboard', href: go(c, `/visualizer/${designId}?room=${encodeURIComponent(top.roomId)}&v=${encodeURIComponent(top.key)}&board=1`), testId: 'maison-board-visualizer' }
-    else if (designId) door = { label: `Open ${first}’s design`, href: go(c, `/visualizer/${designId}`), testId: 'maison-board-visualizer' }
+    else if (designId) door = { label: `Open ${possessive(first)} design`, href: go(c, `/visualizer/${designId}`), testId: 'maison-board-visualizer' }
   }
   /* (the pending pass 2026-11-03, B-T1) every look a sample room was made ahead in — all 25 now; a look with none says so below */
   if (lookName) {
@@ -98,7 +98,7 @@ export async function moodboardAnswer(c: Ctx, question: string): Promise<MaisonA
 
   /* ── what each picture is, said once ── */
   const said = [
-    pictures.some((p) => p.kind === 'version') ? `${first}’s pictures are their own versions in the AI Visualizer` : null,
+    pictures.some((p) => p.kind === 'version') ? `${possessive(first)} pictures are their own versions in the AI Visualizer` : null,
     pictures.some((p) => p.kind === 'sample') ? `the rooms are the AI Visualizer’s sample rooms, made ahead in ${lookName}` : null,
     `the finishes are from its catalogue${ours.length ? ' and your Settings › Materials' : ''}`,
   ].filter((x): x is string => !!x)
@@ -106,7 +106,7 @@ export async function moodboardAnswer(c: Ctx, question: string): Promise<MaisonA
   const note = `${sentence(said.join('; '))}.${noLookPictures ? ` No sample room is drawn in ${lookName} — the AI Visualizer draws a room of yours in it from a photo.` : ''}`
   const board: MaisonBoard = {
     title: style ? style.name : title,
-    line: style ? (ask.from === 'words' ? `The closest look to “${title.toLowerCase()}” — ${style.description.toLowerCase()}` : ask.from === 'lead' ? `${first}’s style on record — ${style.description.toLowerCase()}` : style.description) : undefined,
+    line: style ? (ask.from === 'words' ? `The closest look to “${title.toLowerCase()}” — ${style.description.toLowerCase()}` : ask.from === 'lead' ? `${possessive(first)} style on record — ${style.description.toLowerCase()}` : style.description) : undefined,
     pictures, swatches, palette, note,
     ...(client && !c.desk ? { save: { leadId: client.id, client: first!, name: boardFileName(`${title}${client ? ` for ${client.name}` : ''}`) } } : {}),
   }

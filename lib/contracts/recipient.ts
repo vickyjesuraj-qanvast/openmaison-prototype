@@ -5,7 +5,7 @@
  * contract still sends the code to 9123 4567." — with one press, "Use 8812 3456". Nothing changes unless pressed: the contract's own recipient,
  * the link and the message stay. Pure and client-safe; the server's own read is `takeLeadNumber` (app/contracts/actions.ts).
  */
-import { isSgPhone, phoneDigits, phoneTyped } from '@/lib/format'
+import { isSgPhone, phoneDigits, phoneTyped, possessive } from '@/lib/format'
 import { firstName } from './model'
 
 /** The two numbers, when they differ: `now` the lead's, `was` the contract's (8 digits each), and the client's first name for the line. */
@@ -26,7 +26,7 @@ const STILL_SENDS: Record<NumberChangeWho, string> = { contract: 'This contract 
 export const numberChangeParts = (c: NumberChange, who: NumberChangeWho = 'contract') => {
   const still = `. ${STILL_SENDS[who]} the code to `, was = phoneTyped(c.was)
   /* `still` + `was` + "." = `rest` — a screen keeps each number whole on its line (Cut 3 follow-ups, px1: it broke at its space on a phone) */
-  return { lead: `${c.first}’s number on the lead is now `, now: phoneTyped(c.now), still, was, rest: `${still}${was}.` }
+  return { lead: `${possessive(c.first)} number on the lead is now `, now: phoneTyped(c.now), still, was, rest: `${still}${was}.` }
 }
 export const numberChangeLine = (c: NumberChange, who?: NumberChangeWho) => { const p = numberChangeParts(c, who); return `${p.lead}${p.now}${p.rest}` }
 /** The press. *(invented copy — card c33)* */

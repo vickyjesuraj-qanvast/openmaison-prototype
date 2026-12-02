@@ -178,7 +178,7 @@ async function measureNav(b, opts, from, pick, blocks, max = 30) {
       const want1 = [`All · ${arts.length}`, ...Object.keys(LABEL).filter((k) => arts.some((a) => a.category === k)).map((k) => `${LABEL[k]} · ${arts.filter((a) => a.category === k).length}`)]
       ok(JSON.stringify(chips.map((c) => c.trim())) === JSON.stringify(want1), 'the category chips: All and each category with its count from the records (1.0’s four, in its order)', chips.join(' | '))
       ok(await p.getByTestId('insights-categories').getByRole('radio', { checked: true }).innerText().then((t) => t.startsWith('All')), '…All is picked')
-      ok(await p.getByTestId('insights-sample-note').isVisible() && /sample articles written for the demo/i.test(await p.getByTestId('insights-sample-note').innerText()), 'the list says its articles are samples written for the demo, their figures illustrative')
+      ok(await p.getByTestId('insights-sample-note').isVisible() && /Demo data — sample articles/i.test(await p.getByTestId('insights-sample-note').innerText()), 'the list says its articles are samples written for the demo, their figures illustrative')   // (the sales demo 2026-11-30, a deliberate change)
       const feat = p.getByTestId('insight-featured')
       ok(await feat.count() === 1 && await feat.getAttribute('data-article') === featured.id && /Featured/.test(await feat.innerText()), '1.0’s featured article: one wide card on All with no search — the newest the editors marked featured', featured.title)
       const rest = arts.filter((a) => a.id !== featured.id).map((a) => a.id)
@@ -239,7 +239,7 @@ async function measureNav(b, opts, from, pick, blocks, max = 30) {
       ok(/Market Insights/.test(await head.innerText()) && (await head.locator('h1').innerText()).trim() === featured.title && /FEATURED/i.test(await head.innerText()), 'the L2 header: Market Insights / its title, Featured')
       ok((await p.getByTestId('insight-article-eyebrow').innerText()).toLowerCase() === `${LABEL[featured.category]} · sample`.toLowerCase(), 'its category and that it is a sample')
       ok(/min read/.test(await p.getByTestId('insight-article-when').innerText()) && (await p.getByTestId('insight-article-when').innerText()).includes(String(featured.read_minutes)), 'the byline: when it came out and how long it reads (the record’s minutes)')
-      ok(/sample article written for the demo/i.test(await p.getByTestId('insight-sample-note').innerText()) && /illustrative/.test(await p.getByTestId('insight-sample-note').innerText()), 'the sample note on the article: written for the demo, its figures illustrative — not market data')
+      ok(/Demo data — a sample article/i.test(await p.getByTestId('insight-sample-note').innerText()) && /illustrative/.test(await p.getByTestId('insight-sample-note').innerText()), 'the sample note on the article: written for the demo, its figures illustrative — not market data')   // (the sales demo 2026-11-30, a deliberate change)
       const heads = (featured.content.match(/^#{1,2}\s+.+$/gm) || []).map((l) => l.replace(/^#+\s+/, '').trim())
       const shown = await p.locator('[data-testid="insight-section"]').evaluateAll((els) => els.filter((e) => e.tagName === 'H2').map((e) => e.textContent.trim()))
       ok(JSON.stringify(shown) === JSON.stringify(heads), 'its sections are the record’s headings, in order', shown.join(' | '))

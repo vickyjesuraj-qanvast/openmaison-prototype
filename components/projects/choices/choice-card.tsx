@@ -9,7 +9,7 @@ import { PortalMenu } from '@/components/om/portal-menu'
 import { Tooltip } from '@/components/om/tooltip'
 import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
 import { ago } from '@/lib/templates/ago'
-import { displayDateNear } from '@/lib/format'
+import { displayDateNear, possessive } from '@/lib/format'
 import { answerOf } from '@/lib/projects/decline'
 import {
   CHOICE_SOURCES, SOURCE_WORD, STUDIO_NOTE_DEFAULT, contractLine, deleteBlock, isChoiceOverdue, neededLine, optionsBlock, pickBlock, priceText, shareBlock, unshareBlock,
@@ -188,7 +188,7 @@ export function ChoiceCard({ c, clientFirst, invited, section = true, stage, tod
             {mayChange && c.status === 'declined' ? <DropdownItem onSelect={() => pick('share')} disabled={!!shareWhy} help={shareWhy ?? `${clientFirst} chooses again, from the options as they are now`}>Share again</DropdownItem> : null}
             {c.receipt ? <DropdownItem onSelect={() => pick('receipt')} help="The pick, printable — also in Files › Choices">Selection receipt</DropdownItem> : null}
             {/* (parity map, TD-044 — 1.0's receipt for every answered selection) the client's no has its receipt too */}
-            {!c.receipt && c.status === 'declined' && c.answer ? <DropdownItem onSelect={() => pick('receipt')} help={`${clientFirst}’s answer, printable`}>Selection receipt</DropdownItem> : null}
+            {!c.receipt && c.status === 'declined' && c.answer ? <DropdownItem onSelect={() => pick('receipt')} help={`${possessive(clientFirst)} answer, printable`}>Selection receipt</DropdownItem> : null}
             {/* (the restore 2026-10-31, R-136) the ⋮'s own row as before the calm build — the band's button has the handle again */}
             {mayChange ? <DropdownItem onSelect={() => pick('choose')} disabled={!!pickWhy} title={pickWhy ?? undefined} help={pickWhy ? undefined : c.status === 'chosen' ? 'Until the work starts' : 'A pick made with them off the portal'}>{c.status === 'chosen' ? 'Change the pick' : `Choose with ${clientFirst}`}</DropdownItem> : null}
             {mayChange && (c.status === 'shared' || c.status === 'declined') ? <DropdownItem onSelect={() => pick('unshare')} disabled={!!unshareWhy} title={unshareWhy ?? undefined} help={`${clientFirst} no longer sees it — it goes back to Draft`}>Take back</DropdownItem> : null}

@@ -5,6 +5,11 @@
 // the intake address keeps its slug; an inactive custom field keeps its value; the bank's Required reaches a lead's questions; Email and
 // WhatsApp go out with the in-app notice; the test template waits in Deleted Templates.
 const { chromium } = require('playwright')
+/* (the sales demo 2026-12-01, a deliberate change) F10: Settings' long modules fold by card — closed except the first, one press (or an address's #id) opens one. This probe tests the cards' controls, not the
+   fold: every page it opens in Settings has its cards opened as it loads (the card's own `data-open` attribute, which a re-render never closes). */
+{ const _open = () => { if (!location.pathname.startsWith('/settings')) return; const go = () => document.querySelectorAll('[data-fold-card]:not([data-open])').forEach((c) => c.setAttribute('data-open', '')); new MutationObserver(go).observe(document, { childList: true, subtree: true }); document.addEventListener('DOMContentLoaded', go); go() }
+  const _launch = chromium.launch.bind(chromium)
+  chromium.launch = async (...a) => { const b = await _launch(...a); const nc = b.newContext.bind(b); b.newContext = async (...x) => { const c = await nc(...x); await c.addInitScript(_open); return c }; return b } }
 const { execSync } = require('child_process')
 const S = process.env.S, DB = process.env.TESTDB, BASE = 'http://localhost:3011'
 const results = []
@@ -138,10 +143,12 @@ const chip = (page, testid, name) => page.getByTestId(testid).filter({ has: page
     // (the restore 2026-10-31, a deliberate change) R-262…R-264: each stand-in's own line, the webhooks' three steps and fields, a link's Try it ·
     // Regenerate · Revoke on its row
     const wh = page.getByTestId('int-webhooks')
+    /* (the sales demo 2026-12-01, a deliberate change) F4: the developer's words — the three steps and the accepted fields — sit behind "For your developer" on the card: one press opens them */
+    await wh.getByTestId('int-webhook-dev').getByRole('button', { name: /For your developer/ }).click(); await page.waitForTimeout(300)
     ok('the webhook steps and the accepted fields are on the card', /When someone submits the form, a POST request is sent to the link/.test(await wh.innerText()) && /Accepted JSON fields: name, phone, email/.test(await wh.innerText()))
     const hr = page.getByTestId('webhook-row').first()
     ok('a link’s row: Try it · Regenerate · Revoke, no ⋮', await hr.getByRole('button', { name: 'Try it' }).count() === 1 && await hr.getByRole('button', { name: 'Regenerate' }).count() === 1 && await hr.getByRole('button', { name: 'Revoke' }).count() === 1 && await page.getByTestId('webhook-more').count() === 0)
-    ok('a stand-in says so in its own line, no Demo chip', /^Simulated on this prototype/.test((await page.getByTestId('int-simulated-email').innerText()).trim()))
+    ok('a stand-in says so in its own sentence, kept behind the quiet Demo chip', /^In this demo, /.test(((await page.getByTestId('int-simulated-email').getAttribute('aria-label')) ?? '').trim()))   // (the sales demo 2026-12-01, a deliberate change) F4 · W-02: the sentence is the chip's tooltip, said once for the page, and it opens "In this demo," (was "Simulated on this prototype —")
     await page.getByTestId('int-webhooks').scrollIntoViewIfNeeded(); await shot('06-ways-in')
     await page.goto(`${BASE}/company/profile`); await page.getByTestId('profile').waitFor(); await ready(page)
     await page.getByLabel('Company name').fill('Acme Interiors Pte Ltd')
@@ -187,10 +194,15 @@ const chip = (page, testid, name) => page.getByTestId(testid).filter({ has: page
     ok('back with In app', !(await boxes.nth(1).isDisabled()))
   })
 
-  await step('the test template waits in Deleted Templates', async () => {
+  await step('a deleted template waits in Deleted Templates', async () => {
+    /* (the sales demo 2026-12-01, a deliberate change) the demo's library no longer carries a leftover "Test" template: the probe deletes a Draft one in its own copy (the record the Delete writes) and checks the rule — it leaves
+       the gallery and waits in Deleted templates */
+    const gone = sql(`select name from quote_templates where status='draft' and deleted_at is null and ifnull(is_default,0)=0 order by name limit 1`)
+    sql(`update quote_templates set deleted_at = strftime('%s','now') where name='${gone.replace(/'/g, "''")}'`)
     await page.goto(`${BASE}/company/templates/quotes`); await ready(page)
-    ok('not in the gallery', !(await page.getByRole('list', { name: 'Quote templates' }).innerText()).split('\n').some((l) => l.trim() === 'Test'))
-    ok('in Deleted Templates', sql(`select deleted_at is not null from quote_templates where name='Test'`) === '1')
+    ok('not in the gallery', !(await page.getByRole('list', { name: 'Quote templates' }).innerText()).split('\n').some((l) => l.trim() === gone))
+    await page.getByRole('button', { name: 'More options', exact: true }).last().click(); await page.getByRole('menuitem', { name: /^Deleted templates/i }).click(); await page.waitForTimeout(700)
+    ok('in Deleted Templates', (await page.getByRole('dialog').last().innerText()).includes(gone) && sql(`select deleted_at is not null from quote_templates where name='${gone.replace(/'/g, "''")}'`) === '1')
   })
 
   await browser.close()

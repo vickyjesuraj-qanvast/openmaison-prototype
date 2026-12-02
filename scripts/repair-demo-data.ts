@@ -55,6 +55,9 @@ import { demoMenuChecks, dropDemoLeadsFirst, makeUrbanHomeWhenMissing, repairDem
 import { urbanHomeKeepsItsPage } from './repair-r205-urban-home-page'   // (the standard page 2026-11-25, R205)
 import { restampStudioClock, studioClockChecks } from './repair-r206-studio-clock'   // (round 13's follow-up 2026-11-26, R206)
 import { repairStudioKnobs, studioKnobChecks } from './repair-r207-studio-knobs'   // (the studio knobs 2026-11-27, R207)
+import { repairSalesDemo, salesDemoChecks } from './repair-r208-sales-demo'   // (the sales demo 2026-11-30, R208)
+import { repairSalesDemo2, salesDemo2Checks } from './repair-r209-sales-demo-2'   // (the sales demo 2026-11-30, round 16, R209)
+import { repairSalesDemo3, salesDemo3Checks } from './repair-r210-sales-demo-3'   // (the sales demo 2026-12-01, round 17, R210)
 import { livePrepared, withClient } from '../lib/quotes/prepared'   // (pending modules S04, R106)
 import { DEFAULT_TEMPLATES, eventDef, parseTemplates, templateFor } from '../lib/notifications/model'
 import { compose, waNumber } from '../lib/notifications/outbox'
@@ -887,7 +890,7 @@ async function main() {
   for (const q of untexted) {
     const a = scheduleAnchors({ estimatedStart: q.estimated_start_date ? new Date(q.estimated_start_date * 1000) : null, quoteCreated: new Date(q.created_at * 1000), propertyType: q.property_type ?? q.lead_property_type })
     const terms = q.terms_html ?? resolveTokens(general.body, { client: q.client, studio: studio.name, studioPhone: studio.phone ?? '', member: q.member ?? '' })
-    const notes = q.notes_html ?? `<p>Prices are inclusive of GST at 9%. Works are scheduled to start on about ${displayDate(a.start)} and run for about ${a.weeks} weeks; the dates move with material lead times and the confirmation of selections.</p>`
+    const notes = q.notes_html ?? `<p>The total includes GST at 9%. Works start about 14 days after the contract is signed and run for about ${a.weeks * 7} days; the dates move with material lead times and the confirmation of selections.</p>`
     await client.execute({ sql: `UPDATE quotes SET terms_html = ?, notes_html = ? WHERE id = ?`, args: [terms, notes, q.id] })
     texted++
   }
@@ -1008,7 +1011,7 @@ async function main() {
       costMinor: Number(r.cost_minor), markupMinor: Number(r.markup_minor), discountPct: Number(r.discount_pct), gstPct: Number(r.gst_pct) })) as never)
   }
   {
-    const picks: [string, string, string, number][] = [['OM-10008', 'Flo Design Sample Quotation.pdf', 'xray-1', 2], ['OM-10001', 'Cove Interior Quotation.pdf', 'xray-2', 5]]
+    const picks: [string, string, string, number][] = [['OM-10008', 'Tembusu Loft Design Sample Quotation.pdf', 'xray-1', 2], ['OM-10001', 'Kopi Lane Interiors Quotation.pdf', 'xray-2', 5]]
     const studio = await studioName()
     for (const [number, file, seed, daysAgo] of picks) {
       const q = (await client.execute({ sql: `SELECT id, lead_id, title, amount_minor FROM quotes WHERE number = ? AND deleted_at IS NULL`, args: [number] })).rows[0]
@@ -3714,6 +3717,24 @@ async function main() {
         }
       }
     }
+    /* (the sales demo 2026-12-02 — fix-X D5) The ask is for a week past the milestone's CURRENT last day. R208 later pushed the carpentry's days
+       (the demo's schedule was rebuilt) and left this record on the old ones — "Ends now Fri 11 Dec · Asks to end Thu 3 Dec", an approval that
+       shortened the milestone. While the ask is still waiting its two days (and the words that carry them in its Activity line, bell rows and
+       mails) are written again from the milestone's last day, keeping the length asked for; the ask's own words are the keys of the swap, so a
+       second run finds nothing to do (idempotent). The days move with the restore day like the milestone does (time-columns), so they stay a week apart. */
+    if (ryan) {
+      const carp2 = await msOf(ryan.pid, 'Carpentry fabrication')
+      const [ask] = carp2 ? rows<{ id: string; from_end: number; to_end: number }>(await client.execute({ sql: `SELECT id, from_end, to_end FROM project_milestone_extensions WHERE milestone_id = ? AND status = 'pending'`, args: [carp2.id] })) : []
+      if (carp2 && ask && Number(ask.from_end) !== carp2.end_date) {
+        const length = Number(ask.to_end) - Number(ask.from_end), to = carp2.end_date + length
+        const words = (s: number) => dayLabel(dayOf(new Date(s * 1000)))
+        const [wasTo, nowFrom, nowTo] = [words(Number(ask.to_end)), words(carp2.end_date), words(to)]
+        made += (await client.execute({ sql: `UPDATE project_milestone_extensions SET from_end = ?, to_end = ? WHERE id = ?`, args: [carp2.end_date, to, ask.id] })).rowsAffected
+        made += (await client.execute({ sql: `UPDATE lead_events SET detail = json_set(detail, '$.from', ?, '$.to', ?) WHERE kind = 'project_milestone_more_asked' AND json_extract(detail, '$.id') = ?`, args: [nowFrom, nowTo, carp2.id] })).rowsAffected
+        made += (await client.execute({ sql: `UPDATE notifications SET body = replace(body, ?, ?) WHERE kind = 'schedule_ask' AND instr(body, ?) > 0`, args: [`To ${wasTo} —`, `To ${nowTo} —`, `To ${wasTo} —`] })).rowsAffected
+        made += (await client.execute({ sql: `UPDATE notification_outbox SET body = replace(body, ?, ?) WHERE event = 'schedule_ask' AND instr(body, ?) > 0`, args: [`To ${wasTo} —`, `To ${nowTo} —`, `To ${wasTo} —`] })).rowsAffected
+      }
+    }
     /* (round 6 2026-11-22 — Urban Home's sheet's question 6, Vicky: "go with your recommendations") days, never weeks (REG-5777): the ask's bell rows
        and the emails R82 sent from them said "1 week more" — a stored row that still holds the old words takes the new ones; idempotent (a second
        run finds none) */
@@ -6278,6 +6299,15 @@ async function main() {
         args: [sid('qanvast-listing:outside', 'studio-verification'), name, uen, at, at] })
       say.push(`listed on Qanvast before OpenMaison — as of the first Qanvast lead (${new Date(at).toISOString().slice(0, 10)})`)
     } else say.push(Number(any) ? 'already on record' : 'no Qanvast lead — not listed')
+    /* (the sales demo 2026-12-02 — pm2-s37) The listing is dated by the first Qanvast lead, and the leads were re-dated when the demo was
+       rebuilt (R209) while this record kept its old day, so it came 30 days after the leads it should have brought. A listing that is
+       still the repair's own — `outside`, no words, no answer — is put back on the first lead's day, every run (idempotent); one a studio
+       wrote or was answered is its own history and is never touched. */
+    if (first?.t) {
+      const at = Number(first.t) * 1000
+      const moved = await client.execute({ sql: `UPDATE studio_verifications SET submitted_at = ?, reviewed_at = ? WHERE kind = 'outside' AND status = 'verified' AND description IS NULL AND answered_via IS NULL AND submitted_by IS NULL AND (submitted_at <> ? OR reviewed_at IS NOT ?)`, args: [at, at, at, at] })
+      if (moved.rowsAffected) say.push(`the listing put back on the first Qanvast lead’s day (${new Date(at).toISOString().slice(0, 10)})`)
+    }
     const junk = await client.execute(`UPDATE studio_verification_files SET removed_at = CAST(strftime('%s','now') AS INTEGER) * 1000 WHERE removed_at IS NULL AND data NOT LIKE 'data:application/pdf;base64,%' AND data NOT LIKE 'data:image/png;base64,%' AND data NOT LIKE 'data:image/jpeg;base64,%' AND data NOT LIKE 'data:image/webp;base64,%'`)
     if (junk.rowsAffected) say.push(`${junk.rowsAffected} proof file(s) that aren’t a PDF or a picture taken off the list`)
     const waiting = rows<{ id: string }>(await client.execute(`SELECT id FROM studio_verifications WHERE status = 'pending' ORDER BY submitted_at DESC`))
@@ -7446,6 +7476,21 @@ async function main() {
   console.log('\nR207 a studio’s knobs')
   await repairStudioKnobs({ client, note, url: DATABASE_URL })
 
+  /* ── R208 · The demo, fit for a sales room (the sales demo 2026-11-30) — no real people, no real studio as the competitor, Notes that agree
+        with the totals, seats to spare — scripts/repair-r208-sales-demo.ts. Last: it reads what every rule before it leaves ── */
+  console.log('\nR208 the demo, fit for a sales room')
+  await repairSalesDemo({ client, note })
+
+  /* ── R209 · The sales demo, the second half (round 16, 2026-11-30) — the first screen's tiles, the hero's records, the audit's data rows, the thin
+        lists a presenter opens, the studio's brand — scripts/repair-r209-sales-demo-2.ts. After R208: it reads what R208 leaves ── */
+  console.log('\nR209 the sales demo, the second half')
+  await repairSalesDemo2({ client, sid, note, S0 })
+
+  /* ── R210 · The sales demo, round 3 (round 17, 2026-12-01) — a Monday the Dashboard opens on, full names, refs that move with the day — scripts/repair-r210-sales-demo-3.ts.
+        After R209: it reads what R209 leaves ── */
+  console.log('\nR210 the sales demo, round 3')
+  await repairSalesDemo3({ client, sid, note, S0 })
+
   /* (pending modules S43C, R162) the labels each sample room has now — a version on it lists only those */
   const SAMPLE_LABEL_CHECK = SAMPLE_ROOMS.map((r) => `SELECT j.id FROM render_jobs j JOIN project_rooms pr ON pr.id = j.room_id, json_each(j.variants_json) v, json_each(json_extract(v.value, '$.applied.surfaces')) s WHERE pr.sample_key = '${r.key}' AND json_extract(s.value, '$.id') LIKE '${r.key}-s%' AND json_extract(s.value, '$.label') NOT IN (${r.surfaces.map((x) => `'${x.label.replace(/'/g, "''")}'`).join(', ')})`).join(' UNION ALL ')
 
@@ -8183,6 +8228,12 @@ async function main() {
     ...studioClockChecks(),
     /* (the studio knobs 2026-11-27, R207) the demo stores no knobs unless one is off the standard */
     ...studioKnobChecks(),
+    /* (the sales demo 2026-11-30, R208) no real people, no real studio named, Notes that agree with the totals */
+    ...salesDemoChecks(),
+    /* (the sales demo 2026-11-30, round 16, R209) the first screen's tiles, the hero, the lists */
+    ...salesDemo2Checks(),
+    /* (the sales demo 2026-12-01, round 17, R210) a Monday the Dashboard opens on, full names, refs that move with the day */
+    ...salesDemo3Checks(),
   ]
   let failed = 0
   for (const [label, sql] of checks) {

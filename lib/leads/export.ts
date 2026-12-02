@@ -39,7 +39,7 @@ export const EXPORT_COLUMNS: ExportColumn[] = [
   { key: 'onHold', label: 'On hold till', value: (r) => (r.onHoldFollowUp ? displayDate(new Date(r.onHoldFollowUp)) : '') },
   { key: 'leadReturn', label: 'Lead return', value: (r) => (r.returnStatus ? `Return ${r.returnStatus}` : '') },
   { key: 'nric', label: 'NRIC / FIN', value: (r) => r.icNumber ?? '' },
-  { key: 'customerId', label: 'Customer ID', value: (r) => r.customerId ?? '' },
+  { key: 'customerId', label: 'Client ID', value: (r) => r.customerId ?? '' },
   /* (pending modules S05 — testers' L-3 · L-4) a commercial client's company and UEN; the second client (a co-owner) */
   { key: 'company', label: 'Company', value: (r) => commercialOf(r).company },   // (S42 B-05) only while the lead is commercial
   { key: 'uen', label: 'UEN', value: (r) => commercialOf(r).uen },

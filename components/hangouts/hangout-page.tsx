@@ -116,7 +116,7 @@ export function HangoutPage({ data, from }: { data: HangoutView; from?: string }
         <PageHeaderL2 backHref={back} crumbs={[{ label: 'Qanvast Ops', href: '/qanvast-ops' }, { label: 'Hangouts', href: HANGOUTS_HREF }]} title={data.event.name} scrollShadow={!taking}
           /* (the restore 2026-10-31, R-77) the page's Sample chip is back beside its status — the calm build had put it behind a "?" · (REG-4867, his
              call 2 on c02-r73) it is the house Demo chip, its sentence on a hover, a focus and a tap */
-          chips={<><MetaChip color={standing.tone}>{standing.word}</MetaChip>{data.event.sample ? <DemoNote text="A sample Hangout written for the demo — Qanvast’s own events come through its feed." testId="hangout-sample" /> : null}</>}
+          chips={<><MetaChip color={standing.tone}>{standing.word}</MetaChip>{data.event.sample ? <DemoNote text="Demo data — a sample Hangout. Qanvast’s own events come through its feed." testId="hangout-sample" /> : null}</>}
           actions={taking && p?.pagePath && !ended ? (
             <span ref={menuRef} className={styles.menuWrap}>
               <Button variant="secondary" appearance="outlined" iconStart={<Icon name="link" size={20} />} iconEnd={<span className={styles.chev} data-open={menuOpen || undefined}><Icon name="keyboard_arrow_down" size={20} /></span>}

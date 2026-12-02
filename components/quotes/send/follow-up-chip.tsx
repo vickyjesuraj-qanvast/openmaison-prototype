@@ -10,7 +10,7 @@ import { wordsFor } from '@/lib/menu/model'
 
 /** (UX audit Q11) How long after the send the follow-up falls — 0 = none. Three days is Maison AI's "check in on day 3". */
 export const FOLLOW_UPS: { days: number; label: string }[] = [
-  { days: 1, label: '1 day' }, { days: 3, label: '3 days' }, { days: 7, label: '1 week' }, { days: 14, label: '2 weeks' }, { days: 0, label: 'No follow-up' },
+  { days: 1, label: '1 day' }, { days: 3, label: '3 days' }, { days: 7, label: '7 days' }, { days: 14, label: '14 days' }, { days: 0, label: 'No follow-up' },
 ]
 export const DEFAULT_FOLLOW_UP = 3
 /** The follow-up's day: `days` whole days after today (a due date is a day, REG-470). */

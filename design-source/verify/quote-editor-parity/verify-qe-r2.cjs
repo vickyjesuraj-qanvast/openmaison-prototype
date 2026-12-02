@@ -8,6 +8,9 @@ const results = []
 const ok = (name, pass, note = '') => { results.push({ name, pass, note }); console.log(`${pass ? 'PASS' : 'FAIL'}  ${name}${note ? ' — ' + note : ''}`) }
 const sql = (q) => execSync(`sqlite3 "${DB}" "${q.replace(/"/g, '\\"')}"`).toString().trim()
 const as = (id) => sql(`update members set is_you = case id when '${id}' then 1 else 0 end`)
+/* (the sales demo 2026-12-01, a deliberate change) members carry surnames and the page names them in full: the names are read from the records */
+const NAMEOF = (id) => sql(`select name from members where id='${id}'`)
+const SARAH = NAMEOF('sarah'), DANE = NAMEOF('dane'), HUIMIN = NAMEOF('huimin')
 async function step(name, fn) { try { await fn() } catch (e) { ok(name, false, e.message.split('\n')[0]) } }
 async function ready(page) { await page.waitForLoadState('networkidle').catch(() => {}); await page.waitForTimeout(900) }
 async function snack(page, text, timeout = 6000) { await page.getByText(text, { exact: false }).first().waitFor({ timeout }) }
@@ -35,14 +38,14 @@ const openQuote = async (page, id) => { await page.goto(`${BASE}/quotes/${id}`);
     await sendBtn.click()
     /* (UAT round 2026-11-01, a deliberate change) item 7: Send opens Send for approval — who approves it (the studio's rule names Dane or Hui Min),
        the checks, a note — and its own button sends it */
-    ok('Send for approval asks first, naming the studio’s approvers', /Dane or Hui Min/.test(await page.getByTestId('approval-dialog').innerText()))
+    ok('Send for approval asks first, naming the studio’s approvers', (await page.getByTestId('approval-dialog').innerText()).includes(`${DANE} or ${HUIMIN}`))
     await page.getByTestId('approval-send').click(); await snack(page, /^Quote OM-\d+ sent for approval/)   // REG-769 (UX audit Q3): the snackbar names the quote and the approvers told
     await page.waitForTimeout(600)
     ok('stored with who sent it', sql(`select status || '|' || submitted_by from quotes where id='${OM1}'`) === 'Sent for Approval|sarah')
     ok('the approvers are told', sql(`select count(*) from notifications where quote_id='${OM1}' and kind='quote_approval' and member_id='dane' and actor_id='sarah'`) === '1')
     const bar = page.getByTestId('approval-bar')
     const t = await bar.innerText()
-    ok('the bar says who sent it and that it waits', /Sarah sent this quote for approval/.test(t) && /Waiting for an Owner, an Admin or the backup approver/.test(t) && (await bar.getByRole('button').count()) === 0, t.replace(/\n/g, ' '))
+    ok('the bar says who sent it and that it waits', t.includes(`${SARAH} sent this quote for approval`) && /Waiting for an Owner, an Admin or the backup approver/.test(t) && (await bar.getByRole('button').count()) === 0, t.replace(/\n/g, ' '))
     await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(400)
     await shot('01-designer-waiting')
   })
@@ -76,7 +79,7 @@ const openQuote = async (page, id) => { await page.goto(`${BASE}/quotes/${id}`);
     await dlg.getByLabel(/What should change/).fill('Split the carpentry into living and bedrooms')
     await shot('04-request-changes-dialog')
     await dlg.getByRole('button', { name: 'Send back' }).click()
-    await snack(page, 'Sent back to Sarah with your note')
+    await snack(page, `Sent back to ${SARAH} with your note`)
     await page.waitForTimeout(500)
     ok('back to Draft with the note on the record', sql(`select status || '|' || review_note || '|' || reviewed_by from quotes where id='${OM1}'`) === 'Draft|Split the carpentry into living and bedrooms|dane')
     ok('Sarah is told, with the note', sql(`select count(*) from notifications where quote_id='${OM1}' and kind='quote_changes' and member_id='sarah' and body like 'Split the carpentry%'`) === '1')
@@ -98,14 +101,14 @@ const openQuote = async (page, id) => { await page.goto(`${BASE}/quotes/${id}`);
     as('dane')
     await openQuote(page, OM1)
     await page.getByTestId('approval-bar').getByRole('button', { name: 'Approve' }).click()
-    await snack(page, 'Quote approved — Sarah can send it to the client')
+    await snack(page, `Quote approved — ${SARAH} can send it to the client`)
     await page.waitForTimeout(500)
     ok('Approved, by Dane', sql(`select status || '|' || approved_by from quotes where id='${OM1}'`) === 'Approved|dane')
     ok('Sarah hears it', sql(`select count(*) from notifications where quote_id='${OM1}' and kind='quote_approved' and member_id='sarah'`) === '1')
     ok('the bar is gone', (await page.getByTestId('approval-bar').count()) === 0)
     await page.reload(); await page.getByTestId('quote-editor').waitFor(); await ready(page)
     const act = await activityText(page)
-    ok('Activity tells the story', /Quote approved by Dane/.test(act) && /Changes asked by Dane — “Split the carpentry/.test(act) && /Quote sent for approval by Sarah/.test(act), act.split('\n').slice(0, 8).join(' · '))
+    ok('Activity tells the story', act.includes(`Quote approved by ${DANE}`) && act.includes(`Changes asked by ${DANE} — “Split the carpentry`) && act.includes(`Quote sent for approval by ${SARAH}`), act.split('\n').slice(0, 8).join(' · '))
     await shot('06-activity')
   })
 

@@ -69,7 +69,7 @@ export function SeatsDialog({ open, onClose, summary, nested = false }: { open: 
           <p className={styles.meta} data-testid="seats-line">These are the seats you have. Every member who uses the AI tools needs one; Accounting takes none.</p>
         )}
         {seats === floor && floor > plan.minSeats ? <p className={styles.meta}>No fewer than {floor} — one for each member who uses the AI tools.</p> : null}
-        <p className={styles.demo}><Icon name="info" size={18} weight={300} /><span>This is the prototype, so no card is charged. In the live app the card on file pays for added seats.</span></p>
+        <p className={styles.demo}><Icon name="info" size={18} weight={300} /><span>In this demo no card is charged.</span></p>
         {error ? <p className={styles.error} role="alert">{error}</p> : null}
       </div>
     </Dialog>

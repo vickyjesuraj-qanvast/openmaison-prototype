@@ -98,7 +98,7 @@ const SCHEDULE_FIRST_TABS = 'Schedule · Payments · Files · Design · Client �
     ok(rows.length === 2 && rows[0][0] === 'Demo Studio' && rows[0][1] === 'OpenMaison’s standard' && rows[0][2] === 'true' && rows[1][0] === 'Urban Home Design' && rows[1][1] === 'Their settings' && rows[1][2] === 'false', 'Demo Studio “OpenMaison’s standard” ✓ · Urban Home Design “Their settings”', rows)
     const title = await menu.getByTestId('demo-studios').locator('[class*="__titleRow"] > :first-child').first().innerText().catch(() => '')
     const chip = await menu.getByTestId('demo-studios').locator('[class*="__titleRow"] [class*="__soon"]').first().innerText().catch(() => '')
-    ok(title === 'Studio' && chip === 'Demo only', `under its title “Studio” · “Demo only” (${title} · ${chip})`)
+    ok(title === 'Studio' && chip === 'Demo', `under its title “Studio” · “Demo” (${title} · ${chip})`)   // (the sales demo 2026-12-01, a deliberate change) REG-7633: the group tags read "Demo"
     const order = await menu.evaluate((el) => { const g = el.querySelector('[data-testid="demo-studios"]'); const v = [...el.querySelectorAll('[class*="__titleRow"] > :first-child')].find((t) => t.textContent === 'View as'); return g && v ? !!(g.compareDocumentPosition(v) & Node.DOCUMENT_POSITION_FOLLOWING) : false })
     ok(order, 'above View as')
     await shot(a, '02-menu-demo')
@@ -112,7 +112,7 @@ const SCHEDULE_FIRST_TABS = 'Schedule · Payments · Files · Design · Client �
     ok(pathOf(a) === `/projects/${P2}/schedule`, `on the page you were on — Benjamin Han’s project (${pathOf(a)})`)   // a project opens on its Schedule (the project page 2026-11-24, a deliberate change)
     ok(await name(a) === 'Urban Home Design', 'the block names Urban Home Design')
     ok(await a.getByTestId('studio-block').locator('img').count() === 0 && (await a.getByTestId('studio-block').locator('[class*="__studioInitial"]').innerText().catch(() => '')) === 'U', '…and wears its initial — no logo of theirs yet')
-    ok(/Dane · Owner/.test(await a.getByTestId('studio-block').innerText()), 'you stay Dane')
+    ok(new RegExp(`${sql(`select name from members where id = 'dane'`)} · Owner`).test(await a.getByTestId('studio-block').innerText()), 'you stay Dane')   // (the sales demo 2026-12-01, a deliberate change) the block names the member in full ("Dane Lim · Owner"), read from the record
     ok(topOf(await places(a)) === LEADS_FIRST, 'its Leads-first menu', topOf(await places(a)))
     ok((await strip(a)).join(' · ') === SCHEDULE_FIRST_TABS && await a.locator('[aria-label="Project sections"] [role="tab"]').filter({ hasText: /^Overview/ }).count() === 0, `its project page is Schedule first — six tabs, no Overview (${(await strip(a)).join(' · ')}) (the standard page 2026-11-25, a deliberate change)`)
     ok(JSON.parse(uh(`select value from settings where key = 'knobs';`) || '{}')['projects.page'] === 'schedule_first' && JSON.parse(uh(`select value from settings where key = 'knobs';`) || '{}')['lists.open_on'] === 'all', 'its knobs keep Schedule first and the lists on All — moved from its menu row, REG-7008 (the studio knobs 2026-11-27, a deliberate change)')

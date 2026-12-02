@@ -22,7 +22,7 @@ import { MILESTONE_TODOS_ASK as TODOS_ASK } from './mark-done-sheet'   // (#14) 
 import { MOBILE, useMediaQuery } from '@/lib/breakpoint'
 import { MSG, type FieldErrors } from '@/lib/forms'
 import { money2 } from '@/lib/quotes/math'
-import { inputDate, parseInputDate } from '@/lib/format'
+import { inputDate, parseInputDate, possessive } from '@/lib/format'
 import { shareWaitLine } from '@/lib/projects/choices-model'   // (simplify S-21, K-C's words)
 import { isOutsideKind } from '@/lib/leads/outside'
 import { withFrom } from '@/lib/nav'
@@ -211,6 +211,7 @@ function PanelForm({ m, list, payments, tasks, team, client, decider, mayChange,
   const [resume, setResume] = useState(m.resumeOn != null ? toInput(m.resumeOn) : '')
   const [shown, setShown] = useState(m.clientVisible)
   const [waitOn, setWaitOn] = useState(!!m.waiting)
+  const [moreOpen, setMoreOpen] = useState(() => m.color != null || !!m.waiting || !!m.paymentRef)   // (the sales demo 2026-11-30, F26) open when one of them is set
   const [who, setWho] = useState<WaitingOn>(m.waiting?.on ?? 'client')
   const [member, setMember] = useState(m.waiting?.memberId ?? '')
   const [supplier, setSupplier] = useState(m.waiting?.name ?? '')
@@ -398,7 +399,7 @@ function PanelForm({ m, list, payments, tasks, team, client, decider, mayChange,
       {/* (parity map, CP-064 — 1.0 I-254 "Resuming around {date}") an optional expected restart; the client's schedule says it, or that it passed */}
       {status === 'blocked' ? (
         <DateField label="Expected to resume (optional)" value={resume} onChange={setResume} today={todayDate} disabled={!mayChange} name="panel-resume"
-                   helper={resume ? `${client}’s schedule says it resumes around this day — and that the day has passed, if it does.` : `Empty, ${client}’s schedule says it is paused without a day.`} />
+                   helper={resume ? `${possessive(client)} schedule says it resumes around this day — and that the day has passed, if it does.` : `Empty, ${possessive(client)} schedule says it is paused without a day.`} />
       ) : null}
       {/* (parity map, SC-060 — P-H's Maison AI) a quiet way to ask about this one milestone: the sheet opens with the question asked (from the records,
           no credits) */}
@@ -431,13 +432,6 @@ function PanelForm({ m, list, payments, tasks, team, client, decider, mayChange,
         ) : mayChange ? <span><Link variant="primary" onPress={() => setMoreLinks(true)} data-testid="panel-also-add">It waits for another milestone too</Link></span> : null) : null}
         {m.plan && late ? <p className={styles.note}>{spanWord(late)} {late > 0 ? 'later' : 'earlier'} than first shared ({dayLabel(m.plan.end)}).</p> : null}
         {decider === m.id ? <p className={styles.note} data-tone="decides">This one decides the handover date.</p> : null}
-        {/* (gaps build, package C — 12) the bar's colour: by its status, or one of the eight — (the restore 2026-10-31, R-129) open in the panel again,
-            no "More options" in front of it */}
-        <div className={styles.also}>
-          <span className={styles.caption}>Bar colour</span>
-          <Chips label="Bar colour" disabled={!mayChange} value={color ?? 'status'} onChange={(v) => setColor(v === 'status' ? null : v)} testId="panel-color"
-                 options={[{ value: 'status', label: 'By status' }, ...MILESTONE_COLORS.map((c) => ({ value: c.key, label: c.label, swatch: c.hex }))]} />
-        </div>
       </section>
 
       <DrawerRule />
@@ -526,6 +520,21 @@ function PanelForm({ m, list, payments, tasks, team, client, decider, mayChange,
             {history.map((h, i) => <li key={i} className={styles.historyRow}><span className={styles.historyDay}>{dayMonth(dayOf(new Date(h.at)))}</span><span className={styles.changeWords}>{h.was ? <s>{h.was}</s> : null}{h.now}</span></li>)}
           </ul>
         ) : null}
+        {/* (the sales demo 2026-11-30, audit F26) the drawer's rarer settings — the bar's colour, who it waits on, the payment that falls due here — fold under
+            one "More", closed until one of them is set */}
+        <button type="button" className={ms.fold} aria-expanded={moreOpen} onClick={() => setMoreOpen((o) => !o)} data-testid="panel-more-fold">
+          <Icon name={moreOpen ? 'keyboard_arrow_down' : 'keyboard_arrow_right'} size={20} />
+          <span className={ms.foldLabel}>More</span>
+        </button>
+        {moreOpen ? (
+          <>
+        {/* (gaps build, package C — 12) the bar's colour: by its status, or one of the eight — (the restore 2026-10-31, R-129) open in the panel again,
+            no "More options" in front of it */}
+        <div className={styles.also}>
+          <span className={styles.caption}>Bar colour</span>
+          <Chips label="Bar colour" disabled={!mayChange} value={color ?? 'status'} onChange={(v) => setColor(v === 'status' ? null : v)} testId="panel-color"
+                 options={[{ value: 'status', label: 'By status' }, ...MILESTONE_COLORS.map((c) => ({ value: c.key, label: c.label, swatch: c.hex }))]} />
+        </div>
         <div className={styles.switchRow}>
           <span className={styles.switchText}><span className={styles.switchLabel}>Waiting on someone</span><span className={styles.switchHelp}>Say who and until when. The project then shows as waiting.</span>
             {shareWait && m.waiting ? <span className={styles.switchHelp} data-testid="panel-share-wait">{shareWaitLine(shareWait)}.</span> : null}</span>
@@ -554,6 +563,8 @@ function PanelForm({ m, list, payments, tasks, team, client, decider, mayChange,
                 <Chips label="Falls due" value={payDue} disabled={!mayChange} onChange={(v) => setPayDue(v === 'start' ? 'start' : 'end')} options={[{ value: 'start', label: 'When it starts' }, { value: 'end', label: 'When it is done' }]} />
               </div>
             ) : null}
+          </>
+        ) : null}
           </>
         ) : null}
         <div className={styles.switchRow}>

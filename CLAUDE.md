@@ -450,6 +450,8 @@ Where the code lives is below. **What each round built and decided lives in `des
 - 82 · The studio menu — one Settings, with Marketplace and Reports, in the studio menu for every studio; the open list as recommended (REG-7194…7199, 2026-11-28, uncommitted) → `82-the-studio-menu.md`
 - 83 · The phone pass — every module redesigned for a phone, and the desk ↔ phone parity check (REG-7200…7442, 2026-11-29 overnight, uncommitted) → `83-the-phone-pass.md`
 - 84 · Studio notifications as 1.0 has it — one row per area (Reminders first), the quiet start as OpenMaison's standard, Your clients compact; nothing beyond 1.0 (REG-7443…7467, 2026-11-30) → `84-studio-notifications-as-1-0-has-it.md`
+- 85 · The sales demo — the demo-readiness audit's ten stoppers fixed as recommended: no real names, believable costs, a first screen on top of its work, the client's cards that add up, a sales build flag (REG-7468…7472, 2026-11-30, uncommitted) → `85-the-sales-demo.md`
+- 86 · The sales demo, round 2 — the audit's remaining rows in five lanes: a studio that isn't a Qanvast partner (`qanvastPartner`), one to-collect, the Going quiet scope, Esc never leaves a record, R209's demo data and the presenter's files and the pending items after it (REG-7480…7920, 2026-12-01, uncommitted) → `86-the-sales-demo-round-2.md`
 
 ## Icons (self-hosted subset)
 

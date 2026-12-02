@@ -6,6 +6,7 @@ import k from './ghost-kit.module.css'
 import hl2 from './page-header-l2.module.css'   // (the consistency round 2026-11-25) a known title wraps as the page's does
 import tf from '@/components/om/text-field.module.css'   // (pending modules S17) a helper's own line
 import ch from '@/components/om/chips.module.css'   // (pending modules S17) the house chips' boxes
+import disclosureCss from '@/components/om/disclosure.module.css'   // (the sales demo 2026-12-02) a closed fold's row, in the house fold's own classes
 import tileCss from '@/components/om/stat-tile.module.css'   // (Vicky's pending calls 2026-11-25, R10-3) a tile's caption line, per width
 
 /**
@@ -81,6 +82,16 @@ export const labelled = (className: string | undefined, label: string) => ({ cla
     16 apart (no gap between them), the second drawn on a phone only. */
 export function HelpLines({ w, w2 }: { w: W; w2: W }) {
   return <span style={{ display: 'flex', flexDirection: 'column' }}><Line w={w} lh={null} h={10} className={tileCss.ghostHelp} /><Line w={w2} lh={null} h={10} className={`${tileCss.ghostHelp} ${k.phoneOnly}`} /></span>   /* (R10-3) the tile's caption: 16 at a desk, 20 where it reads 14 */
+}
+
+/** (the sales demo 2026-12-02 — pm2-s17) A closed house fold (`components/om/disclosure`): its row — the chevron's box and the title in the fold's own
+    classes, so it stands 36 (44 under a finger) as the page's does. Pass the page's own title (and its count, when the fold carries one). */
+export function GhostDisclosure({ title, count }: { title: string; count?: number }) {
+  return (
+    <div className={disclosureCss.root} aria-hidden>
+      <span className={disclosureCss.head}><Bone w={20} h={20} r={4} /><Words className={disclosureCss.title}>{count !== undefined ? `${title} · ${count}` : title}</Words></span>
+    </div>
+  )
 }
 
 /** Several lines of a paragraph, the last one short. */

@@ -5,7 +5,7 @@
  * 7 Oct"), and the ask keeps its task and order — one each: a second press opens the one already made. The server half is
  * lib/projects/client-asks.ts; a floor-plan mark keeps its own columns (`floor_plan_marks.task_id · variation_id`).
  */
-import { displayDate } from '@/lib/format'
+import { displayDate, greetName, possessive } from '@/lib/format'
 
 /** Where a client's ask came from — a message in Messages, or a ticket. */
 export type AskSource = 'message' | 'ticket'
@@ -28,12 +28,12 @@ export function askTitle(words: string, max = ASK_TITLE_MAX): string {
 
 /** "From Benjamin’s message, 7 Oct ’26" · "From Benjamin’s ticket T-2026-004, 7 Oct ’26" — the link back, in the task's words. (invented copy) */
 export function askSourceLine(o: { source: AskSource; client: string; at: number; number?: string | null }): string {
-  const who = o.client.split(/\s+/)[0] || o.client
-  return `From ${who}’s ${o.source === 'ticket' ? `ticket${o.number ? ` ${o.number}` : ''}` : 'message'}, ${displayDate(new Date(o.at))}`
+  const who = greetName(o.client)
+  return `From ${possessive(who)} ${o.source === 'ticket' ? `ticket${o.number ? ` ${o.number}` : ''}` : 'message'}, ${displayDate(new Date(o.at))}`
 }
 
 /** The task's description: where it came from, then the client's words as they wrote them. */
 export const askDescription = (line: string, words: string) => `${line}:\n“${words.trim()}”`
 
 /** When the client wrote only photos — the task still says what to do. (invented copy) */
-export const askFallbackTitle = (client: string, source: AskSource) => `Follow up ${client.split(/\s+/)[0] || client}’s ${source === 'ticket' ? 'ticket' : 'message'}`
+export const askFallbackTitle = (client: string, source: AskSource) => `Follow up ${possessive(greetName(client))} ${source === 'ticket' ? 'ticket' : 'message'}`

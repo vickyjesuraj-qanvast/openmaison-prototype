@@ -10,6 +10,7 @@
 import { guessColumns, guessHeader, toLines, toNumber, type PasteLine } from './clipboard'
 import { currencyOf, currencySign, type QuoteText } from './pdf-quote'
 import type { RefQuote } from '@/lib/xray/reference'
+import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Interiors’", never "Interiors’s"
 
 export type UploadGroup = { name: string | null; lines: PasteLine[] }
 /** `scan` — a photo or a PDF of pictures, no words to read; `currency` — a quote in another currency (S$ only, S21's hard stop). */
@@ -119,7 +120,7 @@ export function referenceRead(ref: RefQuote): UploadRead {
     g.lines.push({ name: r.name.slice(0, 200), qty, unit: r.unit, costMinor: Math.round(r.amountMinor / qty), markupMinor: 0, category: r.trade, room: r.room, description: r.brand ? `Brand: ${r.brand}` : null })
     byTrade.set(r.trade, g)
   }
-  return summarise(`${ref.studio}’s quote`, [...byTrade.values()])
+  return summarise(`${possessive(ref.studio)} quote`, [...byTrade.values()])
 }
 
 /**
@@ -141,7 +142,7 @@ export function textRead(t: QuoteText, fileName: string): UploadRead {
     const g = bySection.get(key) ?? { name: l.section, lines: [] }
     g.lines.push(line); bySection.set(key, g)
   }
-  return summarise(t.studio ? `${t.studio}’s quote` : fileName.replace(/\.pdf$/i, ''), [...bySection.values(), ...(loose.length ? [{ name: null, lines: loose }] : [])])
+  return summarise(t.studio ? `${possessive(t.studio)} quote` : fileName.replace(/\.pdf$/i, ''), [...bySection.values(), ...(loose.length ? [{ name: null, lines: loose }] : [])])
 }
 
 /** The snackbar once the quote is made: its lines and where they came from — (pending modules S12) or, when some took their cost from My Items

@@ -43,6 +43,7 @@
 .cover.cover { height: auto; aspect-ratio: 3 / 2; padding: 0; align-items: stretch; justify-content: stretch; }
 .cover > img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .coverEmpty { flex: 1; display: flex; align-items: center; justify-content: center; color: var(--om-color-on-surface-secondary); }
+.initial { font: var(--om-type-heading-h1); color: var(--om-color-on-surface-secondary); }   /* (the sales demo 2026-11-30, F11) a brand without a picture of its own: its initial */
 /* the brand's logo on the seam between its photo and its words (1.0's card): the house square at 48, on white */
 .logo { composes: thumb from '../om/thumb.module.css'; position: absolute; left: var(--om-spacing-4); bottom: calc(-1 * var(--om-spacing-6)); width: 48px; height: 48px; background: var(--om-color-surface-default); box-shadow: var(--om-elevation-level-1); }
 .logo > img { object-fit: contain; }

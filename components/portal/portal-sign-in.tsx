@@ -19,7 +19,7 @@ import styles from './portal.module.css'
 
 const RESEND_S = 30
 /** (pending modules S34) The client's version of the studio sign-in's line (lib/auth/model.ts `SIGN_IN.demo`). (invented copy) */
-const PORTAL_CODE_DEMO = 'Demo only — no text is sent: any six digits open your project.'
+const PORTAL_CODE_DEMO = 'In this demo, any six digits open your project — no text is sent.'   // (the sales demo 2026-11-30, F23) the quiet voice
 
 /**
  * (Projects round 4a, board 5 · Q-38) Signing in: the client's number, then a 6-digit code sent to it. Only a number the studio added opens
@@ -106,7 +106,9 @@ export function PortalSignIn({ look, slug, next = null }: { look: PortalLook; sl
               <p className={styles.lede16}>
                 {step === 'phone'
                   ? `Enter the mobile number ${look.studio} has for you. We’ll send a 6-digit code to it.`
-                  : `We sent a 6-digit code to the number ending ${sent?.ending ?? ''}. Enter it to open your project.`}
+                  : sent?.demo   /* (the sales demo 2026-11-30, F23) a thing that sends nothing doesn't say it sent */
+                    ? `Enter a 6-digit code for the number ending ${sent.ending} to open your project.`
+                    : `We sent a 6-digit code to the number ending ${sent?.ending ?? ''}. Enter it to open your project.`}
               </p>
             </div>
           </div>

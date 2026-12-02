@@ -1,7 +1,10 @@
+import { Fragment } from 'react'
 import { displayDate } from '@/lib/format'
 import { money2 } from '@/lib/quotes/math'
-import { CREDIT_METHOD, methodLabel } from '@/lib/projects/payments-model'
+import { CREDIT_METHOD } from '@/lib/projects/payments-model'
+import { methodInLine } from '@/lib/finance/model'   // (the sales demo 2026-11-30, F19) "by PayNow", never "by paynow"
 import { DEFAULT_PAPER, extrasIn, paperAccent, type InvoicePaperLayout, type PaperLetterhead } from '@/lib/projects/invoices-paper'
+import { lowerFirst } from './invoice-paper'   // (the sales demo 2026-12-01) a credit note's reason as the invoice's own line says it
 import { PaperFoot, PaperHead, accentProps } from './paper-chrome'   // (parity map, FB-103 · FB-101) region P-D
 import styles from './invoice-paper.module.css'
 
@@ -23,6 +26,8 @@ export type ReceiptPaperData = {
   layout?: InvoicePaperLayout | null
   /** (pending modules S07 — D-14) more came than the invoice owed: the extra, kept as the client's credit note */
   extra?: { number: string; amountMinor: number } | null
+  /** (the sales demo 2026-12-01, round 16 lane P) the credit notes issued against the invoice, oldest first — the invoice's own lines, on its receipt */
+  credits?: { number: string; reason: string; amountMinor: number }[] | null
 }
 
 /**
@@ -35,6 +40,8 @@ export type ReceiptPaperData = {
 export function ReceiptPaper({ d }: { d: ReceiptPaperData }) {
   const { letterhead: h, payment: p, invoice: i, figures: f } = d
   const L = d.layout ?? DEFAULT_PAPER   // (gaps build B, item 14)
+  const credits = (d.credits ?? []).filter((c) => c.amountMinor > 0)
+  const creditTotal = credits.reduce((s, c) => s + c.amountMinor, 0)
   const x = extrasIn(h)   // (parity map, FB-103 · FB-101) region P-D — the entity's tagline, contacts, footer line and accent, when handed over
   return (
     <article className={styles.paper} data-testid="receipt-paper" {...accentProps(paperAccent(L, x))}>
@@ -72,7 +79,7 @@ export function ReceiptPaper({ d }: { d: ReceiptPaperData }) {
                 <span className={styles.lineSub}>
                   {/* (pending modules S07 — D-14) a payment taken from the client's credit names its credit note */}
                   {p.method === CREDIT_METHOD ? `Taken from your credit${p.reference ? ` — credit note ${p.reference}` : ''}, ${displayDate(new Date(p.paidOn))}`
-                    : <>Paid {displayDate(new Date(p.paidOn))} by {methodLabel(p.method).toLowerCase()}{p.reference ? ` · reference ${p.reference}` : ''}</>}
+                    : <>Paid {displayDate(new Date(p.paidOn))} by {methodInLine(p.method)}{p.reference ? ` · reference ${p.reference}` : ''}</>}
                 </span>
               </td>
               <td className={styles.amt} data-testid="receipt-amount">{money2(p.amountMinor)}</td>
@@ -91,8 +98,10 @@ export function ReceiptPaper({ d }: { d: ReceiptPaperData }) {
         {L.header ? <p className={styles.note} data-testid="receipt-header-note">{L.header}</p> : null}
         <dl className={styles.totals} data-testid="receipt-totals">
           <dt>Invoice total</dt><dd>{money2(f.invoiceTotal)}</dd>
+          {/* (the sales demo 2026-12-01) a credit note on its invoice: each line as the invoice prints it, and the balance it leaves */}
+          {credits.map((c) => <Fragment key={c.number}><dt data-testid="receipt-credit-line">Less: {lowerFirst(c.reason)} ({c.number})</dt><dd data-testid="receipt-credit-amount">−{money2(c.amountMinor)}</dd></Fragment>)}
           {L.showBalance ? <><dt>Paid to date</dt><dd>{money2(f.paidToDate)}</dd>
-          <dt className={styles.grand}>Balance due</dt>   {/* (the calm UI build 2026-10-27, 3-03 · W-385) the client's word, as the invoice */}<dd className={styles.grand}>{money2(f.outstanding)}</dd></> : null}
+          <dt className={styles.grand}>Balance due</dt>   {/* (the calm UI build 2026-10-27, 3-03 · W-385) the client's word, as the invoice */}<dd className={styles.grand} data-testid="receipt-balance">{money2(Math.max(0, f.invoiceTotal - creditTotal - f.paidToDate))}</dd></> : null}
         </dl>
         {L.footer ? <p className={styles.note} data-testid="receipt-footer-note">{L.footer}</p> : null}
         <p className={styles.payNote}>{p.reversed ? `This payment was reversed${p.reversed.at ? ` on ${displayDate(new Date(p.reversed.at))}` : ''} and no longer counts toward the invoice.` : d.extra ? `Thank you — ${h.name} received ${money2(p.amountMinor + d.extra.amountMinor)}.` : `Thank you — ${h.name} received this payment.`}</p>

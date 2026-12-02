@@ -263,7 +263,7 @@ export function ProjectUpdates({ data, views, detail = null }: { data: ProjectUp
   return (
     <div className={styles.tab} data-testid="project-updates">
       <div className={styles.bar}>
-        {views ?? <h2 className={styles.title}>All Updates</h2>}
+        {views ?? <h2 className={styles.title}>All updates</h2>}
         {first ? null : (
           <div className={styles.actions}>
             {phone ? null : showPill}

@@ -193,7 +193,7 @@ export function LeadsSkeleton({ label = 'Loading leads', l1 = true, first = fals
           {/* (leads on the move, P-05) the "n to call today" pill on its own line under the row */}
           <span className={styles.toolbarTodo}><Bone w={150} h={36} r="var(--om-radius-1)" /></span>
         </div>
-        {/* (leads on the move, P-06) a touch tablet's table: Name · Stage · Last contact · Next follow-up · Members on the tablet's floors, Edit and
+        {/* (leads on the move, P-06) a touch tablet's table: Name · Stage · Last contact · Next follow-up on the tablet's floors, Edit and
             ⋮ frozen at the right (table.tsx TABLET_COLUMNS · TABLET_WIDTHS) */}
         <div className={`${styles.tableWrap} ${styles.touchTabletOnly}`}>
           <div className={styles.tableInner}>
@@ -202,7 +202,7 @@ export function LeadsSkeleton({ label = 'Loading leads', l1 = true, first = fals
             <span className={styles.col} style={flex(stageTab)}><Bone w={40} h={12} /></span>
             <span className={styles.col} style={{ flex: '174 0 174px' }}><Bone w={88} h={12} /></span>
             <span className={styles.col} style={{ flex: '166 0 166px' }}><Bone w={104} h={12} /></span>
-            <span className={styles.col} style={{ flex: '136 0 136px' }}><Bone w={64} h={12} /></span>   {/* (W2-03 · held calls 2026-10-24, K-12) the tablet's floors, as table.tsx TABLET_WIDTHS — (the calm lists 2026-11-21) Lead name 167 · Last contact 174, its day as the desk says it */}
+            {/* (W2-03 · held calls 2026-10-24, K-12) the tablet's floors, as table.tsx TABLET_WIDTHS — (the calm lists 2026-11-21) Lead name 167 · Last contact 174, its day as the desk says it — (the sales demo 2026-12-01, A1-17) Members rests, so the ghost draws four */}
             <span className={styles.frozenEnd} />
           </div>
           {Array.from({ length: rows }, (_, i) => {
@@ -218,9 +218,6 @@ export function LeadsSkeleton({ label = 'Loading leads', l1 = true, first = fals
               <span className={styles.col} style={flex(stageTab)}><Bone w={STAGE_CHIP_W[j] ?? 48} h={20} r="var(--om-radius-1)" /><Bone w={14} h={14} r={7} /></span>
               <span className={styles.col} style={{ flex: '174 0 174px' }}><span className={styles.twoBones}><Bone w={140} h={14} /><Bone w={96} h={12} /></span></span>
               <span className={styles.col} style={{ flex: '166 0 166px' }}><span className={styles.twoBones}><Bone w={140} h={14} /><Bone w={64} h={12} /></span></span>
-              <span className={styles.col} style={{ flex: '136 0 136px' }}>
-                <span className={styles.avatars}><Bone w={24} h={24} r="50%" /><Bone w={24} h={24} r="50%" /></span>
-              </span>
               <span className={styles.frozenEnd}><Bone w={64} h={36} r="var(--om-radius-1)" /><Bone w={36} h={36} r="var(--om-radius-1)" /></span>
             </div>
             </Fragment>

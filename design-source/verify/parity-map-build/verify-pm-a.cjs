@@ -127,10 +127,12 @@ const T0 = Math.floor(Date.now() / 1000) - 2
     ok(sql(`select group_concat(member_id) from (select member_id from notifications where kind='invoice_reminded' and created_at >= ${T0} order by member_id)`) === 'dane,huimin,priya', 'Owners, Admins and Accounting hear invoice_reminded — once each') /* (parity map, FB-114 — a deliberate change of this rule) */
     await go(s, `/projects/${ben}/money`); await allNeeds(s)
     const call = s.locator('[data-testid="invoice-overdue"][data-call]', { hasText: 'INV-2026-006' }).first()
-    ok(await call.count() === 1 && /reminded 3× · last \d+ \w+ — call Benjamin on \+65 9773 1968/.test(await call.innerText()), 'the row: "reminded 3× · last … — call Benjamin on +65 9773 1968"')
+    /* (the sales demo 2026-12-01, a deliberate change) audit F6: the studio greets a client by their full name ("call Benjamin Han"), read from the lead's own record; the phone from the same record */
+    const benName = sql(`select l.name from projects p join leads l on l.id=p.lead_id where p.id='${ben}'`), benTel = sql(`select l.phone from projects p join leads l on l.id=p.lead_id where p.id='${ben}'`).replace(/\D/g, '').slice(-8), benShown = `+65 ${benTel.slice(0, 4)} ${benTel.slice(4)}`
+    ok(await call.count() === 1 && (await call.innerText()).replace(/\s+/g, ' ').includes(`— call ${benName} on ${benShown}`) && /reminded 3× · last \d+ \w+ — call /.test(await call.innerText()), `the row: "reminded 3× · last … — call ${benName} on ${benShown}"`)
     /* (the consistency round 2026-11-25, a deliberate change) A1-08 · Q-19: the row keeps one verb — its second step, Call Benjamin, is the first row of its ⋮ (Remind isn't there; it stays in the invoice's ⋮) */
     await call.getByTestId('money-need-more').click(); await settle(s, 400)
-    ok((await s.getByTestId('invoice-call').innerText()).trim() === 'Call Benjamin' && await s.getByTestId('invoice-remind').count() === 0, 'its second step is Call Benjamin, in the row’s ⋮ (Remind stays in the invoice’s ⋮)')
+    ok((await s.getByTestId('invoice-call').innerText()).trim() === `Call ${benName}` && await s.getByTestId('invoice-remind').count() === 0, 'its second step is Call {the client}, in the row’s ⋮ (Remind stays in the invoice’s ⋮)')
     await shot(s, 'a03-overdue-call-row', false)
     await s.getByTestId('invoice-call').click(); await settle(s, 700)   // (the consistency round 2026-11-25, a deliberate change) the ⋮ opened above
     ok(/\+65 9773 1968/.test(await snack(s).innerText()), 'at a desk, Call copies the number (said in the snackbar)')

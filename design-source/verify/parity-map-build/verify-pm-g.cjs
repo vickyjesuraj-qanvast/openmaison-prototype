@@ -46,7 +46,10 @@ const PDF = Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n')
   const serena = sql(`select id from leads where name='Serena Koh' and deleted_at is null`)
   const serenaPhone = sql(`select phone from homeowner_profiles where id=(select homeowner_id from homeowner_lead_links where lead_id='${serena}' limit 1)`)
   const benPhone = sql(`select phone from homeowner_profiles where name='Benjamin Han' limit 1`)
-  const design = sql(`select id from visualizer_designs where kind='lead' and deleted_at is null limit 1`)
+  /* (the sales demo 2026-12-01, a deliberate change) R209 gave Benjamin's lead its own design, and a lead holds one design (a unique index): the design for "no project" is one whose lead has none, the one "on a live project" is one whose lead has a project — each picked by that state */
+  const design = sql(`select id from visualizer_designs where kind='lead' and deleted_at is null and lead_id not in (select lead_id from projects) limit 1`)
+  const liveDesign = sql(`select id from visualizer_designs where kind='lead' and deleted_at is null and lead_id in (select lead_id from projects) limit 1`)
+  const liveProject = liveDesign ? sql(`select p.id from projects p join visualizer_designs d on d.lead_id=p.lead_id where d.id='${liveDesign}'`) : ben
   const leads = `'${benLead}','${serena}'`
   /* what the run may change, kept to put back */
   const SNAP = [
@@ -54,7 +57,7 @@ const PDF = Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n')
     ['settings', `key in ('ticket_numbering','platform')`], ['members', '1'], ['project_tickets', '1'], ['ticket_replies', '1'],
     ['lead_events', `lead_id in (${leads})`], ['lead_files', `lead_id in (${leads})`], ['lead_file_images', `file_id in (select id from lead_files where lead_id in (${leads}))`],
     ['lead_file_renders', '1'], ['lead_file_thumbs', `file_id in (select id from lead_files where lead_id in (${leads}))`], ['portal_sessions', '1'], ['portal_bell_reads', '1'],
-    ['visualizer_designs', design ? `id = '${design}'` : '0'],
+    ['visualizer_designs', design || liveDesign ? `id in ('${design}','${liveDesign}')` : '0'],
   ]
   const kept = SNAP.map(([t, w]) => [t, w, json(`select * from ${t} where ${w}`)])
   const putBack = () => {
@@ -306,15 +309,15 @@ const PDF = Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n')
       await go(d, `/visualizer/${design}`); await settle(d, 1500)
       await d.getByTestId('viz-version').nth(1).click(); await settle(d, 800)
       ok(await d.getByTestId('viz-send-messages').count() === 0, 'a design whose lead has no project: no Send to Messages')
-      sql(`update visualizer_designs set lead_id='${benLead}' where id='${design}'`)
-      await go(d, `/visualizer/${design}`); await settle(d, 1800)
+      if (!liveDesign) sql(`update visualizer_designs set lead_id='${benLead}' where id='${design}'`)
+      await go(d, `/visualizer/${liveDesign || design}`); await settle(d, 1800)
       await d.getByTestId('viz-version').nth(1).click(); await settle(d, 800)
       ok(await d.getByTestId('viz-send-messages').count() === 1, 'a design on a live project: Send to Messages on the canvas bar')
       await d.getByTestId('viz-send-messages').click(); await settle(d, 500)
       await d.getByTestId('viz-send-messages-channel').getByRole('radio', { name: 'Team' }).click()
       await shot(d, 'g10-send-render-1440')
       await d.getByTestId('viz-send-messages-send').click(); await d.waitForURL(/\/messages/, { timeout: 10000 }).catch(() => {}); await settle(d, 2000)
-      const m = json(`select photos, channel from project_messages where project_id='${ben}' order by created_at desc limit 1`)[0]
+      const m = json(`select photos, channel from project_messages where project_id='${liveProject}' order by created_at desc limit 1`)[0]
       ok(m && m.channel === 'team' && /\[".+"\]/.test(m.photos ?? ''), 'it lands in the team’s conversation with the render as its photo')
       ok(/\/projects\/.+\/messages/.test(d.url()), '…and the conversation opens after')
     } else ok(true, 'no lead design in the demo — skipped')

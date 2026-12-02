@@ -85,8 +85,12 @@ const cls = (mod, name) => `[class*="${mod}-module__"][class*="__${name}"]`
   ok(await p.getByRole('menu').first().isVisible().catch(() => false), 'M opens the stage menu')
   await p.screenshot({ path: `${OUT}/kb1-04-lead-m.png` })
   await p.keyboard.press('Escape'); await settle(400)
-  await p.keyboard.press('Escape'); await p.waitForURL((u) => new URL(u.toString()).pathname === '/leads', { timeout: 10000 }).catch(() => {})
-  ok(new URL(p.url()).pathname === '/leads', 'Esc, with nothing open, goes back to the list', p.url().replace(BASE, ''))
+  /* (the sales demo 2026-12-01, a deliberate change) Esc closes overlays only and never leaves a record page; Back is Alt + ← (lib/keys/registry.ts `back`) */
+  const _recordPath = new URL(p.url()).pathname
+  await p.keyboard.press('Escape'); await settle(600)
+  ok(new URL(p.url()).pathname === _recordPath, 'Esc, with nothing open, stays on the record', p.url().replace(BASE, ''))
+  await p.keyboard.press('Alt+ArrowLeft'); await p.waitForURL((u) => new URL(u.toString()).pathname === '/leads', { timeout: 10000 }).catch(() => {})
+  ok(new URL(p.url()).pathname === '/leads', 'Alt + ← goes back to the list', p.url().replace(BASE, ''))
   await settle(900)
 
   /* 5 · G then …: the places after a beat, then the place */

@@ -56,6 +56,7 @@ import { TRADE_NAME_MAX, tradeNameCount, tradeNameLimit } from '@/lib/quotes/tra
 import type { ExpenseCategoriesData } from '@/components/finance/expense-categories-settings'
 import { ACCOUNTING, MARKETING, opensPath } from '@/lib/settings/roles'   // (pending modules S06) Accounting's Settings is Finance alone
 import { ModuleHead } from './module-head'
+import { FoldTitle } from './fold-title'   // (the sales demo 2026-11-30, F10) a card that folds
 import { MenuSettings } from './menu-settings'   // (the menu, 2026-11-19 — REG-5460…)
 import type { StudioRules } from '@/lib/settings/permissions'
 import { UnitsCard } from './units-card'   // (S44I — M9)
@@ -329,7 +330,7 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
   const [costVis, setCostVis] = useState<CostVisibility>(costVisibility)
   const costOwner = team.find((m) => m.isYou)?.role === 'Owner'
   const chooseCost = async (role: CostRole, on: boolean, undoing = false) => {
-    if (!costOwner) { snackbar({ message: `${COST_VISIBILITY_RULE}.` }); return }
+    if (!costOwner) { snackbar({ message: COST_VISIBILITY_RULE }); return }
     setCostVis((c) => ({ ...c, [role]: on }))
     const putBack = (why: string) => { setCostVis((c) => ({ ...c, [role]: !on })); snackbar({ message: `Couldn’t change who sees costs — ${why}` }) }
     try {
@@ -717,9 +718,9 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
                           links={moduleLinks('quotes', fromHere('quotes'))} />   {/* (the restore 2026-10-31, R-293) */}
               <ReadOnlyScope readOnly={readOnly}>
               {/* Quote approval (user 2026-08-30) and Template approval (REG-501) lived under Leads until this module was built (REG-561). */}
-              <div className={styles.setting} id="quote-approval">   {/* (Dane UAT 2.23) Who may do what's rows land here */}
+              <div className={styles.setting} data-fold-card="" data-open="" id="quote-approval">   {/* (Dane UAT 2.23) Who may do what's rows land here */}
                 <div className={styles.settingHead}>
-                  <span className={styles.settingTitle}>Quote approval{approvalsLock.locked ? <> <ProTag /></> : null}</span>
+                  <FoldTitle open>Quote approval{approvalsLock.locked ? <> <ProTag /></> : null}</FoldTitle>
                   <span className={styles.settingHelp}>Whether a quote is reviewed inside the studio before it goes to the client. This sets the stages a quote moves through.</span>
                 </div>
                 <div className={styles.choices} role="radiogroup" aria-label="Quote approval">
@@ -753,9 +754,9 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
               </div>
               {/* (item 7 — Q-B5: "flag an empty price anywhere, or CP = SP … the overall margin and low-margin products highlighted") what Send and
                   the approval bar point out; the margin under which a line is flagged is the studio's (15% to start — 1.0's margin panel's) */}
-              <div className={styles.setting} data-testid="send-checks-setting" id="send-checks">
+              <div className={styles.setting} data-fold-card="" data-testid="send-checks-setting" id="send-checks">
                 <div className={styles.settingHead}>
-                  <span className={styles.settingTitle}>{SEND_CHECKS_WORDS.title}</span>
+                  <FoldTitle>{SEND_CHECKS_WORDS.title}</FoldTitle>
                   <span className={styles.settingHelp}>{SEND_CHECKS_WORDS.help}</span>
                 </div>
                 <div className={styles.gstRow}>
@@ -764,9 +765,9 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
                   {readOnly ? null : <Button variant="secondary" appearance="outlined" onPress={guardQ(() => { void saveFloor() })} isDisabled={!floorValid || !floorEdited} data-testid="send-checks-save">Save</Button>}
                 </div>
               </div>
-              <div className={styles.setting} id="template-approval">
+              <div className={styles.setting} data-fold-card="" id="template-approval">
                 <div className={styles.settingHead}>
-                  <span className={styles.settingTitle}>Template approval{approvalsLock.locked ? <> <ProTag /></> : null}</span>
+                  <FoldTitle>Template approval{approvalsLock.locked ? <> <ProTag /></> : null}</FoldTitle>
                   <span className={styles.settingHelp}>Whether a designer’s quote template needs an Owner’s or Admin’s approval before the studio can use it. Applies to <HelpLink href="/company/templates/quotes">Settings › Templates</HelpLink>.</span>   {/* (One Settings 2026-11-27 — C1) one place, Settings */}
                 </div>
                 <div className={styles.choices} role="radiogroup" aria-label="Template approval">
@@ -782,9 +783,9 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
               <ContractsSettingsCard rules={contractRules ?? DEFAULT_CONTRACT_RULES} readOnly={readOnly} />
               {/* (the pending calls build 2026-11-03 — card p1-c5, PLG's code before the quote link opens) after Signing links: the client's quote links
                   ask for a 6-digit code first — off by default */}
-              <div className={styles.setting} data-testid="quote-code" id="quote-code">
+              <div className={styles.setting} data-fold-card="" data-testid="quote-code" id="quote-code">
                 <div className={styles.settingHead}>
-                  <span className={styles.settingTitle}>{QUOTE_CODE_WORDS.title}</span>
+                  <FoldTitle>{QUOTE_CODE_WORDS.title}</FoldTitle>
                   <span className={styles.settingHelp}>{QUOTE_CODE_WORDS.help}</span>
                 </div>
                 <label className={styles.switchRow}><Switch size="sm" isSelected={rulesState.askCode} isDisabled={readOnly}
@@ -794,9 +795,9 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
               {/* (UAT round 2026-11-01, rows 621 · 623) the client signs first, the studio countersigns — quotes, contracts and sets alike */}
               <CountersignSettingsCard rule={countersignRule ?? DEFAULT_COUNTERSIGN_RULE} readOnly={readOnly} />
               {/* (REG-561) Quote numbers — the testers' "our numbering convention": prefix · designer initials · year-month · running number. */}
-              <div className={styles.setting} data-testid="numbering" id="numbering">
+              <div className={styles.setting} data-fold-card="" data-testid="numbering" id="numbering">
                 <div className={styles.settingHead}>
-                  <span className={styles.settingTitle}>Quote numbers</span>
+                  <FoldTitle>Quote numbers</FoldTitle>
                   <span className={styles.settingHelp}>The pattern new quotes are numbered with. Quotes already numbered keep their numbers.</span>
                 </div>
                 <div className={styles.numGrid}>
@@ -844,9 +845,9 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
                 </div>}
               </div>
               {/* (REG-561) Trades — the Category column's list and what templates group by; free text on a quote is kept as its own label. */}
-              <div className={styles.setting} id="trades" data-testid="trades">
+              <div className={styles.setting} data-fold-card="" id="trades" data-testid="trades">
                 <div className={styles.settingHead}>
-                  <span className={styles.settingTitle}>Trades</span>
+                  <FoldTitle>Trades</FoldTitle>
                   <span className={styles.settingHelp}>The trades a quote line is filed under and the templates group by. Press a trade to rename it, move it or give it a note; the note prints under that trade’s section when a quote writes none of its own.{tradeMarkups ? ' A default markup is where its new lines start.' : ''} {managed ? '' : 'Not set yet — these are the trades your quotes and the Price book already use.'}</span>   {/* (the calm UI build, T-01 Trade) · (the restore 2026-10-31, R-289) the defaults' line back — "the Price book" for My Items (C-122) */}
                 </div>
                 {/* (UAT round 2026-11-01 — item 6b, rows 349 · 613; the proposal's drawing) the trades as the card table, each with its default markup */}
@@ -889,9 +890,9 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
               {/* (REG-645, settings parity Q-05) GST — 1.0 took it from the lead's country and the entity; 2.0's studio says it once.
                   (one-home N-13) Only the rate is here now: whether the studio is registered is its own issuing entity's switch on Company ›
                   Profile, beside every other entity's — the same record (settings `studio`), so the rate still rests while it is off. */}
-              <div className={styles.setting} data-testid="gst">
+              <div className={styles.setting} data-fold-card="" data-testid="gst">
                 <div className={styles.settingHead}>
-                  <span className={styles.settingTitle}>GST</span>
+                  <FoldTitle>GST</FoldTitle>
                   <span className={styles.settingHelp}>The rate a new line starts with. Quotes already written keep their rates. Whether the studio — or any other issuing entity — is registered for GST is set under <HelpLink href="/company/profile#entities">Settings › Profile</HelpLink>.</span>   {/* (One Settings 2026-11-27 — C1) */}
                 </div>
                 <div className={styles.gstRow}>
@@ -903,9 +904,9 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
               </div>
               {/* (one-home N-07) CaseTrust left this module: it is recorded once, with the studio's other registrations, on Company › Profile */}
               {/* (REG-584) Selling prices rounded as they are entered — Cloud Creation's "multiples of 5". */}
-              <div className={styles.setting} data-testid="rounding">
+              <div className={styles.setting} data-fold-card="" data-testid="rounding">
                 <div className={styles.settingHead}>
-                  <span className={styles.settingTitle}>Selling prices</span>
+                  <FoldTitle>Selling prices</FoldTitle>
                   <span className={styles.settingHelp}>Round every selling price to a step as it is typed or added from the price book. The cost never moves; the markup takes the difference. Round Prices on a quote still rounds the whole quote at once.</span>
                 </div>
                 <div className={styles.numGrid}>
@@ -915,9 +916,9 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
               </div>
               {/* (UAT round 2026-11-01, row 494 — Urban Home's "keep the unit and qty blank … it's a pain to delete"; 1.0's blank_item_defaults) What a
                   line someone adds starts with: a quantity of 1, as always, or none (invented copy). */}
-              <div className={styles.setting} data-testid="new-line-qty" id="new-lines">
+              <div className={styles.setting} data-fold-card="" data-testid="new-line-qty" id="new-lines">
                 <div className={styles.settingHead}>
-                  <span className={styles.settingTitle}>New lines</span>
+                  <FoldTitle>New lines</FoldTitle>
                   <span className={styles.settingHelp}>What a line you add to a quote starts with. A blank quantity counts as 0 until one is typed, and prints nothing. A new line’s unit starts blank either way — a Price book item brings its own.</span>
                 </div>
                 <div className={styles.numGrid}>
@@ -926,18 +927,18 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
                 </div>
               </div>
               {/* (REG-589) The payment schedule kept to Owners and Admins — Mavid's "the owner fixes it; IDs cannot change it". */}
-              <div className={styles.setting} data-testid="payment-lock" id="payment-lock">
+              <div className={styles.setting} data-fold-card="" data-testid="payment-lock" id="payment-lock">
                 <div className={styles.settingHead}>
-                  <span className={styles.settingTitle}>Who may change the payment schedule</span>
+                  <FoldTitle>Who may change the payment schedule</FoldTitle>
                   <span className={styles.settingHelp}>Locked, everyone but Owners and Admins sees a quote’s payments and cannot edit, reorder or add them: they pick one of the schedules an Owner or an Admin made, or ask for a change with a note — an Owner or an Admin approves it or sends it back. The split a new quote starts with is under New quotes start with.</span>   {/* (UAT round 2026-11-01, rows 554 · 642; invented copy) */}
                 </div>
                 <label className={styles.switchRow}><Switch size="sm" isSelected={rulesState.paymentLock} isDisabled={readOnly} onChange={guardQV((v: boolean) => { void writeRules({ paymentLock: v }, v ? 'Only Owners and Admins change the payment schedule now' : 'Every member can change the payment schedule') })} aria-label="Only Owners and Admins can change the payment schedule" /><span>Only Owners and Admins can change it</span></label>
               </div>
               {/* (REG-590) A backup approver beside the Owners and Admins — H Design's ask. (the pending calls build 2026-11-03 — card p1-c2, PLG's several
                   named approvers) Backup approvers: the same select takes several members — each hears a quote that waits; the first to answer decides. */}
-              <div className={styles.setting} data-testid="backup-approver" id="backup-approver">
+              <div className={styles.setting} data-fold-card="" data-testid="backup-approver" id="backup-approver">
                 <div className={styles.settingHead}>
-                  <span className={styles.settingTitle}>{BACKUP_APPROVERS_WORDS.title}{approvalsLock.locked ? <> <ProTag /></> : null}</span>
+                  <FoldTitle>{BACKUP_APPROVERS_WORDS.title}{approvalsLock.locked ? <> <ProTag /></> : null}</FoldTitle>
                   <span className={styles.settingHelp}>{BACKUP_APPROVERS_WORDS.help}</span>
                 </div>
                 <div className={styles.numGrid}>
@@ -951,9 +952,9 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
                 </div>
               </div>
               {/* (REG-618, parity Q-25) What a template's {prepared_by} prints — 1.0's team list · studio only · first member. */}
-              <div className={styles.setting} data-testid="prepared-by">
+              <div className={styles.setting} data-fold-card="" data-testid="prepared-by">
                 <div className={styles.settingHead}>
-                  <span className={styles.settingTitle}>Prepared by</span>
+                  <FoldTitle>Prepared by</FoldTitle>
                   <span className={styles.settingHelp}>What prints as “Prepared by” on every quote: the member who prepared it, every member on the lead, or the studio’s name.</span>   {/* (the calm UI build, W-643 · 5-44) no field code */}
                 </div>
                 <div className={styles.numGrid}>
@@ -963,9 +964,9 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
               </div>
               {/* (S44Q — row 357, his UAT ask 2026-10-15; Spaces Studio: "no picking") Whether the confirmation link lets the client tick optional works.
                   On, as it always has; off, the link lists them with their prices and the client asks the designer to add one. *(invented copy)* */}
-              <div className={styles.setting} data-testid="optional-picks" id="optional-picks">
+              <div className={styles.setting} data-fold-card="" data-testid="optional-picks" id="optional-picks">
                 <div className={styles.settingHead}>
-                  <span className={styles.settingTitle}>Optional works on the confirmation link</span>
+                  <FoldTitle>Optional works on the confirmation link</FoldTitle>
                   <span className={styles.settingHelp}>On, your client ticks the optional works they want as they confirm, and you add them to the quote after. Off, the link lists them with their prices and your client asks the designer to add one.</span>
                 </div>
                 <label className={styles.switchRow}><Switch size="sm" isSelected={rulesState.clientPicksOptional} isDisabled={readOnly} onChange={guardQV((v: boolean) => { void writeRules({ clientPicksOptional: v }, v ? 'Clients can pick optional works as they confirm' : 'Clients see optional works and ask to add them') })} aria-label="Clients may pick optional items on the confirmation link" /><span>Clients may pick optional items on the confirmation link</span></label>

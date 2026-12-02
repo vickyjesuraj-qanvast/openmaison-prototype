@@ -12,6 +12,7 @@ import { pieceLook } from '@/lib/planner/look'
 import { SIDES, SIDE_LABEL, lengthText, type Piece, type Room, type Side } from '@/lib/planner/model'
 import { downloadDataUrl, svgToPng } from '../svg-png'
 import styles from './elevation-panel.module.css'
+import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Interiors’", never "Interiors’s"
 
 const WIDE = 432   // the drawing's width in the drawer (480 less its 24 padding each side)
 const LABEL_PX = 74   // (pending modules S15) the reference heights' words to the right of the wall: 68 px of words + a 6 px gap
@@ -46,7 +47,7 @@ export function ElevationPanel({ room, pieces, library, layoutName, onClose }: {
     const url = await svgToPng(svg.current)
     if (!url || !room || !e) { snackbar({ message: 'Couldn’t draw the picture — please try again', key: 'planner-elevation-png' }); return }
     downloadDataUrl(url, `${layoutName} — ${room.name}, ${e.wallName.toLowerCase()}`)
-    snackbar({ message: `${room.name}’s ${e.wallName.toLowerCase()} downloaded`, key: 'planner-elevation-png' })   // (S15) a second download replaces the first's line in place
+    snackbar({ message: `${possessive(room.name)} ${e.wallName.toLowerCase()} downloaded`, key: 'planner-elevation-png' })   // (S15) a second download replaces the first's line in place
   }
   const m = 40, top = 30, bottom = 46
   /* the words beside the lines take LABEL_PX of the drawing's width, whatever the wall's length: solve for the width in centimetres */

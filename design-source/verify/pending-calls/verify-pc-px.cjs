@@ -111,6 +111,10 @@ const NEW_PHONE = '88123456'
       /* a project whose Overview carries an ask for more time on a late milestone, or a contractor gap on one that should have started */
       const projects = sql(`select id from projects where deleted_at is null and stage = 'in_progress' order by number`).split('\n').filter(Boolean)
       let found = false
+      /* (the sales demo 2026-12-01, a deliberate change) the demo's carpentry (with Michelle's ask for more time) is not yet late (R209's days): the probe writes the state it needs — that milestone's last day two days gone — and puts its end back after */
+      const askRow = one(`select x.milestone_id || '|' || m.end_date || '|' || m.status from project_milestone_extensions x join project_milestones m on m.id = x.milestone_id where x.status = 'pending' and m.status <> 'done' and m.deleted_at is null order by x.requested_at limit 1`).split('|')
+      if (askRow[0]) sql(`update project_milestones set end_date = ((cast(strftime('%s','now','+8 hours') as integer) / 86400) * 86400 - 28800) - 2 * 86400 where id = '${askRow[0]}' and end_date >= ((cast(strftime('%s','now','+8 hours') as integer) / 86400) * 86400 - 28800)`)
+      try {
       for (const pid of projects) {
         await desk.goto(`${BASE}/projects/${pid}`); await settle(desk)
         const more = desk.locator('[data-testid="needs-more"]').first()
@@ -133,7 +137,7 @@ const NEW_PHONE = '88123456'
           const t = await words(r)
           const m = /on (.+?)(?:\d+ days? (?:late|overdue)| — |To end|to end|$)/.exec(t)?.[1]?.trim() ?? /^(.+?) should have started/.exec(t)?.[1]?.trim() ?? ''   // (Overdue again 2026-11-25, a deliberate change)
           ok(!!m && !names.some((n) => n.startsWith(m)), `"${t.slice(0, 70)}…" — no second row for ${m}`)
-          ok(/Mark done|Start/.test(also) && await r.locator('[data-testid="need-also"]').count() === 0, `its other step waits in the row’s ⋮ (the calm project 2026-11-21, a deliberate change): ${also}`)
+          ok(/Mark (as )?done|Start/.test(also) && await r.locator('[data-testid="need-also"]').count() === 0, `its other step waits in the row’s ⋮ (the calm project 2026-11-21, a deliberate change): ${also}`)   // (the sales demo 2026-12-01, a deliberate change) Interiors’ / Mark as done
         }
         const gap = merged.find((x) => x.gap)?.r
         if (gap) {
@@ -155,6 +159,7 @@ const NEW_PHONE = '88123456'
         break
       }
       ok(found, 'a project shows a merged milestone row (an ask for more time on a late milestone, or a gap on one that should have started)')
+      } finally { if (askRow[0]) sql(`update project_milestones set end_date = ${askRow[1]} where id = '${askRow[0]}'`) }
     })
 
     /* ── c10 + p1-d7 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────── */

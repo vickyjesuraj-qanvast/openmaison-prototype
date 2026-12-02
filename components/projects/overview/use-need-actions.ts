@@ -18,6 +18,7 @@ import { answerMoreTime, approveMilestoneDone, undoMarkDone, undoMoreTimeAnswer,
 import { answerExpense, approveBill, undoBillApproval, undoExpenseAnswer } from '@/app/finance/cost-actions'
 import type { ProjectStep } from '../project-overview'
 import { useProjectContext } from '../project-context'
+import { greetName } from '@/lib/format'
 
 /** (simplify round 2) The approvals Needs your OK answers in the row — and the second word each one offers. */
 const ANSWERED_HERE: readonly NeedRow['inline'][] = ['approve-update', 'approve-done', 'approve-more-time', 'approve-po', 'approve-expense', 'approve-invoice']
@@ -54,7 +55,7 @@ export function useNeedActions(o: { d: ProjectDetail; href: (slug: string, query
   /** (simplify round 2) the approval being sent back or declined here — `NeedAnswerDialogs` draws its dialog */
   const [answering, setAnswering] = useState<NeedRow | null>(null)
   const here = href('')
-  const first = d.lead.name.split(/\s+/)[0] ?? d.lead.name
+  const first = greetName(d.lead.name)
   /** An address opens with the way back here — unless it already names one. */
   /* (parity map, MI-068) a row's Call opens the dialler as it is — never pushed with ?from= */
   const go = (to: string) => (to.startsWith('tel:') ? window.location.assign(to) : router.push(to.includes('from=') ? to : withFrom(to, here)))

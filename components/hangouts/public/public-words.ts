@@ -1,4 +1,5 @@
 import type { HangoutOwnPage, HangoutPublicPage, OwnMeeting, PublicStudio } from '@/lib/hangouts/queries'
+import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Interiors’", never "Interiors’s"
 
 /**
  * (pending modules S27) The studio's Hangout page's words and a homeowner's own page's — written once for the pages (hangout-public.tsx) and
@@ -9,12 +10,12 @@ type Own = Extract<HangoutOwnPage, { state: 'ok' }>
 
 export const pageTitle = (studio: PublicStudio) => `Meet ${studio.name} at the Hangout`
 export const tablesFact = (tablesLine: string) => `Find us at ${tablesLine.replace(/^T/, 't')}`
-export const bookFine = (studio: PublicStudio) => `A chat of about 45 minutes with one of ${studio.name}’s designers at our table. It’s free.`
+export const bookFine = (studio: PublicStudio) => `A chat of about 45 minutes with one of ${possessive(studio.name)} designers at our table. It’s free.`
 export const MOBILE_HELP = 'Your booking’s link comes to it on WhatsApp'
 export const consentLine = (studio: PublicStudio) => `${studio.name} may contact me about my renovation`
 export const closedTitle = (d: Open) => (d.state === 'ended' ? 'This Hangout has ended' : 'Bookings have closed')
 export const closedText = (d: Open) => (d.state === 'ended' ? `Thank you for coming. ${d.studio.name} would still love to hear about your home.` : `Come to our table on the day, or message ${d.studio.name} to meet another time.`)
-export const reviewsLine = (studio: PublicStudio) => `Read ${studio.name}’s reviews`
+export const reviewsLine = (studio: PublicStudio) => `Read ${possessive(studio.name)} reviews`
 export const messageLine = (studio: PublicStudio) => `Message ${studio.name}`
 
 /** booked — or, once the Hangout is over or every chat of theirs is held, thanks */
@@ -30,5 +31,5 @@ export const READY = 'I’m at the table'
 export const ownFine = (m: OwnMeeting, d: Own) => m.canStart ? null
   : m.status === 'scheduled' && d.event.today && !m.designer ? 'Your designer will be with you soon.'
   : m.status === 'scheduled' && !d.event.today ? 'On the day, press “I’m at the table” when you arrive.' : null
-export const notesLine = (m: OwnMeeting) => (m.designer ? `Read ${m.designer.name.split(' ')[0]}’s notes` : 'Read the notes')
-export const cancelledLine = (d: Own) => `Your chat was cancelled — ask at ${d.studio.name}’s table, or message us.`
+export const notesLine = (m: OwnMeeting) => (m.designer ? `Read ${possessive(m.designer.name.split(' ')[0])} notes` : 'Read the notes')
+export const cancelledLine = (d: Own) => `Your chat was cancelled — ask at ${possessive(d.studio.name)} table, or message us.`

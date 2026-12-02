@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { knobOf } from '@/lib/menu/model'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ds'
@@ -16,7 +17,7 @@ import { useSheetLayout } from '@/components/om/sheet'
 import { useHere } from '@/components/om/use-here'
 import { useMaisonAi, type MaisonSuggestion } from '@/lib/maison-ai'
 import { fromLabel, withFrom } from '@/lib/nav'
-import { phoneLocal } from '@/lib/format'
+import { phoneLocal, possessive } from '@/lib/format'
 import { brandMessage, dealWhen, DEMO_ADDRESS, isDemoAddress, productPrice, reviewsWord, shortUrl, type BrandPageData, type DealView, type ProductView, type VendorLink } from '@/lib/marketplace/model'
 import { waLink } from '@/lib/portal/model'
 import { runsBook } from '@/lib/company/price-book-rules'
@@ -65,7 +66,7 @@ export function BrandPage({ data, from }: { data: BrandPageData; from?: string }
       ? { label: `Is ${b.name} one of my vendors?`, answer: { title: `${b.name} is in your vendors`, text: `As ${vendor.name} in Finance › Vendors.`, link: { label: 'Open in Vendors', href: vendorHref(vendor, here) } } }
       : { label: `Add ${b.name} to my vendors`, propose: { title: `Add ${b.name} to your vendors`, text: `${b.name} joins Finance › Vendors with its mobile and email — purchase orders and the Price book can then name it.`, confirm: 'Add to my vendors', run: async () => { const v = await market.addToVendors(b); if (v) setVendor(v); return !!v } } },
     firstDeal
-      ? { label: `What deals does ${b.name} have?`, answer: { title: `${b.name}’s deals`, rows: b.deals.map((d) => ({ id: d.id, label: d.title, meta: dealWhen(d, data.now) ?? undefined, run: () => setDeal(d) })) } }
+      ? { label: `What deals does ${b.name} have?`, answer: { title: `${possessive(b.name)} deals`, rows: b.deals.map((d) => ({ id: d.id, label: d.title, meta: dealWhen(d, data.now) ?? undefined, run: () => setDeal(d) })) } }
       : { label: `What deals does ${b.name} have?`, answer: { title: `${b.name} has no deal right now`, text: 'Its deals show on this page, and in the Marketplace’s Deals, when it has one.' } },
   ]
   useMaisonAi(suggestions)
@@ -122,7 +123,7 @@ export function BrandPage({ data, from }: { data: BrandPageData; from?: string }
                     <span className={styles.logo}>{b.logo ? <img src={b.logo} alt={`${b.name} logo`} /> : <Icon name="storefront" size={24} weight={300} />}</span>
                     <span className={styles.identityText}>
                       {b.tagline ? <span className={styles.tagline}>{b.tagline}</span> : null}
-                      <span className={styles.small}>{[b.categories.join(' · '), b.reviews ? `${reviewsWord(b.reviews)} on Qanvast` : null].filter(Boolean).join(' · ')}</span>
+                      <span className={styles.small}>{[b.categories.join(' · '), b.reviews ? `${reviewsWord(b.reviews)}${knobOf('qanvastPartner') === 'on' ? ' on Qanvast' : ''}` : null].filter(Boolean).join(' · ')}</span>
                     </span>
                   </div>
                   {vendor ? (
@@ -168,7 +169,7 @@ export function BrandPage({ data, from }: { data: BrandPageData; from?: string }
               {b.services ? <Card title="Services" testId="brand-services"><div className={styles.cardBody}><p className={styles.text}>{b.services}</p></div></Card> : null}
               {b.deals.length ? (
                 <Card title="Deals" meta={`· ${b.deals.length}`} testId="brand-deals">
-                  <div className={styles.deals} role="list" aria-label={`${b.name}’s deals`} data-kb-list="deal">
+                  <div className={styles.deals} role="list" aria-label={`${possessive(b.name)} deals`} data-kb-list="deal">
                     {b.deals.map((d) => <DealCard key={d.id} d={d} now={data.now} viewerId={data.viewer.id} onOpen={setDeal} />)}
                   </div>
                 </Card>
@@ -210,7 +211,7 @@ function ProductRow({ p, brand, onAdd, onOpen }: { p: ProductView; brand: string
         {p.description ? <span className={styles.productDesc}>{p.description}</span> : null}
         <span className={styles.productLinks}>
           {price ? <span className={styles.productPrice}>{price}</span> : null}
-          {p.link && !isDemoAddress(p.link) ? <a className={styles.textLink} href={p.link} target="_blank" rel="noopener noreferrer">{`On ${brand}’s site`}</a> : null}
+          {p.link && !isDemoAddress(p.link) ? <a className={styles.textLink} href={p.link} target="_blank" rel="noopener noreferrer">{`On ${possessive(brand)} site`}</a> : null}
         </span>
       </span>
       <span className={styles.productAct}>
@@ -239,7 +240,7 @@ function Pictures({ pictures, name }: { pictures: string[]; name: string }) {
   const others = pictures.map((src, k) => ({ src, k })).filter((x) => x.k !== i).slice(0, 4)
   const step = (by: number) => setAt((x) => (Math.min(x, n - 1) + by + n) % n)
   return (
-    <section className={styles.gallery} data-single={n === 1 || undefined} aria-label={`${name}’s pictures`} data-testid="brand-gallery">
+    <section className={styles.gallery} data-single={n === 1 || undefined} aria-label={`${possessive(name)} pictures`} data-testid="brand-gallery">
       <div className={styles.main}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={pictures[i]} alt={`${name}, picture ${i + 1} of ${n}`} data-testid="brand-picture" />

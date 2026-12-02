@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react'
 import { Button } from '@/components/ds'
 import { DateField } from '@/components/om/date-field'
-import { inputDate, parseInputDate, studioDayNumber } from '@/lib/format'
+import { inputDate, parseInputDate, studioDayNumber, withArticle } from '@/lib/format'
 import { dateOfDay, dayLabel, dayOf, payShareWord, plural, rangeLabel } from '@/lib/projects/schedule-model'
 import type { ScheduleData } from '@/lib/projects/schedule'
 import type { ScheduleSource } from '@/app/projects/schedule-actions'
@@ -16,7 +16,7 @@ export function preselectWords(data: ScheduleData, templateId: string): string |
   const r = data.preselect?.reason
   const t = data.start.templates.find((x) => x.id === templateId)
   if (!t || !data.preselect || data.preselect.pick.kind !== 'template' || data.preselect.pick.id !== templateId) return null
-  if (r === 'property') return `Picked for ${data.kind?.propertyType ? `a ${data.kind.propertyType}` : 'this home'} — the ready-made ${t.name} schedule. Pick another if the job differs.`   // (the restore 2026-10-31, R-131)
+  if (r === 'property') return `Picked for ${data.kind?.propertyType ? withArticle(data.kind.propertyType) : 'this home'} — the ready-made ${t.name} schedule. Pick another if the job differs.`   // (the restore 2026-10-31, R-131)
   if (r === 'type') return `Settings › Project rules starts every ${(data.kind?.projectType ?? 'such project').toLowerCase()} here.`
   if (r === 'studio') return 'The studio default in Settings › Project rules › Schedule starts new schedules here.'
   return null

@@ -80,6 +80,7 @@ const TO_ANSWER = `select count(*) from project_tickets t join projects p on p.i
   const RYAN_LEAD = sql(`select lead_id from projects where id = '${RYAN}'`)
   const BEN_NAME = sql(`select name from projects where id = '${BEN}'`)
   const RYAN_NAME = sql(`select name from projects where id = '${RYAN}'`)
+  const RYAN_CLIENT = sql(`select l.name from leads l join projects p on p.lead_id = l.id where p.id = '${RYAN}'`), BEN_CLIENT = sql(`select l.name from leads l join projects p on p.lead_id = l.id where p.id = '${BEN}'`)   // (the sales demo 2026-12-01, a deliberate change) the client's own name — greetName
   const RYAN_PHONE = sql(`select phone from leads where id = '${RYAN_LEAD}'`).replace(/\D/g, '').slice(-8)
   const local = `${RYAN_PHONE.slice(0, 4)} ${RYAN_PHONE.slice(4)}`
   const SUBJECT = `S46B probe — cabinet hinge loose ${Date.now() % 100000}`
@@ -157,7 +158,7 @@ const TO_ANSWER = `select count(*) from project_tickets t join projects p on p.i
     await compose.getByTestId('new-ticket-save').click(); await settle(p, 2200)
     const made = sql(`select id || '|' || project_id || '|' || raised_kind || '|' || raised_by_id || '|' || number from project_tickets where subject = '${SUBJECT}'`).split('|')
     ok(made[1] === BEN && made[2] === 'studio' && made[3] === 'dane', 'the ticket lands on the picked project, raised by the studio — Dane', made.join(' · '))
-    ok(new RegExp(`${made[4]} added — Benjamin sees it on their page`).test(await snackText(p)), 'the tab’s own sentence', await snackText(p))
+    ok(new RegExp(`${made[4]} added — ${BEN_CLIENT} sees it on their page`).test(await snackText(p)), 'the tab’s own sentence', await snackText(p))   // (the sales demo 2026-12-01, a deliberate change) greetName: the studio greets a client by their full name (audit F6), so the rows and snackbars say it
     const drawer = p.getByRole('dialog', { name: `Ticket ${made[4]}` })
     ok(await drawer.isVisible() && new RegExp(SUBJECT).test(await text(drawer)), 'and it opens in the drawer')
     ok(!(await compose.isVisible().catch(() => false)), 'the compose closed once the save landed')
@@ -264,7 +265,7 @@ const TO_ANSWER = `select count(*) from project_tickets t join projects p on p.i
     await go(p, `/projects/${RYAN}`, 1500)
     await kebab(p)
     const rows = (await menuRows(p)).map((r) => r[0])
-    ok(rows.indexOf('See it as Ryan') === Math.max(rows.indexOf('Client portal'), rows.indexOf('Invite to Portal')) + 1,   /* (the calm UI build 2026-10-27, a deliberate change) the row reads "Client portal" */ 'See it as Ryan sits beside Invite to Portal', rows.join(' · '))
+    ok(rows.indexOf(`See it as ${RYAN_CLIENT}`) === Math.max(rows.indexOf('Client portal'), rows.indexOf('Invite to Portal')) + 1,   /* (the calm UI build 2026-10-27, a deliberate change) the row reads "Client portal" */ 'See it as Ryan sits beside Invite to Portal', rows.join(' · '))   // (the sales demo 2026-12-01, a deliberate change) greetName: the studio greets a client by their full name (audit F6), so the rows and snackbars say it
     ok(rows.indexOf('Complete handover') === rows.length - 2 && rows[rows.length - 1] === 'Delete', 'Complete handover just before Delete (1.0’s Close project)', rows.join(' · '))
     await shot(p, 'm6-menu-1440')
     await p.getByRole('menuitem', { name: 'Complete handover' }).click()
@@ -303,7 +304,7 @@ const TO_ANSWER = `select count(*) from project_tickets t join projects p on p.i
     const off = await sameAsStage(RYAN, 'off the team')
     ok(off.myDisabled === true && off.mine?.[1] === off.st?.[1] && /team, Owners or Admins/.test(off.mine?.[1] ?? ''), 'germaine off Ryan’s team: refused with the Stage menu’s rule', JSON.stringify(off))
     await go(p, `/projects/${RYAN}`, 1500); await kebab(p)
-    const seeOff = (await menuRows(p)).find((r) => r[0] === 'See it as Ryan')
+    const seeOff = (await menuRows(p)).find((r) => r[0] === `See it as ${RYAN_CLIENT}`)   // (the sales demo 2026-12-01, a deliberate change) greetName: the studio greets a client by their full name (audit F6), so the rows and snackbars say it
     ok(seeOff && /team, Owners or Admins/.test(seeOff[1] ?? '') && await p.getByRole('menuitem', { name: /^See it as Ryan/ }).getAttribute('aria-disabled') === 'true', 'See it as Ryan: refused in the row for a member off the team', JSON.stringify(seeOff))
     await shot(p, 'm7-refused-1440')
     await p.keyboard.press('Escape'); await settle(p, 300)
@@ -313,8 +314,8 @@ const TO_ANSWER = `select count(*) from project_tickets t join projects p on p.i
     as('dane')
     sql(`update homeowner_lead_links set withdrawn_at = ${Date.now()} where lead_id = '${RYAN_LEAD}'`)
     await go(p, `/projects/${RYAN}`, 1500); await kebab(p)
-    const seeW = (await menuRows(p)).find((r) => r[0] === 'See it as Ryan')
-    ok(seeW && seeW[1] === 'Ryan can no longer open the portal', 'access withdrawn: See it as is refused in the row, in the panel’s words', JSON.stringify(seeW))
+    const seeW = (await menuRows(p)).find((r) => r[0] === `See it as ${RYAN_CLIENT}`)   // (the sales demo 2026-12-01, a deliberate change) greetName: the studio greets a client by their full name (audit F6), so the rows and snackbars say it
+    ok(seeW && seeW[1] === `${RYAN_CLIENT} can no longer open the portal`, 'access withdrawn: See it as is refused in the row, in the panel’s words', JSON.stringify(seeW))   // (the sales demo 2026-12-01, a deliberate change) greetName: the studio greets a client by their full name (audit F6), so the rows and snackbars say it
     await p.keyboard.press('Escape'); await settle(p, 300)
     sql(`update homeowner_lead_links set withdrawn_at = null where lead_id = '${RYAN_LEAD}'`)
     await go(p, '/projects', 1300)
@@ -335,7 +336,7 @@ const TO_ANSWER = `select count(*) from project_tickets t join projects p on p.i
     ok((await text(p.getByTestId('details-client-meta'))) === `Client · ${local}`, `the client’s row: Client · ${local}`, await text(p.getByTestId('details-client-meta')))
     await p.getByTestId('details-call').click(); await settle(p, 600)
     const clip = await p.evaluate(() => navigator.clipboard.readText()).catch(() => '')
-    ok(clip === `+65 ${local}` && new RegExp(`Ryan’s number, \\+65 ${local}, is copied — call from your phone`).test(await snackText(p)), 'Call at a desk: the number copied, and the snackbar says to call from a phone', `${clip} / ${await snackText(p)}`)
+    ok(clip === `+65 ${local}` && new RegExp(`${RYAN_CLIENT}’s number, \\+65 ${local}, is copied — call from your phone`).test(await snackText(p)), 'Call at a desk: the number copied, and the snackbar says to call from a phone', `${clip} / ${await snackText(p)}`)   // (the sales demo 2026-12-01, a deliberate change) greetName: the studio greets a client by their full name (audit F6), so the rows and snackbars say it
     await shot(p, 'h3-details-1440')
     await p.evaluate(() => navigator.clipboard.writeText(''))
     await p.getByTestId('details-copy-phone').click(); await settle(p, 500)
@@ -388,7 +389,9 @@ const TO_ANSWER = `select count(*) from project_tickets t join projects p on p.i
     const designs0 = Number(sql(`select count(*) from visualizer_designs`))
     await go(p, '/visualizer', 1500)
     await p.getByRole('button', { name: /^Kind: / }).click(); await settle(p, 300)
-    ok(await p.getByRole('menuitemradio', { name: /^Projects/ }).count() === 0 && await p.getByRole('menuitemradio', { name: /^Leads/ }).count() === 1, 'no project’s design yet: the Kind pill offers no Projects (shown when it applies)')
+    /* (the sales demo 2026-12-01, a deliberate change) R209 gave Benjamin's project a design with rooms: the pill offers Projects exactly when a design of a project's lead has rooms to show */
+    const projectDesigns = Number(sql(`select count(*) from visualizer_designs d join projects p on p.lead_id = d.lead_id where d.kind = 'lead' and d.deleted_at is null and exists (select 1 from project_rooms r where r.design_id = d.id and r.deleted_at is null)`))
+    ok(await p.getByRole('menuitemradio', { name: /^Projects/ }).count() === (projectDesigns ? 1 : 0) && await p.getByRole('menuitemradio', { name: /^Leads/ }).count() === 1, `the Kind pill offers Projects only when a project's design shows (${projectDesigns} do) — and Leads`)   // (the sales demo 2026-12-01, a deliberate change)
     await p.keyboard.press('Escape'); await settle(p, 300)
     await p.getByRole('button', { name: 'New', exact: true }).click(); await settle(p, 400)
     const vrows = (await menuRows(p)).map((r) => r[r.length - 1])   // each row: its glyph's ligature, then its words
@@ -469,7 +472,7 @@ const TO_ANSWER = `select count(*) from project_tickets t join projects p on p.i
     await go(q, `/projects/${RYAN}`, 1600)
     await q.locator('[data-testid="project-page"] header').getByRole('button', { name: 'More options' }).click(); await settle(q, 700)
     const qrows = (await menuRows(q)).map((r) => r[0])
-    ok(qrows.includes('See it as Ryan') && qrows.indexOf('Complete handover') === qrows.length - 2 && await sideways(q) <= 0, '390: the ⋮ sheet carries See it as Ryan and Complete handover', qrows.join(' · '))
+    ok(qrows.includes(`See it as ${RYAN_CLIENT}`) && qrows.indexOf('Complete handover') === qrows.length - 2 && await sideways(q) <= 0, '390: the ⋮ sheet carries See it as Ryan and Complete handover', qrows.join(' · '))   // (the sales demo 2026-12-01, a deliberate change) greetName: the studio greets a client by their full name (audit F6), so the rows and snackbars say it
     await q.getByRole('menuitem', { name: 'Delete' }).scrollIntoViewIfNeeded().catch(() => {}); await settle(q, 300)
     await shot(q, 'm6-menu-390')
     await q.getByRole('menuitem', { name: 'Complete handover' }).click(); await q.locator('[data-testid="handover-checklist"]').waitFor({ timeout: 8000 }).catch(() => {}); await settle(q, 1000)

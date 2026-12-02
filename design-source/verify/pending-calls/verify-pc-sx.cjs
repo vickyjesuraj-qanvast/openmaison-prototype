@@ -291,7 +291,7 @@ const ROOM = 524   // a 390 × 844 phone with a 320 px keyboard up, on a page th
     if (want(7)) {
       console.log('7 · c02-r73 — the prototype’s notes sit in the Demo chip')
       as(OWNER)
-      const LISTENING = 'Listening isn’t connected in this prototype — the words come from what you type or paste.'
+      const LISTENING = 'In this demo, listening isn’t connected — the words come from what you type or paste, or from the sample conversation.'   // (the sales demo 2026-12-01, a deliberate change) F10: the quiet voice, no "prototype" (LISTENING_PROTOTYPE_NOTE)
       const meeting = one(`select m.id from meetings m join leads l on l.id = m.lead_id where m.status = 'planned' and l.deleted_at is null order by m.starts_at limit 1`)
       const sampleEvent = one(`select id from hangout_events where sample = 1 order by starts_on limit 1`)
       const c = await ctxOf(DESK); const p = await page(c, 'c02-r73')
@@ -310,26 +310,26 @@ const ROOM = 524   // a 390 × 844 phone with a 320 px keyboard up, on a page th
       const sample = json(`select count(*) n from hangout_events where sample = 1`)[0]?.n > 0
       const hchip = p.getByTestId('hangouts-sample')
       if (sample) {
-        ok(await hchip.getAttribute('role') === 'note' && await hchip.getAttribute('aria-label') === 'Sample Hangouts written for the demo — Qanvast’s own events come through its feed.', 'Hangouts: one Demo chip carries the sample sentence, word for word')
+        ok(await hchip.getAttribute('role') === 'note' && await hchip.getAttribute('aria-label') === 'Demo data — sample Hangouts. Qanvast’s own events come through its feed.', 'Hangouts: one Demo chip carries the sample sentence, word for word')   // (the sales demo 2026-11-30, a deliberate change)
         const box = await hchip.boundingBox(), search = await p.locator('input[placeholder="Search Hangouts"]').first().boundingBox({ timeout: 5000 }).catch(() => null)
         ok(!!box && !!search && Math.abs((box.y + box.height / 2) - (search.y + search.height / 2)) < 8 && box.x < search.x, '…beside the search, on its row')
         const sampled = await p.locator('[data-card="hangout-card"]').evaluateAll((els) => els.filter((e) => /\bSample\b/.test(e.innerText)).length)
         ok(sampled === 0, 'no card says "Sample" any more — the chip says it once')
-        ok(!/Sample Hangouts written for the demo/.test(await text(p.locator('main').first())), 'the sentence is not a line under the list')
+        ok(!/Demo data — sample Hangouts/.test(await text(p.locator('main').first())), 'the sentence is not a line under the list')   // (the sales demo 2026-11-30, a deliberate change)
         await hchip.hover(); await settle(p, 900); await shot(p, 'c02-r73-hangouts-1440')
       } else ok(await hchip.count() === 0, 'a real feed: no Demo chip')
       if (sampleEvent) {
         await go(p, `/qanvast-ops/hangouts/${sampleEvent}`, 1800)
         const pc = p.getByTestId('hangout-sample')
-        ok(await pc.getAttribute('role') === 'note' && /A sample Hangout written for the demo/.test(await pc.getAttribute('aria-label') ?? ''), 'a sample Hangout\'s page wears the Demo chip by its status')
+        ok(await pc.getAttribute('role') === 'note' && /Demo data — a sample Hangout/.test(await pc.getAttribute('aria-label') ?? ''), 'a sample Hangout\'s page wears the Demo chip by its status')   // (the sales demo 2026-11-30, a deliberate change)
         await shot(p, 'c02-r73-hangout-1440', { clip: { x: 0, y: 0, width: 1440, height: 200 } })
       }
       for (const [url, tag] of [['/qanvast-ops/credits', 'credits'], ['/qanvast-ops/reviews', 'reviews']]) {
         await go(p, url, 2200)
         const ac = p.getByTestId('qanvast-account-sample')
         if (await ac.count()) {
-          ok(await ac.getAttribute('role') === 'note' && /^Simulated on this prototype — the credits follow your Qanvast leads/.test(await ac.getAttribute('aria-label') ?? '') && await p.getByTestId('qanvast-account-bar').locator('[data-testid="qanvast-account-sample"]').count() === 1, `${tag}: the stand-in's sentence is the Demo chip in the view's bar`)
-          ok(!/Simulated on this prototype — the credits follow/.test(await text(p.locator('main').first())), `${tag}: …not a line at the foot`)
+          ok(await ac.getAttribute('role') === 'note' && /^In this demo, the credits follow your Qanvast leads/.test(await ac.getAttribute('aria-label') ?? '') && await p.getByTestId('qanvast-account-bar').locator('[data-testid="qanvast-account-sample"]').count() === 1, `${tag}: the stand-in's sentence is the Demo chip in the view's bar`)   // (the sales demo 2026-11-30, a deliberate change)
+          ok(!/In this demo, the credits follow/.test(await text(p.locator('main').first())), `${tag}: …not a line at the foot`)   // (the sales demo 2026-11-30, a deliberate change)
           await shot(p, `c02-r73-${tag}-1440`)
         } else ok(true, `${tag}: Qanvast connected — no chip (nothing to read)`)
       }
@@ -339,7 +339,7 @@ const ROOM = 524   // a 390 × 844 phone with a 320 px keyboard up, on a page th
       await go(m, '/qanvast-ops/hangouts', 1800)
       if (await m.getByTestId('hangouts-sample').count()) {
         await m.getByTestId('hangouts-sample').tap(); await settle(m, 700)
-        ok(/Sample Hangouts written for the demo/.test(await text(m.locator('[role="tooltip"]').first())), '390: a tap on the Demo chip opens its sentence')
+        ok(/Demo data — sample Hangouts/.test(await text(m.locator('[role="tooltip"]').first())), '390: a tap on the Demo chip opens its sentence')   // (the sales demo 2026-11-30, a deliberate change)
         ok(await sideways(m) <= 1, '390: no sideways scroll')
         await shot(m, 'c02-r73-hangouts-390')
       }

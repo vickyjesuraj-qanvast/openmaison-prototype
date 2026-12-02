@@ -32,6 +32,7 @@ import { TicketsFiltersModal, type TicketPerson } from './tickets-filters-modal'
 import { EMPTY_TICKET_FILTERS, keepsTicket, ticketFilterCount, type TicketFilters } from '@/lib/projects/tickets-model'
 import pageStyles from '@/app/leads/leads.module.css'
 import styles from './tickets.module.css'
+import { greetName } from '@/lib/format'
 
 type Open = { ticket: TicketRow; lines: TicketLine[]; team: TicketTeamMember[]; mayChange: boolean }
 
@@ -120,7 +121,7 @@ export function StudioTickets({ data, from }: { data: StudioTicketsData; from?: 
       const r = await createTicket(at.id, i)
       if ('error' in r) { snackbar({ message: couldnt('add the issue', refusalOf(r.error)) }); return false }
       setComposing(false); setScope((x) => (x === 'done' ? 'all' : x))   // (REG-6348) the new issue in sight — the list it is on, never the Closed one
-      snackbar({ message: `${r.number} added — ${at.client.split(/\s+/)[0] ?? at.client} sees it on their page` })   // the project tab's words
+      snackbar({ message: `${r.number} added — ${greetName(at.client)} sees it on their page` })   // the project tab's words
       router.refresh(); void load(r.id)
       return true
     } catch { snackbar({ message: 'Couldn’t add the issue — please try again' }); return false }

@@ -44,6 +44,9 @@ export type IntentId =
   /* (UAT round 2026-11-02, row 650 — Urban Home: a moodboard ask "returned only text") a moodboard, a look, finishes or colours asked for —
      answered with a picture board (lib/maison-ai/answers/board.ts) */
   | 'moodboard'
+  /* (the sales demo 2026-11-30 — A1-10) "How many leads did we win this month?" and "Which leads are going quiet?" — the two questions an owner asks first,
+     answered from the records (the Dashboard's own figures: the Won logs, Sales' going-quiet rule `QUIET_DAYS`) */
+  | 'wins' | 'quiet'
 
 /** Where the question was asked: the project page it was asked on, the milestone it is about (the milestone panel's "Ask Maison AI about this"). */
 export type AskContext = { projectId: string | null; milestoneId: string | null }
@@ -147,6 +150,9 @@ const INTENTS: IntentDef[] = [
   { id: 'meetings', words: [W(/\bmeetings?\b/, 4), W(/\b(this week|today|tomorrow|upcoming|coming up|planned|booked)\b/, 1), W(/\bbriefs?\b[^.?!]{0,30}\b(save|saved|waiting|to save)\b/, 6)] },
   { id: 'my_tasks', words: [W(/\b(my|i|me)\b[^.?!]{0,30}\b(tasks?|to-?dos?)\b/, 5), W(/\b(tasks?|to-?dos?)\b/, 3), W(/\b(today|overdue|late|due|this week|tomorrow)\b/, 1), W(/\bto-?do list\b|\bmy to-?dos?\b/, 3),   // (Call it…, REG-5469) "tasks" and "to-dos" alike
     W(/\b(what do i|what should i|what have i got|what'?s on|what is on)\b[^.?!]{0,30}\b(today|tomorrow|this week|to do)\b/, 5)] },
+  { id: 'quiet', words: [W(/\b(going|gone|getting|gets|growing|went|turning)\s+(quiet|cold|silent)\b|\bquiet\b[^.?!]{0,30}\b(leads?|clients?)\b|\b(leads?|clients?)\b[^.?!]{0,30}\bquiet\b/, 9)] },
+  { id: 'wins', words: [W(/\b(how many|number of|count of|which|what|list|show)\b[^.?!]{0,40}\b(won|win|wins|closed)\b/, 8), W(/\b(leads?|deals?|jobs?)\b[^.?!]{0,30}\b(won|win)\b|\b(did|have|had)\b[^.?!]{0,30}\b(win|won)\b|\bwins\b/, 6)],
+    unless: /\b(move|mark|put|set|change|shift|bring|take)\b|\b(pipeline|win rate|conversion)\b/ },
   { id: 'leads_attention', words: [W(/\bleads?\b[^.?!]{0,40}\b(need(s|ing)?|attention|follow(ed)?[- ]?up|chase|waiting|stuck|cold|untouched|no contact|not contacted|unassigned|no (member|owner|one)|unseen|new)\b|\b(need(s|ing)?|attention|follow[- ]?up|chase|untouched|unassigned|unseen|new)\b[^.?!]{0,40}\bleads?\b/, 5),
     W(/\b(which|how many|show|list|any|summar\w*|this week|today)\b/, 2), W(/\b(unassigned|unseen|not contacted|no contact yet)\b/, 3)] },
   { id: 'team', words: [W(/\b(team|members?|designers?|staff|workload|capacity)\b/, 3), W(/\b(who is|who's|whos)\b[^.?!]{0,20}\b(busy|free|on|working)\b/, 3), W(/\bworking on\b/, 3)] },

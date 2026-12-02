@@ -10,7 +10,7 @@ import { IconButton } from '@/components/om/icon-button'
 import { Tooltip } from '@/components/om/tooltip'
 import { Avatar } from '@/components/om/avatar'
 import { CONTACT_CHANNELS_SHOWN, CONTACT_MODES, OUTCOMES, SCHEDULE, channelLabel } from '@/lib/leads/enums'
-import { displayDate, displayDue, moneySGD, parseInputDateTime } from '@/lib/format'
+import { displayDate, displayDue, moneySGD, parseInputDateTime, possessive } from '@/lib/format'
 import { clientStageName } from '@/lib/portal/model'
 import type { StageDocuments } from '@/app/leads/quotes-actions'
 import type { LeadFile, Member } from '@/lib/db/schema'
@@ -531,12 +531,20 @@ export function signedContractRows(docs: StageDocuments): SystemRow[] {
 }
 
 /** (REG-340, 780:90472) From System with nothing to list: the sentence, then "Create Quote ›". Read-only hides the link like every other affordance. */
-function SystemEmpty({ noun, onCreate }: { noun: 'quotes' | 'contracts'; onCreate?: () => void }) {
+function SystemEmpty({ noun, onCreate, held }: { noun: 'quotes' | 'contracts'; onCreate?: () => void
+  /** (the sales demo 2026-11-30 — A1-7) the lead's contract that is not signed yet: named, with a door to open it (in a new tab, so the step and
+      what was typed stay) — the house refusal-with-a-door, as "Assign a member first" has (invented copy) */
+  held?: { words: string; href: string } }) {
   const ro = useReadOnly()
   return (
     <div className={styles.systemEmpty}>
-      <span>No system generated {noun}.</span>
-      {onCreate && !ro ? (
+      <span>{held ? held.words : `No system generated ${noun}.`}</span>
+      {held && !ro ? (
+        <button type="button" className={fieldStyles.link} data-testid="won-open-contract" onClick={() => window.open(held.href, '_blank', 'noopener')}>
+          Open it to sign
+          <Icon name="chevron_right" size={20} />
+        </button>
+      ) : onCreate && !ro ? (
         <button type="button" className={fieldStyles.link} onClick={onCreate}>
           {noun === 'quotes' ? `New ${wordsFor('quotes').one}` : 'New contract'}
           <Icon name="chevron_right" size={20} />
@@ -740,8 +748,11 @@ export function WonPanel({
   const screen = useMoveScreen()
   const quotes = docs ? wonQuoteRows(docs) : null   // (fix-A, A-15) the signed ones, then the ones not signed yet — saying so
   const contracts = docs ? signedContractRows(docs) : null
+  /* (the sales demo 2026-11-30 — A1-7) a contract the lead has but nobody has signed: the step names it instead of "No system generated contracts" */
+  const held = docs?.contracts.find((c) => c.status !== 'Signed') ?? null
+  const heldContract = held ? { words: `${held.title} isn’t signed yet — open it to sign, or upload the signed copy`, href: `/contracts/${held.id}` } : undefined
   const pickedQuote = data.wonQuoteTab === 'system' ? quotes?.find((q) => q.name === data.wonQuote) ?? null : null
-  // The upload flow's file keeps the mock's convention: a signed contract named for this lead (780:92744).
+  // (the sales demo 2026-11-30 — A1-8) the picked PDF shows its OWN name; only a photo taken on site is named for this lead (780:92744's convention).
   const contractName = signedContractName(leadName)
   const quoteUpload = useUploadSim()
   const contractUpload = useUploadSim()
@@ -764,7 +775,7 @@ export function WonPanel({
     if (!f) return   // (S43E, F3-02 W2-01) no file, no contract — the mock's simulated upload of a named file is gone, as the signed quote's
     const photoName = contractName.replace(/\.pdf$/i, '.jpg')
     const read = touchPick ? readPickedContractFile(f, photoName) : readPickedPdf(f)
-    contractUpload.start(() => { void read.then((r) => { if (isPdfRefusal(r)) { setContractPickError(r.error); return } const name = isPictureData(r.data) ? r.name : contractName; update({ wonContractUploaded: name, wonContractFile: { ...r, name } }) }) })
+    contractUpload.start(() => { void read.then((r) => { if (isPdfRefusal(r)) { setContractPickError(r.error); return } const name = r.name; update({ wonContractUploaded: name, wonContractFile: { ...r, name } }) }) })
   }
   const [justUploaded, setJustUploaded] = useState(false)
   /* (Leads on the move, B-12 — his marks 2026-10-23; reverses REG-149's zeroing for an upload) an uploaded signed quote starts the split at the
@@ -819,12 +830,12 @@ export function WonPanel({
       touchPick={{ ids: { photo: 'won-take-photo', file: 'won-choose-file' }, label: 'Attach the client’s signed contract' }}   /* (C4 — P-12) */
       uploadedPicture={data.wonContractFile && isPictureData(data.wonContractFile.data) ? data.wonContractFile.thumb ?? data.wonContractFile.data : null}
       onRemoveUpload={() => { setContractPickError(null); update({ wonContractUploaded: null, wonContractFile: null }) }}
-      quotes={contracts} empty={<SystemEmpty noun="contracts" onCreate={onCreateContract} />}
+      quotes={contracts} empty={<SystemEmpty noun="contracts" onCreate={onCreateContract} held={heldContract} />}
       viewHref={(c) => `/contracts/${c.id}/preview`}   /* (pending modules S05) */
     />
   )
   const contractError = contractPickError ?? errors.wonContract
-  const splitLine = pickedQuote?.meta[0] ? `Payments follow ${pickedQuote.meta[0]}’s payment schedule.` : 'Payments follow the signed quote’s payment schedule.'
+  const splitLine = pickedQuote?.meta[0] ? `Payments follow ${possessive(pickedQuote.meta[0])} payment schedule.` : 'Payments follow the signed quote’s payment schedule.'
   const splitEditor = (
     <div className={styles.msCard}>
       {data.milestones.map((m, i) => {
@@ -886,7 +897,7 @@ export function WonPanel({
             ) : null },
         ]}
         type={{ value: data.projectType, options: PROJECT_TYPES, onChange: (v) => update({ projectType: v }), error: errors.projectType ?? null }}
-        closing={names.length ? `Creates ${firstOf(leadName)}’s project — ${names.join(' · ')} ${names.length === 1 ? 'carries' : 'carry'} on with it.` : `Creates ${firstOf(leadName)}’s project.`}
+        closing={names.length ? `Creates ${possessive(firstOf(leadName))} project — ${names.join(' · ')} ${names.length === 1 ? 'carries' : 'carry'} on with it.` : `Creates ${possessive(firstOf(leadName))} project.`}
       />
     )
   }

@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { Button, Checkbox } from '@/components/ds'
 import { Dialog } from '@/components/om/dialog'
 import { TextField } from '@/components/om/text-field'
-import { displayDate } from '@/lib/format'
+import { displayDate, possessive } from '@/lib/format'
 import { money2 } from '@/lib/quotes/math'
 import { CHECK_NOTE_MAX, type BillCheck } from '@/lib/finance/bill-check'
 import type { BillView } from '@/lib/finance/costs'
@@ -126,7 +126,7 @@ export function CheckBillDialog({ open, bill, check, vendor, asker, busy, onOpen
   }
   const asked = check ? `${asker} asked on ${displayDate(new Date(check.askedAt))}${check.note ? `: “${check.note}”` : ''}` : undefined
   return (
-    <Dialog open={open} onClose={onClose} title={bill ? `Check ${vendor}’s bill ${bill.reference}` : 'Check the bill'} size="form" width={600} subtitle={asked}
+    <Dialog open={open} onClose={onClose} title={bill ? `Check ${possessive(vendor)} bill ${bill.reference}` : 'Check the bill'} size="form" width={600} subtitle={asked}
             footer={<>
               <Button variant="secondary" appearance="outlined" onPress={onClose} isDisabled={busy}>Cancel</Button>
               <Button variant="secondary" appearance="outlined" onPress={() => answer('not_right')} isDisabled={busy} data-testid="bill-check-not-right">Not right</Button>

@@ -16,7 +16,8 @@ import { Dialog } from '@/components/om/dialog'
 import { saveBrand } from '@/app/company/templates-actions'
 import { reasonOf, settle } from './refusal'
 import { couldnt } from '@/components/leads/tasks/use-run'
-import { COLOR_KEYS, COLOR_LABEL, FONT_ROLES, FONT_ROLE_LABEL, OWN_COLORS_MAX, fontOptions, fontStack, type BrandKit, type BrandOverrides, type ColorKey, type FontFace, type FontRole, type OwnColor, type OwnColorKey, type TemplateDesign } from '@/lib/templates/model'
+import { ownBrandNote } from '@/lib/templates/own-brand-note'
+import { COLOR_KEYS, COLOR_LABEL, FONT_ROLES, FONT_ROLE_LABEL, OWN_COLORS_MAX, fontOptions, fontStack, type BrandKit, type ColorKey, type FontFace, type FontRole, type OwnColor, type OwnColorKey, type TemplateDesign } from '@/lib/templates/model'
 import { freeOwnSlot, OWN_NAME_MAX } from '@/lib/templates/brand'   // (pending calls 2026-11-03, v1-hex)
 import { MSG } from '@/lib/forms'
 import type { StudioFontsData } from '@/lib/company/studio-fonts'
@@ -37,27 +38,6 @@ import { LeaveGuard } from '@/components/company/leave-guard'
 
 const subscribeNoop = () => () => {}
 const WEIGHTS: { label: string; value: 400 | 600 | 700 }[] = [{ label: 'Regular', value: 400 }, { label: 'Semibold', value: 600 }, { label: 'Bold', value: 700 }]
-
-const listOf = (xs: string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`)
-/**
- * (Dane UAT · Figma 1517:11, keeps REG-554) What the previewed template sets for itself, so the kit's edits to it don't show on that page —
- * a template's brand is an override drawn over the kit (REG-487, `mergeBrand`). Names only what it overrides: its logo, which colours
- * (all six = "its own colours"), which type roles (all four = "its own fonts"). Null when it follows the kit throughout.
- */
-function ownBrandNote(name: string, o: BrandOverrides | undefined): string | null {
-  if (!o) return null
-  const colours = COLOR_KEYS.filter((k) => o.colors?.[k] !== undefined)
-  const fonts = FONT_ROLES.filter((r) => Object.keys(o.fonts?.[r] ?? {}).length > 0)
-  const parts = [
-    o.logo !== undefined ? 'its own logo' : '',
-    colours.length === COLOR_KEYS.length ? 'its own colours' : colours.length ? `its own ${listOf(colours.map((k) => COLOR_LABEL[k]))} ${colours.length === 1 ? 'colour' : 'colours'}` : '',
-    fonts.length === FONT_ROLES.length ? 'its own fonts' : fonts.length ? `its own ${listOf(fonts.map((r) => FONT_ROLE_LABEL[r]))} ${fonts.length === 1 ? 'font' : 'fonts'}` : '',
-  ].filter(Boolean)
-  if (!parts.length) return null
-  /* (the calm UI build 2026-10-27, the UI audit's 4-35) the preview draws the template in the kit now — its own settings cleared for the preview —
-     so the note no longer admits a preview that doesn't move; it says, once and quietly, what the template keeps when it prints */
-  return `When it prints, ${name} keeps ${parts.length > 1 ? `${parts.slice(0, -1).join(', ')}, and ${parts[parts.length - 1]}` : parts[0]}.`
-}
 
 /**
  * Company › Templates › Brand kit (REG-487 → REG-554, owner 2026-09-23: "inside the template is better"): the kit every
@@ -308,7 +288,7 @@ export function BrandKitView({ brand, previewDesign, previewName, sample, from, 
           {/* (Dane UAT 2.01 · 3.34) Every page, large — at every width; ≤1024 the first page steps out and this stays beside the label. */}
           {previewDesign ? <span className={styles.previewOpen}><Button appearance="text" iconStart={<Icon name="visibility" size={20} weight={300} />} onPress={() => setPreviewOpen(true)} data-testid="brand-kit-preview-open">Preview</Button></span> : null}
           <span className={styles.previewFold}><FoldPress open={notesOpen} onToggle={() => setNotesOpen((o) => !o)} /></span>
-          <Tooltip label="The first page of the studio's default template, drawn with the kit as you edit it">
+          <Tooltip label="The first page of the studio’s default template, drawn with the kit as you edit it">
             {/* (Dane UAT · Figma 1517:11) the stamp is a mark a template places — Letter places none, Form does */}
             <span className={styles.previewHint}><Icon name="info" size={16} weight={300} /><span>Redraws as you edit. The stamp prints only where a template places it.</span></span>
           </Tooltip>

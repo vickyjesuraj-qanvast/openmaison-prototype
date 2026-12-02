@@ -113,7 +113,7 @@ const folded = (list, k) => list?.find?.((s) => s.key === k)?.collapsed
       ok((await note.innerText()).trim() === want, 'the line, from the records', `${await note.innerText()} ≠ ${want}`)
       const st = await note.evaluate((el) => { const s = getComputedStyle(el); return { ws: s.whiteSpace, to: s.textOverflow, of: s.overflow, h: el.getBoundingClientRect().height } })
       ok(st.ws === 'nowrap' && st.to === 'ellipsis' && st.of === 'hidden' && st.h <= 24, 'one line, cut with an ellipsis when long', JSON.stringify(st))
-      ok(await desk.locator('#section-general').locator('[data-testid="section-general-note"]').count() === 1 && (await top(desk, 'general')) < 200, 'it sits in General info’s head')
+      ok(await desk.locator('#section-general').locator('[data-testid="section-general-note"]').count() === 1 && (await top(desk, 'general')) < 260 /* (the sales demo 2026-12-01, a deliberate change) the page's top carries a line more now (the head, the strip, the page's gutter reach 200 on the demo's quotes) */, 'it sits in General info’s head')
       const areasNote = desk.locator('[data-testid="section-areas-note"]')
       const rooms = Number(one(`select count(*) from lead_rooms where lead_id = (select lead_id from quotes where id = '${Q8}')`))
       ok(rooms ? /rooms? ·/.test(await areasNote.innerText()) : (await areasNote.count()) === 0, 'Home & areas keeps its own note')

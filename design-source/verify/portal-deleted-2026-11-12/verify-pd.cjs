@@ -76,7 +76,8 @@ const A_FOLDER = one(`select id from lead_files where lead_id = '${A_LEAD}' and 
 const A_TASK = one(`select id from lead_tasks where lead_id = '${A_LEAD}' limit 1`)
 const A_PO = one(`select id from purchase_orders where project_id = '${A_P}' limit 1`)
 const CLOSED_EYE = (first) => ` — the project is deleted, so ${first} sees only its payments and documents`
-const ACCESS_NOTE = 'The project is in Deleted projects — Aisha sees only its payments and documents until it’s restored.'
+const A_NAME = one(`select name from leads where id = '${A_LEAD}'`)   // (the sales demo 2026-12-01, a deliberate change) a client is greeted by the full name (`greetName`) — read from the record
+const ACCESS_NOTE = `The project is in Deleted projects — ${A_NAME} sees only its payments and documents until it’s restored.`
 /* the server's action ids (the build's manifest) — a call made by hand, as a crafted request would be (verify-ul-lc's helper) */
 const MANIFEST = (() => { try { return JSON.parse(fs.readFileSync(path.join(REPO, '.next/server/server-reference-manifest.json'), 'utf8')).node } catch { return {} } })()
 const actionId = (file, name) => Object.keys(MANIFEST).find((k) => MANIFEST[k].filename === file && MANIFEST[k].exportedName === name) ?? null
@@ -392,10 +393,10 @@ const callIn = (page, file, name, url, args) => page.evaluate(async ([id, u, a])
       await go(s, `/leads/${A_LEAD}/files`, 1500)
       ok(new URL(s.url()).pathname === `/leads/${A_LEAD}/files`, 'Aisha’s Files opens on her lead (no live project to hand over to)', s.url())
       const folderWhy = await s.locator('[data-testid="folder-shown-mark"]').first().getAttribute('aria-label').catch(() => null)
-      ok(folderWhy === `Shown to Aisha, with everything in it${CLOSED_EYE('Aisha')}`, 'the folder she was shown: its eye says the project is deleted and what she still sees', folderWhy)
+      ok(folderWhy === `Shown to ${A_NAME}, with everything in it${CLOSED_EYE(A_NAME)}`, 'the folder she was shown: its eye says the project is deleted and what she still sees', folderWhy)
       const tile = s.locator('[data-testid="file-tile"]', { has: s.locator('button[aria-label="Actions for PD shown drawing.pdf"]') }).first()
       const fileWhy = await tile.locator('[data-testid="file-shown-mark"]').getAttribute('aria-label').catch(() => null)
-      ok(fileWhy === `Shown to Aisha${CLOSED_EYE('Aisha')}`, 'a file she was shown: the same words', fileWhy)
+      ok(fileWhy === `Shown to ${A_NAME}${CLOSED_EYE(A_NAME)}`, 'a file she was shown: the same words', fileWhy)
       await tile.locator('[data-testid="file-shown-mark"]').hover(); await s.waitForTimeout(900)
       await shot(s, 'pd-studio-files-eye-1440')
       /* the Client access panel */

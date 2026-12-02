@@ -16,7 +16,7 @@ import { couldnt, refusalOf } from '@/components/leads/tasks/use-run'
 import { assignTicket, escalateTicket, reopenTicket, replyTicket, resolveTicket, ticketToTask, ticketToVariation, undoEscalateTicket } from '@/app/projects/tickets-actions'
 import { withFrom } from '@/lib/nav'
 import { NO_ASK, type AskLinks } from '@/lib/projects/client-asks-model'
-import { relativeTime } from '@/lib/format'
+import { relativeTime, greetName, possessive } from '@/lib/format'
 import { PRIORITY_WORDS, STATUS_TONE, STATUS_WORDS, PHOTOS_MAX, eventLine, isLive, raisedLine, reportedLine, ticketDay } from '@/lib/projects/tickets-model'
 import type { TicketLine, TicketRow, TicketTeamMember } from '@/lib/projects/tickets'
 import { ThreadComposer, ThreadLines, type ThreadItem } from '../threads/thread'
@@ -29,7 +29,7 @@ import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the stud
 
 /** "Your turn" · "Benjamin’s turn" — whose word is next on a live ticket (the studio's side). (the calm UI build 2026-10-27, 1-22 · W-427: was
     "Waiting on you" · "Waiting on Benjamin", which read under the avatar of the member who looks after it as if they were the one waiting) */
-export const turnWords = (t: Pick<TicketRow, 'turn' | 'client'>) => (t.turn === 'studio' ? 'Your turn' : t.turn === 'client' ? `${t.client.split(/\s+/)[0]}’s turn` : null)
+export const turnWords = (t: Pick<TicketRow, 'turn' | 'client'>) => (t.turn === 'studio' ? 'Your turn' : t.turn === 'client' ? `${possessive(greetName(t.client))} turn` : null)
 
 /** One ticket in a list: its subject first, the line under it, the newest word, whose turn it is and who it's assigned to.
     (the calm UI build 2026-10-27, 1-22 · T-06 · T-09) The subject leads — the number moved to the end of the line under it; the category and the
@@ -101,7 +101,7 @@ export function TicketDrawer({ open = true, ticket: t, lines, team, mayChange, m
   const [assignOpen, setAssignOpen] = useState(false)
   const assignRef = useRef<HTMLSpanElement>(null)
   const live = isLive(t.status)
-  const first = t.client.split(/\s+/)[0]
+  const first = greetName(t.client)
   const run = async <T extends object>(what: string, p: Promise<T | { error: string }>): Promise<T | null> => {
     try { const r = await p; if ('error' in r) { snackbar({ message: couldnt(what, refusalOf((r as { error: string }).error)) }); return null } return r as T }
     catch { snackbar({ message: `Couldn’t ${what} — please try again` }); return null }

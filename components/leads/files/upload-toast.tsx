@@ -69,7 +69,7 @@ export function UploadToast({
                   <span className={styles.toastFile}>{row.name}</span>
                   {row.state === 'uploading' ? (
                     <>
-                      <span className={styles.toastStatus}>Uploading...</span>
+                      <span className={styles.toastStatus}>Uploading…</span>
                       <span className={`${styles.toastIcon} ${styles.spin}`}><Icon name="progress_activity" size={20} /></span>
                     </>
                   ) : row.state === 'failed' ? (

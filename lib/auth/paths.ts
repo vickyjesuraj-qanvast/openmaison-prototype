@@ -89,6 +89,7 @@ export const PUBLIC_PATHS: readonly string[] = [
   '/files/font',                     // the studio's own fonts — every client document prints through them (S11)
   '/files/email-logo',               // (S44O — rows 314 · 337) the studio's logo as its emails draw it — a mail app fetches it signed out
   '/api/health',
+  '/favicon.ico', '/apple-touch-icon.png', '/manifest.webmanifest', '/manifest.json',   // (the sales demo 2026-11-30, Q26 · F28) the mark and the app manifest a browser asks for by their usual addresses — files, so a client's page and a signed-out visit read them too
   '/papers',                         // (pending modules S34) a paper page as a PDF — drawn with the visitor's own cookies, the page keeps its own permission
   '/api/cron', '/api/webhooks', '/api/services',   // (pending modules S34) the scheduler's, the providers' and the deployment's report — each checks its own secret (CRON_SECRET, WHATSAPP_WEBHOOK_SECRET, a payment provider's signature, a lead webhook's token)
   '/site',                           // (pending modules S35) OpenMaison's own website — anyone's to read; its forms check their own input

@@ -24,7 +24,7 @@ import { useFlagPref } from '@/lib/prefs'
 import { fromLabel, withFrom } from '@/lib/nav'
 import { useSearchTarget } from '@/components/shell/search-focus'
 import { SlashSlot } from '@/components/om/slash-slot'
-import { displayDate } from '@/lib/format'
+import { displayDate, possessive } from '@/lib/format'
 import { money } from '@/lib/xray/compare'
 import { FILE_GLYPH, fileKind, readSide, totalCheck, XRAY_ACCEPT, XRAY_MAX_BYTES, type SideRead } from '@/lib/xray/reading'
 import { deleteComparison, deleteComparisonsForever, emptyComparisonTrash, listDeletedComparisons, restoreComparisons, runComparison } from '@/app/quote-x-ray/actions'
@@ -32,7 +32,9 @@ import type { XrayData } from '@/lib/xray/queries'
 import { COMPARISON_DELETE_RULE } from '@/lib/xray/policy'
 import { XraySetupGhost } from './xray-setup-ghost'
 import { DeletedComparisonsSheet } from './deleted-comparisons-sheet'
-import { answerLock, usePlanLock } from '@/components/credits/credits-client'
+import { answerLock, chargeAI, refundAIWork, usePlanLock } from '@/components/credits/credits-client'
+import { costOf } from '@/lib/credits/schedule'
+import { newId } from '@/lib/uid'
 import { ProLocked } from '@/components/credits/pro-tag'
 import pageStyles from '@/app/leads/leads.module.css'
 import styles from './xray-workspace.module.css'
@@ -82,7 +84,7 @@ export function XrayFile({ side, onRemove }: { side: Side; onRemove: () => void 
         <span className={styles.fileNote} role="status"><Icon name="upload_file" size={18} weight={300} /> Reading {side.file.name}…</span>
       ) : r.ok ? (
         <>
-          <span className={styles.fileNote} role="status" data-tone="done"><Icon name="task_alt" size={18} weight={300} /> <span><b>{r.lines.length} {r.lines.length === 1 ? 'item' : 'items'}</b> read{r.studio ? ` from ${r.studio}’s quote` : ''} · {money(r.totalMinor)}{check?.agrees ? ' — the same as its own total' : ''}</span></span>
+          <span className={styles.fileNote} role="status" data-tone="done"><Icon name="task_alt" size={18} weight={300} /> <span><b>{r.lines.length} {r.lines.length === 1 ? 'item' : 'items'}</b> read{r.studio ? ` from ${possessive(r.studio)} quote` : ''} · {money(r.totalMinor)}{check?.agrees ? ' — the same as its own total' : ''}</span></span>
           {check && !check.agrees ? (
             <span className={styles.fileNote} data-tone="check" data-testid="xray-file-check"><Icon name="info" size={18} weight={300} /> <span>The quote’s own total is {money(check.statedMinor)} — a line may not have been read. Check the item-by-item list before you send anything.</span></span>
           ) : null}
@@ -183,6 +185,12 @@ export function XrayWorkspace({ data, leadId: initialLead, quoteId: initialQuote
   const compare = async () => {
     if (xrayLock.locked) { xrayLock.open(); return }
     if (!ready || busy || !other?.read?.ok) return
+    /* (the sales demo 2026-11-30, Q27) reading their quote is a Quote read — 1.0's price, said on the button, taken before the work (idempotent on
+       `quote:<id>`), given back when the comparison doesn't finish; a refusal opens its moment and nothing runs */
+    const ref = `quote:${newId()}`
+    const charged = await chargeAI({ action: 'quote_digitize', ref, what: 'quote', needed: costOf('quote_digitize'), retry: () => againCompare.current() })
+    if (charged === false) return
+    const back = async () => { if (charged > 0) await refundAIWork(ref) }
     setBusy(true); setError(null); setRunning(0)
     const started = Date.now()
     timer.current = setInterval(() => setRunning((s) => (s === null ? s : Math.min(s + 1, STEPS.length - 1))), STEP_MS)
@@ -203,6 +211,7 @@ export function XrayWorkspace({ data, leadId: initialLead, quoteId: initialQuote
       if (timer.current) { clearInterval(timer.current); timer.current = null }
       if ('error' in r) {
         setRunning(null)
+        await back()
         if ('locked' in r) { answerLock(r.error, 'quote_xray'); return }
         if (r.error === 'unreadable-other') { setOther(null); setError({ side: 'other', text: unreadable('other', 'unreadable', other.file.name) }) }
         else if (r.error === 'unreadable-yours') { setMine(null); setError({ side: 'yours', text: unreadable('yours', 'unreadable', mine?.file.name ?? '') }) }
@@ -213,9 +222,11 @@ export function XrayWorkspace({ data, leadId: initialLead, quoteId: initialQuote
       if (alive.current) router.push(withFrom(`/quote-x-ray/${r.id}`, here))
     } catch {
       if (timer.current) { clearInterval(timer.current); timer.current = null }
-      setRunning(null); snackbar({ message: 'Couldn’t run the comparison — please try again' })
+      setRunning(null); await back(); snackbar({ message: 'Couldn’t run the comparison — please try again' })
     } finally { setBusy(false) }
   }
+  const againCompare = useRef<() => void>(() => {})
+  useEffect(() => { againCompare.current = () => { void compare() } })
   /* (the close-out round 2026-10-31, C-08) the delete is soft: it says so with Undo (the house's, ⌘Z too), and Deleted comparisons keeps it */
   const said = (r: { error: string; locked?: true }, what: string) => { if ('locked' in r && r.locked) answerLock(r.error, 'quote_xray'); else snackbar({ message: r.error || `Couldn’t ${what} — please try again` }) }
   const undoDelete = async (id: string) => {
@@ -243,12 +254,21 @@ export function XrayWorkspace({ data, leadId: initialLead, quoteId: initialQuote
   /* the arrival mark goes once the sheet closes, so a reload doesn't open it again */
   const closeTrash = () => { setDeletedOpen(false); if (openDeleted) router.replace(here, { scroll: false }) }
 
+  /* (Q18) the sample: the bundled quotation of another studio, picked as a file would be */
+  const trySample = async () => {
+    try {
+      const res = await fetch('/uat-files/cove-interior-quotation.pdf')
+      if (!res.ok) throw new Error('missing')
+      await pick('other', new File([await res.blob()], 'sample-quotation.pdf', { type: 'application/pdf' }))
+    } catch { setError({ side: 'other', text: 'Couldn’t load the sample quote — please try again' }) }
+  }
   const dropzone = (side: 'other' | 'yours', title: string) => {
     const s = side === 'other' ? other : mine
     return (
       <>
         {s ? <XrayFile side={s} onRemove={() => { (side === 'other' ? setOther : setMine)(null); if (side === 'other') setStudioName('') }} />
           : <Dropzone title={title} label={`Upload ${title.charAt(0).toLowerCase()}${title.slice(1)}`} helper={DROP_HELP} accept={XRAY_ACCEPT} onPick={(f) => { void pick(side, f) }} />}
+        {side === 'other' && !s ? <span className={styles.sampleLink}><Button appearance="text" onPress={() => { void trySample() }} data-testid="xray-sample">Try with a sample quote</Button></span> : null}   {/* (the sales demo 2026-11-30, Q18) a one-press rival quote, so the tool never waits on a file (invented copy) */}
         {errors[side] ? <FieldError message={errors[side]!} /> : null}
         {side === 'other' && s?.read?.ok && s.read.kind !== 'reference' ? (
           <TextField label="Their studio’s name (optional)" value={studioName} onChange={setStudioName} maxLength={80} trailingIcon={null} />
@@ -328,7 +348,7 @@ export function XrayWorkspace({ data, leadId: initialLead, quoteId: initialQuote
                             {comparable.length ? <span className={styles.question} aria-hidden>{SETUP_WORDS.question}</span> : null}
                             {comparable.length === 0 ? (
                               <div className={styles.noQuote} data-testid="xray-no-quote">
-                                <span className={styles.none}>{leadQuotes.length ? `${lead.name}’s quotes have no items to compare yet.` : `${lead.name} has no quote yet.`}</span>
+                                <span className={styles.none}>{leadQuotes.length ? `${possessive(lead.name)} quotes have no items to compare yet.` : `${lead.name} has no quote yet.`}</span>
                                 <span className={styles.noQuoteActions}>
                                   <Button appearance="outlined" variant="secondary" iconStart={<Icon name="add" size={20} />} onPress={() => router.push(withFrom(`/leads/${lead.id}/quotes?new=1`, here))}>Create a quote</Button>
                                   <Button appearance="outlined" variant="secondary" iconStart={<Icon name="upload_file" size={20} />} onPress={() => { setMode('upload'); setUploadLead(lead.id); setErrors({}) }}>Upload your quote instead</Button>
@@ -370,7 +390,7 @@ export function XrayWorkspace({ data, leadId: initialLead, quoteId: initialQuote
 
                   <div className={styles.foot}>
                     <span className={styles.hint}>{ready ? XRAY_INTRO.check : hint}</span>   {/* (the calm UI build, 6-10) the intro's note, where it matters */}
-                    <Button onPress={() => { void compare() }} isDisabled={!ready || busy}>Compare</Button>
+                    <Button onPress={() => { void compare() }} isDisabled={!ready || busy}>{`Compare · ${costOf('quote_digitize')} credits`}</Button>
                   </div>
                 </>
               )}

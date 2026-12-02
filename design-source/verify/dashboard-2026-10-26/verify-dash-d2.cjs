@@ -424,7 +424,7 @@ const KEPT = ['project_updates', 'project_update_files', 'expenses', 'project_pa
     await go(p, '/dashboard', 1500)
     { const cw = card(p).getByRole('radio', { name: /^Clients waiting/ }); if (await cw.count()) { await cw.click(); await settle(p, 300) } }
     const verbs = await rows(p).evaluateAll((els) => els.map((e) => (e.querySelector('[data-kb-open]')?.textContent ?? '').trim()))
-    const DOORS = ['Answer', 'Start', 'Resume', 'Pay', 'Send', 'Open', 'Revise', 'Reply', 'Mark done', 'Write up', 'Assign', 'Fix', 'Continue', 'Add', 'Invite', 'Share', 'Draft it', 'Write', 'Change it', 'Mark delivered']   // (the calm UI build 2026-10-27, a deliberate change) W-398 · W-622: the weekly update's door reads "Write" (was "Draft it")
+    const DOORS = ['Answer', 'Start', 'Resume', 'Pay', 'Send', 'Open', 'Revise', 'Reply', 'Mark done', 'Mark as done', 'Write up', 'Assign', 'Fix', 'Continue', 'Add', 'Invite', 'Share', 'Draft it', 'Write', 'Change it', 'Mark delivered']   // (the calm UI build 2026-10-27, a deliberate change) W-398 · W-622: the weekly update's door reads "Write" (was "Draft it")   // (the sales demo 2026-12-01, a deliberate change) Interiors’ / Mark as done
     const at = verbs.findIndex((v) => DOORS.includes(v))
     if (at >= 0) {
       await p.evaluate(() => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur() })
@@ -468,7 +468,9 @@ const KEPT = ['project_updates', 'project_update_files', 'expenses', 'project_pa
       await dlg.getByRole('textbox').fill('Please split the carpentry into its rooms'); await dlg.getByRole('button', { name: 'Send back' }).click(); await settle(p, 1800)
       const back = json(`select status, review_note from quotes where id = '${q1.id}'`)[0]
       ok(back?.status === 'Draft' && /carpentry/.test(back?.review_note ?? ''), 'it goes back to Draft with the note (requestQuoteChanges)')
-      ok(/Sent back to Germaine with your note/.test(await snack(p)), 'its sentence: “Sent back to Germaine with your note”')
+      /* (the sales demo 2026-12-01, a deliberate change) the editor names the sender as the member's name on record (now with a surname) */
+      const sender = sql(`select name from members where id = 'germaine'`)
+      ok((await snack(p)).includes(`Sent back to ${sender} with your note`), `its sentence: “Sent back to ${sender} with your note”`)
     }
     /* a Price book proposal approved in its pane */
     const pb = json(`select id, name from price_book_items where status = 'proposed' and deleted_at is null limit 1`)[0]
@@ -518,17 +520,25 @@ const KEPT = ['project_updates', 'project_update_files', 'expenses', 'project_pa
     /* 6 · caught up (Q-11): Alex sets aside what waits on him — nothing left, the ring full */
     as('alex')
     await go(p, '/dashboard', 1600)
+    /* (the sales demo 2026-12-01, a deliberate change) the demo's Alex (a Designer) has nothing waiting on today's records: the probe writes the state it needs — a new lead nobody has contacted, handed to him (an untouched-lead row, the bell's own rule) — and takes the assignment off after */
+    if (!(await rows(p).count())) {
+      const aLead = sql(`select l.id from leads l where l.stage = 'New' and l.deleted_at is null and strftime('%s','now') - l.created_at > 172800 and not exists (select 1 from stage_logs s where s.lead_id = l.id) and not exists (select 1 from lead_notes n where n.lead_id = l.id) and not exists (select 1 from meetings mt where mt.lead_id = l.id and mt.status = 'held') and not exists (select 1 from lead_assignees a where a.lead_id = l.id and a.member_id = 'alex') order by l.created_at limit 1`)
+      sql(`insert into lead_assignees (id, lead_id, member_id, assigned_at) values ('d2-alex-asg', '${aLead}', 'alex', strftime('%s','now'))`)
+      restore.push(() => sql(`delete from lead_assignees where id = 'd2-alex-asg'`))
+      await go(p, '/dashboard', 1600)
+    }
+    let aside = 0
     for (let i = 0; i < 6 && (await rows(p).count()); i++) {
       const r = rows(p).first()
       await menuOf(p, r)
       const nt = item(p, /^Not today/)
       if ((await nt.getAttribute('aria-disabled')) === 'true') { await p.keyboard.press('Escape'); break }
-      await nt.click(); await settle(p, 1400)
+      await nt.click(); aside++; await settle(p, 1400)
     }
     if (!(await rows(p).count())) {
       ok(/You’re all caught up/.test(await card(p).innerText()), 'nothing left: “You’re all caught up” (Q-11)')
       ok(await card(p).locator('[data-testid="needs-caught-mark"]').count() === 1 && await card(p).locator('svg').count() === 0, 'calm: a tick in the row’s glyph, no ring (the calm pass 2026-10-26, a deliberate change — was "the ring full")')
-      ok(await card(p).locator('[data-testid="needs-set-toggle"]').count() === 1, 'what was set aside is still a press away')
+      ok(aside > 0 && await card(p).locator('[data-testid="needs-set-toggle"]').count() === 1, `what was set aside (${aside}) is still a press away`)
       await shot(p, 'd2-1440-caught-up')
     } else ok(false, 'Alex’s rows could all be set aside')
     as('dane')

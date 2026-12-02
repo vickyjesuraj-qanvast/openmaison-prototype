@@ -144,6 +144,9 @@ const AMBER = 'rgb(241, 158, 43)'
     sql(`update meetings set starts_at = ${t1 * 1000}, ends_at = ${(t1 + 2700) * 1000} where id = '${visit}'; update meetings set starts_at = ${t2 * 1000}, ends_at = ${(t2 + 3600) * 1000} where id = '${consult}'; update lead_tasks set due_at = (select starts_at / 1000 from meetings m where m.id = lead_tasks.meeting_id) where meeting_id in ('${visit}', '${consult}')`)
     const keepsToday = (t1 - sod < 86400) && (t2 - sod < 86400)
     sql(`update lead_tasks set due_at = ${Math.min(sod + 86400 - 600, nowSec + 7200)} where id = '${callTask}'`)   // (Vicky's pending calls 2026-11-25, a deliberate change)
+    /* (the sales demo 2026-12-01, a deliberate change) the rebuilt demo holds no overdue to-do of Dane's on a client's lead: the rule below is "ours and late come first, red, in words", so the probe plants one in its own copy
+       (the table snapshot puts it back) — three days overdue, on Cheryl's lead, like the day's call */
+    sql(`insert into lead_tasks (id, lead_id, title, kind, due_at, done, created_at, creator_id) values ('d3probe-overdue', (select lead_id from lead_tasks where id = '${callTask}'), 'Probe overdue to-do', 'General', ${sod - 3 * 86400 + 9 * 3600}, 0, ${nowSec}, 'dane'); insert into task_assignees (task_id, member_id) values ('d3probe-overdue', 'dane')`)
     const C2 = await desk(); await quiet(C2); const p = await page(C2, 'day')
     await go(p, '/dashboard', 1600)
     const day = card(p, 'day')
@@ -267,7 +270,8 @@ const AMBER = 'rgb(241, 158, 43)'
     ok(stages.every((s) => !s.stuck) && !(await pipe.locator('[data-testid="pipeline-stuck"], [data-testid="pipeline-stuck-line"]').count()), 'no stuck mark on any stage, no stuck count')
     const line = (await pipe.getByTestId('pipeline-line').innerText()).replace(/\s+/g, ' ')
     ok(!/stuck/i.test(line) && /^(\d+ going quiet|Nothing going quiet)$/.test(line.trim()), `the line under the bars is going quiet alone (${line})`)
-    const openN = ['New', 'Contacted', 'Met', 'Quote Sent'].reduce((n, k) => n + (counts[k] ?? 0), 0)
+    /* (the sales demo 2026-12-01, a deliberate change — A1-11) one "open" with Reports › Sales: every lead not Won or Lost — On Hold counts, the parked are still open */
+    const openN = Object.entries(counts).filter(([k]) => k !== 'Won' && k !== 'Lost').reduce((n, [, v]) => n + v, 0)
     ok((await pipe.getByTestId('pipeline-open').innerText()).trim() === `${openN} open`, `the head's one fact: the open stages' leads (${openN} open)`)
     const qn = Number(/(\d+) going quiet/.exec(line)?.[1] ?? 0)
     const quietLink = pipe.getByTestId('pipeline-quiet')
@@ -360,7 +364,11 @@ const AMBER = 'rgb(241, 158, 43)'
       const nPhotos = Number(sql(`select count(*) from project_update_files f join lead_files lf on lf.id = f.file_id where lf.deleted_at is null and (lf.kind = 'image' or lf.mime like 'image/%') and f.update_id in (${week.map((w) => `'${w.id}'`).join(',')})`))
       /* (the calm pass 2026-10-26, a deliberate change) one row of large photos at rest (three at a desk), the rest in place under "All n photos" */
       const shown0 = await photos.count()
-      ok(shown0 === Math.min(3, nPhotos) && (await card(p6, 'site').getByTestId('site-all').count()) === (nPhotos > 3 ? 1 : 0), `the week's published photos, one row of them (${shown0} of ${nPhotos})`)
+      /* (the sales demo 2026-12-01, a deliberate change) an update with no photo still shows — its tile is its glyph and its words (the calm pass's rule, `fetchSite`): the rebuilt demo has one in the week, so the row's tiles are
+         the week's photos and the updates with none, read from the records */
+      const noPhoto = week.filter((w) => Number(sql(`select count(*) from project_update_files f join lead_files lf on lf.id = f.file_id where f.update_id = '${w.id}' and lf.deleted_at is null and (lf.kind = 'image' or lf.mime like 'image/%')`)) === 0).length
+      const tiles = nPhotos + noPhoto
+      ok(shown0 === Math.min(3, tiles) && (await card(p6, 'site').getByTestId('site-all').count()) === (tiles > 3 ? 1 : 0), `the week's published photos, one row of them (${shown0} of ${tiles})`)
       const tw = await photos.first().evaluate((e) => e.getBoundingClientRect().width)
       ok(tw >= 110, `…large (${Math.round(tw)}px wide)`)
       const cap = (await card(p6, 'site').getByTestId('site-caption').first().innerText()).trim()

@@ -9,7 +9,7 @@ import type { Linked } from '@/lib/settings/copy'
 /* Company › Profile */
 /** (the restore 2026-10-31, R-261) the field codes the templates print through, said again (the calm build, 5-35 · W-433, had moved them to the
     template editor's Insert field menu alone) — and the Brand kit is its door card at the page's foot again (R-260), not a link here */
-export const PROFILE_DETAILS_HELP = 'What the templates print through their fields — {studio_name}, {studio_uen}, {studio_address} and the rest.'
+export const PROFILE_DETAILS_HELP = 'What your quotes and contracts print — the studio’s name, UEN, address and the rest.'
 /** (Dane UAT 2.02) what "as you want them printed" means — a handle prints exactly as typed (REG-618) */
 /** (pending modules S31) the example is the studio's own handle — "@demostudio.sg" for the demo */
 export const profileSocialHelp = (studio: string) => `Handles or links, as you want them printed — e.g. @${studio.toLowerCase().replace(/[^a-z0-9]+/g, '') || 'yourstudio'}.sg. {studio_social} prints the filled ones in a line; the Social links element on a template prints each with its mark.`
@@ -75,3 +75,6 @@ export const MEMBER_PANEL = {
   projects: (count: number, capacity: number) => `${count} of ${capacity} ${capacity === 1 ? 'project' : 'projects'}`,
   deactivatedOn: (day: string) => `Deactivated ${day}`, cancelledOn: (day: string) => `Invitation cancelled ${day}`,
 } as const
+
+/** (the sales demo 2026-11-30, F4) Integrations' one quiet line — what a connection does in a demo, said once for the page. *(invented copy)* */
+export const INTEGRATIONS_DEMO_LINE = (partner: boolean) => `Demo data — in this demo, connections are samples: nothing is read from or sent to ${partner ? 'Qanvast, ' : ''}Meta, Gmail or Xero, and Try it plays one enquiry.`

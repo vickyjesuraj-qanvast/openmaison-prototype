@@ -4,7 +4,7 @@ import type { LeadRow } from '@/lib/leads/queries'
 import type { StageMovement } from '@/lib/settings/types'
 import { carriesLeadTab } from '@/lib/projects/tabs'   // (one-home N-10)
 import { isMarketing } from '@/lib/settings/roles'   // (S44O — call C6)
-import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) a tab follows its place's word
+import { knobOf, wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) a tab follows its place's word
 
 /**
  * Stage movement policy (Settings › Leads, REG-111 … REG-132) as pure helpers, shared by the listing and the
@@ -219,7 +219,7 @@ export function headHasPrimary(lead: Pick<LeadRow, 'stage' | 'resumeStage' | 'as
  * approved — a rejected one may be returned again. Shared by the overview kebab, the listing row / kanban menus and `returnLead`.
  */
 export const canReturnLead = (lead: { source: string; returnStatus: string | null | undefined; /** (fix-E, A-01) a return moves the lead to Lost — a lead whose project is live stays Won */ project?: { number: string } | null }) =>
-  lead.source === 'Qanvast' && lead.returnStatus !== 'processing' && lead.returnStatus !== 'approved' && !lead.project
+  lead.source === 'Qanvast' && knobOf('qanvastPartner') === 'on' && lead.returnStatus !== 'processing' && lead.returnStatus !== 'approved' && !lead.project
 
 export const isCompletedFor = (lead: Pick<LeadRow, 'stage' | 'resumeStage'>, stage: Stage, journey: Journey = currentJourney()) =>
   isActiveStage(lead.stage, journey) && isActiveStage(stage, journey) && stageIndex(stage, journey) <= journeyIdx(lead, journey)

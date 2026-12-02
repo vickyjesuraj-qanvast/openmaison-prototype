@@ -60,6 +60,7 @@ const SERENA = one(`select id from leads where name = 'Serena Koh'`)
 const BEN = one(`select id from leads where name = 'Benjamin Han'`)
 const BEN_P = one(`select id from projects where lead_id = '${BEN}' and deleted_at is null`)
 const CARP = one(`select id from project_milestones where project_id = '${BEN_P}' and title = 'Carpentry fabrication' and deleted_at is null`)
+const OUTSIDE = sql(`select title from lead_tasks where milestone_id = '${CARP}' and done = 0 and external_name is not null order by created_at limit 1`)   // (the sales demo 2026-12-01, a deliberate change) the quartz to-do is done in the new base (it sits in the Done fold) — the probe reads the milestone's open to-do that has an outside person
 const carpOpen = () => Number(sql(`select count(*) from lead_tasks where milestone_id = '${CARP}' and done = 0`))
 const carpAll = () => Number(sql(`select count(*) from lead_tasks where milestone_id = '${CARP}'`))
 const namesOf = (taskId) => sql(`select m.name from task_assignees a join members m on m.id = a.member_id where a.task_id = '${taskId}'`).split('\n').filter(Boolean)
@@ -162,7 +163,7 @@ const namesOf = (taskId) => sql(`select m.name from task_assignees a join member
       const dues = await sec.locator('[data-testid="todo-line-due"]').allInnerTexts()
       ok(dues.length > 0 && dues.every((d) => DUE_WORDS.test(d.trim())), 'the due in short words (K1)', JSON.stringify(dues.slice(0, 4)))
       ok(!/, \d{1,2} \w{3} ’\d\d/.test(await words(sec)) && !/Dane, Germaine/.test(await words(sec)), 'no full dates, no list of first names')
-      const quartz = lines.filter({ hasText: 'Install the quartz countertop' }).first()
+      const quartz = lines.filter({ hasText: OUTSIDE }).first()
       ok(await quartz.locator('[data-testid="outside-badge"]').count() === 1 && await quartz.locator('[class*="avatar"]').count() >= 1, 'the outside person’s badge stands in the faces (K2)')
       ok(!/Add a subcontractor or supplier/.test(await words(sec)) && await sec.locator('[data-testid="panel-task-send"]').count() === 0, 'the inline form went (its words and its Send)')
       ok(await sec.locator('[data-testid="panel-suggest-tasks"]').count() === 1 && /New to-do/.test(await words(sec.locator('[data-testid="panel-add-task"]'))), '“+ New to-do” · “Suggest to-dos”')
@@ -174,12 +175,12 @@ const namesOf = (taskId) => sql(`select m.name from task_assignees a join member
 
     await step('#5 · K5 · a to-do opens its own panel over the milestone’s; its writes reach the list', async () => {
       const sec = msPanel(p).locator('[data-testid="panel-todos"]')
-      const quartz = sec.locator('[data-testid="panel-task"]').filter({ hasText: 'Install the quartz countertop' }).first()
+      const quartz = sec.locator('[data-testid="panel-task"]').filter({ hasText: OUTSIDE }).first()
       await quartz.locator('[data-testid="todo-line-due"]').click(); await settle(p, 1400)   // a press on its caption — not a control of its own
       ok(await todoPanel(p).isVisible() && await msPanel(p).isVisible(), 'the to-do’s panel opens over the milestone’s, both there')
       const tp = await todoPanel(p).boundingBox(), mp = await msPanel(p).locator('xpath=ancestor::aside[1]').boundingBox()
       ok(tp && mp && Math.round(tp.x + tp.width) === Math.round(mp.x + mp.width) && tp.width < mp.width, 'it stacks at the right edge', JSON.stringify({ tp, mp }))
-      ok((await todoPanel(p).locator('textarea').first().inputValue().catch(() => '')) === 'Install the quartz countertop' && await todoPanel(p).locator('dl dt', { hasText: /^Due$/ }).count() === 1 && await todoPanel(p).locator('dl dt', { hasText: /^Members$/ }).count() === 1, 'the house panel: its title, Due, Members…')
+      ok((await todoPanel(p).locator('textarea').first().inputValue().catch(() => '')) === OUTSIDE && await todoPanel(p).locator('dl dt', { hasText: /^Due$/ }).count() === 1 && await todoPanel(p).locator('dl dt', { hasText: /^Members$/ }).count() === 1, 'the house panel: its title, Due, Members…')
       await shot(p, 'p2-1440-milestone-todo-panel')
       await p.keyboard.press('Escape'); await settle(p, 500)
       ok(!(await todoPanel(p).isVisible()) && await msPanel(p).isVisible(), 'Esc closes the to-do’s panel only — back on the milestone')

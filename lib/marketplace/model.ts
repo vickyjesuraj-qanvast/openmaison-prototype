@@ -261,3 +261,10 @@ export function tradeFor(categories: readonly string[], trades: readonly string[
   const hits = new Set(categories.map(hitOf))
   return hits.size === 1 ? [...hits][0] ?? null : null
 }
+
+/** (the sales demo 2026-11-30, F11) No picture twice on one screen: a card whose picture an earlier card already shows loses it — it then draws its
+    own tile (a brand's initial, an article's category glyph) instead of the same photo again. Pure; the first of each picture keeps it. */
+export function noRepeatPictures<T>(list: readonly T[], pictureOf: (x: T) => string | null | undefined, without: (x: T) => T): T[] {
+  const seen = new Set<string>()
+  return list.map((x) => { const p = pictureOf(x); if (!p) return x; if (seen.has(p)) return without(x); seen.add(p); return x })
+}

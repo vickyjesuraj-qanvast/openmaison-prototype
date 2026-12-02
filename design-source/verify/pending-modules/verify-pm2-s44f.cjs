@@ -227,6 +227,7 @@ const lineCost = (flight, id) => { const m = flight.match(new RegExp(`"id":"${id
     await revise(2)
     ok(sql(`select version || '|' || status from quotes where id = '${Q7}'`) === '2|Draft', 'Revise kept version 1 and started version 2')
     /* version 2: a quantity, a removal, an addition, two shares */
+    const qtyA = sql(`select qty from quote_items where id = '${A}'`).replace(/\.0+$/, '')   // (the sales demo 2026-12-01, a deliberate change) the line's quantity is read from the record, not the old 48
     runSql(`update quote_items set qty = 50 where id = '${A}';
 delete from quote_items where id = '${B}';
 insert into quote_items (id, quote_id, parent_id, kind, position, name, qty, unit, cost_minor, markup_minor, discount_pct, gst_pct, category, visibility, status, created_at, updated_at) values ('${C}', '${Q7}', '${KITCHEN}', 'item', 9, 'Feature wall panelling', 1, 'Lot', 300000, 100000, 0, 9, 'Carpentry', 'visible', 'Pending', strftime('%s','now'), strftime('%s','now'));
@@ -300,7 +301,7 @@ update quote_payments set pct = 35 where id = '${PAY.mid}'; update quote_payment
     ok(/Payment schedule: “50% completion” 30% → 35%/.test(list3) && /Payment schedule: “Handover” 30% → 25%/.test(list3), '…and the schedule’s shares')
     await v2.getByRole('button', { name: 'What changed' }).click(); await settle(p, 300)
     const list2 = await text(p.getByTestId('version-change-list-2'))
-    ok(/quantity 48 → 50 ft run/.test(list2) && /Removed “Glass shower screen”/.test(list2) && /Added “Feature wall panelling”/.test(list2) && /“Upon signing” 10% → 15%/.test(list2), 'version 2’s own changes from version 1', list2.slice(0, 200))
+    ok(new RegExp(`quantity ${qtyA} → 50 ft run`).test(list2) && /Removed “Glass shower screen”/.test(list2) && /Added “Feature wall panelling”/.test(list2) && /“Upon signing” 10% → 15%/.test(list2), 'version 2’s own changes from version 1', list2.slice(0, 200))
     await shot(p, 'nb02-version-history-1440')
     await p.getByTestId('version-copy-3').click(); await settle(p, 500)
     const clip = await p.evaluate(() => navigator.clipboard.readText()).catch(() => '')

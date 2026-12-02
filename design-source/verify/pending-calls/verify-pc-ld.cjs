@@ -59,7 +59,9 @@ async function call(file, name, url, args) {
 /* the demo's records, read by name */
 const lead = (name) => one(`select id from leads where name = '${name}' and deleted_at is null order by created_at limit 1`)
 const GERALD = lead('Gerald Tan'), OLIVIA = lead('Olivia Martinez'), RAHUL = lead('Rahul Menon'), KEVIN = lead('Kevin Ng')
-const MEETING = one(`select id from meetings where lead_id = '${KEVIN}' and status = 'held' and brief_saved_at is null and deleted_at is null order by starts_at limit 1`)
+/* (the sales demo 2026-12-01, a deliberate change) Kevin Ng's consultation is saved to his lead now (R209): the held meeting is picked by that state — the latest held one not yet saved, on a lead still open */
+const MEETING = one(`select m.id from meetings m join leads l on l.id = m.lead_id where m.status = 'held' and m.brief_saved_at is null and m.deleted_at is null and l.deleted_at is null and l.stage not in ('Won', 'Lost') order by m.starts_at desc limit 1`)
+const MEETING_LEAD = one(`select l.name from meetings m join leads l on l.id = m.lead_id where m.id = '${MEETING}'`)
 const OLIVIA_QUOTE = one(`select id from quotes where lead_id = '${OLIVIA}' and kind = 'quote' and deleted_at is null order by created_at limit 1`)
 const LAYOUT = one(`select id from space_layouts where deleted_at is null and coalesce(is_template, 0) = 0 and project_id is null and lead_id is null order by created_at limit 1`)
 const DAY_S = 86400, NOW_S = Math.floor(Date.now() / 1000)
@@ -115,7 +117,7 @@ const DAY_S = 86400, NOW_S = Math.floor(Date.now() / 1000)
 
     /* ═══ c02-r76 ═══ */
     await step('c02-r76 · a held meeting’s two doors read "Save to the lead" and open the one dialog', async () => {
-      ok(!!MEETING, 'Kevin Ng’s first consultation is held and not saved to the lead yet')
+      ok(!!MEETING, `${MEETING_LEAD}’s consultation is held and not saved to the lead yet`)
       for (const [pg, w] of [[p, 1440], [q, 390]]) {
         await go(pg, `/meetings/${MEETING}`)
         const cardBtn = pg.locator('[data-card="brief-on-lead"] button')
@@ -245,16 +247,19 @@ const DAY_S = 86400, NOW_S = Math.floor(Date.now() / 1000)
     await step('c21 · the past record (R198) and the figures the AI brief now quotes from it', async () => {
       if (helper('has') !== '1') { helper(`write "${side}"`); wroteR198 = true; console.log('    (R198 written for this run — removed at the end)') }
       const PAST = sql(`select id from leads where name in ('Lionel Tay','Priscilla Ho','Desmond Quek','Hannah Goh','Wei Jie Tan','Siti Rahmah','Gabriel Ng','Felicia Chua','Ravi Kumar','Joanne Seah','Zhang Wei','Nadia Ismail','Bryan Lau','Stephanie Yeo','Ethan Sim','Melissa Wong','Hafiz Osman','Clara Foo','Terence Low') and deleted_at is null`).split('\n').filter(Boolean)
-      const IN = PAST.map((x) => `'${x}'`).join(',')
+      /* (the sales demo 2026-12-01, a deliberate change) R209 gave Lionel Tay and Priscilla Ho a recent completed project of their own (the demo's completed work): the 19 names are still decided, but the "older than 90 days" rule reads R198's past record — the leads without such a project of their own */
+      const OWN = PAST.filter((id) => one(`select count(*) from projects where lead_id = '${id}'`) !== '0')
+      const PAST_R198 = PAST.filter((id) => !OWN.includes(id))
+      const IN = PAST_R198.map((x) => `'${x}'`).join(',')
       ok(PAST.length === 19, `19 past leads, decided (${PAST.length})`)
-      ok(one(`select count(*) from leads where id in (${IN}) and stage not in ('Won','Lost')`) === '0', 'each one Won or Lost')
+      ok(one(`select count(*) from leads where id in (${PAST.map((x) => `'${x}'`).join(',')}) and stage not in ('Won','Lost')`) === '0', 'each one Won or Lost')
       const ninety = NOW_S - 90 * DAY_S
       ok(one(`select count(*) from stage_logs where lead_id in (${IN}) and created_at > ${ninety}`) === '0' && one(`select count(*) from project_payments y join projects p on p.id = y.project_id where p.lead_id in (${IN}) and (y.created_at > ${ninety} or y.paid_on > ${ninety})`) === '0'
         && one(`select count(*) from projects where lead_id in (${IN}) and (completed_at > ${ninety} or created_at > ${ninety})`) === '0', 'every move, payment and completion more than 90 days before today — the Dashboard’s 90-day tiles read as before')
       ok(one(`select count(*) from leads l where l.id in (${IN}) and not exists (select 1 from lead_assignees a where a.lead_id = l.id and a.assigned_at < (select min(s.created_at) from stage_logs s where s.lead_id = l.id))`) === '0', 'each with its member put on it before its first move')
       ok(one(`select count(*) from leads l where l.id in (${IN}) and not exists (select 1 from stage_logs s where s.lead_id = l.id and s.to_stage = 'Contacted' and json_extract(s.payload, '$.logs[0].when') <> '')`) === '0', 'each with its Contacted log and the contact’s own "when"')
       ok(one(`select count(*) from leads l join stage_logs s on s.lead_id = l.id and s.to_stage = 'Lost' where l.id in (${IN}) and coalesce(json_extract(s.payload, '$.reason'), '') = ''`) === '0', 'each Lost one with its reason')
-      const won = sql(`select p.number || '|' || p.stage || '|' || (select count(*) from project_invoices i where i.project_id = p.id and i.amount_minor > (select coalesce(sum(y.amount_minor), 0) from project_payments y where y.invoice_id = i.id and y.status = 'confirmed')) || '|' || (select count(*) from commission_payouts x where x.project_id = p.id) || '|' || (select count(*) from contracts c where c.lead_id = p.lead_id and c.status = 'Signed' and c.document_hash is not null) from projects p where p.lead_id in (${IN})`).split('\n').filter(Boolean)
+      const won = sql(`select p.number || '|' || p.stage || '|' || (select count(*) from project_invoices i where i.project_id = p.id and i.amount_minor > (select coalesce(sum(y.amount_minor), 0) from project_payments y where y.invoice_id = i.id and y.status = 'confirmed')) || '|' || (select count(*) from commission_payouts x where x.project_id = p.id) || '|' || (select count(*) from contracts c where c.lead_id = p.lead_id and c.status = 'Signed' and c.document_hash is not null) from projects p where p.lead_id in (${PAST.map((x) => `'${x}'`).join(',')})`).split('\n').filter(Boolean)
       ok(won.length === 2 && won.every((r) => { const [, st, open, comm, signed] = r.split('|'); return st === 'completed' && open === '0' && Number(comm) > 0 && Number(signed) > 0 }), 'the two won: a signed agreement on the lead, the project completed with nothing to collect and the commission paid', won)
       /* the brief: the figures the rule works out from the records, said on the page */
       const f = JSON.parse(helper('figures "Rahul Menon"'))
@@ -267,7 +272,7 @@ const DAY_S = 86400, NOW_S = Math.floor(Date.now() / 1000)
         ok(/BUDGET FIT · STRONG MATCH|Budget fit · strong match/i.test(text) && text.includes('sits in your studio\'s sweet spot') && text.includes(`book a meet ${f.likeMet}× more often`), `${w}: the Budget fit brief — sweet spot, "book a meet ${f.likeMet}× more often"`)
         await shot(pg, `c21-${w}`, w === 390 ? { fullPage: true } : {})
       }
-      await go(p, `/projects/${one(`select id from projects where lead_id in (${IN}) order by created_at limit 1`)}/money`)
+      await go(p, `/projects/${one(`select id from projects where lead_id in (${PAST.map((x) => `'${x}'`).join(',')}) order by created_at limit 1`)}/money`)
       ok(/^To collect\s*S\$\s?0\s+Nothing to collect/.test((await p.getByTestId('tile-collect').innerText().catch(() => '')).replace(/\s+/g, ' ')), 'a won one’s Payments: nothing to collect')   // (the consistency round 2026-11-25, a deliberate change) R3: record cards in whole dollars — To collect "S$ 0 · Nothing to collect right now" (was "S$0.00")
       await shot(p, 'c21-project-1440')
     })

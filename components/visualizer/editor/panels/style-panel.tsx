@@ -15,6 +15,7 @@ import { chipCss, styleBoard } from '@/lib/visualizer/materials'
 import { SAMPLE_ROOMS } from '@/lib/visualizer/samples'
 import { revealInPanel } from './reveal'
 import styles from './panels.module.css'
+import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Interiors’", never "Interiors’s"
 
 /* (REG-681) A style's finished look from any sample room that has one — the living room first. */
 const ANY_LOOK: Record<string, string> = Object.fromEntries(SAMPLE_ROOMS.slice().reverse().flatMap((r) => Object.entries(r.looks)))
@@ -80,7 +81,7 @@ export function StylePanel({ pending, onStyle, leadName, leadStyle, onAddRef, on
                 <span className={styles.palette} aria-hidden data-thin={pic ? '' : undefined}>{s.colorPalette.map((c, i) => <span key={i} style={{ background: c }} />)}</span>
               </span>
               {/* (new:fresh-desktop:'Grace’s pick' on the nearest) the tag claims the client's pick only when it is theirs */}
-              {suggested?.name === s.name && leadName ? <span className={styles.cardTag}>{suggested.name === leadStyle ? `${leadName.split(' ')[0]}’s pick` : 'Closest look'}</span> : null}
+              {suggested?.name === s.name && leadName ? <span className={styles.cardTag}>{suggested.name === leadStyle ? `${possessive(leadName.split(' ')[0])} pick` : 'Closest look'}</span> : null}
               {on ? <span className={styles.cardCheck}><Icon name="done" size={14} /></span> : null}
               <span className={styles.cardName}>{s.name}</span><span className={styles.cardHelp}>{s.description}</span>
               {/* (F015 · F069) the materials sit at the card's foot, one to a line beside its own chip and named in full — the words

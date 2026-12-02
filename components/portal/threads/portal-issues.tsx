@@ -76,7 +76,7 @@ export function PortalIssuesView({ data, homes, categories, meId }: { data: Port
       const r = await reportIssue(data.slug, o)
       if ('error' in r) { say(r.error, 'send it'); return false }
       setReporting(false); setScope('open')
-      snack({ message: `Sent — ${data.look.studio} answers here. Your issue is ${r.number}.` })
+      snack({ message: `Sent — ${data.look.studio} answers here. Your issue is ${r.number}` })
       router.refresh(); return true
     } catch { say(null, 'send it'); return false }
   }

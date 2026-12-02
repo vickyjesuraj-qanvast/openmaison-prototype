@@ -20,7 +20,7 @@ import { inviteClient, undoWithdraw, withdrawAccess } from '@/app/portal/studio-
 import { inviteHouseholdMember, undoHouseholdWithdraw, withdrawHouseholdMember } from '@/app/portal/household-actions'
 import type { HouseholdRow } from '@/lib/portal/household'
 import { CLIENT_PORTAL_TABS } from '@/lib/company/sections'
-import { phoneLocal } from '@/lib/format'
+import { phoneLocal, possessive } from '@/lib/format'
 import { filterByQuery } from '@/lib/search'
 import { accessChip, agoText, firstName, inviteMessage, portalPath, shortDay, waLink, type AccessStamps } from '@/lib/portal/model'
 import type { PortalClientRow, PortalSetup } from '@/lib/portal/queries'
@@ -119,8 +119,8 @@ export function PortalClientsView({ data, from }: { data: PortalSetup; from?: st
           <PortalMenu open={menu === c.leadId} anchor={anchor} onClose={() => setMenu(null)} align="right" width={MENU_WIDTH.wide} role="menu" sheetTitle={c.client}>
             <DropdownItem onSelect={() => void invite(c)}>{c.state === 'withdrawn' ? 'Give access again' : c.state === 'none' ? 'Invite on WhatsApp' : 'Send the link on WhatsApp'}</DropdownItem>
             {c.state !== 'withdrawn' ? <DropdownItem onSelect={() => { setMenu(null); window.open(`${portalPath(data.slug, 'preview')}?client=${encodeURIComponent(c.leadId)}`, '_blank') }}>{`See it as ${firstName(c.client)}`}</DropdownItem> : null}
-            <DropdownItem onSelect={() => { setMenu(null); setAccessFor(c.leadId) }}>Invite to Portal…</DropdownItem>
-            {c.state === 'invited' || c.state === 'opened' ? <><DropdownDivider /><DropdownItem tone="danger" onSelect={() => void withdraw(c)}>{`Withdraw ${firstName(c.client)}’s access`}</DropdownItem></> : null}
+            <DropdownItem onSelect={() => { setMenu(null); setAccessFor(c.leadId) }}>Invite to Portal</DropdownItem>
+            {c.state === 'invited' || c.state === 'opened' ? <><DropdownDivider /><DropdownItem tone="danger" onSelect={() => void withdraw(c)}>{`Withdraw ${possessive(firstName(c.client))} access`}</DropdownItem></> : null}
           </PortalMenu>
         </span>
       ) : null
@@ -136,7 +136,7 @@ export function PortalClientsView({ data, from }: { data: PortalSetup; from?: st
     try {
       const r = await inviteHouseholdMember(p.id)
       if ('error' in r) { snackbar({ message: couldnt('record the invite', refusalOf(r.error)) }); return }
-      snackbar({ message: state === 'withdrawn' ? `${p.first} can open the portal again — WhatsApp opened with the link` : r.again ? 'WhatsApp opened with the link again' : `WhatsApp opened with ${p.first}’s invite` })
+      snackbar({ message: state === 'withdrawn' ? `${p.first} can open the portal again — WhatsApp opened with the link` : r.again ? 'WhatsApp opened with the link again' : `WhatsApp opened with ${possessive(p.first)} invite` })
       router.refresh()
     } catch { snackbar({ message: 'Couldn’t record the invite — please try again' }) }
   }
@@ -156,7 +156,7 @@ export function PortalClientsView({ data, from }: { data: PortalSetup; from?: st
         <span className={`${styles.client} ${styles.household}`}>
           <button type="button" className={styles.clientName} onClick={() => setAccessFor(c.leadId)} data-testid="portal-household-open">{p.name}</button>
           {/* (fix-G, G-32 · G-46) whose household it is, on the row itself — a search or a phone card shows it without its client above */}
-          <span className={styles.sub}>{[`${c.client}’s household`, p.relationship, phoneLocal(p.phone)].filter(Boolean).join(' · ')}</span>
+          <span className={styles.sub}>{[`${possessive(c.client)} household`, p.relationship, phoneLocal(p.phone)].filter(Boolean).join(' · ')}</span>
         </span>
       )
       case 'home': return <span className={`${styles.oneLine} ${styles.m}`}>{c.home || '--'}</span>
@@ -172,8 +172,8 @@ export function PortalClientsView({ data, from }: { data: PortalSetup; from?: st
           <PortalMenu open={menu === p.id} anchor={anchor} onClose={() => setMenu(null)} align="right" width={MENU_WIDTH.wide} role="menu" sheetTitle={p.name}>
             <DropdownItem onSelect={() => void inviteOne(c, p)}>{chip.state === 'withdrawn' ? 'Give access again' : chip.state === 'none' ? 'Invite on WhatsApp' : 'Send the link on WhatsApp'}</DropdownItem>
             {chip.state !== 'withdrawn' ? <DropdownItem onSelect={() => { setMenu(null); window.open(`${portalPath(data.slug, 'preview')}?client=${encodeURIComponent(c.leadId)}&person=${encodeURIComponent(p.id)}`, '_blank') }}>{`See it as ${p.first}`}</DropdownItem> : null}
-            <DropdownItem onSelect={() => { setMenu(null); setAccessFor(c.leadId) }}>Invite to Portal…</DropdownItem>
-            {chip.state === 'invited' || chip.state === 'opened' ? <><DropdownDivider /><DropdownItem tone="danger" onSelect={() => void withdrawOne(p)}>{`Withdraw ${p.first}’s access`}</DropdownItem></> : null}
+            <DropdownItem onSelect={() => { setMenu(null); setAccessFor(c.leadId) }}>Invite to Portal</DropdownItem>
+            {chip.state === 'invited' || chip.state === 'opened' ? <><DropdownDivider /><DropdownItem tone="danger" onSelect={() => void withdrawOne(p)}>{`Withdraw ${possessive(p.first)} access`}</DropdownItem></> : null}
           </PortalMenu>
         </span>
       ) : null

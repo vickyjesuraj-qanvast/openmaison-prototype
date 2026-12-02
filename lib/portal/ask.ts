@@ -3,14 +3,14 @@ import { and, eq, isNull } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { homeownerLeadLinks, leadAssignees, leads } from '@/lib/db/schema'
 import { sessionMemberId } from '@/lib/db/session'
-import { isSgMobile, phoneDigits, titleCaseName } from '@/lib/format'
+import { isSgMobile, phoneDigits, titleCaseName, greetName, possessive } from '@/lib/format'
 import { logLeadEvent } from '@/lib/leads/events'
 import { ensureHomeownerLink } from '@/lib/leads/portal'
 import { askAgainBlock } from '@/lib/leads/question-model'
 import { canOpenLead, fetchViewer } from '@/lib/leads/visibility'
 import { mayAccessPortal } from '@/lib/projects/policy'   // (ro2) the row's tick
 import { tellClient } from './client-messages-send'
-import { PORTAL_ACCESS_RULE, firstName, portalPath } from './model'
+import { PORTAL_ACCESS_RULE, portalPath } from './model'
 import { currentPortalSlug, fetchPortalLook, fetchPortalSettings } from './queries'
 
 /*
@@ -61,7 +61,7 @@ export async function askTargetOf(leadId: string): Promise<AskTarget | null> {
   const state: AskState = link?.withdrawnAt ? 'withdrawn' : invited ? 'invited' : !mobile ? 'no-mobile' : mayAccessPortal(viewer, team.map((t) => t.id)) ? 'invite' : 'no-access'
   const client = titleCaseName(l.name)
   return {
-    leadId, client, first: firstName(client), phone: mobile ? digits : null,
+    leadId, client, first: greetName(client), phone: mobile ? digits : null,
     address: link ? portalPath(slug, `questions/${link.id}`) : portalPath(slug),
     state, wait: askAgainBlock(link?.lastAskedAt ? new Date(link.lastAskedAt).getTime() : null, Date.now()),
     stopped: look.closed ? 'closed' : portal.paused ? 'paused' : null,
@@ -71,7 +71,7 @@ export async function askTargetOf(leadId: string): Promise<AskTarget | null> {
 
 /** Why an ask can't go for this client, in the rule's words, or null. */
 export function askBlock(t: Pick<AskTarget, 'state' | 'first' | 'wait'>): string | null {
-  if (t.state === 'withdrawn') return `${t.first}’s access to the portal was withdrawn — give it back in Invite to Portal first`
+  if (t.state === 'withdrawn') return `${possessive(t.first)} access to the portal was withdrawn — give it back in Invite to Portal first`
   if (t.state === 'no-mobile') return 'The client’s phone number isn’t a mobile number — fix it on the lead first'
   if (t.state === 'no-access') return PORTAL_ACCESS_RULE
   return t.wait

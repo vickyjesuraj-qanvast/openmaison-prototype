@@ -8,6 +8,7 @@ import type { Client } from '@libsql/client'
 import { cookies } from 'next/headers'
 import { demoDatabase, forgetStudioClient, openStudioUrl, schema, setOpenStudioUrl, setServerStudioUrl, studioClient, studioFileUrl, studioReady, studiosHomeOf } from '@/lib/db'
 import { COOKIE_SECURE, OPEN_STUDIO_COOKIE, SEEN_DAYS } from '@/lib/auth/paths'
+import { SALES_DEMO } from '@/lib/demo/sales'
 import { PERSONAS, isPersonaKey } from './personas'   // (the studio switch 2026-11-24) Urban Home Design, the prototype's second studio
 import { members, settings, studioInvitations } from '@/lib/db/schema'
 import type { Contact } from '@/lib/auth/model'
@@ -47,7 +48,7 @@ export async function madeStudioKeys(): Promise<string[]> {
 /** (the studio switch 2026-11-24) The persona studios this prototype holds now — Urban Home Design once it was made (lib/studios/personas.ts). */
 export async function personaKeys(): Promise<string[]> {
   const home = studiosHome()
-  if (!home) return []
+  if (!home || SALES_DEMO) return []   // (the sales demo 2026-11-30, F13) a sales build never offers another client's studio: sign-in's "Choose a studio" has only the demo
   try { const files = new Set(await readdir(home)); return PERSONAS.map((p) => p.key).filter((k) => files.has(`${k}.db`)) }
   catch { return [] }
 }

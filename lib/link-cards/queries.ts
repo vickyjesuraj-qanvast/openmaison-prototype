@@ -18,7 +18,7 @@ import { viewShows } from '@/lib/quotes/view-link'
 import { fetchQuoteApproval, fetchQuoteRules } from '@/lib/settings/queries'
 import { isConfirmable } from '@/lib/quotes/confirm-data'
 import { confirmClosure } from '@/lib/quotes/confirm-close'   // (UAT round 2026-11-01, wave A — his answer 3)
-import { titleCaseName } from '@/lib/format'
+import { titleCaseName, possessive } from '@/lib/format'
 import { fetchJoin } from '@/lib/company/invitations-server'   // (pending modules S09)
 import { asRole } from '@/lib/company/invitations'
 import { fetchClientMeeting } from '@/lib/meetings/client'   // (pending modules S23)
@@ -176,8 +176,8 @@ async function joinCard(token: string): Promise<LinkCard> {
   if (!v) return closedCard(b)
   const pageTitle = `Join ${v.studio}`
   if (v.state === 'inactive' || v.state === 'expired') return closedCard(b, pageTitle)
-  const title = clip(`Join ${v.studio}’s team`, 70)
-  if (v.state === 'joined') return { ...b, open: true, eyebrow: 'Invitation', title, line: `${v.name} has joined`, pageTitle, headline: title, description: `${v.name} is on ${v.studio}’s team.` }
+  const title = clip(`Join ${possessive(v.studio)} team`, 70)
+  if (v.state === 'joined') return { ...b, open: true, eyebrow: 'Invitation', title, line: `${v.name} has joined`, pageTitle, headline: title, description: `${v.name} is on ${possessive(v.studio)} team.` }
   return { ...b, open: true, eyebrow: 'Invitation to join', title, line: `${v.by ? `Invited by ${v.by} · ` : ''}${asRole(v.role)}`, pageTitle, headline: title, description: `${v.by ?? v.studio} invited you to join the team ${asRole(v.role)}.` }
 }
 
@@ -214,7 +214,7 @@ async function hangoutCard(key: string): Promise<LinkCard> {
   const title = clip(`Meet ${v.studio.name} at ${v.event.name}`, 70)
   if (v.state === 'ended') return { ...b, open: true, eyebrow: null, title, line: 'This Hangout has ended', pageTitle: title, headline: title, description: `${v.event.name} has ended — thank you for coming.` }
   return { ...b, open: true, eyebrow: 'Book a chat', title, line: clip(`${v.event.daysLine} · ${v.event.venue}`, 90), pageTitle: title, headline: title,
-    description: `Book a chat with ${v.studio.name}’s designers at ${v.event.name} — ${v.event.daysLine}, ${v.event.venue}.` }
+    description: `Book a chat with ${possessive(v.studio.name)} designers at ${v.event.name} — ${v.event.daysLine}, ${v.event.venue}.` }
 }
 
 /** The card a link of `kind` shows for `key` (its id, token or portal address). */

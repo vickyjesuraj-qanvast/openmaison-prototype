@@ -42,6 +42,14 @@ const words = async (loc) => ((await loc.innerText().catch(() => '')) || '').rep
 /* what the probe writes, as found: who is signed in */
 const you0 = one(`select id from members where is_you = 1`)
 const as = (id) => sql(`update members set is_you = case when id = '${id}' then 1 else 0 end`)
+/* (the sales demo 2026-12-01, a deliberate change) the new base has no quote past its Valid until (the sent ones are dated ahead on purpose) and no milestone
+   of Michelle's about to end — the two states the rules below read. The probe writes them into its own copy (OM-10008's Valid until a while back; the
+   soonest unfinished milestone of a running project Michelle is on, ending tomorrow) and puts both back in `finally`. */
+const EXPIRING = one(`select id from quotes where number = 'OM-10008' and kind = 'quote'`), valid0 = one(`select coalesce(valid_until, '') from quotes where id = '${EXPIRING}'`)
+sql(`update quotes set valid_until = strftime('%s','now') - 20 * 86400 where id = '${EXPIRING}'`)
+const MS_SOON = one(`select m.id from project_milestones m join projects p on p.id = m.project_id join lead_assignees a on a.lead_id = p.lead_id and a.member_id = 'michelle' where p.deleted_at is null and p.stage = 'in_progress' and p.on_hold_at is null and m.deleted_at is null and m.status <> 'done' order by m.end_date limit 1`)
+const ms0 = MS_SOON ? one(`select end_date from project_milestones where id = '${MS_SOON}'`) : ''
+if (MS_SOON) sql(`update project_milestones set end_date = strftime('%s','now') + 86400 where id = '${MS_SOON}'`)
 const stages0 = sql(`select stage, count(*) from leads group by stage order by stage`)
 const logs0 = Number(one(`select count(*) from stage_logs`))
 
@@ -310,6 +318,9 @@ const HOUSE = /^(Due (today|tomorrow|in \d+ min|(Sun|Mon|Tue|Wed|Thu|Fri|Sat) \d
       const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'r6f-')), copy = path.join(tmp, 'repair.db')
       try {
         sqlOn(DB, `.backup '${copy}'`)
+        /* (the sales demo 2026-12-01, a deliberate change) the probe's own seeds (an expired quote, a milestone ending tomorrow) are taken out of the copy: the repair's checks — no quote past its validity — read the demo as it is */
+        sqlOn(copy, `update quotes set valid_until = ${valid0 === '' ? 'null' : Number(valid0)} where id = '${EXPIRING}'`)
+        if (MS_SOON) sqlOn(copy, `update project_milestones set end_date = ${Number(ms0)} where id = '${MS_SOON}'`)
         const before = sqlOn(copy, `select count(*) from notifications where kind = 'schedule_ask'`)
         const repair = () => execSync(`npx tsx scripts/repair-demo-data.ts`, { cwd: REPO, env: { ...process.env, DATABASE_URL: `file:${copy}` }, maxBuffer: 64 * 1024 * 1024, timeout: 300_000 }).toString()
         const out1 = repair()
@@ -332,6 +343,8 @@ const HOUSE = /^(Due (today|tomorrow|in \d+ min|(Sun|Mon|Tue|Wed|Thu|Fri|Sat) \d
     fail++; console.log('  ✗ the probe stopped:', String(e).slice(0, 400))
   } finally {
     as(you0)
+    sql(`update quotes set valid_until = ${valid0 === '' ? 'null' : Number(valid0)} where id = '${EXPIRING}'`)
+    if (MS_SOON) sql(`update project_milestones set end_date = ${Number(ms0)} where id = '${MS_SOON}'`)
     ok(sql(`select stage, count(*) from leads group by stage order by stage`) === stages0 && Number(one(`select count(*) from stage_logs`)) === logs0 && one(`select id from members where is_you = 1`) === you0, 'the database as found (stages, stage logs, who is signed in)')
     await b.close()
     console.log(`\n${pass} ok · ${fail} fail`)

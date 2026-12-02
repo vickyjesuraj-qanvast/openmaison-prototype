@@ -1,5 +1,6 @@
 'use client'
 import { inStudioWords } from '@/lib/menu/words'   // (Call it…, REG-5469)
+import { inRowWords } from '@/lib/notifications/row-words'   // (the sales demo 2026-11-30, D-23)
 
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -309,8 +310,8 @@ export function NotificationsPanel() {
                           <span className={styles.glyph} data-kind={r.kind}><Icon name={def?.icon ?? ((r.kind as string) === 'shortcuts_ready' ? 'keyboard' : 'notifications')} size={20} weight={300} /></span>
                           <span className={styles.text}>
                             {/* (Call it…, REG-5469) the row in the studio's words — a derived reminder's title is its record's own name */}
-                            <span className={styles.title}>{r.derived ? r.title : inStudioWords(r.title)}</span>
-                            {r.body ? <span className={styles.sub}>{inStudioWords(r.body)}</span> : null}
+                            <span className={styles.title}>{r.derived ? r.title : inRowWords(inStudioWords(r.title))}</span>
+                            {r.body ? <span className={styles.sub}>{inRowWords(inStudioWords(r.body))}</span> : null}
                             {/* (the restore 2026-10-31 — R-10) what else it went by is the row's own words again (the calm UI build had put it in the time's
                                 tooltip, which a finger never opens) — (pending modules S18) its email waits for the member's summary */}
                             <span className={styles.meta}>{when}{sent.length ? ` · also by ${sent.join(' and ')}` : ''}{r.summary ? ' · in your daily summary' : ''}{r.closed === 'gone' ? ' · it was deleted' : r.closed === 'menu' ? ` · ${r.menuNote?.studio ?? 'the studio'} keeps it off your menu` : r.closed ? ' · it’s not yours to open now' : ''}</span>

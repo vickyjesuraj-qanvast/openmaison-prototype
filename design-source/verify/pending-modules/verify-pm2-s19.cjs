@@ -142,7 +142,7 @@ const projectOf = (name) => sql(`select p.id from projects p join leads l on l.i
     ok(/S\$2 per 100 AI credits · 100 to 5,000/.test(await text(tu)), 'the rate and the range are said')
     await shot(d, '01-topup-1440')
     const bal0 = balance()
-    await d.getByTestId('demo-checkout').getByRole('button', { name: 'Complete demo payment' }).click()
+    await d.getByTestId('demo-checkout').getByRole('button', { name: 'Complete payment' }).click()   // (the sales demo 2026-11-30, a deliberate change)
     await d.waitForFunction(() => /2,050 AI credits added/.test(document.body.innerText), null, { timeout: 15000 }).catch(() => {})
     await settle(d, 900)
     ok(balance() === bal0 + 2050 && balance() === ledgerSum(), `2,050 AI credits added — the balance is the ledger’s (${bal0} → ${balance()})`)

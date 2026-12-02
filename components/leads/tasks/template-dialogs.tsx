@@ -221,7 +221,7 @@ export function SaveTemplateDialog({
       : { templateId: target!.id, keepMembers, keepDescription, ...(usualTick ? { makeUsual: true } : {}) })
   }
   return (
-    <TemplateShell open={open} kind="save" title="Save as a template" onClose={onClose}
+    <TemplateShell open={open} kind="save" title="Save as template" onClose={onClose}
                    footer={<>
                      <Button variant="secondary" appearance="outlined" onPress={onClose}>Cancel</Button>
                      <Button isDisabled={!canSave} onPress={save}>Save</Button>
@@ -250,8 +250,8 @@ export function SaveTemplateDialog({
         {/* (the to-do consistency round 2026-11-20 — #4) the editor's words for the same two switches: "Keep team members" · "Keep descriptions"
             (they said "Members" · "To-do description" here) */}
         <div className={styles.keepRow}>
-          <span className={styles.keepLabel}>Keep team members</span>
-          <Switch size="sm" isSelected={keepMembers} onChange={setKeepMembers} aria-label="Keep team members" />
+          <span className={styles.keepLabel}>Keep members</span>
+          <Switch size="sm" isSelected={keepMembers} onChange={setKeepMembers} aria-label="Keep members" />
         </div>
         <div className={styles.keepRow}>
           <span className={styles.keepLabel}>Keep descriptions</span>

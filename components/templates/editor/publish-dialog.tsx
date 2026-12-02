@@ -30,7 +30,7 @@ export function PublishDialog({ open, onClose, name, nextVersion, isDefault, use
             subtitle={approve ? `${approve.by} submitted this. Approving publishes it for the whole studio.` : nextVersion === 1 ? 'Publishing makes the template available when a quote is created.' : 'Every quote created from now on uses this version.'}
             footer={<><Button variant="secondary" appearance="outlined" onPress={onClose} isDisabled={busy}>Cancel</Button><Button onPress={() => onPublish({ note: note.trim(), setDefault, updateDrafts, then: origin ? then : 'stay' })} isDisabled={busy}>{busy ? 'Publishing…' : approve ? 'Approve and publish' : origin && then === 'origin' ? (origin.kind === 'quote' ? 'Publish and update' : 'Publish and start') : nextVersion === 1 ? 'Publish' : `Publish v${nextVersion}`}</Button></>}>
       <div className={styles.body}>
-        <TextField label="What changed" value={note} onChange={setNote} maxLength={120} helper="Shows in the template's history." autoFocus />
+        <TextField label="What changed" value={note} onChange={setNote} maxLength={120} helper="Shows in the template’s history." autoFocus />
         {origin ? (
           <div className={styles.choices} role="radiogroup" aria-label="After publishing">
             <ChoiceCard title={origin.kind === 'quote' ? `Publish and update ${origin.label}` : `Publish and start the quote for ${origin.label}`} help={origin.kind === 'quote' ? 'The quote moves to this template at the new version, and you go back to it.' : 'A quote on this template opens for the lead, with its sections and defaults.'} selected={then === 'origin'} onSelect={() => setThen('origin')} />
@@ -39,7 +39,7 @@ export function PublishDialog({ open, onClose, name, nextVersion, isDefault, use
         ) : null}
         <label className={styles.row}>
           <span className={styles.rowText}><span className={styles.rowLabel}>Make it the studio’s default</span><span className={styles.rowHelp}>{isDefault ? 'It already is.' : 'New quotes start on the default unless another template is picked.'}</span></span>
-          <Switch size="sm" isSelected={isDefault || setDefault} isDisabled={isDefault} onChange={(v: boolean) => setSetDefault(v)} aria-label="Make it the studio's default" />
+          <Switch size="sm" isSelected={isDefault || setDefault} isDisabled={isDefault} onChange={(v: boolean) => setSetDefault(v)} aria-label="Make it the studio’s default" />
         </label>
         {nextVersion > 1 ? (
         <label className={styles.row}>

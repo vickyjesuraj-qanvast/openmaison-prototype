@@ -6,6 +6,7 @@ import { IconButton } from '@/components/om/icon-button'
 import { Dialog } from '@/components/om/dialog'
 import { workFacts, yearsLine, type PublicCard, type WorkCard } from '@/lib/portfolio/model'
 import styles from './designer-card.module.css'
+import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Interiors’", never "Interiors’s"
 
 /**
  * (pending modules S27 — api:designer-portfolio-profiles: 1.0's DesignerProfileCard on the Hangout page, and its never-mounted ProfileEditor's
@@ -36,7 +37,7 @@ export function DesignerCard({ card, when, compact = false, testId = 'designer-c
       {card.work.length && !compact ? (
         <>
           <h4 className={styles.workHead}>Their work</h4>
-          <div className={styles.strip} role="list" aria-label={`${card.name}’s work`}>
+          <div className={styles.strip} role="list" aria-label={`${possessive(card.name)} work`}>
             {card.work.map((w) => (
               <button key={w.id} type="button" role="listitem" className={styles.tile} onClick={() => setOpen(w)} data-testid="work-tile" aria-label={`${w.title} — see its pictures`}>
                 <span className={styles.pic}>

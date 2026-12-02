@@ -126,7 +126,7 @@ export function NotesArea({ value, onChange }: { value: string; onChange: (v: st
   return (
     <textarea
       className={styles.notes} disabled={ro}
-      placeholder="Enter your remarks..."
+      placeholder="Enter your remarks…"
       value={value}
       onChange={(e) => onChange(e.target.value)}
       aria-label="Remarks"
@@ -164,7 +164,7 @@ export function Dropzone({ title, helper, onPick, onPickMany, uploading, accept,
   if (uploading) {
     return (
       <div className={styles.dropzone} data-uploading="true" data-variant={variant} role="status" aria-live="polite" data-testid={testId}>
-        <span className={styles.dropTitle}>{busyTitle ?? 'Uploading...'}</span>
+        <span className={styles.dropTitle}>{busyTitle ?? 'Uploading…'}</span>
         <span className={styles.dropHelper}>{busyHelper ?? 'Please wait as your file is being uploaded!'}</span>
       </div>
     )

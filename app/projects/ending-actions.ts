@@ -9,7 +9,7 @@ import { sessionMemberId } from '@/lib/db/session'
 import { canOpenLead, fetchViewer } from '@/lib/leads/visibility'
 import { revalidateEveryLead, revalidateLead } from '@/lib/leads/queries'
 import { dropLeadEvents } from '@/lib/leads/events'
-import { titleCaseName } from '@/lib/format'
+import { titleCaseName, possessive } from '@/lib/format'
 import { notify } from '@/lib/notifications/emit'
 import { studioRunnerIds } from '@/lib/notifications/queries'
 import { logProjectEvent } from '@/lib/projects/events'
@@ -216,7 +216,7 @@ export async function completeHandover(projectId: string, input: { note?: string
     const open = openItemsOf(items)
     await db.update(projects).set({ handoverRequestedBy: stampBy, handoverRequestedAt: now, handoverNote: note, handoverReviewNote: null, handoverReviewedBy: null, handoverReviewedAt: null, handoverDeferred: deferred.length ? deferred : null, updatedAt: now }).where(eq(projects.id, c.p.id))
     await logProjectEvent(db, c.lead.id, c.p.id, 'project_handover_requested', { ...ev(c), note, ...(open.length ? { open } : {}), ...(deferred.length ? { deferred: deferred.map((d) => ({ item: d.item, reason: d.reason })) } : {}) })
-    await notify('handover_review', await studioRunnerIds(), { title: `Handover to review: ${c.p.name}`, body: `${await nameOf(c.viewer.id)} asked to complete ${c.lead.name}’s project${open.length ? ` with ${open.length === 1 ? 'one item' : `${open.length} items`} open` : ''}`, href: href(c.p.id), leadId: c.lead.id, actorId: c.viewer.id })
+    await notify('handover_review', await studioRunnerIds(), { title: `Handover to review: ${c.p.name}`, body: `${await nameOf(c.viewer.id)} asked to complete ${possessive(c.lead.name)} project${open.length ? ` with ${open.length === 1 ? 'one item' : `${open.length} items`} open` : ''}`, href: href(c.p.id), leadId: c.lead.id, actorId: c.viewer.id })
     touch(c.p.id, c.lead.id)
     return { state: 'requested' }
   }
@@ -286,7 +286,7 @@ export async function undoCompleteHandover(u: HandoverUndo): Promise<{ ok: true;
   await db.delete(leadEvents).where(and(eq(leadEvents.projectId, c.p.id), eq(leadEvents.kind, 'project_completed'), gte(leadEvents.at, since)))
   await db.delete(notifications).where(and(inArray(notifications.kind, ['project_completed', 'handover_approved']), eq(notifications.href, href(c.p.id)), gte(notifications.createdAt, since)))
   /* a request that waited goes back to its reviewers' bell, as it stood */
-  if (b.requestedAt && b.requestedBy) await notify('handover_review', await studioRunnerIds(), { title: `Handover to review: ${c.p.name}`, body: `${await nameOf(b.requestedBy)} asked to complete ${c.lead.name}’s project`, href: href(c.p.id), leadId: c.lead.id, actorId: b.requestedBy })
+  if (b.requestedAt && b.requestedBy) await notify('handover_review', await studioRunnerIds(), { title: `Handover to review: ${c.p.name}`, body: `${await nameOf(b.requestedBy)} asked to complete ${possessive(c.lead.name)} project`, href: href(c.p.id), leadId: c.lead.id, actorId: b.requestedBy })
   const unsent = await cancelHeldMessages(u.held, c.lead.id)   // (simplify round 2, R2-C) "handed over", still held, never goes
   if (typeof u.letterId === 'string' && u.letterId) await withdrawCompletionLetter(u.letterId, c.viewer.id)   // (S44R, C9) the letter the press sent goes back with it
   /* (parity map, FB-055) the commission task the completion raised goes with it — only that one: on this project, made since, not done */
@@ -412,7 +412,7 @@ export async function deleteProject(projectId: string): Promise<{ eventId: strin
 
 /** Restore a deleted project (and a direct project's client record with it). A Won lead that was deleted since must come back first. */
 async function restoreOne(c: Ctx, o: { log: boolean }): Promise<string | null> {
-  if (!c.lead.direct && c.lead.deletedAt) return `${c.lead.name}’s lead is deleted — restore it from Deleted Leads first`
+  if (!c.lead.direct && c.lead.deletedAt) return `${possessive(c.lead.name)} lead is deleted — restore it from Deleted Leads first`
   const now = new Date()
   await db.update(projects).set({ deletedAt: null, deletedBy: null, updatedAt: now }).where(eq(projects.id, c.p.id))
   if (c.lead.direct && c.lead.deletedAt) await db.update(leads).set({ deletedAt: null, deleteReason: null, stage: sql`coalesce(stage_before_delete, stage)`, stageBeforeDelete: null }).where(eq(leads.id, c.lead.id))

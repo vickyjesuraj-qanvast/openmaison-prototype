@@ -32,13 +32,14 @@ import { removeMessage, sendInConversation } from '@/app/projects/messages-actio
 import { MESSAGE_MAX, conversationKey } from '@/lib/projects/messages-model'
 import { copyText } from '@/lib/clipboard'
 import { withFrom } from '@/lib/nav'
-import { displayDate, displayDateNear, displayTime, displayWhenNear, formatInputDateTime, studioDate, titleCaseName } from '@/lib/format'
+import { displayDate, displayDateNear, displayTime, displayWhenNear, formatInputDateTime, studioDate, titleCaseName, possessive } from '@/lib/format'
 import { meetingStepHref, meetingStepLabel, meetingStepWords } from '@/lib/meetings/next-step'   // (S42G) the stage the studio's rule allows
 import type { LeadFile } from '@/lib/db/schema'
 import {
   AIMS, BLOCK_MS, CHECK_IN_GRACE_MS, DEFAULT_LENGTH_MIN, DISCLOSURE, LISTENING_PROTOTYPE_NOTE, LISTENING_STAND_IN, TIER_LABEL, WHERE, aimLabel, clientMeetingPath, consentLabel, firstOf, heldMinutes, tierOf, type AimKey, type MeetingState, type WhereKind,
 } from '@/lib/meetings/model'
 import { readMeeting, type Tip } from '@/lib/meetings/engine'
+import { SAMPLE_CONVERSATION, SAMPLE_GAP_MS } from '@/lib/meetings/sample'
 import { matchPortfolio } from '@/lib/meetings/portfolio'
 import { inviteMessage, notesMessage } from '@/lib/meetings/words'
 import type { MeetingRoomData } from '@/lib/meetings/queries'
@@ -145,6 +146,23 @@ export function MeetingRoom({ data, from }: { data: MeetingRoomData; from?: stri
   }, [editable, m.id])
   const write = (next: string) => { dirty.current = true; setNotes(next) }
   const change = (fn: (s: MeetingState) => MeetingState) => { dirty.current = true; setState(fn) }
+  /* (the sales demo 2026-11-30, audit F10) "Play a sample conversation": a scripted client conversation fed in a line at a time, by rule — no model, nothing heard */
+  const [playing, setPlaying] = useState(false)
+  const playTimer = useRef<number | null>(null)
+  useEffect(() => () => { if (playTimer.current) window.clearTimeout(playTimer.current) }, [])
+  const playSample = () => {
+    if (playing || !editable) return
+    setPlaying(true)
+    let n = 0
+    const next = () => {
+      const line = SAMPLE_CONVERSATION[n++]
+      if (!line) { playTimer.current = null; setPlaying(false); return }
+      dirty.current = true
+      setNotes((t) => `${t}${t && !t.endsWith('\n') ? '\n' : ''}${line}`)
+      playTimer.current = window.setTimeout(next, SAMPLE_GAP_MS)
+    }
+    next()
+  }
 
   /* ── the co-pilot's time: 10 minutes at a time ── */
   const startedAt = m.startedAt ?? m.startsAt
@@ -164,7 +182,7 @@ export function MeetingRoom({ data, from }: { data: MeetingRoomData; from?: stri
     if (!r) { fail('keep Meeting Copilot on'); return }
     if ('ok' in r) { setBlocks(n); setPaused(false); snackbar({ message: r.free ? `Meeting Copilot carries on — your free meeting covers it` : `Meeting Copilot carries on · ${r.charged || 25} AI credits for the next 10 minutes` }); return }
     setPaused(true)
-    if (r.error === 'free_used') { snackbar({ message: 'Your free 30 minutes of Meeting Copilot are used — your notes carry on. Meeting Copilot comes with Pro.', actionLabel: 'See plans', onAction: openPlans }); return }
+    if (r.error === 'free_used') { snackbar({ message: 'Your free 30 minutes of Meeting Copilot are used — your notes carry on. Meeting Copilot comes with Pro', actionLabel: 'See plans', onAction: openPlans }); return }
     if (r.error === 'insufficient_credits' || r.error === 'member_cap_reached') { openCreditBlock({ refusal: r as never, what: 'meeting', needed: 25, retry: () => { void keepGoing() } }); return }
     fail('keep Meeting Copilot on', refusalOf(r.error))
   }
@@ -185,7 +203,7 @@ export function MeetingRoom({ data, from }: { data: MeetingRoomData; from?: stri
     setStarting(false)
     if (!r) { fail('start the meeting'); return }
     if ('ok' in r) { snackbar({ message: r.free ? 'Meeting Copilot is on — your free meeting covers the first 10 minutes' : `Meeting Copilot is on · ${r.charged || 25} AI credits for the first 10 minutes` }); refresh(); return }
-    if (r.error === 'free_used') { snackbar({ message: 'Your free meeting with Meeting Copilot is used — it comes with Pro. You can still write the meeting up after it.', actionLabel: 'See plans', onAction: openPlans }); return }
+    if (r.error === 'free_used') { snackbar({ message: 'Your free meeting with Meeting Copilot is used — it comes with Pro. You can still write the meeting up after it', actionLabel: 'See plans', onAction: openPlans }); return }
     if (r.error === 'insufficient_credits' || r.error === 'member_cap_reached') { openCreditBlock({ refusal: r as never, what: 'meeting', needed: 25, retry: () => { void start() } }); return }
     fail('start the meeting', refusalOf(r.error))
   }
@@ -222,7 +240,7 @@ export function MeetingRoom({ data, from }: { data: MeetingRoomData; from?: stri
     setSaving(false)
     if (!r || 'error' in r) { fail('save to the lead', r ? refusalOf(r.error) : null); return false }
     const parts = [r.fields ? `${r.fields} ${r.fields === 1 ? 'detail' : 'details'}` : null, r.tasks ? countOf(r.tasks, 'todo') : null].filter(Boolean).join(' and ')
-    snackbar({ message: `Saved to ${first}’s lead${parts ? ` — ${parts}` : ''}`, actionLabel: 'Undo', onAction: () => { void run('undo the save', () => undoSaveBrief(m.id, r.undo), 'The lead is back as it was', { refresh: true }) } })
+    snackbar({ message: `Saved to ${possessive(first)} lead${parts ? ` — ${parts}` : ''}`, actionLabel: 'Undo', onAction: () => { void run('undo the save', () => undoSaveBrief(m.id, r.undo), 'The lead is back as it was', { refresh: true }) } })
     refresh(); return true
   }
   const saveText = async (what: 'summary' | 'actions' | 'followUp' | 'notes', v: string): Promise<boolean> => {
@@ -269,7 +287,7 @@ export function MeetingRoom({ data, from }: { data: MeetingRoomData; from?: stri
     void stopSharingMeeting(m.id).then((r) => {
       if ('error' in r) { fail('stop sharing', refusalOf(r.error)); return }
       refresh()
-      snackbar({ message: `The notes are no longer shared — ${first}’s link shows the meeting only`, actionLabel: 'Undo', onAction: () => { void run('share them again', () => shareMeeting(m.id, r.share), 'The notes are shared again', { refresh: true }) } })
+      snackbar({ message: `The notes are no longer shared — ${possessive(first)} link shows the meeting only`, actionLabel: 'Undo', onAction: () => { void run('share them again', () => shareMeeting(m.id, r.share), 'The notes are shared again', { refresh: true }) } })
     }, () => fail('stop sharing'))
   }
 
@@ -479,6 +497,7 @@ export function MeetingRoom({ data, from }: { data: MeetingRoomData; from?: stri
                     <div className={styles.notesBar}>
                       <Button appearance="text" onPress={() => write(`${notes}${notes && !notes.endsWith('\n') ? '\n' : ''}Client: `)} data-testid="notes-client">Client:</Button>
                       <Button appearance="text" onPress={() => write(`${notes}${notes && !notes.endsWith('\n') ? '\n' : ''}Me: `)}>Me:</Button>
+                      {editable ? <Button appearance="text" iconStart={<Icon name="chat" size={20} />} onPress={playSample} isDisabled={playing} data-testid="notes-sample">{playing ? 'Playing the sample…' : 'Play a sample conversation'}</Button> : null}
                     </div>
                     <textarea className={styles.notes} value={notes} onChange={(e) => write(e.target.value)} disabled={!editable} placeholder={`Client: We’re thinking of redoing the kitchen and both bathrooms…`} aria-label="What’s being said" data-testid="room-notes-box" />
                     <div className={styles.tools} data-testid="room-tools">
@@ -490,6 +509,12 @@ export function MeetingRoom({ data, from }: { data: MeetingRoomData; from?: stri
                     </div>
                   </div>
                 </Card>
+              </div>
+              {/* (the sales demo 2026-11-30, audit F13) what Meeting Copilot works out sits under the words it read — not in one 2,400 px column beside them */}
+              {f.checklist ? <div data-view="checklist" style={{ display: 'contents' }}><ChecklistCard rows={reading.checklist} closing={reading.closing} onToggle={(id, on) => change((s) => ({ ...s, hand: { ...s.hand, [id]: on } }))} /></div> : null}
+              <div data-view="estimate" style={{ display: 'contents' }}>
+                {f.deal_scoring && reading.lines.length ? <ScoreCard score={reading.score} dims={reading.dims} /> : null}
+                {f.live_quote ? <EstimateCard estimate={reading.estimate} addOns={reading.addOns} showAddOns={f.recommended_addons} /> : null}
               </div>
               <div data-view="more" style={{ display: 'contents' }}>
                 {state.boards.length || data.designs.length || data.readings.length ? (
@@ -505,11 +530,6 @@ export function MeetingRoom({ data, from }: { data: MeetingRoomData; from?: stri
             </div>
             <div className={`${styles.column} ${styles.glance}`}>
               {f.coaching || f.moodboard ? <div data-view="tips" style={{ display: 'contents' }}><TipsCard tips={reading.tips} paused={paused} studio={studio} onAct={actOnTip} lockedActions={xrayLock.locked ? ['xray'] : undefined} onDismiss={(t) => change((s) => ({ ...s, dismissed: [...s.dismissed, t.key] }))} /></div> : null}
-              {f.checklist ? <div data-view="checklist" style={{ display: 'contents' }}><ChecklistCard rows={reading.checklist} closing={reading.closing} onToggle={(id, on) => change((s) => ({ ...s, hand: { ...s.hand, [id]: on } }))} /></div> : null}
-              <div data-view="estimate" style={{ display: 'contents' }}>
-                {f.deal_scoring && reading.lines.length ? <ScoreCard score={reading.score} dims={reading.dims} /> : null}
-                {f.live_quote ? <EstimateCard estimate={reading.estimate} addOns={reading.addOns} showAddOns={f.recommended_addons} /> : null}
-              </div>
               <div data-view="more" style={{ display: 'contents' }}>
                 <Card title="What we’ve heard" testId="room-heard"><div className={styles.cardBody}><HeardRows p={reading.profile} tags={reading.tags} /></div></Card>
               </div>

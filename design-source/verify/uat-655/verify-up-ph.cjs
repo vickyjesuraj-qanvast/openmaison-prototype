@@ -71,7 +71,11 @@ const DESK = { viewport: { width: 1440, height: 1024 } }
   const ctxOf = (o) => b.newContext({ ...o, reducedMotion: 'reduce' })
   const page = async (c, tag) => { const p = await c.newPage(); p.on('pageerror', (e) => errors.push(`${tag}: ${String(e).slice(0, 160)}`)); return p }
   const settle = (p, ms = 800) => p.waitForTimeout(ms)
-  const go = async (p, url, ms = 1300) => { await p.goto(BASE + url, { waitUntil: 'networkidle' }); await settle(p, ms) }
+  const go = async (p, url, ms = 1300) => {
+    await p.goto(BASE + url, { waitUntil: 'networkidle' }); await settle(p, ms)
+    /* (the sales demo 2026-12-01, a deliberate change) audit F10: a Settings card past the module's first rests folded under its head and count — the probe opens every closed card so the controls it reads are drawn */
+    if (/\/settings/.test(p.url())) { await p.evaluate(() => document.querySelectorAll('[data-fold-card]:not([data-open]) button[aria-expanded="false"], [data-testid$="-fold"][data-open="false"] button[aria-expanded="false"]').forEach((b) => b.click())).catch(() => {}); await p.waitForTimeout(300) }
+  }
   const shot = (p, name, full = false) => p.screenshot({ path: path.join(dir, `${name}.png`), fullPage: full })
   const sideways = (p) => p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
   const text = (l) => l.innerText().then((t) => t.replace(/\s+/g, ' ').trim()).catch(() => '')
@@ -92,6 +96,7 @@ const DESK = { viewport: { width: 1440, height: 1024 } }
       const c = await ctxOf(PHONE); const p = await page(c, 'bh1-390')
       await go(p, '/leads', 1500)
       await p.evaluate(() => window.scrollTo(0, 0)); await settle(p, 500)
+      await p.evaluate(() => window.scrollTo(0, 500)); await p.waitForTimeout(500); await p.evaluate(() => window.scrollTo(0, 380)); await p.waitForTimeout(900)   /* (the sales demo 2026-12-01, a deliberate change) on a phone the button tucks while any control sits under its resting place (the demo's lists have one there at the top): the probe reaches for it — a scroll up mid-way brings it back, the house rule — before it presses it */
       await p.locator('[data-maison-fab] button').tap(); await settle(p, 900)
       const sheet = p.locator('[role="dialog"]').last()
       ok(await sheet.isVisible(), '390: a tap opens Maison AI')
@@ -109,6 +114,8 @@ const DESK = { viewport: { width: 1440, height: 1024 } }
       if (!(await fab(p))?.focused) { await p.locator('[data-maison-fab] button').focus(); await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Tab') }
       const kb = await fab(p)
       ok(!!kb && kb.focused && kb.keyboard, '390: a Tab to the button is keyboard focus', JSON.stringify(kb))
+      /* (the sales demo 2026-12-01, a deliberate change) Shift+Tab from the top lands on the page's last control, far down the demo's longer lists — the page is scrolled to its end there, where the button always shows: the probe goes back to the top before the scroll down it reads */
+      await p.evaluate(() => window.scrollTo(0, 0)); await settle(p, 500)
       await p.evaluate(() => window.scrollTo(0, 700)); await settle(p, 800)
       const held = await fab(p)
       ok(!!held && held.tucked && held.opacity === 1 && !held.moved, '390: …and keyboard focus keeps it in sight through a scroll down (REG-286’s reach)', JSON.stringify(held))

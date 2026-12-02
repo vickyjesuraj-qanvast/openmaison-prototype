@@ -60,7 +60,7 @@ async function call(file, name, url, args) {
 /* the demo's records: OM-10001 (Olivia Martinez, Draft) prints through the Default Quote PDF, which files the lines by trade; OM-10004 (Ryan
    D’Souza) is Signed */
 const OM1 = '39e4c832-bf4a-409e-bf41-bfc8d19b4340', OM4 = '1f598389-4008-4079-a956-5dff071fb708', TPL = '7ab7bfe7-3d8b-4e3c-a6ec-0285274c1de6'
-const BATH = 'd4b8a8e5-0319-40ca-ad7f-2a00a32f1ea9', BED = 'dfbc7290-d9f5-494c-a91c-fac411c3d9ee'
+const BATH = 'd4b8a8e5-0319-40ca-ad7f-2a00a32f1ea9', BED = 'sn-painting-sec'
 const BATH_NOTE = one(`select description from quote_items where id = '${BATH}'`)
 const SIGNED_SEC = one(`select id from quote_items where quote_id = '${OM4}' and kind = 'group' and parent_id is null order by position limit 1`)
 const SIGNED_NAME = one(`select name from quote_items where id = '${SIGNED_SEC}'`)
@@ -90,7 +90,16 @@ const URL1 = `/quotes/${OM1}`
   const PAINT = BED
   const setUp = () => {
     sql(`delete from settings where key = 'trade_notes'; insert into settings (key, value, updated_at) values ('trade_notes', '${JSON.stringify({ painting: PAINT_NOTE, carpentry: 'All carpentry in E1 board' }).replace(/'/g, "''")}', ${Date.now()})`)
-    sql(`update quote_items set name = 'Painting', description = '', description_html = null where id = '${BED}'`)
+    /* (the sales demo 2026-12-01, a deliberate change) the demo's OM-10001 has one section now (R209), so the probe adds the second — a copy of Bathrooms named Painting, no note — and the quote_items backup takes it off after */
+    { const cols = sql(`select group_concat('"' || name || '"', ',') from pragma_table_info('quote_items')`).split(','), idAt = cols.indexOf('"id"')
+      const sel = cols.map((c, i) => (i === idAt ? `'${BED}'` : c)).join(',')
+      sql(`delete from quote_items where id = '${BED}'; insert into quote_items (${cols.join(',')}) select ${sel} from quote_items where id = '${BATH}'`) }
+    sql(`update quote_items set name = 'Painting', description = '', description_html = null, position = 13 where id = '${BED}'`)
+    /* …and a Painting line under it, so the quote has the trade's band the section is named after (a copy of the electrical line) */
+    { const cols = sql(`select group_concat('"' || name || '"', ',') from pragma_table_info('quote_items')`).split(','), idAt = cols.indexOf('"id"')
+      const sel = cols.map((c, i) => (i === idAt ? `'sn-painting-line'` : c)).join(',')
+      sql(`delete from quote_items where id = 'sn-painting-line'; insert into quote_items (${cols.join(',')}) select ${sel} from quote_items where quote_id = '${OM1}' and kind = 'item' and category = 'Electrical' limit 1`)
+      sql(`update quote_items set category = 'Painting', parent_id = '${BED}', position = 14, name = 'Painting, whole unit' where id = 'sn-painting-line'`) }
   }
 
   const ctx = await b.newContext({ viewport: { width: 1440, height: 1024 } })

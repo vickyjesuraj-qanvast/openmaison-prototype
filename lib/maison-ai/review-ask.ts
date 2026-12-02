@@ -7,6 +7,7 @@
  *     may set it (Owners and Admins), and *Ask without a link* still opens the plain ask for whoever wants to send it now.
  * Read on the press (`studioReviewLink`), so a link saved a moment ago is the one sent. Nothing is metered. Client-side. *(invented copy)*
  */
+import { knobOf } from '@/lib/menu/model'
 import { studioReviewLink } from '@/app/company/review-actions'
 import { withFrom } from '@/lib/nav'
 import { waLink } from '@/lib/portal/model'
@@ -37,7 +38,7 @@ export async function reviewAsk(o: { lead: DraftLead; phone: string; first: stri
   return {
     title: 'Add your review link first',
     text: `${before ? `${before} ` : ''}${mayEdit
-      ? `The message would ask ${o.first} for a review with nowhere to write it. Add the page where clients review you — Google, Qanvast or your own — on Settings › Profile, and every review ask carries it.`
+      ? `The message would ask ${o.first} for a review with nowhere to write it. Add the page where clients review you — Google${knobOf('qanvastPartner') === 'on' ? ', Qanvast' : ''} or your own — on Settings › Profile, and every review ask carries it.`
       : `The message would ask ${o.first} for a review with nowhere to write it. An Owner or an Admin adds the studio’s review page on Settings › Profile — then every review ask carries it.`}`,
     rows: [{ id: 'without', label: 'Ask without a link', meta: `“${plain}”`, run: () => { window.open(waLink(o.phone, plain), '_blank', 'noopener'); o.onAsked?.() } }],
     ...(mayEdit ? { link: { label: 'Add your review link', href: `${withFrom(REVIEWS_PAGE, o.here)}#${REVIEWS_CARD}` } } : {}),

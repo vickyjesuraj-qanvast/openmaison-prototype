@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react'
 import { Button, Checkbox, TextArea } from '@/components/ds'
 import { Dialog } from '@/components/om/dialog'
 import { TextField } from '@/components/om/text-field'
-import { displayWhenNear, groupDigits, moneyCard, stampOn, studioDate } from '@/lib/format'
+import { displayWhenNear, groupDigits, moneyCard, stampOn, studioDate, possessive } from '@/lib/format'
 import { KEY_COLLECTION_OPTIONS, STYLE_OPTIONS } from '@/lib/leads/enums'
 import type { MeetingBrief } from '@/lib/meetings/model'
 import styles from './room.module.css'
@@ -61,7 +61,7 @@ export function SaveToLeadDialog({ open, onClose, onSave, brief, lead, client, n
     if (await onSave(plan)) onClose()
   }
   return (
-    <Dialog open={open} onClose={onClose} title="Save to the lead" subtitle={`What the meeting heard, onto ${client}’s lead — nothing is written until you save`} size="modal" width={600} closeOnScrim={false}
+    <Dialog open={open} onClose={onClose} title="Save to the lead" subtitle={`What the meeting heard, onto ${possessive(client)} lead — nothing is written until you save`} size="modal" width={600} closeOnScrim={false}
             footer={<><Button variant="secondary" appearance="outlined" onPress={onClose}>Cancel</Button><Button onPress={() => { void save() }} isDisabled={busy || count === 0} data-testid="save-lead-confirm">{count === 0 ? 'Nothing ticked' : 'Save to the lead'}</Button></>}>
       <div className={styles.form} data-testid="save-lead-dialog">
         <div className={styles.group}>

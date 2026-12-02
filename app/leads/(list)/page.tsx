@@ -23,6 +23,8 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
   /* (REG-601) Who sees which leads: a Manager their team's, a Designer their own, once the studio asks for it. */
   const visible = await visibleLeadIds(viewer)
   const seen = visible ? allRows.filter((r) => visible.has(r.id)) : allRows
+  /* (the sales demo 2026-12-02, a leak fix) A queued duplicate carries the lead it collided with — never one this member may not open. */
+  const reviewSeen = visible ? review.filter((r) => !r.existing || visible.has(r.existing.id)) : review
   /* (S44O — call C6) Marketing never reads a quote's money — not even inside a stage log the browser is handed */
   const rows = isMarketing(viewer.role) ? seen.map((r) => ({ ...r, stageData: withoutQuoteMoney(r.stageData) })) : seen
   /* (REG-599) The pickers offer the live sources; a retired source still on a lead stays filterable. */
@@ -32,5 +34,5 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
   const hangoutId = typeof params.hangout === 'string' ? params.hangout.trim() : ''
   const eventLeads = hangoutId ? await hangoutLeadIds(hangoutId) : null
   const hangout = eventLeads ? { id: hangoutId, leadIds: rows.filter((r) => eventLeads.has(r.id)).map((r) => r.id) } : null
-  return <LeadsWorkspace hangout={hangout} rows={rows} team={team} now={now} deleted={deleted} review={review} urlView={parseView(params.view)} stageMovement={stageMovement} sources={sources} liveSources={live} importSources={sourceList.sources.map((s) => s.name)} viewer={viewer} leadReasons={reasonList.reasons} customFields={customFields} memberStats={memberStats} />
+  return <LeadsWorkspace hangout={hangout} rows={rows} team={team} now={now} deleted={deleted} review={reviewSeen} urlView={parseView(params.view)} stageMovement={stageMovement} sources={sources} liveSources={live} importSources={sourceList.sources.map((s) => s.name)} viewer={viewer} leadReasons={reasonList.reasons} customFields={customFields} memberStats={memberStats} />
 }

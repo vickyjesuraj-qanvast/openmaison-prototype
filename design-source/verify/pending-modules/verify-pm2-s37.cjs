@@ -151,7 +151,7 @@ async function measure(b, opts, url, blocks, max = 30) {
     ok(order, 'the card sits after Registrations & accreditations, before Issuing entities')   // (the restore 2026-10-31, a deliberate change) R-259: one page again
     const c1 = await text(card(d))
     ok(await state(d) === 'listed' && /listed on qanvast/i.test(c1) && /\bLISTED\b/i.test(c1) && /Listed before your studio used OpenMaison — what Qanvast shows isn’t on record here yet\./.test(c1), 'it reads Listed — before OpenMaison, said plainly', c1)
-    ok(/^Simulated on this prototype — your application is kept here and isn’t sent to Qanvast/.test(await text(d.getByTestId('qanvast-simulated'))), 'the stand-in says so in its own line')   // (the restore 2026-10-31, a deliberate change) R-262: the line is back (no Demo chip)
+    ok(/^In this demo, your application is kept here and isn’t sent to Qanvast/.test(await text(d.getByTestId('qanvast-simulated'))), 'the stand-in says so in its own line')   // (the restore 2026-10-31, a deliberate change) R-262: the line is back (no Demo chip)   // (the sales demo 2026-11-30, a deliberate change)
     ok(await d.getByTestId('qanvast-update').count() === 1 && await d.getByTestId('qanvast-apply').count() === 0 && await d.getByTestId('qanvast-what').count() === 0 && await d.getByTestId('qanvast-demo').count() === 0,
       'Listed: Update your listing is the press; no What Qanvast has (nothing on record) and no demo plays (nothing waits)')
     await shot(d, '01-listed-outside-1440'); await card(d).screenshot({ path: path.join(dir, '01b-card-listed-outside.png') })
@@ -188,7 +188,10 @@ async function measure(b, opts, url, blocks, max = 30) {
     ok(REGS.length > 0 && REGS.every((id) => facts.includes({ HDB_DRC: 'HDB Directory of Renovation Contractors', CASETRUST_RENOVATION: 'CaseTrust' }[id] ?? id)), 'the registrations recorded as done', REGS)
     ok(facts.includes(`${DELIVERED} completed with OpenMaison`), 'projects delivered: the completed projects, counted', DELIVERED)
     ok(await dl.locator('[data-fact="about"] img').count() === Math.min(PHOTOS, 6) && /Est\. 2014/.test(facts), 'the About photos, year and awards', { photos: PHOTOS })
-    ok(/None yet/.test(await text(dl.locator('[data-fact="review"]'))) && await dl.getByTestId('qanvast-door-review').count() === 1, 'no review link yet — said, with the door to add it')
+    /* (the sales demo 2026-12-01, a deliberate change) the demo's Company details now carry a review link (R209): the card shows it and offers no door to add one; a studio with none says "None yet" with the door */
+    const REVIEW = (() => { try { return JSON.parse(sql(`select value from settings where key = 'brand'`)).details?.reviewLink || '' } catch { return '' } })()
+    ok(REVIEW ? (!/None yet/.test(await text(dl.locator('[data-fact="review"]'))) && await dl.getByTestId('qanvast-door-review').count() === 0 && (await text(dl.locator('[data-fact="review"]'))).includes(REVIEW.replace(/^https?:\/\//, '').replace(/\/$/, '')))
+      : (/None yet/.test(await text(dl.locator('[data-fact="review"]'))) && await dl.getByTestId('qanvast-door-review').count() === 1), REVIEW ? 'a review link on record — shown on the card, no door to add one' : 'no review link yet — said, with the door to add it', await text(dl.locator('[data-fact="review"]')))
     const story = JSON.parse(sql(`select value from settings where key = 'studio_about'`)).story.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
     const desc0 = await dl.locator('textarea').nth(0).inputValue()
     ok(desc0.replace(/\s+/g, ' ').startsWith(story.slice(0, 60)) && /Started from your About story/.test(await text(dl)), 'the description starts from the About story, and says so', desc0.slice(0, 80))
@@ -227,7 +230,7 @@ async function measure(b, opts, url, blocks, max = 30) {
     const c2 = await text(card(d))
     ok(await state(d) === 'listed' && /changes waiting/i.test(c2) && /wait for Qanvast’s review — your listing stays as it is meanwhile/.test(c2) && await d.getByTestId('qanvast-withdraw').innerText() === 'Withdraw your changes',
       'the listing stays Listed; its changes wait — Withdraw your changes', c2)
-    ok(/Simulate Qanvast approving the changes \(demo\)/.test(await text(d.getByTestId('qanvast-demo'))) && /Simulate Qanvast asking for changes \(demo\)/.test(await text(d.getByTestId('qanvast-demo'))) && /Demo only/.test(await text(d.getByTestId('qanvast-demo'))), 'while it waits: the demo’s two plays, labelled')
+    ok(/Play: Qanvast approves the changes/.test(await text(d.getByTestId('qanvast-demo'))) && /Play: Qanvast asks for changes/.test(await text(d.getByTestId('qanvast-demo'))) && /In this demo/.test(await text(d.getByTestId('qanvast-demo'))), 'while it waits: the demo’s two plays, labelled')   // (the sales demo 2026-11-30, a deliberate change)
     await card(d).screenshot({ path: path.join(dir, '03-card-changes-waiting.png') })
     await undo(d)
     ok(latest()?.status === 'withdrawn' && !pendingApp() && await d.getByTestId('qanvast-update').count() === 1, 'Undo on Send takes it back — the listing as it was')
@@ -253,7 +256,7 @@ async function measure(b, opts, url, blocks, max = 30) {
     ok(/changes asked/i.test(c3) && /Qanvast asked for changes to your update on .+ — played in the demo:/.test(c3) && c3.includes(`“${a4.admin_notes}”`) && await d.getByTestId('qanvast-fix').count() === 1 && await d.getByTestId('qanvast-close-ask').innerText() === 'Keep my listing as it is',
       'the card: Listed, Changes asked, Qanvast’s note quoted — Fix and send again · Keep my listing as it is', c3)
     const b1 = bell('Qanvast asks for changes to your listing update')
-    ok(b1.length >= 2 && b1.every((x) => x.href === '/company/profile#qanvast' && x.body.includes(a4.admin_notes) && /Simulated on this prototype/.test(x.body)) && new Set(b1.map((x) => x.member_id)).has('huimin') && b1.length + bell0 === bell().length, 'the bell tells Owners and Admins — said as played', b1)
+    ok(b1.length >= 2 && b1.every((x) => x.href === '/company/profile#qanvast' && x.body.includes(a4.admin_notes) && /Demo data/.test(x.body)) && new Set(b1.map((x) => x.member_id)).has('huimin') && b1.length + bell0 === bell().length, 'the bell tells Owners and Admins — said as played', b1)   // (the sales demo 2026-11-30, a deliberate change)
     await card(d).screenshot({ path: path.join(dir, '04-card-changes-asked.png') })
     await press(d, 'qanvast-close-ask', 1600)
     ok(json(`select status from studio_verifications where id = '${a3.id}'`)[0].status === 'closed' && await d.getByTestId('qanvast-update').count() === 1 && /Your listing stays as it is/.test(await snackText(d)), 'Keep my listing as it is: the ask is let go, with Undo')
@@ -308,7 +311,7 @@ async function measure(b, opts, url, blocks, max = 30) {
     ok(!!a6 && a6.kind === 'apply' && a6.uen === '201234567M' && /Sent to Qanvast — it usually answers within 3–5 working days/.test(await snackText(d)), 'Send to Qanvast: the first application waits', a6)
     const c6 = await text(card(d))
     const DANE = sql(`select name from members where id = 'dane'`)
-    ok(await state(d) === 'waiting' && /waiting for qanvast/i.test(c6) && c6.includes(`by ${DANE}. Qanvast usually answers within 3–5 working days — Owners and Admins hear it in the bell.`) && /Sent on \d+ \w+ ’\d\d by/.test(c6) && await d.getByTestId('qanvast-withdraw').innerText() === 'Withdraw the application' && /Simulate Qanvast listing you \(demo\)/.test(c6),
+    ok(await state(d) === 'waiting' && /waiting for qanvast/i.test(c6) && c6.includes(`by ${DANE}. Qanvast usually answers within 3–5 working days — Owners and Admins hear it in the bell.`) && /Sent on \d+ \w+ ’\d\d by/.test(c6) && await d.getByTestId('qanvast-withdraw').innerText() === 'Withdraw the application' && /Simulate Qanvast listing you \(demo\)|Play: Qanvast lists your studio/.test(c6) /* (the sales demo 2026-12-01, a deliberate change) the demo's plays read "Play: Qanvast lists your studio" · "Play: Qanvast asks for changes" */,
       'Waiting for Qanvast: who sent it and when; Withdraw the application; the demo’s plays', c6)
     await card(d).screenshot({ path: path.join(dir, '07-card-waiting.png') })
     await go(d, '/company/integrations')

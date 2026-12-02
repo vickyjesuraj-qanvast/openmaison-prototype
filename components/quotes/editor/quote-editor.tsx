@@ -58,7 +58,7 @@ import { isRefusal, orThrow } from '@/lib/company/template-rules'   // (S44Z) an
 import type { QuoteItemComment } from '@/lib/db/schema'
 import { NoteDialog } from '@/components/templates/editor/review-bar'
 import { readiness } from '@/lib/templates/readiness'
-import { agreedDeleteRule, archivesInstead, canDeleteQuote, DELETE_RULE, keepsItsClientView, keepsItsLines, keepsItsTemplate, linesLockRule, offersQuoteSent, REVIEW_RULE, SIGNED_TEMPLATE_RULE, STATUS_BLOCK_META, statusBlock, validityPassed } from '@/lib/quotes/policy'
+import { agreedDeleteRule, archivesInstead, canDeleteQuote, DELETE_RULE, keepsItsClientView, keepsItsLines, keepsItsTemplate, linesLockRule, offersQuoteSent, REVIEW_RULE, SIGNED_TEMPLATE_RULE, revertBlock, STATUS_BLOCK_META, statusBlock, validityPassed } from '@/lib/quotes/policy'
 import { MetaChip } from '@/components/om/meta-chip'   // (Cut 9 2026-11-07 — G1) the state, read — the Quote screen's slot for a member who may not change it
 import { QuoteLockContext, lockAsk, type QuoteLock } from './items/lock-context'   // (the pending calls build 2026-11-03 — card c06)
 import { parseTradeVendors } from '@/lib/quotes/trade-vendors'   // (card v1-contractor-per-category)
@@ -76,7 +76,7 @@ import { changeMarkOf, kitColorMap, type ItemsBlock } from '@/lib/templates/mode
 import { ReviseDialog } from './revise-dialog'
 import { VersionHistoryDrawer } from './version-history'
 import { gradeName, gradesJson as gradesJsonOf, gradesOf, inGrade, pickOf, type QuoteGrades } from '@/lib/quotes/grades'   // (UAT round 2026-11-01, wave C — item 1)
-import { displayDate, displayDateLong, fieldDateWords, inputDate, money, parseInputDate, savedLabel } from '@/lib/format'
+import { displayDate, displayDateLong, fieldDateWords, inputDate, money, parseInputDate, savedLabel, possessive } from '@/lib/format'
 import { duration } from '@/lib/motion'
 import { quoteStatuses, viewedSince, type QuoteStatus } from '@/lib/leads/quote-filters'
 import { quoteStatusLabel } from '@/lib/quotes/status-words'   // (the calm UI build 2026-10-27, T-01 · 4-04) the status set on screen
@@ -696,7 +696,7 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
       setTexts({ terms: r.termsHtml ?? '', notes: r.notesHtml ?? '' })   // (pending modules S29)
       setSignatureSeed((sd) => ({ ...sd, required: r.signatureRequired }))
       setSeedNonce((n) => n + 1); stamp(r.updatedAt)
-    }, `${tpl.name}’s defaults applied`).finally(() => setTemplateBusy(false))
+    }, `${possessive(tpl.name)} defaults applied`).finally(() => setTemplateBusy(false))
   }
   const doRegroup = (view: ItemsView) => {
     setRegroup(null)
@@ -751,7 +751,7 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
      Send, in the bar for whoever approves it and in the Quote screen's sheet. The checks read the lines as this member may see them (cost
      sight); "markups changed from the trade's default" waits on item 6b's trade defaults (`tradeMarkups`, R6's landing fills it). ── */
   const approvalPlace: 'lead' | 'project' = data.variation ? 'project' : 'lead'
-  const approvalWhere = data.variation ? data.variation.projectName : `${lead.name}’s lead`
+  const approvalWhere = data.variation ? data.variation.projectName : `${possessive(lead.name)} lead`
   const approvalRouteNow = useMemo(() => approvalRoute({ mode: rules.approver, senderId: me?.id ?? null, leadMemberIds: teamIds, members }), [rules.approver, me?.id, teamIds, members])
   const studioNames = useMemo(() => studioApproverNames(members, rules.backupApproverIds), [members, rules.backupApproverIds])   // (the pending calls build 2026-11-03, card p1-c2) every backup approver
   const sendCheckList = useMemo(() => sendChecks(lines, { typicalLines: linesOnTypical(lines, home) /* (Cut 9 2026-11-07 — Dane's Q-05) live with the rooms */, costs: data.costs, floorPct: rules.marginFloorPct, pricing: { ...livePricing, gstRule: quote.gstRule ?? null }, tradeMarkups: data.tradeMarkups /* (item 6b, the wave's landing) the studio's trade defaults — {} for a member who doesn't see costs */, trades,
@@ -772,6 +772,7 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
     : approvalRouteNow.kind === 'pick' ? `a member on the ${approvalPlace} you pick checks it`
     : approvalRouteNow.kind === 'alone' ? `you’re alone on the ${approvalPlace}: approve it yourself after its checks, or send it to an Owner or an Admin,` : null
   const quoteSend = useQuoteSend({
+    bannerMoves: true,   // (the sales demo 2026-11-30, Q14) the sent banner carries "Move to Quote Sent" — the snackbar leaves it
     approvalAsk: { route: approvalRouteNow, studioNames, where: approvalWhere, place: approvalPlace, checks: sendCheckList, onShowLines },
     changes: sendChanges,
     quote: { id: quote.id, number: quote.number, leadId: lead.id, version, confirmToken: quote.confirmToken }, status: status as QuoteStatus, lead: { name: lead.name, phone: lead.phone }, studioName: studio.name,
@@ -928,7 +929,7 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
           /* (REG-1066, F-07) a variation order's approval moves the contract: into or out of Confirmed is an Owner's or an Admin's, never on a
              completed project — the row says the rule; for them Confirmed opens Mark as approved by the client (when and how) */
           const voMove = !!data.variation && s !== status && isApprovedVariation(s) !== isApprovedVariation(status)
-          const voWhy = voMove && data.variation ? data.variation.locked ?? (data.variation.marks ? null : MARK_RULE) : null
+          const voWhy = voMove && data.variation ? data.variation.locked ?? (data.variation.marks ? null : MARK_RULE) : revertBlock({ target: s, current: status, variation: !!data.variation })   // (the sales demo 2026-11-30, Q4) a quote's agreed lines go back through Revise — the row says so
           const marksIt = voMove && !voWhy && isApprovedVariation(s)
           return (
             <DropdownItem key={s} role="menuitemradio" checked={s === status} selected={false} disabled={approverOnly || waits || !!voWhy} title={voWhy ?? undefined}
@@ -1091,7 +1092,7 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
               savedLabel={savedLabel(updatedAt, clock)} saveState={saveState} saveWords={saveWords}   /* (Yash's designs 2026-11-05, B1) · (Cut 8 — rbh2) 'Not saved — <the rule>' */
               renameBlock={lockRule}   /* (B14) the title is one of the details the client agreed */
               review={reviewOnly}   /* (Cut 9 — G1) */
-              canSend={quoteSend.canSend} sendKind={quoteSend.kind} sendHint={quoteSend.hint} statusSlot={cs?.waiting ? <>{statusPill}<ToCountersignChip waitsOn={cs.mine ? null : cs.rule.who === 'preparer' && cs.preparerName ? cs.preparerName : 'an Owner or an Admin'} /></> : statusPill}
+              canSend={quoteSend.canSend} sendQuiet={offersQuoteSent(lead.stage, status) && !reviewOnly} sendKind={quoteSend.kind} sendHint={quoteSend.hint} statusSlot={cs?.waiting ? <>{statusPill}<ToCountersignChip waitsOn={cs.mine ? null : cs.rule.who === 'preparer' && cs.preparerName ? cs.preparerName : 'an Owner or an Admin'} /></> : statusPill}
               onSwitch={(id) => router.push(withFrom(`/quotes/${id}`, from))}
               onSend={quoteSend.send} onMenu={onMenu} onClose={close}
               clientViewOn={clientView} onClientView={() => setClientView((o) => !o)}
@@ -1235,7 +1236,7 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
         <SaveAsTemplateDialog open={saveAsOpen} defaultName={`${general.title || quote.number} template`} busy={templateBusy} onClose={() => setSaveAsOpen(false)} onSave={saveAsTemplate}
                               clientChanges={saveAsOpen ? clientViewWords(clientPaneView, clientViewFromDesign(clientPaneDesign)) : []} />   {/* (pending calls 2026-11-03, card c31) */}
         {/* (REG-538) Change template on a Draft: apply its defaults? — then the regroup question, if any. */}
-        <ConfirmDialog open={applyTpl !== null} title={applyTpl ? `Apply ${applyTpl.name}’s defaults to this quote?` : ''} tone="primary" confirmLabel="Apply defaults" cancelLabel="Keep mine"
+        <ConfirmDialog open={applyTpl !== null} title={applyTpl ? `Apply ${possessive(applyTpl.name)} defaults to this quote?` : ''} tone="primary" confirmLabel="Apply defaults" cancelLabel="Keep mine"
                        message="Its payment schedule, validity, GST and signature settings, Terms and Notes templates and working columns replace what this quote has. Your lines stay as they are."
                        onCancel={closeApply} onConfirm={doApplyDefaults} />
         <RenameQuoteDialog open={renameOpen} title={general.title} onClose={() => setRenameOpen(false)} onSave={(title) => changeGeneral({ title })} />
@@ -1257,7 +1258,7 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
         <ReviseDialog open={reviseOpen} version={version} number={quote.number} r={rNames} keyed={keyedRevisions}
                       message={data.variation
                         ? `${vTitle(version)} is kept as it stands — ${variationLabel({ status })}, ${signedMoney(amountMinor)} — and opens read-only from Version history. The variation order becomes a Draft again under ${quote.number} with the same lines, ready for the changes.${voApproved ? ` Its approval stops counting: the contract goes back to ${money2(data.variation.contractMinor)} until ${clientFirst} approves ${vPhrase(version + 1)}, and the unsent invoices follow.` : ''}`
-                        : `${vTitle(version)} is kept as it stands — ${quoteStatusLabel(status)}, ${money2(amountMinor)} — and opens read-only from Version history. The quote becomes a Draft again under ${quote.number} with the same lines, ready for the changes.${data.contract?.status === 'Sent to Client' ? ` ${lead.name.trim().split(/\s+/)[0] || 'The client'}’s signing link for ${data.contract.title} waits until ${vPhrase(version + 1)} is sent.` : ''}`}   /* (S42 B-01) said before the press: the open signing link waits for the new version */
+                        : `${vTitle(version)} is kept as it stands — ${quoteStatusLabel(status)}, ${money2(amountMinor)} — and opens read-only from Version history. The quote becomes a Draft again under ${quote.number} with the same lines, ready for the changes.${data.contract?.status === 'Sent to Client' ? ` ${possessive(lead.name.trim().split(/\s+/)[0] || 'The client')} signing link for ${data.contract.title} waits until ${vPhrase(version + 1)} is sent.` : ''}`}   /* (S42 B-01) said before the press: the open signing link waits for the new version */
                       onClose={() => setReviseOpen(false)} onRevise={doRevise} />
         <DeleteQuotesDialog open={deleteOpen} count={1} onNo={() => setDeleteOpen(false)}
                             onYes={() => { setDeleteOpen(false); void run('delete the quote', async () => { const r = await deleteQuotes([quote.id]); if (!('deleted' in r) || !r.deleted) { snackbar({ message: r.error ?? DELETE_RULE }); return } snackbar({ message: data.variation ? `${quote.number} deleted — find it under Payments › Deleted variation orders` : 'Quote deleted — find it under Deleted Quotes' })   /* (fix-G, G-11) a variation order comes back from its project's Money tab */; router.push(backHref) }) }} />

@@ -43,13 +43,19 @@ const LEAD = sql(`select lead_id from quotes where id='${Q1}'`)
     await page.getByRole('complementary', { name: 'Create' }).getByRole('button', { name: 'Price book', exact: true }).click(); await page.waitForTimeout(600)   // (Vicky 2026-10-29: brought back) the Create strip's Price book tile (the calm UI build had sent it to Create ▾ › From Price book)
     const dlg = page.getByRole('dialog', { name: 'Price book' })
     const rows = await dlg.getByTestId('folder-pick-row').allInnerTexts()
-    ok('My Items opens on its folders, then what sits at the top', rows.length === 2 && /Kitchen/.test(rows[0]) && /Wet works/.test(rows[1]), rows.map((r) => r.replace(/\n/g, ' ')).join(' | '))
-    await dlg.getByRole('button', { name: 'Open folder Wet works' }).click(); await page.waitForTimeout(300)
-    ok('inside Wet works: the crumb and its four items', /(?<!My )Items\s*\/\s*Wet works/.test((await dlg.getByTestId('folder-crumbs').innerText()).replace(/\n/g, ' ')) && await dlg.getByTestId('book-item').count() === 4)   // (the close-out round 2026-10-31, a deliberate change) C-122: the Price book is named, not "My Items" / "My Sections"
+    /* (the sales demo 2026-12-01, a deliberate change) the Price book is organised by trade now (eight folders, the items the demo's quotes price): the rule — it opens on its folders,
+       then what sits at the top — reads the folders and their items from the records */
+    const bookFolders = sql(`select name from library_folders where library='book-items' and deleted_at is null order by name`).split('\n').filter(Boolean)
+    ok('My Items opens on its folders, then what sits at the top', rows.length === bookFolders.length && bookFolders.every((n) => rows.some((r) => r.includes(n))) && (await dlg.getByTestId('book-item').count()) === Number(sql(`select count(*) from price_book_items where folder_id is null and deleted_at is null and status='live'`)), rows.map((r) => r.replace(/\n/g, ' ')).join(' | '))
+    const [pickFolder, pickCount] = sql(`select f.name || '|' || count(*) from price_book_items i join library_folders f on f.id = i.folder_id where f.library='book-items' and f.deleted_at is null and i.deleted_at is null and i.status='live' group by f.id order by count(*), f.name limit 1`).split('|')
+    await dlg.getByRole('button', { name: `Open folder ${pickFolder}` }).click(); await page.waitForTimeout(300)
+    ok(`inside ${pickFolder}: the crumb and its ${pickCount} items`, new RegExp(`(?<!My )Items\\s*\\/\\s*${pickFolder}`).test((await dlg.getByTestId('folder-crumbs').innerText()).replace(/\n/g, ' ')) && await dlg.getByTestId('book-item').count() === Number(pickCount))   // (the close-out round 2026-10-31, a deliberate change) C-122: the Price book is named, not "My Items" / "My Sections"
     await shot(page, 'pick-02-price-book-1440')
     await dlg.getByRole('searchbox').fill('tiles'); await page.waitForTimeout(300)
     const hits = await dlg.getByTestId('book-item').allInnerTexts()
-    ok('a search reaches every folder and says where', hits.length >= 2 && hits.every((h) => /Wet works/.test(h)), hits.map((h) => h.replace(/\n/g, ' ').slice(0, 50)).join(' | '))
+    const hitFolders = new Set(sql(`select distinct f.name from price_book_items i join library_folders f on f.id = i.folder_id where lower(i.name) like '%tiles%' and i.deleted_at is null and i.status='live'`).split('\n').filter(Boolean))
+    const allFolderNames = sql(`select name from library_folders where library='book-items'`).split('\n').filter(Boolean)
+    ok('a search reaches every folder and says where', hits.length >= 2 && hitFolders.size >= 2 && [...hitFolders].every((f) => hits.some((h) => h.includes(f))) && hits.every((h) => allFolderNames.some((f) => h.includes(f))), hits.map((h) => h.replace(/\n/g, ' ').slice(0, 50)).join(' | '))
     await dlg.getByRole('searchbox').fill('')
     await dlg.getByRole('radio', { name: /^Sections/ }).click(); await page.waitForTimeout(300)   // (the close-out round 2026-10-31, a deliberate change) C-122: the Price book is named, not "My Items" / "My Sections"
     ok('My Sections has its own folders', await dlg.getByRole('button', { name: 'Open folder Bathrooms' }).isVisible())
@@ -97,7 +103,7 @@ const LEAD = sql(`select lead_id from quotes where id='${Q1}'`)
     const rows = await page.getByTestId('folder-pick-row').allInnerTexts()
     ok('Choose Template opens on the folders', rows.length === 2 && /Lead follow-up/.test(rows[0]) && /Meetings/.test(rows[1]), rows.map((r) => r.replace(/\n/g, ' ')).join(' | '))
     await page.getByRole('button', { name: 'Open folder Lead follow-up' }).click(); await page.waitForTimeout(300)
-    ok('inside a folder: the crumb and its template', await page.getByTestId('folder-crumbs').isVisible() && await page.getByRole('radio').filter({ hasText: 'Leads Template' }).count() === 1)
+    ok('inside a folder: the crumb and its template', await page.getByTestId('folder-crumbs').isVisible() && await page.getByRole('radio').count() === Number(sql(`select count(*) from task_templates t join library_folders f on f.id = t.folder_id where f.name = 'Lead follow-up' and t.deleted_at is null`)))   // (the sales demo 2026-12-01, a deliberate change) the folder holds the demo's three follow-up templates: the rule is the folder lists what it holds
     await shot(page, 'pick-06-tasks-1440')
   })
 

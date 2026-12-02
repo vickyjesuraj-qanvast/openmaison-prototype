@@ -159,7 +159,7 @@ export function meetingsReport(facts: readonly MeetingFact[], objections: readon
 
   /* Coaching — 1.0's rule (0.8 × the studio's), then the item left out most */
   const eligible = members.filter((m) => m.meetings >= 2)
-  const best = eligible.length ? Math.max(...eligible.map((m) => m.aheadShare ?? 0)) : null   // (the restore 2026-10-31 — R-307) 1.0's "best" share, back on the line
+  const best = eligible.length ? Math.max(studioShare ?? 0, ...eligible.map((m) => m.aheadShare ?? 0)) : null   // (the sales demo 2026-11-30, F12) the best is never below the studio's own   // (the restore 2026-10-31 — R-307) 1.0's "best" share, back on the line
   const coaching: CoachRow[] = []
   if (studioShare !== null && studioShare > 0) {
     for (const m of eligible.filter((x) => x.aheadShare !== null && x.aheadShare < 0.8 * studioShare).sort((a, b) => (a.aheadShare ?? 0) - (b.aheadShare ?? 0))) {

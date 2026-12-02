@@ -107,7 +107,7 @@ const num = (s) => Number(String(s ?? '').replace(/[^0-9.]/g, '') || NaN)
        the page's title and its sentence the greeting's line — the day, what needs you, what is new since the mark) */
     const title = await p.getByTestId('greeting-title').innerText()
     const line = await p.getByTestId('greeting-line').innerText()
-    ok(/^Good (morning|afternoon|evening), Dane$/.test(title.trim()), 'the greeting is the page’s title, by name', title)
+    ok(/^Good (morning|afternoon|evening), Dane( Lim)?$/.test(title.trim()), 'the greeting is the page’s title, by name', title)   // (the sales demo 2026-12-01, a deliberate change) members carry first and last names now; the greeting says the name the studio wrote
     /* (the calm pass 2026-10-26, a deliberate change — lane C1) the line's dots cling to the words before them (a no-break space), so a narrow
        line breaks after a dot: read any space */
     ok(/^(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday) \d{1,2} \w+\s·\s/.test(line.trim()), 'its line names the day by the studio’s clock', line.slice(0, 60))
@@ -289,7 +289,7 @@ const num = (s) => Number(String(s ?? '').replace(/[^0-9.]/g, '') || NaN)
     /* (Dashboard redesign 2026-10-26, a deliberate change — lane D3) Site updates is On site (P-09): the week's photos, each opening its update */
     const upd = p.getByTestId('site-photo').first()
     if (await upd.count()) {
-      const updTitle = (await upd.getAttribute('aria-label')).replace(/ — .*$/, '').trim()
+      const updTitle = (await upd.getAttribute('aria-label')).replace(/ — .*$/, '').replace(/ · \d{1,2} [A-Z][a-z]{2}( ’\d\d)?$/, '').trim()   // (the sales demo 2026-12-01, a deliberate change) an update with no photo still shows as a tile named "title · day" — the title is what the Updates page holds
       ok(/\/updates\?open=[^&]+&from=%2Fdashboard/.test(await upd.getAttribute('href')), 'a site photo opens its update on its project’s Updates, with the way back')
       await upd.click(); await p.waitForURL(/\/updates/, { timeout: 15000 }).catch(() => {}); await settle(p, 1800)
       ok(/\/projects\/[^/]+\/updates/.test(new URL(p.url()).pathname) && (await p.locator('main').innerText()).includes(updTitle), `…and lands there (“${updTitle}”)`)

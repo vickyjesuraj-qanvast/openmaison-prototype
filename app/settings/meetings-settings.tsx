@@ -29,6 +29,7 @@ import {
   type CompetitorRow, type MeetingsSettingsData, type OwnChecklistItem,
 } from './meetings-actions'
 import { ModuleHead } from './module-head'
+import { FoldTitle } from './fold-title'   // (the sales demo 2026-11-30, F10) a card that folds
 import styles from './settings.module.css'
 import own from './meetings-settings.module.css'
 import band from './studio-settings.module.css'   // Who may do what's group band: the card table's head band across the row
@@ -77,8 +78,8 @@ function offLine(key: FeatureKey, what: string) {
   return <span className={styles.settingHelp} data-testid={`meetings-off-${key}`}>{`${label} is off — meetings don’t show ${what}. Switch it on under `}<HelpLink href="#meetings-features">{MEETING_CARDS.features.title}</HelpLink>.</span>
 }
 
-function CardHead({ title, help, off }: { title: string; help: string; off?: ReactNode }) {
-  return <div className={styles.settingHead}><span className={styles.settingTitle}>{title}</span><span className={styles.settingHelp}>{help}</span>{off}</div>
+function CardHead({ title, help, off, open = false }: { title: string; help: string; off?: ReactNode; /** (the sales demo 2026-11-30, F10) the module's first card, drawn open */ open?: boolean }) {
+  return <div className={styles.settingHead}><FoldTitle open={open}>{title}</FoldTitle><span className={styles.settingHelp}>{help}</span>{off}</div>
 }
 
 /* ── 1 · During a meeting ── */
@@ -98,8 +99,8 @@ function FeaturesCard({ features, setFeatures, canManage }: { features: Features
     } catch (e) { fail(e) }
   }
   return (
-    <div className={styles.setting} data-testid="meetings-features" id="meetings-features">
-      <CardHead {...MEETING_CARDS.features} />
+    <div className={styles.setting} data-testid="meetings-features" data-fold-card="" data-open="" id="meetings-features">
+      <CardHead {...MEETING_CARDS.features} open />
       <div className={`${styles.eventTable} ${own.features}`} role="table" aria-label={MEETING_CARDS.features.title} data-card-table="">
         <div className={`${styles.eventHead} ${own.row}`} role="row"><span role="columnheader">Part</span><span role="columnheader" className={styles.eventCol}>On</span></div>
         {FEATURES.map((f) => (
@@ -147,7 +148,7 @@ function DealScoreCard({ initial, canManage, off }: { initial: Weights; canManag
     } catch (e) { snackbar({ message: couldnt('save the deal score', refusalOf(e)) }); return false } finally { setBusy(false) }
   }
   return (
-    <div className={styles.setting} data-testid="meetings-score" id="meetings-score">
+    <div className={styles.setting} data-testid="meetings-score" data-fold-card="" id="meetings-score">
       {/* (UX audit S2) weights typed and not saved ask before any move inside the app — Save · Discard · Keep editing */}
       <LeaveGuard dirty={canManage && dirty} what="the deal score" onSave={save} onDiscard={() => setDraft(draftOf(saved))} />
       <CardHead {...MEETING_CARDS.score} off={off} />
@@ -228,7 +229,7 @@ function ChecklistsCard({ initial, canManage, off }: { initial: OwnChecklistItem
     } catch (e) { snackbar({ message: couldnt(cur ? 'save the item' : 'add the item', refusalOf(e)) }); return false }
   }
   return (
-    <div className={styles.setting} data-testid="meetings-checklists" id="meetings-checklists">
+    <div className={styles.setting} data-testid="meetings-checklists" data-fold-card="" id="meetings-checklists">
       <CardHead {...MEETING_CARDS.checklists} off={off} />
       <ChipRail label="Kind of meeting">
         <Chips label="Kind of meeting" options={AIMS.map((a) => ({ value: a.key, label: a.label }))} value={aim} onChange={(v) => setAim(v as AimKey)} testId="meetings-aim-chips" />
@@ -324,7 +325,7 @@ function ChecklistItemDialog({ open, item, aim, onClose, onSave }: {
 const platformOf = (key: string) => { const m = /^sg:(\d+)$/.exec(key); return m ? SG_DEFAULTS[Number(m[1]) - 1] ?? null : null }
 /** A platform answer whose words the studio changed (switching one off alone changes nothing it says). */
 const isEdited = (a: ObjectionAnswer) => { if (!a.platform) return false; const d = platformOf(a.key); return !!d && (a.title !== d.title || (a.context ?? '') !== (d.context ?? '') || a.answer !== d.answer) }
-const markerOf = (a: ObjectionAnswer) => (!a.platform ? 'Your studio' : isEdited(a) ? 'Platform · edited' : 'Platform')   // (invented copy)
+const markerOf = (a: ObjectionAnswer) => (!a.platform ? 'Your studio' : isEdited(a) ? 'OpenMaison · edited' : 'OpenMaison')   // (invented copy)
 type AnswerDraft = { key: string | null; kind: string; title: string; context: string; answer: string; platform: boolean }
 
 function AnswersCard({ initial, canManage, off }: { initial: ObjectionAnswer[]; canManage: boolean; off: ReactNode }) {
@@ -355,15 +356,15 @@ function AnswersCard({ initial, canManage, off }: { initial: ObjectionAnswer[]; 
     if (!canManage) { snackbar({ message: LOCKED }); return }
     try {
       const r = await resetObjectionAnswer(a.key)
-      if ('error' in r) { fail('put the platform’s answer back', r.error); return }
+      if ('error' in r) { fail('put OpenMaison’s answer back', r.error); return }
       setAnswers(r.answers)
       const was = r.was
-      snackbar({ message: `${quoted(platformOf(a.key)?.title ?? a.title)} says the platform’s answer again`, actionLabel: 'Undo', onAction: () => { void (async () => {   // (invented copy)
+      snackbar({ message: `${quoted(platformOf(a.key)?.title ?? a.title)} says OpenMaison’s answer again`, actionLabel: 'Undo', onAction: () => { void (async () => {   // (invented copy)
         const b = await saveObjectionAnswer({ key: a.key, kind: a.kind, title: was.title, context: was.context, answer: was.answer }).catch((e: unknown) => ({ error: refusalOf(e) ?? '' }))
         if ('error' in b) { fail('put your answer back', b.error); return }
         setAnswers(b.answers); snackbar({ message: 'Your answer is back' })   // (invented copy)
       })() } })
-    } catch (e) { fail('put the platform’s answer back', e) }
+    } catch (e) { fail('put OpenMaison’s answer back', e) }
   }
   const remove = async (a: ObjectionAnswer) => {
     setMenu(null)
@@ -395,7 +396,7 @@ function AnswersCard({ initial, canManage, off }: { initial: ObjectionAnswer[]; 
   const open = (a: ObjectionAnswer) => { setMenu(null); setEditing({ key: a.key, kind: a.kind, title: a.title, context: a.context ?? '', answer: a.answer, platform: a.platform }) }
 
   return (
-    <div className={styles.setting} data-testid="meetings-answers" id="meetings-answers">
+    <div className={styles.setting} data-testid="meetings-answers" data-fold-card="" id="meetings-answers">
       <CardHead {...MEETING_CARDS.answers} off={off} />
       <ChipRail label="Kind of objection">
         <Chips label="Kind of objection" options={[{ value: 'all', label: 'All' }, ...OBJECTION_KINDS.map((k) => ({ value: k.key, label: k.label }))]} value={kind} onChange={setKind} testId="meetings-kind-chips" />
@@ -426,10 +427,10 @@ function AnswersCard({ initial, canManage, off }: { initial: ObjectionAnswer[]; 
                         </Tooltip>
                         <PortalMenu open={menu === a.key} anchor={anchor} onClose={() => setMenu(null)} align="right" width={MENU_WIDTH.detail} role="menu" sheetTitle={a.title}>
                           <DropdownItem onSelect={() => open(a)}>Edit</DropdownItem>
-                          {isEdited(a) ? <DropdownItem onSelect={() => { void reset(a) }} help="Back to the words the platform gives every studio">Reset to the platform’s answer</DropdownItem> : null}   {/* (invented copy) */}
+                          {isEdited(a) ? <DropdownItem onSelect={() => { void reset(a) }} help="Back to the words OpenMaison gives every studio">Reset to OpenMaison’s answer</DropdownItem> : null}   {/* (invented copy) */}
                           <DropdownDivider />
                           {a.platform
-                            ? <DropdownItem disabled title="A platform answer can’t be removed — switch it off instead" onSelect={() => setMenu(null)}>Remove</DropdownItem>   /* (invented copy) the server's rule */
+                            ? <DropdownItem disabled title="An OpenMaison answer can’t be removed — switch it off instead" onSelect={() => setMenu(null)}>Remove</DropdownItem>   /* (invented copy) the server's rule */
                             : <DropdownItem tone="danger" onSelect={() => { void remove(a) }}>Remove</DropdownItem>}
                         </PortalMenu>
                       </>
@@ -468,12 +469,12 @@ function AnswerDialog({ draft, onClose, onSave }: { draft: AnswerDraft | null; o
   }
   const set = (patch: Partial<AnswerDraft>) => setD((x) => (x ? { ...x, ...patch } : x))
   return (
-    <Dialog open={!!draft} onClose={onClose} title={draft?.key ? 'Edit answer' : 'Add an answer'} subtitle={draft?.key ? (draft.platform ? 'Platform answer' : 'Your studio’s answer') : undefined} size="modal" width={600} closeOnScrim={false}
+    <Dialog open={!!draft} onClose={onClose} title={draft?.key ? 'Edit answer' : 'Add an answer'} subtitle={draft?.key ? (draft.platform ? 'OpenMaison answer' : 'Your studio’s answer') : undefined} size="modal" width={600} closeOnScrim={false}
             footer={<><Button variant="secondary" appearance="outlined" onPress={onClose} isDisabled={busy}>Cancel</Button><Button onPress={() => { void submit() }} isDisabled={busy} data-testid="meetings-answer-save">{busy ? 'Saving…' : draft?.key ? 'Save' : 'Add'}</Button></>}>
       {d ? (
         <div className={styles.entryForm} data-testid="meetings-answer-dialog">
           <TextField label="Kind" mode="select" options={OBJECTION_KINDS.map((k) => k.label)} value={kindLabel(d.kind)} disabled={d.platform}
-                     onChange={(v) => set({ kind: OBJECTION_KINDS.find((k) => k.label === v)?.key ?? d.kind })} helper={d.platform ? 'A platform answer keeps its kind' : undefined} />   {/* (invented copy) */}
+                     onChange={(v) => set({ kind: OBJECTION_KINDS.find((k) => k.label === v)?.key ?? d.kind })} helper={d.platform ? 'An OpenMaison answer keeps its kind' : undefined} />   {/* (invented copy) */}
           <TextField label="What the client says" required value={d.title} onChange={(v) => set({ title: v })} maxLength={160} trailingIcon={null} autoFocus={!draft?.key} error={pressed ? errTitle : undefined} />
           <TextField label="When it comes up (optional)" value={d.context} onChange={(v) => set({ context: v })} maxLength={400} multiline={2} trailingIcon={null} />
           <TextField label="Your answer" required value={d.answer} onChange={(v) => set({ answer: v })} maxLength={2000} multiline={6} trailingIcon={null} error={pressed ? errAnswer : undefined} />
@@ -535,7 +536,7 @@ function CompetitorsCard({ initial, canManage }: { initial: CompetitorRow[]; can
   }
   const addError = taken(adding)
   return (
-    <div className={styles.setting} data-testid="meetings-competitors" id="meetings-competitors">
+    <div className={styles.setting} data-testid="meetings-competitors" data-fold-card="" id="meetings-competitors">
       <CardHead {...MEETING_CARDS.competitors} />
       {rows.length ? (
         <div className={`${styles.eventTable} ${own.rivals}`} role="table" aria-label={MEETING_CARDS.competitors.title} data-card-table="">

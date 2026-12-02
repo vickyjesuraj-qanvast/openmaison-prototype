@@ -33,7 +33,7 @@ let pass = 0, fail = 0
 const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } else { fail++; console.log('  ✗', name) } }
 const as = (member) => sql(`update members set is_you = (id = '${member}')`)
 const P = (n) => sql(`select id from projects where number='${n}'`)
-const money = (s) => Number(String(s).replace(/[^0-9.-]/g, '')) || 0
+const money = (s) => Number(String(s).replace(/−/g, '-').replace(/[^0-9.-]/g, '')) || 0   // (the sales demo 2026-12-01, a deliberate change) a Net below zero prints with the typographic minus ("−S$27,067.37") now that the demo owes more than it is owed
 
 /* the brand record is put back whole, through a file (it holds pictures) */
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pm-c-'))

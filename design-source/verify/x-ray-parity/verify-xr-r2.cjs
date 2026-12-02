@@ -1,3 +1,4 @@
+// (the sales demo 2026-11-30, a deliberate change — REG-7468) the three reference studios are shown under invented names: Tembusu Loft Design (was Flo Design) · Kopi Lane Interiors (was Cove Interior) · Ninefold Studio (was D-y-e-l); the fixture files keep their own words and still read.
 // Quote X-Ray parity round 2 (REG-639) — reading the files, finding the way: spreadsheets read for real and every file read on pick
 // (names by whole words, types and size); the setup's picks (find as you type, one quote chosen, an empty quote refused, a lead with
 // no quote, Upload stays with the lead); crumbs, Back and scope everywhere; the quote rows' menus; every comparison in Recent with a
@@ -12,7 +13,9 @@ const sql = (q) => execSync(`sqlite3 "${DB}" "${q.replace(/"/g, '\\"')}"`).toStr
 async function step(name, fn) { try { await fn() } catch (e) { ok(name, false, e.message.split('\n').filter((l) => /waiting for|intercepts|Timeout|Error|expected/.test(l)).slice(0, 4).join(' | ')) } finally { sql(`update members set is_you = case id when 'dane' then 1 else 0 end`) } }
 async function ready(page) { await page.waitForLoadState('networkidle').catch(() => {}); await page.waitForTimeout(900) }
 const FILES = `${S}/xr-files`; fs.mkdirSync(FILES, { recursive: true })
-const referenceBytes = require(require('path').resolve(__dirname, '../../..', 'design-source/verify/x-ray-parity/fixtures/reference-file.cjs'))   // (S42 E-05) a reference quote is read by its words, never its name
+const referenceBytes0 = require(require('path').resolve(__dirname, '../../..', 'design-source/verify/x-ray-parity/fixtures/reference-file.cjs'))   // (S42 E-05) a reference quote is read by its words, never its name
+/* (the sales demo 2026-12-01, a deliberate change) the three reference studios show under invented names (REG-7468) while the fixture files keep their own words: the helper finds a fixture by its old studio word, so the probe's file name is read through the old name (the shared helper is not touched) */
+const referenceBytes = (name) => referenceBytes0(String(name).replace(/Tembusu Loft Design/i, 'Flo Design').replace(/Kopi Lane Interiors/i, 'Cove Interior').replace(/Ninefold Studio/i, 'Dyel'))
 const file = (name, body = '%PDF-1.4 probe') => { const p = `${FILES}/${name}`; fs.writeFileSync(p, body === '%PDF-1.4 probe' ? referenceBytes(name) ?? body : body); return p }
 const VIV = sql(`select id from leads where name='Vivien Lee'`), OLIVIA = sql(`select id from leads where name='Olivia Martinez'`), ARJUN = sql(`select id from leads where name='Arjun Mehta'`)
 const Q8 = sql(`select id from quotes where number='OM-10008'`), Q1 = sql(`select id from quotes where number='OM-10001'`)
@@ -30,21 +33,21 @@ const CSV = 'Item,Qty,Unit,Unit price,Trade,Room\nKitchen top and bottom cabinet
     await page.goto(`${BASE}/quote-x-ray`); await ready(page)
     const input = () => setup().locator('input[type=file]').last()
     await input().setInputFiles(file('floor plan.pdf')); await page.waitForTimeout(900)
-    ok('"floor plan.pdf" is not Flo Design — unreadable, said at once', /We couldn’t read this one — a spreadsheet of their quote reads best\./.test(await setup().innerText()) && (await setup().getByTestId('xray-file').count()) === 0)
+    ok('"floor plan.pdf" is not Tembusu Loft Design — unreadable, said at once', /We couldn’t read this one — a spreadsheet of their quote reads best\./.test(await setup().innerText()) && (await setup().getByTestId('xray-file').count()) === 0)
     await input().setInputFiles(file('site notes.docx', 'x')); await page.waitForTimeout(400)
     ok('a Word file is refused by type', /We can read PDF, PNG, JPG, WebP, CSV and XLSX files\./.test(await setup().innerText()))
     const big = `${FILES}/huge scan.pdf`; fs.writeFileSync(big, Buffer.alloc(10.5 * 1024 * 1024))
     await input().setInputFiles(big); await page.waitForTimeout(400)
     ok('over 10 MB is refused by size', /huge scan\.pdf is over 10 MB\./.test(await setup().innerText()))
-    await input().setInputFiles(file('Flo Design Sample Quotation.pdf')); await page.waitForTimeout(1200)
+    await input().setInputFiles(file('Tembusu Loft Design Sample Quotation.pdf')); await page.waitForTimeout(1200)
     const tile = setup().getByTestId('xray-file')
-    ok('a reference reads as its studio, lines and total', /28 items\s*read from Flo Design’s quote · S\$31,140\.00/.test(await tile.innerText()), (await tile.innerText()).replace(/\n/g, ' '))
+    ok('a reference reads as its studio, lines and total', /28 items\s*read from Tembusu Loft Design’s quote · S\$31,140\.00/.test(await tile.innerText()), (await tile.innerText()).replace(/\n/g, ' '))
     ok('the file row has no stock thumbnail', (await setup().locator('img').count()) === 0)
     await shot('01-read-on-pick')
   })
 
   await step('a spreadsheet is read for real, named by the studio', async () => {
-    await setup().getByRole('button', { name: /^Remove Flo Design/ }).click()
+    await setup().getByRole('button', { name: /^Remove Tembusu Loft Design/ }).click()
     await setup().locator('input[type=file]').last().setInputFiles(file('acme-quote.csv', CSV)); await page.waitForTimeout(1200)
     const t = await setup().getByTestId('xray-file').innerText()
     ok('five lines read, S$17,730.00', /5 items\s*read · S\$17,730\.00/.test(t), t.replace(/\n/g, ' '))   // (the calm UI build 2026-10-27, a deliberate change) — T-01: a quote's lines are items
@@ -78,7 +81,7 @@ const CSV = 'Item,Qty,Unit,Unit price,Trade,Room\nKitchen top and bottom cabinet
 
   await step('a run from the lead’s page comes back to it', async () => {
     await page.goto(`${BASE}/quote-x-ray?lead=${VIV}&from=${encodeURIComponent(`/leads/${VIV}`)}`); await ready(page)
-    await setup().locator('input[type=file]').last().setInputFiles(file('Cove Interior Quotation.pdf')); await page.waitForTimeout(1200)
+    await setup().locator('input[type=file]').last().setInputFiles(file('Kopi Lane Interiors Quotation.pdf')); await page.waitForTimeout(1200)
     await setup().getByRole('button', { name: 'Compare' }).click()
     await page.waitForURL(/\/quote-x-ray\/[0-9a-f-]{36}/, { timeout: 20000 }); await ready(page)
     await page.getByRole('link', { name: 'Back' }).first().click().catch(async () => { await page.getByRole('button', { name: 'Back' }).first().click() })
@@ -98,8 +101,8 @@ const CSV = 'Item,Qty,Unit,Unit price,Trade,Room\nKitchen top and bottom cabinet
     await shot('03-no-quote')
     await none.getByRole('button', { name: 'Upload your quote instead' }).click(); await page.waitForTimeout(400)
     ok('Upload two quotes, the lead kept', (await setup().getByTestId('xray-lead').innerText()).includes('Arjun Mehta'))
-    await setup().locator('input[type=file]').first().setInputFiles(file('Dyel Sales Contract.pdf')); await page.waitForTimeout(1100)
-    await setup().locator('input[type=file]').first().setInputFiles(file('Flo Design Sample Quotation.pdf')); await page.waitForTimeout(1100)
+    await setup().locator('input[type=file]').first().setInputFiles(file('Ninefold Studio Sales Contract.pdf')); await page.waitForTimeout(1100)
+    await setup().locator('input[type=file]').first().setInputFiles(file('Tembusu Loft Design Sample Quotation.pdf')); await page.waitForTimeout(1100)
     await setup().getByRole('button', { name: 'Compare' }).click()
     await page.waitForURL(/\/quote-x-ray\/[0-9a-f-]{36}/, { timeout: 20000 }); await ready(page)
     const id = page.url().match(/quote-x-ray\/([0-9a-f-]{36})/)[1]
@@ -141,9 +144,9 @@ const CSV = 'Item,Qty,Unit,Unit price,Trade,Room\nKitchen top and bottom cabinet
     await page.goto(`${BASE}/quote-x-ray`); await ready(page)
     const all = Number(sql(`select count(*) from quote_comparisons`))
     ok('Recent lists every one, not 20', (await page.getByTestId('xray-recent').count()) === all, `${all}`)
-    await page.getByRole('searchbox', { name: 'Search comparisons' }).fill('Cove'); await page.waitForTimeout(300)
+    await page.getByRole('searchbox', { name: 'Search comparisons' }).fill('Kopi'); await page.waitForTimeout(300)   // (the sales demo 2026-12-01, a deliberate change) the studio reads Kopi Lane Interiors now (was Cove Interior, REG-7468)
     const n = await page.getByTestId('xray-recent').count()
-    ok('the search narrows it', n > 0 && n < all && (await page.getByTestId('xray-recent').allInnerTexts()).every((t) => /Cove/.test(t)))
+    ok('the search narrows it', n > 0 && n < all && (await page.getByTestId('xray-recent').allInnerTexts()).every((t) => /Kopi/.test(t)))
     await shot('04-recent-search')
     await page.goto(`${BASE}/quote-x-ray?lead=${OLIVIA}`); await ready(page)
     ok('Olivia’s own readings still show on her page (past the studio’s newest 20)', (await page.getByTestId('xray-recent').count()) === Number(sql(`select count(*) from quote_comparisons where lead_id='${OLIVIA}'`)))
@@ -162,7 +165,7 @@ const CSV = 'Item,Qty,Unit,Unit price,Trade,Room\nKitchen top and bottom cabinet
     const m = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
     const p = await m.newPage(); await p.goto(`${BASE}/quote-x-ray/${id}`); await ready(p)
     const lbl = await p.locator('[data-testid="xray-row"] [data-col="theirs"]').first().evaluate((el) => getComputedStyle(el, '::before').content)
-    ok('the phone card labels the other side’s figure', /^"?Flo Design"?$/.test(lbl.trim()), lbl)   // (sweep S3) the name sits over the figure
+    ok('the phone card labels the other side’s figure', /^"?Tembusu Loft Design"?$/.test(lbl.trim()), lbl)   // (sweep S3) the name sits over the figure
     await p.getByTestId('xray-items').scrollIntoViewIfNeeded(); await p.screenshot({ path: `${S}/shots-xr2/05-phone-cards.png` })
     const w = await m.newPage(); await w.setViewportSize({ width: 320, height: 800 }); await w.goto(`${BASE}/quote-x-ray`); await ready(w)
     ok('no sideways scroll at 320 on the setup', (await w.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)) <= 0)

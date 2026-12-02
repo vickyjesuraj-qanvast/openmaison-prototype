@@ -123,7 +123,7 @@ export function HangoutsHome({ data }: { data: HangoutsData }) {
 }
 
 /** (REG-4867) the demo's note, word for word — the Demo chip's sentence beside the search */
-const SAMPLE_LINE = 'Sample Hangouts written for the demo — Qanvast’s own events come through its feed.'
+const SAMPLE_LINE = 'Demo data — sample Hangouts. Qanvast’s own events come through its feed.'
 
 function EventCard({ e, runs, busy, onApply, onWithdraw, onOpen }: { e: HangoutListItem; runs: boolean; busy: boolean; onApply: () => void; onWithdraw: () => void; onOpen: () => void }) {
   const taking = e.participation === 'confirmed'

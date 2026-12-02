@@ -1,5 +1,5 @@
 import 'server-only'
-import { receiptExtraOf } from '@/lib/finance/credit-records'   // (pending modules S07)
+import { invoiceCreditLines, receiptExtraOf } from '@/lib/finance/credit-records'   // (pending modules S07)
 import { fetchLiveMethodValues } from './payment-methods-queries'   // (parity map, FB-112) P-D's read
 import { randomUUID } from 'node:crypto'
 import { and, asc, desc, eq, inArray, isNotNull, isNull } from 'drizzle-orm'
@@ -455,7 +455,8 @@ export async function fetchReceiptDoc(projectId: string, paymentId: string): Pro
       payment: { number: pay.receiptNumber, amountMinor: pay.amountMinor, paidOn: pay.paidOn.getTime(), method: pay.method, reference: pay.reference, issuedAt: (pay.confirmedAt ?? pay.createdAt).getTime(), reversed: pay.status === 'reversed' ? { reason: pay.reverseReason ?? '', at: ms(pay.reversedAt) } : null },
       figures: fig,
       layout: d.layout,   // (gaps build B, item 14)
-      extra: await receiptExtraOf(pay.id),   // (pending modules S07 — D-14) the extra kept as the client's credit
+      extra: await receiptExtraOf(pay.id),
+      credits: await invoiceCreditLines(pay.invoiceId),   // (the sales demo 2026-12-01)   // (pending modules S07 — D-14) the extra kept as the client's credit
     },
     project: { id: d.project.id, name: d.project.name },
     payment: view,

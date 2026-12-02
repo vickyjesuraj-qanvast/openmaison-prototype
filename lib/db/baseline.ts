@@ -1,3 +1,4 @@
+import { SALES_DEMO } from '@/lib/demo/sales'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { demoDatabase } from '@/lib/db'
@@ -104,6 +105,7 @@ export async function restoreBaseline(opts: { file?: string; now?: Date } = {}):
   await client.batch(stmts, 'write')   // one transaction: all or nothing
   /* …and the prototype's persona studios come back with it: Urban Home Design is the base with Urban Home's settings (lib/studios/personas.ts),
      written into the file it has, so a browser holding it reads the base on its next page */
-  const personas = await makePersonaStudios({ demo: client, demoUrl: demoDatabase.url, mode: 'all', at: opts.now })
+  /* (the sales demo 2026-11-30, REG-7471) …except in a sales build: no second studio beside the demo (lib/demo/sales.ts) */
+  const personas = SALES_DEMO ? [] : await makePersonaStudios({ demo: client, demoUrl: demoDatabase.url, mode: 'all', at: opts.now })
   return { tables: BASELINE_TABLES.length, rows, demoDay, shiftedDays, creditDays, personas }
 }

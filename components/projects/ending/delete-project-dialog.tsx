@@ -6,6 +6,7 @@ import { DangerButton, Dialog, DialogMessage } from '@/components/om/dialog'
 import { readProjectDelete, type DeleteRead } from '@/app/projects/ending-actions'
 import wizard from '@/components/leads/move-stage/wizard.module.css'   // (parity P-36) the lead's delete subtitle, its own class
 import styles from './ending.module.css'   // (the Projects polish 2026-11-26) the subtitle wraps on a phone
+import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Interiors’", never "Interiors’s"
 
 /**
  * (Projects round 7, Q-26) Delete project… — ConfirmDialog's shape (the house head and foot, 400, the 14/20 message, Cancel + the red verb),
@@ -36,14 +37,14 @@ export function DeleteProjectDialog({ projectId, open, onClose, onDelete, onOpen
   const stage = (d as (DeleteRead & { stage?: string | null }) | null)?.stage ?? null
   const message = failed ?? (!d ? 'Checking the project…'
     : d.block ? `${d.name} can’t be deleted. ${d.block}`
-    : `${d.name} moves to Deleted projects, where an Owner or an Admin can restore it. ${d.direct ? `${d.client}’s details go with it.` : `${d.client}’s lead stays Won — its page offers Make the project again.`}`)
+    : `${d.name} moves to Deleted projects, where an Owner or an Admin can restore it. ${d.direct ? `${possessive(d.client)} details go with it.` : `${possessive(d.client)} lead stays Won — its page offers Make the project again.`}`)
   return (
     /* (fix-E, E-27) a refusal is not a question: the title says what the body says */
     <Dialog open={open} onClose={onClose} title={d?.block ? 'This project can’t be deleted' : 'Delete this project?'} width={400} alert
             subtitle={d ? <span className={`${wizard.subtitle} ${styles.deleteSubtitle}`} data-testid="delete-project-subtitle"><span>{d.name}</span>{stage ? <><span>·</span><span>Current stage: {stage}</span></> : null}</span> : undefined}
             footer={<>
               <Button variant="secondary" appearance="outlined" onPress={onClose}>{d?.block || failed ? 'Close' : 'Cancel'}</Button>
-              {d?.block ? <Button onPress={onOpenMoney} data-testid="delete-open-money">Open Payments</Button>
+              {d?.block ? <Button onPress={onOpenMoney} data-testid="delete-open-money">Open payments</Button>
                 : failed ? null : <DangerButton onClick={onDelete} disabled={!d}>Delete</DangerButton>}
             </>}>
       <span data-testid="delete-project-dialog"><DialogMessage>{message}</DialogMessage></span>

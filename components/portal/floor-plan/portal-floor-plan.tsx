@@ -198,7 +198,13 @@ function Home({ h, data, many, preview }: { h: PortalFloorPlanHome; data: Portal
     router.refresh()
   }
   const actions = { onOpen: setSelected, onStatus: status, onDelete: (m: MarkView) => { void remove(m) }, onComment: comment, onPhoto: (src: string, name: string) => setViewing({ src, name }) }
-  const canvasMarks = shown.map((m) => ({ id: m.id, tool: m.tool, shape: m.shape, side: m.side, status: m.status, mine: m.mine }))
+  /* (the sales demo 2026-11-30, audit F11) on a phone the client reads pins and photos first — the studio's technical marks (zones, boxes, text, sockets,
+     dimensions) fold under "All marks · n", a press away; a mark of the client's own, or one they opened, never folds */
+  const [allMarks, setAllMarks] = useState(false)
+  const plain = (m: MarkView) => m.tool === 'pin' || m.tool === 'photo' || m.mine
+  const folded = phone && !allMarks && !(selected && shown.some((m) => m.id === selected && !plain(m))) && shown.some((m) => !plain(m))
+  const listed = folded ? shown.filter(plain) : shown
+  const canvasMarks = listed.map((m) => ({ id: m.id, tool: m.tool, shape: m.shape, side: m.side, status: m.status, mine: m.mine }))
 
   if (!plan) {
     return (
@@ -256,9 +262,14 @@ function Home({ h, data, many, preview }: { h: PortalFloorPlanHome; data: Portal
           <div className={styles.list} data-testid="portal-plan-marks">
             {marks.length === 0 ? <p className={styles.listEmpty}>{mayAct ? (readFirst ? 'No marks yet. Press Mark up, pick Pin and tap the plan where you have a question.' : 'No marks yet. Pick Pin and tap the plan where you have a question.') : 'No marks yet.'}</p>
               : shown.length === 0 ? <div className={styles.listEmpty}><span>Nothing matches the filter.</span><Button variant="secondary" appearance="text" size="sm" onPress={() => setFilter(ALL_MARKS)}>Show all marks</Button></div>
-                : [...shown].sort((a, b) => b.at - a.at).map((m) => (
-                  <MarkCard key={m.id} m={m} name={markName(m, nums.get(m.id), plan)} open={selected === m.id} studio={false} mayAct={mayAct && !m.id.startsWith('tmp-')} busy={busy === m.id} actions={actions} />
+                : [...listed].sort((a, b) => b.at - a.at).map((m) => (
+                  <MarkCard key={m.id} m={m} name={markName(m, nums.get(m.id), plan)} open={selected === m.id} studio={false} mayAct={mayAct && !m.id.startsWith('tmp-')} busy={busy === m.id} actions={actions} now={data.now} />
                 ))}
+            {phone && shown.some((m) => !plain(m)) ? (
+              <Button variant="secondary" appearance="text" size="sm" onPress={() => setAllMarks((o) => !o)} aria-expanded={!folded} data-testid="portal-plan-all-marks">
+                {folded ? `All marks · ${shown.length}` : 'Fewer marks'}
+              </Button>
+            ) : null}
           </div>
         </aside>
       </div>

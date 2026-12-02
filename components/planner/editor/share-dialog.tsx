@@ -5,7 +5,7 @@ import { Button } from '@/components/ds'
 import { Dialog } from '@/components/om/dialog'
 import { Icon } from '@/components/om/icon'
 import { TextField } from '@/components/om/text-field'
-import { displayDate } from '@/lib/format'
+import { displayDate, possessive } from '@/lib/format'
 import type { LayoutShareFacts } from '@/lib/planner/queries'
 import styles from './share-dialog.module.css'
 
@@ -32,7 +32,7 @@ export function ShareDialog({ open, onClose, name, client, portal, share, change
 }) {
   const [message, setMessage] = useState('')
   const first = client?.name.split(/\s+/)[0] ?? null
-  const portalLine = portal === 'on' ? `It also stays on ${first ?? 'the client'}’s portal, under Designs, while it is shared.`
+  const portalLine = portal === 'on' ? `It also stays on ${possessive(first ?? 'the client')} portal, under Designs, while it is shared.`
     : portal === 'invite' ? `Invite ${first ?? 'the client'} to their portal to keep it there too.`
     : portal === 'off' ? 'Designs is switched off on the client portal — the link alone reaches them.'
     : 'A personal layout shares a link only — link it to a project to put it on the client’s portal too.'

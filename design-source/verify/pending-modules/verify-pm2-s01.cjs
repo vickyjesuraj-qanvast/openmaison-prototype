@@ -89,11 +89,11 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAFklEQVR
     await field(d, 'Name').fill('Dane Probe')
     ok(!(await save.isDisabled()), 'an edit wakes Save changes')
     await d.getByRole('button', { name: 'Discard' }).click(); await settle(d, 300)
-    ok(await field(d, 'Name').inputValue() === 'Dane' && await save.isDisabled(), 'Discard puts the name back')
+    ok(await field(d, 'Name').inputValue() === 'Dane Lim' && await save.isDisabled(), 'Discard puts the name back')   // (the sales demo 2026-12-01, a deliberate change) members carry first and last names now
     await field(d, 'Name').fill('')
     await save.click(); await settle(d, 400)
     ok(await d.locator('[data-testid="member-details"]').getByText('Fill this in to continue.').count() + await d.locator('[data-testid="member-details"] [data-error]').count() > 0, 'a blank name is the house message, nothing saved')
-    ok(sql(`select name from members where id='dane'`) === 'Dane', '…and the record is as it was')
+    ok(sql(`select name from members where id='dane'`) === 'Dane Lim', '…and the record is as it was')   // (the sales demo 2026-12-01, a deliberate change) members carry first and last names now
     await field(d, 'Name').fill('Dane')
     await field(d, 'Email').fill('sarah@demostudio.sg')
     await save.click(); await settle(d, 1200)
@@ -104,16 +104,18 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAFklEQVR
     await field(d, 'Phone').fill(sarahPhone)
     await save.click(); await settle(d, 1200)
     ok(/another member has that phone number/i.test(await snackText(d)), 'another member’s phone is refused — 2.0 never checked it before')
+    /* (the sales demo 2026-12-01, a deliberate change) Dane has a phone in the rebuilt demo: the rule is that a refused or unconfirmed number changes nothing — the record's own number */
+    const dane0 = sql(`select coalesce(phone,'') from members where id='dane'`)
     await field(d, 'Phone').fill('1234')
     await save.click(); await settle(d, 400)
-    ok(await d.locator('[data-testid="member-details"] [data-error]').count() > 0 && sql(`select coalesce(phone,'') from members where id='dane'`) === '', 'a phone that is no Singapore number: the field says so, nothing saved')
+    ok(await d.locator('[data-testid="member-details"] [data-error]').count() > 0 && sql(`select coalesce(phone,'') from members where id='dane'`) === dane0, 'a phone that is no Singapore number: the field says so, nothing saved')
     await field(d, 'Phone').fill('91112222')
     await field(d, 'Name').fill('dane probe')
     await save.click(); await settle(d, 1200)
     /* (pending modules, a deliberate change of this rule — S30: a new mobile is the number you sign in with, so its code confirms it first —
        S01's own note, "a phone change sends no confirmation code until sign-in exists") */
     const confirm = d.getByRole('dialog', { name: 'Confirm your new number' })
-    ok(await confirm.count() === 1 && sql(`select coalesce(phone,'') from members where id='dane'`) === '', 'a new mobile asks for the code sent to it before it saves (S30)')
+    ok(await confirm.count() === 1 && sql(`select coalesce(phone,'') from members where id='dane'`) === dane0, 'a new mobile asks for the code sent to it before it saves (S30)')
     await d.getByTestId('confirm-contact-digit').first().click(); await d.keyboard.type('123456')
     await confirm.getByRole('button', { name: 'Confirm and save' }).click(); await settle(d, 1600)
     ok(/Your details are saved/.test(await snackText(d)), 'Save changes: "Your details are saved"')
@@ -162,7 +164,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAFklEQVR
     await d.getByTestId('signature-change').click(); await settle(d, 500)
     const dlg = d.getByRole('dialog', { name: 'Signature Settings' })
     ok(await dlg.count() === 1, 'Change opens Signature Settings — the quote editor’s own dialog')
-    await dlg.getByLabel(/Designer Name/).fill('Dane P.')
+    await dlg.getByLabel(/Designer name/).fill('Dane P.') // (the sales demo 2026-11-30, a deliberate change) (W-07) sentence case
     await dlg.getByRole('button', { name: 'Save' }).click(); await settle(d, 1400)
     ok(await dlg.count() === 0 && sql(`select signature_name from members where id='dane'`) === 'Dane P.', 'Save lands it and the dialog closes')
     await d.getByTestId('signature-remove').click(); await settle(d, 1200)
@@ -184,7 +186,8 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAFklEQVR
     ok(new URL(d.url()).pathname === '/company/members', 'Back returns to Members')
     await openMember(d, 'sarah'); await d.getByTestId('member-edit').click(); await settle(d, 600)   // (Members calm 2026-11-22, a deliberate change)
     const ed = d.getByTestId('member-edit-dialog')
-    ok(await d.getByRole('dialog', { name: 'Edit Sarah’s details' }).count() === 1, 'Sarah’s pencil opens Edit Sarah’s details')
+    const sarahName0 = sql(`select name from members where id='sarah'`)
+    ok(await d.getByRole('dialog', { name: `Edit ${sarahName0}’s details` }).count() === 1, 'Sarah’s pencil opens Edit Sarah’s details')   // (the sales demo 2026-12-01, a deliberate change) the member's name is her full name now
     const germainePhone = sql(`select phone from members where id='germaine'`)
     await ed.getByLabel('Phone').fill(germainePhone)
     await d.getByTestId('member-edit-save').click(); await settle(d, 1200)
@@ -198,7 +201,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAFklEQVR
     const sarahPic = sql(`select substr(color, 7, instr(color, '|') - 7) from members where id='sarah' and color like 'photo:%|%'`)
     ok(sql(`select name || '|' || phone from members where id='sarah'`) === 'Sarah Ong|98837543' && !!sarahPic, '…the name, the phone and her photo saved')
     await undoPress(d); await settle(d, 1600)
-    ok(sql(`select name || '|' || phone || '|' || color from members where id='sarah'`) === `Sarah|${sarahPhone}|#3E9B63`, 'Undo saves her details back — the photo off again')
+    ok(sql(`select name || '|' || phone || '|' || color from members where id='sarah'`) === `${sarahName0}|${sarahPhone}|#3E9B63`, 'Undo saves her details back — the photo off again')
 
     // ── 7 · one photo: the About portrait; a client's page never carries the studio's picture address ─────────────────────────
     console.log('7 · One photo, and the client’s pages')

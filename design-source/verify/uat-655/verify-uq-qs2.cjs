@@ -227,7 +227,7 @@ const COMMENT_WORDS = 'Probe QS2 — check the cabinet hinges on site'
       ok(await p.getByRole('menuitem', { name: 'Download as Excel' }).isVisible().catch(() => false), '612 · the row\'s ⋮ offers Download as Excel beside Download as PDF')
       await p.waitForTimeout(450); await p.screenshot({ path: path.join(dir, '612-row-menu-1440.png') })
       await p.getByRole('menuitem', { name: 'Download as Excel' }).click()
-      await p.getByText('Export Items', { exact: true }).first().waitFor({ timeout: 8000 })
+      await p.getByText('Export items', { exact: true }).first().waitFor({ timeout: 8000 }) // (the sales demo 2026-11-30, a deliberate change) (W-07) sentence case
       const fmt = await p.getByLabel('Choose file format').inputValue().catch(async () => (await p.getByLabel('Choose file format').innerText().catch(() => '')))
       ok(/XLSX/.test(fmt), `612 · the house Export Items dialog opens on XLSX (${fmt})`)
       const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 10000 }).catch(() => null), p.getByRole('button', { name: 'Export', exact: true }).click()])

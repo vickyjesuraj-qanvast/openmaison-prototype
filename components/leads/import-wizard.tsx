@@ -72,7 +72,7 @@ function FileBadge({ name }: { name: string }) {
 /** (REG-317) `usedBy`: OpenMaison field → the imported column that already holds it. A taken field is disabled here and
  *  says which column has it; Ignore is never taken, and the row's own current value stays selectable.
  *  (REG-729) The box is the house TextField at its 36px size (it was a hand-rolled 280×36 select with its own error border and message):
- *  "Select Field" is its label, the error its own red line. Its list stays this picker's — TextField's select mode draws plain options,
+ *  "Select field" is its label, the error its own red line. Its list stays this picker's — TextField's select mode draws plain options,
  *  and REG-317's taken fields read disabled with the column that holds them — so the field opens it as a trigger, and the current field
  *  wears the Selected fill as TextField's options do. The list takes the field's width (the menu scale). */
 function FieldSelect({
@@ -82,7 +82,7 @@ function FieldSelect({
   const box = useRef<HTMLDivElement | null>(null)
   return (
     <>
-      <TextField label="Select Field" mode="trigger" size="s" value={value ?? ''} open={open} onOpen={() => setOpen((o) => !o)} boxRef={box}
+      <TextField label="Select field" mode="trigger" size="s" value={value ?? ''} open={open} onOpen={() => setOpen((o) => !o)} boxRef={box}
                  error={error} trailingIcon={null}
                  trailing={<span className={styles.chev} data-open={open || undefined} aria-hidden><Icon name="expand_more" size={16} /></span>} />
       <PortalMenu open={open} anchor={box} onClose={() => setOpen(false)}>
@@ -475,9 +475,9 @@ export function ImportWizard({
                       {phoneModel && !matchesOpen && unmatched.length === 0 ? null : (
                       <div className={styles.mapTable} onScroll={(e) => { e.currentTarget.dataset.scrolled = String(e.currentTarget.scrollTop > 0) }}>
                         <div className={styles.mapHead}>
-                          <div className={`${styles.mapCell} ${styles.colName} ${styles.hLabel}`}>Imported Column Name</div>
-                          <div className={`${styles.mapCell} ${styles.colReview} ${styles.hLabel}`}>Content Review</div>
-                          <div className={`${styles.mapCell} ${styles.colSelect} ${styles.hLabel}`}>Select OpenMaison Field Name</div>
+                          <div className={`${styles.mapCell} ${styles.colName} ${styles.hLabel}`}>Imported column name</div>
+                          <div className={`${styles.mapCell} ${styles.colReview} ${styles.hLabel}`}>Content review</div>
+                          <div className={`${styles.mapCell} ${styles.colSelect} ${styles.hLabel}`}>Select OpenMaison field name</div>
                         </div>
                         {parsed.headers.map((h, i) => {
                           if (phoneModel && !matchesOpen && !unmatched.includes(i)) return null
@@ -496,11 +496,11 @@ export function ImportWizard({
                               </div>
                               <div className={`${styles.mapCell} ${styles.colReview}`}>
                                 {/* Responsive (REG-269): the head row's labels ride along in each row, for the ≤767 stacked layout. */}
-                                <span className={styles.stackLabel}>Content Review</span>
+                                <span className={styles.stackLabel}>Content review</span>
                                 <div className={styles.reviewList}>{samples.map((s, k) => <span key={k}>{s}</span>)}</div>
                               </div>
                               <div className={`${styles.mapCell} ${styles.colSelect}`}>
-                                <span className={styles.stackLabel}>Select OpenMaison Field Name</span>
+                                <span className={styles.stackLabel}>Select OpenMaison field name</span>
                                 {(() => {
                                   const missing = mapErrors && (mapping[i] ?? null) === null   // (REG-317) shown after Next, gone once mapped or ignored
                                   const nameErr = errorRow === i && nameMissing
@@ -517,7 +517,7 @@ export function ImportWizard({
                   ) : step === 3 && parsed ? (
                     <div className={styles.stepBody}>
                       <div>
-                        <div className={styles.stepTitle}>Review your columns to OpenMaison Fields</div>
+                        <div className={styles.stepTitle}>Review your columns to OpenMaison fields</div>
                         <div className={styles.stepDesc}>
                           Ensure your columns align with the correct OpenMaison fields, especially assigning one to “Lead Name”. Only columns matched to a OpenMaison field name will be imported.
                         </div>
@@ -656,7 +656,7 @@ export function ImportWizard({
                     <div className={styles.toastRow}>
                       <FileBadge name={toast.name} />
                       <span className={styles.toastFile}>{toast.name}</span>
-                      {toast.state === 'uploading' ? <span className={styles.toastStatus}>Uploading...</span> : toast.state === 'reading' ? <span className={styles.toastStatus}>Reading...</span> : null}
+                      {toast.state === 'uploading' ? <span className={styles.toastStatus}>Uploading…</span> : toast.state === 'reading' ? <span className={styles.toastStatus}>Reading…</span> : null}
                       <span className={`${styles.toastIcon} ${toast.state !== 'done' ? styles.spin : ''}`}>
                         <Icon name={toast.state !== 'done' ? 'progress_activity' : 'check_circle'} size={20} fill={toast.state === 'done'} />
                       </span>
@@ -688,7 +688,7 @@ export function ImportWizard({
                 ))}
               </div>
             </Dialog>
-            <ConfirmDialog open={confirmClose} title="Are you sure you want to close?" message="Your file and column mapping won't be saved." nested
+            <ConfirmDialog open={confirmClose} title="Are you sure you want to close?" message="Your file and column mapping won’t be saved." nested
                            confirmLabel="Close window" onCancel={() => setConfirmClose(false)} onConfirm={() => { setConfirmClose(false); onClose() }} />
             <SurfaceFoot shadow={bodyScrolls} className={styles.footer}>
               {step === 1 ? (

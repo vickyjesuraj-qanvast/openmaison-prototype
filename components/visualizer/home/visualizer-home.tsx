@@ -28,6 +28,7 @@ import { stashPhotos } from '@/lib/visualizer/pending-photos'
 import { takeTrialRoom, type CarriedRoom } from '@/lib/visualizer/trial/carry'
 import { ago } from '@/lib/templates/ago'   // (REG-4870) the card's foot, in the gallery's own words
 import styles from './visualizer-home.module.css'
+import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Interiors’", never "Interiors’s"
 
 type Item = LibraryItem & { d: DesignCard }
 const KIND = { key: 'visualizer', icon: 'wand_shine', label: 'Designs', title: 'AI Visualizer', help: '', href: '/visualizer', live: true }
@@ -84,8 +85,8 @@ export function VisualizerHome({ data }: { data: HomeData }) {
     'Which versions did clients pick this week?',   // (the calm UI build 2026-10-27, 6-07) the Ask box reads "versions" as it read "renders" (lib/maison-ai/intents.ts)
     newestLead
       ? { label: 'Start a design for my newest lead', propose: newestLead.hasDesign
-          ? { title: `${newestLead.name} has a design`, text: `${newestLead.name}’s design opens in the AI Visualizer — every lead has one.`, confirm: 'Open it', run: async () => { void forLead(newestLead.id, { folderId: null, here }); return true } }
-          : { title: `Start a design for ${newestLead.name}`, text: `A design for ${newestLead.name}’s ${newestLead.propertyType ?? 'home'} opens in the AI Visualizer${newestLead.style ? `, on their ${newestLead.style} style` : ''} — add a room’s photo, then Generate. Nothing is charged until you Generate.`,
+          ? { title: `${newestLead.name} has a design`, text: `${possessive(newestLead.name)} design opens in the AI Visualizer — every lead has one.`, confirm: 'Open it', run: async () => { void forLead(newestLead.id, { folderId: null, here }); return true } }
+          : { title: `Start a design for ${newestLead.name}`, text: `A design for ${possessive(newestLead.name)} ${newestLead.propertyType ?? 'home'} opens in the AI Visualizer${newestLead.style ? `, on their ${newestLead.style} style` : ''} — add a room’s photo, then Generate. Nothing is charged until you Generate.`,
               lines: [[newestLead.stage, newestLead.propertyType].filter(Boolean).join(' · ')], confirm: 'Start the design', run: async () => { void forLead(newestLead.id, { folderId: null, here }); return true } } }
       : { label: 'Start a design for my newest lead', answer: { title: 'No lead to design for yet', text: 'Once a lead comes in, its design starts here — or start a blank one from New ▾.' } },
     'Show designs waiting on the client',

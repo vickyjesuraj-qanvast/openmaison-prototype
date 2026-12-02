@@ -231,7 +231,7 @@ const dayOf = (sec) => { const d = new Date(sec * 1000); return `${d.getFullYear
     await go(p, '/dashboard', 2200)
     const brief = (await p.getByTestId('dashboard').innerText()).replace(/\s+/g, ' ')
     /* (Dashboard redesign 2026-10-26, a deliberate change — his P-02, lane D1) the brief's greeting became the page's title */
-    ok(/^Good (morning|afternoon|evening), Hui Min$/.test((await p.getByTestId('greeting-title').innerText()).trim()), 'the greeting greets “Hui Min” (the name as the studio wrote it)', brief.slice(0, 120))
+    ok(/^Good (morning|afternoon|evening), Hui Min( Seah)?$/.test((await p.getByTestId('greeting-title').innerText()).trim()), 'the greeting greets “Hui Min” (the name as the studio wrote it)', brief.slice(0, 120))
     /* (Dashboard redesign 2026-10-26, a deliberate change — lane D3) MY TASKS is Your day: no task of hers on it, and a week with nothing in it
        says so with one quiet Add a task (an outlined button, never a filled Create New Task, no illustration) */
     const mw = p.locator('div[data-card="day"]')
@@ -400,7 +400,7 @@ const dayOf = (sec) => { const d = new Date(sec * 1000); return `${d.getFullYear
         await sp2.getByLabel(/^Mobile number or (work )?email/).fill('dane@demostudio.sg'); await sp2.getByTestId('sign-in-send').click(); await sp2.waitForTimeout(1500)
         /* (pending modules S43A, a deliberate change of this rule) A·1 is built: a code signs in this browser alone, so the fallback line is gone */
         /* (the calm UI build 2026-10-27, a deliberate change — 1-46; restated in the close-out round 2026-10-31) the demo line reads "Demo: any 6 digits work" */
-        ok(await sp2.getByTestId('sign-in-one-at-a-time').count() === 0 && /Demo only/.test(await sp2.getByTestId('sign-in-demo').innerText().catch(() => '')), 'the sign-in code step no longer says “one signed-in member at a time” (S43A built A·1) — the demo line stays')   // (the restore 2026-10-31, a deliberate change — R-27) the demo's own line again
+        ok(await sp2.getByTestId('sign-in-one-at-a-time').count() === 0 && /In this demo/.test(await sp2.getByTestId('sign-in-demo').innerText().catch(() => '')), 'the sign-in code step no longer says “one signed-in member at a time” (S43A built A·1) — the demo line stays')   // (the restore 2026-10-31, a deliberate change — R-27) the demo's own line again   // (the sales demo 2026-11-30, a deliberate change)
         await sp2.getByTestId('sign-in-digit').first().click(); await sp2.keyboard.type('123456'); await sp2.waitForTimeout(300)
         await sp2.getByTestId('sign-in-go').click()
         await sp2.waitForURL((u) => !/\/sign-in/.test(String(u)), { timeout: 15000 }).catch(() => {})

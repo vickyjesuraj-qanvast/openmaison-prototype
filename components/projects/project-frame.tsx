@@ -60,7 +60,7 @@ import { ProjectLayoutsDialog } from '@/components/planner/project-layouts-dialo
 import { ProjectOverview, type ProjectStep } from './project-overview'   // (the standard page 2026-11-25) OpenMaison's standard page draws the Overview again
 import { ContactPhone, InfoColumn } from '@/components/leads/detail/info-column'   // (parity P-01) the lead's column — (the project page 2026-11-24, P5) in Client details; its phone row in the header
 import { suggestMember } from '@/lib/leads/suggest'   // (parity P-17) REG-612's suggestion when nobody is on it
-import { phoneDigits, phoneDisplay, titleCaseName } from '@/lib/format'
+import { phoneDigits, phoneDisplay, titleCaseName, greetName } from '@/lib/format'
 import { scopeWords } from '@/lib/projects/model'   // (the project page 2026-11-24, P5) the scope, in Client details › Other info
 import type { StatusItem } from '@/lib/projects/queries'
 import { ProjectDatesDialog, ProjectValueDialog, StartProjectDialog } from './project-dialogs'
@@ -169,7 +169,7 @@ export function ProjectFrame({ d, tab, body, origin, views }: { d: ProjectDetail
   const portal = d.withClient.portal
   /** (the consistency round 2026-11-25) what the tabs' tops are drawn with — the stage, the hold, the Schedule's Start card (no milestones yet) */
   const topFacts = { stage: p.stage, hold: p.hold ?? null, startCard: !d.schedule }
-  const clientFirst = titleCaseName(lead.name).split(/\s+/)[0] ?? lead.name
+  const clientFirst = greetName(titleCaseName(lead.name))
   const seeAs = portal.home ? { first: clientFirst, why: !portal.mayAct ? TEAM_RULE : portal.state === 'withdrawn' ? `${clientFirst} can no longer open the portal` : null } : undefined
   /* (the project page 2026-11-24, P5) the client's number — the header's and Client details' — copied and opened in WhatsApp as the info column
      does (REG-287's one copy format; the house wa.me link) */
@@ -319,7 +319,7 @@ export function ProjectFrame({ d, tab, body, origin, views }: { d: ProjectDetail
       } })
       const t = await readClientTell(p.id).catch(() => null)   // the words are drafted now, so the press opens WhatsApp at once
       if (t && !('error' in t)) {
-        const first = t.client.split(/\s+/)[0] ?? t.client
+        const first = greetName(t.client)
         const text = tellClientText('resume', { client: t.client, studio: t.studio, url: t.path ? `${window.location.origin}${t.path}` : null })
         snackbar({ key: 'tell-client', message: `Let ${first} know on WhatsApp`, actionLabel: `Tell ${first}`, onAction: () => { window.open(waLink(t.phone, text), '_blank', 'noopener') } })
       }
@@ -450,7 +450,7 @@ export function ProjectFrame({ d, tab, body, origin, views }: { d: ProjectDetail
   const phone = useMediaQuery(MOBILE)
   /* (gaps build I, I-Q16 · I-Q17) the suggestions do things now — through the project's own actions and rules (components/projects/use-project-maison.ts) */
   /* (parity P-02 · Q-02) …and the Overview's brief runs through them: its two buttons are the FAB's own */
-  const maison = useProjectMaison({ projectId: p.id, name: p.name, client: lead.name.split(' ')[0] ?? lead.name, tab, stage: p.stage, mayChange: d.mayChange, hasSchedule: !!d.schedule,
+  const maison = useProjectMaison({ projectId: p.id, name: p.name, client: greetName(lead.name), tab, stage: p.stage, mayChange: d.mayChange, hasSchedule: !!d.schedule,
     d, doors: { onSetup, onRunItem: runItem, onNeed: (r) => runAction(r.action) } })   // (simplify S-01) a row with no address runs the frame's own flow
   useMaisonAi(books ? [] : maison.suggestions, tab === 'schedule' && phone && d.mayChange && p.stage !== 'completed')
 

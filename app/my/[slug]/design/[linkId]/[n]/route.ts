@@ -2,6 +2,7 @@ import { loginPath, portalPath } from '@/lib/portal/model'
 import { portalDesignPictureFor } from '@/lib/portal/designs'
 import { forSection, portalGate } from '@/lib/portal/session'   // (REG-5442) forSection: a closed project's home leaves this section
 import { LINK_CACHE, isAddress, renderPicture, sendPicture } from '@/lib/visualizer/images'
+import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Interiors’", never "Interiors’s"
 
 export const dynamic = 'force-dynamic'
 
@@ -15,7 +16,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   const gate = await portalGate(slug, `design/${linkId}/${n}`)
   if (gate.kind === 'missing') return new Response('Not found', { status: 404 })
   if (gate.kind === 'redirect') return Response.redirect(new URL(gate.to, req.url), 307)
-  if (gate.kind === 'paused') return new Response(`${gate.look.studio}’s portal is paused`, { status: 403 })
+  if (gate.kind === 'paused') return new Response(`${possessive(gate.look.studio)} portal is paused`, { status: 403 })
   if (gate.kind === 'out') return Response.redirect(new URL(loginPath(slug, portalPath(slug, 'designs')), req.url), 307)
   if (gate.look.hidden.includes('designs')) return new Response('Not found', { status: 404 })
   const url = await portalDesignPictureFor(forSection(gate.visitor, 'designs'), decodeURIComponent(linkId), Number(n))

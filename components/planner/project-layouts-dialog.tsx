@@ -6,7 +6,7 @@ import { Button } from '@/components/ds'
 import { Dialog } from '@/components/om/dialog'
 import { Icon } from '@/components/om/icon'
 import { MetaChip } from '@/components/om/meta-chip'
-import { displayDate } from '@/lib/format'
+import { displayDateNear, possessive } from '@/lib/format'
 import { withFrom } from '@/lib/nav'
 import type { ProjectLayoutRow, TemplatePick } from '@/lib/planner/queries'
 import { createLayout, readLeadLayouts, readProjectLayouts } from '@/app/planner/actions'
@@ -23,6 +23,7 @@ import { ConnectionWords } from '@/components/om/connection-words'
 export function ProjectLayoutsDialog({ project, lead = null, onClose }: { project: { id: string; name: string } | null
   /** (pending modules S07) a lead before it is won: its own layouts, which go to its project at Won */ lead?: { id: string; name: string } | null; onClose: () => void }) {
   const router = useRouter()
+  const [today] = useState(() => Date.now())   // (the sales demo 2026-11-30, F20) the real now — this year's year stays off a day
   const target = project ?? lead
   const [rows, setRows] = useState<{ layouts: ProjectLayoutRow[]; plans: { id: string; name: string; scaled: boolean }[]; templates: TemplatePick[] } | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -52,7 +53,7 @@ export function ProjectLayoutsDialog({ project, lead = null, onClose }: { projec
       <Dialog open={!!target && !starting && !photo} onClose={onClose} title="Plan the space in 3D"
               subtitle={lead && !project
                 /* (pending modules S07) a lead's — the project takes them once the lead is won *(invented copy)* */
-                ? (rows?.layouts.length ? `Pick up where you left off — ${rows.layouts.length} ${rows.layouts.length === 1 ? 'layout' : 'layouts'} for ${lead.name} — or start a new one. They go to the project once the lead is won.` : `Lay out ${lead.name}’s home in 3D — rooms, furniture and finishes — and walk them through it. It goes to the project once the lead is won.`)
+                ? (rows?.layouts.length ? `Pick up where you left off — ${rows.layouts.length} ${rows.layouts.length === 1 ? 'layout' : 'layouts'} for ${lead.name} — or start a new one. They go to the project once the lead is won.` : `Lay out ${possessive(lead.name)} home in 3D — rooms, furniture and finishes — and walk them through it. It goes to the project once the lead is won.`)
                 : rows?.layouts.length ? `Pick up where you left off — ${rows.layouts.length} ${rows.layouts.length === 1 ? 'layout' : 'layouts'} on ${project?.name ?? 'this project'} — or start a new one.` : `Lay out ${project?.name ?? 'the project'} in 3D — rooms, furniture and finishes — and walk the client through it.`}
               size="modal" width={600} footer={<Button variant="secondary" appearance="outlined" onPress={onClose}>Close</Button>}>
         <div className={styles.body} data-testid="project-layouts-dialog">
@@ -62,7 +63,7 @@ export function ProjectLayoutsDialog({ project, lead = null, onClose }: { projec
                 <li key={l.id}>
                   <button type="button" className={styles.row} onClick={() => open(l.id)} data-testid="project-layout">
                     <span className={styles.glyph}><Icon name="space_dashboard" size={20} weight={300} /></span>
-                    <span className={styles.text}><span className={styles.name}>{l.name}</span><span className={styles.sub}>{[`${l.rooms} ${l.rooms === 1 ? 'room' : 'rooms'}`, `Edited ${displayDate(new Date(l.updatedAt))}${l.author ? ` by ${l.author}` : ''}`].join(' · ')}</span></span>
+                    <span className={styles.text}><span className={styles.name}>{l.name}</span><span className={styles.sub}>{[`${l.rooms} ${l.rooms === 1 ? 'room' : 'rooms'}`, `Edited ${displayDateNear(new Date(l.updatedAt), today)}${l.author ? ` by ${l.author}` : ''}`].join(' · ')}</span></span>
                     {l.shared ? <MetaChip color="green">Shared</MetaChip> : null}
                     <Icon name="chevron_right" size={20} weight={300} />
                   </button>

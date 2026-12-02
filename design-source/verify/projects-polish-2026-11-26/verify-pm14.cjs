@@ -25,11 +25,13 @@
 const { chromium } = require('playwright')
 const path = require('path')
 const fs = require('fs')
+const { execSync } = require('child_process')
 const [PORT, DB, dirArg] = process.argv.slice(2)
 if (!PORT || !DB || /local\.db$/.test(DB)) { console.error('Usage: verify-pm14.cjs <port> <scratch.db> [shotDir] — never local.db'); process.exit(2) }
 const dir = dirArg || path.join(__dirname, 'shots')
 fs.mkdirSync(dir, { recursive: true })
 const BASE = /^https?:/.test(PORT) ? PORT.replace(/\/$/, '') : `http://localhost:${PORT}`
+const sql = (q) => execSync(`sqlite3 -readonly -cmd ".timeout 30000" "${DB}" "${q.replace(/(["$`\\])/g, '\\$1')}"`, { maxBuffer: 64 * 1024 * 1024 }).toString().trim()   // (the sales demo 2026-12-01) reads the records the rules name
 let pass = 0, fail = 0
 const ok = (cond, name, more) => { if (cond) { pass++; console.log('  ✓', name) } else { fail++; console.log('  ✗', name, more === undefined ? '' : JSON.stringify(more)) } }
 const step = async (name, fn) => { console.log(`— ${name}`); try { await fn() } catch (e) { fail++; console.log('  ✗ threw:', e.message.split('\n').slice(0, 3).join(' | ')) } }
@@ -89,9 +91,13 @@ const oneLine = (loc) => loc.evaluate((el) => { const r = document.createRange()
     for (const [sel, name] of [[BILL, 'Client payments'], [COSTS, 'Costs']]) {
       const head = p.locator(`${sel} [role="columnheader"][data-col="next"]`)
       const w = (await head.boundingBox())?.width ?? 999
-      ok(w <= 100, `${name}: no row shows a verb at rest (Needs your attention holds them) — its Next step column is the ⋮'s width`, { w: Math.round(w) })
+      /* (the sales demo 2026-12-01, a deliberate change) Ben's Costs in the rebuilt demo hold accepted purchase orders with "Pay" at rest: the column fits its value (the rule's other half — verified whole inside its cell) and says Next step; only a list with no verb at rest keeps the ⋮'s width and a silent head */
+      const verbs = await p.locator(`${sel} [role="cell"][data-col="next"] button`).evaluateAll((bs) => bs.filter((b) => b.getBoundingClientRect().width > 0 && !/more/i.test(b.getAttribute('aria-label') ?? '') && (b.textContent ?? '').trim().length > 0 && !/^more_vert$/.test((b.textContent ?? '').trim())).map((b) => { const c = b.closest('[role="cell"]').getBoundingClientRect(), r = b.getBoundingClientRect(); return { text: (b.textContent ?? '').trim(), inside: r.left >= c.left - 0.5 && r.right <= c.right + 0.5 } }))
+      if (verbs.length === 0) ok(w <= 100, `${name}: no row shows a verb at rest (Needs your attention holds them) — its Next step column is the ⋮'s width`, { w: Math.round(w) })
+      else ok(w > 100 && verbs.every((v) => v.inside), `${name}: rows show a verb at rest (${[...new Set(verbs.map((v) => v.text))].join(' · ')}) — its Next step column fits it, each whole inside its cell`, { w: Math.round(w), verbs })
       const label = await head.locator(':scope > :first-child').evaluate((el) => el.getBoundingClientRect().width)
-      ok(label <= 2, `${name}: its head says nothing over the ⋮ (the label kept for a screen reader)`, { label })
+      if (verbs.length === 0) ok(label <= 2, `${name}: its head says nothing over the ⋮ (the label kept for a screen reader)`, { label })
+      else ok(label > 20, `${name}: its head says Next step over the verbs`, { label })
     }
     const cut = await cutIn(p, BILL)
     ok(cut.length === 0, 'Client payments: no fact cut with "…" (they wrap, as Costs\' do)', cut)
@@ -185,7 +191,7 @@ const oneLine = (loc) => loc.evaluate((el) => { const r = document.createRange()
     await q.waitForTimeout(800)
     const pay = (await q.getByTestId('invoice-panel-payment').first().innerText()).replace(/\s+/g, ' ')
     /* (round 15's landing 2026-11-27, a deliberate change) the day moves with the demo's restore day (lib/db/demo-day.ts) — the rule is the shape: a day and a month, no this-year year */
-    ok(/Dane · \d{1,2} [A-Z][a-z]{2}\b/.test(pay) && !THIS_YEAR.test(pay), 'a payment\'s confirmed line: "Dane · {day} {month}", no year', pay)
+    ok(new RegExp(`${sql(`select name from members where id = 'dane'`)} · \\d{1,2} [A-Z][a-z]{2}\\b`).test(pay) && !THIS_YEAR.test(pay), 'a payment\'s confirmed line: "Dane · {day} {month}", no year', pay)   // (the sales demo 2026-12-01, a deliberate change) the member's name carries a surname now
     await q.close()
   })
 
@@ -341,7 +347,7 @@ const oneLine = (loc) => loc.evaluate((el) => { const r = document.createRange()
     const row = p.getByTestId('money-to-refund')
     const t = (await row.count()) ? (await row.first().innerText()).replace(/\s+/g, ' ') : ''
     /* (round 15 2026-11-27, a deliberate change — call 13) the title no longer repeats the sum: "Refund Benjamin — CN-2026-002" beside its amount "S$ 1,090" */
-    ok(/Refund Benjamin — CN-2026-002/.test(t) && /S\$\s1,090\b/.test(t) && !/1,090\.00/.test(t) && !/Refund S\$/.test(t), '"Refund Benjamin — CN-2026-002" beside its amount "S$ 1,090" — whole dollars, the sum once (round 15 2026-11-27, a deliberate change)', t.slice(0, 80))
+    ok(t.includes(`Refund ${sql(`select l.name from leads l join projects p on p.lead_id = l.id where p.id = '${BEN}'`)} — CN-2026-002`) && /S\$\s1,090\b/.test(t) && !/1,090\.00/.test(t) && !/Refund S\$/.test(t), '"Refund Benjamin — CN-2026-002" beside its amount "S$ 1,090" — whole dollars, the sum once (round 15 2026-11-27, a deliberate change; the client in full — the sales demo 2026-12-01, a deliberate change)', t.slice(0, 80))
     await p.close()
   })
 

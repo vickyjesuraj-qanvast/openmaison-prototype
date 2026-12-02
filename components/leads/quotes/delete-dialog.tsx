@@ -15,7 +15,7 @@ export function DeleteQuotesDialog({ open, count, onNo, onYes }: { open: boolean
   const many = count > 1
   return (
     /* (sweep S1 · U-05) quotes delete softly (REG-625) — the words say where they go, not that it can't be undone */
-    <ConfirmDialog open={open} onCancel={onNo} onConfirm={onYes} title={many ? 'Delete Quotes' : 'Delete Quote'} confirmLabel="Delete"
+    <ConfirmDialog open={open} onCancel={onNo} onConfirm={onYes} title={many ? 'Delete quotes' : 'Delete quote'} confirmLabel="Delete"
                    message={many
                      ? 'Are you sure you want to delete these quotes? They move to Deleted Quotes, where you can restore them.'
                      : 'Are you sure you want to delete this quote? It moves to Deleted Quotes, where you can restore it.'} />

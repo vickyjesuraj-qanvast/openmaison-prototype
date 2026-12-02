@@ -69,6 +69,8 @@ export function useQuoteSend(o: {
   /** (UAT round 2026-11-01, item 7) Send for approval opens its dialog — who approves it, the checks, a note — when given; the checks also join the
       client send's "Before it goes" while the quote goes out without an approver's OK */
   approvalAsk?: ApprovalAsk | null
+  /** (the sales demo 2026-11-30, Q14) The page already offers the lead's next stage in its own banner (the editor's): the snackbar doesn't say it a second time. */
+  bannerMoves?: boolean
 }): { kind: SendKind; canSend: boolean; hint: string; send: (mode: SendMode) => void; openContract: () => void; dialogs: ReactNode } {
   const { quote, status } = o
   const router = useRouter()
@@ -91,7 +93,7 @@ export function useQuoteSend(o: {
   const kind: SendKind = nextStep === 'Sent for Approval' && !o.canApprove ? 'approval' : status === 'Draft' || status === 'Approved' || status === 'Sent to Client' ? 'client' : status === 'Confirmed' && !o.variation ? 'confirmed' : 'done'
   const flush = async () => { if (o.flush) await o.flush() }
   /* (Q1) The lead's next stage, or nothing. */
-  const moveAction = (href: string | null | undefined) => (href ? { actionLabel: 'Move to Quote Sent', onAction: () => router.push(href) } : {})
+  const moveAction = (href: string | null | undefined) => (href && !o.bannerMoves ? { actionLabel: 'Move to Quote Sent', onAction: () => router.push(href) } : {})
   /* (Q11) The follow-up the dialog asked for: Due that day, which raises the follow-up task (REG-470). */
   const setFollowUpDue = async (): Promise<Date | null> => {
     if (!followUp) return null

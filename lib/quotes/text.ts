@@ -66,7 +66,7 @@ export const TEMPLATE_SEED: { kind: TextKind; title: string; body: string }[] = 
     body: [
       h('TERMS AND CONDITIONS FOR RENOVATION WORKS'),
       h('1. Agreement'),
-      p('These Terms and Conditions form part of the Renovation Contract entered into between the Homeowner/Client, [Client Full Name], and the Contractor/Company, [Studio Name], for the renovation works described in this quotation.'),
+      p('These Terms and Conditions form part of the Renovation Contract entered into between the Client, [Client Full Name], and the Contractor/Company, [Studio Name], for the renovation works described in this quotation.'),
       h('2. Scope of Works'),
       p('The works are limited to the items listed in this quotation. Additional works, changes of material or changes to the approved drawings are variations and will be quoted and agreed in writing before they are carried out.'),
       h('3. Validity and Pricing'),
@@ -164,7 +164,7 @@ export function aiTerms(c: TextContext): string {
   return [
     h('TERMS AND CONDITIONS FOR RENOVATION WORKS'),
     h('1. Agreement'),
-    p(`These Terms and Conditions form part of the Renovation Contract between the Homeowner/Client, ${c.client}, and the Contractor/Company, ${c.studio}, for quotation ${c.number}${where}.`),
+    p(`These Terms and Conditions form part of the Renovation Contract between the Client, ${c.client}, and the Contractor/Company, ${c.studio}, for quotation ${c.number}${where}.`),
     h('2. Scope of Works'),
     p(`The scope covers ${c.itemCount} ${c.itemCount === 1 ? 'item' : 'items'} of ${works}${c.propertyType ? ` for a ${c.propertyType}` : ''}, as listed in this quotation. Anything not listed is a variation, quoted and agreed in writing before it is carried out.`),
     h('3. Price and Validity'),
@@ -185,6 +185,8 @@ export function aiNotes(c: TextContext): string {
   return [
     p(`This quotation covers ${c.itemCount} ${c.itemCount === 1 ? 'item' : 'items'}${works}${c.propertyType ? ` for the ${c.propertyType}` : ''}${c.siteAddress ? ` at ${c.siteAddress}` : ''}.`),
     p(`Works are scheduled to start on about ${displayDate(c.start)} and run for about ${c.weeks} weeks; the dates move with material lead times and the confirmation of selections.`),
-    p(`Prices are ${c.gstEnabled ? `inclusive of GST at ${c.gstPct}%` : 'shown without GST'} and the quotation is valid ${validity(c)}.`),
+    /* (the sales demo 2026-11-30, REG-7469) was "Prices are inclusive of GST at 9%" — printed above a totals block that ADDS GST to the lines' prices, it read as
+       a contradiction; it is the total that includes GST */
+    p(`${c.gstEnabled ? `The total includes GST at ${c.gstPct}%` : 'Prices are shown without GST'} and the quotation is valid ${validity(c)}.`),
   ].join('')
 }

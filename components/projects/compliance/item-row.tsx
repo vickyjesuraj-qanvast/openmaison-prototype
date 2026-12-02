@@ -78,11 +78,11 @@ export function ItemRow({ item, answer, task, open, fresh, onToggle, onDone, onM
         <>
           <span className={styles.press} role="cell">
             {mayChange && state === 'todo' && onDone ? (
-              /* (the calm UI build 2026-10-27, 3-19 · W-253) one Mark done look in every list — the Schedule's outlined "Mark done" */
+              /* (the calm UI build 2026-10-27, 3-19 · W-253) one Mark done look in every list — the Schedule's outlined "Mark as done" */
               /* (the consistency round 2026-11-25, A1-25) one size — the Schedule's row's Mark done */
               /* (the phone pass 2026-11-29 — REG-7337) on a phone the row's verb is the house text button — one look on phones, as the Schedule's
                  phone rows; twelve outlined purple boxes stood one per open item on the Execution phase. The desk and the tablet keep the box. */
-              <Button variant="primary" appearance={phone ? 'text' : 'outlined'} isDisabled={busy} onPress={onDone} data-testid="compliance-done">Mark done</Button>
+              <Button variant="primary" appearance={phone ? 'text' : 'outlined'} isDisabled={busy} onPress={onDone} data-testid="compliance-done">Mark as done</Button>
             ) : null}
           </span>
           <span className={styles.menuWrap} role="cell" data-open={menuOpen || undefined}>
@@ -120,7 +120,7 @@ export function ItemHead({ label = 'Item', actions = true }: { label?: string
   return (
     <div className={styles.head} role="row" data-testid="compliance-head">
       <span role="columnheader">{label}</span>
-      {actions ? <span role="columnheader" className={styles.actionsHead}><span className={styles.srOnly}>Mark done</span></span> : null}
+      {actions ? <span role="columnheader" className={styles.actionsHead}><span className={styles.srOnly}>Mark as done</span></span> : null}
       {actions ? <span role="columnheader" className={styles.actionsHead}><span className={styles.srOnly}>More actions</span></span> : null}
     </div>
   )

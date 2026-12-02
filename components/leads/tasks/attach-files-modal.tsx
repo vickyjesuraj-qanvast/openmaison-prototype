@@ -226,10 +226,10 @@ export function AttachFilesModal({
           {/* (REG-287) tabIndex={-1} so the panel can hold focus; the shared panel's `outline: none` (surfaceClasses.panel)
               leaves the ring to the panel's own controls. */}
           <motion.div ref={panel} className={`${surfaceClasses.panel} ${styles.panel}`} variants={sheet ? bottomSheet : modalPanel}
-                      role="dialog" aria-modal aria-label={imageMode ? 'Add Image' : 'Attach files'} tabIndex={-1}>
+                      role="dialog" aria-modal aria-label={imageMode ? 'Add image' : 'Attach files'} tabIndex={-1}>
             {sheet ? <span className={surfaceClasses.grabber} aria-hidden /> : null}
             {/* (REG-725) the house head and foot — head 64 (p20/24): title 20/Bold · bare 24px close · 1px rule (779:26016). */}
-            <SurfaceHead title={imageMode ? 'Add Image' : 'Attach files'} onClose={onClose} className={styles.head} />
+            <SurfaceHead title={imageMode ? 'Add image' : 'Attach files'} onClose={onClose} className={styles.head} />
 
             <div ref={scrollRef} className={styles.body}>
               {/* Upload block (V g12): title 16/Semi Bold + dropzone 140 (p40, 2px dashed #cccccc on surface-bg). */}
@@ -460,7 +460,7 @@ export function AttachFilesModal({
                       <span className={styles.toastFile}>{row.name}</span>
                       {row.state === 'uploading' ? (
                         <>
-                          <span className={styles.toastStatus}>Uploading...</span>
+                          <span className={styles.toastStatus}>Uploading…</span>
                           <span className={`${styles.toastIcon} ${styles.spin}`}><Icon name="progress_activity" size={20} /></span>
                         </>
                       ) : row.state === 'failed' ? (

@@ -7,7 +7,7 @@ import {
 } from '@/lib/db/schema'
 import { canOpenLead, fetchViewer } from '@/lib/leads/visibility'
 import { imageAddress, rawAddress } from '@/lib/leads/file-store'
-import { titleCaseName } from '@/lib/format'
+import { titleCaseName, greetName } from '@/lib/format'
 import { mayChangeProject, seesMoney } from '@/lib/projects/policy'
 import { portalPath } from '@/lib/portal/model'
 /** the portal's own file address (lib/portal/files.ts `portalFileHref`, which reads this module — not imported, so the two never loop) */
@@ -152,7 +152,7 @@ export async function fetchFloorPlanData(projectId: string, planId?: string | nu
   const used = new Set(plansAll.map((p) => p.fileId).filter(Boolean))
   /* photos on marks are kept in Files › Floor plans too — the import list leaves out what is already on a plan */
   const onMarks = new Set([...marks.values()].flat().flatMap((m) => [...m.photos.map((x) => x.id), ...m.comments.flatMap((c) => c.photos.map((x) => x.id))]))
-  const first = titleCaseName(row.lead.name).split(' ')[0] ?? row.lead.name
+  const first = greetName(titleCaseName(row.lead.name))
   const link = portalLink[0]
   return {
     project: { id: row.p.id, name: row.p.name, number: row.p.number, leadId: row.p.leadId, completed: row.p.stage === 'completed' },

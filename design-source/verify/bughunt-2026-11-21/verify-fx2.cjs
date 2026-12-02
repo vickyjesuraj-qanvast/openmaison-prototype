@@ -63,6 +63,10 @@ const sod = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.get
 const bucketOf = (due, now) => { if (due === null) return 'later'; const t = Number(due) < 1e12 ? Number(due) * 1000 : Number(due); if (t < now && sod(t) < sod(now)) return 'overdue'; if (sod(t) === sod(now)) return 'today'; return Math.round((sod(t) - sod(now)) / DAY) <= 7 ? 'week' : 'later' }
 
 ;(async () => {
+  /* (the sales demo 2026-12-01, a deliberate change) no quote in the new base is past its Valid until (the sent ones are dated ahead on purpose), and none
+     wears a mark. The rule (a marked row's title reads or steps out) needs one, so the probe dates OM-10008's a while back in its own copy; `finally` puts it back. */
+  const EXPIRING = one(`select id from quotes where number = 'OM-10008' and kind = 'quote'`), valid0 = one(`select coalesce(valid_until, '') from quotes where id = '${EXPIRING}'`)
+  sql(`update quotes set valid_until = strftime('%s','now') - 20 * 86400 where id = '${EXPIRING}'`)
   const b = await chromium.launch()
   const errors = []
   const ctx = async (o = {}) => { const c = await b.newContext({ viewport: { width: 1440, height: 1024 }, ...o }); const p = await c.newPage(); p.setDefaultTimeout(12000); p.on('pageerror', (e) => errors.push(`${o.viewport?.width ?? 1440}: ${e.message}`)); return { c, p } }
@@ -111,7 +115,7 @@ const bucketOf = (due, now) => { if (due === null) return 'later'; const t = Num
         const root = [...document.querySelectorAll('[role="status"][aria-label="Loading lead"]')].find(vis)
         if (!root) return null
         const card = root.querySelector('[data-card="my-work"]')
-        return { more: [...root.querySelectorAll('[class*="ai-brief-module__"][class*="__toggleRow"]')].filter(vis).length, rows: card ? [...card.querySelectorAll('[class*="my-work-card-module__"][class*="__row"]')].filter(vis).length : null, empty: card ? !!card.querySelector('[class*="card-module__"][class*="__empty"]') : null }
+        return { more: [...root.querySelectorAll('[class*="ai-brief-module__"][class*="__toggleRow"]')].filter(vis).length, rows: card ? [...card.querySelectorAll('[class*="my-work-card-module__"][class*="__row"]')].filter(vis).length : null, empty: card ? !!card.querySelector('[class*="card-module__"][class*="__empty"]') : null, groups: card ? [...card.querySelectorAll('[class*="my-work-card-module__"][class*="__groupLabel"]')].filter(vis).length : null }
       }), (v) => v !== null, 15000)
       await shot(p, 'r2-1-soft-loader')
       await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 })
@@ -119,7 +123,8 @@ const bucketOf = (due, now) => { if (due === null) return 'later'; const t = Num
       const open = Number(one(`select count(*) from lead_tasks where lead_id = '${KELVIN}' and done = 0`))
       ok(loader !== null, 'the loader streamed on the client-side visit', loader)
       ok(loader && loader.more === (met ? 0 : 1), `the loader’s brief: ${met ? 'one card, no Show more' : 'a stack, its Show more'} (the seed, read by the lead’s layout)`, loader)
-      ok(loader && (open === 0 ? loader.empty === true : loader.rows !== null && loader.rows > 0), `the loader’s Open to-dos: ${open === 0 ? 'its empty line' : 'its rows'}`, { loader, open })
+      /* (the sales demo 2026-12-01, a deliberate change) Kelvin's one open to-do is due later, so its group rests folded: the loader draws that group's label and no rows (the shape the page has), not rows */
+      ok(loader && (open === 0 ? loader.empty === true : (loader.rows !== null && loader.rows > 0) || (loader.groups !== null && loader.groups > 0)), `the loader’s Open to-dos: ${open === 0 ? 'its empty line' : 'its rows, or its folded group'}`, { loader, open })
       await c.close()
     })
 
@@ -300,6 +305,7 @@ const bucketOf = (due, now) => { if (due === null) return 'later'; const t = Num
     await step('nothing broke: no page error', async () => { ok(errors.length === 0, 'no page errors', errors.slice(0, 3)) })
   } finally {
     sql(`delete from lead_assignees where id in ('fx2-a1', 'fx2-a2')`)
+    sql(`update quotes set valid_until = ${valid0 === '' ? 'null' : Number(valid0)} where id = '${EXPIRING}'`)
     for (const line of marks0) { const [id, seen, since] = line.split('|'); sql(`update members set dashboard_seen_at = ${seen}, dashboard_since_at = ${since} where id = '${id}'`) }
     sql(`update members set is_you = (id = '${you0}')`)
     const after = { assignees: Number(one(`select count(*) from lead_assignees`)), stages: sql(`select stage, count(*) from leads group by stage order by stage`), logs: Number(one(`select count(*) from stage_logs`)) }

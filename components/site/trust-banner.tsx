@@ -9,16 +9,18 @@ import t from './trust-banner.module.css'
  * height (1.0 normalised them by area, not by height — a tall lockup and an ultra-wide wordmark read the same size).
  */
 const LOGOS = [
-  { name: 'Cové Interior', src: 'cove-interior', h: 56 }, { name: 'Dyel', src: 'dyel', h: 29 }, { name: 'El Arte Design', src: 'el-arte-design', h: 33 },
-  { name: 'H Design', src: 'h-design', h: 46 }, { name: 'Hi-reno', src: 'hi-reno', h: 36 }, { name: 'iDesigner Lab', src: 'idesigner-lab', h: 43 },
-  { name: 'Level-Up Studio', src: 'level-up-studio', h: 36 }, { name: 'Mavid', src: 'mavid', h: 38 }, { name: 'Quad.R Design', src: 'quad-r-design', h: 42 },
-  { name: 'Todz Interior', src: 'todz-interior', h: 37 }, { name: 'Vanguard Constructs', src: 'vanguard-constructs', h: 20 },
+  /* (the sales demo 2026-11-30, REG-7473 — Vicky: "replace all eleven logos with random studios") the wall holds eleven INVENTED studios, each a drawn
+     wordmark — no real studio stands on the prototype's site. Placeholders: the developers put consenting studios' logos here before the site is public. */
+  { name: 'Meranti Studio', src: 'meranti-studio', h: 40 }, { name: 'Loft & Lumen', src: 'loft-and-lumen', h: 26 }, { name: 'Kiln & Timber', src: 'kiln-and-timber', h: 32 },
+  { name: 'Atelier Senja', src: 'atelier-senja', h: 42 }, { name: 'Northbeam Interiors', src: 'northbeam-interiors', h: 28 }, { name: 'Studio Halia', src: 'studio-halia', h: 38 },
+  { name: 'Plumb Line Design', src: 'plumb-line-design', h: 32 }, { name: 'Rumah Nine', src: 'rumah-nine', h: 38 }, { name: 'Tidewood', src: 'tidewood', h: 26 },
+  { name: 'Open Grain Co.', src: 'open-grain', h: 34 }, { name: 'Sixth Storey', src: 'sixth-storey', h: 32 },
 ] as const
 const FIGURES = [{ value: '10+', label: 'years in interior design' }, { value: '3M+', label: 'homeowners connected' }, { value: '500+', label: 'studios on the platform' }] as const
 
 function Logo({ l, hidden = false }: { l: (typeof LOGOS)[number]; hidden?: boolean }) {
   /* eslint-disable-next-line @next/next/no-img-element */
-  return <img src={`/site/logos/${l.src}.png`} alt={hidden ? '' : l.name} className={t.logo} style={{ height: l.h }} loading="lazy" />
+  return <img src={`/site/logos/${l.src}.svg`} alt={hidden ? '' : l.name} className={t.logo} style={{ height: l.h }} loading="lazy" />
 }
 
 export function TrustBanner({ surface = 'white' }: { surface?: 'white' | 'sunk' }) {

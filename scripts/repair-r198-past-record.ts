@@ -3,7 +3,9 @@
  * The AI brief on a lead quotes a figure only when the studio's won and lost leads support it (lib/leads/brief-figures.ts: at least 10 decided
  * leads, at least 3 on each side, more than 1.0×). The demo had 10 decided leads, none contacted on its first day, so every brief gave its advice
  * with no figure. This writes a believable past — 19 leads the studio decided between March and July, every one dated more than 90 days before
- * the run day so the Dashboard's 90-day tiles and every 30 / 90-day report read as before — each with its whole trail (REG-343):
+ * the run day so the Dashboard's 90-day tiles and every 30 / 90-day report read as before — each with its whole trail (REG-343)
+ * (the sales demo 2026-11-30, R209 a — the one change: the two Won, Lionel Tay and Priscilla Ho, now come in and are won inside the 90 days, so the
+ * Dashboard's "Won in the last 90 days" reads a win rate and not 2 of 30):
  *   · the lead, seen, its member put on it (`assigned_at` · `assigned_by`), its New → Contacted log with the contact's own "when" (three of them
  *     for the leads the studio gave up on as Unresponsive), a Met log with its meeting for the eight that met, a Quote Sent log naming the
  *     uploaded quote and its amount for the seven that got there, and the Won or Lost move with its reason (and the firm it went to) — each
@@ -64,20 +66,20 @@ type Past = {
 /* The 19, by design (the card's sketch: ~20 decided, the won ones with their projects). Same-day contact: Lionel, Desmond, Hannah, Wei Jie, Ravi. */
 const PAST: Past[] = [
   { key: 'lionel-tay', name: 'Lionel Tay', phone: '96184027', email: 'lionel.tay@example.com', source: 'Referral', type: 'Landed — Terrace', address: '27 Jalan Kechubong, Serangoon Gardens', district: 'North East', budget: 15_000_000, style: 'Contemporary', keys: 'Collected', condition: 'Resale', member: 'sarah', by: 'dane',
-    ago: 230, hour: 10, contact: { after: 0, channel: 'Call', outcome: 'Meeting scheduled' }, met: { after: 4, where: 'In person' }, quote: { after: 3, amount: 14_800_000 },
-    decide: { after: 12, won: { amount: 14_800_000, start: 18, weeks: 9 } } },
+    ago: 86, hour: 10, contact: { after: 0, channel: 'Call', outcome: 'Meeting scheduled' }, met: { after: 3, where: 'In person' }, quote: { after: 2, amount: 14_800_000 },
+    decide: { after: 8, won: { amount: 14_800_000, start: 5, weeks: 8 } } },
   { key: 'priscilla-ho', name: 'Priscilla Ho', phone: '91736502', email: 'priscilla.ho@example.com', source: 'Website', type: 'Landed — Terrace', address: '14 Siglap Hill, Siglap', district: 'East', budget: 12_000_000, style: 'Japandi', keys: 'Collected', condition: 'Resale', member: 'germaine', by: 'james',
-    ago: 215, hour: 11, contact: { after: 2, channel: 'WhatsApp', outcome: 'Connected' }, met: { after: 10, where: 'In person' }, quote: { after: 9, amount: 11_800_000 },
-    decide: { after: 9, won: { amount: 11_800_000, start: 15, weeks: 8 } } },
+    ago: 80, hour: 11, contact: { after: 0, channel: 'WhatsApp', outcome: 'Connected' }, met: { after: 4, where: 'In person' }, quote: { after: 3, amount: 11_800_000 },
+    decide: { after: 7, won: { amount: 11_800_000, start: 5, weeks: 6 } } },
   { key: 'desmond-quek', name: 'Desmond Quek', phone: '98425163', email: 'desmond.quek@example.com', source: 'Referral', type: 'Landed — Terrace', address: '6 Jalan Tari Lilin, Bedok', district: 'East', budget: 13_000_000, style: 'Modern', keys: 'in 3 months', condition: 'Resale', member: 'michelle', by: 'dane',
     ago: 200, hour: 9, contact: { after: 0, channel: 'Call', outcome: 'Meeting scheduled' }, met: { after: 3, where: 'In person' }, quote: { after: 4, amount: 12_600_000 },
-    decide: { after: 21, lost: 'Went with another firm', competitor: 'Cove Interior' } },
+    decide: { after: 21, lost: 'Went with another firm', competitor: 'Kopi Lane Interiors' } },
   { key: 'hannah-goh', name: 'Hannah Goh', phone: '83617094', email: null, source: 'Instagram', type: 'Condo 3-bedder', address: 'Parc Esta, Eunos', district: 'East', budget: 9_500_000, style: 'Scandinavian', keys: 'in 3 months', condition: 'New', member: 'alex', by: 'james',
     ago: 190, hour: 12, contact: { after: 0, channel: 'WhatsApp', outcome: 'Meeting scheduled' }, met: { after: 2, where: 'In person' }, quote: { after: 3, amount: 10_400_000 },
     decide: { after: 14, lost: 'Budget mismatch' } },
   { key: 'wei-jie-tan', name: 'Wei Jie Tan', phone: '92047381', email: 'weijie.tan@example.com', source: 'Facebook', type: 'HDB 5-Room', address: 'Blk 512B Punggol Way', district: 'North East', budget: 7_800_000, style: 'Minimalist', keys: 'Collected', condition: 'New', member: 'sarah', by: 'james',
     ago: 175, hour: 10, contact: { after: 0, channel: 'WhatsApp', outcome: 'Meeting scheduled' }, met: { after: 5, where: 'In person' }, quote: { after: 4, amount: 8_100_000 },
-    decide: { after: 10, lost: 'Went with another firm', competitor: 'Flo Design' } },
+    decide: { after: 10, lost: 'Went with another firm', competitor: 'Tembusu Loft Design' } },
   { key: 'siti-rahmah', name: 'Siti Rahmah', phone: '97302648', email: null, source: 'Google Ads', type: 'HDB 4-Room', address: 'Blk 683 Woodlands Drive 75', district: 'North', budget: 6_200_000, style: 'Modern', keys: 'Collected', condition: 'Resale', member: 'germaine', by: 'dane',
     ago: 160, hour: 15, contact: { after: 1, channel: 'WhatsApp', outcome: 'No response', times: 3 }, met: { after: 12, where: 'In person' }, quote: { after: 8, amount: 6_500_000 },
     decide: { after: 25, lost: 'Unresponsive' } },
@@ -92,7 +94,7 @@ const PAST: Past[] = [
   { key: 'joanne-seah', name: 'Joanne Seah', phone: '88134920', email: 'joanne.seah@example.com', source: 'Instagram', type: 'Condo 2-bedder', address: 'Treasure at Tampines', district: 'East', budget: 5_500_000, style: 'Scandinavian', keys: 'in 6 months', condition: 'New', member: 'michelle', by: 'james',
     ago: 210, hour: 16, contact: { after: 1, channel: 'WhatsApp', outcome: 'No response', times: 3 }, decide: { after: 12, lost: 'Unresponsive' } },
   { key: 'zhang-wei', name: 'Zhang Wei', phone: '94861037', email: null, source: 'Facebook', type: 'HDB 4-Room', address: 'Blk 438A Fernvale Road', district: 'North East', budget: 6_800_000, style: 'Contemporary', keys: 'Collected', condition: 'New', member: 'germaine', by: 'dane',
-    ago: 198, hour: 10, contact: { after: 2, channel: 'WhatsApp', outcome: 'Connected' }, decide: { after: 8, lost: 'Went with another firm', competitor: 'Flo Design' } },
+    ago: 198, hour: 10, contact: { after: 2, channel: 'WhatsApp', outcome: 'Connected' }, decide: { after: 8, lost: 'Went with another firm', competitor: 'Tembusu Loft Design' } },
   { key: 'nadia-ismail', name: 'Nadia Ismail', phone: '82705614', email: 'nadia.ismail@example.com', source: 'Organic', type: 'BTO 4-Room', address: 'Blk 269B Tengah Garden Avenue', district: 'West', budget: 5_200_000, style: 'Minimalist', keys: 'in 3 months', condition: 'New', member: 'alex', by: 'james',
     ago: 185, hour: 13, contact: { after: 1, channel: 'Call', outcome: 'Connected' }, decide: { after: 10, lost: 'Property too far' } },
   { key: 'bryan-lau', name: 'Bryan Lau', phone: '97518360', email: null, source: 'Google Ads', type: 'Condo 3-bedder', address: 'Normanton Park, Kent Ridge', district: 'West', budget: 11_000_000, style: 'Classic', keys: 'Collected', condition: 'Resale', member: 'sarah', by: 'dane',
@@ -104,7 +106,7 @@ const PAST: Past[] = [
   { key: 'melissa-wong', name: 'Melissa Wong', phone: '93074628', email: 'melissa.wong@example.com', source: 'Meta Ads', type: 'HDB 4-Room', address: 'Blk 115 Commonwealth Crescent', district: 'Central', budget: 6_000_000, style: 'Contemporary', keys: 'Collected', condition: 'Resale', member: 'alex', by: 'james',
     ago: 145, hour: 10, contact: { after: 1, channel: 'WhatsApp', outcome: 'Not interested' }, decide: { after: 11, lost: 'Not a fit' } },
   { key: 'hafiz-osman', name: 'Hafiz Osman', phone: '98651302', email: null, source: 'Instagram', type: 'BTO 5-Room', address: 'Blk 327C Sumang Walk', district: 'North East', budget: 5_800_000, style: 'Industrial', keys: 'in 3 months', condition: 'New', member: 'sarah', by: 'dane',
-    ago: 135, hour: 12, contact: { after: 2, channel: 'WhatsApp', outcome: 'Connected' }, decide: { after: 8, lost: 'Went with another firm', competitor: 'Cove Interior' } },
+    ago: 135, hour: 12, contact: { after: 2, channel: 'WhatsApp', outcome: 'Connected' }, decide: { after: 8, lost: 'Went with another firm', competitor: 'Kopi Lane Interiors' } },
   { key: 'clara-foo', name: 'Clara Foo', phone: '84290716', email: 'clara.foo@example.com', source: 'Email', type: 'Condo 2-bedder', address: 'Riverfront Residences, Hougang', district: 'North East', budget: 4_800_000, style: 'Scandinavian', keys: 'Collected', condition: 'Resale', member: 'germaine', by: 'james',
     ago: 128, hour: 9, contact: { after: 1, channel: 'Email', outcome: 'Connected' }, decide: { after: 10, lost: 'Budget mismatch' } },
   { key: 'terence-low', name: 'Terence Low', phone: '92938145', email: null, source: 'Walk-in', type: 'Landed — Semi-D', address: '3 Jalan Lim Tai See, Bukit Timah', district: 'Central', budget: 9_000_000, style: 'Classic', keys: 'Later', condition: 'Resale', member: 'michelle', by: 'dane',
@@ -119,6 +121,33 @@ export const pastLeadId = (sid: Ctx['sid'], key: string) => sid(`r198:${key}`, '
 export const PAST_ASSIGN_AFTER = 2 * 3600
 export const PAST_KEYS = PAST.map((p) => p.key)
 
+/** (the sales demo 2026-11-30 — R209 a) The two won leads sat 215–230 days back, outside every 90-day tile; they are now won inside the 90 days
+    (the studio's win rate reads 5 of about 20 instead of 2 of 30). A base taken before holds them at the old dates: their whole trail is removed
+    here (every row of the lead and of its project) and written again below at the new ones — the project keeps the number it had. */
+const REDATED = ['lionel-tay', 'priscilla-ho']
+const KEEP_NUMBER = new Map<string, string>()
+async function purgeRedated(client: Client, sid: Ctx['sid'], day0: number): Promise<number> {
+  const exec = (sql: string, args: unknown[] = []) => client.execute({ sql, args: args as never })
+  const tablesWith = async (column: string) => rows<{ t: string }>(await exec(`SELECT m.name AS t FROM sqlite_master m JOIN pragma_table_info(m.name) p WHERE m.type = 'table' AND p.name = ?`, [column])).map((r) => r.t)
+  let purged = 0
+  for (const p of PAST.filter((x) => REDATED.includes(x.key))) {
+    const lead = pastLeadId(sid, p.key), pid = sid(lead, 'r198:project')
+    const [had] = rows<{ created_at: number }>(await exec(`SELECT created_at FROM leads WHERE id = ?`, [lead]))
+    if (!had || Math.abs(had.created_at - (day0 - p.ago * D + p.hour * H)) < 20 * D) continue
+    const [proj] = rows<{ number: string }>(await exec(`SELECT number FROM projects WHERE id = ?`, [pid]))
+    if (proj) KEEP_NUMBER.set(pid, proj.number)
+    await exec('PRAGMA foreign_keys = OFF')
+    const files = rows<{ id: string }>(await exec(`SELECT id FROM lead_files WHERE lead_id = ?`, [lead])).map((r) => r.id)
+    await exec(`DELETE FROM purchase_order_lines WHERE po_id IN (SELECT id FROM purchase_orders WHERE project_id = ?)`, [pid])
+    if (files.length) for (const t of await tablesWith('file_id')) await exec(`DELETE FROM "${t}" WHERE file_id IN (${files.map(() => '?').join(', ')})`, files)
+    for (const t of await tablesWith('project_id')) await exec(`DELETE FROM "${t}" WHERE project_id = ?`, [pid])
+    for (const t of await tablesWith('lead_id')) await exec(`DELETE FROM "${t}" WHERE lead_id = ?`, [lead])
+    await exec(`DELETE FROM leads WHERE id = ?`, [lead])
+    purged++
+  }
+  return purged
+}
+
 export async function repairPastRecord({ client, sid, note }: Ctx): Promise<void> {
   const DAY0 = Math.floor(new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()).getTime() / 1000)
   const exec = (sql: string, args: unknown[] = []) => client.execute({ sql, args: args as never })
@@ -129,6 +158,7 @@ export async function repairPastRecord({ client, sid, note }: Ctx): Promise<void
   const rate = studioRec.gstRegistered === false ? 0 : typeof studioRec.gstPct === 'number' ? studioRec.gstPct : 9
   const gstOf = (total: number) => (rate ? Math.round((total * rate) / (100 + rate)) : 0)   // GST inside a stage's amount (lib/projects/money.ts gstOf)
   let leadsMade = 0, projectsMade = 0
+  const redated = await purgeRedated(client, sid, DAY0)
 
   for (const p of PAST) {
     const lead = pastLeadId(sid, p.key)
@@ -204,7 +234,7 @@ export async function repairPastRecord({ client, sid, note }: Ctx): Promise<void
     const [givenRow] = rows<{ value: string }>(await client.execute(`SELECT value FROM settings WHERE key = 'project_numbers_given'`))
     const given = givenRow ? (JSON.parse(givenRow.value) as Record<string, number>) : {}
     const seq = Math.max(given.P ?? 0, ...numbers.filter((n) => n.startsWith('P-')).map((n) => Number(/(\d+)$/.exec(n)?.[1] ?? 0))) + 1
-    const number = pHad?.number ?? `P-${new Date(decidedAt * 1000).getFullYear()}-${String(seq).padStart(3, '0')}`   // the next number, given once
+    const number = pHad?.number ?? KEEP_NUMBER.get(pid) ?? `P-${new Date(decidedAt * 1000).getFullYear()}-${String(seq).padStart(3, '0')}`   // the next number, given once
     const name = `${p.type} — ${p.name}`
     const start = decidedAt + won.start * D, end = start + won.weeks * 7 * D
     const split = { template: '30-70', rows: [{ name: 'Deposit', pct: 30 }, { name: 'Completion', pct: 70 }] }
@@ -275,7 +305,7 @@ export async function repairPastRecord({ client, sid, note }: Ctx): Promise<void
     }
     if (!pHad) projectsMade++
   }
-  note(leadsMade ? `${leadsMade} past lead(s) written with their trails · ${projectsMade} won project(s) completed and paid` : 'the past record is in place')
+  note(leadsMade ? `${leadsMade} past lead(s) written with their trails · ${projectsMade} won project(s) completed and paid${redated ? ` (${redated} won lead(s) moved inside the 90 days)` : ''}` : 'the past record is in place')
 }
 
 /** R198's own checks: every past lead decided more than 90 days ago, contacted with its own "when", its member on it, its move by them; a won one
@@ -283,7 +313,7 @@ export async function repairPastRecord({ client, sid, note }: Ctx): Promise<void
 export function pastRecordChecks(sid: Ctx['sid']): [string, string][] {
   const ids = PAST.map((p) => `'${pastLeadId(sid, p.key)}'`).join(', ')
   return [
-    ['past lead (R198) decided within the last 90 days, or not decided', `SELECT name FROM leads WHERE id IN (${ids}) AND (stage NOT IN ('Won','Lost') OR updated_at > strftime('%s','now') - 90 * 86400)`],
+    ['past lead (R198) decided within the last 90 days, or not decided', `SELECT name FROM leads WHERE id IN (${ids}) AND (stage NOT IN ('Won','Lost') OR (updated_at > strftime('%s','now') - 90 * 86400 AND name NOT IN ('Lionel Tay', 'Priscilla Ho')))`],
     ['past lead (R198) with no member put on it before its first move, or a move by someone else', `SELECT l.name FROM leads l WHERE l.id IN (${ids}) AND (NOT EXISTS (SELECT 1 FROM lead_assignees a WHERE a.lead_id = l.id AND a.assigned_at IS NOT NULL AND a.assigned_by IS NOT NULL AND a.assigned_at < (SELECT min(s.created_at) FROM stage_logs s WHERE s.lead_id = l.id)) OR EXISTS (SELECT 1 FROM stage_logs s WHERE s.lead_id = l.id AND s.moved_by NOT IN (SELECT member_id FROM lead_assignees a WHERE a.lead_id = l.id)))`],
     ['past lead (R198) whose Contacted log has no "when", or whose stage is not its last move', `SELECT l.name FROM leads l WHERE l.id IN (${ids}) AND (NOT EXISTS (SELECT 1 FROM stage_logs s WHERE s.lead_id = l.id AND s.to_stage = 'Contacted' AND json_extract(s.payload, '$.logs[0].when') <> '') OR l.stage <> (SELECT s.to_stage FROM stage_logs s WHERE s.lead_id = l.id ORDER BY s.created_at DESC LIMIT 1))`],
     ['past lead (R198) Lost with no reason', `SELECT l.name FROM leads l JOIN stage_logs s ON s.lead_id = l.id AND s.to_stage = 'Lost' WHERE l.id IN (${ids}) AND coalesce(json_extract(s.payload, '$.reason'), '') = ''`],

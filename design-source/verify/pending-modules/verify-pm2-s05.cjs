@@ -249,9 +249,12 @@ const today = (() => { const d = new Date(); return `${d.getDate()}/${d.getMonth
       const leads0 = sql(`select count(*) from leads`)
       await go(p, '/leads')
       await fab(p)
-      let a = await ask(p, 'Add a lead for Mrs Chua, 9123 4567, HDB 4-Room, budget 80k, from Instagram')
+      /* (the sales demo 2026-12-01, a deliberate change) no lead holds 9123 4567 any more: the number that already belongs to a lead is read from the leads */
+      const [dupPhone, dupName] = sql(`select substr(phone, 1, 4) || ' ' || substr(phone, 5) || '|' || name from leads where deleted_at is null and direct = 0 and length(phone) = 8 order by created_at limit 1`).split('|')
+      let a = await ask(p, `Add a lead for Mrs Chua, ${dupPhone}, HDB 4-Room, budget 80k, from Instagram`)
+      ok(await a.locator('[data-testid="maison-row"]').filter({ hasText: new RegExp(`Open ${dupName} — |This number is already a lead`) }).count() >= 1, '…and the lead that number already belongs to, first')   // (the sales demo 2026-12-01, a deliberate change) the lead is read from the records
+      a = await ask(p, 'Add a lead for Mrs Chua, 9123 4567, HDB 4-Room, budget 80k, from Instagram')
       ok(await a.locator('[data-testid="maison-row"]').filter({ hasText: 'Add Mrs Chua as a lead' }).count() === 1, 'the answer offers the lead, filled from the question')
-      ok(await a.locator('[data-testid="maison-row"]').filter({ hasText: /Open .* — |This number is already a lead/ }).count() >= 1, '…and the lead that number already belongs to, first')
       await a.locator('[data-testid="maison-row"]').filter({ hasText: 'Add Mrs Chua as a lead' }).click(); await settle(p, 2200)
       const cf = dialog(p, 'New lead')   // (the calm UI build 2026-10-27, a deliberate change) — "New lead", its fields without "Lead"
       ok(await cf.isVisible() && await cf.getByLabel(/^Name\*?$/).inputValue() === 'Mrs Chua' && await cf.getByLabel(/^Mobile number\*?$/).inputValue() === '9123 4567', 'New lead opens filled — the name and the mobile')
@@ -357,7 +360,7 @@ const today = (() => { const d = new Date(); return `${d.getDate()}/${d.getMonth
       await go(p, '/leads')
       await p.getByRole('button', { name: 'More options' }).first().click(); await settle(p, 300)
       await p.getByRole('menuitem', { name: 'Export all…' }).click(); await settle(p, 600)   // (the calm UI build 2026-10-27, a deliberate change) — W-636's "Export all…"
-      const ed = p.locator('[role="dialog"]').filter({ hasText: 'Export Leads' }).last()
+      const ed = p.locator('[role="dialog"]').filter({ hasText: 'Export leads' }).last() /* (the sales demo 2026-11-30, a deliberate change) sentence case / one wording */
       await pick(p, ed.getByLabel('Columns'), 'Everything')
       await pick(p, ed.getByLabel('Choose file format'), 'CSV')
       const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 15000 }), ed.getByRole('button', { name: 'Export', exact: true }).click()])
@@ -377,7 +380,7 @@ const today = (() => { const d = new Date(); return `${d.getDate()}/${d.getMonth
       const aw = dialog(p, 'Appeal the return')
       ok(await aw.isVisible(), 'the card’s banner opens the appeal — the Return Lead wizard on the rejected return')
       ok(/Homeowner did not shortlist ID to proceed/.test(await aw.locator('[data-testid="appeal-reply"]').innerText()), 'Qanvast’s reply heads it')
-      ok(/(Qanvast gives 7 days from its reply to appeal|Qanvast’s 7 days ran to \d{1,2} \w{3} ’\d\d — it may still look at an appeal) · it is return 2 of 2/.test(await aw.locator('[data-testid="return-window"]').innerText()), 'the rules line speaks of the appeal, not the lead’s return window')   // (S42 B-10, a deliberate change of this rule) past Qanvast’s window it says the day
+      ok(/(Qanvast gives 7 days from its reply to appeal|Qanvast’s 7 days ran to \d{1,2} \w{3}( ’\d\d)? — it may still look at an appeal) · it is return 2 of 2/.test(await aw.locator('[data-testid="return-window"]').innerText()), 'the rules line speaks of the appeal, not the lead’s return window')   // (S42 B-10, a deliberate change of this rule) past Qanvast’s window it says the day   // (the sales demo 2026-12-01, a deliberate change) F20: this year's year stays off a day on screen
       ok((await aw.getByLabel('Select a reason').innerText()).includes('Lead not contactable') && await aw.locator('[data-testid="return-attachment"]').count() >= 1, 'the return as it was sent: its reason (an older one read as Lead not contactable), its files')
       await aw.getByText('View all', { exact: true }).click(); await settle(p, 300)
       ok(await aw.locator('[data-testid="return-tips"] li').count() === 10 && /Need help\?/.test(await aw.innerText()), 'Tips › View all shows 1.0’s other conversion tips, and the help line')
@@ -426,8 +429,8 @@ const today = (() => { const d = new Date(); return `${d.getDate()}/${d.getMonth
       console.log('7 · The FILES card’s Create Folder and Upload Files; Imports; Files › New')
       await go(p, `/leads/${MARCUS}`)
       const fc = p.locator('section[data-card="files"]')
-      await fc.getByRole('button', { name: 'Create Folder' }).click(); await settle(p, 500)
-      const nd = p.locator('[role="dialog"]').filter({ hasText: 'Create Folder' }).last()
+      await fc.getByRole('button', { name: 'Create folder' }).click(); await settle(p, 500) /* (the sales demo 2026-11-30, a deliberate change) sentence case / one wording */
+      const nd = p.locator('[role="dialog"]').filter({ hasText: 'Create folder' }).last() /* (the sales demo 2026-11-30, a deliberate change) sentence case / one wording */
       await nd.getByLabel('Name').fill('Probe site photos'); await nd.getByRole('button', { name: 'Save' }).click(); await settle(p, 1500)
       ok(sql(`select count(*) from lead_files where lead_id = '${MARCUS}' and kind = 'folder' and name = 'Probe site photos' and parent_id is null`) === '1' && /Folder created/.test(await snackText(p)), 'Create Folder makes the folder at the top of Files, in place')
       await p.locator('[data-testid="overview-files-picker"]').setInputFiles(pngPath); await p.locator('[data-testid="upload-who-go"]').click(); await settle(p, 2500)   // (UAT round 2026-11-02, a deliberate change — row 639) a pick first asks who sees it: Upload (Only the studio)

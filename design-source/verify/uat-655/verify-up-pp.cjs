@@ -311,6 +311,7 @@ const HOLD_GHOST = () => { const o = performance.getEntriesByType.bind(performan
 
     await step('B-T1 · the sheet draws a Coastal bedroom board with its rooms — 1440 and 390', async () => {
       const ask = async (p, q) => {
+        await p.evaluate(() => window.scrollTo(0, 500)); await p.waitForTimeout(500); await p.evaluate(() => window.scrollTo(0, 380)); await p.waitForTimeout(900)   /* (the sales demo 2026-12-01, a deliberate change) on a phone the button tucks while any control sits under its resting place (the demo's lists have one there at the top): the probe reaches for it — a scroll up mid-way brings it back, the house rule — before it presses it */
         await p.locator('button[aria-label="Maison AI"]').click(); await settle(p, 700)
         const f = p.locator('[data-testid="maison-ask"] input')
         await f.fill(q); await f.press('Enter')

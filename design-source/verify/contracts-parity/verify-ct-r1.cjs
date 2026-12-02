@@ -118,7 +118,7 @@ const pill = (page) => page.getByTestId('contract-editor').getByRole('button', {
     sql(`update members set is_you = case id when 'germaine' then 1 else 0 end`)   // (S44Q — row 334, a deliberate change of this rule) an approver's send approves the Draft quote it names now; the hold is a non-approver's — Germaine, a Designer
     await openEditor(page, OLIVIA)
     // (REG-786, UX audit C8) on a Draft the copy icon says it sends: "Copy link — marks it Sent"
-    const copyBtn = page.getByRole('button', { name: 'Copy link — marks it Waiting for signature' })   // (the restore 2026-10-31, a deliberate change) R-205: the header's link icon is back (W-363's state word in its name)
+    const copyBtn = page.getByRole('button', { name: 'Send', exact: true })   // (the restore 2026-10-31, a deliberate change) R-205: the header's link icon is back (W-363's state word in its name) // (the sales demo 2026-11-30, a deliberate change) (Q5) the link icon only copies now; Send carries the checks — “Before you send: OM-10001 is still a Draft — approve and send it first”
     // (REG-780, UX audit C2) the agreement names OM-10001, a Draft under required approval: copying (= sending) is refused and nothing moves
     await copyBtn.click()
     await snack(page, 'OM-10001 is still a Draft — approve and send it first'); await page.waitForTimeout(800)
@@ -127,6 +127,8 @@ const pill = (page) => page.getByTestId('contract-editor').getByRole('button', {
     sql(`update quotes set status='Approved' where id=(select from_quote_id from contracts where id='${OLIVIA}')`)   // the studio stands behind its quote now
     await openEditor(page, OLIVIA)
     await copyBtn.click()
+    /* (the sales demo 2026-12-01, a deliberate change) Q5: Send opens Send for signature, whose Copy link is the press that copies the link — and sends it */
+    await page.getByRole('dialog').getByRole('button', { name: 'Copy link' }).click()
     await snack(page, 'the contract is waiting for signature now')   // (the calm UI build 2026-10-27, a deliberate change) W-363; await page.waitForTimeout(1000)
     ok('Sent to Client, with a sent date', sql(`select status || '|' || (sent_at is not null) from contracts where id='${OLIVIA}'`) === 'Sent to Client|1')
     ok('the banner says it is out for signature', /for signature/.test(await page.getByTestId('contract-banner').innerText()))

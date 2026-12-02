@@ -104,7 +104,7 @@ export function ColumnSettingsDrawer({ open, onClose, columns, onSave, onReset, 
           <Reorder.Group as="ul" axis="y" values={rest.map((c) => c.key)} className={styles.list} onReorder={(keys: string[]) => reorderGroup(false, keys)}>
             {rest.map(row)}
           </Reorder.Group>
-          {addColumn ? <button type="button" className={styles.link} onClick={addColumn}>Add New Column</button> : null}
+          {addColumn ? <button type="button" className={styles.link} onClick={addColumn}>Add new column</button> : null}
         </div>
         {anchorNote ? <p className={styles.note}>{anchorNote}</p> : null}
         {after}

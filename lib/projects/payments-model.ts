@@ -10,7 +10,7 @@
  * money received (I-313); here it reads "Received, waiting for {studio} to confirm".
  */
 import { runsMoney } from '@/lib/settings/roles'
-import { daysFromToday, startOfDay } from '@/lib/format'   // (Vicky's pending calls 2026-11-25, R10-7)
+import { daysFromToday, startOfDay, greetName, possessive } from '@/lib/format'   // (Vicky's pending calls 2026-11-25, R10-7)
 import { formatProjectNumber, nextProjectSeq, type ProjectNumbering } from './model'
 import { onProject, worksOn } from './policy'
 
@@ -130,7 +130,7 @@ export const overpaidBy = (amountMinor: number, owedMinor: number) => (owedMinor
 /** (pending modules S07) Record a payment's line under the amount when more came than is owed — two short lines in the field's column (the
     dialog's subtitle already says what is owed; the snackbar names the credit note). *(invented copy)* */
 export const overpaidLine = (o: { extraMinor: number; client: string }) =>
-  `${moneyWords(o.extraMinor)} more than is owed — it becomes ${o.client}’s credit, for a later invoice or a refund`
+  `${moneyWords(o.extraMinor)} more than is owed — it becomes ${possessive(o.client)} credit, for a later invoice or a refund`
 const moneyWords = (minor: number) => `S$${new Intl.NumberFormat('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(minor / 100)}`
 /** The day the money moved: never in the future. Local midnight. (fix-D, D-32) A payment may come before the invoice went out — a deposit
     paid on signing — so a day before the send is kept (the dialog says it settles the invoice all the same). */
@@ -155,7 +155,7 @@ export function daysOverdue(dueAt: number | null, now: number): number {
 
 /** (REG-1056) `url` only when the client holds the portal; without it the reminder keeps its first line and the thanks. */
 export function reminderMessage(o: { client: string; studio: string; stage: string; number: string; amount: string; due: string; url: string | null; /** (fix-D, D-25) past its due day — "was due", else "is due" */ late?: boolean }): string {
-  const first = o.client.trim().split(/\s+/)[0] ?? o.client
+  const first = greetName(o.client.trim())
   const head = `Hi ${first}, a reminder from ${o.studio}: the ${o.stage.toLowerCase()} payment (${o.number}, ${o.amount}) ${o.late === false ? 'is' : 'was'} due on ${o.due}.`
   return o.url ? `${head}\n\nIf you have paid already, thank you — tap “I have paid” on your page so we can match it. How to pay is there too: ${o.url}` : `${head}\n\nIf you have paid already, thank you.`
 }

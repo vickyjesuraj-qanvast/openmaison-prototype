@@ -68,7 +68,7 @@ const P = (n) => sql(`select id from projects where number='${n}'`)
 const RYAN = P('P-2026-001'), BEN = P('P-2026-002'), MARCUS = P('P-2026-004')
 const LEAD = sql(`select l.id from leads l where l.deleted_at is null and l.direct = 0 and not exists (select 1 from projects p where p.lead_id = l.id) and exists (select 1 from lead_assignees a where a.lead_id = l.id) order by l.created_at limit 1`)
 /* each live project's milestones, done of all — the card's "n of N" */
-const SCHED = Object.fromEntries(json(`select p.number as n, (select count(*) from project_milestones m where m.project_id = p.id and m.deleted_at is null) as total, (select count(*) from project_milestones m where m.project_id = p.id and m.deleted_at is null and m.status = 'done') as done from projects p where p.deleted_at is null`).map((r) => [r.n, r]))
+const SCHED = Object.fromEntries(json(`select p.number as n, (select count(*) from project_milestones m where m.project_id = p.id and m.deleted_at is null) as total, (select count(*) from project_milestones m where m.project_id = p.id and m.deleted_at is null and m.status = 'done') as done, (p.on_hold_at is not null) as held from projects p where p.deleted_at is null`).map((r) => [r.n, r]))
 const PHONES = Object.fromEntries(json(`select p.number as n, l.phone as phone, l.name as name from projects p join leads l on l.id = p.lead_id where p.deleted_at is null`).map((r) => [r.n, r]))
 
 const PHONE_320 = { viewport: { width: 320, height: 700 }, isMobile: true, hasTouch: true }
@@ -195,8 +195,10 @@ const DESK_1025 = { viewport: { width: 1025, height: 900 } }
       await go(p, ryanHere('messages'))
       const pill = p.locator('[data-testid="project-views"][data-pill] button[aria-haspopup="menu"]')
       const pillWords = (await words(pill))[0] ?? ''
-      const MORE = (v) => new RegExp(`^View: ${v}( · \\d+ more)?$`)   // (the consistency round 2026-11-25, a deliberate change — F1 A3-47) "View: Messages · 1 more"
-      ok(await radios(p).count() === 0 && MORE('Messages').test(pillWords), `390: Client's views are one pill — "${pillWords}" (the consistency round 2026-11-25, a deliberate change)`)
+      /* (the consistency round 2026-11-25, a deliberate change — F1 A3-47) "· 1 more" — (the phone pass's calls, 2026-12-01, a deliberate change —
+         REG-7817, q19) a phone's pill says the view alone: "Messages · 1 more"; 768 under a finger keeps "View:" (above) */
+      const MORE = (v) => new RegExp(`^${v}( · \\d+ more)?$`)
+      ok(await radios(p).count() === 0 && MORE('Messages').test(pillWords), `390: Client's views are one pill — "${pillWords}" (the consistency round 2026-11-25, a deliberate change) (the phone pass's calls, 2026-12-01, a deliberate change)`)
       const pb = await pill.evaluate((e) => { const r = e.getBoundingClientRect(), a = getComputedStyle(e, '::after'); return { h: r.height, after: a.content !== 'none' ? parseFloat(a.top) : null } })
       ok(pb.h >= 36 && pb.after !== null, '390: the pill is the house ScopePill (36 drawn, its 44 overlay)')
       await pill.tap(); await settle(p, 800)
@@ -335,7 +337,7 @@ const DESK_1025 = { viewport: { width: 1025, height: 900 } }
         /* (the consistency round 2026-11-25) where the verb sits beside the words (from 768 up), and its tap box under a finger (22 above and below its middle) */
         labelR: label.getBoundingClientRect().right, verbL: verbs[0] ? verbs[0].getBoundingClientRect().left : null, verbW: verbs[0] ? verbs[0].getBoundingClientRect().width : 0,
         rowMid: row.top + row.height / 2, verbMid: verbs[0] ? verbs[0].getBoundingClientRect().top + verbs[0].getBoundingClientRect().height / 2 : null,   // (the landing 2026-11-25) the verb centred on its row
-        hit44: verbs[0] ? (() => { const v = verbs[0], b = v.getBoundingClientRect(), x = b.left + b.width / 2, m = b.top + b.height / 2; return [-21, 21].every((dy) => { const at = document.elementFromPoint(x, m + dy); return !!at && (at === v || v.contains(at)) }) })() : false }
+        hit44: verbs[0] ? (() => { const v = verbs[0], b = v.getBoundingClientRect(), x = b.left + b.width / 2, m = b.top + b.height / 2; /* (the sales demo 2026-12-01, a deliberate change) the demo's Needs card runs past the first screen: a verb whose 44 press isn't wholly on screen can't be read by a point test, so only the rows in view are read */ if (m - 21 < 0 || m + 21 > innerHeight) return true; return [-21, 21].every((dy) => { const at = document.elementFromPoint(x, m + dy); return !!at && (at === v || v.contains(at)) }) })() : false }
     }))
     let deskRows = []
     {
@@ -402,7 +404,7 @@ const DESK_1025 = { viewport: { width: 1025, height: 900 } }
           bar: bar ? { h: bar.getBoundingClientRect().height, now: Number(bar.getAttribute('aria-valuenow')) } : null, wa: wa?.getAttribute('href') ?? null, whySize: why ? parseFloat(getComputedStyle(why).fontSize) : null, number: [...e.querySelectorAll('p span')].map((s) => s.textContent).find((t) => /^P-\d{4}-\d{3}$/.test(t)) ?? null }
       }))
       ok(cards.length > 0 && cards.every((k) => !k.cut), `390: every card's name reads whole (${cards.length} cards)`)
-      const bad = cards.filter((k) => { const s = SCHED[k.number]; if (!s) return true; return s.total ? !(k.line ?? '').startsWith(`${s.done} of ${s.total} · `) || !k.bar || Math.round(k.bar.h) !== 4 : k.line !== 'No schedule yet' })
+      const bad = cards.filter((k) => { const s = SCHED[k.number]; if (!s) return true; /* (the sales demo 2026-12-01, a deliberate change) F16: a project on hold says its count alone — "1 of 7" — the tag says the hold, no countdown */ if (s.total && s.held) return (k.line ?? '') !== `${s.done} of ${s.total}` || !k.bar || Math.round(k.bar.h) !== 4; return s.total ? !(k.line ?? '').startsWith(`${s.done} of ${s.total} · `) || !k.bar || Math.round(k.bar.h) !== 4 : k.line !== 'No schedule yet' })
       ok(bad.length === 0, `390: the line says done of all and what is next, from the records, over a 4px bar ("${cards.map((k) => k.line).join('" · "')}")`, JSON.stringify(bad))
       ok(cards.every((k) => k.lineSize === 14), '390: …at 14')
       const waBad = cards.filter((k) => { const ph = PHONES[k.number]; const d = (ph?.phone ?? '').replace(/\D/g, ''); return d.length === 8 ? k.wa !== `https://wa.me/65${d}` : k.wa !== null })

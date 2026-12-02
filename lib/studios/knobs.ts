@@ -38,6 +38,10 @@ export const KNOBS = [
     says: 'No Overview: Schedule first, six tabs in the studio’s order, To-dos in a window, each tab’s top carries the Overview’s pieces.', reg: 'call 1 · REG-6454 (round 9)' }),
   def({ key: 'lists.open_on', module: 'shell', values: ['open', 'all'], setBy: 'owner', label: 'Lists open on',
     says: 'Leads, Projects and Issues open on All instead of the open ones.', reg: 'call 7 · REG-6455 · REG-6348' }),
+  /* (the sales demo 2026-11-30, lane S — audit W-01 · A1-12) A studio that isn't a Qanvast partner never meets the word Qanvast: no Qanvast Ops
+     place, no Return Lead, no "Listed on Qanvast", no Qanvast lead source as a default. The standard is on (a partner studio, as before). */
+  def({ key: 'qanvastPartner', module: 'shell', values: ['on', 'off'], setBy: 'platform', label: 'A Qanvast partner',
+    says: 'Off, the studio never meets the word Qanvast: no Qanvast Ops, no Return Lead, no Qanvast listing, source or Hangout places.', reg: 'sales demo W-01' }),
   /* (REG-7084, Vicky 2026-11-27: "for urban home the company tab can be inside the studio pop over window, just above the setting tab" · "also for
      urban home move the marketplace tab within the studio popover window") */
   /* (One Settings 2026-11-27 — C14) Company is the menu's Settings now: the knob keeps Settings off the menu (it is always in the studio menu) with
@@ -117,6 +121,7 @@ export const KNOB_MODULES: readonly { key: KnobModule; label: string }[] = [
 export const KNOB_VALUE_WORDS: { readonly [K in KnobKey]: Readonly<Record<KnobValue<K>, string>> } = {
   'projects.page': { standard: 'Overview first', schedule_first: 'Schedule first' },
   'lists.open_on': { open: 'Open ones', all: 'All' },
+  qanvastPartner: { on: 'Partner', off: 'Not a partner' },
   'todos.group_by': { none: 'Not grouped', due: 'By due date' },
   'todos.designer_scope': { all: 'All to-dos', mine: 'My to-dos' },
   'todos.source_control': { bar: 'On the bar', filters: 'In Filters' },

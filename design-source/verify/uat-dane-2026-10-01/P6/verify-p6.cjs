@@ -26,6 +26,8 @@ async function lifetime(page, re, { max = 16000, during } = {}) {
 }
 const shot = (page, n, clip) => page.screenshot({ path: path.join(OUT, `${n}.png`), ...(clip ? { clip } : {}) })
 const lead = (name) => sql(`select id from leads where name = '${name}'`)
+/* (the sales demo 2026-12-01, a deliberate change) members carry surnames and every option and action names them in full: the names are read from the records */
+const DANE_N = sql(`select name from members where id = 'dane'`), SARAH_N = sql(`select name from members where id = 'sarah'`)
 const PRIMARY = 'rgb(85, 0, 255)'
 const KEVIN = lead('Kevin Ng'), OLIVIA = lead('Olivia Martinez'), VIVIEN = lead('Vivien Lee'), GAVIN = lead('Gavin See')
 const SIGNED = sql(`select id from contracts where status in ('Sent to Client','Signed') and from_quote_id is not null and deleted_at is null limit 1`)
@@ -64,7 +66,7 @@ const viewAs = async (page, who) => {
 
 ;(async () => {
   const browser = await chromium.launch()
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 1024 } })
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 1024 }, permissions: ['clipboard-read', 'clipboard-write'] })
   const page = await ctx.newPage()
   page.setDefaultTimeout(12000)
 
@@ -164,18 +166,19 @@ const viewAs = async (page, who) => {
        Lead credits tab (Qanvast's own product, a signpost)
        (pending modules S41b-5, a deliberate change of this rule) Lead credits is live now (1.0's Qanvast line's Credits) — the plain
        "Coming soon" comes from the same page's Request Leads, still a signpost (REG-193) */
-    await page.goto(`${BASE}/qanvast-ops`); await ready(page); await page.mouse.move(1430, 100)
-    /* (the restore 2026-10-31, a deliberate change — R-83) Request leads is the toolbar's button again, "Request leads" in sentence case */
-    const soon = page.getByRole('button', { name: 'Request leads' }).first()
+    /* (the sales demo 2026-12-01, a deliberate change — audit C) every inert affordance rests disabled with its reason now, so no press answers "Coming soon in OpenMaison 2.0" any more: the plain one-line
+       snackbar this check times is the lead's Copy phone number press, "Copied to clipboard" (no action, no wrapped words) */
+    await page.goto(`${BASE}/leads/${lead('Gavin See')}`); await ready(page); await page.mouse.move(1430, 100)
+    const soon = page.getByRole('button', { name: 'Copy phone number' }).first()
     await soon.click(); await page.mouse.move(1430, 100)
-    const plain = await lifetime(page, /Coming soon in OpenMaison 2\.0/)
+    const plain = await lifetime(page, /Copied to clipboard/)
     ok('g-snackbar a plain one-line message stays 4 s', plain > 3700 && plain < 4800, `${plain} ms`)
     /* hovered: the clock stops; it runs on with what was left */
     await soon.click(); await page.mouse.move(1430, 100)
     let held = false
-    const hovered = await lifetime(page, /Coming soon in OpenMaison 2\.0/, { during: async (seen) => {
+    const hovered = await lifetime(page, /Copied to clipboard/, { during: async (seen) => {
       await page.waitForTimeout(1000); const b = await host(page).locator('div').first().boundingBox(); await page.mouse.move(b.x + 60, b.y + b.height / 2)
-      await page.waitForTimeout(5000); held = /Coming soon/.test(await snackText(page)); await page.mouse.move(1430, 100)
+      await page.waitForTimeout(5000); held = /Copied to clipboard/.test(await snackText(page)); await page.mouse.move(1430, 100)
     } })
     ok('g-snackbar hovered, it waits; let go, it runs on (≥ 2 s)', held && hovered > 8500 && hovered < 10500, `${hovered} ms (hover 1 s → 6 s)`)
     /* wrapped words: the quote's long confirmation line, no action */
@@ -192,7 +195,7 @@ const viewAs = async (page, who) => {
     await page.getByRole('menuitemradio', { name: /^James\b/ }).first().click(); await page.mouse.move(1430, 100)
     let act = null
     const withAction = await lifetime(page, /Viewing as James/, { during: async () => {
-      act = await host(page).getByRole('button', { name: 'Back to Dane' }).evaluate((b) => { const s = getComputedStyle(b); return { ws: s.whiteSpace, fs: s.flexShrink, h: b.getBoundingClientRect().height } })
+      act = await host(page).getByRole('button', { name: `Back to ${DANE_N}` }).evaluate((b) => { const s = getComputedStyle(b); return { ws: s.whiteSpace, fs: s.flexShrink, h: b.getBoundingClientRect().height } })
       await page.waitForTimeout(500)
       await shot(page, 'g-snackbar-action-one-line', { x: 0, y: 860, width: 760, height: 164 })
     } })
@@ -205,7 +208,7 @@ const viewAs = async (page, who) => {
     let focusHeld = false, afterBlur = -1
     await lifetime(page, /Viewing as James/, { max: 20000, during: async (seen) => {
       await page.waitForTimeout(6000 - (Date.now() - seen))
-      await host(page).getByRole('button', { name: 'Back to Dane' }).focus()
+      await host(page).getByRole('button', { name: `Back to ${DANE_N}` }).focus()
       await page.waitForTimeout(6000); focusHeld = /Viewing as James/.test(await snackText(page))
       await page.evaluate(() => document.activeElement && document.activeElement.blur())
       const b0 = Date.now(); while (Date.now() - b0 < 6000) { if (!/Viewing as James/.test(await snackText(page))) { afterBlur = Date.now() - b0; break } await page.waitForTimeout(100) }
@@ -222,15 +225,15 @@ const viewAs = async (page, who) => {
     const row = (n) => pop.locator('[class*="rowName"]', { hasText: new RegExp(`^${n}$`) }).locator('xpath=ancestor::button[1]')
     const look = (r) => r.evaluate((b) => { const tok = document.createElement('span'); tok.style.color = 'var(--om-color-on-surface-disabled)'; document.body.appendChild(tok); const dis = getComputedStyle(tok).color; tok.remove()
       return { locked: b.hasAttribute('data-locked'), avatar: getComputedStyle(b.firstElementChild).opacity, name: getComputedStyle(b.querySelector('[class*="rowName"]')).color, dis } })
-    const dane = await look(row('Dane')), sarah = await look(row('Sarah'))
+    const dane = await look(row(DANE_N)), sarah = await look(row(SARAH_N))
     ok('g-locked a row outside the team: avatar at 50%, the name in the disabled ink', dane.locked && dane.avatar === '0.5' && dane.name === dane.dis, JSON.stringify(dane))
     ok('g-locked a row in the team stays at full strength', !sarah.locked && sarah.avatar === '1' && sarah.name !== sarah.dis, JSON.stringify(sarah))
-    await row('Dane').hover(); await page.waitForTimeout(250)
-    const lockedFill = await row('Dane').evaluate((b) => getComputedStyle(b).backgroundColor)
-    await row('Sarah').hover(); await page.waitForTimeout(250)
-    const openFill = await row('Sarah').evaluate((b) => getComputedStyle(b).backgroundColor)
+    await row(DANE_N).hover(); await page.waitForTimeout(250)
+    const lockedFill = await row(DANE_N).evaluate((b) => getComputedStyle(b).backgroundColor)
+    await row(SARAH_N).hover(); await page.waitForTimeout(250)
+    const openFill = await row(SARAH_N).evaluate((b) => getComputedStyle(b).backgroundColor)
     ok('g-locked a locked row takes no hover fill; an open one does', lockedFill === 'rgba(0, 0, 0, 0)' && openFill !== 'rgba(0, 0, 0, 0)', `${lockedFill} · ${openFill}`)
-    await row('Dane').hover()
+    await row(DANE_N).hover()
     const pb = await pop.boundingBox(); await shot(page, 'g-locked-assign-as-james', { x: pb.x - 8, y: pb.y - 8, width: pb.width + 16, height: pb.height + 16 })
     await page.keyboard.press('Escape'); await page.waitForTimeout(300)
     await viewAs(page, 'Dane')
@@ -238,7 +241,10 @@ const viewAs = async (page, who) => {
 
   /* ── x-suggest: "Assign to {name}" assigns at once ── */
   await step('x-suggest', async () => {
-    await page.goto(`${BASE}/leads/${OLIVIA}`); await ready(page)
+    /* (the sales demo 2026-12-01, a deliberate change) every live lead of the rebuilt demo has an owner already (the old Olivia id was the one with nobody): the lead is given the state this check needs — nobody assigned */
+    const NOBODY = sql(`select l.id from leads l where l.deleted_at is null and l.stage in ('New','Contacted') and l.id not in ('${KEVIN}', '${GAVIN}') order by l.name limit 1`)
+    sql(`delete from lead_assignees where lead_id = '${NOBODY}'`)
+    await page.goto(`${BASE}/leads/${NOBODY}`); await ready(page)
     await page.locator('aside[aria-label="Lead info"] [data-kb="assign"]').first().click()
     const pop = page.getByRole('dialog', { name: 'Assign Member' }); await pop.waitFor(); await page.waitForTimeout(400)
     const box = pop.getByTestId('assign-suggestion')
@@ -247,7 +253,7 @@ const viewAs = async (page, who) => {
     await box.getByRole('button', { name: `Assign ${who}`, exact: true }).click()   // (the calm UI build 2026-10-27, a deliberate change) 2-41: "Assign Sarah"
     const t = await snack(page, /Members saved|Couldn’t/)   // (the calm UI build 2026-10-27, a deliberate change) 2-34: "Members saved" 
     await page.waitForTimeout(600)
-    const ids = sql(`select group_concat(m.name) from lead_assignees a join members m on m.id = a.member_id where a.lead_id = '${OLIVIA}'`)
+    const ids = sql(`select group_concat(m.name) from lead_assignees a join members m on m.id = a.member_id where a.lead_id = '${NOBODY}'`)
     ok('x-suggest one press assigns the suggested member (same snackbar as Assign)', !!who && /Members saved/.test(t) && ids === who && (await pop.count()) === 0, `${who} → ${ids} · ${t.trim()}`)
   })
 
@@ -332,7 +338,7 @@ const viewAs = async (page, who) => {
 
   /* ── g-back-more (phone 390): More › Company / View as / AI credits lead back to More ── */
   await step('g-back-more', async () => {
-    const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 })
+    const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, permissions: ['clipboard-read', 'clipboard-write'] })
     const p = await phone.newPage(); p.setDefaultTimeout(12000)
     await p.goto(`${BASE}/leads`); await ready(p)
     const more = () => p.getByRole('dialog', { name: 'More' })
@@ -371,16 +377,15 @@ const viewAs = async (page, who) => {
     const cdp = await phone.newCDPSession(p)
     // (pending modules S22, a deliberate change of this rule) the dock's Dashboard is live — Qanvast Ops' Lead credits tab says Coming soon
     // (pending modules S41b-5, a deliberate change of this rule) Lead credits is live — Request Leads says Coming soon
-    await p.goto(`${BASE}/qanvast-ops`); await p.waitForTimeout(1500)
-    /* (the phone pass 2026-11-29, a deliberate change — REG-7272) a phone's Request leads is the header ⋮'s row (the toolbar's full row went) */
-    await p.getByRole('button', { name: 'More options' }).first().tap(); await p.waitForTimeout(500)
-    await p.getByTestId('qanvast-request-leads').first().tap()
+    /* (the sales demo 2026-12-01, a deliberate change — audit C) no press answers "Coming soon" any more: the phone's plain one-line snackbar is the lead's Copy phone number press */
+    await p.goto(`${BASE}/leads/${lead('Gavin See')}`); await p.waitForTimeout(1500)
+    await p.getByRole('button', { name: 'Copy phone number' }).first().tap()
     let pressHeld = false
-    const touched = await lifetime(p, /Coming soon in OpenMaison 2\.0/, { max: 20000, during: async () => {
+    const touched = await lifetime(p, /Copied to clipboard/, { max: 20000, during: async () => {
       await p.waitForTimeout(1000)
       const b = await host(p).locator('div').first().boundingBox(); const pt = { x: Math.round(b.x + 40), y: Math.round(b.y + b.height / 2) }
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [pt] })
-      await p.waitForTimeout(5000); pressHeld = /Coming soon/.test(await snackText(p))
+      await p.waitForTimeout(5000); pressHeld = /Copied to clipboard/.test(await snackText(p))
       await p.screenshot({ path: path.join(OUT, 'g-snackbar-held-by-touch-390.png') })
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
     } })

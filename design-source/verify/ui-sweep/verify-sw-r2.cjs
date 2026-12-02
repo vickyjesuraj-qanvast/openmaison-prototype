@@ -36,7 +36,7 @@ sql(`insert or replace into contracts (id, lead_id, title, status, created_at, u
 ;(async () => {
   const browser = await chromium.launch()
   const shot = (p, n) => p.screenshot({ path: `${S}/shots-sw2/${n}.png` })
-  const desk = async () => { const ctx = await browser.newContext({ viewport: { width: 1440, height: 1024 } }); const page = await ctx.newPage(); page.setDefaultTimeout(12000); return { ctx, page } }
+  const desk = async () => { const ctx = await browser.newContext({ viewport: { width: 1440, height: 1024 }, permissions: ['clipboard-read', 'clipboard-write'] }); const page = await ctx.newPage(); page.setDefaultTimeout(12000); return { ctx, page } }
   const row = (page, title) => page.getByRole('row').filter({ hasText: title }).first()
 
   await step('the tab: menus, status, copy, archive', async () => {
@@ -46,7 +46,8 @@ sql(`insert or replace into contracts (id, lead_id, title, status, created_at, u
     await r.getByRole('button', { name: /^More actions for/ }).click({ force: true }); await page.waitForTimeout(300)
     ok('the row menu opens through the portal', await page.getByRole('menu').first().evaluate((m) => !m.closest('[role="table"]')))
     await page.getByRole('menuitem', { name: 'Copy Link' }).click(); await page.waitForTimeout(700)
-    ok('Copy Link on an empty draft says why and shares nothing', /Add some content before it goes out/.test(await snack(page)) && sql(`select status from contracts where id='${EMPTY}'`) === 'Draft')
+    /* (the sales demo 2026-11-30, Q5 — reverses REG-631's Q-07, a deliberate change) copying only copies: the empty draft's Copy link says the link opens once the contract is sent (Send's checks — "Add some content before it goes out" — are Send's, not the copy's) and shares nothing, it stays a Draft */
+    ok('Copy link on an empty draft only copies and shares nothing', /Signing link copied — it opens once the contract is sent/.test(await snack(page)) && sql(`select status from contracts where id='${EMPTY}'`) === 'Draft')   // (the sales demo 2026-12-01, a deliberate change)
     await r.getByRole('button', { name: /^Status .* — change status$/ }).click(); await page.waitForTimeout(300)
     ok('the Status menu opens through the portal', await page.getByRole('menu').first().evaluate((m) => !m.closest('[role="table"]')))
     await page.getByRole('menuitem', { name: /^(Sent to Client|With client|Waiting for signature)/ }).click(); await page.waitForTimeout(700)   // (the calm UI build 2026-10-27, a deliberate change) T-01: the status set on screen

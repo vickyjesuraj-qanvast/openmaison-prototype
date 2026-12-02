@@ -12,6 +12,7 @@ import { withFrom } from '@/lib/nav'
 import type { ProjectChatData } from '@/lib/projects/messages'
 import { Conversation } from './conversation'
 import styles from './messages.module.css'
+import { greetName, possessive } from '@/lib/format'
 
 /**
  * (gaps build H — H-Q11) A project's Messages tab: the house tab toolbar ("Messages with Benjamin Han" · All conversations), who the team writes
@@ -48,13 +49,13 @@ export function ProjectMessages({ data, views }: { data: ProjectChatData; /** (s
   const shown = channel === 'team' ? data.team : data
   const phone = useSheetLayout()
   const allConversations = () => router.push(withFrom(`/chat?open=${encodeURIComponent(shown.key)}`, `/projects/${data.project.id}/messages${channel === 'team' ? '?channel=team' : ''}`))
-  const first = data.project.client.trim().split(/\s+/)[0] ?? data.project.client
+  const first = greetName(data.project.client.trim())
   const chips = (
     <span className={styles.channel} data-testid="conversation-channel" data-channel={channel}>
       {channel === 'team' ? (
         <>
           <MetaChip>Team</MetaChip>
-          <button type="button" className={styles.channelLink} onClick={() => pick('client')} data-testid="conversation-channel-client">{`Back to ${first}’s conversation`}</button>
+          <button type="button" className={styles.channelLink} onClick={() => pick('client')} data-testid="conversation-channel-client">{`Back to ${possessive(first)} conversation`}</button>
         </>
       ) : (
         <button type="button" className={styles.channelLink} onClick={() => pick('team')} data-testid="conversation-channel-team">

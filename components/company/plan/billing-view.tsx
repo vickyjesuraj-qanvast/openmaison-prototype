@@ -32,10 +32,10 @@ import styles from './plan.module.css'
 const INVOICE_DEFS = [
   { key: 'date', label: 'Date', track: 'minmax(140px, 140fr)', locked: true },
   { key: 'number', label: 'Invoice', track: 'minmax(180px, 180fr)' },
-  { key: 'for', label: 'For', track: 'minmax(240px, 240fr)' },
+  { key: 'for', label: 'For', track: 'minmax(220px, 220fr)' },
   { key: 'period', label: 'Period', track: 'minmax(200px, 200fr)' },
   { key: 'amount', label: 'Amount', track: 'minmax(120px, 120fr)' },
-  { key: 'status', label: 'Status', track: 'minmax(110px, 110fr)' },
+  { key: 'status', label: 'Status', track: 'minmax(130px, 130fr)' },
   { key: 'pdf', label: 'PDF', track: 'minmax(80px, 80fr)' },
 ] as const
 /* (pending modules S10 — card held:maison-ai) each is asked and answered from the plan and the credits record (lib/maison-ai/answers/money.ts) */
@@ -94,7 +94,7 @@ export function BillingView({ chrome, invoices, auto, from }: { chrome: CreditsC
       ['Invoice', i.number], ['Date', displayDate(new Date(i.issuedAt))], ['Billed to', [b.name, b.uen ? `UEN ${b.uen}` : null].filter(Boolean).join(' · ')],
       ...(b.gstRegistered && b.gstReg ? [['GST number', b.gstReg]] : []), ['For', i.forWhat], ...(i.periodEnd > i.periodStart ? [['Period', `${displayDate(new Date(i.periodStart))} – ${displayDate(new Date(i.periodEnd))}`]] : []), ['Amount', sgd2(i.amount)], ['Status', i.status === 'paid' ? 'Paid' : i.status],
     ]
-    downloadBlob(buildTable(`OpenMaison — Invoice ${i.number} (demo)`, ['Item', 'Detail'], body, 'PDF'), `${i.number}.pdf`)
+    downloadBlob(buildTable(`OpenMaison — Invoice ${i.number} · Demo data`, ['Item', 'Detail'], body, 'PDF'), `${i.number}.pdf`)
     snackbar({ message: `Downloaded ${i.number}.pdf` })
   }
   const cell = (i: InvoiceRow, key: string) => {
@@ -117,7 +117,7 @@ export function BillingView({ chrome, invoices, auto, from }: { chrome: CreditsC
           <p className={styles.warn} role="alert" data-testid="billing-past-due">
             <Icon name="credit_card" size={20} weight={300} />
             <span>The last payment for {s.planName} didn’t go through. It stays on until {s.graceUntil ? dayMonth(s.graceUntil) : 'the grace date'}; after that the studio moves to Free and keeps its top-ups.</span>
-            {may ? <Button onPress={openManageBilling}>Update the card</Button> : null}
+            {may ? <Button onPress={openManageBilling}>Update card</Button> : null}
           </p>
         ) : null}
         {/* (REG-722) two stacks, as the lead Overview's cards: the plan and its card · the top-ups and the billing details */}
@@ -161,8 +161,8 @@ export function BillingView({ chrome, invoices, auto, from }: { chrome: CreditsC
                 <div className={styles.boxHead}><h2 className={styles.boxTitle}>Payment method</h2></div>
                 {/* (the restore 2026-10-31, R-316 · R-317) "(demo)" after the card and how the live app pays under it, again — the calm build had cut
                     the first and moved the second into Update card's tooltip (Owners only, never under a finger) */}
-                <p className={styles.boxLine}>Visa ending 4242 · expires 08/28 <span className={styles.m}>(demo)</span></p>
-                <p className={styles.boxMeta}>Paid through Dodo Payments. In the live app, updating the card opens Dodo’s billing page in a new tab.</p>
+                <p className={styles.boxLine}>Visa ending 4242 · expires 08/28 <span className={styles.m}>Demo data</span></p>
+                <p className={styles.boxMeta}>Paid through Dodo Payments.</p>
                 {may ? <div className={styles.boxActions}><Button variant="secondary" appearance="outlined" onPress={openManageBilling}>Update card</Button></div> : null}
               </section>
             ) : null}

@@ -109,7 +109,7 @@ export function fallbackDetection(dots?: { walls: Pt; floor: Pt; ceiling: Pt | n
 /** (F064) Why this piece can't be taken out of this photo — the room's empty plate still shows it (the living room's sheer curtains): the
     Furniture panel's Remove waits with this line; the engine says the same if asked. */
 export function pieceRemoveBlock(f: Pick<FurnitureDef, 'inPlate'>): string | null {
-  return f.inPlate ? 'This photo can’t take it out — Customize it instead' : null   // (pending modules S20) Replace renders nothing in the prototype
+  return f.inPlate ? 'This photo can’t take it out — Customise it instead' : null   // (pending modules S20) Replace renders nothing in this demo
 }
 /** (F023) A surface added by name and a tap: grown only near the tap and with tight colour limits (the engine also keeps it off the
     regions the photo already knows) — a tapped window frame never floods the walls. Draw it for anything larger. */
@@ -291,7 +291,7 @@ export const finishHasColour = (finish: string | null | undefined) => !!finish &
    build's change). The recolour the build had made silent is one press, named for what it is: *Recolour it to match* turns the pick into a
    Customize (`recolourPick`), with Undo. ── */
 /** The first half of the honest line — the Generate bar's reason runs on with its link ("— recolour it to match"). */
-export const replaceHeldLead = (label: string) => `This is the prototype, so a new ${pieceKind(label).toLowerCase()} can’t be drawn into the photo`
+export const replaceHeldLead = (label: string) => `In this demo, a new ${pieceKind(label).toLowerCase()} can’t be drawn into the photo`
 /** The whole line: why a Replace waits, and the way on. */
 export const replaceHeld = (label: string) => `${replaceHeldLead(label)} — recolour it to match, or take it off the list.`
 /** The Customize colour chip nearest a colour (CIE76 in Lab) — a photo's colour or a style's, as one of the twelve chips the panel shows. */
@@ -381,7 +381,7 @@ export function changeList(p: Pending, o: { reading: Detection | null; resolve: 
       /* (pending modules S20) a Replace with its pick waits too — the prototype can't draw a new piece in (Q-21 as he answered) */
       const needs = pickNeeds(f, d) ?? (f.action === 'replace' ? replaceHeld(d.label) : null)
       if (hit) { hit.ids.push(fid); hit.needs ??= needs }
-      else byPiece.set(k, { label: `${titleCaseLabel(normFurnitureKey(d.label))} · ${f.action === 'remove' ? 'Remove' : f.action === 'replace' ? 'Replace' : 'Customize'}`, ids: [fid], needs })
+      else byPiece.set(k, { label: `${titleCaseLabel(normFurnitureKey(d.label))} · ${f.action === 'remove' ? 'Remove' : f.action === 'replace' ? 'Replace' : 'Customise'}`, ids: [fid], needs })
     }
     for (const [k, c] of byPiece) out.push({ id: `f:${k}`, slot: 'furniture', label: c.label, ids: c.ids, needs: c.needs })
   }

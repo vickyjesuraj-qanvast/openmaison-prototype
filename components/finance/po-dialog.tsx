@@ -130,7 +130,7 @@ export function PoDialog({ open, initial, context, projects, onPickProject, vend
               subtitle={initial && (initial.vendorAnswer === 'changes' || initial.vendorAnswer === 'declined') ? 'Changed, it goes back to a Draft — send it again for the vendor to answer.' : 'For a sub-contractor or a supplier. It is saved as a Draft with its number; the vendor gets it on WhatsApp with a link to accept it.'}
               footer={<>
                 <Button variant="secondary" appearance="outlined" onPress={onClose} isDisabled={busy}>Cancel</Button>
-                <Button variant="secondary" appearance="outlined" onPress={() => save('draft')} isDisabled={busy || !context} data-testid="po-save-draft">Save as Draft</Button>
+                <Button variant="secondary" appearance="outlined" onPress={() => save('draft')} isDisabled={busy || !context} data-testid="po-save-draft">Save as draft</Button>
                 {bigWhy
                   ? <Tooltip label={bigWhy}><span><Button isDisabled data-testid="po-save-send">{sendLabel}</Button></span></Tooltip>
                   : <Button onPress={() => save(waits ? 'submit' : 'send')} isDisabled={busy || !context} data-testid="po-save-send">{busy ? 'Saving…' : sendLabel}</Button>}

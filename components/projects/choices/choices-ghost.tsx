@@ -40,7 +40,7 @@ export function ChoicesGhost({ first = false, title }: { first?: boolean; /** (s
   if (first) {
     return (
       <div className={styles.tab} aria-hidden>
-        <div className={styles.bar}>{title ?? <Words as="h2" className={styles.title}>All Choices</Words>}</div>
+        <div className={styles.bar}>{title ?? <Words as="h2" className={styles.title}>All choices</Words>}</div>
         <TopGhost projectId={projectId} needs="design" />
         <section className={empty.empty} data-tone="first">
           <span className={empty.glyph} />
@@ -54,7 +54,7 @@ export function ChoicesGhost({ first = false, title }: { first?: boolean; /** (s
   return (
     <div className={styles.tab} aria-hidden>
       <div className={styles.bar}>
-        {title ?? <Words as="h2" className={styles.title}>All Choices</Words>}
+        {title ?? <Words as="h2" className={styles.title}>All choices</Words>}
         {/* (the Projects polish 2026-11-26) "Grouped by: Room ▾" — the page's pill (R9) in the toolbar before the search, a line of its own on a phone;
             the restore's two chips (R-135) had stayed in the ghost after the page took the pill */}
         <span className={styles.actions}><span className={styles.ghostGroupDesk}><Slot kind="btn" w={160} /></span><Slot kind="search" /><Slot kind="btnFold" w={140} /></span>

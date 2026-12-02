@@ -10,7 +10,7 @@ import { actingMember } from '@/lib/contracts/automation'
 import { canOpenLead, fetchViewer, visibleLeadIds } from '@/lib/leads/visibility'
 import { logLeadEvent, type LeadEventDetail, type LeadEventKind } from '@/lib/leads/events'
 import { sampleByKey } from '@/lib/visualizer/samples'
-import { displayDayShortMonth } from '@/lib/format'
+import { displayDayShortMonth, possessive } from '@/lib/format'
 import { descriptor, ORIGINAL, readPending, sampleDetection, versionKey, type Applied, type Detection, type Finishes, type Pending, type PassKind, type Variant } from '@/lib/visualizer/model'
 import { DESIGN_PURGE_RULE, designChangeBlock, designPurgeRule, designRestoreRule, DESIGNS_DELETE_RULE, DESIGNS_RESTORE_RULE, LEAD_CLOSED_SHARE, leadDeletedNote, PIN_CHARS, PIN_LIMIT, roomChangeBlock, roomDeleteBlock, SHARE_DAYS, SHARE_MAX_VERSIONS } from '@/lib/visualizer/policy'
 import { gateLead, leadClosed, parseComments, parseDetection, parseJson, parseOwnStored, parseVariants, roomImage, type StoredSwatch } from '@/lib/visualizer/queries'
@@ -192,7 +192,7 @@ export async function linkDesignToLead(designId: string, leadId: string): Promis
   if (!lead || !(await canOpenLead(got.viewer, lead.id))) return { error: 'That lead is gone or not yours to open.' }
   if (await leadClosed(lead.id)) return { error: `${lead.name} was returned or closed — it takes no designs.` }
   const [has] = await db.select({ deletedAt: visualizerDesigns.deletedAt }).from(visualizerDesigns).where(and(eq(visualizerDesigns.leadId, lead.id), eq(visualizerDesigns.kind, 'lead')))
-  if (has) return { error: has.deletedAt ? `${lead.name}’s design is in Deleted Designs — restore it there instead.` : `${lead.name} already has a design — open it from the lead.` }
+  if (has) return { error: has.deletedAt ? `${possessive(lead.name)} design is in Deleted Designs — restore it there instead.` : `${lead.name} already has a design — open it from the lead.` }
   const at = now()
   const rooms = await db.select({ id: projectRooms.id }).from(projectRooms).where(eq(projectRooms.designId, designId))
   try {

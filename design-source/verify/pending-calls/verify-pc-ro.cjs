@@ -173,7 +173,8 @@ const HELP = 'What each role may do, as the app checks it. Tick a box to change 
     await go(M, '/company/members', 1200)
     /* (Members calm 2026-11-22, a deliberate change) the Role box is in the member's panel: a press on her row opens it */
     await M.locator('[data-testid="member-row"][data-member-id="germaine"] [role="cell"][data-col="role"]').click(); await settle(M, 700)
-    const gRow = M.getByRole('dialog', { name: 'Germaine — member' })
+    /* (the sales demo 2026-12-01, a deliberate change) members carry surnames (R210): the panel is named "Germaine Yeo — member" */
+    const gRow = M.getByRole('dialog', { name: /^Germaine\b.* — member$/ })
     await gRow.getByTestId('member-role').locator('button').first().click(); await settle(M, 400)
     await M.getByRole('option', { name: 'Site lead' }).click(); await settle(M, 1800)
     ok(one(`select role || '|' || coalesce(custom_role_id, '') from members where id = 'germaine'`) === `Designer|${SITE}`, 'Company › Members gives Germaine “Site lead” — her role stays the Designer it stands on')
@@ -192,7 +193,7 @@ const HELP = 'What each role may do, as the app checks it. Tick a box to change 
     console.log('p1-b1 · one member’s exceptions')
     await go(M, '/company/members', 1200)
     await M.locator('[data-testid="member-row"][data-member-id="michelle"] [role="cell"][data-col="role"]').click(); await settle(M, 700)   // (Members calm 2026-11-22, a deliberate change)
-    const mRow = M.getByRole('dialog', { name: 'Michelle — member' })
+    const mRow = M.getByRole('dialog', { name: /^Michelle\b.* — member$/ })
     await mRow.getByTestId('member-role').locator('button').first().click(); await settle(M, 400)
     await M.getByTestId('member-exceptions').click(); await settle(M, 700)
     const dlg = M.getByTestId('member-exceptions-dialog')
@@ -248,7 +249,7 @@ const HELP = 'What each role may do, as the app checks it. Tick a box to change 
     const pCard = ph.locator('[data-testid="member-row"][data-member-id="michelle"]'); await pCard.scrollIntoViewIfNeeded(); await settle(ph, 300)
     ok(/Designer · 1 exception/.test(await text(pCard)), 'the card says it on a phone too')   // (Members calm 2026-11-22, a deliberate change) the card's role line is the Role box's words
     await pCard.getByTestId('member-open').tap(); await settle(ph, 900)
-    const pRow = ph.getByRole('dialog', { name: 'Michelle — member' })
+    const pRow = ph.getByRole('dialog', { name: /^Michelle\b.* — member$/ })
     ok(/Designer · 1 exception/.test(await text(pRow.getByTestId('member-role'))), 'the Role box says it on a phone too')
     await shot(ph, 'p1b1-members-390')
     /* a touch tablet held upright: every role's column — its name, its count and its pencil — inside the table */

@@ -10,7 +10,7 @@ import { cleanLink, shortLink } from '@/lib/quotes/items-model'
 /** The field's refusal — a web address only (a bare "g.page/r/…" gets https:// in front, as a quote line's link does). */
 export const REVIEW_LINK_MSG = 'Enter a web address, e.g. g.page/r/your-studio/review'
 /** Company › Profile › Reviews — the line under its title, said once for the page and its ghost. */
-export const REVIEW_LINK_HELP = 'The page where clients review you — your Google, Qanvast or Facebook review page. When you ask a client for a review, Maison AI puts it in the message. It never prints.'
+export const REVIEW_LINK_HELP = (partner = true) => `The page where clients review you — your Google${partner ? ', Qanvast or Facebook' : ' or Facebook'} review page. When you ask a client for a review, Maison AI puts it in the message. It never prints.`
 export const REVIEW_LINK_LABEL = 'Review link'
 
 /** What a typed or stored value keeps: the cleaned link, '' for none (anything that is not a web address is dropped). */

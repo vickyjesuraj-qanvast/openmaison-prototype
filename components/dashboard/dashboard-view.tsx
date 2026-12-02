@@ -274,7 +274,7 @@ export function DashboardView({ data }: { data: DashboardData }) {
   /* (REG-708) the loader and the reveal draw one ghost — the shell's seed and what this browser saw last; the page tells the NEXT loader what it
      held (the Needs you rows, the Since chips, each glance card's rows) as it leaves, never while its own reveal is on screen (the reveal would
      change under the eye) */
-  const memory = useRef({ needs: 0, since: 0, day: 0, week: 0, projects: 0, team: 0, crew: 0, site: 0, dayActs: 0, dayMenus: 0, helloBreaks: 0 })
+  const memory = useRef({ needs: 0, since: 0, day: 0, week: 0, projects: 0, team: 0, crew: 0, site: 0, dayActs: 0, dayMenus: 0, pipelineQuiet: 0, helloBreaks: 0 })
   useEffect(() => {
     /* (the close-out round 2026-10-31, dash-d1) …and Your day's rows as drawn: each row's one action (Call · Directions · none — a meeting's
        Directions go once its time has passed) and whether the rows keep a ⋮ column (a phone's four), so the ghost's rows wrap where the page's do */
@@ -283,7 +283,7 @@ export function DashboardView({ data }: { data: DashboardData }) {
       needs: data.needs.rows.length, since: data.since?.chips.length ?? 0,
       day: todays.length, week: data.day?.items.length ?? 0, projects: data.projects?.lines.length ?? 0,
       team: (data.team?.lines.length ?? 0) + (data.team?.nobody ? 1 : 0), crew: data.team?.contractors ? 1 : 0, site: data.site?.photos.length ?? 0,
-      dayActs: encodeDayActs(todays.slice(0, DAY_SHOWN_GHOST).map(dayActOf)), dayMenus: todays.slice(0, DAY_SHOWN_PHONE_GHOST).some(dayExtrasOf) ? 1 : 0,
+      dayActs: encodeDayActs(todays.slice(0, DAY_SHOWN_GHOST).map(dayActOf)), dayMenus: todays.slice(0, DAY_SHOWN_PHONE_GHOST).some(dayExtrasOf) ? 1 : 0, pipelineQuiet: data.pipeline?.quiet ?? 0,
       /* (dash-d1) the greeting's line on a phone — the day's name, the count and the news's words decide where it wraps; 0 = not read here (a
          wider screen) */
       helloBreaks: phoneBreaksOf(document.querySelector('[data-testid="greeting-line"]')),
@@ -293,7 +293,7 @@ export function DashboardView({ data }: { data: DashboardData }) {
     const save = () => {
       const m = memory.current
       setCountPref(NEEDS_COUNT_KEY, m.needs); setCountPref(SINCE_COUNT_KEY, m.since); setFlagPref(shapeKey(SINCE_SHAPE), m.since === 0)
-      for (const k of ['day', 'week', 'projects', 'team', 'crew', 'site', 'dayActs', 'dayMenus'] as const) setCountPref(CARD_COUNT_KEYS[k], m[k])
+      for (const k of ['day', 'week', 'projects', 'team', 'crew', 'site', 'dayActs', 'dayMenus', 'pipelineQuiet'] as const) setCountPref(CARD_COUNT_KEYS[k], m[k])
       if (m.helloBreaks > 0) setCountPref(CARD_COUNT_KEYS.helloBreaks, m.helloBreaks)
     }
     window.addEventListener('pagehide', save)

@@ -203,6 +203,17 @@ const ROUTES = ['/projects?view=list', '/projects?view=workload', `/projects/${P
       await more.tap(); await settle(p, 300)
       const h1 = (await box(p, '[data-testid="navigator-progress"]')).h
       ok(h1 > h0, 'More opens the rest in place', `${h0} → ${h1}`)
+      /* (REG-7803, bug fix — 2026-12-01) opened, the phone's fold reads the desk's words letter for letter: the paragraph holds the desk's run (hidden
+         here) and the phone's split (shown); with the press taken out, the two read the same — no word run into the link ("…fromSettings") */
+      const words = await p.$eval('[data-testid="navigator-progress"]', (el) => {
+        const norm = (s) => (s || '').replace(/\s+/g, ' ').trim()
+        const kids = [...el.children]
+        const whole = kids.find((k) => getComputedStyle(k).display === 'none'), split = kids.find((k) => getComputedStyle(k).display !== 'none')
+        if (!whole || !split) return null
+        const c = split.cloneNode(true); c.querySelectorAll('[data-testid="navigator-intro-more"]').forEach((b) => b.remove())
+        return { desk: norm(whole.textContent), phone: norm(c.textContent) }
+      })
+      ok(words && words.desk && words.desk === words.phone, 'opened, the fold reads the desk’s words letter for letter', JSON.stringify(words))
       const t = await p.evaluate(() => { const a = document.querySelector('[data-testid="navigator-action"]'); const ti = a.querySelector('[data-testid="navigator-steps-toggle"]'); const ag = a.querySelector('[data-testid="navigator-agency"]'); return { title: ti.firstElementChild.getBoundingClientRect().bottom, agency: ag.getBoundingClientRect().top } })
       ok(t.agency >= t.title - 1, 'the agency tag sits under the title', JSON.stringify(t))
       await shot(p, 'h-navigator-390')

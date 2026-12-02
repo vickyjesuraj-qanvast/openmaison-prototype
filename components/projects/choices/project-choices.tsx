@@ -27,7 +27,7 @@ import {
 } from '@/app/projects/choices-actions'
 import { SaveOptionDialog } from './save-option-dialog'
 import { filterByQuery } from '@/lib/search'
-import { studioDate, studioDayNumber } from '@/lib/format'   // (Vicky's pending calls 2026-11-25, R10-7) today is the studio's day
+import { studioDate, studioDayNumber, possessive } from '@/lib/format'   // (Vicky's pending calls 2026-11-25, R10-7) today is the studio's day
 import { GROUP_KEY, GROUP_OPTIONS, choiceSearchFields, groupChoices, type ChoiceGroupBy, type ChoiceSource, type ChoiceView, type ChoicesData, type OptionView, type PickUndo } from '@/lib/projects/choices-model'
 import { ChoiceCard, type ChoiceAction, type OptionAction } from './choice-card'
 import { ChoiceDialog } from './choice-dialog'
@@ -157,7 +157,7 @@ export function ProjectChoices({ data, views, detail = null }: { data: ChoicesDa
         .then((ok) => {
           if (!ok) return
           snack({ message: `${again ? 'Shared again' : 'Shared'} — ${reaches ? `${client.firstName} can choose on the portal` : client.invited ? 'the portal’s Choices are switched off' : `${client.firstName} sees it once invited to the portal`}${waited ? ` · ${waited} waits on ${client.firstName} for it` : ''}`,
-                  actionLabel: 'Undo', onAction: () => { const was = answer; void run('undo the share', () => (was ? restoreChoiceAnswer(c.id, { eventId, answer: was }) : unshareChoice(c.id, { eventId })), was ? `Back to ${client.firstName}’s answer` : 'Back to draft') } })   // (fix-C, C-28) the client named, never "them"
+                  actionLabel: 'Undo', onAction: () => { const was = answer; void run('undo the share', () => (was ? restoreChoiceAnswer(c.id, { eventId, answer: was }) : unshareChoice(c.id, { eventId })), was ? `Back to ${possessive(client.firstName)} answer` : 'Back to draft') } })   // (fix-C, C-28) the client named, never "them"
         })
     } else if (a === 'unshare') {
       /* (fix-C, C-10) Undo puts the share back as it was — who shared it and when */
@@ -213,7 +213,7 @@ export function ProjectChoices({ data, views, detail = null }: { data: ChoicesDa
   return (
     <div className={styles.tab} data-testid="project-choices">
       <div className={styles.bar}>
-        {views ?? <h2 className={styles.title}>All Choices</h2>}
+        {views ?? <h2 className={styles.title}>All choices</h2>}
         {first ? null : (
           <div className={styles.actions}>
             {phone ? null : grouped}

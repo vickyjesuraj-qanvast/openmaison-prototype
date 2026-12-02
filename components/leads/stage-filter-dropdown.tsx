@@ -10,9 +10,9 @@ import { ATTENTION_LABEL, WHOLE_LABEL, type AttentionScope, type WholeScope } fr
 import styles from './menus.module.css'
 
 /** (UX audit L3) The to-do group, in the morning's order — (parity P-20, Q-07) "To do" on both listings now. */
-const TO_DO: AttentionScope[] = ['overdue', 'unassigned', 'unseen']
+const TO_DO: AttentionScope[] = ['overdue', 'unassigned', 'unseen', 'quiet']
 /** (Leads on the move, L3 — P-05) A phone's group leads with "To call today" — the chip under the toolbar is the same scope. */
-const TO_DO_PHONE: AttentionScope[] = ['today', 'overdue', 'unassigned', 'unseen']
+const TO_DO_PHONE: AttentionScope[] = ['today', 'overdue', 'unassigned', 'unseen', 'quiet']
 
 /** The "All Leads (99)" pill menu — 1:1 from Dropdown Menu / Leads (780:93630, 200×433).
  *  (REG-728) On the house pieces: its rows are `DropdownItem` radios with the count as their meta (the current one in the Selected

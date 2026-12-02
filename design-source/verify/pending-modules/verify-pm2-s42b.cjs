@@ -1,3 +1,4 @@
+// (the sales demo 2026-11-30, a deliberate change — REG-7468) the three reference studios are shown under invented names: Tembusu Loft Design (was Flo Design) · Kopi Lane Interiors (was Cove Interior) · Ninefold Studio (was D-y-e-l); the fixture files keep their own words and still read.
 // S42B · the closing audit's fixes for leads and sales documents (audit-B.md B-01…B-24, calls B·1…B·5; audit E's E-05 and audit D's D-08 /
 // D·2 — the one quote reader). Each fix asserted as the rule it builds, never another round's count:
 //  - B-01 a signing link waits while the quote it signs is being revised: the page, the quote view, the set's page and the link card say "Not
@@ -63,7 +64,7 @@ function makePdf(lines) {
 }
 const file = (name, buf) => { const p = path.join(FILES, name); fs.writeFileSync(p, buf); return p }
 const EMPTY_STANLEY = file('Stanley flat quote.pdf', Buffer.from('%PDF-1.4\n%probe: an empty file named like a reference\n'))
-const EMPTY_DYEL = file('Dyel Sales Contract.pdf', makePdf([]))
+const EMPTY_DYEL = file('Ninefold Studio Sales Contract.pdf', makePdf([]))
 const COVE_RENAMED = file('my old quote.pdf', fs.readFileSync(path.join(REPO, 'public/uat-files/cove-interior-quotation.pdf')))
 const URBAN = path.join(REPO, 'public/uat-files/urban-nest-competitor-quote.pdf')
 
@@ -111,7 +112,7 @@ const URBAN = path.join(REPO, 'public/uat-files/urban-nest-competitor-quote.pdf'
     await readToEnd(cp); await tick(cp); await caseTrust(cp)
     await cp.getByRole('button', { name: 'Send code' }).first().click(); await settle(cp, 1200)
     /* B-03: the code step says no text goes, and never "Code sent" */
-    ok(/Demo only — no text is sent: any six digits sign it\./.test(await text(cp.getByTestId('sign-code-demo'))), 'B-03: the code step says “Demo only — no text is sent: any six digits sign it.”')
+    ok(/In this demo, any six digits sign it — no text is sent\./.test(await text(cp.getByTestId('sign-code-demo'))), 'B-03: the code step says “In this demo, any six digits sign it — no text is sent.”')   // (the sales demo 2026-11-30, a deliberate change) was “Demo only — no text is sent: any six digits sign it.”
     ok(!/Code sent/.test(await snackText(cp)) && await cp.getByRole('button', { name: 'Send again' }).count() === 0, 'B-03: no “Code sent” snackbar and no Send again while no text goes')
     ok(!/We sent a six-digit code/.test(await text(cp.locator('body'))), 'B-03: never “We sent a six-digit code”')
     await shot(cp, 'b03-code-demo-1440')
@@ -173,7 +174,7 @@ const URBAN = path.join(REPO, 'public/uat-files/urban-nest-competitor-quote.pdf'
     /* (the calm UI build 2026-10-27, a deliberate change) W-359: the dialog is "Send for signature". (The restore 2026-10-31, a deliberate change)
        R-212 · R-213: its head says how the client confirms again — the demo's note among it — at a desk, as before the build */
     const sendDlg = d.getByRole('dialog', { name: 'Send for signature' })
-    ok(/demo only: no text is sent, any six digits sign it/.test(await text(sendDlg)), 'the Send dialog says how the client confirms — demo only, no text is sent')
+    ok(/in this demo, any six digits sign it and no text is sent/.test(await text(sendDlg)), 'the Send dialog says how the client confirms — in this demo, no text is sent')   // (the sales demo 2026-11-30, a deliberate change) was “demo only: no text is sent, any six digits sign it”
     await shot(d, 'b03-send-dialog-1440')
     await d.keyboard.press('Escape'); await settle(d, 300)
     await go(d, `/contracts/${C_RYAN}`); await settle(d, 900)
@@ -284,13 +285,19 @@ const URBAN = path.join(REPO, 'public/uat-files/urban-nest-competitor-quote.pdf'
     console.log('B-14 · Match lines')
     const item = sql(`select name || '|' || cost_minor || '|' || coalesce(unit, '') || '|' || coalesce(category, '') from price_book_items where id = 'cfc440c4-5e54-4ee5-a0d1-2495c349a6b4'`).split('|')
     sql(`update quotes set status = 'Draft' where id = '${Q_OLIVIA}'`)
+    await go(d, `/quotes/${Q_OLIVIA}`); await settle(d, 1500)
+    const matchBefore = async () => { const l = d.getByTestId('match-link'); return (await l.count()) ? await text(l.first()) : '' }
+    const matchCount = (t) => Number((/Match (\d+) lines?/.exec(t) ?? [])[1] ?? 0)
+    const n0 = matchCount(await matchBefore())
+    /* (the sales demo 2026-12-01, a deliberate change) OM-10001 now holds lines the Price book prices differently, so it offers a match of its own: the rule is read as a count — adding a line at the item's own cost
+       changes nothing, the same line at another cost adds exactly one */
     sql(`insert into quote_items (id, quote_id, parent_id, kind, position, name, status, qty, unit, cost_minor, markup_minor, discount_pct, gst_pct, category, visibility, collapsed, created_at, updated_at) values ('probe-s42b-line', '${Q_OLIVIA}', null, 'item', 999, '${item[0]}', 'Pending', 1, '${item[2]}', ${item[1]}, 500, 0, 9, '${item[3]}', 'visible', 0, strftime('%s','now'), strftime('%s','now'))`)
     await go(d, `/quotes/${Q_OLIVIA}`); await settle(d, 1500)
     const matchLinks = async () => { const l = d.getByTestId('match-link'); return (await l.count()) ? await text(l.first()) : '' }
-    ok(!/Match 1 line|Match \d+ lines/.test(await matchLinks()) && await d.getByTestId('items-table').count() + await d.locator('#section-items').count() >= 1, `B-14: a line at the item’s own cost is no match to offer (“${await matchLinks()}”)`)
+    ok(matchCount(await matchLinks()) === n0 && await d.getByTestId('items-table').count() + await d.locator('#section-items').count() >= 1, `B-14: a line at the item’s own cost is no match to offer (“${await matchLinks()}”, ${n0} before)`)
     sql(`update quote_items set cost_minor = ${Number(item[1]) + 700} where id = 'probe-s42b-line'`)
     await go(d, `/quotes/${Q_OLIVIA}`); await settle(d, 1500)
-    ok(/Match 1 line/.test(await matchLinks()), '…the same line at another cost is still offered — “Match 1 line”')
+    ok(matchCount(await matchLinks()) === n0 + 1, `…the same line at another cost is still offered — one more than before (“${await matchLinks()}”)`)
     sql(`delete from quote_items where id = 'probe-s42b-line'`)
 
     // ── B-20 · the writing help's words ──
@@ -315,9 +322,9 @@ const URBAN = path.join(REPO, 'public/uat-files/urban-nest-competitor-quote.pdf'
     await d.getByTestId('draft-quote-row').click(); await settle(d, 500)
     await d.getByTestId('draft-brief').locator('textarea').fill('Install 6 downlights in the living room'); await settle(d, 2500)
     const rows = d.getByTestId('draft-row')
-    const elec = rows.filter({ hasText: /Electrical point, new/ }).first()
-    ok(await elec.count() === 1 && /\b6\b/.test(await text(elec.locator('[role="cell"]').nth(2))), 'B-15: “6 downlights” drafts the electrical point at a quantity of 6')
-    ok(/at a quantity of 1 unless you gave one/.test(await text(d.getByTestId('draft-quote'))), '…and the help line says so')
+    const elec = rows.filter({ hasText: /downlights/i }).first()   // (the sales demo 2026-12-01, a deliberate change) the Price book now holds a downlights item of its own, which shares the brief's word and takes the 6
+    ok(await elec.count() === 1 && /\b6\b/.test(await text(elec.locator('[role="cell"]').nth(2))), 'B-15: “6 downlights” drafts the downlights line at a quantity of 6')   // (the sales demo 2026-12-01, a deliberate change)
+    ok(/Anything your Price book has no item for is listed under the lines/.test(await text(d.getByTestId('draft-quote'))), '…and the help line says what the draft leaves out')   // (the sales demo 2026-12-01, a deliberate change) REG-7485: quantities are sized from the brief and the area, and the line says what is left out, not "quantity of 1"
     await shot(d, 'b15-draft-qty-1440')
     await d.keyboard.press('Escape'); await settle(d, 400)
     const T = await phoneCtx(768, 1024); const t = await page(T, 'tablet')
@@ -342,7 +349,7 @@ const URBAN = path.join(REPO, 'public/uat-files/urban-nest-competitor-quote.pdf'
     ok(/* (the calm UI build 2026-10-27, a deliberate change) W-016 · 1-11: "Spreadsheet or PDF · 5 credits", "New quote" */ /Spreadsheet or PDF · 5 credits/i.test(await text((await (async () => { await go(d, `/leads/${SERENA}/quotes`); await d.getByRole('button', { name: 'New quote' }).first().click(); await settle(d, 800); return d.getByTestId('upload-quote-row') })()))), 'the Upload row says what it reads: XLSX · CSV · PDF')
     await d.keyboard.press('Escape'); await settle(d, 300)
     let box = await upload(d, EMPTY_STANLEY)
-    ok(/We couldn’t read Stanley flat quote\.pdf/.test(await text(box)) && !/Cove Interior/.test(await text(box)) && await d.getByRole('button', { name: 'Create the quote' }).isDisabled(), 'an empty PDF NAMED like a reference reads nothing — never the demo’s Cove quote')
+    ok(/We couldn’t read Stanley flat quote\.pdf/.test(await text(box)) && !/Kopi Lane Interiors/.test(await text(box)) && await d.getByRole('button', { name: 'Create the quote' }).isDisabled(), 'an empty PDF NAMED like a reference reads nothing — never the demo’s Cove quote')
     ok(/Your 5 AI credits are back/.test(await text(box)), '…and its 5 AI credits are back')
     await shot(d, 'e05-empty-named-1440')
     await d.keyboard.press('Escape'); await settle(d, 300)
@@ -351,7 +358,7 @@ const URBAN = path.join(REPO, 'public/uat-files/urban-nest-competitor-quote.pdf'
     await shot(d, 'e05-pdf-read-1440')
     await d.keyboard.press('Escape'); await settle(d, 300)
     box = await upload(d, COVE_RENAMED)
-    ok(/20 items\s*read from Cove Interior’s quote · S\$42,680\.00/.test(await text(box)), 'the sample Cove quote renamed “my old quote.pdf” is still Cove’s — recognised by what it says')   // (the calm UI build 2026-10-27, a deliberate change) §2 · 4-28: a quote's lines read as "items"
+    ok(/20 items\s*read from Kopi Lane Interiors’ quote · S\$42,680\.00/.test(await text(box)), 'the sample Cove quote renamed “my old quote.pdf” is still Cove’s — recognised by what it says')   // (the calm UI build 2026-10-27, a deliberate change) §2 · 4-28: a quote's lines read as "items"   // (the sales demo 2026-12-01, a deliberate change) Interiors’ / Mark as done
     await d.keyboard.press('Escape'); await settle(d, 300)
 
     // ── E-05 · the website's free trial ──
@@ -360,7 +367,7 @@ const URBAN = path.join(REPO, 'public/uat-files/urban-nest-competitor-quote.pdf'
     const vin = v.getByTestId('trial-quote-pick').locator('input[type="file"]')
     ok(await vin.getAttribute('accept') === '.xlsx,.csv,.pdf', 'the trial takes what it reads for real — XLSX, CSV, PDF (no photos accepted only to be refused)')
     await vin.setInputFiles(EMPTY_STANLEY); await settle(v, 3000)
-    ok(await v.getByTestId('trial-quote-failed').count() === 1 && !/Cove Interior|42,680/.test(await text(v.locator('main'))), 'the trial: an empty PDF named like a reference reads nothing — never the demo’s quote to keep')
+    ok(await v.getByTestId('trial-quote-failed').count() === 1 && !/Kopi Lane Interiors|42,680/.test(await text(v.locator('main'))), 'the trial: an empty PDF named like a reference reads nothing — never the demo’s quote to keep')
     await shot(v, 'e05-trial-empty-1440')
     await v.getByTestId('trial-quote-pick').locator('input[type="file"]').setInputFiles(URBAN); await settle(v, 3500)
     ok(/23 items\s*read from Urban Nest/.test(await text(v.locator('main'))), 'the trial: a text PDF reads from its own words')   // (the calm UI build 2026-10-27, a deliberate change) §2 · 4-28: a quote's lines read as "items"
@@ -387,7 +394,7 @@ const URBAN = path.join(REPO, 'public/uat-files/urban-nest-competitor-quote.pdf'
     await go(d, '/quote-x-ray'); await settle(d, 900)
     const otherIn = d.getByTestId('xray-setup').locator('input[type=file]').last()
     await otherIn.setInputFiles(EMPTY_DYEL); await settle(d, 2200)
-    ok(!/read from Dyel’s quote/.test(await text(d.getByTestId('xray-setup'))) && /no words to read|couldn’t read/i.test(await text(d.getByTestId('xray-setup'))), 'X-Ray: a PDF named “Dyel Sales Contract.pdf” with nothing in it is not read as Dyel’s')
+    ok(!/read from Ninefold Studio’s quote/.test(await text(d.getByTestId('xray-setup'))) && /no words to read|couldn’t read/i.test(await text(d.getByTestId('xray-setup'))), 'X-Ray: a PDF named “Ninefold Studio Sales Contract.pdf” with nothing in it is not read as Ninefold Studio’s')
 
     // ── B-16 · a new agreement names the quote the client has ──
     console.log('B-16 · B-23 · B-24 · Serena’s quote')
@@ -439,10 +446,10 @@ const URBAN = path.join(REPO, 'public/uat-files/urban-nest-competitor-quote.pdf'
     await go(d, '/company/templates/quotes'); await settle(d, 900)
     await d.getByTestId('new-template').first().click(); await settle(d, 300)
     await d.getByText('Upload my existing quote', { exact: true }).click(); await settle(d, 600)
-    await d.getByTestId('recreate-file').setInputFiles(file('cove interior quotation.pdf', fs.readFileSync(path.join(REPO, 'public/uat-files/cove-interior-quotation.pdf'))))
+    await d.getByTestId('recreate-file').setInputFiles(file('kopi lane interiors quotation.pdf', fs.readFileSync(path.join(REPO, 'public/uat-files/cove-interior-quotation.pdf'))))   // (the sales demo 2026-12-01, a deliberate change) the sample quote reads as Kopi Lane Interiors now: the name comes from the file's own, lower case, in title case
     await d.waitForSelector('[data-testid="recreate-reasons"]', { timeout: 20000 }).catch(() => {}); await settle(d, 400)
     const nameBox = d.getByRole('dialog').getByLabel(/Template name/).first()
-    ok(await nameBox.inputValue().catch(() => '') === 'Cove Interior Quotation', `B-22: the template name comes in title case — “${await nameBox.inputValue().catch(() => '')}”`)
+    ok(await nameBox.inputValue().catch(() => '') === 'Kopi Lane Interiors Quotation', `B-22: the template name comes in title case — “${await nameBox.inputValue().catch(() => '')}”`)
     await d.keyboard.press('Escape'); await settle(d, 300)
 
     // ── every width: no sideways scroll on the pages this round changed ──

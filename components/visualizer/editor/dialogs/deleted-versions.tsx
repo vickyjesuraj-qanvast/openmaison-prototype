@@ -5,7 +5,7 @@ import { Button } from '@/components/ds'
 import { ConfirmDialog } from '@/components/om/confirm-dialog'
 import { Dialog } from '@/components/om/dialog'
 import { Icon } from '@/components/om/icon'
-import { displayDate } from '@/lib/format'
+import { displayDate, possessive } from '@/lib/format'
 import { joinWords } from '@/lib/visualizer/outputs'
 import type { VersionView } from '@/lib/visualizer/model'
 import type { Badge } from '../versions-strip'
@@ -21,7 +21,7 @@ export function deleteVersionMessage(n: number, b: Badge | undefined, leadName: 
   const fav = b?.favourite ? `${first ?? 'The client'} picked it as the favourite` : null
   const said = fav && rest.length ? `${fav}, and it has ${joinWords(rest)}.` : fav ? `${fav}.` : rest.length ? `It has ${joinWords(rest)}.` : ''
   const parts = [
-    b?.shared ? `V${n} is on ${first ? `${first}’s` : 'the client’s'} link.` : null,
+    b?.shared ? `V${n} is on ${first ? `${possessive(first)}` : 'the client’s'} link.` : null,
     said || null,
     b?.shared ? 'Deleting it takes it off the link and out of the strip.' : 'Deleting it takes it out of the strip.',
     'You can bring it all back from Deleted versions.',

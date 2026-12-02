@@ -4,7 +4,7 @@ import { and, asc, eq, inArray, isNull, ne } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { leadAssignees, leads, members, projects } from '@/lib/db/schema'
 import { canOpenLead, fetchViewer, visibleLeadIds } from '@/lib/leads/visibility'
-import { titleCaseName, studioDayNumber } from '@/lib/format'
+import { titleCaseName, studioDayNumber, greetName } from '@/lib/format'
 import { mayChangeProject, projectRule } from '@/lib/projects/policy'
 import { milestonesOf } from '@/lib/projects/schedule'
 import { dayLabel, isLate, lateBy, nextOpen, plural, rangeLabel, type Milestone } from '@/lib/projects/schedule-model'
@@ -88,7 +88,7 @@ export async function draftWeekUpdate(projectId: string): Promise<{ title: strin
   const p = rows[0]
   if (!p) return { error: NOT_FOUND }
   const [lead] = await db.select({ name: leads.name }).from(leads).where(eq(leads.id, p.leadId)).limit(1)
-  const first = titleCaseName(lead?.name ?? '').split(/\s+/)[0] || 'there'
+  const first = greetName(titleCaseName(lead?.name ?? '')) || 'there'
   const list: Milestone[] = (await milestonesOf([p.id])).get(p.id) ?? []
   const today = studioDayNumber(Date.now())
   const done = list.filter((m) => m.status === 'done' && m.doneAt !== null && m.doneAt >= today - 7)

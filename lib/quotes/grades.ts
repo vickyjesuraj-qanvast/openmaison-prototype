@@ -69,6 +69,8 @@ export const quoteGradesOf = (rule: TwoGradesRule): QuoteGrades => ({ names: [..
 /* ── words ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── */
 
 /** A grade's short name — "E1" — the grid's and the print's column heads. */
+/** (the sales demo 2026-11-30, Q21) "a" or "an" before a grade's name by how it is said: an E0 ("ee"), an A, an H1 ("aitch"), a B2. */
+export const aGrade = (name: string) => (/^(?:[aeiou]|[fhlmnrsx](?![a-z]))/i.test(name.trim()) ? 'an' : 'a')
 export const gradeName = (g: Pick<QuoteGrades, 'names'>, n: GradeNo) => g.names[n - 1]!
 /** A grade as the client reads it — "E1 board", or "E1" when the studio names no noun. */
 export const gradeLabel = (g: Pick<QuoteGrades, 'names' | 'noun'>, n: GradeNo) => (g.noun ? `${gradeName(g, n)} ${g.noun}` : gradeName(g, n))

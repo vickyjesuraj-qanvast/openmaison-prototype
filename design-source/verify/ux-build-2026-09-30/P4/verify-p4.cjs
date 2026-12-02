@@ -24,7 +24,7 @@ const id = (number) => sql(`select id from quotes where number='${number}'`)
 const Q1 = id('OM-10001'), Q5 = id('OM-10005'), Q6 = id('OM-10006'), Q7 = id('OM-10007')
 const LEAD1 = sql(`select lead_id from quotes where id='${Q1}'`), LEAD6 = sql(`select lead_id from quotes where id='${Q6}'`), LEAD7 = sql(`select lead_id from quotes where id='${Q7}'`)
 const NOQUOTE = sql(`select l.id from leads l where l.deleted_at is null and not exists (select 1 from quotes q where q.lead_id=l.id) order by l.name limit 1`)
-const DEFAULT_TPL = sql(`select id from quote_templates where is_default=1 limit 1`)
+const DEFAULT_TPL = sql(`select template_id from quotes where id = '${Q1}'`)   // (the sales demo 2026-12-01, a deliberate change) the studio's default template is "Demo Studio Quotation" now, while the seeded quotes still print through "Default Quote PDF": the template this check changes is the one OM-10001 prints through
 const toDraft = (q) => sql(`update quotes set status='Draft', sent_at=null, client_sent_at=null, submitted_at=null, submitted_by=null, approved_at=null, approved_by=null, visibility='Private' where id='${q}'`)
 const stubOpen = (ctx) => ctx.addInitScript(() => { window.__opened = []; window.open = (u) => { window.__opened.push(String(u)); return null } })
 const row = (page, q) => page.locator(`[data-kb-id="${q}"]`).first()
@@ -171,7 +171,8 @@ const row = (page, q) => page.locator(`[data-kb-id="${q}"]`).first()
     const waiting = page.getByRole('button', { name: /^With client · \d+$/ })   // (the calm UI build 2026-10-27, a deliberate change) W-428
     const n = Number((await waiting.innerText()).replace(/\D+/g, ''))
     await waiting.click(); await page.waitForTimeout(500)
-    ok('Q5 "Waiting on client" narrows to what the client holds', n >= 3 && await page.locator('[data-kb-row]').count() === n, `${n}`)
+    /* (the sales demo 2026-12-01, a deliberate change) the demo holds three quotes with the client, not more: the count is the quotes the client holds in the records right now, the chip says it and the narrowed list shows exactly those */
+    ok('Q5 "Waiting on client" narrows to what the client holds', n >= 1 && n === Number(sql(`select count(*) from quotes where kind = 'quote' and status = 'Sent to Client' and archived_at is null and deleted_at is null`)) && await page.locator('[data-kb-row]').count() === n, `${n}`)
     await waiting.click(); await page.waitForTimeout(400)
     await page.getByRole('columnheader', { name: /Valid until/i }).getByRole('button').click(); await page.waitForTimeout(500)
     const first = await page.locator('[data-kb-row]').first().getAttribute('data-kb-id')
@@ -231,9 +232,10 @@ const row = (page, q) => page.locator(`[data-kb-id="${q}"]`).first()
 
   /* ── Q7: a price book pick lands in its trade's section; one name for the book ── */
   await step('Q7', async () => {
-    const G = sql(`select id from quote_items where quote_id='${Q1}' and kind='group' and name='Bedrooms'`)
+    /* (the sales demo 2026-12-01, a deliberate change) the demo's OM-10001 was rebuilt: its section is the quote's first one (by state, not the old name "Bedrooms"), and the item is a Carpentry item of the Price book whose name is its own */
+    const G = sql(`select id from quote_items where quote_id='${Q1}' and kind='group' order by position limit 1`), GN = sql(`select name from quote_items where id = (select id from quote_items where quote_id='${Q1}' and kind='group' order by position limit 1)`)
     sql(`update quote_items set name='Carpentry Works' where id='${G}'`)
-    const PB = sql(`select id from price_book_items where category='Carpentry' and deleted_at is null limit 1`)
+    const PB = sql(`select id from price_book_items where category='Carpentry' and deleted_at is null and name in (select name from price_book_items where deleted_at is null group by name having count(*) = 1) order by name limit 1`)
     const folded = sql(`select collapsed from quote_items where id='${G}'`)
     const { ctx, page } = await desk()
     await page.goto(`${BASE}/quotes/${Q1}`); await ready(page, 1500)
@@ -244,7 +246,7 @@ const row = (page, q) => page.locator(`[data-kb-id="${q}"]`).first()
     const dlg = page.getByRole('dialog', { name: 'Price book' })
     ok('Q7 … and opens the Price book modal', await dlg.isVisible())
     const name = sql(`select name from price_book_items where id='${PB}'`)
-    await dlg.getByRole('searchbox', { name: 'Search items' }).fill('Kitchen carpentry'); await page.waitForTimeout(400)   // (REG-664) the book keeps folders: search finds it wherever it is filed   // (the close-out round 2026-10-31, a deliberate change) C-122: the Price book is named, not "My Items" / "My Sections"
+    await dlg.getByRole('searchbox', { name: 'Search items' }).fill(name); await page.waitForTimeout(400)   // (REG-664) the book keeps folders: search finds it wherever it is filed   // (the close-out round 2026-10-31, a deliberate change) C-122: the Price book is named, not "My Items" / "My Sections"
     await dlg.getByRole('checkbox', { name: `Add ${name}` }).check({ force: true }); await page.waitForTimeout(200)
     await dlg.getByRole('button', { name: /^Add 1 item$/ }).click(); await page.waitForTimeout(2200)
     const s = await snack(page)
@@ -254,7 +256,7 @@ const row = (page, q) => page.locator(`[data-kb-id="${q}"]`).first()
     await shot(page, 'q7-placed-in-section')
     await snackAction(page, 'Undo').click(); await page.waitForTimeout(2200)
     ok('Q7 one Undo takes it back out', sql(`select count(*) from quote_items where quote_id='${Q1}' and price_book_item_id='${PB}'`) === '0')
-    sql(`update quote_items set name='Bedrooms' where id='${G}'`)
+    sql(`update quote_items set name='${GN.replace(/'/g, "''")}' where id='${G}'`)
     await ctx.close()
   })
 
@@ -313,7 +315,7 @@ const row = (page, q) => page.locator(`[data-kb-id="${q}"]`).first()
     const chip = send.getByTestId('follow-up-chip')
     ok('Q11 the send dialog carries "Follow up in 3 days ▾"', /Follow up in 3 days/.test(await chip.innerText()))
     await chip.getByRole('button', { name: /Follow up in/ }).click(); await page.waitForTimeout(300)
-    await page.getByRole('menuitemradio', { name: '1 week' }).click(); await page.waitForTimeout(200)
+    await page.getByRole('menuitemradio', { name: '7 days' }).click(); await page.waitForTimeout(200)   // (the pending calls 2026-11-25, a deliberate change — durations in calendar days, never weeks) the follow-up's week reads "7 days"
     await shot(page, 'q11-send-follow-up')
     await send.getByRole('button', { name: /^Send (via|on) WhatsApp/ }).click(); await page.waitForTimeout(2500)   // (the calm UI build 2026-10-27, a deliberate change) W-058: "Send on WhatsApp"
     const due = Number(sql(`select due_at from quotes where id='${Q7}'`))

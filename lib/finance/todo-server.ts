@@ -12,6 +12,7 @@ import { fetchBooks, type BooksData } from './books'
 import { fetchXero, type XeroData } from './xero-server'
 import { RECENT_MAX, todoInputOf, todoRows, type RecentRow, type TodoData, type TodoMoney, type TodoXero } from './todo'
 import type { BookProject } from './books'
+import { greetName, possessive } from '@/lib/format'
 
 /*
  * (simplify S-10 · Q-07 · S-16, his "build everything" 2026-10-09) Finance › To do on the server: it hands the screen the summaries the rest of
@@ -64,13 +65,13 @@ export async function fetchFinanceTodo(): Promise<{ todo: TodoData; books: Books
  */
 function recentMoneyIn(projects: BookProject[]): RecentRow[] {
   const out: RecentRow[] = []
-  const firstName = (n: string) => n.split(/\s+/)[0] ?? n
+  const firstName = (n: string) => greetName(n)
   for (const p of projects) {
     const inv = (id: string) => p.money.invoices.find((v) => v.id === id) ?? null
     const entity = p.entity ?? null
     /* invented copy (parity map, MO-084): one short sentence per record */
     for (const v of p.money.invoices) if (v.sentAt && v.status !== 'void') out.push({ key: `inv-${v.id}`, kind: 'invoice', ref: v.id, title: `${v.label ?? `The ${v.stageName} invoice`} sent to ${firstName(p.client)}`, projectId: p.id, project: p.name, at: v.sentAt, amountMinor: v.amountMinor, entity: v.issuingEntity ?? entity })
-    for (const x of p.payments) out.push({ key: `pay-${x.id}`, kind: 'payment', ref: x.id, title: x.method === 'credit' ? `${firstName(p.client)}’s credit ${x.reference ?? ''} used on ${inv(x.invoiceId)?.label ?? 'an invoice'}`.replace('  ', ' ') : `${firstName(p.client)} paid ${inv(x.invoiceId)?.label ?? 'an invoice'}${x.receipt ? ` — ${x.receipt}` : ''}`, projectId: p.id, project: p.name, at: x.paidOn, amountMinor: x.amountMinor, entity: inv(x.invoiceId)?.issuingEntity ?? entity })   // (pending modules S07) a credit's use is no money paid
+    for (const x of p.payments) out.push({ key: `pay-${x.id}`, kind: 'payment', ref: x.id, title: x.method === 'credit' ? `${possessive(firstName(p.client))} credit ${x.reference ?? ''} used on ${inv(x.invoiceId)?.label ?? 'an invoice'}`.replace('  ', ' ') : `${firstName(p.client)} paid ${inv(x.invoiceId)?.label ?? 'an invoice'}${x.receipt ? ` — ${x.receipt}` : ''}`, projectId: p.id, project: p.name, at: x.paidOn, amountMinor: x.amountMinor, entity: inv(x.invoiceId)?.issuingEntity ?? entity })   // (pending modules S07) a credit's use is no money paid
     for (const vo of p.money.variations) {
       const at = vo.confirmedAt ?? vo.clientSentAt ?? vo.createdAt
       const word = vo.confirmedAt ? `approved by ${firstName(p.client)}` : vo.clientSentAt ? `sent to ${firstName(p.client)}` : 'drafted'

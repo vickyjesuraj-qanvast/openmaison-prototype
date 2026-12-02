@@ -7,7 +7,7 @@
  * the Owner's and Admins' (1.0's "trusted" viewers) — everyone else gets their own figures and a coarse state of the studio (ok · low ·
  * out, never a number). Only the Owner buys, sets monthly amounts and changes the plan (1.0: `settings.editStudio`).
  */
-import { displayDayShortMonth, studioLocale } from '@/lib/format'
+import { daysFromToday, displayDayShortMonth, studioLocale, possessive } from '@/lib/format'
 import { actionLabel, aboutRenders, CREDIT_SCHEDULE, isActionKey, makesRenders } from './schedule'
 import type { BillingCycle, PlanId } from './plans'
 import { PRO_FEATURES, type ProFeature } from './features'
@@ -135,7 +135,7 @@ export function spendable(s: CreditSummary): number | null {
 
 /** "28 Oct · in 30 days" (principle 4: a date next to "in N days"). */
 export function refreshLine(periodEnd: number, now: number): string {
-  const days = Math.max(0, Math.ceil((periodEnd - now) / DAY))
+  const days = Math.max(0, daysFromToday(periodEnd, now))   // (the sales demo 2026-11-30, F16) calendar days on the studio's clock — the same count for every member, whatever the hour
   const when = days === 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`
   return `${displayDayShortMonth(new Date(periodEnd))} · ${when}`
 }
@@ -163,7 +163,7 @@ export function ledgerWords(row: { reason: string; actionKey: string; credits: n
     }
     case 'refund': return `${actionLabel(row.actionKey)} didn’t finish — credits back`
     case 'topup': return row.actionKey === 'auto_topup' ? 'Auto top-up' : 'Top-up bought'   // (pending modules S19) the studio's auto top-up
-    case 'refresh': return row.credits < 0 ? 'Unused monthly credits ended' : row.actionKey === 'plan_change' ? 'The new plan’s credits' : `${month}’s AI credits are in`
+    case 'refresh': return row.credits < 0 ? 'Unused monthly credits ended' : row.actionKey === 'plan_change' ? 'The new plan’s credits' : `${possessive(month)} AI credits are in`
     case 'grant': return row.actionKey === 'welcome' ? 'Welcome AI credits' : 'AI credits added'
     case 'adjust': return 'Balance adjusted'
     default: return row.reason

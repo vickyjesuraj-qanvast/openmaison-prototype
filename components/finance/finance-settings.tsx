@@ -18,16 +18,19 @@ import type { PaperSettings } from '@/lib/projects/invoices-paper'
 import { DocumentNumbersSetting } from '@/app/settings/document-numbers'
 import type { DocumentNumbersData } from '@/lib/settings/document-numbers'
 import s from '@/app/settings/settings.module.css'
+import { Children } from 'react'
+import { Disclosure } from '@/components/om/disclosure'   // (the sales demo 2026-11-30, F10) a long page folds by group, closed except the first
 
 /** (simplify S-15) Money in's cards, as Settings › Projects held them until now: invoices' rules, their paper, client payments. */
 export type MoneyInSettings = { invoices: InvoiceRules; paper: PaperSettings | null; entities: PaperEntity[]; payments: Pick<PaymentSettingsData, 'rules' | 'team'> | null }
 
 /** A named group of the module's cards — its caption, then the cards (simplify S-15). */
-function Group({ id, label, children }: { id: string; label: string; children: React.ReactNode }) {
+function Group({ id, label, children, open = false }: { id: string; label: string; children: React.ReactNode; /** (the sales demo 2026-11-30, F10) drawn open — the module's first group; the others fold, each with its count */ open?: boolean }) {
   return (
     <section className={s.cardGroup} aria-labelledby={id} data-testid={id}>
-      <h3 id={id} className={s.groupLabel}>{label}</h3>
-      <div className={s.cardStack}>{children}</div>
+      <Disclosure title={label} titleAs="h3" count={Children.toArray(children).length} defaultOpen={open} testId={`${id}-fold`}>
+        <div className={s.cardStack}>{children}</div>
+      </Disclosure>
     </section>
   )
 }
@@ -65,7 +68,7 @@ export function FinanceSettings({ costs, books, money, numbers, studio, canManag
       <ReadOnlyScope readOnly={readOnly}>
         {numbers ? <DocumentNumbersSetting data={numbers} canManage={canManage} /> : null}
         {/* (the calm UI build 2026-10-27 — §2) the groups take Finance's names: Client payments · Costs · Commission (ids unchanged) */}
-        <Group id="finance-money-in" label={FINANCE_GROUP_LABELS.in}>
+        <Group id="finance-money-in" label={FINANCE_GROUP_LABELS.in} open>
           {money ? <InvoiceSettings rules={money.invoices} canManage={canManage} linkProjects={linksOpen('/settings?section=projects')} /> : null}   {/* (Projects round 5) */}
           {money?.paper ? <InvoicePaperSetting paper={money.paper} entities={money.entities} canManage={canManage} /> : null}   {/* (gaps build B, item 14) · (the restore 2026-10-31) back under Client payments */}
           {money?.payments ? <PaymentSettings rules={money.payments.rules} team={money.payments.team} canManage={canManage} /> : null}   {/* (Projects round 6) */}

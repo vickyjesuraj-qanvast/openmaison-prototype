@@ -31,12 +31,14 @@ let pass = 0, fail = 0
 const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } else { fail++; console.log('  ✗', name) } }
 const as = (member) => sql(`update members set is_you = (id = '${member}')`)
 const one = (q) => sql(q).split('\n')[0] ?? ''
+/* (the sales demo 2026-12-01, a deliberate change) members carry their surnames now (R210): the paper and the signed copy's mark say the member's name as the record holds it */
+const DANE_NAME = one(`select name from members where id = 'dane'`)
 
 /* the demo's records, read by what they are */
 /* a quote the studio approved for its client, on a template whose Signature columns print the marks (the studio's mark · the client's) — a
    template whose columns are hand-signed lines (the Letter style's 'none') prints no mark, the client's nor the studio's, as it always has */
-const SERENA = one(`select l.id from leads l join quotes q on q.lead_id = l.id join quote_templates t on t.id = q.template_id where q.kind = 'quote' and q.status = 'Approved' and q.deleted_at is null and l.deleted_at is null and t.design_json like '%"image":"member"%' order by q.number limit 1`)
-const Q7 = one(`select id from quotes where lead_id = '${SERENA}' and kind = 'quote' and status = 'Approved' and deleted_at is null`)
+const SERENA = one(`select l.id from leads l join quotes q on q.lead_id = l.id join quote_templates t on t.id = q.template_id where q.kind = 'quote' and q.status in ('Approved', 'Sent to Client') and q.deleted_at is null and l.deleted_at is null and t.design_json like '%"image":"member"%' order by (q.status = 'Approved') desc, q.number limit 1`)   /* (the sales demo 2026-12-01, a deliberate change) the demo holds no Approved quote now (R209): a quote on such a template that the studio has sent stands in, and the probe puts it to Approved on its own copy below (the quotes table is put back whole) */
+const Q7 = one(`select id from quotes where lead_id = '${SERENA}' and kind = 'quote' and status in ('Approved', 'Sent to Client') and deleted_at is null order by (status = 'Approved') desc limit 1`)
 const Q7_NO = one(`select number from quotes where id = '${Q7}'`)
 const Q7_TOKEN = one(`select coalesce(confirm_token, id) from quotes where id = '${Q7}'`)
 /* a signed contract 2.0 draws, with the quote it signs */
@@ -52,6 +54,7 @@ const before = Object.fromEntries(TABLES.map((t) => [t, countOf(t)]))
 const sumQ = () => sql(`select count(*) || ':' || coalesce(sum(length(coalesce(prepared_json,''))), 0) || ':' || coalesce(sum(coalesce(countersigned_at, 0)), 0) || ':' || group_concat(status, ',') from quotes`)
 const sumQ0 = sumQ()
 for (const t of TABLES) sql(`drop table if exists r8_bak_${t}; create table r8_bak_${t} as select * from ${t}`)
+if (Q7) sql(`update quotes set status = 'Approved' where id = '${Q7}'`)
 const you0 = sql(`select id from members where is_you = 1`)
 const rule = () => { try { return JSON.parse(one(`select value from settings where key = 'countersign'`) || '{}') } catch { return {} } }
 /* a 2×2 red PNG — the company's stamp the probe uploads */
@@ -227,14 +230,14 @@ const STAMP_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAF
       const [, , , by, at] = q7()
       ok(by === 'dane' && !!at, 'the record keeps who countersigned and when')
       const prepared = (() => { try { return JSON.parse(one(`select prepared_json from quotes where id = '${Q7}'`)) } catch { return {} } })()
-      ok(prepared.signature?.name === 'Dane', 'the countersigner\'s saved signature is kept as the paper\'s studio mark')
+      ok(prepared.signature?.name === 'Dane Lim', 'the countersigner\'s saved signature is kept as the paper\'s studio mark')   // (the sales demo 2026-12-01, a deliberate change) members carry first and last names now
       ok(one(`select f.name from lead_files f join lead_files d on d.id = f.parent_id where f.id = 'cs-q-${Q7}'`) !== '' && one(`select d.name from lead_files f join lead_files d on d.id = f.parent_id where f.id = 'cs-q-${Q7}'`) === 'Contract & VOs', 'the countersigned copy is kept in Files › Contract & VOs')
       ok(Number(sql(`select count(*) from notification_outbox where key like 'cs:quote:${Q7}:%' and event = 'client_signed'`)) > 0, 'the signed copy goes to the client through the house delivery layer (the outbox)')
       await p.goto(`${BASE}/quotes/${Q7}`, { waitUntil: 'networkidle' })
       ok((await p.locator('[data-testid="countersign-bar"]').getAttribute('data-state')) === 'done' && await p.locator('[data-testid="to-countersign"]').count() === 0, 'the editor says who countersigned, and the chip is gone')
       await p.goto(`${BASE}/quotes/${Q7}/preview`, { waitUntil: 'networkidle' })
       const done = p.locator('[data-sig-countersign="done"]').first()
-      ok(await done.count() > 0 && /^Countersigned by Dane · /.test((await done.innerText()).trim()), 'the paper prints "Countersigned by {who} · {date} · {time}" under the studio\'s line')
+      ok(await done.count() > 0 && new RegExp(`^Countersigned by ${DANE_NAME} · `).test((await done.innerText()).trim()), 'the paper prints "Countersigned by {who} · {date} · {time}" under the studio\'s line')
       ok(await p.locator(`img[src="${stampData}"]`).count() > 0, 'the paper prints the company\'s stamp')
       await shot(p, 'r8-preview-countersigned-1440', '[data-sig-countersign="done"]')
       await p.goto(`${BASE}/leads/${SERENA}/activity`, { waitUntil: 'networkidle' })
@@ -283,7 +286,7 @@ const STAMP_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAF
       const c = one(`select countersigned_by || '|' || coalesce(document_hash, '') || '|' || coalesce(signed_studio_signature, '') from contracts where id = '${C}'`).split('|')
       ok(c[0] === 'dane' && one(`select countersigned_by from quotes where id = '${CQ}'`) === 'dane', 'one press countersigns the contract and its quote')
       ok(c[1] === C_HASH, 'the signed copy\'s fingerprint is untouched — the countersign is recorded beside it, never in the text')
-      ok(/"name":"Dane"/.test(c.slice(2).join('|')), 'the countersigner\'s mark is kept as the signed copy\'s studio signature')
+      ok(c.slice(2).join('|').includes(`"name":"${DANE_NAME}"`), 'the countersigner\'s mark is kept as the signed copy\'s studio signature')
       await cp.p.goto(`${BASE}/sign/${C_TOKEN}`, { waitUntil: 'networkidle' })
       const box = cp.p.locator('[data-countersign="done"]').first()
       ok(await box.count() > 0 && /countersigned by Dane/i.test(await box.innerText()), 'the client\'s copy shows the countersigned box: the mark, "countersigned by Dane", the time')

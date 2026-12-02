@@ -33,7 +33,7 @@ export function BrandCard({ b, here, menuOpen, onMenu, onDeal }: {
         <span className={styles.coverWrap}>
           <span className={`${gallery.thumb} ${styles.cover}`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            {b.cover ? <img src={b.cover} alt="" loading="lazy" decoding="async" /> : <span className={styles.coverEmpty}><Icon name="storefront" size={40} weight={300} /></span>}
+            {b.cover ? <img src={b.cover} alt="" loading="lazy" decoding="async" /> : <span className={styles.coverEmpty} data-testid="brand-initial" aria-hidden><span className={styles.initial}>{b.name.trim().charAt(0).toUpperCase() || '·'}</span></span>}
           </span>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {b.logo ? <span className={styles.logo}><img src={b.logo} alt="" /></span> : null}
