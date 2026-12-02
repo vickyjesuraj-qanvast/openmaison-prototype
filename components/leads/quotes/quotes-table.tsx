@@ -323,6 +323,9 @@ function QuoteRowView({
     if ((e.target as HTMLElement).closest('button, a, input, [role="menu"], [role="dialog"]')) return
     if (selectMode && !reviewOnly) onToggleSelect(); else onView(quote)
   }
+  /* (REG-7822, a bug fix) the name is the card's own press, as the Contracts card's is: it opens — or toggles while selecting, never after a
+     hold. It opened while selecting, and REG-7819's 44 press reaches 10 over line 2, so a press there opened the quote mid-selection. */
+  const namePress = () => { if (hold.swallowClick()) return; if (selectMode && !reviewOnly) onToggleSelect(); else onView(quote) }
   const chip = cardChip(quote, now)
   const since = sinceWords(quote, now)
   /* (the calm Quotes list 2026-11-21) At a desk the dates as people say them — this year's without its year ("5 Oct", "Wed 28 May"), another
@@ -362,7 +365,7 @@ function QuoteRowView({
       <div className={`${styles.cell} ${styles.colTitle} ${L.pinned('title') ? styles.pin : ''}`} role="cell" data-col="title" data-pin-edge={L.edge('title') || undefined} style={L.style('title')}>
         <div className={styles.titleData}>
           {/* (P-06 · A-01) The card's first line: the client's name leads (the title where the list is one lead's) — the press that opens; drawn ≤767 only */}
-          <button type="button" className={styles.cardName} onClick={() => onView(quote)} aria-label={rowName ?? undefined} data-testid="quote-card-name">{client ? client.name : quote.title}</button>
+          <button type="button" className={styles.cardName} onClick={namePress} aria-label={rowName ?? undefined} data-testid="quote-card-name">{client ? client.name : quote.title}</button>
           {/* (the studio knobs 2026-11-27, call 13 — REG-7050) the title heads the row on every list again, as at the handoff — the press that opens the
               quote; Apps › Quotes says the client in its own column beside it. The calm lists' handles stay: `quote-row-title` is the title where
               the list names clients, `quote-row-client` the client's cell. */}

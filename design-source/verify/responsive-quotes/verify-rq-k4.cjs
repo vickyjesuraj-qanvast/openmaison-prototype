@@ -157,10 +157,13 @@ const as = (member) => sql(`update members set is_you = (id = '${member}')`)
     const bar = p.getByRole('toolbar', { name: /selected/ })
     ok(await bar.isVisible() && /^1$/.test((await bar.locator('span').first().innerText()).trim()) && await cards.first().getAttribute('data-selected') !== null, 'a hold selects the card and the bulk bar comes up with 1')
     ok(!/\/quotes\/[^/?]+/.test(p.url()), '…without opening the quote')
-    /* (the sales demo 2026-12-01, a deliberate change) REG-7819: the client's name is a 44 press lifted over line 2's top, and a finger's tap near a button snaps to it (Chrome's touch adjustment) — its press opens the quote, so the press that picks the next card lands on the card's foot line, clear of the name (a name pressed while picking is in defects.md) */
+    /* (the sales demo 2026-12-01, a deliberate change) REG-7819: the client's name is a 44 press lifted over line 2's top, and a finger's tap near a button snaps to it (Chrome's touch adjustment) — its press opens the quote, so the press that picks the next card lands on the card's foot line, clear of the name (the name's own press while picking is checked below, REG-7822) */
     { const cr = await rect(cards.nth(1)); await cards.nth(1).tap({ position: { x: cr.w * 0.7, y: cr.h - 28 } }) } await settle(p, 500)
     ok(/^2$/.test((await bar.locator('span').first().innerText()).trim()), 'while picking, a press selects the next card (2)')
     await shot(p, '02-selected-390')
+    /* (reg-1130-fixes 2026-12-02, a deliberate change) REG-7822: while picking, a press on a card's name toggles that card, as the Contracts card's does — it never opens the quote */
+    await cards.nth(1).getByTestId('quote-card-name').tap(); await settle(p, 500)
+    ok(/^1$/.test((await bar.locator('span').first().innerText()).trim()) && await cards.nth(1).getAttribute('data-selected') === null && !/\/quotes\/[^/?]+/.test(p.url()), 'while picking, a press on a card’s name toggles it and never opens the quote (REG-7822)')
     await bar.getByRole('button', { name: 'Clear selection' }).tap(); await settle(p, 500)
     ok(await bar.count() === 0 && await cards.first().getAttribute('data-selected') === null, '✕ clears the selection')
     /* the ⋮ sheet: Open · Copy link · Remind · Preview · Download as PDF · Download as Excel · Change status · Archive · Delete — (UAT round

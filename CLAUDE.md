@@ -237,7 +237,7 @@ entry — or a section above — says otherwise, this list wins (the superseded 
   - One filled button per screen. A record page's empty state is outlined, and the Dashboard has none.
   - "+ New {thing}" is filled in a place's header and outlined at a record tab's toolbar end. Company › Templates' libraries keep their outlined New ▾ leading the tab toolbar's right cluster (REG-541); round 10 moved Finance's and Apps › Contracts' New into the header.
   - Which records: `ScopePill`, with no "View all" beside it.
-  - Grouping is "Grouped by". Segmented controls are only for views. Views that don't fit, or three or more held upright, take the "View: X ▾" pill. [R7–R9; REG-5658; REG-4720]
+  - Grouping is "Grouped by". Segmented controls are only for views. Views that don't fit, or three or more held upright, take the "View: X ▾" pill; on a phone (≤767) the pill says the view alone, "X ▾". [R7–R9; REG-5658; REG-4720; REG-7817]
   - A record tab's toolbar is one row, in this order: [the group's view switch, in the view's own title place — never a row above it — or the title] [Show / Grouped by pill] [search] [filters · columns · view] [+ New … ▾ last] [⋮]; the tools wrap under the switch only when they don't fit. A lead's mocked tabs keep New first until Vicky says. [REG-6700…6873]
 - No Create strip on a touch tablet or a sideways phone; its links go in ⋮'s Create group. [REG-4275]
 - The Maison AI button:
