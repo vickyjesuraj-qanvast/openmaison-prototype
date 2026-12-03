@@ -2,6 +2,7 @@ import type { LeadRow } from '@/lib/leads/queries'
 import { commercialOf } from '@/lib/leads/enums'   // (S42 B-05)
 import { displayDate, displayDateTimeDot, inputDate, isoDayOf, money, phoneDisplay, wallOf } from '@/lib/format'
 import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
+import { sourceWords } from '@/lib/studios/partner-words'   // (round 18, REG-7987)
 
 /**
  * "Export all as…" (784:113420 pattern): the listing's leads as a real file the browser downloads.
@@ -20,7 +21,7 @@ export const EXPORT_COLUMNS: ExportColumn[] = [
   { key: 'phone', label: 'Phone', value: (r) => `+65 ${r.phone}` },
   { key: 'email', label: 'Email', value: (r) => r.email ?? '' },
   { key: 'stage', label: 'Stage', value: (r) => r.stage },
-  { key: 'source', label: 'Source', value: (r) => r.source },
+  { key: 'source', label: 'Source', value: (r) => sourceWords(r.source) },   /* (round 18, REG-7987) a non-partner studio's file says "Listing platform" */
   { key: 'budget', label: 'Budget (S$)', value: (r) => money(r.budgetMinor) },
   { key: 'propertyType', label: 'Property type', value: (r) => r.propertyType ?? '' },
   { key: 'address', label: 'Property address', value: (r) => r.propertyAddress ?? '' },

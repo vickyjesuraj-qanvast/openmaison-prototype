@@ -19,6 +19,7 @@ import styles from './projects-table.module.css'
 import lead from '@/components/leads/table.module.css'   // (parity P-17) the Leads listing's Members cell — its own classes, never copied
 import leadCard from '@/components/leads/lead-cards.module.css'   // …and the lead card's foot (parity P-23)
 import { NextMilestoneCell, ProgressCell, nextMilestoneText, progressText } from './schedule/schedule-cells'
+import { sourceWords } from '@/lib/studios/partner-words'   // (round 18 lane F, REG-7980) the source in a non-partner studio's words
 
 /**
  * (REG-924) The Projects listing's columns — ONE registry the table, Column settings, the phone cards' facts, sorting and the export read.
@@ -136,7 +137,7 @@ export const PROJECT_COLUMNS: ProjectColumn[] = [
   /* (parity P-22, B-09) a category the Filters serve — no sort, as the lead's Property Type (REG-468) */
   { key: 'projectType', tabletHidden: true, label: 'Project type', track: '200px', hidden: true, cell: (r) => (r.projectType ? <span className={styles.oneLine}>{r.projectType}</span> : <span className={styles.none}>—</span>), text: (r) => r.projectType ?? '' },
   /* (S45A — UHD's "Lead Type") the lead's source, as the Leads listing's Source column shows it (132, no sort — a category, REG-468); off at first */
-  { key: 'source', tabletHidden: true, label: 'Source', track: '132px', hidden: true, cell: (r) => (r.source ? <span className={styles.oneLine}>{r.source}</span> : <span className={styles.none}>—</span>), text: (r) => r.source ?? '' },
+  { key: 'source', tabletHidden: true, label: 'Source', track: '132px', hidden: true, cell: (r) => (r.source ? <span className={styles.oneLine}>{sourceWords(r.source)}</span> : <span className={styles.none}>—</span>), text: (r) => r.source ?? '' },
   { key: 'lastUpdate', tabletHidden: true, deskHidden: true, label: 'Last update', track: '144px', cell: (r, { now }) => (r.lastUpdate ? <Tooltip label={displayDateTime(r.lastUpdate)}><span className={styles.oneLine}>{agoNear(r.lastUpdate, now)}</span></Tooltip> : <span className={styles.none}>—</span>), sort: (a, b) => (a.lastUpdate?.getTime() ?? 0) - (b.lastUpdate?.getTime() ?? 0), text: (r) => (r.lastUpdate ? displayDateTime(r.lastUpdate) : '') },
   /* (gaps build F2 — F2-Q1 · Q2) profit's margin with its tier, in Column settings — off at first; Owners and Admins (a money column) */
   { key: 'margin', tabletHidden: true, label: 'Margin', track: '176px', money: true, hidden: true, cell: (r) => marginTag(r), sort: (a, b) => marginKey(a) - marginKey(b), text: (r) => (r.profit ? marginCell(r.profit).text : '') },

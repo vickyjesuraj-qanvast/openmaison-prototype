@@ -31,6 +31,8 @@ import { canOpenLead, fetchViewer } from '@/lib/leads/visibility'
 import type { Viewer } from '@/lib/leads/assign-policy'
 import { activityGlyph } from '@/lib/leads/activity-glyph'   // (activity by date 2026-10-24)
 import { stageLabel } from '@/lib/leads/enums'   // (Vicky's pending calls 2026-11-25, R10-6) "On hold" on screen
+import { loadMenu } from '@/lib/menu/queries'   // (round 18 lane F, REG-7980) the studio's knobs, in place for this request
+import { isPartner, partnerText } from '@/lib/studios/partner-words'
 
 /* Lead Details › Overview (858-24770) — everything the page reads, derived on the server so the client never touches Date.now(). */
 
@@ -139,6 +141,7 @@ const isActive = (s: string): boolean => currentJourney().includes(s)   // (lead
 const daysBetween = (from: number, to: number) => Math.max(0, calendarDaysBetween(from, to))
 
 async function fetchLeadDetailUncached(id: string): Promise<LeadDetail | null> {
+  const partner = isPartner(await loadMenu())   // (round 18 lane F, REG-7980) the knobs in place before any words below read them
   // (REG-286) `fetchLeadRow` replaces `fetchLeadRows()` + `rows.find(...)`: the same builder, six selects bounded by
   // this lead instead of six unfiltered ones, and it hands back the stage logs this function used to query again.
   const [{ row: lead, team, logs, now }, stageMovement, quoteApproval, quoteRows, files, qRows, retRows, sourceList, viewer, reasonList, portal, retIds, assignRows, contactNotes, customFields, customValues, memberStats] = await Promise.all([
@@ -193,19 +196,21 @@ async function fetchLeadDetailUncached(id: string): Promise<LeadDetail | null> {
   const parked: ParkedStep | null = parkedLog && (lead.stage === 'On Hold' || lead.stage === 'Lost')
     ? {
         stage: lead.stage, days: Math.max(0, daysSince(parkedLog.createdAt, now)), till: lead.onHoldFollowUp,
-        reason: parkedPayload.reason ?? null,   // (REG-607)
+        reason: partnerText(parkedPayload.reason ?? null),   // (REG-607) · (round 18 lane F, REG-7980) a non-partner's words
         detail: parkedPayload.competitor ? `Competitor: ${parkedPayload.competitor}` : parkedPayload.restartAt ? `Restart expected ${displayDateNear(new Date(parkedPayload.restartAt), now)}`   /* (the calm lead Overview 2026-11-21) this year's day without its year */ : null,
       }
     : null
 
   /* ── Recent activity (858:24970) — newest first, four rows. Phrases follow the mock where it has one
      ("Lead created from {source}", "Quote created", "Updated contact log", "Lead returned"); the rest are logged as invented. */
-  const ret = retRows
+  /* (round 18 lane F, REG-7980) a return is Qanvast's own: a studio that isn't a partner draws no returned card, chip or details (lane S hid
+     Return Lead the same way) */
+  const ret = partner ? retRows : null
   const quote = quoteRows.at(-1) ?? null
   /* (activity by date 2026-10-24) each line wears the Activity tab's glyph for the same line: the lead's creation its own (person), a stage move,
      a hold, a loss, a contact log's correction and the project's creation the Stage kind's, a quote its docs, a return its undo */
   const stageGlyph = activityGlyph({ icon: 'swap_horiz', group: 'stage' })
-  const activity: ActivityItem[] = [{ at: lead.createdAt, text: `Lead created from ${lead.source}`, icon: activityGlyph({ icon: 'person' }) }]
+  const activity: ActivityItem[] = [{ at: lead.createdAt, text: partnerText(`Lead created from ${lead.source}`), icon: activityGlyph({ icon: 'person' }) }]
   for (const log of logs) {
     // "Updated contact log" is a correction (fromStage === toStage, written by updateStageDetails) — the same test the
     // Activity tab makes. Without it a real New → Contacted move read as an edit here and the move itself never showed.
@@ -251,7 +256,7 @@ async function fetchLeadDetailUncached(id: string): Promise<LeadDetail | null> {
     unansweredQuestions: unanswered.map((q) => ({ id: q.id, text: q.text })),
     questionnaire: (() => { const sum = summarise(qRows); return sum ? { leadId: id, ...sum, updatedAt: qRows.reduce((m, q) => (q.createdAt > m ? q.createdAt : m), qRows[0]!.createdAt), askedAt: portal?.askedAt ?? null } satisfies QuestionnaireSummary : null })(),
     ret,
-    returnsCount: retIds.length,
+    returnsCount: partner ? retIds.length : 0,
     portal,
     responseTime: responseTime(factsFrom(lead, assignRows, logs, contactNotes, await heldMeetingsOf([id])), now),   /* (REG-611) · (the Dashboard redesigned, P-13) a meeting held is contact, as Last contact counts it */
     customFields, customValues, memberStats,   /* (REG-612) */

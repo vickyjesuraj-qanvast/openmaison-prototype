@@ -15,6 +15,7 @@ import { displayCustomValue, validateCustomValue, type CustomFieldDef, type Cust
 import { DateField } from '@/components/om/date-field'
 import { PortalMenu } from '@/components/om/portal-menu'
 import menuStyles from '@/components/leads/menus.module.css'
+import { sourceWords } from '@/lib/studios/partner-words'   // (round 18, REG-7987)
 import { SOURCES, DISTRICTS, STYLE_OPTIONS, KEY_COLLECTION_OPTIONS, CONDITION_OPTIONS, isCommercialType, stageLabel } from '@/lib/leads/enums'
 import { livePropertyTypes } from '@/lib/leads/property-types'   // (UAT round 2026-11-02, row 655) the studio's own property types
 import { usePropertyTypes } from '@/components/leads/property-types-context'
@@ -498,7 +499,10 @@ export function LeadFormModal({
       <PhoneField value={data.phone} onChange={set('phone')} error={errors.phone} inputRef={phoneRef} />
     </div>
   )
-  const sourceSelect = <TextField label="Source" mode="select" value={data.source} options={data.source && !sources.includes(data.source) ? [data.source, ...sources] : sources} onChange={set('source')} />   /* (REG-599) */
+  /* (round 18, REG-7987) a studio that isn't a Qanvast partner reads the stored source "Qanvast" as "Listing platform" in the list; the form
+     still writes the stored value (`sourceWords` / `OFF_SOURCE`, lib/studios/partner-words.ts) */
+  const sourceOptions = data.source && !sources.includes(data.source) ? [data.source, ...sources] : sources
+  const sourceSelect = <TextField label="Source" mode="select" value={sourceWords(data.source)} options={sourceOptions.map((o) => sourceWords(o))} onChange={(v) => set('source')(sourceOptions.find((o) => sourceWords(o) === v) ?? v)} />   /* (REG-599) */
   const typeSelect = <TextField label="Property type" mode="select" value={data.propertyType} options={livePropertyTypes(propertyTypes, data.propertyType)} onChange={set('propertyType')} />
   const sourceRow = (
     <div className={styles.fieldRow} data-field="source">

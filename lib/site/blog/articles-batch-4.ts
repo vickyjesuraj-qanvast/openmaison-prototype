@@ -39,7 +39,7 @@ export const BATCH_4_ARTICLES: BlogArticle[] = [
       {
         label: "Average close rate on proposals with 3 pricing tiers",
         value: "38%",
-        source: "Houzz Pro 2025 business benchmarks",
+        source: "Design business benchmarks, 2025",
       },
       {
         label: "Proposals read to completion when under 5 pages",
@@ -153,7 +153,7 @@ export const BATCH_4_ARTICLES: BlogArticle[] = [
       {
         label: "Projects that exceed budget due to scope creep",
         value: "43%",
-        source: "Houzz renovation trends 2025",
+        source: "Renovation trends survey, 2025",
       },
       {
         label: "Disputes involving unsigned or vague contracts",

@@ -22,6 +22,7 @@ import {
 } from '@/lib/leads/sales'
 import { ReportTable } from './report-table'
 import styles from './sales-report.module.css'
+import { sourceWords } from '@/lib/studios/partner-words'   // (round 18 lane F, REG-7980) the source in a non-partner studio's words
 
 /*
  * (pending modules S45A — H-UHD-1; 1.0's six sales reports, urbanhomedemo 479480a5e · 4da810229; his "build everything and complete it"
@@ -173,7 +174,7 @@ export function SalesReportBody({ report, range, narrowed = false, onGranularity
       <Section<SourceSales> id="sources" title={SECTIONS.sources.title} help={SECTIONS.sources.help} table="sales-sources" defs={SOURCE_COLS} rows={report.sources} empty={SOURCES_EMPTY}
         render={(r, key) => {
           switch (key) {
-            case 'source': return <span className={styles.memberName}>{r.source}</span>
+            case 'source': return <span className={styles.memberName}>{sourceWords(r.source)}</span>
             case 'leads': return n(r.leads)
             case 'won': return n(r.won)
             case 'conversion': return p(r.conversion)

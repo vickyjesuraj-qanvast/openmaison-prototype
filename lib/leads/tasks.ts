@@ -17,6 +17,7 @@ import { loadMenu } from '@/lib/menu/queries'   // (the menu, 2026-11-19 — REG
 import { placeShows } from '@/lib/menu/model'
 import { usualOf, usualRefusal, type UsualTodos } from '@/lib/leads/usual-todos'   // (To-dos round 2, 2026-11-20 — D12)
 import { readUsualMap } from '@/lib/leads/usual-todos-server'
+import { isPartner, partnerText } from '@/lib/studios/partner-words'
 
 /* Lead Details › Tasks (902-36216) — one loader for the tab; joins resolved in memory (a lead has a handful of tasks). */
 
@@ -98,8 +99,10 @@ async function loadTasks(scope: { leadId: string } | 'studio'): Promise<LeadTask
   const projectRowsOf = leadRows.length ? await db.select({ id: projects.id, leadId: projects.leadId, number: projects.number, name: projects.name }).from(projects).where(and(inArray(projects.leadId, leadRows.map((l) => l.id)), isNull(projects.deletedAt))) : []
   const projectOf = new Map(projectRowsOf.map((p) => [p.leadId, { id: p.id, number: p.number, name: p.name }]))
   const byLead = new Map(leadRows.map((l) => [l.id, { ...l, project: projectOf.get(l.id) ?? null }]))
+  const partner = isPartner(await loadMenu())   // (round 18 lane F, REG-7980) a stored title naming Qanvast, in a non-partner studio's words
   const tasks: TaskRow[] = rows.map((t) => ({
     ...t,
+    ...(partner ? {} : { title: partnerText(t.title) }),
     lead: t.leadId ? byLead.get(t.leadId) ?? null : null,
     assignees: links.filter((l) => l.taskId === t.id).map((l) => byMember.get(l.memberId)).filter((m): m is Member => !!m),
     tags: tagLinks.filter((l) => l.taskId === t.id).map((l) => byTag.get(l.tagId)).filter((g): g is Tag => !!g),

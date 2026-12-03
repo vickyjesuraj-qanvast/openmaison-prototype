@@ -50,7 +50,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
         heading: "Six things every studio needs software for",
         content: `<p>Whether you're a 3-person outfit or a 20-person firm, the functional needs are roughly the same:</p>
 <ol>
-<li><strong>CRM and lead management.</strong> Enquiries come from Qanvast, Homereno, Houzz, direct referrals, and your website. Someone needs to track them, follow up, and assign them to designers.</li>
+<li><strong>CRM and lead management.</strong> Enquiries come from Qanvast, the listing platforms, direct referrals, and your website. Someone needs to track them, follow up, and assign them to designers.</li>
 <li><strong>Project management.</strong> Timelines, milestones, task lists, progress photos, client approvals. The stuff that keeps a renovation on track.</li>
 <li><strong>Quoting and contracts.</strong> Turning a contractor's messy PDF into a clean proposal, getting the client to sign, tracking revisions when scope changes.</li>
 <li><strong>Finance.</strong> Invoicing with the right tax rate (9% GST in Singapore, 5% VAT in Dubai), purchase orders to vendors, expense tracking, and figuring out who gets what commission.</li>
@@ -68,7 +68,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       {
         heading: "The all-in-one approach",
         content: `<p>A newer category of software bundles all six functions into one platform built specifically for design studios. There are a handful of serious options as of 2026:</p>
-<p><strong>Houzz Pro</strong> ($99-159/mo) is the largest. Project management, invoicing, 3D floor plans, and a marketing website builder. It's strongest in the US. No AI features to speak of.</p>
+<p><strong>The US marketplace suites</strong> ($99-159/mo) are the largest. Project management, invoicing, 3D floor plans, and a marketing website builder. They're strongest in the US. No AI features to speak of.</p>
 <p><strong>Mydoma Studio</strong> ($49-99/mo) has over 20,000 users, mostly in North America. It's good at client collaboration, mood boards, and 3D rendering.</p>
 <p><strong>Studio Designer</strong> leans hard into the financial side: proposals, vendor ordering, invoicing, time billing. If your biggest headache is accounting, this is worth a look.</p>
 <p><strong>OpenMaison</strong> is the newest, and the one we build. It's designed for studios in Singapore. The difference is AI across the studio: the Meeting Copilot, Upload a quote and the AI Visualizer, plus a finance module that handles Singapore's GST natively. We're biased, obviously, so take that into account.</p>

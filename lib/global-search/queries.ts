@@ -22,6 +22,7 @@ import { figureWords } from '@/lib/quotes/grade-figures'   // (UAT round 2026-11
 import { dueChip } from '@/components/leads/tasks/task-card-words'   // (the to-do consistency round 2026-11-20, K1) a to-do's due as the To-dos list says it
 import { clientOfTask } from '@/lib/leads/task-groups'   // (K3) the client first, the record after it
 import { stageLabel } from '@/lib/leads/enums'   // (Vicky's pending calls 2026-11-25, R10-6) a lead's stage as the lists say it — "On hold"
+import { partnerText } from '@/lib/studios/partner-words'   // (round 18 lane F, REG-7980) a stored title in a non-partner studio's words
 
 /**
  * (REG-709) The global search on the server: every kind the scope holds, each read once with the query's longest word as a LIKE on the text
@@ -172,7 +173,7 @@ export async function searchStudio(query: string, scope: SearchScope): Promise<S
       const project = lead ? projectOfLead.get(lead.id) ?? null : null
       const c = lead ? clientOfTask({ lead: { id: lead.id, name: lead.name, stage: lead.stage, project } }) : null
       const forWords = c ? `${c.label} · ${c.kind === 'project' && project ? project.number : c.sub}` : 'Studio'
-      push({ kind: 'task', id: r.id, title: r.title, sub: [forWords, dueChip(r.dueAt, r.done, now)?.text].filter(Boolean).join(' · '), chip: r.done ? 'Completed' : null,
+      push({ kind: 'task', id: r.id, title: partnerText(r.title), sub: [forWords, dueChip(r.dueAt, r.done, now)?.text].filter(Boolean).join(' · '), chip: r.done ? 'Completed' : null,
         href: lead && !acct ? `/leads/${lead.id}/tasks?open=${r.id}` : `/tasks?open=${r.id}`, icon: r.done ? 'check_circle' : 'radio_button_unchecked' },
         [r.description, r.dueAt ? `due ${displayDue(r.dueAt)}` : null, project?.name])
     }

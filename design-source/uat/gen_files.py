@@ -41,7 +41,7 @@ Kitchen top and bottom cabinets	Laminate finish, soft-closing hinges	22	ft run	1
 Quartz countertop	With sink and hob cut-outs	11	ft run	120	170	Carpentry	Kitchen
 Full-height wardrobe	Swing doors, master bedroom	10	ft run	240	330	Carpentry	Master Bedroom
 Lighting points	New points with wiring	16	point	45	65	Electrical	Whole unit
-Painting, whole unit	Nippon Vinilex, two coats	1	Lot	1300	1800	Painting	Whole unit'''))
+Painting, whole unit	Brightcoat Vinyl Matt, two coats	1	Lot	1300	1800	Painting	Whole unit'''))
 xlsx('gerald-tan-old-quote.xlsx', tsv('''Trade	Item	Qty	Unit	Rate	Amount
 Carpentry	Kitchen cabinets, top and bottom	24	ft run	260	6240
 Carpentry	Full-height wardrobe, master bedroom	12	ft run	320	3840
@@ -56,7 +56,7 @@ Kitchen top and bottom cabinets with Hingewell soft-closing hinges	22	ft run	230
 Laminate countertop	11	ft run	90	990	Carpentry	Kitchen
 Full-height wardrobe, swing doors	10	ft run	180	1800	Carpentry	Master Bedroom
 Lighting points	16	point	60	960	Electrical	Whole unit
-KDK ceiling fan points	2	point	130	260	Electrical	Living
+Windhaven ceiling fan points	2	point	130	260	Electrical	Living
 Painting to the entire unit, Evercoat	1	Lot	1500	1500	Painting	Whole unit
 Design and 3D drawings	1	Lot	0	0	Design
 Haulage and disposal of debris	1	Lot	0	0	Hacking	Whole unit''')
@@ -66,7 +66,7 @@ xlsx('rival-quote-urban-nest.xlsx', rival)
 with open(os.path.join(OUT, 'supplier-price-list.csv'), 'w', newline='', encoding='utf-8') as fh:
     fh.write('''Item,Kind,Description,Unit,Cost,Markup,Category,Vendor
 "Shower screen, tempered glass",Purchase,"10 mm clear tempered glass, fixed panel with hinged door",set,650.00,250.00,Glass & Mirror,Glass Studio SG
-"Vinyl flooring, supply and install",Purchase,5 mm SPC vinyl planks with underlay,sqft,5.80,1.50,Flooring,Floor Xpert
+"Vinyl flooring, supply and install",Purchase,5 mm SPC vinyl planks with underlay,sqft,5.80,1.50,Flooring,Underfoot Flooring
 Feature wall wallpaper,Purchase,"Textured vinyl wallpaper, supply and hang",sqft,3.20,1.30,Painting,Wallpaper Hub
 "Shower screen, tempered glass",Purchase,"10 mm clear tempered glass, fixed panel with hinged door",set,640.00,260.00,Glass & Mirror,Glass Studio SG
 ''')

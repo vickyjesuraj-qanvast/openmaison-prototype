@@ -158,6 +158,19 @@ export async function repairPastRecord({ client, sid, note }: Ctx): Promise<void
   const rate = studioRec.gstRegistered === false ? 0 : typeof studioRec.gstPct === 'number' ? studioRec.gstPct : 9
   const gstOf = (total: number) => (rate ? Math.round((total * rate) / (100 + rate)) : 0)   // GST inside a stage's amount (lib/projects/money.ts gstOf)
   let leadsMade = 0, projectsMade = 0
+  /* (round 18 lane F, REG-7983) The counter the redating raised by two (below) put back: the demo never purged a project (no `project_purged`
+     event), so every number it gave is one a project still holds — the counter is the highest of those. A purge would keep it above. Before the
+     purge below, which lifts the redated projects out for a moment. Idempotent. */
+  {
+    const [givenRow] = rows<{ value: string }>(await client.execute(`SELECT value FROM settings WHERE key = 'project_numbers_given'`))
+    const given = givenRow ? (JSON.parse(givenRow.value) as Record<string, number>) : {}
+    const held = Math.max(0, ...rows<{ number: string }>(await client.execute(`SELECT number FROM projects WHERE number LIKE 'P-%'`)).map((r) => Number(/(\d+)$/.exec(r.number)?.[1] ?? 0)))
+    const [purge] = rows<{ n: number }>(await client.execute(`SELECT COUNT(*) AS n FROM lead_events WHERE kind = 'project_purged'`))
+    if (givenRow && (given.P ?? 0) > held && !purge?.n) {
+      await exec(`UPDATE settings SET value = ?, updated_at = ? WHERE key = 'project_numbers_given'`, [JSON.stringify({ ...given, P: held }), Math.floor(Date.now() / 1000)])
+      note(`R198: the project counter put back to ${held} (the redating had counted two numbers it never gave)`)
+    }
+  }
   const redated = await purgeRedated(client, sid, DAY0)
 
   for (const p of PAST) {
@@ -243,7 +256,9 @@ export async function repairPastRecord({ client, sid, note }: Ctx): Promise<void
     const completedAt = completionPaid + D + 5 * H
     await exec(`INSERT OR IGNORE INTO projects (id, lead_id, number, name, stage, project_type, quote_id, contract_id, agreed_value_minor, payment_template, start_date, target_end_date, started_at, completed_at, created_by, created_at, updated_at, completed_by, complete_note) VALUES (?,?,?,?,'completed','Whole-home renovation',NULL,?,?,?,?,?,?,?,?,?,?,?,?)`,
       [pid, lead, number, name, contractId, won.amount, JSON.stringify(split), start, end, start + 9 * H, completedAt, p.member, decidedAt, completedAt, p.member, 'Keys handed back; the defect list signed off on site.'])
-    if (!pHad) {   // (fix-A, A-06) a number is given once — the setting remembers the highest
+    /* (fix-A, A-06) a number is given once — the setting remembers the highest. (round 18 lane F, REG-7983) Only a number given HERE: a redated
+       project keeps the number it had (KEEP_NUMBER), so it gives none — counting its `seq` made the next real project skip two (P-2026-010). */
+    if (!pHad && !KEEP_NUMBER.has(pid)) {
       const value = JSON.stringify({ ...given, P: Math.max(given.P ?? 0, seq) })
       if (givenRow) await exec(`UPDATE settings SET value = ?, updated_at = ? WHERE key = 'project_numbers_given'`, [value, Math.floor(Date.now() / 1000)])
       else await exec(`INSERT INTO settings (key, value, updated_at) VALUES ('project_numbers_given', ?, ?)`, [value, Math.floor(Date.now() / 1000)])

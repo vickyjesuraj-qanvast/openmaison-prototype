@@ -6,7 +6,7 @@ import { Chips } from '@/components/om/chips'
 import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
 import { Tooltip } from '@/components/om/tooltip'
-import { BRAND_CATEGORIES, CATALOGUE, GENERIC_CATEGORIES, searchCatalogue, suggestMaterials, type CatalogueCategory } from '@/lib/visualizer/catalogue'
+import { BRAND_CATEGORIES, CATALOGUE, GENERIC_CATEGORIES, categoryWords, searchCatalogue, suggestMaterials, type CatalogueCategory } from '@/lib/visualizer/catalogue'
 import { chipCss, fromCatalogue, resolveMaterial, type LibraryMaterial, type OwnSwatch } from '@/lib/visualizer/materials'
 import type { MaterialRef } from '@/lib/visualizer/model'
 import type { PatternKind } from '@/lib/visualizer/patterns'
@@ -142,7 +142,7 @@ export function MaterialPicker({ scope, categories, style, pick, mixed = false, 
             const shown = open[b] ? all : all.slice(0, BRAND_PREVIEW)
             return (
               <div className={styles.section} key={b}>
-                <span className={styles.head}><span>{b}</span><span className={styles.headCount}>{`· ${all.length}`}</span></span>
+                <span className={styles.head}><span>{categoryWords(b)}</span><span className={styles.headCount}>{`· ${all.length}`}</span></span>
                 <div className={styles.grid}>{shown.map((m) => tile(m, CATALOGUE.find((c) => c.id === m.id)?.subcategory))}</div>
                 <button type="button" className={styles.more} onClick={() => setOpen((o) => ({ ...o, [b]: !o[b] }))}>{open[b] ? 'Show fewer' : `Show all ${all.length}`}</button>
               </div>

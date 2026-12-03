@@ -129,7 +129,9 @@ export function SuggestedTasksDialog({
 }
 
 /** (REG-608 · REG-319) The reminder's moment, from its own words: `reminderTaskTitle` (lib/leads/enums.ts) ends "… on <when>" with the log's
- *  call-back as the date field holds it (d/m/yyyy, h:mm AM) — the very string the host saves as the to-do's due (`parseInputDateTime`). */
+ *  call-back as the date field holds it (d/m/yyyy, h:mm AM) — the very string the host saves as the to-do's due (`parseInputDateTime`).
+ *  (round 18 lane F, REG-7982) The title now says the day in words ("Meet the client on Sat 5 Dec · 3:00 PM"), so both hosts pass `autoAddedDue`
+ *  from the field itself; this reads only an older, numeric title. */
 const reminderDueOf = (title: string): Date | null => { const m = / on (\d{1,2}\/\d{1,2}\/\d{4},? \d{1,2}:\d{2}\s*[AaPp][Mm])$/.exec(title); return m ? parseInputDateTime(m[1]!) : null }
 
 /** The rows — mounted with each opening (the house Dialog renders its body only while open), so its clock is this opening's. */

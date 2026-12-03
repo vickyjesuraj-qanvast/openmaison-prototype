@@ -655,6 +655,7 @@ export function MoveStageWizard({
         onSkip={() => finishWithTasks([])} skipLabel={`Move without ${wordsFor('todo').many}`}
         onSave={() => finishWithTasks([autoAddedTask, ...Array.from(pickedTasks)].filter(Boolean))}
         autoAdded={autoAddedTask}
+        autoAddedDue={autoAddedDue ? new Date(autoAddedDue) : null}   /* (round 18 lane F, REG-7982) the caption's day from the log's own field — the title says it in words now */
         suggestions={[SUGGESTED]}
         picked={pickedTasks}
         onToggle={(s) => setPickedTasks((p) => { const n = new Set(p); if (n.has(s)) n.delete(s); else n.add(s); return n })}

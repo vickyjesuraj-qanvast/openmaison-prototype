@@ -4,7 +4,7 @@ import type { Sheen } from './engine/recolor'
 import { COLOUR_HEX, FINISH_HEX, FURNITURE_COLOURS, KEEP, finishRowFor, pieceKind, type FurniturePick, type PartKey, type PieceParts } from './furniture'
 import { hexToRgb, rgbToLab } from './engine/pixels'
 import { RELIGHT_NEUTRAL, lightingSet, presetById, type RelightKnobs } from './lighting'
-import { colourIn, headOfLabel, nounOf, readNote } from './note'
+import { colourIn, headOfLabel, nounOf, paintableSurface, readNote } from './note'
 import { sampleByKey, type SampleRoom } from './samples'
 import type { Pattern } from './patterns'
 import type { DriftRepair } from './drift'
@@ -463,7 +463,7 @@ export function intentFor(p: Pending, o: IntentOptions): Intent {
     const r = readNote(p.note)
     if (!r) return off('Generate from note', NOTE_UNREAD)
     const only = r.paints.length && !r.style && !r.lighting && !r.warmer && !r.empty
-    if (only && reading && !r.paints.some((pt) => { const t = paintTargets(reading, pt.target); return t.surfaces.length + t.pieces.length > 0 })) {
+    if (only && reading && !r.paints.some((pt) => { const t = paintTargets(reading, pt.target); return t.surfaces.filter((x) => paintableSurface(x.label, pt.target, p.note)).length + t.pieces.length > 0 })) {
       return off('Generate from note', reading.surfaces.length + reading.furniture.length === 0 ? WHOLE_ROOM_UNMARKED : `We couldn’t find the ${r.paints[0]!.target} on this photo — add it in Surfaces first.`)
     }
     return plan('note', 'Generate from note', 'Reading your note…')

@@ -27,6 +27,8 @@ import {
   COPILOT_SETTINGS_KEY, DEFAULT_COPILOT, DEFAULT_LENGTH_MIN, FREE_BLOCKS, aimLabel, idsOf, parseBrief, parseCopilotSettings, parseShare, parseState, standingOf, type CopilotSettings,
   type MeetingBrief, type MeetingState, type MeetingStatus, type ShareOptions,
 } from './model'
+import { loadMenu } from '@/lib/menu/queries'
+import { partnerText } from '@/lib/studios/partner-words'
 
 /*
  * (pending modules S23) What the meeting pages read. One home: a meeting is its lead's (or its project's — the project carries the lead's Meetings
@@ -159,7 +161,7 @@ export function rowOf(m: Meeting, leadName: string, entry?: MetEntry | null): Me
   return {
     id: m.id, fromLog: false, leadId: m.leadId, leadName, projectId: m.projectId, aim: m.aim, title: aimLabel(m.aim),
     /* a meeting the Met log holds reads its where and when from the log — the log is the record of them */
-    whereKind: entry?.where ?? m.whereKind, place: m.place, startsAt: entry?.when ?? m.startsAt.getTime(), endsAt: m.endsAt?.getTime() ?? null,
+    whereKind: entry?.where ?? m.whereKind, place: partnerText(m.place), startsAt: entry?.when ?? m.startsAt.getTime(), endsAt: m.endsAt?.getTime() ?? null,   // (round 18 lane F, REG-7980) a Hangout's place in a non-partner studio's words
     status: m.status as MeetingStatus, memberIds: idsOf(m.memberIds), briefAt: m.briefAt?.getTime() ?? null, briefSavedAt: m.briefSavedAt?.getTime() ?? null,
     score: brief?.score ?? null, source: m.source, notes: !!m.notes.trim(), sharedAt: m.shareStoppedAt ? null : m.sharedAt?.getTime() ?? null, clientAnswer: m.clientAnswer, createdBy: m.createdBy,
     log: entry ? { logId: entry.logId, index: entry.index } : null, invited: !!m.invitedAt,
@@ -167,6 +169,7 @@ export function rowOf(m: Meeting, leadName: string, entry?: MetEntry | null): Me
 }
 /** The rows for these leads (null = every lead): each meeting once, and each Met log no meeting holds — newest first. */
 export async function meetingRows(leadIds: string[] | null): Promise<MeetingRow[]> {
+  await loadMenu()   // (round 18 lane F, REG-7980) the knobs `rowOf` reads
   const scope = leadIds ? (leadIds.length ? leadIds : ['-']) : null
   const [rows, entries, names] = await Promise.all([
     db.select().from(meetings).where(scope ? and(isNull(meetings.deletedAt), inArray(meetings.leadId, scope)) : isNull(meetings.deletedAt)),
@@ -276,7 +279,7 @@ export type MeetingFull = {
 const ms = (d: Date | null | undefined) => (d ? d.getTime() : null)
 export function fullOf(m: Meeting, entry?: MetEntry | null): MeetingFull {
   return {
-    id: m.id, leadId: m.leadId, projectId: m.projectId, aim: m.aim, aimNote: m.aimNote, whereKind: entry?.where ?? m.whereKind, place: m.place,
+    id: m.id, leadId: m.leadId, projectId: m.projectId, aim: m.aim, aimNote: m.aimNote, whereKind: entry?.where ?? m.whereKind, place: partnerText(m.place),
     startsAt: entry?.when ?? m.startsAt.getTime(), endsAt: ms(m.endsAt), status: m.status as MeetingStatus, memberIds: idsOf(m.memberIds),
     consentAt: ms(m.consentAt), consentBy: m.consentBy, consentKind: m.consentKind, startedAt: ms(m.startedAt), endedAt: ms(m.endedAt), blocks: m.blocks, freeBlocks: m.freeBlocks,
     pausedAt: ms(m.pausedAt), source: m.source, notes: m.notes, fileIds: [...new Set([...idsOf(m.fileIds), ...(entry?.fileIds ?? [])])], recordingFileId: m.recordingFileId,

@@ -18,6 +18,7 @@ import { useLongPress } from '@/components/leads/quotes/use-long-press'   // (UA
 import styles from './lead-cards.module.css'
 import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
 import type { ListDivider } from '@/lib/listing-divider'   // (round 9 2026-11-24 — lane PL, P17)
+import { sourceWords } from '@/lib/studios/partner-words'   // (round 18 lane F, REG-7980) the source in a non-partner studio's words
 
 export type LeadCardsProps = {
   rows: LeadRow[]
@@ -213,7 +214,7 @@ function LeadCard({ row, now, query, stageOpen, unseen, onSeen, onOpen, onStageC
         <span className={styles.dot} aria-hidden>·</span>
         <span>{budgetCard(row.budgetMinor)}</span>   {/* (UX audit L8) no budget known reads "--", never S$0 */}
         <span className={styles.dot} aria-hidden>·</span>
-        <span>{highlightMatch(row.source, query)}</span>
+        <span>{highlightMatch(sourceWords(row.source), query)}</span>
       </p>
       </div>
       {/* (A-03 · A-28) who to call now: Last · Next, or why and when a Lost lead was lost */}

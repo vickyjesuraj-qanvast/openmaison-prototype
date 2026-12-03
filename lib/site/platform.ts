@@ -168,7 +168,7 @@ export const MODULES: PlatformModule[] = [
   {
     slug: 'leads', href: site('/platform/leads'), pillar: 'operations', name: 'Leads', icon: 'people_alt', menuBlurb: 'Every enquiry in one place',
     headline: 'Never miss a lead.',
-    subcopy: 'Leads from Qanvast, Houzz, and your Gmail appear in one workspace, so you can respond faster and convert more.',
+    subcopy: 'Leads from Qanvast, the listing platforms and your Gmail appear in one workspace, so you can respond faster and convert more.',
     stepsHeading: 'Three steps, no learning curve.',
     steps: [
       { title: 'Leads come to you.', desc: 'Enquiries from all sources automatically flow into one workspace.' },
@@ -178,7 +178,7 @@ export const MODULES: PlatformModule[] = [
     capabilitiesHeading: 'Features built for real studio workflows.',
     /* (S35) 1.0's pipeline picture wore hot / warm / cold labels — 2.0 dropped a lead's temperature (Q-10) — so this grid wears every card's icon */
     capabilities: [
-      { title: 'Multi-source lead capture', desc: 'Top lead sources supported: Qanvast, Houzz and Gmail.', icon: 'mail' },
+      { title: 'Multi-source lead capture', desc: 'Top lead sources supported: Qanvast, the listing platforms and Gmail.', icon: 'mail' },
       { title: 'Customisable pipeline view', desc: 'Organise deals by stage, or switch to a simple list view.', icon: 'view_kanban' },
       { title: 'Built-in e-signature & chat', desc: 'Secure e-signing from any device. And entire chat history in one place.', icon: 'signature' },
     ],
@@ -306,7 +306,7 @@ export const HUB_MATRIX: { dim: string; stack: string; us: string }[] = [
 ]
 export const HUB_INTEGRATIONS: { icon: string; label: string }[] = [
   { icon: 'mail', label: 'Gmail lead capture' },
-  { icon: 'link', label: 'Qanvast · Homereno · Houzz' },
+  { icon: 'link', label: 'Qanvast · listing platforms' },
   { icon: 'account_balance', label: 'Accounting export' },
   { icon: 'signature', label: 'E-signature' },
 ]
@@ -342,7 +342,7 @@ export const MODULE_FAQS: Record<ModuleSlug, { q: string; a: string }[]> = {
     { q: 'What reports does it produce?', a: 'Ten, including P&L, GST, AR/AP aging and per-project profitability, the ones your accountant tends to ask for.' },
   ],
   leads: [
-    { q: 'Where do the leads come from?', a: 'Qanvast, Houzz and your own inbox feed in automatically, so you’re not copying enquiries by hand.' },
+    { q: 'Where do the leads come from?', a: 'Qanvast, the listing platforms and your own inbox feed in automatically, so you’re not copying enquiries by hand.' },
     { q: 'Can clients sign on their phone?', a: 'Yes. Send a quote for e-signature and the client reviews and signs from their phone; it stays attached to the lead.' },
   ],
   projects: [

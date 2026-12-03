@@ -559,4 +559,9 @@ add('sd2-a', 'sales-demo-2026-11-30/verify-sd2-a.cjs', { args: ['$PORT', '$DB', 
 add('sd2-b', 'sales-demo-2026-11-30/verify-sd2-b.cjs', { args: ['$PORT', '$DB', '$L/shots'] })   // (the sales demo, round 17, lane B — 2026-12-01) money words, the receipt's credit note, Maison AI's sum, a waiting bill's reason, a variation order's door, a possessive, sentence case
 add('sd2-d', 'sales-demo-2026-11-30/verify-sd2-d.cjs', { args: ['$PORT', '$DB', '$L/shots'] })   // (the sales demo 2026-12-01, round 17 lane D — REG-7890…) the demo data, wave 2: the quotes the studio waits on sent last week, stale waiting records settled, Serena Koh's signed files, members' full names, no real brand in the demo's words
 add('rsb', 'rail-studio-block-2026-12-03/verify-rsb.cjs', { args: ['$PORT', '$DB', '$L/shots'] })   // (REG-7952, 2026-12-03) the rail's studio block draws its dot, the Viewing as face and its focus ring whole
+// (round 18, lane W — 2026-12-03) the Leads page's end on a touch tablet holds one clearance under the review line; no real brand in the sample quote, the Visualizer's catalogue, the blog and the presenter's files
+add('r18-w', 'uh-r18/verify-r18-w.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
+add('viz-note-walls', 'ai-visualizer/verify-viz-note-walls.cjs', { args: ['$PORT', '$DB', '$L/shots'] })   // (round 18 lane V — REG-7970) a wall-colour note paints the painted walls, a timber or stone wall keeps its finish unless named; credits as before
+// (round 18, lane F — 2026-12-03, REG-7980…7986) a studio that isn't a Qanvast partner reads no "Qanvast"; a suggested to-do's day in words; the next project number; the Visualizer's example note; no Gush, no Houzz
+add('r18-f', 'uh-r18/verify-r18-f.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
 module.exports = P

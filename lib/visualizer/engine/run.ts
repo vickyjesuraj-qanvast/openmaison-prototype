@@ -5,7 +5,7 @@ import { COLOUR_HEX, FINISH_HEX, PART_WORD, composeCustomizeDesc, customizePart,
 import { RELIGHT_PRESETS, SAMPLE_LIGHT, fixtureOfPiece, lightingSet, presetById, type LightFixture, type RelightKnobs } from '../lighting'
 import { alternatesFor, fromCatalogue, LAID_CATEGORIES, materialFamily, restylePicks, shade, surfaceFamily } from '../materials'
 import { NOTE_UNREAD, ORIGINAL, paintTargets, pickNeeds, readingFor, replaceHeld, sampleDetection, toolAvailability, WHOLE_ROOM_UNMARKED, type Applied, type Detection, type Finishes, type FurnitureDef, type MaterialRef, type PassKind, type Pending, type Slot, type SurfaceDef } from '../model'
-import { keepMatch, keepTargets, readNote, type NoteReading } from '../note'
+import { keepMatch, keepTargets, paintableSurface, readNote, type NoteReading } from '../note'
 import { plainFinishName } from '../outputs'
 import { patternSize, patternTile } from '../patterns'
 import { sampleByKey, type SampleRoom } from '../samples'
@@ -783,6 +783,7 @@ function laySurfaces(ctx: Ctx, paints: Paint[], v: number, applied: Applied, fin
   for (const pt of paints) {
     const hex = v === 1 ? pt.hex : shade(pt.hex, v === 2 ? 0.12 : -0.12)
     for (const def of paintTargets(ctx.reading, pt.target).surfaces) {
+      if (!paintableSurface(def.label, pt.target, ctx.i.pending.note)) continue
       const m: MaterialRef = { id: `note:${pt.name}`, name: pt.name, hex, finish: 'matte', imageUrl: null, category: 'Paints', source: 'catalogue', pattern: null }
       jobs.push({ def, mask: across(ctx, surfaceRegion(ctx, def), def, removed, under), hex, finish: 'matte', m })
       /* (verify round 1) one line per surface: the note re-laying a surface the style or a pick set replaces that line (the paint agrees) */

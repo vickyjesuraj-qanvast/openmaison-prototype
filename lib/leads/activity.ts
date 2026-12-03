@@ -2,6 +2,8 @@ import { inStudioWords } from '@/lib/menu/words'   // (Call it…, REG-5469) a s
 import 'server-only'   // (REG-286) libSQL must never reach the browser bundle: every client import of this module is `import type`
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm'
 import { db } from '@/lib/db'
+import { loadMenu } from '@/lib/menu/queries'   // (round 18 lane F, REG-7980) the studio's knobs, in place for this request
+import { isPartner, partnerText } from '@/lib/studios/partner-words'
 import { approvedAlone } from '@/lib/quotes/approval-route'   // (UAT round 2026-11-01, item 7)
 import { projectUpdateFiles, projectUpdates, projects as projectRows } from '@/lib/db/schema'   // (fix-C, C-32)
 import { isSentRow } from '@/lib/quotes/versions'   // (Yash's designs 2026-11-05, B16) a version kept as it went to the client is the send's, not a Revise
@@ -1303,6 +1305,14 @@ export async function fetchLeadActivity(leadId: string, opts: { projectId?: stri
   for (const e of ev) {
     e.text = nearText(e.text, clock)
     if (e.card) e.card = { ...e.card, lines: e.card.lines.map((l) => nearText(l, clock)) }
+  }
+  /* (round 18 lane F, REG-7980) A studio that isn't a Qanvast partner: a Hangout's lines and a return's are Qanvast's own (their doors are the
+     gated Qanvast Ops) — not drawn, as lane S hid Return Lead; every other line says no "Qanvast" (`partnerText`). A partner's feed is as it was. */
+  if (!isPartner(await loadMenu())) {
+    const returnEvents = new Set(events.filter((x) => x.kind.startsWith('return_')).map((x) => `ev-${x.id}`))
+    const kept = ev.filter((e) => !e.id.startsWith('hangout-') && !e.id.startsWith('ret-') && !returnEvents.has(e.id))
+    for (const e of kept) { e.text = partnerText(e.text); if (e.card) e.card = { ...e.card, lines: e.card.lines.map((l) => partnerText(l)) } }
+    return { events: kept, now: clock }
   }
   return { events: ev, now: clock }
 }

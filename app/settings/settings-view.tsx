@@ -33,7 +33,7 @@ import { KitColorDoorContext } from '@/components/templates/kit-color-door'
 import { kitColorDoorIf } from '@/lib/templates/brand'
 import { editLeadReason, renameLeadSource, renameTrade, setLeadReasons, setLeadSources, setLeadVisibility, setNumbering, setQuoteApproval, setQuoteRules, setStageMovement, setStudioGst, setTemplateApproval, setTradeNote, setTrades } from './actions'
 import { GATE_HELP, GATE_LABEL, ListEntryDialog, type EntryEdit } from './list-entry-dialog'
-import { LOST_COMPETITOR, LOST_POSTPONED, LEAD_VISIBILITY_OPTIONS, VISIBILITY_HELP, VISIBILITY_HREF, VISIBILITY_POINTER, type LeadSourceEntry, type LeadVisibility, type LeadReason, type LeadReasons } from '@/lib/settings/types'
+import { LOST_COMPETITOR, LOST_POSTPONED, LEAD_VISIBILITY_OPTIONS, visibilityHelp, VISIBILITY_HREF, VISIBILITY_POINTER, type LeadSourceEntry, type LeadVisibility, type LeadReason, type LeadReasons } from '@/lib/settings/types'
 import { NotificationsSettings } from './notifications-settings'
 import { UNTOUCHED_OPTIONS, type MessageTemplate, type NotificationRules } from '@/lib/notifications/model'
 import { setNotificationRules } from '@/app/notifications/actions'
@@ -91,6 +91,7 @@ import type { MeetingsSettingsData } from './meetings-actions'
 import styles from './settings.module.css'
 import { PageReveal } from '@/components/shell/page-reveal'   // (One Settings landing 2026-11-28) one reveal over the list page and the row
 import { FoldText } from '@/components/om/phone-fold'   // (the phone pass 2026-11-29 — REG-7382)
+import { isPartner } from '@/lib/studios/partner-words'   // (round 18 lane F, REG-7980)
 
 export function SettingsView({ leadStages, stageMovement, quoteApproval, templateApproval, numbering, trades, tradesManaged, tradeNotes = {}, tradeNoteColors, tradeMarkups, tradeSubs, units = [], unitsManaged = false, meName, section = 'studio', from, rules, team, leadSources, sourcesManaged, sourceCounts, propertyTypes, leadVisibility, studioName, notificationRules, messageTemplates, leadReasons, reasonsManaged, reasonCounts, canManage, customFields, studio, quoteNumbers, newQuoteDefaults, projectNumbering, projectNumbers, projectUpdateReview = true, projectInvoices, projectEnding, projectStart = 'quote', projectUpdateReviewers = [], projectCosts, booksSettings, projectTickets, clientMessages, noMobile = 0, projectsI, contractRules, countersignRule, onlyBooks = false, onlyLeads = false, sectionAsked = false, origin, backTo, setup = null, meetings = null, costVisibility = DEFAULT_COST_VISIBILITY, twoGrades, roleTable, editsRoles = false, menu }: {
   /** (UAT round 2026-11-01, wave C — item 1) Settings › Quotes & pricing › Two grades */
@@ -546,7 +547,7 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
         <div className={styles.settingHead}>
           <span className={styles.settingTitle}>Who sees leads</span>
           {/* (the phone pass 2026-11-29 — REG-7382) a phone folds it to its first sentence + More; a desk reads it as before */}
-          <FoldText className={styles.settingHelp} after={<>{WHO_SEES_LEADS_MORE.lead}<HelpLink href="/company/members">{WHO_SEES_LEADS_MORE.link}</HelpLink>{WHO_SEES_LEADS_MORE.end}</>}>{VISIBILITY_HELP}</FoldText>
+          <FoldText className={styles.settingHelp} after={<>{WHO_SEES_LEADS_MORE.lead}<HelpLink href="/company/members">{WHO_SEES_LEADS_MORE.link}</HelpLink>{WHO_SEES_LEADS_MORE.end}</>}>{visibilityHelp(isPartner())}</FoldText>
         </div>
         <div className={styles.choices} role="radiogroup" aria-label="Who sees leads">
           {LEAD_VISIBILITY_OPTIONS.map((o) => (
@@ -631,6 +632,7 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
                 </div>
                 <ul className={styles.trades} aria-label="Lead sources">
                   {sources.map((s, i) => {
+                    if (s.name === 'Qanvast' && !isPartner()) return null   // (round 18 lane F, REG-7980) a studio that isn't a Qanvast partner doesn't list the source (stored as it is)
                     const n = sourceCounts[s.name] ?? 0
                     return (
                       <li key={s.name} className={styles.trade} data-retired={s.retired || undefined} data-match={listedMatch(sources.map((x) => x.name), newSource) === s.name || undefined} data-testid="lead-source">

@@ -23,6 +23,7 @@ import { useScrollLock } from '@/components/om/use-scroll-lock'
 import { useDialogFocus, useEscapeLayer } from '@/components/om/surface'
 import { wordsFor } from '@/lib/menu/model'
 import { stageLabel } from '@/lib/leads/enums'   // (Vicky's pending calls 2026-11-25, R10-6) "On hold" on screen
+import { sourceWords } from '@/lib/studios/partner-words'   // (round 18 lane F, REG-7980) the source in a non-partner studio's words
 
 type Key = 'name' | 'stage' | 'source' | 'budget' | 'propertyType' | 'created' | 'deleted'
 const COLS: { key: Key; label: string; width: number }[] = [
@@ -269,7 +270,7 @@ export function DeletedLeadsSheet({
                           </span>
                         </div>
                         <div className={styles.cell} style={{ width: cw('stage', 146) }} role="cell"><span className={styles.plain}>{stageLabel(l.stage)}</span></div>
-                        <div className={styles.cell} style={{ width: cw('source', 132) }} role="cell"><span className={styles.plain}>{l.source}</span></div>
+                        <div className={styles.cell} style={{ width: cw('source', 132) }} role="cell"><span className={styles.plain}>{sourceWords(l.source)}</span></div>
                         <div className={styles.cell} style={{ width: cw('budget', 138) }} role="cell"><span className={styles.plain}>{budgetCell(l.budgetMinor)}</span></div>
                         <div className={styles.cell} style={{ width: cw('propertyType', 158) }} role="cell"><span className={styles.plain}>{l.propertyType}</span></div>
                         <div className={styles.cell} style={{ width: cw('created', 137) }} role="cell"><span className={styles.plain}>{displayDate(l.createdAt)}</span></div>

@@ -8,6 +8,10 @@ export type CatalogueCategory = (typeof CATALOGUE_CATEGORY_LIST)[number]
 /** The brand books shown as their own sections after the generic ones (1.0's picker). */
 export const BRAND_CATEGORIES: CatalogueCategory[] = ['Gush Paints', 'Gush Enamel']
 export const GENERIC_CATEGORIES = CATALOGUE_CATEGORY_LIST.filter((c) => !BRAND_CATEGORIES.includes(c))
+/** (round 18 lane F, REG-7985) A category as the screen says it. The bundled brand books carry a real paint brand's name (1.0's data); the
+    stored keys stay ('Gush Paints' · 'Gush Enamel': the catalogue's ids, a version's materials, search), the screen says invented names. */
+const CATEGORY_WORDS: Partial<Record<CatalogueCategory, string>> = { 'Gush Paints': 'Atelier Paints', 'Gush Enamel': 'Atelier Enamel' }
+export const categoryWords = (c: string): string => CATEGORY_WORDS[c as CatalogueCategory] ?? c
 
 export type CatalogueItem = {
   id: string

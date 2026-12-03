@@ -1,6 +1,6 @@
 /**
  * Batch 5 blog articles.
- * Topics: OpenMaison vs Houzz Pro comparison, AI meeting co-pilot deep dive.
+ * Topics: OpenMaison vs a US marketplace suite comparison, AI meeting co-pilot deep dive.
  */
 
 import type { BlogArticle, BlogAuthor } from "./types"
@@ -18,18 +18,18 @@ const AUTHORS = {
 // ─── Articles ───────────────────────────────────────────────────
 
 export const BATCH_5_ARTICLES: BlogArticle[] = [
-  // ━━━ Article 1: OpenMaison vs Houzz Pro ━━━━━━━━━━━━━━━━━━━━━
+  // ━━━ Article 1: OpenMaison vs a US marketplace suite ━━━━━━━━━━━━━━━━━━━━━
   {
     slug: "open-maison-vs-houzz-pro",
-    title: "OpenMaison vs Houzz Pro compared",
+    title: "OpenMaison vs a US marketplace suite, compared",
     excerpt:
       "An honest comparison of two interior design studio platforms. One is the incumbent with deep US roots. The other is the newcomer built for Asia-Pacific with AI at its core. We build one of them, and we'll tell you upfront where the other one wins.",
     category: "Comparison",
     keywords: [
-      "OpenMaison vs Houzz Pro",
-      "Houzz Pro alternative",
+      "OpenMaison vs marketplace suite",
+      "marketplace suite alternative",
       "best interior design studio software",
-      "Houzz Pro review 2026",
+      "design studio software review 2026",
       "interior design CRM Singapore",
     ],
     author: AUTHORS.editorial,
@@ -38,8 +38,8 @@ export const BATCH_5_ARTICLES: BlogArticle[] = [
     heroImage: "/site/covers/open-maison-vs-houzz-pro.jpg",
     heroAlt: "Two laptops on a designer's desk showing different studio management platforms",
     keyStats: [
-      { label: "Houzz Pro monthly cost", value: "$99–159/mo", source: "Houzz.com pricing page, March 2026" },
-      { label: "Houzz Pro listed businesses (US)", value: "2.7 million+", source: "Houzz 2024 annual report" },
+      { label: "The suite’s monthly cost", value: "$99–159/mo", source: "The suite’s pricing page, March 2026" },
+      { label: "Professionals listed on its marketplace (US)", value: "2.7 million+", source: "The marketplace’s 2024 annual report" },
       { label: "Finance reports in OpenMaison", value: "10", source: "OpenMaison product documentation" },
     ],
     relatedSlugs: ["interior-design-studio-tech-stack-2026", "ai-meeting-copilot-design-sales"],
@@ -47,12 +47,12 @@ export const BATCH_5_ARTICLES: BlogArticle[] = [
       {
         heading: "A disclosure before we start",
         content: `<p>We build OpenMaison. We have every incentive to make it look good in this comparison. You should read this article knowing that, and weigh our claims accordingly.</p>
-<p>What we've tried to do is be genuinely fair. Houzz Pro is a mature product that has earned its user base. There are scenarios where it's clearly the better pick. We'll say so when that's the case, and we'll point out where OpenMaison falls short too.</p>
-<p>If you want a truly neutral take, the best approach is to trial both. Houzz Pro offers a free trial. OpenMaison is free to start. You can form your own opinion without committing.</p>`,
+<p>What we've tried to do is be genuinely fair. The marketplace suite is a mature product that has earned its user base. There are scenarios where it's clearly the better pick. We'll say so when that's the case, and we'll point out where OpenMaison falls short too.</p>
+<p>If you want a truly neutral take, the best approach is to trial both. The marketplace suite offers a free trial. OpenMaison is free to start. You can form your own opinion without committing.</p>`,
       },
       {
         heading: "What each platform actually is",
-        content: `<p>Houzz Pro launched in 2020 as an extension of Houzz, the home design marketplace that had already built a massive consumer audience in the US. The platform bundles project management, invoicing, 3D floor plans, a client-facing website builder, and access to the Houzz marketplace where homeowners browse and find designers. It's priced at $99 per month for the Essential plan and $159 per month for the Ultimate plan.</p>
+        content: `<p>The marketplace suite launched in 2020 as an extension of a home design marketplace that had already built a massive consumer audience in the US. The platform bundles project management, invoicing, 3D floor plans, a client-facing website builder, and access to that marketplace where homeowners browse and find designers. It's priced at $99 per month for the Essential plan and $159 per month for the Ultimate plan.</p>
 <p>OpenMaison launched in 2025. It's a studio operating system built for Singapore's studios. The core difference is AI across the studio: the Meeting Copilot, which turns the notes you take in a client consultation into tips, a deal score and a brief; Upload a quote, which reads a contractor's quote into editable line items; and the AI Visualizer, which restyles a room photo in seconds. It's free to start, with paid plans for growing teams.</p>
 <p>They share some DNA. Both try to replace the WhatsApp-plus-Excel approach that most studios still rely on. Both offer project management, invoicing, and some form of design visualisation. The differences are in where they invest their engineering effort, which markets they optimise for, and how much they cost.</p>`,
       },
@@ -61,7 +61,7 @@ export const BATCH_5_ARTICLES: BlogArticle[] = [
         content: `<p>Here's a side-by-side breakdown of what each platform covers. This table reflects publicly available information as of March 2026.</p>
 <table>
 <thead>
-<tr><th>Feature</th><th>Houzz Pro ($99–159/mo)</th><th>OpenMaison</th></tr>
+<tr><th>Feature</th><th>US marketplace suite ($99–159/mo)</th><th>OpenMaison</th></tr>
 </thead>
 <tbody>
 <tr><td>CRM / lead management</td><td>Yes, with lead tracking and pipeline</td><td>Yes, a stage-by-stage kanban with auto follow-up tasks</td></tr>
@@ -74,7 +74,7 @@ export const BATCH_5_ARTICLES: BlogArticle[] = [
 <tr><td>3D floor plans</td><td>Yes, built-in floor planner</td><td>Yes, a 3D editor with collision detection</td></tr>
 <tr><td>Room visualisation / renders</td><td>Yes, mood boards and basic renders</td><td>Yes, life-like AI renders from a room photo</td></tr>
 <tr><td>Marketing website builder</td><td>Yes (a genuine strength)</td><td>No</td></tr>
-<tr><td>Marketplace / lead source</td><td>Yes, Houzz marketplace (huge in the US)</td><td>Leads from Qanvast; no homeowner marketplace</td></tr>
+<tr><td>Marketplace / lead source</td><td>Yes, its own marketplace (huge in the US)</td><td>Leads from Qanvast; no homeowner marketplace</td></tr>
 <tr><td>AI meeting co-pilot</td><td>No</td><td>Yes, coaching cards and deal scoring from your meeting notes</td></tr>
 <tr><td>AI quote reading (Upload a quote)</td><td>No</td><td>Yes, a contractor's quote read into structured line items</td></tr>
 <tr><td>AI project planner</td><td>No</td><td>Yes, generates timelines from quote data</td></tr>
@@ -88,30 +88,30 @@ export const BATCH_5_ARTICLES: BlogArticle[] = [
 </table>`,
       },
       {
-        heading: "Where Houzz Pro wins",
-        content: `<p>If your studio is based in the US, Houzz Pro is hard to beat. The platform sits on top of the Houzz marketplace, which has over 2.7 million listed home professionals and a massive consumer audience. That marketplace is a lead source by itself. You're not just getting software; you're getting distribution.</p>
-<p>Houzz Pro's website builder is also a genuine differentiator. You can create a professional-looking portfolio site that connects directly to your Houzz profile and funnels enquiries into your CRM. OpenMaison doesn't have anything equivalent. If generating inbound leads from a marketing website matters to you, and you don't already have a site you're happy with, that's a real gap.</p>
-<p>Maturity counts for something too. Houzz Pro has been in market since 2020. The product is stable, the documentation is extensive, and there's a large community of users sharing tips. OpenMaison shipped its first version in 2025. We iterate fast, but we haven't had six years of user feedback shaping the product.</p>
-<p>Client collaboration is another area where Houzz Pro is polished. The client portal lets homeowners view mood boards, approve selections, track project progress, and make payments. It's a smooth experience that looks professional.</p>`,
+        heading: "Where the marketplace suite wins",
+        content: `<p>If your studio is based in the US, the marketplace suite is hard to beat. The platform sits on top of its marketplace, which has over 2.7 million listed home professionals and a massive consumer audience. That marketplace is a lead source by itself. You're not just getting software; you're getting distribution.</p>
+<p>The suite's website builder is also a genuine differentiator. You can create a professional-looking portfolio site that connects directly to your marketplace profile and funnels enquiries into your CRM. OpenMaison doesn't have anything equivalent. If generating inbound leads from a marketing website matters to you, and you don't already have a site you're happy with, that's a real gap.</p>
+<p>Maturity counts for something too. The marketplace suite has been in market since 2020. The product is stable, the documentation is extensive, and there's a large community of users sharing tips. OpenMaison shipped its first version in 2025. We iterate fast, but we haven't had six years of user feedback shaping the product.</p>
+<p>Client collaboration is another area where the marketplace suite is polished. The client portal lets homeowners view mood boards, approve selections, track project progress, and make payments. It's a smooth experience that looks professional.</p>`,
       },
       {
         heading: "Where OpenMaison wins",
-        content: `<p>The AI gap is the most obvious difference. Houzz Pro has no AI features. OpenMaison builds them into every module, and they're not gimmicks bolted on for marketing purposes. The Meeting Copilot, for instance, reads what the designer types during a client conversation and surfaces coaching cards only the designer can see. Upload a quote reads a contractor's quote into editable line items with margin percentages. The project planner generates Gantt timelines from quote data. These tools save measurable hours per week.</p>
-<p>Pricing is also different. Houzz Pro's Essential plan costs $99 per month, and the Ultimate plan costs $159 per month. OpenMaison is free to start, so you can put the AI tools to work before you commit to a plan.</p>
-<p>Local fit matters too. OpenMaison handles Singapore's 9% GST natively. Property types are Singapore's: HDB 3-Room, 4-Room, 5-Room and Executive, condos and landed homes. The Compliance Navigator knows about HDB renovation permits. Houzz Pro is built for the American market. It works internationally, but you'll notice the seams.</p>
+        content: `<p>The AI gap is the most obvious difference. The marketplace suite has no AI features. OpenMaison builds them into every module, and they're not gimmicks bolted on for marketing purposes. The Meeting Copilot, for instance, reads what the designer types during a client conversation and surfaces coaching cards only the designer can see. Upload a quote reads a contractor's quote into editable line items with margin percentages. The project planner generates Gantt timelines from quote data. These tools save measurable hours per week.</p>
+<p>Pricing is also different. The suite's Essential plan costs $99 per month, and the Ultimate plan costs $159 per month. OpenMaison is free to start, so you can put the AI tools to work before you commit to a plan.</p>
+<p>Local fit matters too. OpenMaison handles Singapore's 9% GST natively. Property types are Singapore's: HDB 3-Room, 4-Room, 5-Room and Executive, condos and landed homes. The Compliance Navigator knows about HDB renovation permits. The marketplace suite is built for the American market. It works internationally, but you'll notice the seams.</p>
 <p>The finance module goes deeper than most competitors. Full purchase order lifecycle with vendor acknowledgment portal, variation orders with margin impact simulation, expense tracking with approval workflows, and commission management with per-member rules. For studios that struggle with the money side of running a business (which is most of them), this matters.</p>`,
       },
       {
         heading: "Who should pick which",
-        content: `<p>Pick Houzz Pro if you're a US-based studio that values marketplace exposure and client-facing marketing tools. The Houzz ecosystem gives you lead generation that no standalone software can match in the American market. If you need a portfolio website and don't want to manage one separately, the built-in website builder saves you from dealing with Squarespace or WordPress. And if you prefer a product that's been field-tested for six years with a large user community, the stability is reassuring.</p>
+        content: `<p>Pick the marketplace suite if you're a US-based studio that values marketplace exposure and client-facing marketing tools. Its marketplace gives you lead generation that no standalone software can match in the American market. If you need a portfolio website and don't want to manage one separately, the built-in website builder saves you from dealing with Squarespace or WordPress. And if you prefer a product that's been field-tested for six years with a large user community, the stability is reassuring.</p>
 <p>Pick OpenMaison if you're based in Singapore and want AI tools that actually reduce admin hours. If your team spends significant time digitising quotes manually, writing follow-up messages, or losing details from client meetings, the AI features address those problems directly. Starting free makes it easy to evaluate before committing. And if your finance headaches involve GST, vendor POs, and variation orders rather than US sales tax, the regional fit is meaningful.</p>
-<p>There's also a middle ground: some studios use Houzz Pro for its marketplace and lead generation while running their operations on a different platform. The tools don't integrate natively, but if the Houzz marketplace is your primary lead source, it might be worth the cost of running both.</p>`,
+<p>There's also a middle ground: some studios use the marketplace suite for its marketplace and lead generation while running their operations on a different platform. The tools don't integrate natively, but if that marketplace is your primary lead source, it might be worth the cost of running both.</p>`,
       },
       {
         heading: "The honest bottom line",
-        content: `<p>Houzz Pro is a good product. It's been around longer, it's more polished in some areas, and the marketplace integration is something we can't replicate. If you're in the US and the Houzz ecosystem is important to your business, it's probably the right choice.</p>
+        content: `<p>The marketplace suite is a good product. It's been around longer, it's more polished in some areas, and the marketplace integration is something we can't replicate. If you're in the US and its marketplace is important to your business, it's probably the right choice.</p>
 <p>OpenMaison is a younger product with a different bet: that AI will do more for studio productivity than marketplace access, and that Asia-Pacific studios deserve software built for their tax codes, property types, and compliance requirements. We think that bet is right, but we would say that.</p>
-<p>Try both. Houzz Pro has a free trial. OpenMaison is free to start. Make your own call.</p>`,
+<p>Try both. The marketplace suite has a free trial. OpenMaison is free to start. Make your own call.</p>`,
       },
     ],
   },

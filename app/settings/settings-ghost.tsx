@@ -8,7 +8,7 @@ import { CompanyGhostFrame } from '@/components/company/company-ghost-frame'
 import { MODULE_LINKS, moduleLabel, parseSettingsModule, type ModuleLink, type SettingsModule } from '@/lib/settings/modules'   // (One Settings 2026-11-27) one name per module
 import { settingsRowOfModule } from '@/lib/company/sections'   // (One Settings 2026-11-27) the open module's row
 import { SettingsListPageGhost, useHasSettingsList } from '@/components/company/settings-list'
-import { DEFAULT_LEAD_SOURCES, DEFAULT_LEAD_VISIBILITY, DEFAULT_QUOTE_APPROVAL, DEFAULT_QUOTE_RULES, DEFAULT_TEMPLATE_APPROVAL, LEAD_VISIBILITY_OPTIONS, QUOTE_APPROVAL_OPTIONS, QUOTE_APPROVER_OPTIONS, SEND_CHECKS_WORDS, HOLD_DOWNLOADS_WORDS, STAGE_MOVEMENT_OPTIONS, TEMPLATE_APPROVAL_OPTIONS, VISIBILITY_HELP, VISIBILITY_POINTER } from '@/lib/settings/types'
+import { DEFAULT_LEAD_SOURCES, DEFAULT_LEAD_VISIBILITY, DEFAULT_QUOTE_APPROVAL, DEFAULT_QUOTE_RULES, DEFAULT_TEMPLATE_APPROVAL, LEAD_VISIBILITY_OPTIONS, QUOTE_APPROVAL_OPTIONS, QUOTE_APPROVER_OPTIONS, SEND_CHECKS_WORDS, HOLD_DOWNLOADS_WORDS, STAGE_MOVEMENT_OPTIONS, TEMPLATE_APPROVAL_OPTIONS, visibilityHelp, VISIBILITY_POINTER } from '@/lib/settings/types'
 import {
   APPROVAL_RULES, AREAS_CARD, NO_MOBILE, COST_APPROVALS_WORDS, DOCUMENT_NUMBERS_HELP, FEE_FIRST_WORDS, STOP_WHEN_CLOSED, FINANCE_GROUP_LABELS, VO_BILLING_WORDS, FINANCE_PROFILE_POINTER, HOW_LEADS_MOVE_NOTE, INVOICES_HELP,
   INVOICE_APPROVAL_POINTER, LEAD_SOURCES_HELP, LEAD_STAGES_HELP, NOTIFICATIONS_HELP, OWNER_APPROVALS_HELP, OWNER_APPROVALS_TITLE, PROJECTS_MONEY_POINTER, PROJECTS_VISIBILITY_POINTER, ROLES_TITLE, WORDING_WORDS,
@@ -49,6 +49,7 @@ import setupCard from './studio-setup-card.module.css'
 import note from '@/components/company/read-only-note.module.css'   // (pending modules S14) the read-only line
 import costCard from './cost-visibility-card.module.css'   // (pending modules S41b-1)
 import { COST_ROLES, COST_ROLE_HELP, MARKETING_COST_HELP, COST_VISIBILITY_HELP, COST_VISIBILITY_RULE } from '@/lib/settings/cost-visibility'
+import { isPartner } from '@/lib/studios/partner-words'
 
 /**
  * (REG-708) Settings' ghost, per module: the frame (Settings and its modules' strip, as CompanyShell draws it), then the open module
@@ -79,7 +80,7 @@ const headsFor = (STUDIO: string): Record<SettingsModule, Head> => ({
   notifications: { title: 'Studio notifications', help: NOTIFICATIONS_HELP, door: WORDING_WORDS.sent },
 })
 /** (the phone pass 2026-11-29 — REG-7380) the card helps the page folds on a phone (FoldText) — the ghost folds the same ones */
-const FOLDED_HELPS = new Set<string>([LEAD_STAGES_HELP, COST_VISIBILITY_HELP, `${VISIBILITY_HELP}${linkedText(WHO_SEES_LEADS_MORE)}`])
+const FOLDED_HELPS = new Set<string>([LEAD_STAGES_HELP, COST_VISIBILITY_HELP, ...[true, false].map((p) => `${visibilityHelp(p)}${linkedText(WHO_SEES_LEADS_MORE)}`)])   // (round 18 lane F, REG-7980) a partner's and a non-partner's
 const said = (t: string | Linked) => (typeof t === 'string' ? t : linkedText(t))
 /** (One Settings 2026-11-27) The header's title is the row's name in Settings' list — each one's bar as wide as it reads in the header's type
     (heading/h3, measured at 1440). */
@@ -316,7 +317,7 @@ function StudioCards() {
   const groups = permissionGroups(permissionRows({ visibility: DEFAULT_LEAD_VISIBILITY, quoteApproval: DEFAULT_QUOTE_APPROVAL, templateApproval: DEFAULT_TEMPLATE_APPROVAL, paymentLock: DEFAULT_QUOTE_RULES.paymentLock }).filter((r) => !(MENU_ROLE_ROWS as readonly string[]).includes(r.key)))   // the studio's defaults · (REG-5471) less the two rows on Settings › Menu
   return (
     <>
-      <Setting title="Who sees leads" help={`${VISIBILITY_HELP}${linkedText(WHO_SEES_LEADS_MORE)}`}>
+      <Setting title="Who sees leads" help={`${visibilityHelp(isPartner())}${linkedText(WHO_SEES_LEADS_MORE)}`}>
         <Choices options={LEAD_VISIBILITY_OPTIONS} />
       </Setting>
       {/* (pending modules S41b-1) Who sees costs and margins — the card table of roles, each with its switch; its rule line for anyone but an Owner */}

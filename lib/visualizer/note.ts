@@ -31,6 +31,15 @@ const MOODS: { words: string[]; preset: string }[] = [
   { words: ['overcast', 'soft light', 'softer light', 'flat light'], preset: 'overcast' }, { words: ['dramatic', 'spotlight', 'spotlit'], preset: 'spotlight' },
 ]
 
+/** (REG-7970) "Green walls" paints the painted walls: a wall finished in timber or stone (a feature of the room, "warm oak wall panels") keeps
+    its finish unless the note names it ("oak panels green"). Only the plain word "wall" is held back; "feature wall", "ceiling" and the rest paint as named. */
+const FINISHED_WORDS = /\b(oak|walnut|teak|timber|wood(en)?|veneer|stone|marble|travertine|tile[sd]?|brick|slat(ted)?|fluted|rattan|glass|mirror(ed)?)\b/i
+export const paintableSurface = (label: string, target: string, note: string): boolean => {
+  if (target !== 'wall' || !FINISHED_WORDS.test(label)) return true
+  const named = label.toLowerCase().match(FINISHED_WORDS)?.[0]
+  return !!named && new RegExp(`\\b${named}`, 'i').test(note)
+}
+
 export type NoteReading = {
   /** A colour for every surface or piece whose label names the target. */
   paints: { target: string; hex: string; name: string }[]

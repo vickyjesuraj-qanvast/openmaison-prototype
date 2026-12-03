@@ -20,6 +20,7 @@ import { useDialogFocus, useEscapeLayer } from '@/components/om/surface'
 import { useSheetLayout } from '@/components/om/sheet'
 import { MSG } from '@/lib/forms'
 import { SurfaceFoot, SurfaceHead, surfaceClasses } from '@/components/om/dialog'
+import { sourceWords } from '@/lib/studios/partner-words'   // (round 18 lane F, REG-7980) the stored source keeps the filter; the words are the studio's
 
 export type FilterGroup = 'sort' | 'quick' | 'propertyTypes' | 'sources' | 'assignees' | 'date'
 type Tab = FilterGroup
@@ -186,7 +187,7 @@ export function FiltersModal({
                 {shows('sources') ? (
                 <section className={styles.sheetGroup} aria-label="Source">
                   <span className={styles.sectionTitle}>Source</span>
-                  <Chips multiple label="Source" options={sources} value={draft.sources} onChange={(v) => setDraft((d) => ({ ...d, sources: v }))} />
+                  <Chips multiple label="Source" options={sources.map((s) => ({ value: s, label: sourceWords(s) }))} value={draft.sources} onChange={(v) => setDraft((d) => ({ ...d, sources: v }))} />
                 </section>
                 ) : null}
                 {shows('assignees') ? (
@@ -287,7 +288,7 @@ export function FiltersModal({
                       {sources.filter(matches).map((s) => (
                         <div key={s} className={styles.row} role="button" tabIndex={0} onClick={() => toggle('sources', s)}
                              onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggle('sources', s) } }}>
-                          <span>{s}</span>
+                          <span>{sourceWords(s)}</span>
                           <span onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
                             <Checkbox isSelected={draft.sources.includes(s)} onChange={() => toggle('sources', s)} aria-label={s} />
                           </span>

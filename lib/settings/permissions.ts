@@ -39,6 +39,7 @@ import { DEFAULT_COST_RULES, approvesBill, approvesExpense, approvesPo, changesV
 import { asksCheck } from '@/lib/finance/bill-check'   // (ro2)
 import { confirmsPayments } from '@/lib/projects/payments-model'
 import { listingBlock } from '@/lib/qanvast-listing/model'   // (pending modules S37)
+import { isPartner } from '@/lib/studios/partner-words'
 import { DEFAULT_COST_VISIBILITY, seesCostsAs, type CostVisibility } from '@/lib/settings/cost-visibility'   // (pending modules S41b-1)
 import { checksCrew, seesContractors } from '@/lib/projects/contractors-model'   // (S45B)
 
@@ -412,7 +413,8 @@ export function permissionRows(rules: StudioRules): PermissionRow[] {
     row('project-compliance', 'Answer a project’s compliance checklist', onTeam('project-compliance')),
     row('studio-compliance', 'Mark the studio’s own compliance steps done, and add their certificates', (r) => (runsStudio(r) ? 'yes' : 'no')),   // (the pending pass 2026-11-03, PL item 3) a certificate follows its registration's rule
     /* (pending modules S37) Settings › Profile › Listed on Qanvast — 1.0's /verify was the owner's alone; 2.0's Profile rule */
-    row('qanvast-listing', 'Apply to be listed on Qanvast, or change the listing', (r) => (listingBlock(r) === null ? 'yes' : 'no')),
+    /* (round 18 lane F, REG-7980) …and only for a Qanvast partner: a studio that isn't one has no listing (lane S hid Listed on Qanvast) */
+    ...(isPartner() ? [row('qanvast-listing', 'Apply to be listed on Qanvast, or change the listing', (r) => (listingBlock(r) === null ? 'yes' : 'no'))] : []),
   )
   /* (gaps build J, J-Q12) a project's 3D layout follows the change rule (its maker too — lib/planner/policy.ts); a personal one is its maker's,
      an Owner's or an Admin's; every member starts layouts */

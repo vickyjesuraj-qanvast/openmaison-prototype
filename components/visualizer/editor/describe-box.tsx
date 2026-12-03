@@ -24,9 +24,11 @@ const watchLines = (fn: () => void) => { const q = window.matchMedia(screenOnly(
 /* (new:surfaces-furniture:Describe placeholder cut) the example fits the box it rests in, whole — never a line cut in half, never a
    phrase cut short: the longest that fits, measured in the box's own type at its own width (the rail's 372 · 336 · 300, the tray on any
    phone). Two lines take the full example; one line a shorter one; the tray's box (no caption above it) names itself. */
-const FULL = 'e.g. walnut floor, sage green walls, warmer evening light'
-const LINE = ['e.g. walnut floor, sage green walls', 'e.g. sage green walls']
-const TRAY = ['Describe a change, e.g. sage walls', 'Describe a change…']
+/* (round 18 lane F, REG-7984) an example that renders well on the demo's rooms: "sage green walls" laid a flat mint over the walls and their
+   cornice strip — a warm white and a walnut floor read as the room, lit as the photo or by the evening light (display words only) */
+const FULL = 'e.g. warm white walls, walnut floor, warmer evening light'
+const LINE = ['e.g. warm white walls, walnut floor', 'e.g. walnut floor']
+const TRAY = ['Describe a change, e.g. walnut floor', 'Describe a change…']
 const EXAMPLES = [FULL, ...LINE, ...TRAY]
 type Room = { w: number; widths: Record<string, number> }
 function placeholderFor(room: Room | null, lines: 1 | 2, compact: boolean): string {

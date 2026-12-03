@@ -8,7 +8,7 @@
  */
 
 import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
-import { calendarDaysBetween, studioLocale } from '@/lib/format'
+import { calendarDaysBetween, displayDueNear, parseInputDateTime, studioLocale } from '@/lib/format'
 
 export const STAGES = ['New', 'Contacted', 'Met', 'Quote Sent', 'Won'] as const
 export const INACTIVE_STAGES = ['On Hold', 'Lost'] as const
@@ -91,9 +91,14 @@ export const SCHEDULE = {
   heading: 'Call back (optional)',
   get helper() { return `We’ll add ${wordsFor('todo').a} to remind you.` },   // (Call it…, REG-5469) read when shown
 } as const
-/** The reminder task the helper promises, from the schedule's own fields (invented copy, REG-319). */
-export const reminderTaskTitle = (when: string, mode: string): string =>
-  mode === 'In person' ? `Meet the client on ${when}` : mode ? `Follow up with the client via ${mode} on ${when}` : `Follow up with the client on ${when}`
+/** The reminder task the helper promises, from the schedule's own fields (invented copy, REG-319). `when` is the field's own value (d/m/yyyy,
+    h:mm AM); (round 18 lane F, REG-7982) the title says it in the house's words, on the studio's clock — "Meet the client on Sat 5 Dec · 3:00 PM",
+    no this-year year (`displayDueNear`); a value the field never writes is kept as typed. Called at the press, so `now` is that moment. */
+export const reminderTaskTitle = (when: string, mode: string, now: number = Date.now()): string => {
+  const at = parseInputDateTime(when)
+  const said = at ? displayDueNear(at, now) : when
+  return mode === 'In person' ? `Meet the client on ${said}` : mode ? `Follow up with the client via ${mode} on ${said}` : `Follow up with the client on ${said}`
+}
 /** "Call back by" options (was "Preferred mode") — the channels (Notes 931:45231); "In person" is one of them since REG-607. */
 export const CONTACT_MODES = CONTACT_CHANNELS
 

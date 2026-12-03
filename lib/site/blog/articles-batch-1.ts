@@ -165,7 +165,7 @@ export const BATCH_1_ARTICLES: BlogArticle[] = [
       {
         label: "Dubai luxury villa design fee range",
         value: "AED 150-400 per sqft",
-        source: "Houzz Dubai Pro Survey 2025",
+        source: "Dubai design professionals survey, 2025",
       },
       {
         label: "Studios that undercharge in year 1",
@@ -204,7 +204,7 @@ export const BATCH_1_ARTICLES: BlogArticle[] = [
 <p>Where it falls apart is on small projects where 10-15% doesn't cover your time. An HDB 3-room renovation with a $40,000 budget at 10% gives you $4,000 in fees. If you spend 60 hours on it (typical for a full renovation), that's $67/hour. That's almost certainly below your cost rate.</p>
 <p>It also breaks down with high-budget, low-effort projects. A client with a $500,000 budget who mostly wants you to source furniture and coordinate contractors shouldn't be paying $75,000 in design fees for what might be 150 hours of work.</p>
 <p><strong>Singapore context:</strong> For HDB renovations in the $40,000-$80,000 range (Qanvast 2025 Renovation Report), most studios quote 10-15% or a fixed fee (see Model 2). For private condos in the $80,000-$200,000 range, 12-18% is common. Landed properties above $300,000 tend to sit at 10-15%, since the absolute dollar amount is higher.</p>
-<p>In Dubai, the market is tiered more sharply. Studio apartments and 1-bedrooms: many firms charge a flat fee instead. Villas and penthouses: 10-15% of project cost is standard, with luxury interior design firms sometimes going up to 20% for full bespoke work. The Houzz Dubai Pro Survey (2025) reported fee ranges of AED 150-400 per square foot for luxury villa projects, which tends to land in the 12-18% range depending on the scope.</p>`,
+<p>In Dubai, the market is tiered more sharply. Studio apartments and 1-bedrooms: many firms charge a flat fee instead. Villas and penthouses: 10-15% of project cost is standard, with luxury interior design firms sometimes going up to 20% for full bespoke work. A 2025 survey of Dubai design professionals reported fee ranges of AED 150-400 per square foot for luxury villa projects, which tends to land in the 12-18% range depending on the scope.</p>`,
       },
       {
         heading: "Model 2: fixed fee",

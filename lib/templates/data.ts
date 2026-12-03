@@ -325,7 +325,7 @@ export const SAMPLE_DATA: DocData = {
     line('Plumbing Works', 'Common Bathroom', 'Install concealed copper piping for WC, bidet, basin tap and shower mixer', 1, 'Lot', 1300, 500),
     line('Plumbing Works', 'Common Bathroom', 'Supply labour to install storage water heater, shower mixer, basin and WC', 1, 'Lot', 0, 0, 'Sanitary wares supplied by the client'),
     section('Painting Works'),
-    line('Painting Works', 'Whole unit', 'Paint internal walls of the entire unit with Nippon Vinilex 5000, ceilings in Matex White', 1, 'Lot', 1300, 500, 'Four colours; two rounds, before carpentry and before handover'),
+    line('Painting Works', 'Whole unit', 'Paint internal walls of the entire unit with Brightcoat Vinyl Matt 5000, ceilings in Brightcoat Ceiling White', 1, 'Lot', 1300, 500, 'Four colours; two rounds, before carpentry and before handover'),
     section('Miscellaneous Works'),
     line('Miscellaneous Works', 'Whole unit', 'Provision of corrugated paper protection to flooring and door frames during works', 1, 'Lot', 320, 130),
     line('Miscellaneous Works', 'Whole unit', 'Chemical washing and general cleaning upon completion (two rounds)', 1, 'Lot', 360, 140),

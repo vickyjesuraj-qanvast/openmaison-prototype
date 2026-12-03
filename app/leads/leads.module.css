@@ -37,3 +37,10 @@
   /* (the sales demo 2026-12-02 — rl-l3) the in-flow "Review imported leads" line carries the page's end clearance itself (review-banner.module.css) */
   .body:has(> [data-testid='leads-review-bar']) .content { padding-bottom: var(--om-spacing-4); }
 }
+
+/* (round 18 — lane W, REG-7960) a touch tablet and a phone held sideways match the phone: with the in-flow "Review imported leads" line under the list,
+   the line holds the page's one end clearance (review-banner.module.css) and the list's content gives its own up — two clearances left a gap of
+   roughly twice the Maison AI button's room under the line. The kanban keeps its own padding. */
+@media screen and (hover: none) and (min-width: 768px) and (max-width: 1024px) {
+  .body:not([data-view='kanban']):has(> [data-testid='leads-review-bar']) .content { padding-bottom: var(--om-spacing-4); }
+}

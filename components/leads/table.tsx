@@ -25,6 +25,7 @@ import { StageChip } from './stage-chip'
 import styles from './table.module.css'
 import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
 import type { ListDivider } from '@/lib/listing-divider'   // (round 9 2026-11-24 — lane PL, P17)
+import { sourceWords } from '@/lib/studios/partner-words'   // (round 18 lane F, REG-7980) the source in a non-partner studio's words
 
 export type ColumnKey =
   | 'name' | 'stage' | 'inStage' | 'tasks' | 'assignees' | 'source' | 'budget' | 'propertyType' | 'created' | 'address' | 'lastContact' | 'district' | 'nextFollowUp'
@@ -535,7 +536,7 @@ export function LeadsTable({
           </div>
         )
       case 'source':
-        return <div key={col.key} {...cellProps(col, styles.cell)}><span className={styles.plain}>{hit(row.source)}</span></div>
+        return <div key={col.key} {...cellProps(col, styles.cell)}><span className={styles.plain}>{hit(sourceWords(row.source))}</span></div>
       case 'budget':
         /* (UX audit L8) a budget nobody gave is "--", not 0 */
         return <div key={col.key} {...cellProps(col, styles.cell)}><span className={styles.plain}>{row.budgetMinor > 0 ? hit(money(row.budgetMinor)) : BLANK}</span></div>

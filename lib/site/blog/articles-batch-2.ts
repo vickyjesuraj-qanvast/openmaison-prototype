@@ -98,7 +98,7 @@ export const BATCH_2_ARTICLES: BlogArticle[] = [
 <li>"Can we add two more power points in the kitchen island?" Electrical additions sneak in because they sound small, but each additional point involves hacking, wiring, and patching. Usually S$150-400 per point, and it adds up when the client wants six extra.</li>
 <li>Carpentry scope changes are the big one. The wardrobe was supposed to be 8 feet, now they want it extended to 10 feet and they'd like soft-close hinges on everything. These run S$1,500-5,000 depending on complexity.</li>
 <li>Then there are feature wall additions. A client decides mid-project they want a fluted panel feature wall in the living room. S$2,000-4,000 for materials and installation.</li>
-<li><strong>Bathroom fixture upgrades.</strong> The original rain shower was from a local supplier; now they want Hansgrohe. S$500-2,000 per fixture.</li>
+<li><strong>Bathroom fixture upgrades.</strong> The original rain shower was from a local supplier; now they want a premium European brand. S$500-2,000 per fixture.</li>
 </ul>
 <p><strong>In Dubai villa and apartment renovations:</strong></p>
 <p>The triggers are similar but the numbers are different. Material substitutions are the biggest one. A client who approved Italian porcelain tile at AED 120/sqm decides mid-project they want natural marble at AED 350/sqm. On 200 sqm of flooring, that's AED 46,000 (roughly S$17,000) in additional cost.</p>

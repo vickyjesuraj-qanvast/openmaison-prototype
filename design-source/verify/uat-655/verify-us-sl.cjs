@@ -210,7 +210,9 @@ const away = async (p) => { await p.mouse.move(720, 12); await settle(p, 450) }
       await go(t, '/leads?view=table')
       await t.evaluate(() => { localStorage.removeItem('om.columns.leads.tablet'); localStorage.removeItem('om.columns.leads') })
       await go(t, '/leads?view=table')
-      ok(JSON.stringify(await heads(t)) === JSON.stringify(TABLET_SET), `${w} touch: the tablet's own set — Name · Stage · Last contact · Next follow-up (Members rests, A1-17)`, (await heads(t)).join(' · '))
+      // (the sales demo leftovers 2026-12-03, a deliberate change) REG-7951: a touch window up to 820 wide also rests Next follow-up; the 1024 held sideways keeps all four
+      const want = w <= 820 ? TABLET_SET.filter((k) => k !== 'nextFollowUp') : TABLET_SET
+      ok(JSON.stringify(await heads(t)) === JSON.stringify(want), `${w} touch: the tablet's own set — ${w <= 820 ? 'Name · Stage · Last contact (Next follow-up rests, REG-7951)' : 'Name · Stage · Last contact · Next follow-up'} (Members rests, A1-17)`, (await heads(t)).join(' · '))
       if (w === 768) {
         await t.getByRole('button', { name: 'Column settings' }).first().tap(); await settle(t, 700)
         const tl = (await t.getByRole('dialog', { name: 'Column settings' }).locator('li').evaluateAll((lis) => lis.map((li) => li.querySelector('[class*="label"]')?.textContent?.trim() ?? ''))).filter(Boolean)

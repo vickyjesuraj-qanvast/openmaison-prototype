@@ -35,6 +35,7 @@ import { publishedSiteUpdateRows } from './updates'
 import { seesTeam } from './model'
 import { knobOf, wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos
 import type { DashCtx } from './context'
+import { partnerText } from '@/lib/studios/partner-words'   // (round 18 lane F, REG-7980) a stored title in a non-partner studio's words
 import { HEALTH_WORD, aheadWords, byHealth, healthOf, pastWords } from './health'
 import {
   SITE_DAYS, SITE_MAX, agendaOrder, contractorsWords, lengthWords, pipelineOf, progressWords,
@@ -116,7 +117,7 @@ export async function fetchDay(ctx: DashCtx): Promise<DayData | null> {
     const when = late ? `${shortDay(t.dueAt, now)} · overdue` : done ? (away ? shortDay(t.dueAt, now) : timed ? displayTime(t.dueAt) : undefined) : undefined
     return {
       /* a timed task keeps its hour for the day's order — and the time column says it */
-      key: `task:${t.id}`, kind: call ? 'call' : 'task', day, title: t.title, ...(timed && !late && !done ? { time: displayTime(t.dueAt) } : {}),
+      key: `task:${t.id}`, kind: call ? 'call' : 'task', day, title: partnerText(t.title), ...(timed && !late && !done ? { time: displayTime(t.dueAt) } : {}),
       ...(when ? { when } : {}), ...(late ? { whenFull: displayDue(t.dueAt) } : {}), caption: p?.where || undefined,   /* (K1 — P4's held question 1) a late one's full day and hour, its tooltip */
       icon: call ? 'call' : 'task_alt', href: ctx.from(`/tasks?open=${encodeURIComponent(t.id)}`), taskId: t.id, late, done,
       ...(call && !done ? { tel: telHref(p!.phone) ?? undefined, wa: waHref(p!.phone) ?? undefined, leadId: t.leadId ?? undefined, who: p!.name ? first(p!.name) : undefined } : {}),

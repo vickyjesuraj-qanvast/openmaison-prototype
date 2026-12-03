@@ -19,6 +19,7 @@ import { setClientChannel, setClientTemplate } from '@/app/notifications/client-
 import { slugFromName } from '@/lib/portal/model'   // (pending modules S31)
 import { CLIENT_CHANNELS, CLIENT_EVENTS, CLIENT_FIELDS, SAMPLE_CLIENT_FIELDS, clientTemplateFor, houseClientTemplate, type ClientChannel, type ClientEvent, type ClientMessageRules, type ClientTemplate } from '@/lib/portal/client-messages'
 import styles from './settings.module.css'
+import { isPartner } from '@/lib/studios/partner-words'
 
 /**
  * (gaps build H — H-Q17…H-Q19) Settings › Notifications › Messages to clients — what reaches a client by itself, by email or WhatsApp, on the
@@ -104,7 +105,7 @@ export function ClientMessagesSettings({ rules: initial, readOnly, studio = 'Dem
           {GROUPED.map((g) => (
             <Fragment key={g.label}>
             <div className={styles.groupRow} role="row" data-card-caption="" data-testid="client-group"><span role="cell">{g.label}</span></div>
-          {g.events.map((e) => (
+          {g.events.filter((e) => e.key !== 'client_hangout' || isPartner()).map((e) => (   /* (round 18 lane F, REG-7980) a Hangout is Qanvast's own: a non-partner has no row for it */
             <div key={e.key} className={styles.eventRow} role="row" data-testid={`client-event-${e.key}`}>
               <span role="cell" className={styles.eventName}><Icon name={e.icon} size={20} weight={300} /><span><span>{e.label}</span><span className={styles.eventHelp}>{e.help}</span></span></span>
               {CLIENT_CHANNELS.map((c) => (

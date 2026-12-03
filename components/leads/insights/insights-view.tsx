@@ -38,6 +38,7 @@ import { RESPONSE_FOOT } from './insights-ghost'
 import styles from './insights-view.module.css'
 import { GateNotice } from '@/components/shell/access-gate'   // (the consistency round 2026-11-25 — REG-6381) one gate look
 import { stageLabel } from '@/lib/leads/enums'   // (Vicky's pending calls 2026-11-25, R10-6) "On hold" on screen
+import { sourceWords } from '@/lib/studios/partner-words'   // (round 18 lane F, REG-7980) the source in a non-partner studio's words
 
 /*
  * (REG-611, parity Q-24 · R-01) Leads › Insights — 1.0's Performance view, no mock: built on 2.0's own pieces as the owner asked
@@ -179,9 +180,9 @@ export function InsightsView({ data, sales = null, initialRange = DEFAULT_RANGE,
         text: `Each step counts the leads added ${span} that reached at least that far.`,
         rows: sold.funnel.map((f) => ({ id: f.key, label: f.label, meta: `${f.leads} · ${pctWords(f.ofAll)} of leads`, share: sold.funnel[0]?.leads ? f.leads / sold.funnel[0].leads : 0 })) } },
       { label: 'Which sources win the most?', answer: {
-        title: sold.sources[0]?.won ? `${sold.sources[0].source} wins the most` : 'No source has won a lead in this range',
+        title: sold.sources[0]?.won ? `${sourceWords(sold.sources[0].source)} wins the most` : 'No source has won a lead in this range',
         text: `Won value before GST, leads added ${span}.`,
-        rows: sold.sources.map((x) => ({ id: x.id, label: x.source, meta: `${x.won} of ${plural(x.leads, 'lead')} won${x.valueMinor ? ` · ${money2(x.valueMinor)}` : ''}` })) } },
+        rows: sold.sources.map((x) => ({ id: x.id, label: sourceWords(x.source), meta: `${x.won} of ${plural(x.leads, 'lead')} won${x.valueMinor ? ` · ${money2(x.valueMinor)}` : ''}` })) } },
     ]
   }, [sold, period, salesQuery])
   useMaisonAi(kind === 'sales' ? salesAi : ai)

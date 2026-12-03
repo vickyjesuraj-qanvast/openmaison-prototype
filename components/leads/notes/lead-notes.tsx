@@ -875,6 +875,7 @@ export function LeadNotes({ leadId, data, stage = null, base: baseIn, noun = 'le
       <SuggestedTasksDialog
         open={!!tasksFor} title={`Add ${wordsFor('todo').many}`} width={600} variant="notes"
         autoAdded={tasksFor?.autoAdded ?? ''}
+        autoAddedDue={tasksFor?.when ? parseInputDateTime(tasksFor.when) : null}   /* (round 18 lane F, REG-7982) the caption's day from the field — the title says it in words now */
         suggestions={SUGGESTIONS}
         picked={tasksFor?.picked ?? new Set<string>()}
         onToggle={(s) => setTasksFor((t) => { if (!t) return t; const picked = new Set(t.picked); if (picked.has(s)) picked.delete(s); else picked.add(s); return { ...t, picked } })}

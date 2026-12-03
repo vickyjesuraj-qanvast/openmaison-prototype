@@ -56,6 +56,7 @@ import { QuickLinkItems, QuickLinks } from '@/components/leads/detail/quick-link
 import { QuoteCard } from '@/components/leads/detail/quote-card'
 import { sentToClientOf } from '@/lib/leads/quote-filters'
 import { LeadReturnedCard } from '@/components/leads/detail/returned-card'
+import { isPartner, sourceWords } from '@/lib/studios/partner-words'
 import { ClientAccessPanel } from '@/components/portal/client-access-panel'
 import { askClient } from '@/app/leads/portal-actions'
 import { responseLine } from '@/lib/leads/tat'
@@ -671,7 +672,7 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
                   Material Symbols ships no brand marks, so per-source icons would be honest for Referral and
                   Walk-in and invented for Instagram, Facebook and the rest (user 2026-08-31). `database` was the
                   owner's pick; it is not in the mocks' icon set, so the font subset was regenerated for it. */}
-              <MetaChip kind="fact" color={lead.source === 'Qanvast' ? 'green' : 'default'} icon="database">{lead.source}</MetaChip>
+              <MetaChip kind="fact" color={lead.source === 'Qanvast' && isPartner() ? 'green' : 'default'} icon="database">{sourceWords(lead.source)}</MetaChip>   {/* (round 18 lane F, REG-7980) a non-partner's words, plain */}
               {/* return + refund state chips (931:48553 · 931:49138): Return Processing yellow · Return Rejected red · Return Approved green + Refund Processing / Credited */}
               {returnTags(ret).map((t) => <MetaChip key={t.label} color={t.color}>{t.label}</MetaChip>)}
             </>

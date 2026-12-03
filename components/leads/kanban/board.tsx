@@ -26,6 +26,7 @@ import { canReturnLead, projectHoldsDelete } from '@/lib/leads/stage-policy'
 import { agoWords, stageAge } from '@/lib/leads/row-text'
 import styles from './board.module.css'
 import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
+import { sourceWords } from '@/lib/studios/partner-words'   // (round 18 lane F, REG-7980) the source in a non-partner studio's words
 
 type Band = { tone: 'green' | 'yellow'; label: string; stages: readonly Stage[] }
 /* (lead stages 2026-11-04 — REG-5008) the Active band is the studio's journey: its own stages are columns in place */
@@ -232,7 +233,7 @@ function KanbanCard({
       <div className={styles.cardMeta}>
         <span>{hitPhone(phoneLocal(lead.phone))}</span>   {/* (leads on the move, A-16 · REG-456) grouped, "9665 2018", as the table and the cards print it */}
         {lead.budgetMinor > 0 ? <><span>·</span><span>{hit(moneySGD(lead.budgetMinor))}</span></> : null}   {/* (UX audit L8) no budget known: nothing */}
-        <span>·</span><span>{hit(lead.source)}</span>
+        <span>·</span><span>{hit(sourceWords(lead.source))}</span>
         {lead.stage === 'On Hold' && lead.onHoldFollowUp ? <><span>·</span><span>On hold till: {hit(displayDayNear(new Date(lead.onHoldFollowUp), now))}</span>   {/* (the consistency round 2026-11-25, R1) "Fri 11 Dec" — no comma, no this year's year */}</> : null}
         {/* (UX audit L3) how long the lead has sat in this column */}
         <span>·</span><span data-testid="card-stage-age">{stageAge(lead, now)}</span>

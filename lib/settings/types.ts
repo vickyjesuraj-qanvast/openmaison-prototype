@@ -383,6 +383,8 @@ export const VISIBILITY_HREF = '/settings?section=studio#lead-visibility'
 /* (the restore 2026-10-31, R-291) the whole reach again — contracts, X-Ray readings, its row in Qanvast Ops — said nowhere else (the calm build,
    W-534, had cut it to "Who can see a lead, and its project, quotes and files.") */
 export const VISIBILITY_HELP = 'It decides who sees each lead and everything on it — its project, quotes, contracts, files and X‑Ray readings, and its row in Qanvast Ops. Owners and Admins always see every lead and assign anyone.'
+/** (round 18 lane F, REG-7980) A studio that isn't a Qanvast partner has no Qanvast Ops: its help names what it has (`isPartner`). */
+export const visibilityHelp = (partner: boolean): string => (partner ? VISIBILITY_HELP : VISIBILITY_HELP.replace(', and its row in Qanvast Ops', ''))
 export const VISIBILITY_POINTER = 'Who sees which leads — and each lead’s project, quotes and contracts — is set under'
 
 /* ── (REG-602) Lead capture — the website's email intake and Meta Lead Ads ────────────────────────── */

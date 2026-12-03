@@ -21,6 +21,7 @@ import { daysSince, dayWords, displayDate, displayDateNear, moneyCompact } from 
 import { milestoneOf } from './journey'   // (lead stages 2026-11-04)
 import { NO_FIGURES, type BriefFigures } from './brief-figures'   // (the pending pass 2026-11-03, PL item 1)
 import { wordsFor } from '@/lib/menu/model'
+import { partnerText } from '@/lib/studios/partner-words'
 
 export type Brief = {
   /** The filled yellow tag in the card head ("Fresh lead · respond fast"). */
@@ -125,7 +126,7 @@ export function briefsFor(stage: string, lead: BriefLead): Brief[] {
   const stale = days !== null && days > 2
   const sentDays = lead.quoteSentAt && lead.now !== undefined ? daysSince(lead.quoteSentAt, lead.now) : null
   const ago = days === null ? 'recently' : days === 0 ? 'today' : `${dayWords(days)} ago`
-  const lostWhy = (lead.lostReason ?? '').replace(/^Others:\s*/, '')
+  const lostWhy = partnerText((lead.lostReason ?? '').replace(/^Others:\s*/, ''))   // (round 18 lane F, REG-7980) a non-partner's words
   /* (lead stages 2026-11-04 — REG-5024) a studio's own stage reads the brief of the built-in stage before it (its milestone): a lead in "Site
      measured" after Contacted is still booking its meet */
   switch (milestoneOf(stage) ?? stage) {

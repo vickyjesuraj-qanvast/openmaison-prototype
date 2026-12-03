@@ -369,7 +369,8 @@ const WATCHED = ['beta_signups', 'contact_messages', 'newsletter_subscribers', '
       ok(/category=Comparison/.test(p.url()) && one >= 1 && one < all, `a category narrows the list and rides in the address (${all} → ${one})`)
       await p.locator('[data-testid="blog-post"]').first().click()
       await p.waitForURL(/open-maison-vs-houzz-pro/); await p.waitForTimeout(500)
-      ok(await p.locator('h1').innerText() === 'OpenMaison vs Houzz Pro compared', 'the article opens')
+      // (the sales demo leftovers 2026-12-03, a deliberate change) REG-7986: the comparison names no real brand; its address stays
+      { const h1 = await p.locator('h1').innerText(); ok(/^OpenMaison vs /.test(h1) && !/houzz/i.test(h1), 'the article opens, its title naming no real brand', h1) }
       ok(await p.locator('nav[aria-label="Table of Contents"] a').count() === 7, 'its contents list each section')
       await p.locator('[data-testid="article-back"]').click()
       await p.waitForURL(/\/site\/blog\?category=Comparison/); await p.waitForTimeout(400)

@@ -213,7 +213,7 @@ export const BATCH_3_ARTICLES: BlogArticle[] = [
 <li>Project management tools like Monday, Asana, or Notion run S$30 to S$80/month per user</li>
 <li>Accounting (Xero, QuickBooks): S$50 to S$120/month</li>
 <li>Do you need a CRM? HubSpot, Pipedrive, or a studio-specific tool will cost S$0 to S$200/month</li>
-<li>All-in-one platforms like OpenMaison (disclosure: ours) or Houzz Pro range from S$0 to S$200/month, potentially replacing several of the above</li>
+<li>All-in-one platforms like OpenMaison (disclosure: ours) or the US marketplace suites range from S$0 to S$200/month, potentially replacing several of the above</li>
 </ul>
 <p>Total software: <strong>S$300 to S$1,000 per month</strong> depending on how many seats and whether you consolidate.</p>
 

@@ -23,6 +23,7 @@ import { Tooltip } from '@/components/om/tooltip'
 import styles from './info-column.module.css'
 import Link from 'next/link'
 import textLink from '@/components/om/text-link.module.css'   // (simplify S-01) the project's document rows link as the house text link
+import { partnerText, sourceWords } from '@/lib/studios/partner-words'   // (round 18 lane F, REG-7980) a non-partner studio's words
 
 /**
  * Lead Details › Overview — the lead-info column (858:24787, frame 155; collapsed / assigned states from
@@ -295,7 +296,7 @@ export function InfoColumn({
      record's one money format. (the restore 2026-10-31 — R-45) the Stage row is back at the head of Lead info. */
   const leadRows: InfoRow[] = [
     { k: 'Stage', value: stageLabel(lead.stage) },
-    { k: 'Source', value: has(lead.source) ? lead.source : null, field: 'source' },
+    { k: 'Source', value: has(lead.source) ? sourceWords(lead.source) : null, field: 'source' },
     { k: 'Budget', value: lead.budgetMinor > 0 ? moneyCard(lead.budgetMinor) : null, field: 'budget' },
     { k: 'Created', value: day(lead.createdAt) },   /* (the calm lead Overview 2026-11-21) "13 Nov" this year */
     ...(commercial ? [
@@ -329,7 +330,7 @@ export function InfoColumn({
     /* (the project page 2026-11-24, P5) the project's scope, moved in from Project info — the popup's one project row */
     ...(popup && project ? [{ k: 'Scope', value: project.scope ?? null, field: 'project' as const, testId: 'info-project-scope' }] : []),
     /* "Remarks" (user 2026-08-31) — the mock types "Notes", which collided with the Notes tab, a different record entirely. */
-    { k: 'Remarks', value: has(lead.notes) ? lead.notes! : null, field: 'notes' },
+    { k: 'Remarks', value: has(lead.notes) ? partnerText(lead.notes!) : null, field: 'notes' },
     /* (REG-607, parity Q-35) 1.0's client IC and customer reference, printed on the quotes — (S05) a commercial lead's IC steps back for the UEN */
     ...(commercial && !lead.icNumber ? [] : [{ k: 'NRIC / FIN', value: nricValue, field: 'nric' as const }]),
     { k: 'Client ID', value: has(lead.customerId) ? lead.customerId! : null, field: 'customerId' },

@@ -12,6 +12,8 @@ import { fetchProjectInsights } from '@/lib/projects/insights'
 import { publishedSiteUpdateRows } from '@/lib/dashboard/updates'
 import { ACT_SOURCES, stampsSql } from './sources'
 import type { Act, HealthFacts } from './model'
+import { loadMenu } from '@/lib/menu/queries'
+import { isPartner } from '@/lib/studios/partner-words'
 
 /**
  * (pending modules S39 — card studio:studio-health) Company › Reports › Studio health's facts: each record's moment, once; the report is pure
@@ -70,7 +72,7 @@ export async function fetchStudioHealth(): Promise<HealthFacts | null> {
     updates: updates.map((u) => ({ m: u.authorId, at: u.publishedAt?.getTime() ?? now, projectId: u.projectId })),
     chats: chats.flatMap((c) => (c.at ? [{ m: c.m, at: c.at.getTime(), eventId: c.eventId }] : [])),
     clients,
-    has: { projects: Number(projectCount[0]?.n ?? 0) > 0, hangouts: parts.length > 0 || chats.length > 0, portal: links.length > 0 },
+    has: { projects: Number(projectCount[0]?.n ?? 0) > 0, hangouts: (parts.length > 0 || chats.length > 0) && isPartner(await loadMenu()),   /* (round 18 lane F, REG-7980) a Hangout is Qanvast's own: a non-partner's report has no Hangout tile */ portal: links.length > 0 },
   }
 }
 
