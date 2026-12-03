@@ -181,6 +181,8 @@
 .touchTabletOnly.touchTabletOnly { display: none; }
 .twoBones { display: flex; flex-direction: column; gap: var(--om-spacing-1); }
 .frozenEnd { display: none; }
+/* (the sales demo 2026-12-03, lane T) held upright (a touch window up to 820) the page's tablet set rests Next follow-up (table.tsx TABLET_UPRIGHT) — the ghost leaves its head and cells out */
+@media screen and (hover: none) and (max-width: 820px) { .upRest.upRest { display: none; } }
 @media (hover: none) and (min-width: 768px) and (max-width: 1024px) {
   .deskTable.deskTable { display: none; }
   .touchTabletOnly.touchTabletOnly { display: block; }

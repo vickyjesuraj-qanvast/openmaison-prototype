@@ -71,3 +71,11 @@ previous demo's names and figures. 171 probe files were restated to read the rec
 
 **Rules that came out of it:** a first run on a base restored the day before hides day-based reds (`dash-d5` was green only that way) — the
 base is restored on the day of the run. A probe writes the state it needs into its own copy rather than counting on the demo to hold it.
+
+## His answers on the decisions list (REG-7951, 2026-12-03)
+
+Vicky: "all as recommended" on the thirteen calls. All stand as built. The one build: **a touch tablet held upright (a window up to 820 wide)
+rests Next follow-up** in the Leads table, so Name · Stage · Last contact stand whole; the 1024 held sideways keeps all four; a saved tablet
+set wins (`TABLET_UPRIGHT` · `TABLET_COLUMNS_UPRIGHT` in `components/leads/table.tsx`, the ghost's `.upRest`). Qanvast Ops keeps the
+sales-build flag until the developers port a real operator role. An 834-wide tablet held upright keeps four columns; that width was not probed.
+

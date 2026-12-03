@@ -342,7 +342,7 @@ const ok = (cond, name, detail) => { if (cond) { pass++; console.log('  ✓', na
     await t.evaluate(() => { localStorage.removeItem('om.columns.leads.tablet'); localStorage.removeItem('om.columns.leads') })
     await go(t, '/leads?view=table')
     const heads = await t.locator('[role="table"][aria-label="Leads"] [role="columnheader"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-col')))
-    ok(JSON.stringify(heads) === JSON.stringify(['name', 'stage', 'lastContact', 'nextFollowUp']), `the tablet's set: ${heads.join(' · ')} (A-12)`)   // (the sales demo 2026-12-01, a deliberate change) A1-17: Members rests off the touch tablet's set (its faces are in the lead and on the card); a saved set (om.columns.leads.tablet) still wins
+    ok(JSON.stringify(heads) === JSON.stringify(['name', 'stage', 'lastContact']), `the tablet's set: ${heads.join(' · ')} (A-12)`)   // (the sales demo 2026-12-03, a deliberate change) held upright (768) Next follow-up rests too — the 1024 sideways set keeps it; (the sales demo 2026-12-01, a deliberate change) A1-17: Members rests off the touch tablet's set (its faces are in the lead and on the card); a saved set (om.columns.leads.tablet) still wins
     const r0 = t.locator('[role="table"][aria-label="Leads"] [role="row"][data-kb-row]').first()
     const eb = await box(r0.getByRole('button', { name: 'Edit', exact: true })), kb = await box(r0.getByRole('button', { name: /^More actions for/ }))
     const vw = await t.evaluate(() => document.documentElement.clientWidth)

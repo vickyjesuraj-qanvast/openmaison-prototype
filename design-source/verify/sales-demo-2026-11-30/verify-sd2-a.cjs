@@ -6,6 +6,8 @@
      4  A1-9   a lead Won on an uploaded signed quote: the quote it was sent as is Signed on the record (restored after)
      5  A1-12  Studios is the operator's: on a presenter build (NEXT_PUBLIC_OM_SALES_DEMO=1) no tab and the address meets the house gate; else all five
      6  note 7 Qanvast Ops › Hangouts reads at 1440 and 390 in both studios (/hangouts is no route)
+     7  lane T (the sales demo 2026-12-03) a touch tablet held UPRIGHT (≤ 820) rests Next follow-up too, so no head is cut by the screen's edge — Name · Stage ·
+            Last contact; the 1024 sideways set keeps it; a saved layout wins either way; rotating moves between the two; the ghost draws the page's heads
    Usage: [NEXT_PUBLIC_OM_SALES_DEMO=1] NODE_PATH=$PWD/node_modules node design-source/verify/sales-demo-2026-11-30/verify-sd2-a.cjs <port> <db> <shots> (run from the repo root) */
 const { chromium } = require('playwright')
 const { execSync } = require('child_process')
@@ -48,6 +50,70 @@ const putKnobs = (v) => sql(v === null ? `delete from settings where key = 'knob
       const saved = (await p.locator('[role="columnheader"]').allInnerTexts()).map((x) => x.replace(/unfold_more|\n/g, ' ').trim().toUpperCase())
       ok(saved.some((x) => /^MEMBERS/.test(x)), `${w} touch: a saved layout that shows Members wins`, saved.join(' | '))
       await p.evaluate(() => localStorage.removeItem('om.columns.leads.tablet'))
+      await c.close()
+    }
+    // ── 7 · lane T — upright rests Next follow-up (the rule is the width, so the words are read from the page)
+    console.log('7 · a touch tablet held upright rests Next follow-up')
+    const norm = (x) => x.replace(/unfold_more|\n/g, ' ').trim().toUpperCase()
+    const headsOf = async (p) => (await p.locator('[role="columnheader"]').allInnerTexts()).map(norm).filter(Boolean)
+    const FOLLOW = /^NEXT FOLLOW/
+    // no head is cut by the screen's edge: every head ends inside the table's frame less the frozen Edit · ⋮ band (120) — read from the page, never counted
+    const cutHeads = (p) => p.evaluate(() => { const t = document.querySelector('[role="table"]'); const edge = Math.min(window.innerWidth, t.getBoundingClientRect().right) - 120
+      return [...document.querySelectorAll('[role="columnheader"]')].filter((h) => h.textContent.trim() && h.getBoundingClientRect().right > edge + 1).map((h) => h.textContent.trim()) })
+    const ghostOf = async (browser, vp, who) => {   // the loader as first painted (the streamed HTML, scripts removed): the visible head cells of the tablet ghost
+      const c = await ctx({ viewport: vp, isMobile: true, hasTouch: true, reducedMotion: 'reduce' }); const g = await c.newPage(); const url = `${BASE}/leads?view=table`
+      await g.route((u) => u.href === url, async (route) => { const r = await route.fetch(); const body = (await r.text()).replace(/<script\b[\s\S]*?<\/script>/g, ''); await route.fulfill({ response: r, body, headers: { ...r.headers(), 'content-type': 'text/html; charset=utf-8' } }) })
+      await g.goto(url, { waitUntil: 'load' }).catch(() => {}); await g.waitForTimeout(900)
+      const cells = await g.evaluate(() => [...document.querySelectorAll('[class*="touchTabletOnly"] [class*="headRow"] > [class*="col"]')].map((e) => { const r = e.getBoundingClientRect(); return r.width > 0 ? [Math.round(r.left), Math.round(r.right)] : null }).filter(Boolean))
+      await c.close(); return cells }
+    const pageCells = (p) => p.evaluate(() => [...document.querySelectorAll('[role="columnheader"]')].filter((h) => h.textContent.trim()).map((h) => { const r = h.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right)] }))
+    for (const [studio, cookie] of [['demo', null], ['urban-home', 'urban-home']]) {
+      const c = await ctx({ viewport: { width: 768, height: 1024 }, isMobile: true, hasTouch: true }); if (cookie) await c.addCookies([{ name: 'om_open_studio', value: cookie, url: BASE }])
+      const p = await c.newPage(); p.on('pageerror', (e) => errs.push(String(e)))
+      await go(p, '/leads?view=table'); await p.evaluate(() => localStorage.removeItem('om.columns.leads.tablet')); await go(p, '/leads?view=table')
+      let h = await headsOf(p)
+      ok(h.length === 3 && /^LEAD NAME|^NAME/.test(h[0]) && h[1] === 'STAGE' && /^LAST CONTACT/.test(h[2]) && !h.some((x) => FOLLOW.test(x)), `${studio} 768 upright touch: the heads are Name · Stage · Last contact, no Next follow-up`, h.join(' | '))
+      const cut = await cutHeads(p); ok(cut.length === 0, `${studio} 768 upright touch: no head is cut by the screen's edge`, cut.join(' | '))
+      ok(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), `${studio} 768 upright touch: overflow 0`)
+      if (!cookie) {
+        await p.screenshot({ path: `${SHOTS}/7-leads-768-upright.png` })
+        const gh = await ghostOf(browser, { width: 768, height: 1024 }); const pc = await pageCells(p)
+        ok(gh.length === pc.length && gh.every((g, i) => Math.abs((g[1] - g[0]) - (pc[i][1] - pc[i][0])) <= 8), `768 upright touch: the ghost draws the page's heads (${gh.length} · ${pc.length})`, JSON.stringify([gh, pc]))
+        // rotating (nothing saved): the sideways set comes back with Next follow-up
+        await p.setViewportSize({ width: 1024, height: 768 }); await p.waitForTimeout(500)
+        h = await headsOf(p); ok(h.some((x) => FOLLOW.test(x)), 'rotating sideways brings Next follow-up back (nothing saved)', h.join(' | '))
+        await p.setViewportSize({ width: 768, height: 1024 }); await p.waitForTimeout(500)
+        h = await headsOf(p); ok(!h.some((x) => FOLLOW.test(x)), 'rotating upright again rests it', h.join(' | '))
+        // a saved layout that shows Next follow-up wins upright
+        await p.evaluate(() => localStorage.setItem('om.columns.leads.tablet', JSON.stringify(['name', 'stage', 'lastContact', 'nextFollowUp'].map((k) => ({ key: k, visible: true, pinned: k === 'name' })))))
+        await go(p, '/leads?view=table'); h = await headsOf(p)
+        ok(h.some((x) => FOLLOW.test(x)), '768 upright touch: a saved layout that shows Next follow-up wins', h.join(' | '))
+        // one tick in Column settings brings it back (the key is in the drawer's list)
+        await p.evaluate(() => localStorage.removeItem('om.columns.leads.tablet')); await go(p, '/leads?view=table')
+        await p.locator('button[aria-label="Column settings"], button[aria-label^="Column"]').first().click({ timeout: 4000 }).catch(() => {}); await p.waitForTimeout(500)
+        const dlg = await p.locator('[role="dialog"], aside').filter({ hasText: /Next follow-up/i }).count()
+        ok(dlg > 0, 'Column settings lists Next follow-up, one tick away', String(dlg))
+        await p.keyboard.press('Escape')
+      }
+      await c.close()
+    }
+    for (const [studio, cookie] of [['demo', null], ['urban-home', 'urban-home']]) {
+      const c = await ctx({ viewport: { width: 1024, height: 768 }, isMobile: true, hasTouch: true }); if (cookie) await c.addCookies([{ name: 'om_open_studio', value: cookie, url: BASE }])
+      const p = await c.newPage(); await go(p, '/leads?view=table'); await p.evaluate(() => localStorage.removeItem('om.columns.leads.tablet')); await go(p, '/leads?view=table')
+      let h = await headsOf(p)
+      ok(h.some((x) => FOLLOW.test(x)) && h.some((x) => /^LAST CONTACT/.test(x)), `${studio} 1024 sideways touch: Next follow-up is there`, h.join(' | '))
+      const cut = await cutHeads(p); ok(cut.length === 0, `${studio} 1024 sideways touch: no head is cut`, cut.join(' | '))
+      ok(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), `${studio} 1024 sideways touch: overflow 0`)
+      if (!cookie) {
+        await p.screenshot({ path: `${SHOTS}/7-leads-1024-sideways.png` })
+        const gh = await ghostOf(browser, { width: 1024, height: 768 }); const pc = await pageCells(p)
+        ok(gh.length === pc.length && gh.every((g, i) => Math.abs((g[1] - g[0]) - (pc[i][1] - pc[i][0])) <= 8), `1024 sideways touch: the ghost draws the page's heads (${gh.length} · ${pc.length})`, JSON.stringify([gh, pc]))
+        // a saved layout that rests Next follow-up wins sideways
+        await p.evaluate(() => localStorage.setItem('om.columns.leads.tablet', JSON.stringify(['name', 'stage', 'lastContact'].map((k) => ({ key: k, visible: true, pinned: k === 'name' })).concat([{ key: 'nextFollowUp', visible: false, pinned: false }]))))
+        await go(p, '/leads?view=table'); h = await headsOf(p)
+        ok(!h.some((x) => FOLLOW.test(x)), '1024 sideways touch: a saved layout that rests Next follow-up wins', h.join(' | '))
+        await p.evaluate(() => localStorage.removeItem('om.columns.leads.tablet'))
+      }
       await c.close()
     }
     { const c = await ctx({ viewport: { width: 1440, height: 1024 } }); const p = await c.newPage(); await go(p, '/leads?view=table')

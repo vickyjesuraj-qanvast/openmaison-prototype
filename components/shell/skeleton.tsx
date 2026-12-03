@@ -201,8 +201,8 @@ export function LeadsSkeleton({ label = 'Loading leads', l1 = true, first = fals
             <span className={`${styles.col} ${styles.pinCol} ${styles.selCol}`} style={{ flex: '167 0 167px' }}><Bone w={18} h={18} className={styles.selSlot} /><Bone w={72} h={12} /></span>
             <span className={styles.col} style={flex(stageTab)}><Bone w={40} h={12} /></span>
             <span className={styles.col} style={{ flex: '174 0 174px' }}><Bone w={88} h={12} /></span>
-            <span className={styles.col} style={{ flex: '166 0 166px' }}><Bone w={104} h={12} /></span>
-            {/* (W2-03 · held calls 2026-10-24, K-12) the tablet's floors, as table.tsx TABLET_WIDTHS — (the calm lists 2026-11-21) Lead name 167 · Last contact 174, its day as the desk says it — (the sales demo 2026-12-01, A1-17) Members rests, so the ghost draws four */}
+            <span className={`${styles.col} ${styles.upRest}`} style={{ flex: '166 0 166px' }}><Bone w={104} h={12} /></span>
+            {/* (the sales demo 2026-12-03, lane T) Next follow-up rests held upright (window ≤ 820 touch), as the page's tablet set — `.upRest`. (W2-03 · held calls 2026-10-24, K-12) the tablet's floors, as table.tsx TABLET_WIDTHS — (the calm lists 2026-11-21) Lead name 167 · Last contact 174, its day as the desk says it — (the sales demo 2026-12-01, A1-17) Members rests, so the ghost draws four */}
             <span className={styles.frozenEnd} />
           </div>
           {Array.from({ length: rows }, (_, i) => {
@@ -217,7 +217,7 @@ export function LeadsSkeleton({ label = 'Loading leads', l1 = true, first = fals
               </span>
               <span className={styles.col} style={flex(stageTab)}><Bone w={STAGE_CHIP_W[j] ?? 48} h={20} r="var(--om-radius-1)" /><Bone w={14} h={14} r={7} /></span>
               <span className={styles.col} style={{ flex: '174 0 174px' }}><span className={styles.twoBones}><Bone w={140} h={14} /><Bone w={96} h={12} /></span></span>
-              <span className={styles.col} style={{ flex: '166 0 166px' }}><span className={styles.twoBones}><Bone w={140} h={14} /><Bone w={64} h={12} /></span></span>
+              <span className={`${styles.col} ${styles.upRest}`} style={{ flex: '166 0 166px' }}><span className={styles.twoBones}><Bone w={140} h={14} /><Bone w={64} h={12} /></span></span>
               <span className={styles.frozenEnd}><Bone w={64} h={36} r="var(--om-radius-1)" /><Bone w={36} h={36} r="var(--om-radius-1)" /></span>
             </div>
             </Fragment>

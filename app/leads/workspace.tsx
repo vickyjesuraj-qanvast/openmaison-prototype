@@ -18,7 +18,7 @@ import { IconButton } from '@/components/om/icon-button'
 import { Icon } from '@/components/om/icon'
 import { Button } from '@/components/ds'
 import { LeadsToolbar } from '@/components/leads/toolbar'
-import { LeadsTable, DEFAULT_COLUMNS, TABLET_COLUMNS, isSortableColumn, sortLeadRows, type ColumnConfig, type LeadSort } from '@/components/leads/table'
+import { LeadsTable, DEFAULT_COLUMNS, TABLET_COLUMNS, TABLET_COLUMNS_UPRIGHT, TABLET_UPRIGHT, isSortableColumn, sortLeadRows, type ColumnConfig, type LeadSort } from '@/components/leads/table'
 import { readListing, writeListing } from '@/lib/leads/listing-url'
 import { usePropertyTypes } from '@/components/leads/property-types-context'   // (UAT round 2026-11-02, row 655) the studio's own types
 import { livePropertyTypes } from '@/lib/leads/property-types'
@@ -185,7 +185,9 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
   /* (Leads on the move, L3 — P-06 · A-12) A touch tablet opens the table on its own set — Name · Stage · Last contact · Next follow-up · Members —
      remembered apart (`om.columns.leads.tablet`, the table core's tablet default, REG-2564's way): a column shown on the desk stays shown there. */
   const touchTablet = useMediaQuery(TOUCH_TABLET) && !mobile
-  const tabletColumns = useColumnPrefs<ColumnConfig>('leads.tablet', TABLET_COLUMNS)
+  const upright = useMediaQuery(TABLET_UPRIGHT)   /* (the sales demo 2026-12-03, lane T) held upright the tablet's set rests Next follow-up — a saved set wins */
+  const tabletDefaults = upright ? TABLET_COLUMNS_UPRIGHT : TABLET_COLUMNS
+  const tabletColumns = useColumnPrefs<ColumnConfig>('leads.tablet', tabletDefaults)
   const columnsKey = touchTablet ? 'leads.tablet' : 'leads'
   const columns = touchTablet ? tabletColumns : deskColumns
   /* (Leads on the move, P-08) ≤1024 a new lead opens on its own page, ready to call — the desk keeps the snackbar and the listing */
@@ -1026,7 +1028,7 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
       <ColumnSettingsDrawer open={columnsOpen} onClose={() => setColumnsOpen(false)} pinning={{ max: 3 }}
                             columns={columns.map((c) => ({ ...c, locked: c.key === 'name' }))}
                             onSave={(next) => saveColumnPrefs(columnsKey, next)}   /* (leads on the move, P-06) a touch tablet keeps its own set */
-                            onReset={() => { clearColumnWidths('leads'); resetColumnPrefs(columnsKey); return (touchTablet ? TABLET_COLUMNS : DEFAULT_COLUMNS).map((c) => ({ ...c, locked: c.key === 'name' })) }} />
+                            onReset={() => { clearColumnWidths('leads'); resetColumnPrefs(columnsKey); return (touchTablet ? tabletDefaults : DEFAULT_COLUMNS).map((c) => ({ ...c, locked: c.key === 'name' })) }} />
       <TasksPopover
         lead={effectiveRows.find((r) => r.id === tasksFor?.id) ?? null}
         pos={tasksFor}

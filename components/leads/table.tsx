@@ -72,10 +72,18 @@ const TABLET_SET: readonly ColumnKey[] = ['name', 'stage', 'lastContact', 'nextF
    re-ordered: the desk's change is the desk's alone (brief: a touch tablet's set unchanged). */
 const TABLET_REST: readonly ColumnKey[] = ['assignees', 'inStage', 'tasks', 'source', 'budget', 'propertyType', 'created', 'address', 'district']
 const columnOf = (k: ColumnKey) => DEFAULT_COLUMNS.find((c) => c.key === k)!
-export const TABLET_COLUMNS: ColumnConfig[] = [
-  ...TABLET_SET.map((k) => ({ ...columnOf(k), get label() { return columnOf(k).label }, visible: true })),   // (Call it…, REG-5469) the label read when shown
+const tabletColumnsOf = (shown: readonly ColumnKey[]): ColumnConfig[] => [
+  ...TABLET_SET.map((k) => ({ ...columnOf(k), get label() { return columnOf(k).label }, visible: shown.includes(k) })),   // (Call it…, REG-5469) the label read when shown
   ...TABLET_REST.map((k) => ({ ...columnOf(k), get label() { return columnOf(k).label }, visible: false })),
 ]
+export const TABLET_COLUMNS: ColumnConfig[] = tabletColumnsOf(TABLET_SET)
+/* (the sales demo 2026-12-03, lane T — Vicky: "all as recommended" on round 17's Needs Vicky 1) A touch tablet held UPRIGHT (the window up to
+   820 wide: 768 and an iPad Air's 820) rests Next follow-up too: its four (627) and the frozen Edit · ⋮ (120) ran 747 on a 643 frame and cut the
+   fourth head, so Name · Stage · Last contact (581) stand whole. The 1024 held sideways keeps all four. Read on the client the way a
+   `deskHiddenBelow` is (`useMediaQuery`: the server and a wide window draw the sideways set), a saved tablet set still wins, and one tick in Column
+   settings brings Next follow-up back. The tablet ghost rests the same head by CSS (components/shell/skeleton.module.css `.upRest`). */
+export const TABLET_UPRIGHT = '(hover: none) and (max-width: 820px)'
+export const TABLET_COLUMNS_UPRIGHT: ColumnConfig[] = tabletColumnsOf(TABLET_SET.filter((k) => k !== 'nextFollowUp'))
 
 /* (the simplify pass 2026-11-02 — REG-4580) Last contact 200 → 192: the desk's six (1197) and the actions band (116) are 1313 — inside the 1314 the
    table has at 1440 with the rail folded, so nothing scrolls sideways. 152 inside still holds the widest day and time whole ("30 May ’30・10:40 AM"
