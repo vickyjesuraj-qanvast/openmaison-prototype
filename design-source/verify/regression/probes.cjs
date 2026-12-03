@@ -558,4 +558,5 @@ add('sd-d', 'sales-demo-2026-11-30/verify-sd-d.cjs', { args: ['$PORT', '$DB', '$
 add('sd2-a', 'sales-demo-2026-11-30/verify-sd2-a.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
 add('sd2-b', 'sales-demo-2026-11-30/verify-sd2-b.cjs', { args: ['$PORT', '$DB', '$L/shots'] })   // (the sales demo, round 17, lane B — 2026-12-01) money words, the receipt's credit note, Maison AI's sum, a waiting bill's reason, a variation order's door, a possessive, sentence case
 add('sd2-d', 'sales-demo-2026-11-30/verify-sd2-d.cjs', { args: ['$PORT', '$DB', '$L/shots'] })   // (the sales demo 2026-12-01, round 17 lane D — REG-7890…) the demo data, wave 2: the quotes the studio waits on sent last week, stale waiting records settled, Serena Koh's signed files, members' full names, no real brand in the demo's words
+add('rsb', 'rail-studio-block-2026-12-03/verify-rsb.cjs', { args: ['$PORT', '$DB', '$L/shots'] })   // (REG-7952, 2026-12-03) the rail's studio block draws its dot, the Viewing as face and its focus ring whole
 module.exports = P

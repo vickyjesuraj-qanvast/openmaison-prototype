@@ -161,7 +161,9 @@
   100% { transform: perspective(120px) rotateY(360deg); }
 }
 @media (prefers-reduced-motion: reduce) { .gemTurn { animation: none; } }
-.avatarRow { padding: var(--om-spacing-5) 0 var(--om-spacing-2); display: flex; align-items: center; gap: var(--om-spacing-2); white-space: nowrap; overflow: hidden; }
+/* (REG-7952, a bug fix) the row no longer clips: the studio mark's red dot, the "Viewing as" face and the focus ring hang past the mark's corner
+   and were cut on the collapsed rail; the name and the member line clip in .studio instead */
+.avatarRow { padding: var(--om-spacing-5) 0 var(--om-spacing-2); display: flex; align-items: center; gap: var(--om-spacing-2); white-space: nowrap; }
 /* (REG-667) The block is View as's button: the drawn row is unchanged — a bare button, full width, text left. */
 button.avatarRow { width: 100%; margin: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; border-radius: var(--om-radius-1); }
 button.avatarRow:focus-visible { outline: none; }
@@ -176,7 +178,7 @@ button.avatarRow:focus-visible .avatar { outline: var(--om-border-2) solid var(-
 /* (round 15 2026-11-27, a bug fix — css-order-scan) the studio block is the house StudioMarkTile (REG-6388) wearing this class: its `.tile` says
    `display: flex` (the initial centred, a logo filling it) at this rule's weight, so which one won was the build's chunk order — round 15's CSS
    flipped it to `block` on 91 routes. Both say flex now, whichever loads last (it was `block` for the old <img>). */
-.studio { display: flex; flex-direction: column; min-width: 0; opacity: 0; transition: opacity var(--motion-toggle); }
+.studio { display: flex; flex-direction: column; min-width: 0; overflow: hidden; opacity: 0; transition: opacity var(--motion-toggle); }
 .panel[data-expanded] .studio { opacity: 1; }
 .studioName { font: var(--om-type-subtitle-m); color: var(--om-color-on-surface-default); }
 .studioOwner { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }

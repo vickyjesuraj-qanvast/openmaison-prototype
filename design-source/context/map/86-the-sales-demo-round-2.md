@@ -79,3 +79,10 @@ rests Next follow-up** in the Leads table, so Name · Stage · Last contact stan
 set wins (`TABLET_UPRIGHT` · `TABLET_COLUMNS_UPRIGHT` in `components/leads/table.tsx`, the ghost's `.upRest`). Qanvast Ops keeps the
 sales-build flag until the developers port a real operator role. An 834-wide tablet held upright keeps four columns; that width was not probed.
 
+
+## The rail's studio block draws whole (REG-7952, 2026-12-03)
+
+Vicky: "the content is getting clipped in the profile". The studio block's row (`.avatarRow`) clipped at its own box, so on the collapsed rail
+Settings' red dot and the "Viewing as" face, which hang past the studio mark's corner, were cut, and the mark's focus ring was cut at every
+width. The row no longer clips; `.studio` clips the name and member line. A bug fix, so every studio gets it. `rsb` checks it at 1440 · 1280 ·
+1440 wide · 768 and 1024 touch, in both studios, as Dane and Viewing as Hui Min.
