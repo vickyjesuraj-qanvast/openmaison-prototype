@@ -197,7 +197,7 @@ export function ChatInbox({ rows: initial, now, start, initialOpen = null, initi
                          options={INBOX_FILTERS.map((f) => ({ ...f, label: `${f.label} · ${rows.filter((r) => keepsRow(f.value, r)).length}` }))} />
                 </div>
                 </div>
-                <div className={styles.list} role="list" data-testid="chat-list">
+                <div className={`${styles.list} ${own.listBody}`} role="list" data-testid="chat-list">
                   {list.length ? list.map((r) => (
                     <button key={r.key} type="button" role="listitem" className={styles.row} aria-current={open?.key === r.key ? 'true' : undefined}
                             data-unread={r.unread ? '' : undefined} data-muted={r.muted || undefined} data-kind={r.kind} data-chat={r.chatType ?? undefined} data-testid="chat-row" onClick={() => { void pick(r.key) }}>

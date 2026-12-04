@@ -137,7 +137,7 @@ export const TRIAL_WORDS = {
   keepTitle: 'Keep what you make',
   keepBody: 'Start your studio and everything you make here moves in with it — your leads, your quote and your Quote X-Ray reading. It’s kept in this browser for 7 days until then.',
   keepNone: 'Start your studio to keep what you make here — it’s kept in this browser for 7 days until then.',
-  keepFine: 'You start on Free: 150 AI credits to try the tools, then 30 a month.',
+  keepFine: 'You start on Free: 150 AI tokens to try the tools, then 30 a month.',
   start: 'Start your studio',
   bookDemo: 'Book a demo',
   others: 'More to try without an account',

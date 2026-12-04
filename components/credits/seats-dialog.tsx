@@ -60,7 +60,7 @@ export function SeatsDialog({ open, onClose, summary, nested = false }: { open: 
           <span className={styles.muted}>{sgd(price)} {per} · S$100 covers 3, then S$35 a seat</span>
         </div>
         {more > 0 ? (
-          <p className={styles.meta} data-testid="seats-line">Today {sgd2(today)} for the {daysLeft} {daysLeft === 1 ? 'day' : 'days'} left of this period, then {sgd(price)} {per} from {dayMonth(s.billingTo)}. This month’s AI credits stay as they are; from {dayMonth(s.periodEnd)} the month is {fmtCredits(allowanceFor(plan, seats))}.</p>
+          <p className={styles.meta} data-testid="seats-line">Today {sgd2(today)} for the {daysLeft} {daysLeft === 1 ? 'day' : 'days'} left of this period, then {sgd(price)} {per} from {dayMonth(s.billingTo)}. This month’s AI tokens stay as they are; from {dayMonth(s.periodEnd)} the month is {fmtCredits(allowanceFor(plan, seats))}.</p>
         ) : more < 0 ? (
           <p className={styles.meta} data-testid="seats-line">{seats} seats from {dayMonth(s.billingTo)}, the billing date — {sgd(price)} {per}. Until then nothing changes, and nothing is refunded.</p>
         ) : waiting ? (

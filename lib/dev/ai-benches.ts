@@ -99,7 +99,7 @@ export const V1_BENCHES: V1Bench[] = [
   },
   {
     key: 'relight', name: 'Relighting Sandbox', path: '/tools/relight-sandbox',
-    said: 'Sliders update the live preview instantly and use ZERO credits. Only “Relight” generates a real render.',
+    said: 'Sliders update the live preview instantly and use ZERO tokens. Only “Relight” generates a real render.',
     tried: ['Ten presets that seed sun angle, colour temperature and intensity', 'Fixtures that cycle unset → on → off', 'An extra instruction', 'A free live preview, a per-result adjust and Save as a PNG'],
     homes: [{ label: 'AI Visualizer › Lighting', href: '/visualizer', what: '1.0’s production presets (Daylight, Golden Hour, Warm Cozy Home, Blue Hour, Overcast, Directional Spotlight), the same knobs and fixtures, a free live preview, the relight by rule.' }],
     harness: ['npx tsx scripts/viz/render-test.mts <outDir>'],
@@ -108,7 +108,7 @@ export const V1_BENCHES: V1Bench[] = [
   },
   {
     key: 'style-transfer', name: 'Style Transfer Sandbox', path: '/tools/style-transfer-sandbox',
-    said: 'Upload a room, attach reference images, read the style into an editable brief, then render. Only “Generate” spends credits.',
+    said: 'Upload a room, attach reference images, read the style into an editable brief, then render. Only “Generate” spends tokens.',
     tried: ['Up to three references, each tagged with what it is for', 'Read the style into an editable brief (palette with roles, materials, finishes, furniture language, lighting, decor, avoid)', 'Read the room (openings, circulation, what is fixed)', 'What transfers, how far, the room’s shape, keep unchanged', 'A/B the brief, four models, a payload warning'],
     homes: [{ label: 'AI Visualizer › Style › Style transfer', href: '/visualizer', what: 'References with roles, How far, What carries over, The room’s shape, Keep unchanged; each reference’s palette read by role, by rule (VT-04).' }],
     harness: ['npx tsx scripts/viz/render-test.mts <outDir>'],

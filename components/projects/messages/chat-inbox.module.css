@@ -1,20 +1,41 @@
 /*
  * (the phone pass 2026-11-29 — B8, REG-7270) /chat's own phone rules, on top of the shared messages sheet (messages.module.css, which a
- * project's Messages shares — left as it is). ≥768 nothing here applies: the list's head is `display: contents`, so the search and the chips
- * stand where they stood.
+ * project's Messages shares — left as it is). (Dane's Chat review 2026-12-04: the head is the list card's own at ≥768, below.)
  *   · the list's head is ONE row: the chips (All · Unread · Clients · Team, scrolling sideways) and the search glyph at the row's end — the
  *     glyph stood alone on a row of its own above them (standard rule 1); asked for, the box takes the row and the chips step aside;
  *   · a row's words at the phone's scale (standard rule 8 — never under 14 for a value or a sentence): the time and the last line 14 — the
  *     time read 10, the line 12; the name keeps its 14.
  */
 .listHead { display: contents; }
-@media (max-width: 767px) {
+/* (Dane's Chat review 2026-12-04) the one-row head (chips, then the search glyph) runs through the tablet band too: ≤1024 the search is a glyph
+   (toolbar-search.module.css), and at 768–1024 it stood alone on a row above the list */
+@media (max-width: 1024px) {
   .listHead { display: flex; align-items: center; gap: var(--om-spacing-2); min-width: 0; }
   .listHead > .chips { order: -1; flex: 1 1 auto; min-width: 0; }   /* the chips first; the glyph (its tooltip's anchor is `display: contents`) after */
   .listHead:has([data-om-search-open]) > .chips { display: none; }
   .listHead > [data-om-search-open] { flex: 1 1 auto; }
+  .listHead > [data-om-search-open] > *, .listHead > [data-om-search-open] [data-size='md'] { flex: 1 1 auto; width: 100%; }   /* the open box takes the whole row */
   .chips.chips > * { flex-wrap: nowrap; }   /* the chips keep one line beside the glyph and scroll sideways in their rail */
+}
+@media (max-width: 767px) {
   .time.time { font: var(--om-type-body-m); }
   .line.line { font: var(--om-type-body-m); padding-block: 0; }   /* (a bug fix) at 14 a read line is as tall as an unread one (20) — the 2px that evened out the desk's 12 against its 20 made a read row 4 taller */
   .line.line[data-unread] { font: var(--om-type-subtitle-m); }
+}
+
+/*
+ * (Dane's Chat review 2026-12-04) ≥768 the search, the chips and the rows are one card: the head holds the search and the chips (the search
+ * a full-width box over the chips at the desk, its glyph after them on a tablet), the list's own top rule under it, the rows below — the
+ * search and the chips floated on the page above a card of rows. The phone keeps its one-row head with no card (above).
+ */
+@media (min-width: 768px) {
+  .listHead.listHead { padding: var(--om-spacing-2) var(--om-spacing-4); min-height: 52px;
+    background: var(--om-color-surface-default); border-radius: var(--om-radius-2) var(--om-radius-2) 0 0;
+    box-shadow: inset var(--om-border-1) 0 0 var(--om-color-surface-variant), inset calc(-1 * var(--om-border-1)) 0 0 var(--om-color-surface-variant), inset 0 var(--om-border-1) 0 var(--om-color-surface-variant); }
+  .chips.chips > * { gap: var(--om-spacing-2); }
+  .listBody.listBody { margin-top: calc(-1 * var(--om-spacing-3)); border-top-left-radius: 0; border-top-right-radius: 0; }
+}
+@media (min-width: 1025px) {
+  .listHead.listHead { display: flex; flex-direction: column; align-items: stretch; gap: var(--om-spacing-3); padding-block: var(--om-spacing-4) var(--om-spacing-3); }
+  .listHead > span, .listHead > span > *, .listHead [data-size='md'] { width: 100%; }
 }

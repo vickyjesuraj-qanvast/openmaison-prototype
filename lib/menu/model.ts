@@ -127,7 +127,7 @@ export const PLACES: Record<PlaceKey, Place> = {
   company: { key: 'company', label: 'Settings', icon: 'settings', door: 'settings', zone: 'top', defaults: ALL, badge: '/company', help: 'Ticks: who opens its pages' }   /* (REG-7169) its ⓘ on Settings › Menu names them */,   // (One Settings 2026-11-27) its name says the rest; one line at a desk, two at most on a tablet
   marketplace: { key: 'marketplace', label: 'Marketplace', icon: 'storefront', href: '/marketplace', zone: 'top', defaults: ALL },   // (REG-7012)
   'qanvast-ops': { key: 'qanvast-ops', label: 'Qanvast Ops', icon: 'account_balance', href: '/qanvast-ops', zone: 'top', defaults: ALL },   // (REG-7012)
-  credits: { key: 'credits', label: 'AI credits', icon: 'diamond', zone: 'foot', defaults: ALL },   // (REG-7012) its "Hidden for Designers by default" line went with the default
+  credits: { key: 'credits', label: 'AI tokens', icon: 'diamond', zone: 'foot', defaults: ALL },   // (REG-7012) its "Hidden for Designers by default" line went with the default
   tools: { key: 'tools', label: 'Apps', icon: 'apps', panel: 'tools', zone: 'foot', defaults: ALL,   // (the menu default, 2026-11-23 — REG-6112, Vicky: "change the Tools to Apps") the key, the panel and every address stay
            /* (Vicky's pending calls 2026-11-25, R10-16 — REG-6600) unticking Apps for a role hides the panel only: Quote X-Ray, the AI Visualizer,
               the 3D Space Planner, Floorplan to 3D and Meeting Copilot still open from a lead's or a project's links and from their address — the

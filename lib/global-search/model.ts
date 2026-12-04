@@ -186,7 +186,7 @@ const COMPANY_WORDS: Record<string, string> = {
   templates: 'document templates documents quote templates letterhead',
   'price-book': 'packages package assemblies catalogue catalog quote rules starter quote rates price list my items my sections category trade',   // (the calm UI build 2026-10-27) the list's Category is Trade
   materials: 'material catalog material catalogue finishes swatches',
-  plan: 'usage credits ai credits usage credits balance top up subscription upgrade pro free trial',
+  plan: 'usage credits ai credits tokens ai tokens usage credits balance top up subscription upgrade pro free trial',   // (Dane's review 2026-12-04) "AI tokens" now; the old word still finds it
   portal: 'homeowner portal homeowner client portal',
   finance: 'operations finance operations money in money out to do',
   reports: 'insights analytics',
@@ -300,9 +300,9 @@ export const SETTING_PAGES: SearchPage[] = [
   companyCard('meta', 'Meta Lead Ads', 'Integrations · leads from Facebook and Instagram ads', 'link', '/company/integrations#meta', 'facebook instagram meta ads'),
   companyCard('gmail', 'Email lead sources', 'Integrations · leads from a Gmail inbox', 'link', '/company/integrations#gmail', 'gmail email inbox'),
   companyCard('xero', 'Xero', 'Integrations · connect or disconnect the studio’s books', 'link', '/company/integrations#xero', 'xero accounting books connect disconnect bookkeeper accounting integration'),   // (one-home N-09) the connection's one home; Accounting keeps the mapping and the sync log
-  companyCard('billing', 'Plan & billing', 'Plan & AI credits · the plan, the card and invoices', 'diamond', '/company/plan/billing', 'plan billing invoice invoices card subscription upgrade'),
+  companyCard('billing', 'Plan & billing', 'Plan & AI tokens · the plan, the card and invoices', 'diamond', '/company/plan/billing', 'plan billing invoice invoices card subscription upgrade'),
   /* (S46A — N-4 · L-3) (invented copy) the plan's other tab by its own title: plg's Usage & credits page (/settings/usage, in every credit alert it sent) */
-  companyCard('usage', 'Usage', 'Plan & AI credits · the AI credits left, and who used them on what', 'diamond', '/company/plan', 'usage credits ai credits usage & credits balance spent top up history ledger monthly amount monthly limit cap'),   // (the calm UI build 2026-10-27) a member's cap is a "monthly limit"
+  companyCard('usage', 'Usage', 'Plan & AI tokens · the AI tokens left, and who used them on what', 'diamond', '/company/plan', 'usage credits ai credits tokens ai tokens usage & credits balance spent top up history ledger monthly amount monthly limit cap'),   // (the calm UI build 2026-10-27) a member's cap is a "monthly limit"
   /* (Projects r4a) the client portal's set-up and its clients */
   companyCard('portal-address', 'Client portal address', 'Client portal · the address clients sign in at, Live or Paused', 'home', '/company/portal', 'portal homeowner client address url link live paused pause sign in login test'),
   companyCard('portal-clients', 'Clients with portal access', 'Client portal · who is invited, who opened it, withdraw', 'home', '/company/portal/clients', 'portal homeowner client clients invite invited access withdraw opened preview as homeowner preview see it as view as client view'),   // (S46A — P-6) each client's ⋮ holds See it as

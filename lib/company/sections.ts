@@ -20,7 +20,7 @@ export const COMPANY_GROUPS: CompanyGroup[] = [
     { key: 'templates', icon: 'style', label: 'Templates', help: 'Brand kit, quotes, contracts and more', href: '/company/templates/quotes' },
     { key: 'price-book', icon: 'list_alt', label: 'Price book', help: 'The items and sections quotes start from', href: '/company/price-book' },   /* (W-267) not "My Items and My Sections" */   /* (REG-653, Q-18) the quote's Create strip wears list_alt for My Items and menu_book for Brand Catalog (the mock) — one glyph per meaning · (REG-594) */
     { key: 'materials', icon: 'texture', label: 'Materials', help: 'Your own finishes for the AI Visualizer', href: '/company/materials' },   /* (REG-677, AI Visualizer Q-18) 1.0's studio library, now managed */
-    { key: 'plan', icon: 'diamond', label: 'Plan & AI credits', help: 'Your plan, the AI credits the team uses, invoices', href: '/company/plan' },   /* (REG-704, AI credits Q-22) 1.0's Usage & credits, on Company's frame */
+    { key: 'plan', icon: 'diamond', label: 'Plan & AI tokens', help: 'Your plan, the AI tokens the team uses, invoices', href: '/company/plan' },   /* (REG-704, AI credits Q-22) 1.0's Usage & credits, on Company's frame */
     { key: 'portal', icon: 'home', label: 'Client portal', help: 'The page your clients sign in to — its address, Live or Paused, who has access', href: '/company/portal' },   /* (Projects r4a, Q-44 · board 9) */
     { key: 'integrations', icon: 'link', label: 'Integrations', help: 'Qanvast, the website form, Meta Lead Ads, webhooks and Gmail', href: '/company/integrations' },   /* (REG-602) live · (the calm UI build 2026-10-27 — W-147) with the studio's set-up, so the money group holds money */
   ] },
@@ -129,7 +129,7 @@ const companyRow = (key: string, label: string, icon: string, href: string, path
 export const SETTINGS_GROUPS: SettingsGroup[] = [
   { key: 'studio', title: 'Your studio', rows: [
     companyRow('profile', 'Profile', 'store', '/company/profile', /^\/company\/profile\/?$/),
-    companyRow('plan', 'Plan & AI credits', 'diamond', '/company/plan', /^\/company\/plan(\/|$)/),
+    companyRow('plan', 'Plan & AI tokens', 'diamond', '/company/plan', /^\/company\/plan(\/|$)/),
     companyRow('portal', 'Client portal', 'home', '/company/portal', /^\/company\/portal(\/|$)/),
     companyRow('integrations', 'Integrations', 'link', '/company/integrations', /^\/company\/integrations\/?$/),
   ] },

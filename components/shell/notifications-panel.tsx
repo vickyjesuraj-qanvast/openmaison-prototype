@@ -499,10 +499,14 @@ export function NotificationsPanel() {
   /* (Round 19, ASK-A) the chips: the Search popover's own — one rail under the head, "Name · n"; Due turns red while anything in it is overdue (what the
      group reversal used to say) */
   const chipsEl = rows !== null && rows.length > 0 ? (
-    <ChipRail label="Show" className={`${styles.chips} ${anyLate ? lateAt(chips.findIndex((c) => c.key === 'due')) : ''}`}>
+    /* (Dane's review 2026-12-04, bug fix) the band's room is around the rail, never inside it: the rail's arrow and veil sit at the chips' own edge,
+       not on the panel's (the arrow stood on the panel's edge and the veil left the last chip showing under it) */
+    <div className={styles.chips}>
+    <ChipRail label="Show" className={anyLate ? lateAt(chips.findIndex((c) => c.key === 'due')) : undefined}>
       <Chips label="Show" testId="notifications-chips" value={chipNow} onChange={(v) => setChip(v as BellChip)}
              options={chips.map((c) => ({ value: c.key, label: c.key === 'all' ? c.label : `${c.label} · ${countOf(c.key)}` }))} />
     </ChipRail>
+    </div>
   ) : null
   const content = (
     <div className={styles.body} data-testid="notifications-panel" data-chip={chipNow} data-late={anyLate || undefined}>

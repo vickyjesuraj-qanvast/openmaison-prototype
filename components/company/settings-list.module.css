@@ -28,6 +28,10 @@
   border-radius: var(--om-radius-2) 0 0 0; background: var(--om-color-surface-default);
   box-shadow: inset 0 calc(-1 * var(--om-border-1)) 0 var(--om-color-surface-variant); transition: box-shadow var(--motion-toggle); }
 .pane:has(.groups[data-scroll-edges]:not([data-at-start])) .head { box-shadow: inset 0 calc(-1 * var(--om-border-1)) 0 var(--om-color-surface-variant), var(--om-elevation-level-1); }
+/* (Dane's review 2026-12-04, bug fix) the pane's 1px rule (`.pane`'s inset shadow) runs the whole height, past the head too: the head's white sat
+   over it, so the two heads ran into each other with no line between "Settings" and the row's title */
+.pane > .head { box-shadow: inset calc(-1 * var(--om-border-1)) 0 0 var(--om-color-surface-variant), inset 0 calc(-1 * var(--om-border-1)) 0 var(--om-color-surface-variant); }
+.pane:has(.groups[data-scroll-edges]:not([data-at-start])) > .head { box-shadow: inset calc(-1 * var(--om-border-1)) 0 0 var(--om-color-surface-variant), inset 0 calc(-1 * var(--om-border-1)) 0 var(--om-color-surface-variant), var(--om-elevation-level-1); }
 .title { margin: 0; flex: 1; min-width: 0; white-space: nowrap; font: var(--om-type-heading-h3); color: var(--om-color-on-surface-default); transition: opacity var(--motion-toggle); }
 .head:has([data-om-search-open]) { padding-left: var(--om-spacing-3); }
 .head:has([data-om-search-open]) .title { flex: 0 0 0; width: 0; overflow: hidden; opacity: 0; pointer-events: none; }

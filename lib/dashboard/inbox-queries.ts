@@ -636,18 +636,18 @@ async function creditAsks(ctx: DashCtx): Promise<InboxRow[]> {
     const raise = cap != null ? Math.ceil((cap + Math.max(a.needed, 200)) / 100) * 100 : null   // Company › Plan's own Raise to
     const name = a.name
     const verb: InboxVerb = a.kind === 'monthly' && raise != null
-      ? { label: `Raise to ${fmtCredits(raise)}`, do: { kind: 'run', run: { kind: 'raise-credits', memberId: a.memberId, amount: raise, previous: cap, done: `${name} can use ${fmtCredits(raise)} AI credits a month` } }, testId: 'need-approve' }
+      ? { label: `Raise to ${fmtCredits(raise)}`, do: { kind: 'run', run: { kind: 'raise-credits', memberId: a.memberId, amount: raise, previous: cap, done: `${name} can use ${fmtCredits(raise)} AI tokens a month` } }, testId: 'need-approve' }
       : a.kind === 'pool' ? { label: 'Top up', do: { kind: 'run', run: { kind: 'top-up' } }, testId: 'need-approve' } : door('Review', `/company/plan?member=${encodeURIComponent(a.memberId)}`)   // (1-09) was "Answer"
     const open = dash(`/company/plan?member=${encodeURIComponent(a.memberId)}`)
     return row({
-      key: INBOX_KEY.creditsAsk(a.id), kind: 'credits-ask', group: 'ok', ok: true, icon: 'diamond', title: `${name} asked for more AI credits`,
+      key: INBOX_KEY.creditsAsk(a.id), kind: 'credits-ask', group: 'ok', ok: true, icon: 'diamond', title: `${name} asked for more AI tokens`,
       caption: fitCaption([a.kind === 'monthly' ? `Used their ${cap != null ? fmtCredits(cap) : 'monthly limit'} for this month` : 'The studio ran out', agoWords(a.at, ctx.now)]), tone: 'approve', open,
       verbs: [verb, { label: 'Review', do: { kind: 'review' }, testId: 'need-review' }],
-      review: { title: 'AI credits', icon: 'diamond', heading: `${name} asked for more AI credits`, byline: agoWords(a.at, ctx.now),
-        facts: [{ label: 'What ran out', value: a.kind === 'monthly' ? 'Their monthly limit' : 'The studio’s AI credits' }, ...(cap != null ? [{ label: 'Monthly limit', value: fmtCredits(cap) }] : []), ...(a.needed ? [{ label: 'Needed', value: fmtCredits(a.needed) }] : []),
-          ...(a.kind === 'pool' ? [{ label: 'A top-up', value: `${fmtCredits(TOPUP_CREDITS)} AI credits — they never expire` }] : [])],
+      review: { title: 'AI tokens', icon: 'diamond', heading: `${name} asked for more AI tokens`, byline: agoWords(a.at, ctx.now),
+        facts: [{ label: 'What ran out', value: a.kind === 'monthly' ? 'Their monthly limit' : 'The studio’s AI tokens' }, ...(cap != null ? [{ label: 'Monthly limit', value: fmtCredits(cap) }] : []), ...(a.needed ? [{ label: 'Needed', value: fmtCredits(a.needed) }] : []),
+          ...(a.kind === 'pool' ? [{ label: 'A top-up', value: `${fmtCredits(TOPUP_CREDITS)} AI tokens — they never expire` }] : [])],
         approve: verb.do.kind === 'run' ? { label: verb.label, run: verb.do.run } : { label: 'Review', href: open }, back: null, open },
-      snoozeKey: snoozeKeyOf(INBOX_KEY.creditsAsk(a.id), a.kind), rank: RANK.ok, phrase: `${name} asked for more AI credits`,
+      snoozeKey: snoozeKeyOf(INBOX_KEY.creditsAsk(a.id), a.kind), rank: RANK.ok, phrase: `${name} asked for more AI tokens`,
     })
   })
 }
@@ -818,11 +818,11 @@ async function creditsRow(ctx: DashCtx): Promise<InboxRow[]> {
   const out = tone === 'empty'
   const left = s.balance ?? 0
   const owner = ownerRole(ctx.role)
-  return [row({ key: 'credits-low', kind: 'credits-low', group: 'work', ok: false, icon: 'diamond', title: out ? 'The studio is out of AI credits' : 'AI credits are running low',
+  return [row({ key: 'credits-low', kind: 'credits-low', group: 'work', ok: false, icon: 'diamond', title: out ? 'The studio is out of AI tokens' : 'AI tokens are running low',
     caption: fitCaption([`${fmtCredits(left)} left`, s.allowance ? `of ${fmtCredits(s.allowance)} this month` : null, owner ? null : `${s.owner?.name ?? 'The Owner'} tops them up`]),
     tone: 'neutral', open: dash('/company/plan'),
     verbs: owner ? [{ label: 'Top up', do: { kind: 'run', run: { kind: 'top-up' } }, testId: 'need-top-up' }, door('Open', '/company/plan')] : [door('Open', '/company/plan')],
-    snoozeKey: snoozeKeyOf('credits-low', tone), rank: RANK.studio, phrase: out ? 'the studio is out of AI credits' : 'AI credits are running low' })]
+    snoozeKey: snoozeKeyOf('credits-low', tone), rank: RANK.studio, phrase: out ? 'the studio is out of AI tokens' : 'AI tokens are running low' })]
 }
 
 /* ── Not today and the ring ─────────────────────────────────────────────────────────────────────────────────────────────────────── */
@@ -891,7 +891,7 @@ export async function fetchInbox(ctx: DashCtx, opts: { okOnly?: boolean } = {}):
   for (const r of todoInbox(ctx, todoList, money, studio, said)) if (ctx.scope === 'studio' || r.ok || !r.about?.projectId || details.some((d) => d.project.id === r.about!.projectId && ctx.isMine(d.team.map((m) => m.id)))) all.push(r)
 
   const [qa, pb, ca, pa, nu, np] = await Promise.all([
-    soft(quoteApprovals(ctx), [], 'quotes to approve'), soft(priceBookProposals(ctx), [], 'Price book proposals'), soft(creditAsks(ctx), [], 'AI credits asks'),
+    soft(quoteApprovals(ctx), [], 'quotes to approve'), soft(priceBookProposals(ctx), [], 'Price book proposals'), soft(creditAsks(ctx), [], 'AI tokens asks'),
     soft(paymentAsks(ctx), [], 'payment schedule asks'),   // (UAT round 2026-11-01, rows 554 · 642)
     soft(namedUpdateReviews(ctx, said), [], 'updates to review'), soft(namedPaymentConfirms(ctx, said), [], 'payments to confirm'),   // (Cut 9 2026-11-07 — G1)
   ])
@@ -905,7 +905,7 @@ export async function fetchInbox(ctx: DashCtx, opts: { okOnly?: boolean } = {}):
       soft(leadRows(ctx, visible), [], 'new leads'),
       ctx.workspace ? soft(quoteRows(ctx, byLead, studio), [], 'quotes with the client') : Promise.resolve([]),
       ctx.workspace ? soft(contractRows(ctx, byLead, studio), [], 'contracts out for signature') : Promise.resolve([]),
-      soft(creditsRow(ctx), [], 'AI credits'),
+      soft(creditsRow(ctx), [], 'AI tokens'),
     ])
     all.push(...ld, ...qs, ...cs, ...cr)
     if (ctx.workspace) all.push(...await soft(countersignAsks(ctx), [], 'papers to countersign'))   // (UAT round 2026-11-01, rows 621 · 623)

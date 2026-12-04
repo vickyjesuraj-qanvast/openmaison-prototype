@@ -22,6 +22,8 @@ const OLD_PLACES: readonly [RegExp, string][] = [
   [/Quotes (?:&amp;|&) pricing/g, 'Quote rules'],
   [/Settings › Projects\b/g, 'Settings › Project rules'], [/Settings › Finance\b(?! rules)/g, 'Settings › Finance rules'],
   [/Settings › Notifications\b/g, 'Settings › Studio notifications'],
+  /* (Dane's review 2026-12-04) a row raised before AI credits became AI tokens reads in today's word */
+  [/\bAI credit(s?)\b/g, 'AI token$1'], [/\bAI Credit(s?)\b/g, 'AI Token$1'],
 ]
 
 type Form = 'one' | 'many'

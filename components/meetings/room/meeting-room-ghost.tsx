@@ -116,7 +116,7 @@ export function MeetingRoomGhost({ status, data }: { status?: Status; data?: Mee
   const invited = m ? !!m.invitedAt : wasInvited
   const actions = !may ? [] : s === 'planned' ? (due ? [180, 'icon' as const] : [180, 156, 'icon' as const]) : s === 'live' ? [148, 'icon' as const] : brief && !m?.briefSavedAt ? [140, 132, 'icon' as const] : [132, 'icon' as const]
   const free = data?.credits.free ?? false
-  const price = free ? (data && data.credits.freeLeft > 0 ? `Your free meeting: Meeting Copilot is free for ${data.credits.freeLeft * 10} more minutes.` : 'Your free meeting with Meeting Copilot is used — it comes with Pro.') : '25 AI credits per 10 minutes — it asks before going on.'
+  const price = free ? (data && data.credits.freeLeft > 0 ? `Your free meeting: Meeting Copilot is free for ${data.credits.freeLeft * 10} more minutes.` : 'Your free meeting with Meeting Copilot is used — it comes with Pro.') : '25 AI tokens per 10 minutes — it asks before going on.'
   const checklist = checklistFor(m?.aim ?? 'first_consultation', data?.playbook.own ?? [])
   const checkGroups = CATEGORIES.map((c) => ({ label: c.label, items: checklist.filter((r) => r.category === c.key).map((r) => r.label) })).filter((g) => g.items.length)
   const showChecklist = data ? data.copilot.features.checklist : true
@@ -275,7 +275,7 @@ export function MeetingRoomGhost({ status, data }: { status?: Status; data?: Mee
           <div className={styles.cardBody}>
             <GRow name={m ? when(m.startsAt) : null} caption={m ? m.whereKind : null} two />
             <GRow name={m && data ? (m.memberIds.map((id) => data.team.find((t) => t.id === id)?.name).filter(Boolean).join(', ') || 'The studio') : null} />
-            <GRow name={brief && m ? (brief.madeFrom === 'live' ? `With Meeting Copilot${m.blocks ? ` · ${heldMinutes(m)} min` : ''}` : brief.madeFrom === 'recording' ? 'From a recording' : 'From notes') : null} caption={brief && m && brief.madeFrom === 'live' && m.blocks ? (m.blocks - m.freeBlocks ? `${(m.blocks - m.freeBlocks) * 25} AI credits` : 'Your free meeting') : brief ? undefined : null} two />
+            <GRow name={brief && m ? (brief.madeFrom === 'live' ? `With Meeting Copilot${m.blocks ? ` · ${heldMinutes(m)} min` : ''}` : brief.madeFrom === 'recording' ? 'From a recording' : 'From notes') : null} caption={brief && m && brief.madeFrom === 'live' && m.blocks ? (m.blocks - m.freeBlocks ? `${(m.blocks - m.freeBlocks) * 25} AI tokens` : 'Your free meeting') : brief ? undefined : null} two />
             <GRow name={brief ? `Checklist ${brief.checklist.done} of ${brief.checklist.total}` : null} caption={brief ? (brief.checklist.missed.length ? `Not covered: ${brief.checklist.missed.join(', ')}` : 'Every must-ask covered') : null} two />
             {m && Object.keys(m.state.seen).length ? <GRow name={`${Object.keys(m.state.seen).length} tips came up`} caption={`${m.state.acted.length} used`} two /> : null}
           </div>

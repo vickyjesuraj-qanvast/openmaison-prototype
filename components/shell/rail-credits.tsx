@@ -65,7 +65,7 @@ export function RailCredits({ initial, expanded, tabletDown, itemClass, upgradeC
   if (!live) return null
   if (shown === 'upgrade') {
     const count = live.provisioned && live.viewer.trusted && live.balance != null ? live.balance : null
-    const tip = count != null ? `Upgrade · ${fmtCredits(count)} AI credits left` : 'Upgrade'
+    const tip = count != null ? `Upgrade · ${fmtCredits(count)} AI tokens left` : 'Upgrade'
     return (
       <Tooltip label={tip} side="right" disabled={expanded}>
         <button type="button" className={cx(itemClass, upgradeClass)} aria-label={tip} onClick={openPlans} data-testid="rail-upgrade">
@@ -101,7 +101,7 @@ function CreditsRow({ summary: s, expanded, open, btn, itemClass, upgradeClass, 
     <Tooltip label={fig.tip} side="right" disabled={expanded || open}>
       {/* (REG-706) the paid row keeps Free's warm tile — the spark on it, as the icon canvas drew it (direction E) */}
       <button ref={btn} type="button" className={cx(itemClass, upgradeClass, styles.row)} data-tone={tone} data-open={open || undefined} aria-haspopup="dialog" aria-expanded={open}
-              aria-label={`${fig.tip}. Open AI credits`} onClick={onToggle} data-testid="rail-credits">
+              aria-label={`${fig.tip}. Open AI tokens`} onClick={onToggle} data-testid="rail-credits">
         <span className={styles.glyph}>
           {/* (REG-710) the turn rides on the spark alone — the ring round it holds still */}
           <CreditToken size={24} level={level} tone={tone} sparkClassName={turnClass} fillRef={(el) => { fill.current = el }} />
@@ -149,7 +149,7 @@ export function MoreCredits({ initial, onOpen, onUpgrade, rowClass, iconClass, l
       <button type="button" className={rowClass} onClick={() => { onUpgrade(); openPlans() }} data-testid="more-upgrade">
         <span className={iconClass}><Icon name="diamond" size={20} fill className={styles.gem} /></span>
         <span className={labelClass}>Upgrade</span>
-        {count != null ? <span className={metaClass}>{fmtCredits(count)} AI credits</span> : null}
+        {count != null ? <span className={metaClass}>{fmtCredits(count)} AI tokens</span> : null}
       </button>
     )
   }
@@ -158,7 +158,7 @@ export function MoreCredits({ initial, onOpen, onUpgrade, rowClass, iconClass, l
     ? `Refreshes ${dayMonth(s.periodEnd)}${s.balance > 0 ? ` · about ${fmtCredits(aboutRenders(s.balance))} renders` : ''}`
     : `Refreshes ${dayMonth(s.periodEnd)}`
   return (
-    <button type="button" className={styles.more} onClick={onOpen} aria-haspopup="dialog" aria-label={`${fig.tip}. Open AI credits`} data-testid="more-credits">
+    <button type="button" className={styles.more} onClick={onOpen} aria-haspopup="dialog" aria-label={`${fig.tip}. Open AI tokens`} data-testid="more-credits">
       <CreditToken size={36} level={levelOf(s)} tone={tone} />
       <span className={styles.moreText}>
         <b className={styles.moreN} data-tone={tone}>{fmtCredits(fig.value)} {fig.unit}</b>

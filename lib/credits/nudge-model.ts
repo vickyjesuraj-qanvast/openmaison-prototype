@@ -174,7 +174,7 @@ export type OfferWords = { title: string; body: string; primary: OfferPrimary; l
 const fmt = (n: number) => n.toLocaleString('en-SG')
 const PRO = planRow('pro_studio')
 /** "1,500 AI credits a seat every month" — Pro's allowance (both Pro plans give the same a seat). */
-const perSeat = `${fmt(PRO.creditAllowance)} AI credits a seat every month`
+const perSeat = `${fmt(PRO.creditAllowance)} AI tokens a seat every month`
 /** Three of the Pro features, by their 2.0 names (S19's `FEATURE_WORDS`). */
 const features = `${FEATURE_WORDS.quote_xray.name}, ${FEATURE_WORDS.template_editor.name.toLowerCase()} and ${FEATURE_WORDS.internal_approvals.name.toLowerCase()}`
 const reads = Math.floor(PRO.creditAllowance / CREDIT_SCHEDULE.quote_digitize.credits)
@@ -185,11 +185,11 @@ export function offerWords(o: NudgeOffer, ctx: { trialOpen: boolean }): OfferWor
   const trial = ctx.trialOpen ? ' Pro starts with 14 days free.' : ''
   const plans = (title: string, body: string): OfferWords => ({ title, body: `${body}${trial}`, primary: 'plans', label: 'See plans' })
   switch (o.trigger) {
-    case 'T2': return plans('You’re a pro at this', `The studio has used ${fmt(o.vars.used ?? 0)} AI credits. Pro gives ${perSeat}.`)
+    case 'T2': return plans('You’re a pro at this', `The studio has used ${fmt(o.vars.used ?? 0)} AI tokens. Pro gives ${perSeat}.`)
     case 'T3': return plans('Enjoying the AI Visualizer?', `Pro gives ${perSeat} — about ${fmt(aboutRenders(PRO.creditAllowance))} renders each.`)
     case 'T4': return plans('One quote read. More to come?', `Pro gives ${perSeat} — enough to read about ${fmt(reads)} quotes.`)
-    case 'T7': return { title: `Only ${fmt(o.vars.balance ?? 0)} AI credits left`, body: `Top up to keep going — ${fmt(TOPUP_CREDITS)} AI credits are ${sgd(topupPrice(TOPUP_CREDITS))} and never expire.`, primary: 'topup', label: 'Buy AI credits' }
-    case 'T8': return plans('Welcome AI credits used up', `Free gives the studio ${fmt(planRow('free').creditAllowance)} AI credits a month. Pro gives ${fmt(PRO.creditAllowance)} a seat.`)
+    case 'T7': return { title: `Only ${fmt(o.vars.balance ?? 0)} AI tokens left`, body: `Top up to keep going — ${fmt(TOPUP_CREDITS)} AI tokens are ${sgd(topupPrice(TOPUP_CREDITS))} and never expire.`, primary: 'topup', label: 'Buy AI tokens' }
+    case 'T8': return plans('Welcome AI tokens used up', `Free gives the studio ${fmt(planRow('free').creditAllowance)} AI tokens a month. Pro gives ${fmt(PRO.creditAllowance)} a seat.`)
     case 'T9': return plans(`${PRO.name} is made for teams`, `${perSeat} — ${PRO.minSeats} seats from ${sgd(priceFor(PRO, PRO.minSeats, 'monthly'))} a month.`)
     case 'T10': return plans(`Making the most of ${o.vars.tool ? TOOL_WORDS[o.vars.tool] : 'your AI tools'}?`, `Pro gives ${perSeat}, with ${features}.`)
     case 'T11': return plans('Get more with Pro', `${perSeat.charAt(0).toUpperCase()}${perSeat.slice(1)}, with ${features}.`)
@@ -199,8 +199,8 @@ export function offerWords(o: NudgeOffer, ctx: { trialOpen: boolean }): OfferWor
 
 /** The one line the out-of-credits sheet adds when the welcome AI credits run out on a press (T8 in place of T13, once — 1.0's R8). */
 /** (one line in the 400 sheet's head — the house head is one line) */
-export const WELCOME_ENDED_TITLE = 'Welcome AI credits used up'
-export const welcomeEndedLine = (): string => `Free gives the studio ${fmt(planRow('free').creditAllowance)} AI credits a month. Pro gives ${fmt(PRO.creditAllowance)} a seat.`
+export const WELCOME_ENDED_TITLE = 'Welcome AI tokens used up'
+export const welcomeEndedLine = (): string => `Free gives the studio ${fmt(planRow('free').creditAllowance)} AI tokens a month. Pro gives ${fmt(PRO.creditAllowance)} a seat.`
 
 /** What Not now's snackbar says — the offer is put away, and where plans always are. */
 export const PUT_AWAY = 'Put away — Plans are always one press away in Upgrade'

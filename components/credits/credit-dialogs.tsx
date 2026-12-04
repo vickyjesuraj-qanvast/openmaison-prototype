@@ -87,26 +87,26 @@ export function TopUpDialog({ open, onClose, chrome, then, nested = false, credi
     seedCredits(done.summary); setStatus('ok')
     setTimeout(() => {
       onClose()
-      snackbar({ key: 'credits-added', message: then ? `${fmtCredits(credits)} AI credits added — carrying on` : `${fmtCredits(credits)} AI credits added` })
+      snackbar({ key: 'credits-added', message: then ? `${fmtCredits(credits)} AI tokens added — carrying on` : `${fmtCredits(credits)} AI tokens added` })
       then?.()
     }, 500)
   }
   const pick = (v: string) => { const n = Number(v); if (Number.isFinite(n)) setCredits(n) }
   return (
-    <Dialog open={open} onClose={onClose} title="Buy AI credits" size="modal" width={440} nested={nested} portal={nested}
+    <Dialog open={open} onClose={onClose} title="Buy AI tokens" size="modal" width={440} nested={nested} portal={nested}
             footer={<PayLine status={status} />}>
       <div className={styles.topup} data-testid="topup">
-        <section className={styles.amountPick} aria-label="How many AI credits">
+        <section className={styles.amountPick} aria-label="How many AI tokens">
           <Chips options={TOPUP_PICKS.map((n) => ({ value: String(n), label: fmtCredits(n) }))} value={(TOPUP_PICKS as readonly number[]).includes(credits) ? String(credits) : null} onChange={pick}
-                 label="AI credits to buy" disabled={busy} testId="topup-picks" />
+                 label="AI tokens to buy" disabled={busy} testId="topup-picks" />
           <div className={styles.amountRow}>
-            <CountStepper value={credits} min={TOPUP_MIN} max={TOPUP_MAX} step={TOPUP_STEP} onChange={setCredits} less={`${TOPUP_STEP} fewer AI credits`} more={`${TOPUP_STEP} more AI credits`}
+            <CountStepper value={credits} min={TOPUP_MIN} max={TOPUP_MAX} step={TOPUP_STEP} onChange={setCredits} less={`${TOPUP_STEP} fewer AI tokens`} more={`${TOPUP_STEP} more AI tokens`}
                           format={fmtCredits} wide disabled={busy} testId="topup-amount" />
-            <span className={styles.muted}>AI credits · about {fmtCredits(aboutRenders(credits))} renders</span>
+            <span className={styles.muted}>AI tokens · about {fmtCredits(aboutRenders(credits))} renders</span>
           </div>
-          <p className={styles.meta}>{sgd(topupPrice(100))} per 100 AI credits · {fmtCredits(TOPUP_MIN)} to {fmtCredits(TOPUP_MAX)} · top-ups never expire</p>
+          <p className={styles.meta}>{sgd(topupPrice(100))} per 100 AI tokens · {fmtCredits(TOPUP_MIN)} to {fmtCredits(TOPUP_MAX)} · top-ups never expire</p>
         </section>
-        <CheckoutPanel amount={topupPrice(credits)} forWhat={`${fmtCredits(credits)} AI credits · about ${fmtCredits(aboutRenders(credits))} renders · never expire`} trial={false} billing={chrome.billing} status={status} error={error} onPay={() => { void pay() }} />
+        <CheckoutPanel amount={topupPrice(credits)} forWhat={`${fmtCredits(credits)} AI tokens · about ${fmtCredits(aboutRenders(credits))} renders · never expire`} trial={false} billing={chrome.billing} status={status} error={error} onPay={() => { void pay() }} />
       </div>
     </Dialog>
   )
@@ -138,12 +138,12 @@ export function CreditBlockDialog({ open, onClose, summary, refusal, what, neede
     setAsked(true); void refreshCredits()
   })
   const month = studioLocale(s.now, { month: 'long' })   // (Vicky's fixes 2026-11-26 — one clock) the studio's month
-  let title = 'Out of AI credits', body: React.ReactNode = null, foot: React.ReactNode = null
+  let title = 'Out of AI tokens', body: React.ReactNode = null, foot: React.ReactNode = null
   if (refusal.error === 'member_cap_reached') {
     /* §5.6: all of it used → "You’ve used your 600 for September"; some left but not enough → "Needs 20 — you can use 15" */
     title = refusal.remaining > 0 ? `Needs ${fmtCredits(refusal.needed)} — you can use ${fmtCredits(refusal.remaining)}` : `You’ve used your ${fmtCredits(refusal.cap)} for ${month}`
     body = <>
-      <p className={styles.p}>This {noun} needs <b>{fmtCredits(refusal.needed)}</b>{refusal.remaining > 0 ? <> and you have <b>{fmtCredits(refusal.remaining)}</b> of your {fmtCredits(refusal.cap)} left this month</> : null}. The studio’s credits are untouched — {owner} sets each member’s monthly limit.</p>
+      <p className={styles.p}>This {noun} needs <b>{fmtCredits(refusal.needed)}</b>{refusal.remaining > 0 ? <> and you have <b>{fmtCredits(refusal.remaining)}</b> of your {fmtCredits(refusal.cap)} left this month</> : null}. The studio’s tokens are untouched — {owner} sets each member’s monthly limit.</p>
       <Meter used={refusal.cap - refusal.remaining} of={refusal.cap} tone="warn" line={`${fmtCredits(refusal.cap - refusal.remaining)} of ${fmtCredits(refusal.cap)} used · yours refreshes ${refreshLine(s.periodEnd, s.now)}`} />
       {asked || s.openAsk ? <p className={styles.asked}><Icon name="check_circle" size={18} fill weight={300} />Asked {owner} · we’ll tell you when it’s answered. Your changes are kept.</p> : null}
     </>
@@ -153,10 +153,10 @@ export function CreditBlockDialog({ open, onClose, summary, refusal, what, neede
     const bal = refusal.balance
     if (refusal.welcome) title = WELCOME_ENDED_TITLE   // (pending modules S41b-4) T8 in place of T13, once
     body = <>
-      <p className={styles.p}>This {noun} needs <b>{fmtCredits(refusal.needed)}</b>.{bal != null ? <> {s.viewer.trusted ? 'The studio has' : 'There are'} <b>{fmtCredits(bal)}</b> left.</> : null} {s.viewer.canBuy ? '' : `${owner} can add AI credits.`}</p>
+      <p className={styles.p}>This {noun} needs <b>{fmtCredits(refusal.needed)}</b>.{bal != null ? <> {s.viewer.trusted ? 'The studio has' : 'There are'} <b>{fmtCredits(bal)}</b> left.</> : null} {s.viewer.canBuy ? '' : `${owner} can add AI tokens.`}</p>
       {refusal.welcome ? <p className={styles.p} data-testid="credit-block-welcome">{welcomeEndedLine()}</p> : null}
       {bal != null && s.allowance ? <Meter used={Math.max(0, s.allowance - bal)} of={s.allowance} tone="bad" line={`${fmtCredits(bal)} left · refreshes ${refreshLine(s.periodEnd, s.now)}`} /> : <p className={styles.meta}>The month refreshes {refreshLine(s.periodEnd, s.now)}.</p>}
-      {s.viewer.canBuy ? <p className={styles.meta}>{what === 'meeting' ? 'The co-pilot carries on' : `Your ${noun} starts`} as soon as the credits are in · top-ups never expire.</p> : <p className={styles.meta}>{what === 'meeting' ? 'Your notes are kept — the co-pilot carries on when credits are in.' : 'Your changes are kept — we’ll tell you when credits are in.'}</p>}
+      {s.viewer.canBuy ? <p className={styles.meta}>{what === 'meeting' ? 'The co-pilot carries on' : `Your ${noun} starts`} as soon as the tokens are in · top-ups never expire.</p> : <p className={styles.meta}>{what === 'meeting' ? 'Your notes are kept — the co-pilot carries on when tokens are in.' : 'Your changes are kept — we’ll tell you when tokens are in.'}</p>}
       {asked || s.openAsk ? <p className={styles.asked}><Icon name="check_circle" size={18} fill weight={300} />Asked {owner}</p> : null}
     </>
     foot = s.viewer.canBuy
@@ -212,7 +212,7 @@ export function ManageBillingDialog({ open, onClose, summary }: { open: boolean;
             </section>
           ) : null}
           {s.status === 'past_due' ? <p className={styles.warn}><Icon name="credit_card" size={18} weight={300} />The last payment didn’t go through. {s.planName} stays on until {s.graceUntil ? dayMonth(s.graceUntil) : 'the grace date'}; after that the studio moves to Free and keeps its top-ups.</p> : null}
-          <p className={styles.muted}>Tax invoices are in Settings › Plan &amp; AI credits › Plan &amp; billing. Changing seats or moving between Pro plans is arranged through Plans.</p>
+          <p className={styles.muted}>Tax invoices are in Settings › Plan &amp; AI tokens › Plan &amp; billing. Changing seats or moving between Pro plans is arranged through Plans.</p>
           {!s.viewer.canChangePlan ? <p className={styles.muted}><Icon name="lock" size={16} weight={300} /> Only {s.owner.name} can change the plan or the card.</p> : null}
         </div>
       </Dialog>

@@ -11,8 +11,8 @@ import { fmtCredits } from '@/lib/credits/model'
 import { sgd, TOPUP_PICKS, topupPrice } from '@/lib/credits/plans'
 import styles from '@/components/credits/credit-dialogs.module.css'
 
-const belowWords = (n: number) => `${fmtCredits(n)} AI credits`
-const addWords = (n: number) => `${fmtCredits(n)} AI credits · ${sgd(topupPrice(n))}`
+const belowWords = (n: number) => `${fmtCredits(n)} AI tokens`
+const addWords = (n: number) => `${fmtCredits(n)} AI tokens · ${sgd(topupPrice(n))}`
 const timesWords = (times: number, credits: number) => `${times === 1 ? 'Once' : times === 2 ? 'Twice' : `${times} times`} a month · up to ${sgd(times * topupPrice(credits))}`
 
 /**
@@ -46,7 +46,7 @@ export function AutoTopUpDialog({ open, value, balance, onClose, onSaved }: {
     <Dialog open={open} onClose={onClose} title={value.on ? 'Change auto top-up' : 'Turn on auto top-up'} size="modal" width={440}
             footer={<div className={styles.foot}><Button variant="secondary" appearance="outlined" onPress={onClose} isDisabled={pending}>Cancel</Button><Button onPress={save} isDisabled={pending} data-testid="auto-topup-save">{pending ? 'Saving…' : value.on ? 'Save' : 'Turn on auto top-up'}</Button></div>}>
       <div className={styles.form} data-testid="auto-topup-dialog">
-        <TextField label="When AI credits fall under" mode="select" value={belowWords(draft.below)} options={AUTO_BELOW.map(belowWords)}
+        <TextField label="When AI tokens fall under" mode="select" value={belowWords(draft.below)} options={AUTO_BELOW.map(belowWords)}
                    onChange={(v) => { const n = AUTO_BELOW.find((b) => belowWords(b) === v); if (n) setDraft({ ...draft, below: n }) }} />
         <TextField label="Add each time" mode="select" value={addWords(draft.credits)} options={credits.map(addWords)}
                    onChange={(v) => { const n = credits.find((c) => addWords(c) === v); if (n) setDraft({ ...draft, credits: n, ceiling: times * topupPrice(n) }) }} />

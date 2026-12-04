@@ -206,7 +206,7 @@ export function healthReport(f: HealthFacts, range: HealthRange): HealthReport {
   const help: Record<TileKey, string | null> = {
     active: sitting ? `${sitting.toLocaleString('en-SG')} not active in this period` : 'Everyone took part',
     signIns: signIns.length ? `by ${plural(new Set(signIns.map((s) => s.m)).size, 'member')}` : 'No one signed in',
-    ai: runs.length || credits ? `${credits.toLocaleString('en-SG')} credits used` : 'No AI tool used',
+    ai: runs.length || credits ? `${credits.toLocaleString('en-SG')} tokens used` : 'No AI tool used',
     leads: priorLine(leads, leadsPrior),
     projects: `${proj.completed} completed`,
     quotes: priorLine(count(f.quotesSent), prior(f.quotesSent)),

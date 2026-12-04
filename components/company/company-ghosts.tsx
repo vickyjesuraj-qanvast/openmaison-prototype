@@ -347,7 +347,7 @@ function PlanSection({ title, help, tools = [], cols, rows, phone }: { title: st
 export function UsageGhost() {
   const usage = useUsageShape()   // (the calm UI build 2026-10-27 — 5-38) what By member drew last on this month · (the restore 2026-10-31) its member count
   return (
-    <CompanyGhostFrame title={158} tabs={PLAN_TABS.map((t) => t.label)} label="Loading AI credits">
+    <CompanyGhostFrame title={158} tabs={PLAN_TABS.map((t) => t.label)} label="Loading AI tokens">
       <div className={plan.page}>
         {/* (pending modules S17) the Period pill — "Period: This month" at a desk, "This month" on a phone — its dates, Export */}
         <div className={plan.bar}>
@@ -367,7 +367,7 @@ export function UsageGhost() {
         </div>
         {/* (the restore 2026-10-31, R-314 · R-315) By member as the page draws it again: every active member (each limit a line of words and its
             ⋮ — the calm build's), the Status column always, no fold */}
-        <PlanSection title="By member" help="Set a monthly limit so one person can’t use up the studio’s credits. Every active member is listed." tools={[219, 36]} rows={Math.max(1, usage.members)} phone={{ card: 191, lines: 4 }} cols={[
+        <PlanSection title="By member" help="Set a monthly limit so one person can’t use up the studio’s tokens. Every active member is listed." tools={[219, 36]} rows={Math.max(1, usage.members)} phone={{ card: 191, lines: 4 }} cols={[
           { basis: 220, grow: 220, head: 52, cell: (r) => ({ node: <span className={plan.who}><Bone w={36} h={36} r="50%" /><span className={plan.whoText}><Line w={cycle([44, 56, 48, 36, 64, 58, 44], r)} lh={20} h={12} /><Line w={cycle([40, 40, 52, 56, 56, 56, 56], r)} lh={16} h={10} /></span></span> }) },
           { basis: 240, grow: 240, head: 36, cell: { node: <span className={plan.used}><Bone w="100%" h={6} r={3} style={{ maxWidth: 200 }} /><Line w={64} lh={16} h={10} /></span> } },
           { basis: 120, grow: 120, head: 64, cell: 12 },
@@ -411,12 +411,12 @@ export function BillingGhost() {
             {box('Payment method', [250, { say: 'Paid through Dodo Payments.' }], [115], 0, 'card')}
           </div>
           <div className={plan.cardCol}>
-            {box('Top-ups', [210, { say: 'This month’s credits are used first; top-ups carry over on any plan, after a downgrade or after cancelling.' }], [215], 0, 'topups', [],
+            {box('Top-ups', [210, { say: 'This month’s tokens are used first; top-ups carry over on any plan, after a downgrade or after cancelling.' }], [215], 0, 'topups', [],
               /* (pending modules S19) the Auto top-up row under its rule: the title, the sm switch and its word, the line — off or on */
               <div className={plan.autoRow} aria-hidden>
                 <div className={plan.autoHead}><Words className={plan.autoTitle}>Auto top-up</Words><span className={plan.switchLabel}><Slot kind="switch" /><Words>{auto ? 'On' : 'Off'}</Words></span></div>
                 {auto
-                  ? <p className={plan.boxMeta}><Words>{`When AI credits fall under ${fmtCredits(auto.below)}, add ${fmtCredits(auto.credits)} (${sgd(topupPrice(auto.credits))}) · at most once a month.`}</Words> <GhostTextButton label="Change" /></p>
+                  ? <p className={plan.boxMeta}><Words>{`When AI tokens fall under ${fmtCredits(auto.below)}, add ${fmtCredits(auto.credits)} (${sgd(topupPrice(auto.credits))}) · at most once a month.`}</Words> <GhostTextButton label="Change" /></p>
                   : <Words as="p" className={plan.boxMeta}>Off — when the studio runs low, nothing is bought until you buy it.</Words>}
               </div>)}
             {box('Billing details', [], [], 5, 'billing', ['52%'])}

@@ -115,12 +115,12 @@ export function levelOf(s: CreditSummary): number {
 
 /** The rail's number and its words (§5.1): the studio's balance · "115 of your 600" · "420 used this month". */
 export function railFigure(s: CreditSummary): { value: number; unit: string; tip: string } {
-  if (s.viewer.trusted && s.balance != null) return { value: s.balance, unit: 'AI credits', tip: `${s.balance.toLocaleString('en-SG')} AI credits` }
+  if (s.viewer.trusted && s.balance != null) return { value: s.balance, unit: 'AI tokens', tip: `${s.balance.toLocaleString('en-SG')} AI tokens` }
   if (s.memberCap != null) {
     const left = Math.max(0, s.memberCapRemaining ?? 0)
-    return { value: left, unit: `of your ${s.memberCap.toLocaleString('en-SG')}`, tip: left > 0 ? `${left.toLocaleString('en-SG')} of your ${s.memberCap.toLocaleString('en-SG')} AI credits left this month` : `You have used your ${s.memberCap.toLocaleString('en-SG')} AI credits for this month` }
+    return { value: left, unit: `of your ${s.memberCap.toLocaleString('en-SG')}`, tip: left > 0 ? `${left.toLocaleString('en-SG')} of your ${s.memberCap.toLocaleString('en-SG')} AI tokens left this month` : `You have used your ${s.memberCap.toLocaleString('en-SG')} AI tokens for this month` }
   }
-  return { value: s.memberUsed, unit: 'used this month', tip: `${s.memberUsed.toLocaleString('en-SG')} AI credits used this month` }
+  return { value: s.memberUsed, unit: 'used this month', tip: `${s.memberUsed.toLocaleString('en-SG')} AI tokens used this month` }
 }
 
 /** What the viewer can spend right now, when it can be known — the Owner / Admin's balance, or a capped member's amount left
@@ -161,10 +161,10 @@ export function ledgerWords(row: { reason: string; actionKey: string; credits: n
       const versions = makesRenders(row.actionKey) && row.actionKey !== 'render_defurnish' ? ` · ${n} ${n === 1 ? 'version' : 'versions'}` : ''   // (S20) a repair is of one version
       return `${actionLabel(row.actionKey)}${versions}`
     }
-    case 'refund': return `${actionLabel(row.actionKey)} didn’t finish — credits back`
+    case 'refund': return `${actionLabel(row.actionKey)} didn’t finish — tokens back`
     case 'topup': return row.actionKey === 'auto_topup' ? 'Auto top-up' : 'Top-up bought'   // (pending modules S19) the studio's auto top-up
-    case 'refresh': return row.credits < 0 ? 'Unused monthly credits ended' : row.actionKey === 'plan_change' ? 'The new plan’s credits' : `${possessive(month)} AI credits are in`
-    case 'grant': return row.actionKey === 'welcome' ? 'Welcome AI credits' : 'AI credits added'
+    case 'refresh': return row.credits < 0 ? 'Unused monthly tokens ended' : row.actionKey === 'plan_change' ? 'The new plan’s tokens' : `${possessive(month)} AI tokens are in`
+    case 'grant': return row.actionKey === 'welcome' ? 'Welcome AI tokens' : 'AI tokens added'
     case 'adjust': return 'Balance adjusted'
     default: return row.reason
   }

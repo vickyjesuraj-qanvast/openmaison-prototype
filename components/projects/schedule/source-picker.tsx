@@ -94,7 +94,7 @@ export function SourcePicker({ value, onChange, quotes, templates, disabled = fa
     const charged = await chargeAI({ action: 'quote_digitize', ref, what: 'quote', needed: READ, retry: () => again.current(f) })
     if (charged === false) return
     const back = async () => (charged > 0 ? refundAIWork(ref) : 0)
-    const backWords = (n: number) => (n > 0 ? ` — your ${n} AI credits are back` : '')
+    const backWords = (n: number) => (n > 0 ? ` — your ${n} AI tokens are back` : '')
     setReading(true); setReadErr(null)
     try {
       const r = await readQuoteUpload(f)   // (S42 D·2) a sheet for real, a PDF from its own words — never its name
@@ -116,9 +116,9 @@ export function SourcePicker({ value, onChange, quotes, templates, disabled = fa
   if (compact) {
     const ways: { pick: SourcePick; title: string; help: string }[] = [
       ...(quotes.length ? [{ pick: 'quote' as const, title: 'A quote', help: `One milestone for each stage of work in ${(q ?? quotes[0]!).number}, in the order it runs on site.` }] : []),
-      ...(ai && quotes.some((x) => x.lines > 0) ? [{ pick: 'ai' as const, title: 'Drafted by Maison AI', help: 'From the quote and the scope — reviewed before anything changes. It costs no AI credits.' }] : []),
+      ...(ai && quotes.some((x) => x.lines > 0) ? [{ pick: 'ai' as const, title: 'Drafted by Maison AI', help: 'From the quote and the scope — reviewed before anything changes. It costs no AI tokens.' }] : []),
       ...(templates.length ? [{ pick: 'template' as const, title: 'A schedule template', help: 'From Settings › Templates › Project schedules.' }] : []),
-      { pick: 'upload' as const, title: 'An uploaded quote', help: value.upload ? `${value.upload.name} — ${plural(value.upload.lines, 'line')} read.` : `A spreadsheet of its lines (XLSX or CSV) or a PDF · reading it uses ${READ} AI credits.` },
+      { pick: 'upload' as const, title: 'An uploaded quote', help: value.upload ? `${value.upload.name} — ${plural(value.upload.lines, 'line')} read.` : `A spreadsheet of its lines (XLSX or CSV) or a PDF · reading it uses ${READ} AI tokens.` },
       ...(blank ? [{ pick: 'blank' as const, title: blankLabel?.title ?? 'Nothing yet', help: blankLabel?.help ?? 'Start blank and add milestones one at a time.' }] : []),
     ]
     const now = ways.find((w) => w.pick === value.pick) ?? ways[0]!
@@ -163,7 +163,7 @@ export function SourcePicker({ value, onChange, quotes, templates, disabled = fa
       ) : null}
       {ai ? (   /* (gaps build I, I-Q13) curated and free (Q-30) — reviewed in "What you will get" before it lands */
         <ChoiceCard title="Drafted by Maison AI" selected={value.pick === 'ai'} onSelect={() => set({ pick: 'ai', quoteId: value.quoteId || quotes[0]?.id || '', aiSkip: [] })} disabled={disabled || !quotes.some((x) => x.lines > 0)}
-                    help={quotes.some((x) => x.lines > 0) ? `From ${(q ?? quotes[0]!).number} and the scope: the permits ${ai.propertyType ? 'this home' : 'the home'} needs first, each stage sized by its lines, and what to watch — you review it before anything changes. It costs no AI credits.` : 'Maison AI drafts from a quote’s lines — make a quote for this project first.'} />
+                    help={quotes.some((x) => x.lines > 0) ? `From ${(q ?? quotes[0]!).number} and the scope: the permits ${ai.propertyType ? 'this home' : 'the home'} needs first, each stage sized by its lines, and what to watch — you review it before anything changes. It costs no AI tokens.` : 'Maison AI drafts from a quote’s lines — make a quote for this project first.'} />
       ) : null}
       {value.pick === 'ai' && quotes.length > 1 ? (
         <TextField label="Quote" mode="select" value={q ? quoteLabel(q) : ''} options={quotes.map(quoteLabel)} disabled={disabled} onChange={(v) => set({ quoteId: quotes.find((x) => quoteLabel(x) === v)?.id ?? '', aiSkip: [] })} />
@@ -175,7 +175,7 @@ export function SourcePicker({ value, onChange, quotes, templates, disabled = fa
                    onChange={(v) => set({ templateId: templates.find((x) => templateLabel(x, templates) === v)?.id ?? '' })} helper={templateHelp ?? (t?.presetKey ? `${presetByKey(t.presetKey)?.name ?? t.name}: a ready-made schedule, as such a job usually runs.` : undefined)} />
       ) : null}
       <ChoiceCard title="An uploaded quote" selected={value.pick === 'upload'} onSelect={() => { set({ pick: 'upload' }); if (!value.upload) file.current?.click() }} disabled={disabled}
-                  help={value.upload ? `${value.upload.name} — ${plural(value.upload.lines, 'line')} read${value.upload.sections.length ? `, ${plural(value.upload.sections.length, 'section')}` : ''}.` : `A contractor’s quote or your own from before — a spreadsheet of its lines (XLSX or CSV) or a PDF of it. Reading it uses ${READ} AI credits, given back if it can’t be read.`} />
+                  help={value.upload ? `${value.upload.name} — ${plural(value.upload.lines, 'line')} read${value.upload.sections.length ? `, ${plural(value.upload.sections.length, 'section')}` : ''}.` : `A contractor’s quote or your own from before — a spreadsheet of its lines (XLSX or CSV) or a PDF of it. Reading it uses ${READ} AI tokens, given back if it can’t be read.`} />
       {value.pick === 'upload' ? (
         <span className={styles.uploadRow}>
           <Button variant="secondary" appearance="outlined" size="sm" iconStart={<Icon name="upload_file" size={20} />} onPress={() => file.current?.click()} isDisabled={disabled || reading} data-testid="source-upload">{reading ? 'Reading…' : value.upload ? 'Choose another file' : 'Choose a file'}</Button>

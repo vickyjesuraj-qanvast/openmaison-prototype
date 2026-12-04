@@ -316,9 +316,13 @@ export function GlobalSearch({ member = false, accounting = false, marketing = f
         {query ? <IconButton icon="close" label="Clear the search" size={24} variant="bare" iconSize={18} onClick={() => { setQuery(''); setActive(0); input.current?.focus() }} /> : null}   {/* (REG-729) the house 24 bare icon button */}
         {sheet ? null : <Keys spec="esc" />}   {/* (REG-728) the house key chip */}
       </div>
-      <ChipRail className={styles.scopes} label="Search in">
+      {/* (Dane's review 2026-12-04, bug fix) the band's room is around the rail, never inside it: the rail's arrow and veil sit at the chips' own
+          edge, not on the panel's */}
+      <div className={styles.scopes}>
+      <ChipRail label="Search in">
         <Chips label="Search in" options={scopesFor(accounting, marketing).map((s) => ({ value: s.key, label: s.label }))} value={scope} onChange={(v) => { setScope(v as SearchScope); setActive(0); input.current?.focus() }} />
       </ChipRail>
+      </div>
       <div ref={list} id="gs-list" className={styles.list} role="listbox" aria-label="Results" data-loading={loading || undefined} aria-busy={loading || undefined}>
         {typing && !shown ? (
           <div className={styles.pending}>{[0, 1, 2, 3].map((i) => <span key={i} className={styles.pendingRow}><span className={styles.pendingGlyph} /><span className={styles.pendingText}><span style={{ width: `${[46, 58, 38, 52][i]}%` }} /><span style={{ width: `${[30, 40, 26, 34][i]}%` }} /></span></span>)}</div>

@@ -45,7 +45,7 @@ export function parseAutoTopUp(raw: unknown): AutoTopUp {
 
 /** A setting the Owner sends — the same checks, refusing instead of falling back. */
 export function autoTopUpError(a: AutoTopUp): string | null {
-  if (!isTopupAmount(a.credits)) return 'Pick how many AI credits each top-up adds — 100 to 5,000, in fifties.'
+  if (!isTopupAmount(a.credits)) return 'Pick how many AI tokens each top-up adds — 100 to 5,000, in fifties.'
   if (!(AUTO_BELOW as readonly number[]).includes(a.below)) return 'Pick when to top up.'
   const times = a.ceiling / topupPrice(a.credits)
   if (!(AUTO_TIMES as readonly number[]).includes(times)) return 'Pick how many top-ups a month at most.'
@@ -59,7 +59,7 @@ export const autoTimes = (a: AutoTopUp): number => Math.max(1, Math.floor(a.ceil
 export function autoLine(a: AutoTopUp): string {
   const times = autoTimes(a)
   const most = times === 1 ? 'at most once a month' : `at most ${times} times a month · ${sgd(a.ceiling)}`
-  return `When AI credits fall under ${fmtCredits(a.below)}, add ${fmtCredits(a.credits)} (${sgd(topupPrice(a.credits))}) · ${most}`
+  return `When AI tokens fall under ${fmtCredits(a.below)}, add ${fmtCredits(a.credits)} (${sgd(topupPrice(a.credits))}) · ${most}`
 }
 
 /** Whether a top-up is due now: on, under the line, and room left under this month's ceiling. */

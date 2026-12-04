@@ -151,7 +151,7 @@ async function refreshTo(o: { at: number; planId: PlanId; seats: number; expectE
 async function notifyRenewed(sub: Subscription) {
   const runners = await db.select({ id: members.id }).from(members).where(and(inArray(members.role, ['Owner', 'Admin']), eq(members.isActive, true)))
   const allowance = allowanceFor(planRow(sub.planId), sub.seats)
-  await notify('credits_renewed', runners.map((r) => r.id), { title: `This month’s ${fmtCredits(allowance)} AI credits are in`, body: sub.planId === 'free' ? 'Free · 30 a month' : `${planLabel(sub)} · shared by the studio`, href: '/company/plan', actorId: null })
+  await notify('credits_renewed', runners.map((r) => r.id), { title: `This month’s ${fmtCredits(allowance)} AI tokens are in`, body: sub.planId === 'free' ? 'Free · 30 a month' : `${planLabel(sub)} · shared by the studio`, href: '/company/plan', actorId: null })
 }
 
 /**
@@ -201,7 +201,7 @@ export async function addTopUp(o: { by: string | null; at: number; credits?: num
     return writeRows(tx, b.planCredits + b.topupCredits, [{ memberId: o.by, actionKey: key, credits, reason: 'topup', refId: `topup:${randomUUID()}`, at: o.at }])
   })
   if (bal == null) return 0
-  await issueInvoice({ subscriptionId: null, forWhat: `${fmtCredits(credits)} AI credits${o.auto ? ' · auto top-up' : ''}`, amount: topupPrice(credits), start: o.at, end: o.at, at: o.at })
+  await issueInvoice({ subscriptionId: null, forWhat: `${fmtCredits(credits)} AI tokens${o.auto ? ' · auto top-up' : ''}`, amount: topupPrice(credits), start: o.at, end: o.at, at: o.at })
   await answerPoolAsks(o.by, o.auto ? 'an auto top-up' : 'a top-up')
   await withdrawStaleOffers().catch(() => 0)   // (pending modules S41b-4) "Only n left" ends with the top-up; welcome credits give way to bought ones
   return bal
@@ -234,14 +234,14 @@ export async function autoTopUp(at = Date.now()): Promise<number> {
   /* (pending modules S34) a real payment provider charges the card on file first; a refusal leaves the session failed and adds nothing (the
      next crossing tries again under its own count) — the demo charges nothing */
   if (!paymentsAreStandIn()) {
-    const paid = await paymentProvider().charge({ ref: id, amountCents: topupPrice(auto.credits), forWhat: `${fmtCredits(auto.credits)} AI credits · auto top-up` }).catch((e: unknown) => ({ error: e instanceof Error ? e.message : String(e) }))
+    const paid = await paymentProvider().charge({ ref: id, amountCents: topupPrice(auto.credits), forWhat: `${fmtCredits(auto.credits)} AI tokens · auto top-up` }).catch((e: unknown) => ({ error: e instanceof Error ? e.message : String(e) }))
     if ('error' in paid) { await db.update(billingCheckoutSessions).set({ status: 'failed' }).where(eq(billingCheckoutSessions.id, id)); console.error('[credits] the auto top-up’s charge was refused:', paid.error); return 0 }
   }
   const added = await addTopUp({ by: null, at, credits: auto.credits, auto: true })
   if (!added) return 0
   await db.update(billingCheckoutSessions).set({ status: 'completed', completedAt: sec(at), creditsGranted: auto.credits }).where(eq(billingCheckoutSessions.id, id))
   const owners = await db.select({ id: members.id }).from(members).where(and(eq(members.role, 'Owner'), eq(members.isActive, true)))
-  await notify('credit_receipt', owners.map((m) => m.id), { title: `Auto top-up · ${sgd2(topupPrice(auto.credits))}`, body: `${fmtCredits(auto.credits)} AI credits added — the studio fell under ${fmtCredits(auto.below)}. Top-ups never expire.`, href: '/company/plan/billing', actorId: null }).catch(() => {})
+  await notify('credit_receipt', owners.map((m) => m.id), { title: `Auto top-up · ${sgd2(topupPrice(auto.credits))}`, body: `${fmtCredits(auto.credits)} AI tokens added — the studio fell under ${fmtCredits(auto.below)}. Top-ups never expire.`, href: '/company/plan/billing', actorId: null }).catch(() => {})
   return auto.credits
 }
 
@@ -294,7 +294,7 @@ async function answerPoolAsks(by: string | null, how: string) {
   const at = new Date()
   await db.update(creditRequests).set({ status: 'granted', answeredBy: by, answeredAt: at }).where(inArray(creditRequests.id, open.map((r) => r.id)))
   const [who] = by ? await db.select({ name: members.name }).from(members).where(eq(members.id, by)) : []
-  await notify('credit_request_answered', open.map((r) => r.memberId), { title: `${who?.name ?? 'The studio'} added AI credits`, body: `Through ${how}. Press Generate again when you’re ready.`, href: null, actorId: by })
+  await notify('credit_request_answered', open.map((r) => r.memberId), { title: `${who?.name ?? 'The studio'} added AI tokens`, body: `Through ${how}. Press Generate again when you’re ready.`, href: null, actorId: by })
 }
 
 export type SpendOk = { ok: true; charged: number; counting: boolean; already?: boolean }
@@ -381,9 +381,9 @@ async function raiseAlerts(at: number) {
   const days = Math.max(1, (at - bal.periodStart.getTime()) / DAY), rate = Math.max(0, used) / days
   const runOut = rate > 0 && total > 0 ? new Date(at + (total / rate) * DAY) : null
   const when = runOut && runOut.getTime() < bal.periodEnd.getTime() ? ` — at this pace they run out around ${wallOf(runOut).day} ${studioLocale(runOut, { month: 'short' })}` : ''
-  if (total <= 0 && !sent.has('out')) due.push({ key: 'out', kind: 'credits_out', title: 'The studio is out of AI credits', body: 'AI tools are paused; nothing else is. Top up or change the plan.' })
-  else if (allowance > 0 && used >= allowance * 0.9 && !sent.has('90')) due.push({ key: '90', kind: 'credits_low', title: `90% of this month’s AI credits are used`, body: `${fmtCredits(total)} left${when}.` })
-  else if (allowance > 0 && used >= allowance * 0.75 && !sent.has('75')) due.push({ key: '75', kind: 'credits_low', title: `75% of this month’s AI credits are used`, body: `${fmtCredits(total)} left${when}.` })
+  if (total <= 0 && !sent.has('out')) due.push({ key: 'out', kind: 'credits_out', title: 'The studio is out of AI tokens', body: 'AI tools are paused; nothing else is. Top up or change the plan.' })
+  else if (allowance > 0 && used >= allowance * 0.9 && !sent.has('90')) due.push({ key: '90', kind: 'credits_low', title: `90% of this month’s AI tokens are used`, body: `${fmtCredits(total)} left${when}.` })
+  else if (allowance > 0 && used >= allowance * 0.75 && !sent.has('75')) due.push({ key: '75', kind: 'credits_low', title: `75% of this month’s AI tokens are used`, body: `${fmtCredits(total)} left${when}.` })
   if (!due.length) return
   for (const d of due) sent.add(d.key)
   if (d75(due)) sent.add('75')

@@ -391,7 +391,7 @@ export function XrayWorkspace({ data, leadId: initialLead, quoteId: initialQuote
 
                   <div className={styles.foot}>
                     <span className={styles.hint}>{ready ? XRAY_INTRO.check : hint}</span>   {/* (the calm UI build, 6-10) the intro's note, where it matters */}
-                    <Button onPress={() => { void compare() }} isDisabled={!ready || busy}>{`Compare · ${costOf('quote_digitize')} credits`}</Button>
+                    <Button onPress={() => { void compare() }} isDisabled={!ready || busy}>{`Compare · ${costOf('quote_digitize')} tokens`}</Button>
                   </div>
                 </>
               )}

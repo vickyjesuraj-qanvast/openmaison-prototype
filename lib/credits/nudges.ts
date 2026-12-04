@@ -201,7 +201,7 @@ export async function liveOffer(memberId: string): Promise<{ id: string; trigger
   const kept = st?.offerId ? keptOf(st) : null
   if (!st || !kept || kept.id !== st.offerId) return null
   if ((await currentPlan())?.planId !== 'free') return null
-  return { id: kept.id, trigger: kept.trigger, primary: kept.primary, label: kept.primary === 'topup' ? 'Buy AI credits' : 'See plans' }
+  return { id: kept.id, trigger: kept.trigger, primary: kept.primary, label: kept.primary === 'topup' ? 'Buy AI tokens' : 'See plans' }
 }
 
 /** The Owner answers an offer — See plans, Buy AI credits or Not now (1.0: the modal closed either way). The row leaves the bell; the record

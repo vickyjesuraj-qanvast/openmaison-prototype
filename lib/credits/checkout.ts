@@ -41,7 +41,7 @@ export async function finishCheckout(sessionId: string, o: { trial?: boolean } =
     await addTopUp({ by, at, credits })
     granted = credits
     await db.update(billingCheckoutSessions).set({ creditsGranted: granted }).where(eq(billingCheckoutSessions.id, sessionId))
-    await notify('credit_receipt', tell, { title: `Receipt · ${sgd2(topupPrice(credits))}`, body: `${fmtCredits(credits)} AI credits · top-ups never expire`, href: '/company/plan/billing', actorId: null })
+    await notify('credit_receipt', tell, { title: `Receipt · ${sgd2(topupPrice(credits))}`, body: `${fmtCredits(credits)} AI tokens · top-ups never expire`, href: '/company/plan/billing', actorId: null })
   } else {
     const plan = planRow(s.planId ?? 'free')
     /* the trial is chosen on the review step and checked again here: monthly Pro, once per studio (the website's rule) */
@@ -49,7 +49,7 @@ export async function finishCheckout(sessionId: string, o: { trial?: boolean } =
     const sub = await changePlan({ planId: plan.id, seats: s.seats, cycle: s.period === 'yearly' ? 'yearly' : 'monthly', trial, at, by, invoice: true })
     granted = allowanceFor(plan, sub.seats)
     await db.update(billingCheckoutSessions).set({ creditsGranted: granted }).where(eq(billingCheckoutSessions.id, sessionId))
-    if (sub.status !== 'trialing') await notify('credit_receipt', tell, { title: `Receipt · ${sgd2(priceFor(plan, sub.seats, sub.billingCycle as BillingCycle))}`, body: `${plan.name}${plan.id === 'pro_studio' ? ` · ${sub.seats} seats` : ''} · ${fmtCredits(granted)} AI credits a month`, href: '/company/plan/billing', actorId: null })
+    if (sub.status !== 'trialing') await notify('credit_receipt', tell, { title: `Receipt · ${sgd2(priceFor(plan, sub.seats, sub.billingCycle as BillingCycle))}`, body: `${plan.name}${plan.id === 'pro_studio' ? ` · ${sub.seats} seats` : ''} · ${fmtCredits(granted)} AI tokens a month`, href: '/company/plan/billing', actorId: null })
   }
   return { ok: true, granted, by }
 }

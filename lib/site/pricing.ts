@@ -60,9 +60,9 @@ export function freeCard(): PlanCard {
   const p = planRow('free')
   return {
     key: 'free', plan: 'free', name: p.name, tagline: PLAN_TAGLINE.free, price: sgd(0), per: 'forever', note: 'Any number of members', annual: null,
-    allowance: `${fmt(p.signupCreditGrant)} AI credits to start, then ${fmt(p.creditAllowance)} a month`, buys: `about ${fmt(aboutRenders(p.creditAllowance))} renders a month, shared by the studio`,
+    allowance: `${fmt(p.signupCreditGrant)} AI tokens to start, then ${fmt(p.creditAllowance)} a month`, buys: `about ${fmt(aboutRenders(p.creditAllowance))} renders a month, shared by the studio`,
     cta: 'Start for free', href: signUpFor('free'), fine: 'No card needed', popular: false,
-    list: ['Leads, quotes, contracts and projects', 'The client portal and Finance', 'Maison AI, and the AI tools on AI credits', ...(onboarding('free') ? [`Onboarding: ${onboarding('free')!.toLowerCase()}`] : [])],
+    list: ['Leads, quotes, contracts and projects', 'The client portal and Finance', 'Maison AI, and the AI tools on AI tokens', ...(onboarding('free') ? [`Onboarding: ${onboarding('free')!.toLowerCase()}`] : [])],
   }
 }
 
@@ -77,7 +77,7 @@ export function proCard(kind: 'pro_freelance' | 'pro_studio', cycle: BillingCycl
     key: 'pro', plan: kind, name: 'Pro', tagline: PLAN_TAGLINE.pro, price: sgd(priceFor(p, seats, cycle)), per: cycle === 'yearly' ? '/year' : '/month',
     note: studio ? `${seats} seats · ${sgd(p.monthlyPrice)} a month covers ${seats}, then ${sgd(p.extraSeatPriceCents ?? 0)} each` : '1 seat — for one person',
     annual: cycle === 'yearly' ? `${sgd(perMonthOnYearly(p, seats))} a month, saves ${sgd(yearlySaving(p, seats))}` : null,
-    allowance: `${fmt(credits)} AI credits a month${studio ? ', shared by the seats' : ''}`, buys: `about ${fmt(aboutRenders(credits))} renders`,
+    allowance: `${fmt(credits)} AI tokens a month${studio ? ', shared by the seats' : ''}`, buys: `about ${fmt(aboutRenders(credits))} renders`,
     cta: trial ? `Start ${p.trialPeriodDays}-day free trial` : `Choose ${studio ? 'Studio' : 'Freelance'}`, href: signUpFor(kind, cycle),
     fine: trial ? `Card up front · nothing charged for ${p.trialPeriodDays} days` : 'The free trial is for monthly plans',   // Plans' own words
     popular: planRow('pro_freelance').isHighlighted || planRow('pro_studio').isHighlighted,
@@ -90,7 +90,7 @@ export function maxCard(): PlanCard {
   const p = planRow('max')
   return {
     key: 'max', plan: 'max', name: p.name, tagline: PLAN_TAGLINE.max, price: 'Let’s talk', per: null, note: 'Priced per seat, against a signed agreement.', annual: null,
-    allowance: `${fmt(p.creditAllowance)} AI credits a month, per seat`, buys: `about ${fmt(aboutRenders(p.creditAllowance))} renders`,
+    allowance: `${fmt(p.creditAllowance)} AI tokens a month, per seat`, buys: `about ${fmt(aboutRenders(p.creditAllowance))} renders`,
     cta: 'Talk to us', href: null, fine: null, popular: false,
     list: ['Everything in Pro', ...maxAdds(), ...(onboarding('max') ? [`Onboarding: ${onboarding('max')!.toLowerCase()}`] : [])],
   }
@@ -119,7 +119,7 @@ export const MONTHS = (() => {
 
 /** Top-ups: any amount on the grid, at one price per credit — the quick amounts priced. */
 export const TOPUP = {
-  line: `Top up any amount from ${fmt(TOPUP_MIN)} to ${fmt(TOPUP_MAX)} AI credits, at ${sgd(TOPUP_CENTS_PER_CREDIT * 100)} per 100. Top-ups never expire, on any plan.`,
+  line: `Top up any amount from ${fmt(TOPUP_MIN)} to ${fmt(TOPUP_MAX)} AI tokens, at ${sgd(TOPUP_CENTS_PER_CREDIT * 100)} per 100. Top-ups never expire, on any plan.`,
   picks: TOPUP_PICKS.map((n) => ({ credits: fmt(n), price: sgd(topupPrice(n)) })),
 }
 
@@ -131,8 +131,8 @@ export const QUESTIONS: { q: string; a: string }[] = (() => {
   const free = planRow('free'), studio = planRow('pro_studio')
   const visitor = [
     { q: 'Do I need a card to start?', a: `No. Free needs no card. Pro’s ${studio.trialPeriodDays}-day free trial takes one up front and charges it only once the trial ends.` },
-    { q: 'Can the whole team use Free?', a: `Yes — Free asks no seat. Its ${fmt(free.signupCreditGrant)} AI credits to start, then ${fmt(free.creditAllowance)} a month, are the studio’s, shared by everyone in it. Pro — Studio gives every seat its own month of credits, pooled for the team.` },
-    { q: 'What happens to AI credits we don’t use?', a: 'A month’s credits refresh on the same day each month, and unused ones don’t carry over. Top-ups never expire — this month’s credits are used first.' },
+    { q: 'Can the whole team use Free?', a: `Yes — Free asks no seat. Its ${fmt(free.signupCreditGrant)} AI tokens to start, then ${fmt(free.creditAllowance)} a month, are the studio’s, shared by everyone in it. Pro — Studio gives every seat its own month of tokens, pooled for the team.` },
+    { q: 'What happens to AI tokens we don’t use?', a: 'A month’s tokens refresh on the same day each month, and unused ones don’t carry over. Top-ups never expire — this month’s tokens are used first.' },
     { q: 'Is annual cheaper?', a: `Annual is ${12 - MONTHS_FREE} months’ price for 12 — ${MONTHS_FREE === 1 ? 'one month' : `${MONTHS_FREE} months`} free.` },
   ]
   return [FAQ[0]!, visitor[0]!, FAQ[1]!, visitor[1]!, FAQ[2]!, visitor[2]!, FAQ[3]!, visitor[3]!, FAQ[4]!].filter(Boolean)
@@ -145,11 +145,11 @@ export const PRICING_WORDS = {
   taxLine: 'Prices in S$, before GST · Cancel anytime',
   compareLink: 'Compare every feature',
   toolsTitle: 'Every tool, from day one.',
-  toolsLede: 'Every plan opens every module. Pro adds the features below and a bigger month of AI credits.',
-  creditsTitle: 'How AI credits work',
-  creditsLede: 'AI credits pay for AI work, and nothing else. Leads, quotes, contracts and projects are never counted, on any plan — and every button shows its cost before you press it.',
-  actionsTitle: 'AI credits per action',
-  monthTitle: 'What a month of AI credits buys',
+  toolsLede: 'Every plan opens every module. Pro adds the features below and a bigger month of AI tokens.',
+  creditsTitle: 'How AI tokens work',
+  creditsLede: 'AI tokens pay for AI work, and nothing else. Leads, quotes, contracts and projects are never counted, on any plan — and every button shows its cost before you press it.',
+  actionsTitle: 'AI tokens per action',
+  monthTitle: 'What a month of AI tokens buys',
   topupTitle: 'Need a few more?',
   compareTitle: 'Compare plans and features',
   faqTitle: 'Questions',

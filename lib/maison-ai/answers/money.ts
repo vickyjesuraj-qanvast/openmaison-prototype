@@ -187,28 +187,28 @@ export async function creditsAnswer(c: Ctx, question: string): Promise<MaisonAns
   const { fmtCredits, runOutAt } = await import('@/lib/credits/model')
   const s = await fetchCreditSummary(c.now)
   const q = question.toLowerCase()
-  const link = c.acct ? undefined : { label: 'Open Plan & AI credits', href: go(c, '/company/plan') }
+  const link = c.acct ? undefined : { label: 'Open Plan & AI tokens', href: go(c, '/company/plan') }
   const refresh = studioLocale(s.periodEnd, { day: 'numeric', month: 'long' })   // (Vicky's fixes 2026-11-26 — one clock)
   if (/\bwho\b[^.?!]{0,20}\b(used|uses|spent|most)\b/.test(q)) {
     /* (S42 D-13) "AI credits" — the house word, every time */
-    if (s.balance === null) return { title: 'Owners and Admins see who used what', text: `You have used ${fmtCredits(s.memberUsed)} AI credits this month${s.memberCap != null ? ` of your ${fmtCredits(s.memberCap)}` : ''}.`, link }
+    if (s.balance === null) return { title: 'Owners and Admins see who used what', text: `You have used ${fmtCredits(s.memberUsed)} AI tokens this month${s.memberCap != null ? ` of your ${fmtCredits(s.memberCap)}` : ''}.`, link }
     const { fetchUsage } = await import('@/lib/credits/queries')
     const u = await fetchUsage('this', c.now)
     const used = u.members.filter((m) => m.used > 0).sort((a, b) => b.used - a.used)
     const top = used[0]?.used ?? 0
-    return { title: used.length ? `${used[0]!.name.split(' ')[0]} used the most this month` : 'Nobody has used AI credits this month', text: 'This month’s AI credits, by member — renders and quote reads.',
-      rows: used.slice(0, 8).map((m) => ({ ...row(c, m.id, m.name, `${fmtCredits(m.used)} AI credits · ${[m.renders ? plural(m.renders, 'render') : null, m.quotes ? plural(m.quotes, 'quote read') : null].filter(Boolean).join(' · ') || 'nothing yet'}`, '/company/plan'), share: top ? m.used / top : 0 })), link }
+    return { title: used.length ? `${used[0]!.name.split(' ')[0]} used the most this month` : 'Nobody has used AI tokens this month', text: 'This month’s AI tokens, by member — renders and quote reads.',
+      rows: used.slice(0, 8).map((m) => ({ ...row(c, m.id, m.name, `${fmtCredits(m.used)} AI tokens · ${[m.renders ? plural(m.renders, 'render') : null, m.quotes ? plural(m.quotes, 'quote read') : null].filter(Boolean).join(' · ') || 'nothing yet'}`, '/company/plan'), share: top ? m.used / top : 0 })), link }
   }
   if (/\b(refresh|refreshes|reset|resets|renew|renews|top up again)\b/.test(q)) return { title: `They refresh on ${refresh}`, text: s.balance === null
-      ? `The studio’s month of AI credits starts again then — ${s.owner.name} manages them. You have used ${fmtCredits(s.memberUsed)} AI credits this month.`
+      ? `The studio’s month of AI tokens starts again then — ${s.owner.name} manages them. You have used ${fmtCredits(s.memberUsed)} AI tokens this month.`
       : `${fmtCredits(s.balance)} left now. On ${refresh} the plan’s ${fmtCredits(s.allowance ?? 0)} for the month arrive; top-ups never run out.`, link }
-  if (s.balance === null) return { title: `You have used ${fmtCredits(s.memberUsed)} AI credits this month`, text: `${s.memberCapRemaining != null ? `${fmtCredits(s.memberCapRemaining)} left of your monthly limit. ` : ''}The studio’s AI credits refresh on ${refresh} — ${s.owner.name} manages them.`, link }
+  if (s.balance === null) return { title: `You have used ${fmtCredits(s.memberUsed)} AI tokens this month`, text: `${s.memberCapRemaining != null ? `${fmtCredits(s.memberCapRemaining)} left of your monthly limit. ` : ''}The studio’s AI tokens refresh on ${refresh} — ${s.owner.name} manages them.`, link }
   const out = runOutAt({ used: s.usedThisPeriod ?? 0, balance: s.balance, periodStart: s.periodStart, periodEnd: s.periodEnd, now: c.now })
   const rows: MaisonRow[] = [
     row(c, 'plan', `${fmtCredits(s.planCredits ?? 0)} from the plan · ${fmtCredits(s.topupCredits ?? 0)} top-up`, `Top-ups never run out`, null),
     row(c, 'used', `${fmtCredits(s.usedThisPeriod ?? 0)} used this month`, `Of ${fmtCredits(s.allowance ?? 0)} on ${s.planName}`, null),
   ]
-  return { title: `${fmtCredits(s.balance)} AI credits left`, text: out ? `At this month’s pace they run out around ${studioLocale(out, { day: 'numeric', month: 'long' })} — before they refresh on ${refresh}.` : `At this month’s pace they last until they refresh on ${refresh}.`, rows, link }
+  return { title: `${fmtCredits(s.balance)} AI tokens left`, text: out ? `At this month’s pace they run out around ${studioLocale(out, { day: 'numeric', month: 'long' })} — before they refresh on ${refresh}.` : `At this month’s pace they last until they refresh on ${refresh}.`, rows, link }
 }
 
 export async function planAnswer(c: Ctx, question: string): Promise<MaisonAnswer> {
@@ -225,5 +225,5 @@ export async function planAnswer(c: Ctx, question: string): Promise<MaisonAnswer
   const fit = planRow(suggestedPlan(s.activeMembers))
   const block = planBlock(now, s.activeMembers)
   return { title: fit.id === now.id ? `${now.name} fits you` : `${fit.name} fits ${s.activeMembers === 1 ? 'one person' : `${s.activeMembers} members`}`,
-    text: `${block ? `${block} ` : ''}You are on ${now.name}. For ${s.activeMembers === 1 ? 'one person' : 'a team'}, ${fit.name} — ${fit.creditAllowance.toLocaleString('en-SG')} AI credits a seat each month. Max is arranged through Talk to us.`, link }
+    text: `${block ? `${block} ` : ''}You are on ${now.name}. For ${s.activeMembers === 1 ? 'one person' : 'a team'}, ${fit.name} — ${fit.creditAllowance.toLocaleString('en-SG')} AI tokens a seat each month. Max is arranged through Talk to us.`, link }
 }

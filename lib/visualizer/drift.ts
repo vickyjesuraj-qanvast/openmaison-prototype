@@ -73,7 +73,7 @@ export function coerceDriftReport(raw: unknown): DriftReport {
 export type DriftRepair = { words: string; credits: number }
 export const REPAIRED_WORDS = 'The camera had moved from your photo — lined up again'
 /** The fault stayed: the repair couldn't be paid for. */
-export const UNPAID_WORDS = `The camera moved from your photo — lining it up needs ${costOf('render_repair')} AI credits`
+export const UNPAID_WORDS = `The camera moved from your photo — lining it up needs ${costOf('render_repair')} AI tokens`
 /** The fault stayed: the repair didn't read better than the render (it is kept as it came). */
 export const UNREPAIRED_WORDS = 'The camera moved from your photo — check it before you show it'
 

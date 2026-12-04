@@ -478,7 +478,7 @@ export function attachAnswer(c: Ctx): MaisonAnswer {
   if (c.acct) return { title: 'Not for Accounting', text: ON_LEADS }
   return { title: 'These read a file for you', text: 'Maison AI doesn’t take files in this box yet — each tool below reads them, and says what a read costs before it starts.',
     rows: [
-      row(c, 'xray', 'Compare a competitor’s quote', 'Quote X-Ray reads their spreadsheet or PDF beside yours — no AI credits', '/quote-x-ray'),   // (pending modules S21) what it truly reads; a photo needs the developers' reader
+      row(c, 'xray', 'Compare a competitor’s quote', 'Quote X-Ray reads their spreadsheet or PDF beside yours — no AI tokens', '/quote-x-ray'),   // (pending modules S21) what it truly reads; a photo needs the developers' reader
       row(c, 'upload', 'Turn a quote you have into an OpenMaison quote', 'Apps › Quotes › Create Quote › Upload a quote', '/quotes'),
       row(c, 'render', 'Render a room from a photo', 'The AI Visualizer finds its surfaces and repaints them', '/visualizer?new=1'),
       row(c, 'plan', 'Turn a floor plan into a 3D layout', 'The 3D Space Planner, from a flat template or your plan', '/planner?new=1'),
@@ -489,7 +489,7 @@ export function attachAnswer(c: Ctx): MaisonAnswer {
 
 /** Where Write with AI is, and what it does — asked in words where the page has no suggestion for it. Nothing here writes. */
 export function writingAnswer(c: Ctx): MaisonAnswer {
-  const how = 'Improve the writing · Shorten · Add what’s missing · Rewrite from the records · Plain English. You read the change first, word by word; nothing goes in until you press Use these words, and Undo takes it back. It works by rule from your records — no AI credits.'
+  const how = 'Improve the writing · Shorten · Add what’s missing · Rewrite from the records · Plain English. You read the change first, word by word; nothing goes in until you press Use these words, and Undo takes it back. It works by rule from your records — no AI tokens.'
   if (c.acct) return { title: 'Write with AI sits beside the words', text: `On a purchase order’s message to the vendor, press Write with AI under the message: ${how}` }
   return { title: 'Write with AI sits beside the words', text: `Open the words you want to change and press Write with AI there: ${how}`,
     rows: [

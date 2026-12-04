@@ -238,7 +238,7 @@ export function CreateQuoteModal({ open, leadName, leadId = null, templates, now
               mode.kind === 'draft' ? (
                 <>
                   <Button variant="secondary" appearance="outlined" onPress={() => setMode({ kind: 'rail' })}>Cancel</Button>
-                  <Button onPress={() => { void createFromDraft() }} isDisabled={!shown?.plan?.groups.length} data-testid="draft-create">{`Create the quote · ${costOf('quote_draft')} credits`}</Button>
+                  <Button onPress={() => { void createFromDraft() }} isDisabled={!shown?.plan?.groups.length} data-testid="draft-create">{`Create the quote · ${costOf('quote_draft')} tokens`}</Button>
                 </>
               ) : mode.kind === 'upload' ? (
                 <>
@@ -301,7 +301,7 @@ export function CreateQuoteModal({ open, leadName, leadId = null, templates, now
                     <div className={styles.phoneRow} data-testid="upload-quote-row">
                       <button type="button" className={styles.phoneMain} onClick={onUpload ? chooseFile : comingSoon}>
                         <span className={styles.glyph}><Icon name="upload_file" size={20} weight={300} /></span>
-                        <span className={styles.rowText}><span className={styles.rowTitle}>Upload a quote</span><span className={styles.rowDesc}>{`Spreadsheet or PDF · ${costOf('quote_digitize')} credits`}</span></span>
+                        <span className={styles.rowText}><span className={styles.rowTitle}>Upload a quote</span><span className={styles.rowDesc}>{`Spreadsheet or PDF · ${costOf('quote_digitize')} tokens`}</span></span>
                         <span className={styles.trail}><Icon name="chevron_right" size={24} /></span>
                       </button>
                     </div>
@@ -310,7 +310,7 @@ export function CreateQuoteModal({ open, leadName, leadId = null, templates, now
                         <button type="button" className={styles.phoneMain} onClick={openDraft}>
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <span className={styles.glyph}><img src="/figma-assets/maison-ai-mark.svg" alt="" /></span>
-                          <span className={styles.rowText}><span className={styles.rowTitle}>Draft with Maison AI</span><span className={styles.rowDesc}>{`Describe the scope · ${costOf('quote_draft')} credits`} — a first cut from your Price book{priceBookCount ? ` (${priceBookCount} approved items)` : ''}</span></span>   {/* (the restore 2026-10-31, R-202) the book's count again */}
+                          <span className={styles.rowText}><span className={styles.rowTitle}>Draft with Maison AI</span><span className={styles.rowDesc}>{`Describe the scope · ${costOf('quote_draft')} tokens`} — a first cut from your Price book{priceBookCount ? ` (${priceBookCount} approved items)` : ''}</span></span>   {/* (the restore 2026-10-31, R-202) the book's count again */}
                           <span className={styles.trail}><Icon name="chevron_right" size={24} /></span>
                         </button>
                       </div>
@@ -350,7 +350,7 @@ export function CreateQuoteModal({ open, leadName, leadId = null, templates, now
                    dropped file is read as a chosen one — the same read, the same 5 AI credits, said on the box as on the row's chip */
                 <section className={styles.block} aria-label="Upload a quote" data-testid="upload-quote-choose">
                   <p className={styles.uploadHelp}>Bring in an existing quote’s lines from a spreadsheet or a PDF — we read them into editable line items</p>
-                  <Dropzone title={<>Drop the quote here or <b>browse</b></>} helper={`Spreadsheet or PDF · ${costOf('quote_digitize')} credits`} accept={UPLOAD_ACCEPT} label="Upload a quote"
+                  <Dropzone title={<>Drop the quote here or <b>browse</b></>} helper={`Spreadsheet or PDF · ${costOf('quote_digitize')} tokens`} accept={UPLOAD_ACCEPT} label="Upload a quote"
                             onBrowse={chooseFile} onPick={(f) => { if (f) void pickFile(f) }} />
                 </section>
               ) : mode.kind === 'upload' ? (
@@ -365,7 +365,7 @@ export function CreateQuoteModal({ open, leadName, leadId = null, templates, now
                     </>
                   ) : (
                     <>
-                      <p className={styles.uploadNote} role="status" data-tone="error"><Icon name="error" size={20} weight={300} /><span>We couldn’t read {mode.name}.{mode.refunded > 0 ? ` Your ${mode.refunded} AI credits are back.` : ''}</span></p>
+                      <p className={styles.uploadNote} role="status" data-tone="error"><Icon name="error" size={20} weight={300} /><span>We couldn’t read {mode.name}.{mode.refunded > 0 ? ` Your ${mode.refunded} AI tokens are back.` : ''}</span></p>
                       <p className={styles.uploadHelp}>{unreadHelp(mode.read, 'or start from a blank quote')}</p>
                       <span><Button variant="secondary" appearance="outlined" iconStart={<Icon name="upload_file" size={20} />} onPress={chooseFile}>Choose another file</Button></span>
                     </>
@@ -440,7 +440,7 @@ export function CreateQuoteModal({ open, leadName, leadId = null, templates, now
                         <span className={styles.rowText}>
                           {/* (pending modules S04 — card: "its chip says 'PDF · XLS · JPG' on a 5-credit press, so fix the words") what it truly reads: a spreadsheet
                               of the quote's lines; a PDF or a photo needs the developers' document reader (only the demo's reference quotes read today) */}
-                          <span className={styles.rowTitle}>Upload a quote <span className={styles.rowTag}>{`Spreadsheet or PDF · ${costOf('quote_digitize')} credits`}</span></span>
+                          <span className={styles.rowTitle}>Upload a quote <span className={styles.rowTag}>{`Spreadsheet or PDF · ${costOf('quote_digitize')} tokens`}</span></span>
                           <span className={styles.rowDesc}>Bring in an existing quote’s lines from a spreadsheet or a PDF — we read them into editable line items</span>
                         </span>
                         <span className={styles.trail}><Icon name="chevron_right" size={24} /></span>
@@ -453,7 +453,7 @@ export function CreateQuoteModal({ open, leadName, leadId = null, templates, now
                           {/* (REG-403) The 1.0 row says "your 8-item price book" — the count is the studio's Price book items (price_book_items). (The restore
                               2026-10-31, R-202) the count again; "a quote by trade" is the calm build's word for "a categorized quote".
                               (Round 19, DOC-15 — REG-8103) the count says what it counts: "(106 approved items)", the live set the draft reads from) */}
-                          <span className={styles.rowDesc}>{`Describe the scope · ${costOf('quote_draft')} credits`} — we draft a quote by trade from your Price book{priceBookCount ? ` (${priceBookCount} approved items)` : ''}</span>
+                          <span className={styles.rowDesc}>{`Describe the scope · ${costOf('quote_draft')} tokens`} — we draft a quote by trade from your Price book{priceBookCount ? ` (${priceBookCount} approved items)` : ''}</span>
                         </span>
                         <span className={styles.trail}><Icon name="chevron_right" size={24} /></span>
                       </button> : null}

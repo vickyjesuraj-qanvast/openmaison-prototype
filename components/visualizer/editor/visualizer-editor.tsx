@@ -302,7 +302,7 @@ function Editor({ data, from, initialRoom, initialVersion, initialPin, initialNo
       if (!back) return why
       /* T-24: "Couldn’t render this one — your 20 AI credits are back. Please try again." */
       const plain = / — please try again\.$/.exec(why)
-      return plain ? `${why.slice(0, plain.index)} — your ${fmtCredits(back)} AI credits are back. Please try again.` : `${why} Your ${fmtCredits(back)} AI credits are back.`
+      return plain ? `${why.slice(0, plain.index)} — your ${fmtCredits(back)} AI tokens are back. Please try again.` : `${why} Your ${fmtCredits(back)} AI tokens are back.`
     }
     /* (F071) several versions are kept together — the last step says so; (pending modules S20) a guarded pass checks the room's shape
        before it keeps (1.0's "Checking placement…") — the timer stops short of that step, which the check itself shows */

@@ -40,10 +40,10 @@ import { useResetPrototype } from '@/components/maison-ai/reset-prototype'   // 
 /* (the consistency round 2026-11-25 — REG-6393, A2-21 · A3-17) the lines say what the plan is, never "in the rail" (a phone has none), and fit the
    menu's 288 — "Upgrade in the rail · 30 AI credits a …" was cut */
 const DEMO_PLANS: { key: DemoPlan; label: string; help: string }[] = [
-  { key: 'free', label: 'Free', help: '30 AI credits a month · Upgrade' },
+  { key: 'free', label: 'Free', help: '30 AI tokens a month · Upgrade' },
   { key: 'trial', label: 'Pro — Studio · trial', help: '14 days free, then monthly' },
-  { key: 'pro', label: 'Pro — Studio', help: 'The base plan · your AI credits' },
-  { key: 'low', label: 'Almost out', help: '15 AI credits left · the warnings' },
+  { key: 'pro', label: 'Pro — Studio', help: 'The base plan · your AI tokens' },
+  { key: 'low', label: 'Almost out', help: '15 AI tokens left · the warnings' },
   { key: 'past_due', label: 'Payment failed', help: 'Pro in its 14 days of grace' },
   { key: 'not_counting', label: 'Not counted yet', help: 'AI tools free for a month’s notice' },
 ]

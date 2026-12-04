@@ -162,18 +162,18 @@ export function GenerateFooter({ changes, onClear, intent, variants, onVariants,
         </span>
       </Tooltip>
       {/* (pending modules S20 — the drift guard, 1.0's render_repair) the one charge Generate can add after the press, said where the prices are */}
-      {price?.per && price.repair ? <span className={styles.optsText} data-testid="viz-repair-note">If the camera moves in a version, it’s lined up with your photo again — {fmtN(price.repair)} AI credits a version</span> : null}
+      {price?.per && price.repair ? <span className={styles.optsText} data-testid="viz-repair-note">If the camera moves in a version, it’s lined up with your photo again — {fmtN(price.repair)} AI tokens a version</span> : null}
     </div>
   )
   const errorLine = error ? <span className={styles.error} role="alert" data-testid="viz-error"><Icon name="error" size={16} weight={300} /><ConnectionWords>{error}</ConnectionWords></span> : null
   /* (REG-704) the chip rides on the button while it can run; the words say the price for a screen reader (the chip is decorative) */
   const priced = !!price && !!intent.kind && !busy
   const chip = priced ? <CostChip n={price.cost} /> : undefined
-  const priceWords = priced ? ` · ${fmtN(price.cost)} AI credits` : ''
+  const priceWords = priced ? ` · ${fmtN(price.cost)} AI tokens` : ''
   const shortLine = priced && price.short && !error ? <span className={styles.short} role="status" data-testid="viz-short">{price.short}</span> : null
   /* (simplicity pass · REG-704) how many versions, how fine, the price and what's left after it — in one sentence: the line under Generate
      at a desk (the restore 2026-10-31, R-339), the compact go line's tune button's tooltip (the calm UI build 2026-10-27, 6-04 · W-248) */
-  const summary = `Makes ${!oneOnly ? `${variants} ${variants === 1 ? 'version' : 'versions'}` : '1 version'} · ${quality === 'high' ? 'High quality' : 'Fast'}${priced ? ` · ${fmtN(price.cost)} AI credits${price.left != null ? ` · ${fmtN(price.left)} left after` : ''}` : ''}`
+  const summary = `Makes ${!oneOnly ? `${variants} ${variants === 1 ? 'version' : 'versions'}` : '1 version'} · ${quality === 'high' ? 'High quality' : 'Fast'}${priced ? ` · ${fmtN(price.cost)} AI tokens${price.left != null ? ` · ${fmtN(price.left)} left after` : ''}` : ''}`
   if (compact) {
     /* what went wrong, or why Generate waits: beside the button when nothing is picked, else on its own line under the row */
     const status = errorLine ?? shortLine ?? (reason && !intent.kind ? <span className={styles.compactText}>{reason}</span> : null)

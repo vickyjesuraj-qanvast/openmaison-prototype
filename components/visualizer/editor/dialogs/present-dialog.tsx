@@ -198,7 +198,7 @@ export function PresentDialog({ open, onClose, room, original, versions, start, 
                 : <span className={styles.hint}>{cur.v ? 'A whole-room look.' : 'The room as it was photographed.'}</span>}
               {/* (F064) what the pass could not do, said beside what it was asked — the studio's own view, never the client's */}
               {caveat ? <span className={styles.hint} data-tone="warn" data-testid="viz-present-caveat"><Icon name="info" size={16} weight={300} /> {caveat}</span> : null}
-              {repair ? <span className={styles.hint} data-testid="viz-present-repair"><Icon name="check_circle" size={16} weight={300} /> {repair.words}{repair.credits > 0 ? ` · ${fmtCredits(repair.credits)} AI credits` : ''}</span> : null}
+              {repair ? <span className={styles.hint} data-testid="viz-present-repair"><Icon name="check_circle" size={16} weight={300} /> {repair.words}{repair.credits > 0 ? ` · ${fmtCredits(repair.credits)} AI tokens` : ''}</span> : null}
             </div>
             {carried.length ? (
               <div className={styles.section} data-testid="viz-present-everything">

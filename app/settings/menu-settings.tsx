@@ -451,7 +451,7 @@ const SETTINGS_HELD_NOTE = PLACES.company.help ?? 'Ticks: who opens its pages'
 /** (One Settings landing 2026-11-28, REG-7169 — the review: "the ticks don't say what they do") what the Settings row's ticks open, named in full
     behind its ⓘ: the line under the row has room for a few words only *(invented copy)* */
 /* (REG-7169) one line on a hover when it was written — (REG-7196) the house tooltip now wraps a long one at 320 under a pointer too */
-const SETTINGS_TICKS_TIP = 'Its ticks open Profile, Plan & AI credits, Client portal, Integrations, Members, Questionnaire, Templates, Price book and Materials. The rules stay open to all.'
+const SETTINGS_TICKS_TIP = 'Its ticks open Profile, Plan & AI tokens, Client portal, Integrations, Members, Questionnaire, Templates, Price book and Materials. The rules stay open to all.'
 
 /** One place's row: its handle, glyph and name (with where it stands), a box per ticked role, the Owners' fixed mark, its ⋮. */
 function PlaceRow({ k, s, drag, onDrop, onNudge, tick, counts, canManage, menu, onTurnOn }: {

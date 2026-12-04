@@ -92,12 +92,12 @@ export const EVENTS: EventDef[] = [
   { key: 'render_feedback', label: 'A client responds to shared versions', help: 'A favourite, a note, a pin or a call back on the versions link.',   /* (the calm UI build 2026-10-27, 6-07) "version" — the app's word */ who: 'The lead’s or project’s members and whoever shared the link', icon: 'wand_shine' },
   /* (REG-703, AI credits Q-35 · Q-38) The heads-up and the asks: steps at 75% and 90% of the month and at 0, a member's ask and its answer,
      the month's credits, a failed payment and a receipt. None of them existed in 1.0 (B §6). */
-  { key: 'credits_low', label: 'AI credits are running low', help: 'At 75% and 90% of the month’s AI credits, with the date they run out at this pace.', who: 'Owners and Admins', icon: 'hourglass_top' },
-  { key: 'credits_out', label: 'The studio is out of AI credits', help: 'AI tools pause until you top up or the month refreshes.', who: 'Owners and Admins', icon: 'warning' },
-  { key: 'credit_request', label: 'A member asks for more AI credits', help: 'The studio is out, or their monthly limit is used.', who: 'The Owner', icon: 'person' },
-  { key: 'credit_request_answered', label: 'Your ask for AI credits is answered', help: 'Credits added, or your monthly limit raised.', who: 'Whoever asked', icon: 'verified' },
-  { key: 'credit_amount_reached', label: 'A member uses their monthly AI credits', help: 'Their monthly limit is reached; the studio’s credits are untouched.',   /* (the calm UI build 2026-10-27, B5's request) one word for a member's cap: "monthly limit" */ who: 'The Owner', icon: 'hourglass_top' },
-  { key: 'credits_renewed', label: 'This month’s AI credits are in', help: 'The plan’s credits refresh on its date each month.', who: 'Owners and Admins', icon: 'diamond' },
+  { key: 'credits_low', label: 'AI tokens are running low', help: 'At 75% and 90% of the month’s AI tokens, with the date they run out at this pace.', who: 'Owners and Admins', icon: 'hourglass_top' },
+  { key: 'credits_out', label: 'The studio is out of AI tokens', help: 'AI tools pause until you top up or the month refreshes.', who: 'Owners and Admins', icon: 'warning' },
+  { key: 'credit_request', label: 'A member asks for more AI tokens', help: 'The studio is out, or their monthly limit is used.', who: 'The Owner', icon: 'person' },
+  { key: 'credit_request_answered', label: 'Your ask for AI tokens is answered', help: 'Tokens added, or your monthly limit raised.', who: 'Whoever asked', icon: 'verified' },
+  { key: 'credit_amount_reached', label: 'A member uses their monthly AI tokens', help: 'Their monthly limit is reached; the studio’s tokens are untouched.',   /* (the calm UI build 2026-10-27, B5's request) one word for a member's cap: "monthly limit" */ who: 'The Owner', icon: 'hourglass_top' },
+  { key: 'credits_renewed', label: 'This month’s AI tokens are in', help: 'The plan’s tokens refresh on its date each month.', who: 'Owners and Admins', icon: 'diamond' },
   { key: 'payment_failed', label: 'A payment for the plan doesn’t go through', help: 'The plan stays until the grace date; update the card before then.', who: 'The Owner', icon: 'credit_card' },
   { key: 'credit_receipt', label: 'A receipt for a purchase', help: 'A plan, a seat or a top-up — with its tax invoice.', who: 'Whoever bought it, and the Owner', icon: 'receipt_long' },
   /* (UX audit 2026-09-30, T8) Comments were silent: a task's comment reaches its members, a file's the lead's team — never the author. */
@@ -215,7 +215,7 @@ export const EVENTS: EventDef[] = [
   /* (pending modules S37 — 1.0's /verify promised "You'll be notified via email and in-app notification" and sent neither) (invented copy) */
   { key: 'listing_answered', label: 'Qanvast answers your listing application', help: 'Your studio is listed, or Qanvast asks for changes — on Settings › Profile.', who: 'Owners and Admins', icon: 'verified' },
   /* (pending modules S41b-4 — 1.0's plg upgrade nudges, a modal there; here one quiet row with its one way on and Not now) (invented copy) */
-  { key: 'upgrade_offer', label: 'An offer to move to Pro', help: 'On Free only, at a quiet moment — a second render, the first quote read, a teammate joining, AI credits running low. In the app only.', who: 'The Owner', icon: 'diamond' },
+  { key: 'upgrade_offer', label: 'An offer to move to Pro', help: 'On Free only, at a quiet moment — a second render, the first quote read, a teammate joining, AI tokens running low. In the app only.', who: 'The Owner', icon: 'diamond' },
 ]
 /** (pending modules S41b-4) Notices that stay in the app — 1.0 never sent an upgrade offer by email or WhatsApp, so the studio's table offers
     neither channel for them, the rules never carry one, and a daily summary leaves them out. */
@@ -404,7 +404,7 @@ export const FIELDS: { key: string; label: string }[] = [
   { key: '{stage}', label: 'The lead’s new stage' }, { key: '{task}', label: 'The task’s title' },   /* (REG-608) */
   { key: '{when}', label: 'When it is due' },   /* (S42 audit A-09) */
   { key: '{item}', label: 'The price book item' },   /* (REG-652) */
-  { key: '{credits}', label: 'The AI credits' }, { key: '{amount}', label: 'The amount paid' },   /* (REG-703) */
+  { key: '{credits}', label: 'The AI tokens' }, { key: '{amount}', label: 'The amount paid' },   /* (REG-703) */
   { key: '{comment}', label: 'The comment’s first words' }, { key: '{file}', label: 'The file’s name' },   /* (UX audit 2026-09-30, T8) */
   { key: '{update}', label: 'The project update’s title' }, { key: '{note}', label: 'The reason it was sent back' },   /* (REG-954) */
   { key: '{choice}', label: 'The choice and the option picked' },   /* (Projects round 8) */
@@ -472,21 +472,21 @@ export const DEFAULT_TEMPLATES: MessageTemplate[] = [
   T('render_feedback', 'whatsapp', '', '{lead_name} responded to the versions you shared from {studio}: {link}'),   // (the calm UI build 2026-10-27, 6-07)
   T('render_feedback', 'email', '{lead_name} responded to your versions', 'Hi {member},\n\n{lead_name} responded to the versions you shared. Open the design to see what they said: {link}\n\n{studio}'),
   /* (REG-703) */
-  T('credits_low', 'email', 'AI credits are running low at {studio}', 'Hi {member},\n\n{studio} has {credits} AI credits left this month. Top up or change the plan before they run out: {link}\n\n{studio}'),
-  T('credits_low', 'whatsapp', '', '{studio} has {credits} AI credits left this month: {link}'),
-  T('credits_out', 'email', '{studio} is out of AI credits', 'Hi {member},\n\nThe AI tools are paused until you top up or the month refreshes — nothing else stops. Add AI credits: {link}\n\n{studio}'),
-  T('credits_out', 'whatsapp', '', '{studio} is out of AI credits. AI tools are paused — top up here: {link}'),
-  T('credit_request', 'email', '{actor} asks for more AI credits', 'Hi {member},\n\n{actor} asked for more AI credits. Raise their monthly limit or top up: {link}\n\n{studio}'),
-  T('credit_request', 'whatsapp', '', '{actor} asks for more AI credits at {studio}: {link}'),
-  T('credit_request_answered', 'email', 'More AI credits', 'Hi {member},\n\n{actor} answered your ask for AI credits. Press Generate again when you’re ready: {link}\n\n{studio}'),
-  T('credit_request_answered', 'whatsapp', '', '{actor} answered your ask for AI credits at {studio}.'),
-  T('credit_amount_reached', 'email', '{actor} used their monthly AI credits', 'Hi {member},\n\n{actor} has used their monthly AI credits. The studio’s credits are untouched. Raise their amount if they need more: {link}\n\n{studio}'),
-  T('credit_amount_reached', 'whatsapp', '', '{actor} used their monthly AI credits at {studio}: {link}'),
-  T('credits_renewed', 'email', 'This month’s AI credits are in', 'Hi {member},\n\n{studio}’s {credits} AI credits for this month are in. See the month: {link}\n\n{studio}'),
-  T('credits_renewed', 'whatsapp', '', '{studio}’s {credits} AI credits for this month are in.'),
+  T('credits_low', 'email', 'AI tokens are running low at {studio}', 'Hi {member},\n\n{studio} has {credits} AI tokens left this month. Top up or change the plan before they run out: {link}\n\n{studio}'),
+  T('credits_low', 'whatsapp', '', '{studio} has {credits} AI tokens left this month: {link}'),
+  T('credits_out', 'email', '{studio} is out of AI tokens', 'Hi {member},\n\nThe AI tools are paused until you top up or the month refreshes — nothing else stops. Add AI tokens: {link}\n\n{studio}'),
+  T('credits_out', 'whatsapp', '', '{studio} is out of AI tokens. AI tools are paused — top up here: {link}'),
+  T('credit_request', 'email', '{actor} asks for more AI tokens', 'Hi {member},\n\n{actor} asked for more AI tokens. Raise their monthly limit or top up: {link}\n\n{studio}'),
+  T('credit_request', 'whatsapp', '', '{actor} asks for more AI tokens at {studio}: {link}'),
+  T('credit_request_answered', 'email', 'More AI tokens', 'Hi {member},\n\n{actor} answered your ask for AI tokens. Press Generate again when you’re ready: {link}\n\n{studio}'),
+  T('credit_request_answered', 'whatsapp', '', '{actor} answered your ask for AI tokens at {studio}.'),
+  T('credit_amount_reached', 'email', '{actor} used their monthly AI tokens', 'Hi {member},\n\n{actor} has used their monthly AI tokens. The studio’s tokens are untouched. Raise their amount if they need more: {link}\n\n{studio}'),
+  T('credit_amount_reached', 'whatsapp', '', '{actor} used their monthly AI tokens at {studio}: {link}'),
+  T('credits_renewed', 'email', 'This month’s AI tokens are in', 'Hi {member},\n\n{studio}’s {credits} AI tokens for this month are in. See the month: {link}\n\n{studio}'),
+  T('credits_renewed', 'whatsapp', '', '{studio}’s {credits} AI tokens for this month are in.'),
   T('payment_failed', 'email', 'The payment for {studio}’s plan didn’t go through', 'Hi {member},\n\nWe couldn’t take the payment for {studio}’s plan. It stays on until the grace date — update the card before then: {link}\n\n{studio}'),
   T('payment_failed', 'whatsapp', '', 'The payment for {studio}’s plan didn’t go through. Update the card: {link}'),
-  T('credit_receipt', 'email', 'Your receipt · {amount}', 'Hi {member},\n\nThanks — {amount} was paid for {credits}. The tax invoice is in Settings › Plan & AI credits: {link}\n\n{studio}'),
+  T('credit_receipt', 'email', 'Your receipt · {amount}', 'Hi {member},\n\nThanks — {amount} was paid for {credits}. The tax invoice is in Settings › Plan & AI tokens: {link}\n\n{studio}'),
   T('credit_receipt', 'whatsapp', '', 'Receipt from {studio}: {amount} for {credits}. The tax invoice: {link}'),
   /* (UX audit 2026-09-30, T8) */
   T('task_comment', 'email', '{actor} commented on “{task}”', 'Hi {member},\n\n{actor} commented on “{task}” for {lead_name}: “{comment}”. Reply in the task: {link}\n\n{studio}'),

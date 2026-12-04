@@ -26,3 +26,11 @@
 .framedGhost { flex: 1; min-width: 0; min-height: 0; display: flex; }
 /* (round 19, lane M — ST-21) a phone held sideways: the page header scrolls away (page-header.module.css), the strip pins at the top */
 @media screen and (max-width: 1024px) and (orientation: landscape) and (max-height: 500px) { .stickyTabs.stickyTabs { top: 0; } }
+/* (Dane's review 2026-12-04, bug fix) The page's end room (app-shell.module.css `--om-page-end`, round 19 F-1) sits inside the sheet here: the sheet
+   runs on over it to the page's foot. Before, the sheet ended 48 above, and the list's sticky pane (the screen's height less the two gutters) had
+   48 less room than it is tall at the page's end, so it rode up and "Settings" left the top of the screen. The row's content keeps the same room
+   under it, now white. Desk and tablet only: a phone draws no pane. */
+@media screen and (min-width: 768px) {
+  :global(html[data-overflows]) .framed.framed { margin-bottom: calc(-1 * var(--om-page-end)); }
+  :global(html[data-overflows]) .framed.framed > .main { padding-bottom: var(--om-page-end); }
+}

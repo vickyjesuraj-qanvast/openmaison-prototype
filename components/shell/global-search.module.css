@@ -12,7 +12,7 @@
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* the scopes */
-.scopes { flex-shrink: 0; padding: var(--om-spacing-3) var(--om-spacing-4); border-bottom: var(--om-border-1) solid var(--om-color-surface-variant); }
+.scopes { display: flex; flex-shrink: 0; padding: var(--om-spacing-3) var(--om-spacing-4); border-bottom: var(--om-border-1) solid var(--om-color-surface-variant); }
 .scopes [role='radiogroup'] { flex-wrap: nowrap; gap: var(--om-spacing-2); }
 
 /* the results */
@@ -72,8 +72,10 @@
 .sheetInner .field { min-height: 52px; }
 .sheetInner .list { overflow: visible; }
 /* (S46A, bug fix) the chip rail's own `flex: 1` (chip-rail.module.css .wrap) made the scope chips' band grow with a short answer — a few rows or
-   "Nothing matches" left 150px of blank band under the chips; the list takes the sheet's room, the band keeps its height */
-.sheetInner .scopes { flex-grow: 0; }
+   "Nothing matches" left 150px of blank band under the chips; the list takes the sheet's room, the band keeps its height.
+   (Dane's review 2026-12-04, bug fix) the desk's panel too: there the band shared the panel's height with the list (both `flex: 1`) and
+   stood ~450 tall at 1440, the chips adrift in its middle. Doubled, so the rail's own `flex: 1` loses whatever order the CSS lands in. */
+.scopes.scopes { flex-grow: 0; }
 
 @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
 /* where there is no keyboard, no key hints */

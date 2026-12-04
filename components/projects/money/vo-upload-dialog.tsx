@@ -66,7 +66,7 @@ export function VoUploadDialog({ open, projectId, onClose, onMade }: { open: boo
             subtitle="Upload the contractor’s quote — a spreadsheet of its lines (XLSX · CSV) or a PDF of it. Its lines become a variation order on this project; you check them in the editor before it goes to the client."
             footer={<><Button variant="secondary" appearance="outlined" onPress={onClose} isDisabled={busy}>Cancel</Button><Button onPress={() => { void make() }} isDisabled={!ok || busy} data-testid="vo-upload-make">{busy ? 'Making…' : 'Make the variation order'}</Button></>}>
       <div className={styles.fields} data-testid="vo-upload-dialog">
-        {!file ? <Dropzone title={<>Drop the contractor’s quote here or <b>browse</b></>} helper={`${UPLOAD_KINDS} · ${costOf('quote_digitize')} AI credits`} accept={UPLOAD_ACCEPT} label="Upload the contractor’s quote" onPick={(f) => { void pick(f) }} /> : null}
+        {!file ? <Dropzone title={<>Drop the contractor’s quote here or <b>browse</b></>} helper={`${UPLOAD_KINDS} · ${costOf('quote_digitize')} AI tokens`} accept={UPLOAD_ACCEPT} label="Upload the contractor’s quote" onPick={(f) => { void pick(f) }} /> : null}
         {file && !file.read ? <p className={up.uploadNote} role="status"><Icon name="upload_file" size={20} weight={300} />Reading {file.name}…</p> : null}
         {ok ? (
           <section className={up.block} aria-label="The lines read" data-testid="vo-upload-read">
@@ -84,7 +84,7 @@ export function VoUploadDialog({ open, projectId, onClose, onMade }: { open: boo
         ) : null}
         {file?.read && !file.read.ok ? (
           <section className={up.block}>
-            <p className={up.uploadNote} role="status" data-tone="error"><Icon name="error" size={20} weight={300} /><span>We couldn’t read {file.name}.{file.refunded > 0 ? ` Your ${file.refunded} AI credits are back.` : ''}</span></p>
+            <p className={up.uploadNote} role="status" data-tone="error"><Icon name="error" size={20} weight={300} /><span>We couldn’t read {file.name}.{file.refunded > 0 ? ` Your ${file.refunded} AI tokens are back.` : ''}</span></p>
             <p className={up.uploadHelp}>{unreadHelp(file.read, 'or start a blank variation order')}</p>
             <span><Button variant="secondary" appearance="outlined" iconStart={<Icon name="upload_file" size={20} />} onPress={() => setFile(null)}>Choose another file</Button></span>
           </section>

@@ -31,7 +31,7 @@ const AREA_EVENTS: { key: AreaKey; label: string; help: string; events: EventKey
   { key: 'issues', label: 'Issues and messages', help: 'A client’s issues, chat with clients and the team', events: ['ticket_raised', 'ticket_client', 'ticket_assigned', 'ticket_escalated', 'chat_message', 'team_message', 'member_message', 'message_failed', 'send_held'] },
   { key: 'price-book', label: 'Price book', help: 'Items proposed for the Price book', events: ['price_book_proposed', 'price_book_answered'] },
   { key: 'commission', label: 'Commission', help: 'Rate asks and payouts', events: ['commission_asked', 'commission_answered', 'commission_paid'] },
-  { key: 'credits', label: 'AI credits and plan', help: 'AI credits running low, the plan’s payment, receipts', events: ['credits_low', 'credits_out', 'credit_request', 'credit_request_answered', 'credit_amount_reached', 'credits_renewed', 'payment_failed', 'credit_receipt', 'upgrade_offer'] },
+  { key: 'credits', label: 'AI tokens and plan', help: 'AI tokens running low, the plan’s payment, receipts', events: ['credits_low', 'credits_out', 'credit_request', 'credit_request_answered', 'credit_amount_reached', 'credits_renewed', 'payment_failed', 'credit_receipt', 'upgrade_offer'] },
   { key: 'studio', label: 'Studio', get help() { return knobOf('qanvastPartner') === 'on' ? 'Someone joining the studio, your Qanvast listing' : 'Someone joining the studio' }, events: ['invite_requested', 'member_joined', 'listing_answered'] },
 ]
 

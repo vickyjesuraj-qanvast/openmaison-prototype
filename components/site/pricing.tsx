@@ -47,10 +47,10 @@ export function PricingView() {
         </Container>
       </Section>
 
-      <Section spacing="major" label="AI credits">
+      <Section spacing="major" label="AI tokens">
         <Container>
           <Reveal>
-            <Eyebrow>AI credits</Eyebrow>
+            <Eyebrow>AI tokens</Eyebrow>
             <Display size="l" className={p.mt20}>{W.creditsTitle}</Display>
             <Lede className={p.mt20}>{W.creditsLede}</Lede>
           </Reveal>

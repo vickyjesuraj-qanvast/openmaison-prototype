@@ -181,7 +181,7 @@ export function MeetingRoom({ data, from }: { data: MeetingRoomData; from?: stri
     const n = blocks + 1
     const r = await takeMeetingBlock(m.id, n).catch(() => null)
     if (!r) { fail('keep Meeting Copilot on'); return }
-    if ('ok' in r) { setBlocks(n); setPaused(false); snackbar({ message: r.free ? `Meeting Copilot carries on — your free meeting covers it` : `Meeting Copilot carries on · ${r.charged || 25} AI credits for the next 10 minutes` }); return }
+    if ('ok' in r) { setBlocks(n); setPaused(false); snackbar({ message: r.free ? `Meeting Copilot carries on — your free meeting covers it` : `Meeting Copilot carries on · ${r.charged || 25} AI tokens for the next 10 minutes` }); return }
     setPaused(true)
     if (r.error === 'free_used') { snackbar({ message: 'Your free 30 minutes of Meeting Copilot are used — your notes carry on. Meeting Copilot comes with Pro', actionLabel: 'See plans', onAction: openPlans }); return }
     if (r.error === 'insufficient_credits' || r.error === 'member_cap_reached') { openCreditBlock({ refusal: r as never, what: 'meeting', needed: 25, retry: () => { void keepGoing() } }); return }
@@ -203,7 +203,7 @@ export function MeetingRoom({ data, from }: { data: MeetingRoomData; from?: stri
     const r = await startMeeting(m.id, { consent, aim, aimNote, whereKind }).catch(() => null)
     setStarting(false)
     if (!r) { fail('start the meeting'); return }
-    if ('ok' in r) { snackbar({ message: r.free ? 'Meeting Copilot is on — your free meeting covers the first 10 minutes' : `Meeting Copilot is on · ${r.charged || 25} AI credits for the first 10 minutes` }); refresh(); return }
+    if ('ok' in r) { snackbar({ message: r.free ? 'Meeting Copilot is on — your free meeting covers the first 10 minutes' : `Meeting Copilot is on · ${r.charged || 25} AI tokens for the first 10 minutes` }); refresh(); return }
     if (r.error === 'free_used') { snackbar({ message: 'Your free meeting with Meeting Copilot is used — it comes with Pro. You can still write the meeting up after it', actionLabel: 'See plans', onAction: openPlans }); return }
     if (r.error === 'insufficient_credits' || r.error === 'member_cap_reached') { openCreditBlock({ refusal: r as never, what: 'meeting', needed: 25, retry: () => { void start() } }); return }
     fail('start the meeting', refusalOf(r.error))
@@ -211,7 +211,7 @@ export function MeetingRoom({ data, from }: { data: MeetingRoomData; from?: stri
   /* (the calm UI build 2026-10-27, 2-48 · W-624) the price in one short line */
   const price = data.credits.free
     ? data.credits.freeLeft > 0 ? `Your free meeting: Meeting Copilot is free for ${data.credits.freeLeft * 10} more minutes.` : 'Your free meeting with Meeting Copilot is used — it comes with Pro.'
-    : '25 AI credits per 10 minutes — it asks before going on.'
+    : '25 AI tokens per 10 minutes — it asks before going on.'
 
   /* ── End ── */
   const [ending, setEnding] = useState(false)
@@ -224,7 +224,7 @@ export function MeetingRoom({ data, from }: { data: MeetingRoomData; from?: stri
     const r = await endMeeting(m.id).catch(() => null)
     setEnding(false)
     if (!r || 'error' in r) { fail('end the meeting', r ? refusalOf(r.error) : null); return }
-    const receipt = r.receipt.blocks ? ` · Meeting Copilot ${r.receipt.minutes} min · ${r.receipt.credits ? `${r.receipt.credits} AI credits` : 'free'}` : ''
+    const receipt = r.receipt.blocks ? ` · Meeting Copilot ${r.receipt.minutes} min · ${r.receipt.credits ? `${r.receipt.credits} AI tokens` : 'free'}` : ''
     const next = r.next   // (S42G) the stage the rule allows — never a "Move to Met" the Overview would refuse
     snackbar({ message: `Meeting held — the summary is ready${receipt}`, ...(next ? { actionLabel: meetingStepLabel(next), onAction: () => router.push(meetingStepHref(data.lead.id, m.id, next)) } : {}) })
     refresh()
@@ -397,7 +397,7 @@ export function MeetingRoom({ data, from }: { data: MeetingRoomData; from?: stri
       <Tooltip label="More actions" disabled={kebab}><IconButton icon="more_vert" label="More actions" aria-haspopup="menu" aria-expanded={kebab} onClick={() => setKebab((k) => !k)} /></Tooltip>
       <PortalMenu open={kebab} anchor={kebabRef} onClose={() => setKebab(false)} align="right" width={MENU_WIDTH.wide} role="menu" sheetTitle={title}>
         {planned ? <DropdownItem onSelect={() => { setKebab(false); setWriteUpOpen(true) }} help="From your notes, after it">Write it up instead</DropdownItem> : null}
-        {live && blocks <= 1 && !notes.trim() ? <DropdownItem onSelect={() => { setKebab(false); void stopEarly(m.id).then((r) => { if ('error' in r) { fail('stop', refusalOf(r.error)); return } snackbar({ message: r.refunded ? `Stopped — the ${r.refunded} AI credits are back` : 'Stopped — the meeting is planned again' }); refresh() }, () => fail('stop')) }} help="Nothing said yet — its credits come back">Not starting after all</DropdownItem> : null}
+        {live && blocks <= 1 && !notes.trim() ? <DropdownItem onSelect={() => { setKebab(false); void stopEarly(m.id).then((r) => { if ('error' in r) { fail('stop', refusalOf(r.error)); return } snackbar({ message: r.refunded ? `Stopped — the ${r.refunded} AI tokens are back` : 'Stopped — the meeting is planned again' }); refresh() }, () => fail('stop')) }} help="Nothing said yet — its tokens come back">Not starting after all</DropdownItem> : null}
         {live && !paused ? <DropdownItem onSelect={() => { setKebab(false); wrapUp() }} help="Your notes carry on">Pause Meeting Copilot</DropdownItem> : null}
         {held && brief ? <DropdownItem onSelect={() => { setKebab(false); void draftQuote() }}>{m.quoteId ? `Open the draft quote${data.quoteNumber ? ` ${data.quoteNumber}` : ''}` : 'Make a draft quote'}</DropdownItem> : null}
         {held && brief ? <DropdownItem onSelect={() => { setKebab(false); void shareWithTeam() }} help="The summary and the next steps, in the team chat — never the client’s"><span data-testid="room-share-team">Share with the team</span></DropdownItem> : null}
@@ -424,7 +424,7 @@ export function MeetingRoom({ data, from }: { data: MeetingRoomData; from?: stri
         {/* ── what waits, said where it is decided ── */}
         {checkIn ? (
           <div className={styles.bannerRow} role="status" data-testid="room-check-in">
-            <span className={styles.bannerText}><b>{Math.max(1, blocks) * 10} minutes in — keep Meeting Copilot on?</b>{data.credits.free && data.credits.freeLeft > 0 ? 'Your free meeting covers the next 10 minutes.' : '25 AI credits for the next 10 minutes. Your notes carry on either way.'}</span>
+            <span className={styles.bannerText}><b>{Math.max(1, blocks) * 10} minutes in — keep Meeting Copilot on?</b>{data.credits.free && data.credits.freeLeft > 0 ? 'Your free meeting covers the next 10 minutes.' : '25 AI tokens for the next 10 minutes. Your notes carry on either way.'}</span>
             <span className={styles.bannerActs}><Button variant="secondary" appearance="outlined" onPress={wrapUp} data-testid="room-wrap-up">Wrap up</Button><Button onPress={() => { void keepGoing() }} data-testid="room-keep-going">Keep going</Button></span>
           </div>
         ) : null}
@@ -576,7 +576,7 @@ export function MeetingRoom({ data, from }: { data: MeetingRoomData; from?: stri
                 <div className={styles.cardBody}>
                   <Row icon="event" name={displayWhenNear(new Date(m.startsAt), data.now)} caption={m.whereKind} two />
                   <Row icon="group" name={m.memberIds.map((id) => data.team.find((t) => t.id === id)?.name).filter(Boolean).join(', ') || 'The studio'} />
-                  <Row icon={brief.madeFrom === 'live' ? 'mic' : brief.madeFrom === 'recording' ? 'upload_file' : 'notes'} name={brief.madeFrom === 'live' ? `With Meeting Copilot${m.blocks ? ` · ${heldMinutes(m)} min` : ''}` : brief.madeFrom === 'recording' ? 'From a recording' : 'From notes'} caption={brief.madeFrom === 'live' && m.blocks ? (m.blocks - m.freeBlocks ? `${(m.blocks - m.freeBlocks) * 25} AI credits` : 'Your free meeting') : undefined} two />
+                  <Row icon={brief.madeFrom === 'live' ? 'mic' : brief.madeFrom === 'recording' ? 'upload_file' : 'notes'} name={brief.madeFrom === 'live' ? `With Meeting Copilot${m.blocks ? ` · ${heldMinutes(m)} min` : ''}` : brief.madeFrom === 'recording' ? 'From a recording' : 'From notes'} caption={brief.madeFrom === 'live' && m.blocks ? (m.blocks - m.freeBlocks ? `${(m.blocks - m.freeBlocks) * 25} AI tokens` : 'Your free meeting') : undefined} two />
                   <Row icon="check_box" name={`Checklist ${brief.checklist.done} of ${brief.checklist.total}`} caption={brief.checklist.missed.length ? `Not covered: ${brief.checklist.missed.join(', ')}` : 'Every must-ask covered'} two />
                   {Object.keys(state.seen).length ? <Row icon="lightbulb" name={`${Object.keys(state.seen).length} tips came up`} caption={`${state.acted.length} used`} two /> : null}
                 </div>

@@ -46,17 +46,17 @@ export function CreditsCard({ open, anchor, placement, onClose, onBack, summary,
 
   const body = <CardBody summary={summary} gstLine={gstLine} onClose={onClose} />
   if (typeof document === 'undefined') return null
-  if (sheet) return <Sheet open={open} onClose={onClose} onBack={onBack} title="AI credits" label="AI credits">{<div className={styles.sheetBody}>{body}</div>}</Sheet>
+  if (sheet) return <Sheet open={open} onClose={onClose} onBack={onBack} title="AI tokens" label="AI tokens">{<div className={styles.sheetBody}>{body}</div>}</Sheet>
   /* (Round 19 — SH-M2, REG-8195) from the rail the card is the rail panel (full height, the 68 head, 400 wide); from the editor's chip it stays the anchored card */
   const asPanel = placement === 'rail'
   return createPortal(
     <AnimatePresence>
       {open ? (
-        <motion.div ref={place} className={asPanel ? railPanel.panel : `${menuStyles.menu} ${panel.popover} ${styles.card}`} role="dialog" aria-label="AI credits" data-om-menu data-testid="credits-card"
+        <motion.div ref={place} className={asPanel ? railPanel.panel : `${menuStyles.menu} ${panel.popover} ${styles.card}`} role="dialog" aria-label="AI tokens" data-om-menu data-testid="credits-card"
                     variants={anchoredSurface} initial="initial" animate="animate" exit="exit" style={{ position: 'fixed', zIndex: 130, ...(asPanel ? { ['--rail-panel-w' as string]: '400px' } : null) }}>
           {asPanel ? (
             <>
-              <RailPanelHead title="AI credits" onClose={onClose} />
+              <RailPanelHead title="AI tokens" onClose={onClose} />
               <div className={`${railPanel.body} ${styles.panelBody}`}>{body}</div>
             </>
           ) : body}
@@ -79,7 +79,7 @@ function CardBody({ summary: s, gstLine, onClose }: { summary: CreditSummary; gs
     const r = await askForCredits({ kind, needed: 0 })
     if ('error' in r) { snackbar({ message: r.error }); return }
     setAsked(true); void refreshCredits()
-    snackbar({ message: `Asked ${r.owner} for more AI credits` })
+    snackbar({ message: `Asked ${r.owner} for more AI tokens` })
   })
   const keep = () => start(async () => {
     const r = await keepPlan()
@@ -99,7 +99,7 @@ function CardBody({ summary: s, gstLine, onClose }: { summary: CreditSummary; gs
           <CreditToken size={40} level={level} tone={tone} />
           <div className={styles.headText}>
             <span className={styles.big} data-tone={tone} data-testid="credits-card-balance">{fmtCredits(balance)}</span>
-            <span className={styles.sub}>AI credits left</span>
+            <span className={styles.sub}>AI tokens left</span>
           </div>
         </div>
         <p className={styles.line}>{s.planId === 'free' ? 'Free · ' : ''}Refreshes {refreshLine(s.periodEnd, s.now)}{balance > 0 ? ` · about ${fmtCredits(aboutRenders(balance))} renders` : ''}</p>
@@ -113,7 +113,7 @@ function CardBody({ summary: s, gstLine, onClose }: { summary: CreditSummary; gs
           <span><i className={styles.dotUsed} />Used {fmtCredits(used)}</span>
         </div>
         {!s.counting ? (
-          <p className={styles.note} data-tone="info"><Icon name="info" size={18} weight={300} /><span>AI credits start counting{s.countingFrom ? ` on ${dayMonth(s.countingFrom)}` : ' soon'}. Nothing is charged until then — the numbers show what the studio would use.</span></p>
+          <p className={styles.note} data-tone="info"><Icon name="info" size={18} weight={300} /><span>AI tokens start counting{s.countingFrom ? ` on ${dayMonth(s.countingFrom)}` : ' soon'}. Nothing is charged until then — the numbers show what the studio would use.</span></p>
         ) : tone === 'empty' ? (
           <p className={styles.note} data-tone="bad"><Icon name="error" size={18} weight={300} /><span>AI tools are paused until you top up or the month refreshes. Nothing else stops.</span></p>
         ) : runOut != null && tone === 'low' ? (
@@ -127,19 +127,19 @@ function CardBody({ summary: s, gstLine, onClose }: { summary: CreditSummary; gs
           <p className={styles.note} data-tone="info"><Icon name="event" size={18} weight={300} /><span>Pro trial · ends {dayMonth(s.trialEndsAt)}. It carries on as Pro unless you cancel.</span></p>
         ) : null}
         {s.viewer.canBuy && s.asks > 0 ? (
-          <button type="button" className={styles.asks} onClick={() => go(planHref())}><Icon name="person" size={18} weight={300} /><span>{s.asks} {s.asks === 1 ? 'member is' : 'members are'} waiting for AI credits</span><Icon name="chevron_right" size={18} weight={300} /></button>
+          <button type="button" className={styles.asks} onClick={() => go(planHref())}><Icon name="person" size={18} weight={300} /><span>{s.asks} {s.asks === 1 ? 'member is' : 'members are'} waiting for AI tokens</span><Icon name="chevron_right" size={18} weight={300} /></button>
         ) : null}
         <div className={styles.rule} />
         {s.viewer.canBuy ? (
           <>
-            <Button onPress={() => { onClose(); openTopUp() }} className={styles.full}>{`Buy ${fmtCredits(TOPUP_CREDITS)} AI credits · ${sgd(TOPUP_PRICE)}`}</Button>
+            <Button onPress={() => { onClose(); openTopUp() }} className={styles.full}>{`Buy ${fmtCredits(TOPUP_CREDITS)} AI tokens · ${sgd(TOPUP_PRICE)}`}</Button>
             <p className={styles.tax}>{sgd(topupPrice(100))} per 100 · any amount to {fmtCredits(TOPUP_MAX)} · top-ups never expire · {gstLine}</p>
             {/* (pending modules S19) the studio's auto top-up, said where the balance is — never a surprise */}
             {s.autoTopUp ? <p className={styles.tax} data-testid="credits-card-auto">Auto top-up is on — under {fmtCredits(s.autoTopUp.below)} it adds {fmtCredits(s.autoTopUp.credits)}</p> : null}
           </>
         ) : (
           <>
-            <p className={styles.line}>Only {s.owner.name} can buy AI credits.</p>
+            <p className={styles.line}>Only {s.owner.name} can buy AI tokens.</p>
             {s.openAsk || asked ? <p className={styles.asked}><Icon name="check_circle" size={18} fill weight={300} />Asked {s.owner.name}</p> : <Button variant="secondary" appearance="outlined" className={styles.full} isDisabled={pending} onPress={() => ask('pool')}>{`Ask ${s.owner.name} for more`}</Button>}
           </>
         )}
@@ -162,7 +162,7 @@ function CardBody({ summary: s, gstLine, onClose }: { summary: CreditSummary; gs
         <CreditToken size={40} level={level} tone={tone} />
         <div className={styles.headText}>
           <span className={styles.big} data-tone={tone} data-testid="credits-card-balance">{fmtCredits(capped ? left : s.memberUsed)}</span>
-          <span className={styles.sub}>{capped ? 'AI credits you can use this month' : 'AI credits you’ve used this month'}</span>
+          <span className={styles.sub}>{capped ? 'AI tokens you can use this month' : 'AI tokens you’ve used this month'}</span>
         </div>
       </div>
       {capped ? <p className={styles.line}>Your monthly limit is {fmtCredits(s.memberCap ?? 0)} · set by {s.owner.name}</p> : null}
@@ -170,7 +170,7 @@ function CardBody({ summary: s, gstLine, onClose }: { summary: CreditSummary; gs
       {!capped ? (
         <p className={styles.note} data-tone={s.poolState === 'out' ? 'bad' : s.poolState === 'low' ? 'warn' : 'info'}>
           <Icon name={s.poolState === 'ok' ? 'check_circle' : s.poolState === 'low' ? 'schedule' : 'error'} size={18} weight={300} />
-          <span>{s.poolState === 'ok' ? 'The studio has AI credits for your work.' : s.poolState === 'low' ? `The studio is running low — ${s.owner.name} has been told.` : 'The studio is out of AI credits.'}</span>
+          <span>{s.poolState === 'ok' ? 'The studio has AI tokens for your work.' : s.poolState === 'low' ? `The studio is running low — ${s.owner.name} has been told.` : 'The studio is out of AI tokens.'}</span>
         </p>
       ) : null}
       {s.status === 'past_due' ? <p className={styles.note} data-tone="warn"><Icon name="info" size={18} weight={300} /><span>The studio’s last payment didn’t go through — {s.owner.name} is on it.</span></p> : null}
@@ -179,7 +179,7 @@ function CardBody({ summary: s, gstLine, onClose }: { summary: CreditSummary; gs
         waiting ? <p className={styles.asked}><Icon name="check_circle" size={18} fill weight={300} />Asked {s.owner.name} · we’ll tell you when it’s answered</p>
           : <Button className={styles.full} isDisabled={pending} onPress={() => ask(capped ? 'monthly' : 'pool')}>{`Ask ${s.owner.name} for more`}</Button>
       ) : (
-        <p className={styles.line}>{s.owner.name} can add AI credits or change your monthly limit.</p>
+        <p className={styles.line}>{s.owner.name} can add AI tokens or change your monthly limit.</p>
       )}
       <div className={styles.links}>
         <Button appearance="text" onPress={() => go(planHref())}>See my usage</Button>

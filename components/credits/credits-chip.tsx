@@ -24,7 +24,7 @@ export function CreditsChip() {
     <>
       <Tooltip label={fig.tip} disabled={open}>
         <button ref={btn} type="button" className={styles.chip} data-tone={tone} data-open={open || undefined} aria-haspopup="dialog" aria-expanded={open}
-                aria-label={`${fig.tip}. Open AI credits`} onClick={() => setOpen((o) => !o)} data-testid="credits-chip">
+                aria-label={`${fig.tip}. Open AI tokens`} onClick={() => setOpen((o) => !o)} data-testid="credits-chip">
           <CreditToken size={20} level={levelOf(s)} tone={tone} />
           <span className={styles.n}>{fmtCredits(fig.value)}</span>
         </button>

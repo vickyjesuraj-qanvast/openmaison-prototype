@@ -26,7 +26,7 @@
 .retry { composes: link from '../om/text-link.module.css'; }   /* (sweep S4 #10 · REG-729) the house text link — not underlined at rest */
 
 /* (REG-731 → Round 19, REG-8195) the panel is the shared rail panel (rail-panel.module.css): full height, the 68 head, the chips under it, the list in its body */
-.chips { flex: 0 0 auto; padding: var(--om-spacing-3) var(--om-spacing-4); box-shadow: inset 0 calc(-1 * var(--om-border-1)) 0 var(--om-color-surface-variant); }
+.chips { display: flex; flex: 0 0 auto; padding: var(--om-spacing-3) var(--om-spacing-4); box-shadow: inset 0 calc(-1 * var(--om-border-1)) 0 var(--om-color-surface-variant); }
 .chips [role='radiogroup'] { flex-wrap: nowrap; gap: var(--om-spacing-2); }
 /* the phone sheet: the same chips, one row under its head, held while the list scrolls */
 .sheetChips { position: sticky; top: 0; z-index: 1; margin: 0 calc(-1 * var(--om-spacing-6)); background: var(--om-color-surface-default); }

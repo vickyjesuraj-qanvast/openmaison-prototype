@@ -60,7 +60,7 @@ export function CreditsHost({ chrome }: { chrome: CreditsChrome | null }) {
       const what = (e as CustomEvent<{ what: 'render' | 'quote' }>).detail?.what
       snackbar({
         key: 'credits-tip',
-        message: what === 'quote' ? 'Reading a quote uses 5 AI credits. A file that can’t be read costs nothing.' : 'Renders use AI credits — 10 for Fast, 20 for High. A render that fails costs nothing.',
+        message: what === 'quote' ? 'Reading a quote uses 5 AI tokens. A file that can’t be read costs nothing.' : 'Renders use AI tokens — 10 for Fast, 20 for High. A render that fails costs nothing.',
         actionLabel: 'Got it',
       })
     }

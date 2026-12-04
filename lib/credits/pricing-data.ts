@@ -55,9 +55,9 @@ export const COMPARE: { group: string; rows: CompareRow[] }[] = [
     { label: 'Xero', free: true, pro: true, max: true },   // (S46D) 2.0's one accounting link (Company › Integrations)
   ] },
   { group: 'AI tools', rows: [
-    { label: 'AI Visualizer, renders & restyling', free: 'AI credits', pro: 'AI credits', max: 'AI credits' },
-    { label: 'Reading quotes', free: 'AI credits', pro: 'AI credits', max: 'AI credits' },
-    { label: 'Meeting Copilot', free: '1 meeting', pro: 'AI credits', max: 'AI credits' },
+    { label: 'AI Visualizer, renders & restyling', free: 'AI tokens', pro: 'AI tokens', max: 'AI tokens' },
+    { label: 'Reading quotes', free: 'AI tokens', pro: 'AI tokens', max: 'AI tokens' },
+    { label: 'Meeting Copilot', free: '1 meeting', pro: 'AI tokens', max: 'AI tokens' },
     { label: 'Maison AI', free: true, pro: true, max: true },   // (S42 D-09, the same fault) a question to Maison AI costs nothing on any plan — 1.0 never metered chat, and 2.0's schedule has no price for it
   ] },
   { group: 'Team', rows: [
@@ -86,9 +86,9 @@ const count = (n: number) => ['one', 'two', 'three', 'four', 'five', 'six'][n - 
 
 /** The FAQ a signed-in owner needs (Q-11: the website's 1 · 3 · 4 · 5 · 6). */
 export const FAQ: { q: string; a: string }[] = [
-  { q: 'What is an AI credit?', a: `A unit of AI. A Fast render is ${credit('render_fast')}, a High-quality render is ${credit('render_pro')}, reading a quote is ${credit('quote_digitize')}, and ten minutes of the Meeting Copilot is ${credit('copilot_block')}. Every button shows its cost before you press it, so nothing is spent by surprise. Everything that is not AI — leads, quotes, contracts, projects — is not counted on any plan.` },
-  { q: 'Is there a free trial of Pro?', a: `Yes — ${TRIAL_DAYS} days on monthly Pro, Freelance or Studio. The card is taken up front and charged only after the trial ends; cancel before then and you pay nothing. You get Pro’s full AI credits during the trial. One trial per studio; annual plans don’t include one.` },
-  { q: 'What happens when we run out?', a: `The AI tools pause; nothing else does. Leads, quotes and projects keep working, and viewing or sharing past renders never costs anything. Top up any amount from ${fmt(TOPUP_MIN)} to ${fmt(TOPUP_MAX)} AI credits at ${sgd(topupPrice(100))} per 100, or move up a plan — top-ups never expire. The Owner can also turn on auto top-up in Settings › Plan & AI credits.` },
-  { q: `Why is Studio ${count(STUDIO.minSeats)} seats?`, a: `Studio is priced for a team: it starts at ${count(STUDIO.minSeats)} seats and shares their AI credits across everyone, so any designer can draw from the same month. Extra seats are ${sgd(STUDIO.extraSeatPriceCents ?? 0)} each a month. If you work alone, Freelance is the same product at one seat.` },
-  { q: 'Can we change plans later?', a: 'Anytime, in either direction. Upgrades start at once; downgrades and cancelling take effect at the end of the period you have paid for, and your top-ups stay. Change it from Settings › Plan & AI credits.' },
+  { q: 'What is an AI token?', a: `A unit of AI. A Fast render is ${credit('render_fast')}, a High-quality render is ${credit('render_pro')}, reading a quote is ${credit('quote_digitize')}, and ten minutes of the Meeting Copilot is ${credit('copilot_block')}. Every button shows its cost before you press it, so nothing is spent by surprise. Everything that is not AI — leads, quotes, contracts, projects — is not counted on any plan.` },
+  { q: 'Is there a free trial of Pro?', a: `Yes — ${TRIAL_DAYS} days on monthly Pro, Freelance or Studio. The card is taken up front and charged only after the trial ends; cancel before then and you pay nothing. You get Pro’s full AI tokens during the trial. One trial per studio; annual plans don’t include one.` },
+  { q: 'What happens when we run out?', a: `The AI tools pause; nothing else does. Leads, quotes and projects keep working, and viewing or sharing past renders never costs anything. Top up any amount from ${fmt(TOPUP_MIN)} to ${fmt(TOPUP_MAX)} AI tokens at ${sgd(topupPrice(100))} per 100, or move up a plan — top-ups never expire. The Owner can also turn on auto top-up in Settings › Plan & AI tokens.` },
+  { q: `Why is Studio ${count(STUDIO.minSeats)} seats?`, a: `Studio is priced for a team: it starts at ${count(STUDIO.minSeats)} seats and shares their AI tokens across everyone, so any designer can draw from the same month. Extra seats are ${sgd(STUDIO.extraSeatPriceCents ?? 0)} each a month. If you work alone, Freelance is the same product at one seat.` },
+  { q: 'Can we change plans later?', a: 'Anytime, in either direction. Upgrades start at once; downgrades and cancelling take effect at the end of the period you have paid for, and your top-ups stay. Change it from Settings › Plan & AI tokens.' },
 ]

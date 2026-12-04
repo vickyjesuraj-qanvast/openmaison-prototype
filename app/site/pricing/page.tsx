@@ -6,8 +6,8 @@ import { breadcrumbJsonLd, siteMetadata } from '@/lib/site/seo'
    in 2.0's words ("AI credits", never tokens). Every figure on it is the app's own (lib/site/pricing.ts). */
 export const metadata = siteMetadata({
   title: 'Pricing: Start free, upgrade when you’re ready',
-  description: 'Start free with no card. Pro adds Quote X-Ray, your own quote templates, approvals and a bigger month of AI credits. Every AI action has a published price in AI credits, so you see what it costs before you press it.',
-  path: '/site/pricing', card: 'pricing', ogTitle: 'OpenMaison: Pricing', ogDescription: 'Start free with no card. AI runs on AI credits, with a published price for every action.',
+  description: 'Start free with no card. Pro adds Quote X-Ray, your own quote templates, approvals and a bigger month of AI tokens. Every AI action has a published price in AI tokens, so you see what it costs before you press it.',
+  path: '/site/pricing', card: 'pricing', ogTitle: 'OpenMaison: Pricing', ogDescription: 'Start free with no card. AI runs on AI tokens, with a published price for every action.',
 })
 
 export default function PricingPage() {

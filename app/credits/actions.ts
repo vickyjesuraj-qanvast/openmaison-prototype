@@ -93,7 +93,7 @@ async function amountReachedHeadsUp(m: { id: string; name: string }) {
   if (!bal) return
   const used = await usedSince(bal.periodStart.getTime(), m.id)
   if (used < cap.monthlyCap) return
-  await notify('credit_amount_reached', await ownerIds(), { title: `${m.name} used their ${fmtCredits(cap.monthlyCap)} AI credits for the month`, body: 'The studio’s credits are untouched. Raise their monthly limit if they need more.', href: `/company/plan?member=${m.id}`, actorId: m.id })
+  await notify('credit_amount_reached', await ownerIds(), { title: `${m.name} used their ${fmtCredits(cap.monthlyCap)} AI tokens for the month`, body: 'The studio’s tokens are untouched. Raise their monthly limit if they need more.', href: `/company/plan?member=${m.id}`, actorId: m.id })
 }
 
 /** The viewer's summary, fresh — after a spend in a rail-less editor, or when a dialog opens. */
@@ -137,12 +137,12 @@ export async function startPlanCheckout(input: { planId: string; seats: number; 
     off-grid amount rather than snapping it); 1,000 when none is given. */
 export async function startTopUp(input: { credits?: number } = {}): Promise<Checkout | Err> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
-  const o = await ownerOnly('buy AI credits'); if ('error' in o) return o
+  const o = await ownerOnly('buy AI tokens'); if ('error' in o) return o
   const credits = input?.credits ?? TOPUP_CREDITS
-  if (!isTopupAmount(credits)) return { error: `Pick between ${fmtCredits(TOPUP_MIN)} and ${fmtCredits(TOPUP_MAX)} AI credits, in fifties.` }
+  if (!isTopupAmount(credits)) return { error: `Pick between ${fmtCredits(TOPUP_MIN)} and ${fmtCredits(TOPUP_MAX)} AI tokens, in fifties.` }
   const id = randomUUID()
   await db.insert(billingCheckoutSessions).values({ id, memberId: o.id, kind: 'topup', planId: null, seats: 1, period: 'monthly', status: 'pending', creditsRequested: credits, createdAt: new Date() })
-  return withProvider({ sessionId: id, amount: topupPrice(credits), forWhat: `${fmtCredits(credits)} AI credits`, trial: false }, 'topup', o)
+  return withProvider({ sessionId: id, amount: topupPrice(credits), forWhat: `${fmtCredits(credits)} AI tokens`, trial: false }, 'topup', o)
 }
 
 /** The demo payment completes — what Dodo's webhook does on `payment.succeeded` / `subscription.active` (integration A-13).
@@ -266,7 +266,7 @@ export async function talkToUs(input: { note: string; phone: string }): Promise<
 export async function setMonthlyAmount(memberId: string, amount: number | null): Promise<{ ok: true; previous: number | null } | Err> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const o = await ownerOnly('set monthly limits'); if ('error' in o) return o
-  if (amount != null && (!Number.isInteger(amount) || amount < 0 || amount > 10_000_000)) return { error: 'Enter a whole number of AI credits, or leave it empty for no limit.' }
+  if (amount != null && (!Number.isInteger(amount) || amount < 0 || amount > 10_000_000)) return { error: 'Enter a whole number of AI tokens, or leave it empty for no limit.' }
   const [m] = await db.select({ id: members.id, name: members.name }).from(members).where(eq(members.id, memberId))
   if (!m) return { error: 'That member is no longer in the studio.' }
   const [prev] = await db.select().from(studioMemberCreditCaps).where(eq(studioMemberCreditCaps.memberId, memberId))
@@ -280,7 +280,7 @@ export async function setMonthlyAmount(memberId: string, amount: number | null):
     const open = await db.select({ id: creditRequests.id }).from(creditRequests).where(and(eq(creditRequests.memberId, memberId), eq(creditRequests.kind, 'monthly'), eq(creditRequests.status, 'open')))
     if (open.length) {
       await db.update(creditRequests).set({ status: 'granted', answeredBy: o.id, answeredAt: now }).where(inArray(creditRequests.id, open.map((r) => r.id)))
-      await notify('credit_request_answered', [memberId], { title: amount == null ? `${o.name} took off your monthly limit` : `${o.name} raised your monthly AI credits to ${fmtCredits(amount)}`, body: 'Press Generate again when you’re ready.', href: null, actorId: o.id })
+      await notify('credit_request_answered', [memberId], { title: amount == null ? `${o.name} took off your monthly limit` : `${o.name} raised your monthly AI tokens to ${fmtCredits(amount)}`, body: 'Press Generate again when you’re ready.', href: null, actorId: o.id })
     }
   }
   done()
@@ -291,7 +291,7 @@ export async function setMonthlyAmount(memberId: string, amount: number | null):
 export async function setDefaultMonthlyAmount(amount: number | null): Promise<{ ok: true } | Err> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const o = await ownerOnly('set monthly limits'); if ('error' in o) return o
-  if (amount != null && (!Number.isInteger(amount) || amount < 0 || amount > 10_000_000)) return { error: 'Enter a whole number of AI credits, or leave it empty for no limit.' }
+  if (amount != null && (!Number.isInteger(amount) || amount < 0 || amount > 10_000_000)) return { error: 'Enter a whole number of AI tokens, or leave it empty for no limit.' }
   const value = JSON.stringify({ monthlyAmount: amount })
   await db.insert(settings).values({ key: 'credit_defaults', value, updatedAt: new Date() }).onConflictDoUpdate({ target: settings.key, set: { value, updatedAt: new Date() } })
   done()
@@ -304,13 +304,13 @@ export async function askForCredits(input: { kind: 'pool' | 'monthly'; needed: n
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const m = await me()
   const owner = await ownerName()
-  if (ownerRole(m.role)) return { error: 'You can add AI credits yourself — from the card or Plans.' }
+  if (ownerRole(m.role)) return { error: 'You can add AI tokens yourself — from the card or Plans.' }
   const kind = input.kind === 'monthly' ? 'monthly' : 'pool'
   const [open] = await db.select({ id: creditRequests.id }).from(creditRequests).where(and(eq(creditRequests.memberId, m.id), eq(creditRequests.kind, kind), eq(creditRequests.status, 'open')))
   if (!open) {
     await db.insert(creditRequests).values({ id: randomUUID(), memberId: m.id, kind, needed: Math.max(0, Math.floor(input.needed) || 0), status: 'open', createdAt: new Date() })
     await notify('credit_request', await ownerIds(), {
-      title: kind === 'monthly' ? `${m.name} asks for more AI credits — they have used their monthly limit` : `${m.name} asks for more AI credits — the studio is out`,
+      title: kind === 'monthly' ? `${m.name} asks for more AI tokens — they have used their monthly limit` : `${m.name} asks for more AI tokens — the studio is out`,
       body: input.needed ? `The next piece of work needs ${fmtCredits(input.needed)}.` : null, href: `/company/plan?member=${m.id}`, actorId: m.id,
     })
     done()

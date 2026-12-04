@@ -104,7 +104,7 @@ export function PlansDialog({ open, onClose, chrome, summary, onTalk, initial = 
       <div className={styles.choose} data-testid="plans-choose">
         <p className={styles.context}>
           <CreditToken size={20} level={1} />
-          <span>You’re on <b>{s.planName}</b>{s.status === 'trialing' && s.trialEndsAt ? ` · trial ends ${dayMonth(s.trialEndsAt)}` : ''}{s.viewer.trusted && s.balance != null ? ` · ${fmtCredits(s.balance)} AI credits left · ${current === 'free' ? `${fmtCredits(planRow('free').creditAllowance)} more` : 'refreshes'} on ${dayMonth(s.periodEnd)}` : ''}</span>
+          <span>You’re on <b>{s.planName}</b>{s.status === 'trialing' && s.trialEndsAt ? ` · trial ends ${dayMonth(s.trialEndsAt)}` : ''}{s.viewer.trusted && s.balance != null ? ` · ${fmtCredits(s.balance)} AI tokens left · ${current === 'free' ? `${fmtCredits(planRow('free').creditAllowance)} more` : 'refreshes'} on ${dayMonth(s.periodEnd)}` : ''}</span>
         </p>
         <div className={styles.toolbar}>
           <SegmentedButton aria-label="Billing" selectedKeys={[cycle]} onSelectionChange={(k) => { const v = [...k][0]; if (v === 'monthly' || v === 'yearly') setCycle(v) }}>
@@ -120,7 +120,7 @@ export function PlansDialog({ open, onClose, chrome, summary, onTalk, initial = 
             <p className={styles.tagline}>{PLAN_TAGLINE.free}</p>
             <div className={styles.price}><span className={styles.v}>S$0</span><span className={styles.per}>forever</span></div>
             <p className={styles.note}>Any number of members</p>{/* (S46D — D4) Free asks no seat (Company › Members never checks one); the website says the same */}
-            <p className={styles.allow}><CreditToken size={18} /><span>150 AI credits to start, then 30 a month <span className={styles.m}>· about 3 renders a month</span></span></p>
+            <p className={styles.allow}><CreditToken size={18} /><span>150 AI tokens to start, then 30 a month <span className={styles.m}>· about 3 renders a month</span></span></p>
             <div className={styles.cta}>{current === 'free' ? <Button variant="secondary" appearance="outlined" isDisabled className={styles.full}>Your plan</Button> : <Button variant="secondary" appearance="outlined" className={styles.full} onPress={() => { onClose(); openManageBilling() }}>Move to Free in Manage billing</Button>}</div>
           </article>
           {/* Pro */}
@@ -136,8 +136,8 @@ export function PlansDialog({ open, onClose, chrome, summary, onTalk, initial = 
             </SegmentedButton>
             <div className={styles.price}><span className={styles.v} data-testid="plan-price">{sgd(price)}</span><span className={styles.per}>/{cycle === 'yearly' ? 'year' : 'month'}</span></div>
             <p className={styles.note}>{kind === 'pro_studio' ? `${seats} seats · S$100 covers 3, then S$35 each` : '1 seat'}{cycle === 'yearly' ? ` · ${sgd(perMonthOnYearly(plan, seats))} a month, saves ${sgd(yearlySaving(plan, seats))}` : ''}</p>
-            <p className={styles.allow}><CreditToken size={18} /><span>{fmtCredits(credits)} AI credits a month{kind === 'pro_studio' ? ', shared' : ''} <span className={styles.m}>· about {fmtCredits(aboutRenders(credits))} renders</span></span></p>
-            {block ? <p className={styles.why} data-testid="plan-why">{block} Studio shares its credits across every seat.</p> : trialOk ? <p className={styles.note}>14-day free trial · card up front · one per studio</p> : null}
+            <p className={styles.allow}><CreditToken size={18} /><span>{fmtCredits(credits)} AI tokens a month{kind === 'pro_studio' ? ', shared' : ''} <span className={styles.m}>· about {fmtCredits(aboutRenders(credits))} renders</span></span></p>
+            {block ? <p className={styles.why} data-testid="plan-why">{block} Studio shares its tokens across every seat.</p> : trialOk ? <p className={styles.note}>14-day free trial · card up front · one per studio</p> : null}
             <div className={styles.cta}>{block ? <Button isDisabled className={styles.full}>{`Not for a team of ${team}`}</Button> : isCurrent ? <Button variant="secondary" appearance="outlined" isDisabled className={styles.full}>Your plan</Button> : <span className={styles.selected}><Icon name="check" size={20} />Selected</span>}</div>
           </article>
           {/* Max */}
@@ -146,15 +146,15 @@ export function PlansDialog({ open, onClose, chrome, summary, onTalk, initial = 
             <p className={styles.tagline}>{PLAN_TAGLINE.max}</p>
             <div className={styles.price}><span className={`${styles.v} ${styles.talk}`}>Let’s talk</span></div>
             <p className={styles.note}>Priced per seat, against a signed agreement.</p>
-            <p className={styles.allow}><CreditToken size={18} /><span>3,000 AI credits a month, per seat <span className={styles.m}>· about 300 renders</span></span></p>
+            <p className={styles.allow}><CreditToken size={18} /><span>3,000 AI tokens a month, per seat <span className={styles.m}>· about 300 renders</span></span></p>
             <div className={styles.cta}><Button variant="secondary" appearance="outlined" className={styles.full} onPress={onTalk}>Talk to us</Button></div>
           </article>
         </div>
         {s.viewer.canBuy ? (
-          <p className={styles.few}>Just need a few more? <Button appearance="text" onPress={() => { onClose(); openTopUp() }}>{`${fmtCredits(TOPUP_CREDITS)} AI credits · ${sgd(TOPUP_PRICE)}`}</Button><span className={styles.m}>Top-ups never expire, on any plan.</span></p>
+          <p className={styles.few}>Just need a few more? <Button appearance="text" onPress={() => { onClose(); openTopUp() }}>{`${fmtCredits(TOPUP_CREDITS)} AI tokens · ${sgd(TOPUP_PRICE)}`}</Button><span className={styles.m}>Top-ups never expire, on any plan.</span></p>
         ) : null}
-        <section className={styles.section} aria-label="What your AI credits buy">
-          <h4>What your AI credits buy</h4>
+        <section className={styles.section} aria-label="What your AI tokens buy">
+          <h4>What your AI tokens buy</h4>
           <div className={styles.tableBox}>
             <table className={styles.table}>
               <thead><tr><th>A month of</th><th>Renders</th><th>Quotes read</th><th>Meeting Copilot</th></tr></thead>
@@ -166,7 +166,7 @@ export function PlansDialog({ open, onClose, chrome, summary, onTalk, initial = 
               </tbody>
             </table>
           </div>
-          <p className={styles.m}>A Fast render is 10, High is 20, reading a quote is 5, and ten minutes of the Meeting Copilot is 25. This month’s credits are used first; top-ups never expire.</p>
+          <p className={styles.m}>A Fast render is 10, High is 20, reading a quote is 5, and ten minutes of the Meeting Copilot is 25. This month’s tokens are used first; top-ups never expire.</p>
         </section>
         <section className={styles.acc} data-open={compare || undefined}>
           <button type="button" className={styles.accHead} aria-expanded={compare} onClick={() => setCompare((c) => !c)}>Compare everything<Icon name="expand_more" size={20} /></button>
@@ -228,9 +228,9 @@ export function PlansDialog({ open, onClose, chrome, summary, onTalk, initial = 
         </div>
         <div>
           <ul className={styles.changes}>
-            <li><Icon name="diamond" size={20} weight={300} /><span><b>{fmtCredits(credits)} AI credits every month</b>{kind === 'pro_studio' ? `, shared by your ${seats} seats` : ''} — about {fmtCredits(aboutRenders(credits))} renders</span></li>
+            <li><Icon name="diamond" size={20} weight={300} /><span><b>{fmtCredits(credits)} AI tokens every month</b>{kind === 'pro_studio' ? `, shared by your ${seats} seats` : ''} — about {fmtCredits(aboutRenders(credits))} renders</span></li>
             <li><Icon name="event" size={20} weight={300} /><span>They refresh on the same day each month. Unused ones don’t carry over.</span></li>
-            {s.viewer.trusted && (s.topupCredits ?? 0) > 0 ? <li><Icon name="check_circle" size={20} weight={300} /><span>Your {fmtCredits(s.topupCredits ?? 0)} top-up credits stay — they never expire.</span></li> : null}
+            {s.viewer.trusted && (s.topupCredits ?? 0) > 0 ? <li><Icon name="check_circle" size={20} weight={300} /><span>Your {fmtCredits(s.topupCredits ?? 0)} top-up tokens stay — they never expire.</span></li> : null}
             {kind === 'pro_studio' ? <li><Icon name="person_add" size={20} weight={300} /><span>More members later add seats for S$35 a month each.</span></li> : null}
           </ul>
           <div className={styles.money}>
@@ -254,7 +254,7 @@ export function PlansDialog({ open, onClose, chrome, summary, onTalk, initial = 
     foot = <><Button appearance="text" iconStart={<Icon name="arrow_back" size={20} />} isDisabled={pay === 'wait' || pay === 'ok'} onPress={() => setStep('review')}>Back</Button><PayLine status={pay} /></>
   } else if (step === 'done' && done) {
     body = <DoneStep done={done} />
-    foot = <><span className={styles.m}>The receipt and the tax invoice are in Settings › Plan &amp; AI credits</span><Button onPress={onClose} data-testid="plans-back-to-work">Back to work</Button></>
+    foot = <><span className={styles.m}>The receipt and the tax invoice are in Settings › Plan &amp; AI tokens</span><Button onPress={onClose} data-testid="plans-back-to-work">Back to work</Button></>
   }
   return (
     <Dialog open={open} onClose={onClose} title="Plans" subtitle={subtitle} size="modal" fluid portal footer={<div className={styles.foot}>{foot}</div>}>
@@ -285,7 +285,7 @@ function DoneStep({ done }: { done: { granted: number; balance: number; planName
       <CreditToken size={88} level={1} fillRef={(el) => { fill.current = el }} />
       <h3>You’re on {done.planName.replace(' — Studio', '').replace(' — Freelance', '')}{done.trialEndsAt ? ' — free until ' + dayMonth(done.trialEndsAt) : ''}</h3>
       <div className={styles.count} data-testid="plans-count">{fmtCredits(n)}</div>
-      <p className={styles.m}>AI credits</p>
+      <p className={styles.m}>AI tokens</p>
       <ul>
         {done.seats > 1 ? <li>Your {done.seats} seats share them</li> : null}
         <li>They refresh on {dayMonth(done.periodEnd)}</li>

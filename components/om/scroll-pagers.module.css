@@ -15,7 +15,9 @@
   cursor: pointer; padding: 0;
   transition: background-color var(--motion-hover), color var(--motion-hover);
 }
-@media (hover: hover) { .arrow:hover { background: var(--om-color-hover-04p); color: var(--om-color-on-surface-default); } }
+/* (Dane's review 2026-12-04, bug fix) the hover tint is a see-through overlay: laid over the button's own white, never in its place — the arrow sits
+   on the last chip, and on hover that chip's words showed through it */
+@media (hover: hover) { .arrow:hover { background: linear-gradient(var(--om-color-hover-04p), var(--om-color-hover-04p)), var(--om-color-surface-default); color: var(--om-color-on-surface-default); } }
 .arrowLeft { left: 0; }
 .arrowRight { right: 0; }
 .arrow:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }

@@ -81,7 +81,7 @@ const LEADS_VIS: RulePlace = { href: '#lead-visibility', label: 'Who sees leads,
 const COST_VIS: RulePlace = { href: '#cost-visibility', label: 'Who sees costs and margins, above' }
 const MEMBERS: RulePlace = { href: '/company/members', label: 'Settings › Members' }
 const BOOK: RulePlace = { href: '/company/price-book', label: 'Settings › Price book' }
-const PLAN: RulePlace = { href: '/company/plan', label: 'Settings › Plan & AI credits' }
+const PLAN: RulePlace = { href: '/company/plan', label: 'Settings › Plan & AI tokens' }
 /** (simplify S-20) Settings › Projects' first card, where every project approval is switched */
 const OWNER_OK = 'Project rules › Approvals'   // (the calm UI build, 5-33 · W-068) the card's name
 const OK_INVOICE: RulePlace = { href: '/settings?section=projects#invoice-approval', label: OWNER_OK }
@@ -127,14 +127,14 @@ export const RULE_PLACES: Partial<Record<string, RulePlace>> = {
  * table's group caption — so a lead's rows and a project's sit together and read alike ("See a lead" / "See a project"). Every row names its area
  * in `AREA_OF`; a row added later adds its key there (else it falls under Studio).
  */
-export const PERMISSION_AREAS = ['Studio', 'Leads', 'Projects', 'Client portal', 'Quotes and contracts', 'Templates and the price book', 'Money in', 'Money out', 'Profit and commission', 'Design tools', 'AI credits and the plan'] as const
+export const PERMISSION_AREAS = ['Studio', 'Leads', 'Projects', 'Client portal', 'Quotes and contracts', 'Templates and the price book', 'Money in', 'Money out', 'Profit and commission', 'Design tools', 'AI tokens and the plan'] as const
 export type PermissionArea = (typeof PERMISSION_AREAS)[number]
 /** (the calm UI build 2026-10-27, T-01) How each area's caption reads — Finance's two lists are Client payments and Costs on screen. The keys
     stay (each group's test id is its key's); only the words change. */
 export const AREA_LABEL: Record<PermissionArea, string> = {
   'Studio': 'Studio', 'Leads': 'Leads', 'Projects': 'Projects', 'Client portal': 'Client portal', 'Quotes and contracts': 'Quotes and contracts',
   'Templates and the price book': 'Templates and the price book', 'Money in': 'Client payments', 'Money out': 'Costs', 'Profit and commission': 'Profit and commission',
-  'Design tools': 'Design tools', 'AI credits and the plan': 'AI credits and the plan',
+  'Design tools': 'Design tools', 'AI tokens and the plan': 'AI tokens and the plan',
 }
 const AREA_OF: Record<string, PermissionArea> = {
   settings: 'Studio', members: 'Studio', owner: 'Studio', 'member-details': 'Studio', 'member-paynow': 'Studio', 'sent-messages': 'Studio', 'studio-compliance': 'Studio', 'qanvast-listing': 'Studio',
@@ -154,7 +154,7 @@ const AREA_OF: Record<string, PermissionArea> = {
   'cost-see': 'Money out', 'cost-figures': 'Money out', 'po-prepare': 'Money out', 'po-send': 'Money out', 'po-approve': 'Money out', 'bill-record': 'Money out', 'bill-approve': 'Money out', 'bill-check': 'Money out', 'expense-log': 'Money out', 'expense-approve': 'Money out', 'pay-out': 'Money out', 'vendor-add': 'Money out', 'vendor-change': 'Money out',
   'profit-see': 'Profit and commission', 'commission-see': 'Profit and commission', 'commission-ask': 'Profit and commission', 'commission-run': 'Profit and commission', 'commission-pay': 'Profit and commission', xero: 'Profit and commission',
   'viz-design': 'Design tools', 'viz-room': 'Design tools', 'viz-folder': 'Design tools', materials: 'Design tools', 'layout-start': 'Design tools',
-  'ai-use': 'AI credits and the plan', 'ai-buy': 'AI credits and the plan', 'ai-amounts': 'AI credits and the plan', 'ai-plan': 'AI credits and the plan', 'ai-usage': 'AI credits and the plan',
+  'ai-use': 'AI tokens and the plan', 'ai-buy': 'AI tokens and the plan', 'ai-amounts': 'AI tokens and the plan', 'ai-plan': 'AI tokens and the plan', 'ai-usage': 'AI tokens and the plan',
 }
 export type PermissionRow = { key: string; action: string; /** (parity P-38) the group it is listed under */ area: PermissionArea; reach: Record<RoleColumn, Reach> }
 /** (parity P-38) The rows in their areas, in `PERMISSION_AREAS`' order (each area's rows as `permissionRows` lists them); empty areas left out. */
@@ -256,8 +256,8 @@ export function permissionRows(rules: StudioRules): PermissionRow[] {
     /* (REG-700, AI credits Q-23 · Q-24 — integration A-18: 1.0's rules as they are) Everyone uses AI within their monthly amount; the Owner
        buys, sets the amounts and changes the plan; the Owner and Admins see the studio's usage, everyone else their own. */
     row('ai-use', 'Use AI tools, within their monthly limit', () => 'yes'),
-    row('ai-buy', 'Buy AI credits or turn on auto top-up', (r) => (mayBuyCredits(r) ? 'yes' : 'no')),   // (pending modules S19) auto top-up is buying
-    row('ai-amounts', 'Set members’ monthly AI credit limits', (r) => (maySetAmounts(r) ? 'yes' : 'no')),
+    row('ai-buy', 'Buy AI tokens or turn on auto top-up', (r) => (mayBuyCredits(r) ? 'yes' : 'no')),   // (pending modules S19) auto top-up is buying
+    row('ai-amounts', 'Set members’ monthly AI token limits', (r) => (maySetAmounts(r) ? 'yes' : 'no')),
     row('ai-plan', 'Change the plan, seats and billing', (r) => (mayChangePlan(r) ? 'yes' : 'no')),
     row('ai-usage', 'See the studio’s AI usage', (r) => (usageReach(r) === 'studio' ? 'yes' : 'own')),
     /* (Projects r4a, Q-49 · Q-46) The client portal: its set-up (the address, Live or Paused) is the Owners' and Admins'; a client's access

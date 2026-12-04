@@ -46,7 +46,7 @@ const RANGES: { key: UsageRange; label: string }[] = [{ key: 'this', label: 'Thi
 const PICKS = [300, 600, 1000]
 /* (pending modules S10 — card held:maison-ai, "Plan & AI credits' words-only suggestions") each is asked and answered from the credits record —
    who used the most, when they run out at this month's pace, the leads with renders (lib/maison-ai/answers/money.ts · work.ts) */
-const AI_SUGGESTIONS: MaisonSuggestion[] = [{ label: 'Who used the most this month?', ask: 'Who used the most AI credits this month?' }, 'How long will our AI credits last?', 'Which leads had renders?']
+const AI_SUGGESTIONS: MaisonSuggestion[] = [{ label: 'Who used the most this month?', ask: 'Who used the most AI tokens this month?' }, 'How long will our AI tokens last?', 'Which leads had renders?']
 const PAGE = 20
 const plural = (n: number, one: string, many = `${one}s`) => `${fmtCredits(n)} ${n === 1 ? one : many}`
 const amountWords = (n: number | null) => (n == null ? 'No limit' : `${fmtCredits(n)} a month`)
@@ -58,7 +58,7 @@ const workLine = (r: { renders: number; quotes: number; copilot: number }) => [r
 const MEMBER_DEFS = [
   { key: 'member', label: 'Member', track: 'minmax(220px, 220fr)', locked: true },
   { key: 'used', label: 'Used', track: 'minmax(240px, 240fr)' },
-  { key: 'credits', label: 'AI credits', track: 'minmax(120px, 120fr)' },
+  { key: 'credits', label: 'AI tokens', track: 'minmax(120px, 120fr)' },
   { key: 'amount', label: 'Monthly limit', track: 'minmax(170px, 170fr)' },   /* (the calm UI build 2026-10-27 — 5-38 · W-265) */
   { key: 'state', label: 'Status', track: 'minmax(170px, 170fr)', deskHidden: true },   /* (ST-16, round 19) a column of "—" earns no room: it joins once a member has a state — see `memberDefs` */
 ] as const
@@ -66,21 +66,21 @@ const TOOL_DEFS = [
   { key: 'tool', label: 'Tool', track: 'minmax(220px, 220fr)', locked: true },
   { key: 'share', label: 'Share', track: 'minmax(220px, 220fr)' },
   { key: 'times', label: 'Times used', track: 'minmax(120px, 120fr)' },
-  { key: 'credits', label: 'AI credits', track: 'minmax(120px, 120fr)' },
+  { key: 'credits', label: 'AI tokens', track: 'minmax(120px, 120fr)' },
 ] as const
 const LEAD_DEFS = [
   { key: 'lead', label: 'Lead', track: 'minmax(220px, 220fr)', locked: true },
   { key: 'stage', label: 'Stage', track: 'minmax(140px, 140fr)' },
   { key: 'renders', label: 'Renders', track: 'minmax(110px, 110fr)' },
   { key: 'quotes', label: 'Quotes read', track: 'minmax(120px, 120fr)' },
-  { key: 'credits', label: 'AI credits', track: 'minmax(120px, 120fr)' },
+  { key: 'credits', label: 'AI tokens', track: 'minmax(120px, 120fr)' },
 ] as const
 const ACTIVITY_DEFS = [
   { key: 'when', label: 'When', track: 'minmax(190px, 190fr)', locked: true },
   { key: 'what', label: 'What', track: 'minmax(240px, 240fr)' },
   { key: 'for', label: 'For', track: 'minmax(200px, 200fr)' },
   { key: 'who', label: 'Who', track: 'minmax(150px, 150fr)' },
-  { key: 'credits', label: 'AI credits', track: 'minmax(120px, 120fr)' },
+  { key: 'credits', label: 'AI tokens', track: 'minmax(120px, 120fr)' },
   { key: 'balance', label: 'Balance after', track: 'minmax(150px, 150fr)' },
 ] as const
 
@@ -127,7 +127,7 @@ export function UsageView({ summary, usage, asks, from, focus }: { summary: Cred
       const r = await setMonthlyAmount(memberId, amount)
       if ('error' in r) { setAmounts((a) => ({ ...a, [memberId]: before })); snackbar({ message: r.error }); return }
       router.refresh(); void refreshCredits()
-      snackbar({ key: `amount-${memberId}`, message: amount == null ? `${name} has no monthly limit` : `${name} can use ${fmtCredits(amount)} AI credits a month`, ...(opts.undo === false ? {} : { actionLabel: 'Undo', onAction: () => { void setAmount(memberId, before, { undo: false, from: amount }) } }) })
+      snackbar({ key: `amount-${memberId}`, message: amount == null ? `${name} has no monthly limit` : `${name} can use ${fmtCredits(amount)} AI tokens a month`, ...(opts.undo === false ? {} : { actionLabel: 'Undo', onAction: () => { void setAmount(memberId, before, { undo: false, from: amount }) } }) })
     } catch { setAmounts((a) => ({ ...a, [memberId]: before })); snackbar({ message: `Couldn’t change ${possessive(name)} monthly limit` }) }
   }
   const setDefaultAmount = async (amount: number | null) => {
@@ -138,7 +138,7 @@ export function UsageView({ summary, usage, asks, from, focus }: { summary: Cred
       const r = await setDefaultMonthlyAmount(amount)
       if ('error' in r) { setDefault(before); snackbar({ message: r.error }); return }
       router.refresh()
-      snackbar({ key: 'amount-default', message: amount == null ? 'New members start with no monthly limit' : `New members start with ${fmtCredits(amount)} AI credits a month`, actionLabel: 'Undo', onAction: () => { setDefault(before); void setDefaultMonthlyAmount(before).then(() => router.refresh()) } })
+      snackbar({ key: 'amount-default', message: amount == null ? 'New members start with no monthly limit' : `New members start with ${fmtCredits(amount)} AI tokens a month`, actionLabel: 'Undo', onAction: () => { setDefault(before); void setDefaultMonthlyAmount(before).then(() => router.refresh()) } })
     } catch { setDefault(before); snackbar({ message: 'Couldn’t change the limit for new members' }) }
   }
   const pick = (target: string | 'default', amount: number | null) => { setMenu(null); if (target === 'default') void setDefaultAmount(amount); else void setAmount(target, amount) }
@@ -173,10 +173,10 @@ export function UsageView({ summary, usage, asks, from, focus }: { summary: Cred
   }, [usage.rows, query])
   const [exportOpen, setExportOpen] = useState(false)
   const download = (format: ExportFormat) => {
-    const head = ['When', 'What', 'For', 'Who', 'AI credits', ...(trusted ? ['Balance after'] : [])]
+    const head = ['When', 'What', 'For', 'Who', 'AI tokens', ...(trusted ? ['Balance after'] : [])]
     const body = rows.map((r) => [displayDateTimeDot(new Date(r.at)), r.words, r.forLabel ?? '', r.who ?? '', signed(r.credits), ...(trusted ? [fmtCredits(r.balanceAfter)] : [])])
     const d = studioParts(s.now)   // (Vicky's fixes 2026-11-26 — one clock) the studio's date in the file's name
-    return downloadBlob(buildTable('OpenMaison — AI credits', head, body, format), `openmaison-ai-credits-${d.year}-${String(d.month + 1).padStart(2, '0')}-${String(d.day).padStart(2, '0')}.${format.toLowerCase()}`)
+    return downloadBlob(buildTable('OpenMaison — AI tokens', head, body, format), `openmaison-ai-credits-${d.year}-${String(d.month + 1).padStart(2, '0')}-${String(d.day).padStart(2, '0')}.${format.toLowerCase()}`)
   }
 
   /* (the restore 2026-10-31, R-314 · R-315) By member lists every active member again, with no fold, and its Status column stands always — the
@@ -256,7 +256,7 @@ export function UsageView({ summary, usage, asks, from, focus }: { summary: Cred
 
   const menuTarget = menu?.memberId ?? null
   return (
-    <CompanyShell title="Plan & AI credits" tabs={[...PLAN_TABS]} from={from} skeleton={<UsageGhost />}>
+    <CompanyShell title="Plan & AI tokens" tabs={[...PLAN_TABS]} from={from} skeleton={<UsageGhost />}>
       <div className={styles.page} data-testid="plan-usage" aria-busy={pendingRange || undefined}>
         <div className={styles.bar}>
           <div className={styles.barStart}>
@@ -271,16 +271,16 @@ export function UsageView({ summary, usage, asks, from, focus }: { summary: Cred
 
         {trusted ? (
           <div className={styles.tiles} data-testid="usage-tiles">
-            <StatTile size="compact" label="AI credits left" value={fmtCredits(s.balance ?? 0)} help={`Refreshes ${refreshLine(s.periodEnd, s.now)}${(s.balance ?? 0) > 0 ? ` · about ${fmtCredits(aboutRenders(s.balance ?? 0))} renders` : ''}`} testId="tile-left">
+            <StatTile size="compact" label="AI tokens left" value={fmtCredits(s.balance ?? 0)} help={`Refreshes ${refreshLine(s.periodEnd, s.now)}${(s.balance ?? 0) > 0 ? ` · about ${fmtCredits(aboutRenders(s.balance ?? 0))} renders` : ''}`} testId="tile-left">
               <span className={styles.tileBar} role="img" aria-label={`This month’s ${fmtCredits(plan)}, top-ups ${fmtCredits(top)}`}><i className={styles.barPlan} style={{ width: `${(plan / whole) * 100}%` }} /><i className={styles.barTop} style={{ width: `${(top / whole) * 100}%` }} /></span>
             </StatTile>
             <StatTile size="compact" label={`Used · ${rangeLabel.toLowerCase()}`} value={fmtCredits(used)} delta={delta != null ? { text: `${delta > 0 ? '▲' : '▼'} ${Math.abs(delta)}% vs the month before` } : undefined} help={[workLine(works), s.viewer.canBuy && used > 0 ? `about ${sgd(Math.round((used / TOPUP_CREDITS) * TOPUP_PRICE))} at the top-up price` : null, usage.refunded > 0 ? `${fmtCredits(usage.refunded)} given back` : null].filter(Boolean).join(' · ')} testId="tile-used">
             </StatTile>
             <StatTile size="compact" label="At this pace" value={!s.counting ? 'Not counted yet' : runOut ? `Runs out ~${dayMonth(runOut)}` : `Lasts past ${dayMonth(s.periodEnd)}`} grade={!s.counting ? undefined : runOut ? ((s.balance ?? 0) <= 0 ? 'bad' : 'warn') : 'good'}
-                      help={!s.counting ? 'AI tools don’t use AI credits yet' : runOut ? `Before the refresh on ${dayMonth(s.periodEnd)} — top up or pick Fast` : `This month’s credits refresh on ${dayMonth(s.periodEnd)}`} testId="tile-pace">
+                      help={!s.counting ? 'AI tools don’t use AI tokens yet' : runOut ? `Before the refresh on ${dayMonth(s.periodEnd)} — top up or pick Fast` : `This month’s tokens refresh on ${dayMonth(s.periodEnd)}`} testId="tile-pace">
               {buyHere ? (
                 <span className={styles.tileActions} data-testid="pace-buy">
-                  <Button onPress={() => openTopUp()}>{`Buy ${fmtCredits(TOPUP_CREDITS)} AI credits · ${sgd(TOPUP_PRICE)}`}</Button>
+                  <Button onPress={() => openTopUp()}>{`Buy ${fmtCredits(TOPUP_CREDITS)} AI tokens · ${sgd(TOPUP_PRICE)}`}</Button>
                   <Button variant="secondary" appearance="outlined" onPress={openPlans}>See plans</Button>
                 </span>
               ) : null}
@@ -293,12 +293,12 @@ export function UsageView({ summary, usage, asks, from, focus }: { summary: Cred
               <StatTile size="compact" label="Your monthly limit" value={s.memberCap == null ? 'No limit' : fmtCredits(s.memberCap)} help={s.memberCap == null ? `${s.owner.name} hasn’t set one` : `${fmtCredits(s.memberCapRemaining ?? 0)} left this month`} testId="tile-amount" />
               <StatTile size="compact" label="Refreshes" value={dayMonth(s.periodEnd)} help={refreshLine(s.periodEnd, s.now).split(' · ')[1]} testId="tile-refresh" />
             </div>
-            <ReadOnlyNote text={`You see your own AI credits. ${s.owner.name} and the Admins see the studio’s.`} />
+            <ReadOnlyNote text={`You see your own AI tokens. ${s.owner.name} and the Admins see the studio’s.`} />
           </>
         )}
 
         {owner && asks.length ? (
-          <section className={styles.asks} aria-label="Waiting for AI credits" data-testid="usage-asks">
+          <section className={styles.asks} aria-label="Waiting for AI tokens" data-testid="usage-asks">
             {asks.map((a) => {
               const cap = amounts[a.memberId] ?? null
               const raise = cap != null ? Math.ceil((cap + Math.max(a.needed, 200)) / 100) * 100 : null
@@ -306,7 +306,7 @@ export function UsageView({ summary, usage, asks, from, focus }: { summary: Cred
                 <div key={a.id} className={styles.ask} data-testid="usage-ask" data-ask-member={a.memberId}>
                   <Icon name="person" size={20} weight={300} />
                   <span className={styles.askText}>
-                    <b>{a.name} asked for more AI credits</b>
+                    <b>{a.name} asked for more AI tokens</b>
                     <span>{a.kind === 'monthly' ? `Used their ${cap != null ? fmtCredits(cap) : 'monthly limit'} for this month` : 'The studio ran out'} · {ago(a.at, s.now)}</span>
                   </span>
                   <span className={styles.askActions}>
@@ -323,7 +323,7 @@ export function UsageView({ summary, usage, asks, from, focus }: { summary: Cred
         {trusted ? (
             <CreditsTable table="credits-members" title="By member" testId="usage-members" defs={usage.members.some((m) => statusOf(m)) ? MEMBER_DEFS.map((d) => (d.key === 'state' ? { ...d, deskHidden: false } : d)) : MEMBER_DEFS} rows={usage.members} rowKey={(m) => m.id} cell={memberCell}
                           rowAttrs={(m) => ({ 'data-member': m.id, 'data-focus': focus === m.id ? '' : undefined })}
-                          help={owner ? 'Set a monthly limit so one person can’t use up the studio’s credits. Every active member is listed.' : `${s.owner.name} sets each member’s monthly limit.`}   /* (the restore 2026-10-31, R-314) every member is again */
+                          help={owner ? 'Set a monthly limit so one person can’t use up the studio’s tokens. Every active member is listed.' : `${s.owner.name} sets each member’s monthly limit.`}   /* (the restore 2026-10-31, R-314) every member is again */
                           actions={owner ? (
                             /* (REG-729) the house compact select trigger, its toolbar size (36) — (W-273) "New members’ limit: None" */
                             <SelectTrigger className={styles.amount} data-none={defaultAmount == null || undefined} label={`New members’ limit: ${defaultWords(defaultAmount)}`} value={<>New members’ limit: {defaultWords(defaultAmount)}</>} open={menuTarget === 'default'}
@@ -333,7 +333,7 @@ export function UsageView({ summary, usage, asks, from, focus }: { summary: Cred
         ) : null}
 
         <CreditsTable table="credits-tools" title="By tool" testId="usage-tools" defs={TOOL_DEFS} rows={usage.tools} rowKey={(t) => t.key} cell={toolCell}
-                      help="Leads, quotes, contracts and projects never use AI credits."
+                      help="Leads, quotes, contracts and projects never use AI tokens."
                       /* (pending modules S19 — 1.0's 2026-10-01 empty month) a quiet month that follows a busy one says so, one press from it */
                       empty={usage.range === 'this' && (usage.previous ?? 0) > 0
                         ? <span data-testid="usage-empty-last">Nothing used this month yet — last month used {fmtCredits(usage.previous ?? 0)}. <Button appearance="text" onPress={() => go(() => router.replace(here('last'), { scroll: false }))}>See last month</Button></span>
@@ -369,7 +369,7 @@ export function UsageView({ summary, usage, asks, from, focus }: { summary: Cred
       <AmountDialog state={custom} name={custom ? (custom.memberId === 'default' ? null : nameOf(custom.memberId)) : null} onChange={setCustom}
                     onSave={(amount) => { const t = custom?.memberId; setCustom(null); if (t) pick(t, amount) }} />
 
-      <ExportDialog open={exportOpen} now={s.now} title="Export AI credits" download={(format) => download(format)} onClose={() => setExportOpen(false)}
+      <ExportDialog open={exportOpen} now={s.now} title="Export AI tokens" download={(format) => download(format)} onClose={() => setExportOpen(false)}
                     onDone={(name, format) => snackbar({ message: `Exported ${plural(rows.length, 'row')} as ${format} · ${name}` })} />
     </CompanyShell>
   )
@@ -385,9 +385,9 @@ function AmountDialog({ state, name, onChange, onSave }: { state: { memberId: st
   return (
     <Dialog open={!!state} onClose={() => onChange(null)} title={name ? `${possessive(name)} monthly limit` : 'New members start with'} size="form" width={400}
             footer={<><Button variant="secondary" appearance="outlined" onPress={() => onChange(null)}>Cancel</Button><Button onPress={save}>Save</Button></>}>
-      <TextField label="AI credits a month" value={state?.value ?? ''} numeric="digits" inputMode="numeric" maxLength={7} onChange={(v) => { if (state) onChange({ ...state, value: v }) }}
+      <TextField label="AI tokens a month" value={state?.value ?? ''} numeric="digits" inputMode="numeric" maxLength={7} onChange={(v) => { if (state) onChange({ ...state, value: v }) }}
                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); save() } }}
-                 error={state?.tried && bad ? 'Enter at least 10 AI credits' : undefined}
+                 error={state?.tried && bad ? 'Enter at least 10 AI tokens' : undefined}
                  helper={state && state.value.trim() !== '' && !bad ? `About ${fmtCredits(aboutRenders(n))} renders a month` : 'Leave it empty for no limit'} />
     </Dialog>
   )

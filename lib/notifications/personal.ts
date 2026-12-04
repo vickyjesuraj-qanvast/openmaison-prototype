@@ -54,7 +54,7 @@ export type NoticeArea = 'leads' | 'quotes' | 'tasks' | 'projects' | 'clients' |
 export const NOTICE_AREAS: { key: NoticeArea; label: string }[] = [
   { key: 'leads', label: 'Leads' }, { key: 'quotes', label: 'Quotes and contracts' }, { key: 'tasks', label: 'Tasks and comments' },
   { key: 'projects', label: 'Projects' }, { key: 'clients', label: 'Clients' }, { key: 'money', label: 'Money' },
-  { key: 'credits', label: 'AI credits and the plan' }, { key: 'studio', label: 'The studio' },
+  { key: 'credits', label: 'AI tokens and the plan' }, { key: 'studio', label: 'The studio' },
 ]
 
 /**

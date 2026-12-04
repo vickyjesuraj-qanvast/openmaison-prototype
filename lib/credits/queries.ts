@@ -247,7 +247,8 @@ export async function fetchInvoices(): Promise<InvoiceRow[]> {
   const me = await viewerRow()
   if (!trustedRole(me.role)) return []
   const rows = await db.select().from(invoices).orderBy(desc(invoices.issuedAt), desc(invoices.invoiceNumber))
-  return rows.map((r) => ({ id: r.id, number: r.invoiceNumber, forWhat: r.planName, amount: r.amount, issuedAt: r.issuedAt.getTime(), periodStart: r.billingPeriodStart.getTime(), periodEnd: r.billingPeriodEnd.getTime(), status: r.status }))
+  return rows.map((r) => ({ id: r.id, number: r.invoiceNumber, forWhat: r.planName.replace(/\bAI credit(s?)\b/g, 'AI token$1'),   // (Dane's review 2026-12-04) a top-up bought before "AI tokens" reads in today's word
+    amount: r.amount, issuedAt: r.issuedAt.getTime(), periodStart: r.billingPeriodStart.getTime(), periodEnd: r.billingPeriodEnd.getTime(), status: r.status }))
 }
 
 /** (pending modules S19) The studio's auto top-up and what it has done this month — Plan & billing's card. Owners and Admins only. */

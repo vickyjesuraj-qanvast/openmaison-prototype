@@ -39,7 +39,7 @@ const INVOICE_DEFS = [
   { key: 'pdf', label: 'PDF', track: 'minmax(80px, 80fr)' },
 ] as const
 /* (pending modules S10 — card held:maison-ai) each is asked and answered from the plan and the credits record (lib/maison-ai/answers/money.ts) */
-const AI_SUGGESTIONS = ['Which plan fits us?', 'What would annual save us?', 'When do our AI credits refresh?']
+const AI_SUGGESTIONS = ['Which plan fits us?', 'What would annual save us?', 'When do our AI tokens refresh?']
 
 /**
  * (REG-704, AI credits §5.7 · Q-19 · Q-37) Company › Plan & AI credits › Plan & billing: the plan the studio is on and what it does
@@ -111,7 +111,7 @@ export function BillingView({ chrome, invoices, auto, from }: { chrome: CreditsC
   }
   const b = chrome.billing
   return (
-    <CompanyShell title="Plan & AI credits" tabs={[...PLAN_TABS]} from={from} skeleton={<BillingGhost />}>
+    <CompanyShell title="Plan & AI tokens" tabs={[...PLAN_TABS]} from={from} skeleton={<BillingGhost />}>
       <div className={styles.page} data-testid="plan-billing">
         {s.status === 'past_due' && trusted ? (
           <p className={styles.warn} role="alert" data-testid="billing-past-due">
@@ -127,13 +127,13 @@ export function BillingView({ chrome, invoices, auto, from }: { chrome: CreditsC
               <div className={styles.boxHead}><h2 className={styles.boxTitle}>{s.planName}{status}</h2></div>
               {s.planId === 'free' ? (
                 <>
-                  <p className={styles.boxLine}>S$0 · 150 AI credits to start, then 30 a month</p>
-                  <p className={styles.boxMeta}>Pro gives the studio {fmtCredits(allowanceFor(planRow('pro_studio'), Math.max(3, s.activeMembers)))} AI credits a month — about {fmtCredits(aboutRenders(allowanceFor(planRow('pro_studio'), Math.max(3, s.activeMembers))))} renders — shared by every seat.</p>
+                  <p className={styles.boxLine}>S$0 · 150 AI tokens to start, then 30 a month</p>
+                  <p className={styles.boxMeta}>Pro gives the studio {fmtCredits(allowanceFor(planRow('pro_studio'), Math.max(3, s.activeMembers)))} AI tokens a month — about {fmtCredits(aboutRenders(allowanceFor(planRow('pro_studio'), Math.max(3, s.activeMembers))))} renders — shared by every seat.</p>
                 </>
               ) : (
                 <>
                   <p className={styles.boxLine}>{plan.id === 'pro_studio' || plan.id === 'max' ? `${s.seats} seats · ` : ''}{s.billingCycle === 'yearly' ? 'annual' : 'monthly'} · {sgd(price)} a {s.billingCycle === 'yearly' ? 'year' : 'month'}</p>
-                  <p className={styles.boxMeta}>{s.cancelAtPeriodEnd ? `Ends ${dayMonth(s.periodEnd)} — then Free, and the top-ups stay` : s.status === 'trialing' && s.trialEndsAt ? `Free until ${dayMonth(s.trialEndsAt)}, then ${sgd(price)} a month` : `Renews ${dayMonth(s.periodEnd)}`} · {fmtCredits(month)} AI credits a month{plan.id === 'pro_studio' ? ', shared' : ''}</p>
+                  <p className={styles.boxMeta}>{s.cancelAtPeriodEnd ? `Ends ${dayMonth(s.periodEnd)} — then Free, and the top-ups stay` : s.status === 'trialing' && s.trialEndsAt ? `Free until ${dayMonth(s.trialEndsAt)}, then ${sgd(price)} a month` : `Renews ${dayMonth(s.periodEnd)}`} · {fmtCredits(month)} AI tokens a month{plan.id === 'pro_studio' ? ', shared' : ''}</p>
                   {plan.id === 'pro_studio' ? <p className={styles.boxMeta} data-testid="billing-seats">{s.activeMembers} of {s.seats} seats in use — one for each member who uses the AI tools · more seats are S$35 a month each</p> : null}
                   {/* (pending modules S19 — 1.0's seat change) fewer seats waiting for the billing date */}
                   {plan.id === 'pro_studio' && s.scheduledSeats != null && s.scheduledSeats !== s.seats ? <p className={styles.boxMeta} data-testid="billing-seats-next">From {dayMonth(s.billingTo)}: {s.scheduledSeats} seats · {sgd(priceFor(plan, s.scheduledSeats, s.billingCycle as BillingCycle))} a {s.billingCycle === 'yearly' ? 'year' : 'month'}</p> : null}
@@ -171,11 +171,11 @@ export function BillingView({ chrome, invoices, auto, from }: { chrome: CreditsC
             {trusted ? (
               <section className={styles.box} aria-label="Top-ups" data-card="topups" data-testid="billing-topups">
                 <div className={styles.boxHead}><h2 className={styles.boxTitle}>Top-ups</h2></div>
-                <p className={styles.boxLine}>{fmtCredits(s.topupCredits ?? 0)} AI credits that never expire</p>
-                <p className={styles.boxMeta}>This month’s credits are used first; top-ups carry over on any plan, after a downgrade or after cancelling.</p>
+                <p className={styles.boxLine}>{fmtCredits(s.topupCredits ?? 0)} AI tokens that never expire</p>
+                <p className={styles.boxMeta}>This month’s tokens are used first; top-ups carry over on any plan, after a downgrade or after cancelling.</p>
                 {s.viewer.canBuy ? (
-                  <div className={styles.boxActions}><Button variant="secondary" appearance="outlined" onPress={() => openTopUp()}>{`Buy ${fmtCredits(TOPUP_CREDITS)} AI credits · ${sgd(TOPUP_PRICE)}`}</Button></div>
-                ) : <ReadOnlyNote text={`Only ${s.owner.name} can buy AI credits.`} />}
+                  <div className={styles.boxActions}><Button variant="secondary" appearance="outlined" onPress={() => openTopUp()}>{`Buy ${fmtCredits(TOPUP_CREDITS)} AI tokens · ${sgd(TOPUP_PRICE)}`}</Button></div>
+                ) : <ReadOnlyNote text={`Only ${s.owner.name} can buy AI tokens.`} />}
                 {/* (pending modules S19 — card held:ai-credits, Q-36 as recommended) the studio's auto top-up: off until the Owner turns it on */}
                 {auto ? (
                   <div className={styles.autoRow} data-testid="billing-auto-topup">
@@ -192,7 +192,7 @@ export function BillingView({ chrome, invoices, auto, from }: { chrome: CreditsC
                       {autoOn ? `${autoLine(auto.setting)}.` : 'Off — when the studio runs low, nothing is bought until you buy it.'}
                       {autoOn && s.viewer.canBuy ? <> <Button appearance="text" onPress={() => setAutoEdit(true)} data-testid="billing-auto-change">Change</Button></> : null}
                     </p>
-                    {autoOn && auto.thisMonth.times ? <p className={styles.boxMeta} data-testid="billing-auto-month">This month: {auto.thisMonth.times} {auto.thisMonth.times === 1 ? 'top-up' : 'top-ups'} · {fmtCredits(auto.thisMonth.credits)} AI credits · {sgd(auto.thisMonth.cents)}</p> : null}
+                    {autoOn && auto.thisMonth.times ? <p className={styles.boxMeta} data-testid="billing-auto-month">This month: {auto.thisMonth.times} {auto.thisMonth.times === 1 ? 'top-up' : 'top-ups'} · {fmtCredits(auto.thisMonth.credits)} AI tokens · {sgd(auto.thisMonth.cents)}</p> : null}
                     {s.viewer.canBuy ? null : <ReadOnlyNote text={`Only ${s.owner.name} turns auto top-up on or off.`} />}
                   </div>
                 ) : null}
